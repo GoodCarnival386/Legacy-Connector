@@ -19,6 +19,8 @@ public class Minecraft implements legacyconnector.v1_12_2.net.minecraft.util.ITh
     private static final org.apache.logging.log4j.Logger LOGGER = org.apache.logging.log4j.LogManager.getLogger("Minecraft");
     volatile boolean running = true;
     private boolean hasCrashed;
+    /** The report the game goes down with ({@link #crashed}), null until then. */
+    private legacyconnector.v1_12_2.net.minecraft.crash.CrashReport crashReporter;
     /**
      * Whether this is a client. Client-only mods call {@link #getMinecraft()} on dedicated servers too (CTM's preInit); there the
      * client singletons below stay null, since loading them would load modern client classes.
@@ -509,6 +511,23 @@ public class Minecraft implements legacyconnector.v1_12_2.net.minecraft.util.ITh
         return session;
     }
 
+    private final com.mojang.authlib.properties.PropertyMap profileProperties = new com.mojang.authlib.properties.PropertyMap();
+
+    /** The signed-in account's profile properties (its skin); asked of the session service while the map is empty, so a mod that clears it reads them anew. */
+    public com.mojang.authlib.properties.PropertyMap getProfileProperties() {
+        if (profileProperties.isEmpty() && client()) {
+            var profile = getSession().getProfile();
+            var filled = profile == null || profile.getId() == null ? null : getSessionService().fetchProfile(profile.getId(), false);
+            if (filled != null) profileProperties.putAll(filled.profile().getProperties());
+        }
+        return profileProperties;
+    }
+
+    /** Stops the single player server, if one runs, and returns when its world is saved and closed (1.12 did that work on the calling thread). */
+    public static void stopIntegratedServer() {
+        if (client()) org.kylebeep.legacyconnector.v1_12_2.client.Minecraft1122.stopIntegratedServer();
+    }
+
     /** The multiplayer server played on (null in single player). */
     public legacyconnector.v1_12_2.net.minecraft.client.multiplayer.ServerData getCurrentServerData() {
         return client() ? org.kylebeep.legacyconnector.v1_12_2.client.Minecraft1122.currentServerData() : null;
@@ -725,6 +744,8 @@ public class Minecraft implements legacyconnector.v1_12_2.net.minecraft.util.ITh
 
     /** Crashes the game with the report (on the next frame, as 1.12 did). */
     public void crashed(legacyconnector.v1_12_2.net.minecraft.crash.CrashReport report) {
+        hasCrashed = true;
+        crashReporter = report;
         if (client()) org.kylebeep.legacyconnector.v1_12_2.client.Minecraft1122.crash(report);
     }
 

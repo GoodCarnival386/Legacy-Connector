@@ -556,12 +556,9 @@ public abstract class EntityLiving extends EntityLivingBase {
     // ------------------------------------------------------------------ spawning and equipment (area E, 1.12.2)
 
     /** Client interpolation targets (kept for legacy renderers and movement code; the modern entity interpolates itself). */
-    public int newPosRotationIncrements;
-    public double interpTargetX;
-    public double interpTargetY;
-    public double interpTargetZ;
-    public double interpTargetYaw;
-    public double interpTargetPitch;
+    /** The interpolation targets of a mob (the position, the yaw, the pitch) and the ticks left; the fields' accessors in {@link EntityLivingBase} answer them. */
+    public final double[] mcc$interpolationTarget = new double[5];
+    public int mcc$interpolationSteps;
 
     /** 1.12's EntityLivingBase: the server's position and rotation become the interpolation targets, reached over {@code increments} ticks. */
     @Override
@@ -572,12 +569,12 @@ public abstract class EntityLiving extends EntityLivingBase {
 
     /** Sets the interpolation targets mods read in their own movement code (the modern entity interpolates itself). */
     public final void mcc$interpolateTo(double x, double y, double z, float yaw, float pitch, int increments) {
-        interpTargetX = x;
-        interpTargetY = y;
-        interpTargetZ = z;
-        interpTargetYaw = yaw;
-        interpTargetPitch = pitch;
-        newPosRotationIncrements = increments;
+        mcc$interpolationTarget[0] = x;
+        mcc$interpolationTarget[1] = y;
+        mcc$interpolationTarget[2] = z;
+        mcc$interpolationTarget[3] = yaw;
+        mcc$interpolationTarget[4] = pitch;
+        mcc$interpolationSteps = increments;
     }
     public float randomYawVelocity;
     public float movedDistance;

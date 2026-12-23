@@ -127,4 +127,65 @@ public class EntityHorse extends AbstractHorse {
     protected ResourceLocation getLootTable() {
         return new ResourceLocation("minecraft", "entities/horse");
     }
+
+    /**
+     * Up to 1.10.2 this class was every horse, donkey, mule and undead horse (the kind was a data value); 1.11 split it. Whether an entity was one
+     * then ({@code Horses1102} asks this for {@code instanceof EntityHorse} in jars of those versions). A mod's own horse is what it is.
+     */
+    public static boolean mcc$isAnyHorse(Object entity) {
+        return entity instanceof EntityHorse || entity instanceof AbstractHorse h && !h.mcc$hosted() && h.mcc$horse() != null;
+    }
+
+    /** The object a cast to this class gave up to 1.10.2: a donkey or mule as an {@code EntityHorse} on the same modern animal; everything else as it is. */
+    public static Object mcc$anyHorse(Object entity) {
+        return !(entity instanceof EntityHorse) && mcc$isAnyHorse(entity) ? ((AbstractHorse) entity).mcc$anyHorse() : entity;
+    }
+
+    /** A donkey, mule or undead horse as the one class of 1.10.2. What a mod attached to the entity stays with the entity's own view. */
+    static final class AnyHorse extends EntityHorse {
+        private final AbstractHorse own;
+
+        AnyHorse(AbstractHorse own) {
+            super((net.minecraft.world.entity.LivingEntity) own.mcc$entity);
+            this.own = own;
+            mcc$sync();
+        }
+
+        /** Follows the entity (its kind may have been changed: a new modern animal) and its inventory object. */
+        void mcc$sync() {
+            mcc$entity = own.mcc$entity;
+            horseChest = own.horseChest;
+        }
+
+        /** The entity's own view. */
+        AbstractHorse own() {
+            return own;
+        }
+
+        @Override
+        public boolean hasCapability(legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.Capability<?> capability, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing facing) {
+            return own.hasCapability(capability, facing);
+        }
+
+        @Override
+        public <T> T getCapability(legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.Capability<T> capability, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing facing) {
+            return own.getCapability(capability, facing);
+        }
+
+        /** Only the plain horse shows its coat; the value of the other kinds was 0. */
+        @Override
+        public int getHorseVariant() {
+            return mcc$self() == null ? 0 : super.getHorseVariant();
+        }
+
+        @Override
+        public void setHorseVariant(int variant) {
+            if (mcc$self() != null) super.setHorseVariant(variant);
+        }
+    }
+
+    /** The entity's own view behind an {@link #mcc$anyHorse}; any other object as it is. */
+    public static Object mcc$ownView(Object horse) {
+        return horse instanceof AnyHorse a ? a.own() : horse;
+    }
 }

@@ -223,6 +223,99 @@ public abstract class EntityLivingBase extends Entity {
         else e.mcc$local_attackedAtYaw = v;
     }
 
+    /**
+     * Phantom fields: the ticks left to where the server put the entity, and that place (the modern entity's own interpolation). {@link EntityLiving} keeps
+     * them itself, as the server last sent them.
+     */
+    @Deprecated
+    protected int newPosRotationIncrements;
+    @Deprecated
+    protected double interpTargetX;
+    @Deprecated
+    protected double interpTargetY;
+    @Deprecated
+    protected double interpTargetZ;
+    @Deprecated
+    protected double interpTargetYaw;
+    @Deprecated
+    protected double interpTargetPitch;
+    private int mcc$local_lerpSteps;
+    private final double[] mcc$local_lerp = new double[5];
+
+    public static int mcc$get$newPosRotationIncrements(EntityLivingBase e) {
+        if (e instanceof EntityLiving mob) return mob.mcc$interpolationSteps;
+        var l = e.mcc$living();
+        return l != null ? org.kylebeep.legacyconnector.v1_12_2.entity.ModernAccess1122.lerpSteps(l) : e.mcc$local_lerpSteps;
+    }
+
+    public static void mcc$set$newPosRotationIncrements(EntityLivingBase e, int v) {
+        if (e instanceof EntityLiving mob) mob.mcc$interpolationSteps = v;
+        else mcc$lerpSteps(e, v);
+    }
+
+    private static void mcc$lerpSteps(EntityLivingBase e, int v) {
+        var l = e.mcc$living();
+        if (l != null) org.kylebeep.legacyconnector.v1_12_2.entity.ModernAccess1122.setLerpSteps(l, v);
+        else e.mcc$local_lerpSteps = v;
+    }
+
+    /** The place the modern entity moves to: 0-2 the position, 3 the yaw, 4 the pitch. */
+    protected static double mcc$lerpTarget(EntityLivingBase e, int part) {
+        var l = e.mcc$living();
+        return l != null ? org.kylebeep.legacyconnector.v1_12_2.entity.ModernAccess1122.lerpTarget(l, part) : e.mcc$local_lerp[part];
+    }
+
+    protected static void mcc$lerpTarget(EntityLivingBase e, int part, double v) {
+        var l = e.mcc$living();
+        if (l != null) org.kylebeep.legacyconnector.v1_12_2.entity.ModernAccess1122.setLerpTarget(l, part, v);
+        else e.mcc$local_lerp[part] = v;
+    }
+
+    public static double mcc$get$interpTargetX(EntityLivingBase e) {
+        return e instanceof EntityLiving mob ? mob.mcc$interpolationTarget[0] : mcc$lerpTarget(e, 0);
+    }
+
+    public static void mcc$set$interpTargetX(EntityLivingBase e, double v) {
+        if (e instanceof EntityLiving mob) mob.mcc$interpolationTarget[0] = v;
+        else mcc$lerpTarget(e, 0, v);
+    }
+
+    public static double mcc$get$interpTargetY(EntityLivingBase e) {
+        return e instanceof EntityLiving mob ? mob.mcc$interpolationTarget[1] : mcc$lerpTarget(e, 1);
+    }
+
+    public static void mcc$set$interpTargetY(EntityLivingBase e, double v) {
+        if (e instanceof EntityLiving mob) mob.mcc$interpolationTarget[1] = v;
+        else mcc$lerpTarget(e, 1, v);
+    }
+
+    public static double mcc$get$interpTargetZ(EntityLivingBase e) {
+        return e instanceof EntityLiving mob ? mob.mcc$interpolationTarget[2] : mcc$lerpTarget(e, 2);
+    }
+
+    public static void mcc$set$interpTargetZ(EntityLivingBase e, double v) {
+        if (e instanceof EntityLiving mob) mob.mcc$interpolationTarget[2] = v;
+        else mcc$lerpTarget(e, 2, v);
+    }
+
+    public static double mcc$get$interpTargetYaw(EntityLivingBase e) {
+        return e instanceof EntityLiving mob ? mob.mcc$interpolationTarget[3] : mcc$lerpTarget(e, 3);
+    }
+
+    public static void mcc$set$interpTargetYaw(EntityLivingBase e, double v) {
+        if (e instanceof EntityLiving mob) mob.mcc$interpolationTarget[3] = v;
+        else mcc$lerpTarget(e, 3, v);
+    }
+
+    public static double mcc$get$interpTargetPitch(EntityLivingBase e) {
+        return e instanceof EntityLiving mob ? mob.mcc$interpolationTarget[4] : mcc$lerpTarget(e, 4);
+    }
+
+    public static void mcc$set$interpTargetPitch(EntityLivingBase e, double v) {
+        if (e instanceof EntityLiving mob) mob.mcc$interpolationTarget[4] = v;
+        else mcc$lerpTarget(e, 4, v);
+    }
+
     /** dead: the death was handled (the modern flag). */
     public static boolean mcc$get$dead(EntityLivingBase e) {
         var l = e.mcc$living();

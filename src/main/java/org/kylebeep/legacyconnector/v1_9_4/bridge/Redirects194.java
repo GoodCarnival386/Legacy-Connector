@@ -507,4 +507,73 @@ public final class Redirects194 {
     public static legacyconnector.v1_12_2.net.minecraft.enchantment.EnumEnchantmentType addEnchantmentType(String name) {
         return legacyconnector.v1_12_2.net.minecraftforge.common.util.EnumHelper.addEnchantmentType(name, item -> false);
     }
+
+    // ------------------------------------------------------------------ tile entities: the string-named registry
+
+    /**
+     * The names the game gave its own tile entity classes up to 1.10.2 (1.10.2 {@code TileEntity}'s static block; {@code Airportal} is the end portal).
+     * A class of its own: loaded when the map is asked.
+     */
+    private static final class VanillaTiles {
+        static final Map<Class<?>, String> NAMES = new java.util.LinkedHashMap<>();
+
+        static {
+            NAMES.put(legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityFurnace.class, "Furnace");
+            NAMES.put(legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityChest.class, "Chest");
+            NAMES.put(legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityEnderChest.class, "EnderChest");
+            NAMES.put(legacyconnector.v1_12_2.net.minecraft.block.BlockJukebox.TileEntityJukebox.class, "RecordPlayer");
+            NAMES.put(legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityDispenser.class, "Trap");
+            NAMES.put(legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityDropper.class, "Dropper");
+            NAMES.put(legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntitySign.class, "Sign");
+            NAMES.put(legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityMobSpawner.class, "MobSpawner");
+            NAMES.put(legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityNote.class, "Music");
+            NAMES.put(legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityPiston.class, "Piston");
+            // the brewing stand's ("Cauldron") is a generated class without a type here: see get
+            NAMES.put(legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityEnchantmentTable.class, "EnchantTable");
+            NAMES.put(legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityEndPortal.class, "Airportal");
+            NAMES.put(legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityBeacon.class, "Beacon");
+            NAMES.put(legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntitySkull.class, "Skull");
+            NAMES.put(legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityDaylightDetector.class, "DLDetector");
+            NAMES.put(legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityHopper.class, "Hopper");
+            NAMES.put(legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityComparator.class, "Comparator");
+            NAMES.put(legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityFlowerPot.class, "FlowerPot");
+            NAMES.put(legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityBanner.class, "Banner");
+            NAMES.put(legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityStructure.class, "Structure");
+            NAMES.put(legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityEndGateway.class, "EndGateway");
+            NAMES.put(legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityCommandBlock.class, "Control");
+        }
+    }
+
+    /**
+     * {@code TileEntity.classToNameMap}: a live view of the registered tile entities, class to name. The game's own classes have their old names, the mods'
+     * the name they were registered with. A put registers the class.
+     */
+    public static final Map<Class<?>, String> TILE_CLASS_TO_NAME = new AbstractMap<>() {
+        @Override
+        public String get(Object key) {
+            if (!(key instanceof Class<?> c)) return null;
+            if (c.getName().endsWith("net.minecraft.tileentity.TileEntityBrewingStand")) return "Cauldron";
+            String vanilla = VanillaTiles.NAMES.get(c);
+            return vanilla != null ? vanilla : org.kylebeep.legacyconnector.v1_12_2.bridge.TileEntityBridge1122.nameOf(c);
+        }
+
+        @Override
+        public boolean containsKey(Object key) {
+            return get(key) != null;
+        }
+
+        @Override
+        public String put(Class<?> key, String value) {
+            String old = get(key);
+            addMapping(key.asSubclass(legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntity.class), value);
+            return old;
+        }
+
+        @Override
+        public Set<Entry<Class<?>, String>> entrySet() {
+            Map<Class<?>, String> all = org.kylebeep.legacyconnector.v1_12_2.bridge.TileEntityBridge1122.names();
+            all.putAll(VanillaTiles.NAMES);
+            return java.util.Collections.unmodifiableMap(all).entrySet();
+        }
+    };
 }

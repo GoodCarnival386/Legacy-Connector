@@ -282,11 +282,13 @@ public final class Redirects1102 {
                 ? org.kylebeep.legacyconnector.core.EntityKinds.typeOf(e.mcc$entity) : null;
     }
 
-    private static void become(Object legacy, net.minecraft.world.entity.EntityType<? extends net.minecraft.world.entity.Mob> type) {
+    private static void become(Object any, net.minecraft.world.entity.EntityType<? extends net.minecraft.world.entity.Mob> type) {
+        Object legacy = legacyconnector.v1_12_2.net.minecraft.entity.passive.EntityHorse.mcc$ownView(any);
         if (modernType(legacy) == null) return;
         var e = (legacyconnector.v1_12_2.net.minecraft.entity.Entity) legacy;
         org.kylebeep.legacyconnector.core.EntityKinds.become(e.mcc$entity, type, fresh -> {
             if (fresh != e.mcc$entity) org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122.bind(e, fresh);
+            if (e instanceof legacyconnector.v1_12_2.net.minecraft.entity.passive.AbstractHorse h) h.mcc$rebound();
         });
     }
 
@@ -357,6 +359,22 @@ public final class Redirects1102 {
 
     public static void setHorseType(Object horse, legacyconnector.v1_12_2.net.minecraft.entity.passive.HorseType type) {
         if (type != null) setHorseType(horse, type.getOrdinal());
+    }
+
+    /** {@code horse.isChested()}: a donkey or mule that carries a chest (1.11 moved it to the chested horses as hasChest). */
+    public static boolean isChested(Object horse) {
+        if (horse instanceof legacyconnector.v1_12_2.net.minecraft.entity.passive.AbstractChestHorse c) return c.hasChest();
+        return chested(horse) instanceof net.minecraft.world.entity.animal.horse.AbstractChestedHorse c && c.hasChest();
+    }
+
+    /** {@code horse.setChested(chested)}: 1.10.2 kept the flag of a horse that cannot carry a chest too, but never showed it. */
+    public static void setChested(Object horse, boolean chested) {
+        if (horse instanceof legacyconnector.v1_12_2.net.minecraft.entity.passive.AbstractChestHorse c) c.setChested(chested);
+        else if (chested(horse) instanceof net.minecraft.world.entity.animal.horse.AbstractChestedHorse c) c.setChest(chested);
+    }
+
+    private static net.minecraft.world.entity.Entity chested(Object horse) {
+        return horse instanceof legacyconnector.v1_12_2.net.minecraft.entity.Entity e && !e.mcc$hosted() ? e.mcc$entity : null;
     }
 
     // ------------------------------------------------------------------ banners

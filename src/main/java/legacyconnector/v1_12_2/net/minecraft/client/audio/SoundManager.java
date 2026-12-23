@@ -35,6 +35,19 @@ public class SoundManager {
     public static void mcc$set$invPlayingSounds(SoundManager m, java.util.Map<ISound, String> value) {
     }
 
+    /** Phantom: the same sounds by source name (1.12's {@code playingSounds}, the map {@link #invPlayingSounds} is the inverse of); a snapshot too. */
+    @Deprecated
+    public java.util.Map<String, ISound> playingSounds;
+
+    public static java.util.Map<String, ISound> mcc$get$playingSounds(SoundManager m) {
+        java.util.Map<String, ISound> out = new java.util.HashMap<>();
+        mcc$get$invPlayingSounds(m).forEach((sound, source) -> out.put(source, sound));
+        return out;
+    }
+
+    public static void mcc$set$playingSounds(SoundManager m, java.util.Map<String, ISound> value) {
+    }
+
     public SoundManager(SoundHandler handler, legacyconnector.v1_12_2.net.minecraft.client.settings.GameSettings options) {
         this.sndHandler = handler;
     }
@@ -73,5 +86,12 @@ public class SoundManager {
 
     /** 1.12's paulscode sound system (it extends paulscode's {@code SoundSystem}, which mods cast {@code sndSystem} to): sources by name. */
     public static class SoundSystemStarterThread extends legacyconnector.v1_12_2.paulscode.sound.SoundSystem {
+        /** Also takes the names of {@link SoundManager#playingSounds}: those sounds play in the game's engine, not in the emulated sound system. */
+        @Override
+        public void setPitch(String sourcename, float value) {
+            if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()
+                    && org.kylebeep.legacyconnector.v1_12_2.client.LegacySounds1122.setPitch(sourcename, value)) return;
+            super.setPitch(sourcename, value);
+        }
     }
 }

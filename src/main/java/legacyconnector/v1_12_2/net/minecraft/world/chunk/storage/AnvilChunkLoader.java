@@ -16,6 +16,31 @@ public class AnvilChunkLoader implements IChunkLoader {
     /** The data fixer the loader was made with (the game's own loader upgrades chunk data). */
     private final legacyconnector.v1_12_2.net.minecraft.util.datafix.DataFixer fixer;
 
+    /**
+     * Up to 1.11: the positions of the chunks whose data is being written. A mod that copies the world folder waits until the set is empty. The game's own
+     * storage threads write the chunks now and show no such list, so asking for the size waits for them; nothing is left to write then, and the set is empty.
+     */
+    private final java.util.Set<legacyconnector.v1_12_2.net.minecraft.util.math.ChunkPos> pendingAnvilChunksCoordinates = new java.util.AbstractSet<>() {
+        @Override
+        public int size() {
+            mcc$awaitWrites();
+            return 0;
+        }
+
+        @Override
+        public java.util.Iterator<legacyconnector.v1_12_2.net.minecraft.util.math.ChunkPos> iterator() {
+            mcc$awaitWrites();
+            return java.util.Collections.emptyIterator();
+        }
+    };
+
+    /** Waits until the storage threads of every loaded dimension have written what they were given (a loader knows its folder, not its dimension). */
+    private static void mcc$awaitWrites() {
+        var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        if (server == null) return;
+        for (var level : server.getAllLevels()) level.getChunkSource().chunkMap.flushWorker();
+    }
+
     public AnvilChunkLoader(File chunkSaveLocationIn, legacyconnector.v1_12_2.net.minecraft.util.datafix.DataFixer dataFixerIn) {
         this.chunkSaveLocation = chunkSaveLocationIn;
         this.fixer = dataFixerIn;

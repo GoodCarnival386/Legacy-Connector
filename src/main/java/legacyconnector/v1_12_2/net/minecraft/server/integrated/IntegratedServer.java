@@ -35,6 +35,19 @@ public class IntegratedServer extends legacyconnector.v1_12_2.net.minecraft.serv
             legacyconnector.v1_12_2.net.minecraft.server.management.PlayerProfileCache profileCache) {
     }
 
+    /** Phantom field: {@link #mcc$get$isGamePaused}. */
+    @Deprecated
+    private boolean isGamePaused;
+
+    /** Whether the server stands still because the player has the game paused. */
+    public static boolean mcc$get$isGamePaused(IntegratedServer s) {
+        return mcc$server() instanceof net.minecraft.client.server.IntegratedServer host && host.isPaused();
+    }
+
+    /** The server sets it anew at the start of every tick from what the client says, in 1.12 as today, so a value from outside never lasted. */
+    public static void mcc$set$isGamePaused(IntegratedServer s, boolean value) {
+    }
+
     private static net.minecraft.server.MinecraftServer mcc$server() {
         return net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
     }

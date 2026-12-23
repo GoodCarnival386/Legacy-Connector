@@ -154,6 +154,45 @@ public abstract class EntityPlayer extends EntityLivingBase {
         }
     }
 
+    /** Phantom field: {@link #mcc$get$itemStackMainHand}. */
+    @Deprecated
+    private legacyconnector.v1_12_2.net.minecraft.item.ItemStack itemStackMainHand;
+    private legacyconnector.v1_12_2.net.minecraft.item.ItemStack mcc$local_itemStackMainHand = legacyconnector.v1_12_2.net.minecraft.item.ItemStack.EMPTY;
+    private static final java.lang.reflect.Field MCC$LAST_MAIN_HAND = mcc$lastMainHandField();
+
+    private static java.lang.reflect.Field mcc$lastMainHandField() {
+        try {
+            return net.neoforged.fml.util.ObfuscationReflectionHelper.findField(Player.class, "lastItemInMainHand");
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    /** The main hand's stack at the last tick: when the held one differs, the player's tick starts the attack cooldown again. */
+    public static legacyconnector.v1_12_2.net.minecraft.item.ItemStack mcc$get$itemStackMainHand(EntityPlayer p) {
+        if (p.mcc$entity instanceof Player m && MCC$LAST_MAIN_HAND != null) {
+            try {
+                return Stacks1122.fromModern((net.minecraft.world.item.ItemStack) MCC$LAST_MAIN_HAND.get(m));
+            } catch (IllegalAccessException e) {
+                // the one kept here
+            }
+        }
+        return p.mcc$local_itemStackMainHand;
+    }
+
+    public static void mcc$set$itemStackMainHand(EntityPlayer p, legacyconnector.v1_12_2.net.minecraft.item.ItemStack stack) {
+        var value = stack == null ? legacyconnector.v1_12_2.net.minecraft.item.ItemStack.EMPTY : stack;
+        if (p.mcc$entity instanceof Player m && MCC$LAST_MAIN_HAND != null) {
+            try {
+                MCC$LAST_MAIN_HAND.set(m, Stacks1122.toModern(value));
+                return;
+            } catch (IllegalAccessException e) {
+                // the one kept here
+            }
+        }
+        p.mcc$local_itemStackMainHand = value;
+    }
+
     /** Opens the book in the hand: a written book's screen (the server resolves its text components and tells the client). */
     public void openBook(legacyconnector.v1_12_2.net.minecraft.item.ItemStack stack, legacyconnector.v1_12_2.net.minecraft.util.EnumHand hand) {
         var m = mcc$entity instanceof Player pl ? pl : null;

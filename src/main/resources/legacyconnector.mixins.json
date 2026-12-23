@@ -28,6 +28,7 @@
     "IngredientCacheGeneration1201Mixin",
     "LegacyEnchantedBookFillMixin",
     "AdvancementHook1122Mixin",
+    "OpenContainerEvent1122Mixin",
     "ItemStackSameComponentsHook1122Mixin",
     "AdvancementVisibilityHook1122Mixin",
     "CriterionListenerHook1122Mixin",
@@ -585,6 +586,7 @@
     "OldWallNbt1152Mixin"
   ],
   "client": [
+    "DebugRenderer1122Mixin",
     "LocalPlayerPushOut1165Mixin",
     "BiomeColorsAccess1144",
     "OldWallCondition1152Mixin",
@@ -813,6 +815,7 @@
     "ModelDataManagerAccess",
     "MinecraftAttackMixin",
     "MinecraftFailedClick1122Mixin",
+    "MinecraftTickLength1122Mixin",
     "GameRendererPickHookMixin",
     "ArmorLayerHiddenHookMixin",
     "ClientLevelViewHookMixin",

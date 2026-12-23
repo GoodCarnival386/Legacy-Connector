@@ -121,6 +121,36 @@ public final class ModernAccess1122 {
         setInt(NO_JUMP_DELAY, e, v);
     }
 
+    private static final Field LERP_STEPS = find(LivingEntity.class, "lerpSteps");
+    private static final Field[] LERP = {find(LivingEntity.class, "lerpX"), find(LivingEntity.class, "lerpY"), find(LivingEntity.class, "lerpZ"),
+            find(LivingEntity.class, "lerpYRot"), find(LivingEntity.class, "lerpXRot")};
+
+    /** LivingEntity.lerpSteps (1.12 newPosRotationIncrements: ticks left until the entity is where the server said). */
+    public static int lerpSteps(LivingEntity e) {
+        return getInt(LERP_STEPS, e);
+    }
+
+    public static void setLerpSteps(LivingEntity e, int v) {
+        setInt(LERP_STEPS, e, v);
+    }
+
+    /** What the entity moves to: 0-2 the position, 3 the yaw, 4 the pitch (LivingEntity.lerpX ... lerpXRot; 1.12 interpTargetX ... interpTargetPitch). */
+    public static double lerpTarget(LivingEntity e, int part) {
+        try {
+            return LERP[part] == null ? 0.0D : LERP[part].getDouble(e);
+        } catch (IllegalAccessException ex) {
+            return 0.0D;
+        }
+    }
+
+    public static void setLerpTarget(LivingEntity e, int part, double v) {
+        try {
+            if (LERP[part] != null) LERP[part].setDouble(e, v);
+        } catch (IllegalAccessException ex) {
+            // keeps the modern value
+        }
+    }
+
     private static final Field LAST_HURT = find(LivingEntity.class, "lastHurt");
 
     /** LivingEntity.lastHurt: the damage of the last hit (the invulnerability window compares the next hit against it; legacy EntityLivingBase.lastDamage). */

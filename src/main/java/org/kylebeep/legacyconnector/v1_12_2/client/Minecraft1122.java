@@ -61,6 +61,26 @@ public final class Minecraft1122 {
         mc().resizeDisplay();
     }
 
+    /**
+     * Stops the single player server and waits until its thread has ended, so its world folder is complete and free. The wait has an end (a minute): a server
+     * that hangs must not hang the window with it. Called on the server's own thread it only asks, since that thread cannot wait for itself.
+     */
+    public static void stopIntegratedServer() {
+        var server = mc().getSingleplayerServer();
+        if (server == null) return;
+        server.halt(false);
+        if (server.isSameThread()) return;
+        long end = System.nanoTime() + java.util.concurrent.TimeUnit.MINUTES.toNanos(1);
+        while (!server.isShutdown() && System.nanoTime() < end) {
+            try {
+                Thread.sleep(10L);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return;
+            }
+        }
+    }
+
     /** Crashes the game with the report, as 1.12 did on its next frame. */
     public static void crash(legacyconnector.v1_12_2.net.minecraft.crash.CrashReport report) {
         Throwable cause = report.getCrashCause() == null ? new RuntimeException(report.getDescription()) : report.getCrashCause();

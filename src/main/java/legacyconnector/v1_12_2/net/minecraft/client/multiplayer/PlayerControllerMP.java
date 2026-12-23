@@ -259,6 +259,16 @@ public class PlayerControllerMP {
         return m == null ? legacyconnector.v1_12_2.net.minecraft.world.GameType.NOT_SET : legacyconnector.v1_12_2.net.minecraft.world.GameType.mcc$of(m.getPlayerMode());
     }
 
+    /** Sets what the current game type allows (flying, building, no damage) on that player. */
+    public void setPlayerCapabilities(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player) {
+        getCurrentGameType().configurePlayerCapabilities(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer.mcc$get$capabilities(player));
+    }
+
+    /** Turns the player around: a new player looks along the negative z axis. */
+    public void flipPlayer(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player) {
+        legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer.mcc$set$rotationYaw(player, -180.0F);
+    }
+
     public boolean isSpectatorMode() {
         var m = mode();
         return m != null && m.getPlayerMode() == net.minecraft.world.level.GameType.SPECTATOR;

@@ -158,10 +158,37 @@ public final class LegacySounds1122 {
         synchronized (PLAYING) {
             for (var e : PLAYING.entrySet()) {
                 var value = e.getValue().get();
-                if (value != null && manager.isActive(value)) out.put(e.getKey(), Integer.toHexString(System.identityHashCode(value)));
+                if (value != null && manager.isActive(value)) out.put(e.getKey(), sourceName(value));
             }
         }
         return out;
+    }
+
+    private static String sourceName(SoundInstance sound) {
+        return Integer.toHexString(System.identityHashCode(sound));
+    }
+
+    /**
+     * Sets the pitch of a sound of {@link #playing()} by its source name (1.12's {@code sndSystem.setPitch(channel, pitch)}). False when no legacy sound has
+     * that name.
+     */
+    public static boolean setPitch(String source, float pitch) {
+        SoundInstance found = null;
+        synchronized (PLAYING) {
+            for (var ref : PLAYING.values()) {
+                var value = ref.get();
+                if (value != null && sourceName(value).equals(source)) found = value;
+            }
+        }
+        if (found == null) return false;
+        Object engine = Fields1122.get(net.minecraft.client.sounds.SoundManager.class, Minecraft.getInstance().getSoundManager(), "soundEngine");
+        if (engine != null && Fields1122.get(net.minecraft.client.sounds.SoundEngine.class, engine, "instanceToChannel") instanceof Map<?, ?> channels
+                // the engine may play the sound as its wrapper (SoundEngineWrappedSoundMixin)
+                && channels.get(org.kylebeep.legacyconnector.v1_7_10.client.LegacyAttenuation.playing(found))
+                        instanceof net.minecraft.client.sounds.ChannelAccess.ChannelHandle channel) {
+            channel.execute(c -> c.setPitch(pitch));
+        }
+        return true;
     }
 
     public static void stop(ISound sound) {

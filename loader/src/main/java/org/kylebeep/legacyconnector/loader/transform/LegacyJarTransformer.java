@@ -1017,6 +1017,7 @@ public final class LegacyJarTransformer {
             LegacyVersion tables = jar.sourceVersion != null && jar.sourceVersion.isSourceOn1122() && version == LegacyVersion.V1_12_2 ? jar.sourceVersion : version;
             if (jar.sourceVersion == LegacyVersion.V1_7_2) result.compatRedirects += Mc172Calls.apply(node);
             result.compatRedirects += ForwardRedirects.apply(node, tables, hierarchy);
+            result.compatRedirects += Horses1102.apply(node, hierarchy, tables);
             if (MergedTypes.apply(node) > 0) hierarchy.addLocal(ClassInfo.of(node));
             InterfaceFlags.apply(node, hierarchy);
             int bridged = BridgeMethods.apply(node, hierarchy, tables) + Forward1112.apply(node, hierarchy, tables);

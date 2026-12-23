@@ -513,4 +513,18 @@ public abstract class AbstractHorse extends EntityAnimal implements legacyconnec
             playSound(legacyconnector.v1_12_2.net.minecraft.init.SoundEvents.ENTITY_HORSE_BREATHE, soundTypeIn.getVolume() * 0.6F, soundTypeIn.getPitch());
         }
     }
+
+    private EntityHorse.AnyHorse mcc$anyHorse;
+
+    /** This animal as 1.10.2's {@code EntityHorse} (see {@link EntityHorse#mcc$anyHorse}); the same object each time. */
+    EntityHorse mcc$anyHorse() {
+        if (mcc$anyHorse == null) mcc$anyHorse = new EntityHorse.AnyHorse(this);
+        mcc$anyHorse.mcc$sync();
+        return mcc$anyHorse;
+    }
+
+    /** After this view got another modern animal (a changed horse kind). */
+    public void mcc$rebound() {
+        if (mcc$anyHorse != null) mcc$anyHorse.mcc$sync();
+    }
 }

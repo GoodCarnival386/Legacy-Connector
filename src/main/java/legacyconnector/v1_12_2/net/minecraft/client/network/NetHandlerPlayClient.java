@@ -188,4 +188,17 @@ public class NetHandlerPlayClient implements legacyconnector.v1_12_2.net.minecra
         }
         return out;
     }
+
+    /** 1.9 to 1.12's sound by name ({@code SPacketCustomSound}): one that no sound event is registered for plays too. Mods call it to play their own. */
+    public void handleCustomSound(legacyconnector.v1_12_2.net.minecraft.network.play.server.SPacketCustomSound packet) {
+        if (packet == null) return;
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        Runnable play = () -> legacyconnector.v1_12_2.net.minecraft.client.Minecraft.getMinecraft().getSoundHandler().playSound(
+                new legacyconnector.v1_12_2.net.minecraft.client.audio.PositionedSoundRecord(
+                        new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation(packet.getSoundName()), packet.getCategory(), packet.getVolume(),
+                        packet.getPitch(), false, 0, legacyconnector.v1_12_2.net.minecraft.client.audio.ISound.AttenuationType.LINEAR,
+                        (float) packet.getX(), (float) packet.getY(), (float) packet.getZ()));
+        if (mc.isSameThread()) play.run();
+        else mc.execute(play);
+    }
 }

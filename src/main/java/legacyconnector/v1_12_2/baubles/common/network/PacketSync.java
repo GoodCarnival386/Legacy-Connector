@@ -20,6 +20,11 @@ public class PacketSync implements IMessage {
     public PacketSync() {
     }
 
+    /** Before Minecraft 1.12 the message took the stack out of the slot itself. */
+    public PacketSync(EntityPlayer p, int slot) {
+        this(p, slot, BaublesApi.getBaublesHandler(p).getStackInSlot(slot));
+    }
+
     public PacketSync(EntityPlayer p, int slot, ItemStack bauble) {
         this.slot = (byte) slot;
         this.bauble = bauble;

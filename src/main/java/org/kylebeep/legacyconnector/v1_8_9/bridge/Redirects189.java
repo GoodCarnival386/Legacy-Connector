@@ -765,11 +765,6 @@ public final class Redirects189 {
         particle.mcc$canCollide(!noClip);
     }
 
-    /** {@code RenderBiped.modelBipedMain}: the renderer's model. */
-    public static legacyconnector.v1_12_2.net.minecraft.client.model.ModelBiped modelBipedMain(legacyconnector.v1_12_2.net.minecraft.client.renderer.entity.RenderLivingBase<?> renderer) {
-        return renderer.getMainModel() instanceof legacyconnector.v1_12_2.net.minecraft.client.model.ModelBiped biped ? biped : null;
-    }
-
     /** {@code Block.getMixedBrightnessForBlock}: sky and block light of the place, with the block's own light. */
     public static int mixedBrightness(Object block, legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
         return ((Block) block).getPackedLightmapCoords(world.getBlockState(pos), world, pos);

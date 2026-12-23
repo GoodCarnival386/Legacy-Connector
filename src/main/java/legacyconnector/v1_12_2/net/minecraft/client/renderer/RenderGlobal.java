@@ -41,6 +41,9 @@ public class RenderGlobal implements legacyconnector.v1_12_2.net.minecraft.clien
     public ChunkRenderContainer renderContainer = new VboRenderList();
     /** The grid of render chunks (the game's: a view of its sections, see {@link ViewFrustum}). */
     public ViewFrustum viewFrustum;
+    /** The chunk builder (a view of the game's section dispatcher; mods build chunks at once through it). */
+    public legacyconnector.v1_12_2.net.minecraft.client.renderer.chunk.ChunkRenderDispatcher renderDispatcher =
+            new legacyconnector.v1_12_2.net.minecraft.client.renderer.chunk.ChunkRenderDispatcher();
 
     /**
      * 1.12.2's entry of the visible-chunk search ({@code renderInfos}): a chunk, the side it was reached from, the sides already crossed

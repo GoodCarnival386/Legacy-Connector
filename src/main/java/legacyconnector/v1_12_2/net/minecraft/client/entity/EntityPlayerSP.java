@@ -43,8 +43,16 @@ public class EntityPlayerSP extends AbstractClientPlayer {
         if (component != null) mcc$player().displayClientMessage(component.mcc$modern(), false);
     }
 
-    /** The software name the server announced ("vanilla", "forge", a proxy's), null until it has. */
+    private String mcc$serverBrand;
+
+    /** Stores a server name in this player: {@link #getServerBrand()} answers it from then on. */
+    public void setServerBrand(String brand) {
+        this.mcc$serverBrand = brand;
+    }
+
+    /** The software name the server announced ("vanilla", "forge", a proxy's), null until it has; a name a mod stored in this player comes first. */
     public String getServerBrand() {
+        if (mcc$serverBrand != null) return mcc$serverBrand;
         var connection = net.minecraft.client.Minecraft.getInstance().getConnection();
         return connection == null ? null : connection.serverBrand();
     }
@@ -84,7 +92,7 @@ public class EntityPlayerSP extends AbstractClientPlayer {
 
     /** How far the jump bar of a mount is charged (0 to 1). */
     public float getHorseJumpPower() {
-        return mcc$local().getJumpRidingScale();
+        return mcc$get$horseJumpPower(this);
     }
 
     /** Asks the server to open the inventory of the horse the player rides. */
@@ -250,5 +258,54 @@ public class EntityPlayerSP extends AbstractClientPlayer {
     public boolean isRowingBoat() {
         var p = mcc$local();
         return p.getControlledVehicle() instanceof net.minecraft.world.entity.vehicle.Boat && p.isHandsBusy();
+    }
+
+    // ------------------------------------------------------------------ the charge of a mount's jump, and the sprint count
+
+    /** Phantoms: the ticks the jump key was held on a mount (-10 after it was let go) and the charge from 0 to 1. A player a mod made keeps its own. */
+    @Deprecated
+    protected int horseJumpPowerCounter;
+    @Deprecated
+    protected float horseJumpPower;
+    private int mcc$ownJumpCounter;
+    private float mcc$ownJumpPower;
+    /** Phantom: the ticks since {@link #setSprinting} was last called (every living update adds one). */
+    @Deprecated
+    public int sprintingTicksLeft;
+    private int mcc$sprintZero;
+    private int mcc$ownSprintTicks;
+
+    public static int mcc$get$horseJumpPowerCounter(EntityPlayerSP p) {
+        return p.mcc$entity instanceof net.minecraft.client.player.LocalPlayer ? (Integer) p.mcc$read("jumpRidingTicks", 0) : p.mcc$ownJumpCounter;
+    }
+
+    public static void mcc$set$horseJumpPowerCounter(EntityPlayerSP p, int v) {
+        if (p.mcc$entity instanceof net.minecraft.client.player.LocalPlayer) p.mcc$write("jumpRidingTicks", v);
+        else p.mcc$ownJumpCounter = v;
+    }
+
+    public static float mcc$get$horseJumpPower(EntityPlayerSP p) {
+        return p.mcc$entity instanceof net.minecraft.client.player.LocalPlayer local ? local.getJumpRidingScale() : p.mcc$ownJumpPower;
+    }
+
+    public static void mcc$set$horseJumpPower(EntityPlayerSP p, float v) {
+        if (p.mcc$entity instanceof net.minecraft.client.player.LocalPlayer) p.mcc$write("jumpRidingScale", v);
+        else p.mcc$ownJumpPower = v;
+    }
+
+    /** The game keeps no such count: it is the player's age since the last call here, so a change the game itself makes does not start it anew. */
+    public static int mcc$get$sprintingTicksLeft(EntityPlayerSP p) {
+        return p.mcc$entity == null ? p.mcc$ownSprintTicks : p.mcc$entity.tickCount - p.mcc$sprintZero;
+    }
+
+    public static void mcc$set$sprintingTicksLeft(EntityPlayerSP p, int v) {
+        if (p.mcc$entity == null) p.mcc$ownSprintTicks = v;
+        else p.mcc$sprintZero = p.mcc$entity.tickCount - v;
+    }
+
+    @Override
+    public void setSprinting(boolean value) {
+        super.setSprinting(value);
+        mcc$set$sprintingTicksLeft(this, 0);
     }
 }

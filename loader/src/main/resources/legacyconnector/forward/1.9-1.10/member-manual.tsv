@@ -15,3 +15,5 @@ G	net/minecraft/init/Blocks	SPRUCE_DOOR	Lnet/minecraft/block/Block;	sfield	org/k
 M	net/minecraft/client/renderer/ActiveRenderInfo	getPosition	()Lnet/minecraft/util/math/Vec3d;	getCameraPosition
 G	net/minecraft/item/ItemStack	animationsToGo	I	=	getAnimationsToGo	()I
 S	net/minecraft/item/ItemStack	animationsToGo	I	org/kylebeep/legacyconnector/v1_9_4/bridge/Redirects194	setAnimationsToGo	(Lnet/minecraft/item/ItemStack;I)V
+# TileEntity.classToNameMap was the string-keyed tile entity registry up to 1.10.2 (aqk.g; 1.11: REGISTRY); the helper's map is a live view of it
+G	net/minecraft/tileentity/TileEntity	classToNameMap	Ljava/util/Map;	sfield	org/kylebeep/legacyconnector/v1_9_4/bridge/Redirects194	TILE_CLASS_TO_NAME

@@ -319,7 +319,7 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
     public void mcc$superAiStep() {
         super.aiStep();
         // 1.12 counted the interpolation steps down in onLivingUpdate; the modern entity counts its own
-        if (legacy instanceof EntityLiving l && !HookState1122.customLerp(legacy)) l.newPosRotationIncrements = lerpSteps;
+        if (legacy instanceof EntityLiving l && !HookState1122.customLerp(legacy)) l.mcc$interpolationSteps = lerpSteps;
     }
 
     @Override

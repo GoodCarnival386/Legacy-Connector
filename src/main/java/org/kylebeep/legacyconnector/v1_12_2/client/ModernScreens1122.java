@@ -31,6 +31,7 @@ public final class ModernScreens1122 {
         try {
             if (screen instanceof TitleScreen) return new MainMenuView(screen);
             if (screen instanceof net.minecraft.client.gui.screens.PauseScreen) return new PauseView(screen);
+            if (screen instanceof net.minecraft.client.gui.screens.ShareToLanScreen) return new ShareToLanView(screen);
             if (screen instanceof net.minecraft.client.gui.screens.options.controls.ControlsScreen cs) return new ControlsView(cs);
             if (screen instanceof net.minecraft.client.gui.screens.worldselection.SelectWorldScreen ws) return new WorldSelectionView(ws);
             if (screen instanceof net.minecraft.client.gui.screens.worldselection.CreateWorldScreen) return new CreateWorldView(screen);
@@ -111,6 +112,29 @@ public final class ModernScreens1122 {
             }
             org.slf4j.LoggerFactory.getLogger("LegacyConnector/Gui").warn("World type {} picked for the create-world screen is not offered as a world preset ({})",
                     type.getName(), wanted);
+        }
+    }
+
+    /** The modern "Open to LAN" screen as GuiShareToLan, which mods replace with their own (they take the parent from it). */
+    public static final class ShareToLanView extends legacyconnector.v1_12_2.net.minecraft.client.gui.GuiShareToLan implements ScreenEvents1122.Modern {
+        private final java.lang.ref.WeakReference<Screen> modern;
+
+        ShareToLanView(Screen modern) {
+            super(Fields1122.get(net.minecraft.client.gui.screens.ShareToLanScreen.class, modern, "lastScreen") instanceof Screen last
+                    ? ScreenEvents1122.legacyOf(last) : null);
+            this.modern = new java.lang.ref.WeakReference<>(modern);
+            init(this, modern);
+        }
+
+        @Override
+        public Screen mcc$modern() {
+            return modern.get();
+        }
+
+        @Override
+        public void mcc$sync() {
+            Screen s = modern.get();
+            if (s != null) setGuiSize(s.width, s.height);
         }
     }
 
