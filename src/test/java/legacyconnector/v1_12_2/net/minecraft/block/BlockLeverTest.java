@@ -7,10 +7,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.HashSet;
 import java.util.List;
 import legacyconnector.v1_12_2.net.minecraft.block.BlockLever.EnumOrientation;
+import legacyconnector.v1_12_2.net.minecraft.block.material.Material;
 import legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState;
 import legacyconnector.v1_12_2.net.minecraft.util.EnumFacing;
 import legacyconnector.v1_12_2.net.minecraft.util.Mirror;
 import legacyconnector.v1_12_2.net.minecraft.util.Rotation;
+import legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos;
+import legacyconnector.v1_12_2.net.minecraft.world.World;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -60,8 +63,8 @@ class BlockLeverTest {
     @Test
     void theShapeFollowsTheSideItHangsOn() {
         var lever = new ModLever();
-        assertEquals(0.6D, lever.getBoundingBox(lever.getStateFromMeta(5), null, null).maxY);
-        assertEquals(0.4D, lever.getBoundingBox(lever.getStateFromMeta(0), null, null).minY);
+        assertEquals((double) 0.6F, lever.getBoundingBox(lever.getStateFromMeta(5), null, null).maxY);
+        assertEquals((double) 0.4F, lever.getBoundingBox(lever.getStateFromMeta(0), null, null).minY);
         assertEquals(0.375D, lever.getBoundingBox(lever.getStateFromMeta(1), null, null).maxX);
         assertFalse(lever.isFullCube(lever.getDefaultState()));
         assertFalse(lever.isOpaqueCube(lever.getDefaultState()));
@@ -76,5 +79,50 @@ class BlockLeverTest {
         assertEquals(EnumOrientation.UP_Z, lever.withRotation(floor, Rotation.CLOCKWISE_90).getValue(BlockLever.FACING));
         assertEquals(EnumOrientation.UP_X, lever.withRotation(floor, Rotation.CLOCKWISE_180).getValue(BlockLever.FACING));
         assertEquals(EnumOrientation.SOUTH, lever.withMirror(north, Mirror.LEFT_RIGHT).getValue(BlockLever.FACING));
+    }
+
+    /** A world that holds the lever and, wherever else one looks, a solid block. */
+    private static final class SolidWorld extends World {
+        final IBlockState solid = new Block(Material.ROCK) { }.getDefaultState();
+        boolean gone;
+
+        SolidWorld() {
+            super((net.minecraft.world.level.LevelAccessor) null);
+        }
+
+        @Override
+        public IBlockState getBlockState(BlockPos pos) {
+            return solid;
+        }
+
+        @Override
+        public boolean setBlockToAir(BlockPos pos) {
+            gone = true;
+            return true;
+        }
+    }
+
+    /** The original's neighborChanged asks canPlaceBlockAt first (checkCanSurvive), then the side the lever hangs on. */
+    @Test
+    void aModsOwnPlacingRuleAlsoMakesItFall() {
+        for (boolean allowed : new boolean[] {true, false}) {
+            int[] drops = {0};
+            var lever = new BlockLever() {
+                @Override
+                public boolean canPlaceBlockAt(World world, BlockPos pos) {
+                    return allowed;
+                }
+
+                @Override
+                public void dropBlockAsItemWithChance(World world, BlockPos pos, IBlockState state, float chance, int fortune) {
+                    drops[0]++;
+                }
+            };
+            var world = new SolidWorld();
+            var pos = new BlockPos(3, 70, 5);
+            lever.neighborChanged(lever.getDefaultState().withProperty(BlockLever.FACING, EnumOrientation.UP_X), world, pos, lever, pos.down());
+            assertEquals(!allowed, world.gone, "its block is solid, its own rule says " + allowed);
+            assertEquals(allowed ? 0 : 1, drops[0]);
+        }
     }
 }

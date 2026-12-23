@@ -65,7 +65,10 @@ public final class ItemStackNbt {
     }
 
     public static CompoundTag getTag(ItemStack stack) {
-        if (stack.isEmpty()) return null;
+        if (stack.isEmpty()) {
+            ItemStack kept = emptied(stack);
+            return kept != null ? getTag(kept) : EMPTY_TAGS.isEmpty() ? null : EMPTY_TAGS.get(stack);
+        }
         CustomData data = WaitingItemData.adopt(stack, stack.get(DataComponents.CUSTOM_DATA));
         // an explicitly empty custom data is an empty tag, as in 1.20.1 (`if (!hasTag()) setTag(new CompoundTag()); getTag().put(...)` is a common pattern)
         if (data != null) return new LiveItemTag(stack, detach(stack, data)); // live: a mod that mutates what hasTag/getTag handed out keeps working
@@ -185,13 +188,74 @@ public final class ItemStackNbt {
         return legacy;
     }
 
+    /** 1.20.1 (and 1.16.5 to 1.19.2): the stack is not empty and its tag holds something. */
     public static boolean hasTag(ItemStack stack) {
-        return getTag(stack) != null;
+        if (stack.isEmpty()) return false;
+        CompoundTag tag = getTag(stack);
+        return tag != null && !tag.isEmpty();
+    }
+
+    // ------------------------------------------------------------------ empty stacks
+
+    /**
+     * Tags of stacks without an item ({@code ItemStack.EMPTY}, a stack of air). The tag was a plain field: {@code getOrCreateTag}, {@code setTag} and
+     * {@code addTagElement} wrote it and {@code getTag} read it back without asking whether the stack is empty (only {@code hasTag} did), and
+     * {@code EMPTY.copy()} is {@code EMPTY}, so a mod can build data on "an empty copy" and read it again (Forge 1.20.1-47.4.0 ItemStack). 1.21.1's empty
+     * stacks answer no components. Weak keys compare by identity.
+     */
+    private static final java.util.Map<ItemStack, CompoundTag> EMPTY_TAGS = new com.google.common.collect.MapMaker().weakKeys().makeMap();
+
+    /** A stack whose count reached 0 to a stack of one over the same item and components: its 1.20.1 tag stayed readable and writable. */
+    private static final java.util.Map<ItemStack, ItemStack> EMPTIED = new com.google.common.collect.MapMaker().weakKeys().makeMap();
+
+    private static final java.lang.reflect.Field ITEM = stackField("item"), COMPONENTS = stackField("components");
+    private static final java.lang.reflect.Constructor<ItemStack> OVER = overConstructor();
+
+    private static java.lang.reflect.Field stackField(String name) {
+        try {
+            java.lang.reflect.Field f = ItemStack.class.getDeclaredField(name);
+            org.kylepitcock.legacyconnector.compat.jdk.ReflectionCompat.setAccessible(f, true);
+            return f;
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return null;
+        }
+    }
+
+    private static java.lang.reflect.Constructor<ItemStack> overConstructor() {
+        try {
+            java.lang.reflect.Constructor<ItemStack> c = ItemStack.class.getDeclaredConstructor(net.minecraft.world.level.ItemLike.class, int.class,
+                    net.minecraft.core.component.PatchedDataComponentMap.class);
+            org.kylepitcock.legacyconnector.compat.jdk.ReflectionCompat.setAccessible(c, true);
+            return c;
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return null;
+        }
+    }
+
+    /** The stack of one sharing the components of {@code stack}, whose count is 0; null for a stack without an item. */
+    private static ItemStack emptied(ItemStack stack) {
+        if (stack == ItemStack.EMPTY || ITEM == null || COMPONENTS == null || OVER == null) return null;
+        try {
+            Item item = (Item) ITEM.get(stack);
+            if (item == null || item == net.minecraft.world.item.Items.AIR) return null;
+            Object components = COMPONENTS.get(stack);
+            ItemStack kept = EMPTIED.get(stack);
+            if (kept == null || COMPONENTS.get(kept) != components) {
+                kept = OVER.newInstance(item, 1, components);
+                EMPTIED.put(stack, kept);
+            }
+            return kept.isEmpty() ? null : kept;
+        } catch (ReflectiveOperationException e) {
+            return null;
+        }
     }
 
     /** A private custom data tag that writes through to the stack; the number keys that are components now go to them ({@link LiveItemTag}). */
     public static CompoundTag getOrCreateTag(ItemStack stack) {
-        if (stack.isEmpty()) return new CompoundTag();
+        if (stack.isEmpty()) {
+            ItemStack kept = emptied(stack);
+            return kept != null ? getOrCreateTag(kept) : EMPTY_TAGS.computeIfAbsent(stack, s -> new CompoundTag());
+        }
         CustomData data = WaitingItemData.adopt(stack, stack.get(DataComponents.CUSTOM_DATA));
         LiveItemTag tag = new LiveItemTag(stack, detach(stack, data == null ? CustomData.EMPTY : data));
         tag.absorb(); // asking for a tag to write into: number keys left in the custom data move to their components now (getTag only reads)
@@ -235,7 +299,13 @@ public final class ItemStackNbt {
     }
 
     public static CompoundTag getOrCreateTagElement(ItemStack stack, String key) {
-        if (stack.isEmpty()) return new CompoundTag();
+        if (stack.isEmpty()) {
+            ItemStack kept = emptied(stack);
+            if (kept != null) return getOrCreateTagElement(kept, key);
+            CompoundTag own = getOrCreateTag(stack);
+            if (!own.contains(key, Tag.TAG_COMPOUND)) own.put(key, new CompoundTag());
+            return own.getCompound(key);
+        }
         LiveItemTag tag = view(stack);
         // an absent component key: getCompound's tag comes to the stack with its first write, and no empty one is left in the custom data
         boolean onFirstWrite = tag.isComponentKey(key) && tag.get(key) == null;
@@ -247,20 +317,32 @@ public final class ItemStackNbt {
 
     /** The 1.20.1 {@code setTag}: null clears; converted keys go to their components, the rest to custom data. */
     public static void setTag(ItemStack stack, CompoundTag tag) {
-        if (stack.isEmpty()) return;
+        if (stack.isEmpty()) {
+            ItemStack kept = emptied(stack);
+            if (kept != null) setTag(kept, tag);
+            else if (tag == null) EMPTY_TAGS.remove(stack);
+            else EMPTY_TAGS.put(stack, tag);
+            return;
+        }
         // through the put-back method, where mods inject into setTag
         if ((Object) stack instanceof LegacyStackTag s) s.setTag(tag);
         else LiveItemTag.replace(stack, tag);
     }
 
     public static void addTagElement(ItemStack stack, String key, Tag value) {
-        if (!stack.isEmpty()) view(stack).put(key, value);
+        ItemStack kept = stack.isEmpty() ? emptied(stack) : stack;
+        if (kept != null) view(kept).put(key, value);
+        else getOrCreateTag(stack).put(key, value);
     }
 
     public static void removeTagKey(ItemStack stack, String key) {
         CompoundTag tag = getTag(stack);
         if (tag == null || !tag.contains(key)) return;
         tag.remove(key);
+        if (stack.isEmpty()) {
+            if (tag.isEmpty()) setTag(stack, null);
+            return;
+        }
         // 1.20.1 dropped a tag that became empty
         CustomData data = stack.get(DataComponents.CUSTOM_DATA);
         if (data != null && data.isEmpty()) stack.remove(DataComponents.CUSTOM_DATA);
