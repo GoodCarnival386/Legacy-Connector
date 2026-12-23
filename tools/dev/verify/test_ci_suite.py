@@ -52,6 +52,26 @@ class Judge(unittest.TestCase):
         self.assertEqual("NOT RUN", verdict(doc=PART, checks=[check])[3][0][2])
 
 
+class Headers(unittest.TestCase):
+    def test_a_check_answered_with_other_jars_and_the_suites_own(self):
+        with tempfile.TemporaryDirectory() as d:
+            note = os.path.join(d, "worker-n.md")
+            with open(note, "w") as f:
+                f.write("## Server checks owed\n\n```checks\ncheck: far\ncommand: run it\nexpect-log: DONE\nreject-log: BAD\n```\n")
+            text = "# answers: worker-n / far\n# answers: worker-n / old\n# expect: blocks_ok > 0\n1.7.10 Foo\n"
+            rows = verdict(checks=ci_suite.owed("s", FULL, [note], text), log=SAVED + "[1Jan 10:00] [Server thread/INFO] [x/]: SERVERSCRIPT: a\nDONE\n[1Jan 10:00] [x/INFO] [y/]: BAD\n")[3]
+        # BAD stands in a line the check's command would not have printed
+        self.assertEqual({"far": "PASS", "old": "NOT RUN", "the suite's own": "PASS"}, {r[1]: r[2] for r in rows})
+
+    def test_every_script_line_names_a_script(self):
+        for s in suite_jars.known():
+            ci_suite.script_run(ci_suite.read(os.path.join(suite_jars.SUITES, s + ".txt")))
+        self.assertTrue(ci_suite.script_run("# script: lib+mod-sweep-1122 200 100\n")[0])
+        for bad in ("nosuch 1 1", "../lib 1 1", "lib", "lib 1 1;id"):
+            with self.assertRaises(ValueError):
+                ci_suite.script_run("# script: " + bad + "\n")
+
+
 class Published(unittest.TestCase):
     def test_the_log_keeps_the_layers_lines_and_no_text_of_a_mod(self):
         frames = "".join("\tat mod.A.b(A.java:%d)\n" % i for i in range(40))
@@ -85,6 +105,7 @@ class Manifests(unittest.TestCase):
     def test_only_known_names_pass(self):
         self.assertEqual(["mc189", "mc194"], suite_jars.chosen(" mc189, mc194\nmc189 "))
         self.assertEqual(suite_jars.default_suites(), suite_jars.chosen(""))
+        self.assertTrue(all(s.startswith("owed-") for s in suite_jars.chosen("owed")))
         for bad in ("nosuch", "../mc189", "mc189;id", "$(id)", "mc189\"}", "-x", "default.txt"):
             with self.assertRaises(ValueError):
                 suite_jars.chosen(bad)

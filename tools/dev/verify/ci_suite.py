@@ -4,6 +4,11 @@ tools/dev/verify.sh for it, judges the run and the notes' owed checks on it, and
 
 usage: MINECRAFT_EULA=true python3 tools/dev/verify/ci_suite.py <suite>        exit 0 only for a run that started, tested, saved and lost nothing
 
+Header lines of a suite file only this script reads (verify.sh takes them for comments):
+  # script: [lib+]<name> <autostop ticks> <first tick>    a file of tools/dev/server-scripts (or its scenarios/), run on every server tick
+  # answers: <note file> / <check>                        that owed check is judged on this run although the note names other jars (the header says which differ)
+  # expect: | expect-log: | reject-log: | control-log:    a check of the suite itself, as in the notes' check blocks
+
 A jar without a public source is named, the suite then runs without it and is NOT compared with its baseline (it was recorded with that jar).
 Always a failure, whatever the baseline says: no result, a timeout, an exit code other than 0, a crash report, a server that did not finish its self
 tests. Published: metrics, this report and a log of the layer's own lines, errors and stack frames; never a jar, a translated class or a full log.
@@ -24,10 +29,10 @@ import picker  # noqa: E402
 import suite_jars  # noqa: E402
 import verify  # noqa: E402
 
-LINE_CHARS, FRAMES, LOG_BYTES = 300, 12, 2 << 20
+LINE_CHARS, FRAMES, SCRIPT_LINES, LOG_BYTES = 300, 12, 200, 2 << 20
 STAMPED = re.compile(r"^\[[^\]]{4,40}\] \[")
 WANTED = re.compile(r"/(?:ERROR|FATAL)\]|Legacy ?Connector|Legacy mods|Legacy content|Legacy \d|\d content registered|SELF TEST|SUMMARY|SILENT FAILURE|"
-                    r"BEHAVIOUR TEST|REAL LEVEL GUARD|item placement|Loading \d+ legacy|\bDone \(|Test autostop|All dimensions are saved")
+                    r"SERVERSCRIPT|SOLIDITY|BEHAVIOUR TEST|REAL LEVEL GUARD|item placement|Loading \d+ legacy|\bDone \(|Test autostop|All dimensions are saved")
 TRACE = re.compile(r"^(?:Caused by: |\s*Suppressed: |Exception in thread |[\w.$]+(?:Exception|Error)\b)")
 
 
@@ -57,12 +62,14 @@ def wrong_picks(doc, folder):
 
 def trim(text):
     """The lines worth publishing: the layer's own, errors, and the first frames of each trace. What a mod prints over several lines is dropped."""
-    out, frames, size = [], 0, 0
+    out, frames, size, script = [], 0, 0, 0
     for line in text.splitlines():
         if STAMPED.match(line):
-            frames = 0
+            frames, script = 0, SCRIPT_LINES if "SERVERSCRIPT" in line else 0
             if not WANTED.search(line):
                 continue
+        elif script:  # a server script's result goes on over several lines; the scripts are ours
+            script -= 1
         elif TRACE.match(line):
             frames = 0
         elif re.match(r"^\s+at [\w.$/<>@%-]+\(", line):
@@ -80,19 +87,61 @@ def trim(text):
     return "\n".join(out) + "\n"
 
 
-def owed(suite, doc, notes):
-    """The notes' checks this suite answers: those that name it, and jar checks whose files are all in it."""
+def headers(text, key):
+    return [m.strip() for m in re.findall(r"(?m)^#[ \t]*%s:[ \t]*(.+?)[ \t\r]*$" % re.escape(key), text)]
+
+
+def script_run(text, root=ROOT):
+    """(source text, autostop ticks, first tick) of a suite's `# script:` line, or None."""
+    lines = headers(text, "script")
+    if not lines:
+        return None
+    hit = re.match(r"^(lib\+)?([a-z0-9][a-z0-9-]*) (\d{1,5}) (\d{1,4})$", lines[0])
+    if len(lines) > 1 or not hit:
+        raise ValueError("bad script line: " + "; ".join(lines))
+    folder, source = os.path.join(root, "tools", "dev", "server-scripts"), ""
+    for name in ([hit.group(1)[:-1]] if hit.group(1) else []) + [hit.group(2)]:
+        path = next((p for p in (os.path.join(folder, "scenarios", name + ".js"), os.path.join(folder, name + ".js")) if os.path.isfile(p)), None)
+        if not path:
+            raise ValueError("no server script " + name)
+        source += read(path) + "\n"
+    return source, int(hit.group(3)), int(hit.group(4))
+
+
+def printed(log):
+    """What scenario-check.sh and run-server-script.sh would have printed of a log: the text a note's `command:` check is written for."""
+    out, script = [], False
+    for line in log.splitlines():
+        if STAMPED.match(line):
+            script = "SERVERSCRIPT" in line
+            if script or re.search(r"Server thread/(?:ERROR|WARN)|Loading \d+ legacy mod|failed during|No constructor of|failed to load|SELF TEST|"
+                                   r"content registered| failed in|Done \(", line):
+                out.append(line)
+        elif script:
+            out.append(line)
+    return "\n".join(out) + "\n"
+
+
+def owed(suite, doc, notes, text=""):
+    """The checks this suite answers: the notes' that name it, their jar checks whose files are all in it, and its own (header lines of its file)."""
     checks = []
     for note in notes:
         checks += owed_checks.parse_note(note)[0]
     have = {(e["line"][0], e["file"]) for e in doc["jars"]}
-    out = []
+    answers = headers(text, "answers")
+    own = {k: headers(text, k) for k in ("expect", "expect-log", "reject-log", "control-log") if headers(text, k)}
+    out = [dict(own, note=suite + ".txt", check="the suite's own")] if own else []
     for c in checks:
-        if c.get("suite") == suite:  # (its `search:` folders are ours; here the pinned files are the pick)
+        named = "%s / %s" % (c["note"][:-3], c["check"])
+        if named in answers:
+            answers.remove(named)
+            out.append(dict(c, substitute=True))
+        elif c.get("suite") == suite:  # (its `search:` folders are ours; here the pinned files are the pick)
             out.append(c)
         elif "jar" in c and owed_checks.shareable(c) and {(v.split(None, 1)[0], re.split(r"[\\/]", v)[-1]) for v in c["jar"]} <= have:
             out.append(c)
-    return out
+    # a check that left the notes is said, never silently dropped
+    return out + [{"note": a.split(" / ")[0], "check": a.split(" / ")[-1], "gone": True} for a in answers]
 
 
 def judge(suite, doc, entry, exits, baseline, checks, log, suites_dir=None):
@@ -130,7 +179,13 @@ def judge(suite, doc, entry, exits, baseline, checks, log, suites_dir=None):
     problems += [r for r in regressions if r not in problems]
     rows = []
     for c in checks:
-        status, detail = owed_checks.evaluate(c, metrics, log, problems) if complete else ("NOT RUN", "the suite is not complete here")
+        if c.get("gone"):
+            status, detail = "NOT RUN", "no longer in the notes"
+        elif not complete:
+            status, detail = "NOT RUN", "the suite is not complete here"
+        else:
+            status, detail = owed_checks.evaluate(c, metrics, printed(log) if "command" in c else log, problems)
+            detail = "; ".join(filter(None, [detail, "what differs from the note: the suite file's header" if c.get("substitute") else ""]))
         rows.append((c["note"], c["check"], status, detail))
     failed = problems or any(r[2] in ("FAIL", "INVALID") for r in rows)
     return ("FAIL" if failed else "PASS" if complete else "NOT COMPARED"), problems, notes, rows
@@ -164,6 +219,7 @@ def main(argv):
         print("Read https://aka.ms/MinecraftEULA and set MINECRAFT_EULA=true if you accept it.", file=sys.stderr)
         return 2
     suite, doc = argv[1], suite_jars.manifest(argv[1])
+    text = read(os.path.join(suite_jars.SUITES, suite + ".txt"))
     out = os.path.join(ROOT, "build", "ci", suite)
     work = os.path.join(ROOT, "build", "devtools")
     suites = os.path.join(ROOT, "build", "ci-suites")
@@ -178,32 +234,40 @@ def main(argv):
     if wrong:
         raise SystemExit("the jar picker would not take the pinned files: " + "; ".join(wrong))
     with open(os.path.join(suites, suite + ".txt"), "w", encoding="utf-8", newline="\n") as f:
-        f.write(suite_copy(read(os.path.join(suite_jars.SUITES, suite + ".txt")), doc))
+        f.write(suite_copy(text, doc))
     env = dict(os.environ, VERIFY_SUITES_DIR=suites.replace("\\", "/"), JAR_ROOT=ROOT.replace("\\", "/"), SEARCH_EXTRA=jars.replace("\\", "/"),
                ATM10_MODS=jars.replace("\\", "/") + "/lib", PYTHON=sys.executable)
+    script = script_run(text)
+    if script:
+        js = os.path.join(suites, suite + ".js").replace("\\", "/")
+        if re.search(r"\s", js):
+            raise SystemExit("the checkout's path must not hold spaces (GRADLE_EXTRA): " + js)
+        with open(js, "w", encoding="utf-8", newline="\n") as f:
+            f.write(script[0])
+        env.update(AUTOSTOP=str(script[1]), VERIFY_SPRINT="0", GRADLE_EXTRA="-PserverTickScript=%s -PserverTickScriptFrom=%d" % (js, script[2]))
     subprocess.run([owed_checks.bash(), "tools/dev/verify.sh", suite], cwd=ROOT, env=env)  # its own verdict knows neither exit codes nor missing jars
     result = verify.read_result(work, suite)
     entry = result["result"] if result else None
     game = "".join(read(p) for p in sorted(glob.glob(os.path.join(work, "verify-%s-gradle*.log" % suite))))
     run = os.path.join(ROOT, "run-verify", suite)
     log = game + read(os.path.join(run, "logs", "legacyconnector-report.txt"))
-    checks = owed(suite, doc, sorted(glob.glob(os.path.join(ROOT, "docs", "agent-notes", "worker-*.md"))))
+    checks = owed(suite, doc, sorted(glob.glob(os.path.join(ROOT, "docs", "agent-notes", "worker-*.md"))), text)
     status, problems, notes, rows = judge(suite, doc, entry, read(os.path.join(work, "verify-%s-exit.txt" % suite)).split(),
                                           verify.load(os.path.join(HERE, "baseline.json"), {}), checks, log, suites)
     metrics = (entry or {}).get("metrics") or {}
-    text = report(suite, status, problems, notes, rows, metrics)
+    summary = report(suite, status, problems, notes, rows, metrics)
     with open(os.path.join(out, "metrics.json"), "w", encoding="utf-8") as f:
         json.dump(metrics, f, indent=1, sort_keys=True)
     with open(os.path.join(out, "report.md"), "w", encoding="utf-8") as f:
-        f.write(text)
+        f.write(summary)
     crashes = "".join(trim(read(p)) for p in sorted(glob.glob(os.path.join(run, "crash-reports", "*.txt")))[:3])
     build = "" if game else read(os.path.join(work, "verify-launch-gradle.log"))[-20000:]
     with open(os.path.join(out, "log.txt"), "w", encoding="utf-8") as f:
         f.write(trim(game) + ("\ncrash reports:\n" + crashes if crashes else "") + build)
     if os.environ.get("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
-            f.write(text)
-    print(text.replace("::", ": :"))  # a line of a mod is no command to the runner
+            f.write(summary)
+    print(summary.replace("::", ": :"))  # a line of a mod is no command to the runner
     return 1 if status == "FAIL" else 0
 
 

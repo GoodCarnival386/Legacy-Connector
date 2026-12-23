@@ -2,9 +2,11 @@
 """The mod jars of the regression suites from their public source (Modrinth), for a machine without our gitignored jar folders (GitHub's runners).
 
   suite_jars.py pin <resolved.txt>   writes jars/<suite>.json from `tools/dev/verify.sh --list` output of a machine that has the jars
+  suite_jars.py pin-client <list.txt>                the same for client scenarios (jars/client/<scenario>.json, ci_client.py), from lines
+                                                     `<scenario> ok <version> <fragment> <absolute path>`; only scenarios with every jar there
   suite_jars.py check [suite ...]                    offline: the manifests still say what the suite files ask for (exit 1 when not)
   suite_jars.py table                                offline: suite, jars with a source, jars without
-  suite_jars.py matrix                               reads $SUITES, prints matrix=<json> of the known suites in it (exit 2 for any other word)
+  suite_jars.py matrix                               reads $SUITES, prints matrix=<json> of the known suites in it (`owed` = all owed-*; exit 2 for any other word)
   suite_jars.py fetch <suite> <dir>                  downloads the suite's jars to <dir>/<version>/, every one checked against size and SHA-512
 
 A manifest names a file by project, version id and hashes and holds nothing of the mod itself; a jar whose exact bytes are not on Modrinth is listed
@@ -24,6 +26,7 @@ import picker  # noqa: E402
 
 SUITES = os.path.join(HERE, "suites")
 JARS = os.path.join(HERE, "jars")
+CLIENT = os.path.join(JARS, "client")
 API = "https://api.modrinth.com/v2"
 CDN = "https://cdn.modrinth.com/data/"
 AGENT = {"User-Agent": "mod-suite-fetch/1.0"}
@@ -92,14 +95,14 @@ def lookup(hashes):
     return found
 
 
-def pin(listing):
+def pin(listing, folder=JARS):
     rows, hashes = parse_list(listing), {}
     for lines in rows.values():
         for status, _, _, path in lines:
             if status == "ok" and path not in hashes:
                 hashes[path] = digest(path, "sha1")
     found = lookup(sorted(set(hashes.values())))
-    os.makedirs(JARS, exist_ok=True)
+    os.makedirs(folder, exist_ok=True)
     written = []
     for suite, lines in sorted(rows.items()):
         jars, missing = [], []
@@ -113,8 +116,8 @@ def pin(listing):
                 continue
             jars.append({"line": [ver, frag], "file": os.path.basename(path), "project": version["project_id"], "version": version["id"],
                          "size": entry["size"], "sha1": sha1, "sha512": entry["hashes"]["sha512"], "url": entry["url"]})
-        path = os.path.join(JARS, suite + ".json")
-        if len(jars) * 2 < len(lines) or not jars:
+        path = os.path.join(folder, suite + ".json")
+        if len(jars) * 2 < len(lines) or not jars or missing and folder == CLIENT:
             if os.path.isfile(path):
                 os.remove(path)
             continue
@@ -134,7 +137,11 @@ def problems(suite):
     have = sorted(e["line"] for e in doc["jars"] + doc["missing"])
     if have != sorted(suite_lines(suite)):
         out.append("%s: the suite file changed since its jars were pinned (suite_jars.py pin)" % suite)
-    names = {}
+    return out + bad_entries(suite, doc)
+
+
+def bad_entries(suite, doc):
+    out, names = [], {}
     for e in doc["jars"]:
         if not FILE.match(e["file"]) or not VERSION.match(e["line"][0]):
             out.append("%s: bad file or version: %s" % (suite, e["file"]))
@@ -153,9 +160,10 @@ def default_suites():
 def chosen(text):
     """The suites named in the input (spaces or commas), none twice; ValueError for a name that is not known."""
     words = [w for w in re.split(r"[\s,]+", text.strip()) if w] or ["default"]
+    groups = {"default": default_suites(), "owed": [s for s in known() if s.startswith("owed-")]}
     out = []
     for w in words:
-        for suite in default_suites() if w == "default" else [w]:
+        for suite in groups.get(w, [w]):
             if not NAME.match(suite) or suite not in known():
                 raise ValueError("unknown suite %r; known: %s" % (suite[:80], " ".join(known())))
             if suite not in out:
@@ -170,8 +178,12 @@ def fetch(suite, dest):
     bad = problems(suite)
     if bad:
         raise ValueError("; ".join(bad))
+    return download(manifest(suite), dest)
+
+
+def download(doc, dest):
     out = []
-    for e in manifest(suite)["jars"]:
+    for e in doc["jars"]:
         folder = os.path.join(dest, e["line"][0])
         path = os.path.join(folder, e["file"])
         os.makedirs(folder, exist_ok=True)
@@ -196,9 +208,9 @@ def fetch(suite, dest):
 
 def main(argv):
     command = argv[1] if len(argv) > 1 else ""
-    if command == "pin" and len(argv) == 3:
+    if command in ("pin", "pin-client") and len(argv) == 3:
         with open(argv[2], encoding="utf-8", errors="replace") as f:
-            print("%d manifests written" % len(pin(f.read())))
+            print("%d manifests written" % len(pin(f.read(), CLIENT if command == "pin-client" else JARS)))
         return 0
     if command == "check":
         bad = [p for s in (argv[2:] or known()) for p in problems(s)]

@@ -1,0 +1,81 @@
+name: Client scenario (pilot)
+
+# One scripted client scenario (tools/dev/verify/scenarios) on a GitHub runner, started by hand: a virtual screen (Xvfb), software OpenGL (Mesa),
+# no sound device, no performance mods. The mod jars are the exact Modrinth files of tools/dev/verify/jars/client/<scenario>.json; they and the
+# screenshots (which show the mods' textures) stay on the runner. docs/wiki/Development.md, "A client scenario on GitHub's runners".
+on:
+  workflow_dispatch:
+    inputs:
+      scenario:
+        description: "One scenario with a manifest in tools/dev/verify/jars/client"
+        default: "thermal1201"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: client-scenario-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  scenario:
+    runs-on: ubuntu-latest
+    timeout-minutes: 80
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Check the scenario's name
+        env:
+          CLIENT_SCENARIO: ${{ inputs.scenario }}
+        run: python3 tools/dev/verify/ci_client.py --check "$CLIENT_SCENARIO"
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      # the dependencies other workflows cached are read; nothing of a job that held mod jars is ever saved
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: true
+
+      # the packages of tools/docker/Dockerfile
+      - name: Install the virtual screen and software OpenGL
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xvfb xauth libgl1 libgl1-mesa-dri libglx-mesa0 libglu1-mesa libopenal1 \
+            libxrender1 libxtst6 libxi6 libxrandr2 libxcursor1 libxxf86vm1 libxinerama1 libxkbcommon0
+
+      - name: Build the client this commit makes
+        run: |
+          chmod +x gradlew
+          ./gradlew writeScreenshotTestLaunch --console=plain
+
+      - name: Run the scenario
+        env:
+          CLIENT_SCENARIO: ${{ inputs.scenario }}
+          NOPERF: '1'
+          ALSOFT_DRIVERS: 'null'
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          MESA_GL_VERSION_OVERRIDE: '4.5'
+          MESA_GLSL_VERSION_OVERRIDE: '450'
+          VERIFY_WORLD_TIMEOUT: '1500'
+          VERIFY_CLIENT_MIN_FREE_GB: '4'
+        run: >-
+          xvfb-run -a -s "-screen 0 854x480x24 +extension GLX -nolisten tcp"
+          python3 tools/dev/verify/ci_client.py "$CLIENT_SCENARIO"
+
+      - name: Upload result, report and trimmed log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: client-scenario
+          path: |
+            build/ci-client/result.json
+            build/ci-client/report.md
+            build/ci-client/log.txt
+          if-no-files-found: ignore
+          retention-days: 30

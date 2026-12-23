@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       suites:
-        description: "Suite names (spaces or commas); 'default' = tools/dev/verify/jars/default.txt"
+        description: "Suite names (spaces or commas); 'default' = tools/dev/verify/jars/default.txt, 'owed' = all owed-* suites"
         default: "default"
         type: string
 

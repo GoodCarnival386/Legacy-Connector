@@ -512,7 +512,8 @@ committed baseline (no argument runs every suite; about 2 to 5 minutes per suite
 ### Suites on GitHub's runners
 
 `.github/workflows/suites.yml` (Actions > **Regression suites** > Run workflow; started by hand only) runs suites as one job each. Input `suites`: names
-separated by spaces or commas; `default` is `tools/dev/verify/jars/default.txt`.
+separated by spaces or commas; `default` is `tools/dev/verify/jars/default.txt`, `owed` is every `owed-*` suite (small sets without a baseline that answer
+owed checks of the notes, partly with other builds or mods than the note names: each file's header says what differs and what it does not cover).
 
 - **Jars** come from Modrinth at run time, each as the exact file pinned in `tools/dev/verify/jars/<suite>.json` (project, version id, SHA-512). They are
   never cached, uploaded or committed. Jars without that source are listed under `missing`: the suite then runs without them, the report names them, and
@@ -520,10 +521,21 @@ separated by spaces or commas; `default` is `tools/dev/verify/jars/default.txt`.
 - **Verdict** (`tools/dev/verify/ci_suite.py`): besides the baseline comparison, a missing result, a timeout, an exit code other than 0, a crash report, or
   a server that did not finish its self tests and save is a failure, also when a baseline holds that value. The `owed` checks of `docs/agent-notes/worker-*.md`
   that name the suite, or whose jars are all in it, are judged on the same run and listed in the job's summary.
+- **Header lines** only this runner reads: `# script: [lib+]<name> <autostop ticks> <first tick>` (a file of `tools/dev/server-scripts`, run without the sprint),
+  `# answers: <note> / <check>` (that check is judged on this run although it names other jars), `# expect:`, `# expect-log:`, `# reject-log:`, `# control-log:` (a
+  check of the suite itself).
 - **Published** per job: `metrics.json`, `report.md`, and `log.txt` (the layer's lines, errors, first frames of each trace; no full log).
 - **A new or changed suite**: `tools/dev/verify.sh --list <suite> > list.txt`, `python tools/dev/verify/suite_jars.py pin list.txt` (asks Modrinth by file
   hash), then `suite_jars.py check` and `suite_jars.py table`. `check` also runs before every workflow run: a changed suite file needs a new manifest.
 - The baselines were recorded on Windows: a difference seen only on the runners may be the platform's, so compare with a local run before calling it a defect.
+
+### A client scenario on GitHub's runners (pilot)
+
+`.github/workflows/client-scenario.yml` (Actions > **Client scenario (pilot)**, input `scenario`, default `thermal1201`) runs one scenario of `tools/dev/verify/scenarios`
+under Xvfb with Mesa's software OpenGL, OpenAL's null device and `NOPERF=1`. Pinned jars as for the suites, in `tools/dev/verify/jars/client/<scenario>.json`
+(`suite_jars.py pin-client <list>`; `ci_client.py --check <scenario>` tells offline whether a scenario can run there). `ci_client.py` passes a run only when
+`client.py` says `PASS` with exit code 0 and every `expect` line has its answer in the output; SKIP, a timeout, a crash report or a missing result or game log fail.
+Not part of it: scenarios with `server:`, `script:` or `data:`, or without an `expect`. Screenshots are counted and stay on the runner (they show the mods' textures).
 
 ### Release pre-flight and startup smoke suites
 
