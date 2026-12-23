@@ -149,6 +149,13 @@ public final class Client1152 {
         return new net.minecraft.client.resources.sounds.SimpleSoundInstance(sound, source, volume, pitch, net.minecraft.util.RandomSource.create(), x, y, z);
     }
 
+    public static net.minecraft.client.resources.sounds.SimpleSoundInstance fullSound(net.minecraft.resources.ResourceLocation sound,
+            net.minecraft.sounds.SoundSource source, float volume, float pitch, boolean looping, int delay,
+            net.minecraft.client.resources.sounds.SoundInstance.Attenuation attenuation, float x, float y, float z, boolean relative) {
+        return new net.minecraft.client.resources.sounds.SimpleSoundInstance(sound, source, volume, pitch, net.minecraft.util.RandomSource.create(), looping, delay,
+                attenuation, x, y, z, relative);
+    }
+
     // ------------------------------------------------------------------ particles, entity light, name tags, server list
 
     /** The level of a particle, typed as the common class in 1.15. */
