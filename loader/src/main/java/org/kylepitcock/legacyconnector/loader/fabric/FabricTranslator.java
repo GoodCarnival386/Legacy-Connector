@@ -304,7 +304,7 @@ public final class FabricTranslator {
             if (u.meta != null) mixinConfigs(u.meta, out);
             manifest(out);
         }
-        for (var e : out.entrySet()) if (e.getKey().endsWith(".class")) e.setValue(FabricAsmEnums.fit(e.getKey(), e.getValue()));
+        for (var e : out.entrySet()) if (e.getKey().endsWith(".class")) e.setValue(ConnectorCode.fit(FabricAsmEnums.fit(e.getKey(), e.getValue())));
         for (var n : u.nested.entrySet()) out.put(n.getKey(), translate(n.getValue(), result, answers));
         if (u.meta != null) out.put(FabricMetadata.FILE, u.meta.hosted());
         return zip(out);
