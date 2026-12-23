@@ -36,9 +36,17 @@ public final class EntitySelfTest {
      * Damage without another entity behind it (the entity's own code, falling, suffocating) still counts.
      */
     private static boolean fromAnother(Entity victim, net.minecraft.world.damagesource.DamageSource source) {
-        if (ticks < 0 || ticks >= 100 || !SHIELDED.contains(victim)) return false;
+        return ticks >= 0 && ticks < 100 && SHIELDED.contains(victim) && dealtByAnother(victim, source);
+    }
+
+    /**
+     * What falls on an entity is never the entity itself, also when the source names nobody: old mods hurt with the bare falling block source (a
+     * meteor that touches a neighbour hurts every living thing within 110 blocks that way).
+     */
+    static boolean dealtByAnother(Entity victim, net.minecraft.world.damagesource.DamageSource source) {
         return source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION) || source.getEntity() != null && source.getEntity() != victim
-                || source.getDirectEntity() != null && source.getDirectEntity() != victim;
+                || source.getDirectEntity() != null && source.getDirectEntity() != victim
+                || source.is(net.minecraft.world.damagesource.DamageTypes.FALLING_BLOCK) || source.is(net.minecraft.world.damagesource.DamageTypes.FALLING_ANVIL);
     }
     /** Where each test entity started: after 100 ticks the distance walked shows mobs that move far too fast. */
     private static final Map<Entity, net.minecraft.world.phys.Vec3> START = new java.util.IdentityHashMap<>();
