@@ -119,4 +119,49 @@ class OldShapes1144Test implements Opcodes {
         assertNotNull(find(moving, "setupAnim", NEW_ANIM));
         assertNull(find(child, "setupAnim", NEW_ANIM));
     }
+
+    private static final String LAYER = "org/kylepitcock/legacyconnector/";
+
+    @Test
+    void aFlowersOwnDurationIsAnsweredInTheEffectList() {
+        for (String version : new String[] {"1.14.4", "1.16.5", "1.20.1"}) {
+            ClassNode flower = cls("test/Flower", "net/minecraft/world/level/block/FlowerBlock");
+            method(flower, "getEffectDuration", "()I");
+            migrate(version, flower);
+            MethodNode list = find(flower, "getSuspiciousEffects", "()Lnet/minecraft/world/item/component/SuspiciousStewEffects;");
+            assertNotNull(list, version);
+            assertEquals(true, calls(list, LAYER + "v1_20_1/migrate/FlowerEffects1201", "effects"), version);
+            assertEquals(true, flower.interfaces.contains(LAYER + "v1_20_1/migrate/FlowerEffects1201$OldDuration"), version);
+        }
+    }
+
+    @Test
+    void anEntitysLightAndABlockEntitysCacheAreMarked() {
+        ClassNode entity = cls("test/Bolt", "net/minecraft/world/entity/Entity");
+        method(entity, "getLightColor", "()I");
+        ClassNode tile = cls("test/Tile", "net/minecraft/world/level/block/entity/BlockEntity");
+        method(tile, "clearCache", "()V");
+        migrate("1.14.4", entity, tile);
+        assertEquals(true, entity.interfaces.contains(LAYER + "v1_14_4/migrate/EntityLight1144"));
+        assertEquals(true, tile.interfaces.contains(LAYER + "v1_16_5/migrate/CachedState1165"));
+    }
+
+    @Test
+    void aPartThatDrawsItselfAndABlockToRespawnInGetTheNewMethods() {
+        ClassNode part = cls("test/Part", "net/minecraft/client/model/geom/ModelPart");
+        method(part, "render", "(F)V");
+        ClassNode block = cls("test/Plate", "net/minecraft/world/level/block/Block");
+        method(block, "isPossibleToRespawnInThis", "()Z");
+        migrate("1.14.4", part, block);
+        assertNotNull(find(part, "render", "(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;III)V"));
+        assertNotNull(find(block, "isPossibleToRespawnInThis", "(Lnet/minecraft/world/level/block/state/BlockState;)Z"));
+    }
+
+    @Test
+    void aPackSourceClassIsOnInANewWorld() {
+        ClassNode source = cls("test/Source", "java/lang/Object", "net/minecraft/server/packs/repository/PackSource");
+        method(source, "decorate", "(Lnet/minecraft/network/chat/Component;)Lnet/minecraft/network/chat/Component;");
+        migrate("1.16.5", source);
+        assertNotNull(find(source, "shouldAddAutomatically", "()Z"));
+    }
 }
