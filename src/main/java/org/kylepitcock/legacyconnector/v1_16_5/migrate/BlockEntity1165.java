@@ -111,15 +111,17 @@ public final class BlockEntity1165 {
         }
     };
 
-    /** {@code BlockEntity.setRemoved()} itself, whatever the block entity's class overrides. */
-    private static final java.lang.invoke.MethodHandle GAME_SET_REMOVED;
+    /** {@code BlockEntity.setRemoved()} itself, whatever the block entity's class overrides. Looked up at the first unload, not when the helper loads. */
+    private static final class GameSetRemoved {
+        static final java.lang.invoke.MethodHandle HANDLE = find();
 
-    static {
-        try {
-            GAME_SET_REMOVED = java.lang.invoke.MethodHandles.privateLookupIn(BlockEntity.class, java.lang.invoke.MethodHandles.lookup())
-                    .findSpecial(BlockEntity.class, "setRemoved", java.lang.invoke.MethodType.methodType(void.class), BlockEntity.class);
-        } catch (ReflectiveOperationException e) {
-            throw new ExceptionInInitializerError(e);
+        private static java.lang.invoke.MethodHandle find() {
+            try {
+                return java.lang.invoke.MethodHandles.privateLookupIn(BlockEntity.class, java.lang.invoke.MethodHandles.lookup())
+                        .findSpecial(BlockEntity.class, "setRemoved", java.lang.invoke.MethodType.methodType(void.class), BlockEntity.class);
+            } catch (ReflectiveOperationException e) {
+                throw new ExceptionInInitializerError(e);
+            }
         }
     }
 
@@ -140,7 +142,7 @@ public final class BlockEntity1165 {
             return;
         }
         try {
-            GAME_SET_REMOVED.invokeExact(be);
+            GameSetRemoved.HANDLE.invokeExact(be);
         } catch (RuntimeException | Error e) {
             throw e;
         } catch (Throwable t) {

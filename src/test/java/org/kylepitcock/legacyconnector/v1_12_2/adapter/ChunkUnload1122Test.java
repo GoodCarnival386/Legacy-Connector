@@ -28,6 +28,7 @@ class ChunkUnload1122Test {
         net.neoforged.fml.loading.LoadingModList.of(List.of(), List.of(), List.of(), List.of(), Map.of());
         net.minecraft.SharedConstants.tryDetectVersion();
         net.minecraft.server.Bootstrap.bootStrap();
+        ((net.minecraft.core.MappedRegistry<?>) net.minecraft.core.registries.BuiltInRegistries.BLOCK_ENTITY_TYPE).unfreeze();
         type = TileEntityBridge1122.class.getDeclaredField("type");
         type.setAccessible(true);
         before = type.get(null);
