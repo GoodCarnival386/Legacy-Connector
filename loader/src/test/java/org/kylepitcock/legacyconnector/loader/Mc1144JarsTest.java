@@ -208,4 +208,14 @@ class Mc1144JarsTest {
         System.setProperty(LoaderFlags.MC1144.property(), "false");
         assertNotEquals(LegacyVersion.V1_14_4, source(inspect(jar("x.jar", toml("[28,)", "[1.14.4]"), "net/minecraft/util/BlockRenderLayer"))));
     }
+
+    /** A mod ported to 1.15 whose mods.toml still says 1.14: the methods it calls tell; 1.14 ids leave it a 1.14 jar. */
+    @Test
+    void aLeftOver114RangeOnA115Build() throws IOException {
+        // ids as class entries: the scan reads the class file's names
+        for (String range : new String[] {"[1.14.4]", "[1.14]"}) {
+            assertEquals(LegacyVersion.V1_15_2, source(inspect(jar("ported" + range.length() + ".jar", toml("[28,)", range), "example/func_225533_a_"))), range);
+            assertEquals(LegacyVersion.V1_14_4, source(inspect(jar("own" + range.length() + ".jar", toml("[28,)", range), "example/func_225499_a_"))), range);
+        }
+    }
 }
