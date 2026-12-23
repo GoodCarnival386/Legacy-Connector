@@ -41,6 +41,9 @@ import sys
 import time
 import zipfile
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import fabric_drop  # noqa: E402
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 def _main_checkout():
@@ -819,11 +822,39 @@ def run_scenario(sc, out_root):
 
 
 def run_group(scs, out_root):
+    """run_scenarios; a Fabric mod that ends the game is taken out and the client started again (fabric_drop.py), so that it does not hide the others. The
+    scenario fails then in any case, with each such mod and what the rest did."""
+    out, begin = {}, time.time()
+    shutil.rmtree(os.path.join(CLIENT_DIR, scs[0].name, "taken-out"), ignore_errors=True)
+    failed = os.path.join(CLIENT_DIR, scs[0].name, ".legacyconnector", "fabric-failed.tsv")  # what the layer itself would leave out: an earlier run's
+    if os.path.exists(failed):
+        os.remove(failed)
+    while True:
+        results = run_scenarios(scs, out_root, out)
+        status, detail = results[0]
+        if len(scs) > 1 or not any(ver.startswith("fabric-") for ver, _ in scs[0].mods):
+            return results
+        game_dir = os.path.join(CLIENT_DIR, scs[0].name)
+        again = status == "FAIL" and re.search(r"the game (?:crashed|exited)", detail) and len(out) < fabric_drop.MAX_STARTS and time.time() - begin < fabric_drop.BUDGET
+        crash = crash_report(game_dir) if again else None
+        found = fabric_drop.take_out(os.path.join(game_dir, "mods", "fabric-1.20.1"), os.path.join(game_dir, "taken-out"), os.path.join(game_dir, "taken-out", "taken-out.json"),
+                                     [fabric_drop.read(os.path.join(game_dir, "logs", "latest.log")), fabric_drop.read(crash) if crash else ""]) if again else {}
+        sys.stdout.flush()
+        out.update(found)
+        if not found:
+            if out:
+                return [("FAIL", "taken out: %s; the others: %s %s" % ("; ".join("%s (%s)" % i for i in sorted(out.items())), status, detail))]
+            return results
+        print("starting again without %s" % ", ".join(sorted(out)), flush=True)
+
+
+def run_scenarios(scs, out_root, without=()):
     """Runs scenarios that load the same mods in one client, each in a new world of its own (RemoteControl newworld, set up as the first
     world is); [(status, detail)] in their order. The first failure ends the group: the scenarios after it run alone, each in its own client,
     and so do those after a new world that cannot be created. A single scenario runs exactly as before."""
     first = scs[0]
     jars, data, missing = resolve(first)
+    jars = [j for j in jars if os.path.basename(j[1]) not in without]
     if missing:
         return [("SKIP", "missing: " + ", ".join(missing))] + [run_group([s], out_root)[0] for s in scs[1:]]
     for _, name in first.scripts:
