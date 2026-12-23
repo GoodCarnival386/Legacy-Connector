@@ -218,7 +218,15 @@ public final class LegacyCoreModTransformers {
         List<StagedMixinRegistrations.Request> requests = new ArrayList<>();
         List<LegacyJar> legacy = jars.stream().filter(j -> supports(j.version) && apiFor(j.version) == api).toList();
         List<LegacyJar> coremods = legacy.stream().filter(j -> j.coreModClass != null && !j.coreModClass.isBlank()).toList();
-        if (coremods.isEmpty()) return empty();
+        // jars whose own classes register a transformer when they load, coremod or not (Immibis Core 57 and later are ordinary mods)
+        Map<LegacyJar, List<StaticRegistration>> selfRegistered = new java.util.LinkedHashMap<>();
+        for (LegacyJar j : legacy) {
+            if (!coremods.contains(j) && !holdsTransformer(j.path)) continue;
+            List<StaticRegistration> found = staticTransformerRegistrations(j.path);
+            if (!found.isEmpty()) selfRegistered.put(j, found);
+        }
+        if (coremods.isEmpty() && selfRegistered.isEmpty()) return empty();
+        LegacyVersion lead = (coremods.isEmpty() ? selfRegistered.keySet().iterator().next() : coremods.get(0)).version;
         LegacyStdout.install(); // their raw prints become log lines, as under FML (launchers read the console as log events)
         try {
             Path apiJar = cacheDir.resolve(apiJarName(api));
@@ -253,7 +261,7 @@ public final class LegacyCoreModTransformers {
                 }
             }
             Class<?> lclClass = apiLoader.loadClass("net.minecraft.launchwrapper.LaunchClassLoader");
-            LegacyVersion renameVersion = api == LegacyVersion.V1_6_4 ? coremods.get(0).version : null;
+            LegacyVersion renameVersion = api == LegacyVersion.V1_6_4 ? lead : null;
             lclClass.getField("mcc$definer").set(null, (UnaryOperator<byte[]>) b -> {
                 byte[] transformed = CoremodPresenceProbe.rewrite(forwardRenames(modernizeApi(DependencyLoaderStubs.applyToBytes(b)), renameVersion));
                 return captureMixinRequests && captureClass.test(new ClassReader(transformed).getClassName())
@@ -265,7 +273,7 @@ public final class LegacyCoreModTransformers {
             lclClass.getMethod("mcc$setKnownParentClass", java.util.function.Predicate.class).invoke(lcl,
                     (java.util.function.Predicate<String>) name -> fml instanceof ShimLoader shim && shim.canProbe(name));
             lclClass.getMethod("mcc$setVanillaStubs", java.util.function.Function.class).invoke(lcl,
-                    VanillaClassStubs.forVersion(coremods.get(0).version.id()));
+                    VanillaClassStubs.forVersion(lead.id()));
             // Forge 1.12 plugins bootstrap SpongePowered Mixin (MixinBooter and mixin-only coremods): their copy lives in the isolated loader, the game's own is not theirs to drive
             if (api == LegacyVersion.V1_12_2) lclClass.getMethod("mcc$isolate", String.class).invoke(lcl, "org.spongepowered.");
             openLegacyReflectionPackages(lcl);
@@ -274,10 +282,10 @@ public final class LegacyCoreModTransformers {
             launch.getField("classLoader").set(null, lcl);
             String fmlPkg = fmlPackage(api);
             apiLoader.loadClass(fmlPkg + ".relauncher.FMLLaunchHandler").getMethod("mcc$setClassLoader", Object.class).invoke(null, lcl);
-            apiLoader.loadClass(fmlPkg + ".relauncher.FMLInjectionData").getField("mcVersion").set(null, coremods.get(0).version.id());
+            apiLoader.loadClass(fmlPkg + ".relauncher.FMLInjectionData").getField("mcVersion").set(null, lead.id());
             launch.getField("minecraftHome").set(null, gameDir.toFile());
             Set<String> handedOut = java.util.concurrent.ConcurrentHashMap.newKeySet();
-            installUnmapper(apiLoader, api, coremods.get(0).version.id(), handedOut);
+            installUnmapper(apiLoader, api, lead.id(), handedOut);
             @SuppressWarnings("unchecked")
             Map<String, Object> blackboard = (Map<String, Object>) launch.getField("blackboard").get(null);
             blackboard.put("fml.deobfuscatedEnvironment", Boolean.FALSE);
@@ -434,8 +442,9 @@ public final class LegacyCoreModTransformers {
             // ran while loading the mod's classes: Immibis Core's trait injection). The initialiser itself touches the game (it cannot run here), so
             // its constant parts are replayed: the registered transformer classes, and the constant pairs it puts into static maps.
             try {
-                for (LegacyJar jar : coremods) {
-                    for (StaticRegistration reg : staticTransformerRegistrations(jar.path)) {
+                for (var self : selfRegistered.entrySet()) {
+                    LegacyJar jar = self.getKey();
+                    for (StaticRegistration reg : self.getValue()) {
                         timed(reg.holder(), jar, lcl, () -> {
                             for (String[] put : reg.puts()) {
                                 try {
@@ -542,6 +551,20 @@ public final class LegacyCoreModTransformers {
 
     /** What a static initialiser registers: transformer classes and constant (map field, key class, value class) puts. */
     private record StaticRegistration(String holder, List<String> transformers, List<String[]> puts) {}
+
+    /** Whether a class of the jar is named like a class transformer (asked before every class of an ordinary mod is read). */
+    static boolean holdsTransformer(Path jar) {
+        try (var zip = new java.util.zip.ZipFile(jar.toFile())) {
+            var entries = zip.entries();
+            while (entries.hasMoreElements()) {
+                String name = entries.nextElement().getName();
+                if (name.endsWith(".class") && name.contains("Transformer")) return true;
+            }
+        } catch (java.io.IOException | RuntimeException ex) {
+            LOG.debug("Legacy Connector: {} could not be listed: {}", jar.getFileName(), ex.toString());
+        }
+        return false;
+    }
 
     /** The classes of a jar whose static initialiser calls {@code registerTransformer} on a class loader (mods that install their own transformers). */
     private static List<StaticRegistration> staticTransformerRegistrations(Path jar) {
