@@ -24,6 +24,7 @@
     "PredictedPacketsMixin",
     "SurfaceExtensions1165Mixin",
     "TemptGoal1165Mixin",
+    "ThrownItemLegacyDefault1201Mixin",
     "StructureStartEmulationMixin",
     "StructureStartMonument1171Mixin",
     "WorldGenRegionEmulationMixin",
