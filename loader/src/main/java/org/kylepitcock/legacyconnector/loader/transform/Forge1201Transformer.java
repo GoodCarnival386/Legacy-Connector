@@ -2556,6 +2556,9 @@ public final class Forge1201Transformer {
         // the jar names the milk fluid: the runtime enables NeoForge's milk fluid for it (runtime MilkFluid1201)
         byte[] milk = MilkFluid1201.scan(nodes, outResources);
         if (milk != null) outResources.put(MilkFluid1201.RESOURCE, milk);
+        // the jar names an item its bridged library's native build dropped: the runtime registers it
+        byte[] dropped = org.kylepitcock.legacyconnector.loader.compat.DroppedLibraryItems1201.scan(nodes, outResources);
+        if (dropped != null) outResources.put(org.kylepitcock.legacyconnector.loader.compat.DroppedLibraryItems1201.RESOURCE, dropped);
         LegacyJarTransformer.write(output, outManifest, outClasses, outResources, overlayOriginal);
         return result;
     }
