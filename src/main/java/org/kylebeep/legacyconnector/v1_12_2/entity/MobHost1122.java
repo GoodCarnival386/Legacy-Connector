@@ -1421,8 +1421,13 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
     }
 
     @Override
+    public net.minecraft.world.phys.Vec3 getVehicleAttachmentPoint(net.minecraft.world.entity.Entity vehicle) {
+        return HostForwards1122.seat(legacy, this, vehicle, super.getVehicleAttachmentPoint(vehicle));
+    }
+
+    @Override
     protected void removePassenger(net.minecraft.world.entity.Entity passenger) {
-        if (!HostForwards1122.removePassenger(legacy, passenger)) super.removePassenger(passenger);
+        if (!HostForwards1122.removePassenger(legacy, passenger) || HostForwards1122.leftOver(this, passenger)) super.removePassenger(passenger);
     }
 
     @Override

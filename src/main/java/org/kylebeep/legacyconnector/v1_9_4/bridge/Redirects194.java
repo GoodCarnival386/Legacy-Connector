@@ -23,6 +23,7 @@ import legacyconnector.v1_12_2.net.minecraftforge.fml.common.registry.EntityEntr
 import legacyconnector.v1_12_2.net.minecraftforge.fml.common.registry.EntityRegistry;
 import legacyconnector.v1_12_2.net.minecraftforge.fml.common.registry.ForgeRegistries;
 import legacyconnector.v1_12_2.net.minecraftforge.registries.IForgeRegistryEntry;
+import org.kylebeep.legacyconnector.util.Declared;
 import org.kylebeep.legacyconnector.v1_11_2.bridge.Redirects1112;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -97,7 +98,7 @@ public final class Redirects194 {
         Object[] args = new Object[1 + (itemArgs == null ? 0 : itemArgs.length)];
         args[0] = block;
         if (itemArgs != null) System.arraycopy(itemArgs, 0, args, 1, itemArgs.length);
-        for (Constructor<?> c : itemClass.getConstructors()) {
+        for (Constructor<?> c : Declared.publicConstructors(itemClass)) {
             Class<?>[] types = c.getParameterTypes();
             if (types.length != args.length) continue;
             boolean fits = true;
@@ -299,6 +300,21 @@ public final class Redirects194 {
     /** {@code EntityList.getEntityStringFromClass(class)}. */
     public static String getEntityStringFromClass(Class<?> cls) {
         return CLASS_TO_NAME.get(cls);
+    }
+
+    /** {@code EntityList.getEntityString(entity)}: up to 1.10 the kinds 1.11 made entities of their own shared one name. */
+    public static String getEntityString(Entity entity) {
+        return nameBefore111(EntityList.getEntityString(entity));
+    }
+
+    static String nameBefore111(String name) {
+        return name == null ? null : switch (name) {
+            case "Horse", "Donkey", "Mule", "SkeletonHorse", "ZombieHorse" -> "EntityHorse";
+            case "WitherSkeleton", "Stray" -> "Skeleton";
+            case "Husk", "ZombieVillager" -> "Zombie";
+            case "ElderGuardian" -> "Guardian";
+            default -> name;
+        };
     }
 
     /** {@code EntityList.createEntityByName(name, world)}. */

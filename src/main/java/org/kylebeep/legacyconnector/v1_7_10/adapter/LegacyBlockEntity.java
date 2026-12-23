@@ -16,6 +16,7 @@ import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import org.kylebeep.legacyconnector.util.Declared;
 import org.kylebeep.legacyconnector.v1_7_10.bridge.TileEntityBridge;
 import org.slf4j.LoggerFactory;
 
@@ -85,13 +86,16 @@ public class LegacyBlockEntity extends BlockEntity implements org.kylebeep.legac
      */
     public void refreshForMeta(int oldMeta, int newMeta) {
         if (legacy == null || oldMeta == newMeta) return;
-        // Minecraft 1.4.7 and older never recreated a tile entity for a metadata change (Railcraft's client track lost its kind when
-        // the rail turned, and drew as plain track until the chunk was sent again)
-        if (org.kylebeep.legacyconnector.v1_7_10.gui.LegacyMenu.isPreDragEraClass(legacy.getClass())) return;
+        // Minecraft 1.2.5 kept the tile entity of a block whose metadata alone changed. Forge for 1.4.7 asked shouldRefresh already (Chunk.java.patch):
+        // two tables that become a research table by metadata get its tile entity on the client this way (#721)
+        if (org.kylebeep.legacyconnector.util.LegacyCallers.writtenFor(legacy.getClass()).equals("1.2.5")) return;
         boolean refresh;
         try {
             Block block = (Block) ((LegacyBlockAdapter) getBlockState().getBlock()).legacy();
             refresh = legacy.shouldRefresh(block, block, oldMeta, newMeta, legacy.worldObj, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ());
+            // Minecraft 1.4.7 sent the tile entity's own packet right after the block change, which gave the new one its state back. Here a mod's packet may not
+            // (Railcraft's client track stayed plain when the rail turned, #323), so the tile is only replaced by one of another kind.
+            if (refresh && org.kylebeep.legacyconnector.v1_7_10.gui.LegacyMenu.isPreDragEraClass(legacy.getClass())) refresh = !sameKind(legacy, block, legacy.worldObj, newMeta);
         } catch (RuntimeException | LinkageError e) {
             refresh = false;
         }
@@ -102,6 +106,13 @@ public class LegacyBlockEntity extends BlockEntity implements org.kylebeep.legac
         pending = null;
         createFailed = false;
         tickerMayChange();
+    }
+
+    /** Whether the block would make a tile entity of the class {@code now} has for the metadata, too. */
+    static boolean sameKind(TileEntity now, Block block, World world, int meta) {
+        if (!block.hasTileEntity(meta)) return false;
+        TileEntity next = block.createTileEntity(world, meta);
+        return next != null && next.getClass() == now.getClass();
     }
 
     /** Client: a metadata change from the server is 1.7.10's client-side setBlock, which refreshes the tile entity as on the server. */
@@ -264,7 +275,7 @@ public class LegacyBlockEntity extends BlockEntity implements org.kylebeep.legac
         @Override
         protected Boolean computeValue(Class<?> type) {
             try {
-                return type.getMethod("updateEntity").getDeclaringClass() == TileEntity.class;
+                return Declared.publicMethod(type, "updateEntity").getDeclaringClass() == TileEntity.class;
             } catch (NoSuchMethodException | LinkageError | SecurityException e) {
                 return false;
             }

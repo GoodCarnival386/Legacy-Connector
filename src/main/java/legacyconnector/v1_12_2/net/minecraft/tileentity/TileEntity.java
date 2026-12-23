@@ -7,6 +7,7 @@ import legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos;
 import legacyconnector.v1_12_2.net.minecraft.world.World;
 import legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.Capability;
 import legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.ICapabilityProvider;
+import org.kylebeep.legacyconnector.util.Declared;
 
 /** A 1.12.2 tile entity, hosted by a modern block entity once it is placed. */
 public abstract class TileEntity implements ICapabilityProvider {
@@ -153,7 +154,7 @@ public abstract class TileEntity implements ICapabilityProvider {
         var cls = org.kylebeep.legacyconnector.v1_12_2.bridge.TileEntityBridge1122.classOf(compound.getString("id"));
         if (cls == null) return null;
         try {
-            var ctor = cls.getDeclaredConstructor();
+            var ctor = Declared.constructor(cls);
             ctor.setAccessible(true);
             TileEntity te = ctor.newInstance();
             te.setWorld(world);
@@ -271,6 +272,34 @@ public abstract class TileEntity implements ICapabilityProvider {
                 }
             };
 
+    // the game's own (the brewing stand has no class of its own in the shim)
+    static {
+        register("furnace", TileEntityFurnace.class);
+        register("chest", TileEntityChest.class);
+        register("ender_chest", TileEntityEnderChest.class);
+        register("jukebox", legacyconnector.v1_12_2.net.minecraft.block.BlockJukebox.TileEntityJukebox.class);
+        register("dispenser", TileEntityDispenser.class);
+        register("dropper", TileEntityDropper.class);
+        register("sign", TileEntitySign.class);
+        register("mob_spawner", TileEntityMobSpawner.class);
+        register("noteblock", TileEntityNote.class);
+        register("piston", TileEntityPiston.class);
+        register("enchanting_table", TileEntityEnchantmentTable.class);
+        register("end_portal", TileEntityEndPortal.class);
+        register("beacon", TileEntityBeacon.class);
+        register("skull", TileEntitySkull.class);
+        register("daylight_detector", TileEntityDaylightDetector.class);
+        register("hopper", TileEntityHopper.class);
+        register("comparator", TileEntityComparator.class);
+        register("flower_pot", TileEntityFlowerPot.class);
+        register("banner", TileEntityBanner.class);
+        register("structure_block", TileEntityStructure.class);
+        register("end_gateway", TileEntityEndGateway.class);
+        register("command_block", TileEntityCommandBlock.class);
+        register("shulker_box", TileEntityShulkerBox.class);
+        register("bed", TileEntityBed.class);
+    }
+
     /** Places a legacy view of a game block entity at its world and position (see {@code TileViews1122}). */
     public void mcc$bind(World worldIn, BlockPos posIn, net.minecraft.world.level.block.entity.BlockEntity host) {
         this.world = worldIn;
@@ -337,6 +366,19 @@ public abstract class TileEntity implements ICapabilityProvider {
         if (!(this instanceof legacyconnector.v1_12_2.net.minecraftforge.fluids.IFluidHandler)) return null;
         if (capability == null || capability != legacyconnector.v1_12_2.net.minecraftforge.fluids.capability.CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY) return null;
         return org.kylebeep.legacyconnector.v1_12_2.bridge.OldFluidHandlers1122.of(this, facing);
+    }
+
+    /** What mods keep on a view of one of the game's block entities: their attached capabilities' data and {@code getTileData()}. */
+    public final NBTTagCompound mcc$saveAttached() {
+        NBTTagCompound tag = new NBTTagCompound();
+        if (customTileData != null && !customTileData.getKeySet().isEmpty()) tag.setTag("ForgeData", customTileData);
+        mcc$writeCaps(tag);
+        return tag;
+    }
+
+    public final void mcc$loadAttached(NBTTagCompound tag) {
+        if (tag.hasKey("ForgeData", 10)) this.customTileData = tag.getCompoundTag("ForgeData");
+        if (tag.hasKey("ForgeCaps", 10)) mcc$readCaps(tag.getCompoundTag("ForgeCaps"));
     }
 
     /** Writes the serializable attached capabilities under "ForgeCaps" (1.12 layout). */

@@ -127,7 +127,7 @@ entities are drawn, with and without a Forge mod of 1.20.1 beside it.
 | c | `fabric1201-c` | `fabric1201-blocks-c` | 10 that need a library (the library's 1.21.1 build is installed) |
 | d | `fabric1201-d` | `fabric1201-blocks-d` | 5 found risky while reading their code, apart so that they do not stop the others |
 | e | `fabric1201-e` | `fabric1201-blocks-e` | the next 9 by downloads that need few libraries |
-| f | `fabric1201-f` | `fabric1201-blocks-f` | 9 big ones or ones that need Trinkets, Cardinal Components, Patchouli, Pehkui, Necronomicon, Fzzy Config or Simple Voice Chat, and Fzzy Core for three of them |
+| f | `fabric1201-f` | `fabric1201-blocks-f` | 9 big ones or ones that need Trinkets, Cardinal Components, Patchouli, Pehkui, Necronomicon, Fzzy Config or Simple Voice Chat, and Fzzy Core for three of them; in a client without Minecraft Backrooms Found Footage (`spb-revamped`), which is alone in `fabric1201-blocks-veil` |
 
 - Suites: a line `fabric-1.20.1 <jar>` goes to `mods/fabric-1.20.1/`, Connector, Forgified Fabric API and libraries are `lib` lines. `verify.sh` then builds with
   `-PvanillaClean` and turns the lane on. `mods_loaded_fabric` counts the mods the runtime names at the end of loading, `mods_failed_fabric` every other jar of the
@@ -149,7 +149,41 @@ entities are drawn, with and without a Forge mod of 1.20.1 beside it.
   above), Bits And Chisels in a client (model providers), Bewitchment (methods that are only inherited), Amethyst Imbuement (a class of the old Forge), SP's Backrooms (client code in a
   common mixin) and Umu Little Maid (`Pose`). Offline all 24 jars of the three sets pass Connector's own transformer.
 - The block model step of the client scenarios does not count a state that the mod's own blockstate file leaves out (Wetlands' mire block above level 4).
-- Likely to fail still: Minecraft Backrooms Found Footage in a client (its nested copy of Veil draws with the old renderer).
+- Latest runs (2026-12-23) of sets a, d, e and f, 33 different mods (Fzzy Core is in two sets). "Starts" means that the server reached "Done" and stopped by itself, or that the
+  client had the mod loaded in a world:
+
+  | Set | Server | Client |
+  |---|---|---|
+  | a | 9 start: Dawn API, Windchimes, AutoTag, Compressed Blocks, Runtime Resource Pack (ARRP), Prominence Original Soundtrack, Tree Hollows, Spelunker, Pick Up Me. Polymorphic Tom's Simple Storage is left out (above) | not in these runs |
+  | d | all 5 start: AutoSlabs, Fzzy Core, Convenient Name Tags, Quick Shulker, Archeology Plus | all 5 start, every step passes (8 of 8 blocks placed and drawn) |
+  | e | all 9 start: More Geodes, Crafting Pad, Diggus Maximus, Beacon Overhaul, Path Under Fence Gates, Grappling Hook Mod, Wetlands, Pocket Tools, Bits And Chisels | all 9 start, 77 block models are right; the script stopped at the item models, so items, tooltips, placing and entities are not checked |
+  | f | none starts: 9 load, Bewitchment does not, then the server hangs before its first world | none starts: 8 load and the title screen comes, Bewitchment and SP-Backrooms Revamped do not load, and creating a world hangs |
+
+  So 23 of the 33 start on a server and 14 in a client. Sets b and c were not run again.
+- Set f since then: all 10 mods load and run on a server. In a client 7 run every step (72 blocks, 253 items, 34 entities); three were taken out:
+  - Bewitchment, by mistake. It reads `Sheets` in its client entrypoint, before the registries are complete; NeoForge logs that as an error and goes on. The sign and pot materials
+    registered later are added at client setup (`Sheets1201.flush`) and at the end of loading (Connector's `LateSheetsInit`); banner and shield materials are made when asked for. The
+    test blamed the first trace in the log; it now takes the crash report, then the last trace (`tools/dev/verify/fabric_drop.py`).
+  - SP-Backrooms Revamped: its copy of Veil loads the registries of its particles with the single steps of 1.20.1's `RegistryDataLoader`, which 1.21.1 changed (`RegistryLoaders1201`). The
+    files are read from the registry's own folder too, as on Fabric; NeoForge's loader looks only below the namespace.
+  - Little Maid: `RenderProvider` of GeckoLib's Fabric build is `GeoRenderProvider` in 4.9, with other method names and null for "none" (`GeckoClientRenderProviders`, `GeckoRenderProviders`, rows in `lib-*.tsv`).
+- The next client run of set f (2026-12-23): all 10 mods load, but the first resource reload fails and the game stays on a loading screen. The nested Veil 1.0.0 of Minecraft Backrooms Found
+  Footage puts shader objects of its own in place of the game's core shaders, made without a vertex format; 1.21.1 always asks for the format. Cured since, not run in a game yet:
+  - A core shader without a vertex format has no attributes to bind, as in 1.20.1 (`ShaderInstanceNoFormat1201Mixin`).
+  - A mixin that makes its own object where the game makes one, and fails, now gets the game's object (`RedirectedNew1201`). So one mod's shader no longer ends the reload of all.
+  - The bounds of a mixin's slice follow a call whose parameters changed (`InjectionRepair.sliceBounds`). Before, Veil's start of a frame was applied nowhere and it reported "ImGui state
+    de-synced" in every frame.
+  - "Failed to add import: #include veil:material" is not an error of the layer: the file is in Veil's resource pack `veil:deferred`, which is off at the start. The mod turns it on by itself
+    after the first loading, and the shaders compile in the next one.
+- What the hang of set f was: Trinkets adds a field to the data fixers' entity types, which makes every upgrade of an item from before the flattening throw. DataFixerUpper keeps the
+  abandoned rewrite as pending, and the next upgrade waited for it for ever. The layer has a table for old item names now (`VanillaFlattening.upgradedItem`), its other calls into the
+  fixers have a time limit (`FixerGuard`). Upgrading a world from before 1.13 with Trinkets installed still meets the defect in the game's own calls.
+- A translated mixin that replaces a game method and names no priority gets 999 (`OverwritePriority1201`, the Forge versions translated in place too), so that hooks of other mods in the
+  method still apply (Pehkui's in `GameRenderer.bobView`). If an installed mod replaces the same method, the installed mod's version is used.
+- An item model without a particle texture is named by the client scenarios, not counted as wrong: Bits And Chisels' own model answers none in 1.20.1 as well. All scenarios of these
+  sets go on after a failed step (`failures: all`).
+- Likely to look wrong still: Minecraft Backrooms Found Footage in a client. Veil's deferred renderer hooks into places of 1.20.1's renderer that 1.21.1 does not have (7 injections of Veil and 5
+  of the mod are left out, among them the chunk layers), so its lights, sky and camera effects are not expected to work. It has a scenario of its own, `fabric1201-blocks-veil`.
 - Not in the sets although popular: Origins (has an official Fabric build for 1.21.1), Cosmetic Armor and other mods with a successor for 1.21.1, EnchantedShulkers (its nested copy of
   Polymer replaces network classes 1.21.1 does not have), and mods built on the 1.20.1 API of Spell Engine or Cobblemon.
 - Members with `@Environment` of the other side are taken out in the translation (`FabricTranslator.withoutOtherSide`), as Fabric Loader does it before anything reads the class.
@@ -192,7 +226,8 @@ Limits known so far:
 - The set is translated on one thread.
 - Libraries (Cloth Config, Architectury, GeckoLib, Trinkets...) need their Fabric or NeoForge 1.21.1 build; calls to API they changed are not adapted beyond the
   `lib-*` rows of the 1.20.1 stage.
-- Trinkets 3.10 names attribute modifiers of a trinket by id instead of UUID: a mod's own `getModifiers` with the UUID is not called, so its trinkets give no attributes.
+- Trinkets 3.10 names the slot of a trinket by id instead of UUID and takes attribute holders. A mod's own `getModifiers` with the UUID is called through a bridge (rows in
+  `forward/1.20.1/lib-*.tsv`, runtime `AccessoryModifiers`, shared with Curios); `TrinketInventory.getModifiers()` still answers with ids as keys.
 
 ## Development runs
 
@@ -214,14 +249,15 @@ counterpart.
 
 ## Older versions
 
-1.19.2, 1.18.2 and 1.16.5 take the same way with a longer chain. For each:
+1.19.2 has its first tables ([Fabric 1.19.2](Fabric-1.19.2-Estimate.md), `versions.fabric1192`, off by default, not tried in a game). 1.18.2 and 1.16.5 would take the
+same way with a longer chain. For each:
 
-- the name table: intermediary of that version joined with its `client.txt` (`FabricNameTable` takes any version; add the Gradle task);
-- a stage of its own (`fabric-1.19.2`, target `fabric-1.20.1`) for what Fabric API changed up to 1.20.1. The chain is walked by source and target, so the Minecraft
-  stages of the Forge lane (`C_1192`, `B_1182`, ...) must run as well: `ForwardStage.chainFrom` needs a chain with both kinds in it, and the passes that ask
-  "does the chain contain `C_1192`" then apply by themselves. 1.16.5 needs no MCP name step (its stage's rows are keyed by Mojang's 1.16.5 names already), so
-  the check for `A1_1165` in `Forge1201Transformer.mcpNames` must leave Fabric jars out;
-- recognition: the version in `for1201` and a folder `mods/fabric-<version>/`.
+- the name table: intermediary of that version joined with its `client.txt` (`FabricNameTable` takes any version; add the Gradle task), and the comparison with
+  the names the Minecraft stage's rows expect (the 1.19.2 page says why);
+- a stage of its own (`fabric-1.18.2`, in front of `1.18.2`) for what Fabric API changed up to the next version. `ForwardStage.chainFrom` puts the Fabric stage
+  of every later version into the chain, and the passes that ask "does the chain contain `B_1182`" then apply by themselves. 1.16.5 needs no MCP name step (its
+  stage's rows are keyed by Mojang's 1.16.5 names already), so the check for `A1_1165` in `Forge1201Transformer.mcpNames` must leave Fabric jars out;
+- recognition, switch and folder: a constant of `FabricSource`.
 
 Most of the remaining work per version is the Fabric API rows: 1.19.2 has the registry and item group changes of 1.19.3 in front of it, 1.18.2 also the
 text and command changes of 1.19, 1.16.5 the 1.17 rendering and the old networking and tag modules.

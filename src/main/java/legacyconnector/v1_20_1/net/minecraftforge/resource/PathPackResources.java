@@ -5,6 +5,7 @@ import java.util.Optional;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.packs.PackLocationInfo;
 import net.minecraft.server.packs.repository.PackSource;
+import org.kylebeep.legacyconnector.util.Declared;
 
 /**
  * Forge 1.20.1's {@code PathPackResources}, backed by the NeoForge 1.21.1 secure-jar root.
@@ -117,7 +118,7 @@ public class PathPackResources extends net.minecraft.server.packs.PathPackResour
         @Override
         protected Boolean computeValue(Class<?> type) {
             for (Class<?> c = type; c != null && c != PathPackResources.class; c = c.getSuperclass()) {
-                for (java.lang.reflect.Method m : c.getDeclaredMethods()) {
+                for (java.lang.reflect.Method m : Declared.methods(c)) {
                     if (m.getName().equals("resolve") && java.util.Arrays.equals(m.getParameterTypes(), new Class<?>[] {String[].class})) return true;
                     if (m.getName().equals("getResource") && java.util.Arrays.equals(m.getParameterTypes(), new Class<?>[] {String.class})) return true;
                 }

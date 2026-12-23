@@ -6,7 +6,7 @@ Each legacy entity class a mod registers (`EntityRegistry.registerModEntity` / `
 modern entity type. As in FML, `registerModEntity` leaves `EntityList`'s name tables alone for a class they already name (a vanilla
 class or one registered before), so `getStringFromID` and `stringToIDMapping` stay consistent (spawner lists sorted by entity id). Its instances are run by a host: a vanilla entity (`PathfinderMob` for living ones, an `Enemy`
 monster for `IMob`s, a `Projectile` for arrows, throwables, fireballs and every other `IProjectile`, so modern code that looks
-for projectiles, such as a shield, finds them; an `ItemEntity` for a mod's subclass of `EntityItem`, so hoppers, magnets and merging find it, while the legacy class ticks it, is picked up and is saved; `LegacyProjectileHost` and `LegacyItemHost` are generated from `LegacyEntityHost` by
+for projectiles, such as a shield, finds them; an `ItemEntity` for a mod's subclass of `EntityItem`, so hoppers, magnets and merging find it, while the legacy class ticks it, is picked up and is saved; `LegacyProjectileHost` and `LegacyItemHost` are generated from `LegacyEntityHost`, and 1.12.2's `ItemHost1122` from `EntityHost1122`, by
 `tools/dev/gen_projectile_host.py`, checked by `./gradlew check`) that constructs the legacy object and forwards ticking, AI, damage, death and drops, sounds,
 interaction, saving and spawn data to it. The legacy base classes (`Entity`, `EntityLivingBase`, `EntityLiving`,
 `EntityCreature`, `EntityMob`, `EntityAgeable`, `EntityAnimal`, `EntityTameable`) are real implementations on top of

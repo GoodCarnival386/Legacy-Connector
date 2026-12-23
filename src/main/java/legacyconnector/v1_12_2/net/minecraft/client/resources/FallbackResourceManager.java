@@ -25,6 +25,10 @@ public class FallbackResourceManager implements IResourceManager {
         resourcePacks.add(0, pack);
     }
 
+    synchronized void mcc$remove(java.util.Collection<IResourcePack> packs) {
+        resourcePacks.removeAll(packs);
+    }
+
     /** Whether a pack is listed whose files the lookups here serve (not only the mod's own). */
     synchronized boolean mcc$serves() {
         for (IResourcePack pack : resourcePacks) if (!mcc$served.contains(pack)) return true;

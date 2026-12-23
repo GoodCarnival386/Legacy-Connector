@@ -6,6 +6,7 @@ import legacyconnector.v1_7_10.net.minecraft.block.Block;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
+import org.kylebeep.legacyconnector.util.Declared;
 
 /**
  * Content that old mods added because 1.7.10 lacked it but modern vanilla has (the 1.8 stones of Chisel, Botania and Gany's Surface; mods'
@@ -178,7 +179,7 @@ public final class VanillaEquivalents {
         for (Class<?> c = cls; c != null && c != Object.class; c = c.getSuperclass()) {
             if (c.getName().startsWith("legacyconnector.")) return true; // the layer's own Item/ItemFood
             try {
-                for (java.lang.reflect.Method m : c.getDeclaredMethods()) {
+                for (java.lang.reflect.Method m : Declared.methods(c)) {
                     if (m.isSynthetic() || m.isBridge() || java.lang.reflect.Modifier.isStatic(m.getModifiers())) continue;
                     if (m.getName().startsWith("mcc$")) continue;
                     if (!COSMETIC.contains(m.getName())) return false;

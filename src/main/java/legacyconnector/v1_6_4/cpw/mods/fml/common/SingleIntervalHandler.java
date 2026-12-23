@@ -10,6 +10,10 @@ public class SingleIntervalHandler implements IScheduledTickHandler {
         this.wrapped = handler;
     }
 
+    public ITickHandler mcc$wrapped() {
+        return wrapped;
+    }
+
     @Override
     public void tickStart(EnumSet<TickType> type, Object... tickData) {
         wrapped.tickStart(type, tickData);

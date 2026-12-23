@@ -110,9 +110,14 @@ public abstract class ClientChunkCacheFarChunksMixin implements FarChunks.Keeper
         cir.setReturnValue(chunk);
     }
 
+    /**
+     * A biome packet for a chunk outside the square, or in a mod's own cache: 1.19.2 had no such method (1.20.1 has it), so an older mod's subclass that
+     * keeps the chunks itself does not override it, and the game's looks into its own, empty storage.
+     */
     @Inject(method = "replaceBiomes", at = @At("HEAD"), cancellable = true)
     private void legacyconnector$farBiomes(int x, int z, FriendlyByteBuf buffer, CallbackInfo ci) {
         LevelChunk chunk = legacyconnector$far.isEmpty() ? null : legacyconnector$far.get(ChunkPos.asLong(x, z));
+        if (chunk == null && (Object) this.getClass() != ClientChunkCache.class) chunk = ((ClientChunkCache) (Object) this).getChunk(x, z, ChunkStatus.FULL, false);
         if (chunk == null) return;
         chunk.replaceBiomes(buffer);
         ci.cancel();

@@ -32,6 +32,13 @@ class OldOreDropsTest {
         assertEquals(3, OldOreDrops.asNow(iron).getCount());
     }
 
+    @Test
+    void onlyIronAndGoldOreDroppedThemselves() {
+        for (var ore : java.util.List.of(Blocks.IRON_ORE, Blocks.DEEPSLATE_IRON_ORE, Blocks.GOLD_ORE, Blocks.DEEPSLATE_GOLD_ORE)) org.junit.jupiter.api.Assertions.assertTrue(OldOreDrops.droppedItself(ore));
+        org.junit.jupiter.api.Assertions.assertFalse(OldOreDrops.droppedItself(Blocks.COPPER_ORE));
+        org.junit.jupiter.api.Assertions.assertFalse(OldOreDrops.droppedItself(Blocks.NETHER_GOLD_ORE));
+    }
+
     /** A mod of 1.13.2 to 1.16.5 that multiplies what is not the ore itself leaves iron alone, as when iron ore dropped itself. */
     @Test
     void inPlaceHandlersSeeTheOreThatDroppedItself() {

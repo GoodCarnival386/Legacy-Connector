@@ -42,6 +42,7 @@ public final class Features1171 {
         features.register("decorated_1171", () -> DecoratedFeature1171.INSTANCE);
         features.register("random_patch_1171", () -> RandomPatchFeature1171.INSTANCE);
         features.register("ice_patch_1171", () -> IcePatchFeature1171.INSTANCE);
+        features.register("disk_1182", () -> DiskReplaceFeature1182.INSTANCE);
         features.register(modBus);
         Placements1171.register(modBus);
         modBus.addListener((net.neoforged.neoforge.registries.NewRegistryEvent e) -> {

@@ -21,6 +21,7 @@ import legacyconnector.v1_7_10.net.minecraft.util.StatCollector;
 import legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess;
 import legacyconnector.v1_7_10.net.minecraft.world.World;
 import legacyconnector.v1_7_10.net.minecraftforge.common.util.ForgeDirection;
+import org.kylebeep.legacyconnector.util.Declared;
 import org.kylebeep.legacyconnector.v1_7_10.bridge.BlockBridge;
 
 /**
@@ -382,7 +383,16 @@ public class Block {
     }
 
     public String getTextureName() {
-        return this.textureName == null ? "MISSING_ICON_BLOCK_" + getIdFromBlock(this) + "_" + this.unlocalizedName : this.textureName;
+        if (this.textureName != null) return this.textureName;
+        String classOwn = mcc$vanilla != null || textureName != null ? null : org.kylebeep.legacyconnector.v1_7_10.Assets1710.classTexture152(this);
+        return classOwn != null ? classOwn : mcc$ownTextureName();
+    }
+
+    /** The texture named after the block itself. */
+    private String mcc$ownTextureName() {
+        if (this.textureName != null) return this.textureName;
+        String own = mcc$vanilla != null ? null : org.kylebeep.legacyconnector.v1_7_10.Assets1710.defaultIcon152(this, this.unlocalizedName, true);
+        return own != null ? own : "MISSING_ICON_BLOCK_" + getIdFromBlock(this) + "_" + this.unlocalizedName;
     }
 
     public String getItemIconName() {
@@ -407,7 +417,7 @@ public class Block {
         @Override
         protected Boolean computeValue(Class<?> type) {
             try {
-                return type.getMethod("getHardness", int.class).getDeclaringClass() != Block.class;
+                return Declared.publicMethod(type, "getHardness", int.class).getDeclaringClass() != Block.class;
             } catch (ReflectiveOperationException e) {
                 return false;
             }
@@ -1069,7 +1079,9 @@ public class Block {
     }
 
     public void registerBlockIcons(IIconRegister register) {
-        this.blockIcon = register.registerIcon(getTextureName());
+        // (a 1.5.2 block of a class with fixed textures still had this one after its own name; a mod may override getTextureName)
+        boolean fixed = mcc$vanilla == null && textureName == null && org.kylebeep.legacyconnector.v1_7_10.Assets1710.classTexture152(this) != null;
+        this.blockIcon = register.registerIcon(fixed ? mcc$ownTextureName() : getTextureName());
     }
 
     /** 1.7.10: a side shows unless it is flush with the block's cell and the neighbour (at x, y, z) is an opaque cube. */
@@ -1626,7 +1638,10 @@ public class Block {
                     var before = asBefore ? org.kylebeep.legacyconnector.core.OldOreDrops.asBefore(state, drop) : null;
                     ItemStack legacy = ItemStack.mcc$wrap(before != null ? before : drop);
                     // an empty loot roll wraps to null; legacy callers iterate the list without checks (IC2's explosions)
-                    if (legacy != null && legacy.getItem() != null) ret.add(legacy);
+                    if (legacy != null && legacy.getItem() != null) {
+                        legacy.mcc$shownAsOre = before != null;
+                        ret.add(legacy);
+                    }
                 }
                 return ret;
             } catch (RuntimeException | LinkageError e) {

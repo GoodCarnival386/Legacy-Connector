@@ -65,11 +65,12 @@ public final class EventBridge1122 {
         IEventBus bus = net.neoforged.neoforge.common.NeoForge.EVENT_BUS;
         WrittenBookRepairCommand1122.register(bus);
         org.kylebeep.legacyconnector.core.LegacyArrowKnockback.register(bus);
+        bus.addListener((net.neoforged.neoforge.event.server.ServerStoppingEvent e) -> org.kylebeep.legacyconnector.core.event.ReflectiveEventBus.dropWaitingTicks());
         bus.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Pre e) -> {
-            if (wants(TickEvent.ServerTickEvent.class)) post(new TickEvent.ServerTickEvent(TickEvent.Phase.START));
+            if (wants(TickEvent.ServerTickEvent.class)) MinecraftForge.EVENT_BUS.mcc$postTick(new TickEvent.ServerTickEvent(TickEvent.Phase.START));
         });
         bus.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Post e) -> {
-            if (wants(TickEvent.ServerTickEvent.class)) post(new TickEvent.ServerTickEvent(TickEvent.Phase.END));
+            if (wants(TickEvent.ServerTickEvent.class)) MinecraftForge.EVENT_BUS.mcc$postTick(new TickEvent.ServerTickEvent(TickEvent.Phase.END));
         });
         bus.addListener((net.neoforged.neoforge.event.tick.LevelTickEvent.Pre e) -> worldTick(e.getLevel(), TickEvent.Phase.START));
         bus.addListener((net.neoforged.neoforge.event.tick.LevelTickEvent.Post e) -> worldTick(e.getLevel(), TickEvent.Phase.END));
@@ -217,13 +218,12 @@ public final class EventBridge1122 {
         if (!wants(legacyconnector.v1_12_2.net.minecraftforge.event.entity.living.LivingEvent.LivingUpdateEvent.class)) return false;
         var entity = living(le);
         if (entity == null) return false;
-        // a hosted entity's host sets prevPos around its own update; a view answers the previous tick's start position during the event
-        boolean view = !entity.mcc$hosted();
-        if (view) entity.mcc$beginEventTick();
+        // posted before the base update set prevPos: the event sees the previous tick's start position
+        entity.mcc$beginEventTick();
         try {
             return post(new legacyconnector.v1_12_2.net.minecraftforge.event.entity.living.LivingEvent.LivingUpdateEvent(entity));
         } finally {
-            if (view) entity.mcc$endEventTick();
+            entity.mcc$endEventTick();
         }
     }
 
@@ -530,11 +530,10 @@ public final class EventBridge1122 {
         var level = e.getLevel();
         java.util.List<legacyconnector.v1_12_2.net.minecraft.item.ItemStack> drops = new java.util.ArrayList<>();
         // iron and gold ore dropped themselves in this version: shown so, and the raw metal again if no handler touches it
-        java.util.Set<legacyconnector.v1_12_2.net.minecraft.item.ItemStack> shownAsOre = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
         for (var entity : e.getDrops()) {
             var old = org.kylebeep.legacyconnector.core.OldOreDrops.asBefore(e.getState(), entity.getItem());
             var shown = Stacks1122.fromModern(old != null ? old : entity.getItem());
-            if (old != null) shownAsOre.add(shown);
+            if (old != null) shown.mcc$shownAsOre = true;
             drops.add(shown);
         }
         java.util.List<legacyconnector.v1_12_2.net.minecraft.item.ItemStack> before = new java.util.ArrayList<>();
@@ -561,8 +560,7 @@ public final class EventBridge1122 {
         var at = e.getPos();
         for (var stack : drops) {
             if (stack == null || stack.isEmpty() || level.random.nextFloat() > event.getDropChance()) continue;
-            var modern = Stacks1122.toModern(stack);
-            if (shownAsOre.contains(stack)) modern = org.kylebeep.legacyconnector.core.OldOreDrops.asNow(modern);
+            var modern = Stacks1122.dropped(stack);
             var item = new net.minecraft.world.entity.item.ItemEntity(level, at.getX() + 0.5D, at.getY() + 0.5D, at.getZ() + 0.5D, modern);
             item.setDefaultPickUpDelay();
             e.getDrops().add(item);
@@ -591,13 +589,22 @@ public final class EventBridge1122 {
         // both sides: 1.12.2's World.updateWeather asked the provider on the client too
         if (phase == TickEvent.Phase.START) org.kylebeep.legacyconnector.v1_12_2.dimension.DimensionTime1122.weather(level);
         if (level.isClientSide() || !wants(TickEvent.WorldTickEvent.class)) return;
-        post(new TickEvent.WorldTickEvent(Side.SERVER, phase, WorldBridge1122.wrap(level)));
+        MinecraftForge.EVENT_BUS.mcc$postTick(new TickEvent.WorldTickEvent(Side.SERVER, phase, WorldBridge1122.wrap(level)));
     }
 
     private static void playerTick(net.minecraft.world.entity.player.Player p, TickEvent.Phase phase) {
         if (!wants(TickEvent.PlayerTickEvent.class)) return;
         EntityPlayer player = player(p);
-        if (player != null) post(new TickEvent.PlayerTickEvent(phase, player));
+        if (player == null) return;
+        // START came before EntityPlayer.onUpdate, so prevPos was still the previous tick's start; the server had just placed its player (prevPos = pos)
+        boolean before = phase == TickEvent.Phase.START && p.level().isClientSide();
+        if (before) player.mcc$beginEventTick();
+        try {
+            post(new TickEvent.PlayerTickEvent(phase, player));
+        } finally {
+            if (before) player.mcc$endEventTick();
+            else if (p.level().isClientSide()) player.mcc$endTick();
+        }
     }
 
     /**
@@ -727,6 +734,7 @@ public final class EventBridge1122 {
         });
         bus.addListener((net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent.Post e) -> {
             if (!wants(PlayerEvent.ItemPickupEvent.class) || player(e.getPlayer()) == null) return;
+            if (e.getItemEntity() instanceof org.kylebeep.legacyconnector.v1_12_2.entity.Host1122) return; // its own pickup posted it
             var item = EntityBridge1122.wrap(e.getItemEntity()) instanceof legacyconnector.v1_12_2.net.minecraft.entity.item.EntityItem i ? i : null;
             var picked = e.getOriginalStack().copy();
             picked.setCount(e.getOriginalStack().getCount() - e.getCurrentStack().getCount());

@@ -478,9 +478,8 @@ public class RenderBlocks {
             org.kylebeep.legacyconnector.v1_7_10.client.LegacyChestItemRenderer.renderInContext(block, meta, brightness);
             return;
         }
-        meta = mcc$itemMeta(renderType, meta);
         Tessellator t = Tessellator.mcc$get$instance();
-        if (!mcc$cubeAsItem(renderType) && mcc$shapeAsItem(block, renderType, meta, t)) return;
+        if (!org.kylebeep.legacyconnector.v1_7_10.client.ItemBlockShapes.cube(renderType) && mcc$shapeAsItem(block, renderType, meta, t)) return;
         block.setBlockBoundsForItemRender();
         setRenderBoundsFromBlock(block);
         legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glRotatef(90.0F, 0.0F, 1.0F, 0.0F);
@@ -490,11 +489,6 @@ public class RenderBlocks {
         } finally {
             legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glTranslatef(0.5F, 0.5F, 0.5F);
         }
-    }
-
-    /** The render types 1.7.10 drew as the block's own box, turned a quarter: standard, log, quartz, piston and end portal frame. */
-    private static boolean mcc$cubeAsItem(int renderType) {
-        return renderType == 0 || renderType == 31 || renderType == 39 || renderType == 16 || renderType == 26;
     }
 
     /** The render types renderBlockAsItem had a shape for; every other one went to FML's rendering handlers. */
@@ -508,17 +502,6 @@ public class RenderBlocks {
     /** In place of the metadata: 1.7.10 asked stairs, fences, gates, the dragon egg and the cactus for a side's icon without it. */
     private static final int MCC$SIDE_ONLY = Integer.MIN_VALUE;
 
-    // the boxes 1.7.10 drew one after the other for an item, x1 y1 z1 x2 y2 z2
-    private static final double[][] MCC$STAIRS = {{0, 0, 0, 1, 1, 0.5}, {0, 0, 0.5, 1, 0.5, 1}};
-    private static final double[][] MCC$FENCE = {{0.375, 0, 0, 0.625, 1, 0.25}, {0.375, 0, 0.75, 0.625, 1, 1},
-            {0.4375, 0.8125, -0.125, 0.5625, 0.9375, 1.125}, {0.4375, 0.3125, -0.125, 0.5625, 0.4375, 1.125}};
-    private static final double[][] MCC$FENCE_GATE = {{0.4375, 0.3F, 0, 0.5625, 1, 0.125}, {0.4375, 0.3F, 0.875, 0.5625, 1, 1}, {0.4375, 0.5, 0, 0.5625, 0.9375, 1}};
-    private static final double[][] MCC$WALL = {{0, 0, 0.3125, 1, 0.8125, 0.6875}, {0.25, 0, 0.25, 0.75, 1, 0.75}};
-    private static final double[][] MCC$BEACON = {{0.125, 0, 0.125, 0.875, 0.1875, 0.875}, {0.1875, 0.1875, 0.1875, 0.8125, 0.875, 0.8125}, {0, 0, 0, 1, 1, 1}};
-    private static final double[][] MCC$DRAGON_EGG = {{0.375, 0.9375, 0.375, 0.625, 1, 0.625}, {0.3125, 0.875, 0.3125, 0.6875, 0.9375, 0.6875},
-            {0.25, 0.8125, 0.25, 0.75, 0.875, 0.75}, {0.1875, 0.6875, 0.1875, 0.8125, 0.8125, 0.8125}, {0.125, 0.5, 0.125, 0.875, 0.6875, 0.875},
-            {0.0625, 0.1875, 0.0625, 0.9375, 0.5, 0.9375}, {0.125, 0.0625, 0.125, 0.875, 0.1875, 0.875}, {0.3125, 0, 0.3125, 0.6875, 0.0625, 0.6875}};
-
     /**
      * The item shapes of the render types that are no box. All of them were one cube here (a mod's item renderer that calls renderBlockAsItem for a
      * wall, a fence, stairs: Ender IO's painted ones, #168). A type 1.7.10 had no item shape for (doors, rails, vines, panes) draws nothing.
@@ -527,17 +510,14 @@ public class RenderBlocks {
     private boolean mcc$shapeAsItem(Block block, int renderType, int meta, Tessellator t) {
         // the bounds are still the block's from before setBlockBoundsForItemRender: the cactus and the stem are drawn with these
         switch (renderType) {
-            case 10 -> mcc$itemBoxes(block, MCC$SIDE_ONLY, t, MCC$STAIRS);
-            case 11 -> mcc$itemBoxes(block, MCC$SIDE_ONLY, t, MCC$FENCE);
-            case 21 -> mcc$itemBoxes(block, MCC$SIDE_ONLY, t, MCC$FENCE_GATE);
-            case 27 -> mcc$itemBoxes(block, MCC$SIDE_ONLY, t, MCC$DRAGON_EGG);
-            case 32 -> mcc$itemBoxes(block, meta, t, MCC$WALL);
+            case 10, 11, 21, 27 -> mcc$itemBoxes(block, MCC$SIDE_ONLY, t, renderType, org.kylebeep.legacyconnector.v1_7_10.client.ItemBlockShapes.boxes(renderType));
+            case 32 -> mcc$itemBoxes(block, meta, t, renderType, org.kylebeep.legacyconnector.v1_7_10.client.ItemBlockShapes.boxes(renderType));
             case 34 -> {
                 Block[] looks = {legacyconnector.v1_7_10.net.minecraft.init.Blocks.obsidian, legacyconnector.v1_7_10.net.minecraft.init.Blocks.beacon,
                         legacyconnector.v1_7_10.net.minecraft.init.Blocks.glass};
                 for (int i = 0; i < looks.length; i++) {
                     setOverrideBlockTexture(getBlockIcon(looks[i]));
-                    mcc$itemBoxes(block, meta, t, new double[][] {MCC$BEACON[i]});
+                    mcc$itemBoxes(block, meta, t, renderType, new double[][] {org.kylebeep.legacyconnector.v1_7_10.client.ItemBlockShapes.boxes(renderType)[i]});
                 }
                 clearOverrideBlockTexture();
             }
@@ -571,7 +551,7 @@ public class RenderBlocks {
     }
 
     /** The boxes one after the other, centred; {@link #MCC$SIDE_ONLY}: the icons of the block's sides, whatever the stack's damage. */
-    private void mcc$itemBoxes(Block block, int meta, Tessellator t, double[][] boxes) {
+    private void mcc$itemBoxes(Block block, int meta, Tessellator t, int renderType, double[][] boxes) {
         mcc$centred(() -> {
             for (double[] b : boxes) {
                 setRenderBounds(b[0], b[1], b[2], b[3], b[4], b[5]);
@@ -579,7 +559,7 @@ public class RenderBlocks {
             }
         });
         // the stairs and the gate left their last box set
-        if (boxes != MCC$STAIRS && boxes != MCC$FENCE_GATE) setRenderBounds(0.0D, 0.0D, 0.0D, 1.0D, 1.0D, 1.0D);
+        if (renderType != 10 && renderType != 21) setRenderBounds(0.0D, 0.0D, 0.0D, 1.0D, 1.0D, 1.0D);
     }
 
     private IIcon mcc$itemIcon(Block block, int side, int meta) {

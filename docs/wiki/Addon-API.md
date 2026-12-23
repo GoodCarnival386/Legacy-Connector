@@ -32,6 +32,9 @@ jar. Addons are ordinary NeoForge mods that compile against the API and the NeoF
   must handle it). API 0.5 adds changes to the translated legacy recipes (`LegacyRecipes.sameThing`, `resultAs`) and block states that legacy code
   reads as another state (`LegacyBlocks.readAs`).
 
+**Renamed package (after nightly 711, 2026-12-23):** the API and everything else moved to `org.kylebeep.legacyconnector`. This is the one break of the promise above:
+an addon built before has to change its imports and the `legacyconnector-addon` class name (if it lies in our package) and be built again. Nothing else about the API changed.
+
 ## Getting the API
 
 Compile against the API jar, do not bundle it (at runtime it is inside the Legacy Connector jar):

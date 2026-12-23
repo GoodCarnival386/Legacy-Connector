@@ -96,13 +96,11 @@ class VanillaFlatteningTest {
     }
 
     @Test
-    void damageOfAnItemWithoutFlatteningEntriesIsIrrelevantAndRunsTheFixersOnce() {
-        int before = VanillaFlattening.fixerRuns;
+    void damageOfAnItemWithoutFlatteningEntriesIsIrrelevant() {
         var first = VanillaFlattening.item("minecraft:iron_pickaxe", 0);
         for (int d = 0; d < 40000; d++) assertEquals(first, VanillaFlattening.item("minecraft:iron_pickaxe", d));
         assertEquals(net.minecraft.world.item.Items.IRON_PICKAXE, VanillaFlattening.item("minecraft:iron_pickaxe", 1561));
         assertEquals(net.minecraft.world.item.Items.IRON_PICKAXE, VanillaFlattening.item("minecraft:iron_pickaxe", 32766));
-        assertTrue(VanillaFlattening.fixerRuns - before <= 1, "fixer runs: " + (VanillaFlattening.fixerRuns - before));
     }
 
     @Test
@@ -155,6 +153,39 @@ class VanillaFlatteningTest {
                 assertEquals(net.minecraft.util.datafix.fixes.ItemStackTheFlatteningFix.updateItem(id, d),
                         net.minecraft.util.datafix.fixes.ItemStackTheFlatteningFix.updateItem(id, VanillaFlattening.canonicalDamage(id, d)), id + ":" + d);
             }
+        }
+    }
+
+    /** The table that stands in for the data fixers gives their answer for every item and block name of the flattening and every later rename. */
+    @Test
+    void namesOfStacksAreWhatTheDataFixersMakeOfThem() throws Exception {
+        var names = new java.util.TreeSet<>(VanillaFlattening.LATER_NAMES.keySet());
+        var ids = net.minecraft.util.datafix.fixes.ItemIdFix.class.getDeclaredField("ITEM_NAMES");
+        ids.setAccessible(true);
+        for (Object name : ((java.util.Map<?, ?>) ids.get(null)).values()) names.add((String) name);
+        var fixers = net.minecraft.util.datafix.DataFixers.getDataFixer();
+        int now = SharedConstants.getCurrentVersion().getDataVersion().getVersion();
+        for (String name : names) {
+            for (int damage : new int[] {0, 1, 3, 8}) {
+                var stack = new net.minecraft.nbt.CompoundTag();
+                stack.putString("id", name);
+                stack.putByte("Count", (byte) 1);
+                stack.putShort("Damage", (short) damage);
+                String fixed = fixers.update(net.minecraft.util.datafix.fixes.References.ITEM_STACK,
+                        new com.mojang.serialization.Dynamic<>(net.minecraft.nbt.NbtOps.INSTANCE, stack), 1343, now).get("id").asString("");
+                assertEquals(fixed, VanillaFlattening.upgradedItem(name, damage), name + ":" + damage);
+            }
+        }
+    }
+
+    /** Without the fixers a block has at least its own block; only a cauldron with water is an empty one. */
+    @Test
+    void blocksWithoutTheDataFixersAreTheSameBlocks() {
+        for (int key = 0; key < 4096; key++) {
+            var tag = net.minecraft.util.datafix.fixes.BlockStateData.getTag(key);
+            var fixed = VanillaFlattening.upgrade(tag);
+            if (fixed == null || fixed.is(Blocks.WATER_CAULDRON)) continue;
+            assertEquals(fixed.getBlock(), VanillaFlattening.withoutFixers(tag).getBlock(), (key >> 4) + ":" + (key & 15));
         }
     }
 }

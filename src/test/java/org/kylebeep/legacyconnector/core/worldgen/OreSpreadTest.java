@@ -25,6 +25,24 @@ class OreSpreadTest {
         assertEquals(0, OreSpread.deepPasses(0, 5), "no deep pass in the Nether or the End");
     }
 
+    /** An island far above the ground, larger than the generation region: its veins got a copy from every pass, hanging in the air below it. */
+    @Test
+    void aVeinPastTheRegionIsKeptByOnePass() {
+        int passes = OreSpread.deepPasses(-64);
+        for (int i = 0; i < 300; i++) {
+            int x = i * 37, y = 5 + i % 200, z = i * 53, kept = 0;
+            for (int k = -1; k < passes; k++) {
+                int shift = k < 0 ? 0 : OreSpread.bottomOfPass(-64, k);
+                OreSpread.reset();
+                boolean first = !OreSpread.farOreOfOtherPass(x, y, z, shift, -64);
+                for (int d = 1; d < 5; d++) assertEquals(first, !OreSpread.farOreOfOtherPass(x + d, y + d / 2, z, shift, -64), "whole veins");
+                if (first) kept++;
+                if (y >= OreSpread.PIVOT) assertEquals(shift == 0, first, "at its own height from sea level up");
+            }
+            assertEquals(1, kept, "vein at y " + y);
+        }
+    }
+
     @Test
     void veinsStartingAtOrAboveSeaLevelStayWhereTheyAre() {
         for (int i = 0; i < 200; i++) assertEquals(0, OreSpread.decide(i * 7, 64 + i % 80, i * 3, 4));

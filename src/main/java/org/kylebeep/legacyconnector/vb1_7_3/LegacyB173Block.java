@@ -16,6 +16,7 @@ import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import org.kylebeep.legacyconnector.util.Declared;
 
 /**
  * The modern block of a b1.7.3 mod block. The legacy 4-bit metadata is one property {@link #META} (as for 1.12.2); hardness, resistance,
@@ -284,7 +285,7 @@ public class LegacyB173Block extends net.minecraft.world.level.block.Block imple
 
     private static boolean overrides(Block legacy, String name, Class<?>... params) {
         try {
-            return legacy.getClass().getMethod(name, params).getDeclaringClass() != Block.class;
+            return Declared.publicMethod(legacy.getClass(), name, params).getDeclaringClass() != Block.class;
         } catch (NoSuchMethodException | RuntimeException | LinkageError e) {
             return false;
         }
@@ -506,6 +507,11 @@ public class LegacyB173Block extends net.minecraft.world.level.block.Block imple
             // flushed inside, while the server knows the player's client applies this motion itself
             try { call("onEntityCollidedWithBlock", () -> legacy.onEntityCollision(world, pos.getX(), pos.getY(), pos.getZ(), view)); }
             finally { EntityViewsB173.flush(); }
+            if (view != null && view.slowed) {
+                // Beta's web flag: the entity's next move is slowed, once
+                view.slowed = false;
+                entity.makeStuckInBlock(net.minecraft.world.level.block.Blocks.COBWEB.defaultBlockState(), new net.minecraft.world.phys.Vec3(0.25D, 0.05D, 0.25D));
+            }
         }
     }
 

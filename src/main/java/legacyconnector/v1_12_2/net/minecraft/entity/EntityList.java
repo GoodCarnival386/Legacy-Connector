@@ -3,6 +3,7 @@ package legacyconnector.v1_12_2.net.minecraft.entity;
 import legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation;
 import legacyconnector.v1_12_2.net.minecraftforge.fml.common.registry.EntityEntry;
 import legacyconnector.v1_12_2.net.minecraftforge.fml.common.registry.ForgeRegistries;
+import org.kylebeep.legacyconnector.util.Declared;
 
 /** Entity names: registered entries by class, vanilla entity classes by their class name ("EntityCow" is "minecraft:cow"). */
 public class EntityList {
@@ -214,9 +215,14 @@ public class EntityList {
         return getKey(entity.getClass());
     }
 
+    /** The name of the entity's registry entry ("Zombie", a mod's own), not its id; null for a player and what is not registered. */
     public static String getEntityString(Entity entity) {
-        ResourceLocation key = getKey(entity);
-        return key == null ? null : key.toString();
+        if (entity == null || entity instanceof legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer) return null;
+        var modern = entity.mcc$entity;
+        // a view of a game's entity: by its type, as several types can share a view's class
+        ResourceLocation key = modern != null && !(modern instanceof org.kylebeep.legacyconnector.v1_12_2.entity.Host1122)
+                ? org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.legacyEntityKey(modern.getType()) : getKey(entity);
+        return key == null ? null : getTranslationName(key);
     }
 
     public static Class<? extends Entity> getClass(ResourceLocation name) {
@@ -288,7 +294,7 @@ public class EntityList {
             if (e.getEntityClass() == clazz && !"minecraft".equals(e.getRegistryName().getNamespace())) return createEntityByIDFromName(e.getRegistryName(), world);
         }
         try {
-            var ctor = clazz.getConstructor(legacyconnector.v1_12_2.net.minecraft.world.World.class);
+            var ctor = Declared.publicConstructor(clazz, legacyconnector.v1_12_2.net.minecraft.world.World.class);
             return ctor.newInstance(world);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
             return null;

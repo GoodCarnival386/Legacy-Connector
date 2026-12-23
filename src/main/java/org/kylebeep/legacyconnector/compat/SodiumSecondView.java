@@ -28,7 +28,9 @@ public final class SodiumSecondView {
     /** Sodium's chunk tracker of a level and its call for a chunk that arrived; {@code HAS_BLOCK_DATA} is its flag for the blocks (2 is the light). */
     private static Method trackerOf, chunkAdded;
     private static boolean trackerResolved;
-    private static final int HAS_BLOCK_DATA = 1;
+    private static final int HAS_BLOCK_DATA = 1, HAS_LIGHT_DATA = 2;
+    /** The tracker's flags per chunk (private there); null when it keeps them another way. */
+    private static Field chunkFlags;
 
     private SodiumSecondView() {}
 
@@ -212,22 +214,48 @@ public final class SodiumSecondView {
      * builds sections only for chunks it heard of. It learns of the chunk's light and its unload where it always does.
      */
     public static void chunkTaken(net.minecraft.client.multiplayer.ClientLevel level, int x, int z) {
-        if (!trackerResolved) {
-            trackerResolved = true;
-            try {
-                Class<?> holder = Class.forName("net.caffeinemc.mods.sodium.client.render.chunk.map.ChunkTrackerHolder");
-                Method get = holder.getMethod("get", net.minecraft.client.multiplayer.ClientLevel.class);
-                chunkAdded = get.getReturnType().getMethod("onChunkStatusAdded", int.class, int.class, int.class);
-                trackerOf = get;
-            } catch (ReflectiveOperationException | LinkageError e) {
-                trackerOf = null; // no Sodium, or one that keeps its chunks another way: the far view draws them itself
-            }
-        }
+        chunkTaken(level, x, z, false);
+    }
+
+    /** {@link #chunkTaken(net.minecraft.client.multiplayer.ClientLevel, int, int)}; {@code lit}: the chunk's light, forgotten in between, is still there ({@link #hasLight}). */
+    public static void chunkTaken(net.minecraft.client.multiplayer.ClientLevel level, int x, int z, boolean lit) {
+        if (!trackerResolved) resolveTracker();
         if (trackerOf == null) return;
         try {
-            chunkAdded.invoke(trackerOf.invoke(null, level), x, z, HAS_BLOCK_DATA);
+            chunkAdded.invoke(trackerOf.invoke(null, level), x, z, lit ? HAS_BLOCK_DATA | HAS_LIGHT_DATA : HAS_BLOCK_DATA);
         } catch (ReflectiveOperationException | RuntimeException e) {
             logOnce(e);
+        }
+    }
+
+    /** Sodium knows the light of the chunk. */
+    public static boolean hasLight(net.minecraft.client.multiplayer.ClientLevel level, int x, int z) {
+        if (!trackerResolved) resolveTracker();
+        if (trackerOf == null || chunkFlags == null) return false;
+        try {
+            Object flags = chunkFlags.get(trackerOf.invoke(null, level));
+            return flags instanceof it.unimi.dsi.fastutil.longs.Long2IntMap map && (map.get(net.minecraft.world.level.ChunkPos.asLong(x, z)) & HAS_LIGHT_DATA) != 0;
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            logOnce(e);
+            return false;
+        }
+    }
+
+    private static void resolveTracker() {
+        trackerResolved = true;
+        try {
+            Class<?> holder = Class.forName("net.caffeinemc.mods.sodium.client.render.chunk.map.ChunkTrackerHolder");
+            Method get = holder.getMethod("get", net.minecraft.client.multiplayer.ClientLevel.class);
+            chunkAdded = get.getReturnType().getMethod("onChunkStatusAdded", int.class, int.class, int.class);
+            trackerOf = get;
+            try {
+                chunkFlags = get.getReturnType().getDeclaredField("chunkStatus");
+                chunkFlags.setAccessible(true);
+            } catch (ReflectiveOperationException | RuntimeException e) {
+                chunkFlags = null; // a chunk read again is then drawn from its next light packet on
+            }
+        } catch (ReflectiveOperationException | LinkageError e) {
+            trackerOf = null; // no Sodium, or one that keeps its chunks another way: the far view draws them itself
         }
     }
 

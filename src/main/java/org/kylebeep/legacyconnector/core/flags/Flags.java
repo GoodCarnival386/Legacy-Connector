@@ -181,6 +181,8 @@ public enum Flags implements Switch {
     CONSTRUCTION_WAIT_MS("legacyconnector.constructionWaitMs", Type.INT, "30000", Category.DEBUG, "How many milliseconds a translated 1.16.5 to 1.19.2 Forge mod waits at most, at construction, for each required hosted dependency to finish its own (Forge constructed dependencies first; FML 4 runs them in parallel)."),
     /** Client: a frame that takes longer than this many milliseconds in a world is logged with the render and server thread stacks seen while it waited (0 = off). */
     FRAME_STALL_MS("legacyconnector.frameStallMs", Type.INT, "1000", Category.DEBUG, "Client: a frame that takes longer than this many milliseconds in a world is logged with the render and server thread stacks seen while it waited (0 = off)."),
+    /** A server further behind than this many milliseconds is logged with what its thread is busy with, at most once a minute; also logged: 100 ticks that ran in less than half their time when it caught up (0 = off). */
+    SERVER_LAG_MS("legacyconnector.serverLagMs", Type.INT, "3000", Category.DEBUG, "A server further behind than this many milliseconds is logged with what its thread is busy with, at most once a minute; also logged: 100 ticks that ran in less than half their time when it caught up (0 = off)."),
     /** Logs mean, median, 99th percentile and maximum server tick time and the heap every N ticks (0 = off). */
     MSPT_LOG("legacyconnector.msptLog", Type.INT, "0", Category.DEBUG, "Logs mean, median, 99th percentile and maximum server tick time and the heap every N ticks (0 = off)."),
     /** Logs which legacy particle classes spawn near the camera. */
@@ -252,7 +254,7 @@ public enum Flags implements Switch {
     /** Set by the loader: ids of the 1.20.1 mods translated in place. */
     FORGE1201_MODS("legacyconnector.forge1201.mods", Type.STRING, "", Category.INTERNAL, "Set by the loader: ids of the 1.20.1 mods translated in place."),
     /** Set by the loader: id=version of the translated mods of an older version hosted through the 1.20.1 pipeline (1.16.5 to 1.19.2). */
-    FABRIC1201_MODS("legacyconnector.fabric1201.mods", Type.STRING, "", Category.INTERNAL, "Set by the loader: ids of the Fabric 1.20.1 mods translated for Sinytra Connector (they start the 1.20.1 runtime, but are no Forge mods)."),
+    FABRIC1201_MODS("legacyconnector.fabric1201.mods", Type.STRING, "", Category.INTERNAL, "Set by the loader: ids of the Fabric 1.20.1 and 1.19.2 mods translated for Sinytra Connector (they start the 1.20.1 runtime, but are no Forge mods)."),
     FORGE1201_SOURCES("legacyconnector.forge1201.sources", Type.STRING, "", Category.INTERNAL, "Set by the loader: id=version of the translated mods of an older version hosted through the 1.20.1 pipeline (1.16.5 to 1.19.2)."),
     FORGE1201_SERVICES("legacyconnector.forge1201.services", Type.STRING, "", Category.INTERNAL, "Set by the loader: ModLauncher transformation service classes of 1.20.1 service jars, run by the runtime before the game reads its options."),
     OVERLAY_ORIGINALS("legacyconnector.overlayOriginals", Type.STRING, "", Category.INTERNAL, "Set by the loader: one line per class-only translated jar, the translated jar and the user's jar it reads its unchanged files from, tab separated."),

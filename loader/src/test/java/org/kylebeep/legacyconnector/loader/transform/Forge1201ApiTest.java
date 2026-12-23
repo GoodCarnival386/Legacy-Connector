@@ -699,6 +699,20 @@ class Forge1201ApiTest {
     }
 
     @Test
+    void playerEventsThatNeoForgeMadePlainEventsStayPlayerEvents() {
+        // a mod casts them to LivingEvent (or takes their entity): the layer's own classes, posted by PlayerItemEvents1201, not NeoForge's events
+        String pkg = "net/minecraftforge/event/entity/player/", own = "legacyconnector/v1_20_1/" + pkg;
+        java.util.Map<String, org.kylebeep.legacyconnector.loader.shim.ClassInfo> shim = new java.util.HashMap<>();
+        List<String> events = List.of("PlayerEvent$ItemPickupEvent", "BonemealEvent", "EntityItemPickupEvent");
+        for (String event : events) {
+            assertTrue(Files.exists(Path.of("..", "src/main/java", own + event + ".java")) || Files.exists(Path.of("src/main/java", own + event + ".java")), event);
+            shim.put(own + event, null);
+        }
+        Forge1201Transformer transformer = new Forge1201Transformer(new ShimIndex(shim));
+        for (String event : events) assertEquals(own + event, transformer.mapClass(pkg + event));
+    }
+
+    @Test
     void renameTablesHaveNoCarriageReturnsAndSensibleTargets() throws IOException {
         for (String f : List.of("forge-event-renames.tsv", "forge-fml-renames.tsv", "forge-curated-renames.tsv", "forge-call-rewrites.tsv", "forge-members.tsv")) {
             try (InputStream in = Forge1201ApiTest.class.getClassLoader().getResourceAsStream("legacyconnector/forward/1.20.1/" + f)) {

@@ -122,7 +122,6 @@ net/neoforged/neoforge/event/entity/player/CriticalHitEvent.getDamageModifier()F
 net/neoforged/neoforge/event/entity/living/LivingChangeTargetEvent.setNewTarget(Lnet/minecraft/world/entity/LivingEntity;)V	Tail.changeTargetSet
 net/neoforged/neoforge/event/entity/living/LivingChangeTargetEvent.getNewTarget()Lnet/minecraft/world/entity/LivingEntity;	Tail.changeTargetGet
 net/neoforged/neoforge/event/entity/living/MobEffectEvent$Remove.getEffect()Lnet/minecraft/world/effect/MobEffect;	Tail.removeEffect
-net/neoforged/neoforge/event/entity/player/BonemealEvent.getBlock()Lnet/minecraft/world/level/block/state/BlockState;	Tail.bonemealBlock
 net/neoforged/neoforge/event/entity/EntityEvent$Size.setNewEyeHeight(F)V	Tail.sizeSetNewEyeHeight
 net/neoforged/neoforge/event/entity/EntityEvent$Size.getNewEyeHeight()F	Tail.sizeGetNewEyeHeight
 net/neoforged/neoforge/client/event/RenderGuiEvent$Post.getPartialTick()F	TailClient.guiPartialTick

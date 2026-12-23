@@ -487,6 +487,7 @@ public final class ClientEvents1122 {
         pose.translate(origin.x - cam.x, origin.y - cam.y, origin.z - cam.z);
         RenderContext.beginWorld(pose, buffers, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
         RenderContext.disableLightmap(); // as 1.12 had it here (EntityRenderer.disableLightmap after the particles, lighting off after the last entities)
+        RenderContext.setCull(true); // renderWorldPass had enabled GL_CULL_FACE again before dispatchRenderLast (see RenderEvents1710.worldLast)
         try {
             org.kylebeep.legacyconnector.client.WorldLastDepth.draw(() -> {
                 try {
@@ -908,6 +909,12 @@ public final class ClientEvents1122 {
     private static legacyconnector.v1_12_2.net.minecraft.client.renderer.entity.RenderItemFrame itemFrameRenderer;
 
     private static void onItemInFrame(net.neoforged.neoforge.client.event.RenderItemInFrameEvent e) {
+        boolean map = MapDrawing1122.turnFrame(e);
+        postItemInFrame(e);
+        if (map && !e.isCanceled()) MapDrawing1122.inFrame(e);
+    }
+
+    private static void postItemInFrame(net.neoforged.neoforge.client.event.RenderItemInFrameEvent e) {
         if (!wants(legacyconnector.v1_12_2.net.minecraftforge.client.event.RenderItemInFrameEvent.class)) return;
         if (!(EntityBridge1122.wrap(e.getItemFrameEntity()) instanceof legacyconnector.v1_12_2.net.minecraft.entity.item.EntityItemFrame frame)) return;
         if (itemFrameRenderer == null) itemFrameRenderer = new legacyconnector.v1_12_2.net.minecraft.client.renderer.entity.RenderItemFrame(legacyMc().getRenderManager(),

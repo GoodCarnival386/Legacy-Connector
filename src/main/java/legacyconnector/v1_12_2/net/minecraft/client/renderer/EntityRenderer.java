@@ -105,7 +105,12 @@ public class EntityRenderer implements legacyconnector.v1_12_2.net.minecraft.cli
     }
 
     public legacyconnector.v1_12_2.net.minecraft.client.gui.MapItemRenderer getMapItemRenderer() {
-        if (mcc$mapItemRenderer == null) mcc$mapItemRenderer = new legacyconnector.v1_12_2.net.minecraft.client.gui.MapItemRenderer(mc == null ? null : mc.getTextureManager());
+        if (mcc$mapItemRenderer == null) {
+            var made = new legacyconnector.v1_12_2.net.minecraft.client.gui.MapItemRenderer(mc == null ? null : mc.getTextureManager());
+            mcc$mapItemRenderer = made;
+            // 1.12's resetData: another world's maps have the same names
+            org.kylebeep.legacyconnector.core.WorldStateReset.onClientLogout(made::clearLoadedMaps);
+        }
         return mcc$mapItemRenderer;
     }
 

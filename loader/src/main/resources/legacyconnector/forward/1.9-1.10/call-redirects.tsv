@@ -19,6 +19,7 @@ static	net/minecraft/server/MinecraftServer	getServer	()L{S}net/minecraft/server
 static	net/minecraftforge/fml/common/registry/EntityRegistry	registerModEntity	(Ljava/lang/Class;Ljava/lang/String;ILjava/lang/Object;IIZ)V	org/kylebeep/legacyconnector/v1_9_4/bridge/Redirects194	registerModEntity
 static	net/minecraftforge/fml/common/registry/EntityRegistry	registerModEntity	(Ljava/lang/Class;Ljava/lang/String;ILjava/lang/Object;IIZII)V	org/kylebeep/legacyconnector/v1_9_4/bridge/Redirects194	registerModEntity
 static	net/minecraft/entity/EntityList	getEntityStringFromClass	(Ljava/lang/Class;)Ljava/lang/String;	org/kylebeep/legacyconnector/v1_9_4/bridge/Redirects194	getEntityStringFromClass
+static	net/minecraft/entity/EntityList	getEntityString	(L{S}net/minecraft/entity/Entity;)Ljava/lang/String;	org/kylebeep/legacyconnector/v1_9_4/bridge/Redirects194	getEntityString
 static	net/minecraft/entity/EntityList	createEntityByName	(Ljava/lang/String;L{S}net/minecraft/world/World;)L{S}net/minecraft/entity/Entity;	org/kylebeep/legacyconnector/v1_9_4/bridge/Redirects194	createEntityByName
 static	net/minecraft/entity/EntityList	getEntityNameList	()Ljava/util/List;	org/kylebeep/legacyconnector/v1_9_4/bridge/Redirects194	getEntityNameList
 virtual	*	setEntityName	(Ljava/lang/String;)V	org/kylebeep/legacyconnector/v1_9_4/bridge/Redirects194	setEntityName

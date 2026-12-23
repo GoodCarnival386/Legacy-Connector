@@ -75,6 +75,27 @@ class RecipeListRemovalTest {
         assertEquals(2, list.size(), "a later refresh does not bring the removed vanilla views back");
     }
 
+    /** A mod remembers a recipe by its index; the vanilla part grows when a world's data packs load, and shrinks with some of them. */
+    @Test
+    void modRecipesKeepTheirPositionsWhenTheVanillaPartChanges() throws Exception {
+        List<IRecipe> loading = List.of(recipe("a"), recipe("b"));
+        List<Object> list = list(loading, "wand", "tools");
+        list.add("table");
+        assertEquals(4, list.size() - 1, "the index a mod stores right after adding");
+
+        sync(list, List.of(recipe("a"), recipe("b"), recipe("c"), recipe("d")));
+        assertEquals(List.of("a", "b", "wand", "tools", "table", "c", "d"), list.stream().map(Object::toString).toList());
+        list.add("late");
+        assertEquals("late", list.get(5));
+        list.remove(list.size() - 1);
+        assertEquals(List.of("a", "b", "wand", "tools", "table", "late", "c"), list.stream().map(Object::toString).toList());
+
+        sync(list, List.of(recipe("a")));
+        assertEquals("wand", list.get(2));
+        assertEquals("table", list.get(4));
+        assertEquals(6, list.size());
+    }
+
     @Test
     void iteratorRemoveIfAndRemoveObjectAlsoRemoveVanillaEntries() throws Exception {
         IRecipe pick = recipe("pickaxe");

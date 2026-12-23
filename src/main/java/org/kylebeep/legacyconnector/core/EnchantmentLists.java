@@ -48,6 +48,10 @@ public final class EnchantmentLists {
     /** The old versions that are hosted, by the keys their lists are under. */
     private record Version(Names names, Map<String, DataComponentType<ItemEnchantments>> keys) {}
 
+    /** The keys of every numeric-id version's lists. */
+    private static final Map<String, DataComponentType<ItemEnchantments>> KEYS = Map.of("ench", net.minecraft.core.component.DataComponents.ENCHANTMENTS,
+            "StoredEnchantments", net.minecraft.core.component.DataComponents.STORED_ENCHANTMENTS);
+
     private static final List<Version> VERSIONS = new CopyOnWriteArrayList<>();
     /** Whether a list was ever written without a world: until then no stack can have one waiting. */
     private static volatile boolean waiting;
@@ -229,6 +233,32 @@ public final class EnchantmentLists {
         ListTag all = merge(stack, list, type, names);
         if (!toModern(all == null ? new ListTag() : all, stack, type, names)) return;
         store(stack, key, unexpressed(all, names));
+    }
+
+    /**
+     * Takes the lists of a version that wait for a world out of the stack's custom data and returns what their components will say, by name. An entry no
+     * component expresses stays. Empty once there is a registry: the lists have been written to the components then.
+     */
+    public static Map<DataComponentType<ItemEnchantments>, Map<ResourceLocation, Integer>> takeWaiting(ItemStack stack, Names names) {
+        Map<DataComponentType<ItemEnchantments>, Map<ResourceLocation, Integer>> out = new java.util.LinkedHashMap<>();
+        if (registry() != null) return out;
+        for (var key : KEYS.entrySet()) {
+            CustomData data = stack.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+            if (data == null || !(data.getUnsafe().get(key.getKey()) instanceof ListTag list)) continue;
+            Map<ResourceLocation, Integer> levels = new java.util.LinkedHashMap<>();
+            ListTag rest = new ListTag();
+            for (int i = 0; i < list.size(); i++) {
+                CompoundTag entry = list.getCompound(i);
+                ResourceLocation id = entry.contains("id", Tag.TAG_ANY_NUMERIC) ? names.modern(entry.getShort("id")) : null;
+                int level = given(entry, names);
+                if (id != null && level > 0) levels.put(id, level);
+                if (id == null || level <= 0 || entry.size() != 2 || entry.getShort("lvl") > 255) rest.add(entry.copy());
+            }
+            if (levels.isEmpty()) continue;
+            out.put(key.getValue(), levels);
+            store(stack, key.getKey(), rest.isEmpty() ? null : rest);
+        }
+        return out;
     }
 
     /** Puts the list in the stack's custom data (null takes the key away, and the custom data with it when nothing else is in it). */

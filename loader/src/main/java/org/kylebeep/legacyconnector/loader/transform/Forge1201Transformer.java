@@ -1673,6 +1673,8 @@ public final class Forge1201Transformer {
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.A1_1165)) viaCalls += LevelHeight1165Pass.apply(node);
                 // 1.17.1 and older: a position's hard-coded 0..255 check (pos.getY() >= 0) asks the level the calling method holds for its real range
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.A2_1171)) viaCalls += PosHeightChecks.apply(node, PosHeightChecks.MODERN);
+                // the same for an entity's own void check (getY() < 0 ends it)
+                if (ForwardStage.chainFrom(source).contains(ForwardStage.A2_1171)) viaCalls += BuildHeightRewriter.voidHeightsModern(node);
                 // 1.17.1 and older: the text of a biome's name in the spelling the mod knows (1.18 renamed twelve vanilla biomes)
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.A2_1171)) viaCalls += OldBiomeNames1171Pass.apply(node, ForwardStage.chainFrom(source).contains(ForwardStage.A0_1152));
                 // 1.16.5 / 1.17.1: @CapabilityInject fields and methods (Forge 38 removed the annotation)
@@ -2514,6 +2516,9 @@ public final class Forge1201Transformer {
             if (ownUnit) result.notes.add("Side-by-side library: mod id(s) " + ownIds + " load as separate unit(s), packages relocated under " + SideBySide.prefix(sbsVersion()));
             else result.notes.add("Side-by-side: references to isolated libraries " + plan.units().stream().filter(u -> u.version() == VER).map(SideBySide.Unit::modId).toList() + " link to their relocated copies");
         }
+        List<String> replacing = OverwritePriority1201.apply(outClasses, outResources);
+        if (!replacing.isEmpty()) result.notes.add("Mixins that replace a game method now apply just below the default priority, so that other mods' hooks in it keep working: "
+                + String.join(", ", replacing));
         // hooks the coremods insert into vanilla classes: vanilla-typed overloads of the mod's hooks (the guard points those calls at them)
         int hookOverloads = CoremodHookBridges1201.apply(outClasses, coremodTexts);
         if (hookOverloads > 0) result.notes.add("JavaScript coremods: " + hookOverloads + " hook overload(s) taking vanilla types added for calls the scripts insert into vanilla classes");

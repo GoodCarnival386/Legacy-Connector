@@ -4,6 +4,7 @@ import legacyconnector.v1_12_2.net.minecraft.block.material.MapColor;
 import legacyconnector.v1_12_2.net.minecraft.block.material.Material;
 import legacyconnector.v1_12_2.net.minecraft.creativetab.CreativeTabs;
 import legacyconnector.v1_12_2.net.minecraftforge.registries.IForgeRegistryEntry;
+import org.kylebeep.legacyconnector.util.Declared;
 
 /** 1.12.2 {@code Block}: a registry entry with a material, hardness/resistance, light and a creative tab. */
 public class Block extends IForgeRegistryEntry.Impl<Block> {
@@ -439,7 +440,7 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
         @Override
         protected Boolean computeValue(Class<?> type) {
             try {
-                return type.getMethod("getLightValue", legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess.class,
+                return Declared.publicMethod(type, "getLightValue", legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess.class,
                         legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos.class).getDeclaringClass() != Block.class;
             } catch (NoSuchMethodException | LinkageError e) {
                 return false;
@@ -854,7 +855,11 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
         int count = quantityDropped(state, fortune, rand);
         for (int i = 0; i < count; i++) {
             legacyconnector.v1_12_2.net.minecraft.item.Item item = getItemDropped(state, rand, fortune);
-            if (item != null && item != legacyconnector.v1_12_2.net.minecraft.init.Items.AIR) out.add(new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(item, 1, damageDropped(state)));
+            if (item != null && item != legacyconnector.v1_12_2.net.minecraft.init.Items.AIR) {
+                var drop = new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(item, 1, damageDropped(state));
+                drop.mcc$shownAsOre = mcc$modern instanceof net.minecraft.world.level.block.Block b && org.kylebeep.legacyconnector.core.OldOreDrops.droppedItself(b);
+                out.add(drop);
+            }
         }
         return out;
     }
@@ -891,7 +896,7 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
         double dy = world.rand.nextFloat() * 0.5F + 0.25D;
         double dz = world.rand.nextFloat() * 0.5F + 0.25D;
         var entity = org.kylebeep.legacyconnector.core.worldgen.GenerationSafe.itemEntity(level, pos.getX() + dx, pos.getY() + dy, pos.getZ() + dz,
-                org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.toModern(stack));
+                org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.dropped(stack));
         entity.setDefaultPickUpDelay();
         world.mcc$access().addFreshEntity(entity); // the region while a chunk generates
     }

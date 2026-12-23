@@ -1463,6 +1463,15 @@ public final class LegacyBlockCore {
         return type == 22 ? RenderShape.ENTITYBLOCK_ANIMATED : RenderShape.MODEL;
     }
 
+    /**
+     * The mod's own selection box. RenderGlobal.drawSelectionBox let the block set its bounds for the position first: one block class with several sizes
+     * answers from them (ChromatiCraft's plants), and would give the bounds of the plant that was asked before. The caller holds the block's lock.
+     */
+    static AxisAlignedBB selectionBox(Block legacy, World world, int x, int y, int z) {
+        legacy.setBlockBoundsBasedOnState(world, x, y, z);
+        return legacy.getSelectedBoundingBoxFromPool(world, x, y, z);
+    }
+
     @HostOverride
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         // air and liquids are never targeted (1.7.10's canCollideCheck): a mod fluid (Thaumcraft's purifying fluid) broke at a click
@@ -1477,7 +1486,7 @@ public final class LegacyBlockCore {
             // 1.7.10 outlined and ray traced that box (collisionRayTrace aside), here it is the shape.
             synchronized (legacy) {
                 try {
-                    AxisAlignedBB box = legacy.getSelectedBoundingBoxFromPool(world(acc), pos.getX(), pos.getY(), pos.getZ());
+                    AxisAlignedBB box = selectionBox(legacy, world(acc), pos.getX(), pos.getY(), pos.getZ());
                     if (box != null) {
                         VoxelShape selected = Shapes.create(Math.max(0, box.minX - pos.getX()), Math.max(0, box.minY - pos.getY()), Math.max(0, box.minZ - pos.getZ()),
                                 Math.min(1, box.maxX - pos.getX()), Math.min(1, box.maxY - pos.getY()), Math.min(1, box.maxZ - pos.getZ()));
@@ -1535,7 +1544,7 @@ public final class LegacyBlockCore {
                 // 1.7.10 outlined the selection box asked for right after the ray trace; a block that answers one from its tile entity
                 // (IC2's cables) leaves its own bounds at the full cube
                 if (bound.selectedBox) {
-                    AxisAlignedBB box = legacy.getSelectedBoundingBoxFromPool(world(level), pos.getX(), pos.getY(), pos.getZ());
+                    AxisAlignedBB box = selectionBox(legacy, world(level), pos.getX(), pos.getY(), pos.getZ());
                     if (box != null) {
                         // a block of a larger door answers the whole door's box: where the look meets it, that is the target and the outline
                         VoxelShape whole = wholeSelection(box, pos, eye, end);
@@ -1545,7 +1554,7 @@ public final class LegacyBlockCore {
                             BlockPos met = meetingCell(box, eye, end);
                             if (met == null || met.equals(pos)) return whole;
                             if (level.getBlockState(met).getBlock() == level.getBlockState(pos).getBlock()
-                                    && sameBox(box, legacy.getSelectedBoundingBoxFromPool(world(level), met.getX(), met.getY(), met.getZ()))) return Shapes.empty();
+                                    && sameBox(box, selectionBox(legacy, world(level), met.getX(), met.getY(), met.getZ()))) return Shapes.empty();
                             if (clickAccepted(box, pos, eye, end)) return whole;
                         }
                         VoxelShape selected = Shapes.create(Math.max(0, box.minX - pos.getX()), Math.max(0, box.minY - pos.getY()), Math.max(0, box.minZ - pos.getZ()),
@@ -1611,7 +1620,7 @@ public final class LegacyBlockCore {
         if (!bound.selectedBox || !(level instanceof LevelAccessor acc)) return false;
         synchronized (legacy) {
             try {
-                AxisAlignedBB box = legacy.getSelectedBoundingBoxFromPool(world(acc), pos.getX(), pos.getY(), pos.getZ());
+                AxisAlignedBB box = selectionBox(legacy, world(acc), pos.getX(), pos.getY(), pos.getZ());
                 if (box != null && bound.ownRaycast && reachable(box.minX - pos.getX(), box.minY - pos.getY(), box.minZ - pos.getZ(),
                         box.maxX - pos.getX(), box.maxY - pos.getY(), box.maxZ - pos.getZ())) return false; // the target itself, see wholeSelection
                 return box != null && (box.maxX - pos.getX() <= 0 || box.maxY - pos.getY() <= 0 || box.maxZ - pos.getZ() <= 0

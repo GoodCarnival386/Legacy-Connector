@@ -162,7 +162,15 @@ public final class EventBridge1710 {
         // 1.7.10 had no armor stand: every non-player living entity was a mob, and handlers act on that (a worn jetpack flies its mob)
         if (l instanceof net.minecraft.world.entity.decoration.ArmorStand) return false;
         EntityLivingBase view = (EntityLivingBase) EntityBridge.wrap(l);
-        boolean cancelled = forge().post(new LivingEvent.LivingUpdateEvent(view));
+        // posted before the base update set prevPos; the server placed its players with setPositionAndRotation (prevPos = pos) each tick
+        boolean before = !(l instanceof net.minecraft.server.level.ServerPlayer);
+        if (before) view.mcc$beginEventTick();
+        boolean cancelled;
+        try {
+            cancelled = forge().post(new LivingEvent.LivingUpdateEvent(view));
+        } finally {
+            if (before) view.mcc$endEventTick();
+        }
         view.mcc$syncPreviousEquipment();
         return cancelled;
     }
@@ -180,21 +188,32 @@ public final class EventBridge1710 {
                 (net.neoforged.neoforge.event.TagsUpdatedEvent e) -> OreDictBridge.tagsChanged());
         DimensionHooks1710.register(gameBus);
         // ---- FML bus: ticks
+        gameBus.addListener((net.neoforged.neoforge.event.server.ServerStoppingEvent e) -> org.kylebeep.legacyconnector.core.event.ReflectiveEventBus.dropWaitingTicks());
         gameBus.addListener((ServerTickEvent.Pre e) -> {
-            if (wants(fml(), TickEvent.ServerTickEvent.class)) fml().post(new TickEvent.ServerTickEvent(TickEvent.Phase.START));
+            if (wants(fml(), TickEvent.ServerTickEvent.class)) fml().mcc$postTick(new TickEvent.ServerTickEvent(TickEvent.Phase.START));
         });
         gameBus.addListener((ServerTickEvent.Post e) -> {
-            if (wants(fml(), TickEvent.ServerTickEvent.class)) fml().post(new TickEvent.ServerTickEvent(TickEvent.Phase.END));
+            if (wants(fml(), TickEvent.ServerTickEvent.class)) fml().mcc$postTick(new TickEvent.ServerTickEvent(TickEvent.Phase.END));
         });
         gameBus.addListener((LevelTickEvent.Pre e) -> worldTick(e.getLevel(), TickEvent.Phase.START));
         gameBus.addListener((LevelTickEvent.Post e) -> worldTick(e.getLevel(), TickEvent.Phase.END));
         gameBus.addListener((PlayerTickEvent.Pre e) -> {
-            if (wants(fml(), TickEvent.PlayerTickEvent.class)) fml().post(new TickEvent.PlayerTickEvent(TickEvent.Phase.START, player(e.getEntity())));
+            if (!wants(fml(), TickEvent.PlayerTickEvent.class)) return;
+            var player = player(e.getEntity());
+            // before EntityPlayer.onUpdate: prevPos is still the previous tick's start (on the server the player was just placed, prevPos = pos)
+            boolean before = e.getEntity().level().isClientSide();
+            if (before) player.mcc$beginEventTick();
+            try {
+                fml().post(new TickEvent.PlayerTickEvent(TickEvent.Phase.START, player));
+            } finally {
+                if (before) player.mcc$endEventTick();
+            }
         });
         gameBus.addListener((PlayerTickEvent.Post e) -> armorTick(e.getEntity()));
         gameBus.addListener((PlayerTickEvent.Post e) -> specialArmorDisplay(e.getEntity()));
         gameBus.addListener((PlayerTickEvent.Post e) -> {
             if (wants(fml(), TickEvent.PlayerTickEvent.class)) fml().post(new TickEvent.PlayerTickEvent(TickEvent.Phase.END, player(e.getEntity())));
+            if (e.getEntity().level().isClientSide() && EntityBridge.existing(e.getEntity()) instanceof EntityPlayer p) p.mcc$endTick();
         });
 
         // ---- Forge bus: player data files (Thaumcraft keeps research in <uuid>.thaum next to the player's .dat)
@@ -423,11 +442,10 @@ public final class EventBridge1710 {
             if (!wants(forge(), BlockEvent.HarvestDropsEvent.class)) return;
             java.util.ArrayList<ItemStack> stacks = new java.util.ArrayList<>();
             // iron and gold ore dropped themselves in this version: shown so, and the raw metal again if no handler touches it
-            java.util.Set<ItemStack> shownAsOre = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
             for (var item : e.getDrops()) {
                 var before = org.kylebeep.legacyconnector.core.OldOreDrops.asBefore(e.getState(), item.getItem());
                 ItemStack shown = ItemStack.mcc$wrap(before != null ? before : item.getItem());
-                if (before != null) shownAsOre.add(shown);
+                if (before != null && shown != null) shown.mcc$shownAsOre = true;
                 stacks.add(shown);
             }
             int fortune = 0;
@@ -445,7 +463,7 @@ public final class EventBridge1710 {
             e.getDrops().clear();
             for (ItemStack s : legacy.drops) {
                 if (s == null) continue;
-                var modern = shownAsOre.contains(s) ? org.kylebeep.legacyconnector.core.OldOreDrops.asNow(s.mcc$modern()) : s.mcc$modern();
+                var modern = ItemStack.mcc$dropped(s);
                 if (modern.isEmpty() || legacy.dropChance < 1.0F && e.getLevel().random.nextFloat() > legacy.dropChance) continue;
                 e.getDrops().add(new net.minecraft.world.entity.item.ItemEntity(e.getLevel(), p.getX() + 0.5D, p.getY() + 0.5D, p.getZ() + 0.5D, modern));
             }
@@ -647,10 +665,12 @@ public final class EventBridge1710 {
             drawn = drawn > 1.0F ? 1.0F : drawn * drawn;
             e.setNewFovModifier(e.getNewFovModifier() * (1.0F - drawn * 0.15F));
         });
+        // the value so far, not getFovModifier(): that one lacks the player's "FOV Effects" setting, the bow zoom above and what other mods changed, and
+        // writing it back dropped all three as soon as one legacy mod listened
         gameBus.addListener((net.neoforged.neoforge.client.event.ComputeFovModifierEvent e) -> {
             if (!wants(forge(), legacyconnector.v1_7_10.net.minecraftforge.client.event.FOVUpdateEvent.class)) return;
             if (!(player(e.getPlayer()) instanceof legacyconnector.v1_7_10.net.minecraft.client.entity.EntityPlayerSP)) return;
-            var legacy = new legacyconnector.v1_7_10.net.minecraftforge.client.event.FOVUpdateEvent(player(e.getPlayer()) instanceof legacyconnector.v1_7_10.net.minecraft.client.entity.EntityPlayerSP sp ? sp : null, e.getFovModifier());
+            var legacy = new legacyconnector.v1_7_10.net.minecraftforge.client.event.FOVUpdateEvent(player(e.getPlayer()) instanceof legacyconnector.v1_7_10.net.minecraft.client.entity.EntityPlayerSP sp ? sp : null, e.getNewFovModifier());
             forge().post(legacy);
             if (Float.isFinite(legacy.newfov)) e.setNewFovModifier(legacy.newfov);
         });
@@ -695,6 +715,12 @@ public final class EventBridge1710 {
         gameBus.addListener((EntityTickEvent.Pre e) -> {
             if (!(e.getEntity() instanceof LivingEntity l) || l instanceof net.minecraft.world.entity.player.Player) return;
             if (livingUpdate(l)) e.setCanceled(true);
+        });
+        gameBus.addListener((EntityTickEvent.Post e) -> {
+            // the next LivingUpdateEvent's prevPos (hosts and client players remember their own; no view is made here)
+            if (!(e.getEntity() instanceof LivingEntity) || e.getEntity() instanceof net.minecraft.world.entity.player.Player
+                    || !wants(forge(), LivingEvent.LivingUpdateEvent.class)) return;
+            if (EntityBridge.existing(e.getEntity()) instanceof EntityLivingBase view && !view.mcc$hosted()) view.mcc$endTick();
         });
         gameBus.addListener((LivingIncomingDamageEvent e) -> {
             boolean attack = wants(forge(), LivingAttackEvent.class);
@@ -1098,15 +1124,12 @@ public final class EventBridge1710 {
         double renderPosX = legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderManager.renderPosX;
         double renderPosY = legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderManager.renderPosY;
         double renderPosZ = legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderManager.renderPosZ;
-        legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderManager.renderPosX = renderPosX + shift[0];
-        legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderManager.renderPosZ = renderPosZ + shift[2];
-        legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderManager.renderPosY = renderPosY + shift[1] - viewerShiftY;
+        org.kylebeep.legacyconnector.v1_7_10.client.RenderEvents1710.renderPosition(
+                new net.minecraft.world.phys.Vec3(renderPosX + shift[0], renderPosY + shift[1] - viewerShiftY, renderPosZ + shift[2]));
         try {
             return forge().post(event);
         } finally {
-            legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderManager.renderPosX = renderPosX;
-            legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderManager.renderPosY = renderPosY;
-            legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderManager.renderPosZ = renderPosZ;
+            org.kylebeep.legacyconnector.v1_7_10.client.RenderEvents1710.renderPosition(new net.minecraft.world.phys.Vec3(renderPosX, renderPosY, renderPosZ));
             org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.end();
             pose.popPose();
         }
@@ -1312,6 +1335,7 @@ public final class EventBridge1710 {
         gameBus.addListener((net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingIn e) -> {
             var manager = legacyconnector.v1_7_10.net.minecraft.network.NetworkManager.mcc$of(e.getConnection());
             postClientConnected(e.getConnection());
+            org.kylebeep.legacyconnector.v1_6_4.bridge.Players164.clientLoggedIn(manager);
             FmlChannelBridge.fireHandshake(legacyconnector.v1_7_10.cpw.mods.fml.relauncher.Side.CLIENT,
                     legacyconnector.v1_7_10.cpw.mods.fml.common.network.handshake.NetworkDispatcher.get(manager),
                     legacyconnector.v1_7_10.net.minecraft.client.network.NetHandlerPlayClient.INSTANCE);
@@ -1605,7 +1629,7 @@ public final class EventBridge1710 {
         // WorldServer without checking the side (Galacticraft's TickHandlerServer).
         if (level.isClientSide) return;
         if (wants(fml(), TickEvent.WorldTickEvent.class)) {
-            fml().post(new TickEvent.WorldTickEvent(Side.SERVER, phase, World.mcc$wrap(level)));
+            fml().mcc$postTick(new TickEvent.WorldTickEvent(Side.SERVER, phase, World.mcc$wrap(level)));
         }
     }
 

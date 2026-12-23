@@ -12,6 +12,7 @@ import net.minecraft.world.level.Level;
 import net.neoforged.bus.api.IEventBus;
 import org.kylebeep.legacyconnector.core.LegacyLifecycle;
 import org.kylebeep.legacyconnector.core.registry.LegacyRegistrar;
+import org.kylebeep.legacyconnector.util.Declared;
 
 /** Bounded original animal lifecycle admission. Client models remain a separate acceptance gate. */
 public final class AnimalsB173 {
@@ -70,7 +71,7 @@ public final class AnimalsB173 {
         String key=owner.substring(prefix.length(),owner.length()-"$$Missing".length()).replace('/','.')+"."+method.substring(5);
         try{
             Class<?> accessor=Class.forName(owner.replace('/','.'),false,original.getClassLoader());
-            Method getter=accessor.getDeclaredMethod(method);
+            Method getter=Declared.method(accessor, method);
             if(!Modifier.isStatic(getter.getModifiers())||!org.objectweb.asm.Type.getMethodDescriptor(getter).equals(descriptor))return false;
             Object value=VanillaB173.resolveStatic(key,accessor);
             return value!=null&&getter.getReturnType().isInstance(value);
@@ -93,7 +94,7 @@ public final class AnimalsB173 {
             String why=unsupportedBehaviour(c);if(why!=null){LOG.warn("Beta animal {} not hosted: {}",c.getName(),why);continue;}
             why=AnimalRenderStateB173.unsupportedReason(c);
             if(why!=null||!RenderersB173.supports(c)){LOG.warn("Beta animal {} not hosted: {}",c.getName(),why!=null?why:"no supported original renderer");continue;}
-            try{c.getConstructor(legacyconnector.vb1_7_3.net.minecraft.world.World.class);}catch(NoSuchMethodException e){LOG.warn("Beta animal {} has no public World constructor",c.getName());continue;}
+            try{Declared.publicConstructor(c, legacyconnector.vb1_7_3.net.minecraft.world.World.class);}catch(NoSuchMethodException e){LOG.warn("Beta animal {} has no public World constructor",c.getName());continue;}
             String path=r.name().toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9/._-]+","_");if(path.isEmpty())path="entity_"+r.id();
             var id=ResourceLocation.fromNamespaceAndPath(r.mod().modernId,path);if(BuiltInRegistries.ENTITY_TYPE.containsKey(id))continue;
             EntityType<LegacyB173Animal> type=EntityType.Builder.<LegacyB173Animal>of((t,l)->new LegacyB173Animal(t,l,null),category(c)).sized(.6F,1.8F).clientTrackingRange(10).build(id.toString());

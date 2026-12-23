@@ -37,7 +37,9 @@ import org.objectweb.asm.tree.VarInsnNode;
  * Code whose hook a place of the runtime calls already ({@link #REPLAYED}) is left to that place, so it never runs twice.
  * The code a transformer inserted right after the super constructor call (Player API: {@code clientPlayerAPI = ClientPlayerAPI.create(this)},
  * {@code beforeLocalConstructing}) runs there too, first: the constructor's own body between them is the shim's construction.
- * Fail closed: only straight-line insertions right after the super constructor call and right before the constructor's one return, reading
+ * So does code inserted before that call (Nether API gives the maps it adds to {@code Biome} their values ahead of the constructor's first instruction):
+ * there it can only read parameters and fill fields of its own, which the shim's construction does not know, so it runs at the end like the rest.
+ * Fail closed: only straight-line insertions before or right after the super constructor call and right before the constructor's one return, reading
  * nothing but {@code this} and the parameters. Where the shim class gives the arguments: one changed constructor per class, and the handler does nothing
  * unless they have the constructor's count and types.
  */
@@ -144,8 +146,8 @@ final class CoremodConstructorTails {
     }
 
     /**
-     * The code inserted right after the super constructor call (head) and right before the one return (tail), in that order, as one list; the rest
-     * of the constructor must be unchanged. Null reason = found.
+     * The code inserted before the super constructor call, right after it (head) and right before the one return (tail), in that order, as one list;
+     * the rest of the constructor must be unchanged. Null reason = found.
      */
     private static String tail(List<AbstractInsnNode> bi, List<AbstractInsnNode> ai, String desc, int sup, String place, List<Tail> out) {
         if (ai.size() < bi.size() || bi.isEmpty()) return "not an insertion";
@@ -153,17 +155,21 @@ final class CoremodConstructorTails {
         for (AbstractInsnNode i : bi.subList(0, bi.size() - 1)) if (i.getOpcode() == Opcodes.RETURN) return "more than one return";
         for (AbstractInsnNode i : ai.subList(0, ai.size() - 1)) if (i.getOpcode() == Opcodes.RETURN) return "more than one return";
         int n = bi.size() - 1, added = ai.size() - bi.size();
-        int start = sup + 1; // the head goes right after the super call (nothing before it may change)
-        for (int i = 0; i < start; i++) if (!same(bi.get(i), ai.get(i))) return "changed before its end";
-        int head = -1;
-        for (int h = sup < 0 ? 0 : added; h >= 0 && head < 0; h--) {
-            boolean match = true;
-            for (int i = start; i < n && match; i++) match = same(bi.get(i), ai.get(i + h));
-            if (match) head = h;
+        int start = sup + 1; // the head goes right after the super call
+        List<AbstractInsnNode> inserted = null;
+        for (int early = 0; early <= (sup < 0 ? 0 : added) && inserted == null; early++) {
+            List<AbstractInsnNode> first = beforeSuper(bi, ai, start, early, desc);
+            if (first == null) continue;
+            for (int h = sup < 0 ? 0 : added - early; h >= 0 && inserted == null; h--) {
+                boolean match = true;
+                for (int i = start; i < n && match; i++) match = same(bi.get(i), ai.get(i + early + h));
+                if (!match) continue;
+                inserted = new ArrayList<>(first);
+                inserted.addAll(ai.subList(start + early, start + early + h));
+                inserted.addAll(ai.subList(n + early + h, ai.size() - 1));
+            }
         }
-        if (head < 0) return "changed before its end";
-        List<AbstractInsnNode> inserted = new ArrayList<>(ai.subList(start, start + head));
-        inserted.addAll(ai.subList(n + head, ai.size() - 1));
+        if (inserted == null) return "changed before its end";
         int slots = 1;
         for (Type t : Type.getArgumentTypes(desc)) slots += t.getSize();
         InsnList code = new InsnList();
@@ -178,6 +184,40 @@ final class CoremodConstructorTails {
         if (code.size() == 0) return "nothing inserted";
         out.add(new Tail(desc, code, place));
         return null;
+    }
+
+    /**
+     * The {@code count} instructions inserted somewhere in the first {@code start} ones (up to and with the super constructor call), empty for a count of 0;
+     * null when these differ in another way or the inserted ones are not a piece of code of their own (they change an argument of the super constructor).
+     */
+    private static List<AbstractInsnNode> beforeSuper(List<AbstractInsnNode> bi, List<AbstractInsnNode> ai, int start, int count, String desc) {
+        for (int at = 0; at < (count == 0 ? 1 : start); at++) {
+            boolean match = true;
+            for (int i = 0; i < start && match; i++) match = same(bi.get(i), ai.get(i < at ? i : i + count));
+            // the same instruction around the insertion lets it start at more than one place: only one of them is whole statements
+            if (match && (count == 0 || standsAlone(ai.subList(at, at + count), desc))) return ai.subList(at, at + count);
+        }
+        return null;
+    }
+
+    /** Whether straight-line code takes nothing from the operand stack that it did not put there, and leaves nothing on it. */
+    private static boolean standsAlone(List<AbstractInsnNode> code, String desc) {
+        MethodNode m = new MethodNode(Opcodes.ACC_PUBLIC, "code", desc, null, null);
+        for (AbstractInsnNode i : code) {
+            int t = i.getType();
+            if (t == AbstractInsnNode.JUMP_INSN || t == AbstractInsnNode.TABLESWITCH_INSN || t == AbstractInsnNode.LOOKUPSWITCH_INSN) return false;
+            m.instructions.add(i.clone(java.util.Map.of()));
+        }
+        m.instructions.add(new org.objectweb.asm.tree.InsnNode(Opcodes.RETURN));
+        m.maxLocals = 256;
+        m.maxStack = 2 * code.size() + 2;
+        try {
+            var frames = new org.objectweb.asm.tree.analysis.Analyzer<>(new org.objectweb.asm.tree.analysis.BasicInterpreter()).analyze("code", m);
+            var end = frames[frames.length - 1];
+            return end != null && end.getStackSize() == 0;
+        } catch (org.objectweb.asm.tree.analysis.AnalyzerException | RuntimeException e) {
+            return false;
+        }
     }
 
     /** The instructions that execute (no labels, line numbers or frames). */

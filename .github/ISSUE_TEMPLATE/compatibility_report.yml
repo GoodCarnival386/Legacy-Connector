@@ -1,5 +1,5 @@
 name: Compatibility report
-description: Report how a legacy mod behaves under Legacy Connector (works, partly works, fails to load, crashes).
+description: Report how a legacy mod behaves under Legacy Connector (works, partly works, fails to load, crashes on startup or while playing).
 title: "[Compat] <mod name> <mod version> (<legacy Minecraft version>)"
 labels: ["compatibility"]
 body:
@@ -77,7 +77,8 @@ body:
         - "Works (no problems found)"
         - "Partially works (loads, some features missing or broken)"
         - "Fails to load (game starts, mod is disabled)"
-        - "Crashes or hangs the game"
+        - "Crashes or hangs while starting (before the main menu)"
+        - "Crashes or hangs while playing (creating or loading a world, or later)"
     validations:
       required: true
 

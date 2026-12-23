@@ -10,6 +10,7 @@ import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
+import org.kylebeep.legacyconnector.util.Declared;
 
 /**
  * Recipe calls of 1.20.1 code: recipes are matched against a {@code Container} there and against a {@code RecipeInput} here, and the recipe manager hands out
@@ -347,7 +348,7 @@ public final class RecipeCompat {
 
     private static java.lang.reflect.Method legacy(Object serializer, String name, Class<?>... params) {
         try {
-            var m = serializer.getClass().getMethod(name, params);
+            var m = Declared.publicMethod(serializer.getClass(), name, params);
             // a default method of a mod's own interface (Mantle's LoggingRecipeSerializer.fromNetwork) is the mod's legacy method too; one of the game's interfaces is not
             Class<?> owner = m.getDeclaringClass();
             if (owner.isInterface() && (owner.getName().startsWith("net.minecraft.") || owner.getName().startsWith("net.neoforged."))) return null;
@@ -1015,7 +1016,7 @@ public final class RecipeCompat {
     }
 
     private static <T> T declaredField(Object serializer, Class<?> c, Class<T> type, boolean statics) {
-        for (java.lang.reflect.Field f : c.getDeclaredFields()) {
+        for (java.lang.reflect.Field f : Declared.fields(c)) {
             if (!type.isAssignableFrom(f.getType()) || java.lang.reflect.Modifier.isStatic(f.getModifiers()) != statics) continue;
             try {
                 f.setAccessible(true);

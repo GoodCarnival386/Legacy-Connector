@@ -23,6 +23,7 @@ import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.entity.IEntityWithComplexSpawn;
+import org.kylebeep.legacyconnector.util.Declared;
 import org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge;
 import org.kylebeep.legacyconnector.v1_7_10.bridge.SoundBridge;
 
@@ -233,6 +234,8 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
         }
         var outer = ticking;
         ticking = this;
+        var ticked = legacy;
+        ticked.mcc$beginTick();
         try {
             legacy.onUpdate();
             // 1.7.10 called it from EntityLiving.onUpdate; the lead itself is the modern mob's work
@@ -242,6 +245,7 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
         } catch (RuntimeException | LinkageError e) {
             if (LegacyHosts.tickFailed(this, legacy.getClass(), e, ++failedTicks)) discard();
         } finally {
+            ticked.mcc$endTick();
             ticking = outer;
         }
         parts.follow();
@@ -354,7 +358,7 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
         if (!(legacy instanceof EntityLivingBase)) return false;
         return ARMOR_OVERRIDES.computeIfAbsent(legacy.getClass(), c -> {
             try {
-                return c.getMethod("getTotalArmorValue").getDeclaringClass() != EntityLivingBase.class;
+                return Declared.publicMethod(c, "getTotalArmorValue").getDeclaringClass() != EntityLivingBase.class;
             } catch (ReflectiveOperationException | LinkageError e) {
                 return false;
             }
@@ -599,6 +603,11 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
     @Override
     public void mcc$superThunderHit(ServerLevel level, net.minecraft.world.entity.LightningBolt bolt) {
         super.thunderHit(level, bolt);
+    }
+
+    @Override
+    public net.minecraft.world.phys.Vec3 getVehicleAttachmentPoint(net.minecraft.world.entity.Entity vehicle) {
+        return LegacyHookState.seat(legacy, this, vehicle, super.getVehicleAttachmentPoint(vehicle));
     }
 
     @Override

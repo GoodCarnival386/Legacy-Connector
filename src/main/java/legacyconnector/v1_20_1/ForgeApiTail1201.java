@@ -11,8 +11,8 @@ import net.neoforged.neoforge.event.entity.EntityEvent;
 import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
-import net.neoforged.neoforge.event.entity.player.BonemealEvent;
 import net.neoforged.neoforge.event.entity.player.CriticalHitEvent;
+import org.kylebeep.legacyconnector.util.Declared;
 
 /**
  * The long tail of small Forge 1.20.1 event and hook methods whose NeoForge 1.21.1 form changed shape (a float became a
@@ -90,7 +90,8 @@ public final class ForgeApiTail1201 {
         return event.getEffect().value();
     }
 
-    public static BlockState bonemealBlock(BonemealEvent event) {
+    /** Of NeoForge's event; translated mods get the layer's {@code BonemealEvent}, which has {@code getBlock()} itself. */
+    public static BlockState bonemealBlock(net.neoforged.neoforge.event.entity.player.BonemealEvent event) {
         return event.getState();
     }
 
@@ -278,7 +279,7 @@ public final class ForgeApiTail1201 {
         if (receiver instanceof net.neoforged.neoforge.network.handling.IPayloadContext context)
             return taskType == Runnable.class ? context.enqueueWork((Runnable) work) : context.enqueueWork((java.util.function.Supplier<?>) work);
         try {
-            java.lang.reflect.Method m = receiver.getClass().getMethod("enqueueWork", taskType);
+            java.lang.reflect.Method m = Declared.publicMethod(receiver.getClass(), "enqueueWork", taskType);
             return (java.util.concurrent.CompletableFuture<?>) m.invoke(receiver, work);
         } catch (java.lang.reflect.InvocationTargetException e) {
             if (e.getCause() instanceof RuntimeException r) throw r;
@@ -459,12 +460,9 @@ public final class ForgeApiTail1201 {
     public static int onApplyBonemeal(net.minecraft.world.entity.player.Player player, net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos,
             net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.item.ItemStack stack) {
         var event = net.neoforged.neoforge.event.EventHooks.fireBonemealEvent(player, level, pos, state, stack);
-        if (event.isCanceled()) return -1;
-        if (event.isSuccessful()) {
-            stack.shrink(1);
-            return 1;
-        }
-        return 0;
+        // NeoForge's setSuccessful cancels the event as well; the bone meal is used up by the handler that set it (PlayerItemEvents1201 for a legacy ALLOW)
+        if (event.isSuccessful()) return 1;
+        return event.isCanceled() ? -1 : 0;
     }
 
     /**
@@ -510,7 +508,7 @@ public final class ForgeApiTail1201 {
 
     public static void firePlayerItemPickupEvent(net.minecraft.world.entity.player.Player player, net.minecraft.world.entity.item.ItemEntity item,
             net.minecraft.world.item.ItemStack copy) {
-        net.neoforged.neoforge.event.EventHooks.fireItemPickupPost(item, player, copy);
+        org.kylebeep.legacyconnector.v1_20_1.PlayerItemEvents1201.firePickup(player, item, copy);
     }
 
     /** Forge's sleeping time check: an event could allow or deny; without one sleeping is possible at night. 1.21.1 has no such event, so the vanilla rule decides. */
@@ -585,7 +583,7 @@ public final class ForgeApiTail1201 {
             for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
                 if (c.getName().startsWith("net.minecraft.") || c.getName().startsWith("net.neoforged.")) return null;
                 try {
-                    java.lang.reflect.Method m = c.getDeclaredMethod("serialize");
+                    java.lang.reflect.Method m = Declared.method(c, "serialize");
                     if (!com.google.gson.JsonObject.class.isAssignableFrom(m.getReturnType()) || java.lang.reflect.Modifier.isAbstract(m.getModifiers())) continue;
                     org.kylebeep.legacyconnector.compat.jdk.ReflectionCompat.setAccessible(m, true);
                     return m;

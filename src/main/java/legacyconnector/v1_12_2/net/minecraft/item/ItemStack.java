@@ -24,6 +24,11 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
     public net.minecraft.core.component.DataComponentPatch mcc$modernExtra;
     /** The stack came from a mod ore's deepslate variant: legacy code sees the ore's own item, the conversion back keeps the variant. */
     public boolean mcc$deepslate;
+    /**
+     * The ore block 1.12 dropped for iron or gold ore, which drops raw metal in the game ({@code OldOreDrops}). Copies keep the mark, and a dropped
+     * item made of a stack that still is that ore is the raw metal.
+     */
+    public boolean mcc$shownAsOre;
     /** Legacy-visible book data captured with a modern-only component, for change detection. */
     public net.minecraft.nbt.CompoundTag mcc$bookBaseline;
     /** The custom data of {@link #mcc$backing} the tag was last read from. */
@@ -955,6 +960,7 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
         NBTTagCompound caps = mcc$capsToNbt();
         if (caps != null) copy.mcc$capNbt = (NBTTagCompound) caps.copy();
         copy.mcc$deepslate = mcc$deepslate;
+        copy.mcc$shownAsOre = mcc$shownAsOre;
         copy.mcc$modernExtra = mcc$backing != null && !mcc$backing.isEmpty()
                 ? org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.modernOnly(mcc$backing) : mcc$modernExtra;
         copy.mcc$bookBaseline = mcc$backing != null && !mcc$backing.isEmpty()

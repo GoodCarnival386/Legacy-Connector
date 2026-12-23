@@ -363,6 +363,44 @@ public abstract class EntityLivingBase extends Entity {
     public static void mcc$set$prevHealth(EntityLivingBase e, float v) {
     }
 
+    /** Phantom field: whether the death was handled already (the modern entity's own flag). */
+    @Deprecated
+    protected boolean dead;
+
+    public static boolean mcc$get$dead(EntityLivingBase e) {
+        return e.mcc$entity instanceof LivingEntity l && org.kylebeep.legacyconnector.v1_12_2.entity.ModernAccess1122.dead(l);
+    }
+
+    public static void mcc$set$dead(EntityLivingBase e, boolean v) {
+        if (e.mcc$entity instanceof LivingEntity l) org.kylebeep.legacyconnector.v1_12_2.entity.ModernAccess1122.setDead(l, v);
+    }
+
+    /** Phantom field: the score a player gets for the kill, the modern {@code deathScore} (the modern death awards it). */
+    @Deprecated
+    protected int scoreValue;
+
+    public static int mcc$get$scoreValue(EntityLivingBase e) {
+        return e.mcc$entity instanceof LivingEntity l ? org.kylebeep.legacyconnector.v1_7_10.entity.ModernAccess.deathScore(l) : 0;
+    }
+
+    public static void mcc$set$scoreValue(EntityLivingBase e, int v) {
+        if (e.mcc$entity instanceof LivingEntity l) org.kylebeep.legacyconnector.v1_7_10.entity.ModernAccess.setDeathScore(l, v);
+    }
+
+    /** Phantom field: the side the last hit came from, which the hurt camera tilts by (the modern game keeps it for players only). */
+    @Deprecated
+    public float attackedAtYaw;
+    private float mcc$local_attackedAtYaw;
+
+    public static float mcc$get$attackedAtYaw(EntityLivingBase e) {
+        return e.mcc$entity instanceof net.minecraft.world.entity.player.Player p ? p.getHurtDir() : e.mcc$local_attackedAtYaw;
+    }
+
+    public static void mcc$set$attackedAtYaw(EntityLivingBase e, float v) {
+        if (e.mcc$entity instanceof net.minecraft.world.entity.player.Player p) p.hurtDir = v;
+        else e.mcc$local_attackedAtYaw = v;
+    }
+
     /** Phantom field: the damage of the last hit, the modern entity's {@code lastHurt} (the hit cooldown compares the next hit against it). */
     @Deprecated
     public float lastDamage;
@@ -971,8 +1009,10 @@ public abstract class EntityLivingBase extends Entity {
         return stack.getIconIndex();
     }
 
+    /** Who gets the credit for killing this entity: the player who hit it last, else its last attacker (the modern kill credit). */
     public EntityLivingBase func_94060_bK() {
-        return null;
+        var killer = mcc$entity instanceof LivingEntity l ? l.getKillCredit() : null;
+        return killer != null && org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge.wrap(killer) instanceof EntityLivingBase e ? e : null;
     }
 
     /** A dead mob cannot move or act. */

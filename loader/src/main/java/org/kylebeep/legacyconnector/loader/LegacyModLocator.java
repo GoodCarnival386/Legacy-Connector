@@ -539,7 +539,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             // launcher services (a shaded Mixin, as many 1.12.2 mods have) must go: NeoForge's early scan of mods/ itself
             // loads such jars as launcher services before anything can translate them, and the game stops.
             // mods/b1.7.3/: Beta 1.7.3 ModLoader/Forge mods (BetaJars)
-            // Fabric 1.20.1 mods go to Sinytra Connector (fabric/FabricLane; off by default): out of mods/ before anything else reads it
+            // Fabric 1.20.1 and 1.19.2 mods go to Sinytra Connector (fabric/FabricLane; off by default): out of mods/ before anything else reads it
             var fabric = new org.kylebeep.legacyconnector.loader.fabric.FabricLane();
             fabric.collect(modsDir, autoSortMods(modsDir));
             List<Path> modDirs = scannedFolders(modsDir);
@@ -715,15 +715,21 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                     }
                 }
                 // legacy mods distributed as a folder (MCHeli): packed into a jar, the legacy container's source stays the folder
-                for (Path[] packed : DirectoryMods.pack(dir, gameDir.resolve(".legacyconnector").resolve("dirmods"))) {
-                    if (!seenNames.add(packed[0].getFileName().toString().toLowerCase())) continue;
+                for (DirectoryMods.Packed packed : DirectoryMods.pack(dir, gameDir.resolve(".legacyconnector").resolve("dirmods"))) {
+                    if (!seenNames.add(packed.jar().getFileName().toString().toLowerCase())) continue;
                     try {
-                        LegacyJar jar = LegacyJarInspector.inspect(packed[0]);
+                        LegacyJar jar = LegacyJarInspector.inspect(packed.jar());
                         if (jar == null) continue;
-                        jar.sourceDir = packed[1];
+                        jar.sourceDir = packed.folder();
+                        if (packed.folder() == null) {
+                            String text = DirectoryMods.unpackedText(packed);
+                            LOG.warn("Legacy Connector: {}", text);
+                            pipeline.addIssue(ModLoadingIssue.warning("{0}", "Legacy Connector: " + text));
+                            jar.notes.add(text);
+                        }
                         legacy.add(jar);
                     } catch (IOException | RuntimeException e) {
-                        LOG.debug("Legacy Connector: could not inspect {}", packed[1], e);
+                        LOG.debug("Legacy Connector: could not inspect {}", packed.jar(), e);
                     }
                 }
             }
@@ -993,6 +999,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             }
             forge1201Mods.addAll(nestedForge1201Mods);
             LoaderFlags.FORGE1201_MODS.set(String.join(",", forge1201Mods));
+            forge1201Sources.addAll(fabric.olderSources);
             LoaderFlags.FORGE1201_SOURCES.set(String.join(",", forge1201Sources));
             LoaderFlags.FORGE1201_SERVICES.set(String.join(",", forge1201Services));
             if (!forge1201Services.isEmpty()) LOG.info("Legacy Connector: legacy ModLauncher service(s) run before the game starts: {}", forge1201Services);
@@ -2551,6 +2558,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
     private static void translationSwitches(MessageDigest md, LegacyJar jar) {
         StringBuilder sb = new StringBuilder();
         if (jar.sourceVersion != null && jar.sourceVersion != jar.version) sb.append("|source=").append(jar.sourceVersion);
+        if (jar.neighbour != null) sb.append("|names=").append(jar.neighbour);
         if (!Mc125Jars.enabled()) sb.append("|mc125=off");
         if (!Mc132Jars.enabled()) sb.append("|mc132=off");
         if (!McEarlyJars.Era.V1_1.enabled()) sb.append("|mc11=off");

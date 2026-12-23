@@ -27,6 +27,7 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
+import org.kylebeep.legacyconnector.util.Declared;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -786,8 +787,8 @@ public final class BuiltinRegistries1192 {
             if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) {
                 try {
                     Class<?> minecraft = Class.forName("net.minecraft.client.Minecraft");
-                    instance = minecraft.getMethod("getInstance");
-                    connection = minecraft.getMethod("getConnection");
+                    instance = Declared.publicMethod(minecraft, "getInstance");
+                    connection = Declared.publicMethod(minecraft, "getConnection");
                     registryAccess = Class.forName("net.minecraft.client.multiplayer.ClientPacketListener").getMethod("registryAccess");
                 } catch (ReflectiveOperationException | LinkageError e) {
                     LOG.debug("No client registry access for 1.19.2 built-in registries: {}", e.toString());

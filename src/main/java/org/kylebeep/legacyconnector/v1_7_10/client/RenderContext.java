@@ -156,7 +156,7 @@ public final class RenderContext {
         boolean fog = true;
         /**
          * GL_CULL_FACE as legacy code set it in this context, with glCullFace and glFrontFace: carried by the render types (see stated). Off when a
-         * context starts, as the emulation always drew legacy geometry from both sides; an item drawn by an item renderer or a block handler starts with
+         * world context starts, as the emulation always drew legacy geometry from both sides; a hosted screen starts with it on; an item drawn by an item renderer or a block handler starts with
          * 1.7.10's value (LegacyItemRenderer.culls).
          */
         boolean cull;
@@ -1377,7 +1377,8 @@ public final class RenderContext {
      * item's depth must not keep the backdrop off it) and the depth test on with GL_LEQUAL and depth writes. Screens rely on it: the
      * achievement-style maps (vanilla's, the Thaumonomicon's) draw the backdrop at z=0, their map tiles behind it at z=-200 with GL_GEQUAL
      * (so tiles write depth only inside the map), then the connection lines and nodes with GL_LEQUAL, which clips them to the map; with
-     * the test off nothing wrote depth and the lines ran out of the book frame over the whole screen.
+     * the test off nothing wrote depth and the lines ran out of the book frame over the whole screen. GL_CULL_FACE is on as well: renderWorld
+     * switched it on again at its end (a machine drawn in a handbook showed the inside of its rear walls, cut off by the page).
      */
     public static void mcc$beginScreenDepth() {
         State s = st();
@@ -1386,6 +1387,9 @@ public final class RenderContext {
         s.depthTest = true;
         s.depthFunc = 515; // GL_LEQUAL
         s.depthWrite = true;
+        s.cull = true;
+        s.cullFace = 1029; // GL_BACK
+        s.frontFace = 2305; // GL_CCW
         com.mojang.blaze3d.systems.RenderSystem.enableDepthTest();
         org.lwjgl.opengl.GL11.glEnable(org.lwjgl.opengl.GL11.GL_DEPTH_TEST); // the state cache can be out of step with GL
         com.mojang.blaze3d.systems.RenderSystem.depthFunc(515);
@@ -2408,13 +2412,19 @@ public final class RenderContext {
     private static VertexConsumer modelBuffer(State s) {
         // model boxes count as drawn geometry too (an inventory block handler drawing a TESR model: Thaumcraft's crystals)
         s.quadCount++;
-        MultiBufferSource buffers = orderedBuffers(s);
+        MultiBufferSource ordered = orderedBuffers(s);
+        boolean cullable = gui(s) != null; // boxes in the world stay two-sided
+        MultiBufferSource buffers = !cullable ? ordered : type -> {
+            VertexConsumer buffer = ordered.getBuffer(type);
+            GuiHold.boxes(type); // after: getting the buffer can end a batch of the same type
+            return buffer;
+        };
         // GL_TEXTURE_2D off: the boxes are drawn in the current colour alone. Left on the bound texture they showed whatever was
         // bound last (Advanced Lightsabers' crystals, coloured but with another block's pixels)
         ResourceLocation texture = s.texture2d ? s.texture : WHITE_TEXTURE;
         // faded armour parts (a suit's glow or beam model at a glColor alpha below 1) blend; the armour type drew them solid, or dropped them below 0.1
         if (s.armorLayering && s.blend && s.a < 0.99F) {
-            return buffers.getBuffer(fixed(s, statedState(s, LegacyRenderTypes.armorTranslucent(texture), false), LegacyFixedFunction.Kind.LIT));
+            return buffers.getBuffer(fixed(s, statedState(s, LegacyRenderTypes.armorTranslucent(texture), cullable), LegacyFixedFunction.Kind.LIT));
         }
         if (s.armorLayering) return buffers.getBuffer(programmed(s, RenderType.armorCutoutNoCull(texture)));
         // blended models keep their blending, as raw geometry does: Thaumcraft's infusion matrix draws its glowing runes as
@@ -2424,17 +2434,18 @@ public final class RenderContext {
                 if (IrisState.compatShadowPass()) return DISCARD;
                 return buffers.getBuffer(programmed(s, statedState(s, LegacyRenderTypes.glow(texture, s.additiveAlpha, !s.additiveAlpha || s.depthTest), false)));
             }
-            if (s.additiveAlpha) return buffers.getBuffer(fixed(s, statedState(s, LegacyRenderTypes.additiveAlpha(texture, s.depthTest), false), LegacyFixedFunction.Kind.EYES));
-            if (s.additive) return buffers.getBuffer(fixed(s, statedState(s, LegacyRenderTypes.additiveCutout(texture), false), LegacyFixedFunction.Kind.LIT));
+            if (s.additiveAlpha) return buffers.getBuffer(fixed(s, statedState(s, LegacyRenderTypes.additiveAlpha(texture, s.depthTest), cullable), LegacyFixedFunction.Kind.EYES));
+            if (s.additive) return buffers.getBuffer(fixed(s, statedState(s, LegacyRenderTypes.additiveCutout(texture), cullable), LegacyFixedFunction.Kind.LIT));
             if (IrisState.overridingShaders() && binaryAlphaOverlay(s)) {
                 // a lamp layer of a few texels drawn as plain alpha shows nothing in vanilla rendering (Doctor Octopus's claw lights:
                 // the eye cube sits inside the claw), but a shader pack's entity pass showed it as a solid red cube on every claw
                 if (TextureAlpha.sparse(texture)) return DISCARD;
                 return buffers.getBuffer(programmed(s, RenderType.entityCutoutNoCull(texture)));
             }
-            return buffers.getBuffer(fixed(s, statedState(s, RenderType.entityTranslucent(texture), false), LegacyFixedFunction.Kind.LIT));
+            return buffers.getBuffer(fixed(s, statedState(s, RenderType.entityTranslucent(texture), cullable), LegacyFixedFunction.Kind.LIT));
         }
-        return buffers.getBuffer(fixed(s, RenderType.entityCutoutNoCull(texture), LegacyFixedFunction.Kind.LIT));
+        RenderType solid = RenderType.entityCutoutNoCull(texture);
+        return buffers.getBuffer(fixed(s, cullable ? statedState(s, solid, true) : solid, LegacyFixedFunction.Kind.LIT));
     }
 
     /** Model boxes: the legacy alpha test and fog (see LegacyFixedFunction), without the culling raw geometry carries. */

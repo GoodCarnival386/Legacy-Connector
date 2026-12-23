@@ -34,6 +34,7 @@ import net.neoforged.fml.ModList;
 import net.neoforged.fml.ModLoadingContext;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.registries.RegisterEvent;
+import org.kylebeep.legacyconnector.util.Declared;
 import org.kylebeep.legacyconnector.v1_20_1.migrate.OwnMethods1201;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -179,7 +180,7 @@ public final class Tabs1192 {
         for (Class<?> k = c; k != null && k != Item.class && k != Block.class && k != Object.class; k = k.getSuperclass()) {
             Method[] declared;
             try {
-                declared = k.getDeclaredMethods();
+                declared = Declared.methods(k);
             } catch (RuntimeException | LinkageError e) {
                 // a class with a client-only method (an item colour handler) cannot list its methods on a dedicated server: the dist cleaner refuses
                 // the client class its signature names. The one method asked for resolves alone.
@@ -349,7 +350,7 @@ public final class Tabs1192 {
         }
         for (LegacyCreativeModeTab1192 tab : tabs) {
             if (tab.modern != null) continue;
-            ResourceLocation id = tabId(tab.owner, tab.getLabel(), taken);
+            ResourceLocation id = tab.ownId != null && taken.add(tab.ownId) ? tab.ownId : tabId(tab.owner, tab.getLabel(), taken);
             event.register(Registries.CREATIVE_MODE_TAB, id, () -> {
                 CreativeModeTab.Builder b = CreativeModeTab.builder().title(tab.getDisplayName()).icon(tab::getIconItem)
                         .displayItems((params, output) -> {
@@ -499,7 +500,7 @@ public final class Tabs1192 {
         return PUT_BACK_FILL.computeIfAbsent(c, k -> {
             for (Class<?> x = k; x != null && x != Item.class; x = x.getSuperclass()) {
                 if (!x.getName().startsWith("net.minecraft.")) continue;
-                for (Method m : x.getDeclaredMethods()) {
+                for (Method m : Declared.methods(x)) {
                     if (!m.getName().equals("fillItemCategory") || m.getParameterCount() != 2) continue;
                     Class<?>[] p = m.getParameterTypes();
                     if (!p[0].getName().equals(TAB) || p[1] != NonNullList.class) continue;

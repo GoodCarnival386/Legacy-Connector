@@ -1,4 +1,5 @@
-# The jars of solid1144 with its script (worker-n1144-2026-12-21n, a check in words there): holes in neighbours, light behind blocks.
+# Minecraft 1.14.4 mods whose blocks answer the 1.14 solidity (isSolid) or render layer themselves: glass, crystals, frames, furniture, fences. The script
+# looks for holes in neighbouring blocks and for the light behind them (worker-n1144-2026-12-21n, a check in words there on the former suite solid1144).
 # script: solidity-neighbours-1144 1500 200
 # expect-log: SOLIDITY TOTAL .*: PASS
 # reject-log: SOLIDITY (?:FAIL|NOTHING)

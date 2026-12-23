@@ -33,6 +33,7 @@ public final class NotchNames {
     /** SRG field name to its obfuscated descriptor, in the tables that carry it (1.8.9, which has no field list of its own in {@code LegacyFields}). */
     private final Map<String, String> fieldTypes = new HashMap<>();
     private final Map<String, String> methods = new HashMap<>();
+    private java.util.Set<String> srgNames;
 
     /** The 1.6.4 table. */
     public static NotchNames get() {
@@ -158,6 +159,15 @@ public final class NotchNames {
         if (inner < 0) return null;
         String outer = notchClass(mcp.substring(0, inner));
         return outer == null ? null : outer + mcp.substring(inner);
+    }
+
+    /** Does a game member of this version have this SRG name ({@code func_71857_b}, {@code field_70170_p})? */
+    public synchronized boolean hasSrgName(String name) {
+        if (srgNames == null) {
+            srgNames = new java.util.HashSet<>(fields.values());
+            srgNames.addAll(methods.values());
+        }
+        return srgNames.contains(name);
     }
 
     /** The MCP class name of a notch class name (no package), or null. */

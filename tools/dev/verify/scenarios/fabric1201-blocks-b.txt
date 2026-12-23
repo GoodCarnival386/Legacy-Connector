@@ -13,4 +13,5 @@ mods: . connector-2.0.0-beta.17+1.21.1-full.jar
 mods: . forgified-fabric-api-0.116.15+2.3.6+1.21.1.jar
 mods: . cloth-config-15.0.166-neoforge.jar
 prop: legacyconnector.fabric1201=true
+failures: all
 steps: fabric1201-blocks-a

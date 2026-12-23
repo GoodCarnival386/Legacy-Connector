@@ -318,9 +318,14 @@ public final class LegacyRemapper extends Remapper {
         if (demand != null) demand.provideClass(to);
     }
 
+    /** Whether a name without a package is the game's in this version: a class entry of its notch table, or a class of ModLoader or the player hook API. */
+    boolean gameClass(String bare) {
+        return MODLOADER_CLASSES.contains(bare) || playerHookApi(bare) || (notch != null && notch.mcpClass(bare) != null);
+    }
+
     /** A default-package class of another jar, which that jar moved to {@code to}; vanilla (notch) and ModLoader names are not taken for it. */
     public void peerDefaultPackage(String from, String to) {
-        if (MODLOADER_CLASSES.contains(from) || playerHookApi(from) || (notch != null && notch.mcpClass(from) != null)) return;
+        if (gameClass(from)) return;
         overrides.putIfAbsent(from, to);
     }
 

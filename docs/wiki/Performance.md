@@ -142,6 +142,7 @@ ran and notes ScalableLux, whose lighting runs no legacy code):
 | --- | --- | --- |
 | A mod's chunk provider and chunk manager (noise arrays, layer caches, LOTR's `IntCache` copy, static randoms) | all dimensions of that mod | `LegacyGeneration.monitor(owner)`: one monitor per mod jar, held for every terrain, biome and populate call into that mod. Different mods' dimensions run in parallel. Locks are always taken in one order: the provider's jar monitor, the provider, the chunk manager's jar monitor (the shim's, for a mod using the shim `WorldChunkManager`), the chunk manager. A populate that reads a biome and a terrain fill that reads the chunk manager took the last two in opposite orders and deadlocked every worker (CandyCraft). Workers waiting at a monitor (or a mod's generator lock, or the terrain-event lock) take their turn nearest a player first (`GenerationTurns`): the legacy code still runs one call at a time, but an arriving player's chunks no longer queue behind the whole view distance (a fresh Alfheim arrival stood the server still for 5-10 s). The turn only orders callers; one that sees no progress for a second goes straight to the monitor |
 | A mod's IWorldGenerators (fields, caches: CustomOreGen's buffers, CoFH's feature lists) | all chunks and levels | `LegacyModLocks`: one lock per mod, held per generator call; the same lock serializes that mod's packet handlers and commands on the server thread. A worker never waits forever behind a server thread that holds it while it waits (it runs unlocked after 4 x 50 ms) |
+| A mod dimension's own `populate` against that mod's server and world tick handlers | all chunks of its dimensions | `LegacyModLocks.population` / `ticks`: a tick handler that finds its mod populating is put off to a following tick (`LegacyTickTurns`, in order, 250 ms at most), then the server thread waits for that chunk. Used by the event bus, 1.6.4's `ITickHandler`s, ModLoader's server tick hooks and Beta's hooks (these are skipped and make up for missed world ticks) |
 | A biome's decorator (`BiomeDecorator`: current world and chunk fields) | every dimension the biome generates in | `decorateChunk` is synchronized on the decorator: another thread waits instead of "Already decorating!!" |
 | The vanilla `IntCache` | everything | none needed: the shim hands out fresh arrays |
 | The World a generator sees | per thread | a generation region is bound to the World view per thread (`World.REGION`), block reads go through that region (the near chunks) or `GenerationFarReads` (farther chunks: the proto chunk at >= NOISE, else a shared base-column table; a noise generator's column height is found first and reads above it are air without the full column: Natura's clouds read the End's sky), never through the real level |
@@ -195,6 +196,21 @@ Checked and already cheap: the legacy event buses cache "has a listener for this
 unregister and handler disabling), and every per-tick bridge (`EntityTickEvent`, `PlayerTickEvent`, `LevelTickEvent`, the DragonAPI
 events) checks it before building a legacy event; legacy blocks are random-ticked only if `getTickRandomly()` is true (modern
 chunk sections skip random ticks for sections without such blocks).
+
+## When the server is slow: what the log says
+
+`core/ServerLagLog` (switch `legacyconnector.serverLagMs`, default 3000, 0 = off; see [Diagnostic switches](Diagnostic-Switches.md)) writes to
+`latest.log` (logger `LegacyConnector/Stall`) and to the section "Slow server" of `logs/legacyconnector-report.txt` once the server is more than
+three seconds behind, at most once a minute and eight times a game:
+
+- the busiest methods of the server thread as a tree (200 samples over five seconds);
+- the share of the samples per mod ("by mod": the mod whose code was nearest to where the thread was; "no mod": only the game and the layer), and
+  the leading methods of the mods, of the layer (shim and bridges) and of the game;
+- per level the entities, the block entities of ticking chunks, the loaded chunks and the most frequent entity types, then the number of legacy event
+  handlers and the heap in use, each with its value 30 s after the start of the session in brackets. A number that grows with the tick time names
+  what to look at. Handlers of mods for 1.14.4 and newer sit on NeoForge's own bus and are not counted.
+
+The levels are counted once per session and once per report; while the server keeps up nothing is sampled.
 
 ## World load
 
@@ -273,7 +289,8 @@ AbyssalCraft, Atum, The Midnight, LLibrary, Forgelin) and removed without a swit
 - Package merge (`SplitPackageResolver`): a launch whose merged library and stripped jars exist reads no class at all; building them is parallel per jar, and a
   stripped jar is a byte copy of the translated jar with the shared classes deleted in place (no inflating and deflating of the resources). Cold: 9 s -> 1.2 s.
 - `VanillaFlattening.item` runs each (legacy name, damage) through the data fixers (about a millisecond each; Thaumcraft's crafting scan asks for thousands). The
-  answers are kept in `.legacyconnector/vanilla-items-<data version>.txt`. Thaumcraft's pre-initialization 4.3-5.2 s -> 0.3 s once the file exists.
+  answers are kept in `.legacyconnector/vanilla-items-<data version>.txt`. Thaumcraft's pre-initialization 4.3-5.2 s -> 0.3 s once the file exists. Since 2026-12-23 a bare
+  item does not go through the data fixers at all (flattening table plus later renames, `VanillaFlattening.upgradedItem`), and the file is no longer written.
 - 1.12.2 asset translation: existence checks of mod resources and parsed model JSON are cached by path for the translation run (each check walks the
   class loader's modules, which grows with the pack's mod count). 5.4 s -> 1.2 s in the test set.
 - Loading screen after "Legacy mods loaded" (client, 2026-12-08). Two causes, both general:

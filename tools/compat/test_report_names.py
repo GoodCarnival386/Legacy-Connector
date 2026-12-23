@@ -93,6 +93,22 @@ class Rules(unittest.TestCase):
         self.assertIsNone(rep(issue(4, state="closed", reason="duplicate")))
         self.assertIsNone(rep(issue(5, state="closed", reason="not_planned", labels=["status: works"])))
 
+    def test_crash_on_startup_or_in_game(self):
+        import re
+        forms = pathlib.Path(__file__).resolve().parents[2] / ".github" / "ISSUE_TEMPLATE"
+        for form in ("compatibility_report.yml", "bug_report.yml"):  # the option texts of the forms are what the rules read
+            options = [o for o in re.findall(r'- "([^"]+)"', (forms / form).read_text(encoding="utf-8")) if re.match(r"(The game )?crashes", o, re.I)]
+            head = "Result" if form.startswith("compat") else "When does it happen?"
+            got = [br.form_label(br.sections(f"### {head}\n\n{o}")) for o in options]
+            self.assertEqual(got, ["status: crashes on startup", "status: crashes in game"], form)
+        r = rep(issue(8, result="Crashes or hangs while starting (before the main menu)"))
+        self.assertEqual((r["status"], r["crash"]), ("crashes", "startup"))
+        r = rep(issue(8, labels=["status: crashes in game"], result="Crashes or hangs while starting (before the main menu)"))
+        self.assertEqual((r["status"], r["crash"], r["basis"]), ("crashes", "gameplay", "label"))  # the label is kept current, the form is not
+        self.assertNotIn("crash", rep(issue(8, labels=["status: crashes"], result="Crashes or hangs the game")))  # a form from before the split
+        self.assertNotIn("crash", rep(issue(8, labels=["status: works"], result="Crashes or hangs while starting (before the main menu)")))
+        self.assertIsNone(br.form_label(br.sections("### When does it happen?\n\nNo crash: the game is slow or stutters")))
+
     def test_awaiting_retest(self):
         self.assertTrue(rep(issue(6, labels=["awaiting retest"]))["awaiting_retest"])
         self.assertNotIn("awaiting_retest", rep(issue(7)))

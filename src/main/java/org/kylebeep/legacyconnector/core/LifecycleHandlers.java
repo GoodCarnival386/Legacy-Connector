@@ -5,6 +5,7 @@ import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
+import org.kylebeep.legacyconnector.util.Declared;
 
 /** The methods of a legacy mod that get its lifecycle events, chosen as FML's {@code FMLModContainer.gatherAnnotations} chose them. */
 public final class LifecycleHandlers {
@@ -19,10 +20,10 @@ public final class LifecycleHandlers {
      */
     public static List<Method> of(Class<?> modClass, Predicate<Method> annotated) {
         List<Method> out = new ArrayList<>();
-        for (Method m : modClass.getDeclaredMethods()) if (m.getParameterCount() == 1 && annotated.test(m)) out.add(m);
+        for (Method m : Declared.methods(modClass)) if (m.getParameterCount() == 1 && annotated.test(m)) out.add(m);
         Class<?> forwarders = forwarderClass(modClass);
         if (forwarders == null) return out;
-        for (Method m : forwarders.getDeclaredMethods()) {
+        for (Method m : Declared.methods(forwarders)) {
             if (m.getParameterCount() != 1 || !Modifier.isStatic(m.getModifiers()) || !annotated.test(m)) continue;
             if (out.stream().noneMatch(o -> o.getName().equals(m.getName()) && o.getParameterTypes()[0] == m.getParameterTypes()[0])) out.add(m);
         }

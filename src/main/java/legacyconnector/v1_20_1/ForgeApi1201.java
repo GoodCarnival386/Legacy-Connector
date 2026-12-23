@@ -13,6 +13,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.RegisterEvent;
+import org.kylebeep.legacyconnector.util.Declared;
 
 /**
  * Static replacements for Forge 1.20.1 methods that NeoForge 1.21.1's classes do not have. The translator
@@ -468,7 +469,7 @@ public final class ForgeApi1201 {
     /** A register event handler goes through the guarded path, which keeps Forge 1.20.1's register event order (RegisterOrder1201). */
     private static boolean hasRegisterEventSubscriber(Class<?> type) {
         for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
-            for (java.lang.reflect.Method m : c.getDeclaredMethods()) {
+            for (java.lang.reflect.Method m : Declared.methods(c)) {
                 if (m.getParameterCount() == 1 && m.getParameterTypes()[0] == net.neoforged.neoforge.registries.RegisterEvent.class
                         && m.isAnnotationPresent(net.neoforged.bus.api.SubscribeEvent.class)) return true;
             }
@@ -478,7 +479,7 @@ public final class ForgeApi1201 {
 
     private static boolean hasSubscriber(Class<?> type) {
         for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
-            for (java.lang.reflect.Method m : c.getDeclaredMethods()) if (m.isAnnotationPresent(net.neoforged.bus.api.SubscribeEvent.class)) return true;
+            for (java.lang.reflect.Method m : Declared.methods(c)) if (m.isAnnotationPresent(net.neoforged.bus.api.SubscribeEvent.class)) return true;
         }
         return false;
     }
@@ -585,7 +586,7 @@ public final class ForgeApi1201 {
     private static void busRegister0(net.neoforged.bus.api.IEventBus bus, Object target) {
         if (copyOnGameBus(bus, target)) return;
         // a config event handler goes through the per-method wrapper (it tolerates the config read at the unload, see registerEachMethod)
-        for (java.lang.reflect.Method m : target.getClass().getMethods()) {
+        for (java.lang.reflect.Method m : Declared.publicMethods(target.getClass())) {
             if (m.getParameterCount() == 1 && m.getAnnotation(net.neoforged.bus.api.SubscribeEvent.class) != null
                     && m.getParameterTypes()[0] == net.neoforged.fml.event.config.ModConfigEvent.class) {
                 registerEachMethod(bus, target);
@@ -712,14 +713,14 @@ public final class ForgeApi1201 {
      * of the class and its supertypes.
      */
     static java.util.List<java.lang.reflect.Method> listenerCandidates(Class<?> type, boolean isClass) {
-        if (isClass) return java.util.Arrays.asList(type.getMethods());
+        if (isClass) return java.util.Arrays.asList(Declared.publicMethods(type));
         // one method per signature, as Forge's getMethods() gave: a subclass that overrides an @SubscribeEvent method of its parent (Apotheosis's
         // ModularDeferredHelper.register over Placebo's DeferredHelper.register) had a listener for each declaration, and the parent's Method, invoked on the
         // instance, dispatched to the override again: every RegisterEvent reached it twice ("Adding duplicate key"). The most derived declaration is kept, or
         // the parent's when only the parent carries the annotation (invoking it still reaches the override, as on Forge). Private methods override nothing.
         java.util.Map<String, java.lang.reflect.Method> bySignature = new java.util.LinkedHashMap<>();
         for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
-            for (java.lang.reflect.Method m : c.getDeclaredMethods()) {
+            for (java.lang.reflect.Method m : Declared.methods(c)) {
                 if (m.isBridge() || m.isSynthetic()) continue;
                 String key = (java.lang.reflect.Modifier.isPrivate(m.getModifiers()) ? c.getName() + "#" : "") + m.getName()
                         + java.util.Arrays.toString(m.getParameterTypes());
@@ -902,7 +903,7 @@ public final class ForgeApi1201 {
         net.neoforged.bus.api.IEventBus modBus = legacyconnector.v1_20_1.net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.activeContainer(net.neoforged.fml.ModLoadingContext.get()).getEventBus();
         boolean isClass = target instanceof Class<?>;
         Class<?> type = isClass ? (Class<?>) target : target.getClass();
-        for (java.lang.reflect.Method method : isClass ? type.getMethods() : type.getDeclaredMethods()) { // a Class: public only, as Forge (listenerCandidates)
+        for (java.lang.reflect.Method method : isClass ? Declared.publicMethods(type) : Declared.methods(type)) { // a Class: public only, as Forge (listenerCandidates)
             net.neoforged.bus.api.SubscribeEvent sub = method.getAnnotation(net.neoforged.bus.api.SubscribeEvent.class);
             if (sub == null || method.getParameterCount() != 1 || !net.neoforged.bus.api.Event.class.isAssignableFrom(method.getParameterTypes()[0])) continue;
             boolean isStatic = java.lang.reflect.Modifier.isStatic(method.getModifiers());
@@ -1338,7 +1339,7 @@ public final class ForgeApi1201 {
     private static Class<?> genericListenerType(Consumer<?> handler) {
         try {
             Class<?> resolver = Class.forName("net.jodah.typetools.TypeResolver", false, net.neoforged.bus.api.IEventBus.class.getClassLoader());
-            Object type = resolver.getMethod("resolveRawArgument", Class.class, Class.class).invoke(null, Consumer.class, handler.getClass());
+            Object type = Declared.publicMethod(resolver, "resolveRawArgument", Class.class, Class.class).invoke(null, Consumer.class, handler.getClass());
             if (type instanceof Class<?> c && net.neoforged.bus.api.Event.class.isAssignableFrom(c) && c != net.neoforged.bus.api.Event.class) return c;
         } catch (ReflectiveOperationException | LinkageError | RuntimeException ignored) {
             // no resolver or an unresolvable lambda: the attach event, as before

@@ -36,8 +36,6 @@ public final class VanillaFlattening {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/Flattening");
     /** Data version of post-flattening block states (BlockStateFlatteningFix lives in schema 1450). */
     private static final int FLATTENED_BLOCK_VERSION = 1450;
-    /** 1.12.2 data version; item stacks in legacy format are upgraded from here. */
-    private static final int LEGACY_ITEM_VERSION = 1343;
 
     private static volatile BlockState[] states;
     private static Map<BlockState, Integer> reverseStates;
@@ -110,10 +108,12 @@ public final class VanillaFlattening {
             Map<Block, java.util.ArrayList<Integer>> keysByBlock = new IdentityHashMap<>();
             long t0 = System.nanoTime();
             boolean fromFile = loadBlockTable(built);
-            if (!fromFile) {
+            boolean fixed = !fromFile && FixerGuard.run("the block states of old versions", () -> {
                 for (int key = 0; key < 4096; key++) built[key] = upgrade(BlockStateData.getTag(key));
-                saveBlockTable(built);
-            }
+                return true;
+            }, () -> false);
+            if (fixed) saveBlockTable(built);
+            else if (!fromFile) for (int key = 0; key < 4096; key++) built[key] = withoutFixers(BlockStateData.getTag(key));
             // The data fixers upgrade every vine with up=true (a world's first neighbour update would correct it). Placed without updates,
             // as legacy world generation does, a vine column keeps it and draws a horizontal sheet in every block: only a vine with no wall
             // (metadata 0, hanging from the block above) is an "up" vine.
@@ -171,7 +171,7 @@ public final class VanillaFlattening {
                     if (deep == pair[0].defaultBlockState()) builtReverseBlocks.put(pair[0], key);
                 }
             }
-            LOG.info("[LegacyConnector/Perf] legacy block flattening table {} in {} ms",fromFile ? "read from the cache" : "built with the data fixers", (System.nanoTime() - t0) / 1_000_000);
+            LOG.info("[LegacyConnector/Perf] legacy block flattening table {} in {} ms",fromFile ? "read from the cache" : fixed ? "built with the data fixers" : "built without the data fixers", (System.nanoTime() - t0) / 1_000_000);
             Map<String, Integer> builtBlockIds = new HashMap<>();
             String[] builtBlockNames = new String[256];
             for (Object2IntMap.Entry<String> e : BlockStateData.ID_BY_OLD_NAME.object2IntEntrySet()) {
@@ -244,7 +244,7 @@ public final class VanillaFlattening {
         }
     }
 
-    private static BlockState upgrade(Dynamic<?> flattened) {
+    static BlockState upgrade(Dynamic<?> flattened) {
         try {
             @SuppressWarnings("unchecked")
             Dynamic<Tag> input = (Dynamic<Tag>) (Dynamic<?>) new Dynamic<>(NbtOps.INSTANCE, flattened.convert(NbtOps.INSTANCE).getValue());
@@ -252,8 +252,18 @@ public final class VanillaFlattening {
             if (!(out.getValue() instanceof CompoundTag tag)) return null;
             return NbtUtils.readBlockState(BuiltInRegistries.BLOCK.asLookup(), tag);
         } catch (RuntimeException e) {
+            if (FixerGuard.abandoned(e)) throw e; // the next key could wait for it for ever
             return null;
         }
+    }
+
+    /** The flattened state with only the names changed that changed since: what is left when the fixers cannot be asked (a filled cauldron comes out empty). */
+    static BlockState withoutFixers(Dynamic<?> flattened) {
+        if (!(flattened.convert(NbtOps.INSTANCE).getValue() instanceof CompoundTag old)) return null;
+        CompoundTag tag = old.copy();
+        String name = tag.getString("Name");
+        tag.putString("Name", LATER_BLOCK_NAMES.getOrDefault(name, LATER_NAMES.getOrDefault(name, name)));
+        return NbtUtils.readBlockState(BuiltInRegistries.BLOCK.asLookup(), tag);
     }
 
     /** Modern state for a 1.7.10/1.12.2 vanilla block id and metadata. */
@@ -394,54 +404,32 @@ public final class VanillaFlattening {
     }
 
     /**
-     * The data fixer's answer per legacy item name and damage ("minecraft:wool|3" -> "minecraft:blue_wool"), kept in
-     * {@code .legacyconnector/vanilla-items-<data version>.txt} across launches: running a stack through the fixer chain costs about a
-     * millisecond each and the legacy mods ask for thousands (recipes, ore dictionary, creative tabs). The answers depend on the game's
-     * data version only.
+     * What the game renamed after the flattening. With the flattening's own table this is all the data fixers do to the id of a bare stack of 1.12.2 and older
+     * (the unit test compares the names of those versions with them). They are not asked for it: the first item cost most of a second, each further one a millisecond, and
+     * with a mod that changes their types (Trinkets) the first threw and the second never came back, which stopped every start with it ({@link FixerGuard}).
      */
-    private static final Map<String, String> FIXED_IDS = new HashMap<>();
-    private static boolean fixedLoaded;
-    private static boolean fixedDirty;
-    private static boolean saveHookRegistered;
+    static final Map<String, String> LATER_NAMES = Map.ofEntries(
+            Map.entry("minecraft:acacia_bark", "minecraft:acacia_wood"), Map.entry("minecraft:birch_bark", "minecraft:birch_wood"),
+            Map.entry("minecraft:dark_oak_bark", "minecraft:dark_oak_wood"), Map.entry("minecraft:jungle_bark", "minecraft:jungle_wood"),
+            Map.entry("minecraft:oak_bark", "minecraft:oak_wood"), Map.entry("minecraft:spruce_bark", "minecraft:spruce_wood"),
+            Map.entry("minecraft:cactus_green", "minecraft:green_dye"), Map.entry("minecraft:dandelion_yellow", "minecraft:yellow_dye"),
+            Map.entry("minecraft:rose_red", "minecraft:red_dye"), Map.entry("minecraft:clownfish", "minecraft:tropical_fish"),
+            Map.entry("minecraft:grass", "minecraft:short_grass"), Map.entry("minecraft:grass_path", "minecraft:dirt_path"),
+            Map.entry("minecraft:melon", "minecraft:melon_slice"), Map.entry("minecraft:melon_block", "minecraft:melon"),
+            Map.entry("minecraft:speckled_melon", "minecraft:glistering_melon_slice"), Map.entry("minecraft:mob_spawner", "minecraft:spawner"),
+            Map.entry("minecraft:portal", "minecraft:nether_portal"), Map.entry("minecraft:purple_shulker_box", "minecraft:shulker_box"),
+            Map.entry("minecraft:sign", "minecraft:oak_sign"), Map.entry("minecraft:stone_slab", "minecraft:smooth_stone_slab"),
+            Map.entry("minecraft:chorus_fruit_popped", "minecraft:popped_chorus_fruit"), Map.entry("minecraft:scute", "minecraft:turtle_scute"),
+            Map.entry("minecraft:spawn_egg", "minecraft:wither_spawn_egg"), Map.entry("minecraft:evocation_illager_spawn_egg", "minecraft:evoker_spawn_egg"),
+            Map.entry("minecraft:vindication_illager_spawn_egg", "minecraft:vindicator_spawn_egg"), Map.entry("minecraft:zombie_pigman_spawn_egg", "minecraft:zombified_piglin_spawn_egg"));
+    /** Those of blocks that are no items. */
+    private static final Map<String, String> LATER_BLOCK_NAMES = Map.of("minecraft:wall_sign", "minecraft:oak_wall_sign", "minecraft:grass_path", "minecraft:dirt_path");
 
-    private static java.nio.file.Path fixedFile() {
-        return net.neoforged.fml.loading.FMLPaths.GAMEDIR.get().resolve(".legacyconnector").resolve("vanilla-items-" + dataVersion() + ".txt");
+    static String upgradedItem(String name, int damage) {
+        String flat = net.minecraft.util.datafix.fixes.ItemStackTheFlatteningFix.updateItem(name, damage);
+        if (flat == null) flat = name;
+        return LATER_NAMES.getOrDefault(flat, flat);
     }
-
-    private static void loadFixed() {
-        if (fixedLoaded) return;
-        fixedLoaded = true;
-        try {
-            java.nio.file.Path file = fixedFile();
-            if (!java.nio.file.Files.exists(file)) return;
-            for (String line : java.nio.file.Files.readAllLines(file, java.nio.charset.StandardCharsets.UTF_8)) {
-                int tab = line.indexOf('\t');
-                if (tab > 0) FIXED_IDS.put(line.substring(0, tab), line.substring(tab + 1));
-            }
-        } catch (java.io.IOException | RuntimeException e) {
-            LOG.debug("Could not read the cache of upgraded legacy item names", e);
-        }
-    }
-
-    /** Writes the cache of upgraded item names when it grew (called once the legacy mods have loaded). */
-    public static synchronized void saveFixedItems() {
-        if (!fixedDirty) return;
-        fixedDirty = false;
-        try {
-            java.nio.file.Path file = fixedFile();
-            java.nio.file.Files.createDirectories(file.getParent());
-            StringBuilder sb = new StringBuilder();
-            new java.util.TreeMap<>(FIXED_IDS).forEach((k, v) -> sb.append(k).append('\t').append(v).append('\n'));
-            java.nio.file.Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
-            java.nio.file.Files.writeString(tmp, sb, java.nio.charset.StandardCharsets.UTF_8);
-            java.nio.file.Files.move(tmp, file, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-        } catch (java.io.IOException | RuntimeException e) {
-            LOG.debug("Could not write the cache of upgraded legacy item names", e);
-        }
-    }
-
-    /** Number of times the data fixers ran for an item (tests: 40000 damage values of one item must not run them 40000 times). */
-    static int fixerRuns;
 
     /** Per item name: 0 = damage never changes the upgraded item, 1 = the flattening table lists damages, 2 = spawn egg (damage is the entity id). */
     private static final Map<String, Integer> DAMAGE_KIND = new HashMap<>();
@@ -514,27 +502,8 @@ public final class VanillaFlattening {
         Item cached = ITEMS.get(fixedKey);
         if (cached != null) return cached;
         Item result = Items.AIR;
-        loadFixed();
-        String id = FIXED_IDS.get(fixedKey);
         try {
-            if (id == null) {
-                CompoundTag stack = new CompoundTag();
-                stack.putString("id", name);
-                stack.putByte("Count", (byte) 1);
-                stack.putShort("Damage", (short) meta);
-                fixerRuns++;
-                Dynamic<Tag> out = DataFixers.getDataFixer().update(References.ITEM_STACK, new Dynamic<>(NbtOps.INSTANCE, stack), LEGACY_ITEM_VERSION, dataVersion());
-                id = out.get("id").asString("minecraft:air");
-                FIXED_IDS.put(fixedKey, id);
-                fixedDirty = true;
-                if (!saveHookRegistered) {
-                    // a pack without a 1.7.10/1.12.2 mod (1.20.1 mods only) never reaches the save after the legacy load, and asked the data fixers for the same
-                    // names on every launch (0.75 s): the names are written when the game stops, too
-                    saveHookRegistered = true;
-                    Runtime.getRuntime().addShutdownHook(new Thread(VanillaFlattening::saveFixedItems, "legacyconnector-save-flattened-items"));
-                }
-            }
-            result = org.kylebeep.legacyconnector.core.host.HostRegistries.get(BuiltInRegistries.ITEM, ResourceLocation.parse(id));
+            result = org.kylebeep.legacyconnector.core.host.HostRegistries.get(BuiltInRegistries.ITEM, ResourceLocation.parse(upgradedItem(name, meta)));
         } catch (RuntimeException e) {
             LOG.debug("Could not upgrade legacy item {}:{}", name, meta, e);
         }

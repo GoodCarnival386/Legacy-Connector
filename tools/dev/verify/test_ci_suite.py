@@ -73,6 +73,17 @@ class Headers(unittest.TestCase):
 
 
 class Published(unittest.TestCase):
+    def test_trim_keeps_the_threads_of_a_hang_whole(self):
+        frame = "    at java.base@21/java.util.concurrent.F%d.block(F.java:1)\n"
+        log = ("[20:00:00] [LegacyConnector-start-watchdog/WARN] [LegacyConnector/Problems/]: the server has not started; the threads below hold it up:\n"
+               "  Server thread [WAITING]\n" + "".join(frame % i for i in range(40)) + "    at some.mod.Listener.reload(Listener.java:7)\n"
+               "  Worker-Main-1 [RUNNABLE]\n    at other.mod.Loop.run(Loop.java:3)\n"
+               "[20:00:01] [main/ERROR] [somemod/]: failed\njava.lang.RuntimeException: x\n" + "".join(frame % i for i in range(100, 140)))
+        text = ci_suite.trim(log)
+        for part in ("Server thread [WAITING]", "some.mod.Listener.reload", "Worker-Main-1 [RUNNABLE]", "other.mod.Loop.run", "F111.block"):
+            self.assertIn(part, text)
+        self.assertNotIn("F112.block", text)   # an exception's trace stays short
+
     def test_the_log_keeps_the_layers_lines_and_no_text_of_a_mod(self):
         frames = "".join("\tat mod.A.b(A.java:%d)\n" % i for i in range(40))
         text = ci_suite.trim("[22Dec2026 20:00:00.000] [main/INFO] [somemod/]: my recipes\n{\"secret\": \"file content\"}\n"

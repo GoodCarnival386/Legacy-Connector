@@ -57,6 +57,7 @@ net/minecraft/world/biome/BiomeGenBase	getBiomeGrassColor	()I	getBiomeGrassColor
 net/minecraft/world/biome/BiomeGenBase	getBiomeFoliageColor	()I	getBiomeFoliageColor	(III)I
 net/minecraft/world/biome/BiomeGenBase	getFloatTemperature	()F	getFloatTemperature	(III)F
 net/minecraft/block/ITileEntityProvider	createNewTileEntity	(Lnet/minecraft/world/World;)Lnet/minecraft/tileentity/TileEntity;	createNewTileEntity	(Lnet/minecraft/world/World;I)Lnet/minecraft/tileentity/TileEntity;
+net/minecraft/tileentity/TileEntity	shouldRefresh	(IIIILnet/minecraft/world/World;III)Z	shouldRefresh	(Lnet/minecraft/block/Block;Lnet/minecraft/block/Block;IILnet/minecraft/world/World;III)Z
 net/minecraft/item/ItemFood	getHealAmount	()I	getHealAmount	(Lnet/minecraft/item/ItemStack;)I
 net/minecraft/item/ItemFood	getSaturationModifier	()F	getSaturationModifier	(Lnet/minecraft/item/ItemStack;)F
 net/minecraft/block/Block	idPicked	(Lnet/minecraft/world/World;III)I	getItem	(Lnet/minecraft/world/World;III)Lnet/minecraft/item/Item;

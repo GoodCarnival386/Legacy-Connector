@@ -15,6 +15,7 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import org.kylebeep.legacyconnector.util.Declared;
 import org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSites;
 import org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSites.Site;
 
@@ -739,7 +740,7 @@ public final class CoremodSitesGame1122b {
     /** The JSON an answer holds: what its public no-argument method answering JSON returns (an event that carries the file). */
     private static com.google.gson.JsonElement jsonOf(Object answer) {
         if (answer instanceof com.google.gson.JsonElement j) return j;
-        for (var m : answer.getClass().getMethods()) {
+        for (var m : Declared.publicMethods(answer.getClass())) {
             if (m.getParameterCount() == 0 && com.google.gson.JsonElement.class.isAssignableFrom(m.getReturnType())) {
                 try {
                     return (com.google.gson.JsonElement) m.invoke(answer);

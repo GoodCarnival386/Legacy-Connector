@@ -7,8 +7,14 @@ cmd /gamemode creative @s
 cmd /tp @s 0.5 150 -2.5 0 35
 cmd /fill -6 149 -6 6 149 8 minecraft:stone
 wait 40
-cmd /setblock 2000 100 2000 tetra:holosphere
-cmd /tp @s 2000.5 101 1997.5 0 35
+cmd /fill -6 150 6 -6 151 6 minecraft:air
+cmd /setblock 0 150 2 tetra:holosphere
+wait 20
+expect ^block tetra:holosphere :: 'block '+Java.type('net.minecraft.core.registries.BuiltInRegistries').BLOCK.getKey(mc.level.getBlockState(new (Java.type('net.minecraft.core.BlockPos'))(0,150,2)).getBlock())
+# away and back: the chunk is sent again, with the block entity in it
+cmd /tp @s 3000.5 150 3000.5
+wait 60
+cmd /tp @s 0.5 150 -2.5 0 35
 wait 100
-expect ^block tetra:holosphere :: 'block '+Java.type('net.minecraft.core.registries.BuiltInRegistries').BLOCK.getKey(mc.level.getBlockState(new (Java.type('net.minecraft.core.BlockPos'))(2000,100,2000)).getBlock())
+expect ^block tetra:holosphere :: 'block '+Java.type('net.minecraft.core.registries.BuiltInRegistries').BLOCK.getKey(mc.level.getBlockState(new (Java.type('net.minecraft.core.BlockPos'))(0,150,2)).getBlock())
 shot tetra-holosphere

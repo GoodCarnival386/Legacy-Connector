@@ -12,6 +12,12 @@ import org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122Item;
 public final class Stacks1122 {
     private Stacks1122() {}
 
+    /** The modern stack to put into the world: the raw metal for an ore block that only stands for it ({@link ItemStack#mcc$shownAsOre}). */
+    public static net.minecraft.world.item.ItemStack dropped(ItemStack stack) {
+        var modern = toModern(stack);
+        return stack != null && stack.mcc$shownAsOre ? org.kylebeep.legacyconnector.core.OldOreDrops.asNow(modern) : modern;
+    }
+
     public static net.minecraft.world.item.ItemStack toModern(ItemStack stack) {
         if (stack == null || stack.isEmpty()) return net.minecraft.world.item.ItemStack.EMPTY;
         Item item = stack.getItem();

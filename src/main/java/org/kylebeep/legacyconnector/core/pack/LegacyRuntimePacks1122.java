@@ -22,13 +22,31 @@ import net.neoforged.neoforge.event.AddPackFindersEvent;
 
 /** Serves runtime resource packs registered by 1.12 mods through the normal modern resource stack. */
 public final class LegacyRuntimePacks1122 extends AbstractPackResources {
-    private LegacyRuntimePacks1122(PackLocationInfo location) { super(location); }
+    /** Serves the packs coremod hooks put behind the player's, not those below them. */
+    private final boolean forced;
+    /** The list of packs is made once per resource load, at the first question: the game may still be starting when it opens this pack. */
+    private boolean listed;
+
+    private LegacyRuntimePacks1122(PackLocationInfo location, boolean forced) {
+        super(location);
+        this.forced = forced;
+    }
 
     static void onAddPackFinders(AddPackFindersEvent event) {
-        PackLocationInfo info = new PackLocationInfo("legacyconnector_runtime_packs_1122", Component.literal("Legacy 1.12 runtime packs"), PackSource.BUILT_IN, Optional.empty());
+        add(event, GeneratedPackOrder.ADDED_1122, "Legacy 1.12 runtime packs", false);
+        try {
+            if (org.kylebeep.legacyconnector.v1_12_2.client.CoremodSitesRender1122b.RESOURCE_PACKS_FORCED.listed())
+                add(event, GeneratedPackOrder.FORCED_1122, "Legacy 1.12 forced packs", true);
+        } catch (RuntimeException | LinkageError e) {
+            // no hook places without the client
+        }
+    }
+
+    private static void add(AddPackFindersEvent event, String id, String title, boolean forced) {
+        PackLocationInfo info = new PackLocationInfo(id, Component.literal(title), PackSource.BUILT_IN, Optional.empty());
         Pack.ResourcesSupplier supplier = new Pack.ResourcesSupplier() {
-            @Override public PackResources openPrimary(PackLocationInfo location) { return new LegacyRuntimePacks1122(location); }
-            @Override public PackResources openFull(PackLocationInfo location, Pack.Metadata metadata) { return new LegacyRuntimePacks1122(location); }
+            @Override public PackResources openPrimary(PackLocationInfo location) { return new LegacyRuntimePacks1122(location, forced); }
+            @Override public PackResources openFull(PackLocationInfo location, Pack.Metadata metadata) { return new LegacyRuntimePacks1122(location, forced); }
         };
         Pack pack = Pack.readMetaAndCreate(info, supplier, PackType.CLIENT_RESOURCES, new PackSelectionConfig(true, Pack.Position.TOP, false));
         if (pack != null) event.addRepositorySource(consumer -> consumer.accept(pack));
@@ -47,10 +65,10 @@ public final class LegacyRuntimePacks1122 extends AbstractPackResources {
         if (!clientReady()) return null;
         var legacy = new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation(location.getNamespace(), location.getPath());
         try {
-            if (!legacyconnector.v1_12_2.net.minecraft.client.Minecraft.getMinecraft().mcc$runtimeExtraPackExists(legacy)) return null;
+            if (!legacyconnector.v1_12_2.net.minecraft.client.Minecraft.getMinecraft().mcc$runtimeExtraPackExists(legacy, forced)) return null;
         } catch (RuntimeException | LinkageError e) { return null; }
         return () -> {
-            InputStream in = legacyconnector.v1_12_2.net.minecraft.client.Minecraft.getMinecraft().mcc$runtimeExtraPackStream(legacy);
+            InputStream in = legacyconnector.v1_12_2.net.minecraft.client.Minecraft.getMinecraft().mcc$runtimeExtraPackStream(legacy, forced);
             if (in == null) throw new java.io.FileNotFoundException(location.toString());
             return in;
         };
@@ -68,7 +86,11 @@ public final class LegacyRuntimePacks1122 extends AbstractPackResources {
             // No 1.12.2 mod has registered runtime extra packs yet at that point; avoid initializing the 1.12.2 Minecraft shim early.
             if (!clientReady()) return result;
             try {
-                for (String domain : legacyconnector.v1_12_2.net.minecraft.client.Minecraft.getMinecraft().mcc$runtimeExtraPackDomains())
+                if (!forced && !listed) {
+                    listed = true;
+                    legacyconnector.v1_12_2.net.minecraft.client.Minecraft.getMinecraft().mcc$listPacks();
+                }
+                for (String domain : legacyconnector.v1_12_2.net.minecraft.client.Minecraft.getMinecraft().mcc$runtimeExtraPackDomains(forced))
                     if (ResourceLocation.isValidNamespace(domain)) result.add(domain);
             } catch (RuntimeException | LinkageError ignored) { }
         }

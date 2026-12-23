@@ -51,6 +51,9 @@ public final class LegacyRecipes1122 {
     private static final DeferredHolder<IngredientType<?>, IngredientType<ShownStacks>> SHOWN = INGREDIENTS.register("legacy_stacks",
             () -> new IngredientType<>(ShownStacks.CODEC));
 
+    private static final DeferredHolder<IngredientType<?>, IngredientType<OwnIngredient>> OWN = INGREDIENTS.register("legacy_ingredient",
+            () -> new IngredientType<>(OwnIngredient.CODEC));
+
     private static int failures;
 
     private LegacyRecipes1122() {}
@@ -66,6 +69,11 @@ public final class LegacyRecipes1122 {
 
     public static String shapelessType() {
         return "legacyconnector:legacy_shapeless_1122";
+    }
+
+    /** An ingredient of the mod's own class: the legacy object says what it takes. */
+    public static String ingredientType() {
+        return "legacyconnector:legacy_ingredient";
     }
 
     /** A recipe class of the mod's own (neither shaped nor shapeless): matching, result and leftovers are all the legacy object's. */
@@ -430,6 +438,54 @@ public final class LegacyRecipes1122 {
         @Override
         public StreamCodec<RegistryFriendlyByteBuf, Shapeless> streamCodec() {
             return STREAM;
+        }
+    }
+
+    /** Asks the ingredient in a slot of the legacy recipe {@code legacy}, whose class is a mod's own; shows {@code stacks}. */
+    public record OwnIngredient(String legacy, int slot, List<ItemStack> stacks) implements ICustomIngredient {
+        public static final MapCodec<OwnIngredient> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
+                Codec.STRING.fieldOf("legacy").forGetter(OwnIngredient::legacy),
+                Codec.INT.fieldOf("slot").forGetter(OwnIngredient::slot),
+                Codec.list(ItemStack.STRICT_CODEC).fieldOf("stacks").forGetter(OwnIngredient::stacks)).apply(i, OwnIngredient::new));
+
+        private legacyconnector.v1_12_2.net.minecraft.item.crafting.Ingredient own() {
+            IRecipe r = LegacyRecipes1122.legacy(legacy);
+            var slots = r instanceof legacyconnector.v1_12_2.net.minecraft.item.crafting.ShapedRecipes s ? s.recipeItems
+                    : r instanceof legacyconnector.v1_12_2.net.minecraft.item.crafting.ShapelessRecipes s ? s.recipeItems : null;
+            return slots == null || slot < 0 || slot >= slots.size() ? null : slots.get(slot);
+        }
+
+        @Override
+        public boolean test(ItemStack stack) {
+            var own = own();
+            if (own == null) return false;
+            try {
+                if (own.apply(Stacks1122.fromModern(stack))) return true;
+                // an item an addon's group lets stand in for another, as in matches
+                if (!stack.isEmpty() && org.kylebeep.legacyconnector.api.internal.RecipeRewrites.anyGroup()) {
+                    for (var other : org.kylebeep.legacyconnector.api.internal.RecipeRewrites.sameAs(stack.getItem())) {
+                        if (own.apply(Stacks1122.fromModern(stack.transmuteCopy(other, stack.getCount())))) return true;
+                    }
+                }
+            } catch (RuntimeException | LinkageError e) {
+                failed(legacy, e);
+            }
+            return false;
+        }
+
+        @Override
+        public Stream<ItemStack> getItems() {
+            return stacks.stream();
+        }
+
+        @Override
+        public boolean isSimple() {
+            return false;
+        }
+
+        @Override
+        public IngredientType<?> getType() {
+            return OWN.get();
         }
     }
 

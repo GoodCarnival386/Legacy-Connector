@@ -70,6 +70,28 @@ class LootTableNativeSnapshotTest {
         assertEquals("pool1", exposedPools(view).get(1).getName());
     }
 
+    /** A mod that runs its tables itself (pools shared by all chests of a building) finds its own condition objects in the pools. */
+    @Test void poolConditionsOfAModKeepTheirClass() throws Exception {
+        class Shared implements legacyconnector.v1_12_2.net.minecraft.world.storage.loot.conditions.LootCondition {
+            @Override public boolean testCondition(java.util.Random random, LootContext context) { return false; }
+        }
+        var condition = new Shared();
+        var second = new Shared();
+        var built = new LootPool(new LootEntry[0], new legacyconnector.v1_12_2.net.minecraft.world.storage.loot.conditions.LootCondition[] {condition, second},
+                new RandomValueRange(1, 3), new RandomValueRange(0), "shared");
+        var table = net.minecraft.world.level.storage.loot.LootTable.lootTable().build();
+        table.addPool(built.mcc$modern());
+        assertEquals(List.of(condition, second), LootTable.mcc$view(table).getPool("shared").mcc$conditions());
+        // and again when the view is built into a table (LootTableLoadEvent)
+        var staged = LootPool.mcc$snapshot(LootMetadata1122.pools(table).get(0), "shared", true).orElseThrow();
+        assertEquals(List.of(condition, second), LootPool.mcc$snapshot(staged.mcc$modern(), "shared", false).orElseThrow().mcc$conditions());
+        // a native condition stays a view of it
+        var nativePool = net.minecraft.world.level.storage.loot.LootPool.lootPool().name("native").setRolls(ConstantValue.exactly(1))
+                .when(net.minecraft.world.level.storage.loot.predicates.LootItemRandomChanceCondition.randomChance(0.5F)).build();
+        var view = LootPool.mcc$snapshot(nativePool, "native", false).orElseThrow().mcc$conditions();
+        assertInstanceOf(org.kylebeep.legacyconnector.v1_12_2.bridge.NativeLootCondition1122.class, view.get(0));
+    }
+
     private static net.minecraft.world.level.storage.loot.LootTable twoUnnamedPools() {
         var table = net.minecraft.world.level.storage.loot.LootTable.lootTable().build();
         table.addPool(net.minecraft.world.level.storage.loot.LootPool.lootPool().setRolls(ConstantValue.exactly(1)).add(LootItem.lootTableItem(Items.DIAMOND)).build());

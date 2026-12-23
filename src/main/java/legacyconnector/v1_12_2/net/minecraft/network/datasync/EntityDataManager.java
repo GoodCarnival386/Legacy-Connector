@@ -122,8 +122,20 @@ public class EntityDataManager {
     }
 
     public synchronized <T> void setDirty(DataParameter<T> key) {
+        if (key instanceof org.kylebeep.legacyconnector.v1_12_2.entity.VanillaDataKey1122<T> v && v.handles(entity)) {
+            if (entity instanceof legacyconnector.v1_12_2.net.minecraft.entity.item.EntityItem item) item.mcc$resend();
+            return;
+        }
         getEntry(key).setDirty(true);
         dirty = true;
+    }
+
+    /** Removes the value kept here for {@code key} and returns it (null when there is none): the modern entity holds it from now on. */
+    @SuppressWarnings("unchecked")
+    public synchronized <T> T mcc$take(DataParameter<T> key) {
+        DataEntry<?> e = entries.remove(key.getId());
+        empty = entries.isEmpty();
+        return e == null ? null : (T) e.getValue();
     }
 
     public boolean isDirty() {

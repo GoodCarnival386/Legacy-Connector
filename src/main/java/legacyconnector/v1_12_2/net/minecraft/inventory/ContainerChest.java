@@ -8,6 +8,12 @@ public class ContainerChest extends Container {
     private final IInventory lowerChestInventory;
     private final int numRows;
 
+    /** A view of an open modern chest: its slots are added by the view. */
+    protected ContainerChest(IInventory chestInventory) {
+        this.lowerChestInventory = chestInventory;
+        this.numRows = chestInventory.getSizeInventory() / 9;
+    }
+
     public ContainerChest(IInventory playerInventory, IInventory chestInventory, EntityPlayer player) {
         this.lowerChestInventory = chestInventory;
         this.numRows = chestInventory.getSizeInventory() / 9;

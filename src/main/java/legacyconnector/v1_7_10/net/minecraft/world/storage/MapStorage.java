@@ -70,6 +70,13 @@ public class MapStorage {
         if (storage != null) org.kylebeep.legacyconnector.core.LayerSavedData.set(storage, file(name), VERSION, new Adapter(data));
     }
 
+    /** The client's world is gone (1.7.10 made a new storage for every client world). */
+    public void mcc$forget() {
+        if (storage != null) return;
+        loadedDataMap.clear();
+        loadedDataList.clear();
+    }
+
     public void saveAllData() {
         if (storage != null) storage.save();
     }
