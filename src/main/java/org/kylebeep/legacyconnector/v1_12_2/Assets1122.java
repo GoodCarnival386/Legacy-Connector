@@ -416,6 +416,8 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             org.kylebeep.legacyconnector.core.pack.GameResourcesFolderPack.setTranslatedBlockstates(translatedExternal);
             for (var id : translatedExternal.keySet()) out.remove("assets/" + id.getNamespace() + "/" + id.getPath());
         }
+        // every mod's parsed files, many times their size on disk: a later question reads its file again
+        JSON_FILES.clear();
     }
 
     /**
