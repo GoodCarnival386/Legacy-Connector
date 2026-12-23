@@ -152,7 +152,7 @@ public final class SodiumSecondView {
     }
 
     /**
-     * A chunk the client took in outside its own range: Sodium hears of a chunk inside the game's packet method, which does not run for it, and
+     * A chunk the client took in outside its own range, or through a mod's own chunk cache: Sodium hears of a chunk inside the game's packet method, which does not run for it, and
      * builds sections only for chunks it heard of. It learns of the chunk's light and its unload where it always does.
      */
     public static void chunkTaken(net.minecraft.client.multiplayer.ClientLevel level, int x, int z) {
