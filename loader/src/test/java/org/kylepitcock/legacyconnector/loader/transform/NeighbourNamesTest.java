@@ -34,7 +34,14 @@ class NeighbourNamesTest {
                 "M\tze\tq\t()V\tj_", "M\tze\tr\t()V\tfunc_1_gone"))));
     }
 
+    /** The references plus fifteen that resolve in both, so that there are enough to judge by. */
     private static boolean better(String... refs) throws IOException {
+        List<String> all = new ArrayList<>(List.of(refs));
+        for (int i = 0; i < 15; i++) all.add("px d F");
+        return few(all.toArray(String[]::new));
+    }
+
+    private static boolean few(String... refs) throws IOException {
         Set<String[]> set = new HashSet<>();
         for (String r : refs) set.add(r.split(" "));
         return table().better(set, Map.of("mod/Mine", new String[] {"ze"}));
@@ -58,7 +65,16 @@ class NeighbourNamesTest {
 
     @Test
     void refusedWhenOnlyAFewMatchByChance() throws IOException {
-        assertFalse(better("ze q ()V", "qqa a ()V", "qqb b ()V", "qqc c ()V"));
+        List<String> refs = new ArrayList<>(List.of("ze q ()V"));
+        for (int i = 0; i < 14; i++) refs.add("lq zz" + i + " ()V"); // a game class, no such member
+        for (int i = 0; i < 8; i++) refs.add("px d F");
+        assertFalse(few(refs.toArray(String[]::new)), "9 of 9 known ones are resolved, but 14 are not known: no majority");
+    }
+
+    /** A 1.2.5 mod of a few recipes: every one of its references happens to exist in the neighbour. */
+    @Test
+    void refusedWithTooFewReferences() throws IOException {
+        assertFalse(few("ze u D", "ze q ()V", "zi d F"));
     }
 
     @Test

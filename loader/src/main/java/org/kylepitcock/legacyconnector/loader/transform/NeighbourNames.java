@@ -98,6 +98,8 @@ public final class NeighbourNames {
 
     /** Share of the references to the game's classes that must resolve in the neighbour: a jar of a third release matches a few by chance. */
     private static final double MIN_SHARE = 0.6;
+    /** Fewer references to game classes say nothing (as in Mc125Jars): 10 of a 1.2.5 recipe mod fit 1.4.5 by chance. */
+    private static final int MIN_REFS = 15;
 
     /**
      * How a jar's references resolve: {@code gained} only in the neighbour, {@code lost} only in the supported release; {@code resolved} of the {@code game} references to game
@@ -109,7 +111,7 @@ public final class NeighbourNames {
         }
 
         boolean better() {
-            return gained > 0 && lost == 0 && resolved >= MIN_SHARE * game;
+            return gained > 0 && lost == 0 && game >= MIN_REFS && resolved >= MIN_SHARE * game;
         }
     }
 
