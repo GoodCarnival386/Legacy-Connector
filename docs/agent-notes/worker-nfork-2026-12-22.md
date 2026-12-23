@@ -324,7 +324,7 @@ Both sides had fixed the same defects. One mechanism each is left:
 | Sheets pending at a GL state change | ours | the bed, shulker box and sign sheets for a buffer source that is not the game's |
 | 1.12.2 `VertexBuffer` decoded on every draw | ours | their test |
 | Old vanilla model names | ours, `vanilla-model-names.tsv` (1.8.9 to 1.20.1; 505 of their 508 names were in it) | the three potion bottles, for names made in code |
-| Full colours in an item's own font | ours, `core/FontRuns` (1.7.10 too) | `FontRenderer` reads the three characters, which take no room |
+| Full colours in an item's own font | ours, `core/FontRuns` (1.7.10 too) | nothing (their `FontRenderer` part went again in round 17, as they dropped it themselves) |
 | The shade beside 1.12.2 blocks | ours (the same rule, with Beta and 1.13.2) | nothing |
 
 - **1.13.2 read in Forge 25.0.219's patches**: `World.tickEntities` ticks every `ITickable` whose chunk is loaded and never asks the type for the block; an unloaded chunk's tiles hear `onChunkUnloaded` alone;
@@ -332,6 +332,25 @@ Both sides had fixed the same defects. One mechanism each is left:
 - **Other versions**: hooks on the clouds and on the hotbar's items also follow for 1.16.5 (no projection matrix, no seed there). `ModelBlockDefinition.GSON` and the Tinkers casts serve 1.8.9 to 1.12.2 through
   the one shim. Disks of 1.16.5 and 1.17.1 were converted by `Worldgen1165` already. Sprite, orb, crosshair, player texture and pack source hooks have the same shape in 1.16.5. Not covered: 1.14.4 and older mixins into
   `TextureAtlas.stitch`, and 1.15.2 and older mixins into the crosshair, whose calls had no pose stack.
+
+## Round 17: the fork up to aa16a45af5
+
+The contributor had merged our versions up to a78da86583. Where both had chosen the same, theirs is taken as it is (`PrivateUseColors`, `FontRenderer`, `LegacyFont1122Test`, `quick_check.py`, the tooltip scenario,
+`CapsLifecycle1201`). What still differs from the fork, and why:
+
+- **`CapsInvalidation1201.removed`**: theirs tells the attached providers' listeners first and then runs the mod's `invalidateCaps()`, whose `super` call tells a block entity's listeners again (`ApiCompat.invalidateCaps`).
+  Here an override runs alone and `super` tells them, as in Forge. `Entity.invalidateCaps()` called by a mod (or as `super`) tells the listeners; in theirs the row does nothing.
+- **`DeferredGenWrites.placeInRegion`**: theirs runs a waiting block's `onBlockAdded` only for another block. 1.7.10 and Beta ran it for another metadata of the same block too; 1.12 did not.
+- **A block with light of its place**: `DynamicLight1201Pass` (c8496c1399) already says so for every translated block class, 1.16.5's `getLightValue` included. Their `PlacedLight1201` and its row did it a second time and are left out;
+  their tests ask the pass.
+- `VanillaModelAliases1122Test` keeps the bottle and magma cases.
+
+Read for correctness:
+
+- **An unknown item name is null** (b13182ffbb): right for 1.8.9 to 1.12.2. Every caller of `Item.REGISTRY.getObject` and `getByNameOrId` in the shim and the bridges was read: each checks null or hands it to the `ItemStack` constructor
+  or `LootEntryItem`, which take it. All 411 item names of the 1.12.2 table have an item of 1.21.1 through `Vanilla1122.itemByName`'s renames (compared with the item models of the 1.21.1 jar), so no vanilla name became null.
+- **Waiting mods** (807fe59073): one worker more per waiting one, given back in `finally`, under one lock; a mod that requires another in a circle is still ended by the time limit.
+- **Hooks asked twice** (d877866012): `onBlockStartBreak` once per side, as Forge did; the 1.12.2 question (`StartBreak1122`) looks at hosted items, this one at translated classes. Cures, render box and `canEquip` had only stubs before, which are gone.
 
 ## Server checks owed
 
@@ -389,6 +408,8 @@ outline a 1.13.2 mod draws lies on the block, in first and third person.
 
 Round 16, client scenarios of the fork: `betweenlands316-doors`, `betweenlands316-looks`, `tconstruct1122-tooltip-colours` (its check asks `FontRuns` now), `ie1165-wire-unload`, `adastra1201-clouds`,
 `twilight1182-soil-patches`, `thermal1122-jei-placeholders`, `tinkers1122-native-foundry`.
+
+Round 17, client scenario of the fork: `botania1165-terra-pick`. By hand: a 1.16.5 mod's own client command typed in the chat runs once and is not sent; a normal line and a clicked command are sent once.
 
 ```checks
 check: item-data-round

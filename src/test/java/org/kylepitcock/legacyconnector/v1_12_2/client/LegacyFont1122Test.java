@@ -51,33 +51,6 @@ class LegacyFont1122Test {
         assertEquals(List.of("a:63,63,63", "a:255,255,255"), font.drawn);
     }
 
-    /** A tool's modifiers and mining level have a colour of their own, which 1.12 has no code for: they were drawn white (#673). */
-    @Test
-    void aFullColourReachesTheMod() {
-        String line = "a" + org.kylepitcock.legacyconnector.core.PrivateUseColors.encode(0x20C0FF) + "b§lc§rd";
-        RecordingRenderer font = new RecordingRenderer();
-        int pen = 0;
-        for (var run : org.kylepitcock.legacyconnector.core.FontRuns.of(org.kylepitcock.legacyconnector.core.PrivateUseColors.decode(line).getVisualOrderText())) {
-            pen = font.drawString(run.text(), pen, 0, run.color(0xFFFFFF), false);
-        }
-        List<String> drawn = List.of("a:255,255,255", "b:32,192,255", "c:32,192,255", "c:32,192,255", "d:255,255,255");
-        assertEquals(drawn, font.drawn);
-        assertEquals(4 * 6 + 1, pen, "bold adds one");
-    }
-
-    /** A mod's screen gives a renderer the three characters themselves, also one that does not know them. */
-    @Test
-    void aFullColoursCharactersAreReadAndTakeNoRoom() {
-        String line = "a" + org.kylepitcock.legacyconnector.core.PrivateUseColors.encode(0x20C0FF) + "b§lc§rd";
-        RecordingRenderer font = new RecordingRenderer();
-        int end = font.drawString(line, 0, 0, 0xFFFFFF, false);
-        assertEquals(List.of("a:255,255,255", "b:32,192,255", "c:32,192,255", "c:32,192,255", "d:255,255,255"), font.drawn);
-        assertEquals(4 * 6 + 1, end, "the colour's characters take no room; bold adds one");
-        font.drawn.clear();
-        font.drawString(line, 0, 0, 0xFFFFFF, true);
-        assertEquals("b:8,48,63", font.drawn.get(1), "its shadow is a quarter as bright");
-    }
-
     @Test
     void stylesBecomeLegacyCodes() {
         Component text = Component.literal("a").append(Component.literal("b").withStyle(ChatFormatting.RED, ChatFormatting.BOLD));

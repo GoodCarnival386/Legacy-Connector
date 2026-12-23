@@ -1077,10 +1077,6 @@ public final class DeferredGenWrites {
         }
     }
 
-    /**
-     * One waiting block into the chunk being generated. The old games ran {@code onBlockAdded} for every block a generator wrote, and a region runs
-     * nothing: a door that builds its other parts there stayed a single block and broke (The Betweenlands' rune doors, #316).
-     */
     private static void placeInRegion(net.minecraft.world.level.WorldGenLevel region, BlockPos pos, BlockState state, boolean fromWalls, boolean setAgain) {
         BlockState before = region.getBlockState(pos);
         BlockState placed = settle(region, pos, state, fromWalls);
@@ -1089,10 +1085,9 @@ public final class DeferredGenWrites {
         if (!region.setBlock(pos, placed, 2)) return;
         refreshShapes(region, pos);
         if (region instanceof net.minecraft.server.level.WorldGenRegion r) org.kylepitcock.legacyconnector.core.worldgen.LegacyRailShapes.connect(r, pos, placed);
-        boolean turned = fromWalls && legacyconnector.v1_7_10.net.minecraft.world.World.mcc$deferredFrontAdded(region, pos, placed);
-        if (!changed || turned) return;
         BlockState written = region.getBlockState(pos);
-        added(region, pos, placed);
+        boolean turned = fromWalls && legacyconnector.v1_7_10.net.minecraft.world.World.mcc$deferredFrontAdded(region, pos, placed);
+        if (changed && !turned) added(region, pos, placed);
         if (setAgain) keepSetAgain(region, pos, written, 2);
     }
 

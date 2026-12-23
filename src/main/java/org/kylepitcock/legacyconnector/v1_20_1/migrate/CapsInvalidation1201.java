@@ -5,7 +5,6 @@ import java.lang.invoke.MethodHandles;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import legacyconnector.v1_20_1.Caps1201;
-import org.kylepitcock.legacyconnector.core.degraded.Ledgers;
 import org.kylepitcock.legacyconnector.util.LegacyCallers;
 
 /**
@@ -47,15 +46,6 @@ public final class CapsInvalidation1201 {
         return null;
     }
 
-    /**
-     * The object left the world: the mod's {@code invalidateCaps()} runs, whose {@code super} call tells the listeners ({@link ApiCompat}); without one
-     * they are told here.
-     */
-    public static void removed(Object object) {
-        MethodHandle override = OVERRIDE.get(object.getClass());
-        run(override != null ? override : LISTENERS, object);
-    }
-
     private static final MethodHandle LISTENERS;
 
     static {
@@ -66,16 +56,17 @@ public final class CapsInvalidation1201 {
         }
     }
 
-    /** A failure is written down and goes no further: the object is on its way out, and a chunk's other block entities still have to go. */
-    static void run(MethodHandle invalidate, Object object) {
-        try {
-            invalidate.invoke(object);
-        } catch (RuntimeException | LinkageError e) {
-            Ledgers.swallowed("invalidateCaps", object, e);
-        } catch (Error e) {
-            throw e;
-        } catch (Throwable t) {
-            throw new RuntimeException(t);
-        }
+    /**
+     * The object left the world: the mod's {@code invalidateCaps()} runs, whose {@code super} call tells the listeners ({@link ApiCompat}, once as in Forge);
+     * without one they are told here.
+     */
+    public static void removed(Object object) {
+        MethodHandle override = OVERRIDE.get(object.getClass());
+        run(override != null ? override : LISTENERS, object);
+    }
+
+    /** A mod's failure is written down and does not stop the removal ({@link CapsLifecycle1201#run}). */
+    static void run(MethodHandle override, Object object) {
+        if (override != null) CapsLifecycle1201.run(override, object);
     }
 }

@@ -154,6 +154,11 @@ public final class Mc1201Tables {
         return false;
     }
 
+    /** The class translated code uses for the 1.20.1 class {@code name}, or null when it keeps its name. */
+    public static String classOf(String name) {
+        return get().classes.get(name);
+    }
+
     static Mc1201Tables get() {
         Mc1201Tables t = instance;
         if (t == null) {

@@ -1701,10 +1701,7 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         }
     }
 
-    /**
-     * Client: the velocity from the server. A hosted entity's modern lerpMotion calls the mod's override of this method, so an override that calls
-     * {@code super} must not get back there (The Betweenlands' Draeton, #316): the motion is set directly, which is all 1.12's method did.
-     */
+    /** Client: the velocity from the server. */
     public void setVelocity(double x, double y, double z) {
         var m = mcc$entity;
         if (m != null) {
@@ -2575,6 +2572,7 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
 
     /** 1.8: places the rider ({@code riddenByEntity}); a vehicle that overrides it is called in place of 1.12's updatePassenger. */
     public void updateRiderPosition() {
+        for (Entity rider : getPassengers()) if (rider != null && rider.mcc$entity != null) mcc$placeRider(rider);
     }
 
     /** Places a passenger on this entity. Hosts route the modern positionRider here when a mod changes it. */
@@ -2584,6 +2582,10 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
             updateRiderPosition(); // 1.8: the vehicle places its rider itself
             return;
         }
+        mcc$placeRider(passenger);
+    }
+
+    private void mcc$placeRider(Entity passenger) {
         if (org.kylepitcock.legacyconnector.v1_12_2.entity.Hosts1122.overrides(getClass(), "getMountedYOffset")) {
             passenger.mcc$entity.setPos(mcc$entity.getX(), mcc$get$posY(this) + getMountedYOffset() + passenger.getYOffset(), mcc$entity.getZ());
             return;
