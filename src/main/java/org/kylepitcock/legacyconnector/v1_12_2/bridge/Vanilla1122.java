@@ -424,6 +424,43 @@ public final class Vanilla1122 {
         return sound;
     }
 
+    /** 1.12's vanilla sound names to today's, only those that differ, and back. Built on first use: the game's sounds are registered long before. */
+    private static final class SoundNames {
+        static final java.util.Map<String, ResourceLocation> MODERN = new java.util.HashMap<>();
+        static final java.util.Map<ResourceLocation, ResourceLocation> LEGACY = new java.util.HashMap<>();
+
+        static {
+            for (var e : VanillaSoundIds1122.IDS.entrySet()) {
+                if (BuiltInRegistries.SOUND_EVENT.containsKey(ResourceLocation.withDefaultNamespace(e.getValue()))) continue;
+                var modern = sound(e.getKey()).mcc$modern;
+                if (modern == null) continue;
+                MODERN.put(e.getValue(), modern.getLocation());
+                if (!VanillaSoundIds1122.IDS.containsValue(modern.getLocation().getPath())) {
+                    LEGACY.putIfAbsent(modern.getLocation(), ResourceLocation.withDefaultNamespace(e.getValue()));
+                }
+            }
+        }
+    }
+
+    /** The id the game plays a sound by: today's name of a vanilla sound 1.13 or later renamed, every other id as it is. */
+    public static ResourceLocation soundId(ResourceLocation id) {
+        if (!"minecraft".equals(id.getNamespace())) return id;
+        return SoundNames.MODERN.getOrDefault(id.getPath(), id);
+    }
+
+    /** The other way: the 1.12 name of a vanilla sound, for mods that compare names; every other id as it is. */
+    public static ResourceLocation legacySoundId(ResourceLocation id) {
+        if (!"minecraft".equals(id.getNamespace())) return id;
+        return SoundNames.LEGACY.getOrDefault(id, id);
+    }
+
+    /** The game's sound event with this 1.12 (or today's) name; null for a name the game does not have. */
+    public static net.minecraft.sounds.SoundEvent vanillaSound(legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation name) {
+        if (name == null || !"minecraft".equals(name.getNamespace())) return null;
+        ResourceLocation id = ResourceLocation.tryBuild("minecraft", name.getPath().toLowerCase(java.util.Locale.ROOT));
+        return id == null ? null : org.kylepitcock.legacyconnector.core.host.HostRegistries.get(BuiltInRegistries.SOUND_EVENT, soundId(id));
+    }
+
     /** 1.12 sound names (prefix) that 1.13 and later renamed, with their modern prefix; the first rule that gives an existing sound wins. */
     private static final String[][] SOUND_RENAMES = {
         {"block.cloth.", "block.wool."}, {"block.slime.", "block.slime_block."}, {"block.enderchest.", "block.ender_chest."},
@@ -435,7 +472,11 @@ public final class Vanilla1122 {
         {"entity.endermen.", "entity.enderman."}, {"entity.endereye.", "entity.ender_eye."}, {"entity.enderpearl.", "entity.ender_pearl."},
         {"entity.firework.", "entity.firework_rocket."}, {"entity.irongolem.", "entity.iron_golem."}, {"entity.itemframe.", "entity.item_frame."},
         {"entity.leashknot.", "entity.leash_knot."}, {"entity.lingeringpotion.", "entity.lingering_potion."},
-        {"entity.magmacube.", "entity.magma_cube."}, {"entity.small_magmacube.", "entity.magma_cube."}, {"entity.small_slime.", "entity.slime."},
+        {"entity.magmacube.", "entity.magma_cube."},
+        {"entity.small_magmacube.death", "entity.magma_cube.death_small"}, {"entity.small_magmacube.hurt", "entity.magma_cube.hurt_small"},
+        {"entity.small_magmacube.squish", "entity.magma_cube.squish_small"},
+        {"entity.small_slime.death", "entity.slime.death_small"}, {"entity.small_slime.hurt", "entity.slime.hurt_small"},
+        {"entity.small_slime.jump", "entity.slime.jump_small"}, {"entity.small_slime.squish", "entity.slime.squish_small"},
         {"entity.snowman.", "entity.snow_golem."}, {"entity.zombie.attack.door_wood", "entity.zombie.attack_wooden_door"},
         {"entity.zombie.break.door_wood", "entity.zombie.break_wooden_door"}, {"entity.zombie_pig.", "entity.zombified_piglin."},
         {"entity.lightning.", "entity.lightning_bolt."}, {"entity.polar_bear.baby.ambient", "entity.polar_bear.ambient_baby"},
@@ -445,7 +486,8 @@ public final class Vanilla1122 {
         {"evocation.fangs.attack", "entity.evoker_fangs.attack"}, {"evocation.illager.cast.spell", "entity.evoker.cast_spell"},
         {"evocation.illager.death", "entity.evoker.death"}, {"evocation.illager.prepare.attack", "entity.evoker.prepare_attack"},
         {"evocation.illager.prepare.summon", "entity.evoker.prepare_summon"}, {"evocation.illager.prepare.wololo", "entity.evoker.prepare_wololo"},
-        {"vindication.illager.", "entity.vindicator."}, {"entity.illager.cast", "entity.evoker.cast"}, {"entity.illager.mirror", "entity.illusioner.mirror"},
+        {"vindication.illager.", "entity.vindicator."}, {"entity.illager.cast", "entity.illusioner.cast"}, {"entity.illager.death", "entity.illusioner.death"},
+        {"entity.illager.mirror", "entity.illusioner.mirror"},
         {"entity.illager.prepare", "entity.illusioner.prepare"}, {"item.armor.eqiip.elytra", "item.armor.equip_elytra"},
         {"music.nether", "music.nether.nether_wastes"}, {"record.", "music_disc."},
         {"e.parrot.im.enderdragon", "entity.parrot.imitate.ender_dragon"}, {"e.parrot.im.evocation.illager", "entity.parrot.imitate.evoker"},

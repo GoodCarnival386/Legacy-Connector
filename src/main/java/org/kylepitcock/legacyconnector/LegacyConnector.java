@@ -326,6 +326,7 @@ public final class LegacyConnector {
         if (FMLEnvironment.dist.isClient()) {
             org.kylepitcock.legacyconnector.core.client.LegacyGuiIcons.register();
             org.kylepitcock.legacyconnector.core.client.LegacySplitSheets.register();
+            org.kylepitcock.legacyconnector.core.client.LegacySoundFileNames.register();
         }
         // LOWEST: legacy loading runs after every modern mod registered its own entries for that registry.
         modBus.addListener(EventPriority.LOWEST, LegacyLifecycle::onRegister);

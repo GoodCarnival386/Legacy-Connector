@@ -56,14 +56,34 @@ public final class LegacySplitSheets {
         }
     }
 
+    /** The villagers of 1.13.2 and older had one picture per profession: old name to today's profession. */
+    private static final Map<String, String> PROFESSIONS = Map.of("farmer", "farmer", "librarian", "librarian", "priest", "cleric", "smith", "armorer",
+            "butcher", "butcher");
+
     private static final Map<String, Sheet> SHEETS = build();
 
     /** Files that moved: old path to new path, under {@code textures/}. */
-    static final Map<String, String> MOVED = Map.of(
+    static final Map<String, String> MOVED = moved(
             "gui/options_background", "block/dirt",
             "entity/steve", "entity/player/wide/steve",
             "entity/alex", "entity/player/slim/alex",
-            "misc/enchanted_item_glint", "misc/enchanted_glint_item");
+            "misc/enchanted_item_glint", "misc/enchanted_glint_item",
+            "entity/arrow", "entity/projectiles/arrow",
+            "entity/squid", "entity/squid/squid",
+            "entity/iron_golem", "entity/iron_golem/iron_golem",
+            "entity/sign", "entity/signs/oak",
+            "entity/cow/mooshroom", "entity/cow/red_mooshroom",
+            "entity/zombie/zombie_villager", "entity/zombie_villager/zombie_villager",
+            // the piglins' own cut of leather armor in 1.16
+            "models/armor/piglin_leather_layer_1", "models/armor/leather_layer_1",
+            "models/armor/piglin_leather_layer_1_overlay", "models/armor/leather_layer_1_overlay");
+
+    private static Map<String, String> moved(String... pairs) {
+        Map<String, String> out = new LinkedHashMap<>();
+        for (int i = 0; i < pairs.length; i += 2) out.put(pairs[i], pairs[i + 1]);
+        return Collections.unmodifiableMap(out);
+    }
+
 
     static Map<String, Sheet> sheets() {
         return SHEETS;
@@ -71,6 +91,10 @@ public final class LegacySplitSheets {
 
     private static Map<String, Sheet> build() {
         List<Sheet> all = new ArrayList<>();
+        PROFESSIONS.forEach((old, now) -> {
+            all.add(villager("villager", old, now));
+            all.add(villager("zombie_villager", "zombie_" + old, now));
+        });
         all.add(new Sheet("gui/recipe_button", 256, 256).button("recipe_book/button", 0, 0, 0, 19, 20, 18));
         all.add(new Sheet("gui/checkbox", 64, 64).button("widget/checkbox", 0, 0, 20, 0, 20, 20)
                 .button("widget/checkbox_selected", 0, 20, 20, 20, 20, 20));
@@ -175,6 +199,15 @@ public final class LegacySplitSheets {
         return sheet;
     }
 
+    /** An old villager picture: the villager, the clothes of the plains and those of the profession, which 1.14 draws as three layers of one model. */
+    private static Sheet villager(String kind, String old, String profession) {
+        Sheet sheet = new Sheet("entity/" + kind + "/" + old, 64, 64);
+        for (String layer : List.of(kind, "type/plains", "profession/" + profession)) {
+            sheet.part("entity/" + kind + "/" + layer, 64, 64, 0, 0, 64, 64, 0, 0, 64, 64);
+        }
+        return sheet;
+    }
+
     /**
      * The sheet from the textures {@code read} returns (PNG bytes by path under {@code textures/}, null when missing). A texture of a high resolution
      * pack is scaled to its place, a missing one leaves its place as it is.
@@ -234,6 +267,29 @@ public final class LegacySplitSheets {
             if (png == null) throw new java.io.UncheckedIOException(new java.io.FileNotFoundException(file(now)));
             return png;
         }));
+        out.putIfAbsent(file("gui/light_dirt_background"), () -> {
+            try {
+                return darkDirt(LegacyGuiIcons.texture("block/dirt"));
+            } catch (IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+        });
+        LegacyChestSheets.contribute(out);
+    }
+
+    /** 1.20.1's dark tile behind the tabs of a menu: the dirt block at 30 percent. */
+    static byte[] darkDirt(byte[] dirt) throws IOException {
+        BufferedImage in = ImageIO.read(new ByteArrayInputStream(dirt));
+        BufferedImage out = new BufferedImage(in.getWidth(), in.getHeight(), BufferedImage.TYPE_INT_ARGB);
+        for (int y = 0; y < in.getHeight(); y++) {
+            for (int x = 0; x < in.getWidth(); x++) {
+                int c = in.getRGB(x, y);
+                out.setRGB(x, y, c & 0xFF000000 | (c >> 16 & 255) * 3 / 10 << 16 | (c >> 8 & 255) * 3 / 10 << 8 | (c & 255) * 3 / 10);
+            }
+        }
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        ImageIO.write(out, "png", bytes);
+        return bytes.toByteArray();
     }
 
     static String file(String path) {
