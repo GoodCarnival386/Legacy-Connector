@@ -41,5 +41,5 @@ the time stamps and the `[LegacyConnector/Perf]` lines. "Not measured" means the
 
 ## Server checks owed
 
-None for correctness beyond the usual suites. Any packaged jar (not a development run) uses the new unpacking: the first launch must reach the loader's
-first line and load `legacyconnector-runtime-<hash>.jar`.
+None beyond the usual suites. The packaged jar's unpacking is covered by the `Check` job **Packaged Jar Smoke Test** (`tools/dev/packaged-smoke.sh`); no
+development run or suite uses it. The branch waits for its first green run.

@@ -83,3 +83,33 @@ jobs:
             build/devtools/server-smoke/*/logs/latest.log
             build/devtools/server-smoke/*/crash-reports/
           if-no-files-found: ignore
+
+  # the jar players get, in a NeoForge server set up by the official installer: the other jobs run from the build folders
+  packaged-smoke:
+    name: Packaged Jar Smoke Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Build the jar, start and stop the server three times
+        env:
+          MINECRAFT_EULA: 'true'
+        run: bash tools/dev/packaged-smoke.sh
+
+      - name: Upload server logs and crash reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: packaged-smoke-reports
+          path: build/devtools/packaged-smoke/*/reports/
+          if-no-files-found: ignore
