@@ -182,6 +182,18 @@ class Mixin1201MovedCallsTest implements Opcodes {
         assertEquals("lc$loaded" + tag, selector(h));
     }
 
+    /** The dragon fight was made from a tag up to 1.19.4 and from a record since: hooks of that constructor run on the put-back method, with the tag. */
+    @Test
+    void aDragonFightReadFromItsTagKeepsItsHook() {
+        String args = "(Lnet/minecraft/server/level/ServerLevel;JLnet/minecraft/nbt/CompoundTag;";
+        for (String selector : List.of("<init>", "<init>" + args + ")V")) {
+            ClassNode n = mixin("net/minecraft/world/level/dimension/end/EndDragonFight");
+            MethodNode h = hook(n, 0, "loaded", args + CI + ")V", INJECT, selector, "RETURN", null);
+            run(n);
+            assertEquals("lc$loaded" + args + ")V", selector(h));
+        }
+    }
+
     /** Only a registry's entry class comes out of a holder; no overload takes another type, so the hook is left out and not run with the wrong value. */
     @Test
     void aHolderIsNotConvertedToATypeWithoutARegistry() {

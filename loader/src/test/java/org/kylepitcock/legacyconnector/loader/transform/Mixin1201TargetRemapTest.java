@@ -889,6 +889,22 @@ class Mixin1201TargetRemapTest implements Opcodes {
         assertEquals(0, st.repair.dropped);
     }
 
+    /** Up to 1.19.4 a hook of the dragon fight's saveData() added its keys to the returned tag; 1.21.1 returns a record, which the hook cannot cast. */
+    @Test
+    void injectIntoTheDragonFightsSaveGetsTheTag() {
+        for (String selector : List.of("saveData", "saveData()Lnet/minecraft/nbt/CompoundTag;")) {
+            ClassNode n = mixin("m/FightMixin", "net/minecraft/world/level/dimension/end/EndDragonFight");
+            MethodNode h = handler(n, "onSave", "(" + CIR + ")V", selector);
+            h.signature = "(" + CIR.substring(0, CIR.length() - 1) + "<Lnet/minecraft/nbt/CompoundTag;>;)V";
+            Mixin1201.Stats st = run(n);
+            assertEquals(0, st.repair.dropped, selector + " " + st.repair.notes);
+            MethodNode w = find(n, "onSave$mcc1201");
+            assertNotNull(w, selector + " " + st.repair.notes);
+            assertEquals(1, calls(w, "savedTag"));
+            assertEquals(1, calls(w, "savedData"));
+        }
+    }
+
     @Test
     void injectIntoTheSplitBlockUseFollowsUseItemOn() {
         // 1.20.1 BlockStateBase.use(level, player, hand, hit) -> 1.21.1 useItemOn(stack, level, player, hand, hit): the call made at the same point of a

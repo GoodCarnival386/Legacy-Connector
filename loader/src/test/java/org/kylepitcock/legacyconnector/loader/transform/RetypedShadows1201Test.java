@@ -50,6 +50,7 @@ class RetypedShadows1201Test {
         assertEquals("LoomShadows1182.resultBannerPatterns", read(loom, "resultBannerPatterns", "Ljava/util/List;", "1.18.2", false));
         assertEquals("LegacyLoomScreen1201.resultBannerPatterns", read(loom, "resultBannerPatterns", "Ljava/util/List;", "1.19.2", false));
         assertEquals("LegacyShadowFields1201.mapDecoration", read(NM + "world/level/storage/loot/functions/ExplorationMapFunction", "mapDecoration", MARKER, "1.19.2", false));
+        assertEquals("DragonFightNbt1201.gateways", read(NM + "world/level/dimension/end/EndDragonFight", "gateways", "Ljava/util/List;", "1.18.2", false));
         // an mc-fields row: a static field whose value a helper without arguments answers
         assertEquals("ClientGaps1192.selectedTabIndex", read(NM + "client/gui/screens/inventory/CreativeModeInventoryScreen", "selectedTab", "I", "1.19.2", true));
     }

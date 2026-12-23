@@ -499,6 +499,10 @@ E	net/minecraft/client/renderer/LevelRenderer	playStreamingMusic	(Lnet/minecraft
 K	net/minecraft/world/item/ItemStack	<init>	(Lnet/minecraft/nbt/CompoundTag;)V	lc$loaded
 K	net/minecraft/world/item/trading/MerchantOffer	<init>	(Lnet/minecraft/nbt/CompoundTag;)V	lc$loaded
 K	net/minecraft/world/item/trading/MerchantOffers	<init>	(Lnet/minecraft/nbt/CompoundTag;)V	lc$loaded
+# the dragon fight up to 1.19.4 was made from and saved as a CompoundTag, a record since 1.20: the constructor's hooks run on the put-back method with the
+# old tag, and what a saveData hook adds to the returned tag is kept in level.dat (DragonFightNbt1201)
+K	net/minecraft/world/level/dimension/end/EndDragonFight	<init>	(Lnet/minecraft/server/level/ServerLevel;JLnet/minecraft/nbt/CompoundTag;)V	lc$loaded
+M	net/minecraft/world/level/dimension/end/EndDragonFight	saveData	()Lnet/minecraft/nbt/CompoundTag;	()Lnet/minecraft/world/level/dimension/end/EndDragonFight$Data;		Lnet/minecraft/nbt/CompoundTag;	retOld=DragonFightNbt1201.savedTag,retNew=DragonFightNbt1201.savedData
 # offer costs are ItemCosts (the stack of each is what 1.20.1 passed)
 M	net/minecraft/world/item/trading/MerchantOffer	<init>	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;IIIFI)V	(Lnet/minecraft/world/item/trading/ItemCost;Ljava/util/Optional;Lnet/minecraft/world/item/ItemStack;IIIFI)V	Merchant1201.costStack@0,Merchant1201.optionalCostStack@1,2,3,4,5,6,7
 # 1.18.2-1.19.2 FenceGateBlock(Properties): 1.21.1 builds every fence gate in (Optional<WoodType>, Properties, Optional<SoundEvent>, Optional<SoundEvent>),
