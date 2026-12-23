@@ -845,6 +845,9 @@ public abstract class EntityPlayer extends EntityLivingBase {
     public void takeStat(legacyconnector.v1_12_2.net.minecraft.stats.StatBase stat) {
         var modern = stat == null ? null : stat.mcc$modern();
         if (modern != null && mcc$player() != null) mcc$player().resetStat(modern);
+        else if (modern == null && stat != null && mcc$player() instanceof net.minecraft.server.level.ServerPlayer) {
+            legacyconnector.v1_12_2.net.minecraft.stats.StatisticsManager.mcc$reset(mcc$player(), stat);
+        }
     }
 
     /** Opens a chest-like GUI on an inventory (server side; the client is told to show it). */

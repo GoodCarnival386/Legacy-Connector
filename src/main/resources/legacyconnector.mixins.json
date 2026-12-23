@@ -225,6 +225,7 @@
     "PlayerListHook1122Mixin",
     "PlayerListWorldInfoHook1710Mixin",
     "ServerPlayerTickHook1122Mixin",
+    "ServerStatsCounterModStats1122Mixin",
     "BlockItemPlaceHook1122Mixin",
     "ThrownPotionHook1122Mixin",
     "LootPoolProvenanceMixin",

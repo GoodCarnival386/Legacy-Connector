@@ -55,6 +55,7 @@ public final class Platform1122 implements LegacyPlatform {
         org.kylebeep.legacyconnector.v1_12_2.bridge.LegacyBiomeClimate1122.register();
         org.kylebeep.legacyconnector.v1_12_2.bridge.Spawns1122.register();
         org.kylebeep.legacyconnector.v1_12_2.entity.ModAttributeSync1122.install();
+        org.kylebeep.legacyconnector.v1_12_2.entity.ModStats1122.install();
         org.kylebeep.legacyconnector.v1_12_2.advancement.AdvancementDisplays1122.install();
         org.kylebeep.legacyconnector.core.FarChunks.install();
         org.kylebeep.legacyconnector.v1_12_2.bridge.RecipeTransfer1122.install();
