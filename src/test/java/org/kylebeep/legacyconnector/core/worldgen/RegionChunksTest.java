@@ -1,5 +1,6 @@
 package org.kylebeep.legacyconnector.core.worldgen;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -32,6 +33,15 @@ class RegionChunksTest {
         var dependencies = ChunkPyramid.GENERATION_PYRAMID.getStepTo(ChunkStatus.FEATURES).directDependencies();
         assertTrue(RegionChunks.terrainDone(dependencies.get(1)));
         for (int distance = 2; distance < dependencies.size(); distance++) assertFalse(RegionChunks.terrainDone(dependencies.get(distance)), "distance " + distance);
+    }
+
+    /** What a 1.7.10 generator hears about a chunk: it exists beside the populated one, whose neighbours have their terrain, and not in the predicted land beyond. */
+    @Test void aPopulatingGeneratorFindsOnlyTheChunksBesideIt() {
+        var dependencies = ChunkPyramid.GENERATION_PYRAMID.getStepTo(ChunkStatus.FEATURES).directDependencies();
+        for (int distance = 0; distance < dependencies.size(); distance++) {
+            assertEquals(distance == 0 || RegionChunks.terrainDone(dependencies.get(distance)), RegionChunks.madeForPopulation(distance), "distance " + distance);
+        }
+        assertFalse(RegionChunks.madeForPopulation(dependencies.size()));
     }
 
     @Test void noLevelHasNoTerrain() {

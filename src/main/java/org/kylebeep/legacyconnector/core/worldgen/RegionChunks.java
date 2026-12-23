@@ -66,6 +66,20 @@ public final class RegionChunks {
     }
 
     /**
+     * Whether 1.7.10 called the chunk loaded while the region's center was populated: a chunk was in its map with its finished terrain or not at all. The
+     * center and the chunks beside it have theirs, as the features step asks for it; further out a chunk that is all done counts, whose blocks a read
+     * there returns. One that other threads still work on does not: it has no surface or caves yet, or may get them while the generator runs.
+     */
+    public static boolean madeForPopulation(WorldGenRegion region, int cx, int cz) {
+        if (!region.hasChunk(cx, cz)) return false;
+        return madeForPopulation(region.getCenter().getChessboardDistance(cx, cz)) || finished(region, cx, cz);
+    }
+
+    static boolean madeForPopulation(int distance) {
+        return distance <= 1;
+    }
+
+    /**
      * Whether 1.12's chunk provider would have had the chunk while a generator populated the region's center. 1.12 made chunks one after another,
      * nearest to the player first, and populated a chunk as soon as the three beside it in +x and +z stood. So those four were loaded, a chunk made
      * before the last of them was, and one made later was not. Here the terrain of a wide area stands before the first chunk of it is populated, and
