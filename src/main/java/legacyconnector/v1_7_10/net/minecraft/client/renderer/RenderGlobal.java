@@ -25,6 +25,22 @@ public class RenderGlobal {
     public java.util.Map mapSoundPositions = new java.util.HashMap();
     /** The block renderer of the world renderer (1.4.7 {@code globalRenderBlocks}): tile entity renderers draw whole blocks with it (Xycraft's iron plate); its world is the tile entity's. */
     public RenderBlocks renderBlocksRg = new RenderBlocks();
+    /**
+     * Phantom field: the renderer's age in ticks (cloud drift; mods' sky and cloud renderers read it by reflection or an access transformer). It is the
+     * modern renderer's own counter.
+     */
+    @Deprecated
+    private int cloudTickCounter;
+
+    public static int mcc$get$cloudTickCounter(RenderGlobal self) {
+        var renderer = net.minecraft.client.Minecraft.getInstance().levelRenderer;
+        return renderer == null ? 0 : renderer.getTicks();
+    }
+
+    public static void mcc$set$cloudTickCounter(RenderGlobal self, int value) {
+        Clouds.set(value);
+    }
+
     /** 1.7.10's chunk section renderers: the modern renderer has its own, so this is empty. */
     private WorldRenderer[] worldRenderers = new WorldRenderer[0];
     private java.util.List worldRenderersToUpdate = new java.util.ArrayList();
@@ -205,9 +221,14 @@ public class RenderGlobal {
 
         static void advance() {
             var renderer = net.minecraft.client.Minecraft.getInstance().levelRenderer;
+            if (renderer != null) set(renderer.getTicks() + 1);
+        }
+
+        static void set(int value) {
+            var renderer = net.minecraft.client.Minecraft.getInstance().levelRenderer;
             if (renderer == null || TICKS == null) return;
             try {
-                TICKS.setInt(renderer, TICKS.getInt(renderer) + 1);
+                TICKS.setInt(renderer, value);
             } catch (IllegalAccessException ignored) {
                 // the cloud drift stays as it was
             }
