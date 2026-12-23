@@ -41,3 +41,8 @@ fisk1710-beam
 biomancy1201-bioforge
 geckolib1122-mob
 portalmod1165-place
+windows1710
+windows1122
+tabs1710
+tabs1122-galacticraft
+carry1710-mekanism
