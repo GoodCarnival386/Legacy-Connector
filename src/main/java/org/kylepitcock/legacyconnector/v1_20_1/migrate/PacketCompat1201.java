@@ -17,11 +17,6 @@ public final class PacketCompat1201 {
     private PacketCompat1201() {
     }
 
-    /** {@code ServerboundSetCreativeModeSlotPacket.slotNum} was an int. */
-    public static int creativeSlot(net.minecraft.network.protocol.game.ServerboundSetCreativeModeSlotPacket packet) {
-        return packet.slotNum();
-    }
-
     /** {@code ClientboundUpdateMobEffectPacket.getEffect()} returned the effect itself. */
     public static MobEffect effectOf(ClientboundUpdateMobEffectPacket packet) {
         return packet.getEffect().value();

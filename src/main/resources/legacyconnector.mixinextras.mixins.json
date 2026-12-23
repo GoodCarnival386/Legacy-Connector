@@ -31,7 +31,6 @@
   ],
   "client": [
     "DimensionEffects1165Mixin",
-    "ModelBakeryBlockStates1201Mixin",
     "RenderLayer1165FallingMixin",
     "RenderLayer1165ItemMixin",
     "RenderLayer1165PistonMixin",

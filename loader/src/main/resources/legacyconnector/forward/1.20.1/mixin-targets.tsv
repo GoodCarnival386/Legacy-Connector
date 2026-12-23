@@ -32,9 +32,7 @@ M	net/minecraft/client/model/geom/ModelPart	render	(Lcom/mojang/blaze3d/vertex/P
 M	net/minecraft/client/model/geom/ModelPart	compile	(Lcom/mojang/blaze3d/vertex/PoseStack$Pose;Lcom/mojang/blaze3d/vertex/VertexConsumer;IIFFFF)V	(Lcom/mojang/blaze3d/vertex/PoseStack$Pose;Lcom/mojang/blaze3d/vertex/VertexConsumer;III)V	0,1,2,3,MixinTargetCompat.colorRed@4,MixinTargetCompat.colorGreen@4,MixinTargetCompat.colorBlue@4,MixinTargetCompat.colorAlpha@4		rewrap4=MixinTargetCompat.withRed,rewrap5=MixinTargetCompat.withGreen,rewrap6=MixinTargetCompat.withBlue,rewrap7=MixinTargetCompat.withAlpha
 # every model's renderToBuffer (EntityModel, ListModel, HierarchicalModel... override it; the row applies to subclasses): colour floats -> one ARGB int
 M	net/minecraft/client/model/Model	renderToBuffer	(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;IIFFFF)V	(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;III)V	0,1,2,3,MixinTargetCompat.colorRed@4,MixinTargetCompat.colorGreen@4,MixinTargetCompat.colorBlue@4,MixinTargetCompat.colorAlpha@4		rewrap4=MixinTargetCompat.withRed,rewrap5=MixinTargetCompat.withGreen,rewrap6=MixinTargetCompat.withBlue,rewrap7=MixinTargetCompat.withAlpha
-# renderClouds' pose stack held the camera's rotation; 1.21.1's is empty and the method multiplies the view matrix itself: a hook that draws its own clouds
-# gets a stack with it
-M	net/minecraft/client/renderer/LevelRenderer	renderClouds	(Lcom/mojang/blaze3d/vertex/PoseStack;Lorg/joml/Matrix4f;FDDD)V	(Lcom/mojang/blaze3d/vertex/PoseStack;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;FDDD)V	MixinTargetClientCompat.cameraPose@1,2,3,4,5,6
+M	net/minecraft/client/renderer/LevelRenderer	renderClouds	(Lcom/mojang/blaze3d/vertex/PoseStack;Lorg/joml/Matrix4f;FDDD)V	(Lcom/mojang/blaze3d/vertex/PoseStack;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;FDDD)V	0,2,3,4,5,6
 M	net/minecraft/client/renderer/LevelRenderer	renderSky	(Lcom/mojang/blaze3d/vertex/PoseStack;Lorg/joml/Matrix4f;FLnet/minecraft/client/Camera;ZLjava/lang/Runnable;)V	(Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;FLnet/minecraft/client/Camera;ZLjava/lang/Runnable;)V	MixinTargetCompat.freshPoseStack@,1,2,3,4,5
 M	net/minecraft/client/gui/Gui	render	(Lnet/minecraft/client/gui/GuiGraphics;F)V	(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/client/DeltaTracker;)V	0,MixinTargetCompat.partialTick@1		rewrap1=MixinTargetClientCompat.withPartialTick
 M	net/minecraft/client/gui/screens/inventory/CreativeModeInventoryScreen	mouseScrolled	(DDD)Z	(DDDD)Z	0,1,3
@@ -447,9 +445,6 @@ O	net/minecraft/client/resources/language/ClientLanguage	loadFrom	Lcom/google/co
 # that gives its own renderer's model to the blocks and items it renders (ldlib, for GTCEu's pipes and cables) hooked loadModel at HEAD
 M	net/minecraft/client/resources/model/ModelBakery	loadModel	(Lnet/minecraft/resources/ResourceLocation;)V	(Lnet/minecraft/client/resources/model/ModelResourceLocation;Lnet/minecraft/client/resources/model/UnbakedModel;)V	ModelLocationCompat.legacy@0
 R	net/minecraft/client/resources/model/ModelBakery	loadModel	registerModel
-# ModelBakery.loadTopLevel(location) added every top-level model, the missing model's first; registerModel(location, model) does. A library that reads its
-# own keys of the block state files (Athena's connected textures) took the files there, at the missing model
-M	net/minecraft/client/resources/model/ModelBakery	loadTopLevel	(Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/LegacyModelResourceLocation;)V	(Lnet/minecraft/client/resources/model/ModelResourceLocation;Lnet/minecraft/client/resources/model/UnbakedModel;)V	ModelLocationCompat.legacyLocation@0		name=registerModel
 # 1.20.1 EnchantmentHelper.getEnchantments(ItemStack) (a map; stored enchantments for books) is getEnchantmentsForCrafting (ItemEnchantments, the same
 # choice of component) in 1.21.1: an injection there keeps its target, the handler sees and sets the old map
 R	net/minecraft/world/item/enchantment/EnchantmentHelper	getEnchantments	getEnchantmentsForCrafting
@@ -1178,5 +1173,3 @@ M	net/minecraft/network/Connection	doSendPacket	(Lnet/minecraft/network/protocol
 # JukeboxBlockEntity.tick(level, pos, state) ran on the instance; 1.21.1's is static. The layer calls the old one after it (JukeboxLegacyTick1201Mixin)
 E	net/minecraft/world/level/block/entity/JukeboxBlockEntity	lc$tick	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)V	layer
 M	net/minecraft/world/level/block/entity/JukeboxBlockEntity	tick	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)V	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)V	0,1,2		name=lc$tick
-# the packets write themselves through stream codecs: a hook that wrote the slot and the stack itself, so that Forge's share tag was not used
-covered	net/minecraft/network/protocol/game/ServerboundSetCreativeModeSlotPacket	write	*	net/minecraft/world/item/ItemStack.validatedStreamCodec(Lnet/minecraft/network/codec/StreamCodec;)Lnet/minecraft/network/codec/StreamCodec;	the codec writes the stack with all its components, Forge's capability data among them, and no share tag in their place	uses=writeShort,gameOnly
