@@ -34,22 +34,25 @@ public class ForgeHooks {
 
     /**
      * The pick-block key (client side): a creative player gets the stack in the hotbar, a survival player selects the slot that has it (a slot outside the
-     * hotbar is swapped in by the server). Ctrl does not copy a tile entity's data into the stack here.
+     * hotbar is swapped in by the server). With Ctrl a creative player's stack carries the tile entity's data.
      */
     public static boolean onPickBlock(RayTraceResult target, EntityPlayer player, World world) {
         if (target == null || player == null) return false;
         boolean creative = player.isCreative();
         ItemStack picked;
+        legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntity copied = null;
         if (target.typeOfHit == RayTraceResult.Type.BLOCK) {
             BlockPos pos = target.getBlockPos();
             IBlockState state = world.getBlockState(pos);
             if (state.getBlock().isAir(state, world, pos)) return false;
+            if (creative && legacyconnector.v1_12_2.net.minecraft.client.gui.GuiScreen.isCtrlKeyDown() && state.getBlock().hasTileEntity(state)) copied = world.getTileEntity(pos);
             picked = state.getBlock().getPickBlock(state, target, world, pos, player);
         } else {
             if (target.typeOfHit != RayTraceResult.Type.ENTITY || target.entityHit == null || !creative) return false;
             picked = target.entityHit.getPickedResult(target);
         }
         if (picked == null || picked.isEmpty()) return false;
+        if (copied != null) legacyconnector.v1_12_2.net.minecraft.client.Minecraft.getMinecraft().storeTEInStack(picked, copied);
         var inventory = player.inventory;
         if (creative) {
             inventory.setPickedItemStack(picked);
