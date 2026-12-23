@@ -11,6 +11,6 @@ mc1152-content
 mc172
 old147a
 old147b
-solid1144
+owed-solidity1144
 ic2classic1710
 worldtypes189-bop
