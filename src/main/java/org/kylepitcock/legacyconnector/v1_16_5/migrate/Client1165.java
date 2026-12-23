@@ -44,9 +44,11 @@ public final class Client1165 {
         java.util.Set<Item> items = new java.util.LinkedHashSet<>(isters.keySet());
         java.util.Map<Item, java.lang.reflect.Method> armorModels = armorModels();
         items.addAll(armorModels.keySet());
+        java.util.Map<Item, java.lang.reflect.Method> fonts = overriding("getFontRenderer", net.minecraft.world.item.ItemStack.class);
+        items.addAll(fonts.keySet());
         for (Item item : items) {
             try {
-                e.registerItem(extensions(item, armorModels.get(item)), item);
+                e.registerItem(extensions(item, armorModels.get(item), fonts.get(item)), item);
             } catch (RuntimeException ex) {
                 LOG.warn("Could not register the client extensions of {}: {}", item, ex.toString());
             }
@@ -67,14 +69,29 @@ public final class Client1165 {
         if (!extensionsRegistered) return;
         java.util.Map<Item, IClientItemExtensions> map = org.kylepitcock.legacyconnector.mixin.ClientExtensionsManagerAccess.legacyconnector$itemExtensions();
         synchronized (map) {
-            if (!map.containsKey(item)) map.put(item, extensions(item, null));
+            if (!map.containsKey(item)) map.put(item, extensions(item, null, null));
         }
     }
 
-    /** The client extensions of a 1.16 item: its own renderer (asked each time, so a later one counts) and its own armor model. */
-    private static IClientItemExtensions extensions(Item item, java.lang.reflect.Method armorModel) {
+    /** The client extensions of a 1.16 item: its own renderer (asked each time, so a later one counts), its own armor model and its own font. */
+    private static IClientItemExtensions extensions(Item item, java.lang.reflect.Method armorModel, java.lang.reflect.Method font) {
         return new IClientItemExtensions() {
             private boolean armorFailed;
+            private boolean fontFailed;
+
+            // Forge 36 asked Item.getFontRenderer(stack) for the tooltip and the stack count alike
+            @Override
+            public net.minecraft.client.gui.Font getFont(net.minecraft.world.item.ItemStack stack, FontContext context) {
+                if (font == null || fontFailed) return null;
+                try {
+                    return (net.minecraft.client.gui.Font) font.invoke(item, stack);
+                } catch (ReflectiveOperationException | RuntimeException | LinkageError ex) {
+                    fontFailed = true;
+                    Throwable cause = ex instanceof java.lang.reflect.InvocationTargetException ite && ite.getCause() != null ? ite.getCause() : ex;
+                    LOG.warn("The font of {} failed, its text is drawn in the game's: {}", item, cause.toString(), cause);
+                    return null;
+                }
+            }
 
             @Override
             public BlockEntityWithoutLevelRenderer getCustomRenderer() {
@@ -214,22 +231,32 @@ public final class Client1165 {
      * model, was drawn on the vanilla one.
      */
     private static java.util.Map<Item, java.lang.reflect.Method> armorModels() {
+        return overriding("getArmorModel", net.minecraft.world.entity.LivingEntity.class, net.minecraft.world.item.ItemStack.class,
+                net.minecraft.world.entity.EquipmentSlot.class, net.minecraft.client.model.HumanoidModel.class);
+    }
+
+    /** The items of the mods up to 1.16.5 whose class has this public method, which Forge 36 gave every item and NeoForge no longer has. */
+    private static java.util.Map<Item, java.lang.reflect.Method> overriding(String name, Class<?>... parameters) {
         java.util.Map<Item, java.lang.reflect.Method> out = new java.util.LinkedHashMap<>();
         for (Item item : net.minecraft.core.registries.BuiltInRegistries.ITEM) {
             var id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item);
             if (!org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime.upTo1165(id.getNamespace())) continue;
             try {
-                java.lang.reflect.Method m = item.getClass().getMethod("getArmorModel", net.minecraft.world.entity.LivingEntity.class,
-                        net.minecraft.world.item.ItemStack.class, net.minecraft.world.entity.EquipmentSlot.class, net.minecraft.client.model.HumanoidModel.class);
+                java.lang.reflect.Method m = item.getClass().getMethod(name, parameters);
                 String owner = m.getDeclaringClass().getName();
                 if (owner.startsWith("net.minecraft.") || owner.startsWith("net.neoforged.") || owner.startsWith("org.kylepitcock.") || owner.startsWith("legacyconnector.")) continue;
                 m.setAccessible(true);
                 out.put(item, m);
             } catch (NoSuchMethodException | RuntimeException | LinkageError ignored) {
-                // no armor model of its own
+                // not one of these
             }
         }
         return out;
+    }
+
+    /** Forge 36's {@code Item.getFontRenderer(stack)} as a mod calls it on any item: the font of the item's own, null for the game's. */
+    public static Object itemFont(Item item, net.minecraft.world.item.ItemStack stack) {
+        return IClientItemExtensions.of(item).getFont(stack, IClientItemExtensions.FontContext.TOOLTIP);
     }
 
     private static BlockEntityWithoutLevelRenderer make(Supplier<Callable<?>> ister) {
