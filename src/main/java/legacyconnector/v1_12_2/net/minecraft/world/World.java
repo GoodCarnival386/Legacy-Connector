@@ -2839,8 +2839,23 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         return mcc$get$provider(this).isNether() ? 128 : getHeight();
     }
 
+    private boolean mcc$askingSpawn;
+
+    /** 1.12.2 asked the world provider; a mod's may keep a spawn point of its own for its dimension. */
     public BlockPos getSpawnPoint() {
         if (level == null) return new BlockPos(0, 64, 0);
+        if (!mcc$askingSpawn) {
+            WorldProvider p = mcc$get$provider(this);
+            if (p != null && p.world != null && org.kylepitcock.legacyconnector.v1_12_2.entity.Hosts1122.overrides(p.getClass(), "getSpawnPoint")) {
+                mcc$askingSpawn = true;
+                try {
+                    BlockPos own = p.getSpawnPoint();
+                    if (own != null) return own;
+                } finally {
+                    mcc$askingSpawn = false;
+                }
+            }
+        }
         return BlockPos.mcc$of(level.getSharedSpawnPos());
     }
 

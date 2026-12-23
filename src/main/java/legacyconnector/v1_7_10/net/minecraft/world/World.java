@@ -2773,8 +2773,23 @@ public class World implements IBlockAccess {
         return worldInfo;
     }
 
+    private boolean mcc$askingSpawn;
+
     public ChunkCoordinates getSpawnPoint() {
         Level level = mcc$levelObject();
+        if (level != null && !mcc$askingSpawn) {
+            // Forge asked the world provider; a mod's may keep a spawn point of its own for its dimension
+            WorldProvider p = mcc$get$provider(this);
+            if (p != null && p.worldObj != null && org.kylepitcock.legacyconnector.v1_7_10.entity.LegacyHosts.overrides(p.getClass(), "getSpawnPoint")) {
+                mcc$askingSpawn = true;
+                try {
+                    ChunkCoordinates own = p.getSpawnPoint();
+                    if (own != null) return own;
+                } finally {
+                    mcc$askingSpawn = false;
+                }
+            }
+        }
         BlockPos spawn = level == null ? BlockPos.ZERO : level.getSharedSpawnPos();
         return new ChunkCoordinates(spawn.getX(), spawn.getY(), spawn.getZ());
     }

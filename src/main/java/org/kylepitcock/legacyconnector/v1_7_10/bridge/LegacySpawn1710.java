@@ -15,6 +15,12 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.storage.ServerLevelData;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import org.kylepitcock.legacyconnector.core.worldgen.LegacySearches;
+import org.kylepitcock.legacyconnector.v1_7_10.entity.LegacyHosts;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -61,6 +67,30 @@ public final class LegacySpawn1710 {
             LOG.warn("World type {}: its spawn search failed; the modern spawn search is used: {}", type.getWorldTypeName(), e.toString());
             return false;
         }
+    }
+
+    /**
+     * Where a player without a bed appears in a level whose 1.7.10 provider places players itself ({@code getRandomizedSpawnPoint}, or a spawn point of its
+     * own), else null. The old player constructor asked it, on joining and on respawning.
+     */
+    public static BlockPos playerSpot(ServerLevel level, Entity player) {
+        WorldProvider provider = World.mcc$get$provider(World.mcc$wrap(level));
+        if (provider == null || !LegacyHosts.overrides(provider.getClass(), "getRandomizedSpawnPoint") && !LegacyHosts.overrides(provider.getClass(), "getSpawnPoint")) return null;
+        BlockPos[] spot = new BlockPos[1];
+        LegacySearches.action(LegacySearches.Action.REQUEST, () -> World.mcc$loadingReads(() -> {
+            var c = provider.getRandomizedSpawnPoint();
+            if (c != null) spot[0] = new BlockPos(c.posX, c.posY, c.posZ);
+        }));
+        return spot[0] == null ? null : clear(level, player, spot[0]);
+    }
+
+    /** The first height from {@code spot} up where the player fits, as the old constructor moved it; null for a spot in the void below the level. */
+    public static BlockPos clear(ServerLevel level, Entity player, BlockPos spot) {
+        if (spot.getY() < level.getMinBuildHeight() || !level.getWorldBorder().isWithinBounds(spot)) return null;
+        level.getChunk(spot);
+        AABB box = player.getDimensions(Pose.STANDING).makeBoundingBox(Vec3.ZERO);
+        while (spot.getY() < level.getMaxBuildHeight() && !level.noCollision(player, box.move(spot.getBottomCenter()))) spot = spot.above();
+        return spot;
     }
 
     /** The top of a column; a column of a sky or void world has none, and the type's own spawn height serves. */
