@@ -1,7 +1,9 @@
 package org.kylepitcock.legacyconnector.v1_16_5.migrate;
 
 import java.util.Set;
+import java.util.stream.Stream;
 import net.minecraft.server.level.ChunkMap;
+import net.minecraft.server.level.PlayerMap;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerPlayerConnection;
 
@@ -21,6 +23,11 @@ public final class TrackedPlayers1165 {
     /** A 1.16 mod's write of the field: the game keeps its own set, with the players of the mod's. */
     public static void setSeenBy(ChunkMap.TrackedEntity tracked, Set<?> players) {
         ConvertedSet1165.replace(tracked.seenBy, players, TrackedPlayers1165::connection);
+    }
+
+    /** {@code PlayerMap.getPlayers(long)}: a stream until 1.17; it answered every player of the map there too. */
+    public static Stream<ServerPlayer> players(PlayerMap map, long chunk) {
+        return map.getAllPlayers().stream();
     }
 
     private static ServerPlayerConnection connection(Object value) {

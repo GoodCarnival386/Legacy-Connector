@@ -1,6 +1,8 @@
 package org.kylepitcock.legacyconnector.loader.transform;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
@@ -122,5 +124,12 @@ class TrackedPlayers1165Test implements Opcodes {
         for (MethodNode x : user.methods) for (AbstractInsnNode in : x.instructions) {
             if (in instanceof MethodInsnNode c) assertTrue(c.getOpcode() != INVOKEINTERFACE, c.owner + "." + c.name);
         }
+    }
+
+    @Test
+    void theOtherPlayerSetsHaveRows() {
+        String stream = "net/minecraft/server/level/PlayerMap.getPlayers(J)Ljava/util/stream/Stream;";
+        for (String version : List.of("1.14.4", "1.15.2", "1.16.5", "1.17.1")) assertNotNull(Mc1201Tables.forSource(version).calls.get(stream), version);
+        assertNull(Mc1201Tables.forSource("1.18.2").calls.get(stream));
     }
 }
