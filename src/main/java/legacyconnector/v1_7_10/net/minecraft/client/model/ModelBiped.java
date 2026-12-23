@@ -140,10 +140,11 @@ public class ModelBiped extends ModelBase {
         bipedHeadwear.rotateAngleZ = bipedHead.rotateAngleZ;
     }
 
-    private static void mcc$seed(ModelRenderer part) {
+    private void mcc$seed(ModelRenderer part) {
         var modern = org.kylepitcock.legacyconnector.client.LegacyArmorPose.modernOf(part);
         if (modern == null) return;
-        part.rotationPointX = modern.x;
+        // head, body and legs keep the model's own sideways place, which LegacyArmorPose.transform adds
+        if (part == bipedRightArm || part == bipedLeftArm) part.rotationPointX = modern.x;
         part.rotationPointY = modern.y;
         part.rotationPointZ = modern.z;
         part.rotateAngleX = modern.xRot;
