@@ -139,3 +139,4 @@ net/minecraft/client/particle/ParticleEngine	renderParticles	(Lcom/mojang/blaze3
 # --- member rows are looked up by the source name of their class: the same members under the name this version had
 net/minecraft/util/IntRange	getMinInclusive	()I	getMinValue	hand
 net/minecraft/util/IntRange	getMaxInclusive	()I	getMaxValue	hand
+net/minecraft/world/entity/LivingEntity	canSee	(Lnet/minecraft/world/entity/Entity;)Z	hasLineOfSight	hand

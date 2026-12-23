@@ -105,4 +105,9 @@ public final class States1144 {
     public static BlockModelRotation getRotation(BlockModelRotation rotation) {
         return rotation;
     }
+
+    /** The transformation of the block model rotation a mod's own {@code ISprite} answers. */
+    public static Transformation rotationOf(BlockModelRotation rotation) {
+        return rotation == null ? Transformation.identity() : rotation.getRotation();
+    }
 }
