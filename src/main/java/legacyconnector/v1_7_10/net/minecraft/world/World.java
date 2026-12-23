@@ -3375,7 +3375,9 @@ public class World implements IBlockAccess {
         if (entity != null) org.kylepitcock.legacyconnector.core.EntityUpdates.tick(entity.mcc$entity, force);
     }
 
+    /** The server counts its sleepers again (a mod that puts a player to bed or wakes him itself calls this for the night to pass); empty on a client. */
     public void updateAllPlayersSleepingFlag() {
+        if (mcc$levelObject() instanceof net.minecraft.server.level.ServerLevel server) server.updateSleepingPlayerList();
     }
 
     public void onEntityRemoved(Entity entity) {

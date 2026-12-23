@@ -2978,7 +2978,9 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     public void setAllowedSpawnTypes(boolean hostile, boolean peaceful) {
     }
 
+    /** The server counts its sleepers again (a mod that puts a player to bed or wakes him itself calls this for the night to pass); empty on a client. */
     public void updateAllPlayersSleepingFlag() {
+        if (acc() instanceof net.minecraft.server.level.ServerLevel server) server.updateSleepingPlayerList();
     }
 
     public String getDebugLoadedEntities() {

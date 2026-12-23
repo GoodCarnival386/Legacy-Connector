@@ -253,7 +253,12 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
         return world.mcc$level().getRawBrightness(p, amount);
     }
 
+    /**
+     * 1.12's {@code World.spawnEntity} called this; a mod that calls it itself (a copy of spawnEntity without its event) expects the entity to be in the
+     * world with the chunk. Nothing for one the world has already, or for a generator's own chunk.
+     */
     public void addEntity(Entity entity) {
+        if (entity != null && access != null && world != null) world.spawnEntity(entity);
     }
 
     public void removeEntity(Entity entity) {
