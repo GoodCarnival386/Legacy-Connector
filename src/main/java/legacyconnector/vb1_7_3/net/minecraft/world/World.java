@@ -767,7 +767,26 @@ public class World implements BlockView {
     public void mcc$dropStack(int x, int y, int z, ItemStack stack) {
         if (mcc$level == null || mcc$level.isClientSide || stack == null) return;
         var modern = StacksB173.toModern(stack);
-        if (!modern.isEmpty()) net.minecraft.world.level.block.Block.popResource(mcc$level, pos(x, y, z), modern);
+        if (modern.isEmpty()) return;
+        var wanted = MCC_DROPS.get();
+        if (wanted != null) wanted.add(modern);
+        else net.minecraft.world.level.block.Block.popResource(mcc$level, pos(x, y, z), modern);
+    }
+
+    private static final ThreadLocal<java.util.List<net.minecraft.world.item.ItemStack>> MCC_DROPS = new ThreadLocal<>();
+
+    /** The stacks a block's own {@code dropBlockAsItemWithChance} drops while {@code action} runs, collected instead of put into the world. */
+    public static java.util.List<net.minecraft.world.item.ItemStack> mcc$collectDrops(Runnable action) {
+        var outer = MCC_DROPS.get();
+        java.util.List<net.minecraft.world.item.ItemStack> drops = new java.util.ArrayList<>();
+        MCC_DROPS.set(drops);
+        try {
+            action.run();
+        } finally {
+            if (outer == null) MCC_DROPS.remove();
+            else MCC_DROPS.set(outer);
+        }
+        return drops;
     }
 
     public void playSound(double x, double y, double z, String sound, float volume, float pitch) {
