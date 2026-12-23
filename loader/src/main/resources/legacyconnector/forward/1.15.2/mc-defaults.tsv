@@ -1,14 +1,14 @@
 # 1.15.2 -> 1.16.5 (forward stage A0). Methods 1.21.1 declares abstract that a 1.15.2 class never had to write; columns as in
 # forward/1.20.1/mc-defaults.tsv (owner, name, descriptor, static helper taking the receiver as Object then the parameters, requires).
 # --- 1.16 made loot conditions and functions answer their registered type (1.15: the serializer registry knew the class)
-net/minecraft/world/level/storage/loot/predicates/LootItemCondition	getType	()Lnet/minecraft/world/level/storage/loot/predicates/LootItemConditionType;	org/kylepitcock/legacyconnector/v1_15_2/migrate/Loot1152.conditionType	-
-net/minecraft/world/level/storage/loot/functions/LootItemFunction	getType	()Lnet/minecraft/world/level/storage/loot/functions/LootItemFunctionType;	org/kylepitcock/legacyconnector/v1_15_2/migrate/Loot1152.functionType	-
+net/minecraft/world/level/storage/loot/predicates/LootItemCondition	getType	()Lnet/minecraft/world/level/storage/loot/predicates/LootItemConditionType;	org/kylebeep/legacyconnector/v1_15_2/migrate/Loot1152.conditionType	-
+net/minecraft/world/level/storage/loot/functions/LootItemFunction	getType	()Lnet/minecraft/world/level/storage/loot/functions/LootItemFunctionType;	org/kylebeep/legacyconnector/v1_15_2/migrate/Loot1152.functionType	-
 # --- 1.16 made the level view used for drawing answer the shade of a face
-net/minecraft/world/level/BlockAndTintGetter	getShade	(Lnet/minecraft/core/Direction;Z)F	org/kylepitcock/legacyconnector/v1_15_2/migrate/Shared1152.shade	-
+net/minecraft/world/level/BlockAndTintGetter	getShade	(Lnet/minecraft/core/Direction;Z)F	org/kylebeep/legacyconnector/v1_15_2/migrate/Shared1152.shade	-
 # --- a mod's own level: 1.15 kept the chunk source for it, 1.16 gave block changes a depth
-net/minecraft/world/level/Level	getChunkSource	()Lnet/minecraft/world/level/chunk/ChunkSource;	org/kylepitcock/legacyconnector/v1_15_2/migrate/OwnLevels1152.chunkSource	-
-net/minecraft/world/level/LevelWriter	setBlock	(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;II)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/OwnLevelGaps1165.setBlock	-
-net/minecraft/world/level/LevelWriter	destroyBlock	(Lnet/minecraft/core/BlockPos;ZLnet/minecraft/world/entity/Entity;I)Z	org/kylepitcock/legacyconnector/v1_16_5/migrate/OwnLevelGaps1165.destroyBlock	-
+net/minecraft/world/level/Level	getChunkSource	()Lnet/minecraft/world/level/chunk/ChunkSource;	org/kylebeep/legacyconnector/v1_15_2/migrate/OwnLevels1152.chunkSource	-
+net/minecraft/world/level/LevelWriter	setBlock	(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;II)Z	org/kylebeep/legacyconnector/v1_16_5/migrate/OwnLevelGaps1165.setBlock	-
+net/minecraft/world/level/LevelWriter	destroyBlock	(Lnet/minecraft/core/BlockPos;ZLnet/minecraft/world/entity/Entity;I)Z	org/kylebeep/legacyconnector/v1_16_5/migrate/OwnLevelGaps1165.destroyBlock	-
 # --- 1.16: the recipe book of a mod's own crafting menu, the range of its bow
-net/minecraft/world/inventory/RecipeBookMenu	getRecipeBookType	()Lnet/minecraft/world/inventory/RecipeBookType;	org/kylepitcock/legacyconnector/v1_15_2/migrate/AbstractGaps1152.recipeBookType	-
-net/minecraft/world/item/ProjectileWeaponItem	getDefaultProjectileRange	()I	org/kylepitcock/legacyconnector/v1_15_2/migrate/AbstractGaps1152.projectileRange	-
+net/minecraft/world/inventory/RecipeBookMenu	getRecipeBookType	()Lnet/minecraft/world/inventory/RecipeBookType;	org/kylebeep/legacyconnector/v1_15_2/migrate/AbstractGaps1152.recipeBookType	-
+net/minecraft/world/item/ProjectileWeaponItem	getDefaultProjectileRange	()I	org/kylebeep/legacyconnector/v1_15_2/migrate/AbstractGaps1152.projectileRange	-

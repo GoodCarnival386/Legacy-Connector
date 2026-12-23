@@ -16,7 +16,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 public class RotationHelper {
     /** The axes a vanilla block turns about: all for one with six facings or a log axis, up and down for one with four; none for any other block. */
     public static ForgeDirection[] getValidVanillaBlockRotations(Block block) {
-        return block == null || block.mcc$vanilla == null ? new ForgeDirection[0] : mcc$axes(org.kylepitcock.legacyconnector.v1_7_10.bridge.BlockBridge.modernBlock(block).defaultBlockState());
+        return block == null || block.mcc$vanilla == null ? new ForgeDirection[0] : mcc$axes(org.kylebeep.legacyconnector.v1_7_10.bridge.BlockBridge.modernBlock(block).defaultBlockState());
     }
 
     static ForgeDirection[] mcc$axes(BlockState state) {

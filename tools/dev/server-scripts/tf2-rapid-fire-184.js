@@ -7,13 +7,13 @@ var Hand = Java.type("net.minecraft.world.InteractionHand");
 function out(s) { log.info("TF2RATE " + s); }
 if (typeof fp === "undefined") { fp = null; RUNS = ["overdose", "smg", "rocketlauncher"]; RUN = null; }
 function caps() { return Java.type("rafradek.TF2weapons.TF2weapons"); }
-function S1122() { return Java.type("org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122"); }
+function S1122() { return Java.type("org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122"); }
 function weapon(n) { return S1122().toModern(Java.type("rafradek.TF2weapons.item.ItemFromData").getNewStack(n)); }
 function data(m) { return S1122().view(m).getCapability(caps().WEAPONS_DATA_CAP, null); }
 if (tick == 10) { fp = realPlayer("tf2shooter"); fp.setInvulnerable(true); fp.setGameMode(Java.type("net.minecraft.world.level.GameType").CREATIVE); }
 if (fp != null && tick >= 20 && (RUN != null || RUNS.length > 0)) {
   try {
-    var wrapped = Java.type("org.kylepitcock.legacyconnector.v1_12_2.bridge.EntityBridge1122").wrap(fp);
+    var wrapped = Java.type("org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122").wrap(fp);
     var cap = wrapped.getCapability(caps().WEAPONS_CAP, null);
     if (RUN == null) {
       RUN = { name: RUNS.shift(), t: 0, shots: [] };
@@ -44,7 +44,7 @@ if (fp != null && tick >= 20 && (RUN != null || RUNS.length > 0)) {
         fresh = weapon(RUN.name);
         fresh.applyComponents(shown.getComponentsPatch());
         var MS = Java.type("net.minecraft.world.item.ItemStack");
-        var equal = MS.matches(shown, fresh), both = Java.type("org.kylepitcock.legacyconnector.util.HeldStackSwap").hookSeesSwap(shown, fresh);
+        var equal = MS.matches(shown, fresh), both = Java.type("org.kylebeep.legacyconnector.util.HeldStackSwap").hookSeesSwap(shown, fresh);
         var before = data(fresh).active;
         var dips = fresh.getItem().shouldCauseReequipAnimation(mode == "asked" && both ? shown : fresh, fresh, false);
         out("RESULT client-" + mode + " " + RUN.name + " equal=" + equal + " hookSeesSwap=" + both + " active " + before + " -> " + data(fresh).active

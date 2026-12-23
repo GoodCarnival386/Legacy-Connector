@@ -37,7 +37,7 @@ public class Teleporter {
                 && worldServerInstance.mcc$fullLevel() instanceof net.minecraft.server.level.ServerLevel end && end.dimension() == net.minecraft.world.level.Level.END) {
             // no portal search in the End: its platform is built under who has just arrived at the entrance
             var place = worldServerInstance.getEntrancePortalLocation();
-            if (place != null) org.kylepitcock.legacyconnector.core.LegacyTravel.onEndPlatform(end, entity.mcc$entity,
+            if (place != null) org.kylebeep.legacyconnector.core.LegacyTravel.onEndPlatform(end, entity.mcc$entity,
                     new net.minecraft.core.BlockPos(place.posX, place.posY, place.posZ));
         }
     }

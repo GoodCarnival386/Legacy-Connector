@@ -48,17 +48,17 @@ public class InventoryPlayer implements IInventory {
 
     /** The main slots for a method that assigns elements of the array: {@link #mcc$storeSlot} finds this inventory by it. */
     public static ItemStack[] mcc$live$mainInventory(InventoryPlayer inv) {
-        return org.kylepitcock.legacyconnector.core.SnapshotArrays.remember(mcc$get$mainInventory(inv), inv);
+        return org.kylebeep.legacyconnector.core.SnapshotArrays.remember(mcc$get$mainInventory(inv), inv);
     }
 
     public static ItemStack[] mcc$live$armorInventory(InventoryPlayer inv) {
-        return org.kylepitcock.legacyconnector.core.SnapshotArrays.remember(mcc$get$armorInventory(inv), inv);
+        return org.kylebeep.legacyconnector.core.SnapshotArrays.remember(mcc$get$armorInventory(inv), inv);
     }
 
     /** {@code array[index] = stack} on a slot array: 1.7.10's arrays were the storage, so the inventory's slot takes the stack (null empties it). */
     public static void mcc$storeSlot(ItemStack[] array, int index, ItemStack stack) {
         array[index] = stack;
-        if (org.kylepitcock.legacyconnector.core.SnapshotArrays.owner(array) instanceof InventoryPlayer inv) {
+        if (org.kylebeep.legacyconnector.core.SnapshotArrays.owner(array) instanceof InventoryPlayer inv) {
             var slots = array.length == 4 ? inv.mcc$inv.armor : inv.mcc$inv.items;
             slots.set(index, ItemStack.mcc$toModern(stack));
         }
@@ -82,7 +82,7 @@ public class InventoryPlayer implements IInventory {
 
     public ItemStack getCurrentItem() {
         ItemStack held = ItemStack.mcc$wrap(mcc$inv.getSelected());
-        var site = org.kylepitcock.legacyconnector.v1_7_10.bridge.CoremodSites.CURRENT_ITEM; // coremod hook site (no-op unless listed)
+        var site = org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSites.CURRENT_ITEM; // coremod hook site (no-op unless listed)
         return site.listed() && site.active() ? (ItemStack) site.modify(0, held, this) : held;
     }
 
@@ -96,7 +96,7 @@ public class InventoryPlayer implements IInventory {
 
     public int getInventorySlotContainItem(Item item) {
         // the vanilla arrow stands for every arrow (tipped, spectral, modern mods'): 1.7.10 had only the one
-        if (org.kylepitcock.legacyconnector.v1_7_10.entity.ArrowAmmo1710.isArrowQuery(item)) return org.kylepitcock.legacyconnector.v1_7_10.entity.ArrowAmmo1710.slot(mcc$inv);
+        if (org.kylebeep.legacyconnector.v1_7_10.entity.ArrowAmmo1710.isArrowQuery(item)) return org.kylebeep.legacyconnector.v1_7_10.entity.ArrowAmmo1710.slot(mcc$inv);
         for (int i = 0; i < 36; i++) {
             // an empty slot is null in 1.7.10; wrapping a stack just shrunk to 0 would give its live count-0 view
             if (mcc$inv.items.get(i).isEmpty()) continue;
@@ -108,7 +108,7 @@ public class InventoryPlayer implements IInventory {
 
     public boolean consumeInventoryItem(Item item) {
         // a bow using up "an arrow": any arrow, picked like a modern bow picks it; the arrow it spawns becomes that one (ArrowAmmo1710)
-        if (org.kylepitcock.legacyconnector.v1_7_10.entity.ArrowAmmo1710.isArrowQuery(item)) return org.kylepitcock.legacyconnector.v1_7_10.entity.ArrowAmmo1710.consume(mcc$inv);
+        if (org.kylebeep.legacyconnector.v1_7_10.entity.ArrowAmmo1710.isArrowQuery(item)) return org.kylebeep.legacyconnector.v1_7_10.entity.ArrowAmmo1710.consume(mcc$inv);
         int slot = getInventorySlotContainItem(item);
         if (slot < 0) return false;
         // 1.7.10: if (--stackSize <= 0) mainInventory[slot] = null
@@ -118,7 +118,7 @@ public class InventoryPlayer implements IInventory {
     }
 
     public boolean hasItem(Item item) {
-        if (org.kylepitcock.legacyconnector.v1_7_10.entity.ArrowAmmo1710.isArrowQuery(item)) return org.kylepitcock.legacyconnector.v1_7_10.entity.ArrowAmmo1710.has(mcc$inv);
+        if (org.kylebeep.legacyconnector.v1_7_10.entity.ArrowAmmo1710.isArrowQuery(item)) return org.kylebeep.legacyconnector.v1_7_10.entity.ArrowAmmo1710.has(mcc$inv);
         return getInventorySlotContainItem(item) >= 0;
     }
 

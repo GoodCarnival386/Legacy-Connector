@@ -95,7 +95,7 @@ public final class DimensionType {
     }
 
     public static DimensionType valueOf(String constant) {
-        return org.kylepitcock.legacyconnector.core.LegacyEnums.valueOf(DimensionType.class, values(), DimensionType::name, constant);
+        return org.kylebeep.legacyconnector.core.LegacyEnums.valueOf(DimensionType.class, values(), DimensionType::name, constant);
     }
 
     public String name() {

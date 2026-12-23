@@ -23,7 +23,7 @@ public class Teleporter implements legacyconnector.v1_12_2.net.minecraftforge.co
             // no portal search in the End: its platform is built under who has just arrived at the entrance
             var place = world.getSpawnCoordinate();
             if (place != null && entityIn != null && entityIn.mcc$modern() != null) {
-                org.kylepitcock.legacyconnector.core.LegacyTravel.onEndPlatform(end, entityIn.mcc$modern(), place.mcc$modern());
+                org.kylebeep.legacyconnector.core.LegacyTravel.onEndPlatform(end, entityIn.mcc$modern(), place.mcc$modern());
             }
             return;
         }
@@ -74,7 +74,7 @@ public class Teleporter implements legacyconnector.v1_12_2.net.minecraftforge.co
 
     /** Lets a teleporter place an arrived traveller: what it reads around the arrival is loaded, as far as 1.12's portal search looked (128 blocks). */
     public static void mcc$place(legacyconnector.v1_12_2.net.minecraftforge.common.util.ITeleporter teleporter, World world, Entity entity, float yaw) {
-        org.kylepitcock.legacyconnector.core.worldgen.LegacySearches.action(org.kylepitcock.legacyconnector.core.worldgen.LegacySearches.Action.ARRIVAL,
+        org.kylebeep.legacyconnector.core.worldgen.LegacySearches.action(org.kylebeep.legacyconnector.core.worldgen.LegacySearches.Action.ARRIVAL,
                 () -> teleporter.placeEntity(world, entity, yaw));
     }
 

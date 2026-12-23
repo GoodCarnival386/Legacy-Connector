@@ -1,12 +1,12 @@
 # 1.14.4 -> 1.15.2 (forward stage Z0): class renames and moves (old TAB new TAB provenance). Keys are Mojang 1.14.4 names (Mcp1165Names.get("1.14.4") put them there), values Mojang 1.15.2
 # names; the later stages' tables move them on. Provenance: gen = tools/gen_forward_1144.py (replaced on every run), hand = curated; a hand row wins.
 # 1.14's block render layer enum (1.15: RenderType); the stand-in keeps the constants, Layers1144/LayersClient1144 turn a block's answer into its chunk render type
-net/minecraft/world/level/BlockLayer	org/kylepitcock/legacyconnector/v1_14_4/migrate/BlockLayer1144	hand
+net/minecraft/world/level/BlockLayer	org/kylebeep/legacyconnector/v1_14_4/migrate/BlockLayer1144	hand
 # 1.14 IEnviromentBlockReader became 1.15 ILightReader (getBiome and getLightColor: Env1144)
 net/minecraft/world/level/BlockAndBiomeGetter	net/minecraft/world/level/BlockAndTintGetter	hand
 # GlStateManager enums 1.15 removed (Gl1144)
-com/mojang/blaze3d/platform/GlStateManager$CullFace	org/kylepitcock/legacyconnector/v1_14_4/migrate/CullFace1144	hand
-com/mojang/blaze3d/platform/GlStateManager$Profile	org/kylepitcock/legacyconnector/v1_14_4/migrate/Profile1144	hand
+com/mojang/blaze3d/platform/GlStateManager$CullFace	org/kylebeep/legacyconnector/v1_14_4/migrate/CullFace1144	hand
+com/mojang/blaze3d/platform/GlStateManager$Profile	org/kylebeep/legacyconnector/v1_14_4/migrate/Profile1144	hand
 # 1.14 ITextureObject became 1.15 AbstractTexture (InterfaceFlags turns the interface calls into virtual ones)
 net/minecraft/client/renderer/texture/TextureObject	net/minecraft/client/renderer/texture/AbstractTexture	hand
 com/mojang/blaze3d/vertex/VertexBufferUploader	com/mojang/blaze3d/vertex/BufferUploader	gen
@@ -43,7 +43,7 @@ net/minecraft/world/level/levelgen/feature/DecoratorNoiseDependant	net/minecraft
 net/minecraft/world/level/levelgen/feature/DiskConfiguration	net/minecraft/world/level/levelgen/feature/configurations/DiskConfiguration	gen
 net/minecraft/world/level/levelgen/feature/EndGatewayConfiguration	net/minecraft/world/level/levelgen/feature/configurations/EndGatewayConfiguration	gen
 net/minecraft/world/level/levelgen/feature/FeatureConfiguration	net/minecraft/world/level/levelgen/feature/configurations/FeatureConfiguration	gen
-net/minecraft/world/level/levelgen/feature/HugeMushroomFeatureConfig	org/kylepitcock/legacyconnector/v1_14_4/migrate/HugeMushroomConfiguration1144	hand
+net/minecraft/world/level/levelgen/feature/HugeMushroomFeatureConfig	org/kylebeep/legacyconnector/v1_14_4/migrate/HugeMushroomConfiguration1144	hand
 net/minecraft/world/level/levelgen/feature/LayerConfiguration	net/minecraft/world/level/levelgen/feature/configurations/LayerConfiguration	gen
 net/minecraft/world/level/levelgen/feature/MineshaftConfiguration	net/minecraft/world/level/levelgen/feature/configurations/MineshaftConfiguration	gen
 net/minecraft/world/level/levelgen/feature/NoneDecoratorConfiguration	net/minecraft/world/level/levelgen/feature/configurations/NoneDecoratorConfiguration	gen
@@ -76,36 +76,36 @@ net/minecraft/world/level/levelgen/placement/LakeChanceDecoratorConfig	net/minec
 net/minecraft/client/renderer/culling/Culler	net/minecraft/client/renderer/culling/Frustum	hand
 net/minecraft/client/renderer/culling/FrustumCuller	net/minecraft/client/renderer/culling/Frustum	hand
 # trees written in code, and the chest and bed models renderers drew themselves
-net/minecraft/world/level/levelgen/feature/AbstractTreeFeature	org/kylepitcock/legacyconnector/v1_14_4/migrate/TreeFeature1144	hand
-net/minecraft/client/model/ChestModel	org/kylepitcock/legacyconnector/v1_14_4/migrate/ChestModel1144	hand
-net/minecraft/client/model/LargeChestModel	org/kylepitcock/legacyconnector/v1_14_4/migrate/LargeChestModel1144	hand
-net/minecraft/client/model/BedModel	org/kylepitcock/legacyconnector/v1_14_4/migrate/BedModel1144	hand
+net/minecraft/world/level/levelgen/feature/AbstractTreeFeature	org/kylebeep/legacyconnector/v1_14_4/migrate/TreeFeature1144	hand
+net/minecraft/client/model/ChestModel	org/kylebeep/legacyconnector/v1_14_4/migrate/ChestModel1144	hand
+net/minecraft/client/model/LargeChestModel	org/kylebeep/legacyconnector/v1_14_4/migrate/LargeChestModel1144	hand
+net/minecraft/client/model/BedModel	org/kylebeep/legacyconnector/v1_14_4/migrate/BedModel1144	hand
 # plants: configurations of one state, and the classes 1.15 dropped (Plants1144)
 net/minecraft/world/level/levelgen/feature/BushConfiguration	net/minecraft/world/level/levelgen/feature/configurations/BlockStateConfiguration	hand
 net/minecraft/world/level/levelgen/feature/GrassConfiguration	net/minecraft/world/level/levelgen/feature/configurations/BlockStateConfiguration	hand
 net/minecraft/world/level/levelgen/feature/DoublePlantConfiguration	net/minecraft/world/level/levelgen/feature/configurations/BlockStateConfiguration	hand
 net/minecraft/world/level/levelgen/feature/LakeConfiguration	net/minecraft/world/level/levelgen/feature/configurations/BlockStateConfiguration	hand
 net/minecraft/world/level/levelgen/feature/IcebergConfiguration	net/minecraft/world/level/levelgen/feature/configurations/BlockStateConfiguration	hand
-net/minecraft/world/level/levelgen/feature/FlowerFeature	org/kylepitcock/legacyconnector/v1_14_4/migrate/FlowerFeature1144	hand
-net/minecraft/world/level/levelgen/feature/HellSpringConfiguration	org/kylepitcock/legacyconnector/v1_14_4/migrate/HellSpringConfiguration1144	hand
-net/minecraft/world/level/levelgen/feature/PillagerOutpostConfiguration	org/kylepitcock/legacyconnector/v1_14_4/migrate/PillagerOutpostConfiguration1144	hand
-net/minecraft/world/level/levelgen/feature/TreeFeature	org/kylepitcock/legacyconnector/v1_14_4/migrate/RoundTree1144	hand
+net/minecraft/world/level/levelgen/feature/FlowerFeature	org/kylebeep/legacyconnector/v1_14_4/migrate/FlowerFeature1144	hand
+net/minecraft/world/level/levelgen/feature/HellSpringConfiguration	org/kylebeep/legacyconnector/v1_14_4/migrate/HellSpringConfiguration1144	hand
+net/minecraft/world/level/levelgen/feature/PillagerOutpostConfiguration	org/kylebeep/legacyconnector/v1_14_4/migrate/PillagerOutpostConfiguration1144	hand
+net/minecraft/world/level/levelgen/feature/TreeFeature	org/kylebeep/legacyconnector/v1_14_4/migrate/RoundTree1144	hand
 # the frustum's planes (FrustumData, and Frustum, which held the game's own); heads and the dragon model moved
-net/minecraft/client/renderer/culling/FrustumData	org/kylepitcock/legacyconnector/v1_14_4/migrate/FrustumData1144	hand
-net/minecraft/client/renderer/culling/Frustum	org/kylepitcock/legacyconnector/v1_14_4/migrate/Frustum1144	hand
+net/minecraft/client/renderer/culling/FrustumData	org/kylebeep/legacyconnector/v1_14_4/migrate/FrustumData1144	hand
+net/minecraft/client/renderer/culling/Frustum	org/kylebeep/legacyconnector/v1_14_4/migrate/Frustum1144	hand
 net/minecraft/client/renderer/entity/HeadedModel	net/minecraft/client/model/HeadedModel	hand
 net/minecraft/client/model/dragon/DragonModel	net/minecraft/client/renderer/entity/EnderDragonRenderer$DragonModel	hand
-net/minecraft/world/level/newbiome/layer/VoronoiZoom	org/kylepitcock/legacyconnector/v1_14_4/world/VoronoiZoom1144	hand
-net/minecraft/world/level/levelgen/feature/FeatureRadius	org/kylepitcock/legacyconnector/v1_15_2/migrate/FeatureRadiusConfiguration1152	hand
+net/minecraft/world/level/newbiome/layer/VoronoiZoom	org/kylebeep/legacyconnector/v1_14_4/world/VoronoiZoom1144	hand
+net/minecraft/world/level/levelgen/feature/FeatureRadius	org/kylebeep/legacyconnector/v1_15_2/migrate/FeatureRadiusConfiguration1152	hand
 # the composed banner textures (1.15 draws the layers one by one)
-net/minecraft/client/renderer/banner/BannerTextures	org/kylepitcock/legacyconnector/v1_14_4/client/BannerTextures1144	hand
-net/minecraft/client/renderer/banner/BannerTextures$TextureCache	org/kylepitcock/legacyconnector/v1_14_4/client/BannerTextures1144$TextureCache	hand
-net/minecraft/world/level/block/ChestBlock$ChestSearchCallback	org/kylepitcock/legacyconnector/v1_14_4/migrate/ChestSearch1144	hand
+net/minecraft/client/renderer/banner/BannerTextures	org/kylebeep/legacyconnector/v1_14_4/client/BannerTextures1144	hand
+net/minecraft/client/renderer/banner/BannerTextures$TextureCache	org/kylebeep/legacyconnector/v1_14_4/client/BannerTextures1144$TextureCache	hand
+net/minecraft/world/level/block/ChestBlock$ChestSearchCallback	org/kylebeep/legacyconnector/v1_14_4/migrate/ChestSearch1144	hand
 # what a villager holds
 net/minecraft/client/renderer/entity/layers/VillagerTradeItemLayer	net/minecraft/client/renderer/entity/layers/CrossedArmsItemLayer	hand
 # client classes 1.15 dropped
-net/minecraft/client/renderer/BiomeColors$ColorResolver	org/kylepitcock/legacyconnector/v1_14_4/client/OldColorResolver1144	hand
-net/minecraft/client/model/dragon/EndCrystalModel	org/kylepitcock/legacyconnector/v1_14_4/client/EndCrystalModel1144	hand
-net/minecraft/client/renderer/entity/DefaultRenderer	org/kylepitcock/legacyconnector/v1_14_4/client/DefaultRenderer1144	hand
+net/minecraft/client/renderer/BiomeColors$ColorResolver	org/kylebeep/legacyconnector/v1_14_4/client/OldColorResolver1144	hand
+net/minecraft/client/model/dragon/EndCrystalModel	org/kylebeep/legacyconnector/v1_14_4/client/EndCrystalModel1144	hand
+net/minecraft/client/renderer/entity/DefaultRenderer	org/kylebeep/legacyconnector/v1_14_4/client/DefaultRenderer1144	hand
 # a quad with another sprite
-net/minecraft/client/renderer/block/model/BreakingQuad	org/kylepitcock/legacyconnector/v1_14_4/client/BreakingQuad1144	hand
+net/minecraft/client/renderer/block/model/BreakingQuad	org/kylebeep/legacyconnector/v1_14_4/client/BreakingQuad1144	hand

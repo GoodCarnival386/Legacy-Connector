@@ -24,7 +24,7 @@ class ForwardGaps(unittest.TestCase):
             self.assertEqual(["1.11.2", "1.9-1.10", "1.8.9"], seen("1.8.9"))
 
     def test_the_chains_are_the_loaders(self):
-        java = (g.ROOT / "loader/src/main/java/org/kylepitcock/legacyconnector/loader/LegacyVersion.java").read_text(encoding="utf-8")
+        java = (g.ROOT / "loader/src/main/java/org/kylebeep/legacyconnector/loader/LegacyVersion.java").read_text(encoding="utf-8")
         for version, chain in g.CHAINS.items():
             for table in chain:
                 self.assertIn(f'"{table}"', java, version)

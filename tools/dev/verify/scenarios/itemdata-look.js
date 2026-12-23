@@ -1,7 +1,7 @@
 // Item data written by a legacy mod's own calls (setTagCompound), as a player sees it: steps of itemdata1710-look and itemdata1122-look.
 function T(n) { return Java.type(n); }
 var DC = T("net.minecraft.core.component.DataComponents"), TP = T("net.minecraft.nbt.TagParser"), RL = T("net.minecraft.resources.ResourceLocation");
-var S7 = "legacyconnector.v1_7_10.net.minecraft.", S12 = "legacyconnector.v1_12_2.net.minecraft.", X12 = "org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122";
+var S7 = "legacyconnector.v1_7_10.net.minecraft.", S12 = "legacyconnector.v1_12_2.net.minecraft.", X12 = "org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122";
 function modernItem(id) { var i = T("net.minecraft.core.registries.BuiltInRegistries").ITEM.get(RL.parse(id)); if (String(i) == "air") throw "no item " + id; return new (T("net.minecraft.world.item.ItemStack"))(i); }
 /** The stack after a mod's code of that version gave it the tag; damage: the old item's, for vanilla items named by their legacy field. */
 function written(version, item, damage, snbt) {

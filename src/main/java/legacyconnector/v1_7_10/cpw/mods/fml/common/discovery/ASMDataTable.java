@@ -100,7 +100,7 @@ public class ASMDataTable {
     public com.google.common.collect.SetMultimap<String, ASMData> getAnnotationsFor(legacyconnector.v1_7_10.cpw.mods.fml.common.ModContainer container) {
         File source = container == null ? null : container.getSource();
         // the candidates are the translated jars (cache), the container's source is the jar the user installed
-        File translated = container instanceof org.kylepitcock.legacyconnector.v1_7_10.LegacyModContainer1710 c ? c.record().sourceFile().toFile() : null;
+        File translated = container instanceof org.kylebeep.legacyconnector.v1_7_10.LegacyModContainer1710 c ? c.record().sourceFile().toFile() : null;
         return mcc$annotationsOf(source, translated);
     }
 

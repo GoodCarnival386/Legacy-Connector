@@ -3,9 +3,9 @@ package legacyconnector.v1_12_2.net.minecraft.client.renderer.entity;
 import legacyconnector.v1_12_2.net.minecraft.client.renderer.GlStateManager;
 import legacyconnector.v1_12_2.net.minecraft.entity.item.EntityPainting;
 import legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation;
-import org.kylepitcock.legacyconnector.v1_12_2.client.LegacyEntityRenderer1122;
-import org.kylepitcock.legacyconnector.v1_12_2.client.PaintingDraw1122;
-import org.kylepitcock.legacyconnector.v1_12_2.entity.Host1122;
+import org.kylebeep.legacyconnector.v1_12_2.client.LegacyEntityRenderer1122;
+import org.kylebeep.legacyconnector.v1_12_2.client.PaintingDraw1122;
+import org.kylebeep.legacyconnector.v1_12_2.entity.Host1122;
 
 /**
  * 1.12.2 painting renderer. A painting of the world is drawn by the modern renderer; a mod's own one, or one made only to be drawn (a tile

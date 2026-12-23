@@ -17,7 +17,7 @@ public class BlockSourceImpl implements IBlockSource {
 
     public static BlockSourceImpl mcc$of(net.minecraft.core.dispenser.BlockSource source) {
         var p = source.pos();
-        return new BlockSourceImpl(org.kylepitcock.legacyconnector.v1_12_2.bridge.WorldBridge1122.wrap(source.level()), new BlockPos(p.getX(), p.getY(), p.getZ()));
+        return new BlockSourceImpl(org.kylebeep.legacyconnector.v1_12_2.bridge.WorldBridge1122.wrap(source.level()), new BlockPos(p.getX(), p.getY(), p.getZ()));
     }
 
     @Override

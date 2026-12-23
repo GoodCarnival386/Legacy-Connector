@@ -9,8 +9,8 @@ import java.util.regex.Pattern;
 import legacyconnector.v1_12_2.net.minecraft.entity.Entity;
 import legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayerMP;
 import legacyconnector.v1_12_2.net.minecraft.util.text.ITextComponent;
-import org.kylepitcock.legacyconnector.core.commands.OldSelectors;
-import org.kylepitcock.legacyconnector.v1_12_2.bridge.EntityBridge1122;
+import org.kylebeep.legacyconnector.core.commands.OldSelectors;
+import org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122;
 
 /**
  * Target selectors ({@code @p}, {@code @a}, {@code @r}, {@code @e}, {@code @s} with arguments), resolved by the modern selector parser from
@@ -86,7 +86,7 @@ public class EntitySelector {
         Map<String, String> args = OldSelectors.arguments(m.group(2));
         try {
             var selector = new net.minecraft.commands.arguments.selector.EntitySelectorParser(
-                    new com.mojang.brigadier.StringReader(OldSelectors.modern(m.group(1), args, org.kylepitcock.legacyconnector.v1_12_2.bridge.OldCommands1122::entityType)), true).parse();
+                    new com.mojang.brigadier.StringReader(OldSelectors.modern(m.group(1), args, org.kylebeep.legacyconnector.v1_12_2.bridge.OldCommands1122::entityType)), true).parse();
             found = selector.findEntities(source);
         } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
             throw new CommandException("commands.generic.syntax");

@@ -14,7 +14,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.loading.FMLLoader;
 import net.neoforged.fml.loading.LoadingModList;
-import org.kylepitcock.legacyconnector.v1_12_2.entity.EntityHost1122;
+import org.kylebeep.legacyconnector.v1_12_2.entity.EntityHost1122;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 

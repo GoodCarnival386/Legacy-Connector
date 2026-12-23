@@ -11,8 +11,8 @@ if (typeof WF === "undefined") {
   WF = { levels: null, i: -1, cur: null, lines: [], done: false, CENTRE: 300, RADIUS: 10, MAX_DIMS: 3, WAIT: 120 };
   WF.name = function (level) { return String(level.dimension().location()); };
   WF.pick = function () {
-    var old = Java.type("org.kylepitcock.legacyconnector.v1_7_10.dimension.LegacyChunkGenerator").class;
-    var newer = Java.type("org.kylepitcock.legacyconnector.v1_12_2.dimension.LegacyChunkGenerator1122").class;
+    var old = Java.type("org.kylebeep.legacyconnector.v1_7_10.dimension.LegacyChunkGenerator").class;
+    var newer = Java.type("org.kylebeep.legacyconnector.v1_12_2.dimension.LegacyChunkGenerator1122").class;
     var mods = [];
     for (var it = server.getAllLevels().iterator(); it.hasNext();) {
       var level = it.next(), generator = level.getChunkSource().getGenerator();

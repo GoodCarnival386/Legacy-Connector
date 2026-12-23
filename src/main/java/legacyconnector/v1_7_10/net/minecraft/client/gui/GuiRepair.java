@@ -13,7 +13,7 @@ import legacyconnector.v1_7_10.net.minecraft.inventory.Slot;
 import legacyconnector.v1_7_10.net.minecraft.item.ItemStack;
 import legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation;
 import legacyconnector.v1_7_10.net.minecraft.world.World;
-import org.kylepitcock.legacyconnector.v1_7_10.client.RenderContext;
+import org.kylebeep.legacyconnector.v1_7_10.client.RenderContext;
 
 /**
  * 1.7.10's anvil screen over a {@link ContainerRepair} (mods return it as the client element of their own anvils). The
@@ -110,7 +110,7 @@ public class GuiRepair extends GuiContainer implements ICrafting {
         var gui = RenderContext.gui();
         if (gui == null) return;
         int left = (width - xSize) / 2, top = (height - ySize) / 2;
-        gui.blit(org.kylepitcock.legacyconnector.v1_7_10.client.TextureLocations.modern(anvilResource.getResourceDomain(), anvilResource.getResourcePath()),
+        gui.blit(org.kylebeep.legacyconnector.v1_7_10.client.TextureLocations.modern(anvilResource.getResourceDomain(), anvilResource.getResourcePath()),
                 left, top, 0, 0, xSize, ySize);
         boolean hasInput = anvil.getSlot(0).getHasStack();
         gui.blitSprite(net.minecraft.resources.ResourceLocation.withDefaultNamespace(hasInput ? "container/anvil/text_field" : "container/anvil/text_field_disabled"),

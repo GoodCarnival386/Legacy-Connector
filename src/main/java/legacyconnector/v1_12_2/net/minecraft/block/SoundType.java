@@ -115,6 +115,6 @@ public class SoundType {
 
     /** 1.8: the sounds of a name ({@code dig.<name>} and {@code step.<name>}); a mod's subclass may name them itself. */
     public SoundType(String name, float volume, float frequency) {
-        this(volume, frequency, org.kylepitcock.legacyconnector.v1_8_9.bridge.Redirects189.sound("dig." + name), org.kylepitcock.legacyconnector.v1_8_9.bridge.Redirects189.sound("step." + name), org.kylepitcock.legacyconnector.v1_8_9.bridge.Redirects189.sound("dig." + name), org.kylepitcock.legacyconnector.v1_8_9.bridge.Redirects189.sound("step." + name), org.kylepitcock.legacyconnector.v1_8_9.bridge.Redirects189.sound("step." + name));
+        this(volume, frequency, org.kylebeep.legacyconnector.v1_8_9.bridge.Redirects189.sound("dig." + name), org.kylebeep.legacyconnector.v1_8_9.bridge.Redirects189.sound("step." + name), org.kylebeep.legacyconnector.v1_8_9.bridge.Redirects189.sound("dig." + name), org.kylebeep.legacyconnector.v1_8_9.bridge.Redirects189.sound("step." + name), org.kylebeep.legacyconnector.v1_8_9.bridge.Redirects189.sound("step." + name));
     }
 }

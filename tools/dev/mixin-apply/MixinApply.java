@@ -73,7 +73,7 @@ public class MixinApply {
         IMixinTransformer transformer = factory.createTransformer();
         com.llamalad7.mixinextras.MixinExtrasBootstrap.init();
         if (layer) {
-            var step = Class.forName("org.kylepitcock.legacyconnector.mixinplugin.LegacyMixinPlugin$Extension").getDeclaredConstructor();
+            var step = Class.forName("org.kylebeep.legacyconnector.mixinplugin.LegacyMixinPlugin$Extension").getDeclaredConstructor();
             step.setAccessible(true);
             ((Extensions) transformer.getExtensions()).add((IExtension) step.newInstance());
         }

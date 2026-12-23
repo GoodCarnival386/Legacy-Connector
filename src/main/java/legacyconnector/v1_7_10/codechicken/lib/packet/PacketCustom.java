@@ -50,7 +50,7 @@ public final class PacketCustom implements MCDataInput, MCDataOutput {
 
     /** On the server, for each connection that completed its handshake: the place to send what the client must know first (id maps). */
     public static void assignHandshakeHandler(Object channelKey, IHandshakeHandler handler) {
-        org.kylepitcock.legacyconnector.v1_7_10.bridge.FmlChannelBridge.onHandshake(channelName(channelKey), (side, netHandler) -> {
+        org.kylebeep.legacyconnector.v1_7_10.bridge.FmlChannelBridge.onHandshake(channelName(channelKey), (side, netHandler) -> {
             if (netHandler instanceof NetHandlerPlayServer server) handler.handshakeRecieved(server);
         });
     }

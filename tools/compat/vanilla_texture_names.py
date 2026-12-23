@@ -11,7 +11,7 @@ import os, re, sys, zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 RESOURCES = os.path.join(ROOT, "loader/src/main/resources/legacyconnector/resource")
-JAVA = os.path.join(ROOT, "src/main/java/org/kylepitcock/legacyconnector")
+JAVA = os.path.join(ROOT, "src/main/java/org/kylebeep/legacyconnector")
 VERSIONS = "1.6.4 1.7.10 1.8.9 1.9.4 1.10.2 1.11.2 1.12.2 1.13.2 1.14.4 1.15.2 1.16.5 1.17.1 1.18.2 1.19.2 1.20.1".split()
 FLAT = VERSIONS.index("1.13.2")  # the first version with today's block/ and item/ folders
 
@@ -70,7 +70,7 @@ def main():
     sheets = text(os.path.join(JAVA, "core/client/LegacySplitSheets.java"))
     moved = pairs(os.path.join(JAVA, "core/client/LegacySplitSheets.java"), "MOVED = moved(", ");")
     composed = set(re.findall(r'new Sheet\("([^"]+)"', sheets)) | set(re.findall(r'"(gui/[a-z0-9_/]+)"', sheets))
-    models = pairs(os.path.join(ROOT, "loader/src/main/java/org/kylepitcock/legacyconnector/loader/resource/DataConverter1201.java"),
+    models = pairs(os.path.join(ROOT, "loader/src/main/java/org/kylebeep/legacyconnector/loader/resource/DataConverter1201.java"),
                    "Map<String, String> VANILLA_TEXTURES =", ";\n")
     problems = []
     for table, targets in (("vanilla-texture-renames.tsv", flat), ("vanilla-texture-paths.tsv", paths), ("1.7.10/texture-renames.txt", mc1710),

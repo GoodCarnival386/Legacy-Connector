@@ -22,7 +22,7 @@ public class MapGenBase {
         @Override
         protected Boolean computeValue(Class<?> type) {
             for (Class<?> c = type; c != null && c != MapGenBase.class; c = c.getSuperclass()) {
-                if (org.kylepitcock.legacyconnector.util.OwnMethods.declares(c, "recursiveGenerate", World.class, int.class, int.class, int.class, int.class, byte[].class)) return Boolean.TRUE;
+                if (org.kylebeep.legacyconnector.util.OwnMethods.declares(c, "recursiveGenerate", World.class, int.class, int.class, int.class, int.class, byte[].class)) return Boolean.TRUE;
             }
             return Boolean.FALSE;
         }

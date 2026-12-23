@@ -90,7 +90,7 @@ public class GuiEnchantment extends GuiContainer {
         int i = (this.width - this.xSize) / 2;
         int j = (this.height - this.ySize) / 2;
         this.drawTexturedModalRect(i, j, 0, 0, this.xSize, this.ySize);
-        org.kylepitcock.legacyconnector.v1_12_2.client.EnchantingBook1122.draw(i, j, this.oOpen + (this.open - this.oOpen) * partialTicks,
+        org.kylebeep.legacyconnector.v1_12_2.client.EnchantingBook1122.draw(i, j, this.oOpen + (this.open - this.oOpen) * partialTicks,
                 this.oFlip + (this.flip - this.oFlip) * partialTicks);
         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
         EnchantmentNameParts.getInstance().reseedRandomGenerator((long) this.container.xpSeed);

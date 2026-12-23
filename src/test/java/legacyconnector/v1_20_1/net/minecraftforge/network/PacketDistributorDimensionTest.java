@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 
 import net.minecraft.world.level.Level;
 import org.junit.jupiter.api.Test;
-import org.kylepitcock.legacyconnector.v1_15_2.migrate.LegacyDimensionType1152;
+import org.kylebeep.legacyconnector.v1_15_2.migrate.LegacyDimensionType1152;
 
 /** PacketDistributor.DIMENSION took a dimension type up to Forge 31 and takes a level key since Forge 32: both name the level. */
 class PacketDistributorDimensionTest {

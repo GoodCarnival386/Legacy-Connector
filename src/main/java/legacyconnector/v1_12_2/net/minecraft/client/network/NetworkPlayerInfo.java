@@ -139,7 +139,7 @@ public class NetworkPlayerInfo {
         if (displayName != null) return displayName;
         var name = mcc$modern().getTabListDisplayName();
         return name == null ? null : new legacyconnector.v1_12_2.net.minecraft.util.text.TextComponentString(
-                org.kylepitcock.legacyconnector.v1_12_2.client.ClientGui1122.legacyText(name));
+                org.kylebeep.legacyconnector.v1_12_2.client.ClientGui1122.legacyText(name));
     }
 
     public void setDisplayName(legacyconnector.v1_12_2.net.minecraft.util.text.ITextComponent name) {

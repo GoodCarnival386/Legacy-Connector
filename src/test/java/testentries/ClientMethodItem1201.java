@@ -7,8 +7,8 @@ import net.minecraft.core.NonNullList;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import org.kylepitcock.legacyconnector.v1_16_5.migrate.ToolType1165;
-import org.kylepitcock.legacyconnector.v1_19_2.migrate.LegacyCreativeModeTab1192;
+import org.kylebeep.legacyconnector.v1_16_5.migrate.ToolType1165;
+import org.kylebeep.legacyconnector.v1_19_2.migrate.LegacyCreativeModeTab1192;
 
 /** A mod's item (outside the layer's packages) with one method whose signature names a client class, beside the overrides the layer asks for. */
 public class ClientMethodItem1201 extends Item {

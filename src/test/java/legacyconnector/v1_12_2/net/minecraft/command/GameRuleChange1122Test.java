@@ -13,7 +13,7 @@ import legacyconnector.v1_12_2.net.minecraftforge.event.GameRuleChangeEvent;
 import legacyconnector.v1_12_2.net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-import org.kylepitcock.legacyconnector.GameForTests;
+import org.kylebeep.legacyconnector.GameForTests;
 
 /** A changed game rule is told to Forge's handlers, and the command method the layer hooks is there. */
 class GameRuleChange1122Test {

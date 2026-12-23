@@ -26,7 +26,7 @@ public class ContainerEnchantment extends Container {
     public IInventory tableInventory = new InventoryBasic("Enchant", true, 2) {
         @Override
         public int getInventoryStackLimit() {
-            return org.kylepitcock.legacyconnector.v1_12_2.bridge.CoremodSitesGame1122b.stackLimit(org.kylepitcock.legacyconnector.v1_12_2.bridge.CoremodSitesGame1122b.LIMIT_ENCHANTING, 64); // coremod hook site (no-op unless listed)
+            return org.kylebeep.legacyconnector.v1_12_2.bridge.CoremodSitesGame1122b.stackLimit(org.kylebeep.legacyconnector.v1_12_2.bridge.CoremodSitesGame1122b.LIMIT_ENCHANTING, 64); // coremod hook site (no-op unless listed)
         }
 
         @Override
@@ -163,7 +163,7 @@ public class ContainerEnchantment extends Container {
         var modern = world.mcc$level();
         if (modern == null) return level;
         return net.neoforged.neoforge.event.EventHooks.onEnchantmentLevelSet(modern, position.mcc$modern(), row, power,
-                org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122.toModern(stack), level);
+                org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.toModern(stack), level);
     }
 
     private float getEnchantPower(BlockPos pos) {
@@ -201,7 +201,7 @@ public class ContainerEnchantment extends Container {
                     if (p instanceof net.minecraft.server.level.ServerPlayer sp) {
                         sp.awardStat(net.minecraft.stats.Stats.ENCHANT_ITEM);
                         net.minecraft.advancements.CriteriaTriggers.ENCHANTED_ITEM.trigger(sp,
-                                org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122.toModern(itemstack), cost);
+                                org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.toModern(itemstack), cost);
                     }
                     tableInventory.markDirty();
                     xpSeed = playerIn.getXPSeed();

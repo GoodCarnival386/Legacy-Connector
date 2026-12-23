@@ -1,2 +1,2 @@
-org.kylepitcock.legacyconnector.loader.NativeCrossCallsCoreMod
-org.kylepitcock.legacyconnector.loader.ServerClientEventsCoreMod
+org.kylebeep.legacyconnector.loader.NativeCrossCallsCoreMod
+org.kylebeep.legacyconnector.loader.ServerClientEventsCoreMod
