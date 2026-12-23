@@ -505,6 +505,7 @@
     "perf.ItemSlotMixin",
     "perf.LevelChunkStaticTickerMixin",
     "LevelChunkLegacyTicker1165Mixin",
+    "LevelChunkUnload1165Mixin",
     "LevelChunkTickerAccess",
     "FurnaceCookTime1165Mixin",
     "MapItemCustomData1165Mixin",
