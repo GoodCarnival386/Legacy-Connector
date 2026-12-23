@@ -1,0 +1,62 @@
+package org.kylepitcock.legacyconnector.loader.tools;
+
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import org.kylepitcock.legacyconnector.loader.LoaderFlags;
+import org.kylepitcock.legacyconnector.loader.fabric.FabricLane;
+import org.kylepitcock.legacyconnector.loader.fabric.FabricTranslator;
+import org.kylepitcock.legacyconnector.loader.shim.ClassInfo;
+import org.kylepitcock.legacyconnector.loader.shim.ShimIndex;
+import org.kylepitcock.legacyconnector.loader.shim.ShimIndexGenerator;
+import org.kylepitcock.legacyconnector.loader.transform.NativeClasses1201;
+import org.kylepitcock.legacyconnector.loader.transform.SoftLink1201;
+
+/**
+ * Developer tool: {@code TranslateFabric <shim-index.txt> <output folder> <Fabric 1.20.1 jar>...} translates jars as one mod set without the game, writes
+ * the jars Connector would get and prints, per jar, the notes and the Minecraft symbols without a counterpart (stand-ins). {@code @list.txt} names a file
+ * with one jar path per line. {@code api=<forgified-fabric-api jar>} before the jars makes the translation read the installed Fabric API, as in the game (a
+ * class or injected method it does not have is then reported). {@code -Dlegacyconnector.check.layerClasses=<classes folder>} lets the link check see the layer's own helpers.
+ */
+public final class TranslateFabric {
+    private TranslateFabric() {}
+
+    public static void main(String[] args) throws Exception {
+        ShimIndex index;
+        try (InputStream in = Files.newInputStream(Path.of(args[0]))) {
+            index = ShimIndex.read(in);
+        }
+        String layer = LoaderFlags.CHECK_LAYER_CLASSES.get();
+        if (layer != null && !layer.isBlank()) SoftLink1201.layerIndex(ShimIndexGenerator.index(Path.of(layer), "org/kylepitcock/legacyconnector/"));
+        List<Path> jars = new ArrayList<>();
+        Path work = ToolTemp.createDirectory("legacyconnector-fabric");
+        Map<String, ClassInfo> platform = Map.of();
+        for (int i = 2; i < args.length; i++) {
+            if (args[i].startsWith("api=")) {
+                List<Path> modules = FabricLane.modules(Path.of(args[i].substring(4)), Files.createDirectory(work.resolve("api")));
+                NativeClasses1201.setJars(modules);
+                platform = FabricLane.mixinAdditions(modules);
+            } else if (args[i].startsWith("@")) Files.readAllLines(Path.of(args[i].substring(1))).stream().filter(l -> !l.isBlank()).map(Path::of).forEach(jars::add);
+            else jars.add(Path.of(args[i]));
+        }
+        FabricTranslator translator = new FabricTranslator(index, work).platform(platform);
+        for (Path jar : jars) translator.add(jar);
+        Map<String, Integer> missing = new TreeMap<>();
+        for (FabricTranslator.Result r : translator.translate(Path.of(args[1]))) {
+            System.out.println("== " + r.file + " -> " + (r.failure == null ? r.output : "FAILED"));
+            if (r.failure != null) r.failure.printStackTrace(System.out);
+            for (var unit : r.units) {
+                for (String note : unit.notes) System.out.println("  " + note);
+                for (String s : unit.softSymbols) {
+                    System.out.println("  missing: " + s);
+                    missing.merge(s, 1, Integer::sum);
+                }
+            }
+        }
+        System.out.println(jars.size() + " jars translated, " + missing.size() + " distinct symbols without a counterpart");
+    }
+}

@@ -195,6 +195,14 @@ public final class Forge1201Transformer {
         this.classRenames = loadRenames();
     }
 
+    private String fixedSource;
+
+    /** Translates every jar with the chain that starts at this stage, whatever the jar says: a Fabric jar has no {@link LegacyVersion} of its own. */
+    public Forge1201Transformer source(String stage) {
+        this.fixedSource = stage;
+        return this;
+    }
+
     /** The stage chain of a jar: its {@link LegacyJar#sourceVersion} when that is a version with a forward stage of its own, else {@code gap.source}. */
     static String sourceOf(LegacyJar jar) {
         LegacyVersion v = jar.sourceVersion;
@@ -203,7 +211,7 @@ public final class Forge1201Transformer {
 
     /** Selects the tables of the jar's chain; every entry point that reads a jar calls it first (one transformer translates jars of several versions). */
     void useSourceOf(LegacyJar jar) {
-        String s = sourceOf(jar);
+        String s = fixedSource != null ? fixedSource : sourceOf(jar);
         if (s.equals(source)) return;
         source = s;
         srg = SrgMojangTable.loadChain(s);
