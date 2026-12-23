@@ -98,7 +98,9 @@ public final class Mc1152Jars {
             // with its descriptor: sendMessage(text) kept its id when 1.16 added the sender to it
             "func_145747_a(Lnet/minecraft/util/text/ITextComponent;)V",
             // with its owner: Forge 32 moved the command dispatcher from the server starting event to RegisterCommandsEvent
-            "net/minecraftforge/fml/event/server/FMLServerStartingEvent.getCommandDispatcher()Lcom/mojang/brigadier/CommandDispatcher;");
+            "net/minecraftforge/fml/event/server/FMLServerStartingEvent.getCommandDispatcher()Lcom/mojang/brigadier/CommandDispatcher;",
+            // 1.16 made the firework's particle ask for the client's world
+            "net/minecraft/client/particle/FireworkParticle$Starter.<init>(Lnet/minecraft/world/World;DDDDDDLnet/minecraft/client/particle/ParticleManager;Lnet/minecraft/nbt/CompoundNBT;)V");
 
     /** Why the jar's classes are 1.15 ones (a removed MCP class, else a removed SRG method id they call or override), or null. */
     static String classEvidence(ZipFile zip) throws IOException {

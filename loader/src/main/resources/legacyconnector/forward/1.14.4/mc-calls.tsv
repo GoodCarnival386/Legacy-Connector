@@ -602,3 +602,6 @@ net/minecraft/server/packs/PackResources	getResources	(Lnet/minecraft/server/pac
 # ModelPart.compiled: false asked for a new display list after a change of the boxes; parts are drawn from their boxes every time now
 net/minecraft/client/model/geom/ModelPart	$get$compiled	()Z	org/kylebeep/legacyconnector/v1_14_4/migrate/Model1144	compiled	-
 net/minecraft/client/model/geom/ModelPart	$set$compiled	(Z)V	org/kylebeep/legacyconnector/v1_14_4/migrate/Model1144	setCompiled	-
+# members of 1.14 and Forge 28 the link check of 2026-12-23 found missing (each read in the original)
+org/kylebeep/legacyconnector/v1_18_2/client/model/ModelLoaderRegistry1182	resolveTexture	(Ljava/lang/String;Lorg/kylebeep/legacyconnector/v1_18_2/client/model/IModelConfiguration1182;)Lnet/minecraft/resources/ResourceLocation;	org/kylebeep/legacyconnector/v1_14_4/client/model/Models1144	resolveTexture	-
+net/minecraft/client/renderer/entity/layers/HumanoidArmorLayer	hideAllArmor	(Lnet/minecraft/client/model/HumanoidModel;)V	org/kylebeep/legacyconnector/v1_14_4/migrate/Model1144	hideAllArmor	-

@@ -3006,3 +3006,6 @@ net/minecraft/network/PacketListener	shouldPropagateHandlingExceptions	()Z	Remov
 net/minecraft/world/entity/animal/horse/AbstractHorse	$get$inventory	()Lnet/minecraft/world/SimpleContainer;	HorseInventory1201	inventory	(Lnet/minecraft/world/entity/animal/horse/AbstractHorse;)Lnet/minecraft/world/SimpleContainer;
 net/minecraft/world/entity/animal/horse/AbstractHorse	$set$inventory	(Lnet/minecraft/world/SimpleContainer;)V	HorseInventory1201	setInventory	(Lnet/minecraft/world/entity/animal/horse/AbstractHorse;Lnet/minecraft/world/SimpleContainer;)V
 net/minecraft/world/entity/animal/horse/AbstractHorse	getInventorySize	()I	HorseInventory1201	inventorySize	(Lnet/minecraft/world/entity/animal/horse/AbstractHorse;)I
+# Forge's protected capability methods, called by a mod's own block entity on itself
+net/minecraft/world/level/block/entity/BlockEntity	getCapabilities	()Llegacyconnector/v1_20_1/net/minecraftforge/common/capabilities/CapabilityDispatcher;	legacyconnector/v1_20_1/Caps1201	blockEntityCapabilities	-
+net/minecraft/world/level/block/entity/BlockEntity	serializeCaps	()Lnet/minecraft/nbt/CompoundTag;	legacyconnector/v1_20_1/Caps1201	blockEntitySerializeCaps	-

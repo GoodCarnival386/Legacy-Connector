@@ -84,6 +84,7 @@ public final class Gl1144 {
                 RenderSystem.depthMask(false);
                 RenderSystem.enableBlend();
                 RenderSystem.blendFunc(770, 771);
+                org.kylebeep.legacyconnector.v1_16_5.client.AlphaTest1165.alphaFunc(516, 0.003921569F);
             }
             default -> {}
         }
@@ -97,6 +98,7 @@ public final class Gl1144 {
                 Render1165.color4f(1.0F, 1.0F, 1.0F, 1.0F);
                 RenderSystem.depthMask(true);
                 RenderSystem.disableBlend();
+                org.kylebeep.legacyconnector.v1_16_5.client.AlphaTest1165.alphaFunc(516, 0.1F);
             }
             default -> {}
         }

@@ -22,6 +22,11 @@ public class LegacyLocale1152 {
         this.storage = new Texts(language.getLanguageData());
     }
 
+    /** 1.14/1.15's {@code Language.storage}: the loaded texts, where a mod's own are added as in the client's map ({@link #storage}). */
+    public static Map<String, String> storageOf(Language language) {
+        return new LegacyLocale1152(language).storage;
+    }
+
     public String get(String key, Object[] arguments) {
         String text = getOrDefault(key);
         try {
