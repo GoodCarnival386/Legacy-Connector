@@ -255,7 +255,7 @@ How they behave:
 
 | Switch | Type | Default | Read by | What it does |
 |---|---|---|---|---|
-| `legacyconnector.bridgedMods` | string | empty | both | Set by the loader: legacy libraries replaced by a modern mod (they count as loaded). |
+| `legacyconnector.bridgedMods` | string | empty | both | Set by the loader: legacy libraries replaced by a modern mod (they count as loaded), as family:id when the bridge is for one version family. |
 | `legacyconnector.coremodHooks` | string | `unset` | both | Set by the loader: files that list the coremod hook sites. |
 | `legacyconnector.coremodMixinRequests` | path | `unset` | both | Set by the loader: current-run original coremod mixin requests. |
 | `legacyconnector.coremodTransformEvidence` | path | `unset` | both | Set by the loader: current-run legacy coremod transform evidence. |

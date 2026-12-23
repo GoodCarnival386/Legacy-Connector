@@ -447,6 +447,12 @@ public final class Redirects194 {
 
     // ------------------------------------------------------------------ members 1.11 or 1.12 moved
 
+    /** {@code start.getBiomeProvider()} of a village's start piece: 1.10 left only the field. */
+    public static legacyconnector.v1_12_2.net.minecraft.world.biome.BiomeProvider villageBiomeProvider(
+            legacyconnector.v1_12_2.net.minecraft.world.gen.structure.StructureVillagePieces.Start start) {
+        return start.biomeProvider;
+    }
+
     /** {@code zombie.startConversion(ticks)}: a zombie villager starts to turn back; 1.11 gave it a class of its own. */
     public static void startConversion(Object zombie, int ticks) {
         if (zombie instanceof legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityZombieVillager villager) villager.mcc$startConverting(null, ticks);
@@ -457,6 +463,23 @@ public final class Redirects194 {
         List<legacyconnector.v1_12_2.net.minecraft.item.ItemStack> list = new ArrayList<>(stacks.length);
         for (legacyconnector.v1_12_2.net.minecraft.item.ItemStack stack : stacks) list.add(stack == null ? legacyconnector.v1_12_2.net.minecraft.item.ItemStack.EMPTY : stack);
         ((legacyconnector.v1_12_2.net.minecraft.inventory.Container) container).setAll(list);
+    }
+
+    /** {@code super.putStacksInSlots(stacks)} of an override: the game's own method, not {@code setAll}, which would ask the override again. */
+    public static void superPutStacksInSlots(Object container, legacyconnector.v1_12_2.net.minecraft.item.ItemStack[] stacks) {
+        var c = (legacyconnector.v1_12_2.net.minecraft.inventory.Container) container;
+        for (int i = 0; i < stacks.length; i++) c.getSlot(i).putStack(stacks[i] == null ? legacyconnector.v1_12_2.net.minecraft.item.ItemStack.EMPTY : stacks[i]);
+    }
+
+    /** A 1.12 list of stacks as the array 1.9/1.10 took, null for an empty slot. */
+    public static Object listToStacks(Object list) {
+        var stacks = (List<?>) list;
+        var out = new legacyconnector.v1_12_2.net.minecraft.item.ItemStack[stacks.size()];
+        for (int i = 0; i < out.length; i++) {
+            var stack = (legacyconnector.v1_12_2.net.minecraft.item.ItemStack) stacks.get(i);
+            out[i] = stack == null || stack.isEmpty() ? null : stack;
+        }
+        return out;
     }
 
     /** {@code PotionType.getID(type)}. */

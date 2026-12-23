@@ -62,6 +62,7 @@ final class AccessorCalls {
     static List<String> rewrite(Map<String, byte[]> classes, Map<String, byte[]> resources) {
         Map<String, String> targets = new HashMap<>(); // accessor interface -> target class
         Map<String, Map<String, Plan>> plans = new HashMap<>(); // accessor interface -> name+desc -> plan
+        Map<String, List<String>> supers = new HashMap<>(); // accessor interface -> the interfaces it extends
         Map<String, Map<String, String>> refmap = null;
         for (var e : classes.entrySet()) {
             byte[] b = e.getValue();
@@ -75,7 +76,9 @@ final class AccessorCalls {
             if (own == null || own.isEmpty()) continue;
             targets.put(n.name, target);
             plans.put(n.name, own);
+            supers.put(n.name, n.interfaces == null ? List.of() : List.copyOf(n.interfaces));
         }
+        dropUnplanned(targets, plans, supers, classes);
         if (targets.isEmpty()) return List.of();
         // a class with overloads for both an interface and its target (isPlayerSlot(Slot) next to isPlayerSlot(SlotAccessor)) would get one
         // member twice: such interfaces stay as written in the whole jar, so no caller is moved to the other overload
@@ -94,11 +97,13 @@ final class AccessorCalls {
                     targets.remove(a);
                     plans.remove(a);
                 }
+                dropUnplanned(targets, plans, supers, classes);
                 changed = true;
                 break;
             }
         }
         if (targets.isEmpty()) return List.of();
+        for (String a : targets.keySet()) inherit(plans.get(a), supers.get(a), plans, supers);
         List<byte[]> needles = new ArrayList<>();
         for (String a : targets.keySet()) needles.add(a.getBytes(StandardCharsets.UTF_8));
         SimpleRemapper rename = new SimpleRemapper(targets);
@@ -147,6 +152,31 @@ final class AccessorCalls {
         if (rewritten == 0) return List.of();
         return List.of(calls + " call(s) of " + targets.size() + " accessor/invoker mixin interface(s) on vanilla classes in " + rewritten
                 + " class(es) access the vanilla class directly (translated like the mod's own code; the interfaces are not applied on legacy API classes)");
+    }
+
+    /**
+     * An accessor interface that extends an interface of the jar without a plan (it has other methods, or it collides) stays as written too: a call of an
+     * inherited method through it could not be replaced, but would name the vanilla class.
+     */
+    private static void dropUnplanned(Map<String, String> targets, Map<String, Map<String, Plan>> plans, Map<String, List<String>> supers, Map<String, byte[]> classes) {
+        boolean changed = true;
+        while (changed) {
+            changed = targets.keySet().removeIf(a -> {
+                for (String s : supers.get(a)) if (classes.containsKey(s) && !targets.containsKey(s)) return true;
+                return false;
+            });
+        }
+        plans.keySet().retainAll(targets.keySet());
+    }
+
+    /** Adds the accessors of the interfaces above to {@code own}: a call names the interface it is made through, not the one that declares the method. */
+    private static void inherit(Map<String, Plan> own, List<String> up, Map<String, Map<String, Plan>> plans, Map<String, List<String>> supers) {
+        for (String s : up) {
+            Map<String, Plan> above = plans.get(s);
+            if (above == null) continue;
+            above.forEach(own::putIfAbsent);
+            inherit(own, supers.get(s), plans, supers);
+        }
     }
 
     /** The helper's descriptor: the call's own, with the receiver first for an instance call (typed as the target class after renaming). */

@@ -59,6 +59,12 @@ public final class Redirects1112 {
         return register(entry);
     }
 
+    /** The slave maps of a registry (live, by name), which 1.10's registry callback was handed instead of the registry (loader: BridgeMethods). */
+    @SuppressWarnings("rawtypes")
+    public static java.util.Map slaveMaps(Object registry) {
+        return legacyconnector.v1_12_2.net.minecraftforge.registries.ForgeRegistry.mcc$get$slaves((legacyconnector.v1_12_2.net.minecraftforge.registries.ForgeRegistry) registry);
+    }
+
     /** {@code IMCMessage.getFunctionValue}: the mod's descriptor has Guava's {@code Optional} and {@code Function}, the shim's has the JDK's. */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static com.google.common.base.Optional imcFunction(Object receiver,

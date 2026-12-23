@@ -92,4 +92,22 @@ class SlotArrayWritesTest implements Opcodes {
         assertEquals(1, apply(m));
         assertEquals(List.of("mcc$live$offHandInventory", "mcc$storeSlot([" + stack + "I" + stack + ")V"), calls(m));
     }
+
+    @Test
+    void theSlotsOfAnItemHandlerOfThe1102Layer() {
+        String handler = "legacyconnector/v1_12_2/net/minecraftforge/items/ItemStackHandler", stack = "Llegacyconnector/v1_12_2/net/minecraft/item/ItemStack;";
+        MethodNode m = method("V", ACONST_NULL, new MethodInsnNode(INVOKESTATIC, SlotArrayWrites.REDIRECTS_1102, "handlerStacks", "(L" + handler + ";)[" + stack, false),
+                ICONST_0, ACONST_NULL, AASTORE, RETURN);
+        assertEquals(1, apply(m));
+        assertEquals(List.of("mcc$live$handlerStacks", "mcc$storeSlot([" + stack + "I" + stack + ")V"), calls(m));
+    }
+
+    @Test
+    void theSlotsOfAFurnaceOfThe1102Layer() {
+        String furnace = "legacyconnector/v1_12_2/net/minecraft/tileentity/TileEntityFurnace", stack = "Llegacyconnector/v1_12_2/net/minecraft/item/ItemStack;";
+        MethodNode m = method("V", ACONST_NULL, new MethodInsnNode(INVOKESTATIC, SlotArrayWrites.REDIRECTS_1102, "furnaceStacks", "(L" + furnace + ";)[" + stack, false),
+                ICONST_0, ACONST_NULL, AASTORE, RETURN);
+        assertEquals(1, apply(m));
+        assertEquals(List.of("mcc$live$furnaceStacks", "mcc$storeSlot([" + stack + "I" + stack + ")V"), calls(m));
+    }
 }

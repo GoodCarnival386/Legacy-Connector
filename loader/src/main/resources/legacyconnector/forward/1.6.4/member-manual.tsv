@@ -254,6 +254,9 @@ S	net/minecraft/client/settings/GameSettings	chatVisibility	I	legacyconnector/v1
 # NetServerHandler took the 1.6.4 connection interface; EntityPlayerMP took the world and the name (also 1.5.2 and 1.4.7)
 C	net/minecraft/network/NetHandlerPlayServer	(Lnet/minecraft/server/MinecraftServer;Lnet/minecraft/network/INetworkManager;Lnet/minecraft/entity/player/EntityPlayerMP;)V	(Lnet/minecraft/server/MinecraftServer;Lnet/minecraft/network/NetworkManager;Lnet/minecraft/entity/player/EntityPlayerMP;)V	args	0	1:legacyconnector/v1_6_4/forward/Forward164#connection#(Lnet/minecraft/network/INetworkManager;)Lnet/minecraft/network/NetworkManager;	2
 C	net/minecraft/entity/player/EntityPlayerMP	(Lnet/minecraft/server/MinecraftServer;Lnet/minecraft/world/World;Ljava/lang/String;Lnet/minecraft/server/management/ItemInWorldManager;)V	(Lnet/minecraft/server/MinecraftServer;Lnet/minecraft/world/WorldServer;Lcom/mojang/authlib/GameProfile;Lnet/minecraft/server/management/ItemInWorldManager;)V	args	0	1:legacyconnector/v1_6_4/forward/Forward164#worldServer#(Lnet/minecraft/world/World;)Lnet/minecraft/world/WorldServer;	2:legacyconnector/v1_6_4/forward/Forward164#profile#(Ljava/lang/String;)Lcom/mojang/authlib/GameProfile;	3
+# the client player also takes the statistics (the shim's constructor does not use them), the client world its difficulty as an enum and no log agent
+C	net/minecraft/client/entity/EntityClientPlayerMP	(Lnet/minecraft/client/Minecraft;Lnet/minecraft/world/World;Lnet/minecraft/util/Session;Lnet/minecraft/client/network/NetHandlerPlayClient;)V	(Lnet/minecraft/client/Minecraft;Lnet/minecraft/world/World;Lnet/minecraft/util/Session;Lnet/minecraft/client/network/NetHandlerPlayClient;Lnet/minecraft/stats/StatFileWriter;)V	args	0	1	2	3	0:legacyconnector/v1_6_4/forward/Forward164#statFileWriter#(Lnet/minecraft/client/Minecraft;)Lnet/minecraft/stats/StatFileWriter;
+C	net/minecraft/client/multiplayer/WorldClient	(Lnet/minecraft/client/network/NetHandlerPlayClient;Lnet/minecraft/world/WorldSettings;IILnet/minecraft/profiler/Profiler;Lnet/minecraft/logging/ILogAgent;)V	(Lnet/minecraft/client/network/NetHandlerPlayClient;Lnet/minecraft/world/WorldSettings;ILnet/minecraft/world/EnumDifficulty;Lnet/minecraft/profiler/Profiler;)V	args	0	1	2	3:legacyconnector/v1_6_4/forward/Forward164#difficulty#(I)Lnet/minecraft/world/EnumDifficulty;	4
 # 1.7.10 rewrote NetServerHandler as NetHandlerPlayServer: every field took a new SRG id, so none matched by id; pairs from the two versions' own code
 # (tick counter, float kick timer, keep-alive bookkeeping, server, creative item spam counter, random, pending transaction map, first-move flag)
 F	net/minecraft/network/NetServerHandler	currentTicks	networkTickCount
@@ -295,3 +298,14 @@ F	net/minecraft/client/gui/achievement/GuiAchievements	achievementTextures	field
 # 0 to 1 before 1.7: 70 degrees and up to 40 more
 G	net/minecraft/client/settings/GameSettings	fovSetting	F	static	legacyconnector/v1_6_4/forward/Forward164	fovSetting	(Lnet/minecraft/client/settings/GameSettings;)F
 S	net/minecraft/client/settings/GameSettings	fovSetting	F	legacyconnector/v1_6_4/forward/Forward164	setFovSetting	(Lnet/minecraft/client/settings/GameSettings;F)V
+# the villager's own createChild had an id without an MCP name up to 1.6.4 (EntityAgeable's was func_90011_a); 1.7.10 gave both the same one
+M	net/minecraft/entity/passive/EntityVillager	func_90012_b	(Lnet/minecraft/entity/EntityAgeable;)Lnet/minecraft/entity/passive/EntityVillager;	createChild
+# names that changed between 1.6.4 and 1.7.10 and that the heuristic did not pair (stand-in report, 2026-12-23)
+F	net/minecraft/block/BlockAnvil	field_82521_b	anvilRenderSide
+F	net/minecraft/block/BlockFluid	theIcon	field_149806_a
+M	net/minecraft/block/BlockSand	onFinishFalling	(Lnet/minecraft/world/World;IIII)V	playSoundWhenFallen
+M	net/minecraft/client/gui/GuiConfirmOpenLink	func_92026_h	()V	disableSecurityWarning
+M	net/minecraft/entity/item/EntityFallingSand	setIsAnvil	(Z)V	setHurtEntities
+M	net/minecraft/tileentity/TileEntitySign	func_142010_a	(Lnet/minecraft/entity/player/EntityPlayer;)V	func_145912_a
+M	net/minecraft/tileentity/TileEntitySign	func_142009_b	()Lnet/minecraft/entity/player/EntityPlayer;	func_145911_b
+M	net/minecraft/client/renderer/entity/RenderPlayer	func_96450_a	(Lnet/minecraft/client/entity/AbstractClientPlayer;DDDLjava/lang/String;FD)V	renderOffsetLivingLabel

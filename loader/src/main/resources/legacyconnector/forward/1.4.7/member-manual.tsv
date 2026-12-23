@@ -92,8 +92,6 @@ R	cpw/mods/fml/common/FMLCommonHandler	registerChannel	(Lcpw/mods/fml/common/Mod
 R	net/minecraft/item/Item	setTextureFile	(Ljava/lang/String;)V	static	org/kylepitcock/legacyconnector/v1_6_4/bridge/Redirects125	setItemTextureFile	(Lnet/minecraft/item/Item;Ljava/lang/String;)V
 R	net/minecraft/block/Block	setTextureFile	(Ljava/lang/String;)V	static	org/kylepitcock/legacyconnector/v1_6_4/bridge/Redirects125	setBlockTextureFile	(Lnet/minecraft/block/Block;Ljava/lang/String;)V
 R	net/minecraft/client/renderer/texture/TextureManager	getTextureContents	(Ljava/lang/String;)[I	static	org/kylepitcock/legacyconnector/v1_6_4/bridge/Redirects125	textureContents	(Lnet/minecraft/client/renderer/texture/TextureManager;Ljava/lang/String;)[I
-G	net/minecraft/item/ItemTool	damageVsEntity	I	static	org/kylepitcock/legacyconnector/v1_6_4/bridge/Redirects147	toolDamageVsEntity	(Lnet/minecraft/item/ItemTool;)I
-S	net/minecraft/item/ItemTool	damageVsEntity	I	org/kylepitcock/legacyconnector/v1_6_4/bridge/Redirects147	setToolDamageVsEntity	(Lnet/minecraft/item/ItemTool;I)V
 # API gap round 2 (2026-11-17): 1.4.7 returned nothing from executeCommand (1.5.2 and later: the number of commands run); WorldClient.playSound is the positioned sound effect
 R	net/minecraft/command/ICommandManager	executeCommand	(Lnet/minecraft/command/ICommandSender;Ljava/lang/String;)V	static	legacyconnector/v1_6_4/forward/Forward152	executeCommand	(Lnet/minecraft/command/ICommandManager;Lnet/minecraft/command/ICommandSender;Ljava/lang/String;)V
 R	net/minecraft/client/multiplayer/WorldClient	playSound	(DDDLjava/lang/String;FF)V	call	=	playSoundEffect	(DDDLjava/lang/String;FF)V
@@ -109,3 +107,13 @@ S	net/minecraft/world/storage/MapData	dimension	B	org/kylepitcock/legacyconnecto
 C	net/minecraft/world/gen/feature/WorldGenMinable	(III)V	(IIII)V	args	0	1	2	-1:legacyconnector/v1_6_4/forward/Forward152#stoneId#()I
 # the heuristic pairs it with 1.5's setHasDisplayTile; it is the powered cart's own flag (kept by the shim)
 M	net/minecraft/entity/item/EntityMinecart	setMinecartPowered	(Z)V	setMinecartPowered
+# 1.4.7 returned nothing from a command block's run (1.5: the number of successes)
+R	net/minecraft/tileentity/TileEntityCommandBlock	executeCommandOnPowered	(Lnet/minecraft/world/World;)V	call-pop	executeCommandOnPowered	(Lnet/minecraft/world/World;)I
+R	net/minecraft/world/IBlockAccess	isBlockProvidingPowerTo	(IIII)Z	static	org/kylepitcock/legacyconnector/v1_6_4/bridge/Redirects147	isBlockProvidingPowerTo	(Lnet/minecraft/world/IBlockAccess;IIII)Z
+# the rail helper's static count of the rails around it (also 1.2.5); the fire renderer took any block up to 1.4.7
+R	net/minecraft/block/BlockRailBase$Rail	getAdjacentTrackCount	(Lnet/minecraft/block/BlockRailBase$Rail;)I	static	org/kylepitcock/legacyconnector/v1_6_4/bridge/Redirects147	adjacentTrackCount	(Lnet/minecraft/block/BlockRailBase$Rail;)I
+R	net/minecraft/client/renderer/RenderBlocks	renderBlockFire	(Lnet/minecraft/block/Block;III)Z	static	org/kylepitcock/legacyconnector/v1_6_4/bridge/Redirects147	renderBlockFire	(Lnet/minecraft/client/renderer/RenderBlocks;Lnet/minecraft/block/Block;III)Z
+# the speed an AI task set last; read by mods that open the field (getAIMoveSpeed answers 0.1 for a mob on the old AI)
+G	net/minecraft/entity/EntityLivingBase	AIMoveSpeed	F	static	org/kylepitcock/legacyconnector/v1_6_4/bridge/Redirects147	aiMoveSpeed	(Lnet/minecraft/entity/EntityLivingBase;)F
+# 1.2.5: the markers of a map were a list (1.4: a map by player name)
+G	net/minecraft/world/storage/MapData	playersVisibleOnMap	Ljava/util/List;	static	org/kylepitcock/legacyconnector/v1_6_4/bridge/Redirects125	mapMarkers	(Lnet/minecraft/world/storage/MapData;)Ljava/util/List;

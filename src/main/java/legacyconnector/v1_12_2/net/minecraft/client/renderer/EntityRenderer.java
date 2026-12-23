@@ -188,6 +188,9 @@ public class EntityRenderer implements legacyconnector.v1_12_2.net.minecraft.cli
 
     public void enableLightmap() {
         GlStateManager.setActiveTexture(OpenGlHelper.lightmapTexUnit);
+        GlStateManager.matrixMode(5888); // GL_MODELVIEW
+        GlStateManager.bindTexture(0); // the game's lightmap again: a texture a mod left on the unit is dropped
+        GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
         GlStateManager.enableTexture2D();
         GlStateManager.setActiveTexture(OpenGlHelper.defaultTexUnit);
     }

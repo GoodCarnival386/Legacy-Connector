@@ -72,7 +72,7 @@ public final class ForwardCalls {
                     // G owner field desc sfield newOwner newField: a static the shim lacks is another class's static (Vec3.fakePool -> Vec3Pool.INSTANCE)
                     String[] rule = findField(f, table, norm);
                     if (rule != null && rule[4].equals("sfield") && rule.length >= 7) {
-                        FieldInsnNode target = new FieldInsnNode(Opcodes.GETSTATIC, rule[5], rule[6], f.desc);
+                        FieldInsnNode target = new FieldInsnNode(Opcodes.GETSTATIC, norm.link(rule[5]), rule[6], f.desc);
                         method.instructions.set(f, target);
                         insn = target;
                         count++;

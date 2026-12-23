@@ -36,4 +36,10 @@ public final class ForgeHooksClient {
         String own = armor.getItem().getArmorTexture(armor, entity, slot, layer == 1 ? "overlay" : null);
         return own != null ? own : defaultTexture;
     }
+
+    /** Forge 1.6.4 {@code getArmorTexture(entity, armor, default, slot, layer, type)}: the layer was not used any more, the type ("overlay" or null) names it. */
+    public static String getArmorTexture(legacyconnector.v1_7_10.net.minecraft.entity.Entity entity, legacyconnector.v1_7_10.net.minecraft.item.ItemStack armor,
+            String defaultTexture, int slot, int layer, String type) {
+        return legacyconnector.v1_7_10.net.minecraftforge.client.ForgeHooksClient.getArmorTexture(entity, armor, defaultTexture, slot, type);
+    }
 }

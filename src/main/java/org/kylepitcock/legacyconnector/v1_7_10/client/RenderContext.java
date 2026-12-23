@@ -907,6 +907,7 @@ public final class RenderContext {
     /** The context light, or the light a mod forced with OpenGlHelper.setLightmapTextureCoords / Tessellator.setBrightness (glow parts of a model). */
     public static int lightOrForced() {
         State s = st();
+        if (!s.lightmap) return LightTexture.FULL_BRIGHT; // lightmap unit off: no brightness is applied
         return s.forcedLight >= 0 ? s.forcedLight : light();
     }
 
@@ -2626,6 +2627,7 @@ public final class RenderContext {
     public static void push() {
         State s = st();
         if (s.matrixMode == GL_TEXTURE) {
+            if (s.activeUnit != 0) return;
             s.textureStack.push(s.textureMatrix == null ? new org.joml.Matrix4f() : new org.joml.Matrix4f(s.textureMatrix));
             return;
         }
@@ -2645,6 +2647,7 @@ public final class RenderContext {
     public static void pop() {
         State s = st();
         if (s.matrixMode == GL_TEXTURE) {
+            if (s.activeUnit != 0) return;
             GuiMatrices scope = s.guiMatrices.peek();
             int floor = scope == null ? 0 : scope.textureStack.size();
             if (s.textureStack.size() > floor) s.textureMatrix = s.textureStack.pop();
@@ -2704,6 +2707,9 @@ public final class RenderContext {
     // 1.7.10 code switches to GL_TEXTURE to scroll or scale texture coordinates (glints, energy fields) and to GL_PROJECTION
     // to draw its own perspective or orthographic view (Galacticraft's galaxy map, 3D previews in screens). Without the modes
     // those calls landed on the model-view matrix and moved the geometry instead.
+    // Each texture unit has a texture matrix of its own; s.textureMatrix is the main unit's. The lightmap unit's (scale 1/256, translate 8 in
+    // EntityRenderer.enableLightmap, which mods copy) is part of how lightmap coordinates are packed, so the calls on another unit change nothing here:
+    // on the main unit's matrix they shrank every texture drawn afterwards to a single texel.
 
     public static void matrixMode(int mode) {
         st().matrixMode = mode;
@@ -2729,6 +2735,7 @@ public final class RenderContext {
     public static void loadMatrix(org.joml.Matrix4f m) {
         State s = st();
         if (s.matrixMode == GL_TEXTURE) {
+            if (s.activeUnit != 0) return;
             s.textureMatrix = new org.joml.Matrix4f(m);
         } else if (s.matrixMode == GL_PROJECTION) {
             if (!beginProjection(s)) return;
@@ -2781,6 +2788,7 @@ public final class RenderContext {
 
     private static boolean multMatrix(State s, org.joml.Matrix4f m) {
         if (s.matrixMode == GL_TEXTURE) {
+            if (s.activeUnit != 0) return true;
             if (s.textureMatrix == null) s.textureMatrix = new org.joml.Matrix4f();
             s.textureMatrix.mul(m);
             return true;

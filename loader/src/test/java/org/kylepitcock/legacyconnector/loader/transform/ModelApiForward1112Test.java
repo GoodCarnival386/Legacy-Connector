@@ -13,12 +13,16 @@ import org.kylepitcock.legacyconnector.loader.LegacyVersion;
 import org.kylepitcock.legacyconnector.loader.mapping.ForwardRenames;
 import org.kylepitcock.legacyconnector.loader.shim.ClassInfo;
 import org.kylepitcock.legacyconnector.loader.shim.ShimIndex;
+import org.objectweb.asm.Handle;
 import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.Type;
 import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.InsnNode;
+import org.objectweb.asm.tree.InvokeDynamicInsnNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
+import org.objectweb.asm.tree.VarInsnNode;
 
 /** Forge's model API of 1.8 to 1.11 on 1.12's: Guava's Function and Optional against java.util's, and the interfaces 1.9 and 1.12 merged. */
 class ModelApiForward1112Test implements Opcodes {
@@ -28,6 +32,7 @@ class ModelApiForward1112Test implements Opcodes {
     private static final String LOADER = S + "net/minecraftforge/client/model/ModelLoader";
     private static final String BAKED = S + "net/minecraft/client/renderer/block/model/IBakedModel";
     private static final String FORMAT = S + "net/minecraft/client/renderer/vertex/VertexFormat";
+    private static final String GROUP = S + "net/minecraftforge/client/model/obj/OBJModel$Group";
     private static final String BAKE = "(L" + STATE + ";L" + FORMAT + ";L%s;)L" + BAKED + ";";
     private static final String G = "com/google/common/base/", GFUN = G + "Function", GOPT = G + "Optional", JFUN = "java/util/function/Function", JOPT = "java/util/Optional";
     private static final String HELP = "org/kylepitcock/legacyconnector/v1_11_2/bridge/Redirects1112.";
@@ -35,7 +40,7 @@ class ModelApiForward1112Test implements Opcodes {
     private static Hierarchy hierarchy() {
         Map<String, ClassInfo> shim = new HashMap<>();
         for (String itf : List.of(MODEL, STATE, BAKED)) shim.put(itf, new ClassInfo(itf, "java/lang/Object", List.of(), ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT));
-        for (String c : List.of(LOADER, FORMAT)) shim.put(c, new ClassInfo(c, "java/lang/Object", List.of(), ACC_PUBLIC));
+        for (String c : List.of(LOADER, FORMAT, GROUP, S + "net/minecraftforge/client/model/ItemLayerModel", S + "net/minecraft/client/renderer/texture/TextureAtlasSprite")) shim.put(c, new ClassInfo(c, "java/lang/Object", List.of(), ACC_PUBLIC));
         shim.put("java/lang/Object", new ClassInfo("java/lang/Object", null, List.of(), ACC_PUBLIC));
         return new Hierarchy(new ShimIndex(shim), null, Map.of(), LegacyVersion.V1_12_2);
     }
@@ -125,5 +130,54 @@ class ModelApiForward1112Test implements Opcodes {
         assertEquals("net/minecraftforge/common/model/TRSRTransformation", renames.get("net/minecraftforge/client/model/TRSRTransformation"));
         // the smart models are shim interfaces under their own names: the layer asks for them
         assertTrue(!renames.containsKey("net/minecraftforge/client/model/ISmartItemModel"));
+    }
+
+    @Test void aGroupOfAnObjModelTakesGuavasOptional() {
+        for (LegacyVersion v : List.of(LegacyVersion.V1_11_2, LegacyVersion.V1_10_2, LegacyVersion.V1_9_4, LegacyVersion.V1_8_9)) {
+            Hierarchy h = hierarchy();
+            ClassNode n = mod();
+            MethodNode m = method(n, ACC_PUBLIC | ACC_STATIC, "use", "()Ljava/lang/Object;",
+                    new MethodInsnNode(INVOKEVIRTUAL, GROUP, "applyTransform", "(L" + GOPT + ";)Ljava/util/LinkedHashSet;", false));
+            h.addLocal(ClassInfo.of(n));
+            assertEquals(1, BridgeMethods.apply(n, h, v), v.id());
+            assertEquals(List.of(HELP + "javaOptional(Ljava/lang/Object;)Ljava/lang/Object;", GROUP + ".applyTransform(L" + JOPT + ";)Ljava/util/LinkedHashSet;"), calls(m));
+        }
+    }
+
+    @Test void aLambdaOfTheOldShapeIsMadeInTheNewOne() {
+        Hierarchy h = hierarchy();
+        ClassNode n = mod();
+        Type old = Type.getMethodType("(L" + GOPT + ";)L" + GOPT + ";");
+        String lambda = "(Ljava/util/List;L" + GOPT + ";)L" + GOPT + ";";
+        InvokeDynamicInsnNode made = new InvokeDynamicInsnNode("apply", "(Ljava/util/List;)L" + STATE + ";", new Handle(H_INVOKESTATIC, "java/lang/invoke/LambdaMetafactory", "metafactory",
+                "(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;",
+                false), old, new Handle(H_INVOKESTATIC, "mod/Thing", "lambda$0", lambda, false), old);
+        method(n, ACC_PUBLIC | ACC_STATIC, "hide", "(Ljava/util/List;)L" + STATE + ";", new VarInsnNode(ALOAD, 0), made);
+        method(n, ACC_PRIVATE | ACC_STATIC, "lambda$0", lambda, new VarInsnNode(ALOAD, 1));
+        h.addLocal(ClassInfo.of(n));
+        assertEquals(1, BridgeMethods.apply(n, h, LegacyVersion.V1_11_2));
+        Type now = Type.getMethodType("(L" + JOPT + ";)L" + JOPT + ";");
+        assertEquals(now, made.bsmArgs[0]);
+        assertEquals(now, made.bsmArgs[2]);
+        Handle body = (Handle) made.bsmArgs[1];
+        MethodNode shaped = find(n, body.getName(), body.getDesc());
+        assertNotNull(shaped);
+        assertEquals("(Ljava/util/List;L" + JOPT + ";)L" + JOPT + ";", shaped.desc);
+        assertEquals(List.of(HELP + "guavaOptional(Ljava/lang/Object;)Ljava/lang/Object;", "mod/Thing.lambda$0" + lambda, HELP + "javaOptional(Ljava/lang/Object;)Ljava/lang/Object;"), calls(shaped));
+        assertEquals(0, BridgeMethods.apply(n, h, LegacyVersion.V1_11_2));
+    }
+
+    @Test void aStaticCallNeedsNothingBelowItsArguments() throws Exception {
+        String layer = S + "net/minecraftforge/client/model/ItemLayerModel", sprite = S + "net/minecraft/client/renderer/texture/TextureAtlasSprite";
+        String old = "(IL" + sprite + ";L" + FORMAT + ";L" + GOPT + ";)Lcom/google/common/collect/ImmutableList;";
+        Hierarchy h = hierarchy();
+        ClassNode n = mod();
+        MethodNode m = method(n, ACC_PUBLIC | ACC_STATIC, "quads", old, new VarInsnNode(ILOAD, 0), new VarInsnNode(ALOAD, 1), new VarInsnNode(ALOAD, 2), new VarInsnNode(ALOAD, 3),
+                new MethodInsnNode(INVOKESTATIC, layer, "getQuadsForSprite", old, false));
+        m.maxLocals = 4;
+        m.maxStack = 4;
+        h.addLocal(ClassInfo.of(n));
+        assertEquals(1, BridgeMethods.apply(n, h, LegacyVersion.V1_11_2));
+        new org.objectweb.asm.tree.analysis.Analyzer<>(new org.objectweb.asm.tree.analysis.BasicVerifier()).analyze(n.name, m); // throws when the stack does not fit
     }
 }

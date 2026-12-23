@@ -5,7 +5,11 @@ Library bridges and engine bridges. Back to [Home](Home.md); see also [Architect
 ## Outdated dependencies
 
 Libraries that were never updated are replaced by their modern equivalent instead of being loaded, when that mod is
-installed (the same idea as Connector Extras bridging Trinkets to Curios):
+installed (the same idea as Connector Extras bridging Trinkets to Curios). A bridge named for one version below serves
+that version only (1.7.10 includes 1.2.5 to 1.7.2, 1.12.2 includes 1.8.9 to 1.11.2). A build of the library for another
+version is not skipped for it: a 1.12.2 build of a mod you also have natively serves its 1.12.2 add-ons as an API library.
+The Avaritia bridge has only the extreme crafting classes; with the 1.12.2 Avaritia jar installed it steps aside when an
+add-on needs others:
 
 | Legacy library | Modern replacement | Status |
 |---|---|---|

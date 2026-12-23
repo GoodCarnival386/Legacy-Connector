@@ -28,6 +28,15 @@ public class ItemStackHandler implements IItemHandler, IItemHandlerModifiable, I
         for (int i = 0; i < stacks.length; i++) if (stacks[i] != null) this.stacks.set(i, stacks[i]);
     }
 
+    /** The slots' list, for the array the field was up to 1.10.2 ({@code Redirects1102.handlerStacks}). */
+    public NonNullList<ItemStack> mcc$stacks() {
+        return stacks;
+    }
+
+    public void mcc$stacks(NonNullList<ItemStack> list) {
+        this.stacks = list;
+    }
+
     public void setSize(int size) {
         stacks = NonNullList.withSize(size, ItemStack.EMPTY);
     }

@@ -17,8 +17,14 @@ public class WorldClient extends World {
 
     private ChunkProviderClient clientChunkProvider;
 
+    /** The connection the world came over (field_73035_a). Null only for a world that came over none: another mod's copy of a world, or a mod's own world made without a handler. */
+    public legacyconnector.v1_12_2.net.minecraft.client.network.NetHandlerPlayClient connection;
+
     public WorldClient(net.minecraft.world.level.Level level) {
         super(level);
+        // set here and not looked up: WorldEvent.Load handlers read it before the game has taken the new level, and it stays after a disconnect
+        this.connection = level == null || org.kylepitcock.legacyconnector.core.VirtualLevels.isVirtual(level) ? null
+                : legacyconnector.v1_12_2.net.minecraft.client.network.NetHandlerPlayClient.mcc$INSTANCE;
     }
 
     /**
@@ -29,6 +35,7 @@ public class WorldClient extends World {
             int dimension, legacyconnector.v1_12_2.net.minecraft.world.EnumDifficulty difficulty, legacyconnector.v1_12_2.net.minecraft.profiler.Profiler profilerIn) {
         super(null, new legacyconnector.v1_12_2.net.minecraft.world.storage.WorldInfo(settings, "MpServer"),
                 legacyconnector.v1_12_2.net.minecraftforge.common.DimensionManager.createProviderFor(dimension), profilerIn, true);
+        this.connection = netHandler;
         var provider = getProvider();
         if (provider != null) provider.setWorld(this);
     }

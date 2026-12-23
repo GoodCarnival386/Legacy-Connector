@@ -1,8 +1,10 @@
 package org.kylepitcock.legacyconnector.core;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Path;
 import java.util.List;
@@ -165,5 +167,43 @@ class LayerSavedDataTest {
         save(again);
         assertEquals(7, old(storage()).day);
         assertEquals(13, later(storage()).day);
+    }
+
+    @Test
+    void saveDataWritesThatFileAtOnceAndLeavesTheDirtyMark() {
+        LayerSavedData.installed = v -> true;
+        var s = storage();
+        create(s, 7, 0);
+        var maps = new legacyconnector.v1_12_2.net.minecraft.world.storage.MapStorage(s);
+        New n = new New("seasons"), other = new New("other");
+        n.day = 12;
+        n.markDirty();
+        other.markDirty();
+        maps.setData("seasons", n);
+        maps.setData("other", other);
+        maps.saveData(n);
+        assertTrue(n.isDirty());
+        n.setDirty(false); // what a mod does next
+        net.neoforged.neoforge.common.IOUtilities.waitUntilIOWorkerComplete();
+        assertEquals(12, later(storage()).day);
+        assertEquals(7, old(storage()).day);
+        assertFalse(java.nio.file.Files.exists(dir.resolve("other.dat")));
+        New clean = new New("unregistered");
+        clean.day = 3;
+        maps.saveData(clean); // neither changed nor registered
+        net.neoforged.neoforge.common.IOUtilities.waitUntilIOWorkerComplete();
+        assertEquals(3, ((New) new legacyconnector.v1_12_2.net.minecraft.world.storage.MapStorage(storage()).getOrLoadData(New.class, "unregistered")).day);
+        new legacyconnector.v1_12_2.net.minecraft.world.storage.MapStorage((DimensionDataStorage) null).saveData(n);
+    }
+
+    @Test
+    void saveDataOf1710() {
+        var s = storage();
+        Old o = new Old("seasons");
+        o.day = 4;
+        new legacyconnector.v1_7_10.net.minecraft.world.storage.MapStorage(s).saveData(o);
+        net.neoforged.neoforge.common.IOUtilities.waitUntilIOWorkerComplete();
+        assertEquals(4, old(storage()).day);
+        new legacyconnector.v1_7_10.net.minecraft.world.storage.MapStorage((DimensionDataStorage) null).saveData(o);
     }
 }

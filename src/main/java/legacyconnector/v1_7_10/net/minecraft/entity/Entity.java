@@ -116,6 +116,10 @@ public abstract class Entity implements ICommandSender {
     @Deprecated
     public float fallDistance;
     private float mcc$local_fallDistance;
+    /** Phantom field: accesses are redirected to {@code mcc$get$fire} (the ticks left to burn; negative counts up while not burning). */
+    @Deprecated
+    public int fire;
+    private int mcc$local_fire;
     /** Phantom field: accesses are redirected to {@code mcc$get$isAirBorne}. */
     @Deprecated
     public boolean isAirBorne;
@@ -786,6 +790,17 @@ public abstract class Entity implements ICommandSender {
         } else {
             e.mcc$local_prevRotationPitch = v;
         }
+    }
+
+    public static int mcc$get$fire(Entity e) {
+        var m = e.mcc$entity;
+        return m != null ? m.getRemainingFireTicks() : e.mcc$local_fire;
+    }
+
+    public static void mcc$set$fire(Entity e, int value) {
+        var m = e.mcc$entity;
+        if (m != null) m.setRemainingFireTicks(value);
+        else e.mcc$local_fire = value;
     }
 
     public static boolean mcc$get$onGround(Entity e) {

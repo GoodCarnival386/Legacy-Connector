@@ -268,6 +268,11 @@ public final class Forward164 {
         return (legacyconnector.v1_7_10.net.minecraft.world.WorldServer) world;
     }
 
+    /** 1.6.4 kept the difficulty as its number (0 peaceful to 3 hard); 1.7.10 as an enum. */
+    public static legacyconnector.v1_7_10.net.minecraft.world.EnumDifficulty difficulty(int id) {
+        return legacyconnector.v1_7_10.net.minecraft.world.EnumDifficulty.getDifficultyEnum(id);
+    }
+
     /** 1.6.4 {@code new Achievement(id, name, ...)}: the stat id was derived from the name. */
     public static String achievementId(String name) {
         return "achievement." + name;

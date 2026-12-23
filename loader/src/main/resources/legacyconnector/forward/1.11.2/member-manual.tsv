@@ -16,3 +16,5 @@ M	net/minecraft/entity/EntityLiving	setMoveVertical	(F)V	setMoveForward
 # the same ids in strings (reflection)
 I	field_70701_bs	moveForward
 I	func_70657_f	setMoveForward
+# the bindings were a list up to 1.11.2 (bep.a, List), a map by description since 1.12 (bhy.a)
+G	net/minecraft/client/settings/KeyBinding	KEYBIND_ARRAY	Ljava/util/List;	sfield	legacyconnector/v1_12_2/net/minecraft/client/settings/KeyBinding	mcc$keybindList1112

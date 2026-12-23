@@ -289,16 +289,75 @@ public enum LegacyVersion {
     }
 
     /** API packages of bridged legacy libraries (see {@link LibraryBridges}); relocated into the shim like Forge. */
-    private static volatile List<String> bridgedRoots = List.of();
+    private static volatile List<BridgedRoot> bridgedRoots = List.of();
 
+    /** {@code host}: the only shim that has the API ({@link LibraryBridges.Bridge#host}), null for every one. */
+    private record BridgedRoot(String root, LegacyVersion host) {}
+
+    /** Roots that go to the shim of whatever version asks. */
     public static void setBridgedRoots(List<String> roots) {
-        bridgedRoots = List.copyOf(roots);
+        bridgedRoots = roots.stream().map(r -> new BridgedRoot(r, null)).toList();
+        hostedRoots = java.util.Map.of();
     }
 
+    /** The roots of the active bridges, each for the jars its bridge serves. */
+    public static void setBridges(List<LibraryBridges.Bridge> bridges) {
+        bridgedRoots = bridges.stream().map(b -> new BridgedRoot(b.apiRoot(), b.host())).toList();
+        hostedRoots = java.util.Map.of();
+    }
+
+    /** Per source version, the bridged API packages whose own library of that version is hosted ({@link LibraryBridges#hostedRoots}): its jars link to that library, not to the shim. */
+    private static volatile java.util.Map<LegacyVersion, List<String>> hostedRoots = java.util.Map.of();
+
+    /** Call after {@link #setBridgedRoots}, which clears them. */
+    public static void setHostedRoots(java.util.Map<LegacyVersion, List<String>> roots) {
+        hostedRoots = java.util.Collections.unmodifiableMap(new java.util.TreeMap<>(roots));
+    }
+
+    /** The {@link #setHostedRoots} of a jar's {@link LegacyJar#sourceVersion} (empty for null). */
+    public static List<String> hostedRoots(LegacyVersion source) {
+        return source == null ? List.of() : hostedRoots.getOrDefault(source, List.of());
+    }
+
+    /** The hosted roots as part of a translation's key (a jar switched off or on changes them without changing the jars). */
+    static String hostedRootsKey() {
+        return hostedRoots.toString();
+    }
+
+    /** {@link #relocatesRoot} for a name in a jar of the source version {@code source} (null: a jar hosted as what it is). */
+    public boolean relocatesRoot(String internalName, LegacyVersion source) {
+        for (String root : hostedRoots(source)) if (matchesRoot(internalName, root)) return false;
+        return relocatesRoot(internalName);
+    }
+
+    /** Whether a name in a jar hosted as this version goes to the shim: Minecraft, Forge, and the APIs of the bridges that serve this version. */
+    public boolean relocatesRoot(String internalName) {
+        LegacyVersion family = family();
+        for (BridgedRoot b : bridgedRoots) if ((b.host == null || b.host == family) && matchesRoot(internalName, b.root)) return true;
+        return ownRoot(internalName);
+    }
+
+    /** {@link #relocatesRoot} for any version. */
     public static boolean isRelocatedRoot(String internalName) {
-        for (String root : bridgedRoots) if (matchesRoot(internalName, root)) return true;
+        for (BridgedRoot b : bridgedRoots) if (matchesRoot(internalName, b.root)) return true;
+        return ownRoot(internalName);
+    }
+
+    private static boolean ownRoot(String internalName) {
+        if (lwjgl3Util(internalName)) return false;
         for (String root : RELOCATED_ROOTS) if (matchesRoot(internalName, root)) return true;
         return false;
+    }
+
+    private static final String LWJGL_UTIL = "org/lwjgl/util/";
+    /** The packages under {@code org/lwjgl/util} of LWJGL 2's lwjgl_util jar (2.9.4). */
+    private static final java.util.Set<String> LWJGL2_UTIL = java.util.Set.of("glu", "input", "jinput", "mapped", "vector");
+
+    /** A class of a package LWJGL 2 did not have there ({@code tinyexr}): LWJGL 3, which a mod brings along and loads itself or the game has. */
+    private static boolean lwjgl3Util(String internalName) {
+        if (!internalName.startsWith(LWJGL_UTIL)) return false;
+        int end = internalName.indexOf('/', LWJGL_UTIL.length());
+        return end > 0 && !LWJGL2_UTIL.contains(internalName.substring(LWJGL_UTIL.length(), end));
     }
 
     // Exact-class roots (no trailing slash) include nested classes, not unrelated names with the same prefix.

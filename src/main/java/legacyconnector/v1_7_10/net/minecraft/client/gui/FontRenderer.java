@@ -279,7 +279,7 @@ public class FontRenderer implements IResourceManagerReloadListener {
                 var pose = RenderContext.pose();
                 if (pose == null) return x + getStringWidth(text);
                 return font().drawInBatch(seq, x, y, argb, shadow, pose.last().pose(), RenderContext.buffers(),
-                        RenderContext.depthTest() ? Font.DisplayMode.NORMAL : Font.DisplayMode.SEE_THROUGH, 0, RenderContext.light());
+                        RenderContext.depthTest() ? Font.DisplayMode.NORMAL : Font.DisplayMode.SEE_THROUGH, 0, RenderContext.vertexLight());
             }
             if (gui != null) return RenderContext.mcc$drawString(gui, font(), text, x, y, argb, shadow);
             var pose = RenderContext.pose();
@@ -287,7 +287,7 @@ public class FontRenderer implements IResourceManagerReloadListener {
             // text in the world (Thaumcraft's aspect amounts over a jar, labels): drawn with the legacy matrix, as 1.7.10
             // did; without depth testing it shows through blocks
             return font().drawInBatch(text, x, y, argb, shadow, pose.last().pose(), RenderContext.buffers(),
-                    RenderContext.depthTest() ? Font.DisplayMode.NORMAL : Font.DisplayMode.SEE_THROUGH, 0, RenderContext.light());
+                    RenderContext.depthTest() ? Font.DisplayMode.NORMAL : Font.DisplayMode.SEE_THROUGH, 0, RenderContext.vertexLight());
         }
         enableAlpha();
         resetStyles();
