@@ -301,6 +301,21 @@ public final class Redirects194 {
         return CLASS_TO_NAME.get(cls);
     }
 
+    /** {@code EntityList.getEntityString(entity)}: up to 1.10 the kinds 1.11 made entities of their own shared one name. */
+    public static String getEntityString(Entity entity) {
+        return nameBefore111(EntityList.getEntityString(entity));
+    }
+
+    static String nameBefore111(String name) {
+        return name == null ? null : switch (name) {
+            case "Horse", "Donkey", "Mule", "SkeletonHorse", "ZombieHorse" -> "EntityHorse";
+            case "WitherSkeleton", "Stray" -> "Skeleton";
+            case "Husk", "ZombieVillager" -> "Zombie";
+            case "ElderGuardian" -> "Guardian";
+            default -> name;
+        };
+    }
+
     /** {@code EntityList.createEntityByName(name, world)}. */
     public static Entity createEntityByName(String name, World world) {
         ResourceLocation key = entityKey(name);
