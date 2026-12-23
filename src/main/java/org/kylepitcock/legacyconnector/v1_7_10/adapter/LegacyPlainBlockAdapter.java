@@ -410,6 +410,12 @@ public class LegacyPlainBlockAdapter extends net.minecraft.world.level.block.Blo
     }
 
     @Override
+    public boolean shouldCheckWeakPower(BlockState state, net.minecraft.world.level.SignalGetter level, BlockPos pos, Direction side) {
+        LegacyBlockCore c = core;
+        return c == null ? super.shouldCheckWeakPower(state, level, pos, side) : c.shouldCheckWeakPower(state, level, pos, side);
+    }
+
+    @Override
     public BlockState rotate(BlockState state, LevelAccessor level, BlockPos pos, net.minecraft.world.level.block.Rotation rotation) {
         LegacyBlockCore c = core;
         return c == null ? super.rotate(state, level, pos, rotation) : c.rotate(state, level, pos, rotation);
@@ -727,6 +733,11 @@ public class LegacyPlainBlockAdapter extends net.minecraft.world.level.block.Blo
     @Override
     public boolean mcc$super$canConnectRedstone(BlockState state, BlockGetter level, BlockPos pos, @javax.annotation.Nullable Direction direction) {
         return super.canConnectRedstone(state, level, pos, direction);
+    }
+
+    @Override
+    public boolean mcc$super$shouldCheckWeakPower(BlockState state, net.minecraft.world.level.SignalGetter level, BlockPos pos, Direction side) {
+        return super.shouldCheckWeakPower(state, level, pos, side);
     }
 
     @Override
