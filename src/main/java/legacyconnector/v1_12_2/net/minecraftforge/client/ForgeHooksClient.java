@@ -45,6 +45,14 @@ public class ForgeHooksClient {
         return event.getFOV();
     }
 
+    /** A block's model with every face showing the crack texture, for drawing the block being broken. */
+    public static IBakedModel getDamageModel(IBakedModel model, legacyconnector.v1_12_2.net.minecraft.client.renderer.texture.TextureAtlasSprite cracks,
+            legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world,
+            legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
+        var extended = state.getBlock().getExtendedState(state, world, pos);
+        return new legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.SimpleBakedModel.Builder(extended, model, cracks, pos).makeBakedModel();
+    }
+
     public static void setRenderLayer(BlockRenderLayer layer) {
         if (layer == null) MinecraftForgeClient.RENDER_LAYER.remove();
         else MinecraftForgeClient.RENDER_LAYER.set(layer);
