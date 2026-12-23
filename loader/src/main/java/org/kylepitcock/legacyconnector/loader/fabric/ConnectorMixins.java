@@ -54,6 +54,7 @@ final class ConnectorMixins {
     private static final String ARGUMENTS = "Lorg/spongepowered/asm/mixin/injection/ModifyArgs;";
     private static final String VARIABLE = "Lorg/spongepowered/asm/mixin/injection/ModifyVariable;";
     private static final String SURROGATE = "Lorg/spongepowered/asm/mixin/injection/Surrogate;";
+    private static final String WRAP = "Lcom/llamalad7/mixinextras/injector/wrapoperation/WrapOperation;";
     private static final Pattern METHOD = Pattern.compile("^(?:L([^;*]+);)?([A-Za-z0-9_$<>]+)(\\(.*)?$");
     private static final Pattern MEMBER = Pattern.compile("^(?:L([^;*]+);)?([A-Za-z0-9_$<>]+)(\\([^*]*|:[^*]+)?$");
     private static final Pattern CONSTRUCTION = Pattern.compile("^(\\([^)]*\\))L([A-Za-z0-9_$/]+);$");
@@ -131,8 +132,9 @@ final class ConnectorMixins {
      * Whether Connector's adapter ends in an error on a place only Mojang's code has, which leaves the whole mod out: a changed argument of a yes-or-no call
      * (NeoForge asks such questions through another call or a type check, and the adapter makes a redirect of the injector without the parameters one has),
      * an injection that captures local variables, when another method of the class has the place now (the adapter moves the injection there and counts past the
-     * handler's variables), and
-     * the breathing part of an entity's tick, which it looks for in a NeoForge method under a name that is not there.
+     * handler's variables), the breathing part of an entity's tick, which it looks for in a NeoForge method under a name that is not there, and
+     * two places it sends to a class of the old Forge: whether the item in use is a shield, and the entry a key mapping makes in the table of keys. Mixin
+     * stops the game when it does not find a class that a mixin names.
      */
     private static boolean adapterStops(AnnotationNode injector, List<String> targets, GameCode game) {
         boolean argument = injector.desc.equals(ARGUMENT) || injector.desc.equals(ARGUMENTS);
@@ -145,7 +147,11 @@ final class ConnectorMixins {
                     if (host != null) for (MethodNode code : host.methods) if (Boolean.TRUE.equals(place(a, null, code))) return true;
                 }
             }
-            if (target.contains("isEyeInFluid(") && list(value(injector, "method")).stream().anyMatch(m -> String.valueOf(m).contains("baseTick"))) return true;
+            String methods = String.valueOf(value(injector, "method"));
+            if (target.contains("isEyeInFluid(") && methods.contains("baseTick")) return true;
+            if (injector.desc.equals(WRAP) && target.contains("ItemStack;is(Lnet/minecraft/world/item/Item;)Z") && methods.contains("hurtCurrentlyUsedShield")) return true;
+            if (injector.desc.equals(REDIRECT) && target.contains("java/util/Map;put(") && methods.contains("resetMapping")
+                    && targets.contains("net/minecraft/client/KeyMapping")) return true;
         }
         return false;
     }
