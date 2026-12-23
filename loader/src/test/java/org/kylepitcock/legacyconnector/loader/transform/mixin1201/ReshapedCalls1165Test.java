@@ -82,6 +82,30 @@ class ReshapedCalls1165Test {
     }
 
     @Test
+    void modifyArgsSeesTheOldArgumentsOfALayerCall() {
+        String renderer = "net/minecraft/client/renderer/LevelRenderer", type = "Lnet/minecraft/client/renderer/RenderType;", pose = "Lcom/mojang/blaze3d/vertex/PoseStack;";
+        String args = "Lorg/spongepowered/asm/mixin/injection/invoke/arg/Args;", matrix = "Lorg/joml/Matrix4f;";
+        for (String[] c : new String[][] {{"(" + type + pose + "DDD)V", "0,-1,1,2,3"}, {"(" + type + pose + "DDD" + matrix + ")V", "0,-1,1,2,3,5"}}) {
+            CallShape1201.Row row = TargetRemap.callShape(renderer, "renderChunkLayer", c[0]);
+            at = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/At;");
+            at.values = new ArrayList<>(List.of("value", "INVOKE", "target", "L" + renderer + ";renderChunkLayer" + c[0]));
+            AnnotationNode a = new AnnotationNode(CallShape1201.MODIFY_ARGS);
+            a.values = new ArrayList<>(List.of("method", List.of("renderLevel"), "at", at));
+            ClassNode node = new ClassNode();
+            node.name = "mod/TheMixin";
+            handler = new MethodNode(Opcodes.ACC_PRIVATE, "hook", "(" + args + ")V", null, null);
+            handler.visibleAnnotations = new ArrayList<>(List.of(a));
+            node.methods.add(handler);
+            assertTrue(CallShape1201.wrap(node, handler, a, renderer, c[0], row));
+            MethodNode w = node.methods.get(1);
+            assertEquals(List.of("get(I)Ljava/lang/Object;", "viewPose(" + matrix + ")" + pose,
+                    "of(" + args + "Ljava/lang/String;[Ljava/lang/Object;)" + args, "hook(" + args + ")V"), calls(w), "no helper that binds textures");
+            for (var in : w.instructions) if (in instanceof org.objectweb.asm.tree.LdcInsnNode l) assertEquals(c[1], l.cst);
+            assertEquals("L" + renderer + ";renderSectionLayer(" + type + "DDD" + matrix + matrix + ")V", at.values.get(3));
+        }
+    }
+
+    @Test
     void onlyTheCopiesThatBecameCopyWithCountFollow() {
         String desc = "()L" + STACK + ";", hook = "(L" + STACK + ";)L" + STACK + ";";
         MethodNode w = wrap("INVOKE", STACK, "copy", desc, hook, 4);

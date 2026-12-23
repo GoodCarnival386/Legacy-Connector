@@ -43,6 +43,9 @@ import org.objectweb.asm.tree.VarInsnNode;
  * for 1.16's {@code state.isAir(level, pos)}); not for a handler that captures parameters itself. The old call may be a field read, its descriptor then
  * is {@code :type} (1.16's {@code options.renderDistance} is {@code getEffectiveRenderDistance()}).
  * <p>
+ * A {@code @ModifyArgs} handler of the old call gets its {@code Args} over the new call's ({@code OldArgs1201}): old arguments the row passes on are read
+ * and written there, the ones a helper makes are only handed over.
+ * <p>
  * A MixinExtras {@code @ModifyExpressionValue} of the old call needs no operands (column 8 may be {@code -}): the flags {@code val=Helper.method} (the new
  * call's value to the old one's meaning, {@code (newType) -> oldType}) and {@code back=Helper.method} (the handler's answer and the new call's value to
  * the value the method goes on with, {@code (oldType, newType) -> newType}) let it modify the new call's value: 1.20.1's Lure level of
@@ -172,6 +175,7 @@ public final class CallShape1201 {
      */
     public static boolean wrap(ClassNode node, MethodNode handler, AnnotationNode annotation, String oldOwner, String oldDesc, Row row) {
         if (MODIFY_EXPRESSION.equals(annotation.desc)) return wrapExpression(node, handler, annotation, oldDesc, row);
+        if (MODIFY_ARGS.equals(annotation.desc)) return wrapModifyArgs(node, handler, annotation, oldDesc, row);
         if (MODIFY_ARG.equals(annotation.desc)) return wrapModifyArg(node, handler, annotation, oldDesc, row);
         boolean wrapOp = WRAP_OPERATION.equals(annotation.desc);
         boolean condition = WRAP_WITH_CONDITION.contains(annotation.desc);
@@ -367,6 +371,71 @@ public final class CallShape1201 {
     }
 
     static final String MODIFY_ARG = "Lorg/spongepowered/asm/mixin/injection/ModifyArg;";
+    static final String MODIFY_ARGS = "Lorg/spongepowered/asm/mixin/injection/ModifyArgs;";
+    private static final String ARGS = "org/spongepowered/asm/mixin/injection/invoke/arg/Args";
+
+    /** A {@code @ModifyArgs} of the old call: a wrapper of the new call hands the handler the old arguments ({@code OldArgs1201.of}). */
+    private static boolean wrapModifyArgs(ClassNode node, MethodNode handler, AnnotationNode annotation, String oldDesc, Row row) {
+        if (!handler.desc.equals("(L" + ARGS + ";)V") || oldDesc.startsWith(":") || !row.ordinals().isEmpty()) return false;
+        Type[] oldArgs = Type.getArgumentTypes(oldDesc);
+        Type[] newArgs = Type.getArgumentTypes(row.newDesc());
+        int receiver = row.newStatic() ? 0 : 1;
+        if (row.operands().size() != oldArgs.length + 1) return false;
+        boolean isStatic = (handler.access & Opcodes.ACC_STATIC) != 0;
+        String name = handler.name + "$mcc1201args";
+        for (MethodNode m : node.methods) if (m.name.equals(name)) return false;
+        int args = isStatic ? 0 : 1;
+        MethodNode w = new MethodNode(Opcodes.ACC_PRIVATE | Opcodes.ACC_SYNTHETIC | (isStatic ? Opcodes.ACC_STATIC : 0), name, handler.desc, null, null);
+        InsnList made = new InsnList();
+        StringBuilder places = new StringBuilder();
+        for (int p = 0; p < oldArgs.length; p++) {
+            String tok = row.operands().get(p + 1).trim();
+            int at = tok.indexOf('@');
+            int place = -1;
+            if (at < 0) {
+                if (!tok.matches("\\d+")) return false;
+                place = Integer.parseInt(tok) - receiver;
+                if (place < 0 || place >= newArgs.length || !newArgs[place].equals(oldArgs[p])) return false;
+            } else {
+                // made from an object argument of the new call, or from nothing
+                if (oldArgs[p].getSort() < Type.ARRAY) return false;
+                made.add(new InsnNode(Opcodes.DUP));
+                made.add(new org.objectweb.asm.tree.IntInsnNode(Opcodes.BIPUSH, p));
+                String from = "";
+                if (at < tok.length() - 1) {
+                    if (!tok.substring(at + 1).matches("\\d+")) return false;
+                    int source = Integer.parseInt(tok.substring(at + 1)) - receiver;
+                    if (source < 0 || source >= newArgs.length || newArgs[source].getSort() < Type.ARRAY) return false;
+                    made.add(new VarInsnNode(Opcodes.ALOAD, args));
+                    made.add(new org.objectweb.asm.tree.IntInsnNode(Opcodes.BIPUSH, source));
+                    made.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, ARGS, "get", "(I)Ljava/lang/Object;", false));
+                    made.add(new org.objectweb.asm.tree.TypeInsnNode(Opcodes.CHECKCAST, newArgs[source].getInternalName()));
+                    from = newArgs[source].getDescriptor();
+                }
+                made.add(helper(tok.substring(0, at), "(" + from + ")" + oldArgs[p].getDescriptor()));
+                made.add(new InsnNode(Opcodes.AASTORE));
+            }
+            places.append(p == 0 ? "" : ",").append(place);
+        }
+        if (!isStatic) w.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        w.instructions.add(new VarInsnNode(Opcodes.ALOAD, args));
+        w.instructions.add(new org.objectweb.asm.tree.LdcInsnNode(places.toString()));
+        w.instructions.add(new org.objectweb.asm.tree.IntInsnNode(Opcodes.BIPUSH, oldArgs.length));
+        w.instructions.add(new org.objectweb.asm.tree.TypeInsnNode(Opcodes.ANEWARRAY, "java/lang/Object"));
+        w.instructions.add(made);
+        w.instructions.add(helper("OldArgs1201.of", "(L" + ARGS + ";Ljava/lang/String;[Ljava/lang/Object;)L" + ARGS + ";"));
+        boolean itf = (node.access & Opcodes.ACC_INTERFACE) != 0;
+        w.instructions.add(new MethodInsnNode(isStatic ? Opcodes.INVOKESTATIC : Opcodes.INVOKESPECIAL, node.name, handler.name, handler.desc, itf));
+        w.instructions.add(new InsnNode(Opcodes.RETURN));
+        w.maxLocals = args + 1;
+        w.maxStack = 9;
+        for (List<AnnotationNode> l : java.util.Arrays.asList(handler.invisibleAnnotations, handler.visibleAnnotations)) if (l != null) l.remove(annotation);
+        TargetRemap.retire(handler);
+        setTarget(annotation, row.target());
+        w.visibleAnnotations = new ArrayList<>(List.of(annotation));
+        node.methods.add(w);
+        return true;
+    }
 
     /**
      * A {@code @ModifyArg} (explicit {@code index}) of the old call: it modifies the new call's argument that the row's operand map makes the old one
