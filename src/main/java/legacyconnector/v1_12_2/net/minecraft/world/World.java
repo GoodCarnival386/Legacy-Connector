@@ -1973,6 +1973,24 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     private static int spawnFailures;
 
     /**
+     * {@code Chunk.addEntity}: the entity is in the world from here on, without the join event {@link #spawnEntity} posts. Mods call it from inside that
+     * event to swap one entity for another (Flux Networks' fireproof item, Lootr's cart), where a second event would run them again.
+     */
+    public void mcc$addWithoutEvent(Entity entity) {
+        if (entity == null || shifted()) return;
+        if (!(mcc$liveLevel() instanceof ServerLevel sl)) {
+            if (!(entity instanceof EntityPlayer)) spawnEntity(entity); // a generation region or a client level has no event to leave out
+            return;
+        }
+        var modern = modernOf(entity);
+        if (modern == null) modern = org.kylepitcock.legacyconnector.v1_12_2.bridge.WorldBridge1122.hostEntity(this, entity);
+        if (modern == null || modern instanceof net.minecraft.world.entity.player.Player || modern.isAddedToLevel() || modern.isRemoved() || modern.level() != sl) return;
+        if (Entity.mcc$get$world(entity) == null) Entity.mcc$set$world(entity, this);
+        mcc$entityListKey = Long.MIN_VALUE;
+        if (sl.entityManager.addNewEntityWithoutEvent(modern)) modern.onAddedToLevel();
+    }
+
+    /**
      * Adds the entity to the world. A legacy entity is added through its modern counterpart; one the layer cannot host yet is not
      * added (logged, throttled).
      */
