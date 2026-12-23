@@ -40,3 +40,15 @@ the game's fields; with a batching mod's own source read the batch counts only.
   The Betweenlands is not on Modrinth, so neither has a pin or runs on GitHub: `SEARCH_EXTRA=<test jars>`, `NOPERF=1` for the first.
 - `batches1122-galacticraft` (group `new`) is the same measurement with a mod the runners can fetch.
 - To decide: `uniforms: N sent` of `-all` against `-changed` says how many calls go away; `PICTURE differs` rules the cache out as it is. Milliseconds need a real GPU.
+
+## Decision: the uniform cache stays off
+
+Run on nightly code (`batches1122-galacticraft`, Mesa, NOPERF): 48 of 204 uniforms left out per frame at the blocks, 64 of 222 with the overlay, pictures the same.
+
+- Ruled out by the code now: a program the game only believes bound, a program left bound, uniform calls through `GlStateManager` (inside `apply()` too), programs deleted
+  or linked (reload, a reused id), a uniform whose location changed, raw programs of 1.16 mods.
+- Not ruled out: a native mod's own LWJGL calls. A raw `glUniform` between `apply()` and `clear()` and `glProgramUniform` pass neither the game nor the layer. The game
+  overwrites such a value with the next batch; the cache would keep it until the value changes. No jar in `run-perfmods` names `glProgramUniform`; Iris, Sodium,
+  Colorwheel and Iris Veil Compat call `glUniform` raw (found by name in the classes; not read whether any does so while a program of ours is bound).
+- With the switch on the programs are a subclass of `ShaderInstance`. Iris looks at a shader's class (`MixinShaderInstance`, `getClass()`) to decide whether to skip it; not tested.
+- The gain is small at these views: 48 to 64 `glUniform` calls of a frame. The doors, the Beam Origin and the rift were not measured.
