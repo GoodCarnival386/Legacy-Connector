@@ -68,6 +68,8 @@ public final class Blaze1165 {
                     VertexFormat.IndexType.least(vertices)));
             if (RenderSystem.getShader() != null) BufferUploader.drawWithShader(mesh);
             else mesh.close(); // nothing to draw with: skipped rather than failing the frame
+        } finally {
+            java.lang.ref.Reference.reachabilityFence(buffer); // only its address was used: a direct buffer nobody else holds stays until it is copied
         }
     }
 }
