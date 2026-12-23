@@ -343,6 +343,12 @@ public final class Misc1152 {
                 net.minecraft.util.valueproviders.UniformInt.of(2, Math.max(2, Math.min(8, radius - 1))), halfHeight, targets);
     }
 
+    /** 1.14's and 1.15's {@code DamageSource.fireball(projectile, owner)}: any hurting projectile (1.16: fireballs only, wither skulls got their own). */
+    public static net.minecraft.world.damagesource.DamageSource fireball(net.minecraft.world.entity.projectile.AbstractHurtingProjectile projectile,
+            net.minecraft.world.entity.Entity owner) {
+        return org.kylepitcock.legacyconnector.v1_19_2.migrate.Damage1192.fireball(projectile, owner);
+    }
+
     /** 1.14's and 1.15's {@code DiskConfiguration.radius}: the disk was 2 to {@code radius - 1} blocks wide ({@link #disk}). */
     public static int diskRadius(net.minecraft.world.level.levelgen.feature.configurations.DiskConfiguration config) {
         return config.radius().getMaxValue() + 1;

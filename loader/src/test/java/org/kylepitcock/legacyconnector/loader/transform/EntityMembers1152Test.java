@@ -198,4 +198,23 @@ class EntityMembers1152Test {
             assertEquals("IcePatchFeature1171.field", insn(s, new FieldInsnNode(Opcodes.GETSTATIC, feature + "Feature", "ICE_PATCH", "L" + feature + "Feature;")).get(0), s);
         }
     }
+
+    @Test
+    void biomeSourcesAndFireballs() {
+        String source = MC + "world/level/biome/BiomeSource", damage = "L" + MC + "world/damagesource/DamageSource;";
+        for (String s : List.of("1.14.4", "1.15.2", "1.16.5", "1.17.1")) {
+            for (String[] f : new String[][] {{"supportedStructures", "Ljava/util/Map;"}, {"surfaceBlocks", "Ljava/util/Set;"}}) {
+                MethodNode m = new MethodNode(Opcodes.ACC_PUBLIC, "f", "()V", null, null);
+                m.instructions.add(new FieldInsnNode(Opcodes.GETFIELD, "mod/Own", f[0], f[1]));
+                m.instructions.add(new InsnNode(Opcodes.RETURN));
+                migrate(s, source, m);
+                assertEquals(List.of("BiomeMembers1165." + f[0]), calls(m), s + " " + f[0]);
+            }
+        }
+        for (String s : OLD) {
+            assertEquals(List.of("Generation1152.playerSpawnBiomes"), insn(s, new FieldInsnNode(Opcodes.GETSTATIC, source, "PLAYER_SPAWN_BIOMES", "Ljava/util/List;")), s);
+            assertEquals(List.of("Misc1152.fireball"), insn(s, new MethodInsnNode(Opcodes.INVOKESTATIC, MC + "world/damagesource/DamageSource", "fireball",
+                    "(L" + ENTITY + "projectile/AbstractHurtingProjectile;L" + ENTITY + "Entity;)" + damage, false)), s);
+        }
+    }
 }
