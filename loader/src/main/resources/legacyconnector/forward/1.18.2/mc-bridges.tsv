@@ -90,3 +90,5 @@ net/minecraft/world/level/block/Block	getAiPathNodeType	(Lnet/minecraft/world/le
 net/minecraft/world/entity/vehicle/AbstractMinecart	getCartItem	()Lnet/minecraft/world/item/ItemStack;	getPickResult	()Lnet/minecraft/world/item/ItemStack;	-	-	-
 # how a block is moved off the middle: a property since 1.19 (BlockAnswers1182)
 net/minecraft/world/level/block/Block	getOffsetType	()Lnet/minecraft/world/level/block/state/BlockBehaviour$OffsetType;	getOffsetType	()Lnet/minecraft/world/level/block/state/BlockBehaviour$OffsetType;	-	mark:org/kylepitcock/legacyconnector/v1_18_2/migrate/BlockAnswers1182$OffsetSource	-
+# Forge's canBeRiddenInWater(rider), until 1.18.2
+net/minecraft/world/entity/Entity	canBeRiddenInWater	(Lnet/minecraft/world/entity/Entity;)Z	dismountsUnderwater	()Z	org/kylepitcock/legacyconnector/v1_19_2/migrate/Entities1192.rider@this	org/kylepitcock/legacyconnector/v1_19_2/migrate/Entities1192.dismounts	-

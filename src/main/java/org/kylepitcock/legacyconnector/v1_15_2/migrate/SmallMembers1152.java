@@ -27,9 +27,9 @@ public final class SmallMembers1152 {
         if (stack.is(Items.MILK_BUCKET)) effect.getCures().add(EffectCures.MILK);
     }
 
-    /** {@code Component.flattenStyle(text)}: a copy that carries the whole style itself. */
+    /** {@code Component.flattenStyle(text)}: a copy that carries the style itself, without the siblings (the game asked it for each of them). */
     public static Component flattenStyle(Component text) {
-        return text.copy();
+        return text.plainCopy().setStyle(text.getStyle());
     }
 
     /** {@code event.getAttacker()}: the one whose hit the entity is just taking, set before the knock back. */

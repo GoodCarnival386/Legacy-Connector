@@ -13,28 +13,13 @@ import net.minecraft.world.level.portal.DimensionTransition;
  * left the old level before the call, the old entity was removed after it. A teleporter that calls {@code reposition} gets the whole 1.21.1 move there. One
  * that does not (the usual shape of generated mods) places the traveller itself: {@code player.setLevel(to)}, {@code to.addDuringPortalTeleport(player)}. The
  * client was then never told of the new level and the player stayed in both. For such a player the add ({@link #addDuringTeleport}) makes the 1.21.1 move to
- * where the teleporter has put the player; for another entity the original is removed once its copy stands in the new level.</p>
+ * where the teleporter has put the player; for another entity the original is removed once its copy stands in the new level. The decisions are in
+ * {@link TeleporterTravel1201}.</p>
  */
 public final class DimensionTravel1201 {
     private DimensionTravel1201() {}
 
-    /** One {@code placeEntity} call in progress. */
-    private static final class Travel {
-        final Entity entity;
-        final ServerLevel from;
-        final ServerLevel to;
-        final Travel outer;
-        boolean moved;
-
-        Travel(Entity entity, ServerLevel from, ServerLevel to, Travel outer) {
-            this.entity = entity;
-            this.from = from;
-            this.to = to;
-            this.outer = outer;
-        }
-    }
-
-    private static final ThreadLocal<Travel> CURRENT = new ThreadLocal<>();
+    private static final TeleporterTravel1201<Entity, ServerLevel> TRAVEL = new TeleporterTravel1201<>(new Server());
 
     public static Entity changeDimension(Entity entity, ServerLevel level, ITeleporter teleporter) {
         LegacyPortalInfo same = here(entity);
@@ -42,55 +27,72 @@ public final class DimensionTravel1201 {
         if (!((Object) teleporter instanceof ITeleporter) || !(entity.level() instanceof ServerLevel from)) return entity.changeDimension(transition(level, same));
         LegacyPortalInfo asked = teleporter.getPortalInfo(entity, level, destination -> same);
         DimensionTransition transition = transition(level, asked == null ? same : asked);
-        Travel travel = new Travel(entity, from, level, CURRENT.get());
-        CURRENT.set(travel);
-        Entity placed;
-        try {
-            placed = teleporter.placeEntity(entity, from, level, entity.getYRot(), repositioned -> {
-                travel.moved = true;
-                return entity.changeDimension(transition);
-            });
-            if (!travel.moved && from != level) finish(travel, placed);
-        } finally {
-            if (travel.outer == null) CURRENT.remove();
-            else CURRENT.set(travel.outer);
-        }
-        return placed;
-    }
-
-    /** What Forge did around a {@code placeEntity} that never asked for the vanilla move. */
-    private static void finish(Travel travel, Entity placed) {
-        if (travel.entity instanceof ServerPlayer player) {
-            // the level was set and the player never added to it
-            if (player.serverLevel() == travel.to && !travel.to.players().contains(player)) movePlayer(travel, player);
-        } else if (placed != null && placed != travel.entity && placed.level() == travel.to && !travel.entity.isRemoved()) {
-            travel.entity.setRemoved(Entity.RemovalReason.CHANGED_DIMENSION);
-        }
+        return TRAVEL.travel(entity, level, () -> entity.changeDimension(transition),
+                reposition -> teleporter.placeEntity(entity, from, level, entity.getYRot(), spawnPortal -> reposition.get()));
     }
 
     /** {@code level.addDuringPortalTeleport(player)} and {@code addDuringCommandTeleport(player)}. */
     public static void addDuringTeleport(ServerLevel level, ServerPlayer player) {
-        for (Travel t = CURRENT.get(); t != null; t = t.outer) {
-            if (t.entity == player && !t.moved && t.to == level && t.from != level) {
-                movePlayer(t, player);
-                return;
-            }
-        }
-        level.addDuringTeleport(player);
-    }
-
-    /** The 1.21.1 move of a player whose level field a teleporter has already changed: it starts from the level the player is still listed in. */
-    private static void movePlayer(Travel travel, ServerPlayer player) {
-        travel.moved = true;
-        player.setServerLevel(travel.from);
-        player.changeDimension(transition(travel.to, here(player)));
+        TRAVEL.add(level, player);
     }
 
     private static LegacyPortalInfo here(Entity entity) {
         return new LegacyPortalInfo(entity.position(), entity.getDeltaMovement(), entity.getYRot(), entity.getXRot());
     }
 
-    static DimensionTransition transition(ServerLevel level, LegacyPortalInfo info) {
+    private static DimensionTransition transition(ServerLevel level, LegacyPortalInfo info) {
         return new DimensionTransition(level, info.pos, info.speed, info.yRot, info.xRot, DimensionTransition.DO_NOTHING);
+    }
+
+    private static final class Server implements TeleporterTravel1201.Game<Entity, ServerLevel> {
+        @Override
+        public boolean isPlayer(Entity entity) {
+            return entity instanceof ServerPlayer;
+        }
+
+        @Override
+        public ServerLevel level(Entity entity) {
+            return entity.level() instanceof ServerLevel level ? level : null;
+        }
+
+        @Override
+        public void setLevel(Entity entity, ServerLevel level) {
+            ((ServerPlayer) entity).setServerLevel(level);
+        }
+
+        @Override
+        public boolean holds(ServerLevel level, Entity entity) {
+            return entity instanceof ServerPlayer player ? level.players().contains(player) : level.getEntity(entity.getId()) == entity;
+        }
+
+        @Override
+        public Entity move(Entity player, ServerLevel to) {
+            return player.changeDimension(transition(to, here(player)));
+        }
+
+        @Override
+        public void add(ServerLevel level, Entity player) {
+            level.addDuringTeleport(player);
+        }
+
+        @Override
+        public boolean allowed(Entity entity, ServerLevel to) {
+            return net.neoforged.neoforge.common.CommonHooks.onTravelToDimension(entity, to.dimension());
+        }
+
+        @Override
+        public void leave(Entity original) {
+            original.setRemoved(Entity.RemovalReason.CHANGED_DIMENSION);
+        }
+
+        @Override
+        public void discard(Entity copy) {
+            copy.discard();
+        }
+
+        @Override
+        public boolean isRemoved(Entity entity) {
+            return entity.isRemoved();
+        }
     }
 }
