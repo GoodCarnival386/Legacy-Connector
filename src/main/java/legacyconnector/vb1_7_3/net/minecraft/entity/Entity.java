@@ -260,8 +260,11 @@ public abstract class Entity {
     public boolean isInFluid(legacyconnector.vb1_7_3.net.minecraft.block.material.Material material){
         if(material==null||!material.isFluid())return false;
         if(mcc$modern!=null){
-            if(material==legacyconnector.vb1_7_3.net.minecraft.block.material.Material.WATER)return mcc$modern.isEyeInFluid(net.minecraft.tags.FluidTags.WATER);
-            if(material==legacyconnector.vb1_7_3.net.minecraft.block.material.Material.LAVA)return mcc$modern.isEyeInFluid(net.minecraft.tags.FluidTags.LAVA);
+            if(material==legacyconnector.vb1_7_3.net.minecraft.block.material.Material.WATER&&mcc$modern.isEyeInFluid(net.minecraft.tags.FluidTags.WATER))return true;
+            if(material==legacyconnector.vb1_7_3.net.minecraft.block.material.Material.LAVA&&mcc$modern.isEyeInFluid(net.minecraft.tags.FluidTags.LAVA))return true;
+            // the game's own liquids are answered above, with their surface; a mod's liquid of the same material (oil) below, by its block
+            var liquid=mcc$modern.level().getFluidState(net.minecraft.core.BlockPos.containing(x,y+getEyeHeight(),z));
+            if(liquid.is(net.minecraft.tags.FluidTags.WATER)||liquid.is(net.minecraft.tags.FluidTags.LAVA))return false;
         }
         if(world==null)return false;
         double eye=y+getEyeHeight();int bx=(int)Math.floor(x),by=(int)Math.floor(eye),bz=(int)Math.floor(z);

@@ -128,6 +128,13 @@ public final class Client1122 {
                 public net.minecraft.client.gui.Font getFont(net.minecraft.world.item.ItemStack stack, FontContext context) {
                     return LegacyFont1122.forItem(stack);
                 }
+
+                // Forge's Item.renderHelmetOverlay: what a worn helmet draws over the view (gas masks, goggles)
+                @Override
+                public void renderHelmetOverlay(net.minecraft.world.item.ItemStack stack, net.minecraft.world.entity.player.Player player,
+                        net.minecraft.client.gui.GuiGraphics graphics, net.minecraft.client.DeltaTracker partial) {
+                    ClientEvents1122.helmetOverlay(stack, graphics, partial.getGameTimeDeltaPartialTick(false));
+                }
             };
             for (var item : org.kylepitcock.legacyconnector.v1_12_2.bridge.ItemBridge1122.modItems()) {
                 // a name another hosted version registered first stays that version's item (LegacyRegistrar keeps the first): not ours to draw

@@ -529,7 +529,7 @@ public class Item extends IForgeRegistryEntry.Impl<Item> {
         return com.google.common.collect.ImmutableMap.of();
     }
 
-    /** Forge: draws an overlay when the item is worn on the head (client; the modern game draws its own overlays). */
+    /** Forge: draws an overlay when the item is worn on the head, in first person. */
     public void renderHelmetOverlay(ItemStack stack, legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player,
             legacyconnector.v1_12_2.net.minecraft.client.gui.ScaledResolution resolution, float partialTicks) {
     }
