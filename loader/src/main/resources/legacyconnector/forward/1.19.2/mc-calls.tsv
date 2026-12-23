@@ -2117,3 +2117,6 @@ net/minecraft/world/level/levelgen/WorldGenSettings	levels	()Lcom/google/common/
 net/minecraft/resources/RegistryDataLoader$RegistryData	<init>	(Lnet/minecraft/resources/ResourceKey;Lcom/mojang/serialization/Codec;Lcom/mojang/serialization/Codec;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/DataRegistries1192	registryData	-
 net/minecraft/resources/RegistryDataLoader$RegistryData	<init>	(Lnet/minecraft/resources/ResourceKey;Lcom/mojang/serialization/Codec;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/DataRegistries1192	registryData	-
 net/neoforged/neoforge/registries/DataPackRegistriesHooks	addRegistryCodec	(Lnet/minecraft/resources/RegistryDataLoader$RegistryData;)V	org/kylepitcock/legacyconnector/v1_19_2/migrate/DataRegistries1192	addRegistryCodec	-
+# behaviours that became factory methods in 1.19.3
+net/minecraft/world/entity/ai/behavior/FlyingRandomStroll	<init>	(F)V	net/minecraft/world/entity/ai/behavior/RandomStroll	fly	(F)Lnet/minecraft/world/entity/ai/behavior/BehaviorControl;
+net/minecraft/world/entity/ai/behavior/TryFindLand	<init>	(IF)V	net/minecraft/world/entity/ai/behavior/TryFindLand	create	(IF)Lnet/minecraft/world/entity/ai/behavior/BehaviorControl;
