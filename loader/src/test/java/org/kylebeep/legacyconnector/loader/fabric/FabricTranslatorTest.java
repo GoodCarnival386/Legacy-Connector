@@ -43,12 +43,15 @@ class FabricTranslatorTest {
     private static final List<String> TINY = List.of("tiny\t2\t0\tofficial\tintermediary",
             "c\ta\tnet/minecraft/class_2248", "\tm\t(Lb;)La;\tc\tmethod_9564", "\tf\tI\tc\tfield_10640",
             "c\tb\tnet/minecraft/class_4970$class_2251", "\tm\t()Lb;\ta\tmethod_9637",
-            "c\td\tnet/minecraft/class_1297", "\tm\t()V\ta\tmethod_5773", "\tf\tI\tb\tfield_6012");
+            "c\td\tnet/minecraft/class_1297", "\tm\t()V\ta\tmethod_5773", "\tf\tI\tb\tfield_6012",
+            "c\te\tnet/minecraft/class_1845", "\tm\t(Lf;Lg;Lf;)V\ta\tmethod_8074", "c\tf\tnet/minecraft/class_1842", "c\tg\tnet/minecraft/class_1792");
     private static final List<String> MOJANG = List.of("# made for the test",
             "net.minecraft.world.level.block.Block -> a:", "    12:14:net.minecraft.world.level.block.Block make(net.minecraft.world.level.block.state.BlockBehaviour$Properties) -> c",
             "    int size -> c",
             "net.minecraft.world.level.block.state.BlockBehaviour$Properties -> b:", "    1:1:net.minecraft.world.level.block.state.BlockBehaviour$Properties of():20:20 -> a",
-            "net.minecraft.world.entity.Entity -> d:", "    5:6:void tick() -> a", "    int tickCount -> b");
+            "net.minecraft.world.entity.Entity -> d:", "    5:6:void tick() -> a", "    int tickCount -> b",
+            "net.minecraft.world.item.alchemy.PotionBrewing -> e:", "    7:8:void addMix(net.minecraft.world.item.alchemy.Potion,net.minecraft.world.item.Item,net.minecraft.world.item.alchemy.Potion) -> a",
+            "net.minecraft.world.item.alchemy.Potion -> f:", "net.minecraft.world.item.Item -> g:");
 
     private static FabricNameTable table() throws Exception {
         List<String> report = new ArrayList<>();
@@ -64,7 +67,8 @@ class FabricTranslatorTest {
     void tinyV1GivesTheSameRowsAsV2() {
         List<String> v1 = List.of("v1\tofficial\tintermediary", "CLASS\ta\tnet/minecraft/class_2248", "CLASS\tb\tnet/minecraft/class_4970$class_2251",
                 "CLASS\td\tnet/minecraft/class_1297", "FIELD\ta\tI\tc\tfield_10640", "FIELD\td\tI\tb\tfield_6012",
-                "METHOD\ta\t(Lb;)La;\tc\tmethod_9564", "METHOD\tb\t()Lb;\ta\tmethod_9637", "METHOD\td\t()V\ta\tmethod_5773");
+                "METHOD\ta\t(Lb;)La;\tc\tmethod_9564", "METHOD\tb\t()Lb;\ta\tmethod_9637", "METHOD\td\t()V\ta\tmethod_5773",
+                "CLASS\te\tnet/minecraft/class_1845", "CLASS\tf\tnet/minecraft/class_1842", "CLASS\tg\tnet/minecraft/class_1792", "METHOD\te\t(Lf;Lg;Lf;)V\ta\tmethod_8074");
         var rows = FabricNameTable.join(v1, MOJANG, new ArrayList<>());
         org.junit.jupiter.api.Assertions.assertEquals(FabricNameTable.join(TINY, MOJANG, new ArrayList<>()), rows);
         org.junit.jupiter.api.Assertions.assertEquals("tickCount", rows.get("m\tfield_6012"));
@@ -222,6 +226,7 @@ class FabricTranslatorTest {
         JsonObject config = JsonParser.parseString(new String(out.get("my.mixins.json"), StandardCharsets.UTF_8)).getAsJsonObject();
         assertEquals(FabricTranslator.REFMAP, config.get("refmap").getAsString());
         assertNotNull(out.get(FabricTranslator.REFMAP));
+        assertNull(out.get("my-refmap.json"), "read into the annotations, asked no more");
 
         String access = new String(out.get("META-INF/accesstransformer.cfg"), StandardCharsets.UTF_8);
         assertTrue(access.contains("public net.minecraft.world.entity.Entity tickCount"), access);
@@ -235,6 +240,53 @@ class FabricTranslatorTest {
 
         Map<String, byte[]> nested = FabricTranslator.read(out.get("META-INF/jars/mylib.jar"));
         assertEquals("kept", new String(nested.get("lib/data.txt"), StandardCharsets.UTF_8));
+    }
+
+    /** An invoker of a method 1.21.1 lacks has the helper of the plain call, found by its Mojang name (the refmap's intermediary one lost the brewing recipes). */
+    @Test
+    void anInvokerOfAGoneMethodCallsTheHelperOfThePlainCall(@TempDir Path temp) throws Exception {
+        String desc = "(Lnet/minecraft/class_1842;Lnet/minecraft/class_1792;Lnet/minecraft/class_1842;)V";
+        ClassNode invoker = node(accessor());
+        invoker.name = "my/mod/mixin/BrewingInvoker";
+        invoker.invisibleAnnotations.get(0).values.set(1, new ArrayList<>(List.of(Type.getObjectType("net/minecraft/class_1845"))));
+        invoker.methods.clear();
+        MethodNode m = new MethodNode(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "invokeAddMix", desc, null, null);
+        AnnotationNode a = new AnnotationNode(FabricNames.INVOKER);
+        a.values = new ArrayList<>(List.of("value", "addMix"));
+        m.visibleAnnotations = new ArrayList<>(List.of(a));
+        m.visitInsn(Opcodes.RETURN);
+        m.visitMaxs(0, 3);
+        invoker.methods.add(m);
+        ClassNode main = new ClassNode();
+        main.visit(Opcodes.V17, Opcodes.ACC_PUBLIC, "my/mod/Main", null, "java/lang/Object", null);
+        MethodNode brew = new MethodNode(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "brew", desc, null, null);
+        for (int i = 0; i < 3; i++) brew.visitVarInsn(Opcodes.ALOAD, i);
+        brew.visitMethodInsn(Opcodes.INVOKESTATIC, invoker.name, "invokeAddMix", desc, true);
+        brew.visitInsn(Opcodes.RETURN);
+        brew.visitMaxs(3, 3);
+        main.methods.add(brew);
+        Map<String, byte[]> e = new LinkedHashMap<>();
+        e.put("fabric.mod.json", bytes("{\"schemaVersion\":1,\"id\":\"brews\",\"version\":\"1.0\",\"mixins\":[\"b.mixins.json\"],\"depends\":{\"minecraft\":\"~1.20\"}}"));
+        e.put("b.mixins.json", bytes("{\"package\":\"my.mod.mixin\",\"refmap\":\"b-refmap.json\",\"mixins\":[\"BrewingInvoker\",null],\"client\":[null]}"));
+        e.put("b-refmap.json", bytes("{\"mappings\":{\"my/mod/mixin/BrewingInvoker\":{\"addMix\":\"method_8074" + desc + "\"}}}"));
+        for (ClassNode n : List.of(invoker, main)) {
+            ClassWriter w = new ClassWriter(0);
+            n.accept(w);
+            e.put(n.name + ".class", w.toByteArray());
+        }
+        Path jar = temp.resolve("brews.jar");
+        Files.write(jar, FabricTranslator.zip(e));
+        FabricTranslator t = new FabricTranslator(ShimIndex.empty(), Files.createDirectory(temp.resolve("work")), table());
+        t.add(jar);
+        var result = t.translate(temp.resolve("out")).get(0);
+        assertNull(result.failure);
+        Map<String, byte[]> out = FabricTranslator.read(Files.readAllBytes(result.output));
+        assertFalse(new String(out.get("b.mixins.json"), StandardCharsets.UTF_8).contains("null"), "an empty place in a list is no mixin");
+        List<String> calls = new ArrayList<>();
+        for (MethodNode x : node(out.get("my/mod/Main.class")).methods) {
+            for (var in : x.instructions) if (in instanceof MethodInsnNode c) calls.add(c.owner + "." + c.name);
+        }
+        assertTrue(calls.contains("org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyBrewing.addPotionMix"), calls.toString());
     }
 
     @Test

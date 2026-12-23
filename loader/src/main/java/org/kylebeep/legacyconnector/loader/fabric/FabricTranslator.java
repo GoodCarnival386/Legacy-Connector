@@ -196,11 +196,18 @@ public final class FabricTranslator {
                 }
                 u.nested.put(path, unit(name, source, inner, content, depth + 1, budget));
             }
+            java.util.Set<String> refmaps = new java.util.LinkedHashSet<>();
             for (String config : u.meta.mixins()) {
                 JsonObject c = json(entries.get(config));
-                if (c == null || !c.has("refmap")) continue;
-                JsonObject refmap = json(entries.get(c.get("refmap").getAsString()));
-                if (refmap != null) names.addRefmap(refmap);
+                if (c != null && c.has("refmap") && c.get("refmap").isJsonPrimitive()) refmaps.add(c.get("refmap").getAsString());
+            }
+            for (String refmapFile : refmaps) {
+                JsonObject refmap = json(entries.get(refmapFile));
+                if (refmap == null) continue;
+                names.addRefmap(refmap);
+                // its answers are in the annotations now; left in the jar, the transformer asked it again and wrote the intermediary name over the Mojang
+                // one (an @Invoker of a method 1.21.1 lacks: addMix became method_8074, which no row knows)
+                entries.remove(refmapFile);
             }
             String widener = u.meta.accessWidener();
             if (widener != null && entries.get(widener) != null) access = names.accessWidener(new String(entries.remove(widener), StandardCharsets.UTF_8));
@@ -358,7 +365,7 @@ public final class FabricTranslator {
         if (meta != null) for (String config : meta.mixins()) {
             JsonObject c = json(out.get(config));
             if (c == null || !c.has("package") || !c.has("client") || !c.get("client").isJsonArray()) continue;
-            for (var name : c.getAsJsonArray("client")) found.add((c.get("package").getAsString() + "." + name.getAsString()).replace('.', '/') + ".class");
+            for (var name : c.getAsJsonArray("client")) if (name.isJsonPrimitive()) found.add((c.get("package").getAsString() + "." + name.getAsString()).replace('.', '/') + ".class");
         }
         return found;
     }
@@ -369,6 +376,10 @@ public final class FabricTranslator {
             JsonObject c = json(out.get(config));
             if (c == null) continue;
             c.addProperty("refmap", REFMAP);
+            // a null in a list (a comma too many when the config was written) is no mixin: Mixin skips it, the tools that read the config after us may not
+            for (String list : new String[] {"mixins", "client", "server"}) {
+                if (c.has(list) && c.get(list).isJsonArray()) for (var i = c.getAsJsonArray(list).iterator(); i.hasNext(); ) if (i.next().isJsonNull()) i.remove();
+            }
             out.put(config, c.toString().getBytes(StandardCharsets.UTF_8));
             any = true;
         }
