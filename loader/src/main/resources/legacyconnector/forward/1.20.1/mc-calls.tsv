@@ -3002,3 +3002,6 @@ net/minecraft/resources/RegistryDataLoader	createContext	(Lnet/minecraft/core/Re
 net/minecraft/world/level/LevelAccessor	levelEvent	(Lnet/minecraft/world/entity/player/Player;ILnet/minecraft/core/BlockPos;I)V@outside	LevelEvents1201	levelEvent	-
 net/minecraft/world/level/LevelAccessor	levelEvent	(ILnet/minecraft/core/BlockPos;I)V@outside	LevelEvents1201	levelEvent	-
 net/minecraft/world/item/BoneMealItem	addGrowthParticles	(Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/core/BlockPos;I)V	LevelEvents1201	addGrowthParticles	-
+# --- Fabric round 17: Horse.equipArmor(player, stack) is AbstractHorse.equipBodyArmor; PacketListener.shouldPropagateHandlingExceptions() is gone
+net/minecraft/world/entity/animal/horse/Horse	equipArmor	(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/item/ItemStack;)V	RemovedCalls1201	equipHorseArmor	(Lnet/minecraft/world/entity/animal/horse/AbstractHorse;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/item/ItemStack;)V
+net/minecraft/network/PacketListener	shouldPropagateHandlingExceptions	()Z	RemovedCalls1201	propagatesHandlingExceptions	-
