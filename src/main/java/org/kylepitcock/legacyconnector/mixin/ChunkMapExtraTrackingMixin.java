@@ -112,4 +112,9 @@ public abstract class ChunkMapExtraTrackingMixin implements ExtraChunkTracking.H
         }
         return Math.max(Math.abs(pos.x - x), Math.abs(pos.z - z));
     }
+
+    /** 1.16 {@code ChunkManager.checkerboardDistance(pos, x, z)}: chunks between {@code pos} and the chunk at {@code x, z}, the longer of the two sides (after the other, as in 1.16). */
+    private static int checkerboardDistance(ChunkPos pos, int x, int z) {
+        return Math.max(Math.abs(pos.x - x), Math.abs(pos.z - z));
+    }
 }

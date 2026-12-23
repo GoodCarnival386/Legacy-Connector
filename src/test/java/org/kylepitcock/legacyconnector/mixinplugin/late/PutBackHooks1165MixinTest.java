@@ -78,6 +78,14 @@ class PutBackHooks1165MixinTest {
         assertTrue(method(s, "canSustainPlant").indexOf("canSustainPlant") < method(s, "canSustainPlant").indexOf("ask"));
     }
 
+    @Test
+    void theChunkMapHasBothDistances(@TempDir Path dir) throws Exception {
+        ClassNode n = applied(dir, "ChunkMapExtraTrackingMixin", "net.minecraft.server.level.ChunkMap");
+        assertEquals(java.util.Set.of("(Lnet/minecraft/world/level/ChunkPos;II)I", "(Lnet/minecraft/world/level/ChunkPos;Lnet/minecraft/server/level/ServerPlayer;Z)I"),
+                n.methods.stream().filter(m -> m.name.equals("checkerboardDistance") && (m.access & Opcodes.ACC_STATIC) != 0).map(m -> m.desc)
+                        .collect(java.util.stream.Collectors.toSet()));
+    }
+
     private static MethodNode find(ClassNode n, String name) {
         return n.methods.stream().filter(m -> m.name.equals(name)).findFirst().orElseThrow(() -> new AssertionError("no " + name));
     }
