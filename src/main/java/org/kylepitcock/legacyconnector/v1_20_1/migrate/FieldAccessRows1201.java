@@ -2,8 +2,9 @@ package org.kylepitcock.legacyconnector.v1_20_1.migrate;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.lang.reflect.Method;
-import java.lang.reflect.Modifier;
+import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodHandles;
+import java.lang.invoke.MethodType;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.List;
@@ -52,7 +53,7 @@ public final class FieldAccessRows1201 {
     }
 
     /** How a reflective access reaches the field's helpers; {@code instance}: the helpers take the object the field belongs to first. */
-    public record Accessor(String field, Method getter, Method setter, boolean instance) {
+    public record Accessor(String field, MethodHandle getter, MethodHandle setter, boolean instance) {
         /** The field's name in its class. */
         public String name() {
             return field.substring(field.lastIndexOf('.') + 1);
@@ -60,15 +61,15 @@ public final class FieldAccessRows1201 {
 
         /** The type the helpers give the field. */
         public Class<?> type() {
-            return getter != null ? getter.getReturnType() : setter.getParameterTypes()[setter.getParameterCount() - 1];
+            return getter != null ? getter.type().returnType() : setter.type().lastParameterType();
         }
 
         public Object get(Object target) {
             if (getter == null) throw new IllegalStateException("Legacy Connector: " + field + " cannot be read (no helper)");
             try {
-                return instance ? getter.invoke(null, target) : getter.invoke(null);
-            } catch (ReflectiveOperationException e) {
-                throw new IllegalStateException("Legacy Connector: reading " + field, e.getCause() != null ? e.getCause() : e);
+                return instance ? getter.invokeWithArguments(target) : getter.invokeWithArguments();
+            } catch (Throwable e) {
+                throw new IllegalStateException("Legacy Connector: reading " + field, e);
             }
         }
 
@@ -76,10 +77,10 @@ public final class FieldAccessRows1201 {
             // a field the layer only answers reads of: a 1.21.1 game has nothing a write could change (as for the stand-ins of ReflectedFields1165)
             if (setter == null) return;
             try {
-                if (instance) setter.invoke(null, target, value);
-                else setter.invoke(null, value);
-            } catch (ReflectiveOperationException e) {
-                throw new IllegalStateException("Legacy Connector: writing " + field, e.getCause() != null ? e.getCause() : e);
+                if (instance) setter.invokeWithArguments(target, value);
+                else setter.invokeWithArguments(value);
+            } catch (Throwable e) {
+                throw new IllegalStateException("Legacy Connector: writing " + field, e);
             }
         }
     }
@@ -203,11 +204,11 @@ public final class FieldAccessRows1201 {
     }
 
     private static Accessor accessor(String field, Row row) {
-        Method getter = row.getter == null ? null : helper(row.owner, row.getterClass, row.getter, row.getterDesc, 0);
-        Method setter = row.setter == null ? null : helper(row.owner, row.setterClass, row.setter, row.setterDesc, 1);
+        MethodHandle getter = row.getter == null ? null : helper(row.owner, row.getterClass, row.getter, row.getterDesc, 0);
+        MethodHandle setter = row.setter == null ? null : helper(row.owner, row.setterClass, row.setter, row.setterDesc, 1);
         if (getter == null && setter == null) return null;
         // the getter of an instance field takes the object; a static one nothing (the setter: one more, the value)
-        boolean instance = getter != null ? getter.getParameterCount() == 1 : setter.getParameterCount() == 2;
+        boolean instance = getter != null ? getter.type().parameterCount() == 1 : setter.type().parameterCount() == 2;
         return new Accessor(field, getter, setter, instance);
     }
 
@@ -215,34 +216,58 @@ public final class FieldAccessRows1201 {
      * The static helper {@code cls.name}: by its descriptor when known, else the one taking {@code values} values, with or without the object first;
      * of overloads, the one taking the field's {@code owner} first (a helper's typed overload beside its {@code Object} one).
      */
-    static Method helper(String owner, String cls, String name, String desc, int values) {
+    static MethodHandle helper(String owner, String cls, String name, String desc, int values) {
         Class<?> type;
         try {
             type = Class.forName(cls, false, FieldAccessRows1201.class.getClassLoader());
         } catch (ClassNotFoundException | LinkageError e) {
             return null;
         }
-        Method found = null;
+        String found = null;
         boolean ambiguous = false;
-        String ownerName = owner == null ? null : owner.replace('/', '.');
-        for (Method m : type.getMethods()) {
-            if (!m.getName().equals(name) || !Modifier.isStatic(m.getModifiers())) continue;
+        for (String d : staticMethods(type, name)) {
             if (desc != null) {
-                if (descriptor(m).equals(desc)) return m;
+                if (d.equals(desc)) return handle(type, name, d);
                 continue;
             }
-            int n = m.getParameterCount();
-            if (n != values && n != values + 1) continue;
-            if (n == values + 1 && m.getParameterTypes()[0].getName().equals(ownerName)) return m;
+            org.objectweb.asm.Type[] args = org.objectweb.asm.Type.getArgumentTypes(d);
+            if (args.length != values && args.length != values + 1) continue;
+            if (args.length == values + 1 && args[0].getDescriptor().equals("L" + owner + ";")) return handle(type, name, d);
             if (found != null) ambiguous = true;
-            found = m;
+            found = d;
         }
         // ambiguous without a descriptor or the owner's own overload: answer nothing rather than a wrong helper
-        return ambiguous ? null : found;
+        return ambiguous || found == null ? null : handle(type, name, found);
     }
 
-    static String descriptor(Method m) {
-        return java.lang.invoke.MethodType.methodType(m.getReturnType(), m.getParameterTypes()).toMethodDescriptorString();
+    private static MethodHandle handle(Class<?> type, String name, String desc) {
+        try {
+            return MethodHandles.lookup().findStatic(type, name, MethodType.fromMethodDescriptorString(desc, type.getClassLoader())).asFixedArity();
+        } catch (ReflectiveOperationException | TypeNotPresentException | LinkageError e) {
+            return null;
+        }
+    }
+
+    /**
+     * The descriptors of the public static methods {@code name} of a helper class, read from its class file. {@code getMethods()} loads every type any
+     * method of the class names, also those of the client, which a dedicated server refuses ("Attempted to load class ... for invalid dist").
+     */
+    private static List<String> staticMethods(Class<?> type, String name) {
+        List<String> out = new java.util.ArrayList<>();
+        try (InputStream in = type.getResourceAsStream("/" + type.getName().replace('.', '/') + ".class")) {
+            if (in == null) return out;
+            new org.objectweb.asm.ClassReader(in).accept(new org.objectweb.asm.ClassVisitor(org.objectweb.asm.Opcodes.ASM9) {
+                @Override
+                public org.objectweb.asm.MethodVisitor visitMethod(int access, String method, String desc, String signature, String[] exceptions) {
+                    int wanted = org.objectweb.asm.Opcodes.ACC_PUBLIC | org.objectweb.asm.Opcodes.ACC_STATIC;
+                    if (method.equals(name) && (access & wanted) == wanted) out.add(desc);
+                    return null;
+                }
+            }, org.objectweb.asm.ClassReader.SKIP_CODE | org.objectweb.asm.ClassReader.SKIP_DEBUG | org.objectweb.asm.ClassReader.SKIP_FRAMES);
+        } catch (IOException e) {
+            // unreadable: no helper
+        }
+        return out;
     }
 
     /** The access rows by {@code owner.field}: one per stage (null where that stage's tables have none). */
