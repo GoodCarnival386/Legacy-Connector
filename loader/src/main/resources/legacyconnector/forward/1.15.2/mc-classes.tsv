@@ -129,6 +129,7 @@ net/minecraft/client/renderer/entity/layers/AbstractArmorLayer	net/minecraft/cli
 net/minecraft/world/level/block/SoulsandBlock	net/minecraft/world/level/block/SoulSandBlock	hand
 # configurations 1.16 dropped or replaced by a more general one
 net/minecraft/world/level/levelgen/feature/configurations/VillageConfiguration	org/kylepitcock/legacyconnector/v1_15_2/migrate/VillageConfiguration1152	hand
+net/minecraft/world/level/levelgen/feature/configurations/CountFeatureConfiguration	net/minecraft/world/level/levelgen/feature/configurations/CountConfiguration	hand
 net/minecraft/world/level/levelgen/feature/configurations/BuriedTreasureConfiguration	org/kylepitcock/legacyconnector/v1_15_2/migrate/BuriedTreasureConfiguration1152	hand
 net/minecraft/world/level/levelgen/feature/configurations/SeagrassFeatureConfiguration	org/kylepitcock/legacyconnector/v1_15_2/migrate/SeagrassConfiguration1152	hand
 net/minecraft/world/level/levelgen/feature/configurations/BlockBlobConfiguration	org/kylepitcock/legacyconnector/v1_15_2/migrate/BlockBlobConfiguration1152	hand

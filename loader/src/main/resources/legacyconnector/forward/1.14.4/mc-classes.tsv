@@ -43,7 +43,7 @@ net/minecraft/world/level/levelgen/feature/DecoratorNoiseDependant	net/minecraft
 net/minecraft/world/level/levelgen/feature/DiskConfiguration	net/minecraft/world/level/levelgen/feature/configurations/DiskConfiguration	gen
 net/minecraft/world/level/levelgen/feature/EndGatewayConfiguration	net/minecraft/world/level/levelgen/feature/configurations/EndGatewayConfiguration	gen
 net/minecraft/world/level/levelgen/feature/FeatureConfiguration	net/minecraft/world/level/levelgen/feature/configurations/FeatureConfiguration	gen
-net/minecraft/world/level/levelgen/feature/HugeMushroomFeatureConfig	net/minecraft/world/level/levelgen/feature/configurations/HugeMushroomFeatureConfiguration	gen
+net/minecraft/world/level/levelgen/feature/HugeMushroomFeatureConfig	org/kylepitcock/legacyconnector/v1_14_4/migrate/HugeMushroomConfiguration1144	hand
 net/minecraft/world/level/levelgen/feature/LayerConfiguration	net/minecraft/world/level/levelgen/feature/configurations/LayerConfiguration	gen
 net/minecraft/world/level/levelgen/feature/MineshaftConfiguration	net/minecraft/world/level/levelgen/feature/configurations/MineshaftConfiguration	gen
 net/minecraft/world/level/levelgen/feature/NoneDecoratorConfiguration	net/minecraft/world/level/levelgen/feature/configurations/NoneDecoratorConfiguration	gen

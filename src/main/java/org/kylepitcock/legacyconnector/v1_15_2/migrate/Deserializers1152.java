@@ -136,4 +136,14 @@ public final class Deserializers1152 {
     public static LegacyChanceRange1152 chanceRange(Dynamic<?> dynamic) {
         return new LegacyChanceRange1152(dynamic.get("chance").asFloat(0), number(dynamic, "bottom_offset"), number(dynamic, "top_offset"), number(dynamic, "top"));
     }
+
+    /** 1.15's {@code CountFeatureConfiguration}. */
+    public static net.minecraft.world.level.levelgen.feature.configurations.CountConfiguration count(Dynamic<?> dynamic) {
+        return parse(net.minecraft.world.level.levelgen.feature.configurations.CountConfiguration.CODEC, dynamic);
+    }
+
+    /** Its field {@code count}, a plain number then. */
+    public static int countOf(net.minecraft.world.level.levelgen.feature.configurations.CountConfiguration config) {
+        return config.count().getMaxValue();
+    }
 }
