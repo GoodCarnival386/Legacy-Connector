@@ -5,6 +5,7 @@
 # that hides its wood; the outline is drawn without depth and shows through. BOUND: Botania still wants to draw. HANDLERS/VERTICES: the event reached a mod and
 # it drew, so LINES 0 after both means the drawing was lost on its way (matrix, colour, depth).
 # only a picture shows: that the outline runs along the edges of the one block.
+failures: all
 mods: 1.14.4 Botania+r1.11
 mods: 1.14.4 Patchouli-1.14.4
 mods: 1.14.4 curios-FORGE-1.14.4
