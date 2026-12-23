@@ -15,6 +15,7 @@ import net.minecraft.network.PacketSendListener;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
+import net.minecraft.network.protocol.common.ServerboundCustomPayloadPacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -222,6 +223,14 @@ public final class FabricNetworking {
         } catch (UnsupportedOperationException e) { // NetworkRegistry.checkPacket: the sender does not tell its connection, so it cannot be asked before
             unreachable(payload.id());
         }
+    }
+
+    /** Networking v0: a finished packet over a play connection; a raw message only where the other side takes it. */
+    static void sendPacket(ICommonPacketListener connection, Packet<?> packet, GenericFutureListener<? extends Future<? super Void>> listener) {
+        LegacyRawPayload raw = packet instanceof ClientboundCustomPayloadPacket down && down.payload() instanceof LegacyRawPayload p ? p
+                : packet instanceof ServerboundCustomPayloadPacket up && up.payload() instanceof LegacyRawPayload p ? p : null;
+        if (raw != null && !reaches(connection)) unreachable(raw.id());
+        else connection.getConnection().send(packet, listener(listener));
     }
 
     /** A netty listener of the send as the game's own kind of listener. */
