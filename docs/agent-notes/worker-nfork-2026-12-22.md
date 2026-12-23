@@ -384,7 +384,7 @@ What the other versions needed:
 - **`AchievementEvent`**: 1.8.9 to 1.11.2 have it too now (`Achievements1112`, `EntityPlayer.addStat`).
 - **`PotionEvent`, `GameRuleChangeEvent`, village block events**: 1.13.2 to 1.18.2 map `PotionEvent` onto NeoForge's; Forge dropped the rule event in 1.13; 1.12.2's village pieces asked already.
 - **Subtypes of another version's item**: not needed in 1.7.10 code, where each subtype of a 1.12.2 item is an item of its own.
-- **Double slabs**: one table for the 1.7.10 and 1.12.2 families. Beta not checked.
+- **Double slabs**: one table for the 1.7.10 and 1.12.2 families; Beta gives id 43 an item in a table of its own (`VanillaB173`).
 
 ## Server checks owed
 
