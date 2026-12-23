@@ -1,5 +1,7 @@
 package org.kylepitcock.legacyconnector.core;
 
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import java.util.function.UnaryOperator;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -26,5 +28,37 @@ public final class OldOreDrops {
         if (shown.is(Items.IRON_ORE)) return new ItemStack(Items.RAW_IRON, shown.getCount());
         if (shown.is(Items.GOLD_ORE)) return new ItemStack(Items.RAW_GOLD, shown.getCount());
         return shown;
+    }
+
+    /**
+     * Runs a drop handler of a mod of 1.13.2 to 1.16.5 over the drops of {@code broken}: raw iron and gold are shown to it as the ore itself, and what is
+     * still that ore afterwards is raw metal again. Those mods ask whether an ore dropped itself ({@code block.asItem() == stack.getItem()}) before they
+     * multiply or replace the drop, so a deepslate ore is shown as deepslate ore. With no raw metal among the drops the handler gets the list as it is.
+     */
+    public static ObjectArrayList<ItemStack> through(BlockState broken, ObjectArrayList<ItemStack> drops, UnaryOperator<ObjectArrayList<ItemStack>> handler) {
+        Item raw = null;
+        ObjectArrayList<ItemStack> shown = null;
+        for (int i = 0; broken != null && i < drops.size(); i++) {
+            ItemStack drop = drops.get(i);
+            if (asBefore(broken, drop) == null) continue;
+            if (shown == null) shown = new ObjectArrayList<>(drops);
+            raw = drop.getItem();
+            shown.set(i, new ItemStack(broken.getBlock(), drop.getCount()));
+        }
+        if (shown == null) return handler.apply(drops);
+        Item ore = broken.getBlock().asItem();
+        ObjectArrayList<ItemStack> left = handler.apply(shown);
+        if (left == null) return null;
+        ObjectArrayList<ItemStack> now = new ObjectArrayList<>(left.size());
+        for (ItemStack stack : left) now.add(stack != null && stack.is(ore) ? new ItemStack(raw, stack.getCount()) : stack);
+        return now;
+    }
+
+    /** Whether a mod's class was written for a version of the in-place pipeline in which iron and gold ore dropped themselves. */
+    public static boolean droppedItself(String writtenFor) {
+        return switch (writtenFor) {
+            case "1.16.5", "1.15.2", "1.14.4", "1.13.2" -> true;
+            default -> false;
+        };
     }
 }

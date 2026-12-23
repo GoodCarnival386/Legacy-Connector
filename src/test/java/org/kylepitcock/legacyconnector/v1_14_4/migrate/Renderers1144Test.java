@@ -48,6 +48,15 @@ class Renderers1144Test {
     }
 
     @Test
+    void aWhiteFlashIsTheOverlaysWhite() {
+        assertEquals(0.0F, Renderers1144.whiteOverlay(0));
+        assertEquals(0.0F, Renderers1144.whiteOverlay(0x00FFFFFF));
+        assertEquals(8 / 15.0F, Renderers1144.whiteOverlay(0x66FFFFFF)); // four tenths of white
+        assertEquals(1.0F, Renderers1144.whiteOverlay(0xFFFFFFFF));
+        assertEquals(0.0F, Renderers1144.whiteOverlay(0x80FF0000));
+    }
+
+    @Test
     void frustumPlanes() {
         // 90 degrees both ways, looking along -z, from 1 to 100
         FrustumData1144 data = new FrustumData1144();

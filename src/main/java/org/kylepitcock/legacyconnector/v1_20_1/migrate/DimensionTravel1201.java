@@ -71,6 +71,16 @@ public final class DimensionTravel1201 {
         }
 
         @Override
+        public Runnable putBack(Entity entity) {
+            if (!(entity instanceof ServerPlayer player)) return () -> {};
+            net.minecraft.world.phys.Vec3 at = player.position();
+            float yRot = player.getYRot(), xRot = player.getXRot();
+            return () -> {
+                if (!at.equals(player.position())) player.connection.teleport(at.x, at.y, at.z, yRot, xRot);
+            };
+        }
+
+        @Override
         public void add(ServerLevel level, Entity player) {
             level.addDuringTeleport(player);
         }
