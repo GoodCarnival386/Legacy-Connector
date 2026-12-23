@@ -60,7 +60,7 @@ How they behave:
 | `legacyconnector.traceMessages` | flag | `false` | runtime | Logs the first 400 legacy network messages as they arrive. |
 | `legacyconnector.worldLastDepth` | toggle | `true` | runtime | Client: false draws RenderWorldLastEvent handlers of 1.7.10 to 1.14.4 mods against the depth with the translucent blocks in it, not the depth before that layer. |
 
-### Test (77)
+### Test (78)
 
 | Switch | Type | Default | Read by | What it does |
 |---|---|---|---|---|
@@ -103,6 +103,7 @@ How they behave:
 | `legacyconnector.screenshotTest` | string | `unset` | runtime | Any value: runs the screenshot test (world, tour, shots) instead of the normal title screen. |
 | `legacyconnector.selfTestFailFast` | flag | `false` | runtime | A failed silent-failure check during the self test throws instead of only being logged. |
 | `legacyconnector.selfTestParts` | string | `unset` | runtime | Which self tests run (comma list of blocks, entities, dimensions, worldgen, villages, terrain, placement); unset runs them all. Blocks covers items and creative tabs. |
+| `legacyconnector.selfTestSkip` | string | `unset` | runtime | Block ids the block self test leaves out (comma list, e.g. a debug block that fills the heap in a large pack); unset tests them all. |
 | `legacyconnector.serverDevScript` | path | `unset` | runtime | Directory of developer script files for a running server. |
 | `legacyconnector.serverScript` | path | `unset` | runtime | Directory of script files a server test runs on startup. |
 | `legacyconnector.serverScriptMod` | string | `unset` | runtime | Mod id the server script is limited to. |
