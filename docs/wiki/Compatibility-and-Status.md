@@ -64,7 +64,9 @@ The [compatibility site](https://kylebeep.github.io/Legacy-Connector/) rates eve
 | **Partly working** (Partial) | It loads and part of it is usable, but some features are known to be broken. |
 | **Starts, untested** (Loads) | It starts without errors and passes the startup check; nobody has played it yet. |
 | **Does not start** (Fails to load) | The game starts but the mod is disabled because it failed while loading. |
-| **Crashes the game** (Crashes) | Using it takes the whole game down. |
+| **Crashes while playing** (`crashes` with `crash: gameplay`) | The game reaches the main menu, but crashes or hangs when a world is created or loaded, or later. |
+| **Crashes on startup** (`crashes` with `crash: startup`) | The game crashes or hangs before the main menu. |
+| **Crashes the game** (`crashes`) | It crashes, but the report does not say when. |
 | **Not tested** (Untested) | No result yet. |
 | **Use the native 1.21.1 version** (`native`) | Not a rating. A native NeoForge 1.21.1 version of the mod exists (Modrinth lookup; 1.20.1 jars for now), so install that instead of the old jar. Also an old library the layer replaces by a modern mod (NEI and JEI 4 by JEI, Waila by Jade, Baubles by Curios, The One Probe, Patchouli): the note names the mod to install. In no percentage and no version card's mod count; still searchable, with a link when the project is known. A better-sourced rating (maintainer, in-game test) is kept and only gets the hint. |
 | **Engine mod: not needed** (`engine`) | Not a rating. A renderer, performance, bug-fix, ID-extender, mixin-loader or profiler mod (OptiFine, FastCraft, FoamFix, Embeddium, ...) that only made sense on its own Minecraft version; the layer never hosts it on any version and the modern replacement is named where there is one (list: `engine-mods.tsv` in the loader, the file the game skips jars by). In no percentage. |

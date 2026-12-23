@@ -2908,10 +2908,20 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         return mcc$entity != null && mcc$entity.isAddedToLevel();
     }
 
-    /** Takes {@code passenger} off this entity. */
+    /**
+     * Takes {@code passenger} off this entity. The game clears the rider's vehicle first and then has the vehicle drop it from its riders, which is when
+     * an override that calls this default arrives here: the list entry has to go now, or the rider stays listed and mounting it later closes a circle.
+     */
     protected void removePassenger(Entity passenger) {
-        if (passenger != null && passenger.mcc$entity != null && mcc$entity != null && passenger.mcc$entity.getVehicle() == mcc$entity) {
+        if (passenger == null || passenger.mcc$entity == null || mcc$entity == null) return;
+        if (passenger.mcc$entity.getVehicle() == mcc$entity) {
             passenger.mcc$entity.stopRiding();
+        } else if (MCC$REMOVE_PASSENGER != null && mcc$entity.hasPassenger(passenger.mcc$entity)) {
+            try {
+                MCC$REMOVE_PASSENGER.invoke(mcc$entity, passenger.mcc$entity);
+            } catch (ReflectiveOperationException e) {
+                // the host drops a rider that is still listed (HostForwards1122.leftOver)
+            }
         }
     }
 
@@ -3083,6 +3093,9 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     }
 
     private static final java.lang.reflect.Method MCC$ADD_PASSENGER = mcc$method(net.minecraft.world.entity.Entity.class, "addPassenger",
+            net.minecraft.world.entity.Entity.class);
+
+    private static final java.lang.reflect.Method MCC$REMOVE_PASSENGER = mcc$method(net.minecraft.world.entity.Entity.class, "removePassenger",
             net.minecraft.world.entity.Entity.class);
 
     /** A modern method by its (official) name, or null. */

@@ -64157,6 +64157,7 @@
    "source": "client",
    "date": "2026-11-24",
    "status": "crashes",
+   "crash": "gameplay",
    "notes": "NeoForge 21.1.267: isolated world creation failed in the legacy lighting scheduler because ChunkMap.releaseLightTicket(ChunkPos) no longer exists. Native ScalableLux 0.1.0.1 is a separate alternative that passed world creation, block light updates, and save in the combined client."
   },
   {

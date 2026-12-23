@@ -603,6 +603,11 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
     }
 
     @Override
+    public net.minecraft.world.phys.Vec3 getVehicleAttachmentPoint(net.minecraft.world.entity.Entity vehicle) {
+        return LegacyHookState.seat(legacy, this, vehicle, super.getVehicleAttachmentPoint(vehicle));
+    }
+
+    @Override
     protected void positionRider(net.minecraft.world.entity.Entity passenger, net.minecraft.world.entity.Entity.MoveFunction callback) {
         if (legacy != null && LegacyHookState.customRider(legacy)) legacy.updateRiderPosition();
         else super.positionRider(passenger, callback);

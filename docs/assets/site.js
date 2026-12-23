@@ -3,12 +3,19 @@
 (function () {
   "use strict";
   var REPO = "KyleBeep/Legacy-Connector";
-  var LABEL = { works: "Works", partial: "Partly working", loads: "Starts and loads", fails: "Does not start", crashes: "Crashes the game", untested: "Not tested",
+  var LABEL = { works: "Works", partial: "Partly working", loads: "Starts and loads", fails: "Does not start", crashes_play: "Crashes while playing", crashes: "Crashes the game", crashes_start: "Crashes on startup", untested: "Not tested",
                  native: "Use the native 1.21.1 version", engine: "Engine mod: not needed" };
   var TIER = ["community", "maintainer", "client", "corpus", "probe"];
   // "perfect" and "playable" (older data: the maintainer's survival verdicts) are shown as "works": see foldStatus
-  var ORDER = ["works", "partial", "loads", "fails", "crashes"];
-  function foldStatus(s) { return s === "perfect" || s === "playable" ? "works" : s; }
+  // A crash is shown by when it happens: the data keep status "crashes" and say it in `crash` ("startup": before the main menu, "gameplay": creating or
+  // loading a world, or later). Without that field it is not known: plain "crashes".
+  var ORDER = ["works", "partial", "loads", "fails", "crashes_play", "crashes", "crashes_start"];
+  function foldStatus(s, crash) {
+    if (s === "crashes") return crash === "startup" ? "crashes_start" : crash === "gameplay" ? "crashes_play" : s;
+    return s === "perfect" || s === "playable" ? "works" : s;
+  }
+  // the filter "crashes" (also in links from before the split) means every crash
+  function inStatus(status, filter) { return filter === "all" || status === filter || (filter === "crashes" && status.indexOf("crashes") === 0); }
   // Two statuses are not ratings: they are in no percentage and in no version card's "N mods". "native": a native NeoForge 1.21.1 version of the mod exists (1.20.1 jars).
   // "engine": a renderer/performance/patch mod the layer never hosts by design (loader/.../engine-mods.tsv, every version). Both stay searchable.
   var EXTRA = ["native", "engine"];
@@ -148,7 +155,7 @@
     maintainer.forEach(function (m) {
       var mc = mcOf(m.mc) || "1.7.10";
       withMc[norm(m.name) + "|" + mc] = true;
-      slot(m.name, mc).entries.push({ source: m.source || "maintainer", version: m.version, mc: mc, status: foldStatus(m.status), notes: m.notes || "", date: m.date, nativeUrl: safeLink(m.nativeUrl) });
+      slot(m.name, mc).entries.push({ source: m.source || "maintainer", version: m.version, mc: mc, status: foldStatus(m.status, m.crash), notes: m.notes || "", date: m.date, nativeUrl: safeLink(m.nativeUrl) });
     });
     community.forEach(function (r) {
       var mc = mcOf(r.mc);
@@ -157,7 +164,7 @@
         mc = SUPPORTED.concat(PLANNED).filter(function (v) { return withMc[norm(r.mod) + "|" + v]; })[0];
         if (!mc) return;
       }
-      slot(r.mod, mc).entries.push({ source: "community", version: "", mc: mc, status: r.status, notes: r.details, issue: r.issue,
+      slot(r.mod, mc).entries.push({ source: "community", version: "", mc: mc, status: foldStatus(r.status, r.crash), notes: r.details, issue: r.issue,
         date: r.date, lc: r.lc, link: safeLink(r.link), open: r.open, awaitingRetest: !!r.awaiting_retest, reportedAs: r.reported_as || "", note: r.note || "" });
     });
     return Object.keys(byKey).map(function (k) {
@@ -382,7 +389,9 @@
      ["partial", "It loads and you can use part of it, but some features are known to be broken."],
      ["loads", "It starts without errors and its content passes the startup check. It has not been play-tested yet, so no problems are known."],
      ["fails", "The game starts but the mod is disabled because it failed while loading."],
-     ["crashes", "Using it takes the whole game down."],
+     ["crashes_play", "The game reaches the main menu, but crashes or hangs when you create or load a world, or later while you play."],
+     ["crashes_start", "The game crashes or hangs before the main menu, so you cannot play at all with this mod installed."],
+     ["crashes", "The game crashes or hangs, but the report does not say when."],
      ["native", "A native NeoForge 1.21.1 version of this mod exists (looked up on Modrinth), so install that instead of the old jar. Not rated and in no percentage."],
      ["engine", "A renderer, performance or patch mod (OptiFine, FastCraft, Embeddium, FoamFix, mixin loaders...) that only made sense on its own Minecraft version. The layer never hosts it; use its modern replacement. Not rated and in no percentage."]].forEach(function (t) {
       var row = el("div", "tier");
@@ -390,12 +399,6 @@
       row.appendChild(el("span", null, t[1]));
       tiers.appendChild(row);
     });
-    var f = el("div", "tier");
-    f.appendChild(el("span", "badge fails", "Fails"));
-    var fs = el("span"); fs.appendChild(document.createTextNode("Disabled at load. "));
-    fs.appendChild(el("b", null, "Crashes")); fs.appendChild(document.createTextNode(" takes the game down."));
-    f.appendChild(fs);
-    tiers.appendChild(f);
     d.appendChild(tiers);
     var note = el("p", "note");
     note.appendChild(el("b", null, "Most “Works” entries are simply not tested thoroughly yet"));
@@ -430,7 +433,7 @@
   };
 
   var WHO = { community: "Player report", maintainer: "Maintainer", client: "In-game test", corpus: "Startup test", probe: "Automated check" };
-  var STATUS_HINT = { works: "works in testing", partial: "some features broken", loads: "starts cleanly, play test pending", fails: "disabled at startup", crashes: "takes the game down",
+  var STATUS_HINT = { works: "works in testing", partial: "some features broken", loads: "starts cleanly, play test pending", fails: "disabled at startup", crashes_play: "crashes in a world", crashes: "crashes, not known when", crashes_start: "crashes before the main menu",
                       native: "a native NeoForge 1.21.1 version exists; not rated", engine: "never hosted by design; not rated" };
   function isGood(s) { return s === "works"; }
   function runs(s) { return isGood(s) || s === "partial" || s === "loads"; }
@@ -465,7 +468,7 @@
   function renderSearch() {
     var base = textMatches();
     var inMc = function (x) { return !state.mc || x.m.mc === state.mc; };
-    var inSt = function (x) { return state.status === "all" || x.m.status === state.status; };
+    var inSt = function (x) { return inStatus(x.m.status, state.status); };
     var shown = base.filter(function (x) { return inMc(x) && inSt(x); });
     renderVersionCards(base.filter(inSt));
     renderStatusChips(base.filter(inMc));
@@ -581,11 +584,14 @@
     box.textContent = "";
     var counts = {};
     facet.forEach(function (x) { counts[x.m.status] = (counts[x.m.status] || 0) + 1; });
-    var items = [["all", "All ratings", facet.length]].concat(ORDER.concat(EXTRA).map(function (s) { return [s, LABEL[s], counts[s] || 0]; }));
+    // "crashes" finds every crash; it is only offered while some crash has no known moment (or a link asked for it)
+    var shownStatuses = ORDER.concat(EXTRA).filter(function (s) { return s !== "crashes" || counts.crashes || state.status === s; });
+    if (shownStatuses.indexOf("crashes") >= 0) counts.crashes = facet.filter(function (x) { return inStatus(x.m.status, "crashes"); }).length;
+    var items = [["all", "All ratings", facet.length]].concat(shownStatuses.map(function (s) { return [s, s === "crashes" ? "All crashes" : LABEL[s], counts[s] || 0]; }));
     items.forEach(function (c) {
       var b = el("button", "chip" + (c[0] !== "all" ? " st " + c[0] : ""));
       b.type = "button";
-      if (c[0] !== "all") { var d = el("span", "dot"); d.style.background = "var(--" + c[0] + ")"; b.appendChild(d); b.title = LABEL[c[0]] + ": " + STATUS_HINT[c[0]]; }
+      if (c[0] !== "all") { var d = el("span", "dot"); d.style.background = "var(--" + c[0] + ")"; b.appendChild(d); b.title = c[0] === "crashes" ? "Every crash, also when a report does not say when" : LABEL[c[0]] + ": " + STATUS_HINT[c[0]]; }
       b.appendChild(document.createTextNode(c[1] + " "));
       b.appendChild(el("small", null, String(c[2])));
       b.setAttribute("aria-pressed", String(state.status === c[0]));

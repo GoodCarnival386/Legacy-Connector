@@ -570,32 +570,35 @@ public class LegacyChunkGenerator extends ChunkGenerator {
             } catch (RuntimeException | LinkageError e) {
                 org.kylebeep.legacyconnector.core.worldgen.GenerationFailures.report(LOG, "chunk load events of dimension " + dimension, null, "chunk " + chunk.getPos(), e);
             }
-            boolean intercepted = false;
+            boolean[] stopped = {false};
             // blocks that populators of neighbouring chunks wrote into this one earlier (a tree that grew across the border) go in first,
             // as 1.7.10 wrote them into the chunk the moment it was generated; waiting for the chunk's load placed them late or, after a restart, never
             org.kylebeep.legacyconnector.v1_7_10.bridge.DeferredGenWrites.applyDuringGeneration(level, chunk.getPos().x, chunk.getPos().z);
             if (provider != null) {
                 try {
-                    try (org.kylebeep.legacyconnector.core.worldgen.GenerationTurns.Turn turn267 = LegacyGeneration.turn(LegacyGeneration.monitor(provider), dimension, chunk.getPos().x, chunk.getPos().z)) { // nearest a player first
-                        synchronized (LegacyGeneration.monitor(provider)) {
-                            synchronized (provider) {
-                                synchronized (LegacyGeneration.monitor(biomeLock(provider))) { // the manager's module monitor, in the one order every path takes
-                                    synchronized (biomeLock(provider)) {
-                                        World shared = legacyWorld();
-                                        org.kylebeep.legacyconnector.core.worldgen.TerrainRandom.population(provider, chunkSeed(chunk.getPos().x, chunk.getPos().z), shared == null ? null : shared.rand);
-                                        provider.populate(provider, chunk.getPos().x, chunk.getPos().z);
-                                        ModernTerrain1710 modern = decidedModern();
-                                        if (modern != null) modern.populated.incrementAndGet();
-                                        intercepted = intercept(chunk.getPos().x, chunk.getPos().z, provider);
+                    org.kylebeep.legacyconnector.core.LegacyModLocks.population(provider, mcc$boundLevel(), chunk.getPos().x, chunk.getPos().z, () -> {
+                        try (org.kylebeep.legacyconnector.core.worldgen.GenerationTurns.Turn turn267 = LegacyGeneration.turn(LegacyGeneration.monitor(provider), dimension, chunk.getPos().x, chunk.getPos().z)) { // nearest a player first
+                            synchronized (LegacyGeneration.monitor(provider)) {
+                                synchronized (provider) {
+                                    synchronized (LegacyGeneration.monitor(biomeLock(provider))) { // the manager's module monitor, in the one order every path takes
+                                        synchronized (biomeLock(provider)) {
+                                            World shared = legacyWorld();
+                                            org.kylebeep.legacyconnector.core.worldgen.TerrainRandom.population(provider, chunkSeed(chunk.getPos().x, chunk.getPos().z), shared == null ? null : shared.rand);
+                                            provider.populate(provider, chunk.getPos().x, chunk.getPos().z);
+                                            ModernTerrain1710 modern = decidedModern();
+                                            if (modern != null) modern.populated.incrementAndGet();
+                                            stopped[0] = intercept(chunk.getPos().x, chunk.getPos().z, provider);
+                                        }
                                     }
                                 }
                             }
                         }
-                    }
+                    });
                 } catch (RuntimeException | LinkageError e) {
                     org.kylebeep.legacyconnector.core.worldgen.GenerationFailures.report(LOG, "population of dimension " + LegacyDimensions.label(dimension), provider, "chunk " + chunk.getPos(), e);
                 }
             }
+            boolean intercepted = stopped[0];
             // Chunk.populateChunk ran the mods' IWorldGenerators right after the provider's populate, in every dimension
             // (Thaumcraft's Outer Lands maze, ores and structures other mods add to a mod's dimension).
             // a coremod's check before that pass (ChunkProviderServer.populate) may skip it for the chunk

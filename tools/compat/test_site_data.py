@@ -82,6 +82,7 @@ for r in reports:
     check(r.get("mod") and not re.search(r"[<>]", r["mod"]), f"report #{r.get('issue')}: bad mod name {r.get('mod')!r}")
     check(r.get("mc") in known or r.get("mc") == "?", f"report #{r.get('issue')}: mc {r.get('mc')!r} is not a version the site knows")
     check(r.get("status") in ("works", "partial", "loads", "fails", "crashes"), f"report #{r.get('issue')}: status {r.get('status')!r}")
+    check(r.get("crash") in (None, "startup", "gameplay") and (r.get("status") == "crashes" or "crash" not in r), f"report #{r.get('issue')}: crash {r.get('crash')!r}")
     check(r.get("basis") in ("label", "closed", "form"), f"report #{r.get('issue')}: basis {r.get('basis')!r}")
 check(len({r["issue"] for r in reports}) == len(reports), "reports.json lists an issue twice")
 check("innerHTML" not in js, "site.js uses innerHTML: issue text must be rendered as text")
