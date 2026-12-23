@@ -596,7 +596,9 @@ public final class BridgeMethods {
      * call passes the receiver block's default state, the empty stack and the slot the receiver item counts in.
      */
     private static void addDefault(InsnList il, Type type, Rule rule, int receiver, Hierarchy h) {
-        if (type.getSort() == Type.OBJECT && h.find(h.relocate("net/minecraft/block/state/IBlockState")) != null) {
+        // only where the shim has block states (1.12.2): find() makes up a class for a name the 1.7.10 shim lacks, and the empty stack is null there
+        String states = h.relocate("net/minecraft/block/state/IBlockState");
+        if (type.getSort() == Type.OBJECT && !h.isSynth(states) && h.find(states) != null) {
             String name = type.getInternalName();
             if (name.equals(h.relocate("net/minecraft/block/state/IBlockState")) && rule.owner().equals(h.relocate("net/minecraft/block/Block"))) {
                 il.add(new VarInsnNode(Opcodes.ALOAD, receiver));
