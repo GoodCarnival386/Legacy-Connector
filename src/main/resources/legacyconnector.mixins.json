@@ -5,7 +5,6 @@
   "compatibilityLevel": "JAVA_21",
   "plugin": "org.kylebeep.legacyconnector.mixinplugin.LegacyMixinPlugin",
   "mixins": [
-    "EntityTypeLegacySpawnNbtMixin", "MobBucketItemLegacyNbtMixin",
     "ChunkTagGuardMixin", "BlockUpdateTagGuardMixin",
     "ServerPlayerGameModeStartBreak1201Mixin",
     "ExplosionSourceAccess1152",
@@ -504,6 +503,7 @@
     "LegacyFeatureGuardMixin",
     "TargetingConditionsMixin",
     "ItemStackLegacyNbtMixin",
+    "EntityTypeLegacySpawnNbtMixin", "MobBucketItemLegacyNbtMixin",
     "ItemStackWaitingEnchantmentsMixin",
     "BlockLootSupplierMixin",
     "BlockWithoutLootTable1132Mixin",
