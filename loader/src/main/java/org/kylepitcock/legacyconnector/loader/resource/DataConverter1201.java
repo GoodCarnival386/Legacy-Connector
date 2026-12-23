@@ -1102,9 +1102,13 @@ public final class DataConverter1201 {
      * Vanilla textures a model may name that 1.20.2 to 1.21.1 moved (1.21.1 has no texture under the old name); keys are paths without namespace. The
      * player skin moved under {@code entity/player/wide/} in 1.20.2.
      */
-    private static final Map<String, String> VANILLA_TEXTURES = Map.of("block/grass", "block/short_grass", "entity/steve", "entity/player/wide/steve",
-            "item/scute", "item/turtle_scute", "item/sign", "item/oak_sign", "item/cactus_green", "item/green_dye", "item/rose_red", "item/red_dye",
-            "item/dandelion_yellow", "item/yellow_dye");
+    private static final Map<String, String> VANILLA_TEXTURES = Map.ofEntries(Map.entry("block/grass", "block/short_grass"),
+            Map.entry("entity/steve", "entity/player/wide/steve"), Map.entry("item/scute", "item/turtle_scute"), Map.entry("item/sign", "item/oak_sign"),
+            Map.entry("item/cactus_green", "item/green_dye"), Map.entry("item/rose_red", "item/red_dye"), Map.entry("item/dandelion_yellow", "item/yellow_dye"),
+            Map.entry("item/ruby", "item/emerald"),
+            // 1.13.2 (the smooth stone slab was the stone slab) and up to 1.16.5 (the dirt path was the grass path)
+            Map.entry("block/stone_slab_top", "block/smooth_stone"), Map.entry("block/stone_slab_side", "block/smooth_stone_slab_side"),
+            Map.entry("block/grass_path_top", "block/dirt_path_top"), Map.entry("block/grass_path_side", "block/dirt_path_side"));
     /** Forge's textures that NeoForge ships under its own namespace ({@code forge:white}, the plain white sprite, is {@code neoforge:white}). */
     private static final java.util.Set<String> LOADER_TEXTURES = java.util.Set.of("white", "block/milk_still", "block/milk_flowing", "item/mask/bucket_fluid",
             "item/mask/bucket_fluid_cover", "item/mask/bucket_fluid_drip", "item/mask/bucket_fluid_cover_drip");
