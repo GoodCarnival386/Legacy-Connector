@@ -186,6 +186,9 @@ def judge(suite, doc, entry, exits, baseline, checks, log, suites_dir=None):
         return "FAIL", ["no result: " + ("jars not found: " + why if why else "verify.sh wrote none")], notes, []
     if entry.get("note"):
         problems.append(entry["note"])
+    metrics = verify.without_expected_failures(metrics, suite, suites_dir)
+    notes += ["expected failure of %s: %s" % e for e in sorted((metrics.get("expected_failures") or {}).items())]
+    notes += ["%s did not fail as the suite file expects; if it loads now, remove its line" % n for n in metrics.get("expected_failures_absent") or []]
     launches = metrics.get("launches", 1)
     if len(exits) != launches:
         problems.append("%d exit code(s) for %d launch(es)" % (len(exits), launches))

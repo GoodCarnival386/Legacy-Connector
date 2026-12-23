@@ -202,6 +202,35 @@ class CompareTest(unittest.TestCase):
         self.assertNotIn("village_pieces_per_village", none)
         self.assertEqual(verify.compare(base, dict(none, reached_selftest=1))[0], "FAIL")
 
+    def test_expected_failure_is_that_mod_with_that_cause(self):
+        import tempfile
+        line = ("[x/ERROR] [LegacyConnector/Forge1201/]: Legacy 1.20.1 mods whose load-phase handlers threw (contained; not a missing API, so the mod keeps loading "
+                "and may be incomplete): {%s}\n[x/INFO] [LegacyConnector/Forge1201/]: Legacy 1.20.1 mods: 4 loaded, %d failed\n")
+        crow = "crow=construction: RuntimeException: Attempted to load class net/minecraft/client/Foo for invalid dist DEDICATED_SERVER"
+        base = {"mods_failed_1201": 0, "mods_loaded_1201": 4, "reached_selftest": 1}
+        with tempfile.TemporaryDirectory() as d:
+            with open(os.path.join(d, "s.txt"), "w", encoding="utf-8") as f:
+                f.write("# expected-failure: crow /class net\\/minecraft\\/client\\// - no such class on a server\n1.13.2 x\n")
+
+            def run(body, failed):
+                m = verify.without_expected_failures(dict(verify.parse_log(line % (body, failed), None), reached_selftest=1), "s", d)
+                return m, verify.compare(base, m)[0]
+
+            m, status = run(crow, 1)
+            self.assertEqual((status, m["mods_failed_1201"], list(m["expected_failures"])), ("PASS", 0, ["crow"]))
+            m, status = run(crow + ", other=common setup: NullPointerException: a=b, c", 2)
+            self.assertEqual((status, m["mods_failed_1201"]), ("FAIL", 1))
+            self.assertIn("other", verify.failures_note(m))
+            self.assertNotIn("crow", verify.failures_note(m))
+            for body, failed in (("crow=construction: NoSuchMethodError: x", 1), ("other=construction: X: net/minecraft/client/Foo", 1)):
+                m, status = run(body, failed)
+                self.assertEqual((status, m["expected_failures_absent"]), ("FAIL", ["crow"]))
+            # not failing at all passes and is named, so the line gets removed
+            m = verify.without_expected_failures(dict(base), "s", d)
+            self.assertEqual((verify.compare(base, m)[0], m["expected_failures_absent"]), ("PASS", ["crow"]))
+            # a suite without such a line is left alone
+            self.assertIs(verify.without_expected_failures(base, "none", d), base)
+
     def test_unstable_marker_needs_a_reason(self):
         import tempfile
         with tempfile.TemporaryDirectory() as d:

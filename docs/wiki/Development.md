@@ -418,6 +418,9 @@ committed baseline (no argument runs every suite; about 2 to 5 minutes per suite
   Only for a value the mod itself makes random, never to hide a drop: `prehistoric1122` marks `village_blocks` (Lepidodendron's village houses
   roll `Math.random()` on every call). The village count itself is the blocks of mods each legacy village piece set while it was placed, not a
   scan of its box afterwards, which also holds what neighbouring chunks' features wrote into it (`core/worldgen/VillagePieceCount`).
+- **Expected failures.** `# expected-failure: <mod id> /<regex of the cause>/ - <reason>` names an in-place mod (1.13.2 to 1.20.1) that cannot load on a
+  dedicated server on its own loader either (`mc1132`: a main class that links a client class). Only that mod with that cause is taken out of
+  `mods_failed_1201`; another failing mod, or that one with another cause, fails the suite. A line whose mod did not fail is reported, so it can be removed.
 - **Villages per village are recorded, not compared.** The village test stops once every handler has built something, so it visits 6 to 14 villages and
   the totals can change with the test. A run therefore also stores `village_count`, `village_pieces_per_village` and `village_blocks_per_village`: when a
   total drops, look at these first. The comparison stays on the totals: within one run of 14 villages the first 6 differ from the whole by up to a

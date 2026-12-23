@@ -241,6 +241,7 @@ def evaluate(check, metrics, log, problems):
 def run_problems(run, metrics, baseline, suites_dir):
     """What is wrong with a run whatever its checks expect."""
     base = baseline.get(run["name"]) if run["repo"] else None
+    metrics = verify.without_expected_failures(metrics, run["name"], suites_dir)
     regs = verify.compare(base, metrics, verify.unstable_metrics(run["name"], suites_dir), run["name"])[1]
     if base is None:
         if not metrics.get("server_done"):
