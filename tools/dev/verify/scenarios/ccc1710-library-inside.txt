@@ -1,0 +1,33 @@
+# CodeChickenCore 1.5.2 (1.7.10) holds the whole CodeChickenLib. The layer took it for a jar without the library and put its stand-in in place of half of it:
+# the coremod plugin failed on ConfigTag.removeTag and no transformer of it ran. Beside it: mods that use the library for packets, coordinates, models and tooltips.
+# Checked: the library's own classes are used; the tweaks file is written; the default tweak (leaves grow into air only) is on the block class;
+# a packet of Thaumic Exploration goes through the library's channel from the server to the client.
+# judge: ccc1710-world and ccc1710-inventory: a normal world and inventory, nothing missing or black.
+#   SEARCH_EXTRA=<test jars> VERIFY_CLIENT_DIR=<scratch dir> tools/dev/verify-client.sh ccc1710-library-inside
+mods: 1.7.10 CodeChickenCore-1.5.2
+mods: 1.7.10 gtnhlib-
+mods: 1.7.10 Baubles-1.7.10
+mods: 1.7.10 Botania-1.13.7-GTNH
+mods: 1.7.10 Thaumcraft-1.7.10-4.2.3.5
+mods: 1.7.10 ThaumicExploration-1.7.10
+mods: 1.7.10 ThaumicTinkerer-2.5
+mods: 1.7.10 1.7.10-ASJCore
+mods: 1.7.10 CoFHCore-[1.7.10]3.1.4
+mods: 1.7.10 ThermalFoundation-[1.7.10]
+mods: 1.7.10 ThermalExpansion-[1.7.10]
+mods: 1.7.10 DragonAPI 1.7.10 V33b
+mods: 1.7.10 RotaryCraft 1.7.10 V33a
+cmd /gamemode creative @s
+wait 20
+expect ^LIBRARY codechicken\.lib\.config\.ConfigTag boolean$ :: (function(){try{var c=Java.type('java.lang.Class').forName('codechicken.lib.config.ConfigTag',false,Java.type('codechicken.lib.render.CCRenderState').class.getClassLoader()),m=c.getMethod('removeTag',Java.type('java.lang.String').class);return 'LIBRARY '+c.getName()+' '+m.getReturnType().getName();}catch(e){return 'error '+e;}})()
+expect ^TWEAKS true true$ :: (function(){try{var t=''+Java.type('java.nio.file.Files').readString(mc.gameDirectory.toPath().resolve('config').resolve('CodeChickenCore.cfg'));return 'TWEAKS '+/softLeafReplace=false/.test(t)+' '+/doFireTickOut=true/.test(t);}catch(e){return 'error '+e;}})()
+expect ^LEAVES air true grass false$ :: (function(){try{var B=Java.type('legacyconnector.v1_7_10.net.minecraft.init.Blocks');return 'LEAVES air '+B.air.canBeReplacedByLeaves(null,0,0,0)+' grass '+B.tallgrass.canBeReplacedByLeaves(null,0,0,0);}catch(e){return 'error '+e;}})()
+expect ^SENT false$ :: (function(){var out='not run';server.executeBlocking(function(){try{var M=Java.type('flaxbeard.thaumicexploration.data.BoundJarNetworkManager'),T=Java.type('legacyconnector.v1_7_10.net.minecraft.util.Tuple'),A=Java.type('thaumcraft.api.aspects.AspectList'),S=Java.type('thaumcraft.api.aspects.Aspect'),P=Java.type('codechicken.lib.packet.PacketCustom');out='SENT '+M.getData().networks.containsKey('lctest');P.sendToClients(M.getPacket(new T('lctest',new A().add(S.AIR,7))));}catch(e){out='error '+e;}});return out;})()
+expect ^RECEIVED 7$ :: (function(){try{var M=Java.type('flaxbeard.thaumicexploration.data.BoundJarNetworkManager'),l=M.getData().networks.get('lctest');return 'RECEIVED '+(l==null?'nothing':l.getAmount(Java.type('thaumcraft.api.aspects.Aspect').AIR));}catch(e){return 'error '+e;}})()
+shot ccc1710-world
+inv
+wait 20
+shot ccc1710-inventory
+logabsent coremod plugin codechicken\S+ of \S+ failed
+logabsent class transformer codechicken\S+ (failed|of \S+ could not be created)
+logabsent Legacy API codechicken\.lib\.\S+ is not implemented
