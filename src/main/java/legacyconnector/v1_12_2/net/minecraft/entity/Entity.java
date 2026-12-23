@@ -2765,19 +2765,25 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
 
     private Entity mcc$travelAndPlace(int dimension, legacyconnector.v1_12_2.net.minecraftforge.common.util.ITeleporter teleporter) {
         float yaw = mcc$get$rotationYaw(this);
-        Entity moved = changeDimension(dimension);
-        if (moved != null && teleporter != null && !teleporter.isVanilla()) {
-            var mm = moved.mcc$modern();
-            try {
-                if (mm != null) legacyconnector.v1_12_2.net.minecraft.world.Teleporter.mcc$loadDestination(mm.level(), mm.getX(), mm.getZ());
-                teleporter.placeEntity(mcc$get$world(moved), moved, yaw);
-            } catch (RuntimeException | LinkageError e) {
-                org.slf4j.LoggerFactory.getLogger("LegacyConnector/Entities").warn("Teleporter {} failed to place {}: {}", teleporter.getClass().getName(),
-                        moved, e.toString());
-            }
-            org.kylepitcock.legacyconnector.v1_12_2.bridge.Travel1122.syncPosition(mm);
-        }
-        return moved;
+        var m = mcc$modern();
+        if (teleporter == null || teleporter.isVanilla() || m == null || !(m.level() instanceof net.minecraft.server.level.ServerLevel from)) return changeDimension(dimension);
+        var target = EntityBridge1122.level(from.getServer(), dimension);
+        Entity[] moved = new Entity[1];
+        // a player whose travel was refused is answered too (Forge returned the player), and is not placed
+        org.kylepitcock.legacyconnector.core.LegacyTravel.<net.minecraft.world.entity.Entity, net.minecraft.world.level.Level>go(target,
+                net.minecraft.world.entity.Entity::level, () -> {
+                    moved[0] = changeDimension(dimension);
+                    return moved[0] == null ? null : moved[0].mcc$modern();
+                }, mm -> {
+                    try {
+                        legacyconnector.v1_12_2.net.minecraft.world.Teleporter.mcc$loadDestination(mm.level(), mm.getX(), mm.getZ());
+                        teleporter.placeEntity(mcc$get$world(moved[0]), moved[0], yaw);
+                    } catch (RuntimeException | LinkageError e) {
+                        org.slf4j.LoggerFactory.getLogger("LegacyConnector/Entities").warn("Teleporter {} failed to place {}: {}", teleporter.getClass().getName(),
+                                moved[0], e.toString());
+                    }
+                }, org.kylepitcock.legacyconnector.v1_12_2.bridge.Travel1122::syncPosition);
+        return moved[0];
     }
 
     /** How much this entity, as the exploder, lets a block resist (the block's own resistance). */
