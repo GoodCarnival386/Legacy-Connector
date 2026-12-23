@@ -1,0 +1,5 @@
+# Refused dungeon and ice generation (#307), the note's own two jars.
+# script: denied-kinds 700 100
+# answers: worker-n307-2026-12-21n / denied-kinds
+1.7.10 SereneSeasons-1.7.10-1.2.18.jar
+1.12.2 SereneSeasons-1.12.2-1.2.18-universal.jar
