@@ -750,6 +750,8 @@ final class Mixin1201 {
         }
         // chat injections whose 1.21.1 target dropped or added parameters keep their original handler behind an adapter (ChatMixin1201)
         if (targets.size() == 1) st.stringsMoved += ChatMixin1201.apply(node, targets.get(0));
+        // hooks on the entity tracker's calls with its players, of versions before those were connections (TrackedPlayerHooks1165)
+        if (targets.size() == 1) TrackedPlayerHooks1165.apply(node, targets.get(0), t, st.repair.notes);
         // hooks on RecipeManager.apply that read or edit the recipe JSON see it in their own version's shape (RecipeJsonHooks1201)
         if (targets.size() == 1) {
             int views = RecipeJsonHooks1201.apply(node, targets.get(0));
