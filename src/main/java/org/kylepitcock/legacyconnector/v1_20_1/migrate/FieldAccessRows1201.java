@@ -53,6 +53,16 @@ public final class FieldAccessRows1201 {
 
     /** How a reflective access reaches the field's helpers; {@code instance}: the helpers take the object the field belongs to first. */
     public record Accessor(String field, Method getter, Method setter, boolean instance) {
+        /** The field's name in its class. */
+        public String name() {
+            return field.substring(field.lastIndexOf('.') + 1);
+        }
+
+        /** The type the helpers give the field. */
+        public Class<?> type() {
+            return getter != null ? getter.getReturnType() : setter.getParameterTypes()[setter.getParameterCount() - 1];
+        }
+
         public Object get(Object target) {
             if (getter == null) throw new IllegalStateException("Legacy Connector: " + field + " cannot be read (no helper)");
             try {
@@ -165,6 +175,12 @@ public final class FieldAccessRows1201 {
     /** The stage index of the nearest translated mod on the stack (its source version's stage), or 0 (the first) when there is none. */
     static int callerStage() {
         return stageOf(callerVersion());
+    }
+
+    /** The source version of the calling mod's stage ({@code 1.16.5} for any 1.16), or an empty string when no translated mod asks. */
+    static String callerSource() {
+        String version = callerVersion();
+        return version.isEmpty() ? "" : STAGES.get(stageOf(version))[0];
     }
 
     /** The version the nearest translated mod on the stack was written for, or an empty string. */

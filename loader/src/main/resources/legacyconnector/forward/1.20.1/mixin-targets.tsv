@@ -37,7 +37,10 @@ M	net/minecraft/client/model/Model	renderToBuffer	(Lcom/mojang/blaze3d/vertex/Po
 M	net/minecraft/client/renderer/LevelRenderer	renderClouds	(Lcom/mojang/blaze3d/vertex/PoseStack;Lorg/joml/Matrix4f;FDDD)V	(Lcom/mojang/blaze3d/vertex/PoseStack;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;FDDD)V	MixinTargetClientCompat.cameraPose@1,2,3,4,5,6
 # 1.15.2 and 1.16.5 handed it no projection matrix
 M	net/minecraft/client/renderer/LevelRenderer	renderClouds	(Lcom/mojang/blaze3d/vertex/PoseStack;FDDD)V	(Lcom/mojang/blaze3d/vertex/PoseStack;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;FDDD)V	MixinTargetClientCompat.cameraPose@1,3,4,5,6
-M	net/minecraft/client/renderer/LevelRenderer	renderSky	(Lcom/mojang/blaze3d/vertex/PoseStack;Lorg/joml/Matrix4f;FLnet/minecraft/client/Camera;ZLjava/lang/Runnable;)V	(Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;FLnet/minecraft/client/Camera;ZLjava/lang/Runnable;)V	MixinTargetCompat.freshPoseStack@,1,2,3,4,5
+# 1.13.2 and 1.14.4 had the camera's rotation in GL's matrix, which RenderSystem's model view is here
+M	net/minecraft/client/renderer/LevelRenderer	renderClouds	(FDDD)V	(Lcom/mojang/blaze3d/vertex/PoseStack;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;FDDD)V	3,4,5,6
+# renderSky's stack held it too
+M	net/minecraft/client/renderer/LevelRenderer	renderSky	(Lcom/mojang/blaze3d/vertex/PoseStack;Lorg/joml/Matrix4f;FLnet/minecraft/client/Camera;ZLjava/lang/Runnable;)V	(Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;FLnet/minecraft/client/Camera;ZLjava/lang/Runnable;)V	MixinTargetClientCompat.cameraPose@0,1,2,3,4,5
 M	net/minecraft/client/gui/Gui	render	(Lnet/minecraft/client/gui/GuiGraphics;F)V	(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/client/DeltaTracker;)V	0,MixinTargetCompat.partialTick@1		rewrap1=MixinTargetClientCompat.withPartialTick
 M	net/minecraft/client/gui/screens/inventory/CreativeModeInventoryScreen	mouseScrolled	(DDD)Z	(DDDD)Z	0,1,3
 M	net/minecraft/client/gui/components/AbstractSelectionList	mouseScrolled	(DDD)Z	(DDDD)Z	0,1,3
@@ -1234,6 +1237,8 @@ W	net/minecraft/client/gui/screens/Screen	render	(Lcom/mojang/blaze3d/vertex/Pos
 C	net/minecraft/client/gui/screens/inventory/SignEditScreen	render	net/minecraft/client/gui/screens/inventory/SignEditScreen	Lnet/minecraft/client/resources/model/Material;	renderSignBackground	at=net/minecraft/client/renderer/Sheets;
 # up to 1.19.2 TextureAtlas.prepareToStitch collected the sprite names into a set mods add to; the layer's method with that set, asked where the stitch event is posted
 C	net/minecraft/client/renderer/texture/TextureAtlas	prepareToStitch	org/kylepitcock/legacyconnector/v1_20_1/migrate/AtlasStitch1201	locals	prepareToStitch	this=AtlasStitch1201.atlas
+# 1.14.4 gave it the names as an Iterable and no mip level
+C	net/minecraft/client/renderer/texture/TextureAtlas	prepareToStitch(Lnet/minecraft/server/packs/resources/ResourceManager;Ljava/lang/Iterable;Lnet/minecraft/util/profiling/ProfilerFiller;)Lnet/minecraft/client/renderer/texture/TextureAtlas$Preparations;	org/kylepitcock/legacyconnector/v1_20_1/migrate/AtlasStitch1201	locals	prepareToStitch1144	this=AtlasStitch1201.atlas
 # the packets write themselves through stream codecs: a hook that wrote the slot and the stack itself, so that Forge's share tag was not used
 covered	net/minecraft/network/protocol/game/ServerboundSetCreativeModeSlotPacket	write	*	net/minecraft/world/item/ItemStack.validatedStreamCodec(Lnet/minecraft/network/codec/StreamCodec;)Lnet/minecraft/network/codec/StreamCodec;	the codec writes the stack with all its components, Forge's capability data among them, and no share tag in their place	uses=writeShort,gameOnly
 # up to 1.19.2 the item renderer drew the interface's items, 1.21.1's GuiGraphics does: a hook at that call (Highlighter's marks on the hotbar)
@@ -1246,6 +1251,10 @@ M	net/minecraft/client/renderer/entity/ExperienceOrbRenderer	vertex	(Lcom/mojang
 # draws the sprite (Dynamic Crosshair). 1.19.2 drew it from the bound texture, which the wrapper may have changed
 W	net/minecraft/client/gui/GuiGraphics	blit	(Lnet/minecraft/resources/ResourceLocation;IIIIII)V	net/minecraft/client/gui/GuiGraphics	blitSprite	(Lnet/minecraft/resources/ResourceLocation;IIII)V	0,CrosshairHooks1201.sheet@1,2,3,CrosshairHooks1201.u@1,CrosshairHooks1201.v@1,4,5	CrosshairHooks1201.blit@1	in=renderCrosshair
 W	net/minecraft/client/gui/Gui	blit	(Lcom/mojang/blaze3d/vertex/PoseStack;IIIIII)V	net/minecraft/client/gui/GuiGraphics	blitSprite	(Lnet/minecraft/resources/ResourceLocation;IIII)V	MixinTargetClientCompat.gui@0,org/kylepitcock/legacyconnector/v1_19_2/migrate/Gui1192.pose@0,2,3,CrosshairHooks1201.u@1,CrosshairHooks1201.v@1,4,5	CrosshairHooks1201.blitBound@0+1	in=renderCrosshair
+# 1.15.2 and older had no pose stack in either
+M	net/minecraft/client/gui/Gui	renderCrosshair	()V	(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/client/DeltaTracker;)V	
+S	net/minecraft/client/gui/Gui	renderCrosshair	()V	renderCrosshair	(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/client/DeltaTracker;)V	Lnet/minecraft/client/Options;renderDebug:Z	Lnet/minecraft/client/gui/components/DebugScreenOverlay;showDebugScreen()Z
+W	net/minecraft/client/gui/Gui	blit	(IIIIII)V	net/minecraft/client/gui/GuiGraphics	blitSprite	(Lnet/minecraft/resources/ResourceLocation;IIII)V	MixinTargetClientCompat.gui@0,2,3,CrosshairHooks1201.u@1,CrosshairHooks1201.v@1,4,5	CrosshairHooks1201.blitPlain@0+1	in=renderCrosshair
 # --- hooks whose call 1.21.1 still declares but no longer makes in that method (mixinCheck's @NOCALL lines): Mixin found no point for them, without a word
 # a flying projectile's tick called onHit(hit), 1.20.5+ hitTargetOrDeflectSelf(hit), which calls it (Open Parties and Claims marks the hit around it)
 S	net/minecraft/world/entity/projectile/AbstractArrow	tick	()V	tick	()V	Lnet/minecraft/world/entity/projectile/AbstractArrow;onHit(	Lnet/minecraft/world/entity/projectile/AbstractArrow;hitTargetOrDeflectSelf(Lnet/minecraft/world/phys/HitResult;)Lnet/minecraft/world/entity/projectile/ProjectileDeflection;

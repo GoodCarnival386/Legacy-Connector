@@ -154,4 +154,14 @@ class Forge1201ModsTomlTest {
         assertTrue(migrated.contains(Forge1201Transformer.LEGACY_VERSION_KEY + "=\"v1.1\""), migrated);
         assertTrue(migrated.contains("versionRange="), migrated);
     }
+
+    /** #726: SoniCraft Demons X-Tras names itself in styled letters, each written as two escapes, which NeoForge's TOML reader refuses. */
+    @org.junit.jupiter.api.Test
+    void styledLettersWrittenAsTwoEscapesAreReadable() {
+        String toml = "[[mods]]\nmodId=\"a\"\ndescription=\"\\u0372\\uD835\\uDC21\\uD835\\uDE26 x \\uD835 y \\\\uD835\"\n";
+        String out = Forge1201Transformer.modsToml(toml);
+        String letters = new String(Character.toChars(0x1D421)) + new String(Character.toChars(0x1D626));
+        org.junit.jupiter.api.Assertions.assertTrue(out.contains("description=\"\\u0372" + letters + " x \uFFFD y \\\\uD835\""), out);
+        org.junit.jupiter.api.Assertions.assertEquals("no escape", Forge1201Transformer.surrogateEscapes("no escape"));
+    }
 }

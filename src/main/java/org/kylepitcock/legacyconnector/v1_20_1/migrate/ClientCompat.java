@@ -333,10 +333,9 @@ public final class ClientCompat {
         }
     }
 
+    /** The pose 1.20.1 handed a dimension's sky and cloud drawing, without the part RenderSystem holds (the clouds: {@link LevelPose1201}). */
     public static PoseStack poseFromModelView(Matrix4f modelView) {
-        var pose = new PoseStack();
-        pose.mulPose(modelView);
-        return pose;
+        return LevelPose1201.pose(modelView);
     }
 
     public static void renderDirtBackground(net.minecraft.client.gui.screens.Screen screen, net.minecraft.client.gui.GuiGraphics graphics) {

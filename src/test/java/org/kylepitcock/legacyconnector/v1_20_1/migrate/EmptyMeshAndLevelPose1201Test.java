@@ -16,7 +16,9 @@ import legacyconnector.v1_20_1.ForgeApiTailClient1201;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /** What 1.20.1 handed out and 1.21.1 answers null or leaves out: a mesh without vertices, and the camera's rotation after the level. */
@@ -31,6 +33,26 @@ class EmptyMeshAndLevelPose1201Test {
         }
         net.minecraft.SharedConstants.tryDetectVersion();
         net.minecraft.server.Bootstrap.bootStrap();
+    }
+
+    /** Another test of the same JVM may have named its own thread the render thread. */
+    private static java.lang.reflect.Field renderThread() throws ReflectiveOperationException {
+        var field = com.mojang.blaze3d.systems.RenderSystem.class.getDeclaredField("renderThread");
+        field.setAccessible(true);
+        return field;
+    }
+
+    private Object otherRenderThread;
+
+    @BeforeEach
+    void thisIsTheRenderThread() throws ReflectiveOperationException {
+        otherRenderThread = renderThread().get(null);
+        renderThread().set(null, Thread.currentThread());
+    }
+
+    @AfterEach
+    void theOtherRenderThreadAgain() throws ReflectiveOperationException {
+        renderThread().set(null, otherRenderThread);
     }
 
     @Test
