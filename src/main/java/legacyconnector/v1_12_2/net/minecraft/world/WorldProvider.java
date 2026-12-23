@@ -266,6 +266,7 @@ public abstract class WorldProvider {
     }
 
     public void setAllowedSpawnTypes(boolean allowHostile, boolean allowPeaceful) {
+        if (world != null) world.mcc$applySpawnTypes(allowHostile, allowPeaceful);
     }
 
     public void calculateInitialWeather() {

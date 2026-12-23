@@ -2993,10 +2993,20 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     public void setInitialSpawnLocation() {
     }
 
+    /** Whether monsters and animals spawn in this world (the server sets both again when the difficulty changes, as in 1.12); the provider decides, as in Forge. */
     public void setAllowedSpawnTypes(boolean hostile, boolean peaceful) {
+        WorldProvider p = mcc$get$provider(this);
+        if (p != null) p.setAllowedSpawnTypes(hostile, peaceful);
+        else mcc$applySpawnTypes(hostile, peaceful);
     }
 
+    public void mcc$applySpawnTypes(boolean hostile, boolean peaceful) {
+        if (mcc$liveLevel() instanceof ServerLevel sl) sl.setSpawnSettings(hostile, peaceful);
+    }
+
+    /** Counts the sleeping players again (a mod put one to sleep or woke one itself). */
     public void updateAllPlayersSleepingFlag() {
+        if (mcc$liveLevel() instanceof ServerLevel sl && sl.getServer().isSameThread()) sl.updateSleepingPlayerList();
     }
 
     public String getDebugLoadedEntities() {
