@@ -618,6 +618,14 @@ public class World implements IBlockAccess {
     }
 
     /**
+     * Bedrock of the world's floor: the five blocks above the lowest height of the level (overworld noise settings: a gradient up to 5 above the bottom). Bedrock higher up was set by a mod, and what it writes over
+     * it is a building's (HBM's library dungeon sets bedrock and then a spawner in its place, which was refused as an ore of the floor).
+     */
+    private boolean mcc$worldFloor(BlockState there, BlockPos p) {
+        return there.is(Blocks.BEDROCK) && p.getY() < lvl().getMinBuildHeight() + 5;
+    }
+
+    /**
      * Keeps legacy ores as common as in the original mod although the deep pass runs each generator a second time below y=0: an ore
      * write (natural overworld stone replaced by another solid block) in legacy y 0-63, the band both passes cover, is kept by exactly
      * one of them, chosen per legacy position; every other write of the deep pass is refused (no second copy of underground
@@ -638,7 +646,7 @@ public class World implements IBlockAccess {
         // A bedrock ore (bedrock replaced by a solid block: HBM's bedrock ore and the depth rock around it, #380) belongs to the floor of
         // the world, which only the deep pass reaches: it is kept there whole and refused by the normal pass (no cell split). It was
         // refused by both, and the generator then failed on the missing tile entity of the refused ore, losing the rest of its chunk.
-        if (!state.isAir() && current.is(Blocks.BEDROCK) && !state.is(Blocks.BEDROCK)) return !deep;
+        if (!state.isAir() && mcc$worldFloor(current, p) && !state.is(Blocks.BEDROCK)) return !deep;
         // shifted mode: the shifted pass keeps the ore writes only, the normal pass everything but them (no cell cut through a vein)
         // (an ore vein is kept by one of the two passes as a whole, see OreSpread)
         if (shifted) {

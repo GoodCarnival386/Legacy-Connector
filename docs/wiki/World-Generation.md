@@ -149,7 +149,7 @@ ores runs the normal pass (as the mod expects, legacy y = modern y) and ONE extr
 bottom (-64), the same run with the same random seed moved down by the difference of the world bottoms. The extra pass keeps only
 the ore writes (natural overworld stone, deepslate counted as stone, replaced by another block); the normal pass refuses exactly
 those writes and keeps everything else (surface plants, trees, structures, lakes); a write that replaces bedrock with a solid block (a
-bedrock ore, HBM's ore with its depth rock cap, #380) is an ore write of the deep pass in both modes, so it lands on the real floor; every ore comes from the shifted pass, whole
+bedrock ore, HBM's ore with its depth rock cap, #380) is an ore write of the deep pass in both modes, so it lands on the real floor (the five layers above the level's lowest height; bedrock a building sets higher up is no floor); every ore comes from the shifted pass, whole
 veins are never cut at y=0 (nothing is chosen per cell), a generator keyed to bedrock-relative heights fills the real bottom, and the
 ore count per chunk is the mod's own.
 
