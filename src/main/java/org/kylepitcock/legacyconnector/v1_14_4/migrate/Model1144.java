@@ -105,7 +105,78 @@ public final class Model1144 {
      * elsewhere (a 1.14.4 renderer drawing its model itself, under the texture it bound) it is drawn now in the model-view space the mod set up.
      */
     public static void render(ModelPart part, float scale) {
-        if (part.visible) draw(scale, TRANSLATE.get(part), part::render);
+        if (part instanceof OldPart own) own.render(scale);
+        else if (part.visible) draw(scale, TRANSLATE.get(part), part::render);
+    }
+
+    /** A 1.14.4 part class with its own {@code render(scale)}. */
+    public interface OldPart {
+        void render(float scale);
+    }
+
+    /** Built on first use: this helper's own initialiser loads no game class (HelperStaticInitTest). */
+    private static final class Handles {
+        static final java.lang.invoke.MethodHandle PART_RENDER;
+
+        static {
+            try {
+                PART_RENDER = java.lang.invoke.MethodHandles.privateLookupIn(ModelPart.class, java.lang.invoke.MethodHandles.lookup()).findSpecial(ModelPart.class, "render",
+                        java.lang.invoke.MethodType.methodType(void.class, PoseStack.class, com.mojang.blaze3d.vertex.VertexConsumer.class, int.class, int.class, int.class),
+                        ModelPart.class);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
+        }
+    }
+
+    /** {@code super.render(scale)} in such a class: the part as the game draws it. */
+    public static void superPartRender(ModelPart part, float scale) {
+        if (!part.visible) return;
+        draw(scale, TRANSLATE.get(part), (pose, out, light, overlay, color) -> {
+            try {
+                Handles.PART_RENDER.invoke(part, pose, out, light, overlay, color);
+            } catch (RuntimeException | Error e) {
+                throw e;
+            } catch (Throwable t) {
+                throw new IllegalStateException(t);
+            }
+        });
+    }
+
+    /** The 1.21.1 {@code render(pose, consumer, light, overlay, color)} of such a part, which the game calls on the children of a part it draws. */
+    public static void partRender(Object part, PoseStack pose, com.mojang.blaze3d.vertex.VertexConsumer consumer, int light, int overlay, int color) {
+        if (part instanceof OldPart own) inPass(pose, consumer, light, overlay, color, () -> own.render(SCALE));
+    }
+
+    /**
+     * Runs a 1.14.4 method that draws a model, with {@code pose} on the model-view: what it draws itself through GL lands where the game's parts do, which
+     * go into {@code consumer}.
+     */
+    private static void inPass(PoseStack pose, com.mojang.blaze3d.vertex.VertexConsumer consumer, int light, int overlay, int color, Runnable old) {
+        if (!(Math.abs(pose.last().pose().determinant()) > 1.0E-18F)) return; // scaled to nothing
+        Pass outer = PASS.get();
+        org.joml.Matrix4f root = outer != null && outer.renderPass() == Render1144.renderPass() ? outer.root() : Render1144.poseRoot();
+        Render1165.pushMatrix();
+        try {
+            Render1165.multMatrix(new org.joml.Matrix4f(com.mojang.blaze3d.systems.RenderSystem.getModelViewMatrix()).invert().mul(root));
+            Render1165.multMatrix(pose.last().pose());
+            PASS.set(new Pass(pose, consumer, light, overlay, color, new org.joml.Matrix4f(com.mojang.blaze3d.systems.RenderSystem.getModelViewMatrix()), root,
+                    Render1144.renderPass()));
+            old.run();
+        } finally {
+            Render1165.popMatrix();
+            PASS.set(outer);
+        }
+    }
+
+    /** A 1.14 renderer bound the entity's texture before its model drew; the game's renderers only name it in the render type now. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static void bindTexture(Object model, net.minecraft.world.entity.Entity entity) {
+        if (entity == null) return;
+        net.minecraft.client.renderer.entity.EntityRenderer renderer = net.minecraft.client.Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(entity);
+        if (!(renderer instanceof net.minecraft.client.renderer.entity.LivingEntityRenderer living) || living.getModel() != model) return;
+        net.minecraft.resources.ResourceLocation texture = renderer.getTextureLocation(entity);
+        if (texture != null) Render1144.layerBindTexture(renderer, texture);
     }
 
     /** {@code BookModel.render(time, right page, left page, open, unused, scale)}: 1.14 posed the book and drew it in one call. */
@@ -139,7 +210,14 @@ public final class Model1144 {
         if (t != null) pose.translate(t[0], t[1], t[2]);
         float unit = scale * 16.0F;
         if (unit != 1.0F) pose.scale(unit, unit, unit);
-        drawn.render(pose, builder, 0xF000F0, OverlayTexture.NO_OVERLAY, -1);
+        // children that draw themselves ({@link OldPart}) go into the same buffer
+        org.joml.Matrix4f now = new org.joml.Matrix4f(com.mojang.blaze3d.systems.RenderSystem.getModelViewMatrix());
+        PASS.set(new Pass(pose, builder, 0xF000F0, OverlayTexture.NO_OVERLAY, Render1144.layerColor(), now, now, Render1144.renderPass()));
+        try {
+            drawn.render(pose, builder, 0xF000F0, OverlayTexture.NO_OVERLAY, Render1144.layerColor());
+        } finally {
+            PASS.remove();
+        }
         DisplayLists1165.tesselatorEnd(tesselator);
     }
 
@@ -178,7 +256,8 @@ public final class Model1144 {
 
     private record Anim(net.minecraft.world.entity.Entity entity, float limbSwing, float amount, float age, float headYaw, float headPitch) {}
 
-    private record Pass(PoseStack pose, com.mojang.blaze3d.vertex.VertexConsumer consumer, int light, int overlay, int color, org.joml.Matrix4f base) {}
+    private record Pass(PoseStack pose, com.mojang.blaze3d.vertex.VertexConsumer consumer, int light, int overlay, int color, org.joml.Matrix4f base,
+            org.joml.Matrix4f root, Object renderPass) {}
 
     private static final ThreadLocal<Pass> PASS = new ThreadLocal<>();
     private static final java.util.Map<Object, Anim> LAST = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
@@ -200,16 +279,14 @@ public final class Model1144 {
                 e instanceof net.minecraft.world.entity.LivingEntity l ? l : null, a1, a2, a3, a4, a5, sc) : null;
         if (old == null) return;
         Anim anim = LAST.get(model);
-        Pass outer = PASS.get();
-        PASS.set(new Pass(pose, consumer, light, overlay, color, new org.joml.Matrix4f(com.mojang.blaze3d.systems.RenderSystem.getModelViewMatrix())));
-        Render1165.pushMatrix();
-        try {
-            if (anim != null) old.render(anim.entity(), anim.limbSwing(), anim.amount(), anim.age(), anim.headYaw(), anim.headPitch(), SCALE);
-            else old.render(null, 0, 0, 0, 0, 0, SCALE);
-        } finally {
-            Render1165.popMatrix();
-            PASS.set(outer);
-        }
+        inPass(pose, consumer, light, overlay, color, () -> {
+            if (anim == null) {
+                old.render(null, 0, 0, 0, 0, 0, SCALE);
+                return;
+            }
+            bindTexture(model, anim.entity());
+            old.render(anim.entity(), anim.limbSwing(), anim.amount(), anim.age(), anim.headYaw(), anim.headPitch(), SCALE);
+        });
     }
 
     /** 1.14's {@code scale} argument for a bridged {@code setupAnim} (the argument map's helper takes a new parameter and drops it). */
@@ -258,7 +335,7 @@ public final class Model1144 {
             Tesselator tesselator = Tesselator.getInstance();
             CompatBufferBuilder builder = CompatBufferBuilder.of(tesselator);
             Render1165.begin(builder, 7, DefaultVertexFormat.POSITION_TEX_COLOR_NORMAL);
-            h.invoke(new PoseStack(), (com.mojang.blaze3d.vertex.VertexConsumer) builder, 0xF000F0, OverlayTexture.NO_OVERLAY, -1);
+            h.invoke(new PoseStack(), (com.mojang.blaze3d.vertex.VertexConsumer) builder, 0xF000F0, OverlayTexture.NO_OVERLAY, Render1144.layerColor());
             DisplayLists1165.tesselatorEnd(tesselator);
         } catch (Throwable t) {
             throw new IllegalStateException("super.render of " + caller.getName(), t);
@@ -292,7 +369,7 @@ public final class Model1144 {
         Tesselator tesselator = Tesselator.getInstance();
         CompatBufferBuilder builder = CompatBufferBuilder.of(tesselator);
         Render1165.begin(builder, 7, DefaultVertexFormat.POSITION_TEX_COLOR_NORMAL);
-        model.renderToBuffer(new PoseStack(), builder, 0xF000F0, OverlayTexture.NO_OVERLAY, -1);
+        model.renderToBuffer(new PoseStack(), builder, 0xF000F0, OverlayTexture.NO_OVERLAY, Render1144.layerColor());
         DisplayLists1165.tesselatorEnd(tesselator);
     }
 

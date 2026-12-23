@@ -293,3 +293,21 @@ They use 1.15.2's stand-ins (`v1_15_2/world`, `LegacyDimension1152`), which also
 without a region or biome manager. Carvers (`WorldCarver1165`) are asked in the shape the mod wrote: no biome function in 1.14.4, an `AtomicBoolean` for the opened
 surface before 1.16. A 1.14.4 biome source never says which biomes it has: the layer samples it and adds the other biomes of the same mods
 (`LegacyBiomeSource1152.sampled`). Not run on a server yet.
+
+## Overrides nothing called any more (2026-12-23)
+
+Methods a mod overrides that a later version dropped load and link, and were silently ignored. Now asked again (every version the member existed in):
+
+| Override | Versions | How |
+|---|---|---|
+| `FlowerBlock.getEffectDuration`, `getSuspiciousStewEffect`/`getSuspiciousEffect` | 1.13.2 to 1.20.1 | answered in `getSuspiciousEffects()` (`FlowerEffects1201`) |
+| `Block.isPossibleToRespawnInThis()` | 1.13.2 to 1.19.2 | bridge to the form with the state |
+| `PackSource` as a lambda or class | 1.16.5 to 1.19.2 | `shouldAddAutomatically()` is true (`OldPackSource1192`) |
+| `BlockEntity.clearCache()` | 1.13.2 to 1.16.5 | called after `setBlockState` (`BlockEntityCache1165Mixin`): cached directions of rotated blocks |
+| `Item.getAttributeModifiers(slot)` calling `super` | 1.13.2 to 1.15.2 | a new changeable map with the attributes' names as keys (`AttributeNames1152`) |
+| `Entity.getLightColor()` | 1.13.2, 1.14.4 | `EntityLight1144Mixin` |
+| `RenderLayer.colorsOnDamage()` | 1.13.2, 1.14.4 | models a layer draws at once are tinted while the entity is hurt; the red is a vertex colour, slightly darker than 1.14's on dark textures |
+| `ModelPart.render(scale)` | 1.13.2, 1.14.4 | a part that draws itself runs its own method, with the pose on the model-view and the entity's texture bound (`Model1144.inPass`) |
+| `SaplingBlock.advanceTree(level, ...)` | 1.13.2, 1.14.4 | bridge to the `ServerLevel` form |
+
+Not run in a game. `EditBox.moveCursorTo(int)` overrides are still ignored.

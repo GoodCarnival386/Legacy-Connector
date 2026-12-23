@@ -201,6 +201,17 @@ public final class Render1144 {
         }
     }
 
+    /** The model-view that the poses the game hands to a model start from: that of the render pass running now, or the current one. */
+    static org.joml.Matrix4f poseRoot() {
+        EntityPass pass = ENTITY_PASS.get();
+        return pass != null ? pass.base() : new org.joml.Matrix4f(com.mojang.blaze3d.systems.RenderSystem.getModelViewMatrix());
+    }
+
+    /** The render pass running now, to tell whether another one began since (null: none). */
+    static Object renderPass() {
+        return ENTITY_PASS.get();
+    }
+
     /** What a 1.14.4 renderer has the game draw: a pose at the place in the mod's matrix, the buffers and the light. */
     interface Drawing {
         void draw(PoseStack pose, MultiBufferSource buffers, int light);
@@ -255,22 +266,47 @@ public final class Render1144 {
         void render(net.minecraft.world.entity.Entity entity, float limbSwing, float limbSwingAmount, float partialTicks, float age, float headYaw, float headPitch, float scale);
     }
 
+    /** A 1.14.4 layer that says whether it turns red with a hurt entity ({@code colorsOnDamage()}). */
+    public interface DamageLayer {
+        boolean colorsOnDamage();
+    }
+
+    /**
+     * The red of a hurt entity as a vertex colour: 1.14 mixed three tenths of red into the texture, which a colour does exactly for green and blue (the
+     * immediate draws have no overlay texture).
+     */
+    private static final int HURT = 0xFFFFB2B2;
+
+    private static int layerColor = -1;
+
+    /** The vertex colour of a model drawn at once: white, or the red of the hurt entity whose layer draws now. */
+    static int layerColor() {
+        return layerColor;
+    }
+
+    private static int colorOf(Object layer, net.minecraft.world.entity.Entity entity) {
+        return entity instanceof net.minecraft.world.entity.LivingEntity living && (living.hurtTime > 0 || living.deathTime > 0)
+                && layer instanceof DamageLayer own && own.colorsOnDamage() ? HURT : -1;
+    }
+
     /** The 1.21.1 {@code render(pose, buffers, light, entity, 6 floats)} of a 1.14.4 layer: the old method with the layer's pose on the model-view. */
     public static void layerRender(Object layer, PoseStack pose, MultiBufferSource buffers, int light, net.minecraft.world.entity.Entity entity, float limbSwing,
             float limbSwingAmount, float partialTicks, float age, float headYaw, float headPitch) {
         if (!(layer instanceof OldLayer old)) return;
         EntityPass pass = ENTITY_PASS.get();
-        int before = Render1144.light;
+        int before = Render1144.light, colorBefore = layerColor;
         Render1144.light = light;
         Render1165.pushMatrix();
         try {
             // inside a 1.14.4 renderer the model-view already holds that renderer's pose; the layer's pose includes it
             if (pass != null) Render1165.multMatrix(new org.joml.Matrix4f(com.mojang.blaze3d.systems.RenderSystem.getModelViewMatrix()).invert().mul(pass.base()));
             Render1165.multMatrix(pose.last().pose());
+            layerColor = colorOf(layer, entity);
             old.render(entity, limbSwing, limbSwingAmount, partialTicks, age, headYaw, headPitch, Model1144.SCALE);
         } catch (RuntimeException | LinkageError e) {
             if (FAILED.add(layer.getClass().getName())) LOG.error("1.14.4 render layer {} failed (logged once)", layer.getClass().getName(), e);
         } finally {
+            layerColor = colorBefore;
             Render1144.light = before;
             Render1165.popMatrix();
         }
@@ -360,8 +396,13 @@ public final class Render1144 {
         return true;
     }
 
-    /** {@code entity.getLightColor()}: the packed light at the entity's eyes, 0 where the chunk is not loaded. */
+    /** {@code entity.getLightColor()}: the entity's own answer if it has one ({@link EntityLight1144}), else {@link #superLightColor}. */
     public static int entityLightColor(net.minecraft.world.entity.Entity entity) {
+        return entity instanceof EntityLight1144 own ? own.getLightColor() : superLightColor(entity);
+    }
+
+    /** {@code super.getLightColor()}: the packed light at the entity's eyes, 0 where the chunk is not loaded. */
+    public static int superLightColor(net.minecraft.world.entity.Entity entity) {
         net.minecraft.core.BlockPos pos = net.minecraft.core.BlockPos.containing(entity.getX(), entity.getEyeY(), entity.getZ());
         return entity.level().hasChunkAt(pos) ? net.minecraft.client.renderer.LevelRenderer.getLightColor(entity.level(), pos) : 0;
     }

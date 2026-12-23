@@ -2972,3 +2972,6 @@ net/minecraft/stats/StatType	<init>	(Lnet/minecraft/core/Registry;)V	=args	0,org
 net/minecraft/advancements/critereon/EnterBlockTrigger$TriggerInstance	<init>	(Lnet/minecraft/advancements/critereon/ContextAwarePredicate;Lnet/minecraft/world/level/block/Block;Lnet/minecraft/advancements/critereon/StatePropertiesPredicate;)V	Round8Compat	newEnterBlock	-
 # super.init() of a mod's own options screen: nothing up to 1.20.4, a title, an options list and a Done button now
 net/minecraft/client/gui/screens/options/OptionsSubScreen	init	()V@special	OptionsScreens1201	init	(Lnet/minecraft/client/gui/screens/options/OptionsSubScreen;)V
+# super.getSuspiciousEffect() / super.getEffectDuration() of such a flower: the constructor's values, not the override's again
+net/minecraft/world/level/block/FlowerBlock	getSuspiciousEffect	()Lnet/minecraft/world/effect/MobEffect;@special	FlowerEffects1201	superEffect	(Lnet/minecraft/world/level/block/FlowerBlock;)Lnet/minecraft/world/effect/MobEffect;
+net/minecraft/world/level/block/FlowerBlock	getEffectDuration	()I@special	FlowerEffects1201	superDuration	(Lnet/minecraft/world/level/block/FlowerBlock;)I

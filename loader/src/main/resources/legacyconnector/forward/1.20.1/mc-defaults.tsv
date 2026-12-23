@@ -50,3 +50,8 @@ net/minecraft/server/MinecraftServer	isTickTimeLoggingEnabled	()Z	AbstractGaps12
 net/minecraft/server/MinecraftServer	getTickTimeLogger	()Lnet/minecraft/util/debugchart/SampleLogger;	AbstractGaps1201.tickTimeLogger	-
 net/minecraft/client/gui/screens/options/OptionsSubScreen	addOptions	()V	OptionsScreens1201.addOptions	-
 net/minecraft/client/gui/screens/options/OptionsSubScreen	repositionElements	()V	OptionsScreens1201.repositionElements	init()V
+# --- flowers and other givers of stew effects with their own effect or duration (the marks are in mc-bridges.tsv)
+net/minecraft/world/level/block/FlowerBlock	getSuspiciousEffects	()Lnet/minecraft/world/item/component/SuspiciousStewEffects;	FlowerEffects1201.effects	getEffectDuration()I
+net/minecraft/world/level/block/FlowerBlock	getSuspiciousEffects	()Lnet/minecraft/world/item/component/SuspiciousStewEffects;	FlowerEffects1201.effects	getSuspiciousEffect()Lnet/minecraft/world/effect/MobEffect;
+net/minecraft/world/level/block/SuspiciousEffectHolder	getSuspiciousEffects	()Lnet/minecraft/world/item/component/SuspiciousStewEffects;	FlowerEffects1201.effects	getEffectDuration()I
+net/minecraft/world/level/block/SuspiciousEffectHolder	getSuspiciousEffects	()Lnet/minecraft/world/item/component/SuspiciousStewEffects;	FlowerEffects1201.effects	getSuspiciousEffect()Lnet/minecraft/world/effect/MobEffect;

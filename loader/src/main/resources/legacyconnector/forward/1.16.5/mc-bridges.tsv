@@ -119,3 +119,5 @@ net/minecraft/world/level/block/Block	getLightValue	(Lnet/minecraft/world/level/
 net/minecraft/world/level/Level	setMapData	(Lnet/minecraft/world/level/saveddata/maps/MapItemSavedData;)V	setMapData	(Lnet/minecraft/world/level/saveddata/maps/MapId;Lnet/minecraft/world/level/saveddata/maps/MapItemSavedData;)V	1	-	-
 # isMovementNoisy() (1.14: makeStepSound) became getMovementEmission() in 1.17: a mod entity without step sounds stays silent
 net/minecraft/world/entity/Entity	isMovementNoisy	()Z	getMovementEmission	()Lnet/minecraft/world/entity/Entity$MovementEmission;	-	org/kylepitcock/legacyconnector/v1_16_5/migrate/Entities1165.movement	-
+# a block entity drops what it cached of its block state (1.17: setBlockState; BlockEntityCache1165Mixin calls the marked override)
+net/minecraft/world/level/block/entity/BlockEntity	clearCache	()V	clearCache	()V	-	mark:org/kylepitcock/legacyconnector/v1_16_5/migrate/CachedState1165	-

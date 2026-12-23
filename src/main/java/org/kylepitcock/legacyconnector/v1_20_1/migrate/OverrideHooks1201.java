@@ -55,9 +55,10 @@ public final class OverrideHooks1201 {
         for (EquipmentSlot slot : Slots.SLOTS) {
             Multimap<Attribute, AttributeModifier> map = source.apply(slot);
             if (map == null) continue;
-            for (Map.Entry<Attribute, AttributeModifier> e : map.entries()) {
-                if (e.getKey() == null || e.getValue() == null) continue;
-                slots.computeIfAbsent(List.of(e.getKey(), e.getValue()), k -> EnumSet.noneOf(EquipmentSlot.class)).add(slot);
+            for (Map.Entry<?, AttributeModifier> e : map.entries()) {
+                Object key = attribute(e.getKey());
+                if (key == null || e.getValue() == null) continue;
+                slots.computeIfAbsent(List.of(key, e.getValue()), k -> EnumSet.noneOf(EquipmentSlot.class)).add(slot);
             }
         }
         ItemAttributeModifiers.Builder out = ItemAttributeModifiers.builder();
@@ -71,6 +72,13 @@ public final class OverrideHooks1201 {
             }
         }
         return out.build();
+    }
+
+    /** The attribute of a modifier map's key: itself, or up to 1.15.2 its name (null when nothing has that name). */
+    static Object attribute(Object key) {
+        if (!(key instanceof String name)) return key;
+        var found = org.kylepitcock.legacyconnector.v1_15_2.migrate.AttributeNames1152.find(name);
+        return found == null ? null : found.value();
     }
 
     private static final java.util.Set<Class<?>> FAILED_ATTRIBUTES = java.util.concurrent.ConcurrentHashMap.newKeySet();
