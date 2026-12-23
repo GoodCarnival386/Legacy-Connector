@@ -23,9 +23,12 @@ public final class Blocks1152 {
 
     private Blocks1152() {}
 
-    /** 1.15's {@code block.getMaterial(state)} (1.16: the state's material). */
+    // 1.15's methods with a state answered from the fields of the block they were called on (Block.getDestroySpeed, getLightEmission, getMaterial ...
+    // read this.destroySpeed, this.lightEmission, this.material): a mod's ore asks its base ore with its own state
+
+    /** 1.15's {@code block.getMaterial(state)}: the block's material. */
     public static LegacyMaterial1192 getMaterial(Block block, BlockState state) {
-        return Materials1192.getMaterial(state);
+        return Materials1192.material(block);
     }
 
     /**
@@ -37,14 +40,21 @@ public final class Blocks1152 {
                 && material != LegacyMaterial1192.SNOW && material != LegacyMaterial1192.TOP_SNOW && material != LegacyMaterial1192.WEB;
     }
 
-    /** {@code block.getDestroySpeed(state, level, pos)} (1.16: the state's). */
+    /** {@code block.getDestroySpeed(state, level, pos)} (1.16: the state's, which holds the block's own answer). */
     public static float getDestroySpeed(Block block, BlockState state, BlockGetter level, BlockPos pos) {
-        return state.getDestroySpeed(level, pos);
+        if (state.getBlock() == block) return state.getDestroySpeed(level, pos);
+        MethodHandle own = find(block, "getDestroySpeed", float.class, BlockState.class, BlockGetter.class, BlockPos.class);
+        if (own == null) return block.defaultDestroyTime();
+        try {
+            return (float) own.invoke(state, level, pos);
+        } catch (Throwable t) {
+            throw Blocks1152.<RuntimeException>sneaky(t);
+        }
     }
 
-    /** {@code block.canOcclude(state)}: the state's (final in 1.15). */
+    /** {@code block.canOcclude(state)}: the state's (final in 1.15: a property of the block). */
     public static boolean canOcclude(Block block, BlockState state) {
-        return state.canOcclude();
+        return (state.getBlock() == block ? state : block.defaultBlockState()).canOcclude();
     }
 
     /** The field {@code block.destroySpeed} (MCP {@code blockHardness}). */
@@ -69,15 +79,22 @@ public final class Blocks1152 {
     }
 
     public static boolean isSuffocating(Block block, BlockState state, BlockGetter level, BlockPos pos) {
-        return Materials1192.getMaterial(state).blocksMotion() && state.isCollisionShapeFullBlock(level, pos);
+        return Materials1192.material(block).blocksMotion() && state.isCollisionShapeFullBlock(level, pos);
     }
 
     public static boolean isValidSpawn(Block block, BlockState state, BlockGetter level, BlockPos pos, EntityType<?> type) {
-        return state.isFaceSturdy(level, pos, Direction.UP) && state.lightEmission < 14;
+        return state.isFaceSturdy(level, pos, Direction.UP) && (state.getBlock() == block ? state : block.defaultBlockState()).lightEmission < 14;
     }
 
     public static int getLightEmission(Block block, BlockState state) {
-        return state.lightEmission;
+        if (state.getBlock() == block) return state.lightEmission;
+        MethodHandle own = find(block, "getLightEmission", int.class, BlockState.class);
+        if (own == null) return block.defaultBlockState().lightEmission;
+        try {
+            return (int) own.invoke(state);
+        } catch (Throwable t) {
+            throw Blocks1152.<RuntimeException>sneaky(t);
+        }
     }
 
     /** The post hook of 1.15's {@code new LogBlock(topColor, properties)} ({@code RotatedPillarBlock} since 1.16): an upright log shows its top colour on maps. */

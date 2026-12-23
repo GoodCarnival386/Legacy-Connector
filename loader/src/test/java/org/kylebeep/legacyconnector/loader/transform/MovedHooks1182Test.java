@@ -15,6 +15,7 @@ import org.objectweb.asm.tree.AnnotationNode;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.FieldInsnNode;
 import org.objectweb.asm.tree.FieldNode;
+import org.objectweb.asm.tree.InsnList;
 import org.objectweb.asm.tree.InsnNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
@@ -609,7 +610,8 @@ class MovedHooks1182Test implements Opcodes {
         handler(orb, "(" + filter + ")" + filter, "Lorg/spongepowered/asm/mixin/injection/ModifyArg;", "repairPlayerItems", at("INVOKE",
                 "Lnet/minecraft/world/item/enchantment/EnchantmentHelper;getRandomItemWith(" + enchantment + "Lnet/minecraft/world/entity/LivingEntity;" + filter
                         + ")Ljava/util/Map$Entry;"));
-        assertTrue(point(moved(orb)).contains("getRandomItemWith(Lnet/minecraft/core/component/DataComponentType;"));
+        String landed = point(moved(orb));
+        assertTrue(landed.contains("getRandomItemWith(Lnet/minecraft/core/component/DataComponentType;"), landed);
     }
 
     /** Shoulder Surfing's redirect of the camera's step back, with setup's own arguments after the call's. */
@@ -652,5 +654,403 @@ class MovedHooks1182Test implements Opcodes {
                 at("INVOKE", "Lnet/minecraft/world/item/alchemy/PotionUtils;setPotion(" + STACK + potion + ")" + STACK));
         MethodNode m = moved(n);
         assertEquals("(" + WORLD + "item/Item;Lnet/minecraft/core/Holder;" + OPERATION + ")" + STACK, m.desc);
+    }
+
+    private static final String WRAP = "Lcom/llamalad7/mixinextras/injector/wrapoperation/WrapOperation;";
+    private static final String REDIRECT = "Lorg/spongepowered/asm/mixin/injection/Redirect;";
+    private static final String LIVING = "Lnet/minecraft/world/entity/LivingEntity;";
+
+    /** The layer's copy of an old method spells only a class with a stand-in otherwise: a handler with captured parameters goes to it as it is. */
+    @Test
+    void theItemsOfAnEntitysEnchantmentLevelAreHookedInTheLayersCopy() {
+        String legacy = "Lorg/kylebeep/legacyconnector/v1_20_1/migrate/LegacyEnchantment;";
+        ClassNode n = mixin("net/minecraft/world/item/enchantment/EnchantmentHelper");
+        MethodNode h = handler(n, "(Ljava/util/Map;" + OPERATION + legacy + LIVING + ")Ljava/util/Collection;", WRAP,
+                "getEnchantmentLevel(Lnet/minecraft/world/item/enchantment/Enchantment;" + LIVING + ")I", at("INVOKE", "Ljava/util/Map;values()Ljava/util/Collection;"));
+        h.access |= ACC_STATIC;
+        List<AnnotationNode> local = List.of(new AnnotationNode("Lcom/llamalad7/mixinextras/sugar/Local;"));
+        h.invisibleParameterAnnotations = new List[] {null, null, local, local};
+        MethodNode w = moved(n);
+        assertEquals("hook", w.name);
+        assertEquals("getEnchantmentLevel(" + legacy + LIVING + ")I", selector(w));
+        assertEquals("Ljava/util/Map;values()Ljava/util/Collection;", value(where(w), "target"));
+    }
+
+    private static AnnotationNode where(MethodNode m) {
+        Object at = value(injector(m), "at");
+        return (AnnotationNode) (at instanceof List<?> l ? l.get(0) : at);
+    }
+
+    @Test
+    void theArmourOfTheMagicAbsorptionIsAskedInTheLayersMethod() {
+        ClassNode n = mixin("net/minecraft/world/entity/LivingEntity");
+        handler(n, "(" + LIVING + OPERATION + ")Ljava/lang/Iterable;", WRAP, "getDamageAfterMagicAbsorb(Lnet/minecraft/world/damagesource/DamageSource;F)F",
+                at("INVOKE", LIVING + "getArmorSlots()Ljava/lang/Iterable;"));
+        assertEquals("lc$legacyArmorSlots()Ljava/lang/Iterable;", selector(moved(n)));
+    }
+
+    /** A replaced generator gets the eight old arguments; a wrapper's operation passes 1.21's three on. */
+    @Test
+    void thePiecesOfAJigsawStructureKeepTheOldCall() {
+        String placement = "Lnet/minecraft/world/level/levelgen/structure/pools/JigsawPlacement;";
+        String args = "Lnet/minecraft/world/level/levelgen/structure/Structure$GenerationContext;Lnet/minecraft/core/Holder;Ljava/util/Optional;"
+                + "ILnet/minecraft/core/BlockPos;ZLjava/util/Optional;I";
+        String modern = "Lnet/minecraft/world/level/levelgen/structure/pools/alias/PoolAliasLookup;Lnet/minecraft/world/level/levelgen/structure/pools/DimensionPadding;"
+                + "Lnet/minecraft/world/level/levelgen/structure/templatesystem/LiquidSettings;";
+        for (String injector : List.of(REDIRECT, WRAP)) {
+            ClassNode n = mixin("net/minecraft/world/level/levelgen/structure/structures/JigsawStructure");
+            handler(n, "(" + args + (injector.equals(WRAP) ? OPERATION : "") + ")Ljava/util/Optional;", injector,
+                    "findGenerationPoint(Lnet/minecraft/world/level/levelgen/structure/Structure$GenerationContext;)Ljava/util/Optional;",
+                    at("INVOKE", placement + "addPieces(" + args + ")Ljava/util/Optional;"));
+            MethodNode w = moved(n);
+            assertEquals(placement + "addPieces(" + args + modern + ")Ljava/util/Optional;", value(where(w), "target"));
+            assertTrue(w.desc.startsWith("(" + args + modern), w.desc);
+            assertEquals(injector.equals(WRAP) ? List.of("addPieces", "hook") : List.of("hook"), calls(w));
+        }
+    }
+
+    @Test
+    void aButtonsBackgroundIsStillACutOfTheSheet() {
+        String id = "Lnet/minecraft/resources/ResourceLocation;";
+        ClassNode n = mixin("net/minecraft/client/gui/components/AbstractButton");
+        handler(n, "(" + GRAPHICS + id + "IIIIIIIIII" + OPERATION + ")V", WRAP, "renderWidget(" + GRAPHICS + "IIF)V", at("INVOKE", GRAPHICS + "blitNineSliced(" + id + "IIIIIIIIII)V"));
+        MethodNode w = moved(n);
+        assertEquals(GRAPHICS + "blitSprite(" + id + "IIII)V", value(where(w), "target"));
+        assertEquals("(" + GRAPHICS + id + "IIII" + OPERATION + ")V", w.desc);
+        assertTrue(calls(w).containsAll(List.of("sheet", "v", "blit", "hook")), calls(w).toString());
+    }
+
+    @Test
+    void theBreakEventOfASlotIsTheBrokenItemsCall() {
+        String slot = "Lnet/minecraft/world/entity/EquipmentSlot;";
+        ClassNode n = mixin("net/minecraft/world/entity/LivingEntity");
+        handler(n, "(" + slot + CI + ")V", INJECT, "broadcastBreakEvent(" + slot + ")V", at("HEAD", null), "cancellable", true);
+        MethodNode w = moved(n);
+        assertEquals("onEquippedItemBroken(Lnet/minecraft/world/item/Item;" + slot + ")V", selector(w));
+        assertEquals("(Lnet/minecraft/world/item/Item;" + slot + CI + ")V", w.desc);
+    }
+
+    /** One end of 1.20.1's use for filling and emptying the pot; a hook at another call of it stays where it was. */
+    @Test
+    void theEndOfAFlowerPotsUseIsTheLayersMethod() {
+        String args = "Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;"
+                + "Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/phys/BlockHitResult;";
+        String result = "Lnet/minecraft/world/InteractionResult;";
+        ClassNode n = mixin("net/minecraft/world/level/block/FlowerPotBlock");
+        handler(n, "(" + args + CIR + ")V", INJECT, "use(" + args + ")" + result, at("INVOKE", result + "sidedSuccess(Z)" + result));
+        assertEquals("lc$legacyUsed(" + args + ")" + result, selector(moved(n)));
+        ClassNode other = mixin("net/minecraft/world/level/block/FlowerPotBlock");
+        handler(other, "(" + args + CIR + ")V", INJECT, "use(" + args + ")" + result,
+                at("INVOKE", "Lnet/minecraft/world/entity/player/Player;awardStat(Lnet/minecraft/resources/ResourceLocation;)V"));
+        assertTrue(selector(moved(other)).startsWith("useItemOn("));
+    }
+
+    /** 1.21.1 streams the entities over a pressed button without keeping the list: the hook of that local changes the call's answer. */
+    @Test
+    void theEntitiesOverAButtonAreTheCallsAnswer() {
+        String find = "Lnet/minecraft/world/level/Level;getEntitiesOfClass(Ljava/lang/Class;Lnet/minecraft/world/phys/AABB;)Ljava/util/List;";
+        ClassNode n = mixin("net/minecraft/world/level/block/ButtonBlock");
+        handler(n, "(Ljava/util/List;)Ljava/util/List;", MODIFY_VARIABLE,
+                "checkPressed(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)V", at("INVOKE_ASSIGN", find));
+        MethodNode w = moved(n);
+        assertEquals("Lcom/llamalad7/mixinextras/injector/ModifyExpressionValue;", injector(w).desc);
+        assertEquals("INVOKE", value(where(w), "value"));
+        assertEquals(find, value(where(w), "target"));
+    }
+
+
+    @Test
+    void theBakeOfEveryModelIsTheBakerysPutBackMethod() {
+        String args = "Lnet/minecraft/resources/ResourceLocation;" + MODELS + "ModelState;Ljava/util/function/Function;";
+        String bake = "bake(" + args + ")" + MODELS + "BakedModel;";
+        ClassNode n = mixin("net/minecraft/client/resources/model/ModelBakery");
+        String getModel = MODELS + "ModelBakery;getModel(Lnet/minecraft/resources/ResourceLocation;)" + MODELS + "UnbakedModel;";
+        AnnotationNode at = at("INVOKE_ASSIGN", getModel);
+        at.values.addAll(List.of("shift", new String[] {"Lorg/spongepowered/asm/mixin/injection/At$Shift;", "AFTER"}));
+        handler(n, "(" + args + CIR + ")V", INJECT, bake, at, "cancellable", true);
+        MethodNode w = moved(n);
+        assertEquals(bake, selector(w));
+        assertEquals("INVOKE_ASSIGN", value(where(w), "value"));
+        assertEquals(getModel, value(where(w), "target"));
+    }
+
+    @Test
+    void theModelManagersOldReloadStepsAreKept() {
+        String rm = "Lnet/minecraft/server/packs/resources/ResourceManager;Lnet/minecraft/util/profiling/ProfilerFiller;", bakery = MODELS + "ModelBakery;";
+        for (String point : new String[] {"HEAD", "RETURN"}) {
+            ClassNode n = mixin("net/minecraft/client/resources/model/ModelManager");
+            handler(n, "(" + rm + CIR + ")V", INJECT, "prepare(" + rm + ")" + bakery, at(point, null));
+            assertEquals("prepare(" + rm + ")" + bakery, selector(moved(n)));
+        }
+        ClassNode n = mixin("net/minecraft/client/resources/model/ModelManager");
+        String read = bakery + "getBakedTopLevelModels()Ljava/util/Map;";
+        handler(n, "(" + bakery + rm + CI + ")V", INJECT, "apply(" + bakery + rm + ")V", at("INVOKE", read));
+        MethodNode w = moved(n);
+        assertEquals("lc$legacyApply(" + bakery + rm + ")V", selector(w));
+        assertEquals(read, value(where(w), "target"));
+    }
+
+    /** Forge 1.18.2's shape of a block model's draw: no render type, and an answer 1.21.1 no longer gives. */
+    @Test
+    void theDrawOfABlockModelTakesTheRenderTypeAndKeepsItsLocals() {
+        String args = "Lnet/minecraft/world/level/BlockAndTintGetter;" + MODELS + "BakedModel;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;"
+                + POSE + "Lcom/mojang/blaze3d/vertex/VertexConsumer;ZLnet/minecraft/util/RandomSource;JILnet/neoforged/neoforge/client/model/data/ModelData;";
+        String type = "Lnet/minecraft/client/renderer/RenderType;", vec = "Lnet/minecraft/world/phys/Vec3;";
+        ClassNode head = mixin("net/minecraft/client/renderer/block/ModelBlockRenderer");
+        handler(head, "(" + args + CIR + ")V", INJECT, "tesselateBlock(" + args + ")Z", at("HEAD", null), "cancellable", true);
+        MethodNode h = moved(head);
+        assertEquals("tesselateBlock(" + args + type + ")V", selector(h));
+        assertEquals("(" + args + type + CI + ")V", h.desc);
+        ClassNode locals = mixin("net/minecraft/client/renderer/block/ModelBlockRenderer");
+        handler(locals, "(" + args + CIR + "Z" + vec + ")V", INJECT, "tesselateBlock(" + args + ")Z",
+                at("INVOKE_ASSIGN", "Lnet/minecraft/world/level/block/state/BlockState;getOffset(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)" + vec),
+                "locals", new String[] {"Lorg/spongepowered/asm/mixin/injection/callback/LocalCapture;", "CAPTURE_FAILHARD"});
+        MethodNode l = moved(locals);
+        assertEquals("(" + args + type + CI + "Z" + vec + ")V", l.desc);
+        assertNotNull(value(injector(l), "locals"));
+    }
+
+    @Test
+    void theRedirectOfAQuadsDrawWithoutAlphaFollows() {
+        String vc = "Lcom/mojang/blaze3d/vertex/VertexConsumer;", quad = "Lcom/mojang/blaze3d/vertex/PoseStack$Pose;Lnet/minecraft/client/renderer/block/model/BakedQuad;";
+        ClassNode n = mixin("net/minecraft/client/renderer/entity/ItemRenderer");
+        handler(n, "(" + vc + quad + "FFFIIZ)V", "Lorg/spongepowered/asm/mixin/injection/Redirect;", "renderQuadList(" + POSE + vc + "Ljava/util/List;" + STACK + "II)V",
+                at("INVOKE", vc + "putBulkData(" + quad + "FFFIIZ)V"));
+        MethodNode w = moved(n);
+        assertEquals(vc + "putBulkData(" + quad + "FFFFIIZ)V", value(where(w), "target"));
+        assertEquals("(" + vc + quad + "FFFFIIZ)V", w.desc);
+        List<Integer> read = new ArrayList<>();
+        for (AbstractInsnNode i : w.instructions) if (i instanceof VarInsnNode v && v.getOpcode() != ALOAD) read.add(v.var);
+        assertEquals(List.of(4, 5, 6, 8, 9, 10), read, "the colour without the alpha, the light, the overlay and the flag");
+    }
+
+    @Test
+    void aPackEntrysIconAndClickHooksFollow() {
+        String entry = "net/minecraft/client/gui/screens/packs/TransferableSelectionList$PackEntry", id = "Lnet/minecraft/resources/ResourceLocation;";
+        for (String shift : new String[] {"BEFORE", "AFTER"}) {
+            ClassNode n = mixin(entry);
+            AnnotationNode at = at("INVOKE", "Lnet/minecraft/client/gui/GuiComponent;blit(" + POSE + "IIFFIIII)V");
+            at.values.addAll(List.of("ordinal", 0, "shift", new String[] {"Lorg/spongepowered/asm/mixin/injection/At$Shift;", shift}));
+            handler(n, "(" + POSE + "IIIIIIIZF" + CI + ")V", INJECT, "render(" + POSE + "IIIIIIIZF)V", at);
+            MethodNode w = moved(n);
+            assertEquals(GRAPHICS + "blit(" + id + "IIFFIIII)V", value(where(w), "target"));
+            assertEquals(0, value(where(w), "ordinal"));
+            assertEquals(shift, ((String[]) value(where(w), "shift"))[1]);
+        }
+        ClassNode n = mixin(entry);
+        handler(n, "(DDI" + CIR + ")V", INJECT, "mouseClicked(DDI)Z",
+                at("INVOKE", "Lnet/minecraft/client/gui/screens/packs/PackSelectionModel$Entry;getCompatibility()Lnet/minecraft/server/packs/repository/PackCompatibility;"), "cancellable", true);
+        MethodNode w = moved(n);
+        assertEquals("mouseClicked(DDI)Z", selector(w));
+        assertEquals("L" + entry + ";handlePackSelection()Z", value(where(w), "target"));
+    }
+
+    @Test
+    void theSideFacesOfAFlatItemModelGetTheSprite() {
+        String sprite = "Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;", rest = "Ljava/lang/String;I";
+        ClassNode n = mixin("net/minecraft/client/renderer/block/model/ItemModelGenerator");
+        handler(n, "(" + sprite + rest + CIR + ")V", INJECT, "createSideElements(" + sprite + rest + ")Ljava/util/List;", at("RETURN", null));
+        MethodNode w = moved(n);
+        assertEquals("createSideElements(Lnet/minecraft/client/renderer/texture/SpriteContents;" + rest + ")Ljava/util/List;", selector(w));
+        assertEquals(List.of("sprite", "hook"), calls(w));
+    }
+
+    private static final String GUI_SCREEN = "net/minecraft/client/gui/screens/Screen", COMPONENT = "Lnet/minecraft/client/gui/screens/inventory/tooltip/ClientTooltipComponent;",
+            BUILDER = "Lorg/kylebeep/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;", TOOLTIP = "(" + POSE + "Ljava/util/List;II)V",
+            GRADIENT = "(Lorg/joml/Matrix4f;" + BUILDER + "IIIIIII)V", IMAGE = "Lnet/minecraft/client/gui/Font;II" + POSE + "Lnet/minecraft/client/renderer/entity/ItemRenderer;I";
+
+    /** A mixin of the screen that adds an interface, notes the box's edges at the third rectangle and draws its own component. */
+    private static ClassNode tooltipMixin(String method, String gradient, String image) {
+        ClassNode n = mixin(GUI_SCREEN);
+        n.interfaces = new ArrayList<>(List.of("mod/GraphicsAccess"));
+        n.fields.add(new FieldNode(ACC_PRIVATE, "topY", "I", null, null));
+        AnnotationNode at = at("INVOKE", gradient);
+        at.values.addAll(List.of("ordinal", 2));
+        MethodNode edges = handler(n, "(Lorg/joml/Matrix4f;" + BUILDER + "IIIIIII)I", "Lorg/spongepowered/asm/mixin/injection/ModifyArg;", method, at, "index", 2);
+        InsnList note = new InsnList();
+        note.add(new VarInsnNode(ALOAD, 0));
+        note.add(new VarInsnNode(ILOAD, 4));
+        note.add(new FieldInsnNode(PUTFIELD, n.name, "topY", "I"));
+        edges.instructions.insert(note);
+        handler(n, "(" + COMPONENT + IMAGE + ")V", "Lorg/spongepowered/asm/mixin/injection/Redirect;", method, at("INVOKE", image));
+        n.methods.get(0).name = "edges";
+        n.methods.get(1).name = "image";
+        return n;
+    }
+
+    private static void staysOnTheScreen(ClassNode n, Mixin1201.Stats st) {
+        assertEquals(0, st.repair.dropped + st.repair.atDropped, String.valueOf(st.repair.notes));
+        assertEquals(List.of(), List.copyOf(st.dropped));
+        assertEquals(List.of(), List.copyOf(st.addedNodes), "the hooks stay in the mixin");
+        assertEquals(List.of("mod/GraphicsAccess"), n.interfaces);
+        assertEquals(List.of(GUI_SCREEN), Mixin1201.targetsOf(n));
+        List<String> points = new ArrayList<>();
+        for (MethodNode m : n.methods) {
+            if (injector(m) == null) continue;
+            assertEquals("renderTooltipInternal" + TOOLTIP, selector(m));
+            points.add(String.valueOf(value(where(m), "target")));
+        }
+        java.util.Collections.sort(points);
+        assertEquals(List.of(COMPONENT + "renderImage(Lnet/minecraft/client/gui/Font;II" + GRAPHICS + ")V",
+                "Lorg/kylebeep/legacyconnector/v1_19_2/migrate/Tooltip1192;fillGradient" + GRADIENT), points);
+        for (MethodNode m : n.methods) if (injector(m) != null && m.desc.endsWith(")I")) {
+            assertEquals(2, value(where(m), "ordinal"));
+            assertEquals(2, value(injector(m), "index"));
+            assertEquals(GRADIENT.replace(")V", ")I"), m.desc, "all arguments of the new call, in the old order");
+        }
+    }
+
+    @Test
+    void theTooltipsBoxAndImageHooksStayOnTheScreen() {
+        ClassNode n = tooltipMixin("renderTooltipInternal" + TOOLTIP, "L" + GUI_SCREEN + ";fillGradient" + GRADIENT, COMPONENT + "renderImage(" + IMAGE + ")V");
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.get(), st);
+        staysOnTheScreen(n, st);
+    }
+
+    /** The same hooks of a jar built with Yarn: only the refmap knows the names, and it gives Forge's ids. */
+    @Test
+    void theTooltipsHooksWrittenInYarnStayOnTheScreenToo() {
+        String yarn = "Lnet/minecraft/client/gui/screen/Screen;";
+        ClassNode n = tooltipMixin(yarn + "renderTooltipFromComponents(Lnet/minecraft/client/util/math/MatrixStack;Ljava/util/List;II)V", yarn + "fillGradient(XIIIIIII)V", "LTooltipComponent;drawItems(X)V");
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        st.refmapNames = Map.of(n.name, Map.of(yarn + "renderTooltipFromComponents(Lnet/minecraft/client/util/math/MatrixStack;Ljava/util/List;II)V", "L" + GUI_SCREEN + ";m_169383_" + TOOLTIP,
+                yarn + "fillGradient(XIIIIIII)V", "L" + GUI_SCREEN + ";m_93123_" + GRADIENT, "LTooltipComponent;drawItems(X)V", COMPONENT + "m_183452_(" + IMAGE + ")V"));
+        Mixin1201.apply(n, Map.of("m_169383_", "renderTooltipInternal", "m_93123_", "fillGradient", "m_183452_", "renderImage"), new Mc1201Hierarchy(), Mc1201Tables.get(), st);
+        staysOnTheScreen(n, st);
+    }
+
+    /** Hooks at other places of the method go to the class 1.21.1 draws tooltips in, whatever names the jar was built with. */
+    @Test
+    void otherHooksOfTheTooltipMethodStillMove() {
+        for (boolean yarn : new boolean[] {false, true}) {
+            ClassNode n = mixin(GUI_SCREEN);
+            handler(n, "(" + POSE + "Ljava/util/List;II" + CI + ")V", INJECT, yarn ? "renderTooltipFromComponents" : "renderTooltipInternal", at("HEAD", null));
+            Mixin1201.Stats st = new Mixin1201.Stats();
+            if (yarn) st.refmapNames = Map.of(n.name, Map.of("renderTooltipFromComponents", "L" + GUI_SCREEN + ";m_169383_" + TOOLTIP));
+            Mixin1201.apply(n, Map.of("m_169383_", "renderTooltipInternal"), new Mc1201Hierarchy(), Mc1201Tables.get(), st);
+            assertEquals(0, st.repair.dropped, String.valueOf(st.repair.notes));
+            assertEquals(List.of("net/minecraft/client/gui/GuiGraphics"), Mixin1201.targetsOf(n), "yarn " + yarn);
+        }
+    }
+
+    private static final String CHAT = "net/minecraft/client/gui/components/ChatComponent", MESSAGE = "Lnet/minecraft/client/GuiMessage;", LINE = "Lnet/minecraft/client/GuiMessage$Line;",
+            SHADOWED = "Lnet/minecraft/client/gui/Font;drawShadow(" + POSE + "Lnet/minecraft/util/FormattedCharSequence;FFI)I",
+            DRAWN = GRAPHICS + "drawString(Lnet/minecraft/client/gui/Font;Lnet/minecraft/util/FormattedCharSequence;III)I", RENDER = "render(" + GRAPHICS + "IIIZ)V";
+
+    /** The line about to be drawn, as the message 1.18.2 kept for it. */
+    @Test
+    void theDrawnAndTheClickedChatLineReachTheirHooksAsMessages() {
+        ClassNode n = mixin(CHAT);
+        handler(n, "(" + MESSAGE + ")" + MESSAGE, MODIFY_VARIABLE, "render(" + POSE + "I)V", at("INVOKE", MESSAGE + "getAddedTime()I"));
+        MethodNode w = moved(n);
+        assertEquals(RENDER, selector(w));
+        assertEquals("(" + LINE + ")" + LINE, w.desc);
+        assertEquals(LINE + "addedTime()I", value(where(w), "target"));
+        assertEquals(List.of("localMessage", "hook", "localLine"), calls(w));
+        ClassNode clicked = mixin(CHAT);
+        String style = "getClickedComponentStyleAt(DD)Lnet/minecraft/network/chat/Style;";
+        handler(clicked, "(" + MESSAGE + ")" + MESSAGE, MODIFY_VARIABLE, style, at("STORE", null));
+        MethodNode c = moved(clicked);
+        assertEquals(style, selector(c));
+        assertEquals("(" + LINE + ")" + LINE, c.desc);
+    }
+
+    /** The hook that moves the text runs before the one that draws at the place it noted: Mixin applies them in the order of the methods. */
+    @Test
+    void theChatLinesTextMovesAndTheHookBesideItFollows() {
+        ClassNode n = mixin(CHAT);
+        AnnotationNode first = at("INVOKE", SHADOWED), second = at("INVOKE", SHADOWED);
+        first.values.addAll(List.of("ordinal", 0));
+        second.values.addAll(List.of("ordinal", 0));
+        MethodNode move = handler(n, "(" + POSE + "Lnet/minecraft/util/FormattedCharSequence;FFI)F", "Lorg/spongepowered/asm/mixin/injection/ModifyArg;", "render(" + POSE + "I)V", first, "index", 2);
+        // the mod's handler uses the place and the colour, not the pose or the text
+        move.instructions.clear();
+        move.instructions.add(new VarInsnNode(FLOAD, 3));
+        move.instructions.add(new InsnNode(FRETURN));
+        move.name = "moveTheText";
+        handler(n, "(" + POSE + "I" + CI + ")V", INJECT, "render(" + POSE + "I)V", second).name = "drawHead";
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.get(), st);
+        assertEquals(0, st.repair.dropped + st.repair.atDropped, String.valueOf(st.repair.notes));
+        List<MethodNode> hooks = new ArrayList<>();
+        for (MethodNode m : n.methods) if (injector(m) != null) hooks.add(m);
+        assertEquals(2, hooks.size());
+        assertTrue(hooks.get(0).name.startsWith("moveTheText") && hooks.get(1).name.startsWith("drawHead"), hooks.get(0).name + ", " + hooks.get(1).name);
+        for (MethodNode m : hooks) {
+            assertEquals(RENDER, selector(m));
+            assertEquals(DRAWN, value(where(m), "target"));
+            assertEquals(0, value(where(m), "ordinal"));
+        }
+        assertEquals(2, value(injector(hooks.get(0)), "index"));
+        assertTrue(hooks.get(0).desc.endsWith(")I"), hooks.get(0).desc);
+        assertEquals("(" + GRAPHICS + "IIIZ" + CI + ")V", hooks.get(1).desc);
+    }
+
+    @Test
+    void theChatsWrappingWidthAndTheMessagesConstructorFollow() {
+        ClassNode n = mixin(CHAT);
+        handler(n, "(L" + CHAT + ";)I", "Lorg/spongepowered/asm/mixin/injection/Redirect;", "addMessage(Lnet/minecraft/network/chat/Component;IIZ)V", at("INVOKE", "L" + CHAT + ";getWidth()I"));
+        assertEquals("addMessageToDisplayQueue(" + MESSAGE + ")V", selector(moved(n)));
+        ClassNode made = mixin("net/minecraft/client/GuiMessage");
+        handler(made, "(" + CI + ")V", INJECT, "<init>(ILjava/lang/Object;I)V", at("TAIL", null));
+        MethodNode w = moved(made);
+        assertEquals("lc$constructed(ILjava/lang/Object;I)V", selector(w));
+        assertEquals("TAIL", value(where(w), "value"));
+    }
+
+    /** 1.19.2's taking of a server's resource pack, by Forge's names alone as the jar has them (it brings no refmap); the class's own members are named already. */
+    @Test
+    void theHookOfAServersResourcePackReadsThePackInUse() {
+        String source = "net/minecraft/client/resources/ClientPackSource", pack = "Lnet/minecraft/server/packs/repository/Pack;",
+                args = "Ljava/io/File;Lnet/minecraft/server/packs/repository/PackSource;";
+        ClassNode n = mixin(source);
+        FieldNode f = new FieldNode(ACC_PRIVATE, "serverPack", pack, null, null);
+        f.visibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/Shadow;")));
+        n.fields.add(f);
+        MethodNode h = handler(n, "(" + args + CIR + ")V", INJECT, "m_118566_", at("INVOKE", "Lnet/minecraft/client/Minecraft;m_91088_()Ljava/util/concurrent/CompletableFuture;"));
+        InsnList read = new InsnList();
+        read.add(new VarInsnNode(ALOAD, 0));
+        read.add(new FieldInsnNode(GETFIELD, n.name, "serverPack", pack));
+        read.add(new InsnNode(POP));
+        h.instructions.insert(read);
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        Mixin1201.apply(n, Map.of("m_118566_", "setServerPack", "m_91088_", "delayTextureReload"), new Mc1201Hierarchy(), Mc1201Tables.forSource("1.19.2"), st);
+        assertEquals(0, st.repair.dropped + st.repair.atDropped, String.valueOf(st.repair.notes));
+        assertEquals(List.of(), List.copyOf(st.dropped));
+        MethodNode w = null;
+        for (MethodNode m : n.methods) if (injector(m) != null) w = m;
+        assertNotNull(w);
+        assertTrue(selector(w).startsWith("setServerPack"), selector(w));
+        assertEquals("Lorg/kylebeep/legacyconnector/v1_19_2/migrate/ServerPack1192;reload(Lnet/minecraft/client/Minecraft;)Ljava/util/concurrent/CompletableFuture;", value(where(w), "target"));
+        for (MethodNode m : n.methods) for (AbstractInsnNode i : m.instructions) assertTrue(!(i instanceof FieldInsnNode g && g.name.equals("serverPack")), "the field is gone");
+        assertTrue(calls(h).contains("serverPack"), String.valueOf(calls(h)));
+    }
+
+    /** A hook at the end of 1.18.2's pack repository constructor walks the set of sources and adds its own. */
+    @Test
+    void theEndOfThePackRepositorysConstructorIsHooked() {
+        String constructor = "Lorg/kylebeep/legacyconnector/v1_19_2/migrate/PackConstructor1192;";
+        ClassNode n = mixin("net/minecraft/server/packs/repository/PackRepository");
+        MethodNode h = handler(n, "(" + constructor + SOURCES + CI + ")V", INJECT,
+                // the selector keeps the old class names, the handler has the stand-ins
+                "L" + "net/minecraft/server/packs/repository/PackRepository;<init>(Lnet/minecraft/server/packs/repository/Pack$PackConstructor;" + MODERN_SOURCES + ")V", at("RETURN", null));
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.forSource("1.18.2"), st);
+        assertEquals(0, st.repair.dropped + st.repair.atDropped, String.valueOf(st.repair.notes));
+        MethodNode w = null;
+        for (MethodNode m : n.methods) if (injector(m) != null) w = m;
+        assertEquals("Lnet/minecraft/server/packs/repository/PackRepository;<init>(" + MODERN_SOURCES + ")V", selector(w));
+        assertEquals("(" + MODERN_SOURCES + CI + ")V", w.desc);
+        assertEquals("RETURN", value(where(w), "value"));
+        assertTrue(calls(w).containsAll(List.of("defaultConstructor", "legacySources", "hook")), String.valueOf(calls(w)));
+        InsnList cast = new InsnList();
+        cast.add(new InsnNode(ACONST_NULL));
+        cast.add(new TypeInsnNode(CHECKCAST, PackSourceCasts1192.SOURCE));
+        cast.add(new InsnNode(POP));
+        h.instructions.insert(cast);
+        assertEquals(1, PackSourceCasts1192.apply(n));
+        assertTrue(calls(h).contains("asLegacySource"));
+        assertEquals(0, PackSourceCasts1192.apply(n));
     }
 }

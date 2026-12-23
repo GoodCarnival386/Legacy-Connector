@@ -50,7 +50,31 @@ public final class LegacyHookTargets {
             // the put-back ItemStack(CompoundTag): the old form of a stack is made only when hooked (ItemStackNbt.loaded)
             "net/minecraft/world/item/ItemStack",
             // zip packs: 1.21.1 reads through the put-back 1.19.2 reads only when hooked (FilePackResourcesLegacy1201Mixin, LegacyPackReads1201)
-            "net/minecraft/server/packs/FilePackResources");
+            "net/minecraft/server/packs/FilePackResources",
+            // 1.19.2's bodies answer only when hooked: the entities on a pressure plate, the step sound's look upwards, the empty block before a bookshelf
+            "net/minecraft/world/level/block/PressurePlateBlock",
+            "net/minecraft/world/entity/Entity",
+            "net/minecraft/world/level/block/EnchantingTableBlock",
+            // the old call of the pieces of a jigsaw structure, without 1.21's aliases and padding (JigsawAddPiecesLegacy1201Mixin)
+            "net/minecraft/world/level/levelgen/structure/structures/JigsawStructure",
+            // the calls 1.18.2/1.19.2's tooltip method made for its box and images (Tooltip1192)
+            "net/minecraft/client/gui/screens/Screen",
+            // 1.18.2's constructor of a chat message (ChatHud1182) and 1.19.2's taking of a server's resource pack (ServerPack1192)
+            "net/minecraft/client/GuiMessage",
+            "net/minecraft/client/resources/ClientPackSource",
+            // 1.18.2's sculk sensor and its listener (SensorListener1182)
+            "net/minecraft/world/level/block/entity/SculkSensorBlockEntity",
+            "org/kylebeep/legacyconnector/v1_19_2/migrate/LegacyVibrationListener1192",
+            // 1.20.1's own search for the map, and 1.19.2's choice of a sign's material with the block entity
+            "net/minecraft/world/item/crafting/MapExtendingRecipe",
+            "net/minecraft/client/renderer/blockentity/SignRenderer",
+            // 1.18.2-1.19.2's ModelBakery.bake is run only when hooked, there or at 1.20.1's place, the baker (LegacyBake1192)
+            "net/minecraft/client/resources/model/ModelBakery",
+            "net/minecraft/client/resources/model/ModelBakery$ModelBakerImpl",
+            // NeoForge's seam step on flat item models is left out when a mod changes their side faces (ItemModelGeneratorSeamsLegacy1201Mixin)
+            "net/minecraft/client/renderer/block/model/ItemModelGenerator",
+            // Forge 40's Fluid.getAttributes(): the fluids' client extensions ask it only when hooked (HookedFluids1182)
+            "net/minecraft/world/level/material/Fluid");
 
     /**
      * Put-back mixins of the layer applied only when a translated mixin hooks the method they put back: mixin class name -> {owner, name, desc}.
@@ -84,13 +108,10 @@ public final class LegacyHookTargets {
     static void record(String target, ClassNode mixin) {
         if (mixin == null || mixin.methods == null) return;
         for (MethodNode m : mixin.methods) {
-            for (List<AnnotationNode> list : List.of(m.visibleAnnotations == null ? List.<AnnotationNode>of() : m.visibleAnnotations,
-                    m.invisibleAnnotations == null ? List.<AnnotationNode>of() : m.invisibleAnnotations)) {
-                for (AnnotationNode a : list) {
-                    if (a.desc.equals("Lorg/spongepowered/asm/mixin/Overwrite;")) hook(target, mixin.name, m.name + m.desc);
-                    Object methods = value(a, "method");
-                    if (methods instanceof List<?> l) for (Object s : l) if (s instanceof String sel) hook(target, mixin.name, bare(sel));
-                }
+            for (AnnotationNode a : HandlerAnnotations.of(m)) {
+                if (a.desc.equals("Lorg/spongepowered/asm/mixin/Overwrite;")) hook(target, mixin.name, m.name + m.desc);
+                Object methods = value(a, "method");
+                if (methods instanceof List<?> l) for (Object s : l) if (s instanceof String sel) hook(target, mixin.name, bare(sel));
             }
         }
     }

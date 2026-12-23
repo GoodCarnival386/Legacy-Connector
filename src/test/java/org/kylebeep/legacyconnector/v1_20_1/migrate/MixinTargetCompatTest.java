@@ -96,6 +96,7 @@ class MixinTargetCompatTest {
     }
 
     private static String standIn(java.util.Map<String, String> standIns, Type type) {
+        if (type.getSort() == Type.ARRAY) return "[".repeat(type.getDimensions()) + standIn(standIns, type.getElementType());
         if (type.getSort() != Type.OBJECT) return type.getDescriptor();
         String to = standIns.get(type.getInternalName());
         return to == null ? type.getDescriptor() : "L" + to + ";";

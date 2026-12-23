@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
 import org.objectweb.asm.Type;
 
 /**
- * Every helper an {@code M} row of {@code forward/1.20.1/mixin-targets.tsv} names to rebuild an old handler argument exists with the exact descriptor
+ * Every helper an {@code M} or {@code W} row of {@code forward/1.20.1/mixin-targets.tsv} names to rebuild an old handler argument exists with the exact descriptor
  * the wrapper handler calls ({@code TargetRemap}): {@code (new argument type)old parameter type}, {@code ()old type} for {@code @}, the new arguments in order for {@code @N+M}, and an
  * {@code Object} return for {@code :cast}. A helper that returns a subtype of the old parameter links at translation but throws
  * {@code NoSuchMethodError} the first time the target runs.
@@ -53,6 +53,7 @@ class MixinTargetHelpers1201Test {
             String r = renames.get(t.getInternalName());
             if (r != null) return "L" + r + ";";
         }
+        if (t.getSort() == Type.ARRAY) return "[".repeat(t.getDimensions()) + renamed(t.getElementType(), renames);
         return t.getDescriptor();
     }
 
@@ -62,12 +63,19 @@ class MixinTargetHelpers1201Test {
         List<String> problems = new ArrayList<>();
         int checked = 0;
         for (String line : Files.readAllLines(TABLE, StandardCharsets.UTF_8)) {
-            if (!line.startsWith("M\t")) continue;
+            boolean call = line.startsWith("W\t");
+            if (!call && !line.startsWith("M\t")) continue;
             String[] f = line.split("\t", -1);
-            if (f.length < 6) continue;
-            Type[] oldArgs = Type.getArgumentTypes(f[3].trim());
-            Type[] newArgs = Type.getArgumentTypes(f[4].trim());
-            String[] map = f[5].split(",", -1);
+            if (f.length < (call ? 8 : 6)) continue;
+            Type[] oldArgs = f[3].trim().startsWith("(") ? Type.getArgumentTypes(f[3].trim()) : new Type[0]; // ":I" is a read of a field
+            Type[] newArgs = Type.getArgumentTypes(f[call ? 6 : 4].trim());
+            String[] map = f[call ? 7 : 5].split(",", -1);
+            if (call) {
+                // a call's values begin with its receiver, unless the row says the method is static
+                List<String> flags = List.of((f.length > 9 ? f[9] : "").split(","));
+                if (!flags.contains("oldStatic")) oldArgs = withReceiver(f[1].trim(), oldArgs);
+                if (!flags.contains("static")) newArgs = withReceiver(f[4].trim(), newArgs);
+            }
             for (int p = 0; p < map.length && p < oldArgs.length; p++) {
                 String tok = map[p].trim();
                 int at = tok.indexOf('@');
@@ -102,6 +110,13 @@ class MixinTargetHelpers1201Test {
         }
         assertTrue(checked > 50, "helpers checked: " + checked);
         assertTrue(problems.isEmpty(), "M rows whose helper the wrapper cannot call:\n" + String.join("\n", problems));
+    }
+
+    private static Type[] withReceiver(String owner, Type[] args) {
+        Type[] out = new Type[args.length + 1];
+        out[0] = Type.getObjectType(owner);
+        System.arraycopy(args, 0, out, 1, args.length);
+        return out;
     }
 
     private static boolean hasStatic(String internalName, String name, String desc) {

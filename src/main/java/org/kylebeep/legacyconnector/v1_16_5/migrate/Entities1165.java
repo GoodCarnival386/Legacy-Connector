@@ -296,7 +296,16 @@ public final class Entities1165 {
                     : java.util.List.of(net.minecraft.core.particles.ColorParticleOption.create(net.minecraft.core.particles.ParticleTypes.ENTITY_EFFECT, 0xFF000000 | colour)));
             return;
         }
+        if (value instanceof Integer type && key == catVariantKey()) {
+            data.set(key, org.kylebeep.legacyconnector.v1_18_2.migrate.CatTypes1182.variant(type));
+            return;
+        }
         data.set(key, value);
+    }
+
+    /** {@code Cat.DATA_TYPE_ID} held the number of the cat's type up to 1.18.2; 1.21.1's key of the same use holds the variant. */
+    private static net.minecraft.network.syncher.EntityDataAccessor<?> catVariantKey() {
+        return org.kylebeep.legacyconnector.mixin.CatVariantKeyAccessor.legacyconnector$variantKey();
     }
 
     /** {@code entityData.get(key)} in a 1.16 mod: the effect colour is the first coloured particle's (0 without one); any other key as is. */
@@ -309,7 +318,12 @@ public final class Entities1165 {
             }
             return 0;
         }
-        return data.get(key);
+        Object value = data.get(key);
+        if (value instanceof net.minecraft.core.Holder<?> h && key == catVariantKey()) {
+            return org.kylebeep.legacyconnector.v1_18_2.migrate.CatTypes1182.typeOf(
+                    ((net.minecraft.core.Holder<net.minecraft.world.entity.animal.CatVariant>) h).unwrapKey().orElse(null));
+        }
+        return value;
     }
 
     /** 1.16's {@code Entity.getIndirectPassengers()}: a new set of every passenger, theirs included; 1.17 answers the same entities as an {@code Iterable}. */

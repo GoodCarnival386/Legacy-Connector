@@ -123,7 +123,7 @@ final class Forge1201Holdbacks {
                 collect(entries, out);
                 for (var en = zip.entries(); en.hasMoreElements(); ) {
                     ZipEntry e = en.nextElement();
-                    if (e.getName().startsWith("META-INF/jarjar/") && e.getName().endsWith(".jar")) {
+                    if (org.kylebeep.legacyconnector.loader.transform.NestedCopies1201.nestedJarPath(e.getName())) {
                         try (InputStream in = zip.getInputStream(e)) {
                             nested(budget.read(in), out, 1, budget);
                         }
@@ -144,7 +144,7 @@ final class Forge1201Holdbacks {
             for (ZipEntry e = zin.getNextEntry(); e != null; e = zin.getNextEntry()) {
                 String n = e.getName();
                 if (n.equals(LANGUAGE_SERVICE) || n.equals("META-INF/MANIFEST.MF")) entries.put(n, budget.read(zin));
-                else if (n.startsWith("META-INF/jarjar/") && n.endsWith(".jar")) inner.add(budget.read(zin));
+                else if (org.kylebeep.legacyconnector.loader.transform.NestedCopies1201.nestedJarPath(n)) inner.add(budget.read(zin));
             }
         }
         collect(entries, out);
@@ -287,7 +287,7 @@ final class Forge1201Holdbacks {
             var entries = zip.entries();
             while (entries.hasMoreElements()) {
                 ZipEntry n = entries.nextElement();
-                if (!n.getName().startsWith("META-INF/jarjar/") || !n.getName().endsWith(".jar")) continue;
+                if (!org.kylebeep.legacyconnector.loader.transform.NestedCopies1201.nestedJarPath(n.getName())) continue;
                 try (ZipInputStream nested = new ZipInputStream(zip.getInputStream(n))) {
                     for (ZipEntry ne; (ne = nested.getNextEntry()) != null; ) {
                         if (!ne.getName().equals("META-INF/mods.toml")) continue;

@@ -44,6 +44,24 @@ public final class ModelLocationCompat {
         return m == null ? null : SIDE_LOADED.get(m);
     }
 
+    /** The top-level model of the bakery a legacy model location names (a side-loaded one is kept under its standalone record), or null. */
+    public static net.minecraft.client.resources.model.UnbakedModel topLevelModel(net.minecraft.client.resources.model.ModelBakery bakery, LegacyModelResourceLocation location) {
+        ModelResourceLocation m = modern(location);
+        net.minecraft.client.resources.model.UnbakedModel model = bakery.topLevelModels.get(m);
+        ModelResourceLocation side = model == null ? sideLoaded(m) : null;
+        return side == null ? model : bakery.topLevelModels.get(side);
+    }
+
+    /** {@code bakery.getBakedTopLevelModels()}: keyed by location up to 1.20.1; a live view. */
+    public static Map<ResourceLocation, BakedModel> bakedTopLevelModels(net.minecraft.client.resources.model.ModelBakery bakery) {
+        return new LegacyModelMap(bakery.getBakedTopLevelModels());
+    }
+
+    /** A read of {@code bakery.topLevelModels}, keyed by location up to 1.20.1; writes put the record as key. */
+    public static Map<ResourceLocation, Object> topLevelModels(net.minecraft.client.resources.model.ModelBakery bakery) {
+        return ModelMapView1201.of(bakery.topLevelModels);
+    }
+
     /** The record for a key a legacy mod uses (a legacy model location, a plain location = standalone model, or already a record). */
     public static ModelResourceLocation modern(Object key) {
         if (key instanceof LegacyModelResourceLocation l) return new ModelResourceLocation(ResourceLocation.fromNamespaceAndPath(l.getNamespace(), l.getPath()), l.getVariant());

@@ -230,7 +230,7 @@ public final class Gap1201 {
             for (var en = zip.entries(); en.hasMoreElements(); ) {
                 ZipEntry e = en.nextElement();
                 // jar-in-jar libraries (Create 1.21.1 carries Registrate, Flywheel, Ponder; mods carry Mixin extras...) are part of the mod at run time
-                boolean nestedJar = e.getName().startsWith("META-INF/jarjar/") && e.getName().endsWith(".jar");
+                boolean nestedJar = org.kylebeep.legacyconnector.loader.transform.NestedCopies1201.nestedJarPath(e.getName());
                 if (nestedMode == 1 && nestedJar) continue;
                 if (nestedMode == 2 && !nestedJar) continue;
                 if (nestedJar) {
@@ -1827,7 +1827,7 @@ public final class Gap1201 {
             try (ZipFile zip = new ZipFile(j.toFile())) {
                 for (var en = zip.entries(); en.hasMoreElements(); ) {
                     ZipEntry e = en.nextElement();
-                    if (e.getName().startsWith("META-INF/jarjar/") && e.getName().endsWith(".jar")) {
+                    if (org.kylebeep.legacyconnector.loader.transform.NestedCopies1201.nestedJarPath(e.getName())) {
                         // a jar-in-jar library is translated (and its data generators shelled) with the mod: Registrate's loot tables, which a mod's
                         // loot callback takes, are judged as written too
                         try (var nested = new java.util.zip.ZipInputStream(new java.io.ByteArrayInputStream(zip.getInputStream(e).readAllBytes()))) {

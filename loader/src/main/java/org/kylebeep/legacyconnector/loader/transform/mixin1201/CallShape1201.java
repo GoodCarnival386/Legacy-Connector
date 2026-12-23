@@ -184,14 +184,14 @@ public final class CallShape1201 {
      * (and, for {@code @WrapOperation}, the {@code Operation} after them).
      */
     public static boolean wrap(ClassNode node, MethodNode handler, AnnotationNode annotation, String oldOwner, String oldDesc, Row row) {
+        // a read field is hooked as a call without arguments
+        if (oldDesc.startsWith(":")) oldDesc = "()" + oldDesc.substring(1);
         if (MODIFY_EXPRESSION.equals(annotation.desc)) return wrapExpression(node, handler, annotation, oldDesc, row);
         if (MODIFY_ARGS.equals(annotation.desc)) return wrapModifyArgs(node, handler, annotation, oldDesc, row);
         if (MODIFY_ARG.equals(annotation.desc)) return wrapModifyArg(node, handler, annotation, oldDesc, row);
         boolean wrapOp = WRAP_OPERATION.equals(annotation.desc);
         boolean condition = WRAP_WITH_CONDITION.contains(annotation.desc);
         boolean redirect = REDIRECT.equals(annotation.desc);
-        // a read field is redirected as a call without arguments
-        if (oldDesc.startsWith(":")) oldDesc = "()" + oldDesc.substring(1);
         if (!redirect && (row.combine() != null || !row.params().isEmpty())) return false;
         Integer ordinal = row.ordinals().isEmpty() ? row.ordinal() : row.ordinals().get(ordinalOf(annotation));
         if (!row.ordinals().isEmpty() && ordinal == null) return false;
@@ -409,7 +409,8 @@ public final class CallShape1201 {
         Type[] oldArgs = Type.getArgumentTypes(oldDesc);
         Type[] newArgs = Type.getArgumentTypes(row.newDesc());
         int receiver = row.newStatic() ? 0 : 1;
-        if (row.operands().size() != oldArgs.length + 1) return false;
+        int first = firstArgument(row, oldArgs);
+        if (first < 0) return false;
         boolean isStatic = (handler.access & Opcodes.ACC_STATIC) != 0;
         String name = handler.name + "$mcc1201args";
         for (MethodNode m : node.methods) if (m.name.equals(name)) return false;
@@ -418,7 +419,7 @@ public final class CallShape1201 {
         InsnList made = new InsnList();
         StringBuilder places = new StringBuilder();
         for (int p = 0; p < oldArgs.length; p++) {
-            String tok = row.operands().get(p + 1).trim();
+            String tok = row.operands().get(p + first).trim();
             int at = tok.indexOf('@');
             int place = -1;
             if (at < 0) {
@@ -466,6 +467,12 @@ public final class CallShape1201 {
         return true;
     }
 
+    /** The operand of the old call's first argument: after the receiver's, or the first one of a static call ({@code oldStatic}); -1 when the row does not fit. */
+    private static int firstArgument(Row row, Type[] oldArgs) {
+        int first = row.operands().size() - oldArgs.length;
+        return first == 1 || first == 0 && row.oldStatic() ? first : -1;
+    }
+
     /**
      * A {@code @ModifyArg} (explicit {@code index}) of the old call: it modifies the new call's argument that the row's operand map makes the old one
      * from (a plain new operand, or {@code Helper.method@N} of one). A wrapper takes the new argument (or all new arguments, for a handler that takes all
@@ -481,9 +488,10 @@ public final class CallShape1201 {
         Type[] oldArgs = Type.getArgumentTypes(oldDesc);
         Type[] newArgs = Type.getArgumentTypes(row.newDesc());
         int recv = row.newStatic() ? 0 : 1;
-        if (index < 0 || index >= oldArgs.length || row.operands().size() != oldArgs.length + 1) return false;
+        int first = firstArgument(row, oldArgs);
+        if (first < 0 || index < 0 || index >= oldArgs.length) return false;
         // the new argument the old one is made from
-        String tok = row.operands().get(index + 1).trim();
+        String tok = row.operands().get(index + first).trim();
         int at = tok.indexOf('@');
         if (at == tok.length() - 1 || !tok.substring(at + 1).trim().matches("[0-9+ ]+")) return false;
         int from = Integer.parseInt(at < 0 ? tok : tok.substring(at + 1).split("\\+")[0].trim()) - recv;
@@ -526,7 +534,7 @@ public final class CallShape1201 {
             if (!loadOld(il, tok, oldT, recv, newArgs, slots, 0)) return false;
         } else {
             for (int k = 0; k < oldArgs.length; k++) {
-                if (loadOld(il, row.operands().get(k + 1).trim(), oldArgs[k], recv, newArgs, slots, -1)) continue;
+                if (loadOld(il, row.operands().get(k + first).trim(), oldArgs[k], recv, newArgs, slots, -1)) continue;
                 if (reads(handler, handlerSlots[k])) return false;
                 il.add(defaultValue(oldArgs[k]));
             }

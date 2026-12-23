@@ -16,7 +16,7 @@ public abstract class PlayerSweepGetterLegacy1201Mixin {
     @WrapOperation(method = "attack", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/entity/player/Player;getAttributeValue(Lnet/minecraft/core/Holder;)D"), require = 0)
     private double legacyconnector$hookedSweep(Player player, Holder<Attribute> attribute, Operation<Double> original) {
-        double value = original.call(player, attribute);
+        double value = EnchantmentQueries1201.attribute(player, attribute, original.call(player, attribute));
         return attribute == Attributes.SWEEPING_DAMAGE_RATIO ? EnchantmentQueries1201.sweeping(player, value) : value;
     }
 }

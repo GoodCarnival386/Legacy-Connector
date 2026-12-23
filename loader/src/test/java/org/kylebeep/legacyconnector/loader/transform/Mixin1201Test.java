@@ -880,6 +880,39 @@ class Mixin1201Test implements Opcodes {
                 "org/kylebeep/legacyconnector/v1_20_1/migrate/Round6Compat.setArmorDefaultModifiers(Ljava/lang/Object;Lcom/google/common/collect/Multimap;)V"), calls);
     }
 
+    /** The colour setter of 1.20.1's common dust base, which is a layer class now: its caller, holding vanilla's redstone dust, goes to the helper without the cast. */
+    @Test
+    void theDustColourSetterGoesToTheHelper() {
+        String base = "org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyDustParticleOptionsBase";
+        ClassNode n = mixin("m/mixin/DustAccessor", base);
+        n.access = ACC_PUBLIC | ACC_ABSTRACT | ACC_INTERFACE;
+        MethodNode set = new MethodNode(ACC_PUBLIC | ACC_ABSTRACT, "setColor", "(Lorg/joml/Vector3f;)V", null, null);
+        set.visibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/Mutable;"), accessor("color")));
+        n.methods.add(set);
+        ClassNode user = new ClassNode();
+        user.version = V17;
+        user.name = "m/Colors";
+        user.superName = "java/lang/Object";
+        MethodNode use = new MethodNode(ACC_PUBLIC, "use", "(Lnet/minecraft/core/particles/DustParticleOptions;Lorg/joml/Vector3f;)V", null, null);
+        use.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 1));
+        use.instructions.add(new org.objectweb.asm.tree.TypeInsnNode(CHECKCAST, "m/mixin/DustAccessor"));
+        use.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 2));
+        use.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(INVOKEINTERFACE, "m/mixin/DustAccessor", "setColor", "(Lorg/joml/Vector3f;)V", true));
+        use.instructions.add(new org.objectweb.asm.tree.InsnNode(RETURN));
+        user.methods.add(use);
+
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.get(), st);
+        Mixin1201.redirectStandIns(List.of(n, user), st);
+
+        List<String> calls = new ArrayList<>();
+        for (var in : use.instructions) {
+            if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi) calls.add(mi.owner + "." + mi.name + mi.desc);
+            assertFalse(in instanceof org.objectweb.asm.tree.TypeInsnNode, "no cast to the accessor is left");
+        }
+        assertEquals(List.of("org/kylebeep/legacyconnector/v1_20_1/migrate/Round6Compat.setDustColor(Ljava/lang/Object;Lorg/joml/Vector3f;)V"), calls);
+    }
+
     /**
      * A static {@code @Accessor} getter of a field 1.21.1 removed whose reads the field table gives to a helper without arguments ({@code PotionBrewing.POTION_MIXES}
      * to {@code LegacyBrewing.potionMixes}, Quark's AccessorPotionBrewing): the body calls that helper and the interface leaves the config.
@@ -1327,6 +1360,57 @@ class Mixin1201Test implements Opcodes {
         org.objectweb.asm.ClassWriter w = new org.objectweb.asm.ClassWriter(0);
         user.accept(w);
         assertTrue(w.toByteArray().length > 0);
+    }
+
+    /**
+     * A 1.18.2 constructor invoker of a class the layer hosts with its own stand-in (the music disc): no call row, since a plain {@code new} of it names the
+     * stand-in's constructor. The interface used to leave its config with its callers still naming it, which Mixin refuses to load.
+     */
+    @Test
+    void constructorInvokerOfAStandInBuildsTheStandInAtItsCallers() throws Exception {
+        String disc = "org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyRecordItem";
+        String args = "(ILnet/minecraft/sounds/SoundEvent;Lnet/minecraft/world/item/Item$Properties;)";
+        ClassNode n = mixin("m/mixin/DiscAccess", disc);
+        n.access = ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT;
+        MethodNode create = new MethodNode(ACC_PUBLIC | ACC_STATIC, "create", args + "L" + disc + ";", null, null);
+        create.visitInsn(ACONST_NULL);
+        create.visitInsn(ARETURN);
+        create.visitMaxs(1, 3);
+        create.invisibleAnnotations = new ArrayList<>(List.of(invoker("<init>")));
+        n.methods.add(create);
+
+        ClassNode user = new ClassNode();
+        user.version = V17;
+        user.access = ACC_PUBLIC;
+        user.name = "m/Discs";
+        user.superName = "java/lang/Object";
+        MethodNode use = new MethodNode(ACC_PUBLIC | ACC_STATIC, "make", create.desc, null, null);
+        use.visitVarInsn(ILOAD, 0);
+        use.visitVarInsn(ALOAD, 1);
+        use.visitVarInsn(ALOAD, 2);
+        use.visitMethodInsn(INVOKESTATIC, n.name, create.name, create.desc, true);
+        use.visitInsn(ARETURN);
+        use.visitMaxs(3, 3);
+        user.methods.add(use);
+
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.forSource("1.18.2"), st);
+        Mixin1201.redirectStandIns(List.of(n, user), st);
+
+        assertEquals(Set.of(n.name), st.droppedClasses);
+        assertEquals(List.of(), List.copyOf(st.dropped), "nothing is lost");
+        assertEquals(1, calls(use).size());
+        assertTrue(calls(use).get(0).startsWith("m/Discs.lc$ctorInvoker$create("), String.valueOf(calls(use)));
+        MethodNode bridge = user.methods.stream().filter(m -> m.name.startsWith("lc$ctorInvoker$")).findFirst().orElseThrow();
+        assertEquals(List.of(disc + ".<init>" + args + "V"), calls(bridge));
+        new org.objectweb.asm.tree.analysis.Analyzer<>(new org.objectweb.asm.tree.analysis.BasicVerifier()).analyze(user.name, bridge);
+    }
+
+    /** 1.18.2's {@code LightTexture.getBrightness(Level, int)} is a private instance method: its helper takes the texture too, or the call leaves it on the stack. */
+    @Test
+    void theBrightnessHelperTakesTheTextureItWasCalledOn() {
+        Mc1201Tables.Call row = Mc1201Tables.forSource("1.18.2").calls.get("net/minecraft/client/renderer/LightTexture.getBrightness(Lnet/minecraft/world/level/Level;I)F");
+        assertEquals("(Lnet/minecraft/client/renderer/LightTexture;Lnet/minecraft/world/level/Level;I)F", row.helperDesc());
     }
 
     /**

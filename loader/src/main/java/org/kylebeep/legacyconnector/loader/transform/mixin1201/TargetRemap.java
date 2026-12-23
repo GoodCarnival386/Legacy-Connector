@@ -497,6 +497,17 @@ public final class TargetRemap {
      */
     private static final Map<Scoped, String> ARGS_ONLY = new java.util.IdentityHashMap<>();
 
+    /** {@code S} rows with {@code callbackOnly} in column 14. */
+    private static final Map<Scoped, Boolean> CALLBACK_ONLY = new java.util.IdentityHashMap<>();
+
+    /**
+     * Whether an {@code @Inject} handler that takes its callback alone may follow this row into a method with other parameters. Only a row that says so: other
+     * rows name a point another kind of injector reads there, where such a handler would run at another moment than the old one.
+     */
+    public static synchronized boolean callbackOnly(Scoped s) {
+        return CALLBACK_ONLY.containsKey(s);
+    }
+
     /** Column 15 of an {@code S} row: {@code source=<version>}, {@code source=!<version>} and {@code nolocals}, joined by {@code ;}. */
     private static final Map<Scoped, String> CONDITIONS = new java.util.IdentityHashMap<>();
 
@@ -819,6 +830,7 @@ public final class TargetRemap {
                 if (f[0].equals("S") && f.length >= 8) {
                     Scoped sc = Scoped.parse(f);
                     SCOPED.add(sc);
+                    if (f.length > 13 && f[13].trim().equals("callbackOnly")) CALLBACK_ONLY.put(sc, Boolean.TRUE);
                     if (f.length > 13 && f[13].trim().startsWith("argsOnly=")) ARGS_ONLY.put(sc, f[13].trim().substring("argsOnly=".length()));
                     if (f.length > 14 && !f[14].isBlank()) CONDITIONS.put(sc, f[14].trim());
                     continue;
@@ -920,9 +932,15 @@ public final class TargetRemap {
                             .add(new String[] {f[4].trim(), (cls.contains("/") ? cls : HELPER_PACKAGE + cls) + helper.substring(dot)});
                     continue;
                 }
+                if (f[0].equals("V") && f.length >= 9 && f[8].trim().startsWith("value=")) {
+                    RETYPED_LOCALS.computeIfAbsent(f[1] + "." + f[2] + f[3], k -> new ArrayList<>())
+                            .add(new String[] {f[4].trim(), f[5].trim(), null, null, f[8].trim()});
+                    continue;
+                }
                 if (f[0].equals("V") && f.length >= 8) {
                     RETYPED_LOCALS.computeIfAbsent(f[1] + "." + f[2] + f[3], k -> new ArrayList<>())
-                            .add(new String[] {f[4].trim(), f[5].trim(), helperRef(f[6].trim()), helperRef(f[7].trim())});
+                            .add(new String[] {f[4].trim(), f[5].trim(), helperRef(f[6].trim()), helperRef(f[7].trim()),
+                                    f.length > 8 && f[8].trim().startsWith("slot=") ? f[8].trim().substring(5) : null});
                     continue;
                 }
                 if (f[0].equals("E") && f.length >= 4) {
@@ -1042,6 +1060,13 @@ public final class TargetRemap {
         if (row.length < 5) return null;
         for (String flag : row[4].split(",")) if (flag.startsWith("at=")) return flag.substring(3);
         return null;
+    }
+
+    /** The {@code not=} texts of a C row (joined with +): the row is not for hooks at a call whose target contains one of them. Empty when none. */
+    public static List<String> notMovedCalls(String[] row) {
+        if (row.length < 5) return List.of();
+        for (String flag : row[4].split(",")) if (flag.startsWith("not=")) return List.of(flag.substring(4).split("\\+"));
+        return List.of();
     }
 
     /** The remap of a method target, or null. */
@@ -1490,8 +1515,9 @@ public final class TargetRemap {
         // MixinExtras sugar after the callback (@Share, @Cancellable, a @Local chosen among the body's locals) does not depend on the target's parameters:
         // the wrapper takes it with the same annotations
         boolean sugar = locals.length > 0 && cap == null && sugarOnly(handler, cb, ha.length, fromOld);
-        // captured locals ride after the callback, where the converted callback's slot would be
-        if (locals.length > 0 && (fromParams == null && !e.keepsLocals() && !sugar || convert || adapt || toValue)) return false;
+        // captured locals ride after the callback; the callback made for an old return value is stored behind them (only for locals the row keeps as they are)
+        boolean keptPlain = e.keepsLocals() && cap == null && fromOld == null && !sugar;
+        if (locals.length > 0 && (fromParams == null && !e.keepsLocals() && !sugar || convert && !keptPlain || adapt || toValue)) return false;
         // the old boolean result moved into the new target: a handler at its end runs where the new target acts on it
         boolean atBreak = convert && e.breakAt() != null && atEnd(annotation);
         List<Type> wrapperArgs = new ArrayList<>(List.of(newArgs));
@@ -1539,6 +1565,7 @@ public final class TargetRemap {
         }
         // the new target returns void (CallbackInfo), the old one returned a value (CallbackInfoReturnable): the handler gets a returnable made from the info
         int cirSlot = slot + 1;
+        for (Type t : captures) cirSlot += t.getSize();
         if (convert) {
             il.add(new VarInsnNode(Opcodes.ALOAD, slots[newArgs.length]));
             il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HELPER_PACKAGE + "MixinTargetCompat", atBreak ? "returnableBreaking" : "returnableOf", "(L" + CALLBACK_INFO + ";)L" + CALLBACK_INFO_RETURNABLE + ";", false));
@@ -1624,7 +1651,7 @@ public final class TargetRemap {
         il.add(new InsnNode(Opcodes.RETURN));
         MethodNode w = new MethodNode(wrapperStatic ? handler.access : handler.access & ~Opcodes.ACC_STATIC, name, desc, null, null);
         w.instructions = il;
-        w.maxLocals = Math.max(slot + 2, localSlot);
+        w.maxLocals = Math.max(cirSlot + 1, localSlot);
         // helper results (a long takes two slots) and the receiver: generous
         w.maxStack = 8 + ha.length * 2;
         if (!moveAnnotation(handler, w, annotation)) return false;

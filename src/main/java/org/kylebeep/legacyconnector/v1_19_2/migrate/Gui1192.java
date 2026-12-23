@@ -46,6 +46,11 @@ import org.joml.Matrix4f;
  * <p>Render thread only, as the GUI is.
  */
 public final class Gui1192 {
+    /** {@code PackEntry.screen} up to 1.19.2: the screen its list is on. */
+    public static net.minecraft.client.gui.screens.Screen packEntryScreen(net.minecraft.client.gui.screens.packs.TransferableSelectionList.PackEntry entry) {
+        return entry.parent.screen;
+    }
+
     private Gui1192() {}
 
     // ------------------------------------------------------------------ the current GuiGraphics

@@ -103,6 +103,12 @@ final class Mixin1201 {
         final Map<String, String> standIns = new java.util.HashMap<>();
         /** stood-in instance accessors: "owner.name+desc" of the interface method to the Round6Compat helper taking the instance */
         final Map<String, String> instanceStandIns = new java.util.HashMap<>();
+
+        /** Whether calls of this mixin interface method ({@code owner.name+desc}) go somewhere else ({@link #redirectStandIns}). */
+        boolean standsIn(String key) {
+            return standIns.containsKey(key) || instanceStandIns.containsKey(key) || retypedAccessors.containsKey(key) || staticInvokers.containsKey(key)
+                    || ctorStandIns.containsKey(key) || reshapedInvokers.containsKey(key) || resignedAccessors.containsKey(key);
+        }
         /**
          * stood-in instance accessor interfaces: internal name to what {@code instanceof} of the interface becomes once it leaves its config, the accessor's
          * target class or "helperOwner#helper", a static {@code (Object)Z} test ({@link #STAND_IN_INSTANCE_TESTS})
@@ -330,6 +336,7 @@ final class Mixin1201 {
 
     /** {@code forge}: the transformer's class mapping, for the Forge owners a selector spells out ({@code Lnet/minecraftforge/common/ForgeHooks;name}). */
     static int apply(ClassNode node, Map<String, String> srg, Mc1201Hierarchy h, Mc1201Tables t, Stats st, java.util.function.UnaryOperator<String> forge) {
+        movedNamesThroughRefmap(node, st, srg);
         moveWhole(node, st, srg);
         ClassNode moved = splitMoved(node, st, srg, h::supers);
         int changed = applyOne(node, srg, h, t, st, forge) + guardDataFix(node, st) + guardLootHooks(node, st);
@@ -618,7 +625,9 @@ final class Mixin1201 {
         boolean members = false;
         for (FieldNode f : node.fields) members |= hasMemberAnnotation(f.visibleAnnotations) || hasMemberAnnotation(f.invisibleAnnotations);
         for (MethodNode m : node.methods) members |= hasMemberAnnotation(m.visibleAnnotations) || hasMemberAnnotation(m.invisibleAnnotations);
-        if (!staying && !members) return null;
+        // other classes of the mod cast the old target to an interface the mixin adds: it stays there, only the injectors move (whole when they cannot)
+        boolean adds = node.interfaces != null && !node.interfaces.isEmpty();
+        if (!staying && !members && !adds) return null;
         var r = org.kylebeep.legacyconnector.loader.transform.mixin1201.InjectorCopy.copy(node, node.name + "$Moved",
                 (m, a) -> {
                     List<String> movedHere = movingSelectors(rows, m, a, srg);
@@ -721,6 +730,72 @@ final class Mixin1201 {
             mixin.values.set(i + 1, out);
         }
         return n;
+    }
+
+    /**
+     * Selectors and points written in other names than Mojang's (Yarn) as the jar's refmap gives them, for a mixin of a class of which methods moved: the
+     * passes that move a method to another class run before the annotations are renamed and compare these texts with the tables. An owner that is the
+     * mixin's own target is left off a selector. A text whose refmap value names the same member stays as it is.
+     */
+    static int movedNamesThroughRefmap(ClassNode node, Stats st, Map<String, String> srg) {
+        Map<String, String> names = st.refmapNames.get(node.name);
+        if (names == null || names.isEmpty()) return 0;
+        List<String> targets = targetsOf(node);
+        if (targets.size() != 1) return 0;
+        var rows = org.kylebeep.legacyconnector.loader.transform.mixin1201.TargetRemap.movedMethods(targets.get(0));
+        if (rows == null || rows.isEmpty()) return 0;
+        int n = 0;
+        for (MethodNode m : node.methods) {
+            for (List<AnnotationNode> list : java.util.Arrays.asList(m.visibleAnnotations, m.invisibleAnnotations)) {
+                if (list == null) continue;
+                for (AnnotationNode a : list) {
+                    if (org.kylebeep.legacyconnector.loader.transform.mixin1201.InjectorCopy.isInjector(a)) n += throughRefmap(a, targets.get(0), names, srg);
+                }
+            }
+        }
+        return n;
+    }
+
+    private static int throughRefmap(AnnotationNode a, String owner, Map<String, String> names, Map<String, String> srg) {
+        int n = 0;
+        for (int i = 0; a.values != null && i + 1 < a.values.size(); i += 2) {
+            Object v = a.values.get(i + 1);
+            if ("method".equals(a.values.get(i)) && v instanceof List<?> l) {
+                List<Object> out = new ArrayList<>();
+                for (Object o : l) {
+                    String s = o instanceof String t ? refmapped(t, names, srg) : null;
+                    if (s != null && s.startsWith("L" + owner + ";")) s = s.substring(owner.length() + 2);
+                    if (s != null) n++;
+                    out.add(s != null ? s : o);
+                }
+                a.values.set(i + 1, out);
+            } else if ("target".equals(a.values.get(i)) && v instanceof String t) {
+                String s = refmapped(t, names, srg);
+                if (s == null) continue;
+                a.values.set(i + 1, s);
+                n++;
+            } else if (v instanceof AnnotationNode nested) {
+                n += throughRefmap(nested, owner, names, srg);
+            } else if (v instanceof List<?> l) {
+                for (Object o : l) if (o instanceof AnnotationNode nested) n += throughRefmap(nested, owner, names, srg);
+            }
+        }
+        return n;
+    }
+
+    /** The refmap's value for the text when it is a method or field of another name than the text's; else null. */
+    private static String refmapped(String text, Map<String, String> names, Map<String, String> srg) {
+        String value = names.get(text);
+        if (value == null || value.indexOf('(') < 0 && value.indexOf(':') < 0) return null;
+        return srgName(memberName(value), srg).equals(srgName(memberName(text), srg)) ? null : value;
+    }
+
+    /** The member's name in {@code Lowner;name(desc)ret}, {@code Lowner;name:desc}, {@code name(desc)ret} or {@code name}. */
+    private static String memberName(String text) {
+        int end = text.indexOf('(');
+        if (end < 0) end = text.indexOf(':');
+        if (end < 0) end = text.length();
+        return text.substring(text.lastIndexOf(';', end - 1) + 1, end);
     }
 
     private static <V> Map<String, V> alias(Map<String, V> map, String name, String alias) {
@@ -1015,6 +1090,12 @@ final class Mixin1201 {
                 st.repair.notes.add("Mixin " + node.name + ": its methods forward to the stand-in " + missing + " (compat/stand-in-mixins.tsv)");
                 return 1;
             }
+            if (!anyPresent && missing != null && targets.size() == 1 && constructorInvokersOfStandIn(node, missing, st, t)) {
+                st.repair.notes.add("Mixin " + node.name + ": its callers construct the stand-in " + missing + " themselves");
+                st.droppedClasses.add(node.name);
+                stripMixinMarker(node);
+                return 1;
+            }
             if (!anyPresent && missing != null) {
                 String cover = targets.size() == 1 && unmet == null
                         ? org.kylebeep.legacyconnector.loader.transform.mixin1201.TargetRemap.coveredClass(missing) : null;
@@ -1237,7 +1318,9 @@ final class Mixin1201 {
             // a value with '#' names its own helper class
             "net/minecraft/world/item/ArmorItem.ARMOR_MODIFIER_UUID_PER_TYPE", "org/kylebeep/legacyconnector/v1_20_1/migrate/Round12Compat#armorModifierUuids",
             // 1.21.1's createNewSavedData returns the map id instead of writing it into the stack
-            "net/minecraft/world/item/MapItem.createAndStoreSavedData", "org/kylebeep/legacyconnector/v1_20_1/migrate/ReshapedInvokers1201#createAndStoreSavedData");
+            "net/minecraft/world/item/MapItem.createAndStoreSavedData", "org/kylebeep/legacyconnector/v1_20_1/migrate/ReshapedInvokers1201#createAndStoreSavedData",
+            // the host has it, but refuses a name the game took for a rule of its own since (doWardenSpawning)
+            "net/minecraft/world/level/GameRules.register", "org/kylebeep/legacyconnector/v1_20_1/migrate/LaterNames1201#gameRule");
 
     /**
      * Static fields of Minecraft 1.20.1 that 1.21.1 removed, read and written by a static {@code @Accessor} pair: "owner.FIELD" to "helperClass#name". The getter
@@ -1287,7 +1370,9 @@ final class Mixin1201 {
     private static final Map<String, String> REMOVED_INSTANCE_FIELD_SETTERS = Map.of(
             "net/minecraft/world/level/storage/loot/LootPool.entries", "setLootPoolEntries",
             "net/minecraft/world/level/block/entity/RandomizableContainerBlockEntity.lootTable", "setContainerLootTableOf",
-            "net/minecraft/world/item/ArmorItem.defaultModifiers", "setArmorDefaultModifiers");
+            "net/minecraft/world/item/ArmorItem.defaultModifiers", "setArmorDefaultModifiers",
+            // the colour of 1.20.1's common base of the dust options, which 1.21.1 split over its two subclasses (the base is a layer class now)
+            "org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyDustParticleOptionsBase.color", "setDustColor");
 
     /**
      * An abstract {@code @Accessor getX()} of a field in {@link #REMOVED_INSTANCE_FIELDS} cannot apply (Mixin fails with "No candidates", or the class is dropped and
@@ -1746,6 +1831,40 @@ final class Mixin1201 {
     }
 
     /**
+     * An interface that only holds static constructor {@code @Invoker}s ({@code @Invoker("<init>") static RecordItem create(int, SoundEvent, Properties)}) of a
+     * class the layer hosts with its own stand-in: each becomes {@code return new StandIn(args...)}, with the constructor's call row applied when there is
+     * one, which is what a plain {@code new} of the class in the mod becomes. The interface leaves its config, and its callers get a private copy of the body
+     * ({@link Stats#ctorStandIns}). False, and nothing changed, when the interface holds anything else.
+     */
+    private static boolean constructorInvokersOfStandIn(ClassNode node, String target, Stats st, Mc1201Tables tables) {
+        if ((node.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) == 0 || node.methods.isEmpty() || !target.startsWith("org/kylebeep/legacyconnector/")) return false;
+        Map<MethodNode, MethodNode> bodies = new java.util.LinkedHashMap<>();
+        for (MethodNode m : node.methods) {
+            if ((m.access & org.objectweb.asm.Opcodes.ACC_STATIC) == 0 || (m.access & org.objectweb.asm.Opcodes.ACC_ABSTRACT) != 0) return false;
+            AnnotationNode a = find(m.invisibleAnnotations, "Lorg/spongepowered/asm/mixin/gen/Invoker;");
+            if (a == null) a = find(m.visibleAnnotations, "Lorg/spongepowered/asm/mixin/gen/Invoker;");
+            if (a == null || a.values == null || !a.values.contains("<init>") || !("L" + target + ";").equals(Type.getReturnType(m.desc).getDescriptor())) return false;
+            Mc1201Tables.Call rule = tables == null ? null : tables.calls.get(target + ".<init>" + m.desc.substring(0, m.desc.indexOf(')') + 1) + "V");
+            if (rule != null && !rule.helper().startsWith("=")) return false;
+            MethodNode body = inPlaceConstructorBody(target, m.desc, rule);
+            if (body == null) return false;
+            bodies.put(m, body);
+        }
+        bodies.forEach((m, body) -> {
+            for (List<AnnotationNode> l : java.util.Arrays.asList(m.invisibleAnnotations, m.visibleAnnotations)) {
+                if (l != null) l.removeIf(x -> x.desc.equals("Lorg/spongepowered/asm/mixin/gen/Invoker;"));
+            }
+            st.ctorStandIns.put(node.name + "." + m.name + m.desc, body);
+            m.instructions = copyOf(body, m.access, m.name).instructions;
+            m.tryCatchBlocks = new ArrayList<>();
+            if (m.localVariables != null) m.localVariables.clear();
+            m.maxStack = body.maxStack;
+            m.maxLocals = body.maxLocals;
+        });
+        return true;
+    }
+
+    /**
      * A static getter {@code @Accessor} of a field an mc-fields row rewrites: the body is {@code return Target.FIELD;} with the row applied (the new field and its
      * conversion back to the old type, {@link Mc1201Migration#rewriteField}). Callers of the dropped interface get a private copy of that body, as constructor
      * invokers do ({@code ctorStandIns}).
@@ -1781,7 +1900,7 @@ final class Mixin1201 {
 
     /**
      * {@code static Target name(args) { return new Target(args); }} with the in-place row applied to the constructor call; null when the row does not apply
-     * (a malformed {@code =args} row, or one that renames the call away from a constructor).
+     * (a malformed {@code =args} row, or one that renames the call away from a constructor). Without a row the call stays as it is.
      */
     static MethodNode inPlaceConstructorBody(String target, String invokerDesc, Mc1201Tables.Call rule) {
         String ctor = invokerDesc.substring(0, invokerDesc.indexOf(')') + 1) + "V";
@@ -1799,7 +1918,7 @@ final class Mixin1201 {
         b.instructions.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.ARETURN));
         b.maxLocals = slot;
         try {
-            Mc1201Migration.rewriteInPlace(b, call, rule);
+            if (rule != null) Mc1201Migration.rewriteInPlace(b, call, rule);
         } catch (RuntimeException e) {
             return null;   // a row this call shape does not fit (the plain rewrite would throw the same at a real call site)
         }
@@ -2076,13 +2195,59 @@ final class Mixin1201 {
     }
 
     /**
+     * A method reference to a stood-in accessor or invoker ({@code ((Invoker) bakery)::callX} handed on as a function) becomes a reference to a static method
+     * of the calling class that makes the plain call, which the passes after this one redirect like every other call site.
+     */
+    static int standInReferences(Iterable<ClassNode> nodes, Stats st) {
+        int n = 0;
+        for (ClassNode c : nodes) {
+            Map<String, String> names = new java.util.HashMap<>();
+            List<MethodNode> added = new ArrayList<>();
+            boolean itf = (c.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) != 0;
+            for (MethodNode m : c.methods) for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions) {
+                if (!(in instanceof org.objectweb.asm.tree.InvokeDynamicInsnNode indy)) continue;
+                for (int i = 0; i < indy.bsmArgs.length; i++) {
+                    if (!(indy.bsmArgs[i] instanceof org.objectweb.asm.Handle h) || h.getOwner().equals(c.name)) continue;
+                    boolean isStatic = h.getTag() == org.objectweb.asm.Opcodes.H_INVOKESTATIC;
+                    if (!isStatic && h.getTag() != org.objectweb.asm.Opcodes.H_INVOKEINTERFACE) continue;
+                    String key = h.getOwner() + "." + h.getName() + h.getDesc();
+                    if (!st.standsIn(key)) continue;
+                    String desc = isStatic ? h.getDesc() : "(L" + h.getOwner() + ";" + h.getDesc().substring(1);
+                    String name = names.get(key);
+                    if (name == null) {
+                        name = "lc$accessorRef$" + names.size();
+                        names.put(key, name);
+                        MethodNode b = new MethodNode(org.objectweb.asm.Opcodes.ACC_PRIVATE | org.objectweb.asm.Opcodes.ACC_STATIC | org.objectweb.asm.Opcodes.ACC_SYNTHETIC, name, desc, null, null);
+                        int slot = 0;
+                        for (Type t : Type.getArgumentTypes(desc)) {
+                            b.instructions.add(new org.objectweb.asm.tree.VarInsnNode(t.getOpcode(org.objectweb.asm.Opcodes.ILOAD), slot));
+                            slot += t.getSize();
+                        }
+                        b.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(isStatic ? org.objectweb.asm.Opcodes.INVOKESTATIC : org.objectweb.asm.Opcodes.INVOKEINTERFACE,
+                                h.getOwner(), h.getName(), h.getDesc(), h.isInterface()));
+                        b.instructions.add(new org.objectweb.asm.tree.InsnNode(Type.getReturnType(desc).getOpcode(org.objectweb.asm.Opcodes.IRETURN)));
+                        b.maxStack = Math.max(slot, 2);
+                        b.maxLocals = slot;
+                        added.add(b);
+                    }
+                    indy.bsmArgs[i] = new org.objectweb.asm.Handle(org.objectweb.asm.Opcodes.H_INVOKESTATIC, c.name, name, desc, itf);
+                    n++;
+                }
+            }
+            c.methods.addAll(added);
+        }
+        return n;
+    }
+
+    /**
      * Call sites of the stood-in accessors go to the helper directly: the mixin class is out of its config, and a class in a mixin package that no config lists
      * cannot be loaded (Mixin's IllegalClassLoadError), so nothing may reference it.
      */
     static int redirectStandIns(Iterable<ClassNode> nodes, Stats st) {
         if (st.standIns.isEmpty() && st.instanceStandIns.isEmpty() && st.retypedAccessors.isEmpty() && st.staticInvokers.isEmpty() && st.ctorStandIns.isEmpty()
                 && st.reshapedInvokers.isEmpty() && st.resignedAccessors.isEmpty()) return 0;
-        int n = redirectRetypedAccessors(nodes, st);
+        int n = standInReferences(nodes, st);
+        n += redirectRetypedAccessors(nodes, st);
         // re-signed accessors: the same interface method under the field's 1.21.1 type (a setter's argument and a getter's result stay valid as they are)
         if (!st.resignedAccessors.isEmpty()) for (ClassNode c : nodes) for (MethodNode m : c.methods) for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions.toArray()) {
             if (!(in instanceof org.objectweb.asm.tree.MethodInsnNode mi)) continue;
@@ -3886,7 +4051,10 @@ final class Mixin1201 {
             "org/kylebeep/legacyconnector/v1_20_1/migrate/ModelMapView1201",
             // a 1.20.1 ModelResourceLocation is the layer's legacy subclass of ResourceLocation in translated code
             "Lorg/kylebeep/legacyconnector/v1_20_1/migrate/LegacyModelResourceLocation; Lnet/minecraft/client/resources/model/ModelResourceLocation;",
-            "org/kylebeep/legacyconnector/v1_20_1/migrate/ModelMapView1201");
+            "org/kylebeep/legacyconnector/v1_20_1/migrate/ModelMapView1201",
+            // the player renderers by the skin model's name
+            "Ljava/lang/String; Lnet/minecraft/client/resources/PlayerSkin$Model;",
+            "org/kylebeep/legacyconnector/v1_20_1/migrate/SkinMapView1201");
 
     private static volatile java.util.Map<String, String> mapKeys;
 
@@ -4726,11 +4894,15 @@ final class Mixin1201 {
 
     /**
      * The C rows that hold for the injector: a row with the flag {@code at=text} is only for hooks whose {@code @At} targets contain the text (a method that
-     * stayed, of which one call moved to another class).
+     * stayed, of which one call moved to another class), one with {@code not=text+text} is not for hooks whose targets contain one of the texts (a method
+     * that moved, of which the layer puts some calls back at the old place).
      */
     static List<String[]> rowsAt(List<String[]> rows, AnnotationNode injector) {
         List<String[]> out = new ArrayList<>();
         for (String[] r : rows) {
+            boolean stays = false;
+            for (String text : org.kylebeep.legacyconnector.loader.transform.mixin1201.TargetRemap.notMovedCalls(r)) stays |= aimsAt(injector, text);
+            if (stays) continue;
             String at = org.kylebeep.legacyconnector.loader.transform.mixin1201.TargetRemap.movedCall(r);
             if (at == null || aimsAt(injector, at)) out.add(r);
         }
@@ -4756,6 +4928,7 @@ final class Mixin1201 {
 
     static String[] movedRow(List<String[]> rows, String name, String selectorDesc, String handlerDesc) {
         String[] byName = null;
+        List<String[]> byDesc = new ArrayList<>();
         for (String[] r : rows) {
             int paren = r[0].indexOf('(');
             if (paren < 0) {
@@ -4765,8 +4938,15 @@ final class Mixin1201 {
             if (!r[0].substring(0, paren).equals(name)) continue;
             String desc = r[0].substring(paren);
             if (selectorDesc != null ? selectorDesc.equals(desc) : handlerTakes(handlerDesc, desc)) return r;
+            byDesc.add(r);
         }
-        return byName;
+        // a handler that takes its callback alone says nothing of the method's parameters: it goes with the one row of the name
+        return byName == null && selectorDesc == null && byDesc.size() == 1 && callbackAlone(handlerDesc) ? byDesc.get(0) : byName;
+    }
+
+    private static boolean callbackAlone(String handlerDesc) {
+        Type[] args = Type.getArgumentTypes(handlerDesc);
+        return args.length == 1 && args[0].getInternalName().startsWith("org/spongepowered/asm/mixin/injection/callback/CallbackInfo");
     }
 
     /** True when the handler's parameters begin with the target method's (an injector handler's own parameters follow them). */

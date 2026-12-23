@@ -145,6 +145,7 @@ public final class Mc1201Migration {
         c.current = null;
         addBridges(node, h, t, c);
         addDefaults(node, h, t, c);
+        defaultSuperCalls(node, h, t, c);
         // an interface default that mixins of Forge custom ingredients override: a plain Ingredient asks its custom part first (IngredientMixins1201)
         c.calls += IngredientMixins1201.dispatch(node, h);
         // getClass() == Ingredient.class (a vanilla ingredient): a plain Ingredient carrying a custom part answers the part's class there only
@@ -1951,8 +1952,6 @@ public final class Mc1201Migration {
             rule = t.specialRuleFor(call.name, call.desc);
         }
         if (rule == null) return false;
-        // a level of a mod that hands the call it was given on to another level passes on what is translated already
-        if (rule.desc().endsWith("@outside") && (m.access & Opcodes.ACC_STATIC) == 0 && m.name.equals(call.name)) return false;
         // a method the native 1.21.1 library still declares is a real target, so rows leave it alone; an @native row is for a method that kept its
         // signature but answers differently for a translated mod (PuzzlesLib's loader query), on a call made through the library's own class
         boolean nativeTarget = nativeRow && NativeClasses1201.info(call.owner) != null;
@@ -2595,6 +2594,54 @@ public final class Mc1201Migration {
         }
     }
 
+    /**
+     * A super call of an {@code mc-defaults.tsv} method (a mod's {@code super.isFood(stack)}, {@code super.defineSynchedData()} in a hanging entity): the game
+     * class the call reaches had a body in the mod's version and has none in 1.21.1 ({@code AbstractMethodError}). The row's helper, that body, answers. A call
+     * that reaches an ancestor with its own method, in the new form or in one that gets a bridge, stays.
+     */
+    static void defaultSuperCalls(ClassNode node, Mc1201Hierarchy h, Mc1201Tables t, Counts c) {
+        if ((node.access & Opcodes.ACC_INTERFACE) != 0 || t.defaults.isEmpty()) return;
+        for (MethodNode m : node.methods) {
+            for (AbstractInsnNode in : m.instructions.toArray()) {
+                if (!(in instanceof MethodInsnNode call) || call.getOpcode() != Opcodes.INVOKESPECIAL || call.name.equals("<init>")) continue;
+                for (Mc1201Tables.Default d : t.defaults) {
+                    if (d.also() != null || !d.name().equals(call.name) || !d.desc().equals(call.desc) || call.owner.equals(node.name)) continue;
+                    if (!Boolean.FALSE.equals(h.isInterface(d.owner())) || !h.isSubclassOf(node.name, d.owner())) continue;
+                    if (!Boolean.FALSE.equals(h.implementedBelowInClasses(node.name, d.owner(), d.name() + d.desc()))) continue;
+                    if (d.requires() != null && !declaresConcrete(node, d.requires()) && !h.implementedBelow(node.name, d.owner(), d.requires())) continue;
+                    if (oldFormAbove(node, h, t, d)) continue;
+                    m.instructions.insertBefore(call, defaultCall(d, d.superHelper() != null ? d.superHelper() : d.helper()));
+                    m.instructions.remove(call);
+                    c.calls++;
+                    break;
+                }
+            }
+        }
+    }
+
+    /** A class between {@code node} and the row's owner declares the old form of the method, which a bridge row turns into the new one. */
+    private static boolean oldFormAbove(ClassNode node, Mc1201Hierarchy h, Mc1201Tables t, Mc1201Tables.Default d) {
+        for (Bridge b : t.bridges) {
+            if (b.newName().equals(d.name()) && b.newDesc().equals(d.desc()) && (b.owner().equals(d.owner()) || h.isSubclassOf(d.owner(), b.owner()))
+                    && !Boolean.FALSE.equals(h.implementedBelowInClasses(node.name, d.owner(), b.oldName() + b.oldDesc()))) return true;
+        }
+        return false;
+    }
+
+    /** The call of the row's helper with the receiver and the parameters on the stack. */
+    private static org.objectweb.asm.tree.InsnList defaultCall(Mc1201Tables.Default d, String helper) {
+        StringBuilder desc = new StringBuilder("(Ljava/lang/Object;");
+        for (Type a : Type.getArgumentTypes(d.desc())) desc.append(knownType(a) ? a.getDescriptor() : "Ljava/lang/Object;");
+        Type ret = Type.getReturnType(d.desc());
+        boolean known = knownType(ret) || ret.getSort() == Type.VOID;
+        int dot = helper.lastIndexOf('.');
+        org.objectweb.asm.tree.InsnList out = new org.objectweb.asm.tree.InsnList();
+        out.add(new MethodInsnNode(Opcodes.INVOKESTATIC, helperClass(helper.substring(0, dot)), helper.substring(dot + 1),
+                desc.append(')').append(known ? ret.getDescriptor() : "Ljava/lang/Object;").toString(), false));
+        if (!known) out.add(new org.objectweb.asm.tree.TypeInsnNode(Opcodes.CHECKCAST, ret.getInternalName()));
+        return out;
+    }
+
     /** An ancestor overrides a legacy method that a bridge row turns into this very method: it has the bridge, or gets it when its own turn comes. */
     private static boolean bridgedAbove(ClassNode node, Mc1201Hierarchy h, Mc1201Tables t, Mc1201Tables.Default d) {
         for (Bridge b : t.bridges) {
@@ -2613,18 +2660,13 @@ public final class Mc1201Migration {
     static MethodNode defaultMethod(Mc1201Tables.Default d) {
         MethodNode out = new MethodNode(Opcodes.ACC_PUBLIC | Opcodes.ACC_SYNTHETIC, d.name(), d.desc(), null, null);
         out.visitVarInsn(Opcodes.ALOAD, 0);
-        StringBuilder desc = new StringBuilder("(Ljava/lang/Object;");
         int slot = 1;
         for (Type a : Type.getArgumentTypes(d.desc())) {
-            desc.append(knownType(a) ? a.getDescriptor() : "Ljava/lang/Object;");
             out.visitVarInsn(a.getOpcode(Opcodes.ILOAD), slot);
             slot += a.getSize();
         }
         Type ret = Type.getReturnType(d.desc());
-        int dot = d.helper().lastIndexOf('.');
-        out.visitMethodInsn(Opcodes.INVOKESTATIC, helperClass(d.helper().substring(0, dot)), d.helper().substring(dot + 1),
-                desc.append(')').append(knownType(ret) || ret.getSort() == Type.VOID ? ret.getDescriptor() : "Ljava/lang/Object;").toString(), false);
-        if (!knownType(ret) && ret.getSort() != Type.VOID) out.visitTypeInsn(Opcodes.CHECKCAST, ret.getInternalName());
+        out.instructions.add(defaultCall(d, d.helper()));
         out.visitInsn(ret.getOpcode(Opcodes.IRETURN));
         out.maxStack = Math.max(slot, 2) + 1;
         out.maxLocals = slot;
