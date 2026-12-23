@@ -34,6 +34,11 @@ public final class Random1182 {
         return source instanceof net.minecraft.world.level.levelgen.WorldgenRandom w ? w : new net.minecraft.world.level.levelgen.WorldgenRandom(source);
     }
 
+    /** What a supplier typed {@code Supplier<Random>} answered: the game's own suppliers give a {@code RandomSource}. */
+    public static Random supplied(Object random) {
+        return random instanceof RandomSource source ? random(source) : (Random) random;
+    }
+
     public static RandomSource source(Random random) {
         if (random == null) return null;
         if (random instanceof AsRandom view) return view.current();
