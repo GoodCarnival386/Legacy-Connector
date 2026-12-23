@@ -253,11 +253,27 @@ public final class RenderContext {
 
     private static volatile Cached cached;
 
+    /** Told once, before the render thread uses the emulated GL state the next time. */
+    private static Runnable firstUse;
+
+    /** Runs {@code told} before the render thread's next use of the emulated GL state (null: no longer). */
+    public static void onFirstUse(Runnable told) {
+        firstUse = told;
+    }
+
+    private static void firstUse() {
+        if (!RenderSystem.isOnRenderThread()) return;
+        Runnable told = firstUse;
+        firstUse = null;
+        if (told != null) told.run();
+    }
+
     /**
      * This thread's state. The render thread asks for it several times per emulated GL call (a wireframe is thousands of calls per frame) and a
      * ThreadLocal lookup in a crowded thread map was the biggest single cost of drawing one: the last thread's state is kept beside it.
      */
     private static State st() {
+        if (firstUse != null) firstUse();
         Thread t = Thread.currentThread();
         Cached c = cached;
         if (c != null && c.thread == t) return c.state;
