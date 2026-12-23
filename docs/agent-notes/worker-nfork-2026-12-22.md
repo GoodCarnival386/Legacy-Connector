@@ -345,6 +345,8 @@ The contributor had merged our versions up to a78da86583. Where both had chosen 
   their tests ask the pass.
 - `VanillaModelAliases1122Test` keeps the bottle and magma cases.
 
+Then 6b407a4098 (62ed558be3, frames kept only for the methods in which a translated mixin reads locals) came in without a conflict.
+
 Read for correctness:
 
 - **An unknown item name is null** (b13182ffbb): right for 1.8.9 to 1.12.2. Every caller of `Item.REGISTRY.getObject` and `getByNameOrId` in the shim and the bridges was read: each checks null or hands it to the `ItemStack` constructor
