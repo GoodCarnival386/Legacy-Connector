@@ -86,6 +86,7 @@
     "EntityPredicateLegacyMobType1201Mixin",
     "IngredientSerializerLegacy1201Mixin",
     "ServerPlayerExitPortalLegacy1201Mixin",
+    "ServerLevelChunkPosLegacy1165Mixin", "EntitySectionCallbackLegacy1165Mixin",
     "BaseContainerCapabilitiesLegacy1201Mixin",
     "FurnaceCapabilitiesLegacy1201Mixin",
     "PlantableVanilla1201Mixin", "PlantableCactus1201Mixin", "PlantableSugarCane1201Mixin",
@@ -545,6 +546,7 @@
   ],
   "client": [
     "ClientPacketListenerBlockEntityDataLegacy1165Mixin",
+    "ClientLevelChunkPosLegacy1165Mixin", "SendBlockActionLegacy1182Mixin",
     "MeshDataSortedIndex1201Mixin", "MeshDataIndexAccess",
     "ClientPacketListenerDisconnectLegacy1201Mixin", "WorldListEntryLoadWorldLegacy1201Mixin", "ClientHooksPingInfoLegacy1201Mixin", "OnlineServerEntryPingInfoLegacy1201Mixin", "ParticleEngineLegacyEnd1201Mixin", "AbstractWidgetLegacyTooltip1201Mixin", "WidgetTooltipHolderLegacyPositioner1201Mixin",
     "ClientChunkCachePacketBlockEntitiesMixin", "AtlasDefinitionReadMixin",

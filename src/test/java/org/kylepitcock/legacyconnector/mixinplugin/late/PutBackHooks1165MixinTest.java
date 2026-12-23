@@ -1,0 +1,91 @@
+package org.kylepitcock.legacyconnector.mixinplugin.late;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.concurrent.TimeUnit;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.objectweb.asm.ClassReader;
+import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.tree.AbstractInsnNode;
+import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.MethodInsnNode;
+import org.objectweb.asm.tree.MethodNode;
+
+/** The mixins that put 1.16-1.18's hook points back, applied by the real Mixin to the game's own classes: every place is found. */
+class PutBackHooks1165MixinTest {
+    @Test
+    void theBlockActionPacketsGoThroughThePutBack(@TempDir Path dir) throws Exception {
+        ClassNode n = applied(dir, "SendBlockActionLegacy1182Mixin", "net.minecraft.client.multiplayer.MultiPlayerGameMode");
+        for (String m : List.of("startPrediction", "startDestroyBlock", "stopDestroyBlock")) {
+            assertTrue(method(n, m).stream().anyMatch(c -> c.contains("legacyconnector$send")), m + " " + method(n, m));
+            assertTrue(method(n, m).stream().noneMatch("send"::equals), m + " still sends past it: " + method(n, m));
+        }
+        assertEquals(1, method(n, "sendBlockAction").stream().filter("send"::equals).count());
+        MethodNode put = find(n, "sendBlockAction");
+        assertTrue((put.access & Opcodes.ACC_PRIVATE) != 0);
+    }
+
+    @Test
+    void theLevelsHaveUpdateChunkPos(@TempDir Path server, @TempDir Path client) throws Exception {
+        for (ClassNode n : List.of(applied(server, "ServerLevelChunkPosLegacy1165Mixin", "net.minecraft.server.level.ServerLevel"),
+                applied(client, "ClientLevelChunkPosLegacy1165Mixin", "net.minecraft.client.multiplayer.ClientLevel"))) {
+            assertTrue((find(n, "updateChunkPos").access & Opcodes.ACC_PUBLIC) != 0);
+            assertTrue(method(n, "legacyconnector$mayChangeSection").contains("updateChunkPos"));
+            assertTrue(n.interfaces.contains("org/kylepitcock/legacyconnector/v1_16_5/migrate/EntityChunkPos1165$Level"));
+        }
+    }
+
+    @Test
+    void bothSectionCallbacksAskFirst(@TempDir Path persistent, @TempDir Path transient_) throws Exception {
+        for (ClassNode n : List.of(applied(persistent, "EntitySectionCallbackLegacy1165Mixin", "net.minecraft.world.level.entity.PersistentEntitySectionManager$Callback"),
+                applied(transient_, "EntitySectionCallbackLegacy1165Mixin", "net.minecraft.world.level.entity.TransientEntitySectionManager$Callback"))) {
+            List<String> calls = method(n, "onMove");
+            int ask = -1;
+            for (int i = 0; i < calls.size() && ask < 0; i++) if (calls.get(i).contains("staysInItsSection")) ask = i;
+            assertTrue(ask >= 0 && ask < calls.indexOf("blockPosition"), calls.toString());
+        }
+    }
+
+    private static MethodNode find(ClassNode n, String name) {
+        return n.methods.stream().filter(m -> m.name.equals(name)).findFirst().orElseThrow(() -> new AssertionError("no " + name));
+    }
+
+    private static List<String> method(ClassNode n, String name) {
+        return calls(find(n, name));
+    }
+
+    private static List<String> calls(MethodNode m) {
+        List<String> out = new java.util.ArrayList<>();
+        for (AbstractInsnNode in : m.instructions) if (in instanceof MethodInsnNode c) out.add(c.name);
+        return out;
+    }
+
+    private static ClassNode applied(Path dir, String mixin, String target) throws Exception {
+        Path root = dir.resolve("root"), out = dir.resolve("out.class"), log = dir.resolve("log.txt"), argFile = dir.resolve("args");
+        Path services = root.resolve("META-INF/services/org.spongepowered.asm.service.IGlobalPropertyService");
+        Files.createDirectories(services.getParent());
+        Files.writeString(services, FixtureMixinService.Properties.class.getName());
+        Files.writeString(root.resolve("one.json"), "{\"package\":\"org.kylepitcock.legacyconnector.mixin\",\"compatibilityLevel\":\"JAVA_21\","
+                + "\"mixins\":[\"" + mixin + "\"],\"injectors\":{\"defaultRequire\":1}}");
+        // the class path is longer than a Windows command line takes
+        String cp = (root + File.pathSeparator + System.getProperty("java.class.path")).replace('\\', '/');
+        Files.writeString(argFile, "-Xmx256m\n-Dmixin.service=" + FixtureMixinService.class.getName() + "\n-cp\n\"" + cp + "\"\n");
+        Process p = new ProcessBuilder(Path.of(System.getProperty("java.home"), "bin", "java").toString(), "@" + argFile, GameMixinRun.class.getName(),
+                out.toString(), "one.json", target).redirectErrorStream(true).redirectOutput(log.toFile()).start();
+        if (!p.waitFor(120, TimeUnit.SECONDS)) {
+            p.destroyForcibly();
+            throw new AssertionError("timed out: " + Files.readString(log));
+        }
+        assertEquals(0, p.exitValue(), Files.readString(log, StandardCharsets.UTF_8));
+        ClassNode node = new ClassNode();
+        new ClassReader(Files.readAllBytes(out)).accept(node, 0);
+        return node;
+    }
+}
