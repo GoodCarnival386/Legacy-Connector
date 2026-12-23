@@ -40,6 +40,8 @@ Still open, few mods each: `EntityRenderer.activateNextShader`, `NetworkManager.
 
 Trap: the session scratchpad is shared by all agents. A generic file name there (`cp.txt`, `out`) belongs to somebody; use a folder of your own.
 
+## Server checks owed
+
 ```checks
 check: ntc3-1710-shim
 jar: 1.7.10 C:/Users/Kyleb/IdeaProjects/Legacy-Connector/test-mods-audit/1.7.10/etfuturum-2.6.2.jar
