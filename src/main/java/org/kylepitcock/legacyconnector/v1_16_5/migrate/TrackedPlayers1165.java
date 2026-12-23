@@ -20,7 +20,7 @@ public final class TrackedPlayers1165 {
 
     /** {@code TrackedEntity.seenBy} of a 1.16 mod. */
     public static Set<ServerPlayer> seenBy(ChunkMap.TrackedEntity tracked) {
-        return new ConvertedSet1165<>(tracked.seenBy, TrackedPlayers1165::connection, ServerPlayerConnection::getPlayer);
+        return players(tracked.seenBy);
     }
 
     /** A 1.16 mod's write of the field: the game keeps its own set, with the players of the mod's. */
@@ -46,6 +46,22 @@ public final class TrackedPlayers1165 {
     /** {@code PlayerMap.getPlayers(long)}: a stream until 1.17; it answered every player of the map there too. */
     public static Stream<ServerPlayer> players(PlayerMap map, long chunk) {
         return map.getAllPlayers().stream();
+    }
+
+    /** The tracker's set as a hook of one of its calls gets it (the loader's {@code TrackedPlayerHooks1165}). */
+    @SuppressWarnings("unchecked")
+    public static Set<ServerPlayer> players(Set<?> connections) {
+        return new ConvertedSet1165<>((Set<ServerPlayerConnection>) connections, TrackedPlayers1165::connection, ServerPlayerConnection::getPlayer);
+    }
+
+    /** The player behind an argument of the set's calls; anything else as it is. */
+    public static Object player(Object value) {
+        return value instanceof ServerPlayerConnection connection ? connection.getPlayer() : value;
+    }
+
+    /** What the game's set takes for a player a hook answers; anything else as it is. */
+    public static Object tracked(Object value) {
+        return value instanceof ServerPlayer player ? player.connection : value;
     }
 
     private static ServerPlayerConnection connection(Object value) {
