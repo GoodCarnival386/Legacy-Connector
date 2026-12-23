@@ -203,7 +203,7 @@ public final class ClientLeftovers1144 {
         return net.minecraft.client.resources.sounds.SoundInstance.createUnseededRandom();
     }
 
-    /** {@code super.render(entity, limbSwing, limbSwingAmount, partialTicks, age, headYaw, headPitch, scale)} of a layer that extends the held item layer. */
+    /** {@code super.render(entity, limbSwing, limbSwingAmount, partialTicks, age, headYaw, headPitch, scale)} of a layer that extends one of the game's layers. */
     public static void superItemInHand(Object layer, net.minecraft.world.entity.LivingEntity entity, float limbSwing, float limbSwingAmount, float partialTicks, float age,
             float headYaw, float headPitch, float scale) {
         Render1144.emit(0.0, 0.0, 0.0, (pose, buffers, light) -> Renderers1144.superCall(layer, "render",

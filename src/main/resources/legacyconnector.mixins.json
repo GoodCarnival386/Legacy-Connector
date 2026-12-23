@@ -635,7 +635,7 @@
     "MinecraftReloadFailureMixin",
     "AbstractTextureLegacyFilterMixin",
     "ChatComponentEarly1201Mixin",
-    "ClientHooksArmorTextureMixin", "ClientHooksLegacyPerspectiveMixin",
+    "ClientHooksArmorTextureMixin", "HumanoidArmorLayerResource1201Mixin", "ClientHooksLegacyPerspectiveMixin",
     "ShaderContainmentMixin",
     "ProgramLegacyGlslMixin",
     "ProgramExpFogMixin",

@@ -586,3 +586,7 @@ net/minecraft/world/inventory/Slot	$set$backgroundName	(Ljava/lang/String;)V	org
 net/minecraft/world/inventory/Slot	setBackgroundName	(Ljava/lang/String;)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Slots1144	setName	-
 # a sprite a mod makes itself: its place on the texture (1.15 gave it to the constructor)
 net/minecraft/client/renderer/texture/TextureAtlasSprite	init	(IIII)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/Textures1144	init	(Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;IIII)V
+# the armor layer: super.render of a mod's own one, and the glint drawn over a mod's model
+net/minecraft/client/renderer/entity/layers/HumanoidArmorLayer	render	(Lnet/minecraft/world/entity/LivingEntity;FFFFFFF)V@special	org/kylepitcock/legacyconnector/v1_14_4/migrate/ClientLeftovers1144	superItemInHand	(Ljava/lang/Object;Lnet/minecraft/world/entity/LivingEntity;FFFFFFF)V
+net/minecraft/client/renderer/entity/layers/ElytraLayer	render	(Lnet/minecraft/world/entity/LivingEntity;FFFFFFF)V@special	org/kylepitcock/legacyconnector/v1_14_4/migrate/ClientLeftovers1144	superItemInHand	(Ljava/lang/Object;Lnet/minecraft/world/entity/LivingEntity;FFFFFFF)V
+net/minecraft/client/renderer/entity/layers/HumanoidArmorLayer	renderFoil	(Ljava/util/function/Consumer;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/client/model/EntityModel;FFFFFFF)V	org/kylepitcock/legacyconnector/v1_14_4/migrate/ArmorGlint1144	renderFoil	-
