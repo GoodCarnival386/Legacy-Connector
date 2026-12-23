@@ -83,6 +83,14 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     public final List<Object> eventListeners = new ArrayList<>();
     public final List<Entity> weatherEffects = new ArrayList<>();
 
+    /** Phantom: redirected to {@link #mcc$get$worldBorder}. */
+    @Deprecated
+    public legacyconnector.v1_12_2.net.minecraft.world.border.WorldBorder worldBorder;
+
+    public static legacyconnector.v1_12_2.net.minecraft.world.border.WorldBorder mcc$get$worldBorder(World w) {
+        return w.getWorldBorder();
+    }
+
     /** Phantom: redirected to {@link #mcc$get$provider} (created on first use). */
     @Deprecated
     public WorldProvider provider;
