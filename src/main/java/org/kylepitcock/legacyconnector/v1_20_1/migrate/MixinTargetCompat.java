@@ -268,6 +268,32 @@ public final class MixinTargetCompat {
         return seconds + (level - fishingSpeedLevel(seconds)) * 5.0F;
     }
 
+    /** The attacker of 1.20.1's {@code EnchantmentHelper.getSweepingDamageRatio(entity)}: the player whose attribute 1.21.1's {@code Player.attack} reads. */
+    public static net.minecraft.world.entity.LivingEntity sweeper(net.minecraft.world.entity.player.Player player) {
+        return player;
+    }
+
+    /** {@code Operation} of 1.20.1's {@code getSweepingDamageRatio(entity)} (a {@code float}) over the wrapped attribute read (a {@code double}). */
+    public static com.llamalad7.mixinextras.injector.wrapoperation.Operation<Float> sweepRatio(com.llamalad7.mixinextras.injector.wrapoperation.Operation<Double> original,
+            net.minecraft.world.entity.player.Player player, net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> attribute) {
+        return args -> sweepShare(original.call(player, attribute));
+    }
+
+    /** A redirected sweep share as the attribute's value. */
+    public static double sweepValue(float share) {
+        return share;
+    }
+
+    /** The attribute's value as the sweep share 1.20.1 answered. */
+    public static float sweepShare(double value) {
+        return (float) value;
+    }
+
+    /** The attribute's value after a handler answered {@code share} for it: untouched when the handler changed nothing. */
+    public static double sweepAnswer(float share, double value) {
+        return share == (float) value ? value : share;
+    }
+
     /**
      * A {@code boolean} parameter 1.21.1 dropped because its method now always does that part: true ({@code Block.dropResources(..., boolean dropXp)}; the
      * six-argument 1.21.1 method always spawns the experience).

@@ -43,6 +43,10 @@ import org.objectweb.asm.tree.VarInsnNode;
  * <p>
  * A {@code @ModifyArg} whose old argument is only a part of a new one (a colour channel of the packed colour) needs the flag {@code argN=Helper.method}
  * (N: the old call's argument index, as {@code index} names it; {@code (newArg, answer) -> newArg}); without it such a hook does not follow the call.
+ * <p>
+ * The flag {@code oldStatic}: the old call was a static one, its operands are its arguments alone. The flag {@code ordinal=N}: only the Nth call of the
+ * new target in the method stands for the old one (1.20.1's {@code EnchantmentHelper.getSweepingDamageRatio(entity)} is the second
+ * {@code getAttributeValue} of {@code Player.attack}). A {@code ret=} helper of a primitive result is {@code (old return) -> new return}.
  */
 public final class CallShape1201 {
     private static final String HELPER_PACKAGE = "org/kylepitcock/legacyconnector/v1_20_1/migrate/";
@@ -57,7 +61,12 @@ public final class CallShape1201 {
 
     /** One {@code W} row. */
     public record Row(String newOwner, String newName, String newDesc, List<String> operands, String operation, String scope, boolean newStatic, String ret,
-            String val, String back, java.util.Map<Integer, String> argBack) {
+            String val, String back, java.util.Map<Integer, String> argBack, boolean oldStatic, Integer ordinal) {
+        public Row(String newOwner, String newName, String newDesc, List<String> operands, String operation, String scope, boolean newStatic, String ret,
+                String val, String back, java.util.Map<Integer, String> argBack) {
+            this(newOwner, newName, newDesc, operands, operation, scope, newStatic, ret, val, back, argBack, false, null);
+        }
+
         public Row(String newOwner, String newName, String newDesc, List<String> operands, String operation, String scope) {
             this(newOwner, newName, newDesc, operands, operation, scope, false, null);
         }
@@ -170,7 +179,7 @@ public final class CallShape1201 {
         boolean condition = WRAP_WITH_CONDITION.contains(annotation.desc);
         if (!wrapOp && !condition && !REDIRECT.equals(annotation.desc)) return false;
         List<Type> oldOps = new ArrayList<>();
-        oldOps.add(Type.getObjectType(oldOwner));
+        if (!row.oldStatic()) oldOps.add(Type.getObjectType(oldOwner));
         oldOps.addAll(List.of(Type.getArgumentTypes(oldDesc)));
         List<Type> newOps = new ArrayList<>();
         if (!row.newStatic()) newOps.add(Type.getObjectType(row.newOwner()));
@@ -187,7 +196,11 @@ public final class CallShape1201 {
         // a void call 1.21.1 made fluent (it answers its receiver): a redirect's wrapper returns the receiver after the handler ran
         boolean fluent = REDIRECT.equals(annotation.desc) && Type.getReturnType(oldDesc).equals(Type.VOID_TYPE)
                 && !row.newStatic() && Type.getReturnType(row.newDesc()).equals(newOps.get(0));
-        if (!fluent && !Type.getReturnType(oldDesc).equals(Type.getReturnType(row.newDesc()))) return false;
+        // a primitive result of another type (float, double) goes through the row's helper; a wrap's Operation helper answers the old type
+        Type newRet = Type.getReturnType(row.newDesc());
+        boolean primitive = !condition && row.ret() != null && newRet.getSort() > Type.VOID && newRet.getSort() < Type.ARRAY
+                && Type.getReturnType(oldDesc).getSort() > Type.VOID && Type.getReturnType(oldDesc).getSort() < Type.ARRAY;
+        if (!fluent && !primitive && !Type.getReturnType(oldDesc).equals(newRet)) return false;
         if (condition ? !Type.getReturnType(handler.desc).equals(Type.BOOLEAN_TYPE) || !Type.getReturnType(oldDesc).equals(Type.VOID_TYPE)
                 : !Type.getReturnType(handler.desc).equals(Type.getReturnType(oldDesc))) return false;
 
@@ -195,7 +208,7 @@ public final class CallShape1201 {
         List<Type> wrapperArgs = new ArrayList<>(newOps);
         if (wrapOp) wrapperArgs.add(Type.getObjectType(OPERATION));
         wrapperArgs.addAll(trailing);
-        String desc = Type.getMethodDescriptor(fluent ? newOps.get(0) : Type.getReturnType(handler.desc), wrapperArgs.toArray(new Type[0]));
+        String desc = Type.getMethodDescriptor(fluent ? newOps.get(0) : primitive ? newRet : Type.getReturnType(handler.desc), wrapperArgs.toArray(new Type[0]));
         String name = handler.name + "$mcc1201call";
         for (MethodNode m : node.methods) if (m.name.equals(name)) return false;
         int[] slots = new int[wrapperArgs.size()];
@@ -244,6 +257,7 @@ public final class CallShape1201 {
         boolean itf = (node.access & Opcodes.ACC_INTERFACE) != 0;
         w.instructions.add(new MethodInsnNode(isStatic ? Opcodes.INVOKESTATIC : Opcodes.INVOKESPECIAL, node.name, handler.name, handler.desc, itf));
         if (fluent) w.instructions.add(new VarInsnNode(Opcodes.ALOAD, slots[0]));
+        else if (primitive) w.instructions.add(helper(row.ret(), "(" + Type.getReturnType(oldDesc).getDescriptor() + ")" + newRet.getDescriptor()));
         else if (row.ret() != null && Type.getReturnType(desc).getSort() >= Type.ARRAY) {
             w.instructions.add(helper(row.ret(), "(Ljava/lang/Object;)Ljava/lang/Object;"));
             w.instructions.add(new org.objectweb.asm.tree.TypeInsnNode(Opcodes.CHECKCAST, Type.getReturnType(desc).getInternalName()));
@@ -256,7 +270,7 @@ public final class CallShape1201 {
         // a @Share or @Local argument is marked on the method Mixin calls
         if (!trailing.isEmpty()) TargetRemap.moveSugar(handler, expected - 1, w, wrapperArgs.size() - trailing.size());
         TargetRemap.retire(handler);
-        setTarget(annotation, row.target());
+        setTarget(annotation, row);
         if (w.visibleAnnotations == null) w.visibleAnnotations = new ArrayList<>();
         w.visibleAnnotations.add(annotation);
         node.methods.add(w);
@@ -302,7 +316,7 @@ public final class CallShape1201 {
         w.maxStack = slot + 4;
         for (List<AnnotationNode> l : java.util.Arrays.asList(handler.invisibleAnnotations, handler.visibleAnnotations)) if (l != null) l.remove(annotation);
         TargetRemap.retire(handler);
-        setTarget(annotation, row.target());
+        setTarget(annotation, row);
         if (w.visibleAnnotations == null) w.visibleAnnotations = new ArrayList<>();
         w.visibleAnnotations.add(annotation);
         node.methods.add(w);
@@ -389,7 +403,7 @@ public final class CallShape1201 {
         for (List<AnnotationNode> l : java.util.Arrays.asList(handler.invisibleAnnotations, handler.visibleAnnotations)) if (l != null) l.remove(annotation);
         if (!trailing.isEmpty()) TargetRemap.moveSugar(handler, lead - 1, w, base);
         TargetRemap.retire(handler);
-        setTarget(annotation, row.target());
+        setTarget(annotation, row);
         for (int i = 0; i + 1 < annotation.values.size(); i += 2) if ("index".equals(annotation.values.get(i))) annotation.values.set(i + 1, from);
         if (w.visibleAnnotations == null) w.visibleAnnotations = new ArrayList<>();
         w.visibleAnnotations.add(annotation);
@@ -481,6 +495,32 @@ public final class CallShape1201 {
         String cls = token.substring(0, dot);
         if (!cls.contains("/")) cls = HELPER_PACKAGE + cls;
         return new MethodInsnNode(Opcodes.INVOKESTATIC, cls, token.substring(dot + 1), desc, false);
+    }
+
+    /** Aims the annotation's {@code @At}(s) at the row's new call. */
+    private static void setTarget(AnnotationNode injector, Row row) {
+        setTarget(injector, row.target());
+        if (row.ordinal() != null) setOrdinal(injector, row.ordinal());
+    }
+
+    /** Sets {@code ordinal} of the annotation's {@code @At}(s). */
+    @SuppressWarnings("unchecked")
+    private static void setOrdinal(AnnotationNode injector, int ordinal) {
+        for (int i = 0; injector.values != null && i + 1 < injector.values.size(); i += 2) {
+            if (!"at".equals(injector.values.get(i))) continue;
+            Object v = injector.values.get(i + 1);
+            List<AnnotationNode> ats = v instanceof AnnotationNode a ? List.of(a) : v instanceof List<?> l ? (List<AnnotationNode>) l : List.of();
+            for (AnnotationNode at : ats) {
+                if (at.values == null) continue;
+                int found = -1;
+                for (int j = 0; j + 1 < at.values.size(); j += 2) if ("ordinal".equals(at.values.get(j))) found = j;
+                if (found >= 0) at.values.set(found + 1, ordinal);
+                else {
+                    at.values.add("ordinal");
+                    at.values.add(ordinal);
+                }
+            }
+        }
     }
 
     /** Sets {@code target} of the annotation's {@code @At}(s). */
