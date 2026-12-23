@@ -1580,7 +1580,7 @@ public final class LegacyCoreModTransformers {
                 @Override
                 public String mapFieldName(String owner, String name, String desc) {
                     if (!isNotch(owner)) return name;
-                    String srg = notch.field(owner, name, null);
+                    String srg = notch.field(owner, name, desc, null);
                     return srg == null ? name : srg;
                 }
             };

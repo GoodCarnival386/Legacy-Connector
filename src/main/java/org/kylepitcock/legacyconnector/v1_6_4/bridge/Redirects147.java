@@ -370,4 +370,17 @@ public final class Redirects147 {
     public static float aiMoveSpeed(legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase entity) {
         return entity.mcc$entity instanceof net.minecraft.world.entity.LivingEntity living ? living.getSpeed() : 0.0F;
     }
+
+    /** The sheet path of a slot background for its atlas (see {@link #slotBackgroundIconTexture}); takes and returns Object for the bridge methods. */
+    public static Object sheetPath(Object location) {
+        return location instanceof legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation l && l.getResourcePath().equals("textures/atlas/blocks.png") ? "/terrain.png" : "/gui/items.png";
+    }
+
+    /** The atlas for a sheet path a slot override answers; a sheet of the mod's own keeps its path (it has no atlas sprite, so the slot shows nothing). */
+    public static Object sheetLocation(Object path) {
+        if (!(path instanceof String s)) return null;
+        String sheet = SpriteSheets147.normalize(s);
+        String atlas = sheet.equals(SpriteSheets147.TERRAIN) ? "textures/atlas/blocks.png" : sheet.equals(SpriteSheets147.ITEMS) ? "textures/atlas/items.png" : null;
+        return new legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation(atlas != null ? atlas : s.startsWith("/") ? s.substring(1) : s);
+    }
 }

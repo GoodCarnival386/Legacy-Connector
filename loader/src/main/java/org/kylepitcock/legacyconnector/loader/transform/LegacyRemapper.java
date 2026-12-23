@@ -345,9 +345,10 @@ public final class LegacyRemapper extends Remapper {
     public void preventCollisions(org.objectweb.asm.tree.ClassNode original) {
         preventInheritedCallCollisions(original);
         java.util.Map<String, java.util.List<String>> fields = new HashMap<>();
-        for (var f : original.fields) fields.computeIfAbsent(readableField(original.name, f.name) + ":" + f.desc, k -> new java.util.ArrayList<>()).add(f.name);
-        fields.values().forEach(names -> {
-            if (names.size() > 1) for (String n : names) if (!readableField(original.name, n).equals(n)) keep.add(original.name + "." + n);
+        for (var f : original.fields) fields.computeIfAbsent(readableField(original.name, f.name, f.desc) + ":" + f.desc, k -> new java.util.ArrayList<>()).add(f.name);
+        fields.forEach((key, names) -> {
+            String desc = key.substring(key.indexOf(':') + 1);
+            if (names.size() > 1) for (String n : names) if (!readableField(original.name, n, desc).equals(n)) keep.add(original.name + "." + n);
         });
         if (members != null) {
             // A forward rename (1.5.2 Entity.getEntityName to 1.7.10 getCommandSenderName) must not collide with a method the class declares under
@@ -452,9 +453,9 @@ public final class LegacyRemapper extends Remapper {
         return mcp.method(name);
     }
 
-    private String readableField(String owner, String name) {
+    private String readableField(String owner, String name, String desc) {
         if (notch != null && !name.startsWith("field_")) {
-            String srg = notch.field(owner, name, notchLocals);
+            String srg = notch.field(owner, name, desc, notchLocals);
             if (srg != null) name = srg;
         }
         return mcp.field(name);
@@ -695,7 +696,7 @@ public final class LegacyRemapper extends Remapper {
         if (owner.endsWith(LIVING_KEEP)) owner = owner.substring(0, owner.length() - LIVING_KEEP.length());
         if (!keep.isEmpty() && keep.contains(owner + "." + name)) return name;
         if (notch != null && !name.startsWith("field_")) {
-            String srg = notch.field(owner, name, notchLocals);
+            String srg = notch.field(owner, name, descriptor, notchLocals);
             if (srg != null) name = srg;
         }
         String readable = mcp.field(name);

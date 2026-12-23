@@ -208,4 +208,13 @@ class ForwardCallsTest {
             }
         }
     }
+
+    /** A static that moved to another game class is read from the shim's copy of that class, not from the modern game's package. */
+    @Test
+    void aStaticOfAnotherGameClassIsReadFromTheShim() {
+        ClassNode node = with(new FieldInsnNode(Opcodes.GETSTATIC, P + "net/minecraft/block/BlockLog", "woodType", "[Ljava/lang/String;"));
+        assertEquals(1, ForwardCalls.apply(node, new Hierarchy(ShimIndex.empty(), null, Map.of(), LegacyVersion.V1_5_2), LegacyVersion.V1_5_2));
+        assertEquals(1, body(node).size());
+        assertEquals(true, body(node).get(0).matches("178 legacyconnector\\S*/net/minecraft/block/BlockOldLog\\.field_150168_M:.*"), body(node).toString());
+    }
 }

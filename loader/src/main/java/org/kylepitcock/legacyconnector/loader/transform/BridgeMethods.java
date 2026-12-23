@@ -58,6 +58,7 @@ public final class BridgeMethods {
 
     /** Sixth column of a rule that only gives a mod's implementation its 1.7.10 shape: calls of the old method already have their own redirect. */
     private static final String DECLARATIONS_ONLY = "declarations";
+    private static final String HELPERS147 = "org/kylepitcock/legacyconnector/v1_6_4/bridge/Redirects147";
 
     private static final Map<LegacyVersion, List<String[]>> RAW = new EnumMap<>(LegacyVersion.class);
 
@@ -393,6 +394,12 @@ public final class BridgeMethods {
     }
 
     private static boolean convert(InsnList il, Type from, Type to, Rule rule, Hierarchy h) {
+        if (rule.oldName().equals("getBackgroundIconTexture")) {   // 1.5.2 slots named the sheet of their background icon by its path
+            boolean path = to.getInternalName().equals("java/lang/String");
+            il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HELPERS147, path ? "sheetPath" : "sheetLocation", "(Ljava/lang/Object;)Ljava/lang/Object;", false));
+            il.add(new TypeInsnNode(Opcodes.CHECKCAST, to.getInternalName()));
+            return true;
+        }
         String helper = valueHelper(from, to, rule, h);
         if (helper == null) return convert(il, from, to, h);
         // helpers take and return Object so the desc needs no shim types
@@ -598,6 +605,7 @@ public final class BridgeMethods {
             needsConversion |= blockToState(oldArgs[i], newArgs[i], h);
             needsConversion |= isGuavaPair(oldArgs[i], newArgs[i]);
             needsConversion |= valueHelper(oldArgs[i], newArgs[i], rule, h) != null;
+            needsConversion |= narrows(oldArgs[i], newArgs[i], h);
         }
         InsnList pre = new InsnList();
         if (needsConversion) {
@@ -639,6 +647,8 @@ public final class BridgeMethods {
                         pre.add(new InsnNode(Opcodes.F2D));
                     } else if (isGuavaPair(oldArgs[i], newArgs[j])) {
                         convert(pre, oldArgs[i], newArgs[j], h);
+                    } else if (narrows(oldArgs[i], newArgs[j], h)) {
+                        pre.add(new TypeInsnNode(Opcodes.CHECKCAST, newArgs[j].getInternalName()));
                     }
                 } else if (!addStateAt(pre, newArgs[j], rule, receiver, oldArgs, slots, h)) {
                     addDefault(pre, newArgs[j], rule, receiver, h);
@@ -660,6 +670,11 @@ public final class BridgeMethods {
         method.instructions.insert(m, post);
         method.maxStack += 1;
         return last;
+    }
+
+    /** Whether the new parameter is a subclass of the old one: the verifier wants the cast (every player a client renders is an AbstractClientPlayer). */
+    private static boolean narrows(Type from, Type to, Hierarchy h) {
+        return from.getSort() == Type.OBJECT && to.getSort() == Type.OBJECT && !from.equals(to) && h.isSubclassOf(to.getInternalName(), from.getInternalName());
     }
 
     /** A block hook that took the world and a position but no state: the state there, when it is the receiver's (else its default state). */

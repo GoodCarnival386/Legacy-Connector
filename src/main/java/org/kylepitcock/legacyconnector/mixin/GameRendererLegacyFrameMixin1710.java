@@ -19,4 +19,9 @@ public abstract class GameRendererLegacyFrameMixin1710 {
             original.call(deltaTracker, renderLevel);
         }
     }
+
+    @WrapMethod(method = "pick(F)V", require = 0)
+    private void legacyconnector$legacyPick(float partialTick, Operation<Void> original) {
+        if (!LegacyRendererOverrides.pick(partialTick)) original.call(partialTick);
+    }
 }

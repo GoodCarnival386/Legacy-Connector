@@ -40,7 +40,7 @@ public class EntityRenderer implements legacyconnector.v1_7_10.net.minecraft.cli
 
     public void getMouseOver(float partialTicks) {
         var mc = net.minecraft.client.Minecraft.getInstance();
-        if (mc.gameRenderer != null && mc.level != null && mc.getCameraEntity() != null) mc.gameRenderer.pick(partialTicks);
+        if (mc.gameRenderer != null && mc.level != null && mc.getCameraEntity() != null) org.kylepitcock.legacyconnector.v1_7_10.client.LegacyRendererOverrides.modernPick(partialTicks);
     }
 
     /**

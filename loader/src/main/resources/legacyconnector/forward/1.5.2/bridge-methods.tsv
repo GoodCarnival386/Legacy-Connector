@@ -38,3 +38,10 @@ net/minecraft/item/Item	getItemDamageFromStackForDisplay	(Lnet/minecraft/item/It
 net/minecraft/item/Item	getItemMaxDamageFromStack	(Lnet/minecraft/item/ItemStack;)I	getMaxDamage	(Lnet/minecraft/item/ItemStack;)I	declarations
 net/minecraft/item/Item	isItemStackDamaged	(Lnet/minecraft/item/ItemStack;)Z	isDamaged	(Lnet/minecraft/item/ItemStack;)Z	declarations
 net/minecraft/item/Item	setItemDamageForStack	(Lnet/minecraft/item/ItemStack;I)V	setDamage	(Lnet/minecraft/item/ItemStack;I)V	declarations
+# the held item was passed to the selection box for Forge's highlight event only (an override gets null for it, a call drops it)
+net/minecraft/client/renderer/RenderGlobal	drawSelectionBox	(Lnet/minecraft/entity/player/EntityPlayer;Lnet/minecraft/util/MovingObjectPosition;ILnet/minecraft/item/ItemStack;F)V	drawSelectionBox	(Lnet/minecraft/entity/player/EntityPlayer;Lnet/minecraft/util/MovingObjectPosition;IF)V	0,1,2,none,3
+# the player renderer took EntityPlayer up to 1.5.2, the client's AbstractClientPlayer since 1.6
+net/minecraft/client/renderer/entity/RenderPlayer	func_96450_a	(Lnet/minecraft/entity/player/EntityPlayer;DDDLjava/lang/String;FD)V	renderOffsetLivingLabel	(Lnet/minecraft/client/entity/AbstractClientPlayer;DDDLjava/lang/String;FD)V
+net/minecraft/client/renderer/entity/RenderPlayer	setArmorModel	(Lnet/minecraft/entity/player/EntityPlayer;IF)I	shouldRenderPass	(Lnet/minecraft/client/entity/AbstractClientPlayer;IF)I
+# a slot's background sheet was a path; see BridgeMethods.valueHelper
+net/minecraft/inventory/Slot	getBackgroundIconTexture	()Ljava/lang/String;	getBackgroundIconTexture	()Lnet/minecraft/util/ResourceLocation;

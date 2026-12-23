@@ -12,6 +12,7 @@ import org.kylepitcock.legacyconnector.core.LegacyMods;
  * <li>{@code updateCameraAndRender(partial)}: runs once per frame around the whole modern frame ({@link #frame}); the shim's own method is the "super" call and
  * yields into the modern frame, so everything the override sets up before {@code super} (the eye height of the player, field of view...) holds while it is
  * drawn and what it undoes after is undone after;</li>
+ * <li>{@code getMouseOver(partial)}: runs where the modern game looks for what the crosshair is on; its {@code super} call is that search ({@link #pick});</li>
  * <li>{@code getBlockReachDistance()}: the client reach of the player ({@link #blockReach});</li>
  * <li>the eye height ({@code yOffset} over 1.62) and {@code thirdPersonDistance} the override left in the legacy objects shift and move the camera
  * ({@link #cameraRaise}, {@link #thirdPersonDistance}).</li>
@@ -23,6 +24,7 @@ public final class LegacyRendererOverrides {
     private static int failures;
     private static final ThreadLocal<Runnable> CONTINUATION = new ThreadLocal<>();
     private static final ThreadLocal<Boolean> IN_REACH = new ThreadLocal<>();
+    private static final ThreadLocal<Boolean> IN_PICK = new ThreadLocal<>();
 
     private LegacyRendererOverrides() {}
 
@@ -142,6 +144,37 @@ public final class LegacyRendererOverrides {
             return normal;
         } finally {
             IN_REACH.remove();
+        }
+    }
+
+    /**
+     * The search for what the crosshair is on, through a mod's {@code getMouseOver} override; its {@code super} call is the modern pick. False when there is none (the
+     * caller then picks itself).
+     */
+    public static boolean pick(float partialTick) {
+        if (IN_PICK.get() != null) return false; // the override's super call
+        var renderer = overriddenRenderer();
+        if (renderer == null || failures > 5) return false;
+        IN_PICK.set(Boolean.TRUE);
+        try {
+            renderer.getMouseOver(partialTick);
+            return true;
+        } catch (RuntimeException | LinkageError e) {
+            if (failures++ < 3) org.slf4j.LoggerFactory.getLogger("LegacyConnector/Render").warn("A mod's EntityRenderer.getMouseOver failed", e);
+            return false;
+        } finally {
+            IN_PICK.remove();
+        }
+    }
+
+    /** The modern pick for the shim's {@code getMouseOver}: whoever called it (a mod's override or a mod directly), the override is not entered again. */
+    public static void modernPick(float partialTick) {
+        Boolean before = IN_PICK.get();
+        IN_PICK.set(Boolean.TRUE);
+        try {
+            net.minecraft.client.Minecraft.getInstance().gameRenderer.pick(partialTick);
+        } finally {
+            if (before == null) IN_PICK.remove();
         }
     }
 }
