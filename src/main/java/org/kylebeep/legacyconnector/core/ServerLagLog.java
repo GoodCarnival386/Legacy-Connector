@@ -18,21 +18,29 @@ import org.slf4j.LoggerFactory;
  * Says in the log what a server that falls behind is busy with, and when it catches up. The game only prints how far behind it is. Two lines:
  * <ul>
  *   <li>behind by more than {@code legacyconnector.serverLagMs} (default three seconds, 0 turns both off): five seconds of samples of the server
- *       thread as a tree of its busiest methods, at most once a minute;</li>
+ *       thread as a tree of its busiest methods, at most once a minute, with whose code that was and what the levels hold now against the start of
+ *       the session ({@link ServerLoad});</li>
  *   <li>100 ticks run in less than half their time: a server that was behind runs its missed ticks without a pause as soon as they are cheap, so
  *       everything counted in ticks (an effect, a mod's five second ability) is over in a moment for the player.</li>
  * </ul>
- * A normal tick costs two array writes and a volatile write; nothing is sampled while the server keeps up.
+ * A normal tick costs two array writes and a volatile write; nothing is sampled while the server keeps up. The
+ * things in the levels are counted once per session and once per report, on the server thread. The same text goes into the layer's report file.
  */
 public final class ServerLagLog {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/Stall");
     private static final int MAX_REPORTS = 8, SAMPLES = 200, SAMPLE_MS = 25;
     /** Joining a world makes every server fall behind for a moment. */
     private static final int START_TICKS = 200;
+    /** The world around the player is loaded by then: what later reports compare with. */
+    private static final int BASELINE_TICKS = 600;
 
     private static volatile Thread serverThread;
     private static volatile long behind;
     private static final Pace PACE = new Pace();
+    private static volatile ServerLoad.Counts atStart, now;
+    private static volatile boolean count;
+    /** The reports of this game, for the layer's report file. */
+    private static final List<String> TOLD = new java.util.concurrent.CopyOnWriteArrayList<>();
 
     private ServerLagLog() {}
 
@@ -43,6 +51,8 @@ public final class ServerLagLog {
         game.addListener((ServerStoppedEvent e) -> {
             serverThread = null;
             behind = 0;
+            atStart = now = null;
+            count = false;
             PACE.reset();
         });
         Thread watcher = new Thread(() -> watch(limit * 1_000_000L), "LegacyConnector server lag watch");
@@ -51,7 +61,28 @@ public final class ServerLagLog {
         watcher.start();
     }
 
+    /** What was logged so far, one string per line. */
+    public static List<String> reportLines() {
+        List<String> out = new ArrayList<>();
+        for (String s : TOLD) out.addAll(s.lines().toList());
+        return out;
+    }
+
+    private static void count(MinecraftServer server) {
+        boolean first = atStart == null && server.getTickCount() >= BASELINE_TICKS && server.getPlayerCount() > 0;
+        if (!first && !count) return;
+        count = false;
+        try {
+            ServerLoad.Counts c = ServerLoad.Counts.of(server);
+            if (first) atStart = c;
+            now = c;
+        } catch (RuntimeException | LinkageError e) {
+            LOG.debug("Counting what the server holds failed", e);
+        }
+    }
+
     private static void tick(MinecraftServer server) {
+        count(server);
         var rate = server.tickRateManager();
         if (rate.isSprinting() || server.getTickCount() < START_TICKS) {
             behind = 0;
@@ -75,14 +106,23 @@ public final class ServerLagLog {
                 long late = behind;
                 if (server == null || late < limitNanos) continue;
                 Tree tree = new Tree();
+                ServerLoad.Shares shares = new ServerLoad.Shares(ServerLoad.modModules());
+                now = null;
+                count = true;
                 for (int i = 0; i < SAMPLES && server == serverThread; i++) {
-                    tree.add(server.getStackTrace());
+                    StackTraceElement[] stack = server.getStackTrace();
+                    tree.add(stack);
+                    shares.add(stack);
                     Thread.sleep(SAMPLE_MS);
                 }
                 if (server != serverThread) continue;
                 reports++;
-                LOG.warn("The server is {} ms behind. What it was busy with, in {} samples over {} s:{}", late / 1_000_000, tree.total(),
-                        SAMPLES * SAMPLE_MS / 1000, tree.text());
+                ServerLoad.Counts counts = now, start = atStart;
+                String text = "The server is " + late / 1_000_000 + " ms behind. What it was busy with, in " + tree.total() + " samples over "
+                        + SAMPLES * SAMPLE_MS / 1000 + " s:" + tree.text() + shares.text() + (counts == null ? "" : counts.text(start));
+                LOG.warn(text);
+                TOLD.add(java.time.LocalTime.now().truncatedTo(java.time.temporal.ChronoUnit.SECONDS) + " " + text);
+                org.kylebeep.legacyconnector.core.problems.LegacyProblems.writeReport();
                 Thread.sleep(60_000);
             } catch (InterruptedException e) {
                 return;
