@@ -117,4 +117,20 @@ class Tags1152Test {
         assertTrue(Loot1152.entriesByClass().containsKey(net.minecraft.world.level.storage.loot.entries.LootItem.class));
         assertFalse(Loot1152.conditionsByClass().containsKey(String.class));
     }
+
+    /** A mod's plain {@code Tag.Builder.create().add(...).build(id)} and a tag collection of a registry of its own. */
+    @Test
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    void aTagAModBuildsHasItsNameAndValues() {
+        TagBuilder1182 builder = new TagBuilder1182();
+        Own own = new Own();
+        own.tag = Tags1152.build(new TagBuilder1182(), LOGS);
+        builder.add(own, "test");
+        Tag1171 tag = Tags1152.build(builder, ResourceLocation.parse("test:stones"));
+        assertEquals(List.of(Blocks.STONE), tag.getValues());
+        assertTrue(tag.contains(Blocks.STONE));
+        assertFalse(tag.contains(Blocks.DIRT));
+        assertEquals("test:stones", ((LegacyTag1152) tag).getId().toString());
+        assertTrue(Tags1152.newCollection(id -> java.util.Optional.empty(), "tags/gases", false, "Gas").getAllTags().isEmpty());
+    }
 }
