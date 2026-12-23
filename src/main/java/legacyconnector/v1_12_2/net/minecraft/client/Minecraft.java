@@ -984,6 +984,11 @@ public class Minecraft implements legacyconnector.v1_12_2.net.minecraft.util.ITh
         return m.getCurrentServerData();
     }
 
+    /** The frame rate limit in force: 30 on a screen outside a world (the title screen), else the option's. */
+    public int getLimitFramerate() {
+        return mcc$get$world(this) == null && mcc$get$currentScreen(this) != null ? 30 : GameSettings.mcc$get$limitFramerate(null);
+    }
+
     /** {@code Minecraft.debug}: the frame rate text of the debug screen; mods read the number in front of it. The chunk updates are not counted. */
     public static String mcc$get$debug(Minecraft m) {
         return getDebugFPS() + " fps (0 chunk updates) T: " + net.minecraft.client.Minecraft.getInstance().options.framerateLimit().get();

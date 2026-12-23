@@ -250,4 +250,14 @@ public class FMLCommonHandler {
     public String stripSpecialChars(String message) {
         return message == null ? null : message.replaceAll("(?i)\u00a7[0-9A-FK-OR]", "");
     }
+
+    /** Runs the task here and logs what it threw, as Forge did (GeckoLib 3 sets its client side up through it). */
+    public static void callFuture(java.util.concurrent.FutureTask<?> task) {
+        try {
+            task.run();
+            task.get(); // throws what the task threw
+        } catch (InterruptedException | java.util.concurrent.ExecutionException e) {
+            FMLLog.log.fatal("Exception caught executing FutureTask: {}", e.toString(), e);
+        }
+    }
 }
