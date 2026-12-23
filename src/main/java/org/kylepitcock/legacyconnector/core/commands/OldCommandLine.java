@@ -29,13 +29,35 @@ public final class OldCommandLine {
 
         /** An effect's id, from its number or name. */
         String effect(String name);
+
+        /** An enchantment's id, from its number. */
+        default String enchantment(int id) {
+            return null;
+        }
     }
 
     private static final Set<String> SETBLOCK_MODES = Set.of("replace", "keep", "destroy");
     private static final Set<String> FILL_MODES = Set.of("replace", "keep", "destroy", "hollow", "outline");
     private static final Set<String> EXECUTE_NOW = Set.of("align", "anchored", "as", "at", "facing", "if", "in", "on", "positioned", "rotated", "run", "store", "summon", "unless");
 
+    private static final Set<String> GAMES = Set.of("summon", "give", "setblock", "fill", "effect", "clear", "xp", "gamemode", "defaultgamemode", "difficulty", "weather",
+            "scoreboard", "execute", "enchant", "locate", "replaceitem", "kill", "tp", "teleport", "tell", "tellraw", "title", "playsound", "stopsound", "particle", "spawnpoint");
+
     private OldCommandLine() {}
+
+    /**
+     * The command (without its slash) to send for a chat line that came from a mod's code. A mod's own chat screen sends what the player typed the same
+     * way, so a line the server's command tree takes as it is ({@code present}) is never touched, though {@code clear Bob stone 5} once meant something else.
+     */
+    public static String sent(String line, java.util.function.Predicate<String> present, java.util.function.UnaryOperator<String> translate) {
+        String command = line.substring(1);
+        return !isGames(line) || present.test(command) ? command : translate.apply(line);
+    }
+
+    /** Whether a line with a slash is for one of the game's commands {@link #translate} knows; a mod's own takes its words as they are. */
+    public static boolean isGames(String line) {
+        return line.startsWith("/") && GAMES.contains(line.substring(1).split(" ", 2)[0]);
+    }
 
     /** The line without a leading slash, in the present form. */
     public static String translate(String line, Names names) {
@@ -133,6 +155,9 @@ public final class OldCommandLine {
                 case "weather" -> number(word(2)) ? join("weather", word(1), word(2) + "s") : null; // seconds then, ticks now
                 case "scoreboard" -> objective();
                 case "execute" -> execute();
+                case "enchant" -> number(word(2)) ? join("enchant", target(1), or(names.enchantment(Integer.parseInt(word(2))), word(2)), rest(3)) : null;
+                case "locate" -> words.length == 2 ? join("locate structure", structure(word(1))) : null;
+                case "replaceitem" -> replaceItem();
                 default -> null;
             };
             return made == null ? selectors() : made;
@@ -224,6 +249,30 @@ public final class OldCommandLine {
                 default -> null;
             };
             return name == null ? null : join("difficulty", name);
+        }
+
+        /** {@code replaceitem block <x> <y> <z>|entity <who> <slot> <item> [count] [damage] [tag]}. */
+        private String replaceItem() {
+            boolean block = word(1).equals("block");
+            int slot = block ? 5 : 3;
+            if (!block && !word(1).equals("entity") || word(slot + 1).isEmpty()) return null;
+            String item = word(slot + 1), where = word(slot).startsWith("slot.") ? word(slot).substring(5) : word(slot);
+            int damage = number(word(slot + 3)) ? Integer.parseInt(word(slot + 3)) : 0;
+            if (item.indexOf('[') < 0 && item.indexOf('{') < 0) item = or(names.item(item, damage, rest(slot + 4)), item);
+            return join("item replace", block ? join("block", word(2), word(3), word(4)) : join("entity", target(2)),
+                    where.equals("weapon") ? "weapon.mainhand" : where, "with", item, word(slot + 2));
+        }
+
+        private static String structure(String name) {
+            String lower = name.toLowerCase(Locale.ROOT);
+            return switch (lower) {
+                case "village" -> "#minecraft:village";
+                case "mineshaft" -> "#minecraft:mineshaft";
+                case "temple" -> "#minecraft:ruined_portal";
+                case "monument" -> "minecraft:ocean_monument";
+                case "endcity" -> "minecraft:end_city";
+                default -> name.contains(":") || name.startsWith("#") ? name : "minecraft:" + lower;
+            };
         }
 
         /** The display name of an objective was plain text. */

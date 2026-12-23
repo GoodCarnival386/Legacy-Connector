@@ -369,7 +369,40 @@ Read for correctness:
   Greg (`blockClearGlass`), Tinkers' `TinkerSmeltery.searedBlock` in Construct's Armory and Future MC. The item fields are `EMPTY`, the block fields null (`ToolStandIns1122.modifiers`). They need the items of
   Tinkers 1.7.10 (or the native Tinkers) once those are registered, so in `bindFluidHolders`, not where the fields are filled now.
 
+## Round 19: the fork up to 9826b71759
+
+Two merges (8c6c659139, 9826b71759), both without a conflict; everything the contributor pushed is in, unchanged. Nothing of it is a second mechanism for something of ours: batch 21's pack order (1626a269a8)
+and the fork's `GeneratedPack.building()` touch different lines, and both stay.
+
+What the other versions needed:
+
+- **Furnace lists by content, enchanted results**: the fork has them for the 1.7.10 and 1.12.2 families. Beta keeps its furnace recipes as they were added and has no enchantments; 1.13.2 to 1.20.1 recipes are files.
+  Added here: an enchanted *ingredient* of 1.8.9 to 1.12.2 (`IngredientNBT`, and stacks shown with their data) became the plain item for the same reason (`RecipeStacks.ingredient`).
+- **Textures while a data pack is built**: one flag for all shims (`GL11` of 1.12.2 extends 1.7.10's, Beta binds through `RenderContext`); in-place mods bind through the game.
+- **Reed-like items, wrapped mobs**: 1.12.2's mobs had their helpers. Vanilla's `Items.REEDS` and the like are an `ItemBlock` in 1.12.2 code here, 1.12.2 had `ItemBlockSpecial`: a cast to it fails. Left; no mod known.
+- **`EntityEvent.EnteringChunk`**: 1.13.2 to 1.16.5 had it for moves only, now also for an entity put into the world.
+- **`AchievementEvent`**: 1.8.9 to 1.11.2 have it too now (`Achievements1112`, `EntityPlayer.addStat`).
+- **`PotionEvent`, `GameRuleChangeEvent`, village block events**: 1.13.2 to 1.18.2 map `PotionEvent` onto NeoForge's; Forge dropped the rule event in 1.13; 1.12.2's village pieces asked already.
+- **Subtypes of another version's item**: not needed in 1.7.10 code, where each subtype of a 1.12.2 item is an item of its own.
+- **Double slabs**: one table for the 1.7.10 and 1.12.2 families; Beta gives id 43 an item in a table of its own (`VanillaB173`).
+
+## Round 20: the fork up to 6e1c0e68a5
+
+- The fork's last commits move 1.7.10's item frame and wither skull renderers to `client.renderer.tileentity`, where 1.7.10 has them (the 1.4.7 to 1.6.4 name tables already pointed there).
+  1.12.2 has the frame renderer under `entity`, its right place; its wither skull renderer is synthesized and was not looked at.
+- 1.12.2 Tinkers add-ons next to the 1.7.10 or the native Tinkers: `compat/tinkers/Content1122` fills the item and block fields of the original's classes after every mod's preInit, before the
+  registry events. Limits: a glow block places nothing (1.7.10 has none), moss, blood slime and silky jewels do not exist in the native Tinkers, clay casts stay empty, and a block of the
+  other Tinkers that stands in the world still reads as its stand-in (Tinkers' Complement's melter next to a placed tank).
+- 1.12.2's `ItemBlockSpecial`: 88 casts or `instanceof` in 1703 local jars of 1.8.9 to 1.12.2 (Botania's rannuncarpus, Nutrition's cake, AE2-UEL's formation plane, Dynamic Surroundings).
+  `Vanilla1122.VanillaBlockPlacer` for the seven items and string; 1.8.9's `ItemReed` is renamed to the class. 1.7.10 has had `ItemReed` before.
+- Refmap-only selectors in `LocalCaptureFrames` are no defect: every translator writes the refmap's names into the annotations or drops them, and removes the refmap (`LegacyMixinConfigs`,
+  `Mixin1201.config`, `Mcp1165Names.applyRefmaps`; the Fabric lane names an empty one). At run time the selector in the annotation is the one Mixin uses.
+- `alfheim1710-revealing-helmets` cannot be pinned: Thaumcraft 4.2.3.5 and Baubles 1.0.1.10 are not on Modrinth (looked up by hash).
+
 ## Server checks owed
+
+Round 19, client scenarios: `konkrete1165-chatline`, `forge-events-posted`, `alfheim1710-revealing-helmets` (the last two seen by the contributor in a hidden client). By hand: a 1.12.2 recipe with one certain enchanted book
+refuses other books.
 
 Client scenarios, need a window (lead): `tools/dev/verify-client.sh thermal1122-fam` (never run in its corrected form), `endergetic1165-end`,
 `byg1165-generators` (Oh The Biomes You'll Go 1.3.5 for 1.16.5) and
@@ -427,6 +460,9 @@ Round 16, client scenarios of the fork: `betweenlands316-doors`, `betweenlands31
 `twilight1182-soil-patches`, `thermal1122-jei-placeholders`, `tinkers1122-native-foundry`.
 
 Round 17, client scenario of the fork: `botania1165-terra-pick`. By hand: a 1.16.5 mod's own client command typed in the chat runs once and is not sent; a normal line and a clicked command are sent once.
+
+Round 20, client scenario: `forge-events-posted` (now with AutoRegLib and Iron Chests, pinned). By hand: Construct's Armory with the 1.7.10 Tinkers (its tool forge recipes, a reinforcement on armour);
+a 1.12.2 Botania rannuncarpus plants sugar cane; a cake, a repeater and string placed by a 1.12.2 mod.
 
 ```checks
 check: item-data-round

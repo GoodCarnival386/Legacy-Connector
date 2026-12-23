@@ -96,22 +96,50 @@ class SetAnswers1201Test {
         assertTrue(deps.answers().isEmpty(), deps.answers().toString());
     }
 
-    @Test void mixinsAreAnsweredPerTargetAndFromTheKeptFacts() throws Exception {
+    @Test void mixinsAreAnsweredPerMemberAndFromTheKeptFacts() throws Exception {
         LegacyJar m = mixinJar("m.jar", "m/x/LevelMixin", "game/Level", "extra"), other = jar("o.jar", "o/x/Mod");
-        String first = launch(m, other).answer("mixin-adds", "game/Level");
+        String first = launch(m, other).answer("mixin-adds", "game/Level extra()V");
         assertNotEquals("-", first);
-        assertEquals("-", launch(m).answer("mixin-adds", "game/Item"));
-        assertEquals(first, launch(m).answer("mixin-adds", "game/Level"), "a jar without mixins there says nothing");
-        assertNotEquals(first, launch(mixinJar("m.jar", "m/x/LevelMixin", "game/Level", "renamed")).answer("mixin-adds", "game/Level"));
+        assertEquals("-", launch(m).answer("mixin-adds", "game/Item extra()V"));
+        assertEquals(first, launch(m).answer("mixin-adds", "game/Level extra()V"), "a jar without mixins there says nothing");
+        assertNotEquals(first, launch(mixinJar("m.jar", "m/x/LevelMixin", "game/Level", "renamed")).answer("mixin-adds", "game/Level extra()V"));
+        m = mixinJar("m.jar", "m/x/LevelMixin", "game/Level", "extra"); // the renamed one was written over it
+        LegacyJar more = mixinJar("more.jar", "n/x/LevelMixin", "game/Level", "unrelated");
+        assertEquals(first, launch(m, more).answer("mixin-adds", "game/Level extra()V"), "another mod's mixin on the class adds something else");
+        assertNotEquals(launch(m).answer("mixin-adds", "game/Level"), launch(m, more).answer("mixin-adds", "game/Level"), "whether any mixin adds anything");
         LegacyJar grown = jar("g.jar", "g/x/Mod"), grownToo = jar("g2.jar", "g/x/Mod", "g/x/More");
-        assertEquals(launch(m, grown).answer("mixin-adds", "game/Level"), launch(m, grownToo).answer("mixin-adds", "game/Level"));
+        assertEquals(launch(m, grown).answer("mixin-adds", "game/Level extra()V"), launch(m, grownToo).answer("mixin-adds", "game/Level extra()V"));
         // facts whose own questions have another answer now are read again
-        String again = launch(m).answer("mixin-adds", "game/Level");
+        String again = launch(m).answer("mixin-adds", "game/Level extra()V");
         Path facts;
         try (var files = Files.list(dir.resolve("cache/mixin-facts"))) {
             facts = files.toList().get(0);
         }
         Files.write(facts, List.of("?native-modid\tsome-mod\ttrue", "x\tgame/Level\twrong"), StandardCharsets.UTF_8);
-        assertEquals(again, launch(m).answer("mixin-adds", "game/Level"));
+        assertEquals(again, launch(m).answer("mixin-adds", "game/Level extra()V"));
+    }
+
+    @Test void aMixinAddsWhatItsInterfacesDeclare() throws Exception {
+        ClassWriter api = new ClassWriter(0);
+        api.visit(Opcodes.V17, Opcodes.ACC_PUBLIC | Opcodes.ACC_INTERFACE | Opcodes.ACC_ABSTRACT, "k/Api", null, "java/lang/Object", null);
+        api.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_ABSTRACT, "k$data", "()I", null, null).visitEnd();
+        api.visitEnd();
+        ClassWriter w = new ClassWriter(0);
+        w.visit(Opcodes.V17, Opcodes.ACC_PUBLIC | Opcodes.ACC_ABSTRACT, "k/mixin/LevelMixin", null, "java/lang/Object", new String[] {"k/Api"});
+        var a = w.visitAnnotation("Lorg/spongepowered/asm/mixin/Mixin;", false).visitArray("value");
+        a.visit(null, Type.getObjectType("game/Level"));
+        a.visitEnd();
+        w.visitEnd();
+        Path file = dir.resolve("k.jar");
+        try (ZipOutputStream zip = new ZipOutputStream(Files.newOutputStream(file))) {
+            zip.putNextEntry(new ZipEntry("k/Api.class"));
+            zip.write(api.toByteArray());
+            zip.putNextEntry(new ZipEntry("k/mixin/LevelMixin.class"));
+            zip.write(w.toByteArray());
+        }
+        LegacyJar jar = new LegacyJar(file);
+        jar.version = LegacyVersion.V1_20_1;
+        assertEquals("k/mixin/LevelMixin", launch(jar).answer("mixin-adds", "game/Level k$data()I"));
+        assertEquals("-", launch(jar).answer("mixin-adds", "game/Level k$other()I"));
     }
 }

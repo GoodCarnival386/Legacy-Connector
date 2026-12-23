@@ -208,7 +208,7 @@ public final class BlockEntity1165 {
      * <p>The place matters: 1.21.1's {@code LevelChunk.setBlockEntity} binds a block entity to the level at {@code getBlockPos()}, and refuses one whose
      * position holds no block entity block. A tile made at the origin was handed to the mod unbound ({@code getLevel()} null), where 1.16's
      * {@code World.getBlockEntity} from a block's {@code onPlace} gave a tile with its level and position set (Forge 36 {@code Chunk.getBlockEntity(pos,
-     * IMMEDIATE)} -> {@code World.setBlockEntity} -> {@code setLevelAndPosition}, {@code clearRemoved}; {@code onLoad} through the fresh block entity list).</p>
+     * IMMEDIATE)} -> {@code World.setBlockEntity} -> {@code setLevelAndPosition}, {@code clearRemoved}, {@code onLoad}).</p>
      */
     public static BlockEntity create(BlockEntityType<?> type) {
         BlockPos pos = pos((Object) type);
@@ -235,22 +235,9 @@ public final class BlockEntity1165 {
     private static final ClassValue<java.lang.invoke.MethodHandle> LEGACY_SET_LEVEL = new ClassValue<>() {
         @Override
         protected java.lang.invoke.MethodHandle computeValue(Class<?> type) {
-            for (Class<?> c = type; c != null && c != Object.class && !c.getName().startsWith("net.minecraft."); c = c.getSuperclass()) {
-                java.lang.reflect.Method m;
-                try {
-                    m = c.getDeclaredMethod("setLevelAndPosition", Level.class, BlockPos.class);
-                } catch (NoSuchMethodException | LinkageError e) {
-                    continue;
-                }
-                if (java.lang.reflect.Modifier.isStatic(m.getModifiers())) continue;
-                try {
-                    m.setAccessible(true);
-                    return java.lang.invoke.MethodHandles.lookup().unreflect(m);
-                } catch (RuntimeException | IllegalAccessException e) {
-                    return null;
-                }
-            }
-            return null;
+            var own = org.kylepitcock.legacyconnector.v1_20_1.migrate.OwnMethods1201.nearest(type,
+                    org.kylepitcock.legacyconnector.v1_20_1.migrate.OwnMethods1201::belowTheGame, "setLevelAndPosition", void.class, Level.class, BlockPos.class);
+            return own == null ? null : own.handle();
         }
     };
 

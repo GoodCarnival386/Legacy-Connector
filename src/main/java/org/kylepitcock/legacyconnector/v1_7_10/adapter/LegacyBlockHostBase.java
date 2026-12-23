@@ -1,7 +1,6 @@
 package org.kylepitcock.legacyconnector.v1_7_10.adapter;
 
 import org.kylepitcock.legacyconnector.core.degraded.LegacyCall;
-import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;

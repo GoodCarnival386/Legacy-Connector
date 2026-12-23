@@ -8,6 +8,7 @@ Header lines of a suite file only this script reads (verify.sh takes them for co
   # script: [lib+]<name> <autostop ticks> <first tick>    a file of tools/dev/server-scripts (or its scenarios/), run on every server tick
   # answers: <note file> / <check>                        that owed check is judged on this run although the note names other jars (the header says which differ)
   # expect: | expect-log: | reject-log: | control-log:    a check of the suite itself, as in the notes' check blocks
+(`# fresh-world: yes` and `# env:` are verify.sh's own: a new world per launch, whose fingerprints this script compares and reports, world_compare.py)
 
 A jar without a public source is named, the suite then runs without it and is NOT compared with its baseline (it was recorded with that jar).
 Always a failure, whatever the baseline says: no result, a timeout, an exit code other than 0, a crash report, a server that did not finish its self
@@ -28,11 +29,13 @@ import owed_checks  # noqa: E402
 import picker  # noqa: E402
 import suite_jars  # noqa: E402
 import verify  # noqa: E402
+import world_compare  # noqa: E402
 
-LINE_CHARS, FRAMES, SCRIPT_LINES, LOG_BYTES, AFTER, HITS = 300, 12, 200, 2 << 20, 5, 40
+LINE_CHARS, FRAMES, SCRIPT_LINES, TEST_LINES, LOG_BYTES, AFTER, HITS = 300, 12, 200, 40, 2 << 20, 5, 40
 STAMPED = re.compile(r"^\[[^\]]{4,40}\] \[")
 WANTED = re.compile(r"/(?:ERROR|FATAL)\]|Legacy ?Connector|Legacy mods|Legacy content|Legacy \d|\d content registered|SELF TEST|SUMMARY|SILENT FAILURE|"
                     r"SERVERSCRIPT|SOLIDITY|BEHAVIOUR TEST|REAL LEVEL GUARD|item placement|Loading \d+ legacy|\bDone \(|Test autostop|All dimensions are saved")
+SCRIPT_LOG = re.compile(r"^\[\d\d:\d\d:\d\d\] \[[A-Z]+ *\]")
 TRACE = re.compile(r"^(?:Caused by: |\s*Suppressed: |Exception in thread |[\w.$]+(?:Exception|Error)\b)")
 
 
@@ -62,17 +65,21 @@ def wrong_picks(doc, folder):
 
 def trim(text):
     """The lines worth publishing: the layer's own, errors, and the first frames of each trace. What a mod prints over several lines is dropped."""
-    out, frames, size, script = [], 0, 0, 0
+    out, frames, size, script, test = [], 0, 0, 0, 0
     for line in text.splitlines():
         if STAMPED.match(line):
-            frames, script = 0, SCRIPT_LINES if "SERVERSCRIPT" in line else 0
+            # (Sinytra Connector lists the failing mixins on the lines after)
+            frames, script = 0, SCRIPT_LINES if "SERVERSCRIPT" in line else 40 if "incompatible Fabric mod" in line else 0
+            test = TEST_LINES if "LegacyConnector/" in line and "SELF TEST" in line else 0
             if not WANTED.search(line):
                 continue
         elif script:  # a server script's result goes on over several lines; the scripts are ours
             script -= 1
+        elif test and line.startswith("  "):  # our self tests name each block, item or dimension with a problem on a line of its own
+            test -= 1
         elif TRACE.match(line):
             frames = 0
-        elif re.match(r"^\s+at [\w.$/<>@%-]+\(", line):
+        elif re.match(r"^\s+at [\w.$/<>@%+-]+\(", line):
             frames += 1
             if frames > FRAMES:
                 continue
@@ -85,6 +92,18 @@ def trim(text):
             break
         out.append(line)
     return "\n".join(out) + "\n"
+
+
+def script_logs(run):
+    """What KubeJS wrote about the scripts of a game folder (logs/kubejs): its own stamped lines, each cut before any JSON (a mod's recipe, a loot table)."""
+    out = ""
+    for path in sorted(glob.glob(os.path.join(run, "logs", "kubejs", "*.txt")) + glob.glob(os.path.join(run, "logs", "kubejs", "*.log"))):
+        lines = [line.split("{")[0][:LINE_CHARS] for line in read(path).splitlines() if SCRIPT_LOG.match(line)]
+        if len(lines) > SCRIPT_LINES:
+            half = SCRIPT_LINES // 2
+            lines[half:-half] = ["... (%d lines cut)" % (len(lines) - 2 * half)]
+        out += "\nkubejs %s:\n%s\n" % (os.path.basename(path), "\n".join(lines))
+    return out
 
 
 def complaints(log, checks):
@@ -169,6 +188,9 @@ def judge(suite, doc, entry, exits, baseline, checks, log, suites_dir=None):
         return "FAIL", ["no result: " + ("jars not found: " + why if why else "verify.sh wrote none")], notes, []
     if entry.get("note"):
         problems.append(entry["note"])
+    metrics = verify.without_expected_failures(metrics, suite, suites_dir)
+    notes += ["expected failure of %s: %s" % e for e in sorted((metrics.get("expected_failures") or {}).items())]
+    notes += ["%s did not fail as the suite file expects; if it loads now, remove its line" % n for n in metrics.get("expected_failures_absent") or []]
     launches = metrics.get("launches", 1)
     if len(exits) != launches:
         problems.append("%d exit code(s) for %d launch(es)" % (len(exits), launches))
@@ -186,12 +208,17 @@ def judge(suite, doc, entry, exits, baseline, checks, log, suites_dir=None):
     regressions = verify.compare(base, metrics, verify.unstable_metrics(suite, suites_dir), suite)[1]
     if complete and base is None:
         notes.append("no baseline: only checked for failures")
-        regressions += ["%s: %s" % (k, verify.failures_note(metrics)) for k in ("mods_failed", "mods_failed_1201") if metrics.get(k)]
+        regressions += ["%s: %s" % (k, verify.failures_note(metrics)) for k in ("mods_failed", "mods_failed_1201", "mods_failed_fabric") if metrics.get(k)]
     if not complete:
         notes.append("NOT COMPARED with the baseline, jars without a public source: " + ", ".join(e["file"] or e["line"][1] for e in doc["missing"]))
         if verify.failures_note(metrics):
             notes.append("in this incomplete set: " + verify.failures_note(metrics))
     problems += [r for r in regressions if r not in problems]
+    if metrics.get("dimensions_empty"):
+        notes.append("%s of %s mod dimensions EMPTY: see DIMENSION SELF TEST in the log" % (metrics["dimensions_empty"], metrics.get("dimensions_total")))
+    stalls = log.count("SELF TEST STALL: ")
+    if stalls:
+        notes.append("%d SELF TEST STALL line(s) in the log: they name the code the time went to" % stalls)
     rows = []
     for c in checks:
         if c.get("gone"):
@@ -270,15 +297,24 @@ def main(argv):
     status, problems, notes, rows = judge(suite, doc, entry, read(os.path.join(work, "verify-%s-exit.txt" % suite)).split(),
                                           verify.load(os.path.join(HERE, "baseline.json"), {}), checks, log, suites)
     metrics = (entry or {}).get("metrics") or {}
+    worlds = []
+    if headers(text, "fresh-world") == ["yes"]:
+        launches = int((headers(text, "launches") or ["1"])[0])
+        logs = [read(os.path.join(work, "verify-%s-gradle%s.log" % (suite, "" if n == 1 else "-launch%d" % n))) for n in range(1, launches + 1)]
+        bad, worlds = world_compare.compare(os.path.join(run, "fingerprint"), launches, logs)
+        problems, status = problems + bad, "FAIL" if bad else status
+        notes = notes + worlds
     summary = report(suite, status, problems, notes, rows, metrics)
     with open(os.path.join(out, "metrics.json"), "w", encoding="utf-8") as f:
         json.dump(metrics, f, indent=1, sort_keys=True)
     with open(os.path.join(out, "report.md"), "w", encoding="utf-8") as f:
         f.write(summary)
     crashes = "".join(trim(read(p)) for p in sorted(glob.glob(os.path.join(run, "crash-reports", "*.txt")))[:3])
+    left_out = "".join("start that ended early, %s:\n%s\n" % (os.path.basename(p), "\n".join(read(p).splitlines()[:400])[:LOG_BYTES // 8])
+                       for p in sorted(glob.glob(os.path.join(work, "verify-%s-taken-out-*.txt" % suite))))
     build = "" if game else read(os.path.join(work, "verify-launch-gradle.log"))[-20000:]
     with open(os.path.join(out, "log.txt"), "w", encoding="utf-8") as f:
-        f.write(complaints(log, checks) + trim(game) + ("\ncrash reports:\n" + crashes if crashes else "") + build)
+        f.write(left_out + "".join("two worlds, one seed: %s\n" % w for w in worlds) + complaints(log, checks) + trim(game) + script_logs(run) + ("\ncrash reports:\n" + crashes if crashes else "") + build)
     if os.environ.get("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
             f.write(summary)

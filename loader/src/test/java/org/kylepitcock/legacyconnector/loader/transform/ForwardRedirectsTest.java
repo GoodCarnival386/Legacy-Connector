@@ -53,6 +53,19 @@ class ForwardRedirectsTest {
         assertEquals(Opcodes.INVOKEVIRTUAL, call(node).getOpcode());
     }
 
+    /** A wood type has a getMapColor() of its own: a rule with "=owner" holds for that class only (TechReborn 1.9.4). */
+    @Test
+    void aRuleWithAnExactOwnerLeavesOtherClassesAlone() {
+        String block = "legacyconnector/v1_12_2/net/minecraft/block/", desc = "()L" + block + "material/MapColor;";
+        for (LegacyVersion v : new LegacyVersion[] {LegacyVersion.V1_8_9, LegacyVersion.V1_9_4, LegacyVersion.V1_10_2, LegacyVersion.V1_11_2}) {
+            ClassNode state = withCall(Opcodes.INVOKEINTERFACE, block + "state/IBlockState", "getMapColor", desc);
+            assertEquals(1, ForwardRedirects.apply(state, v), v.id());
+            assertEquals(Opcodes.INVOKESTATIC, call(state).getOpcode());
+            ClassNode wood = withCall(Opcodes.INVOKEVIRTUAL, block + "BlockPlanks$EnumType", "getMapColor", desc);
+            assertEquals(0, ForwardRedirects.apply(wood, v), v.id());
+        }
+    }
+
     @Test
     void staticRulesMatchTheOwnerAndKeepTheDescriptor() {
         String desc = "(Llegacyconnector/v1_6_4/cpw/mods/fml/common/IPlayerTracker;)V";
@@ -109,6 +122,27 @@ class ForwardRedirectsTest {
             assertEquals(s + "pathfinding/WalkNodeProcessor.mcc$nodeType" + desc, call(node).owner + "." + call(node).name + call(node).desc);
             ClassNode virtual = withCall(Opcodes.INVOKEVIRTUAL, s + "pathfinding/WalkNodeProcessor", "getPathNodeType", desc);
             assertEquals(0, ForwardRedirects.apply(virtual, v), "an instance call stays");
+        }
+    }
+
+    @Test
+    void aRuleOfAStackLeavesTheSameMethodOfAnotherClass() {
+        String s = "legacyconnector/v1_12_2/net/minecraft/";
+        ClassNode stack = withCall(Opcodes.INVOKEVIRTUAL, s + "item/ItemStack", "getMetadata", "()I");
+        assertEquals(1, ForwardRedirects.apply(stack, LegacyVersion.V1_8_9));
+        assertEquals("itemMeta", call(stack).name);
+        for (String other : new String[] {"item/EnumDyeColor", "block/BlockPlanks$EnumType", "block/BlockStone$EnumType"}) {
+            assertEquals(0, ForwardRedirects.apply(withCall(Opcodes.INVOKEVIRTUAL, s + other, "getMetadata", "()I"), LegacyVersion.V1_8_9), other);
+        }
+    }
+
+    @Test
+    void theCraftingManagersShapelessRecipeReturnsNothing() {
+        String s = "legacyconnector/v1_12_2/net/minecraft/item/";
+        for (LegacyVersion v : new LegacyVersion[] {LegacyVersion.V1_8_9, LegacyVersion.V1_9_4, LegacyVersion.V1_10_2, LegacyVersion.V1_11_2}) {
+            ClassNode node = withCall(Opcodes.INVOKEVIRTUAL, s + "crafting/CraftingManager", "addShapelessRecipe", "(L" + s + "ItemStack;[Ljava/lang/Object;)V");
+            assertEquals(1, ForwardRedirects.apply(node, v), v.id());
+            assertEquals("addRecipeShapeless", call(node).name);
         }
     }
 }

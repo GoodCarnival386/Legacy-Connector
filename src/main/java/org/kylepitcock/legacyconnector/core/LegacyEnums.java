@@ -30,13 +30,14 @@ public final class LegacyEnums {
         return null;
     }
 
+    /** Whether {@link #add(Class, String, Object...)} finds a constructor of the enum for these values. */
+    public static boolean accepts(Class<?> enumType, Object... values) {
+        return closest(enumType.getDeclaredConstructors(), 2, values) != null;
+    }
+
     /** Counterpart of add for shim tiers implemented as extensible classes. Their constructors register the constant. */
     public static synchronized Object addClassConstant(Class<?> type, String name, Class<?>[] types, Object[] values) {
         try {
-            var constantName = type.getMethod("name");
-            for (Object constant : (Object[]) type.getMethod("values").invoke(null)) {
-                if (name.equals(constantName.invoke(constant))) return constant;
-            }
             Class<?>[] signature = new Class<?>[types.length + 1];
             signature[0] = String.class;
             System.arraycopy(types, 0, signature, 1, types.length);
@@ -72,14 +73,17 @@ public final class LegacyEnums {
         return null;
     }
 
-    /** Adds (or returns the existing) constant {@code enumName}, built by the constructor taking {@code paramTypes}. */
+    /**
+     * Adds a constant {@code enumName}, built by the constructor taking {@code paramTypes}. As Forge's EnumHelper (1.4.7 to 1.12.2) each call makes a new
+     * constant at the end of {@code values()}, also for a name the enum already has: mods name all their tool materials "", and two mods may use one
+     * name. {@code valueOf} then answers the last one of the name, as Java's does. {@link #create} is the later Forge's form, which looks first.
+     */
     @SuppressWarnings("unchecked")
     public static synchronized <T extends Enum<?>> T add(Class<T> enumType, String enumName, Class<?>[] paramTypes, Object[] paramValues) {
         if (!Enum.class.isAssignableFrom(enumType)) return addPseudo(enumType, enumName, paramTypes, paramValues);
         try {
             Field valuesField = valuesField(enumType);
             T[] previous = (T[]) valuesField.get(null);
-            for (T existing : previous) if (existing.name().equals(enumName)) return existing;
 
             MethodHandle ctor = enumConstructor(enumType, paramTypes);
             Object[] args = new Object[paramTypes.length + 2];
@@ -98,6 +102,16 @@ public final class LegacyEnums {
             LOG.error("Could not add {} to {}", enumName, enumType.getName(), t);
             return null;
         }
+    }
+
+    /**
+     * The {@code create} of Forge's IExtensibleEnum (after 1.12.2): the constant of that name in any case when the enum has one (the loop its launch-time
+     * extender writes into every {@code create}), unchanged, else a new one ({@link #add}).
+     */
+    public static synchronized <T extends Enum<?>> T create(Class<T> enumType, String enumName, Class<?>[] paramTypes, Object[] paramValues) {
+        T[] constants = enumType.getEnumConstants();
+        if (constants != null) for (T existing : constants) if (existing.name().equalsIgnoreCase(enumName)) return existing;
+        return add(enumType, enumName, paramTypes, paramValues);
     }
 
     /** The constructor {@code (String name, int ordinal, paramTypes...)} of an enum, as a fixed-arity method handle. */
@@ -202,13 +216,6 @@ public final class LegacyEnums {
      */
     @SuppressWarnings("unchecked")
     private static <T> T addPseudo(Class<?> type, String name, Class<?>[] paramTypes, Object[] paramValues) {
-        try {
-            for (Object existing : (Object[]) type.getMethod("values").invoke(null)) {
-                if (String.valueOf(existing).equals(name)) return (T) existing;
-            }
-        } catch (ReflectiveOperationException | RuntimeException ignored) {
-            // no values(): just construct
-        }
         Class<?>[] wanted = paramTypes != null ? paramTypes : closest(type.getDeclaredConstructors(), 1, paramValues);
         for (Constructor<?> c : type.getDeclaredConstructors()) {
             Class<?>[] p = c.getParameterTypes();
@@ -243,6 +250,16 @@ public final class LegacyEnums {
                 && owner.isAssignableFrom(field.getType().getComponentType())) {
             cleanEnumCache(owner);
         }
+    }
+
+    /**
+     * {@code valueOf} of a shim class that stands in for an enum: the last constant of the name, as {@link Enum#valueOf} answers when a mod added one
+     * under a name the enum had (its directory is filled in order), and Java's exceptions.
+     */
+    public static <T> T valueOf(Class<?> type, T[] values, java.util.function.Function<? super T, String> nameOf, String name) {
+        java.util.Objects.requireNonNull(name, "Name is null");
+        for (int i = values.length - 1; i >= 0; i--) if (name.equals(nameOf.apply(values[i]))) return values[i];
+        throw new IllegalArgumentException("No enum constant " + type.getCanonicalName() + "." + name);
     }
 
     /** Forge's private {@code EnumHelper.blankField}: nulls the {@link Class} field whose name contains {@code fieldName}, on {@code type}. */

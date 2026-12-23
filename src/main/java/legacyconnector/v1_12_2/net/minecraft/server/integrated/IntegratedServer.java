@@ -54,6 +54,18 @@ public class IntegratedServer extends legacyconnector.v1_12_2.net.minecraft.serv
     public void loadAllWorlds(String saveName, String worldNameIn, long seed, legacyconnector.v1_12_2.net.minecraft.world.WorldType type, String generatorOptions) {
     }
 
+    /** Opens the world to the local network; the port as text, or null when it could not be opened. */
+    public String shareToLAN(legacyconnector.v1_12_2.net.minecraft.world.GameType type, boolean allowCheats) {
+        try {
+            if (!(mcc$server() instanceof net.minecraft.client.server.IntegratedServer host)) return null;
+            int port = net.minecraft.util.HttpUtil.getAvailablePort();
+            net.minecraft.world.level.GameType mode = type == null || type.getID() < 0 ? host.getDefaultGameType() : net.minecraft.world.level.GameType.byId(type.getID());
+            return host.publishServer(mode, allowCheats, port) ? String.valueOf(port) : null;
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
     /** Whether the world is open to LAN. */
     public boolean getPublic() {
         var m = mcc$server();

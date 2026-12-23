@@ -110,6 +110,9 @@ public class LegacyChunkGenerator1122 extends ChunkGenerator implements org.kyle
             lanesMade.set(0);
             lanesChecked = 0;
             lanesOff = false;
+            synchronized (predictedChunks) {
+                predictedChunks.clear();
+            }
         }
     }
 
@@ -471,9 +474,19 @@ public class LegacyChunkGenerator1122 extends ChunkGenerator implements org.kyle
         }
     }
 
+    private volatile String emptyBecause;
+
+    /** Why chunks of this dimension came out without the mod's terrain, or null when nothing went wrong (a void world is one on purpose then). */
+    public String mcc$emptyBecause() {
+        return emptyBecause;
+    }
+
     private ChunkAccess terrain(ChunkAccess chunk) {
         IChunkGenerator generator = legacy();
-        if (generator == null) return chunk;
+        if (generator == null) {
+            emptyBecause = "no legacy chunk generator";
+            return chunk;
+        }
         int cx = chunk.getPos().x, cz = chunk.getPos().z;
         Chunk generated;
         try {
@@ -514,12 +527,16 @@ public class LegacyChunkGenerator1122 extends ChunkGenerator implements org.kyle
                 org.kylepitcock.legacyconnector.v1_12_2.bridge.WorldGenBridge1122.time("dimension " + dimension + " generateChunk", System.nanoTime() - t0);
             }
         } catch (RuntimeException | LinkageError e) {
+            emptyBecause = "terrain threw " + e;
             org.kylepitcock.legacyconnector.core.worldgen.GenerationFailures.report(LOG, "terrain of 1.12.2 dimension " + dimension, generator, "chunk " + cx + "," + cz, e);
             return chunk;
         }
         org.kylepitcock.legacyconnector.v1_12_2.bridge.ChunkCapabilities1122.adopt(generated, chunk);
         ChunkPrimer primer = generated == null ? null : generated.mcc$primer();
-        if (primer == null) return chunk;
+        if (primer == null) {
+            if (generated == null) emptyBecause = "generateChunk returned null";
+            return chunk;
+        }
         long copyStart = System.nanoTime();
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         // a legacy state converts to the same modern state every time (getMetaFromState is mod code): once per distinct state, not per block
@@ -576,13 +593,14 @@ public class LegacyChunkGenerator1122 extends ChunkGenerator implements org.kyle
         return chunk;
     }
 
-    /** Diagnostics (env LC_POPULATE_AUDIT=1): how often each chunk position is populated; a count above one is logged. */
+    /** Diagnostics (env LC_POPULATE_AUDIT=1): the order the chunks are populated in, and how often each is; a count above one is logged. */
     private static final java.util.concurrent.ConcurrentHashMap<Long, Integer> POPULATE_AUDIT = System.getenv("LC_POPULATE_AUDIT") != null ? new java.util.concurrent.ConcurrentHashMap<>() : null;
     private static final java.util.concurrent.atomic.AtomicInteger POPULATE_CALLS = new java.util.concurrent.atomic.AtomicInteger();
 
     private void auditPopulate(int cx, int cz) {
         int n = POPULATE_AUDIT.merge(((long) cx << 32) ^ (cz & 0xFFFFFFFFL), 1, Integer::sum);
         int calls = POPULATE_CALLS.incrementAndGet();
+        LOG.info("populate order: dimension {} number {} chunk {},{}", dimension, calls, cx, cz);
         if (n > 1) LOG.info("populate audit: dimension {} chunk {},{} populated {} times", dimension, cx, cz, n);
         if (calls % 250 == 0) {
             int minX = Integer.MAX_VALUE, maxX = Integer.MIN_VALUE, minZ = Integer.MAX_VALUE, maxZ = Integer.MIN_VALUE;
@@ -694,9 +712,104 @@ public class LegacyChunkGenerator1122 extends ChunkGenerator implements org.kyle
         return 64;
     }
 
+    /**
+     * The terrain column the mod's generator makes at a position: a populator's read past its generation region ({@code GenerationFarReads}) generated
+     * that chunk in 1.12. Taken from {@code generateChunk} of the chunk, kept for the last {@value #PREDICTED_CHUNKS} chunks; an empty column when the
+     * generator fails or is at work itself.
+     */
     @Override
     public NoiseColumn getBaseColumn(int x, int z, LevelHeightAccessor level, RandomState random) {
-        return new NoiseColumn(level.getMinBuildHeight(), new BlockState[0]);
+        int min = level.getMinBuildHeight();
+        BlockState[][] predicted = predicted(x >> 4, z >> 4);
+        if (predicted == null) return new NoiseColumn(min, new BlockState[0]);
+        BlockState[] column = predicted[(x & 15) * 16 + (z & 15)];
+        BlockState air = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+        BlockState[] states = new BlockState[Math.max(0, Math.min(256, level.getMaxBuildHeight()) - min)];
+        boolean ground = !worldType.isEmpty() && column[0] != null && !column[0].isAir(); // terrain() fills the depths under such a column
+        for (int i = 0; i < states.length; i++) {
+            int y = min + i;
+            BlockState state = y >= 0 ? column[y] : !ground ? null
+                    : (y == min ? net.minecraft.world.level.block.Blocks.BEDROCK : net.minecraft.world.level.block.Blocks.DEEPSLATE).defaultBlockState();
+            states[i] = state == null ? air : state;
+        }
+        return new NoiseColumn(min, states);
+    }
+
+    private static final int PREDICTED_CHUNKS = 16;
+    /** Seconds a prediction waits for the generator: a thread that holds a mod's lock must not wait for ever for one that wants it. */
+    private static final int PREDICTION_WAIT = 5;
+    private final java.util.Map<Long, BlockState[][]> predictedChunks = new java.util.LinkedHashMap<>(32, 0.75F, true) {
+        @Override
+        protected boolean removeEldestEntry(java.util.Map.Entry<Long, BlockState[][]> eldest) {
+            return size() > PREDICTED_CHUNKS;
+        }
+    };
+    /** Set while this thread predicts a chunk: a generator that reads around itself while it generates gets empty columns. */
+    private static final ThreadLocal<int[]> PREDICTING = ThreadLocal.withInitial(() -> new int[1]);
+
+    /** The terrain of a chunk ([x * 16 + z][y], null or air where nothing is), or null. */
+    private BlockState[][] predicted(int cx, int cz) {
+        long key = net.minecraft.world.level.ChunkPos.asLong(cx, cz);
+        synchronized (predictedChunks) {
+            BlockState[][] known = predictedChunks.get(key);
+            if (known != null) return known;
+        }
+        int[] depth = PREDICTING.get();
+        // a terrain lane holds the read side: it could never get the write side
+        if (depth[0] > 0 || order.getReadHoldCount() > 0) return null;
+        IChunkGenerator generator = legacy();
+        if (generator == null) return null;
+        BlockState[][] columns;
+        try {
+            if (!order.writeLock().tryLock(PREDICTION_WAIT, java.util.concurrent.TimeUnit.SECONDS)) return null;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return null;
+        }
+        depth[0]++;
+        // terrain is made outside a generation region, as in terrain()
+        boolean populating = !World.mcc$notGenerating();
+        WorldGenLevel region = populating ? World.mcc$enterRegion(null) : null;
+        try {
+            synchronized (generator) {
+                // in the middle of this generator's populate: its random goes on where it was
+                Chunk generated = org.kylepitcock.legacyconnector.core.worldgen.OwnRandoms.run(generator, key, () -> generator.generateChunk(cx, cz));
+                ChunkPrimer primer = generated == null ? null : generated.mcc$primer();
+                if (primer == null) return null;
+                columns = columns(primer);
+            }
+            var relief = relief();
+            if (relief != null) relief.apply(columns, cx << 4, cz << 4);
+        } catch (RuntimeException | LinkageError e) {
+            return null; // the chunk's own turn reports it
+        } finally {
+            if (populating) World.mcc$leaveRegion(region);
+            depth[0]--;
+            order.writeLock().unlock();
+        }
+        synchronized (predictedChunks) {
+            predictedChunks.put(key, columns);
+        }
+        return columns;
+    }
+
+    private static BlockState[][] columns(ChunkPrimer primer) {
+        BlockState[][] columns = new BlockState[256][256];
+        java.util.Map<Object, BlockState> converted = new java.util.IdentityHashMap<>();
+        for (int x = 0; x < 16; x++) {
+            for (int z = 0; z < 16; z++) {
+                for (int y = 0; y < 256; y++) {
+                    if (!primer.mcc$isSet(x, y, z)) continue;
+                    try {
+                        var state = primer.getBlockState(x, y, z);
+                        if (state != null) columns[x * 16 + z][y] = converted.computeIfAbsent(state, s -> StatesBridge1122.toModern(state));
+                    } catch (RuntimeException | LinkageError e) {
+                        // left empty, as terrain() does
+                    }
+                }
+            }
+        }
+        return columns;
     }
 
     @Override

@@ -43,6 +43,12 @@ public class EntityPlayerSP extends AbstractClientPlayer {
         if (component != null) mcc$player().displayClientMessage(component.mcc$modern(), false);
     }
 
+    /** The software name the server announced ("vanilla", "forge", a proxy's), null until it has. */
+    public String getServerBrand() {
+        var connection = net.minecraft.client.Minecraft.getInstance().getConnection();
+        return connection == null ? null : connection.serverBrand();
+    }
+
     // ------------------------------------------------------------------ area R2b: the local player's client side
 
     /** Phantom: the connection to the server. */
@@ -86,6 +92,12 @@ public class EntityPlayerSP extends AbstractClientPlayer {
         var p = mcc$local();
         p.connection.send(new net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket(p,
                 net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket.Action.OPEN_INVENTORY));
+    }
+
+    /** Asks the server to respawn the (dead) player. */
+    @Override
+    public void respawnPlayer() {
+        if (mcc$entity instanceof net.minecraft.client.player.LocalPlayer local) local.respawn();
     }
 
     private net.minecraft.client.player.LocalPlayer mcc$local() {
@@ -211,10 +223,7 @@ public class EntityPlayerSP extends AbstractClientPlayer {
 
     /** Sends a chat line to the server ("/..." as a command). */
     public void sendChatMessage(String message) {
-        var connection = net.minecraft.client.Minecraft.getInstance().getConnection();
-        if (connection == null || message == null) return;
-        if (message.startsWith("/")) connection.sendCommand(message.substring(1));
-        else connection.sendChat(message);
+        org.kylepitcock.legacyconnector.v1_12_2.client.ChatLines1122.send(message, false);
     }
 
     /** The player's operator level (what commands the client may suggest). */

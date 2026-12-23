@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       scenarios:
-        description: "Scenario names (spaces or commas), or the groups 'default', 'new' (tools/dev/verify/jars/client/<group>.txt), or a Minecraft version (all its scenarios)"
+        description: "Scenario names (spaces or commas), or the groups 'default', 'more', 'new' (tools/dev/verify/jars/client/<group>.txt), or a Minecraft version (all its scenarios)"
         default: "default"
         type: string
       screenshots:
@@ -28,6 +28,8 @@ jobs:
     timeout-minutes: 5
     outputs:
       matrix: ${{ steps.plan.outputs.matrix }}
+      count: ${{ steps.plan.outputs.count }}
+      left_out: ${{ steps.plan.outputs.left_out }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -38,13 +40,14 @@ jobs:
         env:
           SCENARIOS: ${{ inputs.scenarios }}
         run: |
-          python3 tools/dev/verify/ci_client.py --check
+          python3 tools/dev/verify/ci_client.py --check || echo "::warning::a manifest does not fit; a scenario of this run with that problem is left out"
           python3 tools/dev/verify/ci_client.py --matrix >> "$GITHUB_OUTPUT"
 
   # one client: a scenario, or several with the same jars and world type, each in a new world
   client:
     name: ${{ matrix.first }}
     needs: plan
+    if: needs.plan.outputs.count != '0'
     runs-on: ubuntu-latest
     timeout-minutes: 80
     strategy:
@@ -114,3 +117,19 @@ jobs:
           path: build/ci-client/shots/*.png
           if-no-files-found: ignore
           retention-days: 3
+
+  # a wrong name costs the others nothing, but the run is not green
+  left-out:
+    name: Names left out
+    needs: [plan, client]
+    if: always() && needs.plan.outputs.left_out != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Say what did not run
+        env:
+          LEFT_OUT: ${{ needs.plan.outputs.left_out }}
+        run: |
+          echo "::error::Not run: $LEFT_OUT"
+          printf '## Not run\n\n%s\n' "$LEFT_OUT" >> "$GITHUB_STEP_SUMMARY"
+          exit 1

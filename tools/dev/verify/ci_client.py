@@ -6,9 +6,10 @@ usage: xvfb-run ... python3 tools/dev/verify/ci_client.py <scenario> ...    exit
                                                                        answer. Several scenarios need the same jars and world type: they share a
                                                                        client, each in a new world (client.py, "One client per group")
        python3 tools/dev/verify/ci_client.py --check [<scenario> ...]        offline: are they pinned, and can they be judged here (default: all)
-       python3 tools/dev/verify/ci_client.py --matrix                       reads $SCENARIOS (names, `default`, `new` = jars/client/<group>.txt, a
+       python3 tools/dev/verify/ci_client.py --matrix                       reads $SCENARIOS (names, `default`, `more`, `new` = jars/client/<group>.txt, a
                                                                        Minecraft version = every pinned scenario with a jar of it, `all`), prints
-                                                                       matrix=<json>, one entry per client; exit 2 for any other word or too many
+                                                                       matrix=<json>, one entry per client, count=<clients> and left_out=<each word
+                                                                       or scenario that cannot run, and why>; exit 2 for too many
 
 SKIP, a timeout, no result, a crash report, a missing game log or an expect line without an answer is a failure. No performance mods (NOPERF=1),
 no sound (quick-shots.sh sets OpenAL's null driver). Published in build/ci-client/: result.json, report.md, a trimmed log, and in shots/ the
@@ -31,7 +32,7 @@ import suite_jars  # noqa: E402
 ROOT = ci_suite.ROOT
 SCENARIOS = os.path.join(HERE, "scenarios")
 OUT = os.path.join(ROOT, "build", "ci-client")
-GROUPS = ("default", "new")
+GROUPS = ("default", "more", "new")
 PER_CLIENT, MAX_JOBS = 6, 80
 RUN_TIMEOUT = 3600  # seconds for all scenarios of the call, the client's start included; the workflow's own limit lies above it
 SEEN = re.compile(r"^  (?:server)?expect line (\d+) -> (.*)$", re.M)
@@ -49,6 +50,21 @@ def manifest(name):
         return json.load(f)
 
 
+CAUGHT = re.compile(r"""r\+=\s*(["'])(\s*err(?:or)?\b[^"']*)\1\s*\+""")
+START = re.compile(r"""\br\s*=\s*(["'])([^"']*)\1""")
+
+
+def takes_an_error(step):
+    """True when the expect also matches the answer its own JavaScript gives after an exception (r="WORD"; catch(x){r+=" err "+x;}): it cannot fail."""
+    if step.kind not in EXPECTS or not step.js:
+        return False
+    start, caught = START.search(step.js), CAUGHT.search(step.js)
+    if not start or not caught:
+        return False
+    pattern = step.pattern.pattern if hasattr(step.pattern, "pattern") else step.pattern
+    return re.search(pattern, start.group(2) + caught.group(2) + "java.lang.IllegalStateException: x") is not None
+
+
 def problems(name, sc):
     """Why this scenario cannot run here."""
     doc = manifest(name)
@@ -59,6 +75,8 @@ def problems(name, sc):
         out.append("%s: its data archive has no pinned source" % name)
     if not any(st.kind in EXPECTS for st in sc.steps):
         out.append("%s: no expect line, nothing here could judge it" % name)
+    out += ["%s:%d: this expect also takes the answer of a failed probe (WORD err ...): name the value that proves the fix" % (name, st.no)
+            for st in sc.steps if takes_an_error(st)]
     return out
 
 
@@ -73,16 +91,27 @@ def load(name):
 
 
 def chosen(text):
-    """The scenarios an input names (spaces or commas), none twice; ValueError for any other word."""
-    out, names = [], known()
+    """(the scenarios an input names that can run, none twice; an entry for each that cannot, as suite_jars.chosen)."""
+    out, left, names = [], {}, known()
     versions = {v: [n for n in names if v in {e["line"][0] for e in manifest(n)["jars"]}] for v in client.MC_VERSIONS}
     for w in [w for w in re.split(r"[\s,]+", text.strip()) if w] or ["default"]:
         for name in names if w == "all" else group(w) if w in GROUPS else versions.get(w) or [w]:
-            if not suite_jars.NAME.match(name) or name not in names:
-                raise ValueError("unknown scenario %r; known: %s" % (name[:80], " ".join(names)))
-            if name not in out:
-                out.append(name)
-    return out
+            if name in out or name in left:
+                continue
+            if not suite_jars.NAME.match(name) or not os.path.isfile(os.path.join(SCENARIOS, name + ".txt")):
+                left[name] = "unknown scenario"
+            elif name not in names:
+                left[name] = "no manifest, its jars are not on Modrinth or not pinned"
+            else:
+                try:
+                    bad = problems(name, load(name))
+                except (client.ScenarioError, ValueError) as e:
+                    bad = ["cannot be read: %s" % e]
+                if bad:
+                    left[name] = "; ".join(b[len(name) + 2:] if b.startswith(name + ": ") else b for b in bad)
+                else:
+                    out.append(name)
+    return out, [suite_jars.why_left_out(n, r) for n, r in left.items()]
 
 
 def jobs(names):
@@ -158,13 +187,16 @@ def publish_shots(name, folder, dest):
 def main(argv):
     if argv[1:] == ["--matrix"]:
         try:
-            plan = jobs(chosen(os.environ.get("SCENARIOS", "")))
+            names, left = chosen(os.environ.get("SCENARIOS", ""))
+            plan = jobs(names)
             if len(plan) > MAX_JOBS:
                 raise ValueError("%d clients, at most %d in one run: choose a group or a Minecraft version" % (len(plan), MAX_JOBS))
         except ValueError as e:
             print(e, file=sys.stderr)
             return 2
-        print("matrix=" + json.dumps({"include": [{"first": names[0], "scenarios": " ".join(names)} for names in plan]}))
+        suite_jars.print_plan({"include": [{"first": names[0], "scenarios": " ".join(names)} for names in plan]}, len(plan), left)
+        if left:
+            print("known: " + " ".join(known()), file=sys.stderr)
         return 0
     check = argv[1:2] == ["--check"]
     names = argv[2:] or known() if check else argv[1:]
@@ -208,7 +240,7 @@ def run(names, scs):
     results, printed = os.path.join(work, "report.txt"), os.path.join(work, "ci-output.txt")
     games = [os.path.join(ROOT, "run-verify-client", n) for n in names]
     servers = [os.path.join(ROOT, "run-verify-client", n + "-server") for n in names if scs[n].server is not None]
-    for old in [results] + [os.path.join(work, n) for n in names] + [os.path.join(g, "crash-reports") for g in games + servers]:
+    for old in [results] + [os.path.join(work, n) for n in names] + [os.path.join(g, d) for g in games + servers for d in ("crash-reports", "logs/kubejs")]:
         shutil.rmtree(old, ignore_errors=True) if os.path.isdir(old) else os.path.exists(old) and os.remove(old)
     os.makedirs(work, exist_ok=True)
     with open(printed, "w", encoding="utf-8") as f:
@@ -247,6 +279,7 @@ def run(names, scs):
     with open(os.path.join(OUT, "log.txt"), "w", encoding="utf-8") as f:
         f.write("client.py:\n" + "\n".join(l[:ci_suite.LINE_CHARS] for l in output.splitlines()[-600:]) + "\n")
         f.write("".join("\ngame (%s):\n%s" % (", ".join(of), ci_suite.trim(log)) for log, of in logs.items()))
+        f.write("".join(ci_suite.script_logs(g) for g in games + servers))
         f.write("".join("\ncrash report:\n" + ci_suite.trim(read(c)) for c in crashes[:3]) + start)
     if os.environ.get("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:

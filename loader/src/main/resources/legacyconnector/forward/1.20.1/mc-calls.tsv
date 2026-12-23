@@ -1239,6 +1239,8 @@ net/minecraft/server/packs/resources/ResourceManager	getResourceStack	(Lnet/mine
 net/minecraft/core/WritableRegistry	registerMapping	(ILnet/minecraft/resources/ResourceKey;Ljava/lang/Object;Lcom/mojang/serialization/Lifecycle;)Lnet/minecraft/core/Holder$Reference;	Round11Compat	registerMapping	(Lnet/minecraft/core/WritableRegistry;ILnet/minecraft/resources/ResourceKey;Ljava/lang/Object;Lcom/mojang/serialization/Lifecycle;)Lnet/minecraft/core/Holder$Reference;
 net/minecraft/core/MappedRegistry	registerMapping	(ILnet/minecraft/resources/ResourceKey;Ljava/lang/Object;Lcom/mojang/serialization/Lifecycle;)Lnet/minecraft/core/Holder$Reference;	Round11Compat	registerMapping	(Lnet/minecraft/core/WritableRegistry;ILnet/minecraft/resources/ResourceKey;Ljava/lang/Object;Lcom/mojang/serialization/Lifecycle;)Lnet/minecraft/core/Holder$Reference;
 net/minecraft/Util$OS	openUrl	(Ljava/net/URL;)V	Round11Compat	openUrl	-
+# TagLoader.directory up to 1.20.6 ("tags/items"; 1.21 made the folders singular), read by accessor mixins that name script events after it
+net/minecraft/tags/TagLoader	$get$directory	()Ljava/lang/String;	Round11Compat	tagLoaderDirectory	-
 net/minecraft/tags/TagManager	getTagDir	(Lnet/minecraft/resources/ResourceKey;)Ljava/lang/String;	Round11Compat	tagDir	-
 net/minecraft/world/item/BlockItem	updateState	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/block/state/properties/Property;Ljava/lang/String;)Lnet/minecraft/world/level/block/state/BlockState;	Round11Compat	blockItemUpdateState	-
 net/minecraft/world/level/portal/PortalForcer	findPortalAround	(Lnet/minecraft/core/BlockPos;ZLnet/minecraft/world/level/border/WorldBorder;)Ljava/util/Optional;	Round11Compat	findPortalAround	-
@@ -1580,7 +1582,11 @@ net/minecraft/network/syncher/EntityDataSerializers	registerSerializer	(Lnet/min
 net/minecraft/world/level/block/state/BlockState	<init>	(Lnet/minecraft/world/level/block/Block;Lcom/google/common/collect/ImmutableMap;Lcom/mojang/serialization/MapCodec;)V	=args	0,MiscCompat.stateValueMap@1,2	(Lnet/minecraft/world/level/block/Block;Lit/unimi/dsi/fastutil/objects/Reference2ObjectArrayMap;Lcom/mojang/serialization/MapCodec;)V
 net/minecraft/world/level/material/FluidState	<init>	(Lnet/minecraft/world/level/material/Fluid;Lcom/google/common/collect/ImmutableMap;Lcom/mojang/serialization/MapCodec;)V	=args	0,MiscCompat.stateValueMap@1,2	(Lnet/minecraft/world/level/material/Fluid;Lit/unimi/dsi/fastutil/objects/Reference2ObjectArrayMap;Lcom/mojang/serialization/MapCodec;)V
 net/minecraft/world/level/block/state/StateHolder	<init>	(Ljava/lang/Object;Lcom/google/common/collect/ImmutableMap;Lcom/mojang/serialization/MapCodec;)V	=args	0,MiscCompat.stateValueMap@1,2	(Ljava/lang/Object;Lit/unimi/dsi/fastutil/objects/Reference2ObjectArrayMap;Lcom/mojang/serialization/MapCodec;)V
+# a mod that builds block states itself calls the factory (Statement, nested in AutoSlabs)
+net/minecraft/world/level/block/state/StateDefinition$Factory	create	(Ljava/lang/Object;Lcom/google/common/collect/ImmutableMap;Lcom/mojang/serialization/MapCodec;)Ljava/lang/Object;	=args	0,MiscCompat.stateValueMap@1,2	(Ljava/lang/Object;Lit/unimi/dsi/fastutil/objects/Reference2ObjectArrayMap;Lcom/mojang/serialization/MapCodec;)Ljava/lang/Object;
 net/minecraft/world/level/block/state/StateHolder	getValues	()Lcom/google/common/collect/ImmutableMap;	EntityCompat	holderValues	-
+net/minecraft/world/level/block/state/StateHolder	$get$values	()Lcom/google/common/collect/ImmutableMap;	EntityCompat	holderValues	-
+net/minecraft/world/level/block/state/StateHolder	$set$values	(Lcom/google/common/collect/ImmutableMap;)V	EntityCompat	setHolderValues	-
 # ItemAttributeModifierEvent: 1.20.1 read and removed modifiers by Attribute (the event is per stack now; the main hand, as attrEventAdd)
 net/neoforged/neoforge/event/ItemAttributeModifierEvent	getModifiers	()Lcom/google/common/collect/Multimap;	EntityCompat	attrEventModifiers	-
 net/neoforged/neoforge/event/ItemAttributeModifierEvent	removeModifier	(Lnet/minecraft/world/entity/ai/attributes/Attribute;Lnet/minecraft/world/entity/ai/attributes/AttributeModifier;)Z	EntityCompat	attrEventRemove	-
@@ -2236,6 +2242,8 @@ net/minecraft/server/ReloadableServerResources	updateRegistryTags	(Lnet/minecraf
 net/minecraft/server/ReloadableServerResources	loadResources	(Lnet/minecraft/server/packs/resources/ResourceManager;Lnet/minecraft/core/RegistryAccess$Frozen;Lnet/minecraft/world/flag/FeatureFlagSet;Lnet/minecraft/commands/Commands$CommandSelection;ILjava/util/concurrent/Executor;Ljava/util/concurrent/Executor;)Ljava/util/concurrent/CompletableFuture;	MissingMembers1201	loadResources	-
 net/minecraft/client/gui/screens/MenuScreens	getScreenFactory	(Lnet/minecraft/world/inventory/MenuType;Lnet/minecraft/client/Minecraft;ILnet/minecraft/network/chat/Component;)Ljava/util/Optional;	MissingMembersClient1201	screenFactory	-
 net/minecraft/client/renderer/LevelRenderer	renderClouds	(Lcom/mojang/blaze3d/vertex/PoseStack;Lorg/joml/Matrix4f;FDDD)V	MissingMembersClient1201	renderClouds	-
+net/minecraft/client/multiplayer/ClientPacketListener	sendCommand	(Ljava/lang/String;)V	SentCommands1201	sendCommand	-
+net/minecraft/client/multiplayer/ClientPacketListener	sendUnsignedCommand	(Ljava/lang/String;)Z	SentCommands1201	sendUnsignedCommand	-
 net/minecraft/client/multiplayer/ClientPacketListener	onDisconnect	(Lnet/minecraft/network/chat/Component;)V	MissingMembersClient1201	onDisconnect	-
 net/minecraft/client/renderer/GameRenderer	renderLevel	(FJLcom/mojang/blaze3d/vertex/PoseStack;)V	MissingMembersClient1201	renderLevel	-
 # 1.16-1.20.1 code that runs its own frame timer (Timer is the game's DeltaTracker.Timer, see mc-classes): the old constructor and advanceTime
@@ -2955,3 +2963,6 @@ net/minecraft/network/protocol/game/ServerboundSetCreativeModeSlotPacket	$get$sl
 net/minecraft/server/level/ServerPlayer	updateOptions	(Lnet/minecraft/network/protocol/common/ServerboundClientInformationPacket;)V	org/kylepitcock/legacyconnector/v1_15_2/migrate/Wrappers1152	updateOptions	(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/network/protocol/common/ServerboundClientInformationPacket;)V
 net/minecraft/advancements/Criterion	<init>	()V	org/kylepitcock/legacyconnector/v1_15_2/migrate/Leftovers1152	criterion	()Lnet/minecraft/advancements/Criterion;
 net/minecraft/client/Minecraft	createSearchTrees	()V	org/kylepitcock/legacyconnector/v1_14_4/migrate/ClientLeftovers1144	createSearchTrees	(Lnet/minecraft/client/Minecraft;)V
+# a mod's own statistic kind: 1.20.3 added the display name (the name 1.20.1 made up from the registered id)
+net/minecraft/stats/StatType	<init>	(Lnet/minecraft/core/Registry;)V	=args	0,org/kylepitcock/legacyconnector/v1_20_1/migrate/StatNames1201.name@	(Lnet/minecraft/core/Registry;Lnet/minecraft/network/chat/Component;)V
+net/minecraft/advancements/critereon/EnterBlockTrigger$TriggerInstance	<init>	(Lnet/minecraft/advancements/critereon/ContextAwarePredicate;Lnet/minecraft/world/level/block/Block;Lnet/minecraft/advancements/critereon/StatePropertiesPredicate;)V	Round8Compat	newEnterBlock	-

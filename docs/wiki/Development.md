@@ -365,6 +365,7 @@ It is also the first step of the `check` job on GitHub (a pull request fails on 
 | `access` | a test class overrides a shim method that the build widens to public | `compileTestJava` |
 | `removed` | a shim member listed in `shim-members.txt.gz` is gone or has other types | `check_shim_members.py` |
 | `duplicate` | the same method twice in a class, after a merge | `compileJava` |
+| `unknown` | a method of a changed file uses a plain lower-case name nothing declares (a parameter was renamed, a use was not); classes with a super class that has no source here are left out | the compile step |
 
 It lists the unchanged tests that use a class whose declarations changed (`compile too`): compile those with the changed files.
 
@@ -418,6 +419,9 @@ committed baseline (no argument runs every suite; about 2 to 5 minutes per suite
   Only for a value the mod itself makes random, never to hide a drop: `prehistoric1122` marks `village_blocks` (Lepidodendron's village houses
   roll `Math.random()` on every call). The village count itself is the blocks of mods each legacy village piece set while it was placed, not a
   scan of its box afterwards, which also holds what neighbouring chunks' features wrote into it (`core/worldgen/VillagePieceCount`).
+- **Expected failures.** `# expected-failure: <mod id> /<regex of the cause>/ - <reason>` names an in-place mod (1.13.2 to 1.20.1) that cannot load on a
+  dedicated server on its own loader either (`mc1132`: a main class that links a client class). Only that mod with that cause is taken out of
+  `mods_failed_1201`; another failing mod, or that one with another cause, fails the suite. A line whose mod did not fail is reported, so it can be removed.
 - **Villages per village are recorded, not compared.** The village test stops once every handler has built something, so it visits 6 to 14 villages and
   the totals can change with the test. A run therefore also stores `village_count`, `village_pieces_per_village` and `village_blocks_per_village`: when a
   total drops, look at these first. The comparison stays on the totals: within one run of 14 villages the first 6 differ from the whole by up to a
@@ -450,6 +454,10 @@ committed baseline (no argument runs every suite; about 2 to 5 minutes per suite
   `python -m unittest discover -s tools/dev/verify`): failed mods, block self test (placed, still there, with problems), entity self test, silent
   failure checks, 1.12.2 item placement, legacy content counts, crash reports, `VerifyError` count and whether the block self test was reached. The placement test puts the level back after
   each item, stops an item after 50,000 blocks (listed as "wrote more than"), and names an item that has not returned after 30 s (`has not returned`). A block that builds something and removes itself counts as placed and is listed apart.
+  Mods hosted in place (1.13.2 to 1.20.1) have a test of their own (`SelfTest1201`, same parts `blocks` and `entities`): one at a time, each block is placed,
+  saved, loaded, ticked, right-clicked and broken, each entity made, saved, loaded, spawned and ticked 20 times, with the test calling the ticks, so an
+  exception is listed under the block or entity (`IN-PLACE BLOCKS:`, `IN-PLACE ENTITIES:`; metrics `inplace_blocks_*`, `inplace_entities_*`) instead of
+  stopping the server. A baseline compares them once it holds them (`--update`).
   The block self test places each legacy block (metadata 0 and 1) on an 80 by 80 grid around spawn and counts those still there after 60 ticks.
   Its chunks are force-loaded for the test (a server with no player ticks only the chunks around spawn, so a block further out was counted as kept
   without ever ticking), and each legacy fluid block's cell is walled with glass (a denser neighbour's flow displaced it, as Forge 1.7.10 does). The
@@ -496,6 +504,11 @@ committed baseline (no argument runs every suite; about 2 to 5 minutes per suite
 - **Watchdog:** `verify.sh`, `run-subset.sh` and `run-corpus.sh` write `max-tick-time=-1` into the `server.properties` of the run directory:
   the dimension self test of big packs blocks the main thread for more than the 60 s watchdog, which killed the run. (A hand-made run directory
   needs the same line.)
+- **A server that seems to hang in the self tests** says what it does (`SelfTestStalls`, lines `SELF TEST STALL`): when a tick runs for more than 10 s, the server
+  thread's stack, and at its end the mods' methods the time went to (four stack samples a second); the same when 10 s pass with fewer than 5 ticks a second.
+  The CI report names how many such lines there are.
+- **`DIMENSION SELF TEST`** counts a dimension of only air apart: `void by the mod's own generator` when the generator ran without an error (a void world on
+  purpose), `EMPTY` with the reason when it did not (metric `dimensions_empty`, shown in the report, not compared with the baseline).
 - **Entity self test determinism:** the test pins the world to night with the daylight/weather cycles and mob griefing off (undead no longer burn
   in sunlight, whose timing made `entOk` vary between identical runs); the AI still runs, so an entity that dies from its own code counts as removed.
   Test spawns cannot hurt each other: damage with another entity behind it (a neighbouring mob, what it threw) and explosions are refused for them
@@ -524,12 +537,20 @@ after a pause (at most 4 tries); a compile error, a missing artifact and everyth
 - **Jars** come from Modrinth at run time, each as the exact file pinned in `tools/dev/verify/jars/<suite>.json` (project, version id, SHA-512). They are
   never cached, uploaded or committed. Jars without that source are listed under `missing`: the suite then runs without them, the report names them, and
   neither the baseline nor an owed check is applied (`NOT COMPARED`). A suite with less than half of its jars on Modrinth has no manifest and cannot be named.
+- **A wrong name** (unknown, without a manifest, or with one that no longer fits) is left out, here and in the client workflow: the others run, and the job
+  "Names left out" says which and why and fails, so the run is not green.
 - **Verdict** (`tools/dev/verify/ci_suite.py`): besides the baseline comparison, a missing result, a timeout, an exit code other than 0, a crash report, or
   a server that did not finish its self tests and save is a failure, also when a baseline holds that value. The `owed` checks of `docs/agent-notes/worker-*.md`
   that name the suite, or whose jars are all in it, are judged on the same run and listed in the job's summary.
 - **Header lines** only this runner reads: `# script: [lib+]<name> <autostop ticks> <first tick>` (a file of `tools/dev/server-scripts`, run without the sprint),
   `# answers: <note> / <check>` (that check is judged on this run although it names other jars), `# expect:`, `# expect-log:`, `# reject-log:`, `# control-log:` (a
   check of the suite itself).
+- **Two worlds, one seed** (`owed-samegen1122`, `owed-samegen1710`): `# launches: 2` with `# fresh-world: yes` gives each launch a new world of the same seed;
+  the script `world-fingerprint` writes the block counts per chunk and the structure starts of a fixed area, and `tools/dev/verify/world_compare.py` lists what
+  differs in the job's summary (also after a local run: `world_compare.py run-verify/<suite>/fingerprint <log 1> <log 2>`). A difference is no failure
+  ([World generation](World-Generation.md), "Same seed, same place?"); a chunk that never gets finished or a missing fingerprint is. `# env: LC_NAME=value` (here
+  `LC_POPULATE_AUDIT=1`) sets a diagnostic variable for the game.
+- **Fabric mods**: suite lines `fabric-1.20.1 <jar>`, with Sinytra Connector and Forgified Fabric API as `lib` lines ([Fabric 1.20.1](Fabric-1.20.1.md), "More mods").
 - **Published** per job: `metrics.json`, `report.md`, and `log.txt` (the layer's lines, errors, first frames of each trace; no full log).
 - **A new or changed suite**: `tools/dev/verify.sh --list <suite> > list.txt`, `python tools/dev/verify/suite_jars.py pin list.txt` (asks Modrinth by file
   hash), then `suite_jars.py check` and `suite_jars.py table`. `check` also runs before every workflow run: a changed suite file needs a new manifest.
@@ -538,15 +559,15 @@ after a pause (at most 4 tries); a compile error, a missing artifact and everyth
 ### Client scenarios on GitHub's runners
 
 `.github/workflows/client-scenario.yml` (Actions > **Client scenarios**, started by hand, input `scenarios`: names, a Minecraft version such as `1.16.5`
-for all pinned scenarios with a jar of it, or the groups `default`, `new`, `all`; at most 80 clients in one run, so `all` is refused by now) runs scenarios
+for all pinned scenarios with a jar of it, or the groups `default`, `more`, `new`, `all`; at most 80 clients in one run, so `all` is refused by now) runs scenarios
 of `tools/dev/verify/scenarios` under Xvfb with Mesa's software OpenGL, OpenAL's null device and `NOPERF=1`, five clients at a time. Groups are
-`tools/dev/verify/jars/client/<group>.txt`: `new` holds scenarios of fixes nobody has seen in a game; move one to `default` once it passed.
+`tools/dev/verify/jars/client/<group>.txt`: `new` holds scenarios of fixes nobody has seen in a game; move one to `more` once it passed, or to `default` (about 130 runner minutes, 28 on the clock) when it covers something that list lacks. `attack` mines there too: a hidden test client counts as focused.
 
 - Jars are pinned as for the suites, in `tools/dev/verify/jars/client/<scenario>.json` (`suite_jars.py pin-client <list>`; `ci_client.py --check [<scenario>]` tells offline
   whether they fit and can run there). Up to six scenarios with the same jars and world type share a job and a client, each in a new world (as in "One client per group").
 - Scenarios with `server:` or `script:` lines run there too (the server's EULA line is the one of the server smoke job); those with `data:` do not, their archives have
   no public source. A header line `prop: legacyconnector.<name>=<value>` sets a system property for the game (and the server), and such a scenario gets a client of its own.
-  Fabric jars go in `mods: fabric-1.20.1 <fragment>`, native NeoForge jars in `mods: . <fragment>`.
+  Fabric jars go in `mods: fabric-1.20.1 <fragment>` (`client.py` then builds with `-PvanillaClean`, see [Fabric 1.20.1](Fabric-1.20.1.md)), native NeoForge jars in `mods: . <fragment>`.
 - `ci_client.py` passes a scenario only when `client.py` says `PASS` and every `expect` line has its answer in the output; SKIP, a timeout, a crash report or a missing
   result or game log fail.
 - Artifacts per job: `client-<first scenario>` (`result.json`, `report.md`, trimmed `log.txt`, 30 days) and `client-shots-<first scenario>` (the screenshots, PNG only, 3 days; only when the run is started with `-f screenshots=true`, because they show mod textures). A PASS says
@@ -619,7 +640,7 @@ data: Millenaire_0.9_data_b173        a zip found like the jars, extracted into 
 server: [port]                        optional: a dedicated server with the same jars (port VERIFY_SERVER_PORT, default 25760) for the scenario to join
 steps: smartmoving1710                the steps of another scenario run here, with this file's jars and world (one check list for two jar sets); logged as "steps from <name>"; a missing or circular reference fails
 connect                               joins it (connect host:port joins another server); the step waits until the player is in the server's world
-cmd /give @s thaumcraft:itemthaumonomicon   any RemoteControl verb as is (cmd, wait n, slot n, look yaw pitch, use, useitem, holduse n, forcekey/forcebutton n on|off, ...)
+cmd /give @s thaumcraft:itemthaumonomicon   any RemoteControl verb as is (cmd, wait n, slot n, look yaw pitch, use, useitem, holduse n, button 0|1|2 [n] (a real mouse click, input events included), forcekey/forcebutton n on|off, ...)
 reload                                    saves, closes and opens the singleplayer world again (what quit and rejoin does to chunks, entities and block entities); the step waits until the player is back
 expect LegacyScreen :: mc.screen == null ? "none" : mc.screen.getClass().getName()
 shot tc4-book                         screenshot
@@ -653,7 +674,8 @@ exit code non-zero when a scenario failed.
 
 **One client per group.** Scenarios given in one run that load the same mods in the same world type share one client: the first runs in the
 world the client starts in, each next one in a new world (RemoteControl `newworld`, set up like the first: creative, noon, no daylight, mob or
-weather cycle, `tp @s 0 150 0`), so no scenario sees another's world. A group holds at most `VERIFY_GROUP_MAX` (default 8). A scenario runs in a
+weather cycle, `tp @s 0 150 0`), so no scenario sees another's world. The player hovers there: `/gamemode survival` before it stands on something drops it 210 blocks to its
+death, and a dead player neither walks nor keeps items (`client.py check` prints a note; a failed step says `[player: DEAD ...]`). A group holds at most `VERIFY_GROUP_MAX` (default 8). A scenario runs in a
 client of its own when it has `server:`, `script:` or `data:`, or its steps change what a new world does not reset (`mc.options`, system
 properties, config or other files of the game folder, `title`, `connect`, `quit`, `forcekey`, `forcebutton`); `--no-group` (or
 `VERIFY_NO_GROUP=1`) runs every scenario alone, and so do runs with `VERIFY_KEEP_SAVES` or `-PshotLoadWorld`. Results stay per scenario: a
@@ -1197,8 +1219,12 @@ start sending per-mod fixes, the next step is a plugin interface plus a separate
 **Forward tables.** `tools/dev/check_forward_tables.py` (part of `./gradlew check`) lints `loader/src/main/resources/legacyconnector/forward/`: two rows of
 one stage with the same key (the loader keeps the last row of a key, so the earlier one silently loses; a generated `mc-classes` row below a hand row
 of the same class is by design), rows repeated word for word in the other tables, and helpers of this repository a row names whose class or method
-does not exist (`mc-calls`, `=args`/`=post:` tokens, `mc-fields` post helpers, `mc-bridges` argument helpers, `mc-defaults`, `forge-call-rewrites`).
+does not exist (`mc-calls`, `=args`/`=post:` tokens, `mc-fields` post helpers, `mc-bridges` argument helpers, `mc-defaults`, `forge-call-rewrites`), and
+a class of the layer in `mc-`, `lib-` or `forge-classes.tsv` without its row in `stand-in-supers.tsv` (`standin`, it prints the row to add; what `Mc1201TablesAuditTest.standInSupersMatchTheSources` fails on).
 Problems that existed when the check was added are frozen in `tools/dev/forward-tables-baseline.txt` (empty at the start) and may only shrink:
+A `virtual` or `special` row of `call-redirects.tsv` with the owner `*` holds for every class of the game with a method of that name and descriptor. The check refuses one without a line in
+`tools/dev/forward-rule-owners.tsv`: name the class (`=net/minecraft/item/ItemStack`, one row per class javac may write as the owner), or run `tools/dev/forward_rule_owners.py`, which lists
+the classes of each source version (its docstring says which downloads it needs).
 `python3 tools/dev/check_forward_tables.py --update` drops fixed ones, `--list` prints every current problem.
 Across the in-place stages (1.16.5 -> 1.17.1 -> 1.18.2 -> 1.19.2 -> 1.20.1) a row applies to its stage's source and every older one, because each
 chain holds every later stage: put a row in the newest stage whose source still has the shape. A copy of a later stage's row is redundant

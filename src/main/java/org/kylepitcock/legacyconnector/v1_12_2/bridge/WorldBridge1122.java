@@ -219,7 +219,7 @@ public final class WorldBridge1122 {
         public boolean isSideSolid(legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing side,
                 boolean _default) {
             var p = modern(pos);
-            return getter.getBlockState(p).isFaceSturdy(getter, p, side.mcc$modern());
+            return org.kylepitcock.legacyconnector.core.SolidFaces.isSideSolid(getter.getBlockState(p), getter, p, side.mcc$modern());
         }
     }
 }

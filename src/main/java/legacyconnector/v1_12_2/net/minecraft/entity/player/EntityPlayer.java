@@ -828,6 +828,9 @@ public abstract class EntityPlayer extends EntityLivingBase {
     public void addStat(legacyconnector.v1_12_2.net.minecraft.stats.StatBase stat, int amount) {
         // a 1.11.2 mod's achievement: recorded and its generated advancement awarded
         if (stat instanceof legacyconnector.v1_12_2.net.minecraft.stats.Achievement achievement) {
+            // Forge: a server player's achievement is announced each time, earned before or not; a handler that cancels it withholds it
+            if (mcc$player() instanceof net.minecraft.server.level.ServerPlayer && legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(
+                    new legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.AchievementEvent(this, achievement))) return;
             org.kylepitcock.legacyconnector.v1_11_2.bridge.Achievements1112.earn(mcc$player(), achievement);
             return;
         }

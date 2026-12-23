@@ -16,13 +16,13 @@ import re
 import sys
 import zipfile
 
-BAD = ["b173_callbacks_failed", "b173_tests_failed", "mods_failed", "mods_failed_1201", "blocks_problems", "entities_failed", "entities_not_spawned", "silent_failed", "crash_reports", "blocks_lost", "stand_ins", "out_of_memory", "verify_errors", "real_level_sites", "mixins_not_applied", "village_overlaps", "village_streetless", "launcher_fatal"]
+BAD = ["b173_callbacks_failed", "b173_tests_failed", "mods_failed", "mods_failed_1201", "mods_failed_fabric", "blocks_problems", "entities_failed", "entities_not_spawned", "inplace_blocks_problems", "inplace_entities_problems", "silent_failed", "crash_reports", "blocks_lost", "stand_ins", "out_of_memory", "verify_errors", "real_level_sites", "mixins_not_applied", "village_overlaps", "village_streetless", "launcher_fatal"]
 # blocks_lost: blocks of the block self test gone without a reason (not fallen, not a flowing fluid level, not refused by their own support check)
 # stand_ins: 1.20.1 registry entries replaced by a plain stand-in; out_of_memory: 1 when the server ran out of memory
 # launcher_fatal counts "!![Fatal]" and "Exception caught from launcher" lines: a launch the layer itself broke (startup smoke suites); never allowed, baseline or not
 # out_of_memory: whatever such a server still counted is not the mod set's result
 ALWAYS_BAD = ["launcher_fatal", "out_of_memory", "discovery_failed"]
-GOOD = ["mixins_applied", "b173_mods_constructed", "b173_blocks", "mods_loaded_1201", "blocks_ok", "entities_alive", "placement_placed", "content_items", "content_blocks", "content_entities", "reached_selftest", "village_pieces", "village_blocks", "server_done"]
+GOOD = ["mixins_applied", "b173_mods_constructed", "b173_blocks", "mods_loaded_1201", "mods_loaded_fabric", "blocks_ok", "inplace_blocks_placed", "entities_alive", "placement_placed", "content_items", "content_blocks", "content_entities", "reached_selftest", "village_pieces", "village_blocks", "server_done"]
 # the village self test stops once every handler has built something, so the number of villages it visits (6 to 14, and with it the totals) can move
 # with the test, not with the layer. The ratio per village is recorded to read such a change by, and NOT compared: no tolerance is known for it.
 # Logs of 2026-12-19 to 2026-12-22: no suite has two runs with different village counts (17 suites build pieces, 2 of them have a second run, at
@@ -60,14 +60,14 @@ LEDGER_BAD = ["ledger_" + n for n in LEDGERS if n not in ("miss_reflection", "mi
 # time. Both are measured; a suite's baseline compares the keys it holds, and "--update" stores the pairs without the summary count, so
 # old baselines keep comparing the summary count until their next update.
 NEVER_POSTED_HEADING = re.compile(r"^    legacy event with subscribers that the layer never posted: (\d+) distinct")
-COLUMNS = ["b173_mods_constructed", "b173_blocks", "b173_callbacks_failed", "b173_tests_failed", "mods_failed", "mods_failed_1201", "mods_loaded_1201", "stand_ins", "blocks_placed", "blocks_ok", "blocks_fell", "blocks_flowed", "blocks_unsupported", "blocks_lost", "blocks_problems", "entities_alive", "entities_failed", "entities_not_spawned",
-           "silent_failed", "placement_placed", "placement_total", "content_items", "content_blocks", "content_entities",
+COLUMNS = ["b173_mods_constructed", "b173_blocks", "b173_callbacks_failed", "b173_tests_failed", "mods_failed", "mods_failed_1201", "mods_loaded_1201", "mods_loaded_fabric", "mods_failed_fabric", "mods_left_out_fabric", "stand_ins", "blocks_placed", "blocks_ok", "blocks_fell", "blocks_flowed", "blocks_unsupported", "blocks_lost", "blocks_problems", "entities_alive", "entities_failed", "entities_not_spawned",
+           "inplace_blocks_placed", "inplace_blocks_problems", "inplace_entities_alive", "inplace_entities_problems", "silent_failed", "placement_placed", "placement_total", "dimensions_ok", "dimensions_total", "dimensions_empty", "content_items", "content_blocks", "content_entities",
            "crash_reports", "out_of_memory", "jars_not_located", "discovery_failed", "verify_errors", "real_level_sites", "mixins_applied", "mixins_not_applied", "launcher_fatal", "server_done", "reached_selftest",
            "ledger_swallowed", "ledger_stub_hit", "ledger_gen_dropped", "selftest_probes"]
-SHORT = {"ledger_swallowed": "swal", "ledger_stub_hit": "stub", "ledger_gen_dropped": "genDrop", "selftest_probes": "probe", "b173_mods_constructed": "b173Mod", "b173_blocks": "b173Blk", "b173_callbacks_failed": "b173CbF", "b173_tests_failed": "b173TstF", "mods_failed": "modF", "mods_failed_1201": "modF21", "mods_loaded_1201": "mod21", "blocks_placed": "blkP", "blocks_ok": "blkOk", "blocks_problems": "blkBad",
+SHORT = {"ledger_swallowed": "swal", "ledger_stub_hit": "stub", "ledger_gen_dropped": "genDrop", "selftest_probes": "probe", "b173_mods_constructed": "b173Mod", "b173_blocks": "b173Blk", "b173_callbacks_failed": "b173CbF", "b173_tests_failed": "b173TstF", "mods_failed": "modF", "mods_failed_1201": "modF21", "mods_loaded_1201": "mod21", "mods_loaded_fabric": "modFab", "mods_failed_fabric": "modFFab", "mods_left_out_fabric": "modOutFab", "blocks_placed": "blkP", "blocks_ok": "blkOk", "blocks_problems": "blkBad",
          "stand_ins": "standIn", "blocks_fell": "blkFell", "blocks_flowed": "blkFlow", "blocks_unsupported": "blkSup", "blocks_lost": "blkLost", "out_of_memory": "oom", "jars_not_located": "jarLost", "discovery_failed": "discF", "entities_alive": "entOk",
-         "entities_failed": "entF", "entities_not_spawned": "entNS", "silent_failed": "silF", "placement_placed": "plcP",
-         "placement_total": "plcT", "content_items": "items", "content_blocks": "blocks", "content_entities": "ents",
+         "inplace_blocks_placed": "ipBlk", "inplace_blocks_problems": "ipBlkBad", "inplace_entities_alive": "ipEnt", "inplace_entities_problems": "ipEntBad", "entities_failed": "entF", "entities_not_spawned": "entNS", "silent_failed": "silF", "placement_placed": "plcP",
+         "placement_total": "plcT", "dimensions_ok": "dimOk", "dimensions_total": "dimT", "dimensions_empty": "dimEmp", "content_items": "items", "content_blocks": "blocks", "content_entities": "ents",
          "crash_reports": "crash", "verify_errors": "verr", "real_level_sites": "rlSite", "mixins_applied": "mixOk", "mixins_not_applied": "mixBad", "launcher_fatal": "fatal", "server_done": "done", "reached_selftest": "test"}
 
 # (regex, [(metric, group)])
@@ -82,6 +82,10 @@ PATTERNS = [
     (r"ENTITY SELF TEST SHIELD: (\d+) hits", [("entity_hits_blocked", 1)]),
     (r"ENTITY SELF TEST: (\d+) alive, (\d+) removed, (\d+) failed, (\d+) not spawned of (\d+) types",
      [("entities_alive", 1), ("entities_failed", 3), ("entities_not_spawned", 4)]),
+    (r"IN-PLACE BLOCKS: (\d+) placed, (\d+) with a block entity, (\d+) did not stay, (\d+) with problems",
+     [("inplace_blocks_placed", 1), ("inplace_blocks_problems", 4)]),
+    (r"IN-PLACE ENTITIES: (\d+) types, (\d+) still there after \d+ ticks, (\d+) with problems",
+     [("inplace_entities_alive", 2), ("inplace_entities_problems", 3)]),
     (r"SILENT FAILURE CHECKS: (\d+) passed, (\d+) failed", [("silent_failed", 2)]),
     (r"1\.12\.2 item placement: (\d+) of (\d+) placed", [("placement_placed", 1), ("placement_total", 2)]),
     (r"Legacy Connector mixins: (\d+) injectors applied, (\d+) not applied", [("mixins_applied", 1), ("mixins_not_applied", 2)]),
@@ -91,7 +95,7 @@ PATTERNS = [
 ]
 
 
-def parse_log(text, crash_dir=None, degraded_text=None, jars_text=None, report_text=None):
+def parse_log(text, crash_dir=None, degraded_text=None, jars_text=None, report_text=None, taken_out=None):
     m = {}
     compiled = [(re.compile(p), g) for p, g in PATTERNS]
     for line in text.splitlines():
@@ -100,6 +104,13 @@ def parse_log(text, crash_dir=None, degraded_text=None, jars_text=None, report_t
             if hit:
                 for name, idx in groups:
                     m[name] = int(hit.group(idx))  # the last occurrence wins
+    # the 1.7.10 and the 1.12.2 lane report their mod dimensions apart
+    dims = re.findall(r"DIMENSION SELF TEST: (\d+) of (\d+) mod dimensions generated(.*)", text)
+    if dims:
+        m["dimensions_ok"] = sum(int(d[0]) for d in dims)
+        m["dimensions_total"] = sum(int(d[1]) for d in dims)
+        # neither blocks nor a generator of the mod that ran without an error (a void world on purpose is not counted here)
+        m["dimensions_empty"] = sum(int(n) for d in dims for n in re.findall(r"(\d+) EMPTY \[", d[2]))
     m["verify_errors"] = text.count("VerifyError")
     ledger = re.findall(r"LEDGER SUMMARY: (.*?); self-test probes (\d+)", text)
     if ledger:
@@ -127,6 +138,7 @@ def parse_log(text, crash_dir=None, degraded_text=None, jars_text=None, report_t
         # FML aborts the start at the first phase with errors: the mods it names are the failed ones (id -> first line of the cause)
         m["mods_failed_1201"] = len(failed)
         m["failed_mods_1201"] = failed
+    m.update(fabric_mods(text, jars_text, failed, taken_out))
     jars = placed_jars(jars_text)
     if jars:
         unnamed = never_located(jars, text, report_text)
@@ -141,6 +153,9 @@ def parse_log(text, crash_dir=None, degraded_text=None, jars_text=None, report_t
     contained = sorted(set(CONTAINED_1201.findall(text)) - set(m.get("failed_mods_1201", {})))
     if contained:
         m["contained_mods_1201"] = contained
+    causes = handler_failures_1201(text)
+    if causes:
+        m["handler_failures_1201"] = causes
     for key, names in legacy_failed_mods(text).items():
         if names:
             m[key] = names
@@ -175,6 +190,58 @@ def placed_jars(jars_text):
         if hit and hit.group(1) != "lib" and hit.group(2) != "<none>":
             path = hit.group(2).strip()
             out[re.split(r"[\\/]", path)[-1]] = path
+    return out
+
+
+FABRIC_LINE = re.compile(r"Fabric 1\.20\.1 mods: \d+ loaded, \d+ failed; loaded \[(.*?)\]; not loaded \[(.*?)\]")
+
+
+LEFT_OUT = re.compile(r"Legacy Connector: (.+?\.jar) is not loaded: (it needs [^\r\n]+)")
+
+
+def fabric_id(path):
+    """The id of a Fabric mod's jar as its container has it, or None."""
+    try:
+        with zipfile.ZipFile(path) as z:
+            ident = json.loads(z.read("fabric.mod.json").decode("utf-8-sig"), strict=False).get("id")
+            return ident.replace("-", "_") if isinstance(ident, str) else None
+    except (OSError, KeyError, ValueError, AttributeError, zipfile.BadZipFile, RuntimeError):
+        return None
+
+
+def fabric_mods(text, jars_text, errors, taken_out=None):
+    """The metrics of the jars verify.sh put into mods/fabric-1.20.1: a mod counts as loaded only when the runtime names it at the end of loading. A start
+    that ended earlier has loaded none; the mods FML blames keep their cause. taken_out: {jar file: reason} of fabric_drop.py."""
+    placed = {}
+    for line in (jars_text or "").splitlines():
+        hit = PLACED_JAR.match(line)
+        if hit and hit.group(1).startswith("fabric-") and hit.group(2) != "<none>":
+            path = hit.group(2).strip()
+            placed[fabric_id(path) or re.split(r"[\\/]", path)[-1]] = path
+    line = FABRIC_LINE.search(text)
+    if not placed and not line:
+        return {}
+    names = [[n for n in g.split(", ") if n] for g in line.groups()] if line else [[], []]
+    failed = {n: "translated, but Sinytra Connector did not load it" for n in names[1]}
+    for n in placed:
+        if n not in names[0] and n not in failed:
+            failed[n] = "not handed to Sinytra Connector" if line else "the start ended before the mods were loaded"
+    # a jar the lane keeps out because something it needs is not installed, and says so: no fault of the translation
+    needs = dict(LEFT_OUT.findall(text))
+    lacking = {n: needs[f] for n, f in ((n, re.split(r"[\\/]", p)[-1]) for n, p in placed.items()) if n in failed and f in needs}
+    for n in lacking:
+        del failed[n]
+    for n, why in (errors or {}).items():
+        if n.replace("-", "_") in failed:
+            failed[n.replace("-", "_")] = why
+    for n, path in placed.items():
+        why = (taken_out or {}).get(re.split(r"[\\/]", path)[-1])
+        if why and n in failed:
+            failed[n] = "ended the start, taken out: " + why
+    out = {"mods_loaded_fabric": len(names[0]), "mods_failed_fabric": len(failed), "failed_mods_fabric": failed}
+    if lacking:
+        out["mods_left_out_fabric"] = len(lacking)
+        out["left_out_mods_fabric"] = lacking
     return out
 
 
@@ -305,10 +372,12 @@ def legacy_failed_mods(text):
 def failures_note(metrics):
     """What went wrong in a run, in one line: the counts and the mods' names. Empty when nothing did."""
     parts = []
-    for key, names_key, label in (("mods_failed", "failed_mods", "legacy mod(s) failed"), ("mods_failed_1201", "failed_mods_1201", "1.20.1 mod(s) failed")):
+    for key, names_key, label in (("mods_failed", "failed_mods", "legacy mod(s) failed"), ("mods_failed_1201", "failed_mods_1201", "1.20.1 mod(s) failed"),
+                                  ("mods_failed_fabric", "failed_mods_fabric", "Fabric mod(s) failed")):
         names = list(metrics.get(names_key) or [])
         if key == "mods_failed_1201":
-            names += [n for n in metrics.get("contained_mods_1201") or [] if n not in names]
+            for more in ("contained_mods_1201", "handler_failures_1201"):
+                names += [n for n in metrics.get(more) or [] if n not in names]
         count = metrics.get(key, 0)
         if count or names:
             parts.append("%s %s%s" % (count or len(names), label, ": " + ", ".join(names) if names else ""))
@@ -369,6 +438,58 @@ def failed_mods_1201(text):
                 cause = lines[j + 1].strip()
             out.setdefault(key, cause[:300])
         break
+    return out
+
+
+HANDLER_FAILURES = re.compile(r"Legacy 1\.20\.1 mods (?:that cannot run here|whose load-phase handlers threw) \([^\r\n]*?\): \{([^\r\n]*)")
+
+
+def handler_failures_1201(text):
+    """{mod id: "phase: cause"} of the in-place mods whose load-phase handlers failed, from the two lists the runtime logs at load complete."""
+    out = {}
+    for hit in HANDLER_FAILURES.finditer(text):
+        starts = list(re.finditer(r"(?:^|, )([a-z][a-z0-9_.\-]*)=(?=[A-Za-z])", hit.group(1)))
+        for n, s in enumerate(starts):
+            end = starts[n + 1].start() if n + 1 < len(starts) else len(hit.group(1))
+            out[s.group(1)] = hit.group(1)[s.end():end].rstrip("}")[:300]
+    return out
+
+
+def suite_text(suite, suites_dir=None):
+    d = suites_dir or os.environ.get("VERIFY_SUITES_DIR") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "suites")
+    try:
+        with open(os.path.join(d, suite + ".txt"), encoding="utf-8") as f:
+            return f.read()
+    except OSError:
+        return ""
+
+
+EXPECTED_FAILURE = re.compile(r"^#\s*expected-failure:\s*(\S+)\s+/(.+)/\s+-\s*(\S.*)$", re.M)
+
+
+def without_expected_failures(metrics, suite, suites_dir=None):
+    """The metrics without the in-place mods that a suite file says cannot load there: lines '# expected-failure: <mod id> /<regex of the cause>/ - <reason>'.
+    Only that mod with that cause is taken out of mods_failed_1201 (and named in expected_failures); every other failing mod, and that one with another
+    cause, counts as before. A line whose mod did not fail that way is named in expected_failures_absent, so it can be removed."""
+    wanted = EXPECTED_FAILURE.findall(suite_text(suite, suites_dir))
+    if not wanted or not metrics or "expected_failures" in metrics:
+        return metrics
+    out = dict(metrics)
+    causes = dict(metrics.get("handler_failures_1201") or {})
+    met, absent = {}, []
+    for mod, cause, reason in wanted:
+        if metrics.get("mods_failed_1201", 0) > len(met) and re.search(cause, causes.get(mod, "")):
+            met[mod] = reason
+            del causes[mod]
+        else:
+            absent.append(mod)
+    out["expected_failures"] = met
+    if absent:
+        out["expected_failures_absent"] = absent
+    if met:
+        out["mods_failed_1201"] = metrics["mods_failed_1201"] - len(met)
+        out["handler_failures_1201"] = causes
+        out["contained_mods_1201"] = [n for n in metrics.get("contained_mods_1201") or [] if n not in met]
     return out
 
 
@@ -444,7 +565,13 @@ def format_table(rows):
         api = (r.get("metrics") or {}).get("api_only_jars")
         if api:
             lines.append("  %s note: no mod in it (API only), not named by the layer: %s" % (r["suite"], ", ".join(api)))
+        for name, why in sorted(((r.get("metrics") or {}).get("left_out_mods_fabric") or {}).items()):
+            lines.append("  %s note: Fabric mod left out, %s: %s" % (r["suite"], name, why))
         # without a baseline nothing is compared: say what failed to load, or a run that lost mods reads like a good one
+        for name, why in sorted(((r.get("metrics") or {}).get("expected_failures") or {}).items()):
+            lines.append("  %s note: expected failure of %s: %s" % (r["suite"], name, why))
+        for name in (r.get("metrics") or {}).get("expected_failures_absent") or []:
+            lines.append("  %s note: %s did not fail as the suite file expects; if it loads now, remove its line" % (r["suite"], name))
         failures = failures_note(r.get("metrics") or {}) if r["status"] in ("NEW", "FAIL") else ""
         if failures:
             lines.append("  %s %s: %s" % (r["suite"], r["status"], failures))
@@ -515,7 +642,7 @@ def main(argv):
                     return f.read()
             return None
 
-        print(json.dumps(parse_log(text, argv[3] if len(argv) > 3 else None, optional(4), optional(5), optional(6)), indent=1, sort_keys=True))
+        print(json.dumps(parse_log(text, argv[3] if len(argv) > 3 else None, optional(4), optional(5), optional(6), load(argv[7], {}) if len(argv) > 7 else None), indent=1, sort_keys=True))
         return 0
     if len(argv) >= 8 and argv[1] == "launches":
         def text(path):
@@ -531,7 +658,7 @@ def main(argv):
         return 0
     if len(argv) >= 5 and argv[1] == "compare":
         base = load(argv[2], {}).get(argv[3])
-        status, regs = compare(base, load(argv[4], {}), unstable_metrics(argv[3]), argv[3])
+        status, regs = compare(base, without_expected_failures(load(argv[4], {}), argv[3]), unstable_metrics(argv[3]), argv[3])
         print(json.dumps({"status": status, "regressions": regs}))
         return 0
     if len(argv) >= 6 and argv[1] == "result-write":
@@ -582,6 +709,7 @@ def main(argv):
             if r.get("skipped"):
                 rows.append({"suite": r["suite"], "status": "SKIP", "note": "missing jar: " + r["skipped"]})
                 continue
+            r = dict(r, metrics=without_expected_failures(r["metrics"], r["suite"]))
             # never record a server that ran out of memory or lost a jar: it falls through to the comparison and fails
             if update and r["metrics"].get("reached_selftest") and not r["metrics"].get("out_of_memory") and not r["metrics"].get("jars_not_located") \
                     and not r["metrics"].get("launch_problems") and not r["metrics"].get("discovery_failed"):

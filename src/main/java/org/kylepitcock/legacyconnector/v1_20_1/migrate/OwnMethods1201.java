@@ -4,6 +4,7 @@ import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
 import java.lang.reflect.Method;
+import java.util.function.Predicate;
 import javax.annotation.Nullable;
 
 /**
@@ -32,16 +33,32 @@ public final class OwnMethods1201 {
         }
     }
 
+    /** A method and the class that declares it. */
+    public record Own(Class<?> owner, MethodHandle handle) {}
+
+    /**
+     * The nearest instance method of that name and these parameters, answering a {@code returns} (or something narrower), that {@code type} or one of its
+     * super classes declares; the walk ends at the first class {@code within} refuses. Null when none does. A call of the handle is virtual.
+     */
+    @Nullable
+    public static Own nearest(Class<?> type, Predicate<Class<?>> within, String name, Class<?> returns, Class<?>... params) {
+        for (Class<?> c = type; c != null && c != Object.class && within.test(c); c = c.getSuperclass()) {
+            MethodHandle m = declared(c, name, returns, params);
+            // a static method has no receiver
+            if (m != null && m.type().parameterCount() == params.length + 1 && returns.isAssignableFrom(m.type().returnType())) return new Own(c, m);
+        }
+        return null;
+    }
+
+    /** The classes below the game's own ({@link #nearest}). */
+    public static boolean belowTheGame(Class<?> c) {
+        return !c.getName().startsWith("net.minecraft.");
+    }
+
     /** The virtual method of exactly that type {@code owner} itself declares, or null; no other method of the class is looked at. */
     @Nullable
     public static MethodHandle resolved(Class<?> owner, String name, MethodType type) {
-        try {
-            MethodHandles.Lookup lookup = MethodHandles.privateLookupIn(owner, MethodHandles.lookup());
-            MethodHandle handle = lookup.findVirtual(owner, name, type);
-            return lookup.revealDirect(handle).getDeclaringClass() == owner ? handle : null;
-        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
-            return null;
-        }
+        return org.kylepitcock.legacyconnector.util.OwnMethods.resolved(owner, name, type);
     }
 
     /** Calls the method on the receiver; what it throws comes through unchanged (a checked exception as the cause of an IllegalStateException). */

@@ -21,8 +21,9 @@ import org.objectweb.asm.tree.MethodNode;
  * adapter. The stack shape stays the same, so stack map frames stay valid.
  *
  * <p>Table: {@code legacyconnector/forward/<id>/call-redirects.tsv}, one rule per line: {@code kind TAB owner TAB name TAB descriptor TAB
- * targetClass TAB targetMethod}. Kind {@code virtual} applies to virtual and interface calls on any shim type (not on the mods' own classes;
- * the owner column is {@code *}); the target is {@code static targetMethod(Object receiver, <the descriptor's arguments>)}. Kind {@code static}
+ * targetClass TAB targetMethod}. Kind {@code virtual} applies to virtual and interface calls on any shim type (not on the mods' own classes)
+ * when the owner column is {@code *}, and on exactly one class when it is {@code =net/minecraft/...}; a {@code *} row needs its proof in
+ * {@code tools/dev/forward-rule-owners.tsv}. The target is {@code static targetMethod(Object receiver, <the descriptor's arguments>)}. Kind {@code static}
  * applies to {@code INVOKESTATIC} on exactly that owner (a legacy name, relocated like the descriptor) and keeps the descriptor. In the
  * descriptor, owner and target class {@code {S}} stands for the prefix of the forwarded shim and {@code {O}} for the version's own shim
  * prefix; the descriptor is the one after relocation.</p>
@@ -71,7 +72,9 @@ public final class ForwardRedirects {
                 } else if (op == Opcodes.INVOKEVIRTUAL || op == Opcodes.INVOKEINTERFACE || op == Opcodes.INVOKESPECIAL && !m.name.startsWith("<")) {
                     if (!m.owner.startsWith("legacyconnector/")) continue; // a mod's own method of that name is not ours to redirect
                     // kind "special": only a super call (invokespecial), whose target is the shim's own default; other calls dispatch to the mod's override
-                    Rule rule = rules.get((op == Opcodes.INVOKESPECIAL ? "special " : "virtual ") + m.name + m.desc);
+                    String kind = op == Opcodes.INVOKESPECIAL ? "special " : "virtual ";
+                    Rule rule = rules.get(kind + m.owner + "." + m.name + m.desc);
+                    if (rule == null) rule = rules.get(kind + m.name + m.desc);
                     if (rule == null) continue;
                     m.setOpcode(Opcodes.INVOKESTATIC);
                     m.owner = rule.targetClass();
@@ -102,7 +105,8 @@ public final class ForwardRedirects {
                         String desc = expand(f[3], v);
                         String key = isStatic
                                 ? "static " + v.linkPrefix() + org.kylepitcock.legacyconnector.loader.mapping.ForwardRenames.map(v, f[1]) + "." + f[2] + desc
-                                : f[0] + " " + f[2] + desc;
+                                // "=owner": only calls on that class; any other text there is a note, the rule holds for every class of the game with such a method
+                                : f[0] + " " + (f[1].startsWith("=") ? v.linkPrefix() + org.kylepitcock.legacyconnector.loader.mapping.ForwardRenames.map(v, f[1].substring(1)) + "." : "") + f[2] + desc;
                         out.put(key, new Rule(expand(f[4], v), f[5].strip(), isStatic));
                     }
                 } catch (IOException e) {

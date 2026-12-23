@@ -265,6 +265,19 @@ class FabricTranslatorTest {
         return Files.write(file, FabricTranslator.zip(Map.of("net/minecraft/world/entity/Entity.class", w.toByteArray())));
     }
 
+    @Test
+    void aDevelopmentLaunchNamesTheGamesClassesItself(@TempDir Path dir) throws Exception {
+        Path clean = gameJar(Files.createDirectories(dir.resolve("a b")).resolve("clean.jar"), "both"), host = gameJar(dir.resolve("a b/host.jar"), "both");
+        java.net.URL at = java.net.URI.create("jar:" + host.toUri() + "!/net/minecraft/world/entity/Entity.class").toURL();
+        try (GameCode game = GameCode.development(clean.toString(), at)) {
+            assertTrue(game.known());
+            assertEquals("clean.jar|host.jar", game.id());
+        }
+        assertEquals(GameCode.NONE, GameCode.development(null, at));
+        assertEquals(GameCode.NONE, GameCode.development(dir.resolve("none.jar").toString(), at));
+        assertEquals(GameCode.NONE, GameCode.development(clean.toString(), null));
+    }
+
     /** The handler of {@link #mixin} with an {@code INVOKE} point in {@code method}; whether its injection is kept. */
     private static boolean kept(GameCode game, String method, String target, int ordinal) {
         ClassNode n = node(mixin());
@@ -283,9 +296,29 @@ class FabricTranslatorTest {
         List<String> notes = new ArrayList<>();
         ClassNode out = node(ConnectorMixins.fit(w.toByteArray(), java.util.Set.of(), game, notes));
         boolean kept = out.methods.get(0).visibleAnnotations != null && !out.methods.get(0).visibleAnnotations.isEmpty();
-        assertEquals(kept ? 0 : 1, notes.size());
+        boolean optional = kept && Integer.valueOf(0).equals(value(out.methods.get(0).visibleAnnotations.get(0), "require"));
+        assertEquals(kept && !target.contains(";moved(") ? 0 : 1, notes.size());
+        assertEquals(kept && !target.contains(";gone("), optional, "Connector's doubts about a place that exists, or that it has to find, do not stop the start");
         assertEquals(kept ? 2 : 1, out.methods.size(), "the surrogate goes with its handler");
         return kept;
+    }
+
+    @Test
+    void anInjectorThatCapturesVariablesStaysRequired(@TempDir Path temp) throws Exception {
+        try (GameCode game = new GameCode(gameJar(temp.resolve("clean.jar"), "both"), gameJar(temp.resolve("patched.jar"), "both"))) {
+            for (boolean captures : new boolean[] {false, true}) {
+                ClassNode n = node(mixin());
+                ((AnnotationNode) n.invisibleAnnotations.get(0)).values.set(1, new ArrayList<>(List.of(Type.getObjectType("net/minecraft/world/entity/Entity"))));
+                AnnotationNode inject = n.methods.get(0).visibleAnnotations.get(0);
+                inject.values = new ArrayList<>(List.of("method", new ArrayList<>(List.of("tick()V")),
+                        "at", new ArrayList<>(List.of(at("value", "INVOKE", "target", "Lnet/minecraft/A;both()V")))));
+                if (captures) inject.values.addAll(List.of("locals", new String[] {MIXIN + "injection/callback/LocalCapture;", "CAPTURE_FAILHARD"}));
+                ClassWriter w = new ClassWriter(0);
+                n.accept(w);
+                AnnotationNode out = node(ConnectorMixins.fit(w.toByteArray(), java.util.Set.of(), game, new ArrayList<>())).methods.get(0).visibleAnnotations.get(0);
+                assertEquals(captures ? null : 0, value(out, "require"));
+            }
+        }
     }
 
     @Test
@@ -303,9 +336,177 @@ class FabricTranslatorTest {
         }
     }
 
+    /** The handler {@code h} of a redirect in {@code Entity.tick()}, as {@link ConnectorMixins} leaves it. */
+    private static MethodNode redirect(GameCode game, AnnotationNode at, MethodNode h) {
+        ClassNode n = node(mixin());
+        ((AnnotationNode) n.invisibleAnnotations.get(0)).values.set(1, new ArrayList<>(List.of(Type.getObjectType("net/minecraft/world/entity/Entity"))));
+        AnnotationNode redirect = new AnnotationNode(MIXIN + "injection/Redirect;");
+        redirect.values = new ArrayList<>(List.of("method", new ArrayList<>(List.of("tick()V")), "at", at));
+        h.visibleAnnotations = new ArrayList<>(List.of(redirect));
+        n.methods.clear();
+        n.methods.add(h);
+        ClassWriter w = new ClassWriter(0);
+        n.accept(w);
+        return node(ConnectorMixins.fit(w.toByteArray(), java.util.Set.of(), game, new ArrayList<>())).methods.get(0);
+    }
+
+    private static AnnotationNode at(Object... values) {
+        AnnotationNode at = new AnnotationNode(MIXIN + "injection/At;");
+        at.values = new ArrayList<>(List.of(values));
+        return at;
+    }
+
+    private static MethodNode handler(String desc, int locals, int... reads) {
+        MethodNode h = new MethodNode(Opcodes.ACC_PRIVATE, "handler", desc, null, null);
+        for (int slot : reads) {
+            h.visitVarInsn(Opcodes.ALOAD, slot);
+            h.visitInsn(Opcodes.POP);
+        }
+        h.visitInsn(Opcodes.RETURN);
+        h.visitMaxs(1, locals);
+        return h;
+    }
+
+    @Test
+    void aMovedRedirectLosesTheParametersItNeverReads(@TempDir Path temp) throws Exception {
+        try (GameCode game = new GameCode(gameJar(temp.resolve("clean.jar"), "both", "moved"), gameJar(temp.resolve("patched.jar"), "both"))) {
+            String s = "Ljava/lang/String;", desc = "(" + s + "J" + s + "D" + s + ")V";
+            // slots: this 0, String 1, long 2, String 4, double 5, String 7; a variable of the body at 8
+            MethodNode h = handler(desc, 9, 4);
+            h.instructions.insert(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ASTORE, 8));
+            h.instructions.insert(new org.objectweb.asm.tree.InsnNode(Opcodes.ACONST_NULL));
+            MethodNode out = redirect(game, at("value", "INVOKE", "target", "Lnet/minecraft/A;moved()V"), h);
+            assertEquals("(" + s + "J" + s + ")V", out.desc);
+            assertEquals(6, out.maxLocals);
+            List<Integer> vars = new ArrayList<>();
+            for (var in : out.instructions) if (in instanceof org.objectweb.asm.tree.VarInsnNode v) vars.add(v.var);
+            assertEquals(List.of(5, 4), vars, "the body's own variable moves down");
+            assertEquals(List.of(0, 1, 2, 4), out.localVariables.stream().map(v -> v.index).sorted().toList());
+            // the last one is read, or the place is where it was: nothing to fit
+            assertEquals(desc, redirect(game, at("value", "INVOKE", "target", "Lnet/minecraft/A;moved()V"), handler(desc, 8, 7)).desc);
+            assertEquals(desc, redirect(game, at("value", "INVOKE", "target", "Lnet/minecraft/A;both()V"), handler(desc, 8)).desc);
+        }
+    }
+
+    @Test
+    void everyParameterOfAHandlerHasALocalVariableEntry() {
+        MethodNode h = handler("(Ljava/lang/String;JLjava/lang/String;)V", 5);
+        var start = new org.objectweb.asm.tree.LabelNode();
+        var end = new org.objectweb.asm.tree.LabelNode();
+        h.instructions.insert(start);
+        h.instructions.add(end);
+        h.localVariables = new ArrayList<>(List.of(new org.objectweb.asm.tree.LocalVariableNode("name", "Ljava/lang/String;", null, start, end, 1)));
+        MethodNode out = redirect(GameCode.NONE, at("value", "HEAD"), h);
+        assertEquals(List.of("0 this", "1 name", "2 lc$arg1", "4 lc$arg2"), out.localVariables.stream().map(v -> v.index + " " + v.name).sorted().toList());
+        assertEquals(3, out.parameters.size());
+    }
+
+    @Test
+    void constantsAndConstructionsArePlacesToo(@TempDir Path temp) throws Exception {
+        ClassWriter w = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        w.visit(Opcodes.V21, Opcodes.ACC_PUBLIC, "net/minecraft/world/entity/Entity", null, "java/lang/Object", null);
+        var m = w.visitMethod(Opcodes.ACC_PUBLIC, "tick", "()V", null, null);
+        m.visitCode();
+        m.visitInsn(Opcodes.FCONST_1);
+        m.visitInsn(Opcodes.POP);
+        m.visitLdcInsn(5F);
+        m.visitInsn(Opcodes.POP);
+        m.visitTypeInsn(Opcodes.NEW, "net/minecraft/B");
+        m.visitLdcInsn("x");
+        m.visitMethodInsn(Opcodes.INVOKESPECIAL, "net/minecraft/B", "<init>", "(Ljava/lang/String;)V", false);
+        m.visitInsn(Opcodes.RETURN);
+        m.visitMaxs(0, 0);
+        m.visitEnd();
+        w.visitEnd();
+        Path jar = temp.resolve("game.jar");
+        java.nio.file.Files.write(jar, FabricTranslator.zip(Map.of("net/minecraft/world/entity/Entity.class", w.toByteArray())));
+        try (GameCode game = new GameCode(jar, jar)) {
+            for (var e : Map.of("floatValue=1.0F", true, "floatValue=5.0F", true, "floatValue=3.0F", false, "intValue=0", true, "nullValue=true", true).entrySet()) {
+                MethodNode out = redirect(game, at("value", "CONSTANT", "args", new ArrayList<>(List.of(e.getKey()))), handler("()V", 1));
+                assertEquals(e.getValue(), out.visibleAnnotations != null && !out.visibleAnnotations.isEmpty(), e.getKey());
+            }
+            for (var e : Map.of("(Ljava/lang/String;)Lnet/minecraft/B;", true, "()Lnet/minecraft/B;", false, "net/minecraft/B", true, "net/minecraft/C", false).entrySet()) {
+                MethodNode out = redirect(game, at("value", "NEW", "target", e.getKey()), handler("()V", 1));
+                assertEquals(e.getValue(), out.visibleAnnotations != null && !out.visibleAnnotations.isEmpty(), e.getKey());
+            }
+        }
+    }
+
+    @Test
+    void aVariableOfAKindTheMethodDoesNotHaveIsNoPlace(@TempDir Path temp) throws Exception {
+        ClassWriter w = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        w.visit(Opcodes.V21, Opcodes.ACC_PUBLIC, "net/minecraft/world/entity/Entity", null, "java/lang/Object", null);
+        var m = w.visitMethod(Opcodes.ACC_PUBLIC, "tick", "()V", null, null);
+        m.visitCode();
+        m.visitInsn(Opcodes.FCONST_1);
+        m.visitVarInsn(Opcodes.FSTORE, 1);
+        m.visitInsn(Opcodes.RETURN);
+        m.visitMaxs(0, 0);
+        m.visitEnd();
+        w.visitEnd();
+        Path jar = temp.resolve("game.jar");
+        Files.write(jar, FabricTranslator.zip(Map.of("net/minecraft/world/entity/Entity.class", w.toByteArray())));
+        try (GameCode game = new GameCode(jar, jar)) {
+            for (String kind : List.of("F STORE true", "D STORE false", "F LOAD false")) {
+                String[] k = kind.split(" ");
+                ClassNode n = node(mixin());
+                ((AnnotationNode) n.invisibleAnnotations.get(0)).values.set(1, new ArrayList<>(List.of(Type.getObjectType("net/minecraft/world/entity/Entity"))));
+                AnnotationNode change = new AnnotationNode(MIXIN + "injection/ModifyVariable;");
+                change.values = new ArrayList<>(List.of("method", new ArrayList<>(List.of("tick()V")), "at", at("value", k[1])));
+                MethodNode h = new MethodNode(Opcodes.ACC_PRIVATE, "handler", "(" + k[0] + ")" + k[0], null, null);
+                h.visitVarInsn(k[0].equals("F") ? Opcodes.FLOAD : Opcodes.DLOAD, 1);
+                h.visitInsn(k[0].equals("F") ? Opcodes.FRETURN : Opcodes.DRETURN);
+                h.visitMaxs(2, 3);
+                h.visibleAnnotations = new ArrayList<>(List.of(change));
+                n.methods.clear();
+                n.methods.add(h);
+                ClassWriter out = new ClassWriter(0);
+                n.accept(out);
+                MethodNode fitted = node(ConnectorMixins.fit(out.toByteArray(), java.util.Set.of(), game, new ArrayList<>())).methods.get(0);
+                assertEquals(Boolean.parseBoolean(k[2]), fitted.visibleAnnotations != null && !fitted.visibleAnnotations.isEmpty(), kind);
+            }
+        }
+    }
+
     private static byte[] nesting(String id, String path, byte[] inner) throws Exception {
         return FabricTranslator.zip(Map.of("fabric.mod.json", bytes("{\"id\":\"" + id + "\",\"version\":\"1\",\"jars\":[{\"file\":"
                 + new JsonPrimitive(path) + "}]}"), path, inner));
+    }
+
+    @Test
+    void membersOfTheOtherSideAreTakenOut() {
+        ClassNode n = node(mixin());
+        String environment = "Lnet/fabricmc/api/Environment;", type = "Lnet/fabricmc/api/EnvType;";
+        int before = n.methods.size();
+        MethodNode client = new MethodNode(Opcodes.ACC_PRIVATE, "offset", "()D", null, null), server = new MethodNode(Opcodes.ACC_PRIVATE, "console", "()V", null, null);
+        client.visitAnnotation(environment, false).visitEnum("value", type, "CLIENT");
+        client.visitMethodInsn(Opcodes.INVOKESTATIC, "net/minecraft/client/Minecraft", "getInstance", "()Lnet/minecraft/client/Minecraft;", false);
+        client.visitInsn(Opcodes.POP);
+        client.visitInsn(Opcodes.DCONST_0);
+        client.visitInsn(Opcodes.DRETURN);
+        client.visitMaxs(2, 1);
+        server.visitAnnotation(environment, false).visitEnum("value", type, "SERVER");
+        server.visitInsn(Opcodes.RETURN);
+        server.visitMaxs(0, 1);
+        n.methods.addAll(List.of(client, server));
+        ClassWriter w = new ClassWriter(0);
+        n.accept(w);
+        byte[] data = w.toByteArray();
+        for (String side : List.of("SERVER", "CLIENT")) {
+            ClassNode out = node(FabricTranslator.withoutOtherSide(data, side));
+            assertEquals(before + 1, out.methods.size());
+            assertEquals(side.equals("SERVER"), out.methods.stream().anyMatch(m -> m.name.equals("console")));
+        }
+        assertEquals(before + 2, node(FabricTranslator.withoutOtherSide(data, null)).methods.size());
+    }
+
+    @Test
+    void callsToFabricApisAccessorsGetTheirNamesOf1211() throws Exception {
+        FabricNames names = new FabricNames(table());
+        String owner = "net/fabricmc/fabric/mixin/object/builder/";
+        assertEquals("getProperties", names.mapMethodName(owner + "AbstractBlockAccessor", "getSettings", "()Lnet/minecraft/class_4970$class_2251;"));
+        assertEquals("getDestroyTime", names.mapMethodName(owner + "AbstractBlockSettingsAccessor", "getHardness", "()F"));
+        assertEquals("getHardness", names.mapMethodName("my/Mod", "getHardness", "()F"));
     }
 
     @Test
@@ -402,6 +603,39 @@ class FabricTranslatorTest {
                 bytes("{\"id\":\"" + id + "\",\"version\":\"1\",\"depends\":{\"minecraft\":\"1.20.1\"}}")));
     }
 
+    /** A library for 1.21.1 in Fabric's own form: intermediary names, the mixin in a nested jar, its members in an interface. */
+    @Test
+    void whatAnInstalledFabricModAddsThroughAnInterfaceIsKnownInMojangsNames(@TempDir Path temp) throws Exception {
+        ClassWriter api = new ClassWriter(0);
+        api.visit(Opcodes.V17, Opcodes.ACC_PUBLIC | Opcodes.ACC_INTERFACE | Opcodes.ACC_ABSTRACT, "lib/Api", null, "java/lang/Object", null);
+        api.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_ABSTRACT, "standingOn", "(Lnet/minecraft/class_2248;)Z", null, null).visitEnd();
+        api.visitEnd();
+        ClassWriter w = new ClassWriter(0);
+        w.visit(Opcodes.V17, Opcodes.ACC_PUBLIC | Opcodes.ACC_ABSTRACT, "lib/mixin/EntityMixin", null, "java/lang/Object", new String[] {"lib/Api"});
+        var a = w.visitAnnotation(MIXIN + "Mixin;", false).visitArray("value");
+        a.visit(null, org.objectweb.asm.Type.getObjectType("net/minecraft/class_1297"));
+        a.visitEnd();
+        w.visitEnd();
+        byte[] inner = FabricTranslator.zip(Map.of("lib/Api.class", api.toByteArray(), "lib/mixin/EntityMixin.class", w.toByteArray()));
+        Path jar = temp.resolve("lib.jar"), connector = temp.resolve("connector.jar");
+        Files.write(jar, FabricTranslator.zip(Map.of("fabric.mod.json", bytes("{\"id\":\"lib\"}"), "META-INF/jars/inner.jar", inner)));
+        Files.write(connector, FabricTranslator.zip(Map.of("mappings/mappings.tiny", bytes("v1\tofficial\tintermediary\tmojang\n"
+                + "CLASS\ta\tnet/minecraft/class_2248\tnet/minecraft/world/level/block/Block\nCLASS\td\tnet/minecraft/class_1297\tnet/minecraft/world/entity/Entity\n"
+                + "METHOD\td\t()V\ta\tmethod_5773\ttick\nFIELD\td\tI\tb\tfield_1\tx\nFIELD\td\tLa;\tb\tfield_1\ty\n"))));
+        FabricNameTable host = FabricNameTable.installed(connector);
+        assertEquals("tick", host.member("method_5773", "()V"));
+        assertEquals("y", host.member("field_1", "Lnet/minecraft/class_2248;"), "an id of two members, told apart by the descriptor");
+        FabricNames names = new FabricNames(host);
+        try {
+            org.kylepitcock.legacyconnector.loader.transform.NativeClasses1201.setJars(List.of(jar), names::renameClass);
+            var added = FabricLane.mixinAdditions(List.of(jar)).get("lib/mixin/EntityMixin");
+            assertEquals(List.of("net/minecraft/world/entity/Entity"), added.mixinTargets);
+            assertEquals(java.util.Set.of("standingOn(Lnet/minecraft/world/level/block/Block;)Z"), added.mixinMethods);
+        } finally {
+            org.kylepitcock.legacyconnector.loader.transform.NativeClasses1201.setJars(List.of());
+        }
+    }
+
     private static FabricLane launch(Path mods, int translated) throws Exception {
         System.clearProperty(FabricLane.CONNECTOR_LOCATIONS);
         FabricLane lane = new FabricLane(table());
@@ -447,6 +681,23 @@ class FabricTranslatorTest {
         assertTrue(Files.exists(mods.resolve("open.jar")), "Connector's own business");
         assertEquals(1, lane.loaded.size(), lane.loaded.toString());
         assertTrue(lane.loaded.get(0).startsWith("open.jar: left to Sinytra Connector") && lane.loaded.get(0).contains(FabricLane.FOLDER), lane.loaded.get(0));
+    }
+
+    @Test
+    void whatThePlayerHasToInstallIsSaid(@TempDir Path mods) throws Exception {
+        installConnector(mods);
+        Files.write(mods.resolve("kotlin.jar"), FabricTranslator.zip(Map.of("fabric.mod.json", bytes("{\"id\":\"fabric-language-kotlin\",\"version\":\"1.14.4\"}"),
+                "META-INF/MANIFEST.MF", bytes("Manifest-Version: 1.0\r\nFabric-Mapping-Namespace: official\r\n\r\n"))));
+        Files.write(Files.createDirectories(mods.resolve(FabricLane.FOLDER)).resolve("user.jar"), FabricTranslator.zip(Map.of(
+                "fabric.mod.json", bytes("{\"id\":\"user\",\"version\":\"1\"}"), "my/Mod.class", bytes("io/github/fabricators_of_create/porting_lib/A"))));
+        FabricLane lane = new FabricLane(table());
+        lane.collect(mods, true);
+        lane.run(mods.resolve("cache"), ShimIndex.empty(), List.of(), "test");
+        assertEquals(2, lane.notLoaded.size(), lane.notLoaded.toString());
+        assertEquals(2, lane.notices.size(), lane.notices.toString());
+        assertTrue(lane.notices.get(0).contains("1.13.x"), lane.notices.get(0));
+        assertTrue(lane.notices.get(1).startsWith("user.jar is not loaded: it needs Porting Lib"), lane.notices.get(1));
+        assertEquals(List.of(), lane.loaded);
     }
 
     private static void installConnector(Path mods) throws Exception {

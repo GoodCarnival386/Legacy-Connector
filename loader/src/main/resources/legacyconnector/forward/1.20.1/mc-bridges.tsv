@@ -145,6 +145,8 @@ net/minecraft/world/entity/Entity	getPassengersRidingOffset	()D	getPassengerAtta
 net/minecraft/world/entity/Entity	getPassengersRidingOffset	()D	getPassengersRidingOffset	()D	-	mark:LegacyPassengerOffsetSource	-
 net/minecraft/world/entity/Entity	getMyRidingOffset	()D	getVehicleAttachmentPoint	(Lnet/minecraft/world/entity/Entity;)Lnet/minecraft/world/phys/Vec3;	-	OverrideHooks1201.vehiclePointBelow	-
 net/minecraft/world/entity/Entity	getMyRidingOffset	()D	getMyRidingOffset	()D	-	mark:LegacyMyRidingOffsetSource	-
+# PostChain.addPass takes the linear filter flag since 1.20.5: a chain that makes passes of its own (for its own uniforms) is asked while the chain loads
+net/minecraft/client/renderer/PostChain	addPass	(Ljava/lang/String;Lcom/mojang/blaze3d/pipeline/RenderTarget;Lcom/mojang/blaze3d/pipeline/RenderTarget;)Lnet/minecraft/client/renderer/PostPass;	addPass	(Ljava/lang/String;Lcom/mojang/blaze3d/pipeline/RenderTarget;Lcom/mojang/blaze3d/pipeline/RenderTarget;Z)Lnet/minecraft/client/renderer/PostPass;	-	-	-
 net/minecraft/world/entity/Entity	lerpTo	(DDDFFIZ)V	lerpTo	(DDDFFI)V	0,1,2,3,4,5,OverrideHooks1201.teleportFlag@5	-	-
 net/minecraft/world/entity/Entity	ignoreExplosion	()Z	ignoreExplosion	(Lnet/minecraft/world/level/Explosion;)Z	-	-	-
 net/minecraft/world/entity/LivingEntity	getExperienceReward	()I	getBaseExperienceReward	()I	-	-	-
@@ -319,3 +321,5 @@ net/minecraft/world/effect/MobEffect	getCurativeItems	()Ljava/util/List;	fillEff
 net/minecraft/world/level/block/entity/BlockEntity	getRenderBoundingBox	()Lnet/minecraft/world/phys/AABB;	getRenderBoundingBox	()Lnet/minecraft/world/phys/AABB;	-	mark:RenderBox1201$Own	-
 # who can wear an item: asked about a living entity since 1.21
 net/minecraft/world/item/Item	canEquip	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/EquipmentSlot;Lnet/minecraft/world/entity/Entity;)Z	canEquip	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/EquipmentSlot;Lnet/minecraft/world/entity/LivingEntity;)Z	-	-	-
+# a mod's own armor layer that names the armor texture (Forge's hook of the layer, to 1.20.1)
+net/minecraft/client/renderer/entity/layers/HumanoidArmorLayer	getArmorResource	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/EquipmentSlot;Ljava/lang/String;)Lnet/minecraft/resources/ResourceLocation;	getArmorResource	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/EquipmentSlot;Ljava/lang/String;)Lnet/minecraft/resources/ResourceLocation;	-	mark:LegacyArmorResource	-

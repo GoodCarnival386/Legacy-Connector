@@ -7,5 +7,6 @@ public final class ModHooks {
     public static void install() {
         org.kylepitcock.legacyconnector.compat.mods.chromaticraft.RenderTileReset.install();
         org.kylepitcock.legacyconnector.compat.mods.betterstrongholds.StrongholdLocating.install();
+        org.kylepitcock.legacyconnector.compat.mods.thaumcraft.Tc4ObjectTags.install();
     }
 }

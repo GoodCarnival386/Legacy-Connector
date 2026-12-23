@@ -25,7 +25,7 @@ import org.kylepitcock.legacyconnector.loader.synth.LegacyHierarchyData;
  * forward/&lt;id&gt;/member-renames.tsv    same SRG id, other name (tools/gen_forward_164.py)
  * forward/&lt;id&gt;/member-manual.tsv     hand written
  * </pre>
- * Lines (tab separated, 1.6.4 names): {@code M owner name desc newName} and {@code F owner name newName}. The owner is the declaring
+ * Lines (tab separated, 1.6.4 names): {@code M owner name desc newName} and {@code F owner name newName}; {@code I srgId newName} names an SRG id in a string. The owner is the declaring
  * class; a call through any subtype matches, the lookup walks the 1.6.4 supertypes ({@code supers}), so a mod's own subclass of
  * {@code TileEntity} that declares or calls {@code onInventoryChanged()} is renamed as well.
  */
@@ -37,6 +37,8 @@ public final class ForwardMembers {
     private final Map<String, String> methods = new HashMap<>();
     /** {@code owner.name} to the new name. */
     private final Map<String, String> fields = new HashMap<>();
+    /** SRG ids whose meaning changed later, to the name the member they had then has now: for ids in strings, which name no owner. */
+    private final Map<String, String> ids = new HashMap<>();
     /** Call-site rewrites (the manual table's R, G and C lines) by {@code owner.name+desc}, {@code owner.field}, {@code owner.<init>+desc}. */
     private final Map<String, String[]> calls = new HashMap<>();
     private final Map<String, String[]> fieldCalls = new HashMap<>();
@@ -87,6 +89,7 @@ public final class ForwardMembers {
         String[] p = line.stripTrailing().split("\t");
         if (p[0].equals("M") && p.length >= 5) methods.put(p[1] + "." + p[2] + p[3], p[4].strip());
         else if (p[0].equals("F") && p.length >= 4) fields.put(p[1] + "." + p[2], p[3].strip());
+        else if (p[0].equals("I") && p.length >= 3) ids.put(p[1], p[2].strip());
         else if (p[0].equals("R") && p.length >= 5) calls.put(p[1] + "." + p[2] + p[3], p);
         else if (p[0].equals("G") && p.length >= 4) fieldCalls.put(p[1] + "." + p[2], p);
         else if (p[0].equals("S") && p.length >= 7) {
@@ -125,6 +128,11 @@ public final class ForwardMembers {
 
     public Map<String, String> methodRules() {
         return methods;
+    }
+
+    /** The name an SRG id in a string (reflection) stands for when a later version gave the id to another member, else null. */
+    public String reflectedId(String id) {
+        return ids.get(id);
     }
 
     public Map<String, String> fieldRules() {

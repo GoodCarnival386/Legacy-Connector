@@ -221,9 +221,15 @@ public class World implements IBlockAccess {
 
     public static WorldProvider mcc$get$provider(World w) {
         WorldProvider p = w.mcc$provider;
-        if (p != null) return p;
+        if (p != null && !mcc$registeredSince(w, p)) return p;
         synchronized (w) {
-            if (w.mcc$provider != null) return w.mcc$provider;
+            p = w.mcc$provider;
+            if (p != null) {
+                if (!mcc$registeredSince(w, p)) return p;
+                w.mcc$provider = null;
+                w.mcc$placeholder = false;
+                w.mcc$providerFailed = false;
+            }
             // the provider being built, for the mod's own registerWorldChunkManager (same thread, the lock is held); other threads (world
             // generation workers, the level load event) wait for the lock instead of seeing a provider whose controller is not built yet
             if (w.mcc$building != null) return w.mcc$building;
@@ -253,8 +259,9 @@ public class World implements IBlockAccess {
                 }
             } catch (RuntimeException | LinkageError e) {
                 w.mcc$providerFailed = true;
+                w.mcc$placeholder = org.kylepitcock.legacyconnector.v1_7_10.dimension.LegacyDimensions.placeholderFailed(created.dimensionId, e);
                 w.mcc$provider = created; // stays, half built
-                throw e;
+                if (!w.mcc$placeholder) throw e;
             } finally {
                 w.mcc$building = null;
             }
@@ -264,6 +271,14 @@ public class World implements IBlockAccess {
     }
 
     private WorldProvider mcc$building;
+
+    /** The half-built provider belongs to a placeholder dimension (a provider type no mod had registered a dimension for). */
+    private volatile boolean mcc$placeholder;
+
+    /** A mod registered the placeholder's dimension after its provider failed: the provider is built again, now with the dimension's data. */
+    private static boolean mcc$registeredSince(World w, WorldProvider p) {
+        return w.mcc$placeholder && legacyconnector.v1_7_10.net.minecraftforge.common.DimensionManager.mcc$registered(p.dimensionId);
+    }
 
     /** True if the mod's world provider threw while being attached to this world (it stays, half built, as {@code provider}). */
     public boolean mcc$providerFailed;
@@ -1504,7 +1519,7 @@ public class World implements IBlockAccess {
         BlockPos p = pos(x, y, z);
         if (!mcc$hasChunkAt(p)) return defaultValue;
         Direction d = side.mcc$modern();
-        return d != null && lvl().getBlockState(p).isFaceSturdy(lvl(), p, d);
+        return d != null && org.kylepitcock.legacyconnector.core.SolidFaces.isSideSolid(lvl().getBlockState(p), lvl(), p, d);
     }
 
     public boolean isSideSolid(int x, int y, int z, ForgeDirection side) {
@@ -2501,6 +2516,10 @@ public class World implements IBlockAccess {
 
     /** Boxes of the blocks colliding with {@code box} (entity colliders such as boats are not included). */
     public List getCollidingBoundingBoxes(Entity entity, AxisAlignedBB box) {
+        return mcc$blockCollisions(entity, box);
+    }
+
+    private List mcc$blockCollisions(Entity entity, AxisAlignedBB box) {
         List<AxisAlignedBB> out = new ArrayList<>();
         var modernEntity = entity == null ? null : entity.mcc$entity();
         for (var shape : lvl().getBlockCollisions(modernEntity, box.mcc$modern())) {
@@ -3731,8 +3750,12 @@ public class World implements IBlockAccess {
         return false;
     }
 
+    /**
+     * The block boxes colliding with {@code box}, for no entity. As in 1.7.10 this is a query of its own and never goes through
+     * {@link #getCollidingBoundingBoxes}: a coremod that replaces that method always got an entity there and reads it without a check.
+     */
     public java.util.List func_147461_a(AxisAlignedBB box) {
-        return getCollidingBoundingBoxes(null, box);
+        return mcc$blockCollisions(null, box);
     }
 
     /** The scheduled block updates of the chunk (and two blocks around it), optionally removing them; null when there are none. */
@@ -3859,8 +3882,9 @@ public class World implements IBlockAccess {
         return isAnyLiquid(box);
     }
 
-    /** Sets the light level stored for a block position; the modern engine computes light itself, so this does nothing. */
+    /** The modern light engine computes light itself; a written block light has it look at the block again ({@code LightRecheck.written}). */
     public void setLightValue(EnumSkyBlock type, int x, int y, int z, int value) {
+        if (type == EnumSkyBlock.Block && lvl() instanceof Level live) org.kylepitcock.legacyconnector.core.network.LightRecheck.written(live, pos(x, y, z), value);
     }
 
     /** The local difficulty at the point ({@link #func_147473_B} of its block). */

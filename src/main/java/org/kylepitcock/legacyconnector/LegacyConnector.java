@@ -231,6 +231,7 @@ public final class LegacyConnector {
         }
         org.kylepitcock.legacyconnector.core.SilentFailureChecks.register();
         org.kylepitcock.legacyconnector.core.SelfTestWatchdogGuard.register();
+        org.kylepitcock.legacyconnector.core.SelfTestStalls.register();
         LegacyMods.registerPlatform(new Platform1710());
         LegacyMods.registerPlatform(new org.kylepitcock.legacyconnector.v1_12_2.Platform1122());
         LegacyMods.registerPlatform(new org.kylepitcock.legacyconnector.vb1_7_3.PlatformB173());
@@ -315,6 +316,7 @@ public final class LegacyConnector {
         org.kylepitcock.legacyconnector.core.NativeMods.startOptional("biolith", () -> org.kylepitcock.legacyconnector.compat.biolith.BiolithEnd.init());
         if (FMLEnvironment.dist.isClient()) org.kylepitcock.legacyconnector.core.client.StitchedAtlases.register(modBus);
         if (FMLEnvironment.dist.isClient()) org.kylepitcock.legacyconnector.core.client.FrameStallLog.register();
+        if (FMLEnvironment.dist.isClient()) org.kylepitcock.legacyconnector.v1_7_10.client.DrawStats.install();
         if (FMLEnvironment.dist.isClient()) org.kylepitcock.legacyconnector.core.client.LateProjectileRemoval.register();
         if (FMLEnvironment.dist.isClient()) org.kylepitcock.legacyconnector.v1_7_10.client.Client1710.register(modBus);
         if (FMLEnvironment.dist.isClient()) org.kylepitcock.legacyconnector.v1_12_2.client.Client1122.register(modBus);

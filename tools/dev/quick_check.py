@@ -18,6 +18,7 @@ Exit code 1 and one line per problem. Checks (the test or task that would fail):
   access    a test class overrides a shim method with weaker access than public: the build widens the shim
   removed   a member of the hand-written shim that tools/dev/shim-members.txt.gz lists is gone, or has other types (check_shim_members.py)
   duplicate the same method twice in a class (merges)
+  unknown   a method uses a plain lower-case name that neither it nor its class declares, as after a parameter was renamed (javac)
   boot      a test starts the game's registries without a list of mods: it fails when it is the first of a run, and the later ones with it
   lambda    a lambda or method reference for an interface of ours that had one abstract method and now has none or several (javac of a file nobody changed)
 and the scripts of ./gradlew check that need no build. It reads sources (javasource.py): a type it cannot tell is skipped, so "ok" is not the gate.
@@ -29,14 +30,14 @@ import collections, functools, glob, json, os, re, shutil, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor
 from check_forward_tables import OWN_PACKAGES, STAGE_PACKAGES
 from check_shim_members import read_snapshot
-from javasource import IDENT, KEYWORDS, PRIMITIVES, ROOT, ROOTS, Repo, Source, Type, Walker
+from javasource import IDENT, KEYWORDS, OPEN, PRIMITIVES, ROOT, ROOTS, Repo, Source, Type, Walker
 
 FORWARD = "loader/src/main/resources/legacyconnector/forward"
 LAYER = "org/kylepitcock/legacyconnector/"
 MIGRATE = LAYER + "v1_20_1/migrate/"
 FLAGS = ["src/main/java/" + LAYER + "core/flags/Flags.java", "src/main/java/" + LAYER + "compat/CompatFlags.java", "loader/src/main/java/" + LAYER + "loader/LoaderFlags.java"]
 SWITCH_PAGE = "docs/wiki/Diagnostic-Switches.md"
-SCRIPTS = ["check_forward_tables.py", "check_mod_specific.py", "check_mixin_wrap_types.py", "check_layer_priority.py", "check_name_lists.py",
+SCRIPTS = ["check_forward_tables.py", "check_mod_specific.py", "check_mixin_wrap_types.py", "check_exclusive_injectors.py", "check_layer_priority.py", "check_name_lists.py",
            "check_runtime_resources.py --before-build", "gen_block_hosts.py --check", "gen_projectile_host.py --check", "check_mixin_targets.py --any"]
 ALWAYS_EARLY = {"net/minecraft/resources/ResourceLocation", "net/minecraft/resources/ResourceKey", "net/minecraft/core/registries/Registries"}
 repo = Repo()
@@ -435,6 +436,88 @@ def duplicates(src):
 
 
 # --- users of a changed class in files nobody changed
+# --- names nothing declares (a parameter renamed, its uses not)
+PLAIN = {"java/lang/Object", "java/lang/Record", "java/lang/Enum", "java/lang/Exception", "java/lang/RuntimeException", "java/lang/Throwable", "java/lang/Error", "java/lang/Thread"}
+CONTEXTUAL = {"record", "sealed", "permits", "when", "var", "yield", "non", "with", "to"}
+
+
+def inherited(ty):
+    """Names of the fields a type sees through itself and its super classes, or None when one of those has no source here."""
+    names, seen = set(), set()
+    for s in {ty.name} | repo.all_supers(ty.name):
+        x = repo.load(s) or (ty if s == ty.name else None)
+        if x: names |= set(x.fields) | {m.name[8:] for m in x.methods if m.name.startswith("mcc$get$")}
+    while ty and ty.name not in seen:
+        seen.add(ty.name)
+        if not ty.extends: return names
+        up = ty.super() or (("java/lang/" + ty.extends[0][0]) if len(ty.extends[0]) == 1 else None)
+        if up in PLAIN: return names
+        ty = repo.load(up) if up else None
+    return None
+
+
+def declared_in(src, a, b):
+    """Every name tokens a to b may declare, wherever in them: locals, patterns, parameters of lambdas and local classes, labels."""
+    t, out, around = src.tok, set(), ["{"]
+    for i in range(a, b):
+        x, p, n = t[i], t[i - 1], t[i + 1]
+        if x in OPEN: around.append("for" if t[i - 1] == "for" else x)
+        elif x in (")", "]", "}") and len(around) > 1: around.pop()
+        if not IDENT.match(x) or x in KEYWORDS: continue
+        if n == "->" or n == ":" and p in (";", "{", "}", ")"): out.add(x)
+        elif p == "," and (n == "=" or n in (",", ";", "[") and around[-1] in ("{", "for")): out.add(x)  # int a, b = 1;
+        elif p == "." and t[i - 2] == "." or p == "]" and t[i - 2] == "[" or p in PRIMITIVES or IDENT.match(p) and p not in KEYWORDS: out.add(x)
+        elif p == ">":
+            k, depth = i - 1, 0
+            while k > a:
+                depth += (t[k] == ">") - (t[k] == "<")
+                if not depth or not (t[k] in ("<", ">", ",", ".", "?", "&", "[", "]", "extends", "super", "@") or t[k] in PRIMITIVES or IDENT.match(t[k]) and t[k] not in KEYWORDS): break
+                k -= 1
+            if t[k] == "<" and IDENT.match(t[k - 1]): out.add(x)
+        elif p in ("(", ",") and n in (")", ","):  # (a, b) ->
+            k = i
+            while t[k] == "," or IDENT.match(t[k]): k += 1
+            if t[k] == ")" and t[k + 1] == "->": out.add(x)
+    return out
+
+
+def unknowns(src):
+    """(token, name) of each plain lower-case name in a method that nothing declares. What an unseen super class may declare is left out."""
+    t, out = src.tok, []
+    statics = set(re.findall(r"(?m)^import\s+static\s+[\w.]+\.(\w+|\*)\s*;", src.text))
+    if "*" in statics: return out
+    for ty in src.all:
+        fields, o = set(statics), ty
+        while o and fields is not None:
+            f = inherited(o); fields = None if f is None else fields | f; o = o.outer
+        for m in ty.methods if fields is not None else ():
+            if not m.body: continue
+            known, unseen = {n for _, n in m.params} | fields | declared_in(src, *m.body), []
+            for i in range(*m.body):  # an anonymous class sees the fields of its super class
+                if t[i] != "new": continue
+                base, j = src.name_at(i + 1)
+                if not base or t[j] != "(" or t[src.match[j] + 1] != "{": continue
+                up = repo.load(src.resolve(base, ty) or "")
+                f = inherited(up) if up else None
+                if f is None: unseen.append((src.match[j] + 1, src.match[src.match[j] + 1]))
+                else: known |= f
+            i = m.body[0]
+            while i < m.body[1]:
+                x, p, n = t[i], t[i - 1], t[i + 1]
+                if x == "@" and n != "interface": i = src.annotation(i); continue
+                if IDENT.match(x) and x[0].islower() and x not in known and x not in KEYWORDS and x not in PRIMITIVES and x not in CONTEXTUAL and n != "(" \
+                        and not (p in (".", "break", "continue", "case", "new") or p == "::" or p == ":" and t[i - 2] == ":") and not any(a < i < b for a, b in unseen) and not src.resolve([x], ty):
+                    j = i
+                    while t[j + 1] == "." and IDENT.match(t[j + 2]) and t[j + 2][0].islower(): j += 2
+                    if not (n == "." and t[j + 1] == "." and t[j + 2][:1].isupper()): out.append((i, x))  # a.b.C: a package
+                i += 1
+    return out
+
+
+def unknown(src):
+    for i, x in unknowns(src): report("unknown", src.path, src.line(i), f"nothing declares {x}")
+
+
 def is_abstract(ty, m): return "abstract" in m.mods or ty.kind == "interface" and m.body is None and not m.mods & {"static", "private", "default"}
 
 
@@ -637,7 +720,7 @@ def main():
             if p.startswith("src/main/"): phantom(p)
         removed(diff, base); clinit(set(main_changed)); standins(); mixin_targets(); implements(); helper_rows(); switches(changed)
         for p in tests: members(repo.source(p)); access(repo.source(p)); boots(p)
-        for p in changed: duplicates(repo.source(p))
+        for p in changed: duplicates(repo.source(p)); unknown(repo.source(p))
         compile_too = {}
         if not everything:
             compile_too = users([p for p in java if "/test/" in p and p not in diff], redeclared(diff, base))

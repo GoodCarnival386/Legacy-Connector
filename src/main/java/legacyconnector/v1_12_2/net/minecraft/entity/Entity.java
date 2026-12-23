@@ -2300,8 +2300,20 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     }
 
     /** For the hosts (HostForwards1122): the mod's {@code getSplashSound}. */
+    public final legacyconnector.v1_12_2.net.minecraft.util.SoundEvent mcc$swimSound() {
+        return getSwimSound();
+    }
+
     public final legacyconnector.v1_12_2.net.minecraft.util.SoundEvent mcc$splashSound() {
         return getSplashSound();
+    }
+
+    public final boolean mcc$makeFlySound() {
+        return makeFlySound();
+    }
+
+    public final float mcc$playFlySound(float distance) {
+        return playFlySound(distance);
     }
 
     public final boolean mcc$canTriggerWalking() {

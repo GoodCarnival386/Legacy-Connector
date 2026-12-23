@@ -295,9 +295,7 @@ public class Item extends IForgeRegistryEntry.Impl<Item> {
         @Override
         protected Boolean computeValue(Class<?> c) {
             for (Class<?> k = c; k != null && k != Item.class && !k.getName().startsWith("legacyconnector."); k = k.getSuperclass()) {
-                for (java.lang.reflect.Method m : k.getDeclaredMethods()) {
-                    if (m.getName().equals("getColorFromItemStack") && m.getParameterCount() == 2 && m.getParameterTypes()[0] == ItemStack.class) return true;
-                }
+                if (org.kylepitcock.legacyconnector.util.OwnMethods.declaresAny(k, m -> m.name().equals("getColorFromItemStack") && m.count() == 2 && m.takes(0, ItemStack.class))) return true;
             }
             return false;
         }
@@ -423,8 +421,7 @@ public class Item extends IForgeRegistryEntry.Impl<Item> {
         }
 
         public static ToolMaterial valueOf(String name) {
-            for (ToolMaterial v : values()) if (v.name().equals(name)) return v;
-            throw new IllegalArgumentException("No enum constant " + name);
+            return org.kylepitcock.legacyconnector.core.LegacyEnums.valueOf(ToolMaterial.class, values(), ToolMaterial::name, name);
         }
     }
 

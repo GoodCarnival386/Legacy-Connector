@@ -23,6 +23,9 @@ MCP names: `McpMappings` chains `mcp_stable:22-1.8.9` under the 1.12.2 names (ex
 
 `py -3 tools/compat/forward_delta.py <jar dir> --mcp mcp_stable-22-1.8.9.zip --mcp-host mcp_stable-39-1.12.zip --renames forward/1.8.9/class-renames.tsv --only-old` reads the constant pools of the jars (no game, no Gradle) and lists what the 1.12.2 shim lacks: classes, members, changed signatures, overrides of changed methods and orphan overrides. On the 166 genuine 1.8.x jars of `test-mods-189` (fetched with `tools/compat/fetch_probe_mods.py 1.8.9 test-mods-189`) it reports, after the class table and before the member tables of this slice, 103 jars with a missing class, 148 with a missing member, 125 with a changed signature, 92 with an override the engine never calls. `tools/compat/probe.py <dir> --mc 1.8.9` is the real link probe (the shim index and the loader decide there, not the text scan); its first numbers go below when the lock allows a run.
 
+`py -3 tools/compat/forward_gaps.py <1.8.9|1.9.4|1.10.2|1.11.2> <jar dir> --index <folder with shim-index.txt>` applies every table of the version's chain and lists what is left: missing members,
+stubs, mod methods the game never calls. The index is in every build and every released jar. `--tables <forward folder>` measures another state of the tables.
+
 ## Bridges and shim classes (second batch)
 
 - `bridge-methods.tsv` (31 rows): hands (`Item.onItemRightClick`, `onItemUse`, `Block.onBlockActivated`, `itemInteractionForEntity`, `EntityLiving.interact`) run the mod's 1.8 method for the main hand only (a `guard` column: the off hand returns PASS/false), the held stack comes from the new `heldPH` token, `boolean` becomes `EnumActionResult`, a returned stack replaces the held one (`Redirects189.rightClickResult`); commands (`processCommand` to `execute`, tab completion, permission), `TileEntity`/`WorldSavedData.writeToNBT` (void to returning the tag), `getDescriptionPacket` to `getUpdatePacket`, `Container.slotClick` (int mode to `ClickType`), `onNeighborBlockChange` to `neighborChanged`, `addCollisionBoxesToList`, block hooks that gained the state (`getMaterial`, `isOpaqueCube`, `isFullCube`, `getBlockHardness`, `getSelectedBoundingBox`, `shouldSideBeRendered`), mob sound names to `SoundEvent`.
@@ -94,6 +97,15 @@ A 1.8 call or override whose shape is gone used to link to a stand-in that did n
 - `Entity.getPosition()` rounds half a block up, as in the old game. `Minecraft.displayWidth`/`displayHeight` can be written: a view a mod draws itself (`EntityRenderer.renderWorld`, mirrors)
   gets that size in the lower left corner of the framebuffer (`client/LegacyDisplaySize`).
 - A sound name without a namespace in a mod's `sounds.json` is the mod's own file. Level events have their 1.8 numbers; `World.playRecord` on the client plays the sound.
+
+- Names whose meaning moved: 1.9 swapped the SRG ids of `Block.getCollisionBoundingBox` and `getSelectedBoundingBox`, 1.12 gave the id of `moveForward`/`setMoveForward` to the vertical movement
+  (all versions before 1.12: a ridden mob got no forward input). `M` and `F` rows put both back. `I` rows do the same for an id in a string (reflection).
+- `Block.isSideSolid` and `canPlaceTorchOnTop` of a mod's block count for the game's own support checks (torches, levers, rails; `core/SolidFaces`, 1.7.10 to 1.12.2). They only add support.
+- A mod's mob answers for its jump height, drag in water, swimming and splash sounds, wing beats, grazing, lead and potion effects (every version on the 1.12.2 shim; the 1.7.10 family for
+  the hooks it has). `EntityAITempt.isTempting` decides what the tempt goal follows.
+- `ItemPotion.getEffects`, `ItemStack.useItemRightClick(world, player)`, `Entity.interactAt`, `onPlayerRightClick`, `renderEntityStatic`, `ToolMaterial.customCraftingMaterial`, inventory listeners
+  (`IInvBasic`), 1.8's armour layers with a slot number, `CraftingManager.addShapelessRecipe`.
+- Item colours of 1.8 blocks (`getRenderColor`), 1.8 leaves tinted by the biome, `IWorldAccess` listeners, `RenderGlobal.drawSelectionBoundingBox`, `ModelBiped.aimedBow` and `heldItemRight`.
 
 Limits: `PathNavigateGround.setAvoidsWater(true)` makes water costly instead of forbidden. A potion made
 after the registry events misses attribute changes added after its constructor.

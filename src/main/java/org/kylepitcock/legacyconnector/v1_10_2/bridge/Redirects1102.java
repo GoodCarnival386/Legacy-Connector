@@ -279,7 +279,9 @@ public final class Redirects1102 {
         }
     }
 
+    /** {@code isVillager()} of a zombie, or of 1.10's {@code ZombieType}. */
     public static boolean isZombieVillager(Object zombie) {
+        if (zombie instanceof legacyconnector.v1_12_2.net.minecraft.entity.monster.ZombieType type) return type.isVillager();
         return zombie instanceof legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityZombieVillager
                 || zombie instanceof legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityZombie z && z.isVillager();
     }

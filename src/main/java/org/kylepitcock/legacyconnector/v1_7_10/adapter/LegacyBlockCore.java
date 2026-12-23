@@ -1,7 +1,6 @@
 package org.kylepitcock.legacyconnector.v1_7_10.adapter;
 
 import org.kylepitcock.legacyconnector.core.degraded.LegacyCall;
-import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
@@ -185,6 +184,8 @@ public final class LegacyBlockCore {
         /** The block overrides getSelectedBoundingBoxFromPool: its outline and the box the player's crosshair hits are not its block bounds. */
         final boolean selectedBox;
         final boolean enchantBonus;
+        /** The mod overrides Forge's {@code isSideSolid(world, x, y, z, side)} / {@code canPlaceTorchOnTop(world, x, y, z)} (see {@code core.SolidFaces}). */
+        final boolean sideSolid, torchTop;
         final boolean dynamicLight;
         /** The block answers its light opacity by position ({@code getLightOpacity(IBlockAccess, x, y, z)}, by metadata mostly). */
         final boolean dynamicOpacity;
@@ -249,6 +250,9 @@ public final class LegacyBlockCore {
             this.rainFill = overrides(legacy, "fillWithRain", World.class, int.class, int.class, int.class);
             this.selectedBox = overrides(legacy, "getSelectedBoundingBoxFromPool", World.class, int.class, int.class, int.class);
             this.enchantBonus = overrides(legacy, "getEnchantPowerBonus", World.class, int.class, int.class, int.class);
+            this.sideSolid = overrides(legacy, "isSideSolid", legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class, int.class,
+                    legacyconnector.v1_7_10.net.minecraftforge.common.util.ForgeDirection.class);
+            this.torchTop = overrides(legacy, "canPlaceTorchOnTop", World.class, int.class, int.class, int.class);
             this.dynamicLight = overrides(legacy, "getLightValue", legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class, int.class);
             this.dynamicOpacity = overrides(legacy, "getLightOpacity", legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class, int.class);
             this.displayTick = LegacyBlockCore.overrides(legacy, "randomDisplayTick", World.class, int.class, int.class, int.class, Random.class);
@@ -447,14 +451,7 @@ public final class LegacyBlockCore {
     private static boolean declares(Object obj, boolean modOnly, String name, Class<?>... params) {
         for (Class<?> c = obj.getClass(); c != null && c != Block.class && c != Object.class; c = c.getSuperclass()) {
             if (modOnly && c.getName().startsWith("legacyconnector.")) return false; // shim classes are not mod overrides
-            try {
-                Method m = c.getDeclaredMethod(name, params);
-                return m != null;
-            } catch (NoSuchMethodException ignored) {
-            } catch (LinkageError e) {
-                LegacyCall.expectedFailure("overrides", obj, e, null);
-                // A declared method mentions a class that does not exist (an API the modset never provided): look in the superclass.
-            }
+            if (org.kylepitcock.legacyconnector.util.OwnMethods.declares(c, name, params)) return true;
         }
         return false;
     }
@@ -813,6 +810,29 @@ public final class LegacyBlockCore {
     /** See {@link LegacyBlockAdapter#mayCollideBeyondCell}. */
     public boolean mayCollideBeyondCell() {
         return bound.hasCollision && (bound.dynamicBounds || bound.collisionList || bound.customCollisionBox);
+    }
+
+    /** The mod's own {@code isSideSolid} at the place, or null when its class has none or it failed. */
+    Boolean mcc$sideSolid(BlockGetter getter, BlockPos pos, Direction face) {
+        if (!bound.sideSolid || face == null) return null;
+        try {
+            return legacy.isSideSolid(BlockAccessView.of(getter), pos.getX(), pos.getY(), pos.getZ(),
+                    legacyconnector.v1_7_10.net.minecraftforge.common.util.ForgeDirection.mcc$of(face));
+        } catch (RuntimeException | LinkageError e) {
+            LegacyCall.failed("isSideSolid", legacy, e, null);
+            return null;
+        }
+    }
+
+    /** Whether the mod's own {@code canPlaceTorchOnTop} lets a torch stand here (1.7.10 asked it with a world only). */
+    boolean mcc$torchOnTop(BlockGetter getter, BlockPos pos) {
+        if (!bound.torchTop || !(getter instanceof LevelAccessor level)) return false;
+        try {
+            return legacy.canPlaceTorchOnTop(World.mcc$wrap(level), pos.getX(), pos.getY(), pos.getZ());
+        } catch (RuntimeException | LinkageError e) {
+            LegacyCall.failed("canPlaceTorchOnTop", legacy, e, null);
+            return false;
+        }
     }
 
     /** Whether the block's bounds are its own for good: nothing moves them with the world. */

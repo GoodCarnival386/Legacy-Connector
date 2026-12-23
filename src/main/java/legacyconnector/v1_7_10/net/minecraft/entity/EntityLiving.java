@@ -493,6 +493,10 @@ public abstract class EntityLiving extends EntityLivingBase {
         return m == null || m.getLeashHolder() == null ? null : org.kylepitcock.legacyconnector.v1_7_10.bridge.EntityBridge.wrap(m.getLeashHolder());
     }
 
+    public final void mcc$updateLeashedState() {
+        updateLeashedState();
+    }
+
     /**
      * Drops the lead when its holder is gone (the modern mob pulls itself towards the holder and snaps the lead past 10 blocks
      * in its own tick).

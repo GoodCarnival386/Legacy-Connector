@@ -152,4 +152,49 @@ class SharedMembers1152Test {
                     source);
         }
     }
+
+    private static final String TAGS = "()Lorg/kylepitcock/legacyconnector/v1_17_1/migrate/TagCollection1171;";
+
+    /** A renamed method of the game read as a method reference ({@code FluidTags::getCollection}), like the direct call. */
+    @Test
+    void aMethodReferenceFollowsTheMemberRows() {
+        org.objectweb.asm.Handle factory = new org.objectweb.asm.Handle(Opcodes.H_INVOKESTATIC, "java/lang/invoke/LambdaMetafactory", "metafactory",
+                "(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;"
+                        + "Ljava/lang/invoke/MethodHandle;Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;", false);
+        org.objectweb.asm.Type any = org.objectweb.asm.Type.getMethodType("()Ljava/lang/Object;");
+        var reference = new org.objectweb.asm.tree.InvokeDynamicInsnNode("get", "()Ljava/util/function/Supplier;", factory, any,
+                new org.objectweb.asm.Handle(Opcodes.H_INVOKESTATIC, "net/minecraft/tags/FluidTags", "getCollection", TAGS, false),
+                org.objectweb.asm.Type.getMethodType(TAGS));
+        ClassNode node = node("java/lang/Object");
+        method(node, "f", "()V", reference, new InsnNode(Opcodes.POP), new InsnNode(Opcodes.RETURN));
+        migrate(node, "1.14.4");
+        assertEquals("fluidAllTags", ((org.objectweb.asm.Handle) reference.bsmArgs[1]).getName());
+        assertEquals(List.of("Tags1171.fluidAllTags"), calls("1.14.4",
+                new MethodInsnNode(Opcodes.INVOKESTATIC, "net/minecraft/tags/FluidTags", "getCollection", TAGS, false)));
+    }
+
+    /** 1.14's evaluators take a LevelReader: the game's prepare reaches a mod's own, and its super call the game's. */
+    @Test
+    void anEvaluatorIsPreparedWithALevel() {
+        String evaluator = "net/minecraft/world/level/pathfinder/NodeEvaluator";
+        String old = "(Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/world/entity/Mob;)V";
+        String now = "(Lnet/minecraft/world/level/PathNavigationRegion;Lnet/minecraft/world/entity/Mob;)V";
+        ClassNode node = node(evaluator);
+        MethodNode own = method(node, "prepare", old, new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 0),
+                new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 1), new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 2),
+                new MethodInsnNode(Opcodes.INVOKESPECIAL, evaluator, "prepare", old, false), new InsnNode(Opcodes.RETURN));
+        migrate(node, "1.14.4");
+        assertTrue(node.methods.stream().anyMatch(m -> m.name.equals("prepare") && m.desc.equals(now)));
+        assertTrue(Arrays.stream(own.instructions.toArray()).anyMatch(i -> i instanceof MethodInsnNode c && c.getOpcode() == Opcodes.INVOKESPECIAL
+                && c.name.equals("prepare") && c.desc.equals(now)));
+    }
+
+    @Test
+    void partsOfAListWidgetDrawInTheFrame() {
+        String list = "net/minecraft/client/gui/components/AbstractSelectionList";
+        for (String source : List.of("1.13.2", "1.14.4", "1.15.2")) {
+            assertEquals(List.of("GuiLists1165.renderList"), calls(source, virtual(list, "renderListItems", "(IIIIF)V")));
+            assertTrue(calls(source, virtual(list, "renderDecorations", "(II)V")).contains("Gui1152.graphics"));
+        }
+    }
 }

@@ -460,7 +460,7 @@ com/mojang/blaze3d/vertex/VertexFormatElement$Usage	PADDING	Lcom/mojang/blaze3d/
 legacyconnector/v1_20_1/net/minecraftforge/network/NetworkRegistry	ABSENT	Llegacyconnector/v1_20_1/net/minecraftforge/network/ServerStatusPing$ChannelData;	ABSENT_DATA	-	-
 net/minecraft/world/inventory/InventoryMenu	TEXTURE_EMPTY_SLOTS	[Lnet/minecraft/resources/ResourceLocation;	-	none	Round10Compat.emptySlotTextures
 net/minecraft/core/registries/BuiltInRegistries	ROOT_REGISTRY_NAME	Lnet/minecraft/resources/ResourceLocation;	-	none	Round11Compat.rootRegistryName
-net/minecraft/server/packs/FilePackResources	SPLITTER	Lcom/google/common/base/Splitter;	-	none	Round11ClientCompat.filePackSplitter
+net/minecraft/server/packs/FilePackResources	SPLITTER	Lcom/google/common/base/Splitter;	-	none	PackPaths1201.filePackSplitter
 net/minecraft/server/level/ChunkHolder	UNLOADED_LEVEL_CHUNK	Lcom/mojang/datafixers/util/Either;	-	none	Round11Compat.unloadedLevelChunk
 net/minecraft/server/level/ChunkHolder	UNLOADED_CHUNK	Lcom/mojang/datafixers/util/Either;	-	none	Round11Compat.unloadedChunk
 net/minecraft/client/gui/components/AbstractWidget	WIDGETS_LOCATION	Lnet/minecraft/resources/ResourceLocation;	-	none	Round12ClientCompat.widgetsLocation

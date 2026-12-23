@@ -40,6 +40,34 @@ public final class LegacyTravel {
         return arrived;
     }
 
+    /** When a journey ("who -> where") was last reported. */
+    private static final java.util.Map<String, Long> REPORTED = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final long REPORT_EVERY = 60_000L;
+
+    /** Whether a journey that failed is due for a line in the log: a mod's portal tries again every tick. */
+    static boolean report(String journey, long now) {
+        Long last = REPORTED.get(journey);
+        if (last != null && now - last < REPORT_EVERY) return false;
+        if (REPORTED.size() > 256) REPORTED.clear();
+        REPORTED.put(journey, now);
+        return true;
+    }
+
+    /** Says in the log that a traveller did not leave its dimension; the old API tells the mod nothing the player could see. */
+    public static void failed(Entity traveller, Object target, String why) {
+        if (!report(traveller.getStringUUID() + " -> " + target, System.currentTimeMillis())) return;
+        org.slf4j.LoggerFactory.getLogger("LegacyConnector/Travel").warn("{} did not travel from {} to dimension {}: {}", traveller.getName().getString(),
+                traveller.level().dimension().location(), target, why);
+    }
+
+    /** Another entity than a player, which arrives as a copy; null when the travel was refused. */
+    public static Entity arrived(Entity traveller, ServerLevel target, Entity copy) {
+        if (copy == null) failed(traveller, target.dimension().location(), REFUSED);
+        return copy;
+    }
+
+    private static final String REFUSED = "the game or a mod's event handler refused it";
+
     /**
      * Whether a traveller goes to the End from elsewhere: the old game did not keep the coordinates then but took the place the End's world provider names
      * (100, 50, 0). Kept ones put a traveller over the void between the islands.
@@ -80,6 +108,7 @@ public final class LegacyTravel {
         player.teleportTo(target, x, y, z, player.getYRot(), player.getXRot());
         if (player.serverLevel() == target) return player;
         if (vehicle != null && !vehicle.isRemoved() && !player.isPassenger()) player.startRiding(vehicle, true);
+        failed(player, target.dimension().location(), REFUSED);
         return null;
     }
 }

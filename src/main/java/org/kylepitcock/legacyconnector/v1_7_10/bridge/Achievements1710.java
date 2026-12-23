@@ -282,7 +282,7 @@ public final class Achievements1710 {
     }
 
     /** The modern advancement of the step a vanilla achievement stood for (by its stat id), or null when the game has none. */
-    private static String modernStep(String statId) {
+    public static String modernStep(String statId) {
         return switch (statId) {
             case "achievement.buildWorkBench", "achievement.buildPickaxe" -> "story/root";
             case "achievement.buildFurnace" -> "story/mine_stone";

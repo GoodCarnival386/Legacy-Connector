@@ -180,5 +180,6 @@ net/minecraftforge/client/event/GuiContainerEvent$DrawForeground	net/minecraftfo
 net/minecraftforge/client/event/GuiContainerEvent$DrawBackground	net/minecraftforge/client/event/ContainerScreenEvent$DrawBackground	hand
 net/minecraftforge/common/BasicTrade	net/minecraftforge/common/BasicItemListing	hand
 net/minecraftforge/client/model/animation/Animation	org/kylepitcock/legacyconnector/v1_16_5/client/Animation1165	hand
+net/minecraftforge/common/model/animation/IAnimationStateMachine	org/kylepitcock/legacyconnector/v1_16_5/client/IAnimationStateMachine1165	hand
 net/minecraftforge/common/crafting/StackList	net/minecraftforge/common/crafting/MultiItemValue	hand
 net/minecraftforge/fmllegacy/util/ThreeConsumer	org/kylepitcock/legacyconnector/v1_16_5/migrate/ThreeConsumer1165	hand

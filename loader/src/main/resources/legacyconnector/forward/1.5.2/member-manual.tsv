@@ -140,3 +140,5 @@ R	net/minecraft/inventory/Slot	setBackgroundIconTexture	(Ljava/lang/String;)V	st
 R	net/minecraft/inventory/Slot	getBackgroundIconTexture	()Ljava/lang/String;	static	org/kylepitcock/legacyconnector/v1_6_4/bridge/Redirects147	slotBackgroundIconTexture	(Lnet/minecraft/inventory/Slot;)Ljava/lang/String;
 G	net/minecraft/inventory/Slot	texture	Ljava/lang/String;	static	org/kylepitcock/legacyconnector/v1_6_4/bridge/Redirects147	slotBackgroundIconTexture	(Lnet/minecraft/inventory/Slot;)Ljava/lang/String;
 S	net/minecraft/inventory/Slot	texture	Ljava/lang/String;	org/kylepitcock/legacyconnector/v1_6_4/bridge/Redirects147	setSlotBackgroundIconTexture	(Lnet/minecraft/inventory/Slot;Ljava/lang/String;)V
+# a mob's melee damage was a method up to 1.5.2 (1.6 made it the attack damage attribute); the shim's EntityMob asks it and sets the attribute
+M	net/minecraft/entity/monster/EntityMob	getAttackStrength	(Lnet/minecraft/entity/Entity;)I	mcc$legacyAttackStrength

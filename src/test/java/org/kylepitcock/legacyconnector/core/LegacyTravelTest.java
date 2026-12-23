@@ -61,6 +61,14 @@ class LegacyTravelTest {
     }
 
     @Test
+    void aFailedJourneyIsReportedOnceAMinute() {
+        assertEquals(true, LegacyTravel.report("a -> nether", 1_000L));
+        assertEquals(false, LegacyTravel.report("a -> nether", 1_050L));
+        assertEquals(true, LegacyTravel.report("a -> end", 1_050L));
+        assertEquals(true, LegacyTravel.report("a -> nether", 61_000L));
+    }
+
+    @Test
     void withoutATeleporter() {
         assertSame(player, go(player, "nether", null));
         assertEquals(List.of(), sent);

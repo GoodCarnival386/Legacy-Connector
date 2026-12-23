@@ -197,9 +197,10 @@ public final class Redirects189 {
         ((World) world).playEvent(levelEvent(type), pos, data);
     }
 
-    /** {@code World.playAuxSFXAtEntity(player, type, pos, data)}. */
+    /** {@code playAuxSFXAtEntity(player, type, pos, data)} of the world, or of a world listener (the renderer), which has the same method. */
     public static void playAuxSFXAtEntity(Object world, EntityPlayer player, int type, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, int data) {
-        ((World) world).playEvent(player, levelEvent(type), pos, data);
+        if (world instanceof legacyconnector.v1_12_2.net.minecraft.world.IWorldEventListener listener) listener.playEvent(player, levelEvent(type), pos, data);
+        else ((World) world).playEvent(player, levelEvent(type), pos, data);
     }
 
     /** {@code World.playBroadcastSound(type, pos, data)}. */
@@ -345,23 +346,7 @@ public final class Redirects189 {
      * 8225 its tier II, 8257 its extended form); the modern potion keeps it in its contents, so the value is rebuilt from them.
      */
     public static int itemMeta(Object receiver) {
-        return itemMeta(receiver, "getMetadata");
-    }
-
-    /** {@code getItemDamage()} of any shim type (see {@link #itemMeta(Object)}). */
-    public static int itemDamage(Object receiver) {
-        return itemMeta(receiver, "getItemDamage");
-    }
-
-    /** The rewritten calls name the method on every shim type (a block's EnumType has getMetadata too): other receivers answer as they did. */
-    private static int itemMeta(Object receiver, String method) {
-        if (!(receiver instanceof ItemStack stack)) {
-            try {
-                return (Integer) receiver.getClass().getMethod(method).invoke(receiver);
-            } catch (ReflectiveOperationException e) {
-                throw new IllegalStateException(e);
-            }
-        }
+        ItemStack stack = (ItemStack) receiver;
         int damage = stack.getItemDamage();
         if (damage != 0 || stack.isEmpty() || stack.getItem() == null
                 || stack.getItem().mcc$vanillaModern != net.minecraft.world.item.Items.POTION) return damage;
@@ -427,9 +412,9 @@ public final class Redirects189 {
         return getEquipmentInSlot(entity, slot + 1);
     }
 
-    /** {@code EntityPlayer.setCurrentItemOrArmor(i, stack)}. */
+    /** {@code setCurrentItemOrArmor(i, stack)}: every entity has it, only living ones do something. */
     public static void setCurrentItemOrArmor(Object receiver, int slot, ItemStack stack) {
-        EntityLivingBase entity = (EntityLivingBase) receiver;
+        if (!(receiver instanceof EntityLivingBase entity)) return;
         switch (slot) {
             case 0 -> entity.setItemStackToSlot(EntityEquipmentSlot.MAINHAND, stack);
             case 1 -> entity.setItemStackToSlot(EntityEquipmentSlot.FEET, stack);
@@ -447,8 +432,16 @@ public final class Redirects189 {
         return new ItemStack(nbt);
     }
 
-    /** {@code World.markBlockForUpdate(pos)}. */
+    /** {@code markBlockForUpdate(pos)} of the world; world listeners (the renderer) and the chunk map have the same method. */
     public static void markBlockForUpdate(Object receiver, BlockPos pos) {
+        if (receiver instanceof legacyconnector.v1_12_2.net.minecraft.world.IWorldEventListener listener) {
+            listener.notifyBlockUpdate(null, pos, null, null, 3);
+            return;
+        }
+        if (receiver instanceof legacyconnector.v1_12_2.net.minecraft.server.management.PlayerChunkMap chunks) {
+            chunks.markBlockForUpdate(pos);
+            return;
+        }
         World world = (World) receiver;
         IBlockState state = world.getBlockState(pos);
         world.notifyBlockUpdate(pos, state, state, 3);
@@ -788,5 +781,56 @@ public final class Redirects189 {
     /** {@code GameRegistry.registerItem(item, name, modId)}: 1.8 used the active mod's id whatever was passed. */
     public static Item registerItem(Item item, String name, String modId) {
         return org.kylepitcock.legacyconnector.v1_9_4.bridge.Redirects194.registerItemReturning(item, name);
+    }
+
+    /** {@code Block.colorMultiplier(world, pos)}: the tint of the first render pass. */
+    public static int colorMultiplier(Object block, legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world, BlockPos pos) {
+        return ((Block) block).colorMultiplier(world, pos, 0);
+    }
+
+    /** {@code CrashReportCategory.addCrashSectionCallable}: a detail whose value is worked out when the report is written. */
+    public static void addCrashSectionCallable(Object category, String name, java.util.concurrent.Callable<?> value) {
+        ((legacyconnector.v1_12_2.net.minecraft.crash.CrashReportCategory) category).addDetail(name, () -> String.valueOf(value.call()));
+    }
+
+    // ------------------------------------------------------------------ members 1.9 gave a hand, a result or another owner
+
+    /** {@code ItemPotion.getEffects(stack)}: null for a bottle without effects, as in 1.8. */
+    public static java.util.List<legacyconnector.v1_12_2.net.minecraft.potion.PotionEffect> potionEffectsOf(Object potion, ItemStack stack) {
+        if (stack == null || stack.isEmpty()) return null;
+        var effects = legacyconnector.v1_12_2.net.minecraft.potion.PotionUtils.getEffectsFromStack(stack);
+        return effects.isEmpty() ? potionEffects(itemMeta(stack), false) : effects;
+    }
+
+    /** {@code ItemPotion.getEffects(damage)}. */
+    public static java.util.List<legacyconnector.v1_12_2.net.minecraft.potion.PotionEffect> potionEffectsOfMeta(Object potion, int meta) {
+        return potionEffects(meta, false);
+    }
+
+    /** {@code PotionHelper.calcPotionLiquidColor(effects)}: the mixed colour, water's for none. */
+    public static int potionColor(java.util.Collection<legacyconnector.v1_12_2.net.minecraft.potion.PotionEffect> effects) {
+        return legacyconnector.v1_12_2.net.minecraft.potion.PotionUtils.getPotionColorFromEffectList(effects == null ? java.util.List.of() : effects);
+    }
+
+    /** {@code stack.useItemRightClick(world, player)} answered the stack that replaces the held one. */
+    public static ItemStack useItemRightClick(Object stack, World world, EntityPlayer player) {
+        ActionResult<ItemStack> result = ((ItemStack) stack).useItemRightClick(world, player, EnumHand.MAIN_HAND);
+        return result == null ? (ItemStack) stack : result.getResult();
+    }
+
+    /** {@code entity.interactAt(player, point)}: true when the entity used the click. */
+    public static boolean interactAt(Object entity, EntityPlayer player, legacyconnector.v1_12_2.net.minecraft.util.math.Vec3d point) {
+        return ((Entity) entity).applyPlayerInteraction(player, point, EnumHand.MAIN_HAND) == EnumActionResult.SUCCESS;
+    }
+
+    /** {@code ForgeHooks.onLivingAttack} of 1.8: true when the attack was cancelled (1.12's form of the same name answers the opposite). */
+    public static boolean onLivingAttack(EntityLivingBase entity, legacyconnector.v1_12_2.net.minecraft.util.DamageSource source, float amount) {
+        return legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(
+                new legacyconnector.v1_12_2.net.minecraftforge.event.entity.living.LivingAttackEvent(entity, source, amount));
+    }
+
+    /** {@code toolMaterial.customCraftingMaterial = item}. */
+    public static void setCraftingMaterial(Item.ToolMaterial material, Item item) {
+        material.setRepairItem(item == null ? ItemStack.EMPTY : new ItemStack(item));
     }
 }

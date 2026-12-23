@@ -441,11 +441,17 @@ public final class LibraryBridges {
         return false;
     }
 
-    private static boolean isLegacyCodeChickenLib(Path jar) {
+    /** Whether the jar holds the whole legacy CodeChickenLib (by content, not by its name). */
+    public static boolean isLegacyCodeChickenLib(Path jar) {
         if (!jar.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".jar") || !Files.isRegularFile(jar)) return false;
         try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(jar.toFile())) {
-            return zip.getEntry("codechicken/lib/CodeChickenLib.class") != null
-                    && zip.getEntry("META-INF/neoforge.mods.toml") == null && zip.getEntry("META-INF/mods.toml") == null;
+            // The 1.7.10 builds that go on (CodeChickenCore 1.4 and later) hold the whole library beside their coremod. Taken for a jar without it, the library's
+            // classes the layer has were replaced and the others were not: the coremod plugin failed on ConfigTag.removeTag. A library copy without its owner
+            // (shaded into another mod, often a part of it) does not count.
+            boolean owner = zip.getEntry("codechicken/lib/CodeChickenLib.class") != null
+                    || zip.getEntry("codechicken/core/launch/CodeChickenCorePlugin.class") != null && zip.getEntry("codechicken/lib/render/CCRenderState.class") != null
+                            && zip.getEntry("codechicken/lib/config/ConfigFile.class") != null && zip.getEntry("codechicken/lib/vec/Vector3.class") != null;
+            return owner && zip.getEntry("META-INF/neoforge.mods.toml") == null && zip.getEntry("META-INF/mods.toml") == null;
         } catch (IOException | RuntimeException e) {
             return false;
         }

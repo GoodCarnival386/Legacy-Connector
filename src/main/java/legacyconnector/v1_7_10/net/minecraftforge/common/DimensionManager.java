@@ -196,14 +196,7 @@ public class DimensionManager {
             provider = type == null ? null : providers.get(type);
         }
         for (Class<?> c = provider; c != null && !c.getName().startsWith("legacyconnector."); c = c.getSuperclass()) {
-            try {
-                c.getDeclaredMethod("createChunkGenerator");
-                return provider;
-            } catch (NoSuchMethodException e) {
-                // inherited
-            } catch (LinkageError e) {
-                return null;
-            }
+            if (org.kylepitcock.legacyconnector.util.OwnMethods.declares(c, "createChunkGenerator")) return provider;
         }
         return null;
     }
@@ -229,6 +222,7 @@ public class DimensionManager {
             DIMENSIONS.put(internal, type);
         }
         if (owner != null) OWNERS.putIfAbsent(internal, owner);
+        org.kylepitcock.legacyconnector.v1_7_10.dimension.LegacyDimensions.registered(internal, type);
     }
 
     public static void unregisterDimension(int id) {
@@ -240,6 +234,8 @@ public class DimensionManager {
             }
             DIMENSIONS.remove(id);
         }
+        // the next world's dimension of this id may be another mod's (the owner of a provider type of the same id stays)
+        if (!providers.containsKey(id)) OWNERS.remove(id);
     }
 
     /**

@@ -17,7 +17,9 @@ HERE = pathlib.Path(__file__).resolve().parent
 DOCS_DATA = HERE.parents[1] / "docs" / "data"
 ALIASES = HERE / "report-aliases.tsv"
 # keep in step with SUPPORTED + PLANNED of docs/assets/site.js (test_site_data.py checks it)
-MC_VERSIONS = ["1.7.10", "1.12.2", "1.6.4", "1.5.2", "1.4.7", "1.2.5", "1.11.2", "1.10.2", "1.9.4", "1.8.9", "b1.7.3", "1.20.1", "1.19.2", "1.18.2", "1.17.1", "1.16.5", "1.15.2"]
+MC_VERSIONS = ["1.7.10", "1.12.2", "1.6.4", "1.5.2", "1.4.7", "1.2.5", "1.11.2", "1.10.2", "1.9.4", "1.8.9", "b1.7.3", "1.20.1", "1.19.2", "1.18.2", "1.17.1", "1.16.5", "1.15.2", "1.14.4", "1.13.2", "1.3.2", "1.1", "1.0"]
+# also common version numbers of mods ("Foo 1.1 (1.7.10)"): they name Minecraft only as the whole text or alone in brackets
+SHORT = ("1.1", "1.0")
 PLACEHOLDER = re.compile(r"mod name|mod version|legacy minecraft version", re.I)
 NOISE = {"mod", "mods", "jar", "forge", "neoforge", "fabric", "minecraft", "mc", "connector", "legacyconnector", "nightly", "version", "snapshot", "the mod", "modpack"}
 VERSIONISH = re.compile(r"(?:v|x|rv|r|b|pr|pre|beta|alpha|build)?\d[\w.,+]*$", re.I)
@@ -44,7 +46,8 @@ def mc_in(text):
     for v in MC_VERSIONS:
         if v.startswith("b"):
             continue
-        m = re.search(r"(?<![\d.])%s(?![\d]|\.\d)" % re.escape(v), t.replace(",", "."))
+        rx = r"(?:^|\()\s*(?:minecraft\s*|mc\s*)?%s\s*(?:$|\)|\()" if v in SHORT else r"(?<![\d.])%s(?![\d]|\.\d)"
+        m = re.search(rx % re.escape(v), t.replace(",", "."), re.I)
         if m:
             hits.append((m.start(), v))
     if not hits:
@@ -68,7 +71,7 @@ def clean(text, keep_small_numbers=True):
     t = re.sub(r"legacy\s*connector[\w.\-]*", " ", t, flags=re.I)
     t = re.sub(r"legacy minecraft|legacyconnector[\w.\-]*|neoforge[\w.\-]*", " ", t, flags=re.I)
     t = re.sub(r"\([^()]*\)", _paren, t)
-    t = re.sub(r"(?<![\d.])(?:b|beta\s*)?1\.(?:7\.10|12\.2|6\.4|5\.2|4\.7|2\.5|7\.3|20\.1|19\.2|18\.2|16\.5)(?![\d])", " ", t, flags=re.I)
+    t = re.sub(r"(?<![\d.])(?:b|beta\s*)?1\.(?:7\.10|12\.2|6\.4|5\.2|4\.7|2\.5|7\.3|20\.1|19\.2|18\.2|17\.1|16\.5|15\.2|14\.4|13\.2|3\.2)(?![\d])", " ", t, flags=re.I)
     t = re.sub(r"(?<=[A-Za-z])_(?=[A-Za-z])", " ", t)
     t = re.sub(r"[_]", " ", t)
     t = re.sub(r"-\.(?=\d)", " ", t)

@@ -131,7 +131,9 @@ modern feature:
 - Reads past the region (`GenerationFarReads`; a generator that tests the ground far from its chunk, such as a cave or dungeon
   generator) answer in this order: a block still waiting to be placed there, the block of a loaded chunk, the block of a chunk another
   worker has already filled with terrain (status NOISE or later), else the chunk generator's base column (rock, water and air without
-  surface or carvers). Base columns cost a full noise evaluation each, so they are shared by all generation threads of a level in a
+  surface or carvers; in a dimension a legacy generator makes, that generator's own terrain, column by column, the same blocks the chunk will have).
+  Both shims read this way (1.12.2 and the versions hosted on it since 2026-12-23: before, such a read gave air or terrain, depending on how far
+  the other worker threads were). Terrain made for such a read in the middle of a population leaves the population's random numbers alone (`OwnRandoms`). Base columns cost a full noise evaluation each, so they are shared by all generation threads of a level in a
   lock-free table instead of being recomputed per thread.
 - To remove one generator, use a `neoforge:remove_features` biome modifier with its id (or the tag for all) in step
   `top_layer_modification`; to change it, override its configured or placed feature (e.g. add placement modifiers, or point
@@ -229,6 +231,23 @@ mods' blocks and saplings run on a live world (the loader rewrites only mod jars
 `BlockMushroom.canBlockStay`, `BlockLilyPad.canBlockStay`, `WorldGenHugeTrees` and `WorldGenBigMushroom` (mega trees and huge mushrooms a mod's
 sapling or bonemeal grows refused anything below y=1) and `EmptyChunk`'s queued raw writes; scenario `mc1710-below-zero`. Generation views and
 0..256 dimensions answer the 1.7.10 range, so nothing changes there.
+
+### Same seed, same place?
+
+What a legacy generator builds depends on the seed and on two other things, in the old game too:
+
+- **The order in which chunks are populated.** A structure of which there is one per area goes to the first chunk that can hold it (The Betweenlands looks
+  for a dungeon location that is already stored, then builds). The old game populated one chunk after another, nearest to the player first, so the same way to
+  the place gave the same order; another way could give another place. Here several worker threads make the terrain, and the chunk whose terrain is
+  finished first is populated first: **the order can differ from run to run**, and with it the place by a few blocks (seen: 7 of 9 worlds alike,
+  the other two up to 9 blocks off). A fixed order would need every chunk to wait for its neighbours' population, which the game's chunk steps
+  do not offer, and more chunks made ahead of the view. Not done. `LC_POPULATE_AUDIT=1` (environment) logs the order in 1.12.2 dimensions.
+  The suites `owed-samegen1122` and `owed-samegen1710` make two worlds of one seed and list what differs ([Development](Development.md), "Two worlds, one seed").
+- **What it reads around itself.** The random numbers of one chunk are one row: a populator that finds another block, or is told that a chunk is not loaded, draws
+  other numbers from there on. Reads and "is it loaded" questions beyond the neighbouring chunks no longer depend on the worker threads: reads
+  see above; in dimensions a 1.12.2 mod generates itself, a chunk further out counts as loaded when 1.12 would have made it before (`RegionChunks.madeBefore`).
+
+The random itself is the old one: per chunk from world seed and chunk position, set again for every `IWorldGenerator`, never shared by two chunks at once.
 
 ## Structures, fluids and input
 

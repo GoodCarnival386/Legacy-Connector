@@ -6,7 +6,8 @@
                                                      `<scenario> ok <version> <fragment> <absolute path>`; only scenarios with every jar there
   suite_jars.py check [suite ...]                    offline: the manifests still say what the suite files ask for (exit 1 when not)
   suite_jars.py table                                offline: suite, jars with a source, jars without
-  suite_jars.py matrix                               reads $SUITES, prints matrix=<json> of the known suites in it (`owed` = all owed-*; exit 2 for any other word)
+  suite_jars.py matrix                               reads $SUITES (`owed` = all owed-*), prints matrix=<json> of the suites in it that can run, count=<how many>
+                                                     and left_out=<each other word or suite, and why>: the workflow runs the first and then fails for the last
   suite_jars.py fetch <suite> <dir>                  downloads the suite's jars to <dir>/<version>/, every one checked against size and SHA-512
 
 A manifest names a file by project, version id and hashes and holds nothing of the mod itself; a jar whose exact bytes are not on Modrinth is listed
@@ -141,9 +142,17 @@ def problems(suite):
     return out + bad_entries(suite, doc)
 
 
+def other_mod(fragment, file):
+    """Whether `fragment` stands in the file name only inside a longer word: "Botania" in aiotbotania-1.14.4.jar is an add-on, not the mod."""
+    frag, name = fragment.lower(), file.lower()
+    return frag in name and frag[:1].isalpha() and not re.search(r"(?<![a-z])" + re.escape(frag), name)
+
+
 def bad_entries(suite, doc):
     out, names = [], {}
     for e in doc["jars"]:
+        if other_mod(e["line"][1], e["file"]):
+            out.append("%s: '%s' took another mod's file, %s (name the file more exactly)" % (suite, e["line"][1], e["file"]))
         if not FILE.match(e["file"]) or not VERSION.match(e["line"][0]):
             out.append("%s: bad file or version: %s" % (suite, e["file"]))
         if not (e["url"].startswith(CDN + e["project"] + "/versions/") and re.match(r"^[0-9a-f]{128}$", e["sha512"]) and 0 < e["size"] <= MAX_BYTES):
@@ -158,20 +167,42 @@ def default_suites():
         return [l.split("#")[0].strip() for l in f if l.split("#")[0].strip()]
 
 
+def why_left_out(name, reason):
+    """One entry of left_out=: it goes into a workflow output and a log line, so what the input could smuggle in is replaced."""
+    return re.sub(r"[^\w .,;:+()\[\]'/-]", "?", "%s: %s" % (name[:80], reason))[:300].replace("::", ":")
+
+
 def chosen(text):
-    """The suites named in the input (spaces or commas), none twice; ValueError for a name that is not known."""
+    """(the suites named in the input that can run, none twice; an entry for each that cannot). One wrong name must not cost the others their run."""
     words = [w for w in re.split(r"[\s,]+", text.strip()) if w] or ["default"]
     groups = {"default": default_suites(), "owed": [s for s in known() if s.startswith("owed-")]}
-    out = []
+    out, left, have = [], {}, known()
     for w in words:
         for suite in groups.get(w, [w]):
-            if not NAME.match(suite) or suite not in known():
-                raise ValueError("unknown suite %r; known: %s" % (suite[:80], " ".join(known())))
-            if suite not in out:
-                out.append(suite)
+            if suite in out or suite in left:
+                continue
+            if not NAME.match(suite) or not os.path.isfile(os.path.join(SUITES, suite + ".txt")):
+                left[suite] = "unknown suite"
+            elif suite not in have:
+                left[suite] = "no manifest, its jars are not on Modrinth or not pinned"
+            else:
+                bad = problems(suite)
+                if bad:
+                    left[suite] = "; ".join(b[len(suite) + 2:] if b.startswith(suite + ": ") else b for b in bad)
+                else:
+                    out.append(suite)
     if len(out) > MAX_SUITES:
         raise ValueError("%d suites, at most %d in one run" % (len(out), MAX_SUITES))
-    return out
+    return out, [why_left_out(n, r) for n, r in left.items()]
+
+
+def print_plan(matrix, count, left):
+    """The three outputs of a workflow's plan job; what is left out also in its log."""
+    print("matrix=" + json.dumps(matrix))
+    print("count=%d" % count)
+    print("left_out=" + " | ".join(left))
+    for l in left:
+        print("left out: " + l, file=sys.stderr)
 
 
 def fetch(suite, dest):
@@ -226,7 +257,10 @@ def main(argv):
         return 0
     if command == "matrix":
         try:
-            print("matrix=" + json.dumps({"suite": chosen(os.environ.get("SUITES", ""))}))
+            names, left = chosen(os.environ.get("SUITES", ""))
+            print_plan({"suite": names}, len(names), left)
+            if left:
+                print("known: " + " ".join(known()), file=sys.stderr)
             return 0
         except ValueError as e:
             print(e, file=sys.stderr)

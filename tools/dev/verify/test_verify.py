@@ -14,6 +14,8 @@ LOG = """[13Nov2026 13:25:50.000] [main/INFO] [LegacyConnector/]: Legacy mods lo
 [13Nov2026 13:25:53.000] [Server thread/INFO] [x]: BLOCK SELF TEST: 85 placed, 80 still there after 60 ticks, 10 activated, 3 with problems
   foo: bar
 [13Nov2026 13:25:54.000] [Server thread/INFO] [x]: ENTITY SELF TEST: 9 alive, 1 removed, 1 failed, 2 not spawned of 12 types
+[13Nov2026 13:25:54.200] [Server thread/INFO] [x]: IN-PLACE BLOCKS: 217 placed, 86 with a block entity, 3 did not stay, 4 with problems
+[13Nov2026 13:25:54.300] [Server thread/INFO] [x]: IN-PLACE ENTITIES: 6 types, 5 still there after 20 ticks, 1 with problems
 [13Nov2026 13:25:54.515] [Server thread/INFO] [x]: SILENT FAILURE CHECKS: 6 passed, 1 failed
 [13Nov2026 13:25:55.000] [Server thread/INFO] [LegacyConnector/Mixins/]: Legacy Connector mixins: 140 injectors applied, 2 not applied (plus 5 optional coremod hook injectors not applied, by design) (server started)
 java.lang.VerifyError: bad
@@ -28,6 +30,8 @@ class ParseTest(unittest.TestCase):
         self.assertEqual(m["mods_failed"], 2)
         self.assertEqual((m["blocks_placed"], m["blocks_ok"], m["blocks_problems"]), (85, 80, 3))
         self.assertEqual((m["entities_alive"], m["entities_failed"], m["entities_not_spawned"]), (9, 1, 2))
+        self.assertEqual((m["inplace_blocks_placed"], m["inplace_blocks_problems"]), (217, 4))
+        self.assertEqual((m["inplace_entities_alive"], m["inplace_entities_problems"]), (5, 1))
         self.assertEqual(m["silent_failed"], 1)
         self.assertEqual((m["mixins_applied"], m["mixins_not_applied"]), (140, 2))
         self.assertEqual((m["placement_placed"], m["placement_total"]), (70, 80))
@@ -198,6 +202,35 @@ class CompareTest(unittest.TestCase):
         self.assertNotIn("village_pieces_per_village", none)
         self.assertEqual(verify.compare(base, dict(none, reached_selftest=1))[0], "FAIL")
 
+    def test_expected_failure_is_that_mod_with_that_cause(self):
+        import tempfile
+        line = ("[x/ERROR] [LegacyConnector/Forge1201/]: Legacy 1.20.1 mods whose load-phase handlers threw (contained; not a missing API, so the mod keeps loading "
+                "and may be incomplete): {%s}\n[x/INFO] [LegacyConnector/Forge1201/]: Legacy 1.20.1 mods: 4 loaded, %d failed\n")
+        crow = "crow=construction: RuntimeException: Attempted to load class net/minecraft/client/Foo for invalid dist DEDICATED_SERVER"
+        base = {"mods_failed_1201": 0, "mods_loaded_1201": 4, "reached_selftest": 1}
+        with tempfile.TemporaryDirectory() as d:
+            with open(os.path.join(d, "s.txt"), "w", encoding="utf-8") as f:
+                f.write("# expected-failure: crow /class net\\/minecraft\\/client\\// - no such class on a server\n1.13.2 x\n")
+
+            def run(body, failed):
+                m = verify.without_expected_failures(dict(verify.parse_log(line % (body, failed), None), reached_selftest=1), "s", d)
+                return m, verify.compare(base, m)[0]
+
+            m, status = run(crow, 1)
+            self.assertEqual((status, m["mods_failed_1201"], list(m["expected_failures"])), ("PASS", 0, ["crow"]))
+            m, status = run(crow + ", other=common setup: NullPointerException: a=b, c", 2)
+            self.assertEqual((status, m["mods_failed_1201"]), ("FAIL", 1))
+            self.assertIn("other", verify.failures_note(m))
+            self.assertNotIn("crow", verify.failures_note(m))
+            for body, failed in (("crow=construction: NoSuchMethodError: x", 1), ("other=construction: X: net/minecraft/client/Foo", 1)):
+                m, status = run(body, failed)
+                self.assertEqual((status, m["expected_failures_absent"]), ("FAIL", ["crow"]))
+            # not failing at all passes and is named, so the line gets removed
+            m = verify.without_expected_failures(dict(base), "s", d)
+            self.assertEqual((verify.compare(base, m)[0], m["expected_failures_absent"]), ("PASS", ["crow"]))
+            # a suite without such a line is left alone
+            self.assertIs(verify.without_expected_failures(base, "none", d), base)
+
     def test_unstable_marker_needs_a_reason(self):
         import tempfile
         with tempfile.TemporaryDirectory() as d:
@@ -288,12 +321,43 @@ class CompareTest(unittest.TestCase):
         # a run without the summary line (an older build) is not compared
         self.assertEqual(verify.compare(base, {"reached_selftest": 1})[0], "PASS")
 
+    def test_empty_dimensions_are_counted_over_both_lanes(self):
+        m = verify.parse_log("[x]: DIMENSION SELF TEST: 1 of 3 mod dimensions generated, 1 void by the mod's own generator [a:void], 1 EMPTY [a:b (no level)]\n"
+                             "[x]: 1.12.2 DIMENSION SELF TEST: 2 of 2 mod dimensions generated\n")
+        self.assertEqual((m["dimensions_ok"], m["dimensions_total"], m["dimensions_empty"]), (3, 5, 1))
+        self.assertNotIn("dimensions_ok", verify.parse_log("nothing"))
+
     def test_not_reached(self):
         self.assertEqual(verify.compare(self.BASE, {"reached_selftest": 0})[0], "FAIL")
         self.assertEqual(verify.compare(None, {"reached_selftest": 0})[0], "FAIL")
 
     def test_new(self):
         self.assertEqual(verify.compare(None, {"reached_selftest": 1})[0], "NEW")
+
+    def test_fabric_mods(self):
+        import tempfile
+        import zipfile
+        with tempfile.TemporaryDirectory() as d:
+            jars = ""
+            for name in ("tree-hollows", "dawn", "gone"):
+                path = os.path.join(d, name + "-1.0.jar").replace("\\", "/")
+                with zipfile.ZipFile(path, "w") as z:
+                    z.writestr("fabric.mod.json", '{"id": "%s"}' % name)
+                jars += "  jar [ok] fabric-1.20.1 %s-1.0.jar -> %s\n" % (name, path)
+            m = verify.fabric_mods("x: Fabric 1.20.1 mods: 1 loaded, 1 failed; loaded [tree_hollows]; not loaded [dawn]\n", jars, {})
+            self.assertEqual((1, 2), (m["mods_loaded_fabric"], m["mods_failed_fabric"]))
+            self.assertEqual("not handed to Sinytra Connector", m["failed_mods_fabric"]["gone"])
+            self.assertIn("gone", verify.failures_note(m))
+            m = verify.fabric_mods("no such line", jars, {"tree-hollows": "java.lang.Error: boom"})
+            self.assertEqual((0, 3), (m["mods_loaded_fabric"], m["mods_failed_fabric"]))
+            self.assertEqual("java.lang.Error: boom", m["failed_mods_fabric"]["tree_hollows"])
+            said = "[x] [Legacy Connector/]: Legacy Connector: gone-1.0.jar is not loaded: it needs Some Library, which no installed mod brings\n"
+            m = verify.fabric_mods(said + "x: Fabric 1.20.1 mods: 2 loaded, 0 failed; loaded [dawn, tree_hollows]; not loaded []\n", jars, {})
+            self.assertEqual((2, 0, 1), (m["mods_loaded_fabric"], m["mods_failed_fabric"], m["mods_left_out_fabric"]))
+            self.assertIn("Some Library", m["left_out_mods_fabric"]["gone"])
+            self.assertEqual("NEW", verify.compare(None, dict(m, reached_selftest=1))[0])
+            self.assertIn("gone: it needs Some Library", verify.format_table([{"suite": "s", "status": "PASS", "metrics": m, "regressions": []}]))
+        self.assertEqual({}, verify.fabric_mods("no Fabric mod", "  jar [ok] 1.20.1 a -> /x/a.jar\n", {}))
 
     def test_failed_mods_1201(self):
         log = "[x] Loading errors encountered:" + chr(10) + chr(9) + "- Mekanism (mekanism) has failed to load correctly" + chr(10) + chr(9) + "  java.lang.IncompatibleClassChangeError: boom" + chr(10) + chr(9) + "- Mod foo requires bar 0 or above" + chr(10) * 2 + chr(9) + "at x.y(Z.java)" + chr(10)

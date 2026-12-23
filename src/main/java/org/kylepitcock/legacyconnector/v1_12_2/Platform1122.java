@@ -556,6 +556,7 @@ public final class Platform1122 implements LegacyPlatform {
     /** Forge 1.12 posted the registry events after preInit: blocks first, then items (item blocks look their block up). */
     @Override
     public void registryEvents() {
+        org.kylepitcock.legacyconnector.compat.Compat1122.beforeRegistryEvents();
         post(new legacyconnector.v1_12_2.net.minecraftforge.event.RegistryEvent.Register<>(
                 org.kylepitcock.legacyconnector.v1_12_2.bridge.Registries1122.BLOCKS));
         // hybrid blocks swapped into an older parent's fields that no 1.12.2 registry took (the parent's 1.12.2 release registered them itself)

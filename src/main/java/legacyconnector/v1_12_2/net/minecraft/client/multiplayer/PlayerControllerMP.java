@@ -259,6 +259,11 @@ public class PlayerControllerMP {
         return m == null ? legacyconnector.v1_12_2.net.minecraft.world.GameType.NOT_SET : legacyconnector.v1_12_2.net.minecraft.world.GameType.mcc$of(m.getPlayerMode());
     }
 
+    public boolean isSpectatorMode() {
+        var m = mode();
+        return m != null && m.getPlayerMode() == net.minecraft.world.level.GameType.SPECTATOR;
+    }
+
     /** Clicks a slot of the open container (sent to the server, applied here at once); returns the stack the cursor holds afterwards. */
     public ItemStack windowClick(int windowId, int slotId, int mouseButton, legacyconnector.v1_12_2.net.minecraft.inventory.ClickType type,
             legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player) {

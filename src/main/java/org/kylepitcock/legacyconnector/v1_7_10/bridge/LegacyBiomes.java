@@ -368,7 +368,7 @@ public final class LegacyBiomes {
                     }
                     JsonObject o = new JsonObject();
                     o.addProperty("type", typeId.toString());
-                    o.addProperty("weight", entry.itemWeight);
+                    o.addProperty("weight", LegacyEntitySpawns.presentWeight(entry, types[i], entries));
                     o.addProperty("minCount", Math.max(1, entry.minGroupCount));
                     o.addProperty("maxCount", Math.max(Math.max(1, entry.minGroupCount), entry.maxGroupCount));
                     lists[target].add(o);

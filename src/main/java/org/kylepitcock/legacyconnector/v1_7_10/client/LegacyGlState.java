@@ -20,7 +20,27 @@ final class LegacyGlState {
      * culling on or off are set by the types that depend on them.
      */
     static boolean keptByRenderTypes(int part) {
-        return (part & (DEPTH_MASK | COLOR_MASK | CULL_FACE | FRONT_FACE | POLYGON_OFFSET | LOGIC_OP | SCISSOR | BLEND_EQUATION | STENCIL)) != 0;
+        return (part & (DEPTH_MASK | COLOR_MASK | CULL_FACE | FRONT_FACE)) != 0 || carriedByNoType(part);
+    }
+
+    /** Parts not even the layer's own render types carry (RenderContext.stated): what is still batched when one changes must be drawn before it, whoever batches it. */
+    static boolean carriedByNoType(int part) {
+        return (part & (POLYGON_OFFSET | LOGIC_OP | SCISSOR | BLEND_EQUATION | STENCIL)) != 0;
+    }
+
+    /** What a change is called in the batch count ({@link DrawStats}). */
+    static String name(int what) {
+        return switch (what) {
+            case 0x0B72 -> "the depth mask";
+            case 0x0C23 -> "the colour mask";
+            case 2960 -> "the stencil";
+            case 0x0B45, 0x0B46, 2884 -> "culling";
+            case 32823 -> "the polygon offset";
+            case 3058 -> "the logic op";
+            case 3089 -> "the scissor test";
+            case 0x8009 -> "the blend equation";
+            default -> "another GL state";
+        };
     }
 
     private int saved;
@@ -69,6 +89,7 @@ final class LegacyGlState {
             case DEPTH_FUNC -> depthFunc = GlStateManager.DEPTH.func;
             case SCISSOR -> scissor = GlStateManager.SCISSOR.mode.enabled;
             case STENCIL -> {
+                if (DrawStats.ON) DrawStats.queried("the stencil state before a change", 16);
                 stencil = org.lwjgl.opengl.GL11.glIsEnabled(org.lwjgl.opengl.GL11.GL_STENCIL_TEST);
                 stencilClear = org.lwjgl.opengl.GL11.glGetInteger(org.lwjgl.opengl.GL11.GL_STENCIL_CLEAR_VALUE);
                 readStencil(stencilFront, new int[] {0x0B92, 0x0B97, 0x0B93, 0x0B98, 0x0B94, 0x0B95, 0x0B96});

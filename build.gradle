@@ -106,6 +106,7 @@ if (lcTmp) {
 
 def shimIndexFile = layout.buildDirectory.file('generated/shimIndex/legacyconnector/shim-index.txt')
 
+def vanillaCleanJar = layout.buildDirectory.file("moddev/artifacts/minecraft-${minecraft_version}-clean.jar")
 neoForge {
     version = project.neo_version
 
@@ -113,6 +114,10 @@ neoForge {
         mappingsVersion = project.parchment_mappings_version
         minecraftVersion = project.parchment_minecraft_version
     }
+
+    // -PvanillaClean: also writes Minecraft as Mojang ships it, in Mojang's names and without NeoForge's patches. Sinytra Connector compares mixins with it and
+    // finds it in an installation's libraries folder; a development run has to name it (docs/wiki/Fabric-1.20.1.md). It stays in build/: never commit or upload it.
+    if (project.hasProperty('vanillaClean')) additionalMinecraftArtifacts.put('vanillaDeobfuscated', vanillaCleanJar.get().asFile)
 
     runs {
         client {
@@ -239,6 +244,7 @@ neoForge {
         }
 
         configureEach {
+            if (project.hasProperty('vanillaClean')) systemProperty 'connector.clean.path', vanillaCleanJar.get().asFile.absolutePath
             if (project.hasProperty('embeddedLibs')) systemProperty 'legacyconnector.libsDir', layout.buildDirectory.dir('legacy-libs').get().asFile.absolutePath
             systemProperty 'forge.logging.markers', 'REGISTRIES'
             // optional translation cache shared between worktrees (see docs/wiki/Development.md)
@@ -588,6 +594,13 @@ def checkMixinWrapTypes = tasks.register('checkMixinWrapTypes', Exec) {
     commandLine isWin ? ['python', 'tools/dev/check_mixin_wrap_types.py'] : ['python3', 'tools/dev/check_mixin_wrap_types.py']
 }
 tasks.named('check') { dependsOn checkMixinWrapTypes }
+// no new @Redirect/@ModifyConstant/@Overwrite without a reason in tools/dev/exclusive-injectors.tsv: they push out other mods' hooks (#720)
+def checkExclusiveInjectors = tasks.register('checkExclusiveInjectors', Exec) {
+    outputs.upToDateWhen { false }
+    def isWin = System.getProperty('os.name').toLowerCase().contains('win')
+    commandLine isWin ? ['python', 'tools/dev/check_exclusive_injectors.py'] : ['python3', 'tools/dev/check_exclusive_injectors.py']
+}
+tasks.named('check') { dependsOn checkExclusiveInjectors }
 // the layer's injectors into game methods that translated legacy mods overwrite (tools/dev/legacy-overwrites.tsv) run above the mod's priority:
 // Mixin refuses an injection into a method merged at the same or a higher priority, which stops the game
 def checkLayerPriority = tasks.register('checkLayerPriority', Exec) {

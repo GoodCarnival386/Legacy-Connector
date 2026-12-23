@@ -13,7 +13,7 @@ import net.minecraft.world.level.block.state.properties.IntegerProperty;
  * member blocks of the same legacy block ({@code BlockFlattening1710}).
  */
 public interface LegacyBlockAdapter extends LegacyBlockHostBase, net.minecraft.world.level.block.Fallable,
-        org.kylepitcock.legacyconnector.core.HostedBeds.Host, org.kylepitcock.legacyconnector.core.BeyondCell {
+        org.kylepitcock.legacyconnector.core.HostedBeds.Host, org.kylepitcock.legacyconnector.core.BeyondCell, org.kylepitcock.legacyconnector.core.SolidFaces {
     /** A modern falling block entity landed: the legacy BlockFalling hook (landing sound). */
     @Override
     default void onLand(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos, BlockState state, BlockState replaced,
@@ -67,6 +67,19 @@ public interface LegacyBlockAdapter extends LegacyBlockHostBase, net.minecraft.w
     default boolean mayCollideBeyondCell() {
         LegacyBlockCore core = mcc$core();
         return core != null && core.mayCollideBeyondCell();
+    }
+
+    @Override
+    default Boolean mcc$sideSolid(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.BlockGetter getter, BlockPos pos,
+            net.minecraft.core.Direction face) {
+        LegacyBlockCore core = mcc$core();
+        return core == null ? null : core.mcc$sideSolid(getter, pos, face);
+    }
+
+    @Override
+    default boolean mcc$torchOnTop(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.BlockGetter getter, BlockPos pos) {
+        LegacyBlockCore core = mcc$core();
+        return core != null && core.mcc$torchOnTop(getter, pos);
     }
 
     /** This host as the modern block it is. */

@@ -1140,6 +1140,14 @@ public abstract class EntityLivingBase extends Entity {
     protected void onChangedPotionEffect(legacyconnector.v1_7_10.net.minecraft.potion.PotionEffect effect, boolean reapply) {
     }
 
+    public final void mcc$onNewPotionEffect(legacyconnector.v1_7_10.net.minecraft.potion.PotionEffect effect) {
+        onNewPotionEffect(effect);
+    }
+
+    public final void mcc$onChangedPotionEffect(legacyconnector.v1_7_10.net.minecraft.potion.PotionEffect effect, boolean reapply) {
+        onChangedPotionEffect(effect, reapply);
+    }
+
     /** The per-tick effect update: the host ticks the effects itself. */
     protected void updatePotionEffects() {
     }

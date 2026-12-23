@@ -148,8 +148,12 @@ public class LegacyChunkGenerator extends ChunkGenerator {
         return own != null ? LegacyDimensions.provider(own, dimension) : LegacyDimensions.provider(dimension);
     }
 
+    /** The generator could not be made while the dimension was only a placeholder (LegacyDimensions.placeholderId): tried again once a mod registers it. */
+    private boolean failedAsPlaceholder;
+
     /** The mod's chunk provider (created once, from the provider of the generator's level). */
     private synchronized IChunkProvider legacy() {
+        if (failed && failedAsPlaceholder && !LegacyDimensions.placeholderId(dimension)) failed = failedAsPlaceholder = false; // registered since
         if (legacy == null && !failed && !creating) {
             var provider = worldProvider();
             if (provider != null) {
@@ -167,7 +171,8 @@ public class LegacyChunkGenerator extends ChunkGenerator {
                         legacyconnector.v1_7_10.net.minecraft.world.gen.ChunkProviderServer.mcc$set$currentChunkProvider(server, legacy);
                     }
                 } catch (RuntimeException | LinkageError e) {
-                    LOG.error("The chunk generator of dimension {} could not be created", org.kylepitcock.legacyconnector.v1_7_10.dimension.LegacyDimensions.label(dimension), e);
+                    failedAsPlaceholder = LegacyDimensions.placeholderFailed(dimension, e);
+                    if (!failedAsPlaceholder) LOG.error("The chunk generator of dimension {} could not be created", LegacyDimensions.label(dimension), e);
                     failed = true;
                 } finally {
                     creating = false;
@@ -189,7 +194,7 @@ public class LegacyChunkGenerator extends ChunkGenerator {
     ChunkAccess fill(ChunkAccess chunk, boolean additive) {
         IChunkProvider provider = legacy();
         if (provider == null) {
-            diagnose("has no legacy chunk provider (generator creation failed or the world provider is missing): empty chunks");
+            if (!LegacyDimensions.placeholderId(dimension)) diagnose("has no legacy chunk provider (generator creation failed or the world provider is missing): empty chunks");
             return chunk;
         }
         int cx = chunk.getPos().x, cz = chunk.getPos().z;
@@ -225,6 +230,7 @@ public class LegacyChunkGenerator extends ChunkGenerator {
                 }
             }
         } catch (RuntimeException | LinkageError e) {
+            if (diagnosed == null) diagnosed = "terrain threw " + e;
             org.kylepitcock.legacyconnector.core.worldgen.GenerationFailures.report(LOG, "terrain of dimension " + LegacyDimensions.label(dimension), provider, "chunk " + cx + "," + cz, e);
             return chunk;
         }
@@ -303,12 +309,17 @@ public class LegacyChunkGenerator extends ChunkGenerator {
         chunk.setBlockState(pos.set(worldX, min, worldZ), net.minecraft.world.level.block.Blocks.BEDROCK.defaultBlockState(), false);
     }
 
-    private volatile boolean diagnosed;
+    private volatile String diagnosed;
+
+    /** Why chunks of this dimension came out without the mod's terrain, or null when nothing went wrong (a void world is one on purpose then). */
+    public String mcc$emptyBecause() {
+        return diagnosed;
+    }
 
     /** One line per dimension, never per chunk. */
     private void diagnose(String what) {
-        if (diagnosed) return;
-        diagnosed = true;
+        if (diagnosed != null) return;
+        diagnosed = what;
         LOG.warn("Dimension {} {}", org.kylepitcock.legacyconnector.v1_7_10.dimension.LegacyDimensions.label(dimension), what);
     }
 
@@ -527,6 +538,8 @@ public class LegacyChunkGenerator extends ChunkGenerator {
     /** The legacy {@code populate} of one chunk, then (unless a vanilla feature runs them in this dimension) the mods' world generators. */
     void populate(WorldGenLevel level, ChunkAccess chunk, boolean worldGenerators) {
         IChunkProvider provider = legacy();
+        // a placeholder without a provider is no world of any mod: other mods' generators would ask its provider for the missing dimension
+        if (provider == null && LegacyDimensions.placeholderId(dimension)) return;
         LevelAccessor previous = World.mcc$enterRegion(level);
         try {
             try {
@@ -723,7 +736,8 @@ public class LegacyChunkGenerator extends ChunkGenerator {
                             synchronized (biomeLock(provider)) {
                                 Chunk.mcc$beginDetached();
                                 try {
-                                    generated = provider.provideChunk(cx, cz);
+                                    // in the middle of this provider's populate: its random goes on where it was
+                                    generated = org.kylepitcock.legacyconnector.core.worldgen.OwnRandoms.run(provider, key, () -> provider.provideChunk(cx, cz));
                                 } finally {
                                     Chunk.mcc$endDetached();
                                 }

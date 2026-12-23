@@ -97,16 +97,16 @@ public class WorldCarver1165 extends WorldCarver<CarverConfiguration> {
         protected Integer computeValue(Class<?> type) {
             int bits = 0;
             for (Class<?> c = type; c != null && !STAND_INS.contains(c); c = c.getSuperclass()) {
-                for (java.lang.reflect.Method m : methods(c)) {
-                    Class<?>[] p = m.getParameterTypes();
-                    boolean biomes = p.length > 1 && p[1] == Function.class;
-                    if (p.length < 2 || p[0] != ChunkAccess.class) continue;
-                    switch (m.getName()) {
-                        case "carve" -> bits |= !biomes && p.length == 9 ? CARVE : 0;
-                        case "carveSphere" -> bits |= !biomes && p.length == 11 ? SPHERE : 0;
-                        case "carveBlock" -> bits |= p[p.length - 1] != AtomicBoolean.class ? 0 : biomes ? BLOCK_1152 : BLOCK_1144;
-                        case "genRoom" -> bits |= !biomes && p.length == 11 ? ROOM : 0;
-                        case "genTunnel" -> bits |= !biomes && p.length == 15 ? TUNNEL : 0;
+                for (org.kylepitcock.legacyconnector.util.OwnMethods.Sig m : org.kylepitcock.legacyconnector.util.OwnMethods.of(c)) {
+                    int count = m.count();
+                    boolean biomes = m.takes(1, Function.class);
+                    if (count < 2 || !m.takes(0, ChunkAccess.class)) continue;
+                    switch (m.name()) {
+                        case "carve" -> bits |= !biomes && count == 9 ? CARVE : 0;
+                        case "carveSphere" -> bits |= !biomes && count == 11 ? SPHERE : 0;
+                        case "carveBlock" -> bits |= !m.takes(count - 1, AtomicBoolean.class) ? 0 : biomes ? BLOCK_1152 : BLOCK_1144;
+                        case "genRoom" -> bits |= !biomes && count == 11 ? ROOM : 0;
+                        case "genTunnel" -> bits |= !biomes && count == 15 ? TUNNEL : 0;
                         default -> { }
                     }
                 }
@@ -114,14 +114,6 @@ public class WorldCarver1165 extends WorldCarver<CarverConfiguration> {
             return bits;
         }
     };
-
-    private static java.lang.reflect.Method[] methods(Class<?> type) {
-        try {
-            return type.getDeclaredMethods();
-        } catch (LinkageError e) {
-            return new java.lang.reflect.Method[0];   // a method naming a class of an absent mod: the class keeps the 1.16 shapes
-        }
-    }
 
     /** The biomes of a chunk, for an older call that names none. */
     static Function<BlockPos, Biome> biomesOf(ChunkAccess chunk) {

@@ -1,0 +1,148 @@
+#!/usr/bin/env python3
+"""One broken Fabric mod ends the start for all of them (Sinytra Connector stops the game). For a test of many mods that hides the others, so the harness
+takes out the jars the failed start names and starts again (verify.sh for the server suites, client.py for the client scenarios). Each jar taken out counts
+as a failed mod with its reason. Only the test's own mods folder is touched.
+
+usage: fabric_drop.py <mods/fabric-... folder> <folder for the jars taken out> <record.json> <log or crash report> [...]
+Exit 0 when at least one jar was taken out (start again), 1 when the failure names none of them.
+"""
+import glob
+import json
+import os
+import re
+import shutil
+import sys
+import zipfile
+
+STAMPED = re.compile(r"^\[[^\]]{4,40}\] \[")
+MAX_STARTS = 8  # starts of one set of mods, the first included
+BUDGET = 35 * 60  # seconds after which no other start begins
+# what names the file, and what names the mod id; the text after the hit gives the reason
+BY_FILE = [r"Encountered error while transforming jar file \S*?[\\/]([^\\/\s]+\.jar)", r"\[Connector\]\S* Error transforming file (?:\xa7.)?([^\s\xa7]+\.jar)",
+           r"Mod file (?:[^\w\s]+[0-9a-fr])?(\S+?\.jar)\S{0,4} has failing mixins"]
+BY_ID = [r"due to errors, provided by '([^']+)'",
+         r"MixinPreProcessorException: Attach error for \S+ from mod ([\w-]+)",
+         r"(?:Mixin apply (?:for mod \S+ )?failed|Critical injection failure|InvalidMixinException|InvalidInjectionException|MixinTransformerError)[^\n]*? from mod ([\w-]+)",
+         r"(?m)^\W*Mod '[^'\n]*' \(([\w-]+)\) \S+ requires", r"(?m)^\W*Mod (?:\xa7.)?([\w-]+)(?:\xa7.)? requires "]
+# a frame of a mod's own module, or of a mixin handler of the mod that was merged into the game (handler$dkp000$mymod$register)
+FRAME = re.compile(r"(?m)^\s+at TRANSFORMER/([\w-]+)@[^\n(]*?(?:\w+\$[a-z]{3}\w{3}\$([\w-]+?)\$[\w$]+)?\(")
+
+
+def mods(folder):
+    """{jar file name: the ids in it, its own first, those of its nested jars after it}"""
+    out = {}
+    for path in sorted(glob.glob(os.path.join(glob.escape(folder), "*.jar"))):
+        ids = []
+        try:
+            with zipfile.ZipFile(path) as z:
+                read_ids(z, ids, 0)
+        except (OSError, zipfile.BadZipFile):
+            pass
+        out[os.path.basename(path)] = ids
+    return out
+
+
+def read_ids(z, ids, depth):
+    names = z.namelist()
+    if "fabric.mod.json" in names:
+        try:
+            ident = json.loads(z.read("fabric.mod.json").decode("utf-8-sig"), strict=False).get("id")
+            if isinstance(ident, str):
+                ids.append(ident.replace("-", "_"))
+        except (ValueError, AttributeError, RuntimeError):
+            pass
+    for n in names if depth < 3 else ():
+        if n.endswith(".jar") and z.getinfo(n).file_size < 64 << 20:
+            try:
+                with z.open(n) as f, zipfile.ZipFile(f) as inner:
+                    read_ids(inner, ids, depth + 1)
+            except (OSError, zipfile.BadZipFile, RuntimeError):
+                pass
+
+
+def reason(text, at):
+    """(one line, the lines worth reading) of the trace that starts in the line of `at`."""
+    start = text.rfind("\n", 0, at) + 1
+    lines = text[start:start + 60000].splitlines()
+    end = next((i for i, l in enumerate(lines) if i and STAMPED.match(l)), len(lines))
+    trace = lines[1:end]
+    causes = [l.strip() for l in trace if l.startswith("Caused by: ")]
+    task = next((m.group(1) for l in trace for m in [re.search(r"Failed to execute task (\S+?)(?:\.class)?$", l)] if m), None)
+    words = causes[-1][len("Caused by: "):] if causes else re.sub(r"^(?:\[[^\]]*\] ?)+:? ?", "", lines[0]).strip()
+    if "has failing mixins" in lines[0]:
+        words = "failing mixins: " + "; ".join(l.strip(" -") for l in trace[:12] if "#" in l)
+    shown = [l for l in trace if not re.match(r"\s+at (?:java\.base|MC-BOOTSTRAP/cpw|MC-BOOTSTRAP/fml_loader|jdk\.)", l)][:30]
+    return re.sub(r"\xa7.", "", (task + ": " if task else "") + words)[:300], [l[:300] for l in lines[:1] + shown]
+
+
+def culprits(texts, jars):
+    """{jar file name: (reason, trace lines)} of the mods a failed start blames. Every mod the loader names; only when it names none, the first mod in a trace."""
+    owner = {}
+    for name, ids in jars.items():
+        for i, ident in enumerate(ids):
+            if i == 0 or ident not in owner:
+                owner[ident] = name
+
+    def file_of(name):
+        # Connector names a nested jar <outer>$<inner>.jar
+        name = name.split("$", 1)[0]
+        name = name if name.endswith(".jar") else name + ".jar"
+        return name if name in jars else None
+
+    out = {}
+    for text in texts:
+        for rxs, find in ((BY_FILE, file_of), (BY_ID, lambda i: owner.get(i.replace("-", "_")))):
+            for rx in rxs:
+                for hit in re.finditer(rx, text):
+                    name = find(hit.group(1))
+                    if name and name not in out:
+                        out[name] = reason(text, hit.start())
+    if not out:
+        for text in texts:
+            for hit in FRAME.finditer(text):
+                name = owner.get((hit.group(2) or hit.group(1)).replace("-", "_"))
+                if name:
+                    before = text.rfind("\n[", 0, hit.start()) + 1
+                    why, lines = reason(text, before)
+                    return {name: ("first mod in the trace: " + why, lines)}
+    return out
+
+
+def take_out(folder, aside, record, texts):
+    """Moves the blamed jars out of the folder and notes them; {jar: reason}."""
+    found = culprits(texts, mods(folder))
+    if not found:
+        return {}
+    os.makedirs(aside, exist_ok=True)
+    try:
+        with open(record, encoding="utf-8") as f:
+            known = json.load(f)
+    except (OSError, ValueError):
+        known = {}
+    for name, (why, lines) in found.items():
+        print("Fabric mod taken out: %s: %s" % (name, why))
+        print("\n".join("    " + l for l in lines[1:]))
+        shutil.move(os.path.join(folder, name), os.path.join(aside, name))
+        known[name] = why
+    with open(record, "w", encoding="utf-8") as f:
+        json.dump(known, f, indent=1, sort_keys=True)
+    return {n: why for n, (why, _) in found.items()}
+
+
+def read(path):
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            return f.read()
+    except OSError:
+        return ""
+
+
+def main(argv):
+    if len(argv) < 5:
+        sys.stderr.write(__doc__)
+        return 2
+    return 0 if take_out(argv[1], argv[2], argv[3], [read(p) for p in argv[4:]]) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

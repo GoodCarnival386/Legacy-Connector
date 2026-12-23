@@ -75,6 +75,17 @@ public class EntitySheep extends EntityAnimal implements legacyconnector.v1_7_10
         dataWatcher.updateObject(16, (byte) (sheared ? flags | 16 : flags & -17));
     }
 
+    /** Grazing: the fleece grows back, a lamb grows a little. */
+    @Override
+    public void eatGrassBonus() {
+        if (mcc$entity instanceof net.minecraft.world.entity.animal.Sheep s && !mcc$hosted()) {
+            s.ate();
+            return;
+        }
+        setSheared(false);
+        if (isChild()) addGrowth(60);
+    }
+
     /** The colour of a newly spawned sheep: mostly white, a few dark, and rare pink or brown. */
     public static int getRandomSheepColor(Random random) {
         int roll = random.nextInt(100);

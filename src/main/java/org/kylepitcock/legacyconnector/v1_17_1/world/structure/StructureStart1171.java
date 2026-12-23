@@ -168,12 +168,9 @@ public abstract class StructureStart1171<C extends FeatureConfiguration> impleme
     /** Whether a start class places more than its pieces: it overrides one of the placement methods of 1.14 to 1.17. */
     static boolean overridesPlacement(Class<?> type) {
         for (Class<?> c = type; c != null && c != StructureStart1171.class; c = c.getSuperclass()) {
-            for (java.lang.reflect.Method m : c.getDeclaredMethods()) {
-                if (m.getReturnType() != void.class) continue;
-                Class<?>[] p = m.getParameterTypes();
-                if (m.getName().equals("placeInChunk") && p.length == 6 && p[0] == WorldGenLevel.class
-                        || m.getName().equals("postProcess") && p.length >= 4 && p[0] == net.minecraft.world.level.LevelAccessor.class) return true;
-            }
+            if (org.kylepitcock.legacyconnector.util.OwnMethods.declaresAny(c, m -> m.returns(void.class)
+                    && (m.name().equals("placeInChunk") && m.count() == 6 && m.takes(0, WorldGenLevel.class)
+                    || m.name().equals("postProcess") && m.count() >= 4 && m.takes(0, net.minecraft.world.level.LevelAccessor.class)))) return true;
         }
         return false;
     }

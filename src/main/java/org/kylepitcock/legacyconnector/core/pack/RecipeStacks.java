@@ -4,12 +4,15 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.mojang.serialization.JsonOps;
 import java.util.List;
+import java.util.function.Function;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
+import net.neoforged.neoforge.common.crafting.DataComponentIngredient;
 import org.kylepitcock.legacyconnector.v1_20_1.migrate.MigrateContext;
 
 /**
@@ -21,7 +24,36 @@ public final class RecipeStacks {
 
     /** The result JSON of {@code stack} (item, count, components). */
     public static JsonElement encode(ItemStack stack) {
+        return named(stack, plain -> ItemStack.CODEC.encodeStart(ops(), plain).getOrThrow());
+    }
+
+    /** The ingredient that takes this item with (at least) the stack's components. */
+    public static JsonElement ingredient(ItemStack stack) {
+        return named(stack, plain -> Ingredient.CODEC.encodeStart(ops(), DataComponentIngredient.of(false, plain)).getOrThrow());
+    }
+
+    /** An ingredient that lists whole stacks under {@code field}, made by {@code kind}. */
+    public static JsonElement ingredient(List<ItemStack> stacks, Function<List<ItemStack>, Ingredient> kind, String field) {
+        return named(stacks, field, plain -> Ingredient.CODEC.encodeStart(ops(), kind.apply(plain)).getOrThrow());
+    }
+
+    /** The JSON {@code write} makes of the stack without its enchantments, with these put into its {@code components} by name. */
+    static JsonElement named(ItemStack stack, Function<ItemStack, JsonElement> write) {
         ItemStack plain = stack.copy();
+        JsonObject named = takeEnchantments(plain);
+        return withNamed(write.apply(plain), named);
+    }
+
+    static JsonElement named(List<ItemStack> stacks, String field, Function<List<ItemStack>, JsonElement> write) {
+        List<ItemStack> plain = stacks.stream().map(ItemStack::copy).toList();
+        List<JsonObject> named = plain.stream().map(RecipeStacks::takeEnchantments).toList();
+        JsonElement json = write.apply(plain);
+        for (int i = 0; i < named.size(); i++) if (!named.get(i).isEmpty()) withNamed(json.getAsJsonObject().getAsJsonArray(field).get(i), named.get(i));
+        return json;
+    }
+
+    /** Empties the stack's enchantment components and returns them written by name. */
+    private static JsonObject takeEnchantments(ItemStack plain) {
         JsonObject named = new JsonObject();
         for (DataComponentType<ItemEnchantments> type : List.of(DataComponents.ENCHANTMENTS, DataComponents.STORED_ENCHANTMENTS)) {
             ItemEnchantments enchantments = plain.get(type);
@@ -29,7 +61,10 @@ public final class RecipeStacks {
             named.add(String.valueOf(BuiltInRegistries.DATA_COMPONENT_TYPE.getKey(type)), byName(enchantments));
             plain.set(type, ItemEnchantments.EMPTY);
         }
-        JsonElement json = ItemStack.CODEC.encodeStart(ops(), plain).getOrThrow();
+        return named;
+    }
+
+    private static JsonElement withNamed(JsonElement json, JsonObject named) {
         if (named.isEmpty()) return json;
         JsonObject out = json.getAsJsonObject();
         JsonObject components = out.has("components") ? out.getAsJsonObject("components") : new JsonObject();

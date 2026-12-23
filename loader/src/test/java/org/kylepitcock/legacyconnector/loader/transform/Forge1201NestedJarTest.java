@@ -52,6 +52,7 @@ class Forge1201NestedJarTest {
         assertFalse(Forge1201Transformer.forgeLanguageProvider(jar("META-INF/services/net.neoforged.neoforgespi.language.IModLanguageLoader", "x"), 0),
                 "a NeoForge language loader can run");
         assertFalse(Forge1201Transformer.forgeLanguageProvider(new byte[] {1, 2, 3}, 0), "an unreadable jar");
+        assertFalse(Forge1201Transformer.forgeLanguageProvider(bundle, 0, new org.kylepitcock.legacyconnector.loader.ArchiveBudget(10, 10)), "outside the archive budget");
     }
 
     @Test

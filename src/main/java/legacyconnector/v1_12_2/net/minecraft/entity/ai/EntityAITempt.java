@@ -42,9 +42,16 @@ public class EntityAITempt extends GoalTask1122 {
     }
 
     public EntityAITempt(legacyconnector.v1_12_2.net.minecraft.entity.EntityCreature creature, double speed, boolean scaredByPlayerMovement, java.util.Set<legacyconnector.v1_12_2.net.minecraft.item.Item> items) {
-        super(creature, 3, pathfinder(m -> new net.minecraft.world.entity.ai.goal.TemptGoal(m, speed, s -> items.contains(
-                org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122.fromModern(s).getItem()), scaredByPlayerMovement)));
+        this(creature, speed, scaredByPlayerMovement, items, new EntityAITempt[1]);
+    }
+
+    /** {@code self}: this task once it is made, so the modern goal asks {@link #isTempting}, which mods override. */
+    private EntityAITempt(legacyconnector.v1_12_2.net.minecraft.entity.EntityCreature creature, double speed, boolean scaredByPlayerMovement,
+            java.util.Set<legacyconnector.v1_12_2.net.minecraft.item.Item> items, EntityAITempt[] self) {
+        super(creature, 3, pathfinder(m -> new net.minecraft.world.entity.ai.goal.TemptGoal(m, speed,
+                s -> self[0] != null && self[0].isTempting(org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122.fromModern(s)), scaredByPlayerMovement)));
         this.temptItem = items;
+        self[0] = this;
     }
 
     protected boolean isTempting(legacyconnector.v1_12_2.net.minecraft.item.ItemStack stack) {

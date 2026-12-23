@@ -35,8 +35,22 @@ public class FMLClientHandler {
         return Minecraft.getMinecraft();
     }
 
+    /** The handler of the connection to the server, null when not in a world. */
+    public legacyconnector.v1_12_2.net.minecraft.network.INetHandler getClientPlayHandler() {
+        return getClient().getConnection();
+    }
+
+    public void connectToServerAtStartup(String host, int port) {
+        org.kylepitcock.legacyconnector.v1_12_2.client.Minecraft1122.connect(null, host + ":" + port, null);
+    }
+
     public EntityPlayerSP getClientPlayerEntity() {
         return Minecraft.mcc$get$player(getClient());
+    }
+
+    /** The thread a packet of this handler is worked off on: the server's for what a client sent, else the client's. */
+    public legacyconnector.v1_12_2.net.minecraft.util.IThreadListener getWorldThread(legacyconnector.v1_12_2.net.minecraft.network.INetHandler net) {
+        return legacyconnector.v1_12_2.net.minecraftforge.fml.common.FMLCommonHandler.instance().getWorldThread(net);
     }
 
     public WorldClient getWorldClient() {

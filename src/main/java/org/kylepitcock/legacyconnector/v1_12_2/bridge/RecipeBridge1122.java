@@ -264,9 +264,7 @@ public final class RecipeBridge1122 {
             var modern = Stacks1122.toModern(nbt.mcc$stack());
             if (!modern.isEmpty() && !modern.getComponentsPatch().isEmpty()) {
                 try {
-                    var ops = org.kylepitcock.legacyconnector.core.pack.RecipeStacks.ops();
-                    return net.minecraft.world.item.crafting.Ingredient.CODEC.encodeStart(ops,
-                            net.neoforged.neoforge.common.crafting.DataComponentIngredient.of(false, modern)).getOrThrow();
+                    return org.kylepitcock.legacyconnector.core.pack.RecipeStacks.ingredient(modern);
                 } catch (RuntimeException e) {
                     // fall through to the plain item
                 }
@@ -320,8 +318,7 @@ public final class RecipeBridge1122 {
         }
         if (!tagged) return null;
         try {
-            var ops = org.kylepitcock.legacyconnector.core.pack.RecipeStacks.ops();
-            return net.minecraft.world.item.crafting.Ingredient.CODEC.encodeStart(ops, LegacyRecipes1122.ShownStacks.of(stacks)).getOrThrow();
+            return org.kylepitcock.legacyconnector.core.pack.RecipeStacks.ingredient(stacks, LegacyRecipes1122.ShownStacks::of, "stacks");
         } catch (RuntimeException e) {
             return null; // the plain item
         }

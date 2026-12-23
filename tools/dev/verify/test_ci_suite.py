@@ -78,6 +78,10 @@ class Published(unittest.TestCase):
         text = ci_suite.trim("[22Dec2026 20:00:00.000] [main/INFO] [somemod/]: my recipes\n{\"secret\": \"file content\"}\n"
                                     "[22Dec2026 20:00:00.000] [main/INFO] [LegacyConnector/]: BLOCK SELF TEST: 1 placed\n"
                                     "[22Dec2026 20:00:00.000] [main/ERROR] [somemod/]: broken " + "x" * 900 + "\njava.lang.Error: boom\n" + frames)
+        named = ci_suite.trim("[20:00:00] [Server thread/INFO] [LegacyConnector/BlockTest/]: BLOCK SELF TEST: 3 placed, 1 with problems\n  mod:coil: activation threw\n"
+                              "[20:00:00] [main/INFO] [somemod/]: SELF TEST\n  mod:private\n")
+        self.assertIn("mod:coil: activation threw", named)
+        self.assertNotIn("mod:private", named)
         self.assertNotIn("recipes", text)
         self.assertNotIn("secret", text)
         self.assertIn("BLOCK SELF TEST", text)
@@ -96,6 +100,20 @@ class Published(unittest.TestCase):
         self.assertNotIn("never", text)
         self.assertLessEqual(max(map(len, text.splitlines())), ci_suite.LINE_CHARS)
         self.assertEqual("", ci_suite.complaints(log, [{"reject-log": ["never"]}]))
+
+    def test_script_logs_keep_kubejs_own_lines_without_json(self):
+        with tempfile.TemporaryDirectory() as run:
+            self.assertEqual("", ci_suite.script_logs(run))
+            os.makedirs(os.path.join(run, "logs", "kubejs"))
+            with open(os.path.join(run, "logs", "kubejs", "server.txt"), "w", encoding="utf-8") as f:
+                f.write("[01:09:42] [INFO ] Scripts loaded\n[01:09:43] [WARN] Failed to parse recipe a:b: {\"type\": \"x\"}\n  {\"content\": 1}\n")
+                f.write("[01:09:44] [INFO] many\n" * 500)
+            text = ci_suite.script_logs(run)
+            self.assertIn("kubejs server.txt:\n[01:09:42] [INFO ] Scripts loaded\n[01:09:43] [WARN] Failed to parse recipe a:b: \n", text)
+            self.assertNotIn("type", text)
+            self.assertNotIn("content", text)
+            self.assertIn("lines cut", text)
+            self.assertLess(len(text.splitlines()), 210)
 
     def test_the_workflow_uploads_three_text_files_and_pastes_no_input(self):
         with open(os.path.join(ci_suite.ROOT, ".github", "workflows", "suites.yml"), encoding="utf-8") as f:
@@ -116,18 +134,47 @@ class Manifests(unittest.TestCase):
             self.assertEqual([], suite_jars.manifest(s)["missing"], s)
 
     def test_only_known_names_pass(self):
-        self.assertEqual(["mc189", "mc194"], suite_jars.chosen(" mc189, mc194\nmc189 "))
-        self.assertEqual(suite_jars.default_suites(), suite_jars.chosen(""))
-        self.assertTrue(all(s.startswith("owed-") for s in suite_jars.chosen("owed")))
+        self.assertEqual((["mc189", "mc194"], []), suite_jars.chosen(" mc189, mc194\nmc189 "))
+        self.assertEqual((suite_jars.default_suites(), []), suite_jars.chosen(""))
+        self.assertTrue(all(s.startswith("owed-") for s in suite_jars.chosen("owed")[0]))
         for bad in ("nosuch", "../mc189", "mc189;id", "$(id)", "mc189\"}", "-x", "default.txt"):
-            with self.assertRaises(ValueError):
-                suite_jars.chosen(bad)
+            names, left = suite_jars.chosen("mc194 " + bad + " mc189")
+            self.assertEqual((["mc194", "mc189"], 1), (names, len(left)), bad)
+            self.assertIn("unknown suite", left[0])
+            self.assertNotRegex(left[0], r"[$\n\"|%]|::")
+
+    def test_a_suite_that_cannot_run_costs_the_others_nothing(self):
+        with mock.patch.object(suite_jars, "problems", lambda s: ["mc189: the suite file changed"] if s == "mc189" else []):
+            self.assertEqual((["mc194"], ["mc189: the suite file changed"]), suite_jars.chosen("mc189 mc194"))
+        self.assertIn("no manifest", suite_jars.chosen("tc4")[1][0])
+        out = io.StringIO()
+        with mock.patch.dict(os.environ, SUITES="nosuch"), mock.patch("sys.stdout", out), mock.patch("sys.stderr", io.StringIO()):
+            self.assertEqual(0, suite_jars.main(["x", "matrix"]))
+        self.assertEqual(['matrix={"suite": []}', "count=0", "left_out=nosuch: unknown suite"], out.getvalue().splitlines())
+
+    def test_the_workflows_run_the_rest_and_fail_for_what_is_left_out(self):
+        for name, job in (("suites.yml", "suite"), ("client-scenario.yml", "client")):
+            with open(os.path.join(ci_suite.ROOT, ".github", "workflows", name), encoding="utf-8") as f:
+                text = f.read()
+            self.assertIn("\n  %s:\n" % job, text)
+            self.assertIn("    needs: plan\n    if: needs.plan.outputs.count != '0'\n", text)
+            last = text[text.index("\n  left-out:\n"):]
+            self.assertIn("    needs: [plan, %s]\n    if: always() && needs.plan.outputs.left_out != ''\n" % job, last)
+            self.assertTrue(last.rstrip().endswith("exit 1"))
 
     def test_another_file_is_refused(self):
         with tempfile.TemporaryDirectory() as d, mock.patch.object(suite_jars, "request", lambda url, data=None: io.BytesIO(b"other bytes")):
             with self.assertRaises(ValueError):
                 suite_jars.fetch("mc189", d)
             self.assertEqual([], [f for _, _, files in os.walk(d) for f in files])
+
+    def test_a_name_inside_a_longer_word_is_another_mod(self):
+        self.assertTrue(suite_jars.other_mod("Botania", "aiotbotania-1.14.4-1.1.1.jar"))
+        for fragment, file in (("Botania", "Botania+r1.9-341.jar"), ("SecurityCraft", "[1.12.2] SecurityCraft v1.10.jar"), ("[1.12.2] SecurityCraft", "[1.12.2] SecurityCraft v1.jar"),
+                               ("Swords_Mod_2.4.4", "More_Swords_Mod_2.4.4_For_1.5.2.jar"), ("botania", "AIOT-Botania-botania-1.jar"), ("Foo", "bar.jar")):
+            self.assertFalse(suite_jars.other_mod(fragment, file), file)
+        entry = {"line": ["1.14.4", "Botania"], "file": "aiotbotania.jar", "project": "p", "url": suite_jars.CDN + "p/versions/v/f.jar", "sha512": "0" * 128, "size": 1}
+        self.assertEqual(1, len(suite_jars.bad_entries("s", {"jars": [entry]})))
 
     def test_the_suite_copy_names_the_exact_files(self):
         doc = {"jars": [{"line": ["1.7.10", "Foo"], "file": "Foo-1.7.10-2.jar"}], "missing": [{"line": ["1.7.10", "Bar"]}]}

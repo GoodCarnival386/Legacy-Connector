@@ -22,7 +22,7 @@ import net.minecraft.world.level.block.state.properties.IntegerProperty;
  * </ul>
  */
 public interface Legacy1122Block extends Legacy1122BlockHostBase, net.minecraft.world.level.block.BonemealableBlock,
-        org.kylepitcock.legacyconnector.core.HostedBeds.Host, org.kylepitcock.legacyconnector.core.BeyondCell {
+        org.kylepitcock.legacyconnector.core.HostedBeds.Host, org.kylepitcock.legacyconnector.core.BeyondCell, org.kylepitcock.legacyconnector.core.SolidFaces {
     IntegerProperty META = Legacy1122BlockCore.META;
 
     /**
@@ -44,6 +44,18 @@ public interface Legacy1122Block extends Legacy1122BlockHostBase, net.minecraft.
     default boolean mayCollideBeyondCell() {
         Legacy1122BlockCore core = mcc$core();
         return core != null && core.mayCollideBeyondCell();
+    }
+
+    @Override
+    default Boolean mcc$sideSolid(BlockState state, net.minecraft.world.level.BlockGetter getter, net.minecraft.core.BlockPos pos, net.minecraft.core.Direction face) {
+        Legacy1122BlockCore core = mcc$core();
+        return core == null ? null : core.mcc$sideSolid(state, getter, pos, face);
+    }
+
+    @Override
+    default boolean mcc$torchOnTop(BlockState state, net.minecraft.world.level.BlockGetter getter, net.minecraft.core.BlockPos pos) {
+        Legacy1122BlockCore core = mcc$core();
+        return core != null && core.mcc$torchOnTop(state, getter, pos);
     }
 
     /** This host as the modern block it is. */
