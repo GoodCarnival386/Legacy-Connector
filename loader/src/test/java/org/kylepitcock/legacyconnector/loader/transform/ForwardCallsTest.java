@@ -193,4 +193,19 @@ class ForwardCallsTest {
         ClassNode later = with(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, stack, "readFromNBT", desc));
         assertEquals(0, ForwardCalls.apply(later, new Hierarchy(ShimIndex.empty(), null, Map.of(), LegacyVersion.V1_9_4), LegacyVersion.V1_9_4));
     }
+
+    @Test
+    void aContainersListOfStacksWasAPlainListUpTo1102() {
+        String s = "legacyconnector/v1_12_2/", container = s + "net/minecraft/inventory/Container", list = "()Ljava/util/List;", now = "()L" + s + "net/minecraft/util/NonNullList;";
+        for (LegacyVersion v : List.of(LegacyVersion.V1_10_2, LegacyVersion.V1_9_4, LegacyVersion.V1_8_9)) {
+            Hierarchy h = new Hierarchy(ShimIndex.empty(), null, Map.of(), v);
+            h.addLocal(new ClassInfo("my/Case", container, List.of(), Opcodes.ACC_PUBLIC));
+            for (String owner : List.of("my/Case", container)) {
+                ClassNode node = with(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, owner, "getInventory", list), new MethodInsnNode(Opcodes.INVOKEVIRTUAL, owner, "getInventory", now));
+                assertEquals(1, ForwardCalls.apply(node, h, v), v.id());
+                assertEquals(List.of("184 org/kylepitcock/legacyconnector/v1_10_2/bridge/Redirects1102.containerInventory(L" + container + ";)Ljava/util/List;",
+                        "182 " + owner + ".getInventory" + now), body(node));
+            }
+        }
+    }
 }

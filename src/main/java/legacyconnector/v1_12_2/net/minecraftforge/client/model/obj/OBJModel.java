@@ -741,9 +741,10 @@ public class OBJModel implements IModel {
             this.faces = faces == null ? new LinkedHashSet<>() : faces;
         }
 
+        /** The faces under the transform: always copies, also without one (Forge bakes with the identity then), so a caller may change their vertices. */
         public LinkedHashSet<Face> applyTransform(Optional<TRSRTransformation> transform) {
             LinkedHashSet<Face> out = new LinkedHashSet<>();
-            for (Face f : faces) out.add(transform.isPresent() ? f.bake(transform.get()) : f);
+            for (Face f : faces) out.add(f.bake(transform.orElse(TRSRTransformation.identity())));
             return out;
         }
 

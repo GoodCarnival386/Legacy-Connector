@@ -32,6 +32,7 @@ The rule chosen: **inside a 1.10.2 mod, empty is null. Inside the shim, empty is
 | reads and writes of shim fields typed `ItemStack` | `out` after a read, `in` before a write |
 | `ItemStack.stackSize` (public in 1.10, private in 1.11) | `forward/1.10.2/member-manual.tsv`: a read is `getCount()`, a write `setCount(n)` |
 | `ItemStack.loadItemStackFromNBT(tag)` (a constructor since 1.11) | call redirect, null for an invalid or empty stack |
+| `Container.getInventory()` (a plain list in 1.10) | a new list of the slots' stacks, null for empty slots |
 | `IInventory.isEmpty()` (new in 1.11) | a default method on the shim's interface, over `getSizeInventory`/`getStackInSlot` |
 | `InventoryPlayer.mainInventory`, `armorInventory`, `offHandInventory`, `ItemStackHandler.stacks` (`ItemStack[]` in 1.10) | read as an array snapshot with null for empty slots; an element assigned in the method that read the array reaches the slot (loader `SlotArrayWrites`) |
 

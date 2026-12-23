@@ -198,4 +198,12 @@ class Forward164MembersTest {
         assertEquals("setRecordPlaying", t.method("net/minecraft/client/gui/GuiIngame", "func_110326_a", "(Ljava/lang/String;Z)V", null));
         assertEquals("func_145856_a", t.method("net/minecraft/tileentity/TileEntityRecordPlayer", "func_96097_a", "()Lnet/minecraft/item/ItemStack;", null));
     }
+
+    @Test
+    void theVillagersOwnChildHadAnIdOfItsOwn() {
+        String villager = "net/minecraft/entity/passive/EntityVillager", desc = "(Lnet/minecraft/entity/EntityAgeable;)Lnet/minecraft/entity/passive/EntityVillager;";
+        for (LegacyVersion v : java.util.List.of(LegacyVersion.V1_6_4, LegacyVersion.V1_5_2, LegacyVersion.V1_4_7)) {
+            assertEquals("createChild", ForwardMembers.forVersion(v).method(villager, "func_90012_b", desc, null), v.id());
+        }
+    }
 }

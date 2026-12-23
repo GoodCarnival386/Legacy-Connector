@@ -295,3 +295,5 @@ F	net/minecraft/client/gui/achievement/GuiAchievements	achievementTextures	field
 # 0 to 1 before 1.7: 70 degrees and up to 40 more
 G	net/minecraft/client/settings/GameSettings	fovSetting	F	static	legacyconnector/v1_6_4/forward/Forward164	fovSetting	(Lnet/minecraft/client/settings/GameSettings;)F
 S	net/minecraft/client/settings/GameSettings	fovSetting	F	legacyconnector/v1_6_4/forward/Forward164	setFovSetting	(Lnet/minecraft/client/settings/GameSettings;F)V
+# the villager's own createChild had an id without an MCP name up to 1.6.4 (EntityAgeable's was func_90011_a); 1.7.10 gave both the same one
+M	net/minecraft/entity/passive/EntityVillager	func_90012_b	(Lnet/minecraft/entity/EntityAgeable;)Lnet/minecraft/entity/passive/EntityVillager;	createChild

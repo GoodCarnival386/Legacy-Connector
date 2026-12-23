@@ -28,6 +28,7 @@ class ModelApiForward1112Test implements Opcodes {
     private static final String LOADER = S + "net/minecraftforge/client/model/ModelLoader";
     private static final String BAKED = S + "net/minecraft/client/renderer/block/model/IBakedModel";
     private static final String FORMAT = S + "net/minecraft/client/renderer/vertex/VertexFormat";
+    private static final String GROUP = S + "net/minecraftforge/client/model/obj/OBJModel$Group";
     private static final String BAKE = "(L" + STATE + ";L" + FORMAT + ";L%s;)L" + BAKED + ";";
     private static final String G = "com/google/common/base/", GFUN = G + "Function", GOPT = G + "Optional", JFUN = "java/util/function/Function", JOPT = "java/util/Optional";
     private static final String HELP = "org/kylepitcock/legacyconnector/v1_11_2/bridge/Redirects1112.";
@@ -35,7 +36,7 @@ class ModelApiForward1112Test implements Opcodes {
     private static Hierarchy hierarchy() {
         Map<String, ClassInfo> shim = new HashMap<>();
         for (String itf : List.of(MODEL, STATE, BAKED)) shim.put(itf, new ClassInfo(itf, "java/lang/Object", List.of(), ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT));
-        for (String c : List.of(LOADER, FORMAT)) shim.put(c, new ClassInfo(c, "java/lang/Object", List.of(), ACC_PUBLIC));
+        for (String c : List.of(LOADER, FORMAT, GROUP)) shim.put(c, new ClassInfo(c, "java/lang/Object", List.of(), ACC_PUBLIC));
         shim.put("java/lang/Object", new ClassInfo("java/lang/Object", null, List.of(), ACC_PUBLIC));
         return new Hierarchy(new ShimIndex(shim), null, Map.of(), LegacyVersion.V1_12_2);
     }
@@ -125,5 +126,17 @@ class ModelApiForward1112Test implements Opcodes {
         assertEquals("net/minecraftforge/common/model/TRSRTransformation", renames.get("net/minecraftforge/client/model/TRSRTransformation"));
         // the smart models are shim interfaces under their own names: the layer asks for them
         assertTrue(!renames.containsKey("net/minecraftforge/client/model/ISmartItemModel"));
+    }
+
+    @Test void aGroupOfAnObjModelTakesGuavasOptional() {
+        for (LegacyVersion v : List.of(LegacyVersion.V1_11_2, LegacyVersion.V1_10_2, LegacyVersion.V1_9_4, LegacyVersion.V1_8_9)) {
+            Hierarchy h = hierarchy();
+            ClassNode n = mod();
+            MethodNode m = method(n, ACC_PUBLIC | ACC_STATIC, "use", "()Ljava/lang/Object;",
+                    new MethodInsnNode(INVOKEVIRTUAL, GROUP, "applyTransform", "(L" + GOPT + ";)Ljava/util/LinkedHashSet;", false));
+            h.addLocal(ClassInfo.of(n));
+            assertEquals(1, BridgeMethods.apply(n, h, v), v.id());
+            assertEquals(List.of(HELP + "javaOptional(Ljava/lang/Object;)Ljava/lang/Object;", GROUP + ".applyTransform(L" + JOPT + ";)Ljava/util/LinkedHashSet;"), calls(m));
+        }
     }
 }

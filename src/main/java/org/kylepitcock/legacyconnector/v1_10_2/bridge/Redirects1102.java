@@ -118,6 +118,13 @@ public final class Redirects1102 {
         handler.mcc$stacks(stacks == null ? null : nonNullList(stacks));
     }
 
+    /** {@code container.getInventory()}: a new list of the slots' stacks, null for an empty slot; the caller may change it, also to null. */
+    public static List<ItemStack> containerInventory(legacyconnector.v1_12_2.net.minecraft.inventory.Container container) {
+        List<ItemStack> list = new java.util.ArrayList<>();
+        for (int i = 0; i < container.inventorySlots.size(); i++) list.add(out(container.inventorySlots.get(i).getStack()));
+        return list;
+    }
+
     static ItemStack[] liveArray(NonNullList<ItemStack> list) {
         return org.kylepitcock.legacyconnector.core.SnapshotArrays.remember(stackArray(list), list);
     }

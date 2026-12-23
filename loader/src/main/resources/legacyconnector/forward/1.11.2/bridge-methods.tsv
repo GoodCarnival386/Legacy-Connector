@@ -34,6 +34,7 @@ net/minecraftforge/client/model/IModel	bake	(Lnet/minecraftforge/common/model/IM
 net/minecraftforge/common/model/IModelState	apply	(Lcom/google/common/base/Optional;)Lcom/google/common/base/Optional;	apply	(Ljava/util/Optional;)Ljava/util/Optional;
 net/minecraftforge/client/model/ModelLoader	defaultTextureGetter	()Lcom/google/common/base/Function;	defaultTextureGetter	()Ljava/util/function/Function;
 net/minecraftforge/client/model/ItemLayerModel	getQuadsForSprite	(ILnet/minecraft/client/renderer/texture/TextureAtlasSprite;Lnet/minecraft/client/renderer/vertex/VertexFormat;Lcom/google/common/base/Optional;)Lcom/google/common/collect/ImmutableList;	getQuadsForSprite	(ILnet/minecraft/client/renderer/texture/TextureAtlasSprite;Lnet/minecraft/client/renderer/vertex/VertexFormat;Ljava/util/Optional;)Lcom/google/common/collect/ImmutableList;
+net/minecraftforge/client/model/obj/OBJModel$Group	applyTransform	(Lcom/google/common/base/Optional;)Ljava/util/LinkedHashSet;	applyTransform	(Ljava/util/Optional;)Ljava/util/LinkedHashSet;
 # the player whose tool it is came with 1.12 (all older versions share the row)
 net/minecraft/item/ItemStack	attemptDamageItem	(ILjava/util/Random;)Z	attemptDamageItem	(ILjava/util/Random;Lnet/minecraft/entity/player/EntityPlayerMP;)Z	0,1
 # list rows and sprites with a loader of their own: 1.12 added the partial ticks and the lookup of other sprites

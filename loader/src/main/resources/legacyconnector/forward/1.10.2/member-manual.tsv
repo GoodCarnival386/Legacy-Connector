@@ -13,3 +13,5 @@ S	net/minecraft/world/WorldProvider	nether	Z	org/kylepitcock/legacyconnector/v1_
 # ItemStackHandler's slots were an ItemStack[] (1.11: NonNullList): a read is a snapshot, empty slots null; an array assigned to the field becomes the handler's list
 G	net/minecraftforge/items/ItemStackHandler	stacks	[Lnet/minecraft/item/ItemStack;	static	org/kylepitcock/legacyconnector/v1_10_2/bridge/Redirects1102	handlerStacks	(Lnet/minecraftforge/items/ItemStackHandler;)[Lnet/minecraft/item/ItemStack;
 S	net/minecraftforge/items/ItemStackHandler	stacks	[Lnet/minecraft/item/ItemStack;	org/kylepitcock/legacyconnector/v1_10_2/bridge/Redirects1102	setHandlerStacks	(Lnet/minecraftforge/items/ItemStackHandler;[Lnet/minecraft/item/ItemStack;)V
+# Container.getInventory answered a plain list, null for an empty slot (1.11: NonNullList); mods' containers call it on themselves, so the row goes through the supertypes
+R	net/minecraft/inventory/Container	getInventory	()Ljava/util/List;	static	org/kylepitcock/legacyconnector/v1_10_2/bridge/Redirects1102	containerInventory	(Lnet/minecraft/inventory/Container;)Ljava/util/List;
