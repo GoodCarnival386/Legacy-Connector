@@ -2865,6 +2865,11 @@ net/minecraft/world/scores/Objective	<init>	(Lnet/minecraft/world/scores/Scorebo
 
 # 1.20.2 replaced the row of the widget texture by sprites: OBTAINED 0, UNOBTAINED 1
 net/minecraft/client/gui/screens/advancements/AdvancementWidgetType	getIndex	()I	=	ordinal	-
+# Player.checkMovementStatistics is ServerPlayer's since 1.21
+net/minecraft/world/entity/player/Player	checkMovementStatistics	(DDD)V	org/kylepitcock/legacyconnector/v1_15_2/migrate/OldMembers1152	checkMovementStatistics	(Lnet/minecraft/world/entity/player/Player;DDD)V
+# the loading stage of a mod (NeoForge keeps none), a cure added to an effect
+net/neoforged/fml/ModContainer	getCurrentState	()Llegacyconnector/v1_20_1/net/minecraftforge/fml/ModLoadingStage;	org/kylepitcock/legacyconnector/v1_15_2/migrate/SmallMembers1152	currentState	(Lnet/neoforged/fml/ModContainer;)Llegacyconnector/v1_20_1/net/minecraftforge/fml/ModLoadingStage;
+net/minecraft/world/effect/MobEffectInstance	addCurativeItem	(Lnet/minecraft/world/item/ItemStack;)V	org/kylepitcock/legacyconnector/v1_15_2/migrate/SmallMembers1152	addCurativeItem	(Lnet/minecraft/world/effect/MobEffectInstance;Lnet/minecraft/world/item/ItemStack;)V
 # a mod sorts the sections' translucent quads for its own view: the quads and packs behind its accessors, and the rain's tick count (SectionQuads1201)
 net/minecraft/client/renderer/chunk/SectionRenderDispatcher$CompiledSection	$get$transparencyState	()Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/CompatBufferBuilder$SortState;	SectionQuads1201	transparencyState	-
 net/minecraft/client/renderer/chunk/SectionRenderDispatcher	$get$freeBuffers	()Ljava/util/Queue;	SectionQuads1201	freeBuffers	-
@@ -2893,3 +2898,8 @@ net/minecraft/advancements/critereon/MobEffectsPredicate	effects	()Lnet/minecraf
 net/minecraft/recipebook/ServerPlaceRecipe	addItemToSlot	(Ljava/util/Iterator;IIII)V	=args	RemovedMembers1201.nextItem@0,1,2,3,4	(Ljava/lang/Integer;IIII)V
 net/minecraft/client/gui/screens/BackupConfirmScreen	<init>	(Lnet/minecraft/client/gui/screens/Screen;Lnet/minecraft/client/gui/screens/BackupConfirmScreen$Listener;Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/Component;Z)V	=args	org/kylepitcock/legacyconnector/v1_19_2/migrate/RemovedClientCalls1192.back@0,1,2,3,4	(Ljava/lang/Runnable;Lnet/minecraft/client/gui/screens/BackupConfirmScreen$Listener;Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/Component;Z)V
 net/minecraft/world/level/levelgen/structure/StructureCheck	checkStart	(Lnet/minecraft/world/level/ChunkPos;Lnet/minecraft/world/level/levelgen/structure/Structure;Z)Lnet/minecraft/world/level/levelgen/structure/StructureCheckResult;	RemovedMembers1201	checkStart	-
+net/minecraft/commands/functions/CommandFunction	<init>	(Lnet/minecraft/resources/ResourceLocation;[Lorg/kylepitcock/legacyconnector/v1_20_1/migrate/FunctionEntry1201;)V	CommandFunctionCompat	function	-
+# the meat flag of a food (FoodMeat1201)
+net/minecraft/world/food/FoodProperties$Builder	build	()Lnet/minecraft/world/food/FoodProperties;	org/kylepitcock/legacyconnector/v1_20_1/migrate/FoodMeat1201	build	(Lnet/minecraft/world/food/FoodProperties$Builder;)Lnet/minecraft/world/food/FoodProperties;
+net/minecraft/world/food/FoodProperties	$get$isMeat	()Z	org/kylepitcock/legacyconnector/v1_20_1/migrate/FoodMeat1201	isMeat	(Lnet/minecraft/world/food/FoodProperties;)Z
+net/minecraft/world/food/FoodProperties	$set$isMeat	(Z)V	org/kylepitcock/legacyconnector/v1_20_1/migrate/FoodMeat1201	setMeat	(Lnet/minecraft/world/food/FoodProperties;Z)V

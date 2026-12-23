@@ -249,6 +249,12 @@ public final class LegacySprites {
             return null;
         }
 
+        /** The game's own file at its 1.7.10 place under {@code assets/minecraft/}, as that version had it; null when there is none (or not this early). */
+        public static byte[] vanilla(String path) {
+            byte[] found = modernResource("minecraft", path);
+            return found == null ? null : legacyFontPixels("minecraft", path, found);
+        }
+
         /** Assets of the running game (vanilla textures and the like); 1.7.10's glyph widths, which 1.21 no longer ships. */
         private static byte[] modernResource(String ns, String path) {
             byte[] direct = readModern(ns, path);

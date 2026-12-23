@@ -1987,7 +1987,9 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         if (modern == null || modern instanceof net.minecraft.world.entity.player.Player || modern.isAddedToLevel() || modern.isRemoved() || modern.level() != sl) return;
         if (Entity.mcc$get$world(entity) == null) Entity.mcc$set$world(entity, this);
         mcc$entityListKey = Long.MIN_VALUE;
-        if (sl.entityManager.addNewEntityWithoutEvent(modern)) modern.onAddedToLevel();
+        if (!sl.entityManager.addNewEntityWithoutEvent(modern)) return;
+        modern.onAddedToLevel();
+        org.kylepitcock.legacyconnector.v1_12_2.bridge.DimensionPhysics1122.joined(modern, sl);
     }
 
     /**
@@ -2907,13 +2909,15 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         return chunkIterator;
     }
 
-    /** The nearest structure of a 1.12 name (Stronghold, Village, Mansion...), found by the modern game; null when none. */
+    /** The nearest structure of a name: the mod's chunk generator answers for its own dimension (any name it knows), else the modern game for 1.12's names. */
     public BlockPos findNearestStructure(String structureName, BlockPos position, boolean findUnexplored) {
         if (!(mcc$liveLevel() instanceof ServerLevel sl) || !sl.getServer().isSameThread()) return null;
-        var tag = org.kylepitcock.legacyconnector.v1_12_2.bridge.WorldBridge1122.structureTag(structureName);
-        if (tag == null) return null;
-        var found = sl.findNearestMapStructure(tag, modern(position), 100, findUnexplored);
-        return found == null ? null : BlockPos.mcc$of(found);
+        // a mod's own structure name: its generator alone knows it (for the names below the generator is asked on the way, LegacyChunkGenerator1122.findNearestMapStructure)
+        if (!org.kylepitcock.legacyconnector.v1_12_2.bridge.Structures1122.known(structureName)) {
+            return sl.getChunkSource().getGenerator() instanceof org.kylepitcock.legacyconnector.v1_12_2.dimension.LegacyChunkGenerator1122 hosted
+                    ? hosted.mcc$nearestStructure(this, structureName, position, findUnexplored) : null;
+        }
+        return org.kylepitcock.legacyconnector.v1_12_2.bridge.Structures1122.nearest(this, structureName, position, findUnexplored);
     }
 
     private volatile java.util.Map<legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation,

@@ -104,6 +104,16 @@ public final class WorldgenData1165 {
         }
     }
 
+    /** {@code pool.rawTemplates = list}, by a mod that opened the final field: the list's contents become the pool's. */
+    public static void setPoolRawTemplates(StructureTemplatePool pool,
+            List<com.mojang.datafixers.util.Pair<net.minecraft.world.level.levelgen.structure.pools.StructurePoolElement, Integer>> list) {
+        var own = poolRawTemplates(pool);
+        if (own == list) return;
+        var copy = new java.util.ArrayList<>(list);
+        own.clear();
+        own.addAll(copy);
+    }
+
     public static StructureTemplatePool plainsStart() {
         return villageStart("plains");
     }

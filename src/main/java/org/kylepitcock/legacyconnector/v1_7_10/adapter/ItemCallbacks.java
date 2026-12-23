@@ -69,6 +69,7 @@ public final class ItemCallbacks {
         float hx = (float) (h.x - pos.getX()), hy = (float) (h.y - pos.getY()), hz = (float) (h.z - pos.getZ());
         int side = ctx.getClickedFace().get3DDataValue();
         boolean done;
+        int recorded = org.kylepitcock.legacyconnector.core.CapturedUse.mark(ctx.getLevel());
         AutoCloseable aim = org.kylepitcock.legacyconnector.core.ClickAim.begin(ctx.getPlayer(), h);
         try {
             done = first
@@ -76,6 +77,10 @@ public final class ItemCallbacks {
                     : legacy.onItemUse(view, player(ctx.getPlayer()), world, pos.getX(), pos.getY(), pos.getZ(), side, hx, hy, hz);
         } finally {
             org.kylepitcock.legacyconnector.core.ClickAim.end(aim);
+        }
+        if (!done && recorded >= 0 && org.kylepitcock.legacyconnector.core.CapturedUse.beforeCapture(
+                org.kylepitcock.legacyconnector.util.LegacyCallers.writtenFor(legacy.getClass()))) {
+            org.kylepitcock.legacyconnector.core.CapturedUse.complete(ctx.getLevel(), recorded);
         }
         return done ? InteractionResult.sidedSuccess(ctx.getLevel().isClientSide) : InteractionResult.PASS;
     }

@@ -248,7 +248,7 @@ public final class MiscCompat {
 
     public static net.minecraft.world.food.FoodProperties getFoodProperties(Item item) {
         // the item's own components: a stack of it cannot be built while its constructor runs (Item.foodProperties read in a subclass constructor)
-        return item.components().get(net.minecraft.core.component.DataComponents.FOOD);
+        return FoodMeat1201.ofItem(item);
     }
 
     public static boolean stackIsEdible(ItemStack stack) {

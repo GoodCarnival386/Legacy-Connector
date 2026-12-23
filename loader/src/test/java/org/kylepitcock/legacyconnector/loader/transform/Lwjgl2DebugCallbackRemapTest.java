@@ -20,6 +20,15 @@ class Lwjgl2DebugCallbackRemapTest {
     }
 
     @Test
+    void the1122LaneHasThemToo() {
+        LegacyRemapper r = new LegacyRemapper(LegacyVersion.V1_12_2, McpMappings.forVersion(LegacyVersion.V1_12_2), null, null);
+        for (String name : new String[] {"KHRDebug", "ARBDebugOutputCallback$Handler", "AMDDebugOutput", "ARBBufferObject"}) {
+            assertTrue(r.relocatedForVersion("org/lwjgl/opengl/" + name), name);
+        }
+        assertFalse(r.relocatedForVersion("org/lwjgl/opengl/ARBVertexBufferObject"));
+    }
+
+    @Test
     void classesOfLwjgl3Stay() {
         for (String name : new String[] {"GL20", "ARBVertexBufferObject", "GLDebugMessageCallback"}) {
             assertFalse(REMAPPER.relocatedForVersion("org/lwjgl/opengl/" + name), name);

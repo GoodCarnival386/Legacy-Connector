@@ -213,3 +213,4 @@ net/minecraft/world/level/Level	canMineBlockBody	(Lnet/minecraft/world/entity/pl
 # batch 22
 net/minecraft/world/entity/player/Player	canDestroy	(Lnet/minecraft/world/level/block/state/BlockState;)Z	hasCorrectToolForDrops	hand
 net/minecraft/locale/Language	getElement	(Ljava/lang/String;)Ljava/lang/String;	getOrDefault	hand
+net/minecraft/world/entity/Entity	doSprintParticleEffect	()V	spawnSprintParticle	hand

@@ -169,6 +169,7 @@ public enum LegacyVersion {
             "org/lwjgl/util/",
             "org/lwjgl/opengl/Display",
             "org/lwjgl/opengl/DisplayMode",
+            "org/lwjgl/opengl/Drawable",
             "org/lwjgl/opengl/GL11",
             "org/lwjgl/opengl/GL15",
             "org/lwjgl/opengl/PixelFormat",

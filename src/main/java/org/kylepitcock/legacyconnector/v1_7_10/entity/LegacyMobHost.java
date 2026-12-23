@@ -63,6 +63,12 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
         return (legacy != null && legacy.isImmuneToFire) || super.fireImmune();
     }
 
+    /** Forge {@code getPickedResult}: the stack the middle click gives. */
+    @Override
+    public net.minecraft.world.item.ItemStack getPickResult() {
+        return LegacyHosts.customPick(legacy) ? LegacyHosts.pick(legacy) : super.getPickResult();
+    }
+
     /**
      * Modern ground navigation refuses lava and burning blocks (malus -1 / 16) for every mob but the types that set a malus themselves. A 1.7.10 mob with
      * {@code isImmuneToFire} (Witchery's Elle, sent into a lava pool) gets no path into lava and stutters at its edge, so such a mob treats them as plain ground.
@@ -319,6 +325,7 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
     @Override
     public boolean hurt(DamageSource source, float amount) {
         if (legacy == null) return super.hurt(source, amount);
+        if (LegacyHookState.ownFireDamage(legacy, source, amount)) return false;
         boolean hit = legacy.attackEntityFrom(legacyconnector.v1_7_10.net.minecraft.util.DamageSource.mcc$wrap(source), amount);
         // /kill: 1.7.10's command killed only its sender, so mods filter damage without expecting it; the modern command reaches every
         // entity through this damage type, which vanilla lets past invulnerability. A mob whose own filter refused it dies the vanilla way.
@@ -326,6 +333,11 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
             return super.hurt(source, amount);
         }
         return hit;
+    }
+
+    @Override
+    public void lavaHurt() {
+        if (!LegacyHookState.ownLavaDamage(legacy)) super.lavaHurt();
     }
 
     @Override

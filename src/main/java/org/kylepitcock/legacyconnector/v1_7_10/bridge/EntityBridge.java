@@ -221,6 +221,11 @@ public final class EntityBridge {
     }
 
     public static boolean spawn(World world, Entity entity) {
+        return spawn(world, entity, true);
+    }
+
+    /** {@code event}: whether a server level posts the join event for it ({@code Chunk.addEntity} had none, {@code spawnEntityInWorld} posted it). */
+    public static boolean spawn(World world, Entity entity, boolean event) {
         // the level object only (entity lookup, host creation); the entity is added through world.mcc$level(), the generation region while generating
         Level level = world.mcc$levelObject();
         if (level == null) return false;
@@ -236,7 +241,7 @@ public final class EntityBridge {
                 }
                 return false;
             }
-            entity.mcc$entity = host.mcc$self();
+            entity.mcc$hosted(host.mcc$self());
         }
         VIEWS.put(entity.mcc$entity, entity);
         remember(entity.mcc$entity, entity);
@@ -280,11 +285,20 @@ public final class EntityBridge {
             if (same != null && same != entity.mcc$entity && !same.isRemoved()) entity.mcc$entity.setUUID(java.util.UUID.randomUUID());
         }
         org.kylepitcock.legacyconnector.core.worldgen.GenerationTraders.deferTrades(target, entity.mcc$entity);
-        boolean added = target.addFreshEntity(entity.mcc$entity);
+        boolean added = event || !(target instanceof ServerLevel server) ? target.addFreshEntity(entity.mcc$entity) : addWithoutEvent(server, entity.mcc$entity);
         if (added && target instanceof net.minecraft.world.level.WorldGenLevel region && !(target instanceof ServerLevel)) {
             DeferredGenWrites.entityAdded(region, entity.mcc$entity);
         }
         return added;
+    }
+
+    private static boolean addWithoutEvent(ServerLevel level, net.minecraft.world.entity.Entity modern) {
+        if (!level.entityManager.addNewEntityWithoutEvent(modern)) return false;
+        modern.onAddedToLevel();
+        // what the layer itself does on the join event
+        DimensionPhysics1710.joined(modern, level);
+        CoremodSitesMobs.joined(modern);
+        return true;
     }
 
     public static void travelToDimension(Entity entity, int dimension) {

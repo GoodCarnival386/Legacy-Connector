@@ -331,9 +331,19 @@ public final class ItemStackNbt {
         return stack;
     }
 
+    /** 0 not asked yet, 1 no translated mixin hooks the constructor, 2 one does. The old form is made for such a mod only: every stack of a world is read here. */
+    private static byte loadedHooked;
+
+    private static boolean loadedHooked() {
+        byte b = loadedHooked;
+        if (b == 0) loadedHooked = b = org.kylepitcock.legacyconnector.mixinplugin.LegacyHookTargets.hooked("net/minecraft/world/item/ItemStack", "lc$loaded",
+                "(Lnet/minecraft/nbt/CompoundTag;)V") ? (byte) 2 : (byte) 1;
+        return b == 2;
+    }
+
     /** A stack was read from NBT: the injections of 1.20.1 mods into {@code ItemStack(CompoundTag)} run, given the old form of what was read. */
     public static void loaded(ItemStack stack, HolderLookup.Provider provider) {
-        if (stack.isEmpty() || !org.kylepitcock.legacyconnector.v1_20_1.Forge1201Runtime.active() || !((Object) stack instanceof LegacyNbtHooks1201.Loaded l)) return;
+        if (stack.isEmpty() || !loadedHooked() || !((Object) stack instanceof LegacyNbtHooks1201.Loaded l)) return;
         CompoundTag old = new CompoundTag();
         old.putString("id", BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
         old.putByte("Count", (byte) Math.min(stack.getCount(), 127));

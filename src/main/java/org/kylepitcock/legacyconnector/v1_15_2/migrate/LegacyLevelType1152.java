@@ -162,4 +162,25 @@ public class LegacyLevelType1152 {
     public float getCloudHeight() {
         return 128.0F;
     }
+
+    /** What a mod wrote into {@code DedicatedServerProperties.levelType}. */
+    private static final java.util.Map<Object, LegacyLevelType1152> WRITTEN = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    /** {@code serverProperties.levelType}: the type the file's {@code level-type} names, the normal one when it is none of the game's or a mod's. */
+    public static LegacyLevelType1152 ofProperties(net.minecraft.server.dedicated.DedicatedServerProperties properties) {
+        LegacyLevelType1152 written = WRITTEN.get(properties);
+        if (written != null) return written;
+        java.util.Properties file = net.neoforged.fml.util.ObfuscationReflectionHelper.getPrivateValue(net.minecraft.server.dedicated.Settings.class,
+                properties, "properties");
+        String name = file == null ? "" : file.getProperty("level-type", "").trim();
+        if (name.startsWith("minecraft:")) name = name.substring("minecraft:".length());
+        LegacyLevelType1152 type = getLevelType(name.replace("_", ""));   // large_biomes was largeBiomes
+        if (type == null) type = getLevelType(name);
+        return type == null ? NORMAL : type;
+    }
+
+    /** Remembered for the next read. The world is made with the preset the file names: a mod's type has none. */
+    public static void setOfProperties(net.minecraft.server.dedicated.DedicatedServerProperties properties, LegacyLevelType1152 type) {
+        WRITTEN.put(properties, type == null ? NORMAL : type);
+    }
 }

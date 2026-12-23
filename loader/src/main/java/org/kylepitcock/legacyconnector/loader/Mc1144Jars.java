@@ -46,7 +46,8 @@ public final class Mc1144Jars {
      *   <li>a {@code minecraft} range that contains a 1.14 version and nothing newer ({@code [1.14.4]}, {@code [1.14,1.15)}), unless the classes name
      *       methods 1.15 added ({@link #idSince115});</li>
      *   <li>Forge 29 or later, or a range that names no 1.14 version: not 1.14;</li>
-     *   <li>otherwise: classes that use MCP class names only 1.14 has ({@link #classEvidence}) or call SRG methods only 1.14 has ({@link #SRG_ONLY_114}), or the
+     *   <li>otherwise: classes that use MCP class names only 1.14 has ({@link #classEvidence}) or call SRG methods only 1.14 has ({@link #SRG_ONLY_114}) or
+     *       a Forge event method only Forge 28 has ({@link #FORGE_ONLY_114}), or the
      *       file sitting in {@code mods/1.14.4/}.</li>
      * </ol>
      * Ranges that name 1.14 and also newer versions ({@code [1.14.4,)}) fall through to the class evidence. The Forge range alone decides nothing: {@code [28,)}
@@ -67,6 +68,8 @@ public final class Mc1144Jars {
         if (classes != null && idSince115(zip) == null) return classes;   // a class name kept as text by a 1.15 build is no evidence
         String id = Mc1152Jars.srgMember(zip, SRG_ONLY_114);
         if (id != null) return "classes use " + id + " (a Minecraft 1.14 SRG method 1.15 does not have)";
+        String forge = idSince115(zip) == null ? Mc1152Jars.srgMember(zip, FORGE_ONLY_114) : null;
+        if (forge != null) return "classes call " + forge.replace('/', '.') + " (Forge for Minecraft 1.14 only)";
         // the folder is the user's word: it decides when nothing above ruled 1.14 out (no 1.15+ Forge, no range without 1.14, no Mojang names)
         if (inFolder(path)) return "the file is in mods/" + FOLDER + "/";
         return null;
@@ -99,7 +102,9 @@ public final class Mc1144Jars {
             "net/minecraft/world/storage/loot/ValidationResults", "net/minecraft/client/renderer/culling/ClippingHelper",
             "net/minecraft/util/text/translation/LanguageMap",
             // Forge 28's own config event of the client (Forge 31 posts the mod config events only)
-            "net/minecraftforge/fml/client/event/ConfigChangedEvent"};
+            "net/minecraftforge/fml/client/event/ConfigChangedEvent",
+            // Forge 28 names Forge 31 gave up: the in-game overlay before it moved to client/gui, the reload event before it became ModConfig$Reloading
+            "net/minecraftforge/client/ForgeIngameGui", "net/minecraftforge/fml/config/ModConfig$ConfigReloading"};
 
     /**
      * SRG method ids of 1.14.4 that MCPConfig 1.15.2 and 1.16.5 do not have, the commonest ones of the 417-jar corpus: {@code isSneaking}, {@code Block.use},
@@ -109,6 +114,22 @@ public final class Mc1144Jars {
     static final java.util.Set<String> SRG_ONLY_114 = java.util.Set.of("func_70093_af", "func_220051_a", "func_180664_k", "func_181662_b", "func_187315_a",
             "func_222280_a", "func_78088_a", "func_199341_a", "func_78785_a", "func_76986_a", "func_196267_b", "func_74520_c", "func_180494_b", "func_181666_a",
             "func_147117_R", "func_181669_b", "func_178969_c", "func_180434_a", "func_187462_a", "func_70830_n");
+
+    /**
+     * {@code getEntityPlayer()} of Forge's player events, with its owner (a mod may have a method of that name itself): Forge 28 kept it beside
+     * {@code getPlayer()}, Forge 31 does not have it. A jar hosted as 1.15.2 would keep the call and fail when the event fires.
+     */
+    static final java.util.Set<String> FORGE_ONLY_114 = java.util.stream.Stream.of("PlayerEvent", "PlayerEvent$BreakSpeed", "PlayerEvent$Clone",
+            "PlayerEvent$HarvestCheck", "PlayerEvent$LoadFromFile", "PlayerEvent$NameFormat", "PlayerEvent$SaveToFile", "PlayerEvent$StartTracking",
+            "PlayerEvent$StopTracking", "PlayerInteractEvent", "PlayerInteractEvent$EntityInteract", "PlayerInteractEvent$EntityInteractSpecific",
+            "PlayerInteractEvent$LeftClickBlock", "PlayerInteractEvent$LeftClickEmpty", "PlayerInteractEvent$RightClickBlock",
+            "PlayerInteractEvent$RightClickEmpty", "PlayerInteractEvent$RightClickItem", "AdvancementEvent", "AnvilRepairEvent", "ArrowLooseEvent",
+            "ArrowNockEvent", "AttackEntityEvent", "BonemealEvent", "CriticalHitEvent", "EntityItemPickupEvent", "FillBucketEvent", "ItemFishedEvent",
+            "ItemTooltipEvent", "PlayerContainerEvent", "PlayerContainerEvent$Open", "PlayerContainerEvent$Close", "PlayerDestroyItemEvent",
+            "PlayerFlyableFallEvent", "PlayerSetSpawnEvent", "PlayerSleepInBedEvent", "PlayerWakeUpEvent", "PlayerXpEvent", "PlayerXpEvent$PickupXp",
+            "PlayerXpEvent$LevelChange", "PlayerXpEvent$XpChange", "SleepingTimeCheckEvent", "UseHoeEvent")
+            .map(e -> "net/minecraftforge/event/entity/player/" + e + ".getEntityPlayer()Lnet/minecraft/entity/player/PlayerEntity;")
+            .collect(java.util.stream.Collectors.toUnmodifiableSet());
 
     /** The highest number of an SRG method id in MCPConfig 1.14.4 (ids are given out in order; 1.15 went on from here). */
     static final int LAST_ID_114 = 225499;

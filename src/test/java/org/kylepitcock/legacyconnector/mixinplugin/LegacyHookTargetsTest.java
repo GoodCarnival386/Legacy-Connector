@@ -55,6 +55,16 @@ class LegacyHookTargetsTest {
      * A put-back on another mod's class (JEI's fluid helper) is not applied at all in a pack where no translated mixin hooks the method it
      * restores: JEI's class stays as JEI built it. Once one hooks it, the put-back is kept. Put-backs not in the list are always kept.
      */
+    /** ItemStackNbt.loaded makes the old form of a stack only for a mod that hooks the put-back constructor. */
+    @Test
+    void theStackConstructorIsWatched() {
+        String owner = "net/minecraft/world/item/ItemStack", tag = "(Lnet/minecraft/nbt/CompoundTag;)V";
+        assertTrue(LegacyHookTargets.watched(owner));
+        assertFalse(LegacyHookTargets.hooked(owner, "lc$loaded", tag));
+        LegacyHookTargets.record(owner, mixin("Lorg/spongepowered/asm/mixin/injection/Inject;", "h", "()V", "lc$loaded" + tag));
+        assertTrue(LegacyHookTargets.hooked(owner, "lc$loaded", tag));
+    }
+
     @Test
     void aSelectorWithASpaceCounts() {
         // MajruszLibrary writes "getMobLooting (L...;)I"

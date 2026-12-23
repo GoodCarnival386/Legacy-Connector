@@ -62,7 +62,7 @@ public final class Round6Compat {
 
     /** {@code ServerLevel.addDuringPortalTeleport(player)} / {@code addDuringCommandTeleport(player)}: one method for every teleport now. */
     public static void addDuringTeleport(net.minecraft.server.level.ServerLevel level, net.minecraft.server.level.ServerPlayer player) {
-        level.addDuringTeleport(player);
+        DimensionTravel1201.addDuringTeleport(level, player);
     }
 
     /**
