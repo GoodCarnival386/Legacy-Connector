@@ -85,9 +85,9 @@ public class LegacyBlockEntity extends BlockEntity implements org.kylebeep.legac
      */
     public void refreshForMeta(int oldMeta, int newMeta) {
         if (legacy == null || oldMeta == newMeta) return;
-        // Minecraft 1.4.7 and older never recreated a tile entity for a metadata change (Railcraft's client track lost its kind when
-        // the rail turned, and drew as plain track until the chunk was sent again)
-        if (org.kylebeep.legacyconnector.v1_7_10.gui.LegacyMenu.isPreDragEraClass(legacy.getClass())) return;
+        // Minecraft 1.2.5 kept the tile entity of a block whose metadata alone changed. Forge for 1.4.7 asked shouldRefresh already (Chunk.java.patch):
+        // two tables that become a research table by metadata get its tile entity on the client this way (#721)
+        if (org.kylebeep.legacyconnector.util.LegacyCallers.writtenFor(legacy.getClass()).equals("1.2.5")) return;
         boolean refresh;
         try {
             Block block = (Block) ((LegacyBlockAdapter) getBlockState().getBlock()).legacy();
