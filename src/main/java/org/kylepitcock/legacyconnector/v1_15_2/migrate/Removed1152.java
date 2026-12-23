@@ -195,8 +195,8 @@ public final class Removed1152 {
 
     /** 1.15's {@code mob.shootProjectile(target, crossbow, projectile, angle)}: 1.16's {@code shootCrossbowProjectile}. */
     public static void shootProjectile(net.minecraft.world.entity.monster.CrossbowAttackMob mob, net.minecraft.world.entity.LivingEntity target,
-            net.minecraft.world.item.ItemStack crossbow, net.minecraft.world.entity.projectile.Projectile projectile, float angle) {
-        org.kylepitcock.legacyconnector.v1_20_1.migrate.Round13Compat.shootCrossbowProjectile(mob, target, crossbow, projectile, angle);
+            net.minecraft.world.item.ItemStack crossbow, LegacyProjectile1152 projectile, float angle) {
+        if (projectile instanceof net.minecraft.world.entity.projectile.Projectile host) org.kylepitcock.legacyconnector.v1_20_1.migrate.Round13Compat.shootCrossbowProjectile(mob, target, crossbow, host, angle);
     }
 
     /** 1.15's {@code new BlockSourceImpl(level, pos)}: any level then, a server level since 1.16. */

@@ -400,12 +400,12 @@ public final class ClientGaps1192 {
 
     /** {@code player.commandSigned(command, preview)}: a command the client sends itself (signed by the 1.21.1 connection as needed). */
     public static void commandSigned(LocalPlayer player, String command, net.minecraft.network.chat.Component preview) {
-        player.connection.sendCommand(command);
+        player.connection.sendCommand(org.kylepitcock.legacyconnector.v1_20_1.migrate.GiveLines1201.now(command));
     }
 
     /** {@code player.commandUnsigned(command)}: sent if it needs no signature; whether it was. */
     public static boolean commandUnsigned(LocalPlayer player, String command) {
-        return player.connection.sendUnsignedCommand(command);
+        return player.connection.sendUnsignedCommand(org.kylepitcock.legacyconnector.v1_20_1.migrate.GiveLines1201.now(command));
     }
 
     /** {@code ConnectScreen.startConnecting(parent, mc, address, data)} (1.20 added the quick play flag). */

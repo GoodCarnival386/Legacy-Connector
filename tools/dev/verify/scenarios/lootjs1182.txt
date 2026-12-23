@@ -7,6 +7,8 @@ mods: 1.18.2 kubejs-forge-1802
 mods: 1.18.2 rhino-forge-1802
 mods: 1.18.2 architectury-4
 wait 60
+# survival ends the flight at y 150 the client starts with: without this the fall kills the player, and a dead player keeps no loot
+cmd /gamerule fallDamage false
 cmd /gamemode survival
 cmd /clear
 # the sand needs a block under it, or it falls before the next command

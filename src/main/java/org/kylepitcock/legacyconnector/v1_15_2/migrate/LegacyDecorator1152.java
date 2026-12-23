@@ -29,12 +29,29 @@ import org.kylepitcock.legacyconnector.v1_17_1.world.NoiseCountFactorDecoratorCo
  * <p>Heights 1.15 drew from a heightmap with headroom ({@code COUNT_HEIGHTMAP_32}: up to 32 above the surface, {@code _DOUBLE}: up to twice its height)
  * are placed on the surface; ranges are uniform, biased and very biased as 1.15's were.
  */
-public final class LegacyDecorator1152 extends FeatureDecorator1171<DecoratorConfiguration1171> {
+public class LegacyDecorator1152 extends FeatureDecorator1171<DecoratorConfiguration1171> {
     private final String kind;
 
-    private LegacyDecorator1152(String kind) {
+    protected LegacyDecorator1152(String kind) {
         super(kind + "_1152", null);
         this.kind = kind;
+    }
+
+    /** One a mod makes ({@link LegacyDecorators1152}) with its configuration's deserializer. */
+    @SuppressWarnings("unchecked")
+    protected LegacyDecorator1152(String kind, java.util.function.Function<com.mojang.serialization.Dynamic<?>, ? extends DecoratorConfiguration1171> deserializer) {
+        super(kind + "_1152", (com.mojang.serialization.Codec<DecoratorConfiguration1171>) Worldgen1152.codec(deserializer));
+        this.kind = kind;
+    }
+
+    /** Whether a mod's subclass places by its own {@code getPositions}. */
+    private boolean ownPositions() {
+        try {
+            return getClass().getMethod("getPositions", org.kylepitcock.legacyconnector.v1_17_1.world.DecorationContext1171.class, java.util.Random.class,
+                    DecoratorConfiguration1171.class, net.minecraft.core.BlockPos.class).getDeclaringClass() != FeatureDecorator1171.class;
+        } catch (NoSuchMethodException | LinkageError e) {
+            return false;
+        }
     }
 
     private static final java.util.Map<String, LegacyDecorator1152> KINDS = new java.util.concurrent.ConcurrentHashMap<>();
@@ -46,6 +63,7 @@ public final class LegacyDecorator1152 extends FeatureDecorator1171<DecoratorCon
 
     @Override
     public ConfiguredDecorator1171 configured(DecoratorConfiguration1171 config) {
+        if (ownPositions()) return ConfiguredDecorator1171.of(new org.kylepitcock.legacyconnector.v1_17_1.world.Placements1171.ModDecorator(this, config));
         return ConfiguredDecorator1171.of(modifiers(kind, config).toArray(PlacementModifier[]::new));
     }
 
@@ -124,6 +142,13 @@ public final class LegacyDecorator1152 extends FeatureDecorator1171<DecoratorCon
                 out.add(CountPlacement.of(count(c)));
                 out.add(InSquarePlacement.spread());
                 out.add(HeightRangePlacement.uniform(VerticalAnchor.absolute(64), VerticalAnchor.absolute(64)));
+            }
+            case "COUNT_DEPTH_AVERAGE" -> {
+                // 1.15: y = nextInt(spread) + nextInt(spread) - spread + baseline, count times
+                LegacyDepthAverage1152 d = c instanceof LegacyDepthAverage1152 x ? x : new LegacyDepthAverage1152(1, 16, 16);
+                out.add(CountPlacement.of(d.count));
+                out.add(InSquarePlacement.spread());
+                out.add(HeightRangePlacement.triangle(VerticalAnchor.absolute(d.baseline - d.spread), VerticalAnchor.absolute(d.baseline + d.spread)));
             }
             case "HELL_FIRE", "LIGHT_GEM_CHANCE" -> {
                 // 1.15: nextInt(nextInt(count) + 1) positions (fire: one more) anywhere in the chunk, y 4 to 123

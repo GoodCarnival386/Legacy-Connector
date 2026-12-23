@@ -51,10 +51,7 @@ public class NetHandlerPlayClient implements legacyconnector.v1_12_2.net.minecra
         }
         var connection = modern();
         if (packet instanceof legacyconnector.v1_12_2.net.minecraft.network.play.client.CPacketChatMessage chat) {
-            String message = chat.getMessage();
-            if (connection == null || message == null) return;
-            if (message.startsWith("/")) connection.sendCommand(message.substring(1));
-            else connection.sendChat(message);
+            org.kylepitcock.legacyconnector.v1_12_2.client.ChatLines1122.send(chat.getMessage(), false);
             return;
         }
         var modernPacket = packet.mcc$modern();

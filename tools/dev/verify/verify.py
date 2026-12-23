@@ -16,13 +16,13 @@ import re
 import sys
 import zipfile
 
-BAD = ["b173_callbacks_failed", "b173_tests_failed", "mods_failed", "mods_failed_1201", "mods_failed_fabric", "blocks_problems", "entities_failed", "entities_not_spawned", "silent_failed", "crash_reports", "blocks_lost", "stand_ins", "out_of_memory", "verify_errors", "real_level_sites", "mixins_not_applied", "village_overlaps", "village_streetless", "launcher_fatal"]
+BAD = ["b173_callbacks_failed", "b173_tests_failed", "mods_failed", "mods_failed_1201", "mods_failed_fabric", "blocks_problems", "entities_failed", "entities_not_spawned", "inplace_blocks_problems", "inplace_entities_problems", "silent_failed", "crash_reports", "blocks_lost", "stand_ins", "out_of_memory", "verify_errors", "real_level_sites", "mixins_not_applied", "village_overlaps", "village_streetless", "launcher_fatal"]
 # blocks_lost: blocks of the block self test gone without a reason (not fallen, not a flowing fluid level, not refused by their own support check)
 # stand_ins: 1.20.1 registry entries replaced by a plain stand-in; out_of_memory: 1 when the server ran out of memory
 # launcher_fatal counts "!![Fatal]" and "Exception caught from launcher" lines: a launch the layer itself broke (startup smoke suites); never allowed, baseline or not
 # out_of_memory: whatever such a server still counted is not the mod set's result
 ALWAYS_BAD = ["launcher_fatal", "out_of_memory", "discovery_failed"]
-GOOD = ["mixins_applied", "b173_mods_constructed", "b173_blocks", "mods_loaded_1201", "mods_loaded_fabric", "blocks_ok", "entities_alive", "placement_placed", "content_items", "content_blocks", "content_entities", "reached_selftest", "village_pieces", "village_blocks", "server_done"]
+GOOD = ["mixins_applied", "b173_mods_constructed", "b173_blocks", "mods_loaded_1201", "mods_loaded_fabric", "blocks_ok", "inplace_blocks_placed", "entities_alive", "placement_placed", "content_items", "content_blocks", "content_entities", "reached_selftest", "village_pieces", "village_blocks", "server_done"]
 # the village self test stops once every handler has built something, so the number of villages it visits (6 to 14, and with it the totals) can move
 # with the test, not with the layer. The ratio per village is recorded to read such a change by, and NOT compared: no tolerance is known for it.
 # Logs of 2026-12-19 to 2026-12-22: no suite has two runs with different village counts (17 suites build pieces, 2 of them have a second run, at
@@ -61,13 +61,13 @@ LEDGER_BAD = ["ledger_" + n for n in LEDGERS if n not in ("miss_reflection", "mi
 # old baselines keep comparing the summary count until their next update.
 NEVER_POSTED_HEADING = re.compile(r"^    legacy event with subscribers that the layer never posted: (\d+) distinct")
 COLUMNS = ["b173_mods_constructed", "b173_blocks", "b173_callbacks_failed", "b173_tests_failed", "mods_failed", "mods_failed_1201", "mods_loaded_1201", "mods_loaded_fabric", "mods_failed_fabric", "stand_ins", "blocks_placed", "blocks_ok", "blocks_fell", "blocks_flowed", "blocks_unsupported", "blocks_lost", "blocks_problems", "entities_alive", "entities_failed", "entities_not_spawned",
-           "silent_failed", "placement_placed", "placement_total", "content_items", "content_blocks", "content_entities",
+           "inplace_blocks_placed", "inplace_blocks_problems", "inplace_entities_alive", "inplace_entities_problems", "silent_failed", "placement_placed", "placement_total", "dimensions_ok", "dimensions_total", "dimensions_empty", "content_items", "content_blocks", "content_entities",
            "crash_reports", "out_of_memory", "jars_not_located", "discovery_failed", "verify_errors", "real_level_sites", "mixins_applied", "mixins_not_applied", "launcher_fatal", "server_done", "reached_selftest",
            "ledger_swallowed", "ledger_stub_hit", "ledger_gen_dropped", "selftest_probes"]
 SHORT = {"ledger_swallowed": "swal", "ledger_stub_hit": "stub", "ledger_gen_dropped": "genDrop", "selftest_probes": "probe", "b173_mods_constructed": "b173Mod", "b173_blocks": "b173Blk", "b173_callbacks_failed": "b173CbF", "b173_tests_failed": "b173TstF", "mods_failed": "modF", "mods_failed_1201": "modF21", "mods_loaded_1201": "mod21", "mods_loaded_fabric": "modFab", "mods_failed_fabric": "modFFab", "blocks_placed": "blkP", "blocks_ok": "blkOk", "blocks_problems": "blkBad",
          "stand_ins": "standIn", "blocks_fell": "blkFell", "blocks_flowed": "blkFlow", "blocks_unsupported": "blkSup", "blocks_lost": "blkLost", "out_of_memory": "oom", "jars_not_located": "jarLost", "discovery_failed": "discF", "entities_alive": "entOk",
-         "entities_failed": "entF", "entities_not_spawned": "entNS", "silent_failed": "silF", "placement_placed": "plcP",
-         "placement_total": "plcT", "content_items": "items", "content_blocks": "blocks", "content_entities": "ents",
+         "inplace_blocks_placed": "ipBlk", "inplace_blocks_problems": "ipBlkBad", "inplace_entities_alive": "ipEnt", "inplace_entities_problems": "ipEntBad", "entities_failed": "entF", "entities_not_spawned": "entNS", "silent_failed": "silF", "placement_placed": "plcP",
+         "placement_total": "plcT", "dimensions_ok": "dimOk", "dimensions_total": "dimT", "dimensions_empty": "dimEmp", "content_items": "items", "content_blocks": "blocks", "content_entities": "ents",
          "crash_reports": "crash", "verify_errors": "verr", "real_level_sites": "rlSite", "mixins_applied": "mixOk", "mixins_not_applied": "mixBad", "launcher_fatal": "fatal", "server_done": "done", "reached_selftest": "test"}
 
 # (regex, [(metric, group)])
@@ -82,6 +82,10 @@ PATTERNS = [
     (r"ENTITY SELF TEST SHIELD: (\d+) hits", [("entity_hits_blocked", 1)]),
     (r"ENTITY SELF TEST: (\d+) alive, (\d+) removed, (\d+) failed, (\d+) not spawned of (\d+) types",
      [("entities_alive", 1), ("entities_failed", 3), ("entities_not_spawned", 4)]),
+    (r"IN-PLACE BLOCKS: (\d+) placed, (\d+) with a block entity, (\d+) did not stay, (\d+) with problems",
+     [("inplace_blocks_placed", 1), ("inplace_blocks_problems", 4)]),
+    (r"IN-PLACE ENTITIES: (\d+) types, (\d+) still there after \d+ ticks, (\d+) with problems",
+     [("inplace_entities_alive", 2), ("inplace_entities_problems", 3)]),
     (r"SILENT FAILURE CHECKS: (\d+) passed, (\d+) failed", [("silent_failed", 2)]),
     (r"1\.12\.2 item placement: (\d+) of (\d+) placed", [("placement_placed", 1), ("placement_total", 2)]),
     (r"Legacy Connector mixins: (\d+) injectors applied, (\d+) not applied", [("mixins_applied", 1), ("mixins_not_applied", 2)]),
@@ -91,7 +95,7 @@ PATTERNS = [
 ]
 
 
-def parse_log(text, crash_dir=None, degraded_text=None, jars_text=None, report_text=None):
+def parse_log(text, crash_dir=None, degraded_text=None, jars_text=None, report_text=None, taken_out=None):
     m = {}
     compiled = [(re.compile(p), g) for p, g in PATTERNS]
     for line in text.splitlines():
@@ -100,6 +104,13 @@ def parse_log(text, crash_dir=None, degraded_text=None, jars_text=None, report_t
             if hit:
                 for name, idx in groups:
                     m[name] = int(hit.group(idx))  # the last occurrence wins
+    # the 1.7.10 and the 1.12.2 lane report their mod dimensions apart
+    dims = re.findall(r"DIMENSION SELF TEST: (\d+) of (\d+) mod dimensions generated(.*)", text)
+    if dims:
+        m["dimensions_ok"] = sum(int(d[0]) for d in dims)
+        m["dimensions_total"] = sum(int(d[1]) for d in dims)
+        # neither blocks nor a generator of the mod that ran without an error (a void world on purpose is not counted here)
+        m["dimensions_empty"] = sum(int(n) for d in dims for n in re.findall(r"(\d+) EMPTY \[", d[2]))
     m["verify_errors"] = text.count("VerifyError")
     ledger = re.findall(r"LEDGER SUMMARY: (.*?); self-test probes (\d+)", text)
     if ledger:
@@ -127,7 +138,7 @@ def parse_log(text, crash_dir=None, degraded_text=None, jars_text=None, report_t
         # FML aborts the start at the first phase with errors: the mods it names are the failed ones (id -> first line of the cause)
         m["mods_failed_1201"] = len(failed)
         m["failed_mods_1201"] = failed
-    m.update(fabric_mods(text, jars_text, failed))
+    m.update(fabric_mods(text, jars_text, failed, taken_out))
     jars = placed_jars(jars_text)
     if jars:
         unnamed = never_located(jars, text, report_text)
@@ -192,9 +203,9 @@ def fabric_id(path):
         return None
 
 
-def fabric_mods(text, jars_text, errors):
+def fabric_mods(text, jars_text, errors, taken_out=None):
     """The metrics of the jars verify.sh put into mods/fabric-1.20.1: a mod counts as loaded only when the runtime names it at the end of loading. A start
-    that ended earlier has loaded none; the mods FML blames keep their cause."""
+    that ended earlier has loaded none; the mods FML blames keep their cause. taken_out: {jar file: reason} of fabric_drop.py."""
     placed = {}
     for line in (jars_text or "").splitlines():
         hit = PLACED_JAR.match(line)
@@ -212,6 +223,10 @@ def fabric_mods(text, jars_text, errors):
     for n, why in (errors or {}).items():
         if n.replace("-", "_") in failed:
             failed[n.replace("-", "_")] = why
+    for n, path in placed.items():
+        why = (taken_out or {}).get(re.split(r"[\\/]", path)[-1])
+        if why and n in failed:
+            failed[n] = "ended the start, taken out: " + why
     return {"mods_loaded_fabric": len(names[0]), "mods_failed_fabric": len(failed), "failed_mods_fabric": failed}
 
 
@@ -553,7 +568,7 @@ def main(argv):
                     return f.read()
             return None
 
-        print(json.dumps(parse_log(text, argv[3] if len(argv) > 3 else None, optional(4), optional(5), optional(6)), indent=1, sort_keys=True))
+        print(json.dumps(parse_log(text, argv[3] if len(argv) > 3 else None, optional(4), optional(5), optional(6), load(argv[7], {}) if len(argv) > 7 else None), indent=1, sort_keys=True))
         return 0
     if len(argv) >= 8 and argv[1] == "launches":
         def text(path):

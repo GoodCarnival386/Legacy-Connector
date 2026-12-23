@@ -31,16 +31,22 @@ public final class OldCommands1710 {
 
     /** Runs a line (its slash taken off) as the sender; how often it succeeded. */
     public static int run(net.minecraft.server.MinecraftServer server, ICommandSender sender, String line) {
-        if (server == null || sender == null) return 0;
+        return run(server, sender, line, 0);
+    }
+
+    /** The same with at least the permission of a level: a mod that called a command's {@code processCommand} itself was not asked for any. Without a sender it is the server's. */
+    public static int run(net.minecraft.server.MinecraftServer server, ICommandSender sender, String line, int atLeast) {
+        if (server == null) return 0;
+        if (sender == null) return atLeast == 0 ? 0 : NativeCommands.run(server.createCommandSourceStack(), translate("/" + line));
         var world = sender.getEntityWorld();
         var level = world != null && world.mcc$levelObject() instanceof net.minecraft.server.level.ServerLevel l ? l : server.overworld();
         var entity = sender instanceof legacyconnector.v1_7_10.net.minecraft.entity.Entity e ? e.mcc$entity() : null;
         var block = sender.getPlayerCoordinates();
         Vec3 at = entity != null ? entity.position() : block == null ? Vec3.ZERO : new Vec3(block.posX + 0.5D, block.posY, block.posZ + 0.5D);
         // a player typed what a command block holds
-        String now = sender instanceof CommandBlockLogic ? line : translate("/" + line), name = now.split(" ", 2)[0];
+        String now = atLeast == 0 && sender instanceof CommandBlockLogic ? line : translate("/" + line), name = now.split(" ", 2)[0];
         boolean feedback = !(entity instanceof net.minecraft.world.entity.player.Player) || level.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_SENDCOMMANDFEEDBACK);
-        return NativeCommands.run(NativeCommands.source(server, level, at, entity, NativeCommands.permission(p -> sender.canCommandSenderUseCommand(p, name)),
+        return NativeCommands.run(NativeCommands.source(server, level, at, entity, NativeCommands.permission(p -> p <= atLeast || sender.canCommandSenderUseCommand(p, name)),
                 sender.getCommandSenderName(), feedback, message -> sender.addChatMessage(IChatComponent.mcc$fromModern(message))), now);
     }
 
@@ -128,6 +134,12 @@ public final class OldCommands1710 {
             if (block == null || block == Block.getBlockFromName("air") && !name.endsWith("air") && !name.equals("0") || !data.isEmpty() && !data.matches("-?\\d{1,3}")) return null;
             BlockState state = BlockBridge.toModern(block, data.isEmpty() || data.startsWith("-") ? 0 : Integer.parseInt(data) & 15);
             return BlockStateParser.serialize(state) + tag;
+        }
+
+        @Override
+        public String enchantment(int id) {
+            var known = EnchantmentTags.vanillaId(id);
+            return known == null ? null : known.toString();
         }
 
         @Override

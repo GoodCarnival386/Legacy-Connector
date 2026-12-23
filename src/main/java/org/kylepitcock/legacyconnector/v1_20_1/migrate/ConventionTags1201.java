@@ -121,7 +121,7 @@ public final class ConventionTags1201 {
 
     /** {@code BlockTags.create(forge:x)}. */
     public static TagKey<Block> blockTag(ResourceLocation location) {
-        return BlockTags.create(map(location));
+        return BlockTags.create(removedVanilla(net.minecraft.core.registries.Registries.BLOCK, map(location)));
     }
 
     /** {@code FluidTags.create(forge:x)}. */

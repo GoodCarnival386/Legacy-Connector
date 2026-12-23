@@ -785,8 +785,28 @@ public final class BlockBridge {
      */
     public static org.kylepitcock.legacyconnector.core.LegacyModRecord implicitOwner(Object obj) {
         org.kylepitcock.legacyconnector.core.LegacyModRecord owner = legacyconnector.v1_6_4.net.minecraft.util.Ids.constructedBy(obj);
-        if (owner != null || obj.getClass().getName().startsWith("legacyconnector.")) return owner;
+        if (owner != null) return owner;
+        if (obj.getClass().getName().startsWith("legacyconnector.")) return legacyconnector.v1_6_4.net.minecraft.util.Ids.constructedIn(obj);
         return ownerOf(obj.getClass());
+    }
+
+    /**
+     * The mod whose code is running, for work done while no mod's phase runs: a mod's static initialiser (its main class is loaded before the mod is active). The nearest
+     * main class of a mod on the stack, else the mod of the nearest mod class; null when the game or the layer does the work itself.
+     */
+    public static org.kylepitcock.legacyconnector.core.LegacyModRecord runningMod() {
+        return StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE).walk(frames -> {
+            Class<?> nearest = null;
+            for (var it = frames.iterator(); it.hasNext();) {
+                Class<?> c = it.next().getDeclaringClass();
+                String name = c.getName();
+                if (c.getClassLoader() == null || name.startsWith("legacyconnector.") || name.startsWith("org.kylepitcock.legacyconnector.") || name.startsWith("java.") || name.startsWith("jdk.")) continue;
+                for (var m : org.kylepitcock.legacyconnector.core.LegacyMods.all()) if (name.equals(m.mainClassName)) return m;
+                if (name.startsWith("net.minecraft.") || name.startsWith("net.neoforged.") || name.startsWith("cpw.mods.")) break;
+                if (nearest == null) nearest = c;
+            }
+            return nearest == null ? null : ownerOf(nearest);
+        });
     }
 
     /** Id of the legacy mod that owns {@code cls} (its package, else the longest shared package prefix), or null. */

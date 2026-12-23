@@ -1237,6 +1237,10 @@ W	net/minecraft/client/gui/screens/Screen	render	(Lcom/mojang/blaze3d/vertex/Pos
 C	net/minecraft/client/gui/screens/inventory/SignEditScreen	render	net/minecraft/client/gui/screens/inventory/SignEditScreen	Lnet/minecraft/client/resources/model/Material;	renderSignBackground	at=net/minecraft/client/renderer/Sheets;
 # up to 1.19.2 TextureAtlas.prepareToStitch collected the sprite names into a set mods add to; the layer's method with that set, asked where the stitch event is posted
 C	net/minecraft/client/renderer/texture/TextureAtlas	prepareToStitch	org/kylepitcock/legacyconnector/v1_20_1/migrate/AtlasStitch1201	locals	prepareToStitch	this=AtlasStitch1201.atlas
+# up to 1.18.2 Forge's LootModifierManager.apply went through the listed modifiers with ArrayList.forEach; a hook at that call may take ids off the list
+# (LootModifierLocationsLegacy1182Mixin goes through them in lc$locations)
+C	net/neoforged/neoforge/common/loot/LootModifierManager	apply	net/neoforged/neoforge/common/loot/LootModifierManager	=	lc$locations	at=java/util/ArrayList;forEach
+E	net/neoforged/neoforge/common/loot/LootModifierManager	lc$locations	(Ljava/util/Map;)Ljava/util/Map;	layer
 # 1.14.4 gave it the names as an Iterable and no mip level
 C	net/minecraft/client/renderer/texture/TextureAtlas	prepareToStitch(Lnet/minecraft/server/packs/resources/ResourceManager;Ljava/lang/Iterable;Lnet/minecraft/util/profiling/ProfilerFiller;)Lnet/minecraft/client/renderer/texture/TextureAtlas$Preparations;	org/kylepitcock/legacyconnector/v1_20_1/migrate/AtlasStitch1201	locals	prepareToStitch1144(Lnet/minecraft/server/packs/resources/ResourceManager;Ljava/lang/Iterable;Lnet/minecraft/util/profiling/ProfilerFiller;)Ljava/util/Set;	this=AtlasStitch1201.atlas
 # the packets write themselves through stream codecs: a hook that wrote the slot and the stack itself, so that Forge's share tag was not used

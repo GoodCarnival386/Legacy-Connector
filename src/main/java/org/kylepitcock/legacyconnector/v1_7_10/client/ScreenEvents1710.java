@@ -52,17 +52,20 @@ public final class ScreenEvents1710 {
             GuiScreenEvent.InitGuiEvent.Post post = new GuiScreenEvent.InitGuiEvent.Post(legacy, legacy.mcc$buttons());
             MinecraftForge.EVENT_BUS.post(post);
         });
+        NeoForge.EVENT_BUS.addListener((ScreenEvent.Render.Pre e) -> {
+            if (wants(GuiScreenEvent.DrawScreenEvent.Pre.class) && draw(e, true)) e.setCanceled(true); // the screen is not drawn
+        });
         NeoForge.EVENT_BUS.addListener((ScreenEvent.Render.Post e) -> {
             try {
-                drawPost(e);
+                if (wants(GuiScreenEvent.DrawScreenEvent.Post.class)) draw(e, false);
             } finally {
                 legacyconnector.v1_7_10.org.lwjgl.input.Mouse.mcc$frameDrawn(); // a held mouse event lasts one draw
             }
         });
     }
 
-    private static void drawPost(ScreenEvent.Render.Post e) {
-        if (!wants(GuiScreenEvent.DrawScreenEvent.Post.class)) return;
+    /** Forge's event before or after a screen is drawn; whether a handler cancelled it. */
+    private static boolean draw(ScreenEvent.Render e, boolean before) {
         // a game screen is seen through its stand-in, as for InitGuiEvent (ModernViews1710), so a mod drawing on every screen (cursor effects) still does
         GuiScreen legacy = hosted(e.getScreen());
         if (legacy == null) legacy = ModernViews1710.of(e.getScreen());
@@ -73,7 +76,9 @@ public final class ScreenEvents1710 {
         pose.translate(dx, 0, 0);
         RenderContext.beginGui(e.getGuiGraphics());
         try {
-            MinecraftForge.EVENT_BUS.post(new GuiScreenEvent.DrawScreenEvent.Post(legacy, e.getMouseX() - dx, e.getMouseY(), e.getPartialTick()));
+            int x = e.getMouseX() - dx, y = e.getMouseY();
+            return MinecraftForge.EVENT_BUS.post(before ? new GuiScreenEvent.DrawScreenEvent.Pre(legacy, x, y, e.getPartialTick())
+                    : new GuiScreenEvent.DrawScreenEvent.Post(legacy, x, y, e.getPartialTick()));
         } finally {
             RenderContext.end();
             pose.popPose();

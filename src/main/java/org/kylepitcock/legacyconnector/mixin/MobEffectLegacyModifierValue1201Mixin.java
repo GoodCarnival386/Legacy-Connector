@@ -1,5 +1,7 @@
 package org.kylepitcock.legacyconnector.mixin;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import java.util.Map;
 import java.util.function.BiConsumer;
 import net.minecraft.core.Holder;
@@ -12,7 +14,6 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
@@ -31,9 +32,9 @@ public abstract class MobEffectLegacyModifierValue1201Mixin {
         ci.cancel();
     }
 
-    @Redirect(method = "addAttributeModifiers", at = @At(value = "INVOKE",
+    @WrapOperation(method = "addAttributeModifiers", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/effect/MobEffect$AttributeTemplate;create(I)Lnet/minecraft/world/entity/ai/attributes/AttributeModifier;"))
-    private AttributeModifier legacyconnector$legacyModifierValue(MobEffect.AttributeTemplate template, int amplifier) {
-        return LegacyEffectModifierValue.create(this, template, amplifier);
+    private AttributeModifier legacyconnector$legacyModifierValue(MobEffect.AttributeTemplate template, int amplifier, Operation<AttributeModifier> original) {
+        return this instanceof LegacyEffectModifierValue ? LegacyEffectModifierValue.create(this, template, amplifier) : original.call(template, amplifier);
     }
 }

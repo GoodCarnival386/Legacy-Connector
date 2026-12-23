@@ -50,6 +50,7 @@ public final class Forge1201Runtime {
         if (!modIds.isEmpty()) LOG.info("Forge 1.20.1 facades active for {} mod(s): {}", modIds.size(), modIds);
         if (!FABRIC.isEmpty()) LOG.info("1.20.1 helpers active for {} Fabric mod(s): {}", FABRIC.size(), FABRIC);
         modBus.addListener(Forge1201Runtime::onRegisterCapabilities);
+        SelfTest1201.register();
         // NeoForge's milk fluid exists only when a mod enables it: a legacy mod whose data or code names it (MilkFluid1201)
         org.kylepitcock.legacyconnector.v1_20_1.migrate.MilkFluid1201.enableIfNamed();
         // packets of 1.20.1 Architectury mods to clients whose ids the server never declared
@@ -250,6 +251,15 @@ public final class Forge1201Runtime {
         java.util.List<String> loaded = new java.util.ArrayList<>(), missing = new java.util.ArrayList<>();
         mods.forEach((key, ids) -> (ids.stream().anyMatch(ModList.get()::isLoaded) ? loaded : missing).add(key));
         LOG.info("Fabric 1.20.1 mods: {} loaded, {} failed; loaded {}; not loaded {}", loaded.size(), missing.size(), loaded, missing);
+        // the loader (fabric/FailedStarts) never leaves out a mod that has worked in this game folder: a world may hold its content
+        try {
+            java.nio.file.Path file = net.neoforged.fml.loading.FMLPaths.GAMEDIR.get().resolve(".legacyconnector").resolve("fabric-worked.txt");
+            Set<String> worked = new java.util.TreeSet<>(loaded);
+            if (java.nio.file.Files.isRegularFile(file)) worked.addAll(java.nio.file.Files.readAllLines(file));
+            java.nio.file.Files.write(file, worked);
+        } catch (java.io.IOException | RuntimeException e) {
+            LOG.warn("Could not note the Fabric mods that work: {}", e.toString());
+        }
         for (String key : loaded) {
             int[] n = new int[4];
             for (String ns : mods.get(key)) {

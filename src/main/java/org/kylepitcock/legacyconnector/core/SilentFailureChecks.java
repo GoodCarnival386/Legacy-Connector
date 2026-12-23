@@ -440,7 +440,9 @@ public final class SilentFailureChecks {
             ResourceLocation id = e.getKey().location();
             if (id.getNamespace().equals("minecraft")) continue;
             // a mod may register an event under one key and name another sound of its own namespace (sounds.json is keyed by the location): fine
-            if (e.getValue() == null || !id.getNamespace().equals(e.getValue().getLocation().getNamespace())) out.add("sound " + id + " resolves to " + (e.getValue() == null ? "null" : e.getValue().getLocation()));
+            // so is another name for a sound that exists elsewhere (a vanilla one): only a location nobody registered means the namespace got lost
+            if (e.getValue() == null || !id.getNamespace().equals(e.getValue().getLocation().getNamespace())
+                    && !BuiltInRegistries.SOUND_EVENT.containsKey(e.getValue().getLocation())) out.add("sound " + id + " resolves to " + (e.getValue() == null ? "null" : e.getValue().getLocation()));
         }
         return out;
     }

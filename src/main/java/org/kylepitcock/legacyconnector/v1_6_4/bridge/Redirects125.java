@@ -35,6 +35,15 @@ public final class Redirects125 {
     }
 
     /** {@code Container.a(slot)}: adds a slot to the container's slot list. */
+    /** {@code EntityMob.attackStrength} (1.0 to 1.2.5), a field mobs set in their constructor. */
+    public static int attackStrength(legacyconnector.v1_7_10.net.minecraft.entity.monster.EntityMob mob) {
+        return mob.mcc$attackStrength();
+    }
+
+    public static void setAttackStrength(legacyconnector.v1_7_10.net.minecraft.entity.monster.EntityMob mob, int strength) {
+        mob.mcc$setAttackStrength(strength);
+    }
+
     public static void addSlot(Container container, Slot slot) {
         container.mcc$addSlot(slot);
     }

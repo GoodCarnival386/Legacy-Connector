@@ -730,6 +730,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             fabric.run(cacheDir, index, nativeModArchives, loaderBuildId());
             fabricNotes = List.copyOf(fabric.loaded);
             notSupportedNotes.addAll(fabric.notLoaded);
+            for (String line : fabric.notices) pipeline.addIssue(ModLoadingIssue.warning("{0}", line));
             // a native mod that backs a legacy mod's API with another mod stays out when the pack holds the real legacy mod
             LegacyApiProviders.standDown(legacy, nativeModArchives, context::addLocated);
             // a provider that takes classes from the user's own copy of the legacy mod (mods/<version>/api/): merged below, once translated
@@ -931,6 +932,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                 allJars.addAll(nativeJars(modsDir));
                 problems.addAll(MissingLegacyApi.check(checked, LegacyDependencies.presentIds(legacy, bridges, Set.of(), apis.keySet()), LibraryBridges.seenModernIds(), allJars,
                         c -> index.contains("legacyconnector/v1_12_2/" + c) || index.contains("legacyconnector/v1_7_10/" + c), donors));
+                problems.addAll(MissingLegacyApi.undeclared(checked, LegacyDependencies.presentIds(legacy, bridges, Set.of(), apis.keySet())));
                 for (LegacyDependencies.Problem p : problems) {
                     LegacyJar owner = checked.stream().filter(j -> j.mods.contains(p.mod())).findFirst().orElse(null);
                     if (p.fatal()) {

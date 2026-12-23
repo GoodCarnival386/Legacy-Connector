@@ -16,13 +16,21 @@ var SOL = typeof SOL === 'undefined' ? null : SOL;
   var Rule = Java.type('org.kylepitcock.legacyconnector.v1_14_4.migrate.Occlusion1144');
   var Source = Java.type('org.kylepitcock.legacyconnector.v1_14_4.migrate.Occlusion1144$Source');
   var Callers = Java.type('org.kylepitcock.legacyconnector.util.LegacyCallers');
+  // A block's own class is never looked into by the script: for a call on it Nashorn loads every public class nested in it, and Cyclic's BlockSound nests a
+  // client sound, which a server refuses (as it did on 1.14.4). So calls on a mod's block go through the method of the game's class.
+  var ObjectClass = Java.type('java.lang.Object').class, StateClass = Java.type('net.minecraft.world.level.block.state.BlockState').class;
+  var GET_CLASS = ObjectClass.getMethod('getClass'), DEFAULT_STATE = Block.class.getMethod('defaultBlockState');
+  var DEFINITION = Block.class.getMethod('getStateDefinition'), OWN_ANSWER = Source.class.getMethod('canOcclude', StateClass);
+  function defaultState(block) { return DEFAULT_STATE.invoke(block); }
   var BATCH = 256, WAIT = 30, Y = 220;
   var level = server.overworld(), stone = Blocks.STONE.defaultBlockState(), air = Blocks.AIR.defaultBlockState();
   function per(id) { var ns = id.split(':')[0]; return SOL.per[ns] || (SOL.per[ns] = { blocks: 0, solid: 0, placed: 0, gone: 0, bad: 0 }); }
   function fail(id, text) { per(id).bad++; if (SOL.fails++ < 60) log.info('SOLIDITY FAIL ' + id + ': ' + text); }
   function own(block, state) {
     if (block instanceof Source) {
-      try { return block.canOcclude(state); } catch (e) { if (!(e instanceof Java.type('java.lang.AbstractMethodError'))) throw e; }
+      try { return OWN_ANSWER.invoke(block, state); } catch (e) {
+        if (!(e instanceof Java.type('java.lang.AbstractMethodError')) && !(e.getCause && e.getCause() instanceof Java.type('java.lang.AbstractMethodError'))) throw e;
+      }
     }
     return Rule.superCanOcclude(block, state);
   }
@@ -37,18 +45,18 @@ var SOL = typeof SOL === 'undefined' ? null : SOL;
     });
     var it = Reg.BLOCK.iterator();
     while (it.hasNext()) {
-      var block = it.next(), v = '' + Callers.sourceVersion(block.getClass());
+      var block = it.next(), v = '' + Callers.sourceVersion(GET_CLASS.invoke(block));
       if (v.indexOf('1.14') !== 0 && v.indexOf('1.13') !== 0) continue;
       var id = '' + Reg.BLOCK.getKey(block);
       per(id).blocks++;
       try {
-        var states = block.getStateDefinition().getPossibleStates().iterator(), wrong = 0, first = null;
+        var states = DEFINITION.invoke(block).getPossibleStates().iterator(), wrong = 0, first = null;
         while (states.hasNext()) {
           var s = states.next();
           if (s.canOcclude() !== own(block, s)) { wrong++; if (first === null) first = s; }
         }
         if (wrong > 0) fail(id, wrong + ' states do not have the block\'s own answer, first ' + first);
-        var want = own(block, block.defaultBlockState());
+        var want = own(block, defaultState(block));
         if (want) per(id).solid++;
         if (!(block instanceof Liquid)) SOL.list.push({ id: id, block: block, want: want });
       } catch (e) { fail(id, 'asking it threw ' + e); }
@@ -85,7 +93,7 @@ var SOL = typeof SOL === 'undefined' ? null : SOL;
     var p = cell(i), entry = SOL.at < SOL.list.length ? SOL.list[SOL.at++] : null;
     for (var x = 0; x < 5; x++) for (var y = 0; y < 3; y++) for (var z = 0; z < 3; z++) level.setBlock(p.offset(x, y, z), stone, 18);
     if (entry === null) continue;
-    var at = p.offset(2, 1, 1), put = entry.block.defaultBlockState();
+    var at = p.offset(2, 1, 1), put = defaultState(entry.block);
     level.setBlock(at.west(), Blocks.GLOWSTONE.defaultBlockState(), 18);
     level.setBlock(at.east(), air, 18);
     try {

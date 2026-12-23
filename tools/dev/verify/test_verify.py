@@ -14,6 +14,8 @@ LOG = """[13Nov2026 13:25:50.000] [main/INFO] [LegacyConnector/]: Legacy mods lo
 [13Nov2026 13:25:53.000] [Server thread/INFO] [x]: BLOCK SELF TEST: 85 placed, 80 still there after 60 ticks, 10 activated, 3 with problems
   foo: bar
 [13Nov2026 13:25:54.000] [Server thread/INFO] [x]: ENTITY SELF TEST: 9 alive, 1 removed, 1 failed, 2 not spawned of 12 types
+[13Nov2026 13:25:54.200] [Server thread/INFO] [x]: IN-PLACE BLOCKS: 217 placed, 86 with a block entity, 3 did not stay, 4 with problems
+[13Nov2026 13:25:54.300] [Server thread/INFO] [x]: IN-PLACE ENTITIES: 6 types, 5 still there after 20 ticks, 1 with problems
 [13Nov2026 13:25:54.515] [Server thread/INFO] [x]: SILENT FAILURE CHECKS: 6 passed, 1 failed
 [13Nov2026 13:25:55.000] [Server thread/INFO] [LegacyConnector/Mixins/]: Legacy Connector mixins: 140 injectors applied, 2 not applied (plus 5 optional coremod hook injectors not applied, by design) (server started)
 java.lang.VerifyError: bad
@@ -28,6 +30,8 @@ class ParseTest(unittest.TestCase):
         self.assertEqual(m["mods_failed"], 2)
         self.assertEqual((m["blocks_placed"], m["blocks_ok"], m["blocks_problems"]), (85, 80, 3))
         self.assertEqual((m["entities_alive"], m["entities_failed"], m["entities_not_spawned"]), (9, 1, 2))
+        self.assertEqual((m["inplace_blocks_placed"], m["inplace_blocks_problems"]), (217, 4))
+        self.assertEqual((m["inplace_entities_alive"], m["inplace_entities_problems"]), (5, 1))
         self.assertEqual(m["silent_failed"], 1)
         self.assertEqual((m["mixins_applied"], m["mixins_not_applied"]), (140, 2))
         self.assertEqual((m["placement_placed"], m["placement_total"]), (70, 80))
@@ -287,6 +291,12 @@ class CompareTest(unittest.TestCase):
         self.assertIn("ledger_swallowed", regs[0])
         # a run without the summary line (an older build) is not compared
         self.assertEqual(verify.compare(base, {"reached_selftest": 1})[0], "PASS")
+
+    def test_empty_dimensions_are_counted_over_both_lanes(self):
+        m = verify.parse_log("[x]: DIMENSION SELF TEST: 1 of 3 mod dimensions generated, 1 void by the mod's own generator [a:void], 1 EMPTY [a:b (no level)]\n"
+                             "[x]: 1.12.2 DIMENSION SELF TEST: 2 of 2 mod dimensions generated\n")
+        self.assertEqual((m["dimensions_ok"], m["dimensions_total"], m["dimensions_empty"]), (3, 5, 1))
+        self.assertNotIn("dimensions_ok", verify.parse_log("nothing"))
 
     def test_not_reached(self):
         self.assertEqual(verify.compare(self.BASE, {"reached_selftest": 0})[0], "FAIL")
