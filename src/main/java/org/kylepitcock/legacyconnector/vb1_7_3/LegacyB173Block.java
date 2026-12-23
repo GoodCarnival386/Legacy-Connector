@@ -187,6 +187,10 @@ public class LegacyB173Block extends net.minecraft.world.level.block.Block imple
             }
         }
     }
+    /** Beta's smooth light was darkened only by opaque cubes (no light passes them); the game's answer by collision shape also darkens beside mod stairs. */
+    @Override protected float getShadeBrightness(BlockState state,BlockGetter level,BlockPos pos) {
+        return legacy==null?super.getShadeBrightness(state,level,pos):Block.BLOCKS_OPAQUE[legacy.id]?0.2F:1.0F;
+    }
     @Override protected int getLightBlock(BlockState state,BlockGetter level,BlockPos pos) {
         // Beta's opacity table is independent of the opaque-cube flag (glass and leaves may absorb one level).
         return legacy==null?super.getLightBlock(state,level,pos):Math.clamp(Block.BLOCKS_LIGHT_OPACITY[legacy.id],0,15);

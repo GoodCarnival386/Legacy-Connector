@@ -67,6 +67,7 @@ public final class ClientEvents1122 {
 
     public static void register() {
         var bus = NeoForge.EVENT_BUS;
+        org.kylepitcock.legacyconnector.client.WorldLastDepth.listens(() -> wants(RenderWorldLastEvent.class));
         bus.addListener(ClientEvents1122::onHudPre);
         bus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, ClientEvents1122::onHudPost);
         bus.addListener(ClientEvents1122::onLayerPre);
@@ -486,12 +487,17 @@ public final class ClientEvents1122 {
         pose.translate(origin.x - cam.x, origin.y - cam.y, origin.z - cam.z);
         RenderContext.beginWorld(pose, buffers, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
         try {
-            RenderShift1122.worldLast = true;
-            post(new RenderWorldLastEvent(legacyconnector.v1_12_2.net.minecraft.client.Minecraft.mcc$get$renderGlobal(legacyMc()), partial), "RenderWorldLastEvent");
+            org.kylepitcock.legacyconnector.client.WorldLastDepth.draw(() -> {
+                try {
+                    RenderShift1122.worldLast = true;
+                    post(new RenderWorldLastEvent(legacyconnector.v1_12_2.net.minecraft.client.Minecraft.mcc$get$renderGlobal(legacyMc()), partial), "RenderWorldLastEvent");
+                } finally {
+                    RenderShift1122.worldLast = false;
+                    RenderContext.end();
+                    buffers.endBatch();
+                }
+            });
         } finally {
-            RenderShift1122.worldLast = false;
-            RenderContext.end();
-            buffers.endBatch();
             setCamera(cam);
             Particle.interpPosX = saved[0];
             Particle.interpPosY = saved[1];
