@@ -32,6 +32,8 @@ public class RenderGlobal implements legacyconnector.v1_12_2.net.minecraft.clien
     public VertexBuffer starVBO;
     public VertexBuffer skyVBO;
     public VertexBuffer sky2VBO;
+    /** The renderer's age in ticks (cloud drift, animated skies). Brought up to date whenever the game's renderer is fetched, so reflective reads see it too. */
+    public int cloudTickCounter;
     public final Set<Object> chunksToUpdate = new java.util.LinkedHashSet<>();
     public final List<Object> renderInfos = new java.util.ArrayList<>();
     public final Map<BlockPos, Object> mapSoundPositions = new java.util.HashMap<>();
@@ -154,6 +156,8 @@ public class RenderGlobal implements legacyconnector.v1_12_2.net.minecraft.clien
             org.kylepitcock.legacyconnector.client.SecondWorldView.addSectionDirtyListener(frustum::mcc$gameMarked);
             instance = created;
         }
+        var renderer = net.minecraft.client.Minecraft.getInstance().levelRenderer;
+        if (renderer != null) instance.cloudTickCounter = renderer.getTicks();
         return instance;
     }
 

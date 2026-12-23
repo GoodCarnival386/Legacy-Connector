@@ -36,7 +36,7 @@ public class CompatBufferBuilder implements VertexConsumer {
     /** {@code new BufferBuilder(int)}: a private builder with its own memory. */
     public CompatBufferBuilder(int capacity) {
         this.tesselator = null;
-        this.own = new ByteBufferBuilder(Math.max(capacity, 256));
+        this.own = new CollectedBuffer(Math.max(capacity, 256));
         this.modOwned = true;
     }
 
@@ -625,7 +625,7 @@ public class CompatBufferBuilder implements VertexConsumer {
     public void beginWith(java.nio.ByteBuffer data, VertexFormat format, int vertices) {
         if (real != null) dropBuilding();
         // 1.20.1 took the given buffer in place of its own, which a mod may have freed first (freeMemory): the data is copied into new memory then
-        if (own == null && tesselator == null) own = new ByteBufferBuilder(Math.max(256, vertices * format.getVertexSize()));
+        if (own == null && tesselator == null) own = new CollectedBuffer(Math.max(256, vertices * format.getVertexSize()));
         begin(VertexFormat.Mode.QUADS, format);
         java.nio.ByteBuffer slice = data.duplicate();
         slice.limit(Math.min(slice.limit(), slice.position() + vertices * format.getVertexSize()));

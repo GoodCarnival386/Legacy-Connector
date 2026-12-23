@@ -23,6 +23,11 @@ public final class LegacyHookTargets {
             "net/minecraft/world/item/WrittenBookItem",
             "net/minecraft/world/entity/decoration/HangingEntity",
             "net/minecraft/client/multiplayer/ClientPacketListener",
+            // 1.18.2's sendBlockAction sends the packets of breaking a block only when hooked (SendBlockActionLegacy1182Mixin)
+            "net/minecraft/client/multiplayer/MultiPlayerGameMode",
+            // 1.16.5's updateChunkPos is asked before an entity changes its section only when hooked (EntityChunkPos1165)
+            "net/minecraft/server/level/ServerLevel",
+            "net/minecraft/client/multiplayer/ClientLevel",
             "mezz/jei/neoforge/platform/FluidHelper",
             "net/neoforged/neoforge/client/ClientHooks",
             // 1.12.2's living entity and Forge's armour formula: the steps run for players and vanilla mobs only when hooked (LivingSteps1122)

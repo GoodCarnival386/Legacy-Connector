@@ -381,6 +381,7 @@ final class LegacyMixinConfigs {
     static int softenShimLocalCapture(ClassNode mixin, Hierarchy hierarchy) {
         if (!targetsOnlyShims(mixin, hierarchy)) return 0;
         int changed = 0;
+        boolean captures = false;
         for (var method : mixin.methods) {
             for (AnnotationNode a : anns(method.visibleAnnotations, method.invisibleAnnotations)) {
                 if (!"Lorg/spongepowered/asm/mixin/injection/Inject;".equals(a.desc) || a.values == null) continue;
@@ -393,12 +394,15 @@ final class LegacyMixinConfigs {
                         || !"Lorg/spongepowered/asm/mixin/injection/callback/LocalCapture;".equals(capture[0])
                         || !capture[1].startsWith("CAPTURE_")) continue;
                 boolean required = require >= 0 && a.values.get(require) instanceof Integer n && n > 0;
+                captures = true;
                 if ("CAPTURE_FAILSOFT".equals(capture[1]) && !required) continue;
                 a.values.set(locals, new String[] {capture[0], "CAPTURE_FAILSOFT"});
                 if (required) a.values.set(require, 0);
                 changed++;
             }
         }
+        // a shim method without any local at the point is a mismatch Mixin does not skip
+        if (captures) org.kylepitcock.legacyconnector.loader.transform.mixin1201.CaptureSurrogates.add(mixin);
         return changed;
     }
 

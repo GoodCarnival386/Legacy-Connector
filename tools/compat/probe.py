@@ -65,7 +65,57 @@ def scratch_dir(prefix):
     return d
 
 
-def run_probe(jar_dir, out, zips=False, mc="", only=""):
+def class_names(jar):
+    """The class files of an archive and, as "modid:<id>", the mods its mcmod.info declares (empty for an unreadable one)."""
+    try:
+        with zipfile.ZipFile(jar) as z:
+            names = z.namelist()
+            info = z.read("mcmod.info").decode("utf-8", "replace") if "mcmod.info" in names else ""
+    except (OSError, zipfile.BadZipFile, KeyError, RuntimeError):
+        return frozenset()
+    ids = re.findall(r'"modid"\s*:\s*"([^"]+)"', info)
+    return frozenset([n for n in names if n.endswith(".class")] + ["modid:" + i.lower() for i in ids[:1]])
+
+
+def build_key(name, mc=""):
+    """Orders builds of one mod by the numbers in their file names, without the Minecraft version (1.12, 1.12.1 for 1.12.2)."""
+    stem = pathlib.PurePath(name).stem
+    if mc:
+        stem = re.sub(r"(?<![0-9.])" + re.escape(".".join(mc.split(".")[:2])) + r"(\.[0-9]+)?(?![0-9.])", "", stem)
+    return [int(x) for x in re.findall(r"[0-9]+", stem)]
+
+
+def split_builds(classes, mc=""):
+    """{archive: its class names} -> (the archives to probe together, {left out archive: the newer build that stands for it}).
+    Two archives are builds of one mod when they declare the same mod id and share classes, or when most classes of the larger one are in the
+    other under the same names. Classes that three or more different mods carry are a bundled library and do not count. In one mod set only one
+    of them can answer for a class, so the others would be rated by foreign code (fields and lambdas "missing" in a mod's own classes)."""
+    def family(a):   # the mod id, else the letters the file name starts with
+        return next((c for c in classes[a] if c.startswith("modid:")), None) or re.match(r"[^0-9]*", pathlib.PurePath(a).name.lower()).group()
+    carriers = {}
+    for a, names in classes.items():
+        for c in names:
+            carriers.setdefault(c, set()).add(family(a))
+    classes = {a: {c for c in names if len(carriers[c]) < 3} for a, names in classes.items()}
+    kept, older, holders = [], {}, {}
+    for a in sorted(classes, key=lambda a: (build_key(a, mc), str(a)), reverse=True):
+        own, shared = classes[a], {}
+        for c in own:
+            for other in holders.get(c, ()):
+                shared[other] = shared.get(other, 0) + 1
+        ids = {c for c in own if c.startswith("modid:")}
+        twin = next((o for o, n in sorted(shared.items(), key=lambda x: (-x[1], str(x[0])))
+                     if n >= 5 and (ids & classes[o] or n * 2 > max(len(own), len(classes[o])))), None)
+        if twin is not None:
+            older[a] = twin
+            continue
+        kept.append(a)
+        for c in own:
+            holders.setdefault(c, []).append(a)
+    return sorted(kept), older
+
+
+def run_probe(jar_dir, out, zips=False, mc="", only="", all_builds=False):
     jars = sorted(pathlib.Path(jar_dir).rglob("*.jar"))
     if zips:   # Beta and 1.2.5-1.6.4 mods came as .zip files (ModLoader and early Forge mods)
         jars = sorted(jars + list(pathlib.Path(jar_dir).rglob("*.zip")))
@@ -73,6 +123,10 @@ def run_probe(jar_dir, out, zips=False, mc="", only=""):
         jars = [j for j in jars if re.search(only, j.name, re.I)]
     if not jars:
         sys.exit(f"no jars in {jar_dir}")
+    if not all_builds:
+        jars, older = split_builds({j: class_names(j) for j in jars}, mc)
+        for a, b in sorted(older.items()):
+            print(f"left out: {a.name} (another build of the mod in {b.name}; --all-builds probes both)", flush=True)
     # -PlegacyJar is a comma-separated list: a jar whose name contains a comma is probed through a symlink with a safe name
     safe = scratch_dir("probe-links-")
     for i, j in enumerate(jars):
@@ -710,6 +764,13 @@ def self_test():
     assert pick("1.12.2", "modrinth") == []
     clash = {"mods": [{"id": "a"}], "result": "links", "sharedConflicts": [{"with": "b.jar", "count": 2, "members": ["lib.X.y()V"]}]}
     assert kind(clash) == "links" and "together with b.jar" in note(clash, "1")
+    cls = lambda pkg, n: frozenset(f"{pkg}/C{i}.class" for i in range(n))
+    kept, older = split_builds({"map-1.9.jar": cls("map", 20), "map-1.10.jar": cls("map", 22), "addon-2.0.jar": cls("addon", 30) | cls("map/api", 6),
+                                "tiny-1.jar": cls("tiny", 3), "tiny-2.jar": cls("tiny", 3),
+                                "big-3.0.jar": cls("big", 90) | {"modid:big"}, "big-1.0.jar": cls("big", 9) | cls("old", 40) | {"modid:big"}, "lib-9.jar": cls("map/api", 6),
+                                **{f"{m}-1.jar": cls("shaded", 40) | cls(m, 7) for m in ("one", "two", "three")}})
+    assert older == {"map-1.9.jar": "map-1.10.jar", "big-1.0.jar": "big-3.0.jar"} and kept == ["addon-2.0.jar", "big-3.0.jar", "lib-9.jar", "map-1.10.jar", "one-1.jar", "three-1.jar", "tiny-1.jar", "tiny-2.jar", "two-1.jar"]
+    assert build_key("map-forge-1.12.2-26.6.0.jar", "1.12.2") == [26, 6, 0] > build_key("Map_21.8.0_Forge_1.12.jar", "1.12.2") == [21, 8, 0]
     assert compare(runs[0], [["A", "1", "stubs", ""]])["regressedCount"] == 1
     print("self-test ok")
 
@@ -805,6 +866,7 @@ def main():
     ap.add_argument("--no-native", action="store_true", help="native 1.21.1 versions: use only the cached answers of tools/compat/native-modrinth.tsv, no Modrinth request")
     ap.add_argument("--refresh-native", action="store_true", help="ask Modrinth again for every jar and rewrite tools/compat/native-modrinth.tsv")
     ap.add_argument("--only", default="", help="regex on the archive file name: probe only those (a mod family alone, e.g. --only buildcraft)")
+    ap.add_argument("--all-builds", action="store_true", help="probe every archive, also several builds of one mod (their classes then answer for each other)")
     ap.add_argument("--resolve-deps", type=int, default=0, metavar="ROUNDS", help="after the probe, download the mods it found missing (declared mod ids, other mods' API packages; "
                     "tools/compat/resolve_probe_deps.py, Modrinth) and probe again, up to ROUNDS times, so no mod is rated by another mod's absence")
     a = ap.parse_args()
@@ -820,7 +882,7 @@ def main():
                 if a.mc in FORWARD_GAP_TASKS:
                     run_gap1201(a.jar_dir, path, a.detail, mc=a.mc)
                 else:
-                    run_probe(a.jar_dir, path, zips=old_zip_era(a.mc), mc=a.mc, only=a.only)
+                    run_probe(a.jar_dir, path, zips=old_zip_era(a.mc), mc=a.mc, only=a.only, all_builds=a.all_builds)
             probe_once()
             for round_no in range(a.resolve_deps):   # missing mods: fetch them and probe again; stops as soon as a round finds nothing new
                 r = subprocess.run([sys.executable, str(pathlib.Path(__file__).with_name("resolve_probe_deps.py")), a.mc, str(a.jar_dir), path],

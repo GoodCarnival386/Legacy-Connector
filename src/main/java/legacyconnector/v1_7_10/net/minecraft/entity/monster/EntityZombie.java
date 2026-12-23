@@ -112,6 +112,27 @@ public class EntityZombie extends EntityMob {
         dataWatcher.updateObject(12, (byte) (child ? 1 : 0));
     }
 
+    /** 1.7.10: seldom (more often on hard) an iron sword or shovel on top of the armour. */
+    @Override
+    protected void addRandomArmor() {
+        super.addRandomArmor();
+        if (!mcc$hosted() || mcc$entity.level().isClientSide) return;
+        if (rand.nextFloat() >= (mcc$entity.level().getDifficulty() == net.minecraft.world.Difficulty.HARD ? 0.05F : 0.01F)) return;
+        setCurrentItemOrArmor(0, new legacyconnector.v1_7_10.net.minecraft.item.ItemStack(rand.nextInt(3) == 0
+                ? legacyconnector.v1_7_10.net.minecraft.init.Items.iron_sword : legacyconnector.v1_7_10.net.minecraft.init.Items.iron_shovel));
+    }
+
+    /** 1.7.10: a spawned zombie may pick up loot and gets its armour and weapon. (Babies and zombie villagers are not rolled for a mod's subclass.) */
+    @Override
+    public legacyconnector.v1_7_10.net.minecraft.entity.IEntityLivingData onSpawnWithEgg(legacyconnector.v1_7_10.net.minecraft.entity.IEntityLivingData data) {
+        data = super.onSpawnWithEgg(data);
+        if (!mcc$hosted() || mcc$entity.level().isClientSide) return data;
+        setCanPickUpLoot(rand.nextFloat() < 0.55F * mcc$localDifficulty());
+        addRandomArmor();
+        enchantEquipment();
+        return data;
+    }
+
     /** Ticks until a mod's zombie villager being cured turns back into a villager. */
     private int conversionTime;
 

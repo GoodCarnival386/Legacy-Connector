@@ -78,6 +78,10 @@ public class GuiNewChat extends Gui {
     }
 
     public void printChatMessage(IChatComponent message) {
+        mcc$print(message, 0);
+    }
+
+    private static void mcc$print(IChatComponent message, int id) {
         if (message == null) return;
         var gui = net.minecraft.client.Minecraft.getInstance().gui;
         if (gui == null) {
@@ -85,7 +89,9 @@ public class GuiNewChat extends Gui {
             org.slf4j.LoggerFactory.getLogger("LegacyConnector/Chat").info("[chat] {}", message.getUnformattedText());
             return;
         }
-        gui.getChat().addMessage(Component.literal(message.getFormattedText()));
+        Component text = Component.literal(message.getFormattedText());
+        if (id == 0) gui.getChat().addMessage(text);
+        else gui.getChat().addMessage(text, mcc$signature(id), net.minecraft.client.GuiMessageTag.system());
     }
 
     /** 1.6.4: prints the translated, formatted message for a language key. */
@@ -94,8 +100,25 @@ public class GuiNewChat extends Gui {
                 legacyconnector.v1_7_10.net.minecraft.util.StatCollector.translateToLocalFormatted(key, args)));
     }
 
+    /** Prints a line that takes the place of the earlier line with the same id (0: an ordinary line). */
     public void printChatMessageWithOptionalDeletion(IChatComponent message, int id) {
-        printChatMessage(message);
+        if (id == 0) {
+            printChatMessage(message);
+            return;
+        }
+        deleteChatLine(id);
+        mcc$print(message, id);
+    }
+
+    /** The ids of printed lines as message signatures: the modern chat deletes a line by its signature. */
+    private static final java.util.Map<Integer, net.minecraft.network.chat.MessageSignature> MCC_SIGNATURES = new java.util.concurrent.ConcurrentHashMap<>();
+
+    static net.minecraft.network.chat.MessageSignature mcc$signature(int id) {
+        return MCC_SIGNATURES.computeIfAbsent(id, i -> {
+            byte[] bytes = new byte[256];
+            java.nio.ByteBuffer.wrap(bytes).putLong(0x4C4547414359L).putInt(i).putInt(1710); // never a real signature, nor one of another legacy version
+            return new net.minecraft.network.chat.MessageSignature(bytes);
+        });
     }
 
     public void clearChatMessages() {
@@ -112,7 +135,14 @@ public class GuiNewChat extends Gui {
         if (gui != null) gui.getChat().addRecentChat(message);
     }
 
+    /** Takes the line printed with that id out of the chat. */
     public void deleteChatLine(int id) {
+        var signature = MCC_SIGNATURES.get(id);
+        if (signature == null) return;
+        var gui = net.minecraft.client.Minecraft.getInstance().gui;
+        if (gui == null) return;
+        // removed, not replaced: the modern deleteMessage leaves a "deleted by the server" line for a second and marks young messages only later
+        if (gui.getChat().allMessages.removeIf(m -> signature.equals(m.signature()))) gui.getChat().refreshTrimmedMessages();
     }
 
     /** The lines the player sent (oldest first): the modern chat's recent-message list, live. */

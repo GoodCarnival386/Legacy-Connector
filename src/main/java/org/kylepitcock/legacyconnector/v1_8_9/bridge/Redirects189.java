@@ -86,6 +86,10 @@ public final class Redirects189 {
     public static PlayerInteractEvent.Action interactAction(PlayerInteractEvent event) {
         if (event instanceof PlayerInteractEvent.RightClickBlock) return PlayerInteractEvent.Action.RIGHT_CLICK_BLOCK;
         if (event instanceof PlayerInteractEvent.LeftClickBlock) return PlayerInteractEvent.Action.LEFT_CLICK_BLOCK;
+        if (event instanceof PlayerInteractEvent.LeftClickEmpty) return PlayerInteractEvent.Action.OTHER;
+        if (event instanceof PlayerInteractEvent.RightClickEmpty && event.getHand() != legacyconnector.v1_12_2.net.minecraft.util.EnumHand.MAIN_HAND) {
+            return PlayerInteractEvent.Action.OTHER;
+        }
         return PlayerInteractEvent.Action.RIGHT_CLICK_AIR;
     }
 

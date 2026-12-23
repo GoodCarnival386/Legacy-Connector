@@ -346,6 +346,12 @@ public class MinecraftServer implements ICommandSender, Runnable {
         mcc$server.setDifficulty(net.minecraft.world.Difficulty.byId(difficulty.getDifficultyId()), true);
     }
 
+    /** The profiles of the players online. */
+    public com.mojang.authlib.GameProfile[] getOnlinePlayerProfiles() {
+        if (mcc$server == null || mcc$server.getPlayerList() == null) return new com.mojang.authlib.GameProfile[0];
+        return mcc$server.getPlayerList().getPlayers().stream().map(net.minecraft.world.entity.player.Player::getGameProfile).toArray(com.mojang.authlib.GameProfile[]::new);
+    }
+
     /** Whether players are put into the default game mode on every login. */
     public boolean getForceGamemode() {
         return mcc$server != null && mcc$server.getForcedGameType() != null;

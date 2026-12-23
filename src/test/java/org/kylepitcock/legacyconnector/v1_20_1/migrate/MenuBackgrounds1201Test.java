@@ -10,6 +10,21 @@ import org.kylepitcock.legacyconnector.v1_19_2.migrate.LegacyGuiComponent;
 /** The menu background a 1.19.2/1.20.1 mod wrote; none while nobody changed the dirt tile. */
 class MenuBackgrounds1201Test {
     @Test
+    void theEditionPictureIsTheGamesUntilAModWritesOne() {
+        ResourceLocation game = MenuBackgrounds1201.titleEdition(), own = ResourceLocation.fromNamespaceAndPath("mod", "textures/gui/edition.png");
+        try {
+            assertNull(MenuBackgrounds1201.writtenEdition());
+            MenuBackgrounds1201.setTitleEdition(own);
+            assertEquals(own, MenuBackgrounds1201.titleEdition());
+            assertEquals(own, MenuBackgrounds1201.writtenEdition());
+            MenuBackgrounds1201.setTitleEdition(game);
+            assertNull(MenuBackgrounds1201.writtenEdition());
+        } finally {
+            MenuBackgrounds1201.setTitleEdition(game);
+        }
+    }
+
+    @Test
     void writtenTileWinsAndTheDefaultMeansNone() {
         ResourceLocation before = LegacyGuiComponent.BACKGROUND_LOCATION;
         try {

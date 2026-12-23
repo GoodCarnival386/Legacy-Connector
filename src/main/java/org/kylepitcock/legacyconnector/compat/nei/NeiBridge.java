@@ -310,6 +310,53 @@ public final class NeiBridge {
         if (stack != null) HIDDEN.add(stack);
     }
 
+    /** Stacks NEI plugins added to the item list, and the items whose listed stacks they chose themselves. */
+    private static final List<ItemStack> LISTED = new ArrayList<>();
+    private static final Map<legacyconnector.v1_7_10.net.minecraft.item.Item, List<ItemStack>> LISTED_ONLY = new java.util.IdentityHashMap<>();
+
+    public static synchronized void list(ItemStack stack) {
+        if (stack != null && stack.getItem() != null) LISTED.add(stack.copy());
+    }
+
+    public static synchronized void setListed(legacyconnector.v1_7_10.net.minecraft.item.Item item, Iterable<ItemStack> entries) {
+        if (item == null) return;
+        if (entries == null) {
+            LISTED_ONLY.remove(item);
+            return;
+        }
+        List<ItemStack> stacks = new ArrayList<>();
+        for (ItemStack s : entries) if (s != null && s.getItem() != null) stacks.add(s.copy());
+        LISTED_ONLY.put(item, stacks);
+    }
+
+    /** The stacks to add to a recipe viewer's item list. */
+    public static synchronized List<net.minecraft.world.item.ItemStack> listedItems() {
+        List<net.minecraft.world.item.ItemStack> out = new ArrayList<>();
+        for (ItemStack s : LISTED) addModern(out, s);
+        for (List<ItemStack> stacks : LISTED_ONLY.values()) for (ItemStack s : stacks) addModern(out, s);
+        return out;
+    }
+
+    /** The modern items whose own stacks leave the list before {@link #listedItems} are added. */
+    public static synchronized java.util.Set<net.minecraft.world.item.Item> relistedItems() {
+        java.util.Set<net.minecraft.world.item.Item> out = new java.util.HashSet<>();
+        for (var item : LISTED_ONLY.keySet()) {
+            List<net.minecraft.world.item.ItemStack> own = new ArrayList<>();
+            addModern(own, new ItemStack(item));
+            for (var s : own) out.add(s.getItem());
+        }
+        return out;
+    }
+
+    private static void addModern(List<net.minecraft.world.item.ItemStack> out, ItemStack stack) {
+        try {
+            net.minecraft.world.item.ItemStack modern = stack.mcc$modern();
+            if (!modern.isEmpty()) out.add(modern.copyWithCount(1));
+        } catch (RuntimeException e) {
+            // unregistered item
+        }
+    }
+
     /** NEI's recipe catalysts by handler id (overlay identifier or class name). */
     private static final Map<String, List<ItemStack>> CATALYSTS = new LinkedHashMap<>();
 

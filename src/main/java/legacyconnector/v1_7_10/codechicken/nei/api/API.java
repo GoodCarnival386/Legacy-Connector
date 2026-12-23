@@ -32,8 +32,9 @@ public class API {
     public static void addSetRange(String name, legacyconnector.v1_7_10.codechicken.nei.MultiItemRange range) {
     }
 
-    /** Adds a stack with NBT to NEI's item list; JEI lists the stack's item itself, so the entry is accepted and ignored. */
+    /** Adds a stack with NBT to the item list. */
     public static void addNBTItem(ItemStack stack) {
+        addItemListEntry(stack);
     }
 
     /** Adds a range to a named NEI subset (accepted and ignored: JEI has no subsets). */
@@ -44,10 +45,14 @@ public class API {
     public static void setItemDamageVariants(int id, java.util.Collection<ItemStack> variants) {
     }
 
+    /** Adds a stack to the item list. */
     public static void addItemListEntry(ItemStack stack) {
+        NeiBridge.list(stack);
     }
 
+    /** Lists exactly these stacks of the item (none: the item is not listed); null lists its own subtypes again. */
     public static void setItemListEntries(Item item, Iterable<ItemStack> entries) {
+        NeiBridge.setListed(item, entries);
     }
 
     public static void setOverrideName(ItemStack stack, String name) {

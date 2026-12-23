@@ -2576,7 +2576,11 @@ public class World implements IBlockAccess {
         if (level == null) return new Explosion(this, entity, x, y, z, strength);
         var modern = level.explode(entity == null ? null : entity.mcc$entity(), x, y, z, strength, fire,
                 smoke ? Level.ExplosionInteraction.TNT : Level.ExplosionInteraction.NONE);
-        return new Explosion(this, entity, x, y, z, strength).mcc$happened(modern, fire, smoke);
+        Explosion done = new Explosion(this, entity, x, y, z, strength);
+        done.isFlaming = fire;
+        done.isSmoking = smoke;
+        if (modern != null) done.mcc$hit(modern);
+        return done;
     }
 
     // ------------------------------------------------------------------ time and weather
@@ -3622,7 +3626,10 @@ public class World implements IBlockAccess {
         return lvl().getBrightness(type == EnumSkyBlock.Sky ? net.minecraft.world.level.LightLayer.SKY : net.minecraft.world.level.LightLayer.BLOCK, pos(x, y, z));
     }
 
+    /** Shows the cracks of a block being broken (progress 0-9, anything else takes them away) to everyone near but the breaker with that entity id. */
     public void destroyBlockInWorldPartially(int breakerId, int x, int y, int z, int progress) {
+        Level level = mcc$liveLevel();
+        if (level != null) level.destroyBlockProgress(breakerId, pos(x, y, z), progress);
     }
 
     /** Plays the record of that song name at the position (null or empty stops it), as the client's RenderGlobal did. */

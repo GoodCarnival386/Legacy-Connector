@@ -97,6 +97,28 @@ class Mixin1201Test implements Opcodes {
     }
 
     @Test
+    void theTitleScreensCubeMapAndEditionAreReadAndWrittenThroughAccessors() {
+        // a 1.16 mod's own main menu: static @Accessor pairs of TitleScreen.CUBE_MAP and MINECRAFT_EDITION, which 1.21.1 keeps in other classes
+        String map = "Lnet/minecraft/client/renderer/CubeMap;", place = "Lnet/minecraft/resources/ResourceLocation;";
+        String[][] cases = {{"CUBE_MAP", "()" + map, "titleCubeMap"}, {"CUBE_MAP", "(" + map + ")V", "setPanorama"},
+                {"MINECRAFT_EDITION", "()" + place, "titleEdition"}, {"MINECRAFT_EDITION", "(" + place + ")V", "setTitleEdition"}};
+        for (String[] c : cases) {
+            ClassNode n = mixin("m/TitleAccessor", "net/minecraft/client/gui/screens/TitleScreen");
+            MethodNode m = new MethodNode(ACC_PUBLIC | ACC_STATIC, "own", c[1], null, null);
+            m.visitInsn(ACONST_NULL);
+            m.visitInsn(ATHROW);
+            AnnotationNode a = new AnnotationNode("Lorg/spongepowered/asm/mixin/gen/Accessor;");
+            a.values = new ArrayList<>(List.of("value", c[0]));
+            m.visibleAnnotations = new ArrayList<>(List.of(a));
+            n.methods.add(m);
+            assertTrue(Mixin1201.standInRemovedStaticMember(m, "net/minecraft/client/gui/screens/TitleScreen", n.name, new Mixin1201.Stats(), Mc1201Tables.get()), c[2]);
+            org.objectweb.asm.tree.MethodInsnNode call = null;
+            for (var in : m.instructions) if (in instanceof org.objectweb.asm.tree.MethodInsnNode k && k.getOpcode() == INVOKESTATIC) call = k;
+            assertEquals("org/kylepitcock/legacyconnector/v1_20_1/migrate/MenuBackgrounds1201." + c[2] + c[1], call.owner + "." + call.name + call.desc);
+        }
+    }
+
+    @Test
     void aStaticSetterAccessorOfARemovedFieldWithAPutRowCallsItsHelper() {
         // a 1.16 mod adding its seeds to the chicken and horse food: @Accessor("FOOD_ITEMS") @Mutable static void setFoodItems(Ingredient); 1.21.1 reads
         // item tags, and a plain write of the field already goes to AnimalFood1201 (mc-calls.tsv $put$ rows)

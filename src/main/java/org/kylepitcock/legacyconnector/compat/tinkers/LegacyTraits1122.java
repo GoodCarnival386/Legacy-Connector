@@ -210,6 +210,7 @@ public final class LegacyTraits1122 {
      */
     static Method find(Class<?> type, String name, int arity) {
         for (Class<?> c : interfaces(type, new java.util.LinkedHashSet<>())) {
+            if (c.getSimpleName().equals("IProjectileTrait")) continue; // its afterHit has as many parameters as a tool trait's
             Method m = in(c, name, arity);
             if (m != null) return m;
         }

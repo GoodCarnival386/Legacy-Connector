@@ -843,6 +843,10 @@ python3 tools/compat/probe.py test-mods2 --mc 1.7.10 --version 0.3.18      # --d
 python3 tools/compat/probe.py --from-json out.json --mc 1.7.10             # convert an earlier run
 ```
 
+When the folder holds several builds of one mod (or a fork with the same classes), only the newest is probed and the others are listed as "left out":
+in one mod set their classes would answer for each other, and a mod would be rated by a field its other build lacks. `--all-builds` probes them all anyway;
+`--only <regex>` probes a left out build alone. The 1.13.2 to 1.20.1 probes use the gap report, which this does not change.
+
 - `--mc 1.20.1` (Forge 1.20.1 jars) runs `./gradlew gap1201` instead (no shim to link against: the jar is renamed like the layer does and every reference is resolved against Minecraft 1.21.1 + NeoForge + the other jars) and records the same kinds; corpus: `tools/compat/corpus1201.py test-mods-1201`, ranking: `tools/compat/gap1201_rank.py`, results in [Legacy-1.20.1-Corpus](Legacy-1.20.1-Corpus.md).
 - A 1.16.5 to 1.20.1 probe (and `tools/compat/atm9_run.py`, which calls it) needs `build/moddev/artifacts/neoforge-*-merged.jar` and the layer's classes: in a
   checkout without an earlier build (a fresh clone, a remote job's worktree) run `./gradlew -q createMinecraftArtifacts compileJava generateShimIndex` first, or the

@@ -10,11 +10,16 @@ package org.kylepitcock.legacyconnector.compat.tinkers;
  * <li>handle: 1.7.10 only multiplies the durability of the heads, 1.12.2 multiplies it and then adds to it. The added part counts as a share of a
  *     {@value #HANDLE_REFERENCE} durability head (about iron). Backwards the handle multiplies and adds nothing, so the durability comes out as
  *     1.7.10 has it for a head of any size;</li>
- * <li>extra (bindings and the like): only added durability in 1.12.2 and the handle number in 1.7.10, with the same share.</li>
+ * <li>extra (bindings and the like): only added durability in 1.12.2 and the handle number in 1.7.10, with the same share;</li>
+ * <li>bow: 1.12.2's draw speed and range are factors, 1.7.10 has the ticks to draw and the speed of the shot. Wood is 1 and 1 in the one and
+ *     {@value #WOOD_DRAW} ticks and {@value #WOOD_SHOT} in the other, which is also the shot speed 1.12.2 multiplies its range with;</li>
+ * <li>arrow head: 1.12.2 has no weight or fragility, every material that makes a head makes an arrow. They fly and break like 1.7.10's iron ones.</li>
  * </ul>
  */
 final class TinkersStats1710 {
     static final int HANDLE_REFERENCE = 200;
+    static final int WOOD_DRAW = 18;
+    static final float WOOD_SHOT = 3.0F, ARROW_MASS = 3.3F, ARROW_FRAGILITY = 0.8F;
     private static final float MIN_HANDLE = 0.1F;
     private static final float MAX_HANDLE = 2.5F;
 
@@ -25,6 +30,16 @@ final class TinkersStats1710 {
 
     /** The numbers of 1.12.2's {@code HeadMaterialStats}, {@code HandleMaterialStats} and {@code ExtraMaterialStats}. */
     record Stats1122(int harvestLevel, int durability, float miningSpeed, float attack, float handleModifier, int handleDurability, int extraDurability) {}
+
+    /** The ticks to draw a 1.7.10 bow of a 1.12.2 material's limbs. */
+    static int bowDraw(float drawSpeed) {
+        return Math.max(1, Math.round(WOOD_DRAW / Math.max(0.01F, drawSpeed)));
+    }
+
+    /** The speed of a shot from it. */
+    static float bowShot(float range) {
+        return Math.max(0.1F, WOOD_SHOT * range);
+    }
 
     static Stats1710 to1710(Stats1122 s) {
         return new Stats1710(s.harvestLevel(), Math.max(1, s.durability()), Math.max(1, Math.round(s.miningSpeed() * 100.0F)),

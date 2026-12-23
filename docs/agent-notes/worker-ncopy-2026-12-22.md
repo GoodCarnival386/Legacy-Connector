@@ -1,0 +1,75 @@
+# Worker ncopy, 2026-12-22: 1.12.2 shim gaps (branch b21-ncopy, on batch20)
+
+Worklists `shim-gaps-1122-missing.md` and `shim-gaps-1122-stubs.md` (2026-11-03) checked against the shim and the newest probe data. The
+"missing" list has nothing left for the layer (what is open belongs to other mods). The top of the stub list was already done.
+
+Verified: changed files compile with plain javac; `ShimGaps1122Test` (CraftTweaker liquids, border listeners, a WorldInfo without a level) passes.
+No Gradle gate, no server, no game client: everything below is untested in a game.
+
+| Fix | Lanes |
+| --- | --- |
+| A script's liquid reaches 1.12.2 `mods.*` handlers (`ShimArgs` refused it); `CraftTweakerMC` liquid, ingredient, block and match conversions | 1.7.10: `getLiquidStack` and the script side exist |
+| `RightClickEmpty` / `LeftClickEmpty` were never posted; `ForgeHooks.onEmptyClick`, `onEmptyLeftClick` | 1.7.10 has right click, and no left event existed; 1.8.9: `Action.OTHER` for what it did not report |
+| World border: listeners, `World.worldBorder`, `WorldInfo` setters and level.dat keys | 1.7.10 and older: no border |
+| `GuiContainer.updateDragSplitting`, drag kind and remnant | 1.7.10: open |
+| `VanillaInventoryCodeHooks.extractHook`, `FMLEventChannel.sendToAllTracking` | not in 1.7.10 |
+| `LivingPackSizeEvent` | 1.7.10: open |
+| `MinecraftServer` difficulty, monsters, game mode, world name, profiles; `WorldSummary` game type and version | 1.7.10: partly open |
+| Chat hooks of `ForgeEventFactory`, `getDamageModel`, `GameSettings` skin layers, `ModelHumanoidHead` | 1.7.10: `onClientChat` open |
+
+1.11.2 to 1.8.9 run on this shim and get all of it. The in-place lanes (1.13.2 to 1.20.1) and Beta were not checked.
+
+## For the 1.7.10 agent
+
+Absent by name in the 1.7.10 shim: `GuiContainer` drag remnant (`updateDragSplitting`, `field_146996_I`), `LivingPackSizeEvent`,
+`ForgeEventFactory.onClientChat`, `MinecraftServer.allowSpawnMonsters`, `getOnlinePlayerProfiles`, `func_147135_j` (difficulty) and
+`func_147139_a` (set difficulty). Only searched, not checked against what mods use.
+
+## For the 1.8.9 agent
+
+`Redirects189.interactAction` and `PlayerInteractEvent.Action` changed here (`OTHER`): possible merge conflict with b21-n189.
+
+## Server and client checks owed
+
+- Client: swing at air with a mod weapon that acts on it; drag a stack over slots in a mod container; toggle a skin layer from a mod.
+- Server: a CraftTweaker script giving a liquid to a mod's machine; a mod's border listener.
+
+## Still open (2 mods or fewer unless noted)
+
+`ModelDragonHead`, `RenderGlobal` entity counters, `CPacketUseEntity` and other packets, `ItemEgg`, `B3DLoader`,
+`IClip`/`IJointClip`, `KeyBindingMap.map`, `FMLConfigGuiFactory`, `GuiOldSaveLoadConfirm`, `ModContainer.getSigningCertificate`,
+`NetworkDispatcher.get`, `AccessTransformer` (5, coremods), `RenderArmEvent`, LAN server list classes.
+
+# Second round: popular 1.12.2 mods rated "fails" or "partial"
+
+`docs/data/mods.json` has 61 "fails" and 59 "partial" for 1.12.2, mostly from October and November. In the probe records of 2026-12-22 the
+popular ones with a local jar link: Astral Sorcery, Bookshelf, BuildCraft, CodeChickenLib, Mekanism CE, Craftify, Obscure Tooltips, Rustic, UniLib,
+Valkyrien Skies, Careerbees, Wynntils. Brandon's Core, Draconic Evolution, /dank/null, LittleTiles, Rechiseled, WR-CBE, Flux Networks and Ice and Fire
+lack only another mod's jar. Linking is not running: a new probe and a server run have to replace the old ratings. Xaero's maps, JourneyMap and
+CraftPresence were rated by several builds of themselves in one mod set.
+
+| Fix | Mods | Other lanes |
+| --- | --- | --- |
+| `AccessTransformer`, `ModAccessTransformer` | InventoryTweaks, Fusion, Core Lib, MAGE, ZenUtils, Logistics Pipes | 1.7.10 has both |
+| `RenderGlobal.cloudTickCounter` | iChunUtil, The Framework, Ice and Fire | 1.7.10: not checked |
+| `GL32`/`ARBSync` with `GLSync`; ARB and AMD debug callbacks | Distant Horizons | 1.7.10 has the sync part, not the callbacks |
+| Hosted minecarts and boats take damage and break | Railcraft, Industrial Renewal carts; boats without an own `attackEntityFrom` | 1.7.10: carts done, boats open |
+| `Block.shouldCheckWeakPower` | 17 in the audit | 1.7.10: open |
+| `Item.canDisableShield`, mod axes against shields | 9 in the audit | 1.7.10 and older have no shields; whether their axes should disable one is open |
+| `WorldProvider.calcSunriseSunsetColors` | dimension mods | 1.7.10 has it |
+| `probe.py` probes the newest build of a mod, `--all-builds` for all | 533 of 1425 archives in test-mods-audit | every version probed through `checkLegacyMod` |
+
+1.11.2 to 1.8.9 get the shim fixes with 1.12.2 (the LWJGL and coremod classes too). Beta and the in-place lanes (1.13.2 to 1.20.1) were not checked.
+
+Verified: changed files compile; `AccessTransformer1122Test`, `VersionedExternalShimRemapTest`, `Legacy1122BlockHostsTest`, `HandWrittenMembers1122Test`
+and the probe's self test pass. No gate, no new probe, no server, no client.
+
+For the 1.7.10 agent: `EntityBoat` has no `attackEntityFrom` for a mod's boat; `Block.shouldCheckWeakPower` is declared and never called;
+`gen_block_hosts.py` reorders the committed 1.7.10 host files (order only, left as committed).
+
+Checks owed: hit a mod's cart and boat in survival and creative (the wobble is not sent to the client); redstone through a block that overrides
+`shouldCheckWeakPower`; a mod axe against a shield; Distant Horizons on a client; dawn in a mod dimension.
+
+Seen and left: `ASMEventHandler.getPriority`, `MinecraftForgeClient.getImageLayer`, `PlayerChunkMap.removeEntry`, `RegionRenderCacheBuilder.worldRenderers`,
+`EntityRenderer.setupOverlayRendering` (empty, 14 mods), JEI ghost ingredients and transfer handlers, `Block.canBeReplacedByLeaves` (13),
+`WorldProvider.canCoordinateBeSpawn` (9), `World.updateAllPlayersSleepingFlag` (8), `Chunk.addEntity` (7). From the audit; not checked in source.

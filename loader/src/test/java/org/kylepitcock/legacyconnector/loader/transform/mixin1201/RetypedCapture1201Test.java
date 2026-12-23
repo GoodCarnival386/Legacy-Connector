@@ -296,6 +296,43 @@ class RetypedCapture1201Test {
     }
 
     @Test
+    void aLostLocalMayComeFromTheTargetItself() {
+        // PortalMod's hook (1.16.5): @Inject(method = "updateInWaterStateAndDoFluidPushing", at = RETURN, locals = ...) (CallbackInfoReturnable, double, boolean)
+        String entity = "net/minecraft/world/entity/Entity", name = "updateInWaterStateAndDoFluidPushing";
+        String cir = "Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable;";
+        HostIndex idx = new HostIndex() {
+            public boolean hasClass(String owner) { return entity.equals(owner); }
+            public Lookup methods(String owner, String n) {
+                if (!entity.equals(owner)) return null;
+                return name.equals(n) ? new Lookup(List.of("()Z"), List.of("()Z"), true) : new Lookup(List.of(), List.of(), true);
+            }
+            public Boolean isStatic(String owner, String n, String d) { return entity.equals(owner) ? Boolean.FALSE : null; }
+            public Boolean hasField(String owner, String n) { return null; }
+        };
+        MethodNode h = new MethodNode(Opcodes.ACC_PUBLIC, "goo", "(" + cir + "DZ)V", null, null);
+        AnnotationNode at = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/At;");
+        at.values = new ArrayList<>(List.of("value", "RETURN"));
+        AnnotationNode a = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/Inject;");
+        a.values = new ArrayList<>(List.of("method", new ArrayList<>(List.of(name)), "at", new ArrayList<>(List.of(at)),
+                "locals", new String[] {"Lorg/spongepowered/asm/mixin/injection/callback/LocalCapture;", "CAPTURE_FAILSOFT"}));
+        h.visibleAnnotations = new ArrayList<>(List.of(a));
+        h.instructions.add(new InsnNode(Opcodes.RETURN));
+        h.maxLocals = 5;
+        ClassNode node = mixin(h);
+        assertTrue(InjectionRepair.run(node, List.of(entity), idx, java.util.Map.of(), new InjectionRepair.Counts()));
+        assertEquals("(" + cir + ")V", h.desc);
+        assertTrue(!a.values.contains("locals"));
+        List<String> code = new ArrayList<>();
+        for (var in : h.instructions) {
+            if (in instanceof VarInsnNode v) code.add(v.getOpcode() + ":" + v.var);
+            else if (in instanceof org.objectweb.asm.tree.MethodInsnNode c) code.add(c.name + c.desc);
+        }
+        assertEquals(List.of(Opcodes.ALOAD + ":0", "lavaPush(Ljava/lang/Object;)D", Opcodes.DSTORE + ":2",
+                Opcodes.ALOAD + ":0", "touchesLava(Ljava/lang/Object;)Z", Opcodes.ISTORE + ":4"), code);
+        assertEquals(0, CaptureSurrogates.add(node), "nothing is captured any more");
+    }
+
+    @Test
     void aModifyVariableOfARetypedLocalGoesThroughAConvertingWrapper() {
         // Polymorph's hook: @ModifyVariable(method = "createResult", at = @At(value = "INVOKE_ASSIGN", target = "List.get(I)Object")) (SmithingRecipe)SmithingRecipe
         String menu = "net/minecraft/world/inventory/SmithingMenu";

@@ -286,6 +286,33 @@ public abstract class GuiContainer extends GuiScreen {
         drawSlot(slot);
     }
 
+    /** The hosting screen's drag, with its kind (see {@link #dragSplittingLimit}). */
+    public void mcc$setDragSplitting(boolean active, Iterable<Slot> slots, int kind) {
+        dragSplittingLimit = kind;
+        mcc$setDragSplitting(active, slots);
+        updateDragSplitting();
+    }
+
+    /** Works out what stays on the cursor when the carried stack is split over the dragged slots ({@link #dragSplittingRemnant}). */
+    public void updateDragSplitting() {
+        var player = net.minecraft.client.Minecraft.getInstance().player;
+        if (!dragSplitting || player == null || player.containerMenu.getCarried().isEmpty()) return;
+        dragSplittingRemnant = mcc$remnant(org.kylepitcock.legacyconnector.v1_12_2.bridge.Stacks1122.fromModern(player.containerMenu.getCarried()));
+    }
+
+    private int mcc$remnant(ItemStack carried) {
+        if (dragSplittingLimit == 2) return carried.getMaxStackSize(); // creative's middle button fills every slot from nothing
+        int left = carried.getCount();
+        for (Slot slot : dragSplittingSlots) {
+            ItemStack share = carried.copy();
+            int before = slot.getStack().isEmpty() ? 0 : slot.getStack().getCount();
+            Container.computeStackSize(dragSplittingSlots, dragSplittingLimit, share, before);
+            int after = Math.min(share.getCount(), Math.min(share.getMaxStackSize(), slot.getItemStackLimit(share)));
+            left -= after - before;
+        }
+        return left;
+    }
+
     public void mcc$setDragSplitting(boolean active, Iterable<Slot> slots) {
         dragSplitting = active;
         dragSplittingSlots.clear();

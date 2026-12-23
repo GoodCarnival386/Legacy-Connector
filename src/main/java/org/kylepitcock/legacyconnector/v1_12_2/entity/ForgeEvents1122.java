@@ -254,6 +254,13 @@ public final class ForgeEvents1122 {
             if (event.getResult() == Event.Result.ALLOW) e.setResult(net.neoforged.neoforge.event.entity.living.MobSpawnEvent.PositionCheck.Result.SUCCEED);
             else if (event.getResult() == Event.Result.DENY) e.setResult(net.neoforged.neoforge.event.entity.living.MobSpawnEvent.PositionCheck.Result.FAIL);
         });
+        game.addListener((net.neoforged.neoforge.event.entity.living.SpawnClusterSizeEvent e) -> {
+            if (!wants(legacyconnector.v1_12_2.net.minecraftforge.event.entity.living.LivingPackSizeEvent.class)) return;
+            if (!(entity(e.getEntity()) instanceof legacyconnector.v1_12_2.net.minecraft.entity.EntityLiving mob)) return;
+            var event = new legacyconnector.v1_12_2.net.minecraftforge.event.entity.living.LivingPackSizeEvent(mob);
+            post(event);
+            if (event.getResult() == Event.Result.ALLOW) e.setSize(event.getMaxPackSize());
+        });
         game.addListener((net.neoforged.neoforge.event.entity.living.FinalizeSpawnEvent e) -> {
             // Forge 1.12's performWorldGenSpawning calls onInitialSpawn directly, without posting SpecialSpawn.
             if (e.getSpawnType() == net.minecraft.world.entity.MobSpawnType.CHUNK_GENERATION) return;

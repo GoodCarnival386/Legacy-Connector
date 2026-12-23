@@ -50,6 +50,11 @@ public final class Mixin1201Survey {
                     out.append(jar.getFileName()).append(": skipped (no legacy mod)\n");
                     continue;
                 }
+                if (Gap1201.nativeReplaced(jar)) {
+                    // never translated beside its native build: the tables rewrite its callers, and its own classes with them (one became java/lang/Object)
+                    out.append(jar.getFileName()).append(": skipped (replaced by its native 1.21.1 build)\n");
+                    continue;
+                }
                 forge.add(jar);
             } catch (IOException | RuntimeException e) {
                 out.append(jar.getFileName()).append(": ERROR ").append(e).append('\n');

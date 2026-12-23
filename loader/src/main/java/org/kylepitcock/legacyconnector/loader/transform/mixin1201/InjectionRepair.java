@@ -1298,7 +1298,7 @@ public final class InjectionRepair {
      * A locals-capturing {@code @Inject} whose captured locals 1.21.1's target no longer stores ({@code L} rows of mixin-targets.tsv: 1.20.1's
      * {@code handleDisguisedChat} resolved the chat type into an {@code Optional} local, 1.21.1's packet carries it resolved): Mixin refuses the handler
      * ("Invalid descriptor"). The captured parameters go, the handler computes each value on entry with the row's helper from the target's parameters (into the
-     * slot the parameter had), and the injector captures no locals.
+     * slot the parameter had), and the injector captures no locals. A helper token that ends in {@code @this} takes the target instance instead.
      */
     static boolean restoreLostLocals(MethodNode handler, List<AnnotationNode> injectors, List<String> hosts, HostIndex idx, String id, Counts counts) {
         if (injectors.size() != 1 || !INJECT.equals(injectors.get(0).desc) || !hasLocalsCapture(injectors.get(0))) return false;
@@ -1331,6 +1331,7 @@ public final class InjectionRepair {
         for (int i = 0; i < lost.size(); i++) if (!ha[ta.length + 1 + i].getDescriptor().equals(lost.get(i)[0])) return false;
         if (hasParamAnnotations(handler, ta.length + 1, ha.length)) return false;
         boolean isStatic = (handler.access & Opcodes.ACC_STATIC) != 0;
+        if (isStatic && lost.stream().anyMatch(l -> l[1].endsWith("@this"))) return false;
         int[] slots = new int[ha.length];
         int slot = isStatic ? 0 : 1;
         for (int i = 0; i < ha.length; i++) {
@@ -1341,10 +1342,16 @@ public final class InjectionRepair {
         for (int i = 0; i < lost.size(); i++) {
             String helper = lost.get(i)[1];
             int dot = helper.lastIndexOf('.');
-            for (int p = 0; p < ta.length; p++) entry.add(new VarInsnNode(ta[p].getOpcode(Opcodes.ILOAD), slots[p]));
             Type local = Type.getType(lost.get(i)[0]);
-            entry.add(new MethodInsnNode(Opcodes.INVOKESTATIC, helper.substring(0, dot), helper.substring(dot + 1),
-                    Type.getMethodDescriptor(local, ta), false));
+            if (helper.endsWith("@this")) {
+                entry.add(new VarInsnNode(Opcodes.ALOAD, 0));
+                entry.add(new MethodInsnNode(Opcodes.INVOKESTATIC, helper.substring(0, dot), helper.substring(dot + 1, helper.length() - 5),
+                        "(Ljava/lang/Object;)" + local.getDescriptor(), false));
+            } else {
+                for (int p = 0; p < ta.length; p++) entry.add(new VarInsnNode(ta[p].getOpcode(Opcodes.ILOAD), slots[p]));
+                entry.add(new MethodInsnNode(Opcodes.INVOKESTATIC, helper.substring(0, dot), helper.substring(dot + 1),
+                        Type.getMethodDescriptor(local, ta), false));
+            }
             entry.add(new VarInsnNode(local.getOpcode(Opcodes.ISTORE), slots[ta.length + 1 + i]));
         }
         handler.instructions.insert(entry);
@@ -1367,7 +1374,7 @@ public final class InjectionRepair {
         counts.repaired++;
         counts.handlersChanged++;
         counts.notes.add("Mixin " + id + ": injection into " + m.group(2) + " re-signed for 1.21.1: captured local(s) the method no longer stores ("
-                + String.join(", ", lost.stream().map(l -> Type.getType(l[0]).getClassName()).toList()) + ") are computed from its parameters on entry");
+                + String.join(", ", lost.stream().map(l -> Type.getType(l[0]).getClassName()).toList()) + ") are computed on entry");
         return true;
     }
 
@@ -2479,7 +2486,7 @@ public final class InjectionRepair {
         AnnotationNode at = singleAt(a);
         String gone = callGone(idx, at);
         // a call with a W row is made in another shape: its wrapper is built once the selector has moved
-        if (gone != null && (REDIRECT.equals(injector) || WRAP_OPERATION.equals(injector)) && callShapeNatural(injector, at, name) >= 0) gone = null;
+        if (gone != null && (REDIRECT.equals(injector) || WRAP_OPERATION.equals(injector) || MODIFY_ARGS.equals(injector)) && callShapeNatural(injector, at, name) >= 0) gone = null;
         if (gone != null) return Outcome.dead("signature of " + name + desc + " changed in 1.21.1, and the call " + gone + " the injector hooks is not made there");
         int natural = switch (injector) {
             case MODIFY_CONSTANT, MODIFY_ARGS, MODIFY_EXPRESSION, MODIFY_RETURN -> 1;
@@ -3006,7 +3013,7 @@ public final class InjectionRepair {
         return true;
     }
 
-    private static boolean hasLocalsCapture(AnnotationNode a) {
+    static boolean hasLocalsCapture(AnnotationNode a) {
         if (a.values == null) return false;
         for (int i = 0; i + 1 < a.values.size(); i += 2) {
             if ("locals".equals(a.values.get(i)) && a.values.get(i + 1) instanceof String[] e && e.length == 2 && !"NO_CAPTURE".equals(e[1])) return true;
@@ -3019,7 +3026,7 @@ public final class InjectionRepair {
     /** Repairs and prunes the {@code @At(target)} of an injector; returns true when something changed. */
     private static boolean callShape(ClassNode node, MethodNode handler, AnnotationNode injector, String id, Counts counts) {
         if (!CallShape1201.WRAP_OPERATION.equals(injector.desc) && !CallShape1201.REDIRECT.equals(injector.desc)
-                && !CallShape1201.MODIFY_EXPRESSION.equals(injector.desc) && !CallShape1201.MODIFY_ARG.equals(injector.desc)
+                && !CallShape1201.MODIFY_EXPRESSION.equals(injector.desc) && !CallShape1201.MODIFY_ARG.equals(injector.desc) && !MODIFY_ARGS.equals(injector.desc)
                 && !CallShape1201.WRAP_WITH_CONDITION.contains(injector.desc) || injector.values == null) return false;
         AnnotationNode at = null;
         for (int i = 0; i + 1 < injector.values.size(); i += 2) {
@@ -3042,7 +3049,7 @@ public final class InjectionRepair {
             }
         }
         Matcher m = target == null ? null : AT_TARGET.matcher(target);
-        if (m == null || !m.matches() || m.group(3) == null || !m.group(3).startsWith("(")) return false;
+        if (m == null || !m.matches() || m.group(3) == null) return false;
         CallShape1201.Row row = TargetRemap.callShape(m.group(1), m.group(2), m.group(3));
         if (row == null || row.scope() != null && !inScope(injector, row.scope())) return false;
         if (!CallShape1201.wrap(node, handler, injector, m.group(1), m.group(3), row)) return false;
@@ -3070,10 +3077,10 @@ public final class InjectionRepair {
     private static int callShapeNatural(String injector, AnnotationNode at, String scopeMethod) {
         String target = at == null ? null : string(at, "target");
         Matcher m = target == null ? null : AT_TARGET.matcher(target);
-        if (m == null || !m.matches() || m.group(3) == null || !m.group(3).startsWith("(")) return -1;
+        if (m == null || !m.matches() || m.group(3) == null) return -1;
         CallShape1201.Row row = TargetRemap.callShape(m.group(1), m.group(2), m.group(3));
         if (row == null || row.scope() != null && !row.scope().equals(scopeMethod)) return -1;
-        int n = 1 + Type.getArgumentTypes(m.group(3)).length;
+        int n = m.group(3).startsWith(":") ? 1 : 1 + Type.getArgumentTypes(m.group(3)).length;
         return WRAP_OPERATION.equals(injector) ? n + 1 : n;
     }
 

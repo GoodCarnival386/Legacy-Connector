@@ -11,6 +11,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.kylepitcock.legacyconnector.loader.transform.mixin1201.CaptureSurrogates;
 import org.kylepitcock.legacyconnector.loader.transform.mixin1201.InjectionRepair;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.Type;
@@ -262,7 +263,7 @@ final class Mixin1201 {
     /** {@code forge}: the transformer's class mapping, for the Forge owners a selector spells out ({@code Lnet/minecraftforge/common/ForgeHooks;name}). */
     static int apply(ClassNode node, Map<String, String> srg, Mc1201Hierarchy h, Mc1201Tables t, Stats st, java.util.function.UnaryOperator<String> forge) {
         moveWhole(node, st, srg);
-        ClassNode moved = splitMoved(node, st, srg);
+        ClassNode moved = splitMoved(node, st, srg, h::supers);
         int changed = applyOne(node, srg, h, t, st, forge) + guardDataFix(node, st) + guardLootHooks(node, st);
         changed += inheritedOverrides(node, h, st);
         if (moved == null) return changed;
@@ -275,6 +276,7 @@ final class Mixin1201 {
         String refused = st.droppedClasses.remove(moved.name) || targetsOf(moved).equals(List.of(from)) ? "they could not be moved"
                 : movedSelectors(moved).isEmpty() ? "the translation dropped them (see its notes)"
                 : org.kylepitcock.legacyconnector.loader.transform.mixin1201.ShadowsToSuper.rewrite(moved, from, targetsOf(moved), h::supers);
+        if (refused == null) org.kylepitcock.legacyconnector.loader.transform.mixin1201.InjectorCopy.shareFields(node, moved, from);
         if (refused != null) {
             st.dropped.add(node.name + " (its injectors of " + String.join(", ", selectors) + " target methods 1.21.1 moved to another class, but "
                     + refused + "; they are left out, its other injectors apply)");
@@ -520,6 +522,11 @@ final class Mixin1201 {
 
     /** {@code srg}: SRG method names to Mojang ones (a selector still holds the jar's names when classes move). */
     static ClassNode splitMoved(ClassNode node, Stats st, Map<String, String> srg) {
+        return splitMoved(node, st, srg, c -> List.of());
+    }
+
+    /** {@code supers}: direct supertypes; handlers that move to subclasses of the target may use the mixin's own fields. */
+    static ClassNode splitMoved(ClassNode node, Stats st, Map<String, String> srg, java.util.function.Function<String, List<String>> supers) {
         List<String> targets = targetsOf(node);
         if (targets.size() != 1) return null;
         List<String[]> rows = org.kylepitcock.legacyconnector.loader.transform.mixin1201.TargetRemap.movedMethods(targets.get(0));
@@ -548,7 +555,7 @@ final class Mixin1201 {
                 (m, a) -> {
                     List<String> movedHere = movingSelectors(rows, m, a, srg);
                     return movedHere.isEmpty() ? null : movedHere;
-                }, targets);
+                }, targets, rows.stream().allMatch(row -> extendsClass(row[1], targets.get(0), supers)));
         if (r.refused() != null) {
             st.repair.notes.add("Mixin " + node.name + ": injectors of methods 1.21.1 moved to another class are not split off: the handler " + r.refused());
             return null;
@@ -588,6 +595,17 @@ final class Mixin1201 {
         st.refmaps = alias(st.refmaps, node.name, r.copy().name);
         st.refmapNames = alias(st.refmapNames, node.name, r.copy().name);
         return r.copy();
+    }
+
+    private static boolean extendsClass(String cls, String parent, java.util.function.Function<String, List<String>> supers) {
+        java.util.ArrayDeque<String> todo = new java.util.ArrayDeque<>(supers.apply(cls));
+        java.util.Set<String> seen = new java.util.HashSet<>(todo);
+        while (!todo.isEmpty()) {
+            String c = todo.pop();
+            if (c.equals(parent)) return true;
+            for (String s : supers.apply(c)) if (seen.add(s)) todo.add(s);
+        }
+        return false;
     }
 
     /** Removes the private methods of {@code candidates} that no instruction or method handle of the class names; returns how many. */
@@ -864,7 +882,8 @@ final class Mixin1201 {
         String lostParent = lostSuperClass(node, targets, h, st.parentMixinTargets(t));
         // a split copy, or a mixin of a layer stand-in (a loot manager mixin that extends the 1.19.2 manager's JSON reload listener parent only to
         // compile): the stand-in extends Object, and a mixin that uses nothing of its parent but the constructor extends Object too
-        if (lostParent != null && (st.splitCopies.contains(node.name) || MIXIN_TARGET_STAND_INS.containsAll(targets))) {
+        // (or a mixin moved by a C row to the very class it extended for the constructor: MobRenderer's leash hooks to EntityRenderer)
+        if (lostParent != null && (st.splitCopies.contains(node.name) || MIXIN_TARGET_STAND_INS.containsAll(targets) || targets.equals(List.of(node.superName)))) {
             String was = node.superName;
             if (reparentSplitCopy(node)) {
                 st.repair.notes.add("Mixin " + node.name + ": extended " + was + " (not a parent of " + lostParent + " in 1.21.1) and used none of it; it extends Object now");
@@ -951,6 +970,7 @@ final class Mixin1201 {
             st.repair.notes.add("Mixin " + node.name + ": injection into " + f[0] + " dropped: an installed mod replaces that method");
             st.repair.droppedTargets.add("method\t" + f[0] + "\tan installed mod replaces that method; Mixin allows other mods only its start and its returns\t" + f[1]);
         }
+        CaptureSurrogates.add(node);
         if (libraryTargets(node, targets, h, st)) return 0;
         return st.repair.handlersChanged - before;
     }
@@ -3589,12 +3609,12 @@ final class Mixin1201 {
         return true;
     }
 
-    /** A constructor whose code is {@code this}, its own arguments in order, the parent's constructor and return (labels and line numbers aside). */
+    /** A constructor that starts with {@code this}, its own arguments in order and the parent's constructor (labels and line numbers aside); its field initialisers may follow. */
     private static boolean onlyForwardsToSuper(MethodNode m, org.objectweb.asm.tree.MethodInsnNode superInit) {
         List<org.objectweb.asm.tree.AbstractInsnNode> code = new ArrayList<>();
         for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions) if (in.getOpcode() >= 0) code.add(in);
         org.objectweb.asm.Type[] args = org.objectweb.asm.Type.getArgumentTypes(superInit.desc);
-        if (code.size() != args.length + 3 || code.get(code.size() - 2) != superInit || code.get(code.size() - 1).getOpcode() != org.objectweb.asm.Opcodes.RETURN) return false;
+        if (code.indexOf(superInit) != args.length + 1) return false;
         if (!(code.get(0) instanceof org.objectweb.asm.tree.VarInsnNode self) || self.var != 0 || self.getOpcode() != org.objectweb.asm.Opcodes.ALOAD) return false;
         int slot = 1;
         for (int i = 0; i < args.length; i++) {
@@ -4104,6 +4124,7 @@ final class Mixin1201 {
         List<String> parentTargets = parentMixin.apply(node.superName);
         List<String> wanted = parentTargets != null ? parentTargets : List.of(node.superName);
         for (String target : targets) {
+            if (target.equals(node.superName)) return target;   // Mixin asks for a parent of the target, not the target itself
             for (String w : wanted) {
                 Boolean keeps = superClassChainHas(target, w, h);
                 if (keeps == null || keeps) return null;

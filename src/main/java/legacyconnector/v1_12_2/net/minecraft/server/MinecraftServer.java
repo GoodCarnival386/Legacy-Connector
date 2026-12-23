@@ -569,4 +569,40 @@ public class MinecraftServer implements legacyconnector.v1_12_2.net.minecraft.co
         return server == null ? legacyconnector.v1_12_2.net.minecraft.world.GameType.SURVIVAL
                 : legacyconnector.v1_12_2.net.minecraft.world.GameType.mcc$of(server.getDefaultGameType());
     }
+
+    /** Whether hostile mobs may spawn: not on peaceful. */
+    public boolean allowSpawnMonsters() {
+        var server = mcc$modern();
+        return server == null || server.isSpawningMonsters();
+    }
+
+    public legacyconnector.v1_12_2.net.minecraft.world.EnumDifficulty getDifficulty() {
+        var server = mcc$modern();
+        return server == null ? legacyconnector.v1_12_2.net.minecraft.world.EnumDifficulty.NORMAL
+                : legacyconnector.v1_12_2.net.minecraft.world.EnumDifficulty.mcc$of(server.getWorldData().getDifficulty());
+    }
+
+    /** One difficulty for every dimension, which is how the game keeps it now; a hardcore world stays on hard. */
+    public void setDifficultyForAllWorlds(legacyconnector.v1_12_2.net.minecraft.world.EnumDifficulty difficulty) {
+        var server = mcc$modern();
+        if (server != null && difficulty != null) server.setDifficulty(difficulty.mcc$modern(), true);
+    }
+
+    /** Whether players get the default game mode each time they join. */
+    public boolean getForceGamemode() {
+        var server = mcc$modern();
+        return server != null && server.getForcedGameType() != null;
+    }
+
+    /** The world's display name; its folder is {@link #getFolderName}. */
+    public String getWorldName() {
+        var server = mcc$modern();
+        return server == null ? "" : server.getWorldData().getLevelName();
+    }
+
+    public com.mojang.authlib.GameProfile[] getOnlinePlayerProfiles() {
+        var server = mcc$modern();
+        if (server == null) return new com.mojang.authlib.GameProfile[0];
+        return server.getPlayerList().getPlayers().stream().map(net.minecraft.world.entity.player.Player::getGameProfile).toArray(com.mojang.authlib.GameProfile[]::new);
+    }
 }

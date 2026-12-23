@@ -20,6 +20,8 @@ public final class GameMixinRun {
         go.invoke(null, MixinEnvironment.Phase.DEFAULT);
         Mixins.addConfiguration(args[1]);
         var transformer = FixtureMixinService.factory().createTransformer();
+        if (MixinEnvironment.getDefaultEnvironment().getActiveTransformer() == null) MixinEnvironment.getDefaultEnvironment().setActiveTransformer(transformer);
+        com.llamalad7.mixinextras.MixinExtrasBootstrap.init();
         try (InputStream in = GameMixinRun.class.getClassLoader().getResourceAsStream(args[2].replace('.', '/') + ".class")) {
             Files.write(Path.of(args[0]), transformer.transformClassBytes(args[2], args[2], in.readAllBytes()));
         }

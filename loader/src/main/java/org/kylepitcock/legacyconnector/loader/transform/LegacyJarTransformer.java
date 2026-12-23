@@ -965,6 +965,9 @@ public final class LegacyJarTransformer {
             if (org.kylepitcock.legacyconnector.loader.transform.compat.Ic2MinerDepth.apply(node, version) > 0) result.notes.add("The mining machine digs down to the bottom of the world, not only to y=0");
             org.kylepitcock.legacyconnector.loader.transform.compat.AtumKilnRecipeIds.apply(node, version);
             org.kylepitcock.legacyconnector.loader.transform.compat.TinkersTraitHooks1710.apply(node, version);
+            org.kylepitcock.legacyconnector.loader.transform.compat.TinkersStationHooks1710.apply(node, version);
+            org.kylepitcock.legacyconnector.loader.transform.compat.TinkersProjectileHooks1710.apply(node, version);
+            org.kylepitcock.legacyconnector.loader.transform.compat.TinkersOverlayHooks1710.apply(node, version);
             org.kylepitcock.legacyconnector.loader.transform.compat.MagicBeesRailcraftRemaps1122.apply(node);
             org.kylepitcock.legacyconnector.loader.transform.compat.RailcraftOriginalCertificate.apply(node, version);
             org.kylepitcock.legacyconnector.loader.transform.compat.AoaParticleAtlas1122.apply(node, version);

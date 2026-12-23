@@ -559,4 +559,16 @@ public class ForgeEventFactory {
         if (entity == null || !(entity.mcc$modern() instanceof net.minecraft.world.entity.LivingEntity living)) return duration;
         return EventHooks.onItemUseStart(living, Stacks1122.toModern(item), duration);
     }
+
+    /** A chat line the client is about to show: what handlers made of it, null when one cancelled it. */
+    public static legacyconnector.v1_12_2.net.minecraft.util.text.ITextComponent onClientChat(legacyconnector.v1_12_2.net.minecraft.util.text.ChatType type,
+            legacyconnector.v1_12_2.net.minecraft.util.text.ITextComponent message) {
+        var event = new legacyconnector.v1_12_2.net.minecraftforge.client.event.ClientChatReceivedEvent(type, message);
+        return legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(event) ? null : event.getMessage();
+    }
+
+    /** A chat line the player is about to send: what handlers made of it, empty when one cancelled it. */
+    public static String onClientSendMessage(String message) {
+        return net.neoforged.neoforge.client.ClientHooks.onClientSendMessage(message);
+    }
 }

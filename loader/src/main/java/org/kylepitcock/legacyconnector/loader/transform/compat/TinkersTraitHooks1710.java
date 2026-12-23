@@ -13,20 +13,22 @@ import org.objectweb.asm.tree.VarInsnNode;
 /**
  * MOD-SPECIFIC (Tinkers' Construct 1.7.10, {@code AbilityHelper}): the hit and the damage a tool takes go through the runtime's
  * {@code compat.tinkers.Traits1122On1710}, which runs the 1.12.2 traits of an add-on's material there. The hooks are the plain calls unless the 1.7.10
- * mod stands in for the 1.12.2 one and the tool has such a trait.
+ * mod stands in for the 1.12.2 one and the tool has such a trait. A repair ({@code ModToolRepair}) is told in the same way.
  */
 public final class TinkersTraitHooks1710 {
     static final String OWNER = "tconstruct/library/tools/AbilityHelper";
+    static final String REPAIR = "tconstruct/modifiers/tools/ModToolRepair";
     static final String HOOKS = "org/kylepitcock/legacyconnector/compat/tinkers/Traits1122On1710";
 
     private TinkersTraitHooks1710() {}
 
     /** @return how many calls were changed */
     public static int apply(ClassNode node, LegacyVersion version) {
-        if (version != LegacyVersion.V1_7_10 || !node.name.equals(OWNER)) return 0;
+        if (version != LegacyVersion.V1_7_10 || !node.name.equals(OWNER) && !node.name.equals(REPAIR)) return 0;
         String mc = version.linkPrefix() + "net/minecraft/";
         String stack = "L" + mc + "item/ItemStack;", living = "L" + mc + "entity/EntityLivingBase;", entity = "L" + mc + "entity/Entity;",
                 tag = "L" + mc + "nbt/NBTTagCompound;", source = "L" + mc + "util/DamageSource;";
+        if (node.name.equals(REPAIR)) return repair(node, stack, tag);
         int changed = 0;
         for (MethodNode m : node.methods) {
             if (m.name.equals("onLeftClickEntity") && m.desc.startsWith("(" + stack + living + entity) && m.desc.endsWith("I)Z")) {
@@ -71,6 +73,32 @@ public final class TinkersTraitHooks1710 {
             }
         }
         return changed;
+    }
+
+    /** The repair is worked out and the tool no longer broken, but not yet less damaged: where 1.12.2's {@code ToolHelper.repairTool} fires its event. */
+    private static int repair(ClassNode node, String stack, String tag) {
+        for (MethodNode m : node.methods) {
+            if (!m.name.equals("modify") || !m.desc.equals("([" + stack + stack + ")V")) continue;
+            MethodInsnNode increase = null;
+            int toolTags = -1;
+            for (AbstractInsnNode insn : m.instructions) {
+                if (!(insn instanceof MethodInsnNode call)) continue;
+                if (call.name.equals("getCompoundTag") && toolTags < 0 && next(call).getOpcode() == Opcodes.ASTORE) toolTags = ((VarInsnNode) next(call)).var;
+                if (call.name.equals("calculateIncrease") && call.desc.equals("(" + stack + "II)I")) increase = call;
+            }
+            if (toolTags < 0 || increase == null) return 0; // not the release this was written for
+            InsnList more = new InsnList();
+            more.add(new VarInsnNode(Opcodes.ALOAD, 2));
+            more.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "repaired", "(I" + stack + ")I", false));
+            more.add(new VarInsnNode(Opcodes.ALOAD, 2));
+            more.add(new VarInsnNode(Opcodes.ALOAD, toolTags));
+            more.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "toolTagsOf", "(" + stack + tag + ")" + tag, false));
+            more.add(new VarInsnNode(Opcodes.ASTORE, toolTags));
+            m.instructions.insert(increase, more);
+            m.maxStack = Math.max(m.maxStack, 3);
+            return 1;
+        }
+        return 0;
     }
 
     private static void reload(InsnList out, int tags, String stack, String tag) {

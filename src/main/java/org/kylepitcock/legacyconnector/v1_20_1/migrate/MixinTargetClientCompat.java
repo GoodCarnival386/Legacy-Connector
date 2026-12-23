@@ -117,4 +117,27 @@ public final class MixinTargetClientCompat {
     public static net.minecraft.resources.ResourceLocation modelNameOf(net.minecraft.client.renderer.block.model.BlockModel model) {
         return model == null || model.name == null ? null : net.minecraft.resources.ResourceLocation.tryParse(model.name);
     }
+
+    /** 1.19.2 {@code Minecraft.doWorldLoad} took the world's folder name beside its storage access. */
+    public static String levelIdOf(net.minecraft.world.level.storage.LevelStorageSource.LevelStorageAccess access) {
+        return access.getLevelId();
+    }
+
+    /** The level 1.18.2's {@code MultiPlayerGameMode.useItemOn} took beside its player. */
+    public static net.minecraft.client.multiplayer.ClientLevel levelOf(net.minecraft.client.player.LocalPlayer player) {
+        return player.clientLevel;
+    }
+
+    /** The client's level as 1.16's {@code state.isAir(level, pos)} took it. */
+    public static net.minecraft.world.level.BlockGetter clientBlocks() {
+        return net.minecraft.client.Minecraft.getInstance().level;
+    }
+
+    /**
+     * A redirect of the {@code options.renderDistance} read where 1.21.1 asks {@code getEffectiveRenderDistance()}: a handler that answers the option
+     * means the usual distance (compared with another one, every frame would rebuild all chunks); any other answer is its own.
+     */
+    public static int effectiveDistance(int answer, net.minecraft.client.Options options) {
+        return answer == options.renderDistance().get() ? options.getEffectiveRenderDistance() : answer;
+    }
 }

@@ -164,7 +164,7 @@ public final class LegacyApiLibraries1122 {
     }
 
     /**
-     * The API jar's textures and texts ({@code assets/<ns>/textures|lang/**}), extracted to {@code <work dir>/assets/<ns>/**}: the library itself is classes only
+     * The API jar's textures, texts and item models, extracted to {@code <work dir>/assets/<ns>/**}: the library itself is classes only
      * and no mod, so no resource pack covers it, but add-ons draw its textures (TAIGA's molten fluids are {@code tconstruct:blocks/fluids/molten_metal}) and show its names.
      * The runtime serves the folder as a pack (GameResourcesFolderPack, "API library textures"). Files already there with the same size are kept.
      */
@@ -187,15 +187,18 @@ public final class LegacyApiLibraries1122 {
                 }
             }
         }
-        if (written > 0) LOG.info("Legacy Connector: extracted {} texture and language file(s) of API library {} for its add-ons", written, source.getFileName());
+        if (written > 0) LOG.info("Legacy Connector: extracted {} asset file(s) of API library {} for its add-ons", written, source.getFileName());
     }
 
-    /** One entry: copied when it is a texture or language file and not already there with the same size; 1 when written. */
+    /** Item models and {@code materials/} (Tinkers' looks of its materials) are read by the library's own model loaders when an add-on's item is drawn. */
+    private static final List<String> EXTRACTED = List.of("textures/", "lang/", "models/item/", "materials/");
+
+    /** One entry: copied when it is in one of the folders above and not already there with the same size; 1 when written. */
     private static int extractAsset(String name, long size, java.io.InputStream in, Path assets) throws IOException {
         if (!name.startsWith("assets/") || name.contains("..")) return 0;
         String rel = name.substring("assets/".length());
         int slash = rel.indexOf('/');
-        if (slash <= 0 || !rel.startsWith("textures/", slash + 1) && !rel.startsWith("lang/", slash + 1)) return 0;
+        if (slash <= 0 || EXTRACTED.stream().noneMatch(folder -> rel.startsWith(folder, slash + 1))) return 0;
         Path target = assets.resolve(rel).normalize();
         if (!target.startsWith(assets)) return 0;
         byte[] bytes = in.readAllBytes();
