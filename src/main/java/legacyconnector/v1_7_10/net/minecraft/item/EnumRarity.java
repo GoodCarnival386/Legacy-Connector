@@ -28,7 +28,7 @@ public enum EnumRarity {
 
     /** A rarity a mod added through EnumHelper.addRarity: the nearest of the four by its name colour. */
     private net.minecraft.world.item.Rarity mcc$nearest() {
-        return switch (String.valueOf(rarityColor)) {
+        return switch (rarityColor == null ? "" : rarityColor.name()) { // its toString is the control code
             case "YELLOW", "GOLD" -> net.minecraft.world.item.Rarity.UNCOMMON;
             case "AQUA", "BLUE", "DARK_AQUA", "DARK_BLUE" -> net.minecraft.world.item.Rarity.RARE;
             case "LIGHT_PURPLE", "DARK_PURPLE", "RED", "DARK_RED" -> net.minecraft.world.item.Rarity.EPIC;
