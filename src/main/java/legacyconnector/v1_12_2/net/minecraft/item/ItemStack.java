@@ -126,11 +126,6 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
         return mcc$backing;
     }
 
-    /** Whether the tag holds enchantments its modern stack could not take yet. */
-    public boolean mcc$pending() {
-        return mcc$storedPending;
-    }
-
     public boolean mcc$bookFieldsChanged() {
         return !org.kylebeep.legacyconnector.v1_12_2.bridge.WrittenBooks1122.sameFields(mcc$seenTag,
                 stackTagCompound == null ? null : stackTagCompound.mcc$modern());
@@ -267,6 +262,26 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
             else merged.put(k, mine.copy());
         }
         return merged;
+    }
+
+    /** What {@link #mcc$commitWrites} last wrote: nothing to do while the tag, its writes and the modern stack are these. */
+    private NBTTagCompound mcc$quietTag;
+    private int mcc$quietWrites;
+    private net.minecraft.world.item.ItemStack mcc$quietBacking;
+
+    /**
+     * {@link #mcc$commit} for a stack read again and again: only when something was written to the tag since the last call. A byte or int array
+     * changed inside the tag is not seen here, the full comparison of {@link #mcc$commit} finds it.
+     */
+    public void mcc$commitWrites() {
+        var tag = stackTagCompound;
+        int writes = tag == null ? 0 : tag.mcc$writes();
+        if (tag == mcc$quietTag && writes == mcc$quietWrites && mcc$backing == mcc$quietBacking && !mcc$storedPending
+                && (item == null || item.mcc$stackView == null)) return;
+        mcc$commit();
+        mcc$quietTag = stackTagCompound;
+        mcc$quietWrites = tag == stackTagCompound ? writes : stackTagCompound == null ? 0 : stackTagCompound.mcc$writes();
+        mcc$quietBacking = mcc$backing;
     }
 
     /** Writes the tag of a view back into its modern stack. */
@@ -799,9 +814,23 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
         return caps == null ? null : caps.getCapability(capability, facing);
     }
 
-    /** A modern stack's capability providers, so every legacy object made for the same modern stack answers with the same instances (Forge: one ItemStack object). */
+    /** {@link #mcc$caps} of stacks that cannot carry them (no mixin runs in a unit test). */
     private static final java.util.Map<net.minecraft.world.item.ItemStack, Object[]> CAPS =
             java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    /**
+     * A modern stack's item, capability provider and the legacy stack it was made for, or null: every legacy object made for the same modern stack
+     * answers with the same instances (Forge: one ItemStack object). They live in the modern stack and go with it.
+     */
+    private static Object[] mcc$caps(net.minecraft.world.item.ItemStack modern) {
+        return (Object) modern instanceof org.kylebeep.legacyconnector.core.LegacyViewHolder h ? h.legacyconnector$legacyCaps() : CAPS.get(modern);
+    }
+
+    private static void mcc$caps(net.minecraft.world.item.ItemStack modern, Object[] caps) {
+        if (modern.isEmpty()) return; // the shared empty stack is nobody's
+        if ((Object) modern instanceof org.kylebeep.legacyconnector.core.LegacyViewHolder h) h.legacyconnector$legacyCaps(caps);
+        else CAPS.put(modern, caps);
+    }
 
     /** The modern stack this legacy one stands for (weak: a throw-away legacy stack must not keep it alive); capabilities are keyed on it. */
     private java.lang.ref.WeakReference<net.minecraft.world.item.ItemStack> mcc$capKey;
@@ -811,16 +840,16 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
     /** Makes the capabilities this stack already made the ones every legacy view of {@code modern} answers with (Forge: one ItemStack object). */
     public void mcc$shareCaps(net.minecraft.world.item.ItemStack modern) {
         if (mcc$capabilitiesMade && mcc$capabilities != null && modern != null && !modern.isEmpty()) {
-            Object[] known = CAPS.get(modern);
-            if (known == null || known[0] != item) CAPS.put(modern, new Object[] {item, mcc$capabilities, mcc$capMaker});
+            Object[] known = mcc$caps(modern);
+            if (known == null || known[0] != item) mcc$caps(modern, new Object[] {item, mcc$capabilities, mcc$capMaker});
         }
     }
 
     /** The capability providers of a modern stack that is replaced by another one standing for the same legacy stack. */
     public static void mcc$moveCaps(net.minecraft.world.item.ItemStack from, net.minecraft.world.item.ItemStack to) {
         if (from == to || from == null || to == null || to.isEmpty()) return;
-        Object[] known = CAPS.get(from);
-        if (known != null) CAPS.put(to, known);
+        Object[] known = mcc$caps(from);
+        if (known != null) mcc$caps(to, known);
     }
 
     public void mcc$capKey(net.minecraft.world.item.ItemStack modern) {
@@ -858,7 +887,7 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
             mcc$capabilitiesMade = true;
             net.minecraft.world.item.ItemStack key = mcc$backing != null && !mcc$backing.isEmpty() ? mcc$backing : mcc$capKey == null ? null : mcc$capKey.get();
             if (key != null) {
-                Object[] known = CAPS.get(key);
+                Object[] known = mcc$caps(key);
                 if (known != null) {
                     if (known[0] == item) {
                         mcc$capabilities = (legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.ICapabilityProvider) known[1];
@@ -894,9 +923,8 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
                 }
                 mcc$capabilities = provider;
                 if (provider != null) {
-                    org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.mcc$pin(this);
                     mcc$capMaker = new java.lang.ref.WeakReference<>(this);
-                    if (key != null) CAPS.put(key, new Object[] {item, provider, mcc$capMaker});
+                    if (key != null) mcc$caps(key, new Object[] {item, provider, mcc$capMaker});
                 }
             } catch (RuntimeException | LinkageError e) {
                 mcc$capabilities = null;

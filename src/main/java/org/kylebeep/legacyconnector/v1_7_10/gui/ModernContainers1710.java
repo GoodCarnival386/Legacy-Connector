@@ -68,7 +68,10 @@ public final class ModernContainers1710 {
         if (menu == null) return null;
         if (menu instanceof LegacyMenu hosted) return hosted.legacy();
         ModernMenuView1710 view = (ModernMenuView1710) MenuViews.get(menu, MenuViews.V1_7_10);
-        if (view == null) MenuViews.put(menu, MenuViews.V1_7_10, view = create(menu));
+        if (view == null) {
+            MenuViews.put(menu, MenuViews.V1_7_10, view = create(menu));
+            if (view instanceof Workbench bench) bench.created();
+        }
         view.mcc$sync();
         return (Container) view;
     }
@@ -289,6 +292,16 @@ public final class ModernContainers1710 {
     /** A crafting table. */
     static final class Workbench extends ContainerWorkbench implements ModernMenuView1710 {
         private final CraftingMenu modern;
+        private final World world;
+        private final BlockPos pos;
+
+        /** Coremod place WORKBENCH_INIT, the constructor's tail in 1.7.10; run once the menu knows its view (a hook may ask for the open container). */
+        void created() {
+            EntityPlayer player = MenuParts1710.player(modern);
+            if (player != null) {
+                org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesServer.workbenchCreated(this, player.inventory, world, pos.getX(), pos.getY(), pos.getZ());
+            }
+        }
 
         Workbench(CraftingMenu modern) {
             this(modern, ((Object) modern) instanceof CraftingMenuAccess1122 a ? a.legacyconnector$access() : ContainerLevelAccess.NULL);
@@ -300,6 +313,8 @@ public final class ModernContainers1710 {
 
         private Workbench(CraftingMenu modern, World world, BlockPos pos) {
             super(world, pos.getX(), pos.getY(), pos.getZ());
+            this.world = world;
+            this.pos = pos;
             this.modern = modern;
             this.windowId = modern.containerId;
             this.mcc$menu = modern;

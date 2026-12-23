@@ -36,11 +36,18 @@ public class LegacyChestItemRenderer extends BlockEntityWithoutLevelRenderer {
         if (TileEntityRendererChestHelper.instance.getClass() == TileEntityRendererChestHelper.class) {
             // no mod installed its own chest helper: 1.7.10's default helper drew a vanilla chest here (blocks that extend BlockChest or
             // BlockEnderChest and bring no renderer of their own, such as Witchery's refilling chest)
-            renderVanillaChest(block, pose, buffers, light, overlay);
+            RenderContext.beginWorld(pose, buffers, light, overlay);
+            Object chestSlot = context == ItemDisplayContext.GUI ? RenderContext.beginSlotItem(true) : null;
+            try {
+                renderVanillaChest(block, pose, RenderContext.legacyLitBuffers(), light, overlay);
+            } finally {
+                if (context == ItemDisplayContext.GUI) RenderContext.endSlotItem(chestSlot);
+                RenderContext.end();
+            }
             return;
         }
         RenderContext.beginWorld(pose, buffers, light, overlay);
-        Object slot = context == ItemDisplayContext.GUI ? RenderContext.beginSlotItem() : null;
+        Object slot = context == ItemDisplayContext.GUI ? RenderContext.beginSlotItem(true) : null;
         try {
             TileEntityRendererChestHelper.instance.renderChest(block, view.getItemDamage(), 0.0F);
         } catch (RuntimeException | LinkageError e) {
@@ -83,7 +90,7 @@ public class LegacyChestItemRenderer extends BlockEntityWithoutLevelRenderer {
         pose.translate(0.5, 0.5, 0.5);
         pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(180.0F));
         pose.translate(-0.5, -0.5, -0.5);
-        renderVanillaChest(block, pose, RenderContext.buffers(), RenderContext.light(), RenderContext.overlay());
+        renderVanillaChest(block, pose, RenderContext.legacyLitBuffers(), RenderContext.light(), RenderContext.overlay());
         pose.popPose();
     }
 

@@ -2653,13 +2653,12 @@ public class World implements IBlockAccess {
     }
 
     public List selectEntitiesWithinAABB(Class type, AxisAlignedBB box, legacyconnector.v1_7_10.net.minecraft.command.IEntitySelector selector) {
-        List<Entity> out = new ArrayList<>();
-        AABB modern = box.mcc$modern();
-        for (var e : lvl().getEntities((net.minecraft.world.entity.Entity) null, modern, World::visibleToLegacy)) {
-            if (e instanceof org.kylebeep.legacyconnector.core.host.LegacyPartEntity) continue; // only the query below knew the parts of multi-part entities
-            Entity legacy = EntityBridge.wrap(e);
-            if (type.isInstance(legacy) && (selector == null || selector.isEntityApplicable(legacy))) out.add(legacy);
-        }
+        List<Object> out = new ArrayList<>();
+        // only the query below knew the parts of multi-part entities
+        java.util.function.Predicate<net.minecraft.world.entity.Entity> asked = e -> !(e instanceof org.kylebeep.legacyconnector.core.host.LegacyPartEntity) && visibleToLegacy(e);
+        out.addAll(lvl().getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(EntityBridge.modernBase(type)), box.mcc$modern(), asked));
+        org.kylebeep.legacyconnector.core.EntityViewSearch.keep(out, type, EntityBridge.wanted(type), EntityBridge.SEARCH, null,
+                selector == null ? null : e -> selector.isEntityApplicable((Entity) e));
         return out;
     }
 

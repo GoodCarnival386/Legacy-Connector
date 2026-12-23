@@ -59,6 +59,25 @@ class OpenContainerB173Test {
         assertEquals(41, OpenContainerB173.create(player(), new HopperMenu(2, new Inventory(null))).slots.size());
     }
 
+    @Test
+    void dispenser() {
+        var tile = new net.minecraft.world.level.block.entity.DispenserBlockEntity(net.minecraft.core.BlockPos.ZERO,
+                net.minecraft.world.level.block.Blocks.DISPENSER.defaultBlockState());
+        tile.setItem(4, new ItemStack(Items.DIAMOND, 3));
+        var view = assertInstanceOf(legacyconnector.vb1_7_3.net.minecraft.screen.DispenserScreenHandler.class,
+                OpenContainerB173.create(player(), new net.minecraft.world.inventory.DispenserMenu(3, new Inventory(null), tile)));
+        assertEquals(45, view.slots.size());
+        assertEquals(3, view.getSlot(4).getStack().count);
+        var trap = assertInstanceOf(legacyconnector.vb1_7_3.net.minecraft.block.entity.DispenserBlockEntity.class, BlockEntityViewsB173.wrap(tile));
+        var saved = new legacyconnector.vb1_7_3.net.minecraft.nbt.NbtCompound();
+        trap.writeNbt(saved);
+        assertEquals("Trap", saved.getString("id"));
+        assertEquals(1, saved.getList("Items").size());
+        assertEquals(264, trap.getItemToDispense().itemId);
+        assertEquals(2, tile.getItem(4).getCount());
+        BlockEntityViewsB173.flush();
+    }
+
     private static PlayerInventory player() {
         try {
             var f = sun.misc.Unsafe.class.getDeclaredField("theUnsafe");

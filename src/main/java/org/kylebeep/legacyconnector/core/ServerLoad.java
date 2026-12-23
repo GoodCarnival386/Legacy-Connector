@@ -105,38 +105,39 @@ final class ServerLoad {
         return all.subList(0, Math.min(most, all.size()));
     }
 
-    /** What one level holds. */
-    record Level(int entities, int blockEntities, int chunks, Map<String, Integer> types) {
-        static final Level NONE = new Level(0, 0, 0, Map.of());
+    /** What one level holds; {@code still} are the entities per type in chunks that do not tick entities: they neither move, fall nor despawn. */
+    record Level(int entities, int blockEntities, int chunks, Map<String, Integer> types, Map<String, Integer> still) {
+        static final Level NONE = new Level(0, 0, 0, Map.of(), Map.of());
+
+        int allStill() {
+            return still.values().stream().mapToInt(Integer::intValue).sum();
+        }
     }
 
     /** What the server holds at one moment. */
-    record Counts(Map<String, Level> levels, int handlers, int stackViews, long heapMb, long gcMs) {
+    record Counts(Map<String, Level> levels, int handlers, long heapMb, long gcMs) {
         /** On the server thread only. */
         static Counts of(MinecraftServer server) {
             Map<String, Level> levels = new TreeMap<>();
             for (ServerLevel level : server.getAllLevels()) {
-                Map<String, Integer> types = new HashMap<>();
+                Map<String, Integer> types = new HashMap<>(), still = new HashMap<>();
                 int entities = 0, blockEntities = 0;
                 for (var entity : level.getAllEntities()) {
                     entities++;
-                    types.merge(BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString(), 1, Integer::sum);
+                    String type = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString();
+                    types.merge(type, 1, Integer::sum);
+                    if (!level.isPositionEntityTicking(entity.blockPosition())) still.merge(type, 1, Integer::sum);
                 }
                 for (var holder : level.getChunkSource().chunkMap.getChunks()) {
                     var chunk = holder.getTickingChunk();
                     if (chunk != null) blockEntities += chunk.getBlockEntities().size();
                 }
-                levels.put(level.dimension().location().toString(), new Level(entities, blockEntities, level.getChunkSource().getLoadedChunksCount(), types));
+                levels.put(level.dimension().location().toString(), new Level(entities, blockEntities, level.getChunkSource().getLoadedChunksCount(), types, still));
             }
             Runtime rt = Runtime.getRuntime();
             long gc = 0;
             for (GarbageCollectorMXBean b : ManagementFactory.getGarbageCollectorMXBeans()) gc += Math.max(0, b.getCollectionTime());
-            return new Counts(levels, ReflectiveEventBus.handlers(t -> true).size(), countStackViews(), (rt.totalMemory() - rt.freeMemory()) >> 20, gc);
-        }
-
-        /** The 1.12.2 views of modern item stacks that are kept ({@code perf.weakStackViews1122}); 0 without 1.12.2 mods. */
-        private static int countStackViews() {
-            return LegacyMods.hasFamily("1.12.2") ? org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.viewCount() : 0;
+            return new Counts(levels, ReflectiveEventBus.handlers(t -> true).size(), (rt.totalMemory() - rt.freeMemory()) >> 20, gc);
         }
 
         /** One line per level that holds something, each number with the one of the session's start behind it. */
@@ -145,7 +146,7 @@ final class ServerLoad {
             for (var e : levels.entrySet()) {
                 Level now = e.getValue(), then = start == null ? null : start.levels.getOrDefault(e.getKey(), Level.NONE);
                 if (now.entities == 0 && now.chunks == 0) continue;
-                out.append("\n    ").append(e.getKey()).append(": ").append(pair(now.entities, then == null ? -1 : then.entities)).append(" entities, ")
+                out.append("\n    ").append(e.getKey()).append(": ").append(pair(now.entities, then == null ? -1 : then.entities)).append(" entities (").append(now.allStill()).append(" in chunks that do not tick them), ")
                         .append(pair(now.blockEntities, then == null ? -1 : then.blockEntities)).append(" block entities in ticking chunks, ")
                         .append(pair(now.chunks, then == null ? -1 : then.chunks)).append(" loaded chunks");
                 String sep = "; most: ";
@@ -155,7 +156,6 @@ final class ServerLoad {
                 }
             }
             out.append("\n    legacy event handlers ").append(pair(handlers, start == null ? -1 : start.handlers));
-            if (stackViews > 0) out.append(", 1.12.2 item stack views ").append(pair(stackViews, start == null ? -1 : start.stackViews));
             out.append(", heap in use ").append(pair(heapMb, start == null ? -1 : start.heapMb)).append(" MB");
             out.append(", garbage collection so far ").append(gcMs).append(" ms");
             return out.toString();

@@ -142,7 +142,7 @@ public final class LegacyVertices {
 
     /**
      * The normal of a quad in a draw that set a normal per face or vertex (a Forge OBJ model, which 1.7.10 lit per vertex): the sum of its first
-     * three corners' normals, or null when the draw did not vary its normal (one normal for the whole draw keeps the old handling).
+     * three corners' normals, or null when the draw did not vary its normal (one normal for the whole draw lights all of it, as GL did).
      */
     private static float[] variedNormal(Snapshot s, double[] a, double[] b, double[] c) {
         if (!s.varied) return null;
@@ -350,16 +350,7 @@ public final class LegacyVertices {
                     fx = normals[q * 3];
                     fy = normals[q * 3 + 1];
                     fz = normals[q * 3 + 2];
-                    boolean uniform = uniformItemNormal(st, s);
-                    if (uniform) {
-                        float[] g = geometricNormal(corners[q * 4], corners[q * 4 + 1], corners[q * 4 + 2]);
-                        if (g != null) {
-                            fx = g[0];
-                            fy = g[1];
-                            fz = g[2];
-                        }
-                    }
-                    if ((!s.hasNormal || uniform) && !st.itemBrightness.isEmpty()
+                    if (!s.hasNormal && !st.itemBrightness.isEmpty()
                             && facesInward(corners[q * 4], corners[q * 4 + 1], corners[q * 4 + 2], corners[q * 4 + 3], fx, fy, fz)) {
                         fx = -fx;
                         fy = -fy;
@@ -605,22 +596,6 @@ public final class LegacyVertices {
     }
 
     /**
-     * A block drawn as an item whose handler sets one normal for a draw of several quads (RedPower's inventory boxes call setNormal once for every face of a block): lit by
-     * that single normal every face got the same light, and the block as dark as a face turned from the light. Such a draw is lit by the faces' own normals instead.
-     */
-    private static boolean uniformItemNormal(RenderContext.State st, Snapshot s) {
-        return !st.itemBrightness.isEmpty() && s.hasNormal() && !s.varied && s.vertices().size() > 4;
-    }
-
-    private static float[] geometricNormal(double[] a, double[] b, double[] c) {
-        double ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
-        double vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
-        double cx = uy * vz - uz * vy, cy = uz * vx - ux * vz, cz = ux * vy - uy * vx;
-        double len = Math.sqrt(cx * cx + cy * cy + cz * cz);
-        return len > 1.0E-9 ? new float[] {(float) (cx / len), (float) (cy / len), (float) (cz / len)} : null;
-    }
-
-    /**
      * A block drawn as an item by a legacy handler that sets no normals (RedPower's inventory boxes) was lit by whatever normal GL held, never by its winding: the
      * handlers wind their quads either way, and a face wound inward came out lit as the back of the block (the item as dark as the unlit side). The face normal is turned to
      * point away from the handler's origin, where such handlers centre the block.
@@ -650,7 +625,7 @@ public final class LegacyVertices {
             fx = 0.0F;
             fy = 0.0F;
             fz = 1.0F;
-        } else if (!s.hasNormal() || uniformItemNormal(st, s)) {
+        } else if (!s.hasNormal()) {
             // Face normal from the first three corners.
             double ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
             double vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];

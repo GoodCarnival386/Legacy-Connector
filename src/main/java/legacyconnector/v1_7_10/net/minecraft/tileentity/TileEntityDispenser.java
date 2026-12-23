@@ -101,10 +101,12 @@ public class TileEntityDispenser extends TileEntity implements IInventory {
 
     public void func_146018_a(String name) {
         this.field_146020_a = name;
+        org.kylebeep.legacyconnector.core.TileNames.set(mcc$dispenser, name);
     }
 
     @Override
     public boolean hasCustomInventoryName() {
+        if (mcc$dispenser != null) field_146020_a = org.kylebeep.legacyconnector.core.TileNames.get(mcc$dispenser);
         return field_146020_a != null;
     }
 
@@ -142,7 +144,7 @@ public class TileEntityDispenser extends TileEntity implements IInventory {
     public void readFromNBT(NBTTagCompound tag) {
         super.readFromNBT(tag);
         if (mcc$dispenser != null) {
-            org.kylebeep.legacyconnector.v1_7_10.bridge.ViewItems1710.read(this, tag);
+            org.kylebeep.legacyconnector.v1_7_10.bridge.ViewItems1710.read(this, mcc$dispenser, tag);
             return;
         }
         NBTTagList items = tag.getTagList("Items", 10);
