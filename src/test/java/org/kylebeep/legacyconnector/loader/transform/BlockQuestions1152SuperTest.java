@@ -44,4 +44,30 @@ class BlockQuestions1152SuperTest implements Opcodes {
             assertTrue(called.contains(c[2]) && !called.contains(c[0]), c[0] + ": " + called);
         }
     }
+
+    /** The properties of a 1.15 block are made, copied and lit by the layer. */
+    @Test
+    void newPropertiesAreTheOldOnes() {
+        String props = "net/minecraft/world/level/block/state/BlockBehaviour$Properties", material = "Lorg/kylebeep/legacyconnector/v1_19_2/migrate/LegacyMaterial1192;";
+        for (String[] c : new String[][] {{"of", material}, {"of", material + "Lnet/minecraft/world/level/material/MapColor;"}, {"of", material + "Lnet/minecraft/world/item/DyeColor;"},
+                {"copy", "Lnet/minecraft/world/level/block/state/BlockBehaviour;"}}) {
+            String desc = "(" + c[1] + ")L" + props + ";";
+            ClassNode node = new ClassNode();
+            node.version = V17;
+            node.access = ACC_PUBLIC;
+            node.name = "mod/Blocks";
+            node.superName = "java/lang/Object";
+            MethodNode m = new MethodNode(ACC_STATIC, "make", desc, null, null);
+            int slot = 0;
+            for (Type t : Type.getArgumentTypes(desc)) m.instructions.add(new VarInsnNode(ALOAD, slot++));
+            m.instructions.add(new MethodInsnNode(INVOKESTATIC, props, c[0], desc, false));
+            m.instructions.add(new InsnNode(ARETURN));
+            m.maxStack = m.maxLocals = 2;
+            node.methods.add(m);
+            Mc1201Migration.apply(node, new Mc1201Hierarchy().add(node), Mc1201Tables.forSource("1.15.2"));
+            List<String> called = new ArrayList<>();
+            for (AbstractInsnNode i : m.instructions) if (i instanceof MethodInsnNode mi) called.add(mi.owner + "." + mi.name + mi.desc);
+            org.junit.jupiter.api.Assertions.assertEquals(List.of(Type.getInternalName(org.kylebeep.legacyconnector.v1_15_2.migrate.Blocks1152.class) + "." + c[0] + desc), called);
+        }
+    }
 }

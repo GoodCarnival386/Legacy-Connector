@@ -117,4 +117,57 @@ class Blocks1152Test {
         Blocks1152.materials(Blocks.STONE, set::put);
         assertTrue(set.isEmpty());
     }
+
+    /** A mod's own stove: a lit state, off by default, and the light number of a furnace. */
+    public static class Stove extends Block {
+        static final net.minecraft.world.level.block.state.properties.BooleanProperty LIT = net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT;
+
+        public Stove(BlockBehaviour.Properties properties) {
+            super(properties);
+            registerDefaultState(defaultBlockState().setValue(LIT, false));
+        }
+
+        @Override
+        protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<Block, BlockState> builder) {
+            builder.add(LIT);
+        }
+
+        public int getLightEmission(BlockState state) {
+            return state.getValue(LIT) ? Blocks1152.superLightEmission(this, state) : 0;
+        }
+    }
+
+    @Test
+    void aCopiedFurnaceGivesItsNumber() {
+        assertEquals(13, new Block(Blocks1152.copy(Blocks.FURNACE)).defaultBlockState().lightEmission, "a block without a lit state");
+        assertEquals(9, new Block(Blocks1152.copy(Blocks.REDSTONE_ORE)).defaultBlockState().lightEmission);
+        assertEquals(3, Blocks1152.blockLight(Blocks.SEA_PICKLE));
+        Stove stove = new Stove(Blocks1152.copy(Blocks.FURNACE));
+        Blocks1152.overrides(stove);
+        assertEquals(0, stove.defaultBlockState().lightEmission);
+        assertEquals(13, stove.defaultBlockState().setValue(Stove.LIT, true).lightEmission);
+        assertEquals(13, Blocks1152.propertiesLight(stove.properties()));
+    }
+
+    /** What 1.15's own classes answered, inherited by a mod's block of that class and answered to its super calls. */
+    @Test
+    void aBlockAnswersAsItsClassDid() {
+        var lamp = new net.minecraft.world.level.block.RedstoneLampBlock(Blocks1152.lightLevel(Blocks1152.of(LegacyMaterial1192.STONE), 15));
+        BlockState off = lamp.defaultBlockState(), on = off.setValue(net.minecraft.world.level.block.RedstoneLampBlock.LIT, true);
+        assertEquals(0, off.lightEmission);
+        assertEquals(15, on.lightEmission);
+        assertEquals(0, Blocks1152.superLightEmission(lamp, off));
+        assertEquals(15, Blocks1152.superLightEmission(lamp, on));
+        assertTrue(on.isValidSpawn(LEVEL, BlockPos.ZERO, EntityType.PIG), "a lamp said yes, lit or not");
+        BlockState glass = new net.minecraft.world.level.block.TransparentBlock(Blocks1152.of(LegacyMaterial1192.GLASS)).defaultBlockState();
+        BlockState stone = new Block(Blocks1152.of(LegacyMaterial1192.STONE)).defaultBlockState();
+        for (BlockState s : new BlockState[] {glass, stone}) {
+            s.initCache();
+            assertEquals(s == stone, s.isSuffocating(LEVEL, BlockPos.ZERO));
+            assertEquals(s == stone, s.isViewBlocking(LEVEL, BlockPos.ZERO));
+            assertEquals(s == stone, s.isRedstoneConductor(LEVEL, BlockPos.ZERO));
+            assertEquals(s == stone, s.isValidSpawn(LEVEL, BlockPos.ZERO, EntityType.PIG));
+            assertEquals(s == stone, Blocks1152.superSuffocating(s.getBlock(), s, LEVEL, BlockPos.ZERO));
+        }
+    }
 }

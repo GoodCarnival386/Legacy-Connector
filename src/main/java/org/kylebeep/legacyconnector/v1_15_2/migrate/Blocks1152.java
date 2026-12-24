@@ -7,10 +7,32 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.EmptyBlockGetter;
+import net.minecraft.world.level.block.AbstractFurnaceBlock;
+import net.minecraft.world.level.block.BarrierBlock;
+import net.minecraft.world.level.block.BeaconBlock;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CampfireBlock;
+import net.minecraft.world.level.block.CarvedPumpkinBlock;
+import net.minecraft.world.level.block.DirtPathBlock;
+import net.minecraft.world.level.block.FarmBlock;
+import net.minecraft.world.level.block.IceBlock;
+import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.MagmaBlock;
+import net.minecraft.world.level.block.RedStoneOreBlock;
+import net.minecraft.world.level.block.RedstoneLampBlock;
+import net.minecraft.world.level.block.RedstoneTorchBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
+import net.minecraft.world.level.block.SeaPickleBlock;
+import net.minecraft.world.level.block.ShulkerBoxBlock;
+import net.minecraft.world.level.block.SoulSandBlock;
+import net.minecraft.world.level.block.TransparentBlock;
+import net.minecraft.world.level.block.TrapDoorBlock;
+import net.minecraft.world.level.block.piston.MovingPistonBlock;
+import net.minecraft.world.level.block.piston.PistonBaseBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.material.MapColor;
 import org.kylebeep.legacyconnector.v1_19_2.migrate.LegacyMaterial1192;
 import org.kylebeep.legacyconnector.v1_19_2.migrate.Materials1192;
@@ -25,7 +47,7 @@ public final class Blocks1152 {
 
     // 1.15's methods with a state answered from the fields of the block they were called on (Block.getDestroySpeed, getLightEmission, getMaterial ...
     // read this.destroySpeed, this.lightEmission, this.material): a mod's ore asks its base ore with its own state. They were virtual, so the block's own
-    // override answers a call through a variable typed as a Minecraft block (find); a super call, from whichever method, gets Block's body (super..., @special rows)
+    // override answers a call through a variable typed as a Minecraft block (find); a super call, from whichever method, gets the game's body (super..., @special rows)
 
     /** 1.15's {@code block.getMaterial(state)}: the block's material. */
     public static LegacyMaterial1192 getMaterial(Block block, BlockState state) {
@@ -97,9 +119,98 @@ public final class Blocks1152 {
         Light known = LIGHTS.get(block);
         if (known != null && known.from == from) return known.number;
         int number = 0;
-        for (BlockState state : block.getStateDefinition().getPossibleStates()) number = Math.max(number, from.applyAsInt(state));
+        if (from instanceof OneLight one) number = one.number;
+        else for (BlockState state : block.getStateDefinition().getPossibleStates()) number = Math.max(number, from.applyAsInt(state));
+        if (block == Blocks.SEA_PICKLE) number -= 12; // four pickles of 3 each on top of the field
         LIGHTS.put(block, new Light(from, number));
         return number;
+    }
+
+    /** The light of 1.15's block properties, one number: the block's class makes the states' light of it ({@link #classLight}). */
+    record OneLight(int number) implements java.util.function.ToIntFunction<BlockState> {
+        @Override
+        public int applyAsInt(BlockState state) {
+            return classLight(state.getBlock(), state, number);
+        }
+    }
+
+    /**
+     * {@code getLightEmission(state)} of the game's own classes, which a mod's subclass inherits or calls as super: the ones with a lit state answer the
+     * block's number for that state only, a sea pickle adds 3 for each pickle and is dark on land (1.14.4 and 1.15.2, the same).
+     */
+    private static int classLight(Block block, BlockState state, int number) {
+        if (block instanceof AbstractFurnaceBlock || block instanceof CampfireBlock || block instanceof RedstoneLampBlock || block instanceof RedstoneTorchBlock
+                || block instanceof RedStoneOreBlock) return state.getOptionalValue(BlockStateProperties.LIT).orElse(true) ? number : 0;
+        if (block instanceof SeaPickleBlock && state.hasProperty(SeaPickleBlock.PICKLES) && state.hasProperty(SeaPickleBlock.WATERLOGGED))
+            return state.getValue(SeaPickleBlock.WATERLOGGED) ? number + 3 * state.getValue(SeaPickleBlock.PICKLES) : 0;
+        return number;
+    }
+
+    // The game's classes that answered a question themselves (1.15.2; bedrock has lost its class). 1.14.4 differs in that carved pumpkins and lamps let mobs
+    // spawn like any block, and that soul sand, farmland and paths blocked the view like any block. Null: the class had no answer of its own.
+
+    private static Boolean classConductor(Object block) {
+        if (block instanceof TransparentBlock || block instanceof BeaconBlock || block instanceof MovingPistonBlock || block instanceof PistonBaseBlock) return false;
+        return block instanceof SoulSandBlock ? true : null;
+    }
+
+    private static Boolean classSuffocating(Object block, BlockState state) {
+        if (block instanceof TransparentBlock || block instanceof LeavesBlock || block instanceof MovingPistonBlock) return false;
+        if (block instanceof PistonBaseBlock) return !state.getOptionalValue(PistonBaseBlock.EXTENDED).orElse(false);
+        return block instanceof ShulkerBoxBlock ? true : null;
+    }
+
+    private static boolean classViewBlocking(Object block) {
+        return block instanceof SoulSandBlock || block instanceof FarmBlock || block instanceof DirtPathBlock;
+    }
+
+    private static Boolean classSpawn(Object block, EntityType<?> type) {
+        if (block instanceof TransparentBlock || block instanceof BarrierBlock || block instanceof TrapDoorBlock || block == Blocks.BEDROCK) return false;
+        if (block instanceof SoulSandBlock || block instanceof CarvedPumpkinBlock || block instanceof RedstoneLampBlock) return true;
+        if (block instanceof IceBlock) return type == EntityType.POLAR_BEAR;
+        if (block instanceof LeavesBlock) return type == EntityType.OCELOT || type == EntityType.PARROT;
+        return block instanceof MagmaBlock ? type.fireImmune() : null;
+    }
+
+    /**
+     * New properties of a 1.15 mod: a block made from them answers as its class did then (a mod's glass lets light and redstone think it is not there, its
+     * furnace shines when lit). 1.16 moved those answers into the properties of the game's own blocks, which a mod's block does not get.
+     */
+    private static BlockBehaviour.Properties answers(BlockBehaviour.Properties p) {
+        p.isRedstoneConductor((state, level, pos) -> superRedstoneConductor(state.getBlock(), state, level, pos));
+        p.isSuffocating((state, level, pos) -> {
+            Boolean own = classSuffocating(state.getBlock(), state);
+            return own != null ? own : state.blocksMotion() && state.isCollisionShapeFullBlock(level, pos);
+        });
+        p.isViewBlocking((state, level, pos) -> classViewBlocking(state.getBlock()) || state.isSuffocating(level, pos));
+        p.isValidSpawn((state, level, pos, type) -> superValidSpawn(state.getBlock(), state, level, pos, type));
+        return p;
+    }
+
+    public static BlockBehaviour.Properties of(LegacyMaterial1192 material) {
+        return answers(Materials1192.of(material));
+    }
+
+    public static BlockBehaviour.Properties of(LegacyMaterial1192 material, net.minecraft.world.item.DyeColor color) {
+        return answers(Materials1192.of(material, color));
+    }
+
+    public static BlockBehaviour.Properties of(LegacyMaterial1192 material, MapColor color) {
+        return answers(Materials1192.of(material, color));
+    }
+
+    /**
+     * {@code Properties.copy(block)}: 1.15.2 copied the number {@code Block.lightEmission}. 1.21.1 copies the block's function of the state, and the one of a
+     * furnace, lamp or redstone ore fails on a block without a lit state.
+     */
+    public static BlockBehaviour.Properties copy(BlockBehaviour source) {
+        BlockBehaviour.Properties p = answers(org.kylebeep.legacyconnector.v1_20_1.migrate.MiscCompat.copyProperties(source));
+        return source instanceof Block block ? p.lightLevel(new OneLight(blockLight(block))) : p;
+    }
+
+    /** {@code properties.lightLevel(int)} (Forge {@code lightValue}). */
+    public static BlockBehaviour.Properties lightLevel(BlockBehaviour.Properties properties, int light) {
+        return properties.lightLevel(new OneLight(light));
     }
 
     /** The field {@code block.materialColor}. */
@@ -115,6 +226,8 @@ public final class Blocks1152 {
     }
 
     public static boolean superRedstoneConductor(Object block, BlockState state, BlockGetter level, BlockPos pos) {
+        Boolean own = classConductor(block);
+        if (own != null) return own;
         return Materials1192.getMaterial(state).isSolidBlocking() && state.isCollisionShapeFullBlock(level, pos) && !state.isSignalSource();
     }
 
@@ -124,6 +237,8 @@ public final class Blocks1152 {
     }
 
     public static boolean superSuffocating(Object block, BlockState state, BlockGetter level, BlockPos pos) {
+        Boolean own = classSuffocating(block, state);
+        if (own != null) return own;
         return Materials1192.material((Block) block).blocksMotion() && state.isCollisionShapeFullBlock(level, pos);
     }
 
@@ -134,7 +249,7 @@ public final class Blocks1152 {
     }
 
     public static boolean superViewBlocking(Object block, BlockState state, BlockGetter level, BlockPos pos) {
-        return isSuffocating(state.getBlock(), state, level, pos);
+        return classViewBlocking(block) || isSuffocating(state.getBlock(), state, level, pos);
     }
 
     public static boolean isValidSpawn(Block block, BlockState state, BlockGetter level, BlockPos pos, EntityType<?> type) {
@@ -147,13 +262,15 @@ public final class Blocks1152 {
     }
 
     public static boolean superValidSpawn(Object block, BlockState state, BlockGetter level, BlockPos pos, EntityType<?> type) {
+        Boolean own = classSpawn(block, type);
+        if (own != null) return own;
         return state.isFaceSturdy(level, pos, Direction.UP) && blockLight((Block) block) < 14;
     }
 
     public static int getLightEmission(Block block, BlockState state) {
         if (state.getBlock() == block) return state.lightEmission;
         MethodHandle own = find(block, "getLightEmission", int.class, BlockState.class);
-        if (own == null) return blockLight(block);
+        if (own == null) return superLightEmission(block, state);
         try {
             return (int) own.invoke(state);
         } catch (Throwable t) {
@@ -162,7 +279,7 @@ public final class Blocks1152 {
     }
 
     public static int superLightEmission(Object block, BlockState state) {
-        return blockLight((Block) block);
+        return classLight((Block) block, state, blockLight((Block) block));
     }
 
     /** The post hook of 1.15's {@code new LogBlock(topColor, properties)} ({@code RotatedPillarBlock} since 1.16): an upright log shows its top colour on maps. */
@@ -270,6 +387,7 @@ public final class Blocks1152 {
 
     /** 1.15's {@code properties.lightEmission}, a number; 1.21.1 asks a function of the state (0 for one that needs the state). */
     public static int propertiesLight(net.minecraft.world.level.block.state.BlockBehaviour.Properties properties) {
+        if (properties.lightEmission instanceof OneLight one) return one.number;
         try {
             return properties.lightEmission.applyAsInt(null);
         } catch (NullPointerException perState) {
@@ -278,7 +396,7 @@ public final class Blocks1152 {
     }
 
     public static void setPropertiesLight(net.minecraft.world.level.block.state.BlockBehaviour.Properties properties, int light) {
-        properties.lightEmission = state -> light;
+        properties.lightEmission = new OneLight(light);
     }
 
     /** 1.15's {@code state.spawnAfterBreak(level, pos, tool)} (the level is a server's; 1.19 added whether experience drops, which it did). */
