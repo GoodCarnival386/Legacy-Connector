@@ -171,3 +171,7 @@ net/minecraft/client/MouseHandler	accumulatedScroll	:D	accumulatedScrollY
 net/caffeinemc/mods/sodium/client/render/SodiumWorldRenderer	world	:Lnet/minecraft/client/multiplayer/ClientLevel;	level
 net/caffeinemc/mods/sodium/client/render/chunk/RenderSectionManager	world	:Lnet/minecraft/client/multiplayer/ClientLevel;	level
 net/caffeinemc/mods/sodium/client/render/chunk/RenderSectionManager	rebuildLists	:Ljava/util/Map;	taskLists
+# the same under the names their classes have in Sodium 0.5 (lib-classes.tsv): a row is looked up by the source's class name
+me/jellysquid/mods/sodium/client/render/SodiumWorldRenderer	world	:Lnet/minecraft/client/multiplayer/ClientLevel;	level
+me/jellysquid/mods/sodium/client/render/chunk/RenderSectionManager	world	:Lnet/minecraft/client/multiplayer/ClientLevel;	level
+me/jellysquid/mods/sodium/client/render/chunk/RenderSectionManager	rebuildLists	:Ljava/util/Map;	taskLists

@@ -42,11 +42,16 @@ class OwnScreenRows1192Test implements Opcodes {
         return c;
     }
 
+    /** The mark the loader puts around every redirected super call (SuperCalls), with the boxing of its arguments: it is there beside the call looked for. */
+    private static boolean guard(MethodInsnNode call) {
+        return call.owner.equals(M + "v1_20_1/migrate/SuperCalls") || call.owner.startsWith("java/lang/") && (call.name.equals("valueOf") || call.name.endsWith("Value"));
+    }
+
     private static List<String> calls(ClassNode c, String name, String desc) {
         List<String> out = new ArrayList<>();
         for (MethodNode m : c.methods) {
             if (!m.name.equals(name) || !m.desc.equals(desc)) continue;
-            for (AbstractInsnNode i : m.instructions) if (i instanceof MethodInsnNode call) out.add(call.getOpcode() + " " + call.owner + "." + call.name);
+            for (AbstractInsnNode i : m.instructions) if (i instanceof MethodInsnNode call && !guard(call)) out.add(call.getOpcode() + " " + call.owner + "." + call.name);
         }
         return out;
     }
