@@ -26,7 +26,7 @@ import org.junit.jupiter.api.Test;
 class CapsContainerDefaultTest {
     private static BlockEntityType<Box> boxType;
 
-    static final class Box extends BaseContainerBlockEntity {
+    static class Box extends BaseContainerBlockEntity {
         private NonNullList<ItemStack> items = NonNullList.withSize(2, ItemStack.EMPTY);
 
         Box(BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
@@ -79,5 +79,80 @@ class CapsContainerDefaultTest {
         assertInstanceOf(wrapper, Caps1201.superGetCapability(box, ForgeCapabilities.ITEM_HANDLER, null).resolve().orElse(null));
         assertInstanceOf(wrapper, Caps1201.blockEntityGetCapability(box, ForgeCapabilities.ITEM_HANDLER, null).resolve().orElse(null));
         assertFalse(Caps1201.superBlockEntityGetCapability(box, ForgeCapabilities.ITEM_HANDLER, null).isPresent());
+    }
+
+    /** A block entity as the layer's mixin makes it: it carries its record itself. */
+    static class HeldBox extends Box implements Caps1201.Holder1201 {
+        private Object caps;
+
+        HeldBox() {
+            super(BlockPos.ZERO, Blocks.STONE.defaultBlockState());
+        }
+
+        @Override
+        public Object legacyconnector$caps() {
+            return caps;
+        }
+
+        @Override
+        public void legacyconnector$caps(Object caps) {
+            this.caps = caps;
+        }
+    }
+
+    private static boolean freed(java.lang.ref.WeakReference<?> gone) throws InterruptedException {
+        for (int i = 0; i < 50 && gone.get() != null; i++) {
+            System.gc();
+            Thread.sleep(20);
+        }
+        return gone.get() == null;
+    }
+
+    private static java.lang.ref.WeakReference<?> askedAndDropped() {
+        HeldBox box = new HeldBox();
+        Object handler = Caps1201.getCapability(box, ForgeCapabilities.ITEM_HANDLER, null).orElse(null);
+        assertInstanceOf(net.neoforged.neoforge.items.wrapper.InvWrapper.class, handler);
+        org.junit.jupiter.api.Assertions.assertSame(handler, Caps1201.getCapability(box, ForgeCapabilities.ITEM_HANDLER, null).orElse(null));
+        return new java.lang.ref.WeakReference<>(box);
+    }
+
+    /** The wrapper refers to its container: a map of wrappers kept every container that was ever asked, with its level. */
+    @Test
+    void aContainerIsFreedAfterItWasAskedForItems() throws Exception {
+        org.junit.jupiter.api.Assertions.assertTrue(freed(askedAndDropped()));
+    }
+
+    private static Object asking; // not captured by the listener, which the bus may hold on to
+
+    private static java.lang.ref.WeakReference<?> gatheredAndDropped() {
+        Object[] own = new Object[2]; // an object of a mod's own, which keeps its dispatcher as on Forge
+        java.util.function.Consumer<legacyconnector.v1_20_1.net.minecraftforge.event.AttachCapabilitiesEvent> attach = e -> {
+            if (e.getObject() == asking) e.addCapability(ResourceLocation.fromNamespaceAndPath("capsdefaulttest", "own"), new Refers(asking));
+        };
+        var bus = net.neoforged.neoforge.common.NeoForge.EVENT_BUS;
+        bus.start();
+        asking = own;
+        bus.addListener(legacyconnector.v1_20_1.net.minecraftforge.event.AttachCapabilitiesEvent.class, attach);
+        try {
+            own[0] = Caps1201.gather(own, null);
+            org.junit.jupiter.api.Assertions.assertNotNull(own[0]);
+        } finally {
+            bus.unregister(attach);
+            asking = null;
+        }
+        return new java.lang.ref.WeakReference<>(own);
+    }
+
+    private record Refers(Object owner) implements legacyconnector.v1_20_1.net.minecraftforge.common.capabilities.ICapabilityProvider {
+        @Override
+        public <T> legacyconnector.v1_20_1.net.minecraftforge.common.util.LazyOptional<T> getCapability(
+                legacyconnector.v1_20_1.net.minecraftforge.common.capabilities.Capability<T> cap, net.minecraft.core.Direction side) {
+            return legacyconnector.v1_20_1.net.minecraftforge.common.util.LazyOptional.empty();
+        }
+    }
+
+    @Test
+    void anObjectOfAModIsFreedThoughItsProviderRefersToIt() throws Exception {
+        org.junit.jupiter.api.Assertions.assertTrue(freed(gatheredAndDropped()));
     }
 }

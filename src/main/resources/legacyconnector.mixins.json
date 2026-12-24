@@ -399,6 +399,7 @@
     "ItemStackLegacyViewMixin",
     "ItemStackStreamCodecCapsMixin",
     "LevelChunkForgeCapsMixin",
+    "LevelForgeCapsMixin",
     "ItemStackSaveHolderMixin",
     "ItemStackStreamHolderMixin",
     "LevelChunkSetBlockHookMixin",

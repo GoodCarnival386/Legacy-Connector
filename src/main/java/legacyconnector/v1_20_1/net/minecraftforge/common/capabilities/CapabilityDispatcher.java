@@ -36,6 +36,14 @@ public final class CapabilityDispatcher implements ICapabilityProvider, ICapabil
         this.listeners.addAll(listeners);
     }
 
+    private Object kept;
+
+    /** Holds on to the layer's record of the object this dispatcher is for, which lasts as long as the object keeps the dispatcher. */
+    public CapabilityDispatcher keeping(Object record) {
+        kept = record;
+        return this;
+    }
+
     public CapabilityDispatcher(Map<ResourceLocation, ICapabilityProvider> list, List<Runnable> listeners) {
         this(list, listeners, null);
     }
