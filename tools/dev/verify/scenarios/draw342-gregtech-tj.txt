@@ -23,6 +23,9 @@ js dRow=function(re,z,n){return dS(function(w,p){var l=dIds(dReg.BLOCK,re);for(v
 expect ^ROW [1-9] :: dRow(/^gregtech:.*surface_rock/,4,6)
 expect ^ROW [1-9] :: dRow(/^gregtech:.*frame/,7,6)
 expect ^ROW [1-9] :: dRow(/^gregtech:machine/,10,6)
+# frames and ores take their blockstate from a file the mod writes at run time: none may draw as the missing model
+expect ^MISSING 0 of [1-9] :: (function(){var R=Java.type('net.minecraft.core.registries.BuiltInRegistries').BLOCK,m=mc.getModelManager(),miss=m.getMissingModel(),bad=[],n=0;R.forEach(function(b){var k=String(R.getKey(b));if(!/^gregtech:(frame_|ore_)/.test(k))return;n++;if(m.getBlockModelShaper().getBlockModel(b.defaultBlockState())==miss)bad.push(k);});var r='MISSING '+bad.length+' of '+n+' '+bad.slice(0,5).join(' ');log.info(r);return r;})()
+logabsent .*Exception loading blockstate definition: .gregtech:.*
 wait 40
 look 0 25
 wait 5
