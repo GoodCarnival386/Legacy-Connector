@@ -111,6 +111,19 @@ public final class DeepLayer1710 {
         return LegacyConfig.deepLayerMode(g.id.substring(0, g.id.indexOf(':')), g.className(), NUMERIC_ID_GENERATORS.contains(g.id));
     }
 
+    /** Whether the generator's ores move down as one piece (one shifted pass) instead of being spread over several heights. */
+    static boolean unspread(Generator g) {
+        return LegacyConfig.deepUnspread(g.id.substring(0, g.id.indexOf(':')), g.className());
+    }
+
+    /** As above for a registered legacy generator (decided by class when unknown). */
+    static boolean unspread(IWorldGenerator generator) {
+        synchronized (DeepLayer1710.class) {
+            for (Generator g : GENERATORS) if (g.generator == generator) return unspread(g);
+        }
+        return LegacyConfig.deepUnspread(null, generator.getClass().getName());
+    }
+
     /** The mode for a registered legacy generator (decided by class when unknown). */
     public static LegacyConfig.DeepMode mode(IWorldGenerator generator) {
         synchronized (DeepLayer1710.class) {
@@ -171,7 +184,7 @@ public final class DeepLayer1710 {
             put(out, "data/" + ns + "/worldgen/configured_feature/" + path + ".json",
                     "{\"type\":\"legacyconnector:legacy_worldgen_deep\",\"config\":{\"generator\":\"" + g.id + "\"}}");
             // legacy y=0 at the dimension's bottom (and, in shifted mode, at the evenly spaced heights above it, see OreSpread)
-            int passes = mode(g) == LegacyConfig.DeepMode.SHIFTED ? org.kylebeep.legacyconnector.core.worldgen.OreSpread.featureCount() : 1;
+            int passes = mode(g) == LegacyConfig.DeepMode.SHIFTED ? org.kylebeep.legacyconnector.core.worldgen.OreSpread.featureCount(unspread(g)) : 1;
             StringBuilder ids = new StringBuilder();
             for (int k = 0; k < passes; k++) {
                 String pid = k == 0 ? g.id : g.id + "_s" + k;
@@ -208,7 +221,7 @@ public final class DeepLayer1710 {
         if (mode(g) == LegacyConfig.DeepMode.SHIFTED) World.mcc$enterShiftedPass(shift);
         else World.mcc$enterDeepPass(shift);
         try {
-            run(g, random, chunkSeed, chunkX, chunkZ, world);
+            org.kylebeep.legacyconnector.core.worldgen.OreSpread.running(unspread(g), () -> run(g, random, chunkSeed, chunkX, chunkZ, world));
         } finally {
             World.mcc$leaveDeepPass();
         }
@@ -228,13 +241,14 @@ public final class DeepLayer1710 {
             if (!modDimension && FEATURED.contains(g.id) || !runs(g)) continue;
             // a mod dimension's world is not a generation region: its shifted pass cannot tell ores from other writes, so it stays split
             boolean shifted = !modDimension && mode(g) == LegacyConfig.DeepMode.SHIFTED;
-            int passes = shifted ? org.kylebeep.legacyconnector.core.worldgen.OreSpread.deepPasses(bottom) : 1;
+            boolean unspread = unspread(g);
+            int passes = shifted && !unspread ? org.kylebeep.legacyconnector.core.worldgen.OreSpread.deepPasses(bottom) : 1;
             for (int k = 0; k < passes; k++) {
                 int shift = bottom + (shifted ? k * org.kylebeep.legacyconnector.core.worldgen.OreSpread.step() : 0);
                 if (shifted) World.mcc$enterShiftedPass(shift);
                 else World.mcc$enterDeepPass(shift);
                 try {
-                    run(g, random, chunkSeed, chunkX, chunkZ, world);
+                    org.kylebeep.legacyconnector.core.worldgen.OreSpread.running(unspread, () -> run(g, random, chunkSeed, chunkX, chunkZ, world));
                 } finally {
                     World.mcc$leaveDeepPass();
                 }

@@ -107,9 +107,10 @@ public final class WorldGenBridge {
         // ---- InPlaceStructureGuard: a call that builds into a modern structure is undone (see the class)
         World.mcc$setOreMode(oreMode(level, e));
         try {
-            org.kylebeep.legacyconnector.core.worldgen.InPlaceStructureGuard.run(level, e.generator,
+            org.kylebeep.legacyconnector.core.worldgen.OreSpread.running(DeepLayer1710.unspread(e.generator), () ->
+                    org.kylebeep.legacyconnector.core.worldgen.InPlaceStructureGuard.run(level, e.generator,
                     () -> org.kylebeep.legacyconnector.core.LegacyModLocks.generation(e.lock, level.getLevel(), chunkX, chunkZ,
-                            () -> world.mcc$reading(() -> world.mcc$building(e.generator.getClass().getName(), () -> e.generator.generate(fmlRandom, chunkX, chunkZ, world, GeneratorProviders1710.forLevel(level, DUMMY), world.getChunkProvider())))));
+                            () -> world.mcc$reading(() -> world.mcc$building(e.generator.getClass().getName(), () -> e.generator.generate(fmlRandom, chunkX, chunkZ, world, GeneratorProviders1710.forLevel(level, DUMMY), world.getChunkProvider()))))));
         } finally {
             World.mcc$setOreSplit(false);
         }

@@ -166,7 +166,9 @@ layer than the mod meant; ores meant for y 64+ keep their density, but only wher
 pass sees real terrain), a vein can be written twice or lost, which is rare (probe: -3% to -16% ore blocks against the pure shift). Cost: every pass is one more run of the mod's
 generator per chunk. Measured on 1.12.2 Thermal Foundation (spawn area generation, all worldgen): pure shift 3319 ms, 2 steps 3551 ms (+7%), 3 steps 3675 ms (+11%), 5 steps
 3925 ms (+18%); a heavier generator costs more per pass. `deepLayer.spreadSteps = 2` keeps the cost of one extra pass (copies 64 apart leave a gap for ores whose range starts
-above 0); `deepLayer.spread = false` gives the pure shift back (every ore at legacy y - 64: an ore meant for y 40-96 ended at -24..32, #311 #293). A vein cannot be moved by an
+above 0); `deepLayer.spread = false` gives the pure shift back (every ore at legacy y - 64: an ore meant for y 40-96 ended at -24..32, #311 #293), and
+`deepLayer.unspreadMods` gives it back for single mods. Custom Ore Generation always has it (`compat/mods/customoregen`, #295): one of its veins runs through many chunks, so the
+ten-block rule cut it into pieces at five heights, and the heights are the player's own settings. It also needs one deep run instead of four. A vein cannot be moved by an
 arbitrary offset inside one run: the legacy generator reads the world at the heights it computes, so an offset must be in place before its first read, but only some mods have
 a vein entry point to hook (`WorldGenMinable.generate`), custom loops do not, hence the passes. Surface-relative ores below y=64 follow the same split (use
 `deepLayer.splitMods` for a mod where that is wrong, or whose generators build stone-replacing structures: the normal pass refuses their stone-replacing blocks of the moved veins
