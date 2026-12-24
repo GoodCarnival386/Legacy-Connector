@@ -203,7 +203,9 @@ public final class WorldGenBridge {
                 else {
                     World.mcc$setOreMode(oreMode(level, e));
                     try {
-                        org.kylebeep.legacyconnector.core.worldgen.InPlaceStructureGuard.run(level, e.generator, call); // InPlaceStructureGuard
+                        // its deep pass (DeepLayer1710.runUncovered) is told the same
+                        org.kylebeep.legacyconnector.core.worldgen.OreSpread.running(DeepLayer1710.unspread(e.generator), () ->
+                                org.kylebeep.legacyconnector.core.worldgen.InPlaceStructureGuard.run(level, e.generator, call)); // InPlaceStructureGuard
                     } finally {
                         World.mcc$setOreSplit(false);
                     }
