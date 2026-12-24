@@ -216,6 +216,40 @@ class NumbersIdEraTest {
     }
 
     @Test
+    void aSecondItemOfABlockNeverTakesTheBlocksNumber() {
+        Item bark = item(Items.ACACIA_WOOD);
+        Block log = block(Blocks.ACACIA_LOG);
+        int second = Ids.itemId(bark), number = Ids.blockId(log);
+        assertNotEquals(number, second);
+        assertEquals(number, Ids.itemId(ItemBridge.fromBlock(log)), "though it was asked for later");
+        assertSame(ItemBridge.fromBlock(log), Ids.item(number));
+        assertSame(bark, Ids.item(second));
+    }
+
+    /** Builds from before the tables gave the block's number to the first of its items that was asked for. */
+    @Test
+    void anEarlierWorldKeepsWhicheverItemHadTheBlocksNumber() {
+        Item bark = item(Items.ACACIA_WOOD);
+        Block log = block(Blocks.ACACIA_LOG);
+        Ids.itemId(bark);
+        Ids.itemId(ItemBridge.fromBlock(log));
+        assertEquals(Map.of(log, 4095, bark, 4095), new HashMap<>(Ids.earlier("1.6.4", true)));
+    }
+
+    /** The error in the log is for a mod's own thing that had to stand elsewhere, not for what goes with a block or has two places. */
+    @Test
+    void onlyWhatAModNumberedIsReportedAsMoved() {
+        for (var modern : new net.minecraft.world.level.block.Block[] {Blocks.CALCITE, Blocks.ACACIA_LOG, Blocks.TUFF}) {
+            Ids.blockId(block(modern));
+            Ids.itemsList();
+        }
+        assertEquals(Map.of(), Ids.earlier("1.6.4", false));
+        var mods = new TestBlock();
+        Ids.claimBlock(mods, 4095); // calcite had it by then
+        assertEquals(java.util.Set.of(mods), Ids.earlier("1.6.4", false).keySet().stream().filter(o -> o instanceof Block).collect(java.util.stream.Collectors.toSet()));
+    }
+
+    @Test
     void aNewWorldHasNothingOfTheEarlierOrder() {
         int calcite = Ids.blockId(block(Blocks.CALCITE));
         assertNotEquals(4095, calcite);

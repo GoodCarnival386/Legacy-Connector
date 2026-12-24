@@ -221,7 +221,8 @@ public final class Ids {
     /**
      * The numbers a build from before worlds kept them gave while mods loaded: what no mod gave one took the highest free number the moment it was first
      * asked for, and a mod's own whose number was taken by then went elsewhere. {@code chosen}: the layer's own choices, or those of the mods' own that
-     * stand elsewhere today. What was asked for later depended on the play.
+     * stand elsewhere today. What was asked for later depended on the play, or on the order of a
+     * mod's walk through the furnace list, which is another at every start.
      */
     public static synchronized java.util.Map<Object, Integer> earlier(String version, boolean chosen) {
         Space s = space(version);
@@ -232,7 +233,13 @@ public final class Ids {
             for (int id = 1; id < kind.size; id++) {
                 Object o = s.earlier.get(kind, id);
                 if (o == null || o instanceof Block != (kind == IdRegistry.Kind.BLOCK)) continue;
-                if (start.containsKey(o) ? chosen : !chosen && s.registry.idOf(kind, o) >= 0 && s.registry.idOf(kind, o) != id) out.put(o, id);
+                if (start.containsKey(o)) {
+                    if (chosen) out.put(o, id);
+                    continue;
+                }
+                // the item of a block the layer numbered goes with the block; some of the old game's things have two places
+                if (chosen || s.registry.idOf(kind, o) < 0 || s.registry.get(kind, id) == o || o instanceof ItemBlock ib && start.containsKey(ib.mcc$block())) continue;
+                out.put(o, id);
             }
         }
         return out;
@@ -247,9 +254,11 @@ public final class Ids {
         else r.claimItem(o, requested, "");
     }
 
-    private static void claimEarlierBlocksItem(Object block, Item item) {
+    /** False when another item of the block has its place. */
+    private static boolean claimEarlierBlocksItem(Object block, Item item) {
         IdRegistry r = current.earlier;
-        if (r != null && current.start == null && current.world == null && block != null && r.blockId(block) > 0) r.claimBlockItem(r.blockId(block), item);
+        if (r == null || current.start != null || current.world != null || block == null || r.blockId(block) <= 0) return true;
+        return r.claimBlockItem(r.blockId(block), item);
     }
 
     /** What the layer chose before any world was open. */
@@ -364,10 +373,21 @@ public final class Ids {
 
     private static synchronized boolean claimBlocksItem(Item item, ItemBlock ib) {
         int blockId = reg().blockId(ib.mcc$block());
+        if (blockId > 0 && another(ib)) {
+            // builds from before the tables gave the block's number to whichever of its items was asked for first
+            claimEarlierBlocksItem(ib.mcc$block(), item);
+            return false;
+        }
         if (blockId <= 0 || !registry.claimBlockItem(blockId, item)) return false;
-        claimEarlierBlocksItem(ib.mcc$block(), item);
+        if (!claimEarlierBlocksItem(ib.mcc$block(), item)) claimEarlier(IdRegistry.Kind.ITEM, item, -1, null);
         items[blockId] = item;
         return true;
+    }
+
+    /** Whether a block of the game has another item of its own: bark is an item of the logs' block. */
+    private static boolean another(ItemBlock item) {
+        var block = item.mcc$block().mcc$vanilla;
+        return item.mcc$vanilla != null && block != null && !item.mcc$vanilla.legacyName().equals(block.legacyName());
     }
 
     /** The number something without one gets: the open world's, else the one it has in every game ({@link NumbersIdEra#first}). */

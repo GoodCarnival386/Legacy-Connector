@@ -99,7 +99,7 @@ public final class NumbersIdEra implements SavedNumbers.Lane {
 
     /**
      * A world played with a build from before the tables: what mods asked for while they loaded has the number that build gave it ({@link Ids#earlier}).
-     * What they asked for in play had one that depended on the play, which nothing recorded.
+     * What they asked for later had one nothing recorded: it depended on the play, or on the order of the furnace list, which is another at every start.
      */
     private Map<String, WorldNumbers.Saved> earlier(Map<String, WorldNumbers.Saved> saved) {
         Map<String, Integer> blocks = new LinkedHashMap<>(), items = new LinkedHashMap<>();
