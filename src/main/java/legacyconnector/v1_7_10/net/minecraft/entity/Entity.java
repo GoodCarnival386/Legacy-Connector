@@ -2151,13 +2151,24 @@ public abstract class Entity implements ICommandSender {
     }
 
     public void writeToNBT(NBTTagCompound tag) {
-        if (mcc$entity != null) mcc$entity.saveWithoutId(tag.mcc$modern());
-        if (!mcc$hosted()) mcc$callWrite(tag); // a host's save already includes the legacy data
+        if (mcc$entity == null || mcc$hosted()) { // a host's save already includes the legacy data
+            if (mcc$entity != null) mcc$entity.saveWithoutId(tag.mcc$modern());
+            else mcc$callWrite(tag);
+            return;
+        }
+        // one of the game's own: what it saved stays, 1.7.10's other keys come beside it (a view's fields are not what the entity holds)
+        var saved = new net.minecraft.nbt.CompoundTag();
+        mcc$entity.saveWithoutId(saved);
+        for (String key : saved.getAllKeys()) tag.mcc$modern().put(key, saved.get(key));
+        mcc$callWrite(tag);
+        for (String key : saved.getAllKeys()) tag.mcc$modern().put(key, saved.get(key));
     }
 
     public void readFromNBT(NBTTagCompound tag) {
         if (mcc$entity != null) {
-            mcc$entity.load(tag.mcc$modern());
+            mcc$entity.load(mcc$hosted() ? tag.mcc$modern() : org.kylebeep.legacyconnector.core.OldStackTags.present(mcc$entity, tag.mcc$modern(),
+                    old -> legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$toModern(legacyconnector.v1_7_10.net.minecraft.item.ItemStack.loadItemStackFromNBT(new NBTTagCompound(old))),
+                    old -> org.kylebeep.legacyconnector.v1_7_10.bridge.MerchantBridge.offers(new legacyconnector.v1_7_10.net.minecraft.village.MerchantRecipeList(new NBTTagCompound(old)))));
             // EntityPlayerMP.readEntityFromNBT also applied the stored game mode, which 1.21.1's load leaves out
             org.kylebeep.legacyconnector.core.LegacyPlayerGameType.apply(mcc$entity, tag.mcc$modern());
         }

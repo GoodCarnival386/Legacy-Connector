@@ -1276,11 +1276,17 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         return tag;
     }
 
+    private static net.minecraft.world.item.ItemStack mcc$readStack(net.minecraft.nbt.CompoundTag old) {
+        return org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.toModern(new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(new NBTTagCompound(old)));
+    }
+
     public void readFromNBT(NBTTagCompound tag) {
         if (mcc$entity != null) {
             // converted here, so that load passes this very tag on (the host's callback is known by it)
             var modernTag = org.kylebeep.legacyconnector.v1_20_1.migrate.OldEntityTags.present(tag.mcc$modern().copy());
             if (modernTag.contains("attributes")) modernTag.remove("Attributes");
+            if (!mcc$hosted()) modernTag = org.kylebeep.legacyconnector.core.OldStackTags.present(mcc$entity, modernTag, Entity::mcc$readStack,
+                    old -> new legacyconnector.v1_12_2.net.minecraft.village.MerchantRecipeList(new NBTTagCompound(old)).mcc$toModern());
             boolean emptyName = tag.hasKey("CustomName", 8) && tag.getString("CustomName").isEmpty();
             if (emptyName) {
                 modernTag.remove("CustomName");

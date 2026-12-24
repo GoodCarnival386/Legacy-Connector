@@ -1790,6 +1790,9 @@ public final class ItemBridge {
     }
 
     public static ItemStack readLegacyNBT(NBTTagCompound nbt) {
+        // the present game's shape: a mod reads the save of one of the game's entities or chests
+        var present = org.kylebeep.legacyconnector.core.OldStackTags.present(nbt.mcc$modern(), org.kylebeep.legacyconnector.v1_20_1.migrate.MigrateContext::provider);
+        if (present != null) return present.isEmpty() ? null : ItemStack.mcc$wrap(present);
         Item item = null;
         if (nbt.hasKey("mcc:legacy")) item = byName(nbt.getString("mcc:legacy"));
         // "minecraft:air": a stack of size 0 written before its item was kept (see writeLegacyNBT); the numeric id still names it
