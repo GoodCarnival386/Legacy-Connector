@@ -498,7 +498,7 @@ public final class RecipeCompat {
         if (m != null) return (Recipe) inLegacyCall(serializer, buf, () -> invoke(m, serializer, id, buf));
         Recipe vanilla = VanillaWire.read(serializer, buf, callerWithCategory());
         if (vanilla != null) return vanilla;
-        return (Recipe) serializer.streamCodec().decode((net.minecraft.network.RegistryFriendlyByteBuf) buf);
+        return (Recipe) serializer.streamCodec().decode(MigrateContext.registryBuf(buf));
     }
 
     /** {@code RecipeSerializer.toNetwork(buf, recipe)}. */
@@ -513,7 +513,7 @@ public final class RecipeCompat {
             return;
         }
         if (VanillaWire.write(serializer, buf, recipe, callerWithCategory())) return;
-        serializer.streamCodec().encode((net.minecraft.network.RegistryFriendlyByteBuf) buf, recipe);
+        serializer.streamCodec().encode(MigrateContext.registryBuf(buf), recipe);
     }
 
     /**

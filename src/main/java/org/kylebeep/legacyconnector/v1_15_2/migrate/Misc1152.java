@@ -471,4 +471,58 @@ public final class Misc1152 {
     public static int count(net.minecraft.world.level.levelgen.feature.configurations.CountConfiguration config) {
         return config.count().getMaxValue();
     }
+
+    /**
+     * 1.14/1.15's {@code ServerLevel.globalEntities}: the lightning bolts of the level, which were kept apart from its other entities. A bolt added to the
+     * list is added to the level, as {@link #addGlobalEntity} does.
+     */
+    public static java.util.List<net.minecraft.world.entity.Entity> globalEntities(net.minecraft.server.level.ServerLevel level) {
+        java.util.List<net.minecraft.world.entity.Entity> bolts = new java.util.ArrayList<>();
+        for (net.minecraft.world.entity.Entity e : level.getAllEntities()) {
+            if (e instanceof net.minecraft.world.entity.LightningBolt) bolts.add(e);
+        }
+        return new java.util.AbstractList<>() {
+            @Override
+            public net.minecraft.world.entity.Entity get(int index) {
+                return bolts.get(index);
+            }
+
+            @Override
+            public int size() {
+                return bolts.size();
+            }
+
+            @Override
+            public void add(int index, net.minecraft.world.entity.Entity bolt) {
+                bolts.add(index, bolt);
+                level.addFreshEntity(bolt);
+            }
+
+            @Override
+            public net.minecraft.world.entity.Entity remove(int index) {
+                net.minecraft.world.entity.Entity bolt = bolts.remove(index);
+                bolt.discard();
+                return bolt;
+            }
+        };
+    }
+
+    /** 1.14/1.15's {@code block.getOffset(state, level, pos)}; the state answers it now. */
+    public static net.minecraft.world.phys.Vec3 blockOffset(net.minecraft.world.level.block.Block block, net.minecraft.world.level.block.state.BlockState state,
+            net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos) {
+        return state.getOffset(level, pos);
+    }
+
+    /** 1.15's {@code vehicle.positionRider(rider, move)}: only one that rides it is placed, where it sits, by the callback given. */
+    public static void positionRider(net.minecraft.world.entity.Entity vehicle, net.minecraft.world.entity.Entity rider,
+            net.minecraft.world.entity.Entity.MoveFunction move) {
+        if (vehicle.hasPassenger(rider)) {
+            ((org.kylebeep.legacyconnector.mixin.EntityPositionRiderInvoker) vehicle).legacyconnector$positionRider(rider, move);
+        }
+    }
+
+    /** 1.15's {@code vehicle.repositionDirectPassengers(move)}: each one that rides it. */
+    public static void repositionDirectPassengers(net.minecraft.world.entity.Entity vehicle, net.minecraft.world.entity.Entity.MoveFunction move) {
+        for (net.minecraft.world.entity.Entity rider : vehicle.getPassengers()) positionRider(vehicle, rider, move);
+    }
 }

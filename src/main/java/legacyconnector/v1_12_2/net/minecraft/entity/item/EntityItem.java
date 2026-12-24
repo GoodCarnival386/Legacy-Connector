@@ -446,6 +446,7 @@ public class EntityItem extends Entity {
         }
         if (mcc$entity.level().isClientSide() || mcc$get$pickupDelay(this) > 0 || mcc$get$isDead(this)) return;
         ItemStack stack = getItem();
+        var item = stack.getItem();
         int before = stack.getCount();
         var whole = Stacks1122.toModern(stack).copy();
         int hook = legacyconnector.v1_12_2.net.minecraftforge.event.ForgeEventFactory.onItemPickup(this, player);
@@ -463,9 +464,11 @@ public class EntityItem extends Entity {
         if (stack.isEmpty()) {
             player.onItemPickup(this, before);
             setDead();
+            if (stack != ItemStack.EMPTY) stack.setCount(before);
         } else if (stack.getCount() != before) {
             setItem(stack); // sends the new count
         }
+        player.addStat(legacyconnector.v1_12_2.net.minecraft.stats.StatList.getObjectsPickedUpStats(item), before);
     }
 
     @Override

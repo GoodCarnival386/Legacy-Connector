@@ -55,6 +55,15 @@ public final class TagEntries1182 {
             super(id, true, true);
             this.id = id;
         }
+
+        private Object tag;
+
+        /** 1.14 and 1.15's {@code canBuild(tagLookup)}: whether the tag is there; the first one found is kept, the lookup is not asked again. */
+        @SuppressWarnings({"unchecked", "rawtypes"})
+        public boolean canBuild(Function tags) {
+            if (tag == null) tag = tags.apply(id);
+            return tag != null;
+        }
     }
 
     public static class OptionalTagEntry extends TagEntry {

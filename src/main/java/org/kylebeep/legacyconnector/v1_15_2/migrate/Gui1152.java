@@ -265,4 +265,7 @@ public final class Gui1152 {
     public static int widgetHeight() {
         return 20;
     }
+
+    /** {@code selectionList.renderBackground()}: empty in 1.14 and 1.15, a place for a list's own drawing. */
+    public static void renderBackground(net.minecraft.client.gui.components.AbstractSelectionList<?> list) {}
 }

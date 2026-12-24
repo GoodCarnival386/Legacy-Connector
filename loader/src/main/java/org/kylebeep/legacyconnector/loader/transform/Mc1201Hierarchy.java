@@ -797,7 +797,16 @@ public final class Mc1201Hierarchy {
      */
     /** True when a supertype of {@code name} that is a class of the jar or of the set (not Minecraft's, not a library's) declares {@code key} abstract. */
     public boolean modSuperDeclaresAbstract(String name, String key) {
-        java.util.ArrayDeque<String> todo = new java.util.ArrayDeque<>(supers(name));
+        return modDeclaresAbstract(supers(name), key);
+    }
+
+    /** {@link #modSuperDeclaresAbstract}, {@code name} itself included. */
+    public boolean modDeclaresAbstract(String name, String key) {
+        return modDeclaresAbstract(List.of(name), key);
+    }
+
+    private boolean modDeclaresAbstract(java.util.Collection<String> from, String key) {
+        java.util.ArrayDeque<String> todo = new java.util.ArrayDeque<>(from);
         Set<String> seen = new HashSet<>();
         while (!todo.isEmpty()) {
             String s = todo.pop();

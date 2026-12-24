@@ -182,6 +182,7 @@ neoForge {
             systemProperty 'legacyconnector.entitySelfTest', project.findProperty('selfTests') ?: 'true'
             // -PselfTestParts=blocks,entities: only those self tests (blocks also covers items and tabs; the others: dimensions, worldgen, villages, terrain, placement)
             if (project.hasProperty('selfTestParts')) systemProperty 'legacyconnector.selfTestParts', project.property('selfTestParts')
+            if (project.hasProperty('selfTestSkip')) systemProperty 'legacyconnector.selfTestSkip', project.property('selfTestSkip') // block ids the block self test leaves out
             // -Pmappings125: host the jars of mods/1.2.5 (needs a loader built with the same property)
             // -PcoremodReport: the coremod hook report lists every place that has no equivalent yet
             if (project.hasProperty('coremodReport')) systemProperty 'legacyconnector.coremodHooks.report', 'full'

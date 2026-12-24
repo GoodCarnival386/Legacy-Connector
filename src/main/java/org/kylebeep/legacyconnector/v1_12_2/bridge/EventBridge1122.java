@@ -55,6 +55,10 @@ public final class EventBridge1122 {
     /** Set while a legacy item's onBlockStartBreak runs, so the blocks it breaks do not start it again. */
     private static final ThreadLocal<Boolean> START_BREAK = ThreadLocal.withInitial(() -> false);
 
+    static boolean postPickup(Event event) {
+        return post(event);
+    }
+
     static EntityPlayer player(net.minecraft.world.entity.player.Player p) {
         return EntityBridge1122.wrap(p) instanceof EntityPlayer player ? player : null;
     }
@@ -732,14 +736,7 @@ public final class EventBridge1122 {
             if (LOG.isInfoEnabled()) LOG.info("ItemTossEvent: canceled by a legacy handler={}", canceled);
             if (canceled) e.setCanceled(true);
         });
-        bus.addListener((net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent.Post e) -> {
-            if (!wants(PlayerEvent.ItemPickupEvent.class) || player(e.getPlayer()) == null) return;
-            if (e.getItemEntity() instanceof org.kylebeep.legacyconnector.v1_12_2.entity.Host1122) return; // its own pickup posted it
-            var item = EntityBridge1122.wrap(e.getItemEntity()) instanceof legacyconnector.v1_12_2.net.minecraft.entity.item.EntityItem i ? i : null;
-            var picked = e.getOriginalStack().copy();
-            picked.setCount(e.getOriginalStack().getCount() - e.getCurrentStack().getCount());
-            if (picked.isEmpty()) return;
-            post(new PlayerEvent.ItemPickupEvent(player(e.getPlayer()), item, Stacks1122.fromModern(picked)));
-        });
+        bus.addListener((net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent.Post e) ->
+                Pickups1122.tell(e.getPlayer(), e.getItemEntity(), e.getOriginalStack(), e.getCurrentStack(), EventBridge1122::post));
     }
 }

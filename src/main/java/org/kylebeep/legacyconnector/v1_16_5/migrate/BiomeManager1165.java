@@ -68,6 +68,46 @@ public final class BiomeManager1165 {
     private static final List<ResourceKey<Biome>> ADDITIONAL = new ArrayList<>();
     private static boolean installed;
 
+    /**
+     * Forge 28 and 31's public list {@code oceanBiomes}: ocean, deep ocean and frozen ocean, and what mods add to it. Nothing in the layer reads what a mod
+     * adds, and nothing in Forge did: in 28.2.26 and 31.2.57 only {@code BiomeManager} names the list. It is there for mods that list its biomes.
+     */
+    public static List<Biome> oceanBiomes = new Oceans();
+
+    /** The three oceans are looked up when they are read: biomes are a data pack's, and there are none yet when this class is loaded. */
+    private static final class Oceans extends java.util.AbstractList<Biome> {
+        private final List<Object> biomes = new ArrayList<>(List.of("OCEAN", "DEEP_OCEAN", "FROZEN_OCEAN"));
+
+        @Override
+        public Biome get(int index) {
+            return resolve(biomes.get(index));
+        }
+
+        private static Biome resolve(Object entry) {
+            return entry instanceof String name ? org.kylebeep.legacyconnector.v1_15_2.migrate.Biomes1152.vanillaField(name) : (Biome) entry;
+        }
+
+        @Override
+        public int size() {
+            return biomes.size();
+        }
+
+        @Override
+        public void add(int index, Biome biome) {
+            biomes.add(index, biome);
+        }
+
+        @Override
+        public Biome set(int index, Biome biome) {
+            return resolve(biomes.set(index, biome));
+        }
+
+        @Override
+        public Biome remove(int index) {
+            return resolve(biomes.remove(index));
+        }
+    }
+
     private BiomeManager1165() {}
 
     public static synchronized boolean addBiome(BiomeType type, BiomeEntry entry) {

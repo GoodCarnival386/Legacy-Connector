@@ -96,6 +96,14 @@ class OwnMethods1201Test {
     }
 
     @Test
+    void theDurabilityHookIsFound() {
+        assertThrows(RuntimeException.class, () -> item.getClass().getMethod("isDamageable", ItemStack.class));
+        assertEquals(item.getClass(), LegacyDurability1201.declaredBy(item.getClass()));
+        assertNull(LegacyDurability1201.declaredBy(Item.class), "the default of the game's own item");
+        assertNull(LegacyDurability1201.declaredBy(Items.IRON_SWORD.getClass()));
+    }
+
+    @Test
     void toolTypesAnswerDigAbilities() {
         assertTrue(Harvest1165.canPerformAction(item, ItemStack.EMPTY, ItemAbilities.PICKAXE_DIG));
         assertFalse(Harvest1165.canPerformAction(item, ItemStack.EMPTY, ItemAbilities.AXE_DIG));

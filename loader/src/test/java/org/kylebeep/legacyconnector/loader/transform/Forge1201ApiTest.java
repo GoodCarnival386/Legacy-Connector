@@ -411,6 +411,35 @@ class Forge1201ApiTest {
     }
 
     @Test
+    void getCapabilityOfAModInterfaceThatOnlyDeclaresItIsLeftAlone() {
+        // Integrated Dynamics' INetwork.getCapability(cap): the class behind it (Network) is no provider either
+        String desc = "(" + CAP + ")" + LAZY;
+        ClassNode net = new ClassNode();
+        net.access = Opcodes.ACC_PUBLIC | Opcodes.ACC_INTERFACE | Opcodes.ACC_ABSTRACT;
+        net.name = "my/INetwork";
+        net.superName = "java/lang/Object";
+        net.methods.add(new MethodNode(Opcodes.ACC_PUBLIC | Opcodes.ACC_ABSTRACT, "getCapability", desc, null, null));
+        ClassNode wide = new ClassNode();
+        wide.access = net.access;
+        wide.name = "my/IWideNetwork";
+        wide.superName = "java/lang/Object";
+        wide.interfaces.add("my/INetwork");
+        for (String owner : new String[] {"my/INetwork", "my/IWideNetwork"}) {
+            ClassNode node = with(new MethodInsnNode(Opcodes.INVOKEINTERFACE, owner, "getCapability", desc, true));
+            var h = new Mc1201Hierarchy().add(net).add(wide).add(node);
+            assertEquals(0, ForgeApiRewrites1201.apply(node, java.util.Set.<String>of()::contains, (o, d) -> false, h));
+            assertEquals(owner, firstCall(node).owner);
+        }
+        // an interface of the mod without the method (its implementations are block entities) still goes to the helper
+        ClassNode plain = new ClassNode();
+        plain.access = net.access;
+        plain.name = "my/IPlain";
+        plain.superName = "java/lang/Object";
+        ClassNode node = with(new MethodInsnNode(Opcodes.INVOKEINTERFACE, "my/IPlain", "getCapability", desc, true));
+        assertEquals(1, ForgeApiRewrites1201.apply(node, java.util.Set.<String>of()::contains, (o, d) -> false, new Mc1201Hierarchy().add(plain).add(node)));
+    }
+
+    @Test
     void superCallOfAMinecraftParentUsesTheSuperHelper() {
         String desc = "(" + CAP + "Lnet/minecraft/core/Direction;)" + LAZY;
         ClassNode node = with(new MethodInsnNode(Opcodes.INVOKESPECIAL, "net/minecraft/world/level/block/entity/BaseContainerBlockEntity", "getCapability", desc, false));
