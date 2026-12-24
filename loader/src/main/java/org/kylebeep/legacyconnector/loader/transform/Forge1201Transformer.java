@@ -2622,6 +2622,8 @@ public final class Forge1201Transformer {
         if (ForwardStage.chainFrom(source).contains(ForwardStage.B_1182)) {
             DataConverter1201.Stats stats1182 = new DataConverter1201.Stats();
             outResources = new LinkedHashMap<>(org.kylebeep.legacyconnector.loader.resource.Data1182.convertAll(outResources, stats1182));
+            // advancements granted at a place: the place was the trigger's own condition until 1.19 (OldLocationTriggers1182)
+            outResources = new LinkedHashMap<>(org.kylebeep.legacyconnector.loader.resource.OldLocationTriggers1182.convertAll(outResources, source, stats1182));
             if (stats1182.total() > 0) result.notes.add("1.18.2 data converted to the 1.19.2 formats: " + stats1182);
             // the entry classes of the registries the jar builds (DeferredRegister.create(Class, modid) is answered from them)
             byte[] registryTypes = RegistryTypes1182.scan(outClasses.values());
