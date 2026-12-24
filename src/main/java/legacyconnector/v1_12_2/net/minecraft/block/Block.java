@@ -376,12 +376,14 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
     }
 
     public String getHarvestTool(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state) {
-        return mcc$harvestTool[Math.max(0, mcc$harvestMeta(state))];
+        String set = mcc$harvestTool[Math.max(0, mcc$harvestMeta(state))];
+        return set != null || mcc$vanilla == null ? set : org.kylebeep.legacyconnector.v1_12_2.bridge.VanillaTools1122.tool(mcc$vanilla.name);
     }
 
     public int getHarvestLevel(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state) {
         int meta = Math.max(0, mcc$harvestMeta(state));
-        return mcc$harvestTool[meta] == null ? -1 : mcc$harvestLevel[meta];
+        if (mcc$harvestTool[meta] != null) return mcc$harvestLevel[meta];
+        return mcc$vanilla == null ? -1 : org.kylebeep.legacyconnector.v1_12_2.bridge.VanillaTools1122.level(mcc$vanilla.name);
     }
 
 

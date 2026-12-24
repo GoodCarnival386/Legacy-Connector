@@ -170,9 +170,11 @@ public class ForgeHooks {
         return world.getBlock(x, y, z).getEnchantPowerBonus(world, x, y, z);
     }
 
+    /** Whether the stack is the block's own tool at its level: no for a bare hand and for a block that names no tool. */
     public static boolean canToolHarvestBlock(legacyconnector.v1_7_10.net.minecraft.block.Block block, int metadata, ItemStack stack) {
-        if (block.getMaterial().isToolNotRequired()) return true;
-        return stack != null && stack.getItem() != null && stack.getItem().canHarvestBlock(block, stack);
+        String tool = block.getHarvestTool(metadata);
+        if (stack == null || tool == null) return false;
+        return stack.getItem().getHarvestLevel(stack, tool) >= block.getHarvestLevel(metadata);
     }
 
     /**
