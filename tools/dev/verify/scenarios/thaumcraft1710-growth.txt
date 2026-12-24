@@ -60,7 +60,7 @@ cmd /tp @s 300.5 152 0.5
 cmd /fill 285 149 -15 315 149 15 minecraft:stone
 wait 60
 # every spawn egg of the mod (F152-5: the angry zombie's and the pech's did nothing): what ItemSpawnerEgg.spawnCreature returns, and whether it stands in the world
-expect ^eggs [1-9][0-9] missing: $ :: server.submit(new (Java.type('java.util.function.Supplier'))({get:function(){var W=Java.type('legacyconnector.v1_7_10.net.minecraft.world.World').mcc$wrap(server.overworld());var I=Java.type('thaumcraft.common.entities.ItemSpawnerEgg');var f=I.class.getDeclaredField('spawnList');f.setAccessible(true);var l=f.get(null);var m='';for(var i=0;i<l.size();i++){var g=l.get(i).getClass().getDeclaredField('name');g.setAccessible(true);var n=String(g.get(l.get(i)));var e=I.spawnCreature(W,i,288+2*(i%12),150,-6+4*Math.floor(i/12));if(e==null||e.mcc$entity==null||!e.mcc$entity.isAddedToLevel())m+=n+' ';else e.mcc$entity.setNoAi(true);}return 'eggs '+l.size()+' missing: '+m;}})).get()
+expect ^eggs [1-9][0-9] missing:\s*$ :: server.submit(new (Java.type('java.util.function.Supplier'))({get:function(){var W=Java.type('legacyconnector.v1_7_10.net.minecraft.world.World').mcc$wrap(server.overworld());var I=Java.type('thaumcraft.common.entities.ItemSpawnerEgg');var f=I.class.getDeclaredField('spawnList');f.setAccessible(true);var l=f.get(null);var m='';for(var i=0;i<l.size();i++){var g=l.get(i).getClass().getDeclaredField('name');g.setAccessible(true);var n=String(g.get(l.get(i)));var e=I.spawnCreature(W,i,288+2*(i%12),150,-6+4*Math.floor(i/12));if(e==null||e.mcc$entity==null||!e.mcc$entity.isAddedToLevel())m+=n+' ';else e.mcc$entity.setNoAi(true);}return 'eggs '+l.size()+' missing: '+m;}})).get()
 wait 40
 look 180 20
 shot tc4-eggs

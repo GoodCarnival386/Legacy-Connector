@@ -60,6 +60,25 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
         return this;
     }
 
+    /** Also has a server (see {@link #withServer}) whose data packs hold one loot table: {@code block} drops one {@code drop}. */
+    public BlocksLevel withDrops(net.minecraft.world.level.block.Block block, net.minecraft.world.item.Item drop) throws ReflectiveOperationException {
+        withServer();
+        var tables = new net.minecraft.core.MappedRegistry<>(net.minecraft.core.registries.Registries.LOOT_TABLE, com.mojang.serialization.Lifecycle.stable());
+        tables.register(block.getLootTable(), net.minecraft.world.level.storage.loot.LootTable.lootTable().withPool(net.minecraft.world.level.storage.loot.LootPool.lootPool()
+                .add(net.minecraft.world.level.storage.loot.entries.LootItem.lootTableItem(drop))).build(), net.minecraft.core.RegistrationInfo.BUILT_IN);
+        var data = Allocated.of(net.minecraft.server.ReloadableServerResources.class);
+        Allocated.set(data, net.minecraft.server.ReloadableServerResources.class, "fullRegistryHolder", new net.minecraft.server.ReloadableServerRegistries.Holder(
+                new net.minecraft.core.RegistryAccess.ImmutableRegistryAccess(java.util.List.of(tables.freeze())).freeze()));
+        var packs = Class.forName("net.minecraft.server.MinecraftServer$ReloadableResources")
+                .getDeclaredConstructor(net.minecraft.server.packs.resources.CloseableResourceManager.class, net.minecraft.server.ReloadableServerResources.class);
+        packs.setAccessible(true);
+        Allocated.set(server, net.minecraft.server.MinecraftServer.class, "resources", packs.newInstance(null, data));
+        var modifiers = Class.forName("net.neoforged.neoforge.common.NeoForgeEventHandler").getDeclaredField("INSTANCE");
+        modifiers.setAccessible(true);
+        if (modifiers.get(null) == null) modifiers.set(null, new net.neoforged.neoforge.common.loot.LootModifierManager());
+        return this;
+    }
+
     private static final class Chunks extends net.minecraft.server.level.ServerChunkCache {
         private Chunks() {
             super(null, null, null, null, null, null, 0, 0, false, null, null, null);
@@ -153,6 +172,7 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
         var data = (net.minecraft.world.level.storage.WritableLevelData) java.lang.reflect.Proxy.newProxyInstance(BlocksLevel.class.getClassLoader(),
                 new Class<?>[] {net.minecraft.world.level.storage.ServerLevelData.class}, (p, m, a) -> m.getReturnType() == long.class ? (Object) 0L
                         : m.getReturnType() == int.class ? (Object) 0 : m.getReturnType() == boolean.class ? (Object) false
+                        : m.getReturnType() == net.minecraft.world.level.GameRules.class ? new net.minecraft.world.level.GameRules()
                         : m.getReturnType() == net.minecraft.world.Difficulty.class ? net.minecraft.world.Difficulty.NORMAL : null);
         Allocated.set(this, net.minecraft.world.level.Level.class, "levelData", data);
         var wolves = new net.minecraft.core.MappedRegistry<>(net.minecraft.core.registries.Registries.WOLF_VARIANT, com.mojang.serialization.Lifecycle.stable());

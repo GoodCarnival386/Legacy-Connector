@@ -63,6 +63,37 @@ class Villagers1122Test {
     }
 
     /** Three bread or twelve potatoes or carrots; beetroot is food to share, but nothing that makes it willing. */
+    /** A world with one block state of a mod everywhere. */
+    private static final class Field extends legacyconnector.v1_12_2.net.minecraft.world.World {
+        legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState grows;
+
+        private Field() {
+            super((net.minecraft.world.level.LevelAccessor) null);
+        }
+
+        @Override
+        public legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState getBlockState(legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
+            return grows;
+        }
+    }
+
+    @Test
+    void itReapsTheRipeCropsOfModsToo() throws ReflectiveOperationException {
+        var field = org.kylebeep.legacyconnector.Allocated.of(Field.class);
+        var at = new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(0, 64, 0);
+        var hosted = net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(); // whichever block carries the mod's: not one of the game's crops
+        var crop = new testmod1122.OldCrop();
+        field.grows = crop.withAge(crop.getMaxAge());
+        assertTrue(EntityAIHarvestFarmland.mcc$ripe(field, at, hosted));
+        field.grows = crop.withAge(crop.getMaxAge() - 1);
+        assertFalse(EntityAIHarvestFarmland.mcc$ripe(field, at, hosted));
+        field.grows = new testmod1122.OldCrop.Grass().getDefaultState();
+        assertFalse(EntityAIHarvestFarmland.mcc$ripe(field, at, hosted));
+        var wheat = (net.minecraft.world.level.block.CropBlock) net.minecraft.world.level.block.Blocks.WHEAT;
+        assertTrue(EntityAIHarvestFarmland.mcc$ripe(field, at, wheat.getStateForAge(7)));
+        assertFalse(EntityAIHarvestFarmland.mcc$ripe(field, at, wheat.getStateForAge(6)));
+    }
+
     @Test
     void whatMakesItWilling() throws ReflectiveOperationException {
         var villager = HostedMob1122.of(Animals1122.Villager.class);
