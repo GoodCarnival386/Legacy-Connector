@@ -8,8 +8,6 @@ import legacyconnector.v1_7_10.net.minecraft.enchantment.EnchantmentHelper;
 import legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer;
 import legacyconnector.v1_7_10.net.minecraft.init.Blocks;
 import legacyconnector.v1_7_10.net.minecraft.item.ItemStack;
-import legacyconnector.v1_7_10.net.minecraft.stats.StatBase;
-import legacyconnector.v1_7_10.net.minecraft.stats.StatList;
 import legacyconnector.v1_7_10.net.minecraft.world.EnumSkyBlock;
 import legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess;
 import legacyconnector.v1_7_10.net.minecraft.world.World;
@@ -39,9 +37,7 @@ public class BlockIce extends BlockBreakable {
             super.harvestBlock(world, player, x, y, z, meta);
             return;
         }
-        int id = getIdFromBlock(this);
-        StatBase mined = id >= 0 && id < StatList.mineBlockStatArray.length ? StatList.mineBlockStatArray[id] : null; // ids go past 4095 here
-        if (mined != null) player.addStat(mined, 1);
+        mcc$countMined(player, meta);
         player.addExhaustion(0.025F);
         if (canSilkHarvest(world, player, x, y, z, meta) && EnchantmentHelper.getSilkTouchModifier(player)) {
             ArrayList<ItemStack> drops = new ArrayList<>();

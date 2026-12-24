@@ -271,6 +271,19 @@ public final class BlockBridge {
         return out;
     }
 
+    /** The modern blocks that stand for a vanilla block (or for the mod's block that took its place), over all its metadata values. */
+    static java.util.Set<net.minecraft.world.level.block.Block> vanillaModerns(Block vanilla) {
+        java.util.Set<net.minecraft.world.level.block.Block> moderns = java.util.Collections.newSetFromMap(new IdentityHashMap<>());
+        for (int meta = 0; meta < 16; meta++) {
+            try {
+                moderns.add(stateOfVanilla(vanilla.mcc$vanilla, meta).getBlock());
+            } catch (RuntimeException ignored) {
+                // a metadata the block never had
+            }
+        }
+        return moderns;
+    }
+
     /** A mod-made block that replaced a vanilla singleton takes over the vanilla block's identity. */
     public static synchronized void adoptVanilla(Block replacement, Block original) {
         VanillaInfo info = original.mcc$vanilla;
@@ -287,14 +300,8 @@ public final class BlockBridge {
         // (LOTR's structures compare world.getBlock(...) with Blocks.fence, which now holds its LOTRBlockFenceVanilla)
         MODERN_WRAPPERS.replaceAll((modern, legacy) -> legacy == original ? replacement : legacy);
         PER_STATE_BLOCKS.replaceAll((state, legacy) -> legacy == original ? replacement : legacy);
-        java.util.Set<net.minecraft.world.level.block.Block> moderns = java.util.Collections.newSetFromMap(new IdentityHashMap<>());
-        for (int meta = 0; meta < 16; meta++) {
-            try {
-                moderns.add(stateOfVanilla(info, meta).getBlock());
-            } catch (RuntimeException ignored) {
-                // a metadata the block never had
-            }
-        }
+        replacement.mcc$inheritDrops(original);
+        java.util.Set<net.minecraft.world.level.block.Block> moderns = vanillaModerns(replacement);
         if (!org.kylebeep.legacyconnector.core.perf.Perf.BLOCK_LOOKUP_CACHE) return;
         for (var modern : moderns) {
             if (modern instanceof org.kylebeep.legacyconnector.core.perf.LegacySlot slot && slot.legacyconnector$slot1710() == original) {

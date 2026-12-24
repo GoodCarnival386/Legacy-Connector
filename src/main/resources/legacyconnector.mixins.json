@@ -597,6 +597,10 @@
     "VanillaSwapState1122Mixin",
     "VanillaSwapEntity1122Mixin",
     "VanillaSwapEffectTick1122Mixin",
+    "VanillaSwapBlock1710Mixin",
+    "VanillaSwapState1710Mixin",
+    "VanillaSwapPlace1710Mixin",
+    "VanillaSwapBreak1710Mixin",
     "ServerMainFailedStartMixin",
     "MinecraftServerSpinMixin",
     "ServerSpawnSwitchesMixin",
@@ -927,7 +931,8 @@
     "RenderChunkRegionHeldFluidHook1122r9DMixin",
     "SectionCompilerHeldFluidHook1122r9DMixin",
     "BlockModelShaperRebuild1201Mixin",
-    "VanillaSwapAnimate1122Mixin"
+    "VanillaSwapAnimate1122Mixin",
+    "VanillaSwapClientBreak1710Mixin"
   ],
   "legacyconnector_guarded": [
     "ConfigValueUnloadedMixin",

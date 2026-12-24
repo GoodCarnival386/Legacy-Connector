@@ -999,6 +999,11 @@ public final class LegacyBlockCore {
     }
 
     private boolean activate(Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        return click(legacy, level, pos, player, hit);
+    }
+
+    /** The legacy block's right click, with the exact point the player looks at (also of a mod's block that runs in a vanilla one, VanillaSwap1710). */
+    public static boolean click(Block legacy, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         Vec3 h = hit.getLocation();
         AutoCloseable aim = org.kylebeep.legacyconnector.core.ClickAim.begin(player, h);
         try {
@@ -1297,7 +1302,7 @@ public final class LegacyBlockCore {
     // distance reset the other's, and a block acting per step (ChromatiCraft's crystal altar dings) acted many times per step
     private static final java.util.Map<Entity, float[]> NEXT_STEP = new com.google.common.collect.MapMaker().weakKeys().makeMap();
 
-    private static boolean mcc$stepped(Entity entity) {
+    public static boolean mcc$stepped(Entity entity) {
         float walked = entity.moveDist;
         float[] next = NEXT_STEP.computeIfAbsent(entity, e -> new float[] {walked});
         synchronized (next) {
@@ -2087,6 +2092,13 @@ public final class LegacyBlockCore {
 
     @HostOverride
     protected List<net.minecraft.world.item.ItemStack> getDrops(BlockState state, LootParams.Builder params) {
+        List<net.minecraft.world.item.ItemStack> out = new ArrayList<>();
+        for (ItemStack s : legacyDrops(legacy, params, meta(state))) if (s != null && s.mcc$count() > 0) out.add(asDeepStack(s.mcc$modern()));
+        return out;
+    }
+
+    /** What the legacy block drops for the loot call: itself under silk touch where it says so, else its {@code getDrops} with the tool's fortune. */
+    public static List<ItemStack> legacyDrops(Block legacy, LootParams.Builder params, int meta) {
         ServerLevel level = params.getLevel();
         Vec3 origin = params.getOptionalParameter(LootContextParams.ORIGIN);
         if (origin == null) return List.of();
@@ -2100,7 +2112,6 @@ public final class LegacyBlockCore {
             silk = EnchantmentHelper.getItemEnchantmentLevel(enchants.getOrThrow(Enchantments.SILK_TOUCH), tool) > 0;
         }
         World w = world(level);
-        int meta = meta(state);
         Entity breaker = params.getOptionalParameter(LootContextParams.THIS_ENTITY);
         List<ItemStack> legacyDrops;
         if (silk && breaker instanceof Player p && legacy.canSilkHarvest(w, player(p), pos.getX(), pos.getY(), pos.getZ(), meta)) {
@@ -2108,6 +2119,8 @@ public final class LegacyBlockCore {
             ItemStack s = legacy.mcc$createStackedBlock(meta);
             if (s != null) legacyDrops.add(s);
         } else {
+            // 1.7.10's harvestBlock named the player to getDrops through the block's harvesters
+            if (breaker instanceof Player p) legacy.mcc$harvester(player(p));
             try {
                 legacyDrops = legacy.getDrops(w, pos.getX(), pos.getY(), pos.getZ(), meta, fortune);
             } catch (RuntimeException | LinkageError e) {
@@ -2119,13 +2132,11 @@ public final class LegacyBlockCore {
                 legacyDrops = new ArrayList<>();
                 ItemStack s = legacy.mcc$createStackedBlock(meta);
                 if (s != null) legacyDrops.add(s);
+            } finally {
+                if (breaker instanceof Player) legacy.mcc$harvester(null);
             }
         }
-        List<net.minecraft.world.item.ItemStack> out = new ArrayList<>();
-        if (legacyDrops != null) {
-            for (ItemStack s : legacyDrops) if (s != null && s.mcc$count() > 0) out.add(asDeepStack(s.mcc$modern()));
-        }
-        return out;
+        return legacyDrops != null ? legacyDrops : List.of();
     }
 
     @HostOverride
