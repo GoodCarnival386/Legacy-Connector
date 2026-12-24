@@ -366,6 +366,35 @@ public final class LiveStacks1122 {
         }
     }
 
+    /**
+     * The slot holds {@code modern} for a while, and {@code stack}, a view of it, is the object the slot answers meanwhile. A stack of its own made on
+     * reading would be written back as another modern stack, and nobody could tell any more that the slot still holds the one lent to it.
+     *
+     * @return ends it: the stack that stood for the slot before is the slot's again, should the slot get that one back
+     */
+    public static Runnable lend(Object owner, Object key, Slot slot, ItemStack stack, net.minecraft.world.item.ItemStack modern) {
+        Side side = side(owner);
+        if (modern.isEmpty() || stack.mcc$backing() != modern || !side.enter()) return () -> {};
+        try {
+            Map<Object, Entry> slots = side.owners.get(owner);
+            Entry before = slots == null ? null : slots.get(key);
+            Entry lent = new Entry(slot, stack, modern);
+            side.track(owner, key, lent);
+            stack.mcc$shareCaps(modern);
+            return () -> {
+                if (!side.enter()) return;
+                try {
+                    lent.home.values().removeIf(e -> e == lent);
+                    if (before != null && before.isBound()) side.track(owner, key, before);
+                } finally {
+                    side.lock.unlock();
+                }
+            };
+        } finally {
+            side.lock.unlock();
+        }
+    }
+
     /** A stack that was the view of another modern stack is the view of the one in the slot it was put into. */
     private static void follow(ItemStack stack, net.minecraft.world.item.ItemStack now) {
         if (now.isEmpty() || stack.mcc$backing() == now) return;

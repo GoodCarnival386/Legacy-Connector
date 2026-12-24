@@ -134,4 +134,32 @@ class InteractWithStack1102Test {
         click(null);
         assertSame(held, inHand());
     }
+
+    /** What the entity does to the stack through the player's hand: the stack passed takes it, the held one stays. */
+    private void changed(Runnable change, java.util.function.Consumer<ItemStack> check) {
+        ItemStack passed = new ItemStack(Item.getByNameOrId("minecraft:iron_sword"), 1);
+        player.click = () -> {
+            change.run();
+            LiveStacks1122.flushAll();
+        };
+        click(passed);
+        assertSame(held, inHand());
+        assertEquals(4, held.getCount());
+        assertTrue(held.getComponentsPatch().isEmpty(), "the held stack is as it was");
+        check.accept(passed);
+    }
+
+    @Test
+    void aWornStackIsThePassedOne() {
+        changed(() -> player.getHeldItem(EnumHand.MAIN_HAND).setItemDamage(3), passed -> assertEquals(3, passed.getItemDamage()));
+    }
+
+    @Test
+    void aTaggedStackIsThePassedOne() {
+        changed(() -> {
+            var tag = new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound();
+            tag.setInteger("milked", 1);
+            player.getHeldItem(EnumHand.MAIN_HAND).setTagCompound(tag);
+        }, passed -> assertEquals(1, passed.getTagCompound().getInteger("milked")));
+    }
 }

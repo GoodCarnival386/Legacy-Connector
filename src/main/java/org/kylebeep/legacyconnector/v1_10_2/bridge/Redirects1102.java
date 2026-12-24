@@ -525,12 +525,18 @@ public final class Redirects1102 {
         if (passed == held || passed.isEmpty() && held.isEmpty()) return p.interactOn(entity, hand);
         if (!passed.isEmpty() && used.mcc$backing() != passed) org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.bind(used, passed);
         modern.setItemInHand(side, passed);
+        var slot = side == net.minecraft.world.InteractionHand.OFF_HAND ? net.minecraft.world.entity.EquipmentSlot.OFFHAND : net.minecraft.world.entity.EquipmentSlot.MAINHAND;
+        Runnable back = org.kylebeep.legacyconnector.v1_12_2.entity.LiveStacks1122.lend(modern, slot,
+                new org.kylebeep.legacyconnector.v1_12_2.entity.LiveStacks1122.Equipment(modern, slot), used, passed);
         try {
             return p.interactOn(entity, hand);
         } finally {
             org.kylebeep.legacyconnector.v1_12_2.entity.LiveStacks1122.flushAll();
             var after = modern.getItemInHand(side);
-            if (after == passed || after.isEmpty()) modern.setItemInHand(side, held);
+            if (after == passed || after.isEmpty()) {
+                modern.setItemInHand(side, held);
+                back.run();
+            }
         }
     }
 
