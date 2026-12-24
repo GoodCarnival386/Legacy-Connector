@@ -502,7 +502,7 @@ public final class LegacyRemapper extends Remapper {
             if (mcp != null) return map(mcp);
         }
         // a jar of an older version hosted here has the letters of its own version (ObfuscatedNames)
-        if (version == LegacyVersion.V1_12_2 && (source == null || source == LegacyVersion.V1_12_2) && !mappingString && internalName.indexOf('/') < 0 && !bareLocals.contains(internalName)) {
+        if (!foreignLetters && version == LegacyVersion.V1_12_2 && (source == null || source == LegacyVersion.V1_12_2) && !mappingString && internalName.indexOf('/') < 0 && !bareLocals.contains(internalName)) {
             // FML's runtime remapper also renamed obfuscated class names a mod's bytecode used (Mouse Tweaks' "bmg.class" is GuiContainer)
             String mcp = NotchNames.get(version.id()).mcpClass(internalName);
             if (mcp != null) return map(mcp);
@@ -539,6 +539,13 @@ public final class LegacyRemapper extends Remapper {
     private boolean mappingString;
 
     /** The default-package classes of a 1.12.2 jar and its peers: they are the mods' own, whatever their names. */
+    private boolean foreignLetters;
+
+    /** The jar's obfuscated names are another release's ({@link ObfuscatedNames}): 1.12.2's table would name other classes. */
+    public void foreignLetters() {
+        this.foreignLetters = true;
+    }
+
     private java.util.Set<String> bareLocals = java.util.Set.of();
 
     public void bareLocals(java.util.Set<String> names) {

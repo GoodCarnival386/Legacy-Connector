@@ -150,6 +150,15 @@ class ObfuscatedNamesTest {
         List<String> notes = ObfuscatedNames.apply(jar(LegacyVersion.V1_12_2, null), classes, Set.of());
         assertArrayEquals(before, classes.get("a/Renderer"));
         assertTrue(notes.size() == 1 && notes.get(0).contains("not those of 1.12.2"), notes.toString());
+        // nor does the step after it read them by 1.12.2's table
+        boolean[] told = {false};
+        ObfuscatedNames.apply(jar(LegacyVersion.V1_12_2, null), classes, Set.of(), () -> told[0] = true);
+        assertTrue(told[0]);
+        LegacyRemapper remapper = new LegacyRemapper(LegacyVersion.V1_12_2, org.kylebeep.legacyconnector.loader.mapping.McpMappings.forVersion(LegacyVersion.V1_12_2),
+                new org.kylebeep.legacyconnector.loader.shim.ShimIndex(Map.of()), null);
+        assertTrue(remapper.map("bmg").endsWith("GuiContainer"), remapper.map("bmg"));
+        remapper.foreignLetters();
+        assertEquals("bmg", remapper.map("bmg"));
     }
 
     /** {@code () -> ...} for the game's ItemMeshDefinition (bfp, whose method is a): Forge named the method in the invokedynamic too. */

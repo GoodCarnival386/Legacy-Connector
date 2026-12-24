@@ -200,7 +200,7 @@ public final class LegacyJarTransformer {
     private Contents readPatched(LegacyJar jar, java.util.Set<String> others) throws IOException {
         Contents c = read(jar);
         // Forge gave obfuscated names their SRG names before any coremod or access transformer saw the class
-        c.notes.addAll(ObfuscatedNames.apply(jar, c.classes, others));
+        c.notes.addAll(ObfuscatedNames.apply(jar, c.classes, others, () -> c.foreignLetters[0] = true));
         if (accessTransformers != null && jar.version != LegacyVersion.V1_20_1) {
             int[] opened = {0};
             c.classes.replaceAll((name, bytes) -> {
@@ -309,7 +309,8 @@ public final class LegacyJarTransformer {
     }
 
     /** Raw contents of a legacy jar. */
-    private record Contents(Map<String, byte[]> classes, Map<String, byte[]> other, Manifest manifest, List<String> notes) {}
+    /** {@code foreignLetters}: one flag, set when the jar's obfuscated names are another release's. */
+    private record Contents(Map<String, byte[]> classes, Map<String, byte[]> other, Manifest manifest, List<String> notes, boolean[] foreignLetters) {}
 
     private static Contents read(LegacyJar jar) throws IOException {
         Map<String, byte[]> classes = new LinkedHashMap<>();
@@ -361,7 +362,7 @@ public final class LegacyJarTransformer {
         }
         if (jar.version == LegacyVersion.VB1_7_3) stripInstallRoot(classes, other);
         for (var e : jar.adoptedResources.entrySet()) other.putIfAbsent(e.getKey(), e.getValue());
-        return new Contents(classes, other, manifest, new ArrayList<>());
+        return new Contents(classes, other, manifest, new ArrayList<>(), new boolean[1]);
     }
 
     /**
@@ -605,6 +606,7 @@ public final class LegacyJarTransformer {
         if (jar.version == LegacyVersion.V1_20_1) return new Forge1201Transformer(shim).scan(jar);
         Contents c = readPatched(jar, ownedClasses);
         LegacyRemapper remapper = remapperFor(jar.version, jar.sourceVersion, null);
+        if (c.foreignLetters[0]) remapper.foreignLetters();
         notchLocals(c.classes, remapper);
         relocateBundled(jar, c.classes, remapper);
         // A provider's own classes win over optional versioned compatibility shims. Use the same
@@ -781,6 +783,7 @@ public final class LegacyJarTransformer {
         java.util.Set<String> others = new java.util.HashSet<>();
         for (ClassInfo peer : peers.values()) others.add(peer.originalName != null ? peer.originalName : peer.name);
         Contents contents = readPatched(jar, others);
+        if (contents.foreignLetters[0]) remapper.foreignLetters();
         Map<String, byte[]> classes = contents.classes;
         Map<String, byte[]> other = contents.other;
         Manifest manifest = contents.manifest;

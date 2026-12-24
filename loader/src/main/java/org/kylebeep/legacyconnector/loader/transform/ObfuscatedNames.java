@@ -34,6 +34,11 @@ final class ObfuscatedNames {
 
     /** {@code others}: the class names of the other jars of the set, for those in the default package. */
     static List<String> apply(LegacyJar jar, Map<String, byte[]> classes, Set<String> others) {
+        return apply(jar, classes, others, () -> {});
+    }
+
+    /** {@code foreign} hears when the letters are another release's: nothing after this step may read them by this version's table either. */
+    static List<String> apply(LegacyJar jar, Map<String, byte[]> classes, Set<String> others, Runnable foreign) {
         LegacyVersion family = jar.version.family();
         if (family != LegacyVersion.V1_7_10 && family != LegacyVersion.V1_12_2 || jar.version.numericIds()) return List.of();
         LegacyVersion built = jar.sourceVersion != null ? jar.sourceVersion : jar.version;
@@ -77,6 +82,7 @@ final class ObfuscatedNames {
         int[] members = {0, 0};
         for (String user : users.keySet()) count(classes.get(user), table, locals, others, members);
         if (members[1] * 100 < members[0] * KNOWN_PERCENT) {
+            foreign.run();
             return List.of("Names Minecraft by obfuscated names (" + first(named) + ") that are not those of " + built.id() + ": of " + members[0] + " members it uses the table has "
                     + members[1] + ", so they are left as they are");
         }
