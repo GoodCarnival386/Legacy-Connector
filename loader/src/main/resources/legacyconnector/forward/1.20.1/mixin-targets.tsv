@@ -643,6 +643,8 @@ S	net/minecraft/world/item/ItemStack	isDamageableItem	()Z	isDamageableItem	()Z	L
 # --- 1.16 DataPackRegistries.loadResources (stand-in ServerResources1165, run per server data load) passed the selected data packs to its resource manager
 # here; @ModifyArg on that list adds packs (a scripting mod's generated data packs) and its handler starts the mod's server-side work
 T	net/minecraft/server/packs/resources/ReloadableResourceManager	reload	(Ljava/util/concurrent/Executor;Ljava/util/concurrent/Executor;Ljava/util/List;Ljava/util/concurrent/CompletableFuture;)Ljava/util/concurrent/CompletableFuture;	org/kylebeep/legacyconnector/v1_16_5/migrate/ServerResources1165	reload
+# --- 1.18.2 StandardChatListener.handle (stand-in): the call of the chat method 1.19 dropped
+T	net/minecraft/client/gui/components/ChatComponent	enqueueMessage	(Lnet/minecraft/network/chat/Component;)V	org/kylebeep/legacyconnector/v1_18_2/client/StandardChatListener1182	enqueueMessage
 # --- 1.16 DataPackRegistries.loadResources (stand-in ServerResources1165, run per server data load) passed the selected data packs to its resource manager
 # here; @ModifyArg on that list adds packs (a scripting mod's generated data packs) and its handler starts the mod's server-side work
 # MapRenderer.MapInstance.draw: Forge 1.20.1 asked each decoration's render(int) before drawing its icon; 1.21.1 asks the NeoForge decoration renderers at

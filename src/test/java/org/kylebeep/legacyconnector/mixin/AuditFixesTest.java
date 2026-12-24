@@ -80,4 +80,12 @@ class AuditFixesTest {
         assertEquals(9, org.kylebeep.legacyconnector.v1_19_2.migrate.Gui1192.shownLevel(42, 9, 7));
         assertEquals(0, org.kylebeep.legacyconnector.v1_19_2.migrate.Gui1192.shownLevel(42, 0, 7));
     }
+
+    /** The system message's step makes the chat's own call, the player's one goes to the method the table names. */
+    @Test
+    void theHostedChatStepMakesTheOldCalls() throws IOException {
+        List<String> calls = calls("org/kylebeep/legacyconnector/v1_18_2/client/StandardChatListener1182", "handle");
+        assertTrue(calls.contains("net/minecraft/client/gui/components/ChatComponent.addMessage(Lnet/minecraft/network/chat/Component;)V"), calls.toString());
+        assertTrue(calls.contains("org/kylebeep/legacyconnector/v1_18_2/client/StandardChatListener1182.enqueueMessage(Lnet/minecraft/network/chat/Component;)V"), calls.toString());
+    }
 }
