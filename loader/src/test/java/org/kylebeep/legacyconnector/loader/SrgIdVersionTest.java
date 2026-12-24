@@ -171,13 +171,13 @@ class SrgIdVersionTest {
         String[] of1182 = {shared, upTo1182, in1182Only};
         assertNull(better(jar("a.jar", null, only1171, other1171), LegacyVersion.V1_20_1, "[1.19.3]", 44));
         assertNull(better(jar("b.jar", null, only1171, other1171), LegacyVersion.V1_20_1, "[1.19.4,1.20)", 43));
-        String old = System.getProperty("legacyconnector.mc1182");
-        System.setProperty("legacyconnector.mc1182", "false");
+        String old = LoaderFlags.MC1182.get();
+        LoaderFlags.MC1182.set("false");
         try {
             assertNull(better(jar("c.jar", null, of1182), LegacyVersion.V1_20_1, "[1.18.2,1.19)", 40));
         } finally {
-            if (old == null) System.clearProperty("legacyconnector.mc1182");
-            else System.setProperty("legacyconnector.mc1182", old);
+            if (old == null) LoaderFlags.MC1182.clear();
+            else LoaderFlags.MC1182.set(old);
         }
     }
 
