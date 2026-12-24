@@ -12,8 +12,9 @@ import java.util.concurrent.locks.ReentrantLock;
  * so they do not run at the same time.
  *
  * <p>The server thread may hold a mod's lock while it waits for a chunk that a worker generates with that mod's generator
- * (a command reading a far block): a worker that finds the lock held by a server thread that keeps waiting runs unlocked
- * instead of waiting for ever.
+ * (a command reading a far block, a spawner in a tick handler asking for the height of a new chunk). The old game generated that chunk in the middle
+ * of the call. So a thread that waits for a chunk lends the locks it holds ({@link #lending}): the workers run that mod's code meanwhile, one at a
+ * time. A worker that finds the lock held by a server thread that waits for anything else runs unlocked instead of waiting for ever.
  */
 public final class LegacyModLocks {
     private static final Map<Object, OwnedLock> LOCKS = new ConcurrentHashMap<>();
@@ -23,6 +24,8 @@ public final class LegacyModLocks {
     private static final class OwnedLock extends ReentrantLock {
         /** A generator found the server thread waiting with the lock in hand: until that thread lets go, the others need not find it out again. */
         volatile boolean keptByServer;
+        /** The workers' turns while the holder waits for a chunk: without it they would all run the mod's code at once. */
+        final ReentrantLock lent = new ReentrantLock(true);
 
         /** Fair: one generator after the other would keep the server thread waiting for a tick or chunk event. */
         OwnedLock() {
@@ -158,16 +161,53 @@ public final class LegacyModLocks {
         }
     }
 
+    /** The server thread while it waits for a chunk, else null. */
+    private static volatile Thread lender;
+
+    /** Runs {@code wait}, in which this thread waits for a chunk: what it holds is lent to the workers that make the chunk. */
+    public static void lending(Runnable wait) {
+        Thread previous = lender;
+        lender = Thread.currentThread();
+        try {
+            wait.run();
+        } finally {
+            lender = previous;
+        }
+    }
+
+    /**
+     * Takes a mod's turn for one of its event handlers: five seconds at most (a handler that waits on a chunk must not stop the game), at once when the
+     * holder waits for a chunk itself.
+     *
+     * @return what the caller unlocks afterwards, or null when the handler has to run without a lock
+     */
+    public static ReentrantLock forHandler(ReentrantLock lock) {
+        return turn(lock, TimeUnit.SECONDS.toNanos(5));
+    }
+
     private static void generating(ReentrantLock lock, Runnable body) {
-        boolean locked = false;
+        ReentrantLock locked = turn(lock, Long.MAX_VALUE);
+        try {
+            body.run();
+        } finally {
+            if (locked != null) locked.unlock();
+        }
+    }
+
+    /** Stands in line for {@code lock}, {@code limit} nanoseconds at most: the lock to give back, or null when the caller runs without one. */
+    private static ReentrantLock turn(ReentrantLock lock, long limit) {
+        long start = System.nanoTime();
         try {
             int parked = 0;
             while (true) {
                 if (((OwnedLock) lock).keptByServer && !lock.isHeldByCurrentThread()) break;
-                if (lock.tryLock(50, TimeUnit.MILLISECONDS)) {
-                    locked = true;
-                    break;
+                Thread lending = lender;
+                if (lending != null && lending != Thread.currentThread() && ((OwnedLock) lock).holder() == lending) {
+                    ReentrantLock lent = ((OwnedLock) lock).lent;
+                    return lent.tryLock(5, TimeUnit.SECONDS) ? lent : null;
                 }
+                if (lock.tryLock(50, TimeUnit.MILLISECONDS)) return lock;
+                if (System.nanoTime() - start >= limit) break;
                 // a server thread that holds the lock and keeps waiting (parked: for a chunk, perhaps this one) is not
                 // going to release it; one that is running (building CustomOreGen's wireframes) will
                 Thread holder = ((OwnedLock) lock).holder();
@@ -182,11 +222,7 @@ public final class LegacyModLocks {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }
-        try {
-            body.run();
-        } finally {
-            if (locked) lock.unlock();
-        }
+        return null;
     }
 
     private static boolean isServerThread(Thread thread) {
