@@ -69,6 +69,32 @@ class AbstractDefaults1201Test implements Opcodes {
     }
 
     /**
+     * Hex Casting 1.19.2's wall scroll: its own entity data calls super.defineSynchedData, which 1.20.1's HangingEntity had (empty) and 1.21.1's has not. A class
+     * whose mod ancestor has the method keeps its super call.
+     */
+    @Test
+    void aSuperCallOfAMethodTheGameNoLongerImplementsAsksTheDefault() {
+        String hanging = "net/minecraft/world/entity/decoration/HangingEntity", name = "defineSynchedData";
+        String desc = "(Lnet/minecraft/network/syncher/SynchedEntityData$Builder;)V";
+        ClassNode scroll = cls("test/WallScroll", hanging, 0), child = cls("test/ChildScroll", scroll.name, 0);
+        for (ClassNode c : List.of(scroll, child)) {
+            MethodNode m = new MethodNode(ACC_PROTECTED, name, desc, null, null);
+            m.visitVarInsn(ALOAD, 0);
+            m.visitVarInsn(ALOAD, 1);
+            m.visitMethodInsn(INVOKESPECIAL, c.superName, name, desc, false);
+            m.visitInsn(RETURN);
+            c.methods.add(m);
+        }
+        migrate(scroll, child);
+        MethodInsnNode call = onlyCall(find(scroll, name, desc));
+        assertEquals(INVOKESTATIC, call.getOpcode());
+        assertEquals(GAPS + ".defineSynchedData(Ljava/lang/Object;Lnet/minecraft/network/syncher/SynchedEntityData$Builder;)V", call.owner + "." + call.name + call.desc);
+        call = onlyCall(find(child, name, desc));
+        assertEquals(INVOKESPECIAL, call.getOpcode());
+        assertEquals(scroll.name, call.owner);
+    }
+
+    /**
      * An item that is also a Container (its own inventory) inherits two defaults of getMaxStackSize(ItemStack) in 1.21.1 (Container's is new, the item
      * extension's was the only one in 1.20.1): the class gets the item's answer. A plain Container and an item whose ancestor answers it get nothing.
      */
@@ -243,5 +269,104 @@ class AbstractDefaults1201Test implements Opcodes {
         boolean wraps = false;
         for (AbstractInsnNode in : get.instructions) wraps |= in instanceof MethodInsnNode mi && mi.owner.equals(GAPS) && mi.name.equals("recipeHolder");
         assertTrue(wraps, "the old result is wrapped in a holder");
+    }
+
+    /** A row whose super column says none: the helper is no old body, so the class's own super call stays. */
+    @Test
+    void aSuperCallOfARowThatSaysNoneStays() {
+        Mc1201Tables t = Mc1201Tables.forSource("1.14.4");
+        int seen = 0;
+        for (Mc1201Tables.Default d : t.defaults) {
+            if (!"none".equals(d.superHelper())) continue;
+            seen++;
+            ClassNode own = cls("test/None" + seen, d.owner(), 0);
+            MethodNode m = new MethodNode(ACC_PUBLIC, d.name(), d.desc(), null, null);
+            m.visitVarInsn(ALOAD, 0);
+            int slot = 1;
+            for (org.objectweb.asm.Type a : org.objectweb.asm.Type.getArgumentTypes(d.desc())) {
+                m.visitVarInsn(a.getOpcode(ILOAD), slot);
+                slot += a.getSize();
+            }
+            m.visitMethodInsn(INVOKESPECIAL, d.owner(), d.name(), d.desc(), false);
+            m.visitInsn(org.objectweb.asm.Type.getReturnType(d.desc()).getOpcode(IRETURN));
+            own.methods.add(m);
+            Mc1201Hierarchy h = new Mc1201Hierarchy();
+            h.add(own);
+            Mc1201Migration.defaultSuperCalls(own, h, t, new Mc1201Migration.Counts());
+            MethodInsnNode call = onlyCall(m);
+            assertEquals(INVOKESPECIAL, call.getOpcode(), d.owner() + "." + d.name());
+            assertEquals(d.owner(), call.owner);
+        }
+        assertTrue(seen > 0, "no row says none");
+    }
+
+    /** The parent has no shift-click of its own and gets the default first; the child's super call reaches the old body all the same. */
+    @Test
+    void aDefaultTheParentGotIsNoBodyForASuperCall() {
+        String desc = "(Lnet/minecraft/world/entity/player/Player;I)Lnet/minecraft/world/item/ItemStack;";
+        for (String version : new String[] {"1.16.5", "1.18.2"}) {
+            ClassNode parent = cls("test/ParentMenu", "net/minecraft/world/inventory/AbstractContainerMenu", 0);
+            ClassNode child = cls("test/ChildMenu", parent.name, 0);
+            MethodNode m = new MethodNode(ACC_PUBLIC, "quickMoveStack", desc, null, null);
+            m.visitVarInsn(ALOAD, 0);
+            m.visitVarInsn(ALOAD, 1);
+            m.visitVarInsn(ILOAD, 2);
+            m.visitMethodInsn(INVOKESPECIAL, parent.name, "quickMoveStack", desc, false);
+            m.visitInsn(ARETURN);
+            child.methods.add(m);
+            Mc1201Hierarchy h = new Mc1201Hierarchy();
+            h.add(parent);
+            h.add(child);
+            for (ClassNode c : List.of(parent, child)) Mc1201Migration.apply(c, h, Mc1201Tables.forSource(version));
+            assertEquals("quickMoveStack", onlyCall(find(parent, "quickMoveStack", desc)).name, "a menu that never wrote it moves nothing");
+            MethodInsnNode call = onlyCall(m);
+            assertEquals(INVOKESTATIC, call.getOpcode(), version);
+            assertEquals("superQuickMoveStack", call.name);
+        }
+    }
+
+    /** A mod's tank with Forge's one-argument save methods: NeoForge's callers (and the layer's, through FluidTank) reach them. */
+    @Test
+    void aTanksOwnSaveMethodsAreReachedInNeoForgesShape() {
+        String tank = "net/neoforged/neoforge/fluids/capability/templates/FluidTank", tag = "Lnet/minecraft/nbt/CompoundTag;";
+        String provider = "Lnet/minecraft/core/HolderLookup$Provider;";
+        ClassNode scaled = cls("test/ScaledTank", tank, 0), reader = cls("test/ReaderTank", tank, 0);
+        method(scaled, "writeToNBT", "(" + tag + ")" + tag, ARETURN);
+        method(scaled, "readFromNBT", "(" + tag + ")L" + tank + ";", ARETURN);
+        method(reader, "readFromNBT", "(" + tag + ")L" + tank + ";", ARETURN);
+        migrate(scaled, reader);
+        for (ClassNode c : List.of(scaled, reader)) {
+            MethodNode read = find(c, "readFromNBT", "(" + provider + tag + ")L" + tank + ";");
+            assertNotNull(read, c.name);
+            assertTrue(calls(read).contains(c.name + ".readFromNBT(" + tag + ")L" + tank + ";"), calls(read).toString());
+        }
+        MethodNode write = find(scaled, "writeToNBT", "(" + provider + tag + ")" + tag);
+        assertTrue(calls(write).contains("test/ScaledTank.writeToNBT(" + tag + ")" + tag), calls(write).toString());
+        assertNull(find(reader, "writeToNBT", "(" + provider + tag + ")" + tag), "it never wrote one");
+    }
+
+    private static List<String> calls(MethodNode m) {
+        List<String> out = new java.util.ArrayList<>();
+        for (AbstractInsnNode in : m.instructions) if (in instanceof MethodInsnNode mi) out.add(mi.owner + "." + mi.name + mi.desc);
+        return out;
+    }
+
+    /** A humanoid renderer of 1.19.2 or older that asks its super class for the texture: steve, which the class answered until 1.19.3. */
+    @Test
+    void aHumanoidRenderersSuperTextureIsTheOldOne() {
+        String owner = "net/minecraft/client/renderer/entity/HumanoidMobRenderer", desc = "(Lnet/minecraft/world/entity/Mob;)Lnet/minecraft/resources/ResourceLocation;";
+        ClassNode own = cls("test/OwnRenderer", owner, 0);
+        MethodNode m = new MethodNode(ACC_PUBLIC, "getTextureLocation", desc, null, null);
+        m.visitVarInsn(ALOAD, 0);
+        m.visitVarInsn(ALOAD, 1);
+        m.visitMethodInsn(INVOKESPECIAL, owner, "getTextureLocation", desc, false);
+        m.visitInsn(ARETURN);
+        own.methods.add(m);
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(own);
+        Mc1201Migration.apply(own, h, Mc1201Tables.forSource("1.19.2"));
+        // (between the marks of a super call: SuperCalls)
+        assertTrue(calls(m).stream().anyMatch(c -> c.contains("ClientGaps1192.humanoidTexture(")), calls(m).toString());
+        for (AbstractInsnNode in : m.instructions) assertTrue(!(in instanceof MethodInsnNode mi) || mi.getOpcode() != INVOKESPECIAL, "a super call is left");
     }
 }

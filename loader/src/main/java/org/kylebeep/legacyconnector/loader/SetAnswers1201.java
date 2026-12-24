@@ -9,9 +9,16 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.HexFormat;
+import java.util.IdentityHashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
 import org.kylebeep.legacyconnector.loader.meta.ModMetadataGenerator;
@@ -58,6 +65,7 @@ public final class SetAnswers1201 implements TranslationDeps.Answers {
     private final Path cache;
     private final String build;
     private final Runnable heartbeat;
+    private final int threads;
     private Map<String, String> peers;
     private Map<String, Map<String, List<Set<String>>>> mixins;
     /** The jars that could not be read, per kind of reading, with their stamps: part of every answer that needed it, as what they hold is not known. */
@@ -69,12 +77,18 @@ public final class SetAnswers1201 implements TranslationDeps.Answers {
      * @param cache the translation cache; what is read from a jar's code is kept in folders of it, by the jar's digest and {@code build}
      */
     public SetAnswers1201(LegacyJarTransformer transformer, Supplier<List<LegacyJar>> jars, Digest digest, Path cache, String build, Runnable heartbeat) {
+        // half the translation threads: those wait for the first answer, but each still holds the classes of its jar
+        this(transformer, jars, digest, cache, build, heartbeat, Math.max(1, TranslationPool.defaultThreads(Integer.MAX_VALUE) / 2));
+    }
+
+    SetAnswers1201(LegacyJarTransformer transformer, Supplier<List<LegacyJar>> jars, Digest digest, Path cache, String build, Runnable heartbeat, int threads) {
         this.transformer = transformer;
         this.jars = jars;
         this.digest = digest;
         this.cache = cache;
         this.build = Integer.toHexString(build.hashCode());
         this.heartbeat = heartbeat;
+        this.threads = threads;
     }
 
     /** What every 1.20.1 translation reads without asking, besides the loader build, the shim index and the switches ({@code LegacyModLocator.cacheDigest}). */
@@ -251,37 +265,82 @@ public final class SetAnswers1201 implements TranslationDeps.Answers {
                 + (jar.droppedClasses.isEmpty() ? "" : "/" + TranslationDeps.digest(jar.droppedClasses.toString()));
     }
 
-    /** What {@code read} says about each jar, read from its code once and then from {@code cache/<folder>/}. */
+    /**
+     * What {@code read} says about each jar, read from its code once and then from {@code cache/<folder>/}. The jars are read on several threads, each with
+     * the recorder of its own jar; the results and the jars that could not be read are taken in the order of the set, so the answer is that of one thread.
+     */
     private List<List<String>> facts(String folder, Facts read) {
         Path dir = cache.resolve(folder);
+        List<LegacyJar> set = jars.get();
         List<List<String>> all = new ArrayList<>();
-        Set<Path> used = new HashSet<>();
-        for (LegacyJar jar : jars.get()) {
-            try {
-                Path file = dir.resolve(TranslationDeps.digest(stamp(jar)) + "-" + build + ".txt");
-                used.add(file);
-                List<String> facts = kept(file);
-                if (facts == null) {
-                    heartbeat.run();
-                    // the native mods decide which nested jars a scan counts: what it asked them is kept with the facts
-                    TranslationDeps asked = new TranslationDeps(null);
-                    facts = new ArrayList<>(asked.during(() -> read.of(jar)));
-                    for (var e : asked.answers().entrySet()) facts.add(ASKED + e.getKey() + "\t" + e.getValue());
-                    Files.createDirectories(dir);
-                    Path tmp = Files.createTempFile(dir, "facts", ".tmp");
-                    Files.write(tmp, facts, StandardCharsets.UTF_8);
-                    Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+        Map<Path, Future<List<String>>> reading = new LinkedHashMap<>(); // two jars with one content share a file: read once
+        AtomicInteger scanned = new AtomicInteger();
+        long start = System.nanoTime();
+        ClassLoader loader = Thread.currentThread().getContextClassLoader();
+        int count = Math.max(1, Math.min(threads, set.size()));
+        ExecutorService pool = Executors.newFixedThreadPool(count, r -> {
+            Thread t = new Thread(() -> {
+                BUILDING.set(true);
+                r.run();
+            }, "Legacy Connector 1.20.1 facts");
+            t.setDaemon(true);
+            t.setContextClassLoader(loader);
+            return t;
+        });
+        try {
+            Map<LegacyJar, Path> files = new IdentityHashMap<>();
+            Map<LegacyJar, Exception> unstamped = new IdentityHashMap<>();
+            for (LegacyJar jar : set) {
+                try {
+                    Path file = dir.resolve(TranslationDeps.digest(stamp(jar)) + "-" + build + ".txt");
+                    files.put(jar, file);
+                    reading.computeIfAbsent(file, f -> pool.submit(() -> factsOf(jar, f, read, scanned)));
+                } catch (IOException | RuntimeException e) {
+                    unstamped.put(jar, e);
                 }
-                all.add(facts.stream().filter(l -> !l.startsWith(ASKED)).toList());
-            } catch (Exception e) {
-                unread(jar, folder, e);
             }
+            for (LegacyJar jar : set) {
+                Path file = files.get(jar);
+                if (file == null) unread(jar, folder, unstamped.get(jar));
+                else {
+                    try {
+                        all.add(reading.get(file).get());
+                    } catch (ExecutionException e) {
+                        if (e.getCause() instanceof Error error) throw error;
+                        unread(jar, folder, (Exception) e.getCause());
+                    }
+                }
+            }
+        } catch (InterruptedException e) {
+            throw new IllegalStateException(e); // nobody interrupts the thread of apart()
+        } finally {
+            pool.shutdownNow();
+        }
+        if (scanned.get() > 0) {
+            LOG.info("Legacy Connector: read the {} of {} jar(s) in {} ms on {} thread(s)", folder, scanned.get(), (System.nanoTime() - start) / 1_000_000, count);
         }
         try (Stream<Path> files = Files.isDirectory(dir) ? Files.list(dir) : Stream.empty()) {
-            for (Path p : files.toList()) if (!used.contains(p)) Files.deleteIfExists(p);
+            for (Path p : files.toList()) if (!reading.containsKey(p)) Files.deleteIfExists(p);
         } catch (IOException e) {
             LOG.debug("Legacy Connector: could not prune {}", dir, e);
         }
         return all;
+    }
+
+    private List<String> factsOf(LegacyJar jar, Path file, Facts read, AtomicInteger scanned) throws Exception {
+        List<String> facts = kept(file);
+        if (facts == null) {
+            heartbeat.run();
+            scanned.incrementAndGet();
+            // the native mods decide which nested jars a scan counts: what it asked them is kept with the facts
+            TranslationDeps asked = new TranslationDeps(null);
+            facts = new ArrayList<>(asked.during(() -> read.of(jar)));
+            for (var e : asked.answers().entrySet()) facts.add(ASKED + e.getKey() + "\t" + e.getValue());
+            Files.createDirectories(file.getParent());
+            Path tmp = Files.createTempFile(file.getParent(), "facts", ".tmp");
+            Files.write(tmp, facts, StandardCharsets.UTF_8);
+            Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+        }
+        return facts.stream().filter(l -> !l.startsWith(ASKED)).toList();
     }
 }

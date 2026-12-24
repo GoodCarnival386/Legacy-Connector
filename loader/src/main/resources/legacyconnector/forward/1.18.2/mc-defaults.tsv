@@ -1,7 +1,7 @@
 # 1.18.2 -> 1.19.2 (forward stage B). Methods 1.21.1 declares abstract that a 1.18.2 class never had to write; columns as in
 # forward/1.20.1/mc-defaults.tsv (owner, name, descriptor, static helper taking the receiver as Object then the parameters, requires).
 # --- a menu without its own shift-click
-net/minecraft/world/inventory/AbstractContainerMenu	quickMoveStack	(Lnet/minecraft/world/entity/player/Player;I)Lnet/minecraft/world/item/ItemStack;	org/kylebeep/legacyconnector/v1_18_2/migrate/AbstractGaps1182.quickMoveStack	-
+net/minecraft/world/inventory/AbstractContainerMenu	quickMoveStack	(Lnet/minecraft/world/entity/player/Player;I)Lnet/minecraft/world/item/ItemStack;	org/kylebeep/legacyconnector/v1_18_2/migrate/AbstractGaps1182.quickMoveStack	-	-	org/kylebeep/legacyconnector/v1_18_2/migrate/AbstractGaps1182.superQuickMoveStack
 # --- a block on the faces of its neighbours (glow lichen and its kin)
 net/minecraft/world/level/block/MultifaceBlock	getSpreader	()Lnet/minecraft/world/level/block/MultifaceSpreader;	org/kylebeep/legacyconnector/v1_18_2/migrate/AbstractGaps1182.getSpreader	-
 # --- a mod's own level: 1.19 gave its sounds a seed

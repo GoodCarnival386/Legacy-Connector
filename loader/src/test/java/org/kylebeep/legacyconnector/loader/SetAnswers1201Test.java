@@ -119,6 +119,39 @@ class SetAnswers1201Test {
         assertEquals(again, launch(m).answer("mixin-adds", "game/Level extra()V"));
     }
 
+    /** Every file of the kept facts with its content, and the answers, for one reading thread or several. */
+    private List<String> readOn(int threads, String cache, LegacyJar... jars) throws Exception {
+        ShimIndex index = ShimIndex.read(new ByteArrayInputStream(new byte[0]));
+        SetAnswers1201 answers = new SetAnswers1201(new LegacyJarTransformer(index, SetAnswers1201Test.class.getClassLoader()), () -> List.of(jars),
+                p -> SplitPackageResolver.sha256().digest(Files.readAllBytes(p)), dir.resolve(cache), "test", () -> {}, threads);
+        List<String> out = new java.util.ArrayList<>();
+        out.add(answers.answer("mixin-adds", "game/Level"));
+        out.add(answers.answer("mixin-adds", "game/Level extra7()V"));
+        out.add(String.valueOf(answers.runtimeProviders()));
+        try (var files = Files.walk(dir.resolve(cache))) {
+            for (Path f : files.filter(Files::isRegularFile).sorted().toList()) out.add(dir.resolve(cache).relativize(f) + "=" + Files.readString(f));
+        }
+        return out;
+    }
+
+    @Test void severalReadingThreadsGiveTheAnswersAndTheFilesOfOne() throws Exception {
+        List<LegacyJar> jars = new java.util.ArrayList<>();
+        for (int i = 0; i < 24; i++) jars.add(mixinJar("m" + i + ".jar", "m" + i % 20 + "/x/LevelMixin", "game/Level", "extra" + i));
+        Files.copy(dir.resolve("m3.jar"), dir.resolve("copy.jar")); // the same content twice: one file of facts
+        LegacyJar copy = new LegacyJar(dir.resolve("copy.jar"));
+        copy.version = LegacyVersion.V1_20_1;
+        jars.add(copy);
+        Files.write(dir.resolve("broken.jar"), new byte[] {1, 2, 3});
+        LegacyJar broken = new LegacyJar(dir.resolve("broken.jar"));
+        broken.version = LegacyVersion.V1_20_1;
+        jars.add(5, broken);
+        LegacyJar[] set = jars.toArray(new LegacyJar[0]);
+        List<String> one = readOn(1, "one", set), many = readOn(8, "many", set);
+        assertEquals(one, many);
+        assertTrue(one.get(0).contains("unread") && one.get(0).contains("broken.jar"), one.get(0));
+        assertEquals(2 + 1 + 2 * 24, one.size(), "one file per content and kind, none for the jar that cannot be read");
+    }
+
     @Test void aMixinAddsWhatItsInterfacesDeclare() throws Exception {
         ClassWriter api = new ClassWriter(0);
         api.visit(Opcodes.V17, Opcodes.ACC_PUBLIC | Opcodes.ACC_INTERFACE | Opcodes.ACC_ABSTRACT, "k/Api", null, "java/lang/Object", null);
