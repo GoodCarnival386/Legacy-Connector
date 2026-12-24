@@ -617,6 +617,9 @@
   ],
   "client": [
     "DebugRenderer1122Mixin",
+    "BlockModelNormals1201Mixin",
+    "FaceBakeryNormals1201Mixin",
+    "ExtraFaceDataNormals1201Mixin",
     "LayerDefinitionsLaterNamesMixin",
     "PageButtonDrawLegacy1201Mixin",
     "SignRendererMaterialLegacy1192Mixin",
