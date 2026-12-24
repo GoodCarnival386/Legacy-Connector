@@ -41,11 +41,25 @@ public final class KeyNames1192 {
     static Component named(String mapping) {
         var minecraft = net.minecraft.client.Minecraft.getInstance();
         if (minecraft == null || minecraft.options == null) return null;
-        for (KeyMapping k : minecraft.options.keyMappings) {
-            if (k.getName().equals(mapping)) return message(k);
-        }
-        return null;
+        KeyMapping key = byName(minecraft.options.keyMappings).get(mapping);
+        return key == null ? null : message(key);
     }
+
+    /** The game's keys by name; a text asks each time it is drawn. */
+    static java.util.Map<String, KeyMapping> byName(KeyMapping[] keys) {
+        ByName known = byName;
+        // a key added to the options makes a new array
+        if (known == null || known.keys != keys) {
+            java.util.Map<String, KeyMapping> names = new java.util.HashMap<>();
+            for (KeyMapping k : keys) names.putIfAbsent(k.getName(), k);
+            byName = known = new ByName(keys, names);
+        }
+        return known.names;
+    }
+
+    private record ByName(KeyMapping[] keys, java.util.Map<String, KeyMapping> names) {}
+
+    private static volatile ByName byName;
 
     /** {@code KeyMapping.getTranslatedKeyMessage()}: with Forge's "CTRL + " in front; a mod's own key class that answers itself is asked. */
     public static Component message(KeyMapping mapping) {
