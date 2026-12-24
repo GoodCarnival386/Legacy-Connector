@@ -38,13 +38,18 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
         var all = new java.util.ArrayList<net.minecraft.core.Registry<?>>();
         net.minecraft.core.registries.BuiltInRegistries.REGISTRY.forEach(all::add);
         all.add(wolves.freeze());
-        registries = new net.minecraft.core.RegistryAccess.ImmutableRegistryAccess(all).freeze();
+        registries = new net.minecraft.core.RegistryAccess.ImmutableRegistryAccess(all); // not frozen: that would close the game's registries for later tests
         return this;
     }
 
     @Override
     public net.minecraft.world.flag.FeatureFlagSet enabledFeatures() {
         return net.minecraft.world.flag.FeatureFlags.DEFAULT_FLAGS;
+    }
+
+    @Override
+    public java.util.List<net.minecraft.server.level.ServerPlayer> players() {
+        return java.util.List.of();
     }
 
     @Override
