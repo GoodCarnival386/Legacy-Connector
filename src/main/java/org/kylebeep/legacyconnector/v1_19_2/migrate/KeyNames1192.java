@@ -37,9 +37,23 @@ public final class KeyNames1192 {
         return layout == null ? Component.translatable(key) : Component.literal(layout);
     }
 
+    /** What a text that names a key ({@code Component.keybind}) showed for the key it finds now, or null when there is none. */
+    static Component named(String mapping) {
+        var minecraft = net.minecraft.client.Minecraft.getInstance();
+        if (minecraft == null || minecraft.options == null) return null;
+        for (KeyMapping k : minecraft.options.keyMappings) {
+            if (k.getName().equals(mapping)) return message(k);
+        }
+        return null;
+    }
+
     /** {@code KeyMapping.getTranslatedKeyMessage()}: with Forge's "CTRL + " in front; a mod's own key class that answers itself is asked. */
     public static Component message(KeyMapping mapping) {
-        if (OWN.get(mapping.getClass())) return mapping.getTranslatedKeyMessage();
+        return OWN.get(mapping.getClass()) ? mapping.getTranslatedKeyMessage() : superMessage(mapping);
+    }
+
+    /** {@code super.getTranslatedKeyMessage()} in a mod's own key class. */
+    public static Component superMessage(KeyMapping mapping) {
         InputConstants.Key key = mapping.getKey();
         return mapping.getKeyModifier().getCombinedName(key, () -> displayName(key));
     }

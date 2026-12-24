@@ -32,8 +32,8 @@ class OldScreenLookMixinTest {
     @Test
     void aListsRowsStandFromTheWidthItWasBuiltWith(@TempDir Path dir) throws Exception {
         ClassNode n = applied(dir, "AbstractSelectionListLookLegacy1201Mixin", "net.minecraft.client.gui.components.AbstractSelectionList");
-        for (String m : List.of("getRowLeft", "getEntryAtPosition"))
-            assertEquals(1, method(n, m).stream().filter(c -> c.contains("legacyconnector$rowMiddle")).count(), m + " " + method(n, m));
+        for (String m : List.of("getRowLeft", "getEntryAtPosition", "renderSelection"))
+            assertEquals(m.equals("renderSelection") ? 2 : 1, method(n, m).stream().filter(c -> c.contains("legacyconnector$rowMiddle")).count(), m + " " + method(n, m));
         assertEquals(List.of("getHeight"), method(n, "legacyconnector$oldHeight").stream().filter("getHeight"::equals).toList());
     }
 

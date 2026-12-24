@@ -88,8 +88,8 @@ public abstract class AbstractSelectionListLookLegacy1201Mixin implements Legacy
         return legacyconnector$width >= 0;
     }
 
-    /** The rows stood, and were found under the mouse, from the middle of the width the list was built with, whatever its right edge (1.14.4 to 1.20.1). */
-    @ModifyExpressionValue(method = {"getRowLeft", "getEntryAtPosition"}, at = @At(value = "FIELD",
+    /** The rows and the box around the chosen one stood, and rows were found under the mouse, from the middle of the width the list was built with, whatever its right edge (1.14.4 to 1.20.1). */
+    @ModifyExpressionValue(method = {"getRowLeft", "getEntryAtPosition", "renderSelection"}, at = @At(value = "FIELD",
             target = "Lnet/minecraft/client/gui/components/AbstractSelectionList;width:I"))
     private int legacyconnector$rowMiddle(int width) {
         return legacyconnector$width >= 0 ? legacyconnector$width : width;

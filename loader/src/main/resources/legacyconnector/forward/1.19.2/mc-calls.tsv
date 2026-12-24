@@ -2227,3 +2227,5 @@ net/minecraft/server/packs/repository/FolderRepositorySource	<init>	(Ljava/io/Fi
 # a key's name was the keyboard layout's own ("g"); 1.20.1 is the first to turn it into capitals
 net/minecraft/client/KeyMapping	getTranslatedKeyMessage	()Lnet/minecraft/network/chat/Component;@virtual	org/kylebeep/legacyconnector/v1_19_2/migrate/KeyNames1192	message	-
 com/mojang/blaze3d/platform/InputConstants$Key	getDisplayName	()Lnet/minecraft/network/chat/Component;@virtual	org/kylebeep/legacyconnector/v1_19_2/migrate/KeyNames1192	displayName	-
+net/minecraft/client/KeyMapping	getTranslatedKeyMessage	()Lnet/minecraft/network/chat/Component;@special	org/kylebeep/legacyconnector/v1_19_2/migrate/KeyNames1192	superMessage	-
+net/minecraft/network/chat/Component	keybind	(Ljava/lang/String;)Lnet/minecraft/network/chat/MutableComponent;	org/kylebeep/legacyconnector/v1_19_2/migrate/KeyText1192	keybind	-

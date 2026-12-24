@@ -70,7 +70,8 @@ Switch: `versions.minecraft1192` (default `true`; [Configuration](Configuration.
 - Forge 43 to 47 (`forge-members.tsv`): `ForgeMod.REACH_DISTANCE` / `ATTACK_RANGE` -> `BLOCK_REACH` / `ENTITY_REACH`; the capability constants
   (`ITEM_HANDLER_CAPABILITY` -> `ITEM_HANDLER`, ...); `RegisterParticleProvidersEvent.register` overloads -> `registerSpriteSet` / `registerSpecial`.
 - Key names (1.14.4 to 1.19.2): the game showed a letter key by the keyboard layout's own name ("g"); newer versions show a capital. What a mod asks for
-  (`KeyMapping.getTranslatedKeyMessage`, `InputConstants.Key.getDisplayName`) has the old name (`KeyNames1192`), the game's own screens keep theirs.
+  (`KeyMapping.getTranslatedKeyMessage`, `InputConstants.Key.getDisplayName`) has the old name (`KeyNames1192`), the game's own screens keep theirs. A text a
+  mod makes with `Component.keybind` too (`KeyText1192`), unless it came over the network or from a file.
 
 Not covered by stage 1: writes to `Entity.level` (no public setter in 1.21.1), the `Level` constructor, `ItemEntity` owner/thrower, the 1.19.2
 `ServerPlayer`/`Player` constructors with `ProfilePublicKey`, `LocalPlayer.commandSigned`.
