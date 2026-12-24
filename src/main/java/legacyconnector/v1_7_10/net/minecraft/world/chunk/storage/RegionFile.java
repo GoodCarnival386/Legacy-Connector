@@ -160,7 +160,7 @@ public class RegionFile {
     /** A stream whose content is compressed and stored as the chunk when it is closed. */
     public DataOutputStream getChunkDataOutputStream(int x, int z) {
         if (outOfBounds(x, z)) return null;
-        return OldChunkFormat.writing(new DataOutputStream(new DeflaterOutputStream(new ChunkBuffer(x, z))));
+        return OldChunkFormat.writing(fileName, new DataOutputStream(new DeflaterOutputStream(new ChunkBuffer(x, z))));
     }
 
     private class ChunkBuffer extends ByteArrayOutputStream {

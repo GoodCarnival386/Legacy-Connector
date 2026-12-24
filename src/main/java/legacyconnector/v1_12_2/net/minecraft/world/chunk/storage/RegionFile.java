@@ -76,7 +76,7 @@ public class RegionFile {
         if (x < 0 || x >= 32 || z < 0 || z >= 32) return null;
         try {
             boolean live = mcc$liveElseOpen();
-            if (mcc$modern != null) return OldChunkFormat.writing(mcc$modern.getChunkDataOutputStream(new net.minecraft.world.level.ChunkPos(x, z)));
+            if (mcc$modern != null) return OldChunkFormat.writing(fileName, mcc$modern.getChunkDataOutputStream(new net.minecraft.world.level.ChunkPos(x, z)));
             mcc$warn(live ? "the game writes it itself" : "the file cannot be opened", null);
         } catch (java.io.IOException | RuntimeException e) {
             mcc$warn("the file cannot be written", e);

@@ -8,6 +8,7 @@ import java.io.DataOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.util.Arrays;
+import java.util.Set;
 import java.util.function.ToIntFunction;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
@@ -30,7 +31,8 @@ import net.minecraft.world.level.chunk.status.ChunkStatus;
  * tag, sections with block numbers and metadata, one biome number per column. Only what a mod reads is translated, never the file.
  *
  * <p>The old world was 256 blocks high from 0 on: what lies below or above is left out. {@code Entities} is empty, as entities have files of their own now,
- * and {@code TileTicks} is missing, as it was for a chunk without any; {@code TileEntities} holds the block entities as the present game saves them. A block
+ * and {@code TileTicks} is missing, as it was for a chunk without any; {@code TileEntities} holds the block entities as the present game saves them. What a
+ * mod put into the chunk's data as it was saved (Forge's {@code ChunkDataEvent}) is where the mod put it, beside {@code Level} or in it. A block
  * number above 4095, which the old game did not have, puts its highest bits in {@code Add2}, the name map mods know from the mods that raised that limit.
  *
  * <p>A backup mod copies chunks from one region file into another. The chunk it reads therefore carries the present game's data along ({@link #SAVED}), and
@@ -42,9 +44,16 @@ public final class OldChunkFormat {
     public static final int VERSION_1122 = 1343;
     /** Beside {@code Level}: the bytes the chunk was made from. A byte array, which every reader of the old data format knows. */
     private static final String SAVED = "legacyconnector:saved";
-    /** Beside it: {@code Level}'s hash, to see whether the mod changed something. */
+    /** Beside it: the hash of all the rest, to see whether the mod changed something. */
     private static final String SAVED_HASH = "legacyconnector:saved_hash";
-    private static volatile boolean told, toldChanged;
+    /** What the present game and NeoForge write into a chunk ({@code ChunkSerializer.write}); every other tag is a mod's own. */
+    private static final Set<String> TODAYS = Set.of("DataVersion", "xPos", "yPos", "zPos", "LastUpdate", "InhabitedTime", "Status", "blending_data",
+            "below_zero_retrogen", "UpgradeData", "sections", "isLightOn", "block_entities", "entities", "CarvingMasks", "block_ticks", "fluid_ticks",
+            "PostProcessing", "Heightmaps", "structures", net.neoforged.neoforge.common.world.LevelChunkAuxiliaryLightManager.LIGHT_NBT_KEY,
+            net.neoforged.neoforge.attachment.AttachmentHolder.ATTACHMENTS_NBT_KEY);
+    private static volatile boolean told;
+    /** The files a mod's change was left out of: one line in the log for each. */
+    private static final Set<File> TOLD_CHANGED = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     private final int dataVersion;
     private final ToIntFunction<BlockState> numbers;
@@ -75,8 +84,9 @@ public final class OldChunkFormat {
             try {
                 CompoundTag old = convert(NbtIo.read(new DataInputStream(new ByteArrayInputStream(data)), NbtAccounter.unlimitedHeap()));
                 if (old != null) {
+                    int hash = old.hashCode();
                     old.putByteArray(SAVED, data);
-                    old.putInt(SAVED_HASH, old.getCompound("Level").hashCode());
+                    old.putInt(SAVED_HASH, hash);
                     var out = new ByteArrayOutputStream();
                     NbtIo.write(old, new DataOutputStream(out));
                     data = out.toByteArray();
@@ -91,9 +101,9 @@ public final class OldChunkFormat {
 
     /**
      * What a mod writes a chunk to: once closed, {@code out} gets the data and is closed. A chunk that came from {@link #read} is stored as the present game
-     * saved it. A change the mod made in it is not (the log says so once): the old shape lacks too much for the present game to take it back.
+     * saved it. A change the mod made in it is not (the log says so once a file): the old shape lacks too much for the present game to take it back.
      */
-    public static DataOutputStream writing(DataOutputStream out) {
+    public static DataOutputStream writing(File file, DataOutputStream out) {
         if (out == null) return null;
         return new DataOutputStream(new ByteArrayOutputStream() {
             private boolean closed;
@@ -103,7 +113,7 @@ public final class OldChunkFormat {
                 if (closed) return;
                 closed = true;
                 byte[] data = toByteArray();
-                byte[] saved = saved(data);
+                byte[] saved = saved(file, data);
                 try (out) {
                     out.write(saved == null ? data : saved);
                 }
@@ -112,7 +122,7 @@ public final class OldChunkFormat {
     }
 
     /** The present game's data a translated chunk carries, null for anything else. */
-    private static byte[] saved(byte[] data) {
+    private static byte[] saved(File file, byte[] data) {
         if (data.length < 4 || data[0] != Tag.TAG_COMPOUND || data[1] != 0 || data[2] != 0) return null;
         CompoundTag chunk;
         try {
@@ -121,12 +131,20 @@ public final class OldChunkFormat {
             return null; // a mod's own data
         }
         if (!chunk.contains(SAVED, Tag.TAG_BYTE_ARRAY)) return null;
-        if (!toldChanged && chunk.getInt(SAVED_HASH) != chunk.getCompound("Level").hashCode()) {
-            toldChanged = true;
-            LOG.warn("A mod's change in the saved chunk {}, {} is left out, the chunk is written as the game saved it (told once)",
-                    chunk.getCompound("Level").getInt("xPos"), chunk.getCompound("Level").getInt("zPos"));
+        byte[] saved = chunk.getByteArray(SAVED);
+        if (changed(chunk) && TOLD_CHANGED.add(file)) {
+            LOG.warn("A mod's change in the saved chunk {}, {} is left out of {}, the chunk is written as the game saved it (told once a file)",
+                    chunk.getCompound("Level").getInt("xPos"), chunk.getCompound("Level").getInt("zPos"), file.getName());
         }
-        return chunk.getByteArray(SAVED);
+        return saved;
+    }
+
+    /** Whether a mod changed a chunk it got from {@link #read}, in {@code Level} or beside it. Takes the marks out of it. */
+    static boolean changed(CompoundTag chunk) {
+        int hash = chunk.getInt(SAVED_HASH);
+        chunk.remove(SAVED);
+        chunk.remove(SAVED_HASH);
+        return chunk.hashCode() != hash;
     }
 
     /** The old shape of {@code chunk}, or null when it is not a chunk of a newer game. */
@@ -171,6 +189,13 @@ public final class OldChunkFormat {
         CompoundTag root = new CompoundTag();
         root.put("Level", level);
         if (dataVersion != 0) root.putInt("DataVersion", dataVersion);
+        for (String key : chunk.getAllKeys()) {
+            if (key.equals("Level") && chunk.get(key) instanceof CompoundTag own) {
+                for (String k : own.getAllKeys()) if (!level.contains(k)) level.put(k, own.get(k).copy());
+            } else if (!TODAYS.contains(key) && !root.contains(key)) {
+                root.put(key, chunk.get(key).copy());
+            }
+        }
         return root;
     }
 

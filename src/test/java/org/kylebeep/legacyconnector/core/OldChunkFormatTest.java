@@ -184,6 +184,33 @@ class OldChunkFormatTest {
         checkBlocks(root.getCompound("Level"));
     }
 
+    /** What a mod put into the chunk as it was saved (Forge's ChunkDataEvent) it finds where it put it, with none of today's tags beside it. */
+    @Test
+    void aModsOwnDataIsThere() throws Exception {
+        CompoundTag chunk = chunk();
+        chunk.put("structures", new CompoundTag());
+        chunk.put("Heightmaps", new CompoundTag());
+        CompoundTag own = new CompoundTag();
+        own.putLong("stamp", 42);
+        chunk.put("OwnStamp", own);
+        CompoundTag inLevel = new CompoundTag();
+        inLevel.putInt("OwnCount", 7);
+        inLevel.putInt("xPos", 99);
+        chunk.put("Level", inLevel);
+        File file = saved(bytes(chunk));
+        CompoundTag seven = NbtIo.read(new legacyconnector.v1_7_10.net.minecraft.world.chunk.storage.RegionFile(file).getChunkDataInputStream(2, 0));
+        CompoundTag twelve = NbtIo.read(new legacyconnector.v1_12_2.net.minecraft.world.chunk.storage.RegionFile(file).getChunkDataInputStream(2, 0));
+        for (CompoundTag root : new CompoundTag[] {seven, twelve}) {
+            assertEquals(own, root.get("OwnStamp"));
+            assertEquals(7, root.getCompound("Level").getInt("OwnCount"));
+            checkBlocks(root.getCompound("Level"));
+            for (String today : new String[] {"sections", "structures", "Heightmaps", "Status", "xPos"}) assertFalse(root.contains(today), today);
+            assertFalse(OldChunkFormat.changed(root.copy()));
+            root.getCompound("OwnStamp").putLong("stamp", 43);
+            assertTrue(OldChunkFormat.changed(root), "a change beside Level is one too");
+        }
+    }
+
     /** A backup mod reads a chunk and writes it into a region file of its own: nothing of it is lost, not even when the mod wrote something into it. */
     @Test
     void aCopyIsComplete() throws Exception {
