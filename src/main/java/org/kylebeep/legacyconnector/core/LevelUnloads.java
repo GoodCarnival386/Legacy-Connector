@@ -1,18 +1,23 @@
 package org.kylebeep.legacyconnector.core;
 
+import com.mojang.serialization.JsonOps;
 import java.io.IOException;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.locks.LockSupport;
 import java.util.function.Consumer;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.ForcedChunksSavedData;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.dimension.LevelStem;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.IOUtilities;
@@ -27,7 +32,8 @@ import org.slf4j.LoggerFactory;
  * of the server's map, in that order, at the end of a server tick. Which request is worked off when is each version's own rule (their
  * {@code DimensionManager}); this is what both share.
  *
- * <p>Unloaded are the levels the layer made while the server runs. The game's own dimensions and those of the data pack stay. Nothing here unloads a level by itself: only a mod's request does.</p>
+ * <p>Unloaded are the levels the layer made while the server runs, and the Nether and the End when {@code legacy.unloadGameDimensions} is on.
+ * The overworld and the dimensions of the data pack stay. Nothing here unloads a level by itself: only a mod's request does.</p>
  *
  * <p>In 1.7.10 whoever asked for such a world next got it made again. So does {@code MinecraftServer.getLevel} here (see
  * {@code MinecraftServerReopenLevelMixin}): the game and modern mods expect the Nether and the End to be there. The legacy questions that
@@ -55,6 +61,9 @@ public final class LevelUnloads {
 
     private static final Map<ResourceKey<Level>, Opener> RUNTIME = new ConcurrentHashMap<>();
     private static final Map<ResourceKey<Level>, Opener> CLOSED = new ConcurrentHashMap<>();
+    /** Levels unloaded on a mod's request since the server started: only their folders may be deleted by a mod (DimensionFolders). */
+    private static final Set<ResourceKey<Level>> UNLOADED = ConcurrentHashMap.newKeySet();
+    private static final Set<ResourceKey<Level>> REFUSED = ConcurrentHashMap.newKeySet();
     private static final List<Consumer<MinecraftServer>> TICK_END = new CopyOnWriteArrayList<>();
     private static final List<Consumer<ServerLevel>> REOPENED = new CopyOnWriteArrayList<>();
     private static final List<Runnable> FORGET = new CopyOnWriteArrayList<>();
@@ -67,6 +76,7 @@ public final class LevelUnloads {
         });
         // before the levels unload: a request nobody could fulfil must not be fulfilled by, or outlive, the server's own stop
         game.addListener(EventPriority.HIGHEST, net.neoforged.neoforge.event.server.ServerStoppingEvent.class, e -> FORGET.forEach(Runnable::run));
+        game.addListener(net.neoforged.neoforge.event.server.ServerAboutToStartEvent.class, e -> DimensionFolders.sweep(e.getServer()));
         WorldStateReset.onServerStopped(LevelUnloads::clear);
     }
 
@@ -74,6 +84,8 @@ public final class LevelUnloads {
         FORGET.forEach(Runnable::run);
         RUNTIME.clear();
         CLOSED.clear();
+        UNLOADED.clear();
+        REFUSED.clear();
     }
 
     /** {@code work} runs at the end of each server tick, where Forge worked off its queue; {@code forget} drops the queue of a stopping server. */
@@ -96,6 +108,10 @@ public final class LevelUnloads {
         return RUNTIME.containsKey(key);
     }
 
+    private static boolean games(ResourceKey<Level> key) {
+        return key == Level.NETHER || key == Level.END;
+    }
+
     /** The level of {@code key} if it is loaded, without making a closed one again. */
     public static ServerLevel loaded(MinecraftServer server, ResourceKey<Level> key) {
         ServerLevel level = server.forgeGetWorldMap().get(key);
@@ -107,9 +123,19 @@ public final class LevelUnloads {
         return CLOSED.containsKey(key) || server.getLevel(key) != null;
     }
 
-    /** Whether a mod's request can ever unload this level. */
+    /** Whether a mod's request can ever unload this level; says once in the log that the setting keeps the game's own dimensions loaded. */
     public static boolean unloadable(ServerLevel level) {
-        return madeByLayer(level.dimension());
+        var key = level.dimension();
+        if (RUNTIME.containsKey(key)) return true;
+        if (!games(key)) return false;
+        if (LegacyConfig.unloadGameDimensions()) return true;
+        if (REFUSED.add(key)) LOG.info("A legacy mod asked to unload {}: it stays loaded, because legacy.unloadGameDimensions is off", key.location());
+        return false;
+    }
+
+    /** Whether a mod's request closed this dimension since the server started. */
+    static boolean wasUnloaded(ResourceKey<Level> key) {
+        return UNLOADED.contains(key);
     }
 
     private static boolean occupied(ServerLevel level) {
@@ -146,7 +172,7 @@ public final class LevelUnloads {
             keepChunks(level);
             return Result.KEPT;
         }
-        Opener opener = RUNTIME.get(key);
+        Opener opener = RUNTIME.getOrDefault(key, s -> openGames(s, key));
         try {
             NeoForge.EVENT_BUS.post(new LevelEvent.Unload(level));
         } catch (RuntimeException | LinkageError e) {
@@ -157,6 +183,7 @@ public final class LevelUnloads {
         } catch (IOException | RuntimeException e) {
             LOG.error("Closing {} failed; it was saved before", key.location(), e);
         }
+        UNLOADED.add(key);
         CLOSED.put(key, opener);
         server.forgeGetWorldMap().remove(key, level);
         server.markWorldsDirty();
@@ -218,5 +245,20 @@ public final class LevelUnloads {
             LOG.error("Could not load dimension {} again; a restart of the world does", key.location(), e);
             return server.forgeGetWorldMap().get(key);
         }
+    }
+
+    private static ServerLevel openGames(MinecraftServer server, ResourceKey<Level> key) throws ReflectiveOperationException {
+        var stem = server.registryAccess().registryOrThrow(Registries.LEVEL_STEM).getOrThrow(ResourceKey.create(Registries.LEVEL_STEM, key.location()));
+        return RuntimeLevels.add(server, key, fresh(server, stem));
+    }
+
+    /**
+     * 1.7.10 made a provider and a generator for every world it loaded. A legacy mod's generator belongs to the level it was made for, so a new
+     * level gets a new one, read from the same data. The game's own generators know no level, and other mods change them in place: they stay.
+     */
+    static LevelStem fresh(MinecraftServer server, LevelStem stem) {
+        if (!stem.generator().getClass().getName().startsWith("org.kylebeep.legacyconnector.")) return stem;
+        var ops = RegistryOps.create(JsonOps.INSTANCE, server.registryAccess());
+        return LevelStem.CODEC.encodeStart(ops, stem).flatMap(json -> LevelStem.CODEC.parse(ops, json)).getOrThrow(IllegalStateException::new);
     }
 }

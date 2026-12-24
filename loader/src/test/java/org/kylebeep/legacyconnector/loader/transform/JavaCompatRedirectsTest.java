@@ -614,4 +614,19 @@ class JavaCompatRedirectsTest implements Opcodes {
         assertEquals(List.of(op(GETSTATIC, "com/sun/jna/Native.POINTER_SIZE"), op(POP, ""), op(ALOAD, ""),
                 op(INVOKESTATIC, COMPAT + "LibraryCompat.linkedTreeMap(Ljava/util/Comparator;)Lcom/google/gson/internal/LinkedTreeMap;"), op(ARETURN, "")), insns(m));
     }
+
+    @Test
+    void deletingAFolderAsksWhetherItIsADimensions() {
+        ClassNode n = node("mod/Files");
+        MethodNode m = method(n, "wipe", "(Ljava/io/File;)V");
+        for (String name : List.of("cleanDirectory", "deleteDirectory", "forceDelete")) {
+            m.instructions.add(new MethodInsnNode(INVOKESTATIC, "org/apache/commons/io/FileUtils", name, "(Ljava/io/File;)V", false));
+        }
+        m.instructions.add(new MethodInsnNode(INVOKESTATIC, "org/apache/commons/io/FileUtils", "deleteQuietly", "(Ljava/io/File;)Z", false));
+        m.instructions.add(new MethodInsnNode(INVOKESTATIC, "org/apache/commons/io/FileUtils", "readFileToString", "(Ljava/io/File;)Ljava/lang/String;", false));
+        assertEquals(4, JavaCompatRedirects.apply(n));
+        String folders = "184 org/kylebeep/legacyconnector/core/DimensionFolders.";
+        assertEquals(List.of(folders + "cleanDirectory(Ljava/io/File;)V", folders + "deleteDirectory(Ljava/io/File;)V", folders + "forceDelete(Ljava/io/File;)V",
+                folders + "deleteQuietly(Ljava/io/File;)Z", "184 org/apache/commons/io/FileUtils.readFileToString(Ljava/io/File;)Ljava/lang/String;"), insns(m));
+    }
 }
