@@ -4,7 +4,7 @@
 #   ground, and it is red in -hit; -root, -lamprey, -spawnerhole: holes lined with the wall's bricks; -fortress: no renderer shows a whole texture sheet;
 #   -greatsword*: sword in the hand, -draw in its swing, -sword: the plain weapon after it; -edgemoss: the whole plant in the hand; -draeton: placed with its item;
 #   -pebbles, -plants: pebbles inside water, no dents in the water around plants; -beam-*: the beam also behind the barrier with every graphics mode;
-#   -rift: overworld sky and clouds inside the crack; -entered: ground and plants in front of the sky.
+#   -rift: overworld sky inside the crack, -sky-clouds: that sky with clouds; -entered: ground and plants in front of the sky.
 # The shader pack step takes the first pack of the game directory's shaderpacks folder and says NOPACK without Iris or a pack (that is no failure).
 #   SEARCH_EXTRA=<test jars> VERIFY_CLIENT_DIR=<scratch dir> tools/dev/verify-client.sh betweenlands316-native
 failures: all
@@ -56,14 +56,12 @@ expect within 20 ^MENACE bars=1 own=([1-9]) listed=\1 :: (function(){try{var e=e
 wait 60
 js grab316('calm')
 shot betweenlands316-native-menace-base
-cmd /damage @e[type=thebetweenlands:sludge_menace,limit=1] 4 minecraft:player_attack by @s
-wait 3
+# the client has to be told of the hit (HURT); the ten ticks it lasts are then held, a slow machine draws none of them otherwise
+js hurt316=function(){var e=entity316('sludge_menace'),n=0;if(e==null)return 'HURT none';server.executeBlocking(function(){server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(),'damage '+e.getUUID()+' 4 minecraft:generic');});for(var i=0;i<1000&&n==0;i++){n=e.hurtTime;if(n==0)Java.type('java.lang.Thread').sleep(5);}mc.executeBlocking(function(){e.hurtTime=100;});Java.type('java.lang.Thread').sleep(700);var r='HURT '+n+' health '+e.getHealth();log.info(r);return r;}; 'ready'
+expect ^HURT [1-9][0-9]* :: hurt316()
 js grab316('hit')
-expect ^RED true :: (function(){var e=entity316('sludge_menace'),d=diff316('calm','hit',0.3,0.2,0.7,0.9),r='RED '+(d.n>150&&d.q-d.p>20)+' changed '+Math.round(d.n)+' red-green '+d.p.toFixed(1)+' -> '+d.q.toFixed(1)+' health '+(e?e.getHealth():'gone');log.info(r);return r;})()
-wait 30
-cmd /damage @e[type=thebetweenlands:sludge_menace,limit=1] 4 minecraft:player_attack by @s
-wait 2
 shot betweenlands316-native-menace-hit
+expect ^RED true :: (function(){var e=entity316('sludge_menace'),d=diff316('calm','hit',0.3,0.2,0.7,0.9),r='RED '+(d.n>150&&d.q-d.p>20)+' changed '+Math.round(d.n)+' red-green '+d.p.toFixed(1)+' -> '+d.q.toFixed(1)+' health '+(e?e.getHealth():'gone');log.info(r);return r;})()
 cmd /kill @e[type=thebetweenlands:sludge_menace]
 wait 60
 cmd /kill @e[type=thebetweenlands:sludge_menace]
@@ -172,18 +170,10 @@ js beam316(false)
 wait 60
 js grab316('fancy-off')
 expect ^BEAM fancy true :: seen316('fancy')
-expect ^graphics FABULOUS own targets true :: mode316('FABULOUS')
-js beam316(true)
-wait 200
-js grab316('fabulous-on')
-shot betweenlands316-native-beam-fabulous
-js beam316(false)
-wait 60
-js grab316('fabulous-off')
-expect ^BEAM fabulous true :: seen316('fabulous')
+# Fabulous graphics: betweenlands316-fabulous (Iris switches that setting off)
 js mode316('FANCY')
 wait 40
-expect ^(PACK on|NOPACK) :: (function(){var r='NOPACK';mc.executeBlocking(function(){try{var I=Java.type('net.irisshaders.iris.Iris'),d=new (Java.type('java.io.File'))(mc.gameDirectory,'shaderpacks').list();if(d!=null&&d.length>0){var c=I.getIrisConfig();c.setShaderPackName(d[0]);c.setShadersEnabled(true);I.reload();pack316=true;r='PACK on '+I.isPackInUseQuick()+' '+d[0];}}catch(e){r='NOPACK '+e;}});log.info(r);return r;})()
+expect ^(PACK on true|NOPACK) :: (function(){var r='NOPACK';mc.executeBlocking(function(){try{var I=Java.type('net.irisshaders.iris.Iris'),d=new (Java.type('java.io.File'))(mc.gameDirectory,'shaderpacks').list();if(d!=null&&d.length>0){var c=I.getIrisConfig();c.setShaderPackName(d[0]);c.setShadersEnabled(true);c.save();I.reload();pack316=true;r='PACK on '+I.isPackInUseQuick()+' '+d[0];}}catch(e){r='NOPACK '+e;}});log.info(r);return r;})()
 js beam316(true)
 wait 260
 js grab316('pack-on')
@@ -209,13 +199,17 @@ cmd /blevent on thebetweenlands:rift
 js sky316=function(on){Java.type('thebetweenlands.common.config.BetweenlandsConfig').RENDERING.skyRiftClouds=on;return 'rift clouds '+on;}; 'ready'
 cmd /tp @s ~ 200 ~ 0 -60
 wait 450
-js grab316('clouds')
+# the mod draws the whole overworld sky into a picture of its own and cuts the cracks out of it: the clouds are looked for in that picture (-sky-*)
+js rift316=function(n){mc.executeBlocking(function(){var F=Java.type('thebetweenlands.client.render.sky.RiftRenderer').class.getDeclaredField('overworldSkyFbo');F.setAccessible(true);var o=F.get(null),G=o.getClass().getDeclaredField('framebuffer');G.setAccessible(true);var t=G.get(o).mcc$target(),i=Java.type('net.minecraft.client.Screenshot').takeScreenshot(t),w=i.getWidth(),h=i.getHeight(),a=[];for(var y=0;y<h;y+=2)for(var x=0;x<w;x+=2)a.push(i.getPixelRGBA(x,y));i.writeToFile(new (Java.type('java.io.File'))(mc.gameDirectory,'control/out/betweenlands316-native-sky-'+n+'.png'));i.close();shots316[n]={w:Math.floor((w+1)/2),h:Math.floor((h+1)/2),a:a};});return 'rift sky '+n;}; 'ready'
+js rift316('clouds')
 shot betweenlands316-native-rift
 js sky316(false)
-wait 3
-js grab316('noclouds')
+wait 10
+js rift316('noclouds')
 shot betweenlands316-native-rift-without
+wait 10
+js rift316('noclouds2')
 js sky316(true)
-expect ^CLOUDS true :: (function(){var d=diff316('clouds','noclouds',0,0,1,1),r='CLOUDS '+(d.n>100)+' pixels '+Math.round(d.n);log.info(r);return r;})()
+expect ^CLOUDS true :: (function(){var d=diff316('clouds','noclouds',0,0,1,1),e=diff316('noclouds','noclouds2',0,0,1,1),r='CLOUDS '+(d.n>1000&&d.n>e.n*3)+' pixels '+Math.round(d.n)+' without them '+Math.round(e.n);log.info(r);return r;})()
 logabsent StackOverflowError
 logabsent (LevelRendererSecondViewMixin|WorldLastDepth).*(failed|error)
