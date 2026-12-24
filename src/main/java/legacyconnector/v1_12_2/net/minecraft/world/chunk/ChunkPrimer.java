@@ -19,6 +19,11 @@ public class ChunkPrimer {
     /** The id of a state whose block id does not fit (never decoded). */
     private static final char WIDE = (char) 0xFFFF;
 
+    /** The blocks' numbers changed: another world was opened, or the open one was left. */
+    public static void mcc$forgetNumbers() {
+        java.util.Arrays.fill(BY_ID, null);
+    }
+
     public ChunkPrimer() {
     }
 

@@ -1,0 +1,170 @@
+package org.kylebeep.legacyconnector.v1_7_10.bridge;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import java.util.HashMap;
+import java.util.Map;
+import legacyconnector.v1_6_4.net.minecraft.util.Ids;
+import legacyconnector.v1_7_10.net.minecraft.block.Block;
+import legacyconnector.v1_7_10.net.minecraft.block.material.Material;
+import legacyconnector.v1_7_10.net.minecraft.item.Item;
+import legacyconnector.v1_7_10.net.minecraft.item.ItemStack;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.kylebeep.legacyconnector.GameForTests;
+import org.kylebeep.legacyconnector.core.numbers.WorldNumbers;
+
+/** What mods of 1.6.4 and older save by number and did not number themselves: the world keeps it. */
+class NumbersIdEraTest {
+    private static final class TestBlock extends Block {
+        TestBlock() {
+            super(Material.rock);
+        }
+    }
+
+    private final NumbersIdEra lane = new NumbersIdEra("1.6.4");
+
+    @BeforeAll
+    static void boot() throws Exception {
+        GameForTests.boot();
+        org.kylebeep.legacyconnector.core.data.TestComponents.bindLegacyMeta();
+    }
+
+    @BeforeEach
+    void afresh() throws Exception {
+        forget();
+        Ids.enter("1.6.4", null);
+    }
+
+    @AfterEach
+    void forgetAll() throws Exception {
+        forget();
+    }
+
+    private static void forget() throws Exception {
+        var m = Ids.class.getDeclaredMethod("forgetForTest");
+        m.setAccessible(true);
+        m.invoke(null);
+    }
+
+    private static Item item(net.minecraft.world.item.Item modern) {
+        return ItemStack.mcc$wrap(new net.minecraft.world.item.ItemStack(modern)).getItem();
+    }
+
+    private static Block block(net.minecraft.world.level.block.Block modern) {
+        return BlockBridge.legacyBlock(modern.defaultBlockState());
+    }
+
+    /** The tables as they are saved and read again. */
+    private Map<String, WorldNumbers.Saved> saved(Map<String, WorldNumbers> tables) {
+        Map<String, WorldNumbers.Saved> out = new HashMap<>();
+        tables.forEach((name, t) -> out.put(name, t.saved()));
+        lane.growing().forEach((name, numbers) -> out.put(name, new WorldNumbers.Saved(numbers, Map.of())));
+        return out;
+    }
+
+    private static WorldNumbers.Saved one(String name, int number) {
+        return new WorldNumbers.Saved(Map.of(name, number), Map.of());
+    }
+
+    @Test
+    void theOrderOfAskingDoesNotMatter() throws Exception {
+        int elytra = Ids.itemId(item(Items.ELYTRA)), trident = Ids.itemId(item(Items.TRIDENT)), calcite = Ids.blockId(block(Blocks.CALCITE));
+        afresh();
+        assertEquals(calcite, Ids.blockId(block(Blocks.CALCITE)));
+        assertEquals(trident, Ids.itemId(item(Items.TRIDENT)));
+        assertEquals(elytra, Ids.itemId(item(Items.ELYTRA)));
+        lane.use(lane.build(Map.of(), false), true);
+        assertEquals(elytra, Ids.itemId(item(Items.ELYTRA)), "what a mod was told while it loaded");
+        assertEquals(calcite, Ids.blockId(block(Blocks.CALCITE)));
+    }
+
+    @Test
+    void theWorldsNumberCountsWhileItIsOpen() {
+        Item elytra = item(Items.ELYTRA);
+        int start = Ids.itemId(elytra);
+        assertNotEquals(9000, start);
+        var tables = lane.build(Map.of("item", one("minecraft:elytra", 9000)), false);
+        lane.use(tables, true);
+        assertEquals(9000, Ids.itemId(elytra));
+        assertSame(elytra, Ids.item(9000));
+        assertSame(elytra, Ids.itemsList()[9000]);
+        assertNull(Ids.itemsList()[start]);
+        lane.use(null, true);
+        assertEquals(start, Ids.itemId(elytra));
+        assertSame(elytra, Ids.itemsList()[start]);
+        assertNull(Ids.itemsList()[9000]);
+    }
+
+    @Test
+    void whatAModAskedForIsInTheListsAfterARestart() throws Exception {
+        var tables = lane.build(Map.of(), false);
+        lane.use(tables, true);
+        int trident = tables.get("item").saved().numbers().get("minecraft:trident"), elytra = tables.get("item").saved().numbers().get("minecraft:elytra");
+        assertNull(Ids.itemsList()[trident], "mods walk the list: only what one asked for");
+        assertEquals(trident, Ids.itemId(item(Items.TRIDENT)));
+        var file = saved(tables);
+        afresh();
+        lane.use(lane.build(file, false), true);
+        assertSame(item(Items.TRIDENT), Ids.itemsList()[trident]);
+        assertNull(Ids.itemsList()[elytra]);
+        assertSame(item(Items.ELYTRA), Ids.item(elytra), "a number read from a tag");
+    }
+
+    @Test
+    void aModsConfigGoesBeforeTheWorld() {
+        Item mods = new Item();
+        Ids.claimItem(mods, 9000 - 256);
+        var tables = lane.build(Map.of("item", one("minecraft:elytra", 9000)), false);
+        lane.use(tables, true);
+        assertSame(mods, Ids.item(9000));
+        int elytra = Ids.itemId(item(Items.ELYTRA));
+        assertNotEquals(9000, elytra);
+        assertEquals(elytra, tables.get("item").saved().numbers().get("minecraft:elytra"));
+        assertFalse(tables.get("item").saved().numbers().containsValue(9000));
+    }
+
+    @Test
+    void whatTheLayerNumberedMakesRoomForAMod() {
+        Block calcite = block(Blocks.CALCITE);
+        int id = Ids.blockId(calcite);
+        assertTrue(Ids.blockIdFree(id), "for a mod it is free");
+        var mods = new TestBlock();
+        Ids.claimBlock(mods, id);
+        assertSame(mods, Ids.block(id));
+        int now = Ids.blockId(calcite);
+        assertTrue(now > 0 && now != id);
+        assertSame(calcite, Ids.block(now));
+    }
+
+    @Test
+    void aBlockAndItsItemShareANumber() {
+        var tables = lane.build(Map.of(), false);
+        lane.use(tables, true);
+        for (var modern : BuiltInRegistries.BLOCK) {
+            Block b = block(modern);
+            if (b == legacyconnector.v1_7_10.net.minecraft.init.Blocks.air) continue;
+            int id = Ids.blockId(b);
+            assertTrue(id > 0 && id < 4096, modern + " " + id);
+            assertSame(b, Ids.block(id), modern + " " + id);
+        }
+        Item calcite = item(Items.CALCITE);
+        assertEquals(Ids.blockId(block(Blocks.CALCITE)), Ids.itemId(calcite));
+        assertSame(calcite, Ids.item(Ids.itemId(calcite)));
+    }
+
+    @Test
+    void theNumberOfAGoneItemIsNobodys() {
+        int free = NumbersIdEra.first("minecraft:elytra", BuiltInRegistries.ITEM.getId(Items.ELYTRA), false);
+        var tables = lane.build(Map.of("item", one("gone:thing", free)), false);
+        assertEquals(free, tables.get("item").saved().numbers().get("gone:thing"));
+        lane.use(tables, true);
+        assertNotEquals(free, Ids.itemId(item(Items.ELYTRA)));
+        assertNull(Ids.item(free));
+    }
+}
