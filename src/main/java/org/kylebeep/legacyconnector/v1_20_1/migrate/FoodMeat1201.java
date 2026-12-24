@@ -126,12 +126,19 @@ public final class FoodMeat1201 {
 
     /** Adds the items whose food carries the flag to {@code minecraft:meat}, before the item tags are built. */
     public static void addToTag(Map<ResourceLocation, List<TagLoader.EntryWithSource>> tags) {
+        addItems(tags, ItemTags.MEAT, item -> {
+            FoodProperties food = item.components().get(DataComponents.FOOD);
+            return food != null && marked(food);
+        });
+    }
+
+    /** Adds the items a test picks to an item tag that is about to be built. */
+    static void addItems(Map<ResourceLocation, List<TagLoader.EntryWithSource>> tags, net.minecraft.tags.TagKey<Item> tag, java.util.function.Predicate<Item> test) {
         List<TagLoader.EntryWithSource> found = TagBuilder1182.newList();
         for (Item item : BuiltInRegistries.ITEM) {
-            FoodProperties food = item.components().get(DataComponents.FOOD);
-            if (food != null && marked(food)) found.add(new TagLoader.EntryWithSource(TagEntry.element(BuiltInRegistries.ITEM.getKey(item)), "legacyconnector"));
+            if (test.test(item)) found.add(new TagLoader.EntryWithSource(TagEntry.element(BuiltInRegistries.ITEM.getKey(item)), "legacyconnector"));
         }
-        if (!found.isEmpty()) tags.merge(ItemTags.MEAT.location(), found, (there, more) -> {
+        if (!found.isEmpty()) tags.merge(tag.location(), found, (there, more) -> {
             List<TagLoader.EntryWithSource> all = TagBuilder1182.newList(); // 1.18.2 mods cast the map's lists to their tag builder
             all.addAll(there);
             all.addAll(more);
