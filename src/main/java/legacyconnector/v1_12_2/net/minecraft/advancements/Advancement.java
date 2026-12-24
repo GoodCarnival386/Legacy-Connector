@@ -65,6 +65,19 @@ public class Advancement {
         return parent == null || server == null ? null : mcc$of(server.getAdvancements().get(parent));
     }
 
+    /** The parent's id; unlike the parent itself a client has it too. */
+    private ResourceLocation mcc$parentId() {
+        if (holder == null) return parent == null ? null : parent.getId();
+        return holder.value().parent().map(p -> new ResourceLocation(p.getNamespace(), p.getPath())).orElse(null);
+    }
+
+    /** A builder with this advancement's parts; the parent is named by its id. */
+    public Builder copy() {
+        Builder b = new Builder(mcc$parentId(), getDisplay(), getRewards(), getCriteria(), getRequirements());
+        b.mcc$holder = holder;
+        return b;
+    }
+
     /** The advancements whose parent this is: 1.12 kept them on the advancement, 1.21 on the server's advancement tree. */
     public Iterable<Advancement> getChildren() {
         java.util.List<Advancement> out = new java.util.ArrayList<>();
@@ -125,6 +138,8 @@ public class Advancement {
         private com.google.gson.JsonObject mcc$source;
         /** The (modern) file this builder is a view of, while the game loads it, or null. */
         private com.google.gson.JsonElement mcc$file;
+        /** The modern advancement this builder is a copy of, or null. */
+        private net.minecraft.advancements.AdvancementHolder mcc$holder;
 
         public Builder(ResourceLocation parentIdIn, DisplayInfo displayIn, AdvancementRewards rewardsIn, java.util.Map<String, Criterion> criteriaIn,
                 String[][] requirementsIn) {
@@ -175,6 +190,57 @@ public class Advancement {
                 groups.add(group.toArray(new String[0]));
             }
             return new Builder(parent, shown, AdvancementRewards.EMPTY, named, groups.toArray(new String[0][]));
+        }
+
+        /** Writes the form {@link #readFrom} reads. */
+        public void writeTo(legacyconnector.v1_12_2.net.minecraft.network.PacketBuffer buf) {
+            buf.writeBoolean(parentId != null);
+            if (parentId != null) buf.writeResourceLocation(parentId);
+            DisplayInfo shown = mcc$shown();
+            buf.writeBoolean(shown != null);
+            if (shown != null) shown.write(buf);
+            Criterion.serializeToNetwork(getCriteria(), buf);
+            String[][] groups = mcc$groups();
+            buf.writeVarInt(groups.length);
+            for (String[] group : groups) {
+                buf.writeVarInt(group.length);
+                for (String name : group) buf.writeString(name);
+            }
+        }
+
+        /** The display given to the constructor, or the one of the 1.12 JSON this builder was read from. */
+        private DisplayInfo mcc$shown() {
+            if (display != null || mcc$source == null || !mcc$source.has("display")) return display;
+            return DisplayInfo.deserialize(mcc$source.getAsJsonObject("display"), null);
+        }
+
+        /** The requirement groups; JSON without any asks for each criterion by itself, as in 1.12. */
+        private String[][] mcc$groups() {
+            if (requirements != null) return requirements;
+            com.google.gson.JsonObject json = mcc$source != null ? mcc$source : mcc$file != null && mcc$file.isJsonObject() ? mcc$file.getAsJsonObject() : null;
+            java.util.List<String[]> groups = new java.util.ArrayList<>();
+            if (json != null && json.has("requirements")) {
+                for (var group : json.getAsJsonArray("requirements")) {
+                    java.util.List<String> names = new java.util.ArrayList<>();
+                    for (var name : group.getAsJsonArray()) names.add(name.getAsString());
+                    groups.add(names.toArray(new String[0]));
+                }
+            }
+            if (groups.isEmpty()) for (String name : getCriteria().keySet()) groups.add(new String[] {name});
+            return groups.toArray(new String[0][]);
+        }
+
+        /** What the client is told of this advancement (the criteria stay on the server; the client knows them by the requirement groups). */
+        public net.minecraft.advancements.AdvancementHolder mcc$modern(ResourceLocation id) {
+            if (mcc$holder != null) return mcc$holder;
+            java.util.List<java.util.List<String>> groups = new java.util.ArrayList<>();
+            for (String[] group : mcc$groups()) groups.add(java.util.List.of(group));
+            DisplayInfo shown = mcc$shown();
+            ResourceLocation parentName = mcc$parentId();
+            return new net.minecraft.advancements.AdvancementHolder(id.mcc$modern(), new net.minecraft.advancements.Advancement(
+                    java.util.Optional.ofNullable(parentName == null ? null : parentName.mcc$modern()),
+                    java.util.Optional.ofNullable(shown == null ? null : shown.mcc$modern()), rewards.mcc$modern(), java.util.Map.of(),
+                    new net.minecraft.advancements.AdvancementRequirements(groups), false));
         }
 
         /** Looks the parent up by its id: false when it has a parent id that names nothing. */

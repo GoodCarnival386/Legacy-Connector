@@ -534,8 +534,9 @@ public class Block {
         return this.blockMaterial.blocksMovement() && this.renderAsNormalBlock();
     }
 
+    /** Forge's, by position: no call of the plain one, so a mod that overrides that has said nothing here. */
     public boolean isNormalCube(IBlockAccess world, int x, int y, int z) {
-        return isNormalCube();
+        return this.blockMaterial.isOpaque() && this.renderAsNormalBlock() && !this.canProvidePower();
     }
 
     public boolean isFullBlock() {
@@ -668,12 +669,14 @@ public class Block {
     }
 
     public boolean isSideSolid(IBlockAccess world, int x, int y, int z, ForgeDirection side) {
-        // Forge's special cases: the top of a top slab and of an upside-down stair is solid
-        if (side == ForgeDirection.UP) {
-            if (this instanceof BlockSlab && (world.getBlockMetadata(x, y, z) & 8) != 0) return true;
-            if (this instanceof BlockStairs && (world.getBlockMetadata(x, y, z) & 4) != 0) return true;
-        }
-        return isNormalCube();
+        int meta = world.getBlockMetadata(x, y, z);
+        if (this instanceof BlockSlab) return (meta & 8) == 8 && side == ForgeDirection.UP || isFullBlock();
+        if (this instanceof BlockFarmland) return side != ForgeDirection.DOWN && side != ForgeDirection.UP;
+        if (this instanceof BlockStairs) return (meta & 3) + side.ordinal() == 5 || side == ForgeDirection.UP && (meta & 4) != 0;
+        if (this instanceof BlockSnow) return (meta & 7) == 7;
+        if (this instanceof BlockHopper && side == ForgeDirection.UP) return true;
+        if (this instanceof BlockCompressedPowered) return true;
+        return isNormalCube(world, x, y, z);
     }
 
     public boolean isWood(IBlockAccess world, int x, int y, int z) {
@@ -950,12 +953,21 @@ public class Block {
         return org.kylebeep.legacyconnector.v1_6_4.bridge.SpriteSheets147.mcc$icon(this, blockIndexInTexture + offset);
     }
 
+    /**
+     * The icon of a vanilla block for a 1.4.7 caller. Its furnaces, the lit one too, answered the unlit front for side 3 whatever the metadata
+     * (BlockFurnace had only the method that takes a side); from 1.5 on the front is the side equal to the metadata.
+     */
+    public final IIcon mcc$icon147(int side, int meta) {
+        boolean furnace = this == legacyconnector.v1_7_10.net.minecraft.init.Blocks.furnace || this == legacyconnector.v1_7_10.net.minecraft.init.Blocks.lit_furnace;
+        return furnace ? legacyconnector.v1_7_10.net.minecraft.init.Blocks.furnace.getIcon(side, 3) : getIcon(side, meta);
+    }
+
     /** Minecraft 1.4.7: the sprite sheet index of a side for a metadata value. */
     public int getBlockTextureFromSideAndMetadata(int side, int meta) {
         if (blockIndexInTexture < 0 && mcc$vanilla != null) {
             // a vanilla block: its tile of /terrain.png (RedPower's covers draw the material's texture from that sheet)
             try {
-                IIcon icon = getIcon(side, meta);
+                IIcon icon = mcc$icon147(side, meta);
                 int index = org.kylebeep.legacyconnector.v1_6_4.bridge.SpriteSheets147.terrainIndexOf(icon == null ? null : icon.getIconName());
                 if (index >= 0) return index;
             } catch (RuntimeException | LinkageError e) {

@@ -29,6 +29,20 @@ public class EntityIronGolem extends EntityGolem {
         return mcc$entity instanceof net.minecraft.world.entity.animal.IronGolem m ? m : null;
     }
 
+    /** Phantom: the ticks until the golem looks for its village again. The game's golem has no such timer (it no longer keeps to a village), so this
+     * holds only what a mod writes. */
+    @Deprecated
+    public int homeCheckTimer;
+    private int mcc$local_homeCheckTimer;
+
+    public static int mcc$get$homeCheckTimer(EntityIronGolem e) {
+        return e.mcc$local_homeCheckTimer;
+    }
+
+    public static void mcc$set$homeCheckTimer(EntityIronGolem e, int v) {
+        e.mcc$local_homeCheckTimer = v;
+    }
+
     protected static final DataParameter<Byte> PLAYER_CREATED = EntityDataManager.createKey(EntityIronGolem.class, DataSerializers.BYTE);
     private int attackTimer;
     private int holdRoseTick;
@@ -120,13 +134,13 @@ public class EntityIronGolem extends EntityGolem {
     }
 
     @Override
-    protected void writeEntityToNBT(NBTTagCompound tag) {
+    public void writeEntityToNBT(NBTTagCompound tag) {
         super.writeEntityToNBT(tag);
         if (mcc$self() == null) tag.setBoolean("PlayerCreated", isPlayerCreated());
     }
 
     @Override
-    protected void readEntityFromNBT(NBTTagCompound tag) {
+    public void readEntityFromNBT(NBTTagCompound tag) {
         super.readEntityFromNBT(tag);
         if (mcc$self() == null) setPlayerCreated(tag.getBoolean("PlayerCreated"));
     }

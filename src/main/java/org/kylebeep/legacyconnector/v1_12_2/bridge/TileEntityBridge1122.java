@@ -44,6 +44,11 @@ public final class TileEntityBridge1122 {
                 : VIEW + cls.getSimpleName().toLowerCase(java.util.Locale.ROOT);
     }
 
+    /** The registered classes with their names, as they are now. */
+    public static synchronized Map<Class<?>, String> names() {
+        return new HashMap<>(BY_CLASS);
+    }
+
     public static synchronized Class<? extends TileEntity> classOf(String name) {
         var c = BY_NAME.get(name);
         if (c == null && name != null && name.indexOf(':') < 0) c = BY_NAME.get("minecraft:" + name);

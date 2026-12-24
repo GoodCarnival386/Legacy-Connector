@@ -88,10 +88,21 @@ public final class NativeClasses1201 {
         return text.contains("class_") || text.contains("method_") || text.contains("field_") ? names.apply(data) : data;
     }
 
-    /** Whether the entry is a jar the loader takes out of this jar: Fabric's folder counts in a jar that is a Fabric mod only. */
+    /** Whether the entry is a jar the loader takes out of this jar: Fabric's folder counts in a jar that is a Fabric mod only, or for what NeoForge's own list names. */
     public static boolean nestedJar(ZipFile zip, String entry) {
-        return entry.endsWith(".jar") && (entry.startsWith("META-INF/jarjar/") || entry.startsWith("META-INF/jars/") && zip.getEntry("fabric.mod.json") != null
-                && zip.getEntry("META-INF/neoforge.mods.toml") == null);
+        if (!entry.endsWith(".jar")) return false;
+        if (entry.startsWith("META-INF/jarjar/")) return true;
+        if (!entry.startsWith("META-INF/jars/")) return false;
+        if (zip.getEntry("fabric.mod.json") != null && zip.getEntry("META-INF/neoforge.mods.toml") == null) return true;
+        ZipEntry list = zip.getEntry("META-INF/jarjar/metadata.json");
+        if (list == null) return false;
+        try (var in = zip.getInputStream(list)) {
+            for (var jar : com.google.gson.JsonParser.parseString(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject().getAsJsonArray("jars"))
+                if (jar.getAsJsonObject().get("path").getAsString().equals(entry)) return true;
+        } catch (IOException | RuntimeException unreadable) {
+            // FML loads nothing from a list it cannot read either
+        }
+        return false;
     }
 
     /** Names and sizes of the jars: part of the translation cache key, because a rewrite can depend on a library class. */

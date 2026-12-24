@@ -1679,13 +1679,17 @@ public final class MiscCompat {
     public static CompoundTag saveEffect(net.minecraft.world.effect.MobEffectInstance effect, CompoundTag tag) {
         // the base class's own save(): its codec (a call to effect.save() would reach a subclass bridge for the mod's save(CompoundTag), which calls super.save)
         Tag saved = net.minecraft.world.effect.MobEffectInstance.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, effect).getOrThrow();
-        if (saved instanceof CompoundTag c) tag.merge(c);
+        if (saved instanceof CompoundTag c) {
+            if ((Object) effect instanceof EffectNbt1201.Details details) details.legacyconnector$written(c);
+            tag.merge(c);
+        }
         return tag;
     }
 
     /** {@code MobEffectInstance.load(CompoundTag)}: the 1.20.1 form (numbered from 1, as items and saves hold it) or the one {@link #saveEffect} writes. */
     public static net.minecraft.world.effect.MobEffectInstance loadEffect(CompoundTag tag) {
-        return ItemTagKeys.effect(tag, MigrateContext.provider());
+        net.minecraft.world.effect.MobEffectInstance effect = ItemTagKeys.effect(tag, MigrateContext.provider());
+        return (Object) effect instanceof EffectNbt1201.Details details ? details.legacyconnector$read(tag) : effect;
     }
 
     private static int cauldronMaps;
@@ -1740,11 +1744,6 @@ public final class MiscCompat {
                 .<net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment>>map(h -> h)
                 .filter(h -> allowTreasure || !h.is(net.minecraft.tags.EnchantmentTags.TREASURE));
         return net.minecraft.world.item.enchantment.EnchantmentHelper.enchantItem(random, stack, level, holders);
-    }
-
-    /** {@code ParticleTypes.ENTITY_EFFECT} is a colour particle option now; the closest plain particle is the witch swirl. */
-    public static net.minecraft.core.particles.SimpleParticleType entityEffectParticle() {
-        return net.minecraft.core.particles.ParticleTypes.WITCH;
     }
 
     /**
@@ -1820,7 +1819,7 @@ public final class MiscCompat {
         for (int i = 0; i < args.length; i++) {
             Object a = args[i];
             if (a instanceof net.minecraft.network.chat.Component || a instanceof Number || a instanceof Boolean || a instanceof String) continue;
-            if (out == null) out = args.clone();
+            if (out == null) out = java.util.Arrays.copyOf(args, args.length, Object[].class); // not the array's own type: a String goes in
             out[i] = String.valueOf(a);
         }
         return out == null ? args : out;

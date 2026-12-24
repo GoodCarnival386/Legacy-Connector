@@ -44,12 +44,10 @@ final class LocalCaptureFrames {
         Set<String> out = new HashSet<>();
         if (mixin == null || mixin.methods == null) return out;
         for (MethodNode handler : mixin.methods) {
-            List<AnnotationNode> annotations = new ArrayList<>();
-            if (handler.visibleAnnotations != null) annotations.addAll(handler.visibleAnnotations);
-            if (handler.invisibleAnnotations != null) annotations.addAll(handler.invisibleAnnotations);
+            List<AnnotationNode> annotations = HandlerAnnotations.of(handler);
             boolean reads = sugarLocal(handler.visibleParameterAnnotations) || sugarLocal(handler.invisibleParameterAnnotations);
             for (AnnotationNode a : annotations) {
-                reads |= a.desc.equals(MIXIN_ANNOTATIONS + "ModifyVariable;") || a.desc.startsWith(DEFINITION) || value(a, "locals") != null;
+                reads |= a.desc.equals(SUGAR_LOCAL) || a.desc.equals(MIXIN_ANNOTATIONS + "ModifyVariable;") || a.desc.startsWith(DEFINITION) || value(a, "locals") != null;
             }
             if (!reads) continue;
             for (AnnotationNode a : annotations) {

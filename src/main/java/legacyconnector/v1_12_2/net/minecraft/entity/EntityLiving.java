@@ -340,6 +340,13 @@ public abstract class EntityLiving extends EntityLivingBase {
         return angle + f;
     }
 
+    /** The difficulty where the entity is placed: of the region being generated, or of its level. */
+    protected final boolean mcc$peaceful() {
+        if (mcc$entity == null) return false;
+        var level = mcc$worldOverride != null ? mcc$worldOverride : mcc$entity.level();
+        return level.getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL;
+    }
+
     /** Whether the mob may spawn where it stands (no collisions; mods add light and block checks). */
     public boolean getCanSpawnHere() {
         Mob m = mcc$mob();
@@ -347,11 +354,13 @@ public abstract class EntityLiving extends EntityLivingBase {
         var region = mcc$worldOverride;
         if (region != null) {
             var pos = m.blockPosition().below();
-            return region.getBlockState(pos).isValidSpawn(region, pos, m.getType());
+            var ground = region.getBlockState(pos);
+            return ground.isValidSpawn(region, pos, m.getType()) && !org.kylebeep.legacyconnector.v1_12_2.entity.ForgeEvents1122.refusesSpawn(ground, m);
         }
         var level = m.level();
         var below = m.blockPosition().below();
-        return level.getBlockState(below).isValidSpawn(level, below, m.getType());
+        var ground = level.getBlockState(below);
+        return ground.isValidSpawn(level, below, m.getType()) && !org.kylebeep.legacyconnector.v1_12_2.entity.ForgeEvents1122.refusesSpawn(ground, m);
     }
 
     /** Whether the spawn spot is free of blocks, liquids and other entities. */
@@ -378,6 +387,103 @@ public abstract class EntityLiving extends EntityLivingBase {
 
     public boolean canBeSteered() {
         return false;
+    }
+
+    /** 1.12's own keys, for a mod's own tag (see {@link EntityLivingBase#writeEntityToNBT}). */
+    @Override
+    public void writeEntityToNBT(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound tag) {
+        if (mcc$ownTag(tag)) return;
+        super.writeEntityToNBT(tag);
+        Mob m = mcc$mob();
+        tag.setBoolean("CanPickUpLoot", canPickUpLoot());
+        tag.setBoolean("PersistenceRequired", m != null && m.persistenceRequired);
+        tag.setTag("ArmorItems", mcc$items(mcc$get$inventoryArmor(this)));
+        tag.setTag("HandItems", mcc$items(java.util.List.of(getItemStackFromSlot(EntityEquipmentSlot.MAINHAND), getItemStackFromSlot(EntityEquipmentSlot.OFFHAND))));
+        // a mod's mob keeps its chances in the arrays (mods write them), a vanilla mob in the modern ones
+        boolean own = m == null || mcc$hosted();
+        tag.setTag("ArmorDropChances", mcc$chances(own ? inventoryArmorDropChances : m.armorDropChances));
+        tag.setTag("HandDropChances", mcc$chances(own ? inventoryHandsDropChances : m.handDropChances));
+        tag.setBoolean("Leashed", m != null && org.kylebeep.legacyconnector.core.SavedLiving.leashed(m));
+        Entity holder = getLeashHolder();
+        if (holder != null) {
+            var leash = new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound();
+            if (holder instanceof EntityLivingBase) {
+                leash.setUniqueId("UUID", holder.getUniqueID());
+            } else if (holder instanceof EntityHanging hanging) {
+                var knot = hanging.getHangingPosition();
+                leash.setInteger("X", knot.getX());
+                leash.setInteger("Y", knot.getY());
+                leash.setInteger("Z", knot.getZ());
+            }
+            tag.setTag("Leash", leash);
+        }
+        tag.setBoolean("LeftHanded", isLeftHanded());
+        String table = deathLootTable != null ? deathLootTable.toString() : !own && m.lootTable != null ? m.lootTable.location().toString() : null;
+        if (table != null) {
+            tag.setString("DeathLootTable", table);
+            long seed = deathLootTable != null ? deathLootTableSeed : m.lootTableSeed;
+            if (seed != 0L) tag.setLong("DeathLootTableSeed", seed);
+        }
+        if (isAIDisabled()) tag.setBoolean("NoAI", isAIDisabled());
+    }
+
+    private static legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagList mcc$items(java.util.List<ItemStack> stacks) {
+        var list = new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagList();
+        for (ItemStack stack : stacks) {
+            var item = new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound();
+            if (!stack.isEmpty()) stack.writeToNBT(item);
+            list.appendTag(item);
+        }
+        return list;
+    }
+
+    private static legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagList mcc$chances(float[] chances) {
+        var list = new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagList();
+        for (float chance : chances) list.appendTag(new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagFloat(chance));
+        return list;
+    }
+
+    @Override
+    public void readEntityFromNBT(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound tag) {
+        if (mcc$ownTag(tag)) return;
+        super.readEntityFromNBT(tag);
+        Mob m = mcc$mob();
+        if (tag.hasKey("CanPickUpLoot", 1)) setCanPickUpLoot(tag.getBoolean("CanPickUpLoot"));
+        if (m != null) m.persistenceRequired = tag.getBoolean("PersistenceRequired");
+        mcc$readSlots(tag, "ArmorItems", "ArmorDropChances", EntityEquipmentSlot.FEET, EntityEquipmentSlot.LEGS, EntityEquipmentSlot.CHEST, EntityEquipmentSlot.HEAD);
+        mcc$readSlots(tag, "HandItems", "HandDropChances", EntityEquipmentSlot.MAINHAND, EntityEquipmentSlot.OFFHAND);
+        if (m != null && tag.mcc$modern().contains("leash")) {
+            m.setLeashData(m.readLeashData(tag.mcc$modern()));
+        } else if (m != null && !tag.getBoolean("Leashed")) {
+            m.setLeashData(null);
+        } else if (m != null && tag.hasKey("Leash", 10)) {
+            var leash = tag.getCompoundTag("Leash");
+            var knot = leash.hasKey("X", 99) && leash.hasKey("Y", 99) && leash.hasKey("Z", 99)
+                    ? new net.minecraft.core.BlockPos(leash.getInteger("X"), leash.getInteger("Y"), leash.getInteger("Z")) : null;
+            org.kylebeep.legacyconnector.core.SavedLiving.leash(m, leash.hasUniqueId("UUID") ? leash.getUniqueId("UUID") : null, knot);
+        }
+        setLeftHanded(tag.getBoolean("LeftHanded"));
+        if (tag.hasKey("DeathLootTable", 8)) {
+            deathLootTable = new ResourceLocation(tag.getString("DeathLootTable"));
+            deathLootTableSeed = tag.getLong("DeathLootTableSeed");
+        }
+        setNoAI(tag.getBoolean("NoAI"));
+    }
+
+    private void mcc$readSlots(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound tag, String items, String chances, EntityEquipmentSlot... slots) {
+        if (tag.hasKey(items, 9)) {
+            var list = tag.getTagList(items, 10);
+            for (int i = 0; i < slots.length; i++) {
+                var item = list.getCompoundTagAt(i);
+                var stack = mcc$living() == null ? null : org.kylebeep.legacyconnector.core.SavedLiving.stack(mcc$living(), item.mcc$modern());
+                if (stack != null) mcc$living().setItemSlot(mcc$slot(slots[i]), stack);
+                else setItemStackToSlot(slots[i], new ItemStack(item));
+            }
+        }
+        if (tag.hasKey(chances, 9)) {
+            var list = tag.getTagList(chances, 5);
+            for (int i = 0; i < Math.min(slots.length, list.tagCount()); i++) setDropChance(slots[i], list.getFloatAt(i));
+        }
     }
 
     public void enablePersistence() {
@@ -556,12 +662,9 @@ public abstract class EntityLiving extends EntityLivingBase {
     // ------------------------------------------------------------------ spawning and equipment (area E, 1.12.2)
 
     /** Client interpolation targets (kept for legacy renderers and movement code; the modern entity interpolates itself). */
-    public int newPosRotationIncrements;
-    public double interpTargetX;
-    public double interpTargetY;
-    public double interpTargetZ;
-    public double interpTargetYaw;
-    public double interpTargetPitch;
+    /** The interpolation targets of a mob (the position, the yaw, the pitch) and the ticks left; the fields' accessors in {@link EntityLivingBase} answer them. */
+    public final double[] mcc$interpolationTarget = new double[5];
+    public int mcc$interpolationSteps;
 
     /** 1.12's EntityLivingBase: the server's position and rotation become the interpolation targets, reached over {@code increments} ticks. */
     @Override
@@ -572,12 +675,12 @@ public abstract class EntityLiving extends EntityLivingBase {
 
     /** Sets the interpolation targets mods read in their own movement code (the modern entity interpolates itself). */
     public final void mcc$interpolateTo(double x, double y, double z, float yaw, float pitch, int increments) {
-        interpTargetX = x;
-        interpTargetY = y;
-        interpTargetZ = z;
-        interpTargetYaw = yaw;
-        interpTargetPitch = pitch;
-        newPosRotationIncrements = increments;
+        mcc$interpolationTarget[0] = x;
+        mcc$interpolationTarget[1] = y;
+        mcc$interpolationTarget[2] = z;
+        mcc$interpolationTarget[3] = yaw;
+        mcc$interpolationTarget[4] = pitch;
+        mcc$interpolationSteps = increments;
     }
     public float randomYawVelocity;
     public float movedDistance;

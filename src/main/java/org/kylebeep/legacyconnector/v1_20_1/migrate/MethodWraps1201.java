@@ -19,6 +19,26 @@ public final class MethodWraps1201 {
     private MethodWraps1201() {}
 
     /**
+     * The {@code Operation} of a mod's {@code @WrapMethod} of {@code levelEvent}: the handler has the numbers of its version ({@code era}) and hands those on.
+     */
+    public static Operation<Object> levelEvent(Operation<Object> original, int era) {
+        return args -> original.call(gameEvent(args, args.length - 3, era));
+    }
+
+    /** The {@code Operation} of a {@code levelEvent} call or packet a mod wraps ({@code @WrapOperation}); argument {@code type} is the event's number. */
+    public static Operation<Object> levelEventCall(Operation<Object> original, int type, int era) {
+        return args -> original.call(gameEvent(args, type, era));
+    }
+
+    private static Object[] gameEvent(Object[] args, int type, int era) {
+        Object[] now = args.clone();
+        int data = type + 2;
+        now[type] = LevelEvents1201.gameType(null, (Integer) args[type], (Integer) args[data], era);
+        now[data] = LevelEvents1201.gameData(null, (Integer) args[type], (Integer) args[data], era);
+        return now;
+    }
+
+    /**
      * {@code oldArgs}: what the handler was given; {@code newArgs}: what the method was called with. {@code map} has one entry per old parameter: the
      * index of the new parameter it is, {@code ~index} of the one it was made from, or {@code -} (made from none or several). {@code rewraps} holds the
      * row's {@code (new current, old replaced) -> new} helpers, or null. A value the mod passes on as it got it keeps the new argument, so nothing the

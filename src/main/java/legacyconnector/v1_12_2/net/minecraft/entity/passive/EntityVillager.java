@@ -88,6 +88,20 @@ public class EntityVillager extends EntityAgeable implements INpc, IMerchant {
         super(modern);
     }
 
+    /** Phantom: the ticks until the villager looks for its village again. The game's villagers have no such timer (points of interest took over), so this
+     * holds only what a mod writes. */
+    @Deprecated
+    public int randomTickDivider;
+    private int mcc$local_randomTickDivider;
+
+    public static int mcc$get$randomTickDivider(EntityVillager e) {
+        return e.mcc$local_randomTickDivider;
+    }
+
+    public static void mcc$set$randomTickDivider(EntityVillager e, int v) {
+        e.mcc$local_randomTickDivider = v;
+    }
+
     protected net.minecraft.world.entity.npc.Villager mcc$villager() {
         return mcc$entity instanceof net.minecraft.world.entity.npc.Villager v ? v : null;
     }
@@ -456,7 +470,7 @@ public class EntityVillager extends EntityAgeable implements INpc, IMerchant {
     }
 
     @Override
-    protected void writeEntityToNBT(NBTTagCompound tag) {
+    public void writeEntityToNBT(NBTTagCompound tag) {
         super.writeEntityToNBT(tag);
         if (mcc$villager() != null) return;
         tag.setInteger("Profession", getProfession());
@@ -472,7 +486,7 @@ public class EntityVillager extends EntityAgeable implements INpc, IMerchant {
     }
 
     @Override
-    protected void readEntityFromNBT(NBTTagCompound tag) {
+    public void readEntityFromNBT(NBTTagCompound tag) {
         super.readEntityFromNBT(tag);
         if (mcc$villager() != null) return;
         setProfession(tag.getInteger("Profession"));

@@ -5,12 +5,16 @@ Library bridges and engine bridges. Back to [Home](Home.md); see also [Architect
 ## Outdated dependencies
 
 Libraries that were never updated are replaced by their modern equivalent instead of being loaded, when that mod is
-installed (the same idea as Connector Extras bridging Trinkets to Curios):
+installed (the same idea as Connector Extras bridging Trinkets to Curios). A bridge named for one version below serves
+that version only (1.7.10 includes 1.2.5 to 1.7.2, 1.12.2 includes 1.8.9 to 1.11.2). A build of the library for another
+version is not skipped for it: a 1.12.2 build of a mod you also have natively serves its 1.12.2 add-ons as an API library.
+The Avaritia bridge has only the extreme crafting classes, its material items and storage block; with the 1.12.2 Avaritia jar installed it steps aside when an
+add-on needs others:
 
 | Legacy library | Modern replacement | Status |
 |---|---|---|
 | Baubles 1.0 (`baubles.api`) | [Curios](https://www.curseforge.com/minecraft/mc-mods/curios) | Baubles is skipped; `IBauble` items become curios in the ring/necklace/belt slots; `BaublesApi.getBaubles` reads the Curios slots. |
-| NotEnoughItems (`codechicken.nei`) | [JEI](https://www.curseforge.com/minecraft/mc-mods/jei) | NEI is skipped; mods' `NEI*Config` plugins run; each legacy recipe handler becomes a JEI category drawn by the handler itself ([details](#nei--jei-recipe-categories)); NEI-hidden items are hidden in JEI. NEI always came with CodeChickenLib, so without a 1.7.10 CodeChickenLib jar its API (`codechicken.lib`: `GuiDraw`, `Rectangle4i`, ...) is bridged too (a modern CodeChickenLib in the pack does not count); NEI's GUI hooks (`INEIGuiHandler`, `INEIGuiAdapter`, `API.registerNEIGuiHandler`) are accepted and ignored, as JEI lays out its own panel; so are NEI's options screen entries (`codechicken.nei.config.Option`, `DataDumper`, `API.addOption`: real shim classes, so a plugin's own dumper subclasses verify). Subtypes an item listed when it registered but no longer lists once the world loaded (its variants were rebuilt from config or another mod's state) are hidden from the recipe viewers too, unless the item still names that subtype. |
+| NotEnoughItems (`codechicken.nei`) | [JEI](https://www.curseforge.com/minecraft/mc-mods/jei) | NEI is skipped; mods' `NEI*Config` plugins run; each legacy recipe handler becomes a JEI category drawn by the handler itself ([details](#nei--jei-recipe-categories)); NEI-hidden items are hidden in JEI. NEI always came with CodeChickenLib, so without a 1.7.10 CodeChickenLib jar its API (`codechicken.lib`: `GuiDraw`, `Rectangle4i`, ...) is bridged too (a modern CodeChickenLib in the pack does not count); the transfer areas handlers put on machine GUIs (`getRecipeTransferRectGuis`, `API.setGuiOffset`) work on the machine's screen: left click or the recipe key opens the recipes, right click or the usage key the uses, and a lookup by recipe id opens the viewer at that category. Slot click handlers (`GuiContainerManager.addSlotClickHandler`) run around the screen's own click. NEI's search field and item list (`LayoutManager.searchField`, `ItemPanel`, `ItemInfo.hiddenItems`) are the viewer's: text is read and set there, and `hiddenItems` hides in JEI as soon as it changes (EMI: at its next reload). NEI's options have no screen, but `API.addOption`, `Option`, `DataDumper` and `NEIClientConfig` work on NEI's own `config/NEI/client.cfg`. NEI's panel hooks (`INEIGuiHandler`, `INEIGuiAdapter`, `API.registerNEIGuiHandler`, layout styles, search providers, item subsets) are accepted and ignored, as JEI lays out its own panel. The 1.12.2 build of NEI (mod id `nei`) is skipped beside JEI too. Subtypes an item listed when it registered but no longer lists once the world loaded (its variants were rebuilt from config or another mod's state) are hidden from the recipe viewers too, unless the item still names that subtype. |
 | CodeChickenLib (`codechicken.lib`, 1.7.10) | none (built in) | Without a legacy CodeChickenLib jar the 1.7.10 shim's own implementation answers: `lib.asm`, the render pipeline with its models and light matrix, `lib.vec`, world and chunk extensions, packets and handshakes (ForgeMultipart and the mods on it use all of them). A real jar in the pack is loaded instead. 1.6.4 mods get that version's render types (`IUVTransformation`, `IVertexModifier`), handler signatures and `LangUtil` on top of it. Pictures computed each tick (`TextureFX`) show their first state only. CodeChickenCore is not covered: mods that need it declare it and are reported. For 1.12.2 there is no such implementation: a mod built on the library is told to add its jar. |
 | JEI 4 (`mezz.jei.api`, 1.12.2 only) | [JEI](https://www.curseforge.com/minecraft/mc-mods/jei) | A JEI 1.12.2 jar is skipped; `@JEIPlugin` plugins run on the modern JEI and each legacy category becomes a modern one drawn by the category itself ([details](#jei-112--jei-recipe-categories)). |
 | Waila / HWYLA (`mcp.mobius.waila`) | [Jade](https://www.curseforge.com/minecraft/mc-mods/jade) | Waila is skipped; legacy head/body/tail/stack providers show their lines in Jade and NBT providers sync server data to the client ([per version](#waila-and-nei-per-legacy-version)). |
@@ -20,6 +24,7 @@ installed (the same idea as Connector Extras bridging Trinkets to Curios):
 | Fluidlogged API (`git.jbredwards.fluidlogged_api`, 1.12.2 only) | 1.21 waterlogging and `FluidState` (built in) | Always on: the Fluidlogged jar and its coremod are not loaded; mods' calls (`FluidloggedUtils`, `FluidState`, `IFluidloggable`, the events) read and write the block's waterlogged state, and fluids flow and render through the 1.21 path. Water sources only; a block needs a waterlogged state (legacy blocks that implement `IFluidloggable` get one); 1.21.1 doors cannot be waterlogged; legacy world generation does not waterlog. Hook replay: `tools/dev/agent-tasks/coremod-sites-1122.md`, round 7. |
 | Patchouli 1.12 (`vazkii.patchouli.api`, 1.12.2 only) | [Patchouli](https://modrinth.com/mod/patchouli) | The legacy Patchouli is skipped; legacy mods' books are shown by the modern one ([details](#patchouli-books)). |
 | Iron's Spells 'n Spellbooks 1.20.1 (`irons_spellbooks`, with Iron's Lib) | [Iron's Spells 'n Spellbooks](https://modrinth.com/mod/irons-spells-n-spellbooks) for NeoForge 1.21.1 | With the 1.21.1 build installed, 1.20.1 add-ons run on it and a 1.20.1 copy of the mod is skipped; without it the 1.20.1 mod is translated as usual ([details](#irons-spells-1201-add-ons)). |
+| L_Ender's Cataclysm 1.20.1 (`cataclysm`) | [L_Ender's Cataclysm](https://modrinth.com/mod/l_enders-cataclysm) for NeoForge 1.21.1 | With the 1.21.1 build installed, 1.20.1 add-ons run on it and a 1.20.1 copy of the mod is skipped; its dropped `LazyTagLookup` has a stand-in. Without it the 1.20.1 mod is translated as usual. |
 | CoFH RF API (`cofh.api.energy` 1.6.4/1.7.10, shaded by most tech mods; Redstone Flux `cofh.redstoneflux` 1.12.2, a separate mod) | NeoForge Energy capability (built in) | Always on: RF tiles and items expose `IEnergyStorage` (1 RF = 1 FE), so modern cables and machines connect. The API is re-implemented in the shim of each version, so the Redstone Flux library jar is not loaded either (`bridges.cofhEnergy.enabled=false` loads it). See [Energy per version](#energy-per-version). |
 | MixinBooter 1.12.2 (`zone.rong.mixinbooter`) | NeoForge’s Mixin runtime | The shim exposes early and late loader interfaces, the configuration context and the hijacker API. Legacy Connector selects mixin resources during translation. MixinBooter’s dynamic queue and hijacking callbacks are not executed by that selector. |
 | GTNH Mixins API (`com.gtnewhorizon.gtnhmixins`: `IEarlyMixinLoader`, `ILateMixinLoader`, `LateMixin`, the `IMixins`/`ITransformers` catalogues and their builders; 90+ GTNH mods implement it) | none (the library is an engine mod, never loaded) | Always on (`bridges.gtnhmixins.enabled=false` leaves the references unresolved): the API lives in the 1.7.10 shim so the mods link and load; the layer does not apply their 1.7.10 mixins, so the catalogues only report which classes apply. |
@@ -29,7 +34,7 @@ installed (the same idea as Connector Extras bridging Trinkets to Curios):
 | Thaumcraft 6 API (1.12.2) | **Thaumaturge** | TC6 addons link against a local TC6 API backed by the native mod (aspects, recipes, ancient stone and tile stairs) |
 | Better Questing quests (1.7.10, 1.12.2) | **FTB Quests / FTB Teams** | Automatic with FTB Quests installed: the legacy jar is not loaded and `config/betterquesting/DefaultQuests.json` is converted at server start ([details](#better-questing-automatic-conversion)). The offline tools in `tools/compat/betterquesting` remain the reference and import saved progress |
 | Hardcore Questing Mode quests (1.7.10) | **FTB Quests** | Automatic with FTB Quests installed: the legacy jar is not loaded and `config/hqm/quests.hqm` is converted at server start ([details](#hardcore-questing-mode-automatic-conversion)) |
-| Avaritiaddons extreme crafting (1.12.2) | **Re:Avaritia** | Extreme crafting recipes and content map to the native mod's |
+| Avaritiaddons extreme crafting (1.12.2) | **Re:Avaritia** | Extreme crafting recipes and content map to the native mod's; recipes a mod adds to the 9x9 table become recipes of the native table |
 | MineTweaker 3 API (1.7.10, `minetweaker.*`) | **CraftTweaker** (native) | The MineTweaker 3 jar is not loaded while CraftTweaker is installed; add-ons' actions run through native CraftTweaker, ingredients and stacks convert, add-on commands appear under `/ct`. ZenScript is not run: native scripts use CraftTweaker's own language |
 | Thaumcraft 4 API (1.7.10, `thaumcraft.api`) | **Thaumaturge** | Optional provider mod (`examples/thaumaturge-tc4-api`) that takes the API and Thaumcraft 4's own classes from your Thaumcraft 4 jar in `mods/1.7.10/api/` (library mode: none of its content runs): add-on arcane, crucible and infusion recipes and item aspects become Thaumaturge recipes and aspect data, TC4 essentia tiles connect to Thaumaturge's essentia transport, wand vis maps to Thaumaturge wands, `ConfigItems`/`ConfigBlocks` stacks stand for Thaumaturge items from a role table; infusion enchantment recipes are not bridged (Thaumaturge has no counterpart). Server-tested only, not in a client |
 | Tinkers' Construct 1.7.10 add-on registrations (materials, smeltery, casting, alloys, fuels, part items) | **Modern Foundry** or **Neo Tinkers'** | The old mod is not run; what its add-ons register is written as data for the installed mod (details in the 1.7.10 table below) |
@@ -634,6 +639,14 @@ adapter can pass a CraftTweaker 21 stack's `getInternal()` to the shim's `CraftT
 `CraftTweakerMC.toModern(legacyStack)` with native `IItemStack.of`. This preserves native components when a
 legacy add-on changes stack count or damage. Ore entries retain their dictionary name and can expose their item alternatives.
 
+Add-ons can also ask an ingredient or stack what CraftTweaker 4 answered: `matches`, `matchesExact`, `contains`, the script form
+(`toCommandString`), alternatives (`a | b`), marks, conditions, `transformNew`, names and lore, enchantments, liquids. A changed stack size, durability or
+hardness reaches the game only while mods load. An ingredient handed to a recipe (`CraftTweakerMC.getIngredient`) asks the script's object, conditions
+included. The members that take script data (`IData`), CraftTweaker's own block, player, world or entity types are not there; an add-on built on
+those needs the original compiler (below). Also missing: `CraftTweakerMC.getIIngredient(Object)`, `getIIngredients(List)`, `getExamples`, `mergeIngredients`,
+`getIItemStackWildcard`, `getIItemStackList`, `getIItemStacks(Collection)`, `getILiquidDefinition(Fluid)`, `getWeightedItemStackList`,
+`getOreDictEntryFromArray`, and `IItemStack.getDefinition`, `removeTag` and `canEditBlocks`: a mod that calls one gets nothing back.
+
 `CraftTweakerAPI.apply(IAction)` delegates to CraftTweaker 21 during a native script run. Calls from a Forge
 lifecycle callback validate and run synchronously, as in 1.12.2. A rejected action logs `describeInvalid()`.
 A dedicated-server check exercised Universal Tweaks' Thermal Expansion fertilizer conversion, AbyssalCraft
@@ -645,7 +658,7 @@ original CraftTweaker 4 jar in `mods/1.12.2/`, and set `bridges.crafttweaker1122
 `config/legacyconnector.properties`. The original compiler runs its own lifecycle and loads the original add-on
 registrations. It reads `legacy-scripts/1.12.2/` and writes `crafttweaker.log` in the game directory. Native
 CraftTweaker reads `scripts/` and reports results in `logs/crafttweaker.log`. Activate each recipe in one folder
-to avoid applying it twice. A pack running only the original mod continues to use its usual script directory.
+to avoid applying it twice. With the bridge on (the default) the original jar does not run beside the native one. A pack running only the original mod continues to use its usual script directory.
 
 A dedicated server with CraftTweaker 4.1.20.711 and 21.0.38 loaded ZenUtils 1.27.2, LootTweaker 0.4.1,
 AbyssalCraft Integration 1.11.3, InWorldCrafting 1.2.0 and ContentTweaker 4.10.0 through their legacy lifecycles.
@@ -711,6 +724,9 @@ nothing here applies: the 1.20.1 jar and its add-ons are translated together. Wi
   (`legacyconnector/compat/mod-data-1201.tsv`) converts recipes, loot functions and registry files in add-ons' data packs. Spell configs and Curios slot files have the
   same format in both versions. A spell filter of a loot function that names a spell school no installed mod has is left out, as the 1.20.1 mod did, so the
   rest of the chest's loot stays (`migrate/LootRegistryRefs`).
+* **Items that wrote their tag into every new stack** (`IBackwardsCompatDefaultNbtItem`, the add-ons' lore books) are asked once while default components are
+  set, and what they wrote becomes the item's default components; `pages`, `title` and `author` become the book component the 1.21.1 reader shows
+  (`compat/ironsspells/DefaultNbtItem`). Not checked in a game yet.
 * **Dropped items.** Arcane salvage and arcane debris are not registered by the 1.21.1 build. When an installed 1.20.1 add-on names one in its data or code, the
   layer registers it under its old id with its 1.20.1 properties (`compat/ironsspells/DroppedItems1201`, loader `compat/DroppedLibraryItems1201`), and the log
   names the item and the add-ons. Without such an add-on nothing is added, and an item the installed build registers itself wins. The layer adds no recipe or
@@ -718,6 +734,19 @@ nothing here applies: the 1.20.1 jar and its add-ons are translated together. Wi
 
 Not covered: the still older keys `ISBUpgrades`, `ISBEnhance` and `furledMapData`; loot and advancement predicates that test these keys in item NBT; a 1.20.1 world's
 own stacks with `ISB_Spells`; add-ons' mixins into code the 1.21.1 build changed (each such hook is left out and named in the log).
+
+## Beds of 1.7.10 and 1.12.2 mods
+
+A mod's bed answers Forge's `isBed`, `getBedDirection`, `setBedOccupied` and `getBedSpawnPosition`; its modern block passes NeoForge's questions on. Its direction is in the metadata, not in a
+block state property, and the game does three things only for a bed with that property. `core/HostedBeds` does them for the others: the rules of lying down (night, distance, monsters; a mod's
+`PlayerSleepInBedEvent` handler runs after them and may decide otherwise), the respawn point when the sleeper gets up (a mod that wakes somebody says so itself: `setSpawn`), and the place beside the bed. 1.12.2's
+`SleepingTimeCheckEvent` is asked when lying down, in any bed, and in every tick of sleep: a hammock may allow the day or refuse the night. Vanilla's beds and beds
+with the property stay the game's. Checked by unit tests; a night in such a bed was not played.
+
+## Curative items of 1.12.2 effects
+
+`Potion.getCurativeItems` and `PotionEffect.setCurativeItems` become NeoForge's effect cures (`Cures1122`): the milk bucket is the milk cure, any other item a cure named
+`legacyconnector:item/<id>`, as on the 1.7.10 shim, and an empty list means that not even milk ends the effect. `curePotionEffects(stack)` looks for the stack's cure.
 
 ## 1.7.10 fluids in the world
 

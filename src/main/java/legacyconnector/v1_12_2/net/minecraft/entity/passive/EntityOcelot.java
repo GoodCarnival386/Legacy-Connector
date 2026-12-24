@@ -31,6 +31,24 @@ public class EntityOcelot extends EntityTameable {
 
     private static final DataParameter<Integer> OCELOT_VARIANT = EntityDataManager.createKey(EntityOcelot.class, DataSerializers.VARINT);
 
+    /** Two times in three; the light and the biome do not matter to it, the ground does in {@link #isNotColliding()}. */
+    @Override
+    public boolean getCanSpawnHere() {
+        return rand.nextInt(3) != 0;
+    }
+
+    /** Also not below the sea level, and only on grass or leaves. */
+    @Override
+    public boolean isNotColliding() {
+        if (!super.isNotColliding()) return false;
+        World level = mcc$get$world(this);
+        var pos = new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(mcc$x(), getEntityBoundingBox().minY, mcc$z());
+        if (pos.getY() < level.getSeaLevel()) return false;
+        var below = pos.down();
+        var state = level.getBlockState(below);
+        return state.getBlock() == legacyconnector.v1_12_2.net.minecraft.init.Blocks.GRASS || state.getBlock().isLeaves(state, level, below);
+    }
+
     @Override
     protected void entityInit() {
         super.entityInit();
@@ -68,13 +86,13 @@ public class EntityOcelot extends EntityTameable {
     }
 
     @Override
-    protected void writeEntityToNBT(NBTTagCompound tag) {
+    public void writeEntityToNBT(NBTTagCompound tag) {
         super.writeEntityToNBT(tag);
         tag.setInteger("CatType", getTameSkin());
     }
 
     @Override
-    protected void readEntityFromNBT(NBTTagCompound tag) {
+    public void readEntityFromNBT(NBTTagCompound tag) {
         super.readEntityFromNBT(tag);
         setTameSkin(tag.getInteger("CatType"));
     }

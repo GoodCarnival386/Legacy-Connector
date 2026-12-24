@@ -22,9 +22,17 @@ public final class ScreenBackgrounds1201 {
 
     private ScreenBackgrounds1201() {}
 
-    /** {@code bus.addListener(...)}, and the background listener where the type asks for it. {@code owner}: what the mod would unregister. */
+    /** {@code bus.addListener(...)}, and the background listener where the type asks for it; a listener of the HUD's events only runs while the HUD is shown. {@code owner}: what the mod would unregister. */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static void addListener(IEventBus bus, EventPriority priority, boolean receiveCanceled, Class<? extends Event> type, Consumer<?> listener, Object owner) {
+        if (org.kylebeep.legacyconnector.core.client.HudShown.isHudEvent(type)) {
+            Consumer<?> shown = org.kylebeep.legacyconnector.core.client.HudShown.listener(listener);
+            bus.addListener(priority, receiveCanceled, (Class) type, (Consumer) shown);
+            if (owner != null) synchronized (ADDED) {
+                ADDED.computeIfAbsent(owner, o -> new ArrayList<>()).add(shown);
+            }
+            return;
+        }
         bus.addListener(priority, receiveCanceled, (Class) type, (Consumer) listener);
         also(priority, type, listener, owner);
     }

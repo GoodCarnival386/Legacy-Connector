@@ -297,6 +297,18 @@ reference it.
   tag naming an item the mod disabled (Create Crafts & Additions' iron spool); Blood Magic's integration asking for a Mystical Agriculture class
   that version no longer has.
 - Mixins aimed at members 1.19 removed (`RegistryAccess$Writable`, `DimensionType.registerBuiltin`) fail to apply; the mod loads without them.
+- Mixin hooks whose method 1.21.1 no longer has run at the place that does the old step now, or in the old body put back beside it, for 1.18.2 to 1.20.1 mods
+  alike. What still differs from the mod's own version:
+  - Enchantment levels (`EnchantmentHelper.getEnchantmentLevel`): a level only a mod's own slot gives does not switch on frost walker's protection from hot
+    blocks or the soul speed particles, and does not count for the arrows of mobs. When a mod's hook of `getRandomItemWith` leaves no item to mend, the game's
+    own choice stands.
+  - Models and drawing: nothing reads the answer of `ModelBlockRenderer.tesselateBlock`; an item tint's alpha is left out only while a mod replaces the draw
+    call of its version, which had none; a pack selected with the keyboard does not ask a hook of the mouse click.
+  - Tooltips (`Screen.renderTooltipInternal`): a tooltip drawn outside a screen does not ask such a hook, and vertices a hook writes into the box's own builder
+    are lost.
+  - Chat (`GuiMessage`'s constructors): a hook that asks for the message's number gets 0, since chat lines have none any more.
+  - Data packs: the pack list of the create world screen has another source for the world's folder, so a mod that looks for that source by its label may miss
+    it there. Worlds that are open are not affected.
 - Mods written for the `kotlinforforge` or `kotori_scala` language loaders load only when a NeoForge 1.21.1 build of that language provider is installed.
 - Engine and performance mods (Embeddium, Oculus, ModernFix, FerriteCore, Observable, ...) are left out, as for every version
   (`engine-mods.tsv`); install their NeoForge builds.

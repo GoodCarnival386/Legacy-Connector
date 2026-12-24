@@ -73,6 +73,29 @@ public final class LayerSavedData extends SavedData {
         all.put(version, part);
     }
 
+    /**
+     * Writes {@code file} now with {@code written} as the data of {@code version}, whether anything is marked changed or not (what the legacy
+     * {@code MapStorage.saveData} did). The live object of that layer, if there is one, stays as it is, its dirty mark too; no other file is written.
+     */
+    public static void write(DimensionDataStorage storage, String file, String version, CompoundTag written) throws IllegalAccessException {
+        LayerSavedData all = open(storage, file);
+        if (all == null) storage.set(file, all = new LayerSavedData(new CompoundTag()));
+        all.write(version, written, SavedDataFiles.folder(storage).resolve(file + ".dat").toFile());
+    }
+
+    private synchronized void write(String version, CompoundTag written, java.io.File target) {
+        Part live = parts.remove(version); // its own write() would clear its dirty mark
+        try {
+            if (owner == null) own(version);
+            if (version.equals(owner)) data = written;
+            else others.put(version, written);
+            setDirty();
+            save(target, net.minecraft.core.RegistryAccess.EMPTY); // save(tag, registries) above does not use them
+        } finally {
+            if (live != null) parts.put(version, live);
+        }
+    }
+
     private synchronized Part part(String version, Function<CompoundTag, ? extends Part> read) {
         Part live = parts.get(version);
         if (live != null) return live;

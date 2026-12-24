@@ -2,6 +2,7 @@ package org.kylebeep.legacyconnector.v1_20_1.migrate;
 
 import java.util.ArrayList;
 import java.util.List;
+import javax.annotation.Nullable;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
@@ -155,9 +156,11 @@ public final class ItemStackNbt {
      * called getTag(), which returned null when the stack had no legacy root data. Preserve
      * that distinction while also projecting BUCKET_ENTITY_DATA and ENTITY_DATA into their
      * old root-tag locations. The returned tag is detached and the stack is never mutated.</p>
+     *
+     * <p>A mob spawned without an item has no stack: 1.20.1's and 1.21.1's {@code spawn(level, null, player, ...)} both test for it.</p>
      */
-    public static CompoundTag getSpawnTag(ItemStack stack, HolderLookup.Provider provider) {
-        if (stack.isEmpty()) return null;
+    public static CompoundTag getSpawnTag(@Nullable ItemStack stack, HolderLookup.Provider provider) {
+        if (stack == null || stack.isEmpty()) return null;
 
         CompoundTag legacy = getTagCopy(stack, provider);
         CustomData bucketData = stack.get(DataComponents.BUCKET_ENTITY_DATA);
@@ -327,6 +330,19 @@ public final class ItemStackNbt {
         // through the put-back method, where mods inject into setTag
         if ((Object) stack instanceof LegacyStackTag s) s.setTag(tag);
         else LiveItemTag.replace(stack, tag);
+        if (tag != null) verify(stack); // the last thing ItemStack.setTag did, for a tag that is not null
+    }
+
+    /** The item's own {@code verifyTagAfterLoad} ({@link LegacyTagVerify}) with the stack's tag, live: what it repairs is written to the stack. */
+    public static void verify(ItemStack stack) {
+        if (stack.isEmpty() || !((Object) stack.getItem() instanceof LegacyTagVerify own)) return;
+        CompoundTag tag = getTag(stack);
+        own.verifyTagAfterLoad(tag != null ? tag : LiveItemTag.pending(stack));
+    }
+
+    /** A stack read from saved data, a packet or a command (1.20.1 asked only a stack that had a tag). */
+    public static void verifyRead(ItemStack stack) {
+        if (!stack.isEmpty() && (Object) stack.getItem() instanceof LegacyTagVerify && getTag(stack) != null) verify(stack);
     }
 
     public static void addTagElement(ItemStack stack, String key, Tag value) {

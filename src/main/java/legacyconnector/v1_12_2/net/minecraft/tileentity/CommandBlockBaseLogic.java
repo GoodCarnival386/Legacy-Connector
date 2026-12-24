@@ -9,7 +9,15 @@ import legacyconnector.v1_12_2.net.minecraft.world.World;
  * 1.12.2's command block logic (command blocks and command block minecarts): the command, its last output and success count, and
  * running it with the game's command dispatcher at the block. A command block of the game is seen through logic over the modern one.
  */
-public abstract class CommandBlockBaseLogic {
+public abstract class CommandBlockBaseLogic implements legacyconnector.v1_12_2.net.minecraft.command.ICommandSender {
+    /** The world time the command last ran in, -1 for never (or not kept): it runs once a tick. */
+    private long lastExecution = -1L;
+    private static final org.kylebeep.legacyconnector.v1_12_2.entity.ModernField1122 mcc$UPDATE_LAST_EXECUTION =
+            new org.kylebeep.legacyconnector.v1_12_2.entity.ModernField1122(net.minecraft.world.level.BaseCommandBlock.class, "updateLastExecution");
+    /** Phantom field: whether the time of a run is kept, so that the command runs once a tick. */
+    @Deprecated
+    private boolean updateLastExecution;
+    private boolean mcc$updateLastExecution = true;
     private int successCount;
     private boolean trackOutput = true;
     private ITextComponent lastOutput;
@@ -23,6 +31,20 @@ public abstract class CommandBlockBaseLogic {
 
     protected CommandBlockBaseLogic(net.minecraft.world.level.BaseCommandBlock modern) {
         this.mcc$modern = modern;
+    }
+
+    /** The game's command block logic this views, or null for a mod's own. */
+    public net.minecraft.world.level.BaseCommandBlock mcc$modern() {
+        return mcc$modern;
+    }
+
+    public static boolean mcc$get$updateLastExecution(CommandBlockBaseLogic logic) {
+        return logic.mcc$modern != null ? mcc$UPDATE_LAST_EXECUTION.getBoolean(logic.mcc$modern) : logic.mcc$updateLastExecution;
+    }
+
+    public static void mcc$set$updateLastExecution(CommandBlockBaseLogic logic, boolean value) {
+        logic.mcc$updateLastExecution = value;
+        if (logic.mcc$modern != null) mcc$UPDATE_LAST_EXECUTION.setBoolean(logic.mcc$modern, value);
     }
 
     public int getSuccessCount() {
@@ -45,6 +67,9 @@ public abstract class CommandBlockBaseLogic {
         p_189510_1_.setString("CustomName", getName());
         p_189510_1_.setBoolean("TrackOutput", trackOutput);
         if (lastOutput != null && trackOutput) p_189510_1_.setString("LastOutput", ITextComponent.Serializer.componentToJson(lastOutput));
+        boolean keep = mcc$get$updateLastExecution(this);
+        p_189510_1_.setBoolean("UpdateLastExecution", keep);
+        if (keep && lastExecution > 0L) p_189510_1_.setLong("LastExecution", lastExecution);
         return p_189510_1_;
     }
 
@@ -62,6 +87,8 @@ public abstract class CommandBlockBaseLogic {
         } else {
             lastOutput = null;
         }
+        if (nbt.hasKey("UpdateLastExecution")) mcc$set$updateLastExecution(this, nbt.getBoolean("UpdateLastExecution"));
+        lastExecution = mcc$get$updateLastExecution(this) && nbt.hasKey("LastExecution") ? nbt.getLong("LastExecution") : -1L;
     }
 
     public boolean canUseCommand(int permLevel, String commandName) {
@@ -84,13 +111,15 @@ public abstract class CommandBlockBaseLogic {
         var level = worldIn.mcc$level();
         if (!(level instanceof net.minecraft.server.level.ServerLevel server)) return false;
         if (mcc$modern != null) return mcc$modern.performCommand(server);
+        if (worldIn.getTotalWorldTime() == lastExecution) return false;
+        lastExecution = mcc$updateLastExecution ? worldIn.getTotalWorldTime() : -1L;
         String command = getCommand();
         if (command.isEmpty()) {
             successCount = 0;
             return true;
         }
-        var pos = getPositionVector();
-        var source = new net.minecraft.commands.CommandSourceStack(net.minecraft.commands.CommandSource.NULL,
+        var pos = mcc$at();
+        var source = new net.minecraft.commands.CommandSourceStack(mcc$source(),
                 pos, net.minecraft.world.phys.Vec2.ZERO, server, 2, getName(), net.minecraft.network.chat.Component.literal(getName()), server.getServer(), null)
                 .withCallback((success, result) -> {
                     if (success) ++successCount;
@@ -104,7 +133,7 @@ public abstract class CommandBlockBaseLogic {
         return true;
     }
 
-    private net.minecraft.world.phys.Vec3 getPositionVector() {
+    private net.minecraft.world.phys.Vec3 mcc$at() {
         var p = getPosition();
         return p == null ? net.minecraft.world.phys.Vec3.ZERO : new net.minecraft.world.phys.Vec3(p.getX() + 0.5D, p.getY() + 0.5D, p.getZ() + 0.5D);
     }
@@ -130,6 +159,64 @@ public abstract class CommandBlockBaseLogic {
     }
 
     public abstract void updateCommand();
+
+    /** What a command says to the block becomes its last output, behind the time of day; nothing when it is not kept. */
+    @Override
+    public void sendMessage(ITextComponent component) {
+        World world = getEntityWorld();
+        if (!trackOutput || world == null || world.isRemote) return;
+        lastOutput = new TextComponentString("[" + new java.text.SimpleDateFormat("HH:mm:ss").format(new java.util.Date()) + "] ").appendSibling(component);
+        if (mcc$modern != null) mcc$modern.setLastOutput(lastOutput.mcc$modern());
+        updateCommand();
+    }
+
+    /** Whether operators are told of what the block does. */
+    @Override
+    public boolean sendCommandFeedback() {
+        var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        return getServer() == null || server == null || server.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_COMMANDBLOCKOUTPUT);
+    }
+
+    private net.minecraft.commands.CommandSource mcc$source() {
+        return new net.minecraft.commands.CommandSource() {
+            @Override
+            public void sendSystemMessage(net.minecraft.network.chat.Component component) {
+                sendMessage(org.kylebeep.legacyconnector.v1_12_2.bridge.Texts1122.legacy(component));
+            }
+
+            @Override
+            public boolean acceptsSuccess() {
+                return true;
+            }
+
+            @Override
+            public boolean acceptsFailure() {
+                return true;
+            }
+
+            @Override
+            public boolean shouldInformAdmins() {
+                return sendCommandFeedback();
+            }
+        };
+    }
+
+    /** Client only: what the edit packet starts with, 0 for a block and 1 for a minecart. */
+    public int getCommandBlockType() {
+        return mcc$modern instanceof net.minecraft.world.entity.vehicle.MinecartCommandBlock.MinecartCommandBase ? 1 : 0;
+    }
+
+    /** Client only: writes where the command block is into the edit packet: a block's position, a minecart's entity number. */
+    public void fillInInfo(io.netty.buffer.ByteBuf buf) {
+        if (mcc$modern instanceof net.minecraft.world.entity.vehicle.MinecartCommandBlock.MinecartCommandBase cart) {
+            buf.writeInt(cart.getMinecart().getId());
+            return;
+        }
+        var pos = getPosition();
+        buf.writeInt(pos.getX());
+        buf.writeInt(pos.getY());
+        buf.writeInt(pos.getZ());
+    }
 
     public abstract World getEntityWorld();
 

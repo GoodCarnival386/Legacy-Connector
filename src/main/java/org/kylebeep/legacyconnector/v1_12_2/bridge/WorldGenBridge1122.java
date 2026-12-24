@@ -180,7 +180,7 @@ public final class WorldGenBridge1122 {
             org.kylebeep.legacyconnector.core.LegacyModLocks.generation(lock, () -> {
                 boolean previousScope = org.kylebeep.legacyconnector.compat.WorldGenerationScope.enter(g);
                 try {
-                    g.generate(fmlRandom, chunkX, chunkZ, world, GeneratorProviders1122.forWorld(world, DUMMY), provider);
+                    world.mcc$building(g.getClass().getName(), () -> g.generate(fmlRandom, chunkX, chunkZ, world, GeneratorProviders1122.forWorld(world, DUMMY), provider));
                 } finally {
                     org.kylebeep.legacyconnector.compat.WorldGenerationScope.leave(previousScope);
                 }

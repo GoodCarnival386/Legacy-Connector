@@ -572,7 +572,7 @@ public final class LegacyHosts {
     static boolean runsSetDeadOnRemoval(net.minecraft.world.entity.Entity host, legacyconnector.v1_7_10.net.minecraft.entity.Entity legacy,
             net.minecraft.world.entity.Entity.RemovalReason reason) {
         return reason == net.minecraft.world.entity.Entity.RemovalReason.KILLED && legacy != null && !host.isRemoved() && host.level() != null
-                && !host.level().isClientSide() && overrides(legacy.getClass(), "setDead");
+                && !host.level().isClientSide() && (overrides(legacy.getClass(), "setDead") || legacy.mcc$answers("setDead"));
     }
 
     /** The mod answers the middle click: its own Forge getPickedResult, or (Forge's minecarts pick their cart item) its own getCartItem. */

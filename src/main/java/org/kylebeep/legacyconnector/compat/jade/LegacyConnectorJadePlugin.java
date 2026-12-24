@@ -93,6 +93,9 @@ public final class LegacyConnectorJadePlugin implements IWailaPlugin {
                     .serverConnected(registration.isServerConnected()).showDetails(registration.isShowDetailsPressed()).build();
         });
         LegacyJade1122.registerClient(registration);
+        // Waila's "show the tooltip" setting, which mods switch off while something of theirs is on the screen
+        registration.addBeforeRenderCallback((box, rect, graphics, accessor) ->
+                !WailaBridge.INSTANCE.getConfig(legacyconnector.v1_7_10.mcp.mobius.waila.utils.Constants.CFG_WAILA_SHOW, true));
         // a body part of a multi-part legacy mob is an entity of its own: point the tooltip at the mob it belongs to
         registration.addRayTraceCallback((hit, accessor, original) -> {
             if (!(accessor instanceof EntityAccessor ea) || ea.getEntity() == null) return accessor;
@@ -153,55 +156,6 @@ public final class LegacyConnectorJadePlugin implements IWailaPlugin {
         return found;
     }
 
-    @Override
-    public void register(snownee.jade.api.IWailaCommonRegistration registration) {
-        registration.registerBlockDataProvider(new BlockData(), net.minecraft.world.level.block.entity.BlockEntity.class);
-    }
-
-    private static final String DATA_KEY = "mcc_waila_1710";
-    private static final ResourceLocation BLOCK_DATA = ResourceLocation.fromNamespaceAndPath("legacyconnector", "legacy_waila_block_data");
-
-    /** Waila's synced tile data: the legacy NBT providers (machine progress, owner, ...) run on the server. */
-    private static final class BlockData implements snownee.jade.api.IServerDataProvider<BlockAccessor> {
-        @Override
-        public void appendServerData(net.minecraft.nbt.CompoundTag data, BlockAccessor accessor) {
-            if (!(accessor.getBlockEntity() instanceof LegacyBlockEntity be)) return;
-            TileEntity te = be.legacy();
-            if (te == null) return;
-            Block block = BlockBridge.legacyBlock(accessor.getBlockState());
-            try {
-                NBTTagCompound tag = new NBTTagCompound();
-                te.writeToNBT(tag);
-                World world = World.mcc$wrap(accessor.getLevel());
-                legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayerMP player =
-                        EntityBridge.wrap(accessor.getPlayer()) instanceof legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayerMP p ? p : null;
-                var pos = accessor.getPosition();
-                for (var r : WailaBridge.INSTANCE.nbt) {
-                    if (!matches(r, block, te)) continue;
-                    NBTTagCompound out = r.provider().getNBTData(player, te, tag, world, pos.getX(), pos.getY(), pos.getZ());
-                    if (out != null) tag = out;
-                }
-                data.put(DATA_KEY, tag.mcc$modern());
-            } catch (RuntimeException | LinkageError e) {
-                // a broken legacy provider sends nothing
-            }
-        }
-
-        @Override
-        public boolean shouldRequestData(BlockAccessor accessor) {
-            if (WailaBridge.INSTANCE.nbt.isEmpty() || !(accessor.getBlockEntity() instanceof LegacyBlockEntity be)) return false;
-            TileEntity te = be.legacy();
-            Block block = BlockBridge.legacyBlock(accessor.getBlockState());
-            for (var r : WailaBridge.INSTANCE.nbt) if (matches(r, block, te)) return true;
-            return false;
-        }
-
-        @Override
-        public ResourceLocation getUid() {
-            return BLOCK_DATA;
-        }
-    }
-
     /**
      * A legacy machine's Waila lines often print its tanks ("Water: 2000/4000 mB"), and Jade shows the same tank itself from the fluid
      * capability the layer gives every legacy fluid tile (when its fluid display is on). A line is dropped only when it names a fluid
@@ -256,11 +210,6 @@ public final class LegacyConnectorJadePlugin implements IWailaPlugin {
         }
     }
 
-    private static boolean matches(WailaBridge.Registration<?> r, Object block, Object te) {
-        if (r.only() != null) return r.only() == block;
-        return r.target() != null && (r.target().isInstance(block) || r.target().isInstance(te));
-    }
-
     private static final class Blocks implements IBlockComponentProvider {
         @Override
         public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
@@ -274,7 +223,7 @@ public final class LegacyConnectorJadePlugin implements IWailaPlugin {
             List<String> lines = new ArrayList<>();
             try {
                 for (var r : reg.stack) {
-                    if (!matches(r, block, te)) continue;
+                    if (!LegacyWailaData1710.matches(r, block, te)) continue;
                     ItemStack override = r.provider().getWailaStack(legacy, reg);
                     if (override != null) stack = override;
                 }
@@ -282,12 +231,12 @@ public final class LegacyConnectorJadePlugin implements IWailaPlugin {
                 // Waila's head already holds the block's name; Jade shows its own, so an unchanged first line is dropped
                 List<String> head = new legacyconnector.v1_7_10.mcp.mobius.waila.api.impl.TipList<>();
                 head.add(name);
-                for (var r : reg.head) if (matches(r, block, te)) head = nonNull(r.provider().getWailaHead(stack, head, legacy, reg));
+                for (var r : reg.head) if (LegacyWailaData1710.matches(r, block, te)) head = nonNull(r.provider().getWailaHead(stack, head, legacy, reg));
                 if (!head.isEmpty() && name.equals(head.get(0))) head = new ArrayList<>(head.subList(1, head.size()));
                 List<String> body = new legacyconnector.v1_7_10.mcp.mobius.waila.api.impl.TipList<>();
-                for (var r : reg.body) if (matches(r, block, te)) body = nonNull(call(r.provider(), stack, body, legacy));
+                for (var r : reg.body) if (LegacyWailaData1710.matches(r, block, te)) body = nonNull(call(r.provider(), stack, body, legacy));
                 List<String> tail = new legacyconnector.v1_7_10.mcp.mobius.waila.api.impl.TipList<>();
-                for (var r : reg.tail) if (matches(r, block, te)) tail = nonNull(r.provider().getWailaTail(stack, tail, legacy, reg));
+                for (var r : reg.tail) if (LegacyWailaData1710.matches(r, block, te)) tail = nonNull(r.provider().getWailaTail(stack, tail, legacy, reg));
                 lines.addAll(head);
                 lines.addAll(body);
                 lines.addAll(tail);
@@ -379,7 +328,7 @@ public final class LegacyConnectorJadePlugin implements IWailaPlugin {
         @Override
         public NBTTagCompound getNBTData() {
             var data = jade.getServerData();
-            if (data != null && data.contains(DATA_KEY)) return new NBTTagCompound(data.getCompound(DATA_KEY));
+            if (data != null && data.contains(LegacyWailaData1710.DATA_KEY)) return new NBTTagCompound(data.getCompound(LegacyWailaData1710.DATA_KEY));
             NBTTagCompound tag = new NBTTagCompound();
             if (te != null) te.writeToNBT(tag);
             return tag;
@@ -391,6 +340,17 @@ public final class LegacyConnectorJadePlugin implements IWailaPlugin {
             return new legacyconnector.v1_7_10.net.minecraft.util.MovingObjectPosition(p.getX(), p.getY(), p.getZ(), jade.getSide().get3DDataValue(),
                     legacyconnector.v1_7_10.net.minecraft.util.Vec3.createVectorHelper(jade.getHitResult().getLocation().x, jade.getHitResult().getLocation().y,
                             jade.getHitResult().getLocation().z));
+        }
+
+        @Override
+        public legacyconnector.v1_7_10.net.minecraft.util.Vec3 getRenderingPosition() {
+            // Waila: the hit block minus the view entity's interpolated position (its feet; the camera of 1.7.10 stood there)
+            var mc = net.minecraft.client.Minecraft.getInstance();
+            var view = mc.getCameraEntity();
+            if (view == null) view = jade.getPlayer();
+            var at = view.getPosition(mc.getTimer().getGameTimeDeltaPartialTick(false));
+            var p = jade.getPosition();
+            return legacyconnector.v1_7_10.net.minecraft.util.Vec3.createVectorHelper(p.getX() - at.x, p.getY() - at.y, p.getZ() - at.z);
         }
 
         @Override

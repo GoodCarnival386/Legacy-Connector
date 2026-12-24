@@ -414,8 +414,11 @@ public final class LegacyJarInspector {
             if (jar.version == LegacyVersion.V1_12_2) {
                 // a Minecraft 1.9.x jar says so (mods/1.9.4/ or a declared 1.9 version, Mc194Jars); the folder beats a declared newer version
                 String evidence194 = Mc194Jars.evidence(zip, jar, infoById);
+                // a jar that declares nothing: the SRG ids it uses tell 1.9.4 and 1.10.2 apart from the later versions
+                var byIds = evidence194 != null ? null : SrgIdVersion1122.find(zip, jar, infoById);
+                if (byIds != null && byIds.version() == LegacyVersion.V1_9_4) evidence194 = byIds.evidence();
                 // a Minecraft 1.10.2 jar: hosted as 1.12.2, with the 1.11.2 and 1.10.2 tables on top (Mc1102Jars; asked before 1.11.2, whose class evidence matches 1.10.2 jars too)
-                String evidence1102 = evidence194 != null ? null : Mc1102Jars.evidence(zip, jar, infoById);
+                String evidence1102 = evidence194 != null ? null : byIds != null ? byIds.evidence() : Mc1102Jars.evidence(zip, jar, infoById);
                 // a Minecraft 1.11.2 jar: hosted as 1.12.2, with the 1.11.2 tables on top (Mc1112Jars)
                 String evidence1112 = evidence194 != null || evidence1102 != null ? null : Mc1112Jars.evidence(zip, jar, infoById);
                 if (evidence194 != null) {
@@ -752,6 +755,20 @@ public final class LegacyJarInspector {
         String evidence1171 = evidence1132 != null || evidence1144 != null || evidence1152 != null || evidence1165 != null ? null : Mc1171Jars.evidence(zip, path, dependencyRange(text, "minecraft"), forgeMajor(text));
         String evidence1182 = evidence1132 != null || evidence1144 != null || evidence1152 != null || evidence1165 != null || evidence1171 != null ? null : Mc1182Jars.evidence(zip, path, dependencyRange(text, "minecraft"), forgeMajor(text));
         String evidence1192 = evidence1132 != null || evidence1144 != null || evidence1152 != null || evidence1165 != null || evidence1171 != null || evidence1182 != null ? null : Mc1192Jars.evidence(zip, path, dependencyRange(text, "minecraft"), forgeMajor(text));
+        // last word: the SRG ids in the classes, which the version the jar was compiled against has all of (SrgIdVersion)
+        String evidence1201 = null;
+        if (evidence1132 == null && evidence1144 == null && evidence1152 == null) {
+            LegacyVersion chosen = evidence1165 != null ? LegacyVersion.V1_16_5 : evidence1171 != null ? LegacyVersion.V1_17_1
+                    : evidence1182 != null ? LegacyVersion.V1_18_2 : evidence1192 != null ? LegacyVersion.V1_19_2 : LegacyVersion.V1_20_1;
+            SrgIdVersion.Found better = SrgIdVersion.better(zip, path, chosen, dependencyRange(text, "minecraft"), forgeMajor(text));
+            if (better != null) {
+                evidence1165 = null;
+                evidence1171 = better.version() == LegacyVersion.V1_17_1 ? better.evidence() : null;
+                evidence1182 = better.version() == LegacyVersion.V1_18_2 ? better.evidence() : null;
+                evidence1192 = better.version() == LegacyVersion.V1_19_2 ? better.evidence() : null;
+                evidence1201 = better.version() == LegacyVersion.V1_20_1 ? better.evidence() : null;
+            }
+        }
         // a data pack in a jar has no code to go by: its pack format names the version its files are written for. It also corrects a loaderVersion with no
         // dependency beside it, which is only a lower bound there (converters write [40,) into every jar)
         LegacyVersion packed = dependencyRange(text, "minecraft") != null ? null : DataPackJars.version(zip);
@@ -769,6 +786,7 @@ public final class LegacyJarInspector {
                 : evidence1171 != null ? "Minecraft 1.17.1, " + evidence1171 + " (hosted through the 1.20.1 chain after forward stages A2, B and C)"
                 : evidence1182 != null ? "Minecraft 1.18.2, " + evidence1182 + " (hosted through the 1.20.1 chain after forward stages B and C)"
                 : evidence1192 != null ? "Minecraft 1.19.2, " + evidence1192 + " (hosted through the 1.20.1 chain after forward stage C)"
+                : evidence1201 != null ? "Minecraft 1.20.1, " + evidence1201
                 : forge1201Evidence(zip, text, loader);
         if (evidence == null) evidence = fallbackEvidence;
         if (evidence == null) return null;

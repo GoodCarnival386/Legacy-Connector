@@ -34,4 +34,10 @@ public class EntityBlaze extends EntityMob {
         byte flags = dataWatcher.getWatchableObjectByte(16);
         dataWatcher.updateObject(16, (byte) (onFire ? flags | 1 : flags & -2));
     }
+
+    /** It glows. */
+    @Override
+    public int getBrightnessForRender(float partial) {
+        return 15728880;
+    }
 }

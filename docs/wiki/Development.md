@@ -1342,7 +1342,11 @@ translated ones alone with it, then all together; with `--native` alone the seco
 
 - `FAIL`: a class fails only in the last run, or fails over one of the layer's own mixins in any run. When Mixin says "cannot inject into ... merged by", record the
   overwrite with `check_layer_priority.py --snapshot <translated jars>` and raise the priority of the layer's mixin.
+  In the game `ReplacedTargets` raises the number by itself for such a class, and the log says which hook of the layer met which mod's method.
+  A layer mixin below priority 1000 that hooks inside a method needs a line in `tools/dev/low-priority-injectors.tsv` (`check_layer_priority.py` refuses it otherwise).
 - `LOST`: a handler that a mod's mixin adds is called less often than before. Often that is the native mod's design (Sodium replaces the section drawing).
+- `no result, Mixin applied nothing`: a required config failed in Mixin's prepare step, after which Mixin applies no mixin at all. Leave that mod out. `--native` refuses
+  jars of older game versions; a translation cache writes the characters of a jar's name other than letters, digits, `.`, `_` and `-` as `_`.
 - Failures the mods have alone are only in the reports (`build/mixin-apply/*.txt`). Config plugins do not run, so mixins for a mod that is not in the set fail there.
 - What a handler does is not tested, and neither are the classes of mixins that a plugin adds by itself.
 

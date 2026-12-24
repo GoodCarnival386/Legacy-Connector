@@ -96,6 +96,18 @@ public class BlockLever extends Block {
         return false;
     }
 
+    /** 1.8: the metadata of a lever on that face of a block (before the switch and the second floor/ceiling direction). */
+    public static int getMetadataForFacing(EnumFacing facing) {
+        return switch (facing) {
+            case DOWN -> 0;
+            case UP -> 5;
+            case NORTH -> 4;
+            case SOUTH -> 3;
+            case WEST -> 2;
+            case EAST -> 1;
+        };
+    }
+
     protected static boolean canAttachTo(World worldIn, BlockPos pos, EnumFacing side) {
         return BlockButton.canPlaceBlock(worldIn, pos, side);
     }

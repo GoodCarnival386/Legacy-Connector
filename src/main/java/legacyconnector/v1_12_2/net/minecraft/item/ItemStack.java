@@ -4,7 +4,7 @@ import legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound;
 
 /** 1.12.2 {@code ItemStack}: an item, a count, a damage/metadata value and a tag. Converted to the modern stack at the boundaries. */
 @com.google.gson.annotations.JsonAdapter(org.kylebeep.legacyconnector.v1_12_2.bridge.LegacyGson1122.ItemStackAdapter.class)
-public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.ICapabilityProvider {
+public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.ICapabilitySerializable<NBTTagCompound> {
     public static final ItemStack EMPTY = new ItemStack((Item) null);
 
     private Item item;
@@ -728,6 +728,12 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
         return !a.isEmpty() && !b.isEmpty() && a.isItemEqualIgnoreDurability(b);
     }
 
+    /** 1.8, client only: the same count, item, damage and tag. */
+    public boolean getIsItemStackEqual(ItemStack other) {
+        return other != null && !other.isEmpty() && getCount() == other.getCount() && getItem() == other.getItem()
+                && getItemDamage() == other.getItemDamage() && areItemStackTagsEqual(this, other);
+    }
+
     /** Forge: the tags each stack's item sends to clients. */
     public static boolean areItemStackShareTagsEqual(ItemStack a, ItemStack b) {
         NBTTagCompound mine = a.getItem().getNBTShareTag(a), other = b.getItem().getNBTShareTag(b);
@@ -1087,10 +1093,12 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
         return stackSize + "x" + (item == null ? "air" : item.getUnlocalizedName()) + "@" + itemDamage;
     }
 
+    @Override
     public NBTTagCompound serializeNBT() {
         return writeToNBT(new NBTTagCompound());
     }
 
+    @Override
     public void deserializeNBT(NBTTagCompound tag) {
         ItemStack parsed = new ItemStack(tag);
         this.item = parsed.item;
@@ -1098,6 +1106,38 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
         this.itemDamage = parsed.itemDamage;
         this.stackTagCompound = parsed.stackTagCompound;
         this.mcc$deepslate = parsed.mcc$deepslate;
+    }
+
+    /**
+     * Up to 1.10.2 (1.11 made it the constructor): reads the item, count, damage and tag into this stack. Data without a tag leaves the tag the stack has;
+     * an unknown item leaves the stack without one, with the count and damage of the data. The item may change the tag it was given.
+     */
+    public void readFromNBT(NBTTagCompound nbt) {
+        mcc$readFromNBT(nbt, Item.getByNameOrId(nbt.getString("id")));
+    }
+
+    /** {@link #readFromNBT} with the item already looked up (1.8 also knew numeric ids). */
+    public void mcc$readFromNBT(NBTTagCompound nbt, Item found) {
+        setItem(found);
+        setCount(nbt.getByte("Count"));
+        int damage = Math.max(0, nbt.getShort("Damage"));
+        // an item that keeps its damage in the tag: not into the tag that is replaced below
+        if (found != null && found.mcc$stackView != null) this.itemDamage = damage;
+        else mcc$setRawDamage(damage);
+        // what writeToNBT and the constructor of this class keep beside them
+        this.mcc$capNbt = nbt.hasKey("ForgeCaps", 10) ? nbt.getCompoundTag("ForgeCaps") : null;
+        this.mcc$capabilitiesMade = false;
+        this.mcc$capabilities = null;
+        this.mcc$capMaker = null;
+        this.mcc$deepslate = nbt.getBoolean("mcc$deepslate");
+        if (nbt.hasKey("tag", 10)) {
+            NBTTagCompound tag = nbt.getCompoundTag("tag");
+            setTagCompound(tag);
+            if (found != null) {
+                found.updateItemStackNBT(tag); // the answer was dropped
+                if (mcc$backing != null) mcc$commit();
+            }
+        }
     }
 
     // ------------------------------------------------------------------ more 1.12.2 / Forge stack API

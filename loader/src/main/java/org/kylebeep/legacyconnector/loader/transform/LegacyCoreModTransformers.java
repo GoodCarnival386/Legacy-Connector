@@ -1169,7 +1169,7 @@ public final class LegacyCoreModTransformers {
             String internal = name.replace('.', '/');
             // The parent's real shared libraries are part of the launch classpath; only
             // legacy platform names must avoid accidentally probing the modern host.
-            if (!LegacyVersion.isRelocatedRoot(internal) || name.startsWith("net.minecraft.launchwrapper.")) {
+            if (!hierarchy.relocatesRoot(internal) || name.startsWith("net.minecraft.launchwrapper.")) {
                 if (getParent().getResource(internal + ".class") != null) return true;
                 // In the module layer ASM classes can be loadable while their class files
                 // are hidden from the launch loader's parent resource lookup. This is the
@@ -1207,7 +1207,7 @@ public final class LegacyCoreModTransformers {
             String path = name.startsWith("/") ? name.substring(1) : name;
             if (path.endsWith(".class")) {
                 String internal = path.substring(0, path.length() - 6);
-                if (LegacyVersion.isRelocatedRoot(internal) && !internal.startsWith("net/minecraft/launchwrapper/")) {
+                if (hierarchy.relocatesRoot(internal) && !internal.startsWith("net/minecraft/launchwrapper/")) {
                     byte[] bytes = classFiles.computeIfAbsent(internal, k -> {
                         try {
                             byte[] b = classFile(k, false);
@@ -1260,7 +1260,7 @@ public final class LegacyCoreModTransformers {
             byte[] bytes = null;
             if (ownHierarchy != null && internal.startsWith("facade/")) {
                 bytes = read(prefixes.get(0) + internal + ".class");
-            } else if (LegacyVersion.isRelocatedRoot(internal)) {
+            } else if (hierarchy.relocatesRoot(internal)) {
                 for (String prefix : prefixes) {
                     bytes = read(prefix + internal + ".class");
                     if (bytes != null) break;
@@ -1285,7 +1285,7 @@ public final class LegacyCoreModTransformers {
             }
             org.objectweb.asm.tree.ClassNode node = unrelocated(bytes);
             if (ownHierarchy != null && (node.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) == 0) addFacadeMethods(node, internal);
-            if (LegacyVersion.isRelocatedRoot(internal)) addVoidTwins(node);
+            if (hierarchy.relocatesRoot(internal)) addVoidTwins(node);
             ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
             node.accept(writer);
             return writer.toByteArray();
@@ -1327,7 +1327,7 @@ public final class LegacyCoreModTransformers {
         @Override
         protected Class<?> findClass(String name) throws ClassNotFoundException {
             String internal = name.replace('.', '/');
-            if (LegacyVersion.isRelocatedRoot(internal) || internal.startsWith("facade/")) {
+            if (hierarchy.relocatesRoot(internal) || internal.startsWith("facade/")) {
                 byte[] out;
                 try {
                     out = classFile(internal, true);
@@ -1341,7 +1341,7 @@ public final class LegacyCoreModTransformers {
             try {
                 if (ownHierarchy != null && internal.startsWith("facade/")) {
                     bytes = read(prefixes.get(0) + internal + ".class"); // the forward layer's facades (addFacadeMethods)
-                } else if (LegacyVersion.isRelocatedRoot(internal)) {
+                } else if (hierarchy.relocatesRoot(internal)) {
                     for (String prefix : prefixes) {
                         bytes = read(prefix + internal + ".class");
                         if (bytes != null) break;
@@ -1397,7 +1397,7 @@ public final class LegacyCoreModTransformers {
         private org.objectweb.asm.tree.ClassNode unrelocated(byte[] bytes) {
             org.objectweb.asm.tree.ClassNode raw = new org.objectweb.asm.tree.ClassNode();
             new ClassReader(bytes).accept(raw, 0);
-            neutralizeBridgeCalls(raw);
+            neutralizeBridgeCalls(raw, prefixes);
             org.objectweb.asm.tree.ClassNode node = new org.objectweb.asm.tree.ClassNode();
             raw.accept(new ClassRemapper(node, unrelocate()));
             return node;
@@ -1407,12 +1407,15 @@ public final class LegacyCoreModTransformers {
          * A shim class served here has lost its relocation, but the runtime's bridges (which the shim calls into the running game with) keep theirs, so a call whose
          * descriptor names shim types can never link. A coremod's class loader has no running game anyway: such a call pops its operands and answers the type's
          * default (null, 0, false), the way the game answers before it is set up.
+         * A constructor call stays: without it the new object is never initialised and the JVM refuses the whole class ({@code World} with its first
+         * {@code new GenerationReads(...)}, so that CoFH's coremod could not write its world proxies). It fails only if it is ever run here.
          */
-        private void neutralizeBridgeCalls(org.objectweb.asm.tree.ClassNode node) {
+        static void neutralizeBridgeCalls(org.objectweb.asm.tree.ClassNode node, List<String> prefixes) {
             for (org.objectweb.asm.tree.MethodNode m : node.methods) {
                 for (org.objectweb.asm.tree.AbstractInsnNode insn = m.instructions.getFirst(); insn != null; ) {
                     org.objectweb.asm.tree.AbstractInsnNode next = insn.getNext();
-                    if (insn instanceof org.objectweb.asm.tree.MethodInsnNode call && call.owner.startsWith("org/kylebeep/legacyconnector/") && namesShimType(call.desc)) {
+                    if (insn instanceof org.objectweb.asm.tree.MethodInsnNode call && !call.name.equals("<init>") && call.owner.startsWith("org/kylebeep/legacyconnector/")
+                            && namesShimType(call.desc, prefixes)) {
                         org.objectweb.asm.tree.InsnList code = new org.objectweb.asm.tree.InsnList();
                         org.objectweb.asm.Type[] args = org.objectweb.asm.Type.getArgumentTypes(call.desc);
                         for (int i = args.length - 1; i >= 0; i--) code.add(new org.objectweb.asm.tree.InsnNode(args[i].getSize() == 2 ? org.objectweb.asm.Opcodes.POP2 : org.objectweb.asm.Opcodes.POP));
@@ -1433,7 +1436,7 @@ public final class LegacyCoreModTransformers {
             }
         }
 
-        private boolean namesShimType(String desc) {
+        private static boolean namesShimType(String desc, List<String> prefixes) {
             for (String prefix : prefixes) if (desc.contains(prefix)) return true;
             return false;
         }
@@ -1580,7 +1583,7 @@ public final class LegacyCoreModTransformers {
                 @Override
                 public String mapFieldName(String owner, String name, String desc) {
                     if (!isNotch(owner)) return name;
-                    String srg = notch.field(owner, name, null);
+                    String srg = notch.field(owner, name, desc, null);
                     return srg == null ? name : srg;
                 }
             };

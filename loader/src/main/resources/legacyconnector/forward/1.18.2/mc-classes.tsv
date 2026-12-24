@@ -158,6 +158,8 @@ net/minecraft/client/CycleOption	org/kylebeep/legacyconnector/v1_16_5/client/Cyc
 net/minecraft/client/Option	org/kylebeep/legacyconnector/v1_16_5/client/Option1165	hand
 net/minecraft/client/ProgressOption	org/kylebeep/legacyconnector/v1_16_5/client/ProgressOption1165	hand
 net/minecraft/client/gui/chat/NarratorChatListener	org/kylebeep/legacyconnector/v1_16_5/client/NarratorChatListener1165	hand
+# the chat window's listener: 1.21.1's ChatListener adds the message itself (ChatListenerStandardLegacy1182Mixin runs handle there)
+net/minecraft/client/gui/chat/StandardChatListener	org/kylebeep/legacyconnector/v1_18_2/client/StandardChatListener1182	hand
 net/minecraft/client/gui/components/SliderButton	org/kylebeep/legacyconnector/v1_16_5/client/gui/SliderButton1165	hand
 # ATM 7 lane (2026-12-18), group 2: 1.18.2's item string parser (NBT syntax; 1.20.5 parses components) and the volume slider (gone in 1.19)
 net/minecraft/commands/arguments/item/ItemParser	org/kylebeep/legacyconnector/v1_18_2/migrate/ItemParser1182	hand
@@ -191,7 +193,8 @@ net/minecraft/world/level/levelgen/structure/MineShaftPieces$MineShaftStairs	net
 net/minecraft/world/level/levelgen/feature/MineshaftFeature$Type	net/minecraft/world/level/levelgen/structure/structures/MineshaftStructure$Type	hand
 # 1.16.5 stage rows a 1.18.2 jar needs as well (the same class, gone from 1.21.1; copied by an exact match against the 1.18.2 probe's unresolved references)
 # (not TooltipAccessor: 1.17-1.19.2 answered a List, 1.16 an Optional; the 1.19.2 stage maps it to LegacyTooltipAccessor1192, Tombstone, FpsReducer)
-net/minecraft/client/renderer/texture/TextureAtlasSprite$InterpolationData	org/kylebeep/legacyconnector/v1_16_5/client/InterpolationData1165	hand
+# (1.17 to 1.19.2: InterpolationData.uploadInterpolatedFrame takes the animation, 1.16's takes nothing)
+net/minecraft/client/renderer/texture/TextureAtlasSprite$InterpolationData	org/kylebeep/legacyconnector/v1_19_2/migrate/LegacyInterpolationData1192	hand
 net/minecraft/client/renderer/texture/Stitcher$SpriteLoader	org/kylebeep/legacyconnector/v1_16_5/client/SpriteLoader1165	hand
 # 1.19 renamed the glow lichen feature and its configuration to multiface growth (the configuration gained the block it places: GlowLichen1182)
 net/minecraft/world/level/levelgen/feature/GlowLichenFeature	net/minecraft/world/level/levelgen/feature/MultifaceGrowthFeature	hand

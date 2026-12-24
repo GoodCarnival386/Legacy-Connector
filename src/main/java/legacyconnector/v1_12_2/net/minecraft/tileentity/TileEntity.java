@@ -10,7 +10,7 @@ import legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.ICapabilit
 import org.kylebeep.legacyconnector.util.Declared;
 
 /** A 1.12.2 tile entity, hosted by a modern block entity once it is placed. */
-public abstract class TileEntity implements ICapabilityProvider {
+public abstract class TileEntity implements legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.ICapabilitySerializable<NBTTagCompound> {
     protected World world;
     protected BlockPos pos = BlockPos.ORIGIN;
     protected boolean tileEntityInvalid;
@@ -135,10 +135,12 @@ public abstract class TileEntity implements ICapabilityProvider {
         return false;
     }
 
+    @Override
     public NBTTagCompound serializeNBT() {
         return writeToNBT(new NBTTagCompound());
     }
 
+    @Override
     public void deserializeNBT(NBTTagCompound nbt) {
         readFromNBT(nbt);
     }
@@ -178,6 +180,14 @@ public abstract class TileEntity implements ICapabilityProvider {
     /** The packet that tells clients about this tile entity when it changes; none by default (the update tag is sent). */
     public legacyconnector.v1_12_2.net.minecraft.network.play.server.SPacketUpdateTileEntity getUpdatePacket() {
         return null;
+    }
+
+    /**
+     * 1.8.9's {@code getDescriptionPacket}, which could answer any packet (a mod's own channel packet too). The game asks this one: a 1.8 tile entity
+     * overrides it (the 1.8.9 member table gives it this name, so a leftover method of a later mod is not taken for it), for any other it is the update packet.
+     */
+    public legacyconnector.v1_12_2.net.minecraft.network.Packet mcc$getDescriptionPacket() {
+        return getUpdatePacket();
     }
 
     /** Receives the packet {@link #getUpdatePacket} made, on the client. */

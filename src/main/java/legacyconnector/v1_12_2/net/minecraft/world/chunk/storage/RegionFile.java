@@ -2,28 +2,52 @@ package legacyconnector.v1_12_2.net.minecraft.world.chunk.storage;
 
 import java.io.DataInputStream;
 import java.io.File;
+import org.kylebeep.legacyconnector.core.LiveRegions;
 
 /**
  * 1.12.2 region file (.mca, 32x32 chunks): reads through the modern region file of the same format. The chunk data it returns is
- * the modern chunk NBT. Writing is left to the game (a second writer would corrupt the file the server keeps open).
+ * the modern chunk NBT. The files of the running world are written by the game alone (a second writer would corrupt the file the server keeps
+ * open), and are not even opened by the modern class here, which writes when it closes ({@link LiveRegions} reads them); a file elsewhere, such as
+ * the copy of a world a mod makes, can be written. Whether the world runs is asked at every use, as mods keep these objects over a change of worlds.
  */
 public class RegionFile {
     private final File fileName;
     private net.minecraft.world.level.chunk.storage.RegionFile mcc$modern;
 
+    private boolean mcc$closed;
+
     public RegionFile(File fileNameIn) {
         this.fileName = fileNameIn;
+        mcc$liveElseOpen();
+    }
+
+    /** Whether the game owns the file now; otherwise it is open here afterwards, if it can be. */
+    private synchronized boolean mcc$liveElseOpen() {
+        if (LiveRegions.gameOwns(fileName)) {
+            if (mcc$modern != null) {
+                try {
+                    mcc$modern.file.close(); // not its own close(), which writes to the end of the file
+                } catch (java.io.IOException ignored) {
+                }
+                mcc$modern = null;
+            }
+            return true;
+        }
+        if (mcc$modern != null || mcc$closed) return false;
         try {
             var info = new net.minecraft.world.level.chunk.storage.RegionStorageInfo("legacy", net.minecraft.world.level.Level.OVERWORLD, "chunk");
-            this.mcc$modern = new net.minecraft.world.level.chunk.storage.RegionFile(info, fileNameIn.toPath(), fileNameIn.getParentFile().toPath(), false);
+            this.mcc$modern = new net.minecraft.world.level.chunk.storage.RegionFile(info, fileName.toPath(), fileName.getParentFile().toPath(), false);
         } catch (java.io.IOException | RuntimeException e) {
             this.mcc$modern = null;
         }
+        return false;
     }
 
     /** Local chunk coordinates (0..31) inside the region. */
     public synchronized DataInputStream getChunkDataInputStream(int x, int z) {
-        if (mcc$modern == null || x < 0 || x >= 32 || z < 0 || z >= 32) return null;
+        if (x < 0 || x >= 32 || z < 0 || z >= 32) return null;
+        if (mcc$liveElseOpen()) return LiveRegions.read(fileName, x, z);
+        if (mcc$modern == null) return null;
         try {
             return mcc$modern.getChunkDataInputStream(new net.minecraft.world.level.ChunkPos(x, z));
         } catch (java.io.IOException | RuntimeException e) {
@@ -31,8 +55,34 @@ public class RegionFile {
         }
     }
 
+    /**
+     * The stream whose bytes become the chunk's data when it is closed; null outside the region, as in 1.12.2. For a file of the running world the bytes
+     * go nowhere, and the log says so once per file.
+     */
+    public synchronized java.io.DataOutputStream getChunkDataOutputStream(int x, int z) {
+        if (x < 0 || x >= 32 || z < 0 || z >= 32) return null;
+        try {
+            boolean live = mcc$liveElseOpen();
+            if (mcc$modern != null) return mcc$modern.getChunkDataOutputStream(new net.minecraft.world.level.ChunkPos(x, z));
+            mcc$warn(live ? "the game writes it itself" : "the file cannot be opened", null);
+        } catch (java.io.IOException | RuntimeException e) {
+            mcc$warn("the file cannot be written", e);
+        }
+        return new java.io.DataOutputStream(java.io.OutputStream.nullOutputStream());
+    }
+
+    private boolean mcc$warned;
+
+    private void mcc$warn(String why, Exception e) {
+        if (mcc$warned) return;
+        mcc$warned = true;
+        org.slf4j.LoggerFactory.getLogger("LegacyConnector/World").warn("A mod's chunk data for {} is not saved: {}", fileName.getName(), why, e);
+    }
+
     public boolean isChunkSaved(int x, int z) {
-        return mcc$modern != null && x >= 0 && x < 32 && z >= 0 && z < 32 && mcc$modern.hasChunk(new net.minecraft.world.level.ChunkPos(x, z));
+        if (x < 0 || x >= 32 || z < 0 || z >= 32) return false;
+        if (mcc$liveElseOpen()) return LiveRegions.has(fileName, x, z);
+        return mcc$modern != null && mcc$modern.hasChunk(new net.minecraft.world.level.ChunkPos(x, z));
     }
 
     /** Whether the region holds data for the chunk (the 1.12 name of {@link #isChunkSaved}). */
@@ -40,7 +90,9 @@ public class RegionFile {
         return isChunkSaved(x, z);
     }
 
-    public void close() throws java.io.IOException {
+    public synchronized void close() throws java.io.IOException {
+        if (LiveRegions.gameOwns(fileName)) mcc$liveElseOpen();
+        mcc$closed = true;
         if (mcc$modern != null) mcc$modern.close();
     }
 

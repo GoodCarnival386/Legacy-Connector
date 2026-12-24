@@ -104,6 +104,36 @@ public final class Redirects1102 {
         return liveArray(legacyconnector.v1_12_2.net.minecraft.entity.player.InventoryPlayer.mcc$get$offHandInventory(inv));
     }
 
+    /** {@code handler.stacks} of an item handler, an {@code ItemStack[]} up to 1.10.2. */
+    public static ItemStack[] handlerStacks(legacyconnector.v1_12_2.net.minecraftforge.items.ItemStackHandler handler) {
+        return stackArray(handler.mcc$stacks());
+    }
+
+    public static ItemStack[] mcc$live$handlerStacks(legacyconnector.v1_12_2.net.minecraftforge.items.ItemStackHandler handler) {
+        return liveArray(handler.mcc$stacks());
+    }
+
+    /** {@code handler.stacks = array}: the handler's slots are the array's from now on. */
+    public static void setHandlerStacks(legacyconnector.v1_12_2.net.minecraftforge.items.ItemStackHandler handler, ItemStack[] stacks) {
+        handler.mcc$stacks(stacks == null ? null : nonNullList(stacks));
+    }
+
+    /** {@code furnace.furnaceItemStacks}, an {@code ItemStack[]} up to 1.10.2. */
+    public static ItemStack[] furnaceStacks(legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityFurnace furnace) {
+        return stackArray(furnace.mcc$stacks());
+    }
+
+    public static ItemStack[] mcc$live$furnaceStacks(legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityFurnace furnace) {
+        return liveArray(furnace.mcc$stacks());
+    }
+
+    /** {@code container.getInventory()}: a new list of the slots' stacks, null for an empty slot; the caller may change it, also to null. */
+    public static List<ItemStack> containerInventory(legacyconnector.v1_12_2.net.minecraft.inventory.Container container) {
+        List<ItemStack> list = new java.util.ArrayList<>();
+        for (int i = 0; i < container.inventorySlots.size(); i++) list.add(out(container.inventorySlots.get(i).getStack()));
+        return list;
+    }
+
     static ItemStack[] liveArray(NonNullList<ItemStack> list) {
         return org.kylebeep.legacyconnector.core.SnapshotArrays.remember(stackArray(list), list);
     }
@@ -125,17 +155,17 @@ public final class Redirects1102 {
 
     // ------------------------------------------------------------------ list parameters of 1.10 hooks
 
-    /** {@code super.getSubItems(item, tab, list)} of a 1.10 item (the list is a plain {@code List}): the item's default sub-items. */
+    /** {@code super.getSubItems(item, tab, list)} of a 1.10 item (the list is a plain {@code List}): the sub-items of the game's class above it. */
     public static void superSubItems(Object item, Item ignoredItem, CreativeTabs tab, List<ItemStack> list) {
         NonNullList<ItemStack> target = list instanceof NonNullList<ItemStack> n ? n : NonNullList.create();
-        ((Item) item).mcc$defaultSubItems(tab, target);
+        org.kylebeep.legacyconnector.v1_11_2.bridge.SuperCalls1112.subItems((Item) item, tab, target);
         if (target != list) list.addAll(target);
     }
 
-    /** {@code super.getSubBlocks(item, tab, list)} of a 1.10 block: the block's default sub-blocks. */
+    /** {@code super.getSubBlocks(item, tab, list)} of a 1.10 block: the sub-blocks of the game's class above it. */
     public static void superSubBlocks(Object block, Item ignoredItem, CreativeTabs tab, List<ItemStack> list) {
         NonNullList<ItemStack> target = list instanceof NonNullList<ItemStack> n ? n : NonNullList.create();
-        ((Block) block).mcc$defaultSubBlocks(tab, target);
+        org.kylebeep.legacyconnector.v1_11_2.bridge.SuperCalls1112.subBlocks((Block) block, tab, target);
         if (target != list) list.addAll(target);
     }
 
@@ -252,11 +282,13 @@ public final class Redirects1102 {
                 ? org.kylebeep.legacyconnector.core.EntityKinds.typeOf(e.mcc$entity) : null;
     }
 
-    private static void become(Object legacy, net.minecraft.world.entity.EntityType<? extends net.minecraft.world.entity.Mob> type) {
+    private static void become(Object any, net.minecraft.world.entity.EntityType<? extends net.minecraft.world.entity.Mob> type) {
+        Object legacy = legacyconnector.v1_12_2.net.minecraft.entity.passive.EntityHorse.mcc$ownView(any);
         if (modernType(legacy) == null) return;
         var e = (legacyconnector.v1_12_2.net.minecraft.entity.Entity) legacy;
         org.kylebeep.legacyconnector.core.EntityKinds.become(e.mcc$entity, type, fresh -> {
             if (fresh != e.mcc$entity) org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122.bind(e, fresh);
+            if (e instanceof legacyconnector.v1_12_2.net.minecraft.entity.passive.AbstractHorse h) h.mcc$rebound();
         });
     }
 
@@ -327,6 +359,22 @@ public final class Redirects1102 {
 
     public static void setHorseType(Object horse, legacyconnector.v1_12_2.net.minecraft.entity.passive.HorseType type) {
         if (type != null) setHorseType(horse, type.getOrdinal());
+    }
+
+    /** {@code horse.isChested()}: a donkey or mule that carries a chest (1.11 moved it to the chested horses as hasChest). */
+    public static boolean isChested(Object horse) {
+        if (horse instanceof legacyconnector.v1_12_2.net.minecraft.entity.passive.AbstractChestHorse c) return c.hasChest();
+        return chested(horse) instanceof net.minecraft.world.entity.animal.horse.AbstractChestedHorse c && c.hasChest();
+    }
+
+    /** {@code horse.setChested(chested)}: 1.10.2 kept the flag of a horse that cannot carry a chest too, but never showed it. */
+    public static void setChested(Object horse, boolean chested) {
+        if (horse instanceof legacyconnector.v1_12_2.net.minecraft.entity.passive.AbstractChestHorse c) c.setChested(chested);
+        else if (chested(horse) instanceof net.minecraft.world.entity.animal.horse.AbstractChestedHorse c) c.setChest(chested);
+    }
+
+    private static net.minecraft.world.entity.Entity chested(Object horse) {
+        return horse instanceof legacyconnector.v1_12_2.net.minecraft.entity.Entity e && !e.mcc$hosted() ? e.mcc$entity : null;
     }
 
     // ------------------------------------------------------------------ banners
@@ -456,5 +504,52 @@ public final class Redirects1102 {
     public static boolean tryPlaceFluid(EntityPlayer player, legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidStack fluid, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
         if (fluid == null || fluid.amount <= 0) return false;
         return legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidUtil.tryPlaceFluid(player, world, pos, new legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidTank(fluid.copy(), fluid.amount), fluid);
+    }
+
+    /**
+     * {@code player.interact(entity, stack, hand)}: the click was made with the stack passed, 1.12's {@code interactOn} takes the held one. A stack that is not
+     * the held one is in the hand for the call; what the entity put there instead (a filled bucket) stays, what it gave to the inventory goes beside the held stack ({@code LentHand}). Unlike 1.10.2, listeners see the passed stack as the held one,
+     * and in creative its count is restored too. The game's stacks are compared, not the legacy objects: one stack may have several of those (an item hook's and the slot's),
+     * and the hosted mob that is clicked writes the slots back, after which the hand answers a new one. The passed object stands for the stack in the hand
+     * during the call, so it holds what the click left of it.
+     */
+    public static legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult interact(Object player, legacyconnector.v1_12_2.net.minecraft.entity.Entity entity, ItemStack stack, EnumHand hand) {
+        EntityPlayer p = (EntityPlayer) player;
+        ItemStack used = in(stack);
+        if (used == p.getHeldItem(hand)) return p.interactOn(entity, hand);
+        var modern = p.mcc$player();
+        var side = hand == EnumHand.OFF_HAND ? net.minecraft.world.InteractionHand.OFF_HAND : net.minecraft.world.InteractionHand.MAIN_HAND;
+        org.kylebeep.legacyconnector.v1_12_2.entity.LiveStacks1122.flushAll(); // what the mod changed in the held stack is in the slot
+        var held = modern.getItemInHand(side);
+        var passed = org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.toModernLive(used);
+        if (passed == held || passed.isEmpty() && held.isEmpty()) return p.interactOn(entity, hand);
+        if (!passed.isEmpty() && used.mcc$backing() != passed) org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.bind(used, passed);
+        modern.setItemInHand(side, passed);
+        var slot = side == net.minecraft.world.InteractionHand.OFF_HAND ? net.minecraft.world.entity.EquipmentSlot.OFFHAND : net.minecraft.world.entity.EquipmentSlot.MAINHAND;
+        Runnable back = org.kylebeep.legacyconnector.v1_12_2.entity.LiveStacks1122.lend(modern, slot,
+                new org.kylebeep.legacyconnector.v1_12_2.entity.LiveStacks1122.Equipment(modern, slot), used, passed);
+        var loan = org.kylebeep.legacyconnector.v1_12_2.entity.LentHand.of(modern, side, held, passed);
+        try {
+            return p.interactOn(entity, hand);
+        } finally {
+            loan.close();
+            org.kylebeep.legacyconnector.v1_12_2.entity.LiveStacks1122.flushAll();
+            var after = modern.getItemInHand(side);
+            if (after == passed || after.isEmpty()) {
+                modern.setItemInHand(side, loan.held());
+                back.run();
+            }
+        }
+    }
+
+    /** The name function of an {@code ItemMultiTexture}, a Guava one up to 1.10.2. */
+    public static legacyconnector.v1_12_2.net.minecraft.item.ItemMultiTexture.Mapper mapper(com.google.common.base.Function<ItemStack, String> names) {
+        return stack -> names.apply(stack);
+    }
+
+    /** {@code CreativeTabs.getTabIconItem()} answered the item up to 1.10.2, 1.11 a stack of it. */
+    public static legacyconnector.v1_12_2.net.minecraft.item.Item tabIconItem(legacyconnector.v1_12_2.net.minecraft.creativetab.CreativeTabs tab) {
+        legacyconnector.v1_12_2.net.minecraft.item.ItemStack icon = tab.createIcon();
+        return icon == null || icon.isEmpty() ? null : icon.getItem();
     }
 }

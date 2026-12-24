@@ -62,11 +62,6 @@ public final class Misc1152 {
         org.kylebeep.legacyconnector.v1_16_5.migrate.BlockEntity1165.load(be, be.getBlockState(), tag);
     }
 
-    /** {@code Block.Properties.lightValue(int)} (Mojang 1.15: lightLevel(int)): 1.16 takes the light per state. */
-    public static net.minecraft.world.level.block.state.BlockBehaviour.Properties lightLevel(net.minecraft.world.level.block.state.BlockBehaviour.Properties properties, int light) {
-        return properties.lightLevel(state -> light);
-    }
-
     /**
      * Forge 1.15's {@code FMLServerStartingEvent.getCommandDispatcher()} (commands were registered there; 1.16 added RegisterCommandsEvent): the server's
      * dispatcher, which holds the commands NeoForge registered before this event, so the mod's commands join them.
@@ -119,6 +114,38 @@ public final class Misc1152 {
     /** 1.15's {@code NbtUtils.loadUUIDTag(tag)}: the {M, L} compound (1.16's loadUUID reads an int array). */
     public static java.util.UUID loadUUIDTag(net.minecraft.nbt.CompoundTag tag) {
         return new java.util.UUID(tag.getLong("M"), tag.getLong("L"));
+    }
+
+    /**
+     * 1.15's {@code tag.putUUID(key, uuid)}: the longs {@code <key>Most} and {@code <key>Least} (1.16 writes an int array under the key itself, which a mod
+     * may use for something else: a block entity's {@code id}). The four keys both 1.15.2 and 1.21.1 read as a UUID get the int array too: a mod's tag for
+     * the game (an entity made from a tag) reaches it.
+     */
+    public static void putUUID(net.minecraft.nbt.CompoundTag tag, String key, java.util.UUID id) {
+        tag.putLong(key + "Most", id.getMostSignificantBits());
+        tag.putLong(key + "Least", id.getLeastSignificantBits());
+        switch (key) {
+            case "UUID", "LoveCause", "ConversionPlayer", "Attach" -> tag.putUUID(key, id);
+            default -> { }
+        }
+    }
+
+    /**
+     * 1.15's {@code tag.getUUID(key)}: from the two longs, a missing one reads as 0 (1.16 throws for a missing id). An int array is read where the longs are
+     * not there: what the 1.21.1 game wrote, and worlds saved before the layer kept 1.15's form.
+     */
+    public static java.util.UUID getUUID(net.minecraft.nbt.CompoundTag tag, String key) {
+        if (!hasLongs(tag, key) && tag.hasUUID(key)) return tag.getUUID(key);
+        return new java.util.UUID(tag.getLong(key + "Most"), tag.getLong(key + "Least"));
+    }
+
+    /** 1.15's {@code tag.hasUUID(key)}. */
+    public static boolean hasUUID(net.minecraft.nbt.CompoundTag tag, String key) {
+        return hasLongs(tag, key) || tag.hasUUID(key);
+    }
+
+    private static boolean hasLongs(net.minecraft.nbt.CompoundTag tag, String key) {
+        return tag.contains(key + "Most", 99) && tag.contains(key + "Least", 99);
     }
 
     /** 1.15's item interaction answered a boolean (handled or not): 1.16's result. */

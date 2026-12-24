@@ -37,11 +37,16 @@ public final class Registries1122R {
 
     /** Populate the 1.12 sound registry in its original order before taking the VANILLA stage. */
     public static void initializeVanillaSoundEvents() {
+        Registries1122.SOUND_EVENTS.getKeys(); // the first read fills it
+    }
+
+    /** The game's 549 sounds in their original order, under the constants of SoundEvents. */
+    static void vanillaSoundEvents(Registries1122.Reg<legacyconnector.v1_12_2.net.minecraft.util.SoundEvent> registry) {
         for (String field : VanillaSoundIds1122.IDS.keySet()) {
             try {
                 var sound = (legacyconnector.v1_12_2.net.minecraft.util.SoundEvent)
                         legacyconnector.v1_12_2.net.minecraft.init.SoundEvents.class.getField(field).get(null);
-                Registries1122.SOUND_EVENTS.registerVanilla(sound);
+                registry.registerVanilla(sound);
             } catch (ReflectiveOperationException e) {
                 throw new IllegalStateException("missing 1.12 sound constant " + field, e);
             }

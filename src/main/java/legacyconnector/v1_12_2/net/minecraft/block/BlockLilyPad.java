@@ -38,4 +38,10 @@ public class BlockLilyPad extends BlockBush {
     public int getMetaFromState(IBlockState state) {
         return 0;
     }
+
+    /** 1.8, client only: the pad's own green. */
+    @Override
+    public int getBlockColor() {
+        return 7455580;
+    }
 }

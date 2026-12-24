@@ -15,6 +15,7 @@ import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import net.neoforged.neoforge.common.NeoForge;
+import org.kylebeep.legacyconnector.core.client.HudShown;
 import org.kylebeep.legacyconnector.core.client.LegacyHudIcons;
 
 /**
@@ -78,15 +79,17 @@ public final class GuiEvents1182 {
 
     private static void onGuiPre(RenderGuiEvent.Pre e) {
         CANCELLED.clear();
+        if (!HudShown.now()) return;
         var pre = new RenderGameOverlay1182.Pre(e.getGuiGraphics().pose(), partial(e.getPartialTick()), Minecraft.getInstance().getWindow(), RenderGameOverlay1182.ElementType.ALL);
         if (NeoForge.EVENT_BUS.post(pre).isCanceled()) e.setCanceled(true);
     }
 
     private static void onGuiPost(RenderGuiEvent.Post e) {
+        if (!HudShown.now()) return;
         Minecraft mc = Minecraft.getInstance();
         float partial = partial(e.getPartialTick());
         // Forge 40 posted the text event on every frame and drew what mods added; with the debug screen open NeoForge's own event carries the lists
-        if (!mc.getDebugOverlay().showDebugScreen() && !mc.options.hideGui) {
+        if (!mc.getDebugOverlay().showDebugScreen()) {
             var text = new RenderGameOverlay1182.Text(e.getGuiGraphics().pose(), partial, mc.getWindow(), new ArrayList<>(), new ArrayList<>());
             if (!NeoForge.EVENT_BUS.post(text).isCanceled()) drawText(e.getGuiGraphics(), mc.font, text.getLeft(), text.getRight());
         }
@@ -149,6 +152,7 @@ public final class GuiEvents1182 {
             e.setCanceled(true);
             return;
         }
+        if (!HudShown.now()) return;
         Minecraft mc = Minecraft.getInstance();
         float partial = partial(e.getPartialTick());
         IIngameOverlay1182 element = ForgeIngameGui1182.elementOf(layer);
@@ -176,6 +180,7 @@ public final class GuiEvents1182 {
     }
 
     private static void onLayerPost(RenderGuiLayerEvent.Post e) {
+        if (!HudShown.now()) return;
         ResourceLocation layer = e.getName();
         Minecraft mc = Minecraft.getInstance();
         float partial = partial(e.getPartialTick());

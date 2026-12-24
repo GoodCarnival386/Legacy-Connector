@@ -260,4 +260,11 @@ class Jei1122ApiTest {
         assertEquals(1000, layout.fluids.slots.get(1).capacity);
         assertFalse(layout.fluids.slots.get(1).showCapacity);
     }
+
+    /** JEI's classes the tables for 1.9.4 to 1.11.2 rename to: the offline check knows only the game's and Forge's. */
+    @Test
+    void theClassesOlderJeiNamesPointTo() throws ClassNotFoundException {
+        for (String name : List.of("api.gui.IGuiIngredient", "plugins.vanilla.crafting.ShapelessRecipeWrapper"))
+            assertNotNull(Class.forName("legacyconnector.v1_12_2.mezz.jei." + name, false, getClass().getClassLoader()));
+    }
 }

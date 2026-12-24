@@ -18,7 +18,7 @@ public final class BiomeNames1165 {
     /** {@code registry.getOptional(id)}. */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static Optional getOptional(Registry registry, ResourceLocation id) {
-        Optional found = registry.getOptional(id);
+        Optional found = org.kylebeep.legacyconnector.v1_20_1.migrate.EffectParticles1201.registryGetOptional(registry, id);
         if (found.isPresent()) return found;
         ResourceLocation current = current(registry, id);
         return current == null ? found : registry.getOptional(current);
@@ -26,7 +26,7 @@ public final class BiomeNames1165 {
 
     /** {@code registry.get(id)}. */
     public static Object get(Registry<?> registry, ResourceLocation id) {
-        Object found = registry.get(id);
+        Object found = org.kylebeep.legacyconnector.v1_20_1.migrate.HolderCompat.registryGet(registry, id);
         if (found != null) return found;
         ResourceLocation current = current(registry, id);
         return current == null ? null : registry.get(current);
@@ -34,7 +34,7 @@ public final class BiomeNames1165 {
 
     /** {@code registry.containsKey(id)}. */
     public static boolean containsKey(Registry<?> registry, ResourceLocation id) {
-        if (registry.containsKey(id)) return true;
+        if (org.kylebeep.legacyconnector.v1_20_1.migrate.HolderCompat.registryContainsKey(registry, id)) return true;
         ResourceLocation current = current(registry, id);
         return current != null && registry.containsKey(current);
     }

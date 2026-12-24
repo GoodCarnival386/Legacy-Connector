@@ -6,6 +6,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.kylebeep.legacyconnector.loader.transform.mixin1201.HostIndex;
+import org.kylebeep.legacyconnector.loader.transform.mixin1201.InjectionRepair;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.Type;
 import org.objectweb.asm.tree.AbstractInsnNode;
@@ -161,6 +163,10 @@ class MovedHooks1165Test implements Opcodes {
         follows("net/minecraft/client/gui/screens/inventory/EffectRenderingInventoryScreen", "renderEffects", POSE, "V", false, "renderEffects(" + GRAPHICS + "II)V", "poseOf", "hook");
         follows(SCREEN, "moveItems", POSE + slot, "V", false, "renderSlot(" + GRAPHICS + slot + ")V", "poseOf", "hook");
         follows("net/minecraft/client/gui/components/EditBox", "onFocusedChanged", "Z", "V", false, "setFocused(Z)V", "hook");
+        follows("net/minecraft/client/gui/screens/Screen", "renderDirtBackground", "I", "V", false, "renderMenuBackground(" + GRAPHICS + ")V", "dirtDrawn", "noOffset", "hook");
+        follows("net/minecraft/client/Camera", "getFluidInCamera", "", "Lnet/minecraft/world/level/material/FluidState;", false,
+                "getFluidInCamera()Lnet/minecraft/world/level/material/FogType;", "getId", "isCancellable", "getReturnValue", "fluidOfFog", "<init>",
+                "hook", "getReturnValue", "getReturnValue", "fogOfFluid", "propagateValue");
     }
 
     @Test
@@ -168,5 +174,44 @@ class MovedHooks1165Test implements Opcodes {
         follows("net/minecraft/client/player/LocalPlayer", "chat", "Ljava/lang/String;", "V", false, "chat(Ljava/lang/String;)V");
         String drag = "Lnet/minecraft/world/level/BlockGetter;" + POS;
         follows("net/minecraft/world/level/block/BubbleColumnBlock", "getDrag", drag, "Z", true, "getDrag(" + drag + ")Z");
+        String tooltip = POSE + "Lnet/minecraft/world/item/ItemStack;II";
+        follows("net/minecraft/client/gui/screens/Screen", "renderTooltip", tooltip, "V", false, "renderTooltip(" + tooltip + ")V");
+        follows("net/minecraft/world/level/chunk/ChunkGenerator", "generateStrongholds", "", "V", false, "generateStrongholds()V");
+    }
+
+    /** The old shape with the player is handed on; the one 1.21.1 has stays (the numbers are LevelEventHooks1201's). */
+    @Test
+    void theRenderersEventHooksFollow() {
+        String player = "Lnet/minecraft/world/entity/player/Player;", now = "levelEvent(I" + POS + "I)V";
+        follows("net/minecraft/client/renderer/LevelRenderer", "levelEvent", player + "I" + POS + "I", "V", false, now, "noPlayer", "hook");
+    }
+
+    /** One annotation for the event and another method: it follows on the handler when that takes nothing; one that takes the old arguments keeps the other method. */
+    @Test
+    void anEventHookOfSeveralMethodsIsNotLostWhole() {
+        String renderer = "net/minecraft/client/renderer/LevelRenderer", player = "Lnet/minecraft/world/entity/player/Player;";
+        String old = "levelEvent(" + player + "I" + POS + "I)V", now = "levelEvent(I" + POS + "I)V", other = "allChanged()V";
+        ClassNode n = mixin(renderer);
+        MethodNode h = handler(n, "(" + CI + ")V", INJECT, old, at("HEAD", null));
+        h.visibleAnnotations.get(0).values.set(1, new ArrayList<Object>(List.of(old, other)));
+        InjectionRepair.Counts counts = new InjectionRepair.Counts();
+        InjectionRepair.run(n, List.of(renderer), new McHostIndex1201(new Mc1201Hierarchy()), Map.of(), counts);
+        assertEquals(List.of(h), n.methods);
+        assertEquals(List.of(now, other), h.visibleAnnotations.get(0).values.get(1));
+        assertEquals(0, counts.dropped, counts.notes.toString());
+
+        n = mixin(renderer);
+        h = handler(n, "(" + player + "I" + POS + "I" + CI + ")V", INJECT, old, at("HEAD", null));
+        h.visibleAnnotations.get(0).values.set(1, new ArrayList<Object>(List.of(old, "kept")));
+        counts = new InjectionRepair.Counts();
+        // the 1.21.1 index, with one more method that still has the old arguments
+        HostIndex real = new McHostIndex1201(new Mc1201Hierarchy());
+        String d = "(" + player + "I" + POS + "I)V";
+        HostIndex idx = (HostIndex) java.lang.reflect.Proxy.newProxyInstance(HostIndex.class.getClassLoader(), new Class<?>[] {HostIndex.class}, (p, m, args) ->
+                m.getName().equals("methods") && args[1].equals("kept") ? new HostIndex.Lookup(List.of(d), List.of(d), true) : m.invoke(real, args));
+        InjectionRepair.run(n, List.of(renderer), idx, Map.of(), counts);
+        assertEquals(List.of("kept"), h.visibleAnnotations.get(0).values.get(1), counts.notes.toString());
+        assertEquals(1, counts.dropped);
+        assertEquals(1, counts.droppedTargets.size());
     }
 }

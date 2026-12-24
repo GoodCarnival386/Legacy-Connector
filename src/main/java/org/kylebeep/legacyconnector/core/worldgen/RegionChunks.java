@@ -35,6 +35,14 @@ public final class RegionChunks {
     }
 
     /**
+     * Whether a read at these block coordinates would throw because a generation region does not have the chunk. The old games' empty chunk stands for one
+     * that is not there: air everywhere, no light, no sky ({@code EmptyChunk} of 1.7.10 and 1.12.2).
+     */
+    public static boolean outOfReach(net.minecraft.world.level.LevelReader level, int x, int z) {
+        return level instanceof WorldGenRegion && !readable(level, x >> 4, z >> 4);
+    }
+
+    /**
      * Whether the chunk is loaded in the sense legacy code gives the word: its terrain exists. For a level that is not a generation region
      * this is {@code hasChunk}. A generation region also hands out chunks up to eight away that only know which structures start in them;
      * 1.12 had no such chunk, there a generator saw a chunk with its terrain or none at all. A generator that asks whether everything around a

@@ -242,7 +242,21 @@ public class Biome extends IForgeRegistryEntry.Impl<Biome> {
         return this;
     }
 
+    /** Phantom, 1.8: the biome's colour on biome maps; redirected to {@link #mcc$get$color}. */
+    @Deprecated
+    public int color;
+    private int mcc$color = -1;
+
+    public static int mcc$get$color(Biome b) {
+        return b.mcc$color != -1 ? b.mcc$color : org.kylebeep.legacyconnector.v1_8_9.bridge.BiomeColors189.vanilla(b);
+    }
+
+    public static void mcc$set$color(Biome b, int color) {
+        b.mcc$color = color;
+    }
+
     public Biome setColor(int color) {
+        this.mcc$color = color;
         return this;
     }
 
@@ -295,6 +309,7 @@ public class Biome extends IForgeRegistryEntry.Impl<Biome> {
             spawnableCaveCreatureList.add(new SpawnListEntry(legacyconnector.v1_12_2.net.minecraft.entity.passive.EntityBat.class, 10, 8, 8));
             spawnableWaterCreatureList.add(new SpawnListEntry(legacyconnector.v1_12_2.net.minecraft.entity.passive.EntitySquid.class, 10, 4, 4));
         }
+        addDefaultFlowers();
     }
 
     /**
@@ -652,17 +667,32 @@ public class Biome extends IForgeRegistryEntry.Impl<Biome> {
 
     // ------------------------------------------------------------------ flowers
 
+    /** The flowers a biome starts with; a subclass answers its own (the constructor asks last). */
+    public void addDefaultFlowers() {
+        addFlower(mcc$flower(net.minecraft.world.level.block.Blocks.DANDELION), 20);
+        addFlower(mcc$flower(net.minecraft.world.level.block.Blocks.POPPY), 10);
+    }
+
+    static IBlockState mcc$flower(net.minecraft.world.level.block.Block flower) {
+        try {
+            return org.kylebeep.legacyconnector.v1_12_2.bridge.StatesBridge1122.toLegacy(flower.defaultBlockState());
+        } catch (RuntimeException | LinkageError e) {
+            return null; // a biome made before the blocks can be: planting skips the entry
+        }
+    }
+
     public void addFlower(IBlockState state, int weight) {
         flowers.add(new FlowerEntry(state, weight));
     }
 
-    /** Places a flower (bonemeal on grass): a weighted pick from {@link #flowers}, else a dandelion. */
+    /** Places a flower (bonemeal on grass): a weighted pick from {@link #flowers}, where it can stay; a biome without flowers has none to place. */
     public void plantFlower(legacyconnector.v1_12_2.net.minecraft.world.World world, java.util.Random rand, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
         List<FlowerEntry> entries = new ArrayList<>();
         for (Object o : flowers) if (o instanceof FlowerEntry f) entries.add(f);
-        IBlockState state = entries.isEmpty() ? mcc$state("yellow_flower")
-                : legacyconnector.v1_12_2.net.minecraft.util.WeightedRandom.getRandomItem(rand, entries).state;
-        if (state != null && world.isAirBlock(pos)) world.setBlockState(pos, state, 3);
+        if (entries.isEmpty()) return;
+        IBlockState state = legacyconnector.v1_12_2.net.minecraft.util.WeightedRandom.getRandomItem(rand, entries).state;
+        if (state == null || state.getBlock() instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockBush b && !b.canBlockStay(world, pos, state)) return;
+        world.setBlockState(pos, state, 3);
     }
 
     /** Forge's weighted flower entry. */

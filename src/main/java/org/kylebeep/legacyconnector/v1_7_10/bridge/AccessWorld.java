@@ -83,6 +83,11 @@ public final class AccessWorld extends World {
     }
 
     @Override
+    public BiomeGenBase getBiomeGenForCoordsBody(int x, int z) {
+        return view.getBiomeGenForCoords(x, z);
+    }
+
+    @Override
     public int getLightBrightnessForSkyBlocks(int x, int y, int z, int min) {
         return view.getLightBrightnessForSkyBlocks(x, y, z, min);
     }

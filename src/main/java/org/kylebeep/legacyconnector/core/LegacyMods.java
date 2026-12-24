@@ -408,6 +408,23 @@ public final class LegacyMods {
         return out;
     }
 
+    /** The libraries a modern mod stands for (the loader's library bridges) as mods of {@code version} see them: a bridge counts where its API is offered. */
+    public static List<String> bridgedIds(String version) {
+        List<String> out = new ArrayList<>();
+        for (String entry : org.kylebeep.legacyconnector.core.flags.Flags.BRIDGED_MODS.get("").split(",")) {
+            int colon = entry.indexOf(':');
+            String id = entry.substring(colon + 1).trim();
+            if (!id.isEmpty() && (colon < 0 || entry.substring(0, colon).equals(family(version)))) out.add(id);
+        }
+        return out;
+    }
+
+    /** Whether a modern mod stands for the library {@code id} for mods of {@code version} (a bridge switched off in the config does not). */
+    public static boolean isBridged(String id, String version) {
+        for (String bridged : bridgedIds(version)) if (bridged.equalsIgnoreCase(id)) return true;
+        return false;
+    }
+
     public static boolean crossVersionLinkable(String id, String version) {
         if (id == null || "false".equalsIgnoreCase(org.kylebeep.legacyconnector.core.flags.Flags.CROSS_VERSION.get())) return false;
         String want = family(version) + ":" + id.toLowerCase(Locale.ROOT);

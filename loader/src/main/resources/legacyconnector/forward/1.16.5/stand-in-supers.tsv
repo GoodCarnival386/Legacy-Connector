@@ -252,3 +252,4 @@ org/kylebeep/legacyconnector/v1_16_5/client/PushOutOfBlocksEvent1165	net/neoforg
 # a packet type only named
 org/kylebeep/legacyconnector/v1_16_5/migrate/TitlesPacket1165	java/lang/Object
 org/kylebeep/legacyconnector/v1_16_5/client/IAnimationStateMachine1165	java/lang/Object
+org/kylebeep/legacyconnector/v1_20_1/migrate/LegacySpellParticle$AmbientMobProvider1165	org/kylebeep/legacyconnector/v1_20_1/migrate/LegacySpellParticle$AmbientMobProvider

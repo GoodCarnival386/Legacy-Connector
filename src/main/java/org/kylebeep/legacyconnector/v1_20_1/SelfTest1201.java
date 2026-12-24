@@ -185,11 +185,21 @@ public final class SelfTest1201 {
         return true;
     }
 
+    /**
+     * Some ground 20 blocks below the entities' spot, out of reach of what they do there. A goal may look for any block that is not air around its entity: one
+     * mod's picks a random block within 30 blocks for each place it may walk to, which any world ends at once, and which took minutes or
+     * did not end where the spot's single block was the only one.
+     */
+    private static void ground(ServerLevel level, BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
+        for (BlockPos p : BlockPos.betweenClosed(pos.offset(-20, -20, -20), pos.offset(20, -20, 20))) level.setBlock(p, state, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+    }
+
     private static void entities(ServerLevel level, BlockPos pos) {
         Map<String, String> problems = new TreeMap<>();
         Map<String, String> unfinished = new TreeMap<>();
         int types = 0;
         int alive = 0;
+        ground(level, pos, Blocks.STONE.defaultBlockState());
         for (EntityType<?> type : new ArrayList<>(BuiltInRegistries.ENTITY_TYPE.stream().toList())) {
             ResourceLocation id = BuiltInRegistries.ENTITY_TYPE.getKey(type);
             if (!ours(id)) continue;
@@ -227,6 +237,7 @@ public final class SelfTest1201 {
         }
         clear(level, pos);
         level.setBlock(pos.below(), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+        ground(level, pos, Blocks.AIR.defaultBlockState());
         // a line each, so a log cut down to the lines with a time keeps them
         problems.forEach((k, v) -> LOG.warn("In-place problem, {}: {}", k, v));
         unfinished.forEach((k, v) -> LOG.info("In-place entity not tested, {}: the mod sets what it saves when it spawns it ({})", k, v));

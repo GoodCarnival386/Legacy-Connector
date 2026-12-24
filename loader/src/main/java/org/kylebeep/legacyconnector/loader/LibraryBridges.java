@@ -30,8 +30,32 @@ public final class LibraryBridges {
      * @param apiRoot      internal-name package root of the legacy API, re-implemented under the shim prefix
      * @param modernModId  modern mod the bridge needs, or null when it targets NeoForge itself (always active)
      * @param configKey    {@code bridges.<configKey>.enabled} in config/legacyconnector.properties switches the bridge off
+     * @param host         the shim that re-implements the API ({@link LegacyVersion#V1_7_10} or {@link LegacyVersion#V1_12_2}), or null when every shim does or
+     *                     the bridge offers no API. Mods of the other versions are not concerned: a jar of theirs is not replaced, their references stay
+     *                     theirs and the bridged id does not count as loaded for them. Without it a 1.12.2 build of a library only the 1.7.10 shim has
+     *                     was left out, and the mods that use it got classes that do nothing.
+     * @param part         the shim has only some classes of the API: with the library's own jar installed the bridge stands down when a mod of the pack
+     *                     needs others ({@link #withoutOutgrown})
      */
-    public record Bridge(String legacyModId, String apiRoot, String modernModId, String configKey) {}
+    public record Bridge(String legacyModId, String apiRoot, String modernModId, String configKey, LegacyVersion host, boolean part) {
+        public Bridge(String legacyModId, String apiRoot, String modernModId, String configKey) {
+            this(legacyModId, apiRoot, modernModId, configKey, null, false);
+        }
+
+        public Bridge(String legacyModId, String apiRoot, String modernModId, String configKey, LegacyVersion host) {
+            this(legacyModId, apiRoot, modernModId, configKey, host, false);
+        }
+
+        /** Whether the bridge serves jars of this version. Forge 1.20.1 jars have no shim: the {@code host} says nothing about them. */
+        public boolean serves(LegacyVersion version) {
+            return host == null || version == null || version == LegacyVersion.V1_20_1 || version.family() == host;
+        }
+
+        /** The legacy mod id with the version family it counts as loaded for ({@code 1.7.10:Name}), the bare id when that is every one. */
+        public String taggedId() {
+            return host == null ? legacyModId : host.id() + ":" + legacyModId;
+        }
+    }
 
     public static final List<Bridge> KNOWN = java.util.stream.Stream.concat(java.util.stream.Stream.of(
             new Bridge("Baubles", "baubles/api/", "curios", "baubles"),
@@ -42,26 +66,46 @@ public final class LibraryBridges {
             // 1.12.2 The One Probe providers (mods register them through TOP's IMC callback, a direct call or blocks implementing
             // IProbeInfoAccessor) run on the server and are drawn as Jade tooltip lines. A TOP 1.12.2 jar itself is not loaded; a modern
             // (1.21.1) TOP is left alone, the legacy providers only reach Jade.
-            new Bridge("theoneprobe", "mcjty/theoneprobe/", "jade", "theoneprobe1122"),
+            new Bridge("theoneprobe", "mcjty/theoneprobe/", "jade", "theoneprobe1122", LegacyVersion.V1_12_2),
             // NEI recipe handlers and hidden items are shown through JEI.
             new Bridge("NotEnoughItems", "codechicken/nei/", "jei", "nei"),
+            // The 1.12.2 jar has the mod id "nei": without this row it loaded beside JEI, with an item panel of its own.
+            new Bridge("nei", "codechicken/nei/", "jei", "nei"),
             // JEI 4 (1.12.2) plugins run on the modern JEI: their categories, recipes, catalysts and click areas become modern ones (the 1.12.2 shim's
             // mezz.jei.api, runtime compat/jei/Jei1122Bridge). JEI's API packages share names with the modern JEI's, so the legacy ones are relocated.
             // A JEI 1.12.2 jar itself (mod id "jei") is not loaded.
-            new Bridge("jei", "mezz/jei/", "jei", "jei1122"),
+            new Bridge("jei", "mezz/jei/", "jei", "jei1122", LegacyVersion.V1_12_2),
             // Native CraftTweaker hosts legacy add-on command callbacks under its Brigadier command tree.
-            new Bridge("crafttweaker", "crafttweaker/mc1120/commands/CraftTweakerCommand", "crafttweaker", "crafttweaker1122"),
-            new Bridge("crafttweaker", "crafttweaker/mc1120/commands/CTChatCommand", "crafttweaker", "crafttweaker1122"),
-            new Bridge("crafttweaker", "crafttweaker/IAction", "crafttweaker", "crafttweaker1122"),
-            new Bridge("crafttweaker", "crafttweaker/CraftTweakerAPI", "crafttweaker", "crafttweaker1122"),
-            new Bridge("crafttweaker", "crafttweaker/api/item/IIngredient", "crafttweaker", "crafttweaker1122"),
-            new Bridge("crafttweaker", "crafttweaker/api/item/IngredientStack", "crafttweaker", "crafttweaker1122"),
-            new Bridge("crafttweaker", "crafttweaker/api/oredict/IOreDictEntry", "crafttweaker", "crafttweaker1122"),
-            new Bridge("crafttweaker", "crafttweaker/api/item/IItemStack", "crafttweaker", "crafttweaker1122"),
-            new Bridge("crafttweaker", "crafttweaker/api/minecraft/CraftTweakerMC", "crafttweaker", "crafttweaker1122"),
+            new Bridge("crafttweaker", "crafttweaker/mc1120/commands/CraftTweakerCommand", "crafttweaker", "crafttweaker1122", LegacyVersion.V1_12_2),
+            new Bridge("crafttweaker", "crafttweaker/mc1120/commands/CTChatCommand", "crafttweaker", "crafttweaker1122", LegacyVersion.V1_12_2),
+            new Bridge("crafttweaker", "crafttweaker/IAction", "crafttweaker", "crafttweaker1122", LegacyVersion.V1_12_2),
+            new Bridge("crafttweaker", "crafttweaker/CraftTweakerAPI", "crafttweaker", "crafttweaker1122", LegacyVersion.V1_12_2),
+            new Bridge("crafttweaker", "crafttweaker/api/item/IIngredient", "crafttweaker", "crafttweaker1122", LegacyVersion.V1_12_2),
+            new Bridge("crafttweaker", "crafttweaker/api/item/IngredientStack", "crafttweaker", "crafttweaker1122", LegacyVersion.V1_12_2),
+            new Bridge("crafttweaker", "crafttweaker/api/oredict/IOreDictEntry", "crafttweaker", "crafttweaker1122", LegacyVersion.V1_12_2),
+            new Bridge("crafttweaker", "crafttweaker/api/item/IItemStack", "crafttweaker", "crafttweaker1122", LegacyVersion.V1_12_2),
+            new Bridge("crafttweaker", "crafttweaker/api/minecraft/CraftTweakerMC", "crafttweaker", "crafttweaker1122", LegacyVersion.V1_12_2),
+            // The types that the members above take and give: an add-on's call links only when every type in its signature is moved too.
+            new Bridge("crafttweaker", "crafttweaker/api/item/IngredientOr", "crafttweaker", "crafttweaker1122", LegacyVersion.V1_12_2),
+            new Bridge("crafttweaker", "crafttweaker/api/item/IngredientItem", "crafttweaker", "crafttweaker1122", LegacyVersion.V1_12_2),
+            new Bridge("crafttweaker", "crafttweaker/api/item/IngredientAny", "crafttweaker", "crafttweaker1122", LegacyVersion.V1_12_2),
+            new Bridge("crafttweaker", "crafttweaker/api/item/IngredientAnyAdvanced", "crafttweaker", "crafttweaker1122", LegacyVersion.V1_12_2),
+            new Bridge("crafttweaker", "crafttweaker/api/item/IItemCondition", "crafttweaker", "crafttweaker1122", LegacyVersion.V1_12_2),
+            new Bridge("crafttweaker", "crafttweaker/api/item/IItemTransformerNew", "crafttweaker", "crafttweaker1122", LegacyVersion.V1_12_2),
+            new Bridge("crafttweaker", "crafttweaker/api/item/ItemStackUnknown", "crafttweaker", "crafttweaker1122", LegacyVersion.V1_12_2),
+            new Bridge("crafttweaker", "crafttweaker/api/item/WeightedItemStack", "crafttweaker", "crafttweaker1122", LegacyVersion.V1_12_2),
+            new Bridge("crafttweaker", "crafttweaker/api/liquid/ILiquidStack", "crafttweaker", "crafttweaker1122", LegacyVersion.V1_12_2),
+            new Bridge("crafttweaker", "crafttweaker/api/liquid/ILiquidDefinition", "crafttweaker", "crafttweaker1122", LegacyVersion.V1_12_2),
+            new Bridge("crafttweaker", "crafttweaker/api/oredict/IngredientOreDict", "crafttweaker", "crafttweaker1122", LegacyVersion.V1_12_2),
+            new Bridge("crafttweaker", "crafttweaker/api/enchantments/IEnchantment", "crafttweaker", "crafttweaker1122", LegacyVersion.V1_12_2),
+            new Bridge("crafttweaker", "crafttweaker/api/enchantments/IEnchantmentDefinition", "crafttweaker", "crafttweaker1122", LegacyVersion.V1_12_2),
+            new Bridge("crafttweaker", "crafttweaker/mc1120/item/MCItemStack", "crafttweaker", "crafttweaker1122", LegacyVersion.V1_12_2),
+            new Bridge("crafttweaker", "crafttweaker/mc1120/liquid/MCLiquidStack", "crafttweaker", "crafttweaker1122", LegacyVersion.V1_12_2),
+            new Bridge("crafttweaker", "crafttweaker/mc1120/enchantments/MCEnchantment", "crafttweaker", "crafttweaker1122", LegacyVersion.V1_12_2),
+            new Bridge("crafttweaker", "crafttweaker/mc1120/enchantments/MCEnchantmentDefinition", "crafttweaker", "crafttweaker1122", LegacyVersion.V1_12_2),
             // Patchouli's API (1.12.2: books, multiblocks, custom components) runs on the modern Patchouli; books legacy mods ship as
             // resources are converted into its data/<mod>/patchouli_books format by the runtime.
-            new Bridge("patchouli", "vazkii/patchouli/api/", "patchouli", "patchouli"),
+            new Bridge("patchouli", "vazkii/patchouli/api/", "patchouli", "patchouli", LegacyVersion.V1_12_2),
             // NEI always came with CodeChickenLib, so NEI integrations use it too (DragonAPI's tooltip handlers: GuiDraw, Rectangle4i).
             // Without a legacy CodeChickenLib jar its API is synthesized with the bridged NEI; a real CodeChickenLib is loaded instead.
             new Bridge(null, "codechicken/lib/", "jei", "nei"),
@@ -69,7 +113,7 @@ public final class LibraryBridges {
             new Bridge(null, "cofh/api/energy/", null, "cofhEnergy"),
             // The same for 1.12.2's Redstone Flux library (cofh.redstoneflux.api / .impl, a separate mod "redstoneflux" that Thermal Expansion,
             // Thermal Dynamics, Mekanism, ... need): re-implemented in the 1.12.2 shim, so the library jar itself is not loaded.
-            new Bridge("redstoneflux", "cofh/redstoneflux/", null, "cofhEnergy"),
+            new Bridge("redstoneflux", "cofh/redstoneflux/", null, "cofhEnergy", LegacyVersion.V1_12_2),
             // 1.12.2 coremods still call MixinBooter's public API when NeoForge supplies the mixin engine.
             new Bridge(null, "zone/rong/mixinbooter/", null, "mixinbooter"),
             // GTNH Mixins' API (IEarlyMixinLoader, ILateMixinLoader, the mixin/transformer catalogues): 90+ GTNH mods implement it. The library is an
@@ -493,6 +537,15 @@ public final class LibraryBridges {
         return p;
     }
 
+    /** Whether the pack's config switched off a bridge that would replace this jar's mod: the pack wants the legacy jar itself to run. */
+    static boolean switchedOff(LegacyJar jar, Properties config) {
+        for (Bridge b : KNOWN) {
+            if (b.legacyModId == null || !b.serves(jar.version) || enabled(config, b)) continue;
+            for (LegacyModDecl m : jar.mods) if (b.legacyModId.equalsIgnoreCase(m.legacyId)) return true;
+        }
+        return false;
+    }
+
     private static boolean enabled(Properties config, Bridge b) {
         return !"false".equalsIgnoreCase(config.getProperty("bridges." + b.configKey + ".enabled", "true").trim());
     }
@@ -580,9 +633,9 @@ public final class LibraryBridges {
         return org.kylebeep.legacyconnector.loader.transform.TranslationDeps.digest(String.join("\n", sorted)) + "/" + sorted.size();
     }
 
-    /** The mods a native jar carries in {@code META-INF/jarjar/}: FML loads them too. */
+    /** The mods a native jar carries inside: FML loads them too. The same jars {@link org.kylebeep.legacyconnector.loader.transform.NativeClasses1201} reads classes of. */
     private static void nestedModIds(ZipFile zip, Set<String> ids) throws IOException {
-        for (ZipEntry nested : zip.stream().filter(n -> n.getName().startsWith("META-INF/jarjar/") && n.getName().endsWith(".jar")).toList()) {
+        for (ZipEntry nested : zip.stream().filter(n -> org.kylebeep.legacyconnector.loader.transform.NativeClasses1201.nestedJar(zip, n.getName())).toList()) {
             try (java.util.zip.ZipInputStream in = new java.util.zip.ZipInputStream(zip.getInputStream(nested))) {
                 for (ZipEntry n; (n = in.getNextEntry()) != null;) {
                     if (!n.getName().equals("META-INF/neoforge.mods.toml")) continue;
@@ -600,12 +653,94 @@ public final class LibraryBridges {
         return bridgedBy(jar, active);
     }
 
+    /**
+     * The API packages that stay the library's own for the jars of a source version, although a bridge offers that API: a ModLoader build of the
+     * library ({@code mod_<id>}, Minecraft 1.0 to 1.3.2) is loaded. No bridge replaces such a build (it has another id, and the API the shim
+     * re-implements is a later one of other classes and signatures), so its classes and the mods written for it keep linking to each other. Before,
+     * the classes the shim has a namesake of were dropped from the jar and the rest of its code called the later API. Jars of every other version
+     * link to the bridge as before. {@code loading}: the jars that are loaded (not replaced, not skipped).
+     */
+    public static java.util.Map<LegacyVersion, List<String>> hostedRoots(List<LegacyJar> loading, List<Bridge> active) {
+        java.util.Map<LegacyVersion, List<String>> out = new java.util.TreeMap<>();
+        for (LegacyJar jar : loading) {
+            if (jar.sourceVersion == null || !jar.sourceVersion.isNotchSource()) continue;
+            for (LegacyModDecl m : jar.mods) {
+                List<String> roots = active.stream().filter(b -> b.legacyModId != null && ("mod_" + b.legacyModId).equalsIgnoreCase(m.legacyId)).map(Bridge::apiRoot).toList();
+                // a mod that only shares the name: it has none of the API
+                if (roots.isEmpty() || classPackages(jar).stream().noneMatch(p -> roots.stream().anyMatch((p + "/")::startsWith))) continue;
+                List<String> kept = out.computeIfAbsent(jar.sourceVersion, v -> new ArrayList<>());
+                for (String root : roots) if (!kept.contains(root)) kept.add(root);
+                String note = m.legacyId + " keeps its own API: the bridge to the modern mod re-implements a later one, so Minecraft " + jar.sourceVersion.id()
+                        + " mods link to this jar and nothing of theirs reaches the modern mod";
+                if (!jar.notes.contains(note)) jar.notes.add(note);
+            }
+        }
+        return out;
+    }
+
+    /**
+     * The packages of a jar that move with a clash of a hosted library ({@link #hostedRoots}) and its modern successor: every one below the top folder
+     * of the API when the modern jars define one of them. Moving only the shared ones took the library apart: an API class that works out the name of
+     * another of its classes from its own package (the item lookup by name) no longer found it.
+     */
+    static Set<String> movedWhole(Set<String> packages, List<String> roots, Set<String> modern) {
+        Set<String> out = new HashSet<>();
+        for (String root : roots) {
+            String top = root.substring(0, root.indexOf('/') + 1);
+            Set<String> below = packages.stream().filter(p -> (p + "/").startsWith(top)).collect(java.util.stream.Collectors.toSet());
+            if (below.stream().anyMatch(modern::contains)) out.addAll(below);
+        }
+        return out;
+    }
+
     /** The active bridge (an outdated library mapped onto its modern equivalent: JEI, Patchouli, Curios...) that replaces this jar, if any. */
     public static Bridge bridgedBy(LegacyJar jar, List<Bridge> active) {
         for (Bridge b : active) {
-            for (LegacyModDecl m : jar.mods) if (b.legacyModId != null && m.legacyId.equalsIgnoreCase(b.legacyModId)) return b;
-            if (b.legacyModId != null && jar.mods.isEmpty() && jar.containerModIds.stream().anyMatch(id -> id.equalsIgnoreCase(b.legacyModId))) return b;
+            if (b.legacyModId == null || !b.serves(jar.version)) continue;
+            boolean named = jar.mods.isEmpty() ? jar.containerModIds.stream().anyMatch(id -> id.equalsIgnoreCase(b.legacyModId))
+                    : jar.mods.stream().anyMatch(m -> m.legacyId.equalsIgnoreCase(b.legacyModId));
+            if (named && holdsApi(jar, b)) return b;
         }
         return null;
+    }
+
+    /**
+     * Whether the jar is the library the bridge re-implements and not an earlier one that had the same id with another API (a script mod whose 1.11.2 build
+     * has the id of the 1.12.2 one and none of its packages): it has classes below the API's top folder. A jar without readable classes goes by its id,
+     * as does a bridge that offers no API and a Forge 1.20.1 jar.
+     */
+    private static boolean holdsApi(LegacyJar jar, Bridge b) {
+        if (b.host == null || jar.version == LegacyVersion.V1_20_1) return true;
+        Set<String> packages = classPackages(jar);
+        String top = b.apiRoot.substring(0, b.apiRoot.indexOf('/') + 1);
+        return packages.isEmpty() || packages.stream().anyMatch(p -> (p + "/").startsWith(top));
+    }
+
+    /**
+     * The bridges without those that offer only a part of an API ({@link Bridge#part}) when the library's own jar is installed and a mod that requires it uses
+     * classes the shim lacks: that jar then serves its add-ons itself, as it does for a native mod no bridge exists for ({@link NativeSuccessorApis1122}).
+     *
+     * @param shim whether the shim of the bridge's host has a class (internal name without the shim prefix)
+     */
+    static List<Bridge> withoutOutgrown(List<LegacyJar> legacy, List<Bridge> active, java.util.function.BiPredicate<LegacyVersion, String> shim) {
+        List<Bridge> out = new ArrayList<>(active);
+        for (Bridge b : active) {
+            if (!b.part || legacy.stream().noneMatch(j -> bridgedBy(j, List.of(b)) != null)) continue;
+            for (LegacyJar j : legacy) {
+                if (j.path == null || !b.serves(j.version) || bridgedBy(j, List.of(b)) != null || !requires(j, b.legacyModId)) continue;
+                Set<String> missing = MissingLegacyApi.named(j.existing(), b.legacyModId.toLowerCase(Locale.ROOT));
+                missing.removeIf(c -> shim.test(b.host, c));
+                if (missing.isEmpty()) continue;
+                j.notes.add("uses " + missing.size() + " classes of " + b.legacyModId + " that its bridge to the modern mod does not have (such as "
+                        + missing.iterator().next().replace('/', '.') + "): the bridge is off and the installed " + b.legacyModId + " jar serves its add-ons itself");
+                out.remove(b);
+                break;
+            }
+        }
+        return out;
+    }
+
+    private static boolean requires(LegacyJar jar, String id) {
+        return jar.mods.stream().flatMap(m -> LegacyDependencies.parse(m.dependencies).stream()).anyMatch(d -> d.required() && d.id().equalsIgnoreCase(id));
     }
 }

@@ -320,6 +320,18 @@ public abstract class EntityLiving extends EntityLivingBase {
     }
 
     public boolean getCanSpawnHere() {
+        return mcc$freeSpot();
+    }
+
+    /** The difficulty where the entity is placed: of the region being generated, or of its level. */
+    protected final boolean mcc$peaceful() {
+        if (mcc$entity == null) return false;
+        var level = mcc$worldOverride != null ? mcc$worldOverride : mcc$entity.level();
+        return level.getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL;
+    }
+
+    /** Nothing in the way and no liquid: all that {@code EntityLiving} asks, for the mobs that leave out the rules of the classes between. */
+    protected final boolean mcc$freeSpot() {
         Mob m = mcc$mob();
         if (m == null) return true;
         var region = mcc$worldOverride;
@@ -405,6 +417,106 @@ public abstract class EntityLiving extends EntityLivingBase {
         // a vanilla pig (or strider) ridden by a player holding its stick
         if (mcc$entity instanceof Mob m && !mcc$hosted()) return m instanceof net.minecraft.world.entity.ItemSteerable && m.getControllingPassenger() != null;
         return false;
+    }
+
+    /** 1.7.10's own keys, for a mod's own tag (see {@link EntityLivingBase#writeEntityToNBT}). */
+    @Override
+    public void writeEntityToNBT(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
+        if (mcc$ownTag(tag)) return;
+        super.writeEntityToNBT(tag);
+        Mob m = mcc$mob();
+        tag.setBoolean("CanPickUpLoot", canPickUpLoot());
+        tag.setBoolean("PersistenceRequired", m != null && m.persistenceRequired);
+        var equipment = new legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagList();
+        var chances = new legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagList();
+        for (int slot = 0; slot < 5; slot++) {
+            var item = new legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound();
+            var stack = getEquipmentInSlot(slot);
+            if (stack != null) stack.writeToNBT(item);
+            equipment.appendTag(item);
+            chances.appendTag(new legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagFloat(mcc$dropChance(slot)));
+        }
+        tag.setTag("Equipment", equipment);
+        tag.setTag("DropChances", chances);
+        tag.setString("CustomName", getCustomNameTag());
+        tag.setBoolean("CustomNameVisible", getAlwaysRenderNameTag());
+        tag.setBoolean("Leashed", m != null && org.kylebeep.legacyconnector.core.SavedLiving.leashed(m));
+        Entity holder = getLeashedToEntity();
+        if (holder == null) return;
+        var leash = new legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound();
+        if (holder instanceof EntityLivingBase) {
+            leash.setLong("UUIDMost", holder.getUniqueID().getMostSignificantBits());
+            leash.setLong("UUIDLeast", holder.getUniqueID().getLeastSignificantBits());
+        } else if (holder instanceof EntityHanging knot) {
+            leash.setInteger("X", EntityHanging.mcc$get$field_146063_b(knot));
+            leash.setInteger("Y", EntityHanging.mcc$get$field_146064_c(knot));
+            leash.setInteger("Z", EntityHanging.mcc$get$field_146062_d(knot));
+        }
+        tag.setTag("Leash", leash);
+    }
+
+    /** A mod's mob keeps its chances in the array (mods write it), a vanilla mob in the modern one. */
+    private float mcc$dropChance(int slot) {
+        Mob m = mcc$mob();
+        if (m == null || mcc$hosted()) return equipmentDropChances[slot];
+        return slot == 0 ? m.handDropChances[0] : m.armorDropChances[slot - 1];
+    }
+
+    @Override
+    public void readEntityFromNBT(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
+        if (mcc$ownTag(tag)) return;
+        super.readEntityFromNBT(tag);
+        Mob m = mcc$mob();
+        setCanPickUpLoot(tag.getBoolean("CanPickUpLoot"));
+        if (m != null) m.persistenceRequired = tag.getBoolean("PersistenceRequired");
+        if (tag.hasKey("CustomName", 8) && !tag.getString("CustomName").isEmpty()) setCustomNameTag(mcc$savedName(tag));
+        setAlwaysRenderNameTag(tag.getBoolean("CustomNameVisible"));
+        var modern = tag.mcc$modern();
+        if (tag.hasKey("Equipment", 9)) {
+            var list = tag.getTagList("Equipment", 10);
+            for (int slot = 0; slot < 5; slot++) setCurrentItemOrArmor(slot, legacyconnector.v1_7_10.net.minecraft.item.ItemStack.loadItemStackFromNBT(list.getCompoundTagAt(slot)));
+        } else if (m != null) {
+            // the present game's lists: main hand and off hand, feet to head
+            for (int slot = 0; slot < 5; slot++) {
+                var list = modern.getList(slot == 0 ? "HandItems" : "ArmorItems", 10);
+                var item = list.getCompound(slot == 0 ? 0 : slot - 1);
+                var stack = org.kylebeep.legacyconnector.core.SavedLiving.stack(m, item);
+                if (stack != null || !list.isEmpty()) m.setItemSlot(mcc$slot(slot), stack == null ? net.minecraft.world.item.ItemStack.EMPTY : stack);
+            }
+        }
+        if (tag.hasKey("DropChances", 9)) {
+            var list = tag.getTagList("DropChances", 5);
+            for (int slot = 0; slot < Math.min(5, list.tagCount()); slot++) setEquipmentDropChance(slot, list.getFloatAt(slot));
+        } else {
+            for (int slot = 0; slot < 5; slot++) {
+                var list = modern.getList(slot == 0 ? "HandDropChances" : "ArmorDropChances", 5);
+                if (!list.isEmpty()) setEquipmentDropChance(slot, list.getFloat(slot == 0 ? 0 : slot - 1));
+            }
+        }
+        if (m == null) return;
+        if (modern.contains("leash")) {
+            m.setLeashData(m.readLeashData(modern));
+        } else if (!tag.getBoolean("Leashed")) {
+            m.setLeashData(null);
+        } else if (tag.hasKey("Leash", 10)) {
+            var leash = tag.getCompoundTag("Leash");
+            var holder = leash.hasKey("UUIDMost", 4) && leash.hasKey("UUIDLeast", 4) ? new java.util.UUID(leash.getLong("UUIDMost"), leash.getLong("UUIDLeast")) : null;
+            var knot = leash.hasKey("X", 99) && leash.hasKey("Y", 99) && leash.hasKey("Z", 99)
+                    ? new net.minecraft.core.BlockPos(leash.getInteger("X"), leash.getInteger("Y"), leash.getInteger("Z")) : null;
+            org.kylebeep.legacyconnector.core.SavedLiving.leash(m, holder, knot);
+        }
+    }
+
+    /** The name, which the present game saves as a JSON text. */
+    private String mcc$savedName(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
+        String name = tag.getString("CustomName");
+        if (mcc$entity == null || !tag.mcc$modern().contains("attributes")) return name;
+        try {
+            var text = Component.Serializer.fromJson(name, mcc$entity.registryAccess());
+            return text == null ? name : text.getString();
+        } catch (RuntimeException e) {
+            return name;
+        }
     }
 
     public void enablePersistence() {

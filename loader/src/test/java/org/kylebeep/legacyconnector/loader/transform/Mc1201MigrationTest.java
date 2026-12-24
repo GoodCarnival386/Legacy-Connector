@@ -637,6 +637,47 @@ class Mc1201MigrationTest implements Opcodes {
         assertTrue(out.isInterface());
     }
 
+    /** Create 1.19.2's deployer: FML removes a client-only eye height on a dedicated server, so the method that asks it goes with it. */
+    @Test
+    void aClientOnlyPoseEyeHeightLeavesNoCallerOnAServer() {
+        String pose = "(Lnet/minecraft/world/entity/Pose;)", onlyIn = "Lnet/neoforged/api/distmarker/OnlyIn;";
+        ClassNode node = cls("test/ClientEyes", "net/minecraft/world/entity/player/Player");
+        MethodNode old = method(node, ACC_PUBLIC, "getEyeHeight", pose + "F");
+        old.instructions.add(new InsnNode(FCONST_0));
+        old.instructions.add(new InsnNode(FRETURN));
+        old.visitAnnotation(onlyIn, true).visitEnum("value", "Lnet/neoforged/api/distmarker/Dist;", "CLIENT");
+        apply(node);
+        MethodNode dimensions = findDeclared(node, "getDefaultDimensions", pose + "Lnet/minecraft/world/entity/EntityDimensions;");
+        assertNotNull(find(dimensions, node.name, "mcc$legacyPoseEyeHeight"));
+        assertTrue(dimensions.visibleAnnotations != null && dimensions.visibleAnnotations.stream().anyMatch(a -> a.desc.equals(onlyIn)));
+    }
+
+    /** The same with dimensions of its own, which a server keeps: the client-only eye height is asked where the game is a client. */
+    @Test
+    void aClientOnlyPoseEyeHeightBesideOwnDimensionsIsAskedOnTheClientOnly() throws Exception {
+        String pose = "(Lnet/minecraft/world/entity/Pose;)", onlyIn = "Lnet/neoforged/api/distmarker/OnlyIn;", size = pose + "Lnet/minecraft/world/entity/EntityDimensions;";
+        ClassNode node = cls("test/ClientEyesAndSize", "net/minecraft/world/entity/player/Player");
+        MethodNode eyes = method(node, ACC_PUBLIC, "getEyeHeight", pose + "F");
+        eyes.instructions.add(new InsnNode(FCONST_0));
+        eyes.instructions.add(new InsnNode(FRETURN));
+        eyes.visitAnnotation(onlyIn, true).visitEnum("value", "Lnet/neoforged/api/distmarker/Dist;", "CLIENT");
+        MethodNode own = method(node, ACC_PUBLIC, "getDimensions", size);
+        own.instructions.add(new InsnNode(ACONST_NULL));
+        own.instructions.add(new InsnNode(ARETURN));
+        apply(node);
+        MethodNode dimensions = findDeclared(node, "getDefaultDimensions", size);
+        assertTrue(dimensions.visibleAnnotations == null || dimensions.visibleAnnotations.isEmpty(), "a server keeps it");
+        int dist = -1, ask = -1;
+        for (int i = 0; i < dimensions.instructions.size(); i++) {
+            if (!(dimensions.instructions.get(i) instanceof MethodInsnNode call)) continue;
+            if (call.name.equals("isClient")) dist = i;
+            if (call.name.equals("mcc$legacyPoseEyeHeight")) ask = i;
+        }
+        assertTrue(dist >= 0 && dist < ask, "asked behind the check of the side");
+        assertEquals(ARETURN, dimensions.instructions.getLast().getOpcode());
+        new org.objectweb.asm.tree.analysis.Analyzer<>(new org.objectweb.asm.tree.analysis.BasicVerifier()).analyze(node.name, dimensions);
+    }
+
     @Test
     void migratesFinalPoseEyeHeightThroughTheDimensionsOverride() {
         String base = "net/minecraft/world/entity/ambient/AmbientCreature";

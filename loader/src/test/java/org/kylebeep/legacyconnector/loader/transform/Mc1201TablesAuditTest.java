@@ -223,7 +223,7 @@ class Mc1201TablesAuditTest {
             String owner = cm.getOrDefault(r[0], r[0]);
             String helper = r[3];
             if (helper.startsWith("=")) {
-                String newName = helper.equals("=args") || r[4].equals("-") ? r[1] : r[4];
+                String newName = helper.startsWith("=args:") ? helper.substring("=args:".length()) : helper.equals("=args") || r[4].equals("-") ? r[1] : r[4];
                 String newDesc = r.length > 5 && r[5].startsWith("(") ? r[5] : null;
                 if (McMembers1201.hasClass(owner) && !hasMethod(owner, newName, newDesc, cm)) {
                     bad.add("in place: " + owner + " " + r[1] + r[2] + " -> " + newName + (newDesc == null ? "" : newDesc));
@@ -512,7 +512,7 @@ class Mc1201TablesAuditTest {
                 continue;
             }
             String owner = cm.getOrDefault(r[0], r[0]);
-            String desc = mapDesc(r[2].replace("@special", "").replace("@virtual", "").replace("@outside", "").replace("@static", ""), cm);
+            String desc = mapDesc(r[2].replace("@special", "").replace("@virtual", "").replace("@static", ""), cm);
             if (!declared.contains(method + "(L" + owner + ";" + desc.substring(1)) && !declared.contains(method + desc)) {
                 bad.add(key + " -> " + helper + "." + method + " (neither (L" + owner + ";" + desc.substring(1) + " nor " + desc + ")");
             }
@@ -609,7 +609,7 @@ class Mc1201TablesAuditTest {
         }
         for (String[] r : stageRows) {
             if (r.length < 6 || !r[3].equals("=args") || !r[5].startsWith("(")) continue;
-            org.objectweb.asm.Type[] old = org.objectweb.asm.Type.getArgumentTypes(mapThrough(r[2].replace("@special", "").replace("@virtual", "").replace("@outside", "").replace("@static", ""), maps));
+            org.objectweb.asm.Type[] old = org.objectweb.asm.Type.getArgumentTypes(mapThrough(r[2].replace("@special", "").replace("@virtual", "").replace("@static", ""), maps));
             org.objectweb.asm.Type[] now = org.objectweb.asm.Type.getArgumentTypes(mapThrough(r[5], maps.subList(1, maps.size())));   // the new descriptor is already in this stage's target names
             String[] toks = r[4].split(";", 2)[0].split(",");
             for (int j = 0; j < toks.length && j < now.length; j++) {

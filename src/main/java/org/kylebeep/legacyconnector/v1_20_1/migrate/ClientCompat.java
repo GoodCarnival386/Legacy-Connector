@@ -338,6 +338,12 @@ public final class ClientCompat {
         return LevelPose1201.pose(modelView);
     }
 
+    /** 1.20.1 {@code LevelRenderer.renderChunkLayer}: it gave the shader the top pose of the stack as model view matrix, which 1.21.1 takes itself. */
+    public static void renderChunkLayer(net.minecraft.client.renderer.LevelRenderer renderer, net.minecraft.client.renderer.RenderType type, PoseStack pose,
+            double x, double y, double z, Matrix4f projection) {
+        renderer.renderSectionLayer(type, x, y, z, pose.last().pose(), projection);
+    }
+
     public static void renderDirtBackground(net.minecraft.client.gui.screens.Screen screen, net.minecraft.client.gui.GuiGraphics graphics) {
         net.minecraft.client.gui.screens.Screen.renderMenuBackgroundTexture(graphics,
                 net.minecraft.client.gui.screens.Screen.MENU_BACKGROUND, 0, 0, 0, 0, screen.width, screen.height);

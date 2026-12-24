@@ -61,4 +61,17 @@ public class LoadController {
         String id = mod == null ? "unknown" : mod.getModId();
         org.apache.logging.log4j.LogManager.getLogger("LegacyConnector").error("Mod {} reported a loading error", id, error);
     }
+
+    /** FML's {@code modStates}, as the last state of each mod id: every lifecycle event a mod went through leaves its state here. */
+    private static final java.util.Map<String, LoaderState.ModState> STATES = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** A mod went through a lifecycle event (or failed one). */
+    public static void mcc$modState(String modId, LoaderState.ModState state) {
+        if (modId != null && state != null) STATES.put(modId, state);
+    }
+
+    /** FML's {@code getModState}: the last state the mod reached; a mod without any is AVAILABLE. */
+    LoaderState.ModState getModState(ModContainer mod) {
+        return STATES.getOrDefault(mod.getModId(), LoaderState.ModState.AVAILABLE);
+    }
 }

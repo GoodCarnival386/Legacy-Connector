@@ -28,6 +28,23 @@ public final class HostForwards1122 {
         }
     }
 
+    /** {@code doBlockCollisions}: true when the mod's method ran in place of the modern one. */
+    public static boolean blockCollisions(Entity legacy) {
+        return declares(legacy, "doBlockCollisions") && run(legacy, "doBlockCollisions", () -> {
+            legacy.mcc$doBlockCollisions();
+            return Boolean.TRUE;
+        }) != null;
+    }
+
+    /** {@code applyOrientationToEntity}: true when the vehicle took the rider's turn (a boat's own keeps the rider within 105 degrees of the bow). */
+    public static boolean riderTurned(Entity legacy, net.minecraft.world.entity.Entity passenger) {
+        Entity rider = legacy == null ? null : EntityBridge1122.wrap(passenger);
+        return rider != null && run(legacy, "applyOrientationToEntity", () -> {
+            legacy.applyOrientationToEntity(rider);
+            return Boolean.TRUE;
+        }) != null;
+    }
+
     /** Forge 1.12.2's {@code onAddedToWorld}, after the modern entity joined its level. */
     public static void added(Entity legacy) {
         if (declares(legacy, "onAddedToWorld")) run(legacy, "onAddedToWorld", () -> {
@@ -173,6 +190,34 @@ public final class HostForwards1122 {
         }
     }
 
+    /** {@code isInLava}: whether the entity is in lava. */
+    public static Boolean inLava(Entity legacy) {
+        return declares(legacy, "isInLava") ? (Boolean) guarded(legacy, "isInLava", legacy::isInLava) : null;
+    }
+
+    /** The shim's classes that light themselves (magma cube, blaze, wither, fireball, orb...): what a mod's subclass inherits. */
+    private static final ClassValue<Boolean> LIT = new ClassValue<>() {
+        @Override
+        protected Boolean computeValue(Class<?> type) {
+            Class<?> c = type;
+            while (c != null && !c.getName().startsWith("legacyconnector.")) c = c.getSuperclass();
+            try {
+                return c != null && c.getMethod("getBrightnessForRender").getDeclaringClass() != Entity.class;
+            } catch (NoSuchMethodException | LinkageError e) {
+                return false;
+            }
+        }
+    };
+
+    /**
+     * {@code getBrightnessForRender} of an entity whose class (the mod's, or the old game's below it) lights itself: the light the old render manager drew it
+     * with, full when it burns. The packing (sky &lt;&lt; 20 | block &lt;&lt; 4) is the modern one. Null: the light where it stands.
+     */
+    public static Integer brightness(Entity legacy) {
+        if (legacy == null || !declares(legacy, "getBrightnessForRender") && !LIT.get(legacy.getClass())) return null;
+        return (Integer) guarded(legacy, "getBrightnessForRender", () -> legacy.isBurning() ? 15728880 : legacy.getBrightnessForRender());
+    }
+
     /** {@code canBeAttackedWithItem}: whether a player's hit reaches the entity (the modern {@code isAttackable}). */
     public static Boolean attackable(Entity legacy) {
         return declares(legacy, "canBeAttackedWithItem") ? (Boolean) guarded(legacy, "canBeAttackedWithItem", legacy::canBeAttackedWithItem) : null;
@@ -280,5 +325,39 @@ public final class HostForwards1122 {
         if (!declares(legacy, "getControllingPassenger")) return fallback;
         Object rider = run(legacy, "getControllingPassenger", legacy::getControllingPassenger);
         return rider instanceof Entity r && r.mcc$entity instanceof net.minecraft.world.entity.LivingEntity living ? living : null;
+    }
+
+    /** {@code canRenderOnFire}: whether flames are drawn on the entity. */
+    public static Boolean rendersOnFire(Entity legacy) {
+        return declares(legacy, "canRenderOnFire") ? (Boolean) guarded(legacy, "canRenderOnFire", legacy::canRenderOnFire) : null;
+    }
+
+    /** {@code getSplashSound}: the sound of falling into water. */
+    public static net.minecraft.sounds.SoundEvent splashSound(Entity legacy) {
+        if (!declares(legacy, "getSplashSound")) return null;
+        return guarded(legacy, "getSplashSound", legacy::mcc$splashSound) instanceof legacyconnector.v1_12_2.net.minecraft.util.SoundEvent s ? Sounds1122.modern(s) : null;
+    }
+
+    /** {@code handleWaterMovement}: whether the entity is in water after it; the splash runs when the game's own method finds the entity falling in. */
+    public static Boolean inWater(Entity legacy, Runnable splash) {
+        return declares(legacy, "handleWaterMovement") ? (Boolean) guarded(legacy, "handleWaterMovement", () -> legacy.mcc$handleWater(splash)) : null;
+    }
+
+    /** {@code getMaxFallHeight}: how deep a drop the mob's paths take. */
+    public static Integer maxFall(Entity legacy) {
+        return declares(legacy, "getMaxFallHeight") ? (Integer) guarded(legacy, "getMaxFallHeight", legacy::getMaxFallHeight) : null;
+    }
+
+    private static final Class<?>[] LIVING = {legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase.class};
+
+    /** {@code setRevengeTarget}: true when the mod's method took the attacker (null: forgotten). */
+    public static boolean revenge(Entity legacy, net.minecraft.world.entity.LivingEntity attacker) {
+        if (!(legacy instanceof legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase living) || !declares(legacy, "setRevengeTarget", LIVING)) return false;
+        var view = attacker == null ? null : EntityBridge1122.wrap(attacker) instanceof legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase l ? l : null;
+        if (attacker != null && view == null) return false;
+        return guarded(legacy, "setRevengeTarget", () -> {
+            living.setRevengeTarget(view);
+            return Boolean.TRUE;
+        }) != null;
     }
 }

@@ -19,7 +19,9 @@ import java.util.Map;
  *   <li>{@code mc-members.tsv}: method and field renames;</li>
  *   <li>{@code mc-calls.tsv}: calls (and constructors) redirected to a static helper in {@link #HELPER_PACKAGE};</li>
  *   <li>{@code mc-fields.tsv}: static fields whose name or type changed;</li>
- *   <li>{@code mc-bridges.tsv}: methods a mod overrides whose signature changed (bridge method generation);</li>
+ *   <li>{@code mc-bridges.tsv}: methods a mod overrides whose signature changed (bridge method generation).
+ *       A last column {@code first} here (the ninth) or in {@code mc-calls.tsv} (the seventh) limits the row to jars of the stage's own version: a method
+ *       only that version had, whose name a class of an older jar may use for a method of its own;</li>
  *   <li>{@code mc-defaults.tsv}: methods 1.21.1 declares abstract that a 1.20.1 class never had to write (a static helper answers them).</li>
  * </ul>
  */
@@ -44,7 +46,8 @@ public final class Mc1201Tables {
      * mod ancestor must declare for the default to apply (the helper calls it), or null.
      */
     /** {@code also}: a second type the class must extend, whose own chain must not implement the method either (null: none); see mc-defaults.tsv. */
-    record Default(String owner, String name, String desc, String helper, String requires, String also) {}
+    /** {@code superHelper}: the helper of a super call, when {@code helper} first looks for the class's own old form, which made that call (null: the same; {@code none}: such a call stays). */
+    record Default(String owner, String name, String desc, String helper, String requires, String also, String superHelper) {}
 
     final Map<String, String> classes = new HashMap<>();
     /** key: owner.name+desc (desc "*" for any) to the new name. */
@@ -203,7 +206,7 @@ public final class Mc1201Tables {
         List<Map<String, String>> classMaps = new ArrayList<>();
         List<Mc1201Tables> stages = new ArrayList<>();
         for (ForwardStage s : chain) {
-            Mc1201Tables one = load(s);
+            Mc1201Tables one = load(s, stages.isEmpty());
             stages.add(one);
             classMaps.add(one.classes);
             for (var e : one.calls.entrySet()) t.calls.putIfAbsent(e.getKey(), e.getValue());
@@ -265,6 +268,11 @@ public final class Mc1201Tables {
 
     /** The tables of one stage (engine entry point: the stage is the only thing that differs between 1.20.1 and later stages). */
     static Mc1201Tables load(ForwardStage stage) {
+        return load(stage, true);
+    }
+
+    /** {@code first}: the jar is of this stage's own version (the chain starts here), so the rows only that version's jars take apply too. */
+    private static Mc1201Tables load(ForwardStage stage, boolean first) {
         Mc1201Tables t = new Mc1201Tables();
         // a hand row wins over a generated row for the same class, wherever it stands in the file (the generated rows are re-emitted below the hand ones)
         java.util.Set<String> handClasses = new java.util.HashSet<>();
@@ -280,22 +288,31 @@ public final class Mc1201Tables {
             t.members.put(f[0] + "." + f[1] + f[2], f[3]);
         }
         for (String[] f : rows(stage, "mc-calls.tsv", 5)) {
+            if (!first && firstOnly(f, 6)) continue;
             String helper = f[3].contains("/") || f[3].startsWith("=") ? f[3] : stage.helperPackage() + f[3];
             String hdesc = f.length > 5 && !f[5].equals("-") ? f[5] : null;
-            t.calls.put(f[0] + "." + f[1] + f[2].replace("@outside", "@virtual"), new Call(f[0], f[1], f[2], helper, f[4], hdesc));
+            t.calls.put(f[0] + "." + f[1] + f[2], new Call(f[0], f[1], f[2], helper, f[4], hdesc));
         }
         for (String[] f : rows(stage, "mc-fields.tsv", 6)) t.fields.put(f[0] + "." + f[1] + ":" + f[2], new Field(f[0], f[1], f[2], f[3], f[4], f[5]));
         t.overrides.addAll(rows(stage, "mc-overrides.tsv", 4));
         for (String[] f : rows(stage, "lib-lambdas.tsv", 4)) if (!ofFallbackLibrary(f[0])) t.lambdas.put(f[0] + "." + f[1] + f[2], f);
         for (String[] f : rows(stage, "mc-bridges.tsv", 8)) {
+            if (!first && firstOnly(f, 8)) continue;
             List<String> args = f[5].equals("-") ? List.of() : List.of(f[5].split(","));
             t.bridges.add(new Bridge(f[0], f[1], f[2], f[3], f[4], args, f[6].equals("-") ? null : f[6], f[7].equals("-") ? -1 : Integer.parseInt(f[7])));
         }
         for (String[] f : rows(stage, "coremod-targets.tsv", 6)) t.coremodTargets.put(f[0] + "." + f[1] + f[2], new String[] {f[3], f[4], f[5]});
         for (String[] f : rows(stage, "mc-defaults.tsv", 4)) {
-            t.defaults.add(new Default(f[0], f[1], f[2], f[3], f.length > 4 && !f[4].equals("-") ? f[4] : null, f.length > 5 && !f[5].equals("-") ? f[5] : null));
+            t.defaults.add(new Default(f[0], f[1], f[2], f[3], f.length > 4 && !f[4].equals("-") ? f[4] : null, f.length > 5 && !f[5].equals("-") ? f[5] : null,
+                    f.length > 6 && !f[6].equals("-") ? f[6] : null));
         }
         return t;
+    }
+
+    private static boolean firstOnly(String[] row, int column) {
+        if (row.length <= column) return false;
+        if (!row[column].equals("first")) throw new IllegalStateException("Unknown last column in a forward table row: " + String.join(" ", row));
+        return true;
     }
 
     /** Old method {@code name+desc} to the owners of the call rules that send its calls, super calls included, to a static helper. */
@@ -320,7 +337,7 @@ public final class Mc1201Tables {
             for (var e : calls.entrySet()) {
                 Call r = e.getValue();
                 if (e.getKey().endsWith("@special") || r.helper().startsWith("=")) continue;
-                String key = r.name() + r.desc().replace("@virtual", "").replace("@outside", "").replace("@native", "");
+                String key = r.name() + r.desc().replace("@virtual", "").replace("@native", "");
                 if (bridged.contains(key) && !inPlaceSuper.contains(r.owner() + "." + key)) out.computeIfAbsent(key, k -> new java.util.HashSet<>()).add(r.owner());
             }
             superRisk = out;

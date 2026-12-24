@@ -359,12 +359,16 @@ public final class EntityBridge {
                     : m.changeDimension(new net.minecraft.world.level.portal.DimensionTransition(target, at, m.getDeltaMovement(), m.getYRot(),
                             m.getXRot(), net.minecraft.world.level.portal.DimensionTransition.DO_NOTHING));
             if (there != null) org.kylebeep.legacyconnector.core.LegacyTravel.onEndPlatform(target, there, entrance);
-        } else if (m instanceof ServerPlayer sp) {
-            // 1.7.10's default teleporter found or built a portal at a safe spot; the coordinates are kept, out of the rock
-            net.minecraft.core.BlockPos safe = safeSpot(target, sp.blockPosition());
+            return;
+        }
+        // by the two worlds' movement factors, as every transfer of 1.7.10
+        var at = legacyconnector.v1_7_10.net.minecraft.server.management.ServerConfigurationManager.mcc$arrival(current, target, m.position());
+        if (m instanceof ServerPlayer sp) {
+            // 1.7.10's default teleporter found or built a portal at a safe spot; the arrival is kept, out of the rock
+            net.minecraft.core.BlockPos safe = safeSpot(target, net.minecraft.core.BlockPos.containing(at));
             org.kylebeep.legacyconnector.core.LegacyTravel.move(sp, target, safe.getX() + 0.5D, safe.getY(), safe.getZ() + 0.5D);
         } else {
-            m.changeDimension(new net.minecraft.world.level.portal.DimensionTransition(target, m.position(), m.getDeltaMovement(), m.getYRot(),
+            m.changeDimension(new net.minecraft.world.level.portal.DimensionTransition(target, at, m.getDeltaMovement(), m.getYRot(),
                     m.getXRot(), net.minecraft.world.level.portal.DimensionTransition.DO_NOTHING));
         }
     }

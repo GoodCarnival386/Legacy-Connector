@@ -30,6 +30,36 @@ public class EntityEnderman extends EntityMob {
         return mcc$entity instanceof net.minecraft.world.entity.monster.EnderMan m ? m : null;
     }
 
+    /** Phantom: the tick of the last stare scream and of the last change of target. */
+    @Deprecated
+    public int lastCreepySound;
+    private int mcc$local_lastCreepySound;
+    @Deprecated
+    public int targetChangeTime;
+    private int mcc$local_targetChangeTime;
+
+    public static int mcc$get$lastCreepySound(EntityEnderman e) {
+        var m = e.mcc$self();
+        return m != null ? Math.max(0, org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.ENDERMAN_LAST_CREEPY_SOUND.getInt(m)) : e.mcc$local_lastCreepySound;
+    }
+
+    public static void mcc$set$lastCreepySound(EntityEnderman e, int v) {
+        var m = e.mcc$self();
+        if (m != null) org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.ENDERMAN_LAST_CREEPY_SOUND.set(m, v);
+        else e.mcc$local_lastCreepySound = v;
+    }
+
+    public static int mcc$get$targetChangeTime(EntityEnderman e) {
+        var m = e.mcc$self();
+        return m != null ? org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.ENDERMAN_TARGET_CHANGE_TIME.getInt(m) : e.mcc$local_targetChangeTime;
+    }
+
+    public static void mcc$set$targetChangeTime(EntityEnderman e, int v) {
+        var m = e.mcc$self();
+        if (m != null) org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.ENDERMAN_TARGET_CHANGE_TIME.set(m, v);
+        else e.mcc$local_targetChangeTime = v;
+    }
+
     private static final DataParameter<Boolean> SCREAMING = EntityDataManager.createKey(EntityEnderman.class, DataSerializers.BOOLEAN);
     private legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState mcc$held;
 
@@ -126,7 +156,7 @@ public class EntityEnderman extends EntityMob {
     }
 
     @Override
-    protected void writeEntityToNBT(NBTTagCompound tag) {
+    public void writeEntityToNBT(NBTTagCompound tag) {
         super.writeEntityToNBT(tag);
         if (mcc$self() != null || mcc$held == null) return;
         var id = legacyconnector.v1_12_2.net.minecraft.block.Block.REGISTRY.getNameForObject(mcc$held.getBlock());
@@ -135,7 +165,7 @@ public class EntityEnderman extends EntityMob {
     }
 
     @Override
-    protected void readEntityFromNBT(NBTTagCompound tag) {
+    public void readEntityFromNBT(NBTTagCompound tag) {
         super.readEntityFromNBT(tag);
         if (mcc$self() != null) return;
         var block = tag.hasKey("carried", 8) ? legacyconnector.v1_12_2.net.minecraft.block.Block.getBlockFromName(tag.getString("carried")) : null;

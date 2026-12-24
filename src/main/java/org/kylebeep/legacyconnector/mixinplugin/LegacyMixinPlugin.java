@@ -145,6 +145,10 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
         {"EntityLight1144Mixin", "1.14.4", "1.13.2"},
         {"ClientLevelDimensionSky1144Mixin", "1.14.4", "1.13.2"},
         {"TagLoaderSources1152Mixin", "1.15.2", "1.14.4", "1.13.2"},
+        {"ClientLevelDimensionEffects1152Mixin", "1.15.2", "1.14.4", "1.13.2"},
+        {"OldLadderBlocks1152Mixin", "1.15.2", "1.14.4", "1.13.2"},
+        {"EntityLadderSteps1144Mixin", "1.14.4"},
+        {"ServerLevelOwnTime1152Mixin", "1.15.2", "1.14.4"},
         {"BlockGetterTrace1132Mixin", "1.13.2"},
         {"EntityFireImmunity1132Mixin", "1.13.2"},
         {"PlayerOldFields1132Mixin", "1.13.2"},
@@ -503,6 +507,8 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
         private final ConcurrentHashMap<String, Map<String, Set<String>>> dependenciesByRoot = new ConcurrentHashMap<>();
         private volatile boolean rootsScanned;
         private java.lang.reflect.Field mixinsField;
+        /** Lets the layer's hooks stand where a mod replaces the hooked method ({@link ReplacedTargets}). */
+        private final ReplacedTargets replacedTargets = new ReplacedTargets();
 
         @Override
         public boolean checkActive(MixinEnvironment environment) {
@@ -580,6 +586,7 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
                 }
                 // a translated mod's local captures must see every local in scope (Mixin miscounts CHOP frames: LocalCaptureFrames)
                 LocalCaptureFrames.prepare(context.getClassInfo(), context.getClassNode(), capturing);
+                replacedTargets.prepare(context.getClassNode(), mixins);
                 if (mixins.size() != before) {
                     System.out.println("[LegacyConnector] skipped " + (before - mixins.size()) + " unrelated mixin(s) on "
                             + (legacy ? "legacy" : "non-legacy") + " class " + name.replace('/', '.'));
@@ -725,6 +732,7 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
         @Override
         public void postApply(ITargetClassContext context) {
             try {
+                replacedTargets.restore();
                 if (mixinsField == null) return;
                 List<String> ours = null;
                 for (Object m : (Collection<?>) mixinsField.get(context)) {

@@ -116,6 +116,10 @@ public abstract class Entity implements ICommandSender {
     @Deprecated
     public float fallDistance;
     private float mcc$local_fallDistance;
+    /** Phantom field: accesses are redirected to {@code mcc$get$fire} (the ticks left to burn; negative counts up while not burning). */
+    @Deprecated
+    public int fire;
+    private int mcc$local_fire;
     /** Phantom field: accesses are redirected to {@code mcc$get$isAirBorne}. */
     @Deprecated
     public boolean isAirBorne;
@@ -295,6 +299,13 @@ public abstract class Entity implements ICommandSender {
         }
     }
 
+    /** Whether this object was made as a view of a modern entity that existed already (a class swap), not as a new entity. */
+    private boolean mcc$existingNativeView;
+
+    protected final boolean mcc$existingNativeView() {
+        return mcc$existingNativeView;
+    }
+
     private void mcc$construct(World world) {
         this.mcc$world = world;
         this.dataWatcher = new DataWatcher(this);
@@ -304,6 +315,7 @@ public abstract class Entity implements ICommandSender {
         var viewed = org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge.takeViewBinding();
         if (viewed != null) {
             this.mcc$entity = viewed;
+            this.mcc$existingNativeView = true;
             try {
                 entityInit();
             } catch (RuntimeException | LinkageError e) {
@@ -351,6 +363,44 @@ public abstract class Entity implements ICommandSender {
     protected void writeEntityToNBT(NBTTagCompound tag) {
     }
 
+    /** The tag of the layer's own save or load of this entity in progress: the modern entity writes and reads what the game's classes did. */
+    private net.minecraft.nbt.CompoundTag mcc$ownTag;
+
+    /** Whether {@code tag} is that one; any other is a mod's, which called this entity's {@code writeEntityToNBT} or {@code readEntityFromNBT} itself. */
+    protected final boolean mcc$ownTag(NBTTagCompound tag) {
+        return mcc$ownTag != null && tag.mcc$modern() == mcc$ownTag;
+    }
+
+    /** Whether a class of the game leaves its keys out of {@code tag}: the modern entity a view stands for has written them; a mod's own mob has no other place for them. */
+    protected final boolean mcc$keepsOwn(NBTTagCompound tag) {
+        return mcc$ownTag(tag) && !mcc$hosted();
+    }
+
+    /** The same for reading. A mod's own mob saved before the layer wrote these keys keeps what its constructor chose; {@code key} tells such a save. */
+    protected final boolean mcc$keepsOwn(NBTTagCompound tag, String key) {
+        return mcc$ownTag(tag) && (!mcc$hosted() || !tag.hasKey(key));
+    }
+
+    private void mcc$callWrite(NBTTagCompound tag) {
+        var before = mcc$ownTag;
+        mcc$ownTag = tag.mcc$modern();
+        try {
+            writeEntityToNBT(tag);
+        } finally {
+            mcc$ownTag = before;
+        }
+    }
+
+    private void mcc$callRead(NBTTagCompound tag) {
+        var before = mcc$ownTag;
+        mcc$ownTag = tag.mcc$modern();
+        try {
+            readEntityFromNBT(tag);
+        } finally {
+            mcc$ownTag = before;
+        }
+    }
+
     // Bridges for the host (legacy protected methods, overridden by mods with protected access).
 
     public final void mcc$readEntityFromNBT(NBTTagCompound tag) {
@@ -365,14 +415,14 @@ public abstract class Entity implements ICommandSender {
             } catch (RuntimeException e) {
                 // already plain text
             }
-            readEntityFromNBT(new NBTTagCompound(plain));
+            mcc$callRead(new NBTTagCompound(plain));
             return;
         }
-        readEntityFromNBT(tag);
+        mcc$callRead(tag);
     }
 
     public final void mcc$writeEntityToNBT(NBTTagCompound tag) {
-        writeEntityToNBT(tag);
+        mcc$callWrite(tag);
         // A mod that writes the plain name itself (1.7.10 format) would make the modern loader fail to parse it: write the JSON text
         // component, or nothing for an empty name.
         net.minecraft.nbt.CompoundTag modern = tag.mcc$modern();
@@ -834,6 +884,17 @@ public abstract class Entity implements ICommandSender {
         }
     }
 
+    public static int mcc$get$fire(Entity e) {
+        var m = e.mcc$entity;
+        return m != null ? m.getRemainingFireTicks() : e.mcc$local_fire;
+    }
+
+    public static void mcc$set$fire(Entity e, int value) {
+        var m = e.mcc$entity;
+        if (m != null) m.setRemainingFireTicks(value);
+        else e.mcc$local_fire = value;
+    }
+
     public static boolean mcc$get$onGround(Entity e) {
         var m = e.mcc$entity;
         return m != null ? m.onGround() : e.mcc$local_onGround;
@@ -1134,14 +1195,16 @@ public abstract class Entity implements ICommandSender {
     }
 
     public static boolean mcc$get$inWater(Entity e) {
+        if (e.mcc$waterCall != null) return e.mcc$waterCall.inWater;
         var m = e.mcc$entity;
         return m != null ? m.isInWater() : e.mcc$local_inWater;
     }
 
     public static void mcc$set$inWater(Entity e, boolean v) {
+        if (e.mcc$waterCall != null) e.mcc$waterCall.inWater = v;
         var m = e.mcc$entity;
         if (m != null) {
-            // read-only in modern Minecraft;
+            // outside the water call read-only in modern Minecraft;
         } else {
             e.mcc$local_inWater = v;
         }
@@ -1405,6 +1468,11 @@ public abstract class Entity implements ICommandSender {
         org.kylebeep.legacyconnector.core.SpawnPlacement.liftToFreeSpace(mcc$entity);
     }
 
+    /** Whether the class of the old game itself does something in this method that the modern base does not: a host asks it then, as it asks a mod's own. */
+    public boolean mcc$answers(String method) {
+        return false;
+    }
+
     public void setDead() {
         if (mcc$entity != null) mcc$entity.discard();
         else mcc$set$isDead(this, true);
@@ -1544,8 +1612,33 @@ public abstract class Entity implements ICommandSender {
         return distanceSq < size * size;
     }
 
-    /** Applies the effects of the blocks the entity overlaps; the modern game does this for every entity itself. */
+    /**
+     * Tells every block the entity's box touches ({@code onEntityCollidedWithBlock}, a modern block's {@code entityInside}). The modern game does this
+     * in its own move; this runs for a mod that calls it or whose override calls super, and the hosts ask an override in the modern method's place.
+     */
     public void doBlockCollisions() {
+        var m = mcc$entity;
+        if (m == null) return;
+        var level = m.level();
+        var box = m.getBoundingBox();
+        var min = net.minecraft.core.BlockPos.containing(box.minX + 0.001D, box.minY + 0.001D, box.minZ + 0.001D);
+        var max = net.minecraft.core.BlockPos.containing(box.maxX - 0.001D, box.maxY - 0.001D, box.maxZ - 0.001D);
+        if (!level.hasChunksAt(min, max)) return;
+        for (var at : net.minecraft.core.BlockPos.betweenClosed(min, max)) {
+            var pos = at.immutable();
+            var state = level.getBlockState(pos);
+            try {
+                state.entityInside(level, pos, m);
+            } catch (Throwable t) {
+                var report = legacyconnector.v1_7_10.net.minecraft.crash.CrashReport.makeCrashReport(t, "Colliding entity with block");
+                var world = mcc$get$worldObj(this);
+                if (world != null) {
+                    legacyconnector.v1_7_10.net.minecraft.crash.CrashReportCategory.addBlockInfo(report.makeCategory("Block being collided with"),
+                            pos.getX(), pos.getY(), pos.getZ(), world.getBlock(pos.getX(), pos.getY(), pos.getZ()), world.getBlockMetadata(pos.getX(), pos.getY(), pos.getZ()));
+                }
+                throw new legacyconnector.v1_7_10.net.minecraft.util.ReportedException(report);
+            }
+        }
     }
 
     public void setInPortal() {
@@ -1787,7 +1880,25 @@ public abstract class Entity implements ICommandSender {
     }
 
     public boolean isInWater() {
+        // the field, as in 1.7.10: a handleWaterMovement of a mod asks this while the game asks it
+        if (mcc$waterCall != null) return mcc$waterCall.inWater;
         return mcc$entity != null && mcc$entity.isInWater();
+    }
+
+    /** Set while the game asks {@link #handleWaterMovement} ({@link org.kylebeep.legacyconnector.core.WaterCall}). */
+    private org.kylebeep.legacyconnector.core.WaterCall mcc$waterCall;
+
+    /** {@code handleWaterMovement} as the game called it: whether the entity is in water afterwards by its {@code inWater} field, not by the method's answer. */
+    public boolean mcc$handleWater(Runnable splash) {
+        var outer = mcc$waterCall;
+        var call = new org.kylebeep.legacyconnector.core.WaterCall(mcc$get$inWater(this), splash);
+        mcc$waterCall = call;
+        try {
+            handleWaterMovement();
+            return call.inWater;
+        } finally {
+            mcc$waterCall = outer;
+        }
     }
 
     /**
@@ -1796,7 +1907,12 @@ public abstract class Entity implements ICommandSender {
      */
     public boolean handleWaterMovement() {
         if (mcc$entity == null) return false;
-        if (!mcc$entity.updateFluidHeightAndDoFluidPushing(net.minecraft.tags.FluidTags.WATER, 0.014D)) return false;
+        var call = mcc$waterCall;
+        if (!mcc$entity.updateFluidHeightAndDoFluidPushing(net.minecraft.tags.FluidTags.WATER, 0.014D)) {
+            if (call != null) call.inWater = false;
+            return false;
+        }
+        if (call != null) call.enter();
         mcc$entity.resetFallDistance();
         mcc$entity.clearFire();
         return true;
@@ -2046,7 +2162,7 @@ public abstract class Entity implements ICommandSender {
 
     public void writeToNBT(NBTTagCompound tag) {
         if (mcc$entity != null) mcc$entity.saveWithoutId(tag.mcc$modern());
-        if (!mcc$hosted()) writeEntityToNBT(tag); // a host's save already includes the legacy data
+        if (!mcc$hosted()) mcc$callWrite(tag); // a host's save already includes the legacy data
     }
 
     public void readFromNBT(NBTTagCompound tag) {
@@ -2055,7 +2171,7 @@ public abstract class Entity implements ICommandSender {
             // EntityPlayerMP.readEntityFromNBT also applied the stored game mode, which 1.21.1's load leaves out
             org.kylebeep.legacyconnector.core.LegacyPlayerGameType.apply(mcc$entity, tag.mcc$modern());
         }
-        if (!mcc$hosted()) readEntityFromNBT(tag);
+        if (!mcc$hosted()) mcc$callRead(tag);
     }
 
     public boolean writeToNBTOptional(NBTTagCompound tag) {

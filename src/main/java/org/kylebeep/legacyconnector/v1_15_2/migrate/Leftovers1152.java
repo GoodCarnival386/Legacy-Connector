@@ -178,21 +178,8 @@ public final class Leftovers1152 {
     }
 
     private static java.util.List<?> ownSpawns(net.minecraft.world.level.levelgen.feature.Feature<?> feature, String method) {
-        java.lang.reflect.Method own;
-        try {
-            own = feature.getClass().getMethod(method);
-        } catch (NoSuchMethodException e) {
-            return java.util.List.of();
-        }
-        try {
-            return own.invoke(feature) instanceof java.util.List<?> spawns ? spawns : java.util.List.of();
-        } catch (java.lang.reflect.InvocationTargetException e) {
-            if (e.getCause() instanceof RuntimeException r) throw r;
-            if (e.getCause() instanceof Error r) throw r;
-            throw new IllegalStateException(e.getCause());
-        } catch (IllegalAccessException e) {
-            return java.util.List.of();
-        }
+        org.kylebeep.legacyconnector.util.OwnMethods.Found own = org.kylebeep.legacyconnector.util.OwnMethods.find(feature.getClass(), method, java.lang.invoke.MethodType.methodType(java.util.List.class));
+        return own != null && org.kylebeep.legacyconnector.util.OwnMethods.invoke(own.handle(), feature) instanceof java.util.List<?> spawns ? spawns : java.util.List.of();
     }
 
     /** {@code settings.getPalette(palettes, pos)}: one of the template's palettes, a plain list of blocks until 1.15. */

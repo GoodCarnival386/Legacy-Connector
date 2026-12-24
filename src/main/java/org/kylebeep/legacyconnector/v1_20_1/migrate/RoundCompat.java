@@ -57,6 +57,25 @@ public final class RoundCompat {
         return defaultedView(() -> registry, registry.key(), registry.key().location().getPath().equals("painting_variant") ? "kebab" : "empty");
     }
 
+    /** The default id a 1.18.2 to 1.20.1 registry answered for an unknown entry: its own, or that of the two 1.21.1 no longer gives one; null for the others. */
+    public static net.minecraft.resources.ResourceLocation defaultKey(net.minecraft.core.Registry<?> registry) {
+        if (registry instanceof net.minecraft.core.DefaultedRegistry<?> d) return d.getDefaultKey();
+        if (registry == null) return null;
+        Object key = registry.key();
+        String name = key == net.minecraft.core.registries.Registries.POTION ? "empty" : key == net.minecraft.core.registries.Registries.PAINTING_VARIANT ? "kebab" : null;
+        return name == null ? null : net.minecraft.resources.ResourceLocation.withDefaultNamespace(name);
+    }
+
+    /** The entry of {@link #defaultKey}; 1.21.1 has no empty potion, so the potion registry answers what {@code Potions.EMPTY} is for a legacy mod (water). */
+    @SuppressWarnings("unchecked")
+    public static <V> V defaultEntry(net.minecraft.core.Registry<V> registry) {
+        net.minecraft.resources.ResourceLocation id = defaultKey(registry);
+        if (id == null) return null;
+        V entry = registry.getOptional(id).orElse(null);
+        if (entry != null || registry.key() != (Object) net.minecraft.core.registries.Registries.POTION) return entry;
+        return (V) net.minecraft.world.item.alchemy.Potions.WATER.value();
+    }
+
     /**
      * {@code IEnvironment.Keys.NAMING} (a supplier of the launcher key that names the mappings, "srg" or "mcp"): gone in the newer ModLauncher. A key nobody ever
      * sets is handed out, so a lookup finds no value (the mod then takes its non-development path), which is what a production game gives.
@@ -81,7 +100,7 @@ public final class RoundCompat {
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
-    private static net.minecraft.core.DefaultedRegistry<?> defaultedView(java.util.function.Supplier<net.minecraft.core.Registry<?>> registry,
+    public static net.minecraft.core.DefaultedRegistry<?> defaultedView(java.util.function.Supplier<net.minecraft.core.Registry<?>> registry,
             net.minecraft.resources.ResourceKey<?> key, String defaultName) {
         net.minecraft.resources.ResourceLocation def = net.minecraft.resources.ResourceLocation.withDefaultNamespace(defaultName);
         return (net.minecraft.core.DefaultedRegistry<?>) java.lang.reflect.Proxy.newProxyInstance(net.minecraft.core.DefaultedRegistry.class.getClassLoader(),
@@ -97,15 +116,26 @@ public final class RoundCompat {
                     }
                     net.minecraft.core.Registry<?> real = registry.get();
                     try {
-                        if (method.getDeclaringClass().isInstance(real)) return method.invoke(real, args);
-                        // a plain registry (the vanilla entries before a world exists): the same method of Registry, with the default entry for an unknown id
-                        Object value = net.minecraft.core.Registry.class.getMethod(method.getName(), method.getParameterTypes()).invoke(real, args);
-                        if (value == null && method.getName().equals("get") && method.getReturnType() == Object.class) return real.get(def);
-                        return value;
+                        Object value = method.getDeclaringClass().isInstance(real) ? method.invoke(real, args)
+                                // a plain registry (the vanilla entries before a world exists): the same method of Registry
+                                : net.minecraft.core.Registry.class.getMethod(method.getName(), method.getParameterTypes()).invoke(real, args);
+                        // an unknown id, number or value: the default entry, its id or its number (Forge's ForgeRegistry.getValue, getKey and getID of 1.18.2 to 1.20.1)
+                        return switch (method.getName()) {
+                            case "getKey" -> value == null ? def : value;
+                            case "getId" -> value instanceof Integer i && i == -1 ? numberOfDefault(real) : value;
+                            case "byId" -> value == null ? defaultEntry(real) : value;
+                            case "get" -> value == null && method.getParameterTypes()[0] == net.minecraft.resources.ResourceLocation.class ? defaultEntry(real) : value;
+                            default -> value;
+                        };
                     } catch (java.lang.reflect.InvocationTargetException e) {
                         throw e.getCause();
                     }
                 });
+    }
+
+    private static <V> int numberOfDefault(net.minecraft.core.Registry<V> registry) {
+        V entry = defaultEntry(registry);
+        return entry == null ? -1 : registry.getId(entry);
     }
 
     /** A crafting grid in the 1.21.1 shape ({@code CraftingInput}) for the methods of {@code ShapedRecipe}/{@code ShapelessRecipe} that take one. */
@@ -950,9 +980,10 @@ public final class RoundCompat {
         return frog.getVariant().value();
     }
 
-    /** {@code AreaEffectCloud.setFixedColor(int)}: the colour is part of the potion contents. */
+    /** {@code AreaEffectCloud.setFixedColor(int)}: the colour is part of the potion contents, beside the potion and the effects the cloud has. */
     public static void setFixedColor(net.minecraft.world.entity.AreaEffectCloud cloud, int color) {
-        cloud.setPotionContents(new net.minecraft.world.item.alchemy.PotionContents(java.util.Optional.empty(), java.util.Optional.of(color), java.util.List.of()));
+        var had = GapCompat.cloudContents(cloud);
+        cloud.setPotionContents(new net.minecraft.world.item.alchemy.PotionContents(had.potion(), java.util.Optional.of(color), had.customEffects()));
     }
 
     /** {@code new EntityDimensions(width, height, fixed)}: the constructor is private now, the factories make the same sizes. */

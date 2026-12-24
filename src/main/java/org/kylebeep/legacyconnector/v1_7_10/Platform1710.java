@@ -310,6 +310,14 @@ public final class Platform1710 implements LegacyPlatform {
                 }
             }
             legacyconnector.v1_7_10.cpw.mods.fml.common.LoadController.mcc$postToChannel(mod.legacyId, event);
+            if (event instanceof legacyconnector.v1_7_10.cpw.mods.fml.common.event.FMLStateEvent state) {
+                legacyconnector.v1_7_10.cpw.mods.fml.common.LoadController.mcc$modState(mod.legacyId, state.getModState());
+            }
+        } catch (Exception | LinkageError e) {
+            if (event instanceof legacyconnector.v1_7_10.cpw.mods.fml.common.event.FMLStateEvent) {
+                legacyconnector.v1_7_10.cpw.mods.fml.common.LoadController.mcc$modState(mod.legacyId, legacyconnector.v1_7_10.cpw.mods.fml.common.LoaderState.ModState.ERRORED);
+            }
+            throw e;
         } finally {
             LegacyModContainer1710.setActive(null);
         }
@@ -467,7 +475,11 @@ public final class Platform1710 implements LegacyPlatform {
         org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesMobs.afterPostInit(); // coremod hooks that add eggs or change effect amounts
         org.kylebeep.legacyconnector.v1_7_10.entity.LegacyHosts.registerMapped();
         CreativeTabBridge.registerTabs();
-        if (org.kylebeep.legacyconnector.core.NativeMods.isLoaded("curios")) org.kylebeep.legacyconnector.compat.curios.CuriosBaubles.registerItems();
+        if (org.kylebeep.legacyconnector.core.NativeMods.isLoaded("curios")) {
+            org.kylebeep.legacyconnector.compat.curios.CuriosBaubles.registerItems();
+            // not with the bridge switched off: the real Baubles has the same channel and numbers
+            if (org.kylebeep.legacyconnector.core.LegacyMods.isBridged("Baubles", "1.7.10")) legacyconnector.v1_7_10.baubles.common.network.PacketHandler.init();
+        }
         org.kylebeep.legacyconnector.compat.waila.WailaBridge.processRegistrations();
         // Mods (Biomes O' Plenty) replace the vanilla biome statics by reflection and can leave them null: put the vanilla ones back,
         // and initialise the class on this thread so no generation worker is the first to touch it.

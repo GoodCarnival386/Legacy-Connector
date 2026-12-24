@@ -182,6 +182,19 @@ class Stage1182ChainTest {
         assertFalse(older.accessTransformer(line + "\n").contains("dropped"));
     }
 
+    /** The Undergarden 1.19.2: a line opening a method a call row gives another descriptor opens the method the calls go to, for a 1.20.1 jar too. */
+    @Test
+    void anAccessTransformerLineFollowsAnInPlaceCallWithOtherArguments() {
+        String to = "public net.minecraft.world.level.block.CropBlock getGrowthSpeed(Lnet/minecraft/world/level/block/state/BlockState;"
+                + "Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)F # getGrowthSpeed";
+        String line = "public net.minecraft.world.level.block.CropBlock m_52272_(Lnet/minecraft/world/level/block/Block;"
+                + "Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)F # getGrowthSpeed";
+        for (LegacyVersion v : List.of(LegacyVersion.V1_19_2, LegacyVersion.V1_20_1)) {
+            assertEquals(to, transformer(v).accessTransformer(line).strip(), v.toString());
+            assertEquals(to, transformer(v).accessTransformer(to).strip(), "a method the host has stays as written");
+        }
+    }
+
     /** ATM7 run 101: 1.18.2's ServerLevel.structureFeatureManager() is structureManager() since 1.19 (Structure Gel's lake hook). */
     @Test
     void theStructureFeatureManagerGetterIsStructureManager() {

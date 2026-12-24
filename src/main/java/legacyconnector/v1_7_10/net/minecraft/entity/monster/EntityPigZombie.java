@@ -14,6 +14,12 @@ public class EntityPigZombie extends EntityZombie {
         this.isImmuneToFire = true;
     }
 
+    /** Anywhere there is room, whatever the light, but in no peaceful world. */
+    @Override
+    public boolean getCanSpawnHere() {
+        return !mcc$peaceful() && mcc$freeSpot();
+    }
+
     /** Anger level of a mod's pigman (ticks it stays angry). */
     private int angerLevel;
 
@@ -35,5 +41,20 @@ public class EntityPigZombie extends EntityZombie {
     @Override
     public boolean isAIEnabled() {
         return false;
+    }
+
+    @Override
+    public void writeEntityToNBT(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
+        super.writeEntityToNBT(tag);
+        if (mcc$keepsOwn(tag)) return;
+        tag.setShort("Anger", (short) (mcc$entity instanceof net.minecraft.world.entity.monster.ZombifiedPiglin p && !mcc$hosted() ? p.getRemainingPersistentAngerTime() : angerLevel));
+    }
+
+    @Override
+    public void readEntityFromNBT(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
+        super.readEntityFromNBT(tag);
+        if (mcc$keepsOwn(tag, "Anger")) return;
+        if (mcc$entity instanceof net.minecraft.world.entity.monster.ZombifiedPiglin p && !mcc$hosted()) p.setRemainingPersistentAngerTime(tag.getShort("Anger"));
+        else angerLevel = tag.getShort("Anger");
     }
 }

@@ -305,8 +305,8 @@ class Mixin1201RepairTest implements Opcodes {
             else if (in.getOpcode() == org.objectweb.asm.Opcodes.ACONST_NULL) code.add("null");
             else if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi) code.add(mi.name + mi.desc);
         }
-        // name, ordinal, no sprite, width (slot 4), height (slot 5)
-        assertEquals(List.of("load 0", "load 1", "null", "load 4", "load 5", "<init>(Ljava/lang/String;ILnet/minecraft/resources/ResourceLocation;II)V"), code);
+        // name (free of the enum's own ones), ordinal, no sprite, width (slot 4), height (slot 5)
+        assertEquals(List.of("load 0", "load 1", "free(Ljava/lang/Class;Ljava/lang/String;I)Ljava/lang/String;", "load 1", "null", "load 4", "load 5", "<init>(Ljava/lang/String;ILnet/minecraft/resources/ResourceLocation;II)V"), code);
     }
 
     @Test
@@ -836,7 +836,7 @@ class Mixin1201RepairTest implements Opcodes {
         boolean guarded = false;
         for (org.objectweb.asm.tree.AbstractInsnNode in : w.instructions) {
             if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi) calls.add(mi.name);
-            if (in.getOpcode() == IFNE) guarded = true;
+            if (in.getOpcode() == IFEQ) guarded = true;
         }
         assertTrue(guarded, "the handler call is guarded");
         assertEquals("isPlayer", calls.get(0));

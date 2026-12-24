@@ -326,7 +326,7 @@ public final class Audit1201 {
                 for (String d : mem.methods()) if (d.startsWith(name + "(") && sameNameOtherDesc == null) sameNameOtherDesc = ancestor + "." + d;
             }
             for (String[] row : t.overrides) if (row[0].equals(a) && row[1].equals(moj) && (row[2].equals(m.desc) || row[2].equals(newDesc))) return;
-            for (Mc1201Tables.Bridge b : t.bridges) if (b.owner().equals(a) && b.oldName().equals(moj) && (b.oldDesc().equals(m.desc) || b.oldDesc().equals(newDesc))) return;
+            for (Mc1201Tables.Bridge b : t.bridges) if (b.owner().equals(a) && (b.oldName().equals(moj) || b.oldName().equals(t.renamedMember(a, moj, m.desc))) && (b.oldDesc().equals(m.desc) || b.oldDesc().equals(newDesc))) return;
         }
         if (ch.unknown() && sameNameOtherDesc == null) return;   // a class of another mod may declare it (its own jar's audit sees that)
         // the owner the member is filed under: the farthest Minecraft ancestor that still declares the name in 1.21.1 (so Item and TieredItem are one row), else the nearest one

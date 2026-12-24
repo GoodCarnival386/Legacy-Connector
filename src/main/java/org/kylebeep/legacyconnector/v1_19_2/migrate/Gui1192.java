@@ -46,6 +46,11 @@ import org.joml.Matrix4f;
  * <p>Render thread only, as the GUI is.
  */
 public final class Gui1192 {
+    /** {@code PackEntry.screen} up to 1.19.2: the screen its list is on. */
+    public static net.minecraft.client.gui.screens.Screen packEntryScreen(net.minecraft.client.gui.screens.packs.TransferableSelectionList.PackEntry entry) {
+        return entry.parent.screen;
+    }
+
     private Gui1192() {}
 
     // ------------------------------------------------------------------ the current GuiGraphics
@@ -450,6 +455,42 @@ public final class Gui1192 {
         org.kylebeep.legacyconnector.v1_20_1.migrate.ClientCompat.renderDirtBackground(screen, graphics());
     }
 
+    /** The nearest {@code getTooltipFromItem(ItemStack)} a mod's screen class declares: an instance method up to 1.19.4, which every item tooltip of the screen asked. */
+    private static final ClassValue<java.util.Optional<java.lang.invoke.MethodHandle>> OWN_TOOLTIP = new ClassValue<>() {
+        @Override
+        protected java.util.Optional<java.lang.invoke.MethodHandle> computeValue(Class<?> type) {
+            var own = org.kylebeep.legacyconnector.v1_20_1.migrate.OwnMethods1201.nearest(type,
+                    org.kylebeep.legacyconnector.v1_20_1.migrate.OwnMethods1201::belowTheGame, "getTooltipFromItem", List.class, ItemStack.class);
+            return own == null ? java.util.Optional.empty() : java.util.Optional.of(own.handle());
+        }
+    };
+
+    /** {@code screen.getTooltipFromItem(stack)}: the screen's own method, else the game's lines. */
+    public static List<Component> tooltipOfItem(Screen screen, ItemStack stack) {
+        var own = OWN_TOOLTIP.get(screen.getClass());
+        if (own.isEmpty()) return getTooltipFromItem(screen, stack);
+        try {
+            return tooltipLines((List<?>) own.get().invoke(screen, stack));
+        } catch (RuntimeException | Error e) {
+            throw e;
+        } catch (Throwable e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** The lines an old {@code getTooltipFromItem} answers as components: 1.15.2 screens answer strings. */
+    @SuppressWarnings("unchecked")
+    public static List<Component> tooltipLines(List<?> lines) {
+        for (Object line : lines) {
+            if (!(line instanceof String)) continue;
+            List<Component> out = new java.util.ArrayList<>(lines.size());
+            for (Object l : lines) out.add(l instanceof String text ? Component.literal(text) : (Component) l);
+            return out;
+        }
+        return (List<Component>) lines;
+    }
+
+    /** {@code super.getTooltipFromItem(stack)}: the game's lines. */
     public static List<Component> getTooltipFromItem(Screen screen, ItemStack stack) {
         return Screen.getTooltipFromItem(Minecraft.getInstance(), stack);
     }
@@ -459,7 +500,13 @@ public final class Gui1192 {
     }
 
     public static void renderTooltip(Screen screen, PoseStack ps, ItemStack stack, int x, int y) {
-        graphics(ps).renderTooltip(font(), stack, x, y);
+        if (!org.kylebeep.legacyconnector.v1_16_5.migrate.ItemTooltip1165.draw(screen, ps, stack, x, y, null)) itemTooltip(screen, ps, stack, x, y);
+    }
+
+    /** 1.19.2's body of {@code Screen.renderTooltip(pose, stack, x, y)}: the lines of {@code this.getTooltipFromItem(stack)} and the stack's image. */
+    public static void itemTooltip(Screen screen, PoseStack ps, ItemStack stack, int x, int y) {
+        if (OWN_TOOLTIP.get(screen.getClass()).isEmpty()) graphics(ps).renderTooltip(font(), stack, x, y);
+        else graphics(ps).renderTooltip(font(), tooltipOfItem(screen, stack), stack.getTooltipImage(), stack, x, y);
     }
 
     public static void renderTooltip(Screen screen, PoseStack ps, List<Component> lines, Optional<TooltipComponent> image, int x, int y) {
@@ -619,6 +666,7 @@ public final class Gui1192 {
     public static boolean changeFocus(AbstractWidget widget, boolean forward) {
         if (!widget.active || !widget.visible) return false;
         widget.setFocused(!widget.isFocused());
+        Focus1192.tellFocused(widget, widget.isFocused());
         return widget.isFocused();
     }
 
@@ -778,5 +826,10 @@ public final class Gui1192 {
     /** 1.19.2's {@code TitleScreen.WarningLabel.render(poseStack, alpha)}. */
     public static void renderWarningLabel(org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyWarningLabel1201 label, PoseStack ps, int alpha) {
         label.render(graphics(ps), alpha);
+    }
+
+    /** The experience number: what the hooks of the old method answered when that is not the player's level, else 1.21.1's read, which a native mod may have changed. */
+    public static int shownLevel(int read, int hooked, int player) {
+        return Math.max(0, hooked) == Math.max(0, player) ? read : hooked;
     }
 }

@@ -49,6 +49,24 @@ An entity's display name is the mod's translation of its legacy key (`entity.<na
 readable (`NameMappings.readableName`, both versions): a lower-case prefix glued in front of a CamelCase name and a leading `Entity` are dropped,
 CamelCase and `_`/`-` are split, each word is capitalised (`projectilechevsky_ProxyThorn` -> Proxy Thorn, `EntityFireBat` -> Fire Bat).
 
+## Hooks only a mod's own override answers
+
+The game asks some questions whose old name no longer exists. A host asks the legacy method instead, but only when the mod's class (or a library class under it)
+declares it; otherwise the modern answer stays. `HostForwards1710` and `HostForwards1122` hold them:
+
+| Old method | Asked for |
+| --- | --- |
+| `canRenderOnFire` | flames drawn on the entity |
+| `canRiderInteract` (1.7.10) | whether a rider may hit and use things |
+| `getSplashSound` | the sound of falling into water |
+| `handleWaterMovement` | whether the entity is in water: by the `inWater` field after the call, as the old game, not by the answer; the mod does its own pushing then |
+| `getMaxSafePointTries` / `getMaxFallHeight` | how deep a drop a mob's path takes |
+| `allowLeashing`, `collideWithNearbyEntities` (1.7.10) | leads, and pushing the entities around |
+| `setRevengeTarget` | who hurt the mob; the mod's call of `super` stores the attacker |
+
+A legacy damage source answers `isDifficultyScaled` itself, whatever modern type stands for it (1.7.10). A 1.12.2 block's `canEntitySpawn` is asked for the ground under a mob that is about to spawn, before mods'
+`CheckSpawn` handlers and not while a chunk is generated. These were checked by unit tests, not in a game client.
+
 ## Mod enchantments in a fight
 
 A legacy mod's enchantment is a generated data-driven entry without combat effects; the layer asks the mod's class where 1.21.1 reads an enchantment's data
@@ -91,6 +109,26 @@ that call runs before the health is taken. For players the hook is Forge's `ISpe
 `ContainerEnchantment` and `GuiEnchantment` have vanilla's methods, local names and call order. The game's enchanting table opens them instead of the modern
 menu when (and only when) a mod's mixin gives the container slots or synchronised values of its own (a hook on its constructor, `broadcastData` or
 `updateProgressBar`; `EnchantingTable1122`). Hooks on the offers alone keep the modern menu.
+
+## Mods' slimes and magma cubes
+
+A mod's slime (1.7.10, 1.12.2 and the versions hosted on them) moves, squishes, hurts the players it touches and falls apart as in its own version: the shim's
+`EntitySlime` and `EntityMagmaCube` hold the old game's code, so a mod's `createInstance`, `canDamagePlayer`, `getJumpDelay`, `getAttackStrength` or
+`getSlimeParticle` is asked. The hosts look for overrides in a mod's classes only; `Entity.mcc$answers` names the methods the shim class itself has something
+to do in. The game's own slimes, seen through these classes, keep the game's behaviour. Checked by unit tests, not in a game client.
+
+- **Loot.** 1.12.2's classes name the game's own loot tables, which in 1.21.1 ask the size of the game's `Slime` class; `SlimePredicateHostMixin` answers for a
+  mod's slime too.
+- **Up to 1.10.2** `setSlimeSize(int)` healed the slime: the call becomes `setSlimeSize(size, true)`. 1.8.9's one sound name (`getJumpSound`) answers for the hop
+  and the landing. 1.8.9's `makesSoundOnLand` has no counterpart in 1.12.2 and is not asked.
+
+## Light, lava and spawn rules of hosted entities
+
+- **Light.** An entity is drawn with its own `getBrightnessForRender` when the mod's class or the old game's class below it has one (withers, blazes, magma cubes,
+  vexes, fireballs, eyes of ender: full light; experience orbs: half of full light more), and with full light while it burns.
+- **Lava.** A mod's `handleLavaMovement` (1.7.10) or `isInLava` (1.12.2) decides whether the entity burns, swims and jumps there. 1.7.10's magma cube is never "in lava".
+- **Animals** of 1.7.10 spawn on grass in a light above 8, and in 1.12.2 also only where `EntityCreature` allows it. The creatures of a new chunk are not asked in
+  1.7.10 (`SpawnerAnimals.performWorldGenSpawning` did not ask either).
 
 ## Mobs of 1.6.4 and older mods
 

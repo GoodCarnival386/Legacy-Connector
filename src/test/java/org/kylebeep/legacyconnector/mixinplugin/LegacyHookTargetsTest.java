@@ -29,6 +29,28 @@ class LegacyHookTargetsTest {
         return n;
     }
 
+    /** The shape MixinExtras gives a handler with parameters of its own before the class's mixins apply (SugarInjector.wrapInjectorAnnotation). */
+    static void wrap(MethodNode handler, String parameter) {
+        AnnotationNode wrapper = new AnnotationNode("Lcom/llamalad7/mixinextras/sugar/impl/SugarWrapper;");
+        wrapper.values = new ArrayList<>(List.of("original", handler.visibleAnnotations.get(0), "signature", "",
+                "sugars", List.of(new AnnotationNode("Ljava/lang/Deprecated;"), new AnnotationNode(parameter))));
+        handler.visibleAnnotations = new ArrayList<>(List.of(wrapper));
+    }
+
+    /** A hook with a {@code @Share} or {@code @Local} parameter counts like any other, also inside two wrappers. */
+    @Test
+    void aHookMixinExtrasHasWrappedCounts() {
+        ClassNode n = mixin("Lcom/llamalad7/mixinextras/injector/wrapoperation/WrapOperation;", "h", "()V", "onSheared" + FIVE);
+        wrap(n.methods.get(0), "Lcom/llamalad7/mixinextras/sugar/Share;");
+        LegacyHookTargets.record("test/Wrapped", n);
+        assertTrue(LegacyHookTargets.hooked("test/Wrapped", "onSheared", FIVE));
+        AnnotationNode outer = new AnnotationNode("Lcom/llamalad7/mixinextras/wrapper/factory/FactoryRedirectWrapper;");
+        outer.values = new ArrayList<>(List.of("original", n.methods.get(0).visibleAnnotations.get(0)));
+        n.methods.get(0).visibleAnnotations = new ArrayList<>(List.of(outer));
+        LegacyHookTargets.record("test/Twice", n);
+        assertTrue(LegacyHookTargets.hooked("test/Twice", "onSheared", FIVE));
+    }
+
     @Test
     void noTranslatedMixinKeepsTheModernPath() {
         assertFalse(LegacyHookTargets.hooked("test/NoHooks", "onSheared", FIVE));

@@ -45,22 +45,27 @@ public final class Members1201Compat {
         return dimensions.eyeHeight();
     }
 
-    /** 1.20.1 {@code ExperienceOrb.repairPlayerItems(player, value)}: 1.21.1's private body; returns the experience left after mending. */
+    /** Implemented by the layer's mixin on {@code ExperienceOrb}: its private {@code repairPlayerItems}. */
+    public interface Mending {
+        int legacyconnector$repairPlayerItems(net.minecraft.server.level.ServerPlayer player, int value);
+    }
+
+    /**
+     * 1.20.1 {@code ExperienceOrb.repairPlayerItems(player, value)}: 1.21.1's own private method (so hooks into it act), which takes a server player;
+     * returns the experience left after mending.
+     */
     public static int xpOrbRepair(net.minecraft.world.entity.ExperienceOrb orb, net.minecraft.world.entity.player.Player player, int value) {
-        if (!(player instanceof net.minecraft.server.level.ServerPlayer sp)) return value;
-        var found = net.minecraft.world.item.enchantment.EnchantmentHelper.getRandomItemWith(
-                net.minecraft.world.item.enchantment.EnchantmentEffectComponents.REPAIR_WITH_XP, sp, net.minecraft.world.item.ItemStack::isDamaged);
-        if (found.isEmpty()) return value;
-        net.minecraft.world.item.ItemStack stack = found.get().itemStack();
-        int repair = net.minecraft.world.item.enchantment.EnchantmentHelper.modifyDurabilityToRepairFromXp(sp.serverLevel(), stack,
-                (int) (value * stack.getXpRepairRatio()));
-        int used = Math.min(repair, stack.getDamageValue());
-        stack.setDamageValue(stack.getDamageValue() - used);
-        if (used > 0 && repair > 0) {
-            int left = value - used * value / repair;
-            if (left > 0) return xpOrbRepair(orb, player, left);
-        }
-        return 0;
+        return player instanceof net.minecraft.server.level.ServerPlayer sp ? ((Mending) orb).legacyconnector$repairPlayerItems(sp, value) : value;
+    }
+
+    /** 1.20.1's private {@code ExperienceOrb.xpToDurability(xp)}. */
+    public static int xpToDurability(net.minecraft.world.entity.ExperienceOrb orb, int xp) {
+        return xp * 2;
+    }
+
+    /** 1.20.1's private {@code ExperienceOrb.durabilityToXp(durability)}. */
+    public static int durabilityToXp(net.minecraft.world.entity.ExperienceOrb orb, int durability) {
+        return durability / 2;
     }
 
     /** 1.20.1 {@code Mob.enchantSpawnedArmor(random, chance, slot)}: 1.20.1's body (the item enchanted at level 5 + chance x 0..17, no treasure). */

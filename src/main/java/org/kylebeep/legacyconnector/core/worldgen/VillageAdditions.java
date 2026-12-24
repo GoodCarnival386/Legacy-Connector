@@ -159,18 +159,24 @@ public final class VillageAdditions {
         int target = (int) expected + (rand.nextFloat() < expected - (int) expected ? 1 : 0);
         Map<Candidate, Integer> placed = new HashMap<>();
         List<BoundingBox> added = new ArrayList<>();
+        List<Plot> plots = new ArrayList<>();
         int[] rejects = new int[REJECTS.length];
         for (int n = 0; n < target; n++) {
             Candidate c = pick(candidates, placed, rand);
             if (c == null) break;
             for (int attempt = 0; attempt < ATTEMPTS; attempt++) {
-                int r = tryPlace(builder, context, c, streets, others, added, rand);
+                int r = tryPlace(context, c, streets, others, added, plots, rand);
                 if (r < 0) {
                     placed.merge(c, 1, Integer::sum);
                     break;
                 }
                 rejects[r]++;
             }
+        }
+        // each piece knows its village: legacy components see its streets and buildings in their component list, as in 1.7.10
+        for (Plot p : plots) {
+            builder.addPiece(new PoolElementStructurePiece(context.structureTemplateManager(), p.building().inVillage(streets, neighbours(others, added, p.box())),
+                    p.pos(), 0, rotationOf(p.mode()), p.box(), LiquidSettings.IGNORE_WATERLOGGING));
         }
         int beard = placed.isEmpty() ? 0 : beard(builder, context, streets, added);
         if (VILLAGES_LOGGED.getAndIncrement() < 20) {
@@ -251,9 +257,22 @@ public final class VillageAdditions {
         return null;
     }
 
-    /** -1 when placed, else the index of the reason in {@link #REJECTS}. */
-    private static int tryPlace(StructurePiecesBuilder builder, Structure.GenerationContext context, Candidate c, List<BoundingBox> streets,
-            List<BoundingBox> others, List<BoundingBox> added, Random rand) {
+    /** A plot found for a building; the pieces are made when the last plot is known. */
+    private record Plot(LegacyVillageSource.Building building, BlockPos pos, int mode, BoundingBox box) {}
+
+    /**
+     * The village around one added building: vanilla's pieces and the other added buildings, whichever came first (a legacy component kept the
+     * village's own list, which was complete when it was used). Its own box is left out, a component finds no free ground on it otherwise.
+     */
+    static List<BoundingBox> neighbours(List<BoundingBox> others, List<BoundingBox> added, BoundingBox own) {
+        List<BoundingBox> all = new ArrayList<>(others);
+        for (BoundingBox b : added) if (b != own) all.add(b);
+        return all;
+    }
+
+    /** -1 when a plot was found, else the index of the reason in {@link #REJECTS}. */
+    private static int tryPlace(Structure.GenerationContext context, Candidate c, List<BoundingBox> streets, List<BoundingBox> others,
+            List<BoundingBox> added, List<Plot> plots, Random rand) {
         BoundingBox s = streets.get(rand.nextInt(streets.size()));
         boolean low = rand.nextBoolean();
         boolean alongX = s.getXSpan() >= s.getZSpan();
@@ -280,20 +299,29 @@ public final class VillageAdditions {
         int streetY = alongX ? groundY(context, Math.clamp(midX, s.minX(), s.maxX()), low ? s.minZ() : s.maxZ())
                 : groundY(context, low ? s.minX() : s.maxX(), Math.clamp(midZ, s.minZ(), s.maxZ()));
         if (Math.abs(y - streetY) > 4) return 2;
-        BoundingBox box = shape.moved(cx, y, cz);
+        BoundingBox box = standing(shape, cx, y, cz);
         // a block of free ground around the building, except toward its own street, which it stands right beside
         BoundingBox margin = box.inflatedBy(1);
         if (box.intersects(s)) return 3;
         for (BoundingBox b : streets) if (b != s && b.intersects(margin)) return 3;
         for (BoundingBox b : others) if (b.intersects(margin)) return 3;
         for (BoundingBox b : added) if (b.intersects(margin)) return 3;
-        // the piece knows its village: legacy components see its streets and buildings in their component list, as in 1.7.10
-        builder.addPiece(new PoolElementStructurePiece(context.structureTemplateManager(), c.building().inVillage(streets, others), new BlockPos(cx, y, cz), 0,
-                rotationOf(mode), box, LiquidSettings.IGNORE_WATERLOGGING));
+        plots.add(new Plot(c.building(), new BlockPos(cx, y + 1, cz), mode, box));
         added.add(box);
         return -1;
     }
 
+    /**
+     * The building's box on its plot: its lowest row is the first free block over the ground, as every village piece of 1.7.10 and 1.12.2 moved
+     * its box to the average of getTopSolidOrLiquidBlock (the floor of a house lies on the ground, not in it). The terrain adaptation of a
+     * piece with ground offset 0 fills up to the block under the box and takes away what is higher, so the ground keeps its own height; with
+     * the box on the top solid block it dug the building into a hollow one block deep.
+     */
+    static BoundingBox standing(BoundingBox shape, int cx, int topSolid, int cz) {
+        return shape.moved(cx, topSolid + 1, cz);
+    }
+
+    /** The top solid (or water) block. */
     private static int groundY(Structure.GenerationContext context, int x, int z) {
         return context.chunkGenerator().getFirstOccupiedHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, context.heightAccessor(), context.randomState());
     }

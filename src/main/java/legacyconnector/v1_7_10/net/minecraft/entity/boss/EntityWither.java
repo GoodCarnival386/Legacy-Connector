@@ -208,14 +208,20 @@ public class EntityWither extends EntityMob implements IBossDisplayData, IRanged
     }
 
     @Override
-    protected void writeEntityToNBT(NBTTagCompound tag) {
+    public void writeEntityToNBT(NBTTagCompound tag) {
         super.writeEntityToNBT(tag);
         tag.setInteger("Invul", getInvulTime());
     }
 
     @Override
-    protected void readEntityFromNBT(NBTTagCompound tag) {
+    public void readEntityFromNBT(NBTTagCompound tag) {
         super.readEntityFromNBT(tag);
         setInvulTime(tag.getInteger("Invul"));
+    }
+
+    /** It glows. */
+    @Override
+    public int getBrightnessForRender(float partial) {
+        return 15728880;
     }
 }

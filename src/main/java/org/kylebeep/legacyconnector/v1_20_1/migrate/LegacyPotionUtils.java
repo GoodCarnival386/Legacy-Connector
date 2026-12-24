@@ -37,12 +37,60 @@ public class LegacyPotionUtils {
         return stack.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY).customEffects();
     }
 
+    /** 1.20.1's body: its first return, for no effects at all, is one mods hook by its number. */
     public static int getColor(java.util.Collection<MobEffectInstance> effects) {
-        return PotionContents.getColor(effects);
+        if (effects.isEmpty()) return 3694022;
+        float r = 0.0F, g = 0.0F, b = 0.0F;
+        int parts = 0;
+        for (MobEffectInstance effect : effects) {
+            if (!effect.isVisible()) continue;
+            int color = effect.getEffect().value().getColor();
+            int weight = effect.getAmplifier() + 1;
+            r += (float) (weight * (color >> 16 & 255)) / 255.0F;
+            g += (float) (weight * (color >> 8 & 255)) / 255.0F;
+            b += (float) (weight * (color & 255)) / 255.0F;
+            parts += weight;
+        }
+        if (parts == 0) return 0;
+        r = r / (float) parts * 255.0F;
+        g = g / (float) parts * 255.0F;
+        b = b / (float) parts * 255.0F;
+        return (int) r << 16 | (int) g << 8 | (int) b;
     }
 
+    /** 1.20.1's body: the custom colour, the one of a stack without a potion, else that of the effects (through the method above, which mods hook here). */
     public static int getColor(ItemStack stack) {
-        return stack.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY).getColor();
+        PotionContents contents = stack.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY);
+        if (contents.customColor().isPresent()) return contents.customColor().get();
+        return contents.potion().isEmpty() ? 16253176 : getColor(getMobEffects(stack));
+    }
+
+    private static volatile Boolean hookedColor;
+
+    /** The colour the game gives a potion stack: that of the old method when a mod hooks it, else {@code modern}. */
+    public static int legacyColor(ItemStack stack, int modern) {
+        return colorHooked() ? getColor(stack) : modern;
+    }
+
+    /**
+     * The colour of a tipped arrow or an effect cloud, whose {@code updateColor} asked {@code getColor} of all its effects unless a colour was fixed. The
+     * third place that asked, {@code LivingEntity} for the one colour of its effect particles, has no counterpart: 1.21.1 draws each effect in its own.
+     * The old number had no alpha and the old particles read none; 1.21.1's arrow hands it to its particles, so it is opaque like the game's own answer.
+     */
+    public static int legacyColor(PotionContents contents, int modern) {
+        if (contents.customColor().isPresent() || !colorHooked()) return modern;
+        List<MobEffectInstance> effects = new java.util.ArrayList<>();
+        contents.getAllEffects().forEach(effects::add);
+        return net.minecraft.util.FastColor.ARGB32.opaque(getColor(effects));
+    }
+
+    private static boolean colorHooked() {
+        Boolean hooked = hookedColor;
+        if (hooked == null) {
+            hookedColor = hooked = org.kylebeep.legacyconnector.mixinplugin.LegacyHookTargets.hooksAny(
+                    "org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyPotionUtils", java.util.Set.of("getColor"));
+        }
+        return hooked;
     }
 
     public static ItemStack setCustomEffects(ItemStack stack, java.util.Collection<MobEffectInstance> effects) {
@@ -52,7 +100,7 @@ public class LegacyPotionUtils {
     }
 
     public static int getColor(Potion potion) {
-        return PotionContents.getColor(potion.getEffects());
+        return getColor(potion.getEffects());
     }
 
     /**

@@ -201,16 +201,22 @@ public final class Round12ClientCompat {
         return ItemRenderer.getCompassFoilBuffer(source, type, pose);
     }
 
-    // ---- selection lists: the list draws its own background now -----------------------------------------------------------------------------
+    // ---- selection lists: what a list leaves out (AbstractSelectionListLookLegacy1201Mixin) --------------------------------------------------
 
-    /** {@code AbstractSelectionList.setRenderBackground(boolean)} (1.20.1): 1.21.1 lists always draw their own menu background. No-op: APPROXIMATION. */
-    public static void setRenderBackground(AbstractSelectionList<?> list, boolean render) {}
+    /** {@code AbstractSelectionList.setRenderBackground(boolean)} (1.20.1): the list's background, 1.21.1's texture now. */
+    public static void setRenderBackground(AbstractSelectionList<?> list, boolean render) {
+        ((LegacyListLook) list).legacyconnector$renderBackground(render);
+    }
 
-    /** {@code AbstractSelectionList.setRenderSelection(boolean)} (1.20.1): 1.21.1 lists always draw the selection box. No-op: APPROXIMATION. */
-    public static void setRenderSelection(AbstractSelectionList<?> list, boolean render) {}
+    /** {@code AbstractSelectionList.setRenderSelection(boolean)} (1.20.1): the box around the chosen row. */
+    public static void setRenderSelection(AbstractSelectionList<?> list, boolean render) {
+        ((LegacyListLook) list).legacyconnector$renderSelection(render);
+    }
 
-    /** {@code AbstractSelectionList.setRenderTopAndBottom(boolean)} (1.20.1): 1.21.1 lists have header and footer separators of their own. No-op: APPROXIMATION. */
-    public static void setRenderTopAndBottom(AbstractSelectionList<?> list, boolean render) {}
+    /** {@code AbstractSelectionList.setRenderTopAndBottom(boolean)} (1.20.1): the bars above and below, 1.21.1's separator lines now. */
+    public static void setRenderTopAndBottom(AbstractSelectionList<?> list, boolean render) {
+        ((LegacyListLook) list).legacyconnector$renderTopAndBottom(render);
+    }
 
     /**
      * The height of a list built with {@code (minecraft, width, height, top, bottom, itemHeight)} (1.20.1). Its {@code height} was the screen's and only

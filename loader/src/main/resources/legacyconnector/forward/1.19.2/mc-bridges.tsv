@@ -164,3 +164,27 @@ net/minecraft/world/level/block/Block	isPossibleToRespawnInThis	()Z	isPossibleTo
 # a pressure plate played its own click until 1.19.2 (PlateSounds1192Mixin calls the marked overrides)
 net/minecraft/world/level/block/BasePressurePlateBlock	playOnSound	(Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/core/BlockPos;)V	playOnSound	(Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/core/BlockPos;)V	-	mark:org/kylebeep/legacyconnector/v1_19_2/migrate/PlateSounds1192$On	-
 net/minecraft/world/level/block/BasePressurePlateBlock	playOffSound	(Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/core/BlockPos;)V	playOffSound	(Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/core/BlockPos;)V	-	mark:org/kylebeep/legacyconnector/v1_19_2/migrate/PlateSounds1192$Off	-
+# a container screen's own getTooltipFromItem(stack) (lines it adds to the hovered item's tooltip): 1.20 made that method static and asks getTooltipFromContainerItem
+net/minecraft/client/gui/screens/inventory/AbstractContainerScreen	getTooltipFromItem	(Lnet/minecraft/world/item/ItemStack;)Ljava/util/List;	getTooltipFromContainerItem	(Lnet/minecraft/world/item/ItemStack;)Ljava/util/List;	0	org/kylebeep/legacyconnector/v1_19_2/migrate/Gui1192.tooltipLines	-
+# a list's own renderDecorations(pose, x, y), drawn over its rows: 1.20+ calls renderDecorations(GuiGraphics, x, y)
+net/minecraft/client/gui/components/AbstractSelectionList	renderDecorations	(Lcom/mojang/blaze3d/vertex/PoseStack;II)V	renderDecorations	(Lnet/minecraft/client/gui/GuiGraphics;II)V	org/kylebeep/legacyconnector/v1_19_2/migrate/Gui1192.pose@0,1,2	-	-
+# a slot's own initialize(stack) (1.19 to 1.19.2: the server's first contents of a menu; 1.20 calls set(stack) there): asked by AbstractContainerMenuSlotInitialize1192Mixin; not in 1.18.2's Slot, so only for 1.19.2 jars
+net/minecraft/world/inventory/Slot	initialize	(Lnet/minecraft/world/item/ItemStack;)V	-	-	-	mark:org/kylebeep/legacyconnector/v1_19_2/migrate/SlotInitialize1192	-	first
+# a list's own renderBackground(pose), the first thing its render called: asked by AbstractSelectionListLookLegacy1201Mixin before the list's background
+net/minecraft/client/gui/components/AbstractSelectionList	renderBackground	(Lcom/mojang/blaze3d/vertex/PoseStack;)V	-	-	-	mark:org/kylebeep/legacyconnector/v1_19_2/migrate/LegacyListBackground1192	-
+# a recipe holder's own awardUsedRecipes(player) (a furnace-like block entity that awards nothing, or its own list): the items came in 1.20
+net/minecraft/world/inventory/RecipeCraftingHolder	awardUsedRecipes	(Lnet/minecraft/world/entity/player/Player;)V	awardUsedRecipes	(Lnet/minecraft/world/entity/player/Player;Ljava/util/List;)V	0	-	-
+# a recipe placer's own clearGrid(flag) (a storage terminal puts the grid back into its storage): 1.20 dropped the flag.
+# recipeClicked passed true (the items are missing, only the ghost recipe is shown), handleRecipeClicked false; the game's own method never read it.
+# ServerPlaceRecipeClearLegacy1192Mixin tells the two calls of 1.21.1 apart
+net/minecraft/recipebook/ServerPlaceRecipe	clearGrid	(Z)V	clearGrid	()V	org/kylebeep/legacyconnector/v1_19_2/migrate/LinkGaps1192.clearedForGhost@this	-	-
+# overrides whose parameters changed in 1.19.3 and 1.19.4: a fluid that becomes another block, a diode that ignores or weighs its side inputs, a spawner
+# told its entity, the damage a falling block deals, a text field that draws its own selection or notes its focus
+net/minecraft/world/level/material/FlowingFluid	getNewLiquid	(Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Lnet/minecraft/world/level/material/FluidState;	getNewLiquid	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Lnet/minecraft/world/level/material/FluidState;	-	-	-
+net/minecraft/world/level/block/DiodeBlock	getAlternateSignal	(Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)I	getAlternateSignal	(Lnet/minecraft/world/level/SignalGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)I	org/kylebeep/legacyconnector/v1_19_2/migrate/LinkGaps1192.reader@0,1,2	-	-
+net/minecraft/world/level/BaseSpawner	setEntityId	(Lnet/minecraft/world/entity/EntityType;)V	setEntityId	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;Lnet/minecraft/util/RandomSource;Lnet/minecraft/core/BlockPos;)V	0	-	-
+net/minecraft/world/level/block/Fallable	getFallDamageSource	()Lnet/minecraft/world/damagesource/DamageSource;	getFallDamageSource	(Lnet/minecraft/world/entity/Entity;)Lnet/minecraft/world/damagesource/DamageSource;	-	-	-
+net/minecraft/client/gui/components/EditBox	renderHighlight	(IIII)V	renderHighlight	(Lnet/minecraft/client/gui/GuiGraphics;IIII)V	1,2,3,4	-	-
+net/minecraft/client/gui/components/EditBox	setFocus	(Z)V	setFocused	(Z)V	0	-	-
+# a container screen that draws the dragged item itself (private in the game, opened by mods' access transformers; the game calls it for the carried stack)
+net/minecraft/client/gui/screens/inventory/AbstractContainerScreen	renderFloatingItem	(Lnet/minecraft/world/item/ItemStack;IILjava/lang/String;)V	renderFloatingItem	(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/world/item/ItemStack;IILjava/lang/String;)V	1,2,3,4	-	-

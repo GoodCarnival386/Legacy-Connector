@@ -121,6 +121,7 @@ net/minecraft/world/entity/player/Inventory	getCarried	()Lnet/minecraft/world/it
 net/minecraft/world/entity/player/Inventory	setCarried	(Lnet/minecraft/world/item/ItemStack;)V	org/kylebeep/legacyconnector/v1_16_5/migrate/Misc1165	setCarried
 net/minecraft/world/level/block/state/BlockState	isAir	(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Z	org/kylebeep/legacyconnector/v1_16_5/migrate/Misc1165	isAir
 net/minecraft/world/level/block/Block	isAir	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Z	org/kylebeep/legacyconnector/v1_16_5/migrate/Misc1165	isAir
+net/minecraft/world/level/LevelReader	isEmptyBlock	(Lnet/minecraft/core/BlockPos;)Z	org/kylebeep/legacyconnector/v1_16_5/migrate/Misc1165	isEmptyBlock
 net/minecraft/world/inventory/Slot	onTake	(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/item/ItemStack;	org/kylebeep/legacyconnector/v1_16_5/migrate/Misc1165	onTake
 net/minecraft/world/level/block/state/BlockState	hasTileEntity	()Z	=	hasBlockEntity	()Z
 net/minecraft/world/level/block/Block	hasTileEntity	(Lnet/minecraft/world/level/block/state/BlockState;)Z@special	org/kylebeep/legacyconnector/v1_16_5/migrate/Misc1165	baseHasTileEntity
@@ -772,7 +773,10 @@ net/minecraft/client/resources/sounds/EntityBoundSoundInstance	<init>	(Lnet/mine
 # rendering and client, round 4 (session mc1165-render, 2026-12-18): item property calls without a seed, the ash particle constructor, ClientLevel
 # setKnownState/entitiesById/setMapData(data)
 net/minecraft/client/renderer/item/ItemPropertyFunction	call	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/client/multiplayer/ClientLevel;Lnet/minecraft/world/entity/LivingEntity;)F	=args	0,1,2,org/kylebeep/legacyconnector/v1_16_5/migrate/ClientCalls1165.noSeed@	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/client/multiplayer/ClientLevel;Lnet/minecraft/world/entity/LivingEntity;I)F
-net/minecraft/client/particle/BaseAshSmokeParticle	<init>	(Lnet/minecraft/client/multiplayer/ClientLevel;DDDFFFDDDFLnet/minecraft/client/particle/SpriteSet;FIDZ)V	=args	0,1,2,3,4,5,6,7,8,9,10,11,12,13,org/kylebeep/legacyconnector/v1_16_5/migrate/ClientCalls1165.narrow@14,15	(Lnet/minecraft/client/multiplayer/ClientLevel;DDDFFFDDDFLnet/minecraft/client/particle/SpriteSet;FIFZ)V
+# (both: a speed added every tick up to 1.16, a multiple of -0.04 of it since)
+net/minecraft/client/particle/BaseAshSmokeParticle	<init>	(Lnet/minecraft/client/multiplayer/ClientLevel;DDDFFFDDDFLnet/minecraft/client/particle/SpriteSet;FIDZ)V	=args	0,1,2,3,4,5,6,7,8,9,10,11,12,13,org/kylebeep/legacyconnector/v1_16_5/client/Particles1165.gravity@14,15	(Lnet/minecraft/client/multiplayer/ClientLevel;DDDFFFDDDFLnet/minecraft/client/particle/SpriteSet;FIFZ)V
+net/minecraft/client/particle/SimpleAnimatedParticle	<init>	(Lnet/minecraft/client/multiplayer/ClientLevel;DDDLnet/minecraft/client/particle/SpriteSet;F)V	=args	0,1,2,3,4,org/kylebeep/legacyconnector/v1_16_5/client/Particles1165.gravity@5	(Lnet/minecraft/client/multiplayer/ClientLevel;DDDLnet/minecraft/client/particle/SpriteSet;F)V
+net/minecraft/client/particle/SimpleAnimatedParticle	setBaseAirFriction	(F)V	org/kylebeep/legacyconnector/v1_16_5/client/Particles1165	setBaseAirFriction	(Lnet/minecraft/client/particle/SimpleAnimatedParticle;F)V
 net/minecraft/client/multiplayer/ClientLevel	$get$entitiesById	()Lit/unimi/dsi/fastutil/ints/Int2ObjectMap;	org/kylebeep/legacyconnector/v1_16_5/migrate/ClientWorld1165	entitiesById
 net/minecraft/client/multiplayer/ClientLevel	setMapData	(Lnet/minecraft/world/level/saveddata/maps/MapItemSavedData;)V	org/kylebeep/legacyconnector/v1_16_5/migrate/ClientWorld1165	setMapData	-
 # ItemOverrides.overrideModels (1.21.1 keeps each model in its BakedOverride), read directly or by an instance mixin accessor (session mc1165-forge-client)
@@ -1133,8 +1137,6 @@ net/minecraft/world/level/chunk/ChunkAccess	getSections	()[Lnet/minecraft/world/
 net/minecraft/world/level/chunk/ChunkAccess	getOrCreateSection	(I)Lnet/minecraft/world/level/chunk/LevelChunkSection;	org/kylebeep/legacyconnector/v1_16_5/migrate/LevelChunks1165	section	(Lnet/minecraft/world/level/chunk/ChunkAccess;I)Lnet/minecraft/world/level/chunk/LevelChunkSection;
 # 1.16 SurfaceNoise (gone in 1.18; the game's noises still exist) and the end's island height (moved into a density function in 1.18)
 org/kylebeep/legacyconnector/v1_16_5/world/SurfaceNoise1165	getSurfaceNoiseValue	(DDDD)D	org/kylebeep/legacyconnector/v1_16_5/world/SurfaceNoises1165	value	(Ljava/lang/Object;DDDD)D
-# 1.16 mods added to the pool's weighted list too; 1.21.1's is the codec's immutable one (WorldgenData1165.poolRawTemplates: a mutable copy, kept)
-net/minecraft/world/level/levelgen/structure/pools/StructureTemplatePool	$get$rawTemplates	()Ljava/util/List;	org/kylebeep/legacyconnector/v1_16_5/world/WorldgenData1165	poolRawTemplates	-
 # 1.16 Decoratable called as the interface (a 1.21.1 configured feature does not implement it; Decoratables1165 answers for both kinds)
 org/kylebeep/legacyconnector/v1_17_1/world/Decoratable1171	decorated	(Lorg/kylebeep/legacyconnector/v1_17_1/world/ConfiguredDecorator1171;)Ljava/lang/Object;	org/kylebeep/legacyconnector/v1_16_5/world/Decoratables1165	decorated	(Ljava/lang/Object;Lorg/kylebeep/legacyconnector/v1_17_1/world/ConfiguredDecorator1171;)Ljava/lang/Object;
 org/kylebeep/legacyconnector/v1_17_1/world/Decoratable1171	squared	()Ljava/lang/Object;	org/kylebeep/legacyconnector/v1_16_5/world/Decoratables1165	squared	(Ljava/lang/Object;)Ljava/lang/Object;
@@ -2578,7 +2580,6 @@ net/minecraft/world/level/chunk/status/ChunkStatus	getStatus	(I)Lnet/minecraft/w
 net/minecraft/world/level/chunk/ChunkAccess	setLastSaveTime	(J)V	org/kylebeep/legacyconnector/v1_16_5/migrate/ChunkStatuses1165	setLastSaveTime	-
 # r10-other-mc: single members later versions renamed or reshaped (OtherMc1165)
 com/mojang/math/Transformation	getRightRot	()Lorg/joml/Quaternionf;	org/kylebeep/legacyconnector/v1_16_5/migrate/OtherMc1165	getRightRot	-
-com/mojang/authlib/yggdrasil/YggdrasilAuthenticationService	<init>	(Ljava/net/Proxy;Ljava/lang/String;)V	org/kylebeep/legacyconnector/v1_16_5/migrate/OtherMc1165	newAuthenticationService	-
 net/minecraft/world/phys/shapes/VoxelShape	isFullWide	(DDD)Z	org/kylebeep/legacyconnector/v1_16_5/migrate/OtherMc1165	isFullWide	-
 # r10-other-mc: 1.16 furnace recipe placement (ServerPlaceSmeltingRecipe is ServerPlaceRecipe, mc-classes.tsv; 1.20.2 placed a recipe holder)
 net/minecraft/recipebook/ServerPlaceRecipe	recipeClicked	(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/item/crafting/Recipe;Z)V	org/kylebeep/legacyconnector/v1_16_5/migrate/RecipePlacement1165	recipeClicked	-
@@ -2717,7 +2718,6 @@ net/minecraft/world/entity/monster/Shulker	setAttachPosition	(Lnet/minecraft/cor
 net/minecraft/world/entity/monster/Endermite	setPlayerSpawned	(Z)V	org/kylebeep/legacyconnector/v1_16_5/migrate/EntityAi1165	setPlayerSpawned	-
 net/minecraft/world/level/block/entity/TheEndGatewayBlockEntity	teleportEntity	(Lnet/minecraft/world/entity/Entity;)V	org/kylebeep/legacyconnector/v1_16_5/migrate/EntityAi1165	teleportEntity	-
 net/minecraft/world/inventory/CraftingMenu	slotChangedCraftingGrid	(ILnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/inventory/CraftingContainer;Lnet/minecraft/world/inventory/ResultContainer;)V	org/kylebeep/legacyconnector/v1_16_5/migrate/EntityAi1165	slotChangedCraftingGrid	(ILnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/inventory/CraftingContainer;Lnet/minecraft/world/inventory/ResultContainer;)V
-net/minecraft/world/inventory/RecipeCraftingHolder	awardUsedRecipes	(Lnet/minecraft/world/entity/player/Player;)V	org/kylebeep/legacyconnector/v1_16_5/migrate/EntityAi1165	awardUsedRecipes	-
 net/minecraft/world/entity/Mob	tickLeash	()V	org/kylebeep/legacyconnector/v1_16_5/migrate/EntityAi1165	tickLeash	-
 net/minecraft/world/entity/animal/Animal	usePlayerItem	(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/item/ItemStack;)V	org/kylebeep/legacyconnector/v1_16_5/migrate/EntityAi1165	usePlayerItem	-
 net/minecraft/world/entity/player/Player	setGameMode	(Lnet/minecraft/world/level/GameType;)V	org/kylebeep/legacyconnector/v1_16_5/migrate/EntityAi1165	setGameMode	-
@@ -2737,6 +2737,8 @@ net/minecraft/world/entity/vehicle/DismountHelper	findDismountLocation	(Lnet/min
 net/minecraft/world/entity/projectile/FishingHook	<init>	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/player/Player;DDD)V	org/kylebeep/legacyconnector/v1_16_5/migrate/EntityAi1165	fishingHook	-
 net/minecraft/world/entity/projectile/FishingHook	<init>	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/player/Player;DDD)V@special	=args	org/kylebeep/legacyconnector/v1_16_5/migrate/EntityAi1165.fishingBobberType@,0;org/kylebeep/legacyconnector/v1_16_5/migrate/EntityAi1165.placeHook@1+2+3+4	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V
 net/minecraft/world/entity/projectile/LargeFireball	<init>	(Lnet/minecraft/world/level/Level;DDDDDD)V	org/kylebeep/legacyconnector/v1_16_5/migrate/EntityAi1165	largeFireball	-
+# ... and as the super constructor of a mod's fireball: 1.21.1's constructor of a type, then the place and the movement
+net/minecraft/world/entity/projectile/LargeFireball	<init>	(Lnet/minecraft/world/level/Level;DDDDDD)V@special	=args	org/kylebeep/legacyconnector/v1_16_5/migrate/EntityAi1165.fireballType@,0;org/kylebeep/legacyconnector/v1_16_5/migrate/EntityAi1165.placeFireball@1+2+3+4+5+6	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V
 net/minecraft/world/entity/projectile/ThrownTrident	<init>	(Lnet/minecraft/world/level/Level;DDD)V	=args	0,1,2,3,org/kylebeep/legacyconnector/v1_16_5/migrate/EntityAi1165.tridentStack@	(Lnet/minecraft/world/level/Level;DDDLnet/minecraft/world/item/ItemStack;)V
 # Forge 36 BipedArmorLayer.getArmorModelHook(entity, stack, slot, model): the item's own armor model, else the layer's
 net/minecraft/world/item/Item	getArmorModel	(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/EquipmentSlot;Lnet/minecraft/client/model/HumanoidModel;)Lnet/minecraft/client/model/HumanoidModel;@special	org/kylebeep/legacyconnector/v1_16_5/migrate/ArmorModel1165	superArmorModel	-
@@ -3047,7 +3049,6 @@ net/minecraft/server/dedicated/DedicatedServer	getProperties	()Lnet/minecraft/se
 # Entity.resetPos (1.17: ServerPlayer finds its place itself)
 net/minecraft/world/entity/Entity	resetPos	()V	org/kylebeep/legacyconnector/v1_15_2/migrate/OldMembers1152	resetPos	(Lnet/minecraft/world/entity/Entity;)V
 net/minecraft/commands/functions/CommandFunction	<init>	(Lnet/minecraft/resources/ResourceLocation;[Lorg/kylebeep/legacyconnector/v1_16_5/migrate/FunctionEntry1165;)V	org/kylebeep/legacyconnector/v1_16_5/migrate/Misc1165	commandFunction	(Lnet/minecraft/resources/ResourceLocation;[Lorg/kylebeep/legacyconnector/v1_16_5/migrate/FunctionEntry1165;)Lnet/minecraft/commands/functions/CommandFunction;
-net/minecraft/world/level/levelgen/structure/pools/StructureTemplatePool	$set$rawTemplates	(Ljava/util/List;)V	org/kylebeep/legacyconnector/v1_16_5/world/WorldgenData1165	setPoolRawTemplates	(Lnet/minecraft/world/level/levelgen/structure/pools/StructureTemplatePool;Ljava/util/List;)V
 # map data was put under its own name
 net/minecraft/world/level/Level	setMapData	(Lnet/minecraft/world/level/saveddata/maps/MapItemSavedData;)V	org/kylebeep/legacyconnector/v1_16_5/migrate/MapData1165	setMapData	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/level/saveddata/maps/MapItemSavedData;)V
 # a carver's test of two blocks; Forge's hook that told leaves to look for their tree
@@ -3072,3 +3073,6 @@ net/minecraft/server/level/ChunkMap$TrackedEntity	$set$seenBy	(Ljava/util/Set;)V
 net/minecraft/client/gui/screens/ShareToLanScreen	$get$modeButton	()Lnet/minecraft/client/gui/components/Button;	org/kylebeep/legacyconnector/v1_16_5/client/gui/LanButton1165	mode	(Lnet/minecraft/client/gui/screens/ShareToLanScreen;)Lnet/minecraft/client/gui/components/Button;
 net/minecraft/client/gui/screens/ShareToLanScreen	$get$commandsButton	()Lnet/minecraft/client/gui/components/Button;	org/kylebeep/legacyconnector/v1_16_5/client/gui/LanButton1165	commands	(Lnet/minecraft/client/gui/screens/ShareToLanScreen;)Lnet/minecraft/client/gui/components/Button;
 net/minecraft/world/entity/Entity	isMovementNoisy	()Z	org/kylebeep/legacyconnector/v1_16_5/migrate/Entities1165	isMovementNoisy	(Lnet/minecraft/world/entity/Entity;)Z
+# the same call with the other vertical shift (1.17 turned its sign)
+org/joml/Matrix4f	orthographic	(FFFF)Lorg/joml/Matrix4f;	org/kylebeep/legacyconnector/v1_16_5/migrate/ClientCalls1165	orthographic	(FFFF)Lorg/joml/Matrix4f;
+net/minecraft/client/renderer/RenderType	translucentNoCrumbling	()Lnet/minecraft/client/renderer/RenderType;	org/kylebeep/legacyconnector/v1_20_1/migrate/RemovedCoreShadersClient1201	translucentNoCrumbling1165	()Lnet/minecraft/client/renderer/RenderType;

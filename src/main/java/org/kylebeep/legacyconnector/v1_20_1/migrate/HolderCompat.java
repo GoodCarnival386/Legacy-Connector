@@ -671,14 +671,30 @@ public final class HolderCompat {
             Object own = registry.get(key);
             return own != null ? own : enchantmentRegistry();
         }
-        return registry.get(key);
+        Object particle = key == null ? null : EffectParticles1201.inRegistry(registry, key.location());
+        return particle != null ? particle : registry.get(key);
+    }
+
+    /** {@code Registry.get(name)}: as {@link #registryGet}; the root registry of 1.18.2 to 1.20.1 held the enchantments' registry under its name. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static Object registryGet(net.minecraft.core.Registry registry, net.minecraft.resources.ResourceLocation name) {
+        Object particle = EffectParticles1201.inRegistry(registry, name);
+        if (particle != null) return particle;
+        Object own = registry.get(name);
+        return own == null && registry == BuiltInRegistries.REGISTRY && Registries.ENCHANTMENT.location().equals(name) ? enchantmentRegistry() : own;
+    }
+
+    /** {@code Registry.containsKey(name)}: as {@link #registryGet}. */
+    public static boolean registryContainsKey(net.minecraft.core.Registry<?> registry, net.minecraft.resources.ResourceLocation name) {
+        return registry.containsKey(name) || EffectParticles1201.inRegistry(registry, name) != null || registry == BuiltInRegistries.REGISTRY && Registries.ENCHANTMENT.location().equals(name);
     }
 
     /** {@code Registry.getOptional(key)}: as {@link #registryGet}. */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static java.util.Optional registryGetOptional(net.minecraft.core.Registry registry, ResourceKey key) {
         if (registry == BuiltInRegistries.REGISTRY && Registries.ENCHANTMENT.equals(key)) return java.util.Optional.ofNullable(registryGet(registry, key));
-        return registry.getOptional(key);
+        Object particle = key == null ? null : EffectParticles1201.inRegistry(registry, key.location());
+        return particle != null ? java.util.Optional.of(particle) : registry.getOptional(key);
     }
 
     /**

@@ -29,6 +29,22 @@ public class EntityIllusionIllager extends EntitySpellcasterIllager implements l
         return mcc$entity instanceof net.minecraft.world.entity.monster.Illusioner m ? m : null;
     }
 
+    /** Phantom: the ticks left of the mirror images' slide to their new places. */
+    @Deprecated
+    public int ghostTime;
+    private int mcc$local_ghostTime;
+
+    public static int mcc$get$ghostTime(EntityIllusionIllager e) {
+        var m = e.mcc$self();
+        return m != null ? org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.ILLUSION_ILLAGER_GHOST_TIME.getInt(m) : e.mcc$local_ghostTime;
+    }
+
+    public static void mcc$set$ghostTime(EntityIllusionIllager e, int v) {
+        var m = e.mcc$self();
+        if (m != null) org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.ILLUSION_ILLAGER_GHOST_TIME.set(m, v);
+        else e.mcc$local_ghostTime = v;
+    }
+
     @Override
     protected void initEntityAI() {
         tasks.addTask(0, new legacyconnector.v1_12_2.net.minecraft.entity.ai.EntityAISwimming(this));
