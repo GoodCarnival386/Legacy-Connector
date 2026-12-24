@@ -335,3 +335,5 @@ net/neoforged/neoforge/fluids/capability/templates/FluidTank	readFromNBT	(Lnet/m
 net/neoforged/neoforge/fluids/capability/templates/FluidTank	writeToNBT	(Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/nbt/CompoundTag;	writeToNBT	(Lnet/minecraft/core/HolderLookup$Provider;Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/nbt/CompoundTag;	1	-	0
 # an item's own verifyTagAfterLoad(tag) (1.17 to 1.20.4: after a stack was read and in ItemStack.setTag): asked by ItemStackVerifyTagLegacy1201Mixin and ItemStackNbt.setTag
 net/minecraft/world/item/Item	verifyTagAfterLoad	(Lnet/minecraft/nbt/CompoundTag;)V	-	-	-	mark:org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyTagVerify	-
+# a recipe placer's own moveItemToGrid(slot, item) (a storage terminal takes what the player has not from its storage), called once per item until 1.20.1
+net/minecraft/recipebook/ServerPlaceRecipe	moveItemToGrid	(Lnet/minecraft/world/inventory/Slot;Lnet/minecraft/world/item/ItemStack;)V	moveItemToGrid	(Lnet/minecraft/world/inventory/Slot;Lnet/minecraft/world/item/ItemStack;I)I	-	self:RecipePlacement1201.moveItems:RecipePlacement1201$OneItem	-

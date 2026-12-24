@@ -176,6 +176,7 @@
     "ItemStackBookTooltipHookModern1122bMixin",
     "LivingEntitySprintHookModern1122bMixin",
     "PlayerRegenHookModern1122bMixin",
+    "ServerPlaceRecipeClearLegacy1192Mixin",
     "ServerPlaceRecipeHookModern1122bMixin",
     "ServerPlaceRecipeLimitHookModern1122bMixin",
     "SinglePoolElementGame1122Mixin",

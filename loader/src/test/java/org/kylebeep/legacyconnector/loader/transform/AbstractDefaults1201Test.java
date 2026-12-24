@@ -500,6 +500,38 @@ class AbstractDefaults1201Test implements Opcodes {
         assertTrue(calls(bridge).contains("test/Ear.handleGameEvent" + heard), calls(bridge).toString());
     }
 
+    /** A storage terminal's recipe placer: its own clearGrid(flag) and moveItemToGrid(slot, stack). */
+    @Test
+    void aRecipePlacersOwnGridIsAsked() {
+        String placer = "net/minecraft/recipebook/ServerPlaceRecipe", item = "(Lnet/minecraft/world/inventory/Slot;Lnet/minecraft/world/item/ItemStack;";
+        for (String version : List.of("1.18.2", "1.19.2")) {
+            ClassNode c = overriding(version, "test/Placer", placer, "clearGrid", "(Z)V", 1);
+            assertEquals(List.of("test/Placer.clearGrid(Z)V"), calls(find(c, "clearGrid", "()V")).stream().filter(s -> s.startsWith("test/")).toList(), version);
+            assertEquals(List.of(placer + ".clearGrid()V"), calls(find(c, "clearGrid", "(Z)V")), "the super call, " + version);
+        }
+        for (String version : List.of("1.18.2", "1.19.2", "1.20.1")) {
+            ClassNode c = overriding(version, "test/Placer", placer, "moveItemToGrid", item + ")V", 2);
+            String helper = "org/kylebeep/legacyconnector/v1_20_1/migrate/RecipePlacement1201";
+            assertTrue(calls(find(c, "moveItemToGrid", item + "I)I")).toString().contains(helper + ".moveItems("), version);
+            assertTrue(c.interfaces.contains(helper + "$OneItem"), version);
+            assertTrue(calls(find(c, "moveItemToGrid", item + ")V")).toString().contains(helper + ".moveItemToGrid("), "the super call, " + version);
+        }
+    }
+
+    /** A recipe holder's own awardUsedRecipes(player); its super call reaches the game's method of the superclass and never the override again. */
+    @Test
+    void aRecipeHoldersOwnAwardIsAsked() {
+        String player = "(Lnet/minecraft/world/entity/player/Player;", now = player + "Ljava/util/List;)V";
+        for (String version : List.of("1.16.5", "1.18.2", "1.19.2")) {
+            for (String sup : List.of("net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity", "net/minecraft/world/inventory/ResultContainer")) {
+                ClassNode c = overriding(version, "test/Oven", sup, "awardUsedRecipes", player + ")V", 1);
+                assertEquals(List.of("test/Oven.awardUsedRecipes" + player + ")V"), calls(find(c, "awardUsedRecipes", now)), version);
+                List<String> made = calls(find(c, "awardUsedRecipes", player + ")V"));
+                assertEquals(sup + ".awardUsedRecipes" + now, made.get(made.size() - 1), version + " " + made);
+            }
+        }
+    }
+
     private static void translate(ClassNode c, String version) {
         Mc1201Hierarchy h = new Mc1201Hierarchy();
         h.add(c);

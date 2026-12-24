@@ -774,9 +774,19 @@ public final class LinkGaps1192 {
      * crafting trigger; a holder that is a container gives its own items.
      */
     public static void awardUsedRecipes(net.minecraft.world.inventory.RecipeCraftingHolder holder, net.minecraft.world.entity.player.Player player) {
+        holder.awardUsedRecipes(player, containerItems(holder));
+    }
+
+    /** The items of a recipe holder that is a container (none for a crafting result, which holds only what was made, or for any other holder), which 1.21.1's {@code awardUsedRecipes} hands to the crafting trigger. */
+    public static List<net.minecraft.world.item.ItemStack> containerItems(net.minecraft.world.inventory.RecipeCraftingHolder holder) {
         List<net.minecraft.world.item.ItemStack> items = new java.util.ArrayList<>();
-        if (holder instanceof net.minecraft.world.Container c) for (int i = 0; i < c.getContainerSize(); i++) items.add(c.getItem(i));
-        holder.awardUsedRecipes(player, items);
+        if (holder instanceof net.minecraft.world.Container c && !(holder instanceof net.minecraft.world.inventory.ResultContainer)) for (int i = 0; i < c.getContainerSize(); i++) items.add(c.getItem(i));
+        return items;
+    }
+
+    /** The flag of a {@code ServerPlaceRecipe.clearGrid(boolean)} override, which 1.21.1 calls without one: see {@link LegacyGridClear}. */
+    public static boolean clearedForGhost(Object placer) {
+        return placer instanceof LegacyGridClear clear && clear.legacyconnector$clearedForGhost();
     }
 
     // ---- batch C: overrides and helper calls whose 1.19.2 form 1.21.1 changed
