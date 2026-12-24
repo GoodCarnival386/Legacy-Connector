@@ -6,7 +6,7 @@
   "plugin": "org.kylebeep.legacyconnector.mixinplugin.LegacyMixinPlugin",
   "mixins": [
     "DustParticleOptionsColorAccess", "DustColorTransitionOptionsColorAccess",
-    "BlockStateMaterialAccess1192", "BlockPropertiesSolidAccess1192",
+    "BlockStateMaterialAccess1192", "BlockStateSolidLegacy1192Mixin",
     "FolderSourceLegacy1192Mixin",
     "JukeboxOtherItemStop1201Mixin",
     "PressurePlateEntityListLegacy1192Mixin",

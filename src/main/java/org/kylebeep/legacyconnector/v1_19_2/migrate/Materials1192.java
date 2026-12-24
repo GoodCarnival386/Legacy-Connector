@@ -142,8 +142,8 @@ public final class Materials1192 {
     /**
      * A write of 1.19.2's {@code BlockStateBase.material}: what 1.20 moved from the material into the state changes with it (liquid, replaceable, ignited by
      * lava, solid, push reaction, and the note block sound where the material chose it). Unlike {@link #apply}, both answers of a flag are written, as the
-     * new material replaces the old one. Solid is worked out again from the block's properties whenever tags load, so it is written there as well: for that
-     * one flag, a block whose states got different materials follows the last one after a reload.
+     * new material replaces the old one. The game works solid out again whenever tags load, and asks {@link #setSolid} then: the properties, where a block says
+     * it for all its states, may be shared with other blocks.
      */
     public static void setStateMaterial(BlockBehaviour.BlockStateBase state, LegacyMaterial1192 material) {
         SET_ON_STATE.put(state, java.util.Objects.requireNonNull(material, "material"));
@@ -153,11 +153,14 @@ public final class Materials1192 {
         fields.legacyconnector$setIgnitedByLava(material.isFlammable());
         fields.legacyconnector$setPushReaction(material.getPushReaction());
         fields.legacyconnector$setLegacySolid(material.isSolid());
-        var solid = (org.kylebeep.legacyconnector.mixin.BlockPropertiesSolidAccess1192) state.getBlock().properties();
-        solid.legacyconnector$setForceSolidOn(material.isSolid());
-        solid.legacyconnector$setForceSolidOff(!material.isSolid());
         NoteBlockInstrument sound = instrumentAfter(state.instrument(), material);
         if (sound != state.instrument()) fields.legacyconnector$setInstrument(sound);
+    }
+
+    /** Whether the material a mod gave this state is solid; null for a state that has none of its own. */
+    public static Boolean setSolid(BlockBehaviour.BlockStateBase state) {
+        LegacyMaterial1192 set = SET_ON_STATE.isEmpty() ? null : SET_ON_STATE.get(state);
+        return set == null ? null : set.isSolid();
     }
 
     /**
