@@ -64,7 +64,10 @@ public final class Materials1192 {
         if (m.isLiquid()) p.liquid();
         if (m.isReplaceable()) p.replaceable();
         if (m.isFlammable()) p.ignitedByLava();
-        if (!m.isSolid()) p.forceSolidOff();
+        // 1.19.2 asked the material wherever 1.21.1 asks state.isSolid(): fluids, signs, banners, hanging entities, portals, lakes, path finding, height maps.
+        // Left to the shape, a small or dynamic-shaped metal block was no longer solid and water washed it away. solid() below answers for the state.
+        if (m.isSolid()) p.forceSolidOn();
+        else p.forceSolidOff();
         if (m.getPushReaction() != PushReaction.NORMAL) p.pushReaction(m.getPushReaction());
         NoteBlockInstrument instrument = instrument(m);
         if (instrument != null) p.instrument(instrument);
@@ -156,7 +159,7 @@ public final class Materials1192 {
     /**
      * A write of 1.19.2's {@code BlockStateBase.material}: what 1.20 moved from the material into the state changes with it (liquid, replaceable, ignited by
      * lava, solid, push reaction, and the note block sound where the material chose it). Unlike {@link #apply}, both answers of a flag are written, as the
-     * new material replaces the old one. The game works solid out again whenever tags load, and asks {@link #setSolid} then: the properties, where a block says
+     * new material replaces the old one. The game works solid out again whenever tags load, and asks {@link #given} then: the properties, where a block says
      * it for all its states, may be shared with other blocks.
      */
     public static void setStateMaterial(BlockBehaviour.BlockStateBase state, LegacyMaterial1192 material) {
@@ -166,15 +169,18 @@ public final class Materials1192 {
         fields.legacyconnector$setReplaceable(material.isReplaceable());
         fields.legacyconnector$setIgnitedByLava(material.isFlammable());
         fields.legacyconnector$setPushReaction(material.getPushReaction());
-        fields.legacyconnector$setLegacySolid(material.isSolid());
+        fields.legacyconnector$setLegacySolid(fields.legacyconnector$calculateSolid()); // asks given()
         NoteBlockInstrument sound = instrumentAfter(state.instrument(), material);
         if (sound != state.instrument()) fields.legacyconnector$setInstrument(sound);
     }
 
-    /** Whether the material a mod gave this state is solid; null for a state that has none of its own. */
-    public static Boolean setSolid(BlockBehaviour.BlockStateBase state) {
+    /**
+     * The material a mod gave this state, its block's properties, or the block it copied them from; null for a block of the game or of a newer mod. The state
+     * is solid and stops movement as that one says ({@code BlockStateSolidLegacy1192Mixin}).
+     */
+    public static LegacyMaterial1192 given(BlockBehaviour.BlockStateBase state) {
         LegacyMaterial1192 set = SET_ON_STATE.isEmpty() ? null : SET_ON_STATE.get(state);
-        return set == null ? null : set.isSolid();
+        return set != null ? set : BY_PROPERTIES.get(state.getBlock().properties());
     }
 
     /**

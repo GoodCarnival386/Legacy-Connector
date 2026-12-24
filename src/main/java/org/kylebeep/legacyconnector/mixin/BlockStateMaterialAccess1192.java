@@ -32,4 +32,7 @@ public interface BlockStateMaterialAccess1192 {
 
     @Accessor("legacySolid")
     void legacyconnector$setLegacySolid(boolean value);
+
+    @org.spongepowered.asm.mixin.gen.Invoker("calculateSolid")
+    boolean legacyconnector$calculateSolid();
 }
