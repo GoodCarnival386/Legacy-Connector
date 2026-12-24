@@ -475,8 +475,8 @@ public final class Registries1122 {
         private Map<String, Integer> earlier;
 
         /**
-         * The numbers builds from before the tables gave: the places in this registry, the game's own things included, as it stood when mods had loaded.
-         * What joined later, when it was first asked for in play, came behind and depended on the play.
+         * The numbers builds from before the tables gave: the places in this registry, the game's own things included, as it stands when the first
+         * such world is opened. What joined later, when it was first asked for in play, came behind and depended on the play; it moves none of these.
          */
         synchronized Map<String, Integer> mcc$earlier() {
             if (earlier != null) return earlier;
