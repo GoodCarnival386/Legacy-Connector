@@ -5,7 +5,7 @@ import org.kylebeep.legacyconnector.v1_7_10.client.RenderContext;
 import org.kylebeep.legacyconnector.v1_7_10.client.TextureLocations;
 
 /** Binding a texture just records it in the render context; modern draw calls name their texture explicitly. */
-public class TextureManager implements ITickable {
+public class TextureManager implements ITickable, legacyconnector.v1_7_10.net.minecraft.client.resources.IResourceManagerReloadListener {
     /** Textures by location (1.7.10's map; mods look it up by reflection to replace or drop a texture). */
     private final java.util.Map mapTextureObjects = new java.util.HashMap();
     public static final TextureManager INSTANCE = new TextureManager();
@@ -303,6 +303,19 @@ public class TextureManager implements ITickable {
             return true;
         }
         return mcc$register(manager, location, modern, texture);
+    }
+
+    /**
+     * 1.7.10 loaded every known texture again. The game reloads its own ones itself, so only the texture objects mods registered are loaded here (a
+     * mod that calls this wants its own textures again).
+     */
+    @Override
+    public void onResourceManagerReload(legacyconnector.v1_7_10.net.minecraft.client.resources.IResourceManager manager) {
+        for (Object known : new java.util.ArrayList<Object>(mapTextureObjects.entrySet())) {
+            var entry = (java.util.Map.Entry<?, ?>) known;
+            if (entry.getValue() instanceof org.kylebeep.legacyconnector.v1_7_10.client.ModernTextureObject) continue;
+            loadTexture((ResourceLocation) entry.getKey(), (ITextureObject) entry.getValue());
+        }
     }
 
     /** Texture objects registered off the render thread or before the client's texture manager existed. */

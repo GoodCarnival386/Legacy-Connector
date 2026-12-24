@@ -67,14 +67,14 @@ public class EntityEndermite extends EntityMob {
     }
 
     @Override
-    protected void writeEntityToNBT(NBTTagCompound tag) {
+    public void writeEntityToNBT(NBTTagCompound tag) {
         super.writeEntityToNBT(tag);
         tag.setInteger("Lifetime", lifetime);
         tag.setBoolean("PlayerSpawned", playerSpawned);
     }
 
     @Override
-    protected void readEntityFromNBT(NBTTagCompound tag) {
+    public void readEntityFromNBT(NBTTagCompound tag) {
         super.readEntityFromNBT(tag);
         lifetime = tag.getInteger("Lifetime");
         playerSpawned = tag.getBoolean("PlayerSpawned");

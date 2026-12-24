@@ -89,9 +89,19 @@ public class FMLCommonHandler {
         return server == null ? MinecraftServer.getServer() : MinecraftServer.mcc$wrap(server);
     }
 
-    /** The side's handler: its {@code getServer()} is the server of the running world (MCHeli registers its commands through it). */
+    /**
+     * The side's handler, FML's client or server handler as in 1.7.10 (mods cast it): its {@code getServer()} is the server of the running world
+     * (MCHeli registers its commands through it).
+     */
     public IFMLSidedHandler getSidedDelegate() {
-        return this::getMinecraftServerInstance;
+        return FMLEnvironment.dist.isClient() ? ClientSide.handler() : legacyconnector.v1_7_10.cpw.mods.fml.server.FMLServerHandler.instance();
+    }
+
+    /** Apart, so a dedicated server never links the client handler. */
+    private static final class ClientSide {
+        static IFMLSidedHandler handler() {
+            return legacyconnector.v1_7_10.cpw.mods.fml.client.FMLClientHandler.instance();
+        }
     }
 
     /** A legacy mod giving up must not end the game: it fails (and is disabled) instead. */

@@ -67,6 +67,7 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V>, IFo
 
     // Forge's ForgeRegistry declares the queries itself: mixins that shadow or inject into them (getValues, getKey, isEmpty) look for them in this class
     public boolean containsKey(ResourceLocation k) {
+        if (mcc$particles() && org.kylebeep.legacyconnector.v1_20_1.migrate.EffectParticles1201.byOldName(k) != null) return true;
         if (mcc$view() != null) return getRaw(k) != null;
         // enchantments: a vanilla or native one (data-driven in 1.21.1, never in the legacy registry) is known when getValue finds it, as on 1.20.1 where
         // they shared one registry; a loot function checking containsKey before getValue rejected every vanilla enchantment
@@ -91,6 +92,7 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V>, IFo
     public boolean containsValue(V value) {
         Registry<V> r = mcc$registryOrNull();
         if (r == null || value == null) return false;
+        if (mcc$particles() && org.kylebeep.legacyconnector.v1_20_1.migrate.EffectParticles1201.oldName(value) != null) return true;
         V raw = mcc$raw(value);
         // getKey answers the default's id for a stranger (items, blocks, fluids, entity types); Forge asked the names it had
         return r.getResourceKey(raw).isPresent() && (mcc$view() == null || mcc$legacy(raw) != null);
@@ -104,6 +106,10 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V>, IFo
 
     @SuppressWarnings("unchecked")
     public V getValue(ResourceLocation k) {
+        if (mcc$particles()) {
+            Object old = org.kylebeep.legacyconnector.v1_20_1.migrate.EffectParticles1201.byOldName(k);
+            if (old != null) return (V) old;
+        }
         Registry<V> r = mcc$registryOrNull();
         // a data-driven world generation registry before any world (a mod reading a biome at registration): mods' entries so far and the game's own
         if (r == null && k != null) {
@@ -163,6 +169,10 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V>, IFo
     }
 
     public ResourceLocation getKey(V value) {
+        if (mcc$particles()) {
+            ResourceLocation old = org.kylebeep.legacyconnector.v1_20_1.migrate.EffectParticles1201.oldName(value);
+            if (old != null) return old;
+        }
         Registry<V> r = mcc$registryOrNull();
         ResourceLocation id = r == null || value == null ? null : r.getKey(mcc$raw(value));
         // a wrapper of a data-driven (vanilla or native) enchantment is not an entry of the legacy registry: its own id answers
@@ -181,6 +191,10 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V>, IFo
     public Optional<ResourceKey<V>> getResourceKey(V value) {
         Registry<V> r = mcc$registryOrNull();
         if (value == null) return Optional.empty();
+        if (mcc$particles()) {
+            ResourceLocation old = org.kylebeep.legacyconnector.v1_20_1.migrate.EffectParticles1201.oldName(value);
+            if (old != null) return Optional.of(ResourceKey.create(getRegistryKey(), old));
+        }
         if (r != null) return r.getResourceKey(mcc$raw(value));
         // a data-driven world generation registry before any world: a mod's entry registered in code so far (Forge 40 answered from its registry)
         ResourceLocation id = org.kylebeep.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192.keyBeforeWorld(mcc$key(), mcc$raw(value));
@@ -341,6 +355,11 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V>, IFo
 
     /** The registry's key, also while a data-driven registry has no world to answer from. */
     protected abstract ResourceKey<? extends Registry<V>> mcc$key();
+
+    /** The particle types: two of the old game's are types of the layer now, which keep their old names here (EffectParticles1201). */
+    private boolean mcc$particles() {
+        return ((Object) mcc$key()) == net.minecraft.core.registries.Registries.PARTICLE_TYPE;
+    }
 
     protected abstract ITagManager<V> mcc$tags();
 

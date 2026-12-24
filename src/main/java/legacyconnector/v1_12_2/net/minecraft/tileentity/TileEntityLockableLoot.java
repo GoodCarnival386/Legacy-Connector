@@ -1,23 +1,18 @@
 package legacyconnector.v1_12_2.net.minecraft.tileentity;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.Random;
 import legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer;
 import legacyconnector.v1_12_2.net.minecraft.inventory.ItemStackHelper;
 import legacyconnector.v1_12_2.net.minecraft.item.ItemStack;
 import legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound;
 import legacyconnector.v1_12_2.net.minecraft.util.NonNullList;
 import legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation;
-import org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122;
 
 /**
  * 1.12.2's container tile entity that can hold an unopened loot table (dungeon chests, mods' loot containers): the loot is rolled into
  * the inventory the first time it is opened or read, with the modern loot table of that name. The inventory methods work on
  * {@link #getItems}; the custom name comes from an anvil-renamed item.
  */
-public abstract class TileEntityLockableLoot extends TileEntityLockable {
+public abstract class TileEntityLockableLoot extends TileEntityLockable implements legacyconnector.v1_12_2.net.minecraft.world.storage.loot.ILootContainer {
     protected ResourceLocation lootTable;
     protected long lootTableSeed;
     protected String customName;
@@ -55,30 +50,14 @@ public abstract class TileEntityLockableLoot extends TileEntityLockable {
         if (access != null && !(access instanceof net.minecraft.world.level.Level)) return;
         var level = world.mcc$level();
         if (!(level instanceof net.minecraft.server.level.ServerLevel server)) return;
-        var key = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, lootTable.mcc$modern());
-        var table = server.getServer().reloadableRegistries().getLootTable(key);
-        long seed = lootTableSeed;
+        ResourceLocation table = lootTable;
         lootTable = null;
-        var builder = new net.minecraft.world.level.storage.loot.LootParams.Builder(server).withParameter(
-                net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN,
-                net.minecraft.world.phys.Vec3.atCenterOf(new net.minecraft.core.BlockPos(pos.getX(), pos.getY(), pos.getZ())));
-        if (player != null && player.mcc$entity instanceof net.minecraft.world.entity.player.Player p) {
-            builder.withLuck(p.getLuck()).withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.THIS_ENTITY, p);
-        }
-        var params = builder.create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.CHEST);
-        var items = seed == 0L ? table.getRandomItems(params) : table.getRandomItems(params, seed);
-        Random rand = seed == 0L ? new Random() : new Random(seed);
-        List<Integer> empty = new ArrayList<>();
-        for (int i = 0; i < getSizeInventory(); i++) if (getItems().get(i).isEmpty()) empty.add(i);
-        Collections.shuffle(empty, rand);
-        int next = 0;
-        for (var stack : items) {
-            if (next >= empty.size()) break;
-            if (!stack.isEmpty()) getItems().set(empty.get(next++), Stacks1122.fromModern(stack));
-        }
+        org.kylebeep.legacyconnector.v1_12_2.bridge.LootFill1122.fill(server, table, lootTableSeed,
+                net.minecraft.world.phys.Vec3.atCenterOf(new net.minecraft.core.BlockPos(pos.getX(), pos.getY(), pos.getZ())), player, getItems());
         markDirty();
     }
 
+    @Override
     public ResourceLocation getLootTable() {
         return lootTable;
     }

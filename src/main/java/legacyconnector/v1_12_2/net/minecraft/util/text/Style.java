@@ -139,6 +139,7 @@ public class Style {
 
     public Style setColor(TextFormatting color) {
         this.color = color;
+        this.exact = null;
         return this;
     }
 
@@ -198,6 +199,7 @@ public class Style {
         s.underlined = underlined;
         s.obfuscated = obfuscated;
         s.color = color;
+        s.exact = exact;
         s.insertion = insertion;
         s.clickEvent = clickEvent;
         s.hoverEvent = hoverEvent;
@@ -214,10 +216,24 @@ public class Style {
         s.setUnderlined(getUnderlined());
         s.setObfuscated(getObfuscated());
         s.setColor(getColor());
+        s.exact = exact();
         s.setInsertion(getInsertion());
         s.setClickEvent(getClickEvent());
         s.setHoverEvent(getHoverEvent());
         return s;
+    }
+
+    /** A colour of the modern game's own (#RRGGBB) that {@link #color} is the nearest of the 16 to; it comes back in the modern style. */
+    private net.minecraft.network.chat.TextColor exact;
+
+    private net.minecraft.network.chat.TextColor exact() {
+        return color != null ? exact : parentStyle == null ? null : parentStyle.exact();
+    }
+
+    /** What this style says about a decoration, or the nearest parent that says something; null: none does ("off" also ends a parent's "on"). */
+    private Boolean said(java.util.function.Function<Style, Boolean> decoration) {
+        for (Style s = this; s != null; s = s.parentStyle) if (decoration.apply(s) != null) return decoration.apply(s);
+        return null;
     }
 
     /** The modern style (resolved values). */
@@ -227,12 +243,10 @@ public class Style {
         if (c != null) {
             var f = net.minecraft.ChatFormatting.getByName(c.name());
             if (f != null) s = s.applyFormat(f);
+            if (exact() != null) s = s.withColor(exact());
         }
-        if (getBold()) s = s.withBold(true);
-        if (getItalic()) s = s.withItalic(true);
-        if (getUnderlined()) s = s.withUnderlined(true);
-        if (getStrikethrough()) s = s.withStrikethrough(true);
-        if (getObfuscated()) s = s.withObfuscated(true);
+        s = s.withBold(said(p -> p.bold)).withItalic(said(p -> p.italic)).withUnderlined(said(p -> p.underlined))
+                .withStrikethrough(said(p -> p.strikethrough)).withObfuscated(said(p -> p.obfuscated));
         if (getInsertion() != null) s = s.withInsertion(getInsertion());
         if (getClickEvent() != null) s = s.withClickEvent(getClickEvent().mcc$modern());
         if (getHoverEvent() != null) s = s.withHoverEvent(getHoverEvent().mcc$modern());
@@ -244,18 +258,20 @@ public class Style {
         if (this == o) return true;
         if (!(o instanceof Style s)) return false;
         return getBold() == s.getBold() && getColor() == s.getColor() && getItalic() == s.getItalic() && getObfuscated() == s.getObfuscated()
-                && getStrikethrough() == s.getStrikethrough() && getUnderlined() == s.getUnderlined() && Objects.equals(getInsertion(), s.getInsertion());
+                && getStrikethrough() == s.getStrikethrough() && getUnderlined() == s.getUnderlined() && Objects.equals(getInsertion(), s.getInsertion())
+                && Objects.equals(getClickEvent(), s.getClickEvent()) && Objects.equals(getHoverEvent(), s.getHoverEvent());
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(color, bold, italic, underlined, strikethrough, obfuscated, insertion);
+        // the values equals compares: 1.12.2 took the fields and failed for every style with an unset one
+        return Objects.hash(getColor(), getBold(), getItalic(), getUnderlined(), getStrikethrough(), getObfuscated(), getInsertion(), getClickEvent(), getHoverEvent());
     }
 
     @Override
     public String toString() {
         return "Style{hasParent=" + (parentStyle != null) + ", color=" + color + ", bold=" + bold + ", italic=" + italic + ", underlined=" + underlined
-                + ", obfuscated=" + obfuscated + ", insertion=" + insertion + "}";
+                + ", obfuscated=" + obfuscated + ", clickEvent=" + getClickEvent() + ", hoverEvent=" + getHoverEvent() + ", insertion=" + getInsertion() + "}";
     }
 
     /** Writes the values set on this style (not inherited ones) into a 1.12 text JSON object. */
@@ -312,7 +328,11 @@ public class Style {
         if (o.has("underlined")) s.underlined = o.get("underlined").getAsBoolean();
         if (o.has("strikethrough")) s.strikethrough = o.get("strikethrough").getAsBoolean();
         if (o.has("obfuscated")) s.obfuscated = o.get("obfuscated").getAsBoolean();
-        if (o.has("color")) s.color = mcc$color(o.get("color").getAsString());
+        if (o.has("color")) {
+            String name = o.get("color").getAsString();
+            s.color = mcc$color(name);
+            if (s.color != null && name.startsWith("#")) s.exact = net.minecraft.network.chat.TextColor.fromRgb(Integer.parseInt(name.substring(1), 16));
+        }
         if (o.has("insertion")) s.insertion = o.get("insertion").getAsString();
         if (o.has("clickEvent") && o.get("clickEvent").isJsonObject()) {
             com.google.gson.JsonObject e = o.getAsJsonObject("clickEvent");
