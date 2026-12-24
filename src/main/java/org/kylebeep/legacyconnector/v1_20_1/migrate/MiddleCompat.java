@@ -44,10 +44,6 @@ public final class MiddleCompat {
         stack.set(DataComponents.REPAIR_COST, cost);
     }
 
-    /** {@code ItemStack.hurtEnemy(LivingEntity, Player)} returned nothing in 1.20.1. */
-    public static void hurtEnemy(ItemStack stack, LivingEntity target, Player attacker) {
-        stack.hurtEnemy(target, attacker);
-    }
 
     /** {@code new ItemStack(ItemLike, int, CompoundTag capabilities)}: the capability tag has no meaning any more. */
     public static ItemStack newStack(net.minecraft.world.level.ItemLike item, int count, CompoundTag capNbt) {
@@ -305,12 +301,6 @@ public final class MiddleCompat {
     public static BlockState getFeetBlockState(Entity entity) {
         return entity.getInBlockState();
     }
-
-    /** {@code Entity.getMyRidingOffset()}: the vehicle attachment points replaced the offsets; players sat 0.35 lower. */
-    public static double getMyRidingOffset(Entity entity) {
-        return entity instanceof Player ? -0.35D : 0.0D;
-    }
-
 
     /** {@code LivingEntity.removeEffectNoUpdate(MobEffect)}. */
     public static net.minecraft.world.effect.MobEffectInstance removeEffectNoUpdate(LivingEntity entity, net.minecraft.world.effect.MobEffect effect) {

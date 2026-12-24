@@ -146,5 +146,6 @@
   "tag.item.c.glass_blocks.red": "Red Stained Glass",
   "tag.item.c.glass_blocks.black": "Black Stained Glass",
   "tag.item.c.glass_blocks.stained": "Stained Glass",
-  "tag.item.c.glass_panes.stained": "Stained Glass Panes"
+  "tag.item.c.glass_panes.stained": "Stained Glass Panes",
+  "forge.step_height": "Step Height"
 }

@@ -43,6 +43,11 @@ public final class EntityCompat {
         return entity.maxUpStep();
     }
 
+    /** Forge's {@code entity.getStepHeight()}. */
+    public static float stepHeight(Entity entity) {
+        return ForgeStepHeight1201.of(entity);
+    }
+
     /** {@code Entity.setMaxUpStep(float)}: the step height is an attribute of living entities now; other entities keep it in the layer. */
     public static void setMaxUpStep(Entity entity, float height) {
         if (entity instanceof LivingEntity living) {
@@ -256,8 +261,9 @@ public final class EntityCompat {
         return attribute(Attributes.GRAVITY);
     }
 
+    /** Forge's own attribute ({@link StepHeightAddition1201}): 0 and added to the step height, which the game's is the whole of. */
     public static DeferredHolder<Attribute, Attribute> stepHeightAddition() {
-        return attribute(Attributes.STEP_HEIGHT);
+        return StepHeightAddition1201.holder();
     }
 
     public static DeferredHolder<Attribute, Attribute> nametagDistance() {

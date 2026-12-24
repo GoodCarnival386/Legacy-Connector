@@ -39,7 +39,7 @@ public final class ForgeIds1201 {
     private ForgeIds1201() {}
 
     static final Map<String, String> ATTRIBUTES = Map.of(
-            "forge:step_height_addition", "minecraft:generic.step_height",
+            "forge:step_height_addition", org.kylebeep.legacyconnector.v1_20_1.migrate.StepHeightAddition1201.ID,
             "forge:entity_gravity", "minecraft:generic.gravity",
             "forge:swim_speed", "neoforge:swim_speed",
             "forge:block_reach", "minecraft:player.block_interaction_range",
