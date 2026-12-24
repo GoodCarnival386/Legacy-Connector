@@ -1817,7 +1817,7 @@ class Mc1201MigrationTest implements Opcodes {
         m.maxStack = 2;
         m.maxLocals = 1;
         apply(list);
-        List<String> calls = new ArrayList<>();
+        List<String> calls = new java.util.ArrayList<>();
         for (var in : m.instructions) {
             assertFalse(in instanceof org.objectweb.asm.tree.FieldInsnNode, "a field of the widget is still used");
             if (in instanceof MethodInsnNode c) calls.add(c.name);
