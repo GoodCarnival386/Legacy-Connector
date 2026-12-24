@@ -236,4 +236,25 @@ class MovedHooks1165Test implements Opcodes {
         assertEquals("(" + args + "Ljava/util/Random;)" + BLOCK, w.desc);
         assertEquals("JUMP", value((AnnotationNode) value(injector(w), "at"), "value"));
     }
+
+    /** Integrated Dynamics, Ars Nouveau (at the returns) and UtilitiX (the call inside): 1.21.1's Level only inherits the methods. */
+    @Test
+    void hooksOfALevelsSignalsStay() {
+        String level = "net/minecraft/world/level/Level", side = "Lnet/minecraft/core/Direction;", redirect = "Lorg/spongepowered/asm/mixin/injection/Redirect;";
+        ClassNode n = mixin(level);
+        handler(n, "(" + POS + side + CIR + ")V", INJECT, "getSignal(" + POS + side + ")I", at("RETURN", null));
+        assertEquals("getSignal(" + POS + side + ")I", selector(moved(n, "1.19.2")));
+        n = mixin(level);
+        handler(n, "(" + POS + CIR + ")V", INJECT, "L" + level + ";getDirectSignalTo(" + POS + ")I", at("RETURN", null));
+        assertEquals("L" + level + ";getDirectSignalTo(" + POS + ")I", selector(moved(n, "1.19.2")));
+        String call = "L" + level + ";getSignal(" + POS + side + ")I";
+        n = mixin(level);
+        MethodNode h = handler(n, "(L" + level + ";" + POS + side + ")I", redirect, "getBestNeighborSignal", at("INVOKE", call));
+        h.instructions.clear();
+        h.instructions.add(new InsnNode(ICONST_0));
+        h.instructions.add(new InsnNode(IRETURN));
+        MethodNode w = moved(n, "1.19.2");
+        assertEquals("getBestNeighborSignal", selector(w));
+        assertEquals(call, value((AnnotationNode) value(injector(w), "at"), "target"));
+    }
 }

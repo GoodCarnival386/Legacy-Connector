@@ -575,6 +575,7 @@
     "TreeLegacyPlace1165Mixin",
     "TreeOwnDoPlaceLegacy1192Mixin",
     "ChorusFlowerGroundLegacy1165Mixin",
+    "LevelSignalsLegacy1192Mixin",
     "TrunkReplace1165Mixin",
     "LivingEntityFlyingSpeed1165Mixin",
     "PlayerFlyingSpeed1165Mixin",
