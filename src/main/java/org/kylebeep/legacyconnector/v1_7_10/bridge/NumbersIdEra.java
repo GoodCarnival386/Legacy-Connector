@@ -171,7 +171,7 @@ public final class NumbersIdEra implements SavedNumbers.Lane {
                 add(games, nameOf(b), true, BlockBridge.ofCode(-(first + 1)) == b ? first : place, own, asItems, started, true);
                 continue;
             }
-            add(id.getNamespace().equals("minecraft") ? games : out, id.toString(), true, place, taken(own, id.toString(), numbered, BlockBridge.ofCode(-(place + 1))), asItems, started, true);
+            add(id.getNamespace().equals("minecraft") ? games : out, id.toString(), true, place, taken(own, id.toString(), numbered, () -> BlockBridge.ofCode(-(place + 1))), asItems, started, true);
         }
         for (var e : BlockBridge.numbered()) if (!e.modern()) add(out, e.name(), false, e.handle(), own, asItems, started, true);
         return sorted(games, out, started);
@@ -199,7 +199,7 @@ public final class NumbersIdEra implements SavedNumbers.Lane {
             if (modern instanceof net.minecraft.world.item.BlockItem bi && blocks.contains(BuiltInRegistries.BLOCK.getKey(bi.getBlock()).toString())) continue;
             var id = BuiltInRegistries.ITEM.getKey(modern);
             int place = BuiltInRegistries.ITEM.getId(modern);
-            add(id.getNamespace().equals("minecraft") ? games : out, id.toString(), true, place, taken(own, id.toString(), numbered, ItemBridge.ofCode(-(place + 1))), Set.of(), started, false);
+            add(id.getNamespace().equals("minecraft") ? games : out, id.toString(), true, place, taken(own, id.toString(), numbered, () -> ItemBridge.ofCode(-(place + 1))), Set.of(), started, false);
         }
         for (var e : ItemBridge.numbered()) {
             if (e.modern()) continue;
@@ -216,8 +216,9 @@ public final class NumbersIdEra implements SavedNumbers.Lane {
      * The names a thing of the modern game must not have: none when only its name is one of the old game's own. The old game's stone_stairs were
      * the cobblestone ones, today's are others and have no number yet.
      */
-    private static Set<String> taken(Set<String> own, String name, Map<Integer, Object> numbered, Object o) {
-        if (!own.contains(name)) return own;
+    private static Set<String> taken(Set<String> own, String name, Map<Integer, Object> numbered, java.util.function.Supplier<Object> thing) {
+        if (!own.contains(name)) return own; // the old view of it is only made for a name both have
+        Object o = thing.get();
         for (Object n : numbered.values()) if (n == o) return own;
         return Set.of();
     }
