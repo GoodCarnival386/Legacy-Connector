@@ -24,10 +24,10 @@ class StructureComponent1710Test {
         }
 
         @Override
-        protected void writeStructureToNBT(NBTTagCompound tag) {}
+        public void writeStructureToNBT(NBTTagCompound tag) {}
 
         @Override
-        protected void readStructureFromNBT(NBTTagCompound tag) {}
+        public void readStructureFromNBT(NBTTagCompound tag) {}
 
         @Override
         public boolean addComponentParts(World world, Random random, StructureBoundingBox box) {
