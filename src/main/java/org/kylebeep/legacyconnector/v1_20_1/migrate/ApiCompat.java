@@ -523,6 +523,19 @@ public final class ApiCompat {
         return legacyParticleStreamCodec((net.minecraft.core.particles.ParticleType) self, ((LegacyParticleType) self).codec(), PARTICLE_DESERIALIZERS.get(self));
     }
 
+    /** The map codec of a particle type that only has a deserializer. */
+    public static com.mojang.serialization.MapCodec<net.minecraft.core.particles.ParticleOptions> particleMapCodec(net.minecraft.core.particles.ParticleType<?> type,
+            LegacyParticleDeserializer<?> deserializer) {
+        return legacyParticleMapCodec(type, deserializer, MigrateContext::registries);
+    }
+
+    /** The network codec of a particle type that only has a deserializer. */
+    @SuppressWarnings("unchecked")
+    public static net.minecraft.network.codec.StreamCodec<net.minecraft.network.RegistryFriendlyByteBuf, net.minecraft.core.particles.ParticleOptions> particleStreamCodec(
+            net.minecraft.core.particles.ParticleType<?> type, LegacyParticleDeserializer<?> deserializer) {
+        return legacyParticleStreamCodec(type, null, deserializer);
+    }
+
     @SuppressWarnings({"unchecked", "rawtypes"})
     static net.minecraft.network.codec.StreamCodec legacyParticleStreamCodec(net.minecraft.core.particles.ParticleType type, com.mojang.serialization.Codec codec,
             LegacyParticleDeserializer deserializer) {

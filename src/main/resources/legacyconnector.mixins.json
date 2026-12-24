@@ -392,7 +392,7 @@
     "MobAiHookMixin",
     "EnchantmentHelperHookMixin",
     "ItemStackHookMixin",
-    "LivingEntityEffectHooks1201Mixin",
+    "LivingEntityEffectHooks1201Mixin", "EarlyAttributeMap1152Mixin", "AttributeMapAccess",
     "EntityForgeCapsMixin",
     "LivingTravelSideMixin",
     "EntityRiderControl1182Mixin",

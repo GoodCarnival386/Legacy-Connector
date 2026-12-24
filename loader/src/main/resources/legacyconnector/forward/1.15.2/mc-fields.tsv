@@ -560,7 +560,7 @@ net/neoforged/neoforge/common/Tags$Items	STRINGS	Lorg/kylebeep/legacyconnector/v
 net/neoforged/neoforge/common/Tags$Items	TOOLS_SHEAR	Lorg/kylebeep/legacyconnector/v1_17_1/migrate/Tag1171;	-	none-name	org/kylebeep/legacyconnector/v1_15_2/migrate/LegacyTagWrapper1152.forgeItemField
 # END gen_tag_fields_1152.py
 net/minecraft/core/Registry	DIMENSION_TYPE	Lnet/minecraft/core/Registry;	-	none	org/kylebeep/legacyconnector/v1_15_2/migrate/DimensionRegistry1152.registry
-net/minecraft/world/entity/LivingEntity	SWIM_SPEED	Lnet/minecraft/world/entity/ai/attributes/Attribute;	net/neoforged/neoforge/common/NeoForgeMod.SWIM_SPEED	Lnet/minecraft/core/Holder;	value
+net/minecraft/world/entity/LivingEntity	SWIM_SPEED	Lnet/minecraft/world/entity/ai/attributes/Attribute;	-	none	org/kylebeep/legacyconnector/v1_20_1/migrate/EarlyAttributes.swimSpeed
 net/minecraft/world/entity/animal/horse/AbstractHorse	JUMP_STRENGTH	Lnet/minecraft/world/entity/ai/attributes/Attribute;	net/minecraft/world/entity/ai/attributes/Attributes.JUMP_STRENGTH	Lnet/minecraft/core/Holder;	value
 net/minecraft/client/renderer/RenderStateShard	PROJECTION_LAYERING	Lnet/minecraft/client/renderer/RenderStateShard$LayeringStateShard;	net/minecraft/client/renderer/RenderStateShard.VIEW_OFFSET_Z_LAYERING	Lnet/minecraft/client/renderer/RenderStateShard$LayeringStateShard;	-
 # --- structures as constants of Feature (1.16: StructureFeature), renamed constants, the item renderer
@@ -685,9 +685,9 @@ net/minecraft/data/worldgen/BiomeDefaultFeatures	HUGE_BROWN_MUSHROOM_CONFIG	Lnet
 # batch 21: the client locale, the honey trigger (an item used on a block since 1.16)
 net/minecraft/client/resources/language/I18n	locale	Lorg/kylebeep/legacyconnector/v1_15_2/migrate/LegacyLocale1152;	-	none	org/kylebeep/legacyconnector/v1_15_2/migrate/ClientMembers1152.locale
 net/minecraft/advancements/CriteriaTriggers	SAFELY_HARVEST_HONEY	Lnet/minecraft/advancements/critereon/ItemUsedOnLocationTrigger;	net/minecraft/advancements/CriteriaTriggers.ITEM_USED_ON_BLOCK	-	-
-# Forge 31's own attributes, fields of LivingEntity beside SWIM_SPEED
+# Forge 31's own attributes, fields of LivingEntity beside SWIM_SPEED; NeoForge's own have no value while mods are built (EarlyAttributes)
 net/minecraft/world/entity/LivingEntity	ENTITY_GRAVITY	Lnet/minecraft/world/entity/ai/attributes/Attribute;	net/minecraft/world/entity/ai/attributes/Attributes.GRAVITY	Lnet/minecraft/core/Holder;	value
-net/minecraft/world/entity/LivingEntity	NAMETAG_DISTANCE	Lnet/minecraft/world/entity/ai/attributes/Attribute;	net/neoforged/neoforge/common/NeoForgeMod.NAMETAG_DISTANCE	Lnet/minecraft/core/Holder;	value
+net/minecraft/world/entity/LivingEntity	NAMETAG_DISTANCE	Lnet/minecraft/world/entity/ai/attributes/Attribute;	-	none	org/kylebeep/legacyconnector/v1_20_1/migrate/EarlyAttributes.nametagDistance
 net/minecraft/world/level/levelgen/feature/Feature	SWAMP_HUT	Lorg/kylebeep/legacyconnector/v1_17_1/world/structure/SwamplandHutFeature1171;	-	none	org/kylebeep/legacyconnector/v1_15_2/migrate/Worldgen1152.swampHut
 net/minecraft/world/level/levelgen/carver/WorldCarver	HELL_CAVE	Lnet/minecraft/world/level/levelgen/carver/WorldCarver;	NETHER_CAVE	Lnet/minecraft/world/level/levelgen/carver/WorldCarver;	-
 net/minecraft/world/level/biome/BiomeSource	PLAYER_SPAWN_BIOMES	Ljava/util/List;	-	none	org/kylebeep/legacyconnector/v1_15_2/world/Generation1152.playerSpawnBiomes
