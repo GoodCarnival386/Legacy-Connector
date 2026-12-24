@@ -153,7 +153,8 @@ public final class MixinTargets1165 {
     }
 
     /** The kind of fog of the fluid a 1.16 hook answers; {@code original}: 1.21.1's own answer, if there is one. A fluid without the
-     * water or lava tag is no fog in 1.21.1, unless that was 1.21.1's answer (powder snow, a native mod's); 1.16.5's narrower view in any fluid ({@code GameRenderer.getFov}) is lost for it. */
+     * water or lava tag is no fog in 1.21.1, unless that was 1.21.1's answer (powder snow, a native mod's); 1.16.5's narrower view in any fluid ({@code GameRenderer.getFov}) is lost for it. Of two such hooks the second
+     * gets the level's fluid again, not the first one's answer: only the kind of fog travels between them. */
     public static Object fogOfFluid(Object fluid, Object original) {
         if (!(fluid instanceof net.minecraft.world.level.material.FluidState state)) return null;
         if (original != null && original == fogAsked && state == fluidAnswered) return original;
