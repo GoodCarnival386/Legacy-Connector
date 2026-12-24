@@ -330,6 +330,19 @@ public final class ItemStackNbt {
         // through the put-back method, where mods inject into setTag
         if ((Object) stack instanceof LegacyStackTag s) s.setTag(tag);
         else LiveItemTag.replace(stack, tag);
+        if (tag != null) verify(stack); // the last thing ItemStack.setTag did, for a tag that is not null
+    }
+
+    /** The item's own {@code verifyTagAfterLoad} ({@link LegacyTagVerify}) with the stack's tag, live: what it repairs is written to the stack. */
+    public static void verify(ItemStack stack) {
+        if (stack.isEmpty() || !((Object) stack.getItem() instanceof LegacyTagVerify own)) return;
+        CompoundTag tag = getTag(stack);
+        own.verifyTagAfterLoad(tag != null ? tag : LiveItemTag.pending(stack));
+    }
+
+    /** A stack read from saved data, a packet or a command (1.20.1 asked only a stack that had a tag). */
+    public static void verifyRead(ItemStack stack) {
+        if (!stack.isEmpty() && (Object) stack.getItem() instanceof LegacyTagVerify && getTag(stack) != null) verify(stack);
     }
 
     public static void addTagElement(ItemStack stack, String key, Tag value) {
