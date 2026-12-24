@@ -13,6 +13,8 @@ import java.util.zip.DeflaterOutputStream;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.InflaterInputStream;
 import org.kylebeep.legacyconnector.core.LiveRegions;
+import org.kylebeep.legacyconnector.core.OldChunkFormat;
+import org.kylebeep.legacyconnector.v1_7_10.bridge.BlockBridge;
 
 /**
  * An Anvil/McRegion file: 32 by 32 chunks in 4 KiB sectors, a location table (sector offset and count) and a timestamp table at the
@@ -21,8 +23,17 @@ import org.kylebeep.legacyconnector.core.LiveRegions;
  *
  * <p>A file of the running world is only read, never opened for writing ({@link LiveRegions}): the game has it open. What a mod writes to one goes
  * nowhere, and the log says so. Whether the world runs is asked at every use, as mods keep these objects over a change of worlds.
+ *
+ * <p>A chunk the present game saved is read in 1.7.10's shape ({@link OldChunkFormat}).
  */
 public class RegionFile {
+    private static final OldChunkFormat MCC$OLD = new OldChunkFormat(0,
+            state -> legacyconnector.v1_7_10.net.minecraft.block.Block.getIdFromBlock(BlockBridge.legacyBlock(state)) << 4 | BlockBridge.legacyMeta(state) & 15,
+            id -> {
+                var biome = org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyEntitySpawns.legacyBiome(id);
+                return biome == null ? -1 : biome.biomeID;
+            });
+
     private static final int SECTOR_BYTES = 4096;
     private static final int SECTOR_INTS = 1024;
     private static final byte[] EMPTY_SECTOR = new byte[SECTOR_BYTES];
@@ -126,7 +137,7 @@ public class RegionFile {
 
     /** The chunk's data stream, decompressed; null when the chunk is absent or unreadable. */
     public synchronized DataInputStream getChunkDataInputStream(int x, int z) {
-        if (!outOfBounds(x, z) && mcc$liveElseOpen()) return LiveRegions.read(fileName, x, z);
+        if (!outOfBounds(x, z) && mcc$liveElseOpen()) return MCC$OLD.read(fileName, LiveRegions.read(fileName, x, z));
         if (!chunkExists(x, z)) return null;
         try {
             int offset = offsets[x + z * 32];
@@ -138,8 +149,8 @@ public class RegionFile {
             byte version = dataFile.readByte();
             byte[] data = new byte[length - 1];
             dataFile.read(data);
-            if (version == 1) return new DataInputStream(new GZIPInputStream(new ByteArrayInputStream(data)));
-            if (version == 2) return new DataInputStream(new InflaterInputStream(new ByteArrayInputStream(data)));
+            if (version == 1) return MCC$OLD.read(fileName, new DataInputStream(new GZIPInputStream(new ByteArrayInputStream(data))));
+            if (version == 2) return MCC$OLD.read(fileName, new DataInputStream(new InflaterInputStream(new ByteArrayInputStream(data))));
             return null;
         } catch (IOException e) {
             return null;
@@ -149,7 +160,7 @@ public class RegionFile {
     /** A stream whose content is compressed and stored as the chunk when it is closed. */
     public DataOutputStream getChunkDataOutputStream(int x, int z) {
         if (outOfBounds(x, z)) return null;
-        return new DataOutputStream(new DeflaterOutputStream(new ChunkBuffer(x, z)));
+        return OldChunkFormat.writing(new DataOutputStream(new DeflaterOutputStream(new ChunkBuffer(x, z))));
     }
 
     private class ChunkBuffer extends ByteArrayOutputStream {
