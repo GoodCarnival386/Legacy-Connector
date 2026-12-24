@@ -316,7 +316,54 @@ public class DimensionManager {
         if (server != null) org.kylebeep.legacyconnector.v1_7_10.dimension.RuntimeDimensions.getOrCreate(server, mcc$resolve(dim));
     }
 
+    /** Dimensions to unload at the end of the tick, and whether chunk loading tickets do not hold them back. */
+    private static final Map<Integer, Boolean> unloadQueue = new java.util.LinkedHashMap<>();
+    private static boolean mcc$unloads;
+
+    /**
+     * Forge's: the world is only put on a list here; {@code unloadWorlds} works it off at the end of the server tick. Forge unloaded a world
+     * with players or chunk loading tickets inside too, which left them in a world the server no longer knew. Here the request waits for them.
+     */
     public static void unloadWorld(int id) {
+        mcc$unloadWorld(id, false);
+    }
+
+    public static void mcc$unloadWorld(int id, boolean despiteTickets) {
+        int internal = mcc$resolve(id);
+        synchronized (unloadQueue) {
+            unloadQueue.merge(internal, despiteTickets, Boolean::logicalOr);
+            if (mcc$unloads) return;
+            mcc$unloads = true;
+        }
+        org.kylebeep.legacyconnector.core.LevelUnloads.queue(DimensionManager::mcc$unloadWorlds, () -> {
+            synchronized (unloadQueue) {
+                unloadQueue.clear();
+            }
+        });
+    }
+
+    private static void mcc$unloadWorlds(MinecraftServer server) {
+        Map<Integer, Boolean> asked;
+        synchronized (unloadQueue) {
+            if (unloadQueue.isEmpty()) return;
+            asked = new java.util.LinkedHashMap<>(unloadQueue);
+            unloadQueue.clear();
+        }
+        for (var e : asked.entrySet()) {
+            int id = e.getKey();
+            ServerLevel level = org.kylebeep.legacyconnector.v1_7_10.bridge.DimensionBridge.loadedInternal(server, id);
+            if (level == null) {
+                org.slf4j.LoggerFactory.getLogger("LegacyConnector/Dimensions").warn("Unexpected world unload - world {} is already unloaded", mcc$legacyId(id));
+                continue;
+            }
+            if (!org.kylebeep.legacyconnector.core.LevelUnloads.unloadable(level)) continue;
+            boolean held = !e.getValue() && !ForgeChunkManager.getPersistentChunksFor(World.mcc$wrap(level)).isEmpty();
+            if (held || org.kylebeep.legacyconnector.core.LevelUnloads.unload(level, e.getValue()) == org.kylebeep.legacyconnector.core.LevelUnloads.Result.IN_USE) {
+                synchronized (unloadQueue) {
+                    unloadQueue.merge(id, e.getValue(), Boolean::logicalOr);
+                }
+            }
+        }
     }
 
     public static WorldProvider createProviderFor(int dim) {

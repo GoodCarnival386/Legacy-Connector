@@ -157,6 +157,7 @@
     "LegacyRecipeIdBindMixin",
     "ModLoadedConditionLegacyMixin",
     "MinecraftServerLevelAliasMixin",
+    "MinecraftServerReopenLevelMixin",
     "MinecraftServerSpawnTypes1122Mixin",
     "ServerLevelChunkWeather1122Mixin",
     "ServerPlayerSpawnFuzzLegacyMixin",

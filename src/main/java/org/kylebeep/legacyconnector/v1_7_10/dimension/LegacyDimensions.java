@@ -220,7 +220,7 @@ public final class LegacyDimensions {
         if (server == null) return null;
         // dimension 0: the overworld of a world created with a mod's world type that has its own chunk generator (LegacyWorldPresets);
         // dimension 1: the End of a mod that replaced its provider (ReplacedEnd)
-        var level = dimension == 0 ? server.overworld() : server.getLevel(dimension == 1 ? Level.END : levelKey(dimension));
+        var level = dimension == 0 ? server.overworld() : org.kylebeep.legacyconnector.core.LevelUnloads.loaded(server, dimension == 1 ? Level.END : levelKey(dimension));
         return provider(level, dimension);
     }
 
