@@ -5,6 +5,7 @@
 BubbleColumnDragLegacy1165Mixin	hook-point	getDrag
 CatTypesLegacy1182Mixin	hook-point	setCatType
 ChatListenerStandardLegacy1182Mixin	order	innermost: applied first, so another mod's wrap of the same call stays around the layer's, which gets the text the layer passes on
+ChorusFlowerGroundLegacy1165Mixin	hook-point	lc$legacyGround
 ChunkMapPlayerSectionLegacy1201Mixin	hook-point	lc$playerSection
 ClientPacketListenerBlockEntityDataLegacy1165Mixin	hook-point	lc$blockEntityData
 EnchantingTableEmptyLegacy1192Mixin	hook-point	lc$emptyBetween
@@ -33,6 +34,7 @@ SendBlockActionLegacy1182Mixin	hook-point	sendBlockAction
 ServerAdvancementLegacy1201Mixin	hook-point	lc$legacyApply
 ServerPlayerFudgeSpawnLegacy1201Mixin	hook-point	fudgeSpawnLocation
 SignRendererMaterialLegacy1192Mixin	hook-point	lc$signMaterial
+SkinScreenInitLegacy1182Mixin	hook-point	lc$legacyInit
 SmithingMenuSelectedRecipeLegacyMixin	order	innermost: applied first, so another mod's wrap of the same call stays around the layer's, which sees the recipe the field chose
 SpriteLoaderLegacy1201Mixin	hook-point	loadSprite
 VideoSettingsLegacy1182Mixin	hook-point	mouseReleased
