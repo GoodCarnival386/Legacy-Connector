@@ -47,6 +47,19 @@ public final class RecipePlacement1165 {
         }
     }
 
+    /**
+     * 1.16.5's body of {@code ServerPlaceRecipe.clearGrid()}: every slot up to grid width times height goes back through the placer's own method, the result
+     * slot too, except that of the crafting table and of the player's own grid; then the menu clears its contents.
+     */
+    public static void clearGrid(net.minecraft.world.inventory.RecipeBookMenu<?, ?> menu, LegacyGridReturn1165 own) {
+        for (int i = 0; i < menu.getGridWidth() * menu.getGridHeight() + 1; i++) {
+            if (i == menu.getResultSlotIndex()
+                    && (menu instanceof net.minecraft.world.inventory.CraftingMenu || menu instanceof net.minecraft.world.inventory.InventoryMenu)) continue;
+            own.moveItemToInventory(i);
+        }
+        menu.clearCraftingContent();
+    }
+
     /** {@code furnace.getRecipesToAwardAndPopExperience(level, pos)}: 1.17 takes the server level, the only one 1.16 dropped experience in. */
     public static List<Recipe<?>> usedRecipes(AbstractFurnaceBlockEntity furnace, Level level, Vec3 pos) {
         return level instanceof ServerLevel server ? RecipePlacement1201.usedRecipes(furnace, server, pos) : new ArrayList<>();

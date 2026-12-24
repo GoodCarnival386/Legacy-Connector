@@ -101,13 +101,13 @@ public final class EffectParticles1201 {
 
     /** {@code registry.getKey(value)}. */
     public static ResourceLocation registryKey(Registry<Object> registry, Object value) {
-        ResourceLocation old = (Object) registry == BuiltInRegistries.PARTICLE_TYPE ? oldName(value) : null;
+        ResourceLocation old = (Object) registry == BuiltInRegistries.PARTICLE_TYPE ? oldName(value) : StandInNames.of(registry, value);
         return old != null ? old : registry.getKey(value);
     }
 
     /** {@code registry.getResourceKey(value)}. */
     public static Optional<ResourceKey<Object>> registryResourceKey(Registry<Object> registry, Object value) {
-        ResourceLocation old = (Object) registry == BuiltInRegistries.PARTICLE_TYPE ? oldName(value) : null;
+        ResourceLocation old = (Object) registry == BuiltInRegistries.PARTICLE_TYPE ? oldName(value) : StandInNames.of(registry, value);
         return old != null ? Optional.of(ResourceKey.create(registry.key(), old)) : registry.getResourceKey(value);
     }
 

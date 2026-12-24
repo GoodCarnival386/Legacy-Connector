@@ -410,6 +410,9 @@ net/minecraft/world/item/Item	getAttributeModifiers	(Lnet/minecraft/world/entity
 # Forge 1.20.1 keyed the colour handler maps by registry delegate (Holder.Reference), 1.21.1 by the block/item: a holder-keyed view (field reads and accessors, Mixin1201.REKEYED_FIELDS)
 net/minecraft/client/color/block/BlockColors	$get$blockColors	()Ljava/util/Map;	ClientCompat	blockColorsByHolder	-
 net/minecraft/client/color/item/ItemColors	$get$itemColors	()Ljava/util/Map;	ClientCompat	itemColorsByHolder	-
+# Screen.width/height of a tooltip hook that moved to GuiGraphics: the window's scaled size, which the game gave the screen up to 1.19.2 (shadows only)
+net/minecraft/client/gui/GuiGraphics	$get$width	()I	ClientCompat	guiWidth	-
+net/minecraft/client/gui/GuiGraphics	$get$height	()I	ClientCompat	guiHeight	-
 net/minecraft/client/color/item/ItemColors	register	(Lnet/minecraft/client/color/item/ItemColor;[Lnet/minecraft/world/level/ItemLike;)V	ClientCompat	registerItemColor
 net/neoforged/neoforge/client/event/RegisterColorHandlersEvent$Item	register	(Lnet/minecraft/client/color/item/ItemColor;[Lnet/minecraft/world/level/ItemLike;)V	ClientCompat	registerItemColor
 net/minecraft/world/item/enchantment/EnchantmentHelper	hasAquaAffinity	(Lnet/minecraft/world/entity/LivingEntity;)Z	MiddleCompat	hasAquaAffinity
@@ -3062,6 +3065,14 @@ net/minecraft/world/item/Item	verifyTagAfterLoad	(Lnet/minecraft/nbt/CompoundTag
 # the super calls of the overrides above and of an arrow's own setKnockback
 net/minecraft/world/entity/LivingEntity	dropExperience	()V@special	=args	EntityCompat.noKiller@	(Lnet/minecraft/world/entity/Entity;)V
 net/minecraft/world/entity/projectile/AbstractArrow	setKnockback	(I)V@special	EntityCompat	arrowStoreKnockback	(Lnet/minecraft/world/entity/projectile/AbstractArrow;I)V
+# the super call of a screen's own renderBackground(graphics)
+net/minecraft/client/gui/screens/Screen	renderBackground	(Lnet/minecraft/client/gui/GuiGraphics;)V@special	ClientCompat	background	(Lnet/minecraft/client/gui/screens/Screen;Lnet/minecraft/client/gui/GuiGraphics;)V
+# the super call of a buffer pack's own builder(type) (a blueprint preview that begins the builder when it is handed out)
+net/minecraft/client/renderer/SectionBufferBuilderPack	builder	(Lnet/minecraft/client/renderer/RenderType;)Lorg/kylebeep/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;@special	Round9ClientCompat	packBuilderBody	(Lnet/minecraft/client/renderer/SectionBufferBuilderPack;Lnet/minecraft/client/renderer/RenderType;)Lorg/kylebeep/legacyconnector/v1_20_1/migrate/CompatBufferBuilder;
+# the super call of a map's own getUpdatePacket(id, player), which the bridge of 1.20.1/mc-bridges.tsv answers
+net/minecraft/world/level/saveddata/maps/MapItemSavedData	getUpdatePacket	(ILnet/minecraft/world/entity/player/Player;)Lnet/minecraft/network/protocol/Packet;@special	=args	AbstractGaps1201.mapId@0,1	(Lnet/minecraft/world/level/saveddata/maps/MapId;Lnet/minecraft/world/entity/player/Player;)Lnet/minecraft/network/protocol/Packet;
+# the super call of an effect's own getAttributeModifiers()
+net/minecraft/world/effect/MobEffect	getAttributeModifiers	()Ljava/util/Map;@special	RoundCompat	attributeModifiersBody	-
 # what Forge added to game classes up to 1.20.1 (its patches; no Mojang name table lists it, so tools/dev/audit_stage_rows.py does not see it)
 net/minecraft/server/level/ServerLevel	initCapabilities	()V	org/kylebeep/legacyconnector/v1_15_2/migrate/Wrappers1152	initCapabilities	(Lnet/minecraft/server/level/ServerLevel;)V
 com/mojang/blaze3d/platform/GlStateManager	$put$lastBrightnessX	(F)V	org/kylebeep/legacyconnector/v1_20_1/migrate/ForgeMembers1201	lastBrightnessX	(F)V
