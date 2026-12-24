@@ -243,4 +243,34 @@ class VanillaSwap1710Test {
         assertThrows(ExistingSubstitutionException.class, () -> GameRegistry.addSubstitutionAlias("minecraft:coal_block", GameRegistry.Type.BLOCK, new Counting()));
         assertThrows(ExistingSubstitutionException.class, () -> GameRegistry.addSubstitutionAlias("minecraft:lapis_block", GameRegistry.Type.BLOCK, mine));
     }
+
+    /** Says only how it drops, not what. */
+    static class Dropping extends Block {
+        final List<Float> chances = new ArrayList<>();
+
+        Dropping() {
+            super(Material.rock);
+        }
+
+        @Override
+        public void dropBlockAsItemWithChance(World world, int x, int y, int z, int meta, float chance, int fortune) {
+            chances.add(chance);
+        }
+    }
+
+    @Test
+    void anExplosionAsksWithItsChance() throws ReflectiveOperationException {
+        var modern = Blocks.LAPIS_BLOCK;
+        vanilla("lapis_block", modern);
+        var mine = new Dropping();
+        Block.blockRegistry.putObject("minecraft:lapis_block", mine);
+        var state = modern.defaultBlockState();
+        var swap = VanillaSwap1710.swapOf(modern, state);
+        var params = new net.minecraft.world.level.storage.loot.LootParams.Builder(null)
+                .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, net.minecraft.world.phys.Vec3.ZERO);
+        assertNull(VanillaSwap1710.drops(swap, state, params), "outside an explosion the loot table answers");
+        VanillaSwap1710.explode(4.0F, () -> assertEquals(List.of(), VanillaSwap1710.drops(swap, state, params)));
+        assertEquals(List.of(0.25F), mine.chances);
+        assertNull(VanillaSwap1710.drops(swap, state, params));
+    }
 }

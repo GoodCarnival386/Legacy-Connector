@@ -46,6 +46,26 @@ public final class DimensionHooks1122 {
         }
     }
 
+    /**
+     * The dimension a mod's {@code recreatePlayerEntity(player, dimension, conqueredEnd)} makes the player anew in: the one it names; without such a world
+     * the player's own respawn dimension; where nobody respawns, the one its provider answers. (Read from 1.12.2's bytecode.)
+     */
+    static int respawnDimension(int asked, java.util.function.IntFunction<WorldProvider> providers, legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayerMP player) {
+        WorldProvider provider = providers.apply(asked);
+        if (provider == null) return player.getSpawnDimension();
+        return provider.canRespawnHere() ? asked : provider.getRespawnDimension(player);
+    }
+
+    public static ServerPlayer respawn(net.minecraft.server.MinecraftServer server, legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayerMP player, int dimension, boolean conqueredEnd) {
+        int id = respawnDimension(dimension, dim -> {
+            ServerLevel level = WorldBridge1122.levelOf(server, dim);
+            return level == null ? null : World.mcc$get$provider(WorldBridge1122.wrap(level));
+        }, player);
+        ServerLevel level = WorldBridge1122.levelOf(server, id);
+        return org.kylebeep.legacyconnector.core.AskedRespawn.respawn(server.getPlayerList(), player.mcc$serverPlayer(), conqueredEnd,
+                level != null ? level : server.overworld(), LegacySpawn1122::playerSpot);
+    }
+
     private static void onRespawnPosition(PlayerRespawnPositionEvent e) {
         try {
             if (!(e.getEntity() instanceof ServerPlayer sp) || e.isFromEndFight()) return;

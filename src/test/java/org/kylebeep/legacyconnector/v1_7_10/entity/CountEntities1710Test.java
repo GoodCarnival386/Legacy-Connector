@@ -52,4 +52,29 @@ class CountEntities1710Test {
         stays.stays = true;
         assertEquals(1, World.mcc$count(List.of(Allocated.of(MyCow.class), stays), EntityCow.class));
     }
+
+    /** A view of the layer's own over a mob the old game did not know. */
+    static class LaterMob extends EntityCow {
+        private LaterMob() {
+            super((World) null);
+        }
+    }
+
+    private static LaterMob later(net.minecraft.world.entity.EntityType<?> type, Class<? extends net.minecraft.world.entity.Entity> host) throws ReflectiveOperationException {
+        var modern = Allocated.of(host);
+        Allocated.set(modern, net.minecraft.world.entity.Entity.class, "type", type);
+        var view = Allocated.of(LaterMob.class);
+        Allocated.set(view, legacyconnector.v1_7_10.net.minecraft.entity.Entity.class, "mcc$entity", modern);
+        return view;
+    }
+
+    @Test
+    void theCategoryAnswersForAMobWithoutAnOldClass() throws ReflectiveOperationException {
+        var phantom = later(net.minecraft.world.entity.EntityType.PHANTOM, net.minecraft.world.entity.monster.Phantom.class);
+        var hoglin = later(net.minecraft.world.entity.EntityType.HOGLIN, net.minecraft.world.entity.monster.hoglin.Hoglin.class);
+        var cod = later(net.minecraft.world.entity.EntityType.COD, net.minecraft.world.entity.animal.Cod.class);
+        assertEquals(2, World.mcc$count(List.of(phantom, hoglin, cod), EnumCreatureType.monster, false));
+        assertEquals(0, World.mcc$count(List.of(phantom, hoglin, cod), EnumCreatureType.creature, false), "the view's class says animal");
+        assertEquals(1, World.mcc$count(List.of(phantom, hoglin, cod), EnumCreatureType.waterCreature, false));
+    }
 }

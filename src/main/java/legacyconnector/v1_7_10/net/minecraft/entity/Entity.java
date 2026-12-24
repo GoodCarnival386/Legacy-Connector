@@ -1883,9 +1883,12 @@ public abstract class Entity implements ICommandSender {
     }
 
     public boolean isCreatureType(EnumCreatureType type, boolean forSpawnCount) {
-        return type != null && (type.getCreatureClass() != null && type.getCreatureClass().isAssignableFrom(getClass())
-                // a modern mod's mob has no legacy class of its own: its category answers
-                || mcc$entity != null && getClass() == EntityBridge.LivingView.class && type.mcc$modern() == mcc$entity.getClassification(forSpawnCount));
+        if (type == null) return false;
+        // one of the game's four types (a type a mod added is told by its class alone)
+        if (type.ordinal() < 4 && mcc$entity != null && org.kylebeep.legacyconnector.core.MobKinds.view(getClass())) {
+            return org.kylebeep.legacyconnector.core.MobKinds.counts(type.mcc$modern(), mcc$entity.getClassification(forSpawnCount));
+        }
+        return type.getCreatureClass() != null && type.getCreatureClass().isAssignableFrom(getClass());
     }
 
     public boolean isInWater() {

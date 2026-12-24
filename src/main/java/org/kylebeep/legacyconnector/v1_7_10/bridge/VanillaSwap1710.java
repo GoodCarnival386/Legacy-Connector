@@ -353,12 +353,42 @@ public final class VanillaSwap1710 {
         return true;
     }
 
-    /** Whether {@code other} is the same legacy block with another metadata (no new block to 1.7.10). */
+    /**
+     * Whether {@code other} is the same legacy block with another metadata: no new block to 1.7.10's {@code setBlockMetadata}. (Its {@code setBlock} with the
+     * same block and another metadata did call the hooks; a modern block change does not tell the two apart.)
+     */
     private static boolean same(BlockSwap s, BlockState other) {
         return !other.isAir() && BlockBridge.rawLegacyBlock(other) == s.replacement;
     }
 
+    /** Positions whose onBlockAdded already ran in a placement of this tick, whose replayed call is left out. */
+    private static final Map<Long, Long> ADDED = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static long key(Level level, BlockPos pos) {
+        return pos.asLong() ^ ((long) System.identityHashCode(level) << 40);
+    }
+
+    /**
+     * 1.7.10 ran {@code onBlockAdded} inside {@code setBlock}, so before {@code onBlockPlacedBy}. A player's placement is captured here, and the game calls onPlace
+     * after the whole use: a block that takes a default direction in onBlockAdded would undo the player's. It runs now, and its replay is left out.
+     */
+    public static void addedFirst(BlockSwap s, Level level, BlockPos pos, BlockState state) {
+        if (!s.added || !s.placedBy || level.isClientSide || !level.captureBlockSnapshots) return;
+        BlockState old = null;
+        for (var snapshot : level.capturedBlockSnapshots) if (snapshot.getPos().equals(pos)) old = snapshot.getState();
+        if (old == null || same(s, old)) return;
+        state.onPlace(level, pos, old, false);
+        ADDED.put(key(level, pos), level.getGameTime());
+    }
+
+    private static boolean addedAlready(Level level, BlockPos pos) {
+        if (ADDED.isEmpty()) return false;
+        Long when = ADDED.remove(key(level, pos));
+        return when != null && when == level.getGameTime(); // an older one is of a placement that was cancelled
+    }
+
     public static boolean onPlace(BlockSwap s, Level level, BlockPos pos, BlockState old, Runnable vanilla) {
+        if (s.added && addedAlready(level, pos)) return true;
         if (!s.added || same(s, old)) return false;
         forward("onBlockAdded", s, action(vanilla), () -> {
             s.replacement.onBlockAdded(world(level), pos.getX(), pos.getY(), pos.getZ());
@@ -498,6 +528,20 @@ public final class VanillaSwap1710 {
 
     /** What the block drops as the replacement says, or null to ask the vanilla loot table. */
     public static List<net.minecraft.world.item.ItemStack> drops(BlockSwap s, BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder params) {
+        float blast = EXPLODING.get() == null ? 0.0F : EXPLODING.get();
+        if (blast > 0.0F && (s.dropChance || s.ownDrops) && DROPS.get() != s.replacement) {
+            var at = BlockPos.containing(params.getParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN));
+            EXPLODING.remove();
+            try {
+                s.replacement.dropBlockAsItemWithChance(world(params.getLevel()), at.getX(), at.getY(), at.getZ(), BlockBridge.legacyMeta(state), 1.0F / blast, 0);
+                return List.of();
+            } catch (RuntimeException | LinkageError e) {
+                LegacyCall.failed("dropBlockAsItemWithChance", s.replacement, e, null);
+                return null;
+            } finally {
+                EXPLODING.set(blast);
+            }
+        }
         if (!s.ownDrops || DROPS.get() == s.replacement) return null;
         Block outer = DROPS.get();
         DROPS.set(s.replacement);
@@ -510,6 +554,20 @@ public final class VanillaSwap1710 {
         } finally {
             if (outer == null) DROPS.remove();
             else DROPS.set(outer);
+        }
+    }
+
+    /** The size of the explosion that is asking a replacement for its drops: 1.7.10's called {@code dropBlockAsItemWithChance} with the chance 1 / size. */
+    private static final ThreadLocal<Float> EXPLODING = new ThreadLocal<>();
+
+    public static void explode(float size, Runnable vanilla) {
+        Float outer = EXPLODING.get();
+        EXPLODING.set(size);
+        try {
+            vanilla.run();
+        } finally {
+            if (outer == null) EXPLODING.remove();
+            else EXPLODING.set(outer);
         }
     }
 

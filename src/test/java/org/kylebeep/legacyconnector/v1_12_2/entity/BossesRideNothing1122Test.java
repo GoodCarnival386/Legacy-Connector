@@ -2,7 +2,6 @@ package org.kylebeep.legacyconnector.v1_12_2.entity;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import legacyconnector.v1_12_2.net.minecraft.entity.Entity;
 import legacyconnector.v1_12_2.net.minecraft.entity.boss.EntityDragon;
 import legacyconnector.v1_12_2.net.minecraft.entity.boss.EntityWither;
 import legacyconnector.v1_12_2.net.minecraft.entity.passive.EntityCow;
@@ -11,6 +10,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.kylebeep.legacyconnector.Allocated;
 import org.kylebeep.legacyconnector.GameForTests;
+import testmod1122.RidingWither1122;
 
 /** The wither and the dragon ride nothing, and a mod's mob built on them keeps that unless it answers itself. */
 class BossesRideNothing1122Test {
@@ -31,17 +31,6 @@ class BossesRideNothing1122Test {
         }
     }
 
-    static class RidingWither extends EntityWither {
-        private RidingWither() {
-            super((World) null);
-        }
-
-        @Override
-        public boolean canBeRidden(Entity vehicle) {
-            return true;
-        }
-    }
-
     static class MyCow extends EntityCow {
         private MyCow() {
             super((World) null);
@@ -56,7 +45,7 @@ class BossesRideNothing1122Test {
 
     @Test
     void aModsOwnAnswerCounts() throws ReflectiveOperationException {
-        assertEquals(true, HostForwards1122.canRide(Allocated.of(RidingWither.class), null));
+        assertEquals(true, HostForwards1122.canRide(Allocated.of(RidingWither1122.class), null));
     }
 
     @Test

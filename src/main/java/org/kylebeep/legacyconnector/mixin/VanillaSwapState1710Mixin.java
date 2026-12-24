@@ -68,6 +68,13 @@ public abstract class VanillaSwapState1710Mixin {
         return answer != null ? answer : original.call(block, state, level, pos, id, param);
     }
 
+    @WrapOperation(method = "onExplosionHit", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/block/Block;onExplosionHit(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/Explosion;Ljava/util/function/BiConsumer;)V"))
+    private void legacyconnector$swapExplosion(Block block, BlockState state, Level level, BlockPos pos, net.minecraft.world.level.Explosion explosion,
+            java.util.function.BiConsumer<ItemStack, BlockPos> drops, Operation<Void> original) {
+        if (VanillaSwap1710.swapOf(block, state) == null) original.call(block, state, level, pos, explosion, drops);
+        else VanillaSwap1710.explode(explosion.radius(), () -> original.call(block, state, level, pos, explosion, drops));
+    }
+
     @WrapOperation(method = "getDrops", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/block/Block;getDrops(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/storage/loot/LootParams$Builder;)Ljava/util/List;"))
     private List<ItemStack> legacyconnector$swapDrops(Block block, BlockState state, LootParams.Builder params, Operation<List<ItemStack>> original) {
         var s = VanillaSwap1710.swapOf(block, state);

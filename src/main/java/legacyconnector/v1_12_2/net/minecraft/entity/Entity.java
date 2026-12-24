@@ -3033,10 +3033,12 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     public boolean isCreatureType(EnumCreatureType type, boolean forSpawnCount) {
         if (type == null) return false;
         if (forSpawnCount && this instanceof EntityLiving l && l.isNoDespawnRequired()) return false;
-        return type.getCreatureClass().isAssignableFrom(getClass())
-                // a modern mod's mob has no legacy class of its own: its category answers
-                || mcc$entity != null && getClass() == org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122.LivingView.class
-                        && org.kylebeep.legacyconnector.v1_12_2.bridge.Spawns1122.mobCategory(type) == mcc$entity.getClassification(forSpawnCount);
+        // one of the game's four types (a type a mod added is told by its class alone)
+        if (type.ordinal() < 4 && mcc$entity != null && org.kylebeep.legacyconnector.core.MobKinds.view(getClass())) {
+            return org.kylebeep.legacyconnector.core.MobKinds.counts(org.kylebeep.legacyconnector.v1_12_2.bridge.Spawns1122.mobCategory(type),
+                    mcc$entity.getClassification(forSpawnCount));
+        }
+        return type.getCreatureClass().isAssignableFrom(getClass());
     }
 
     public legacyconnector.v1_12_2.net.minecraft.block.material.EnumPushReaction getPushReaction() {
