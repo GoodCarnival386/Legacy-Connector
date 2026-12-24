@@ -74,7 +74,7 @@ class Mixin1201ConstructorInvokerTest implements Opcodes {
         org.junit.jupiter.api.Assertions.assertTrue(Mixin1201.enumConstructorInvokerRewritten(m, m.visibleAnnotations.get(0), pose));
         List<Integer> read = new ArrayList<>();
         for (var in : m.instructions) if (in instanceof org.objectweb.asm.tree.VarInsnNode v) read.add(v.var);
-        assertEquals(List.of(0, 1, 1), read);
+        assertEquals(List.of(0, 1, 1, 1), read, "the name asked for with the ordinal, the ordinal, the id");
     }
 
     /** An appender of poses (static hook that calls {@code create(name, last.ordinal() + n)}) keeps its mixin; one whose new constructor wants a texture does not. */
@@ -101,5 +101,24 @@ class Mixin1201ConstructorInvokerTest implements Opcodes {
         String present = McMembers1201.get(ICON).methods().stream().filter(k -> k.startsWith("<init>(")).findFirst().orElseThrow();
         String args = present.substring("<init>".length(), present.indexOf(')') + 1);
         assertNull(Mixin1201.missingConstructorInvoker(mixinWithCtorInvoker(args + "L" + ICON + ";"), List.of(ICON)));
+    }
+
+    /** The id table is made right after {@code $VALUES}: a constant a hook at the end or the mixin's own initializer adds is not in it. */
+    @Test
+    void aConstantAddedAfterTheIdTableIsNamed() {
+        String pose = "net/minecraft/world/entity/Pose", factory = "create(Ljava/lang/String;I)L" + pose + ";";
+        for (Object[] c : new Object[][] {{"TAIL", true}, {"FIELD", false}}) {
+            ClassNode n = mixinWithCtorInvoker("(Ljava/lang/String;I)L" + pose + ";");
+            MethodNode add = new MethodNode(Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC, "add", "()V", null, null), hook = new MethodNode(Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC, "hook", "()V", null, null);
+            add.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(Opcodes.INVOKESTATIC, n.name, "create", "(Ljava/lang/String;I)L" + pose + ";", false));
+            hook.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(Opcodes.INVOKESTATIC, n.name, "add", "()V", false));
+            AnnotationNode at = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/At;"), inject = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/Inject;");
+            at.values = new ArrayList<>(List.of("value", c[0]));
+            inject.values = new ArrayList<>(List.of("method", new ArrayList<>(List.of("<clinit>")), "at", new ArrayList<>(List.of(at))));
+            hook.visibleAnnotations = new ArrayList<>(List.of(inject));
+            n.methods.add(add);
+            n.methods.add(hook);
+            assertEquals(c[1], Mixin1201.lateEnumConstants(n, pose, factory));
+        }
     }
 }

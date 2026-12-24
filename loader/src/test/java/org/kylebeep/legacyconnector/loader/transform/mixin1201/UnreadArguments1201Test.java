@@ -34,7 +34,7 @@ class UnreadArguments1201Test implements Opcodes {
     void nativeBuild() throws Exception {
         ClassWriter w = new ClassWriter(0);
         w.visit(V21, ACC_PUBLIC, KEY, null, "java/lang/Object", null);
-        for (String desc : new String[] {"onHold(" + NOW + ")V", "onPress(" + OLD + ")V"}) {
+        for (String desc : new String[] {"onHold(" + NOW + ")V", "onPress(" + OLD + ")V", "onTurn(" + NOW + ")V", "onTurn(I)V", "onGrow(" + OLD + "I)V"}) {
             var m = w.visitMethod(ACC_PUBLIC | ACC_STATIC, desc.substring(0, desc.indexOf('(')), desc.substring(desc.indexOf('(')), null, null);
             m.visitCode();
             m.visitInsn(RETURN);
@@ -92,5 +92,15 @@ class UnreadArguments1201Test implements Opcodes {
         assertEquals(0, UnreadArguments1201.apply(n, KEY));
         assertEquals(0, UnreadArguments1201.apply(n, "guns/client/TranslatedKey"), "no native build of the class");
         for (MethodNode m : List.of(fits, reads, gone)) assertEquals("(" + OLD + "L" + CI + ";)V", m.desc);
+    }
+
+    @Test
+    void theSelectorNamesTheNativeMethod() {
+        ClassNode n = new ClassNode();
+        MethodNode old = hook(n, "L" + KEY + ";onHold(" + OLD + ")V", false), grown = hook(n, "onGrow", false), several = hook(n, "onTurn", false);
+        assertEquals(2, UnreadArguments1201.apply(n, KEY));
+        assertEquals(List.of("L" + KEY + ";onHold(" + NOW + ")V"), InjectorCopy.selectors(old.visibleAnnotations.get(0)));
+        assertEquals(List.of("onGrow(" + OLD + "I)V"), InjectorCopy.selectors(grown.visibleAnnotations.get(0)), "a parameter was added behind: Mixin would refuse the count");
+        assertEquals("(" + OLD + "L" + CI + ";)V", several.desc, "two native methods of the name: which one is meant is not known");
     }
 }
