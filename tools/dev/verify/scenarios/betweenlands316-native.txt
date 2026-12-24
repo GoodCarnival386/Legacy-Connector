@@ -53,7 +53,11 @@ cmd /fill -6 148 4 6 148 16 minecraft:grass_block
 cmd /summon thebetweenlands:sludge_menace 0.5 149 10.5
 cmd /tp @s 0.5 151 0.5 0 5
 expect within 20 ^MENACE bars=1 own=([1-9]) listed=\1 :: (function(){try{var e=entity316('sludge_menace');if(e==null)return 'MENACE none';var o=mc.gui.getBossOverlay(),f=o.getClass().getDeclaredField('events');f.setAccessible(true);var ids=Java.from(f.get(o).keySet().toArray()).map(String),L=Java.from(Java.type('thebetweenlands.common.handler.BossHandler').BOSS_ENTITIES.toArray()),u=L.map(function(b){return String(b.getBossInfoUuid())+(b.field_70170_p&&b.field_70170_p.field_72995_K?'c':'?');});var own=0;ids.forEach(function(i){u.forEach(function(k){if(k.indexOf(i)==0)own++;});});var r='MENACE bars='+ids.length+' own='+own+' listed='+u.length+' ids '+ids.join(' ')+' bosses '+u.join(' ');log.info(r);return r;}catch(e){return 'err '+e;}})()
+# it can draw its arm back and come out of another block, as all the mod's wall mobs: ARM is how far it is out, in the client and on the server
+js arm316=function(id){var e=entity316(id);if(e==null)return 'ARM none';var B=Java.type('org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122'),at=function(m){if(m==null)return 'none';var l=B.wrap(m);return l.getArmSize(1).toFixed(2)+' ticks '+m.tickCount+' anchored '+l.isAnchored()+' moving '+l.isMoving()+' block '+l.getAnchor()+' '+l.getFacing();},c=at(e),s='none',u=e.getUUID();server.executeBlocking(function(){s=at(server.overworld().getEntity(u));});var r='ARM '+c+' | '+s;log.info(r);return r;}; 'ready'
 wait 60
+js arm316('sludge_menace')
+expect within 20 ^ARM 1\.00 .*\| 1\.00 :: arm316('sludge_menace')
 shot betweenlands316-native-menace-base
 # time stands still from before the hit: the client is told of it (HURT) and stays in its first tick, and nothing but the colour changes
 cmd /tick freeze
@@ -63,6 +67,7 @@ cmd /damage @e[type=thebetweenlands:sludge_menace,limit=1] 4 minecraft:generic
 expect ^HURT [1-9][0-9]* :: (function(){var e=entity316('sludge_menace'),r='HURT '+(e?e.hurtTime+' health '+e.getHealth():'none');log.info(r);return r;})()
 wait 5
 js grab316('hit')
+js arm316('sludge_menace')
 shot betweenlands316-native-menace-hit
 expect ^RED true :: (function(){var e=entity316('sludge_menace'),d=diff316('calm','hit',0.3,0.2,0.7,0.9),r='RED '+(d.n>150&&d.q-d.p>20)+' changed '+Math.round(d.n)+' red-green '+d.p.toFixed(1)+' -> '+d.q.toFixed(1)+' health '+(e?e.getHealth():'gone');log.info(r);return r;})()
 cmd /tick unfreeze
