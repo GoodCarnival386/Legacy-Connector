@@ -78,12 +78,16 @@ class EntityAi1165Test {
     void aFireballIsPlacedAndMoves() throws Exception {
         var fireball = org.kylebeep.legacyconnector.Allocated.of(net.minecraft.world.entity.projectile.LargeFireball.class);
         fireball.accelerationPower = 0.1D;
-        org.junit.jupiter.api.Assertions.assertSame(net.minecraft.world.entity.EntityType.FIREBALL, EntityAi1165.fireballType());
-        try {
-            EntityAi1165.placeFireball(fireball, 1, 2, 3, 0, 0, -5);
-        } catch (NullPointerException noLevel) {
-            org.junit.jupiter.api.Assumptions.abort("needs a level: " + noLevel.getMessage());
-        }
+        assertEquals(net.minecraft.world.entity.EntityType.FIREBALL, EntityAi1165.fireballType());
+        Class<?> entity = net.minecraft.world.entity.Entity.class;
+        var zero = net.minecraft.world.phys.Vec3.ZERO;
+        org.kylebeep.legacyconnector.Allocated.set(fireball, entity, "position", zero);
+        org.kylebeep.legacyconnector.Allocated.set(fireball, entity, "deltaMovement", zero);
+        org.kylebeep.legacyconnector.Allocated.set(fireball, entity, "blockPosition", net.minecraft.core.BlockPos.ZERO);
+        org.kylebeep.legacyconnector.Allocated.set(fireball, entity, "chunkPosition", net.minecraft.world.level.ChunkPos.ZERO);
+        org.kylebeep.legacyconnector.Allocated.set(fireball, entity, "levelCallback", net.minecraft.world.level.entity.EntityInLevelCallback.NULL);
+        org.kylebeep.legacyconnector.Allocated.set(fireball, entity, "dimensions", net.minecraft.world.entity.EntityType.FIREBALL.getDimensions());
+        EntityAi1165.placeFireball(fireball, 1, 2, 3, 0, 0, -5);
         assertEquals(new net.minecraft.world.phys.Vec3(1, 2, 3), fireball.position());
         assertEquals(new net.minecraft.world.phys.Vec3(0, 0, -0.1D), fireball.getDeltaMovement());
     }

@@ -2,6 +2,7 @@ package org.kylebeep.legacyconnector.loader.transform;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -124,6 +125,14 @@ class ClientMemberRows1165Test implements Opcodes {
             assertEquals(List.of("org/kylebeep/legacyconnector/v1_20_1/migrate/EffectParticles1201.setCloudParticle(L" + cloud + ";" + options + ")V"),
                     migrated(source, cloud, "setParticle", "(" + options + ")V"), source);
         }
+    }
+
+    /** The vertical shift of a projection by width and height changed its sign in 1.17. */
+    @Test
+    void theProjectionOfTheOldVersions() {
+        String row = "org/joml/Matrix4f.orthographic(FFFF)Lorg/joml/Matrix4f;";
+        for (String source : List.of("1.14.4", "1.15.2", "1.16.5")) assertTrue(Mc1201Tables.forSource(source).calls.get(row).helper().endsWith("ClientCalls1165"), source);
+        for (String source : List.of("1.17.1", "1.19.2")) assertTrue(Mc1201Tables.forSource(source).calls.get(row).helper().endsWith("MathFacade1192"), source);
     }
 
     /** The calls of a mod subclass's constructor that hands all its arguments on. */

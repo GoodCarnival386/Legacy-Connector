@@ -3073,3 +3073,5 @@ net/minecraft/server/level/ChunkMap$TrackedEntity	$set$seenBy	(Ljava/util/Set;)V
 net/minecraft/client/gui/screens/ShareToLanScreen	$get$modeButton	()Lnet/minecraft/client/gui/components/Button;	org/kylebeep/legacyconnector/v1_16_5/client/gui/LanButton1165	mode	(Lnet/minecraft/client/gui/screens/ShareToLanScreen;)Lnet/minecraft/client/gui/components/Button;
 net/minecraft/client/gui/screens/ShareToLanScreen	$get$commandsButton	()Lnet/minecraft/client/gui/components/Button;	org/kylebeep/legacyconnector/v1_16_5/client/gui/LanButton1165	commands	(Lnet/minecraft/client/gui/screens/ShareToLanScreen;)Lnet/minecraft/client/gui/components/Button;
 net/minecraft/world/entity/Entity	isMovementNoisy	()Z	org/kylebeep/legacyconnector/v1_16_5/migrate/Entities1165	isMovementNoisy	(Lnet/minecraft/world/entity/Entity;)Z
+# the same call with the other vertical shift (1.17 turned its sign)
+org/joml/Matrix4f	orthographic	(FFFF)Lorg/joml/Matrix4f;	org/kylebeep/legacyconnector/v1_16_5/migrate/ClientCalls1165	orthographic	(FFFF)Lorg/joml/Matrix4f;

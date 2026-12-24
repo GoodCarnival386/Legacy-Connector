@@ -896,4 +896,9 @@ public final class ClientCalls1165 {
             net.minecraft.resources.ResourceLocation id) {
         return manager.getTexture(id, null);
     }
+
+    /** {@code Matrix4f.orthographic(width, height, near, far)}: up to 1.16.5 the vertical shift was -1 (y grows upwards), since 1.17 it is +1. */
+    public static org.joml.Matrix4f orthographic(float width, float height, float near, float far) {
+        return org.kylebeep.legacyconnector.v1_19_2.migrate.MathFacade1192.orthographic(width, height, near, far).m31(-1.0F);
+    }
 }
