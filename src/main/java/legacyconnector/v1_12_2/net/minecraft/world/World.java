@@ -3199,6 +3199,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     private volatile legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.CapabilityDispatcher mcc$worldCaps;
     private volatile boolean mcc$worldCapsAsked;
+    private boolean mcc$worldCapsGathering;
 
     /** The view that owns the capabilities of this world: the level's own view (a generation region's view shares it). */
     private World mcc$capsOwner() {
@@ -3210,16 +3211,22 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     /** The world's capabilities (mods keep per-world data in them, e.g. The Midnight's biome layers), or null when it has none. */
     private legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.CapabilityDispatcher mcc$worldCaps() {
         if (mcc$worldCapsAsked) return mcc$worldCaps;
-        synchronized (this) {
+        if (Thread.holdsLock(this) && mcc$worldCapsGathering) return mcc$worldCaps; // a handler that asks its own world finds none yet, as in Forge
+        synchronized (this) { // another thread that asks meanwhile waits for them
             if (mcc$worldCapsAsked) return mcc$worldCaps;
-            mcc$worldCapsAsked = true; // first: a handler that asks its own world for a capability finds none yet, as in Forge
-            var storage = org.kylebeep.legacyconnector.v1_12_2.bridge.WorldCapabilities1122.storage(level);
-            var caps = org.kylebeep.legacyconnector.v1_12_2.bridge.WorldCapabilities1122.live(storage);
-            if (caps != null) return mcc$worldCaps = caps;
-            caps = org.kylebeep.legacyconnector.v1_12_2.bridge.WorldCapabilities1122.gather(this);
-            mcc$worldCaps = caps; // before the saved data is read, as in Forge
-            org.kylebeep.legacyconnector.v1_12_2.bridge.WorldCapabilities1122.restore(storage, caps);
-            return caps;
+            mcc$worldCapsGathering = true;
+            try {
+                var storage = org.kylebeep.legacyconnector.v1_12_2.bridge.WorldCapabilities1122.storage(level);
+                var caps = org.kylebeep.legacyconnector.v1_12_2.bridge.WorldCapabilities1122.live(storage);
+                if (caps != null) return mcc$worldCaps = caps;
+                caps = org.kylebeep.legacyconnector.v1_12_2.bridge.WorldCapabilities1122.gather(this);
+                mcc$worldCaps = caps; // before the saved data is read, as in Forge
+                org.kylebeep.legacyconnector.v1_12_2.bridge.WorldCapabilities1122.restore(storage, caps);
+                return caps;
+            } finally {
+                mcc$worldCapsGathering = false;
+                mcc$worldCapsAsked = true;
+            }
         }
     }
 

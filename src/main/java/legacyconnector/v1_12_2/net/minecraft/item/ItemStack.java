@@ -88,8 +88,8 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
     public ItemStack(NBTTagCompound tag) {
         this((Item) null);
         if (tag != null && tag.hasKey("id")) {
-            var found = org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.ITEMS.getValue(
-                    new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation(tag.getString("id")));
+            var found = org.kylebeep.legacyconnector.v1_12_2.bridge.SavedItems1122.read(tag, org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.ITEMS.getValue(
+                    new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation(tag.getString("id"))));
             if (found != null) {
                 this.item = found;
                 this.stackSize = tag.getByte("Count");
@@ -1228,6 +1228,7 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
     public NBTTagCompound writeToNBT(NBTTagCompound tag) {
         var name = item == null ? null : item.getRegistryName();
         tag.setString("id", name == null ? "minecraft:air" : name.toString());
+        org.kylebeep.legacyconnector.v1_12_2.bridge.SavedItems1122.write(tag, item);
         tag.setByte("Count", (byte) stackSize);
         tag.setShort("Damage", (short) itemDamage);
         if (stackTagCompound != null) tag.setTag("tag", stackTagCompound);
@@ -1267,7 +1268,8 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
     }
 
     /** {@link #readFromNBT} with the item already looked up (1.8 also knew numeric ids). */
-    public void mcc$readFromNBT(NBTTagCompound nbt, Item found) {
+    public void mcc$readFromNBT(NBTTagCompound nbt, Item byName) {
+        Item found = org.kylebeep.legacyconnector.v1_12_2.bridge.SavedItems1122.read(nbt, byName);
         setItem(found);
         setCount(nbt.getByte("Count"));
         int damage = Math.max(0, nbt.getShort("Damage"));
