@@ -293,6 +293,21 @@ public class EntityArmorStand extends legacyconnector.v1_12_2.net.minecraft.enti
     }
 
     @Override
+    protected legacyconnector.v1_12_2.net.minecraft.util.SoundEvent getHurtSound(legacyconnector.v1_12_2.net.minecraft.util.DamageSource source) {
+        return legacyconnector.v1_12_2.net.minecraft.init.SoundEvents.ENTITY_ARMORSTAND_HIT;
+    }
+
+    @Override
+    protected legacyconnector.v1_12_2.net.minecraft.util.SoundEvent getDeathSound() {
+        return legacyconnector.v1_12_2.net.minecraft.init.SoundEvents.ENTITY_ARMORSTAND_BREAK;
+    }
+
+    @Override
+    protected legacyconnector.v1_12_2.net.minecraft.util.SoundEvent getFallSound(int height) {
+        return legacyconnector.v1_12_2.net.minecraft.init.SoundEvents.ENTITY_ARMORSTAND_FALL;
+    }
+
+    @Override
     public float getEyeHeight() {
         return mcc$hosted() ? mcc$get$height(this) * (isChild() ? 0.5F : 0.9F) : super.getEyeHeight();
     }
