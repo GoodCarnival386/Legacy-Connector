@@ -103,7 +103,7 @@ public class ServerConfigurationManager {
         var entrance = EntityBridge.endEntrance(from, target);
         double x = entrance == null ? sp.getX() : entrance.getX() + 0.5D, z = entrance == null ? sp.getZ() : entrance.getZ() + 0.5D;
         // 1.7.10 had no positions below 0, and teleporters search a mod dimension's column for ground without a lower bound
-        var arrival = entrance != null ? null : mcc$scaled(from, target, sp.position());
+        var arrival = entrance != null ? null : mcc$arrival(from, target, sp.position());
         double y = entrance != null ? entrance.getY() : target.dimension().location().getNamespace().equals("minecraft") ? sp.getY() : Math.max(sp.getY(), 1.0);
         float yaw = sp.getYRot();
         // FML posted PlayerChangedDimensionEvent at the end of the transfer, after the teleporter placed the player: handlers that send
@@ -125,7 +125,8 @@ public class ServerConfigurationManager {
         }
     }
 
-    private static net.minecraft.world.phys.Vec3 mcc$scaled(net.minecraft.world.level.Level from, net.minecraft.world.level.Level target, net.minecraft.world.phys.Vec3 at) {
+    /** Where a traveller to a world without an entrance of its own arrives: for this class's transfers and {@code Entity.travelToDimension} alike. */
+    public static net.minecraft.world.phys.Vec3 mcc$arrival(net.minecraft.world.level.Level from, net.minecraft.world.level.Level target, net.minecraft.world.phys.Vec3 at) {
         return org.kylebeep.legacyconnector.core.LegacyTravel.scaled(from, target, at, mcc$movementFactor(from), mcc$movementFactor(target));
     }
 
@@ -284,7 +285,7 @@ public class ServerConfigurationManager {
         var entrance = EntityBridge.endEntrance(m.level(), target);
         var at = entrance == null ? m.position() : entrance.getBottomCenter();
         double x = at.x, y = at.y, z = at.z;
-        var arrival = entrance == null ? mcc$scaled(m.level(), target, at) : at;
+        var arrival = entrance == null ? mcc$arrival(m.level(), target, at) : at;
         float yaw = m.getYRot();
         org.kylebeep.legacyconnector.core.LegacyTravel.<net.minecraft.world.entity.Entity, net.minecraft.world.level.Level>go(target,
                 net.minecraft.world.entity.Entity::level, () -> {

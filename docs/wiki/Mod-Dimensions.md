@@ -42,8 +42,8 @@ mods link to their own, and `Loader.isModLoaded` does not report a mod of the ot
 ## What a world asks its provider
 
 `World.isDaytime` and the biome of a place (`getBiomeGenForCoords`, `getBiome`) go to the mod's `WorldProvider` when its class answers them, as Forge did; the provider's default is the
-world's own answer. `getCloudHeight` defaults to the world type's. Transfers through a legacy teleporter multiply x and z by the two providers' `getMovementFactor` (8 for the Nether) before
-the teleporter runs, except to and from the End; a 1.7.10 teleporter still gets the unscaled coordinates as its arguments, as then. The game's own portals and `/execute in` do
+world's own answer. `getCloudHeight` defaults to the world type's. Transfers through a legacy teleporter, and an entity's own `travelToDimension` / `changeDimension`, multiply x and z by the two providers' `getMovementFactor` (8 for the Nether) before
+the teleporter runs, except to and from the End; a 1.7.10 teleporter still gets the unscaled coordinates as its arguments, as then. A 1.12.2 arrival stays 16 blocks inside the target world's border. The game's own portals and `/execute in` do
 not know the factor of a mod dimension.
 
 ## Eyes of ender and `/locate` in mod dimensions

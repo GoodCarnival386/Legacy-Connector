@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -50,6 +51,42 @@ class LegacyTravelTest {
         assertEquals(new net.minecraft.world.phys.Vec3(29999872, 64, -640), LegacyTravel.scaled(new net.minecraft.world.phys.Vec3(2.9e7, 64, -80), 8.0D));
         assertSame(at, LegacyTravel.scaled(at, 1.0D));
         for (double broken : new double[] {0, -8, Double.NaN, Double.POSITIVE_INFINITY}) assertSame(at, LegacyTravel.scaled(at, broken), "a provider that answers " + broken);
+    }
+
+    /** 1.12.2: 16 blocks inside the target world's border, also without a scale. */
+    @Test
+    void theArrivalStaysInsideTheBorder() {
+        var border = new net.minecraft.world.level.border.WorldBorder();
+        border.setCenter(100, 0);
+        border.setSize(200);
+        var in = new net.minecraft.world.phys.Vec3(50, 64, -80);
+        assertSame(in, LegacyTravel.inside(border, in));
+        assertEquals(new net.minecraft.world.phys.Vec3(184, 64, -84), LegacyTravel.inside(border, new net.minecraft.world.phys.Vec3(800, 64, -640)));
+        border.setSize(10);
+        assertEquals(new net.minecraft.world.phys.Vec3(111, 64, 11), LegacyTravel.inside(border, in));
+    }
+
+    /** Entity.changeDimension(dim, teleporter) and 1.7.10's travelToDimension kept the coordinates while the player list's transfer scaled them. */
+    @Test
+    void everyRouteAsksForTheSameArrival() throws java.io.IOException {
+        assertTrue(calls("org/kylebeep/legacyconnector/v1_12_2/bridge/EntityBridge1122", "changeDimension",
+                "legacyconnector/v1_12_2/net/minecraft/server/management/PlayerList"));
+        assertTrue(calls("org/kylebeep/legacyconnector/v1_7_10/bridge/EntityBridge", "travelToDimension",
+                "legacyconnector/v1_7_10/net/minecraft/server/management/ServerConfigurationManager"));
+    }
+
+    private static boolean calls(String type, String method, String owner) throws java.io.IOException {
+        var node = new org.objectweb.asm.tree.ClassNode();
+        try (var in = LegacyTravelTest.class.getClassLoader().getResourceAsStream(type + ".class")) {
+            new org.objectweb.asm.ClassReader(in).accept(node, 0);
+        }
+        for (var m : node.methods) {
+            if (!m.name.equals(method)) continue;
+            for (var i : m.instructions) {
+                if (i instanceof org.objectweb.asm.tree.MethodInsnNode call && call.owner.equals(owner) && call.name.equals("mcc$arrival")) return true;
+            }
+        }
+        return false;
     }
 
     @Test

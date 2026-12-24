@@ -2891,7 +2891,7 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     }
 
     /**
-     * Forge: moves to another dimension and lets the teleporter place the entity there (a vanilla teleporter keeps the position, as
+     * Forge: moves to another dimension and lets the teleporter place the entity there (a vanilla teleporter keeps the arrival, as
      * the modern game's own portal logic does the placing for vanilla travel).
      */
     public Entity changeDimension(int dimension, legacyconnector.v1_12_2.net.minecraftforge.common.util.ITeleporter teleporter) {
