@@ -677,7 +677,7 @@
     "TextureAtlasHolderLegacySpritesMixin",
     "ClientPacketListenerCommands1192Mixin", "ClientPacketListenerChat1165Mixin",
     "ClientPacketListenerPayload1201Mixin",
-    "ClientEffectStrength1201Mixin", "ClientPacketListenerClientFactory1201Mixin",
+    "ClientEffectStrength1201Mixin", "SelectionListScrollbar1201Mixin", "ClientPacketListenerClientFactory1201Mixin",
     "ClientPayloadHandlerClientFactory1201Mixin",
     "PanoramaRenderer1201Mixin",
     "LogoEdition1201Mixin",
