@@ -1698,7 +1698,7 @@ public abstract class Entity implements ICommandSender {
 
     /** Ticks before the entity can use a portal again: 900 in 1.7.10 (the modern game's 300 came later), 10 for players. */
     public int getPortalCooldown() {
-        return 900;
+        return 300;
     }
 
     /** Pushes the entity out of the blocks it is stuck in; true when it moved (the base asks the modern game to do it for a hosted entity). */

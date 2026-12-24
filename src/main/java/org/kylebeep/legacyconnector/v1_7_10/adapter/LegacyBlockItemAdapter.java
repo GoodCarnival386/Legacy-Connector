@@ -57,6 +57,7 @@ public class LegacyBlockItemAdapter extends BlockItem implements LegacyItemHolde
 
     @Override
     public InteractionResult useOn(UseOnContext context) {
+        if (!ItemCallbacks.placeOnSide(binding.legacy(), context)) return InteractionResult.PASS;
         return ItemCallbacks.useOn(binding.legacy(), context, false);
     }
 

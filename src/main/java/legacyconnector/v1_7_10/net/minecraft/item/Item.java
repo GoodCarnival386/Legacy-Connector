@@ -555,7 +555,7 @@ public class Item {
     }
 
     public boolean canItemEditBlocks() {
-        return false;
+        return true;
     }
 
     public boolean isRepairable() {

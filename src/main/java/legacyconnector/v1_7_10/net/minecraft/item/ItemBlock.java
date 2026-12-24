@@ -117,8 +117,24 @@ public class ItemBlock extends Item {
         return true;
     }
 
+    /** Whether the block could go where the click points; the client asked it before it used the item, and did nothing on a no. */
     public boolean func_150936_a(World world, int x, int y, int z, int side, EntityPlayer player, ItemStack stack) {
-        return true;
+        legacyconnector.v1_7_10.net.minecraft.block.Block clicked = world.getBlock(x, y, z);
+        if (clicked == legacyconnector.v1_7_10.net.minecraft.init.Blocks.snow_layer) {
+            side = 1;
+        } else if (clicked != legacyconnector.v1_7_10.net.minecraft.init.Blocks.vine && clicked != legacyconnector.v1_7_10.net.minecraft.init.Blocks.tallgrass
+                && clicked != legacyconnector.v1_7_10.net.minecraft.init.Blocks.deadbush && !clicked.isReplaceable(world, x, y, z)) {
+            switch (side) {
+                case 0 -> --y;
+                case 1 -> ++y;
+                case 2 -> --z;
+                case 3 -> ++z;
+                case 4 -> --x;
+                case 5 -> ++x;
+                default -> { }
+            }
+        }
+        return world.canPlaceEntityOnSide(blockInstance, x, y, z, false, side, null, stack);
     }
 
     @Override
