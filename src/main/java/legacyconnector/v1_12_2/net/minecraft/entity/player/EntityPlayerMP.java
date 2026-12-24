@@ -582,4 +582,46 @@ public class EntityPlayerMP extends EntityPlayer implements legacyconnector.v1_1
         var sp = mcc$serverPlayer();
         if (sp != null) sp.initInventoryMenu();
     }
+
+    private static final org.kylebeep.legacyconnector.v1_12_2.entity.ModernField1122 mcc$SEEN_CREDITS =
+            new org.kylebeep.legacyconnector.v1_12_2.entity.ModernField1122(net.minecraft.server.level.ServerPlayer.class, "seenCredits");
+
+    /**
+     * The server player's own keys beside those of every player; the layer's own save leaves them to the modern player. {@code RootVehicle}, which only
+     * the login read, is not among them.
+     */
+    @Override
+    public void writeEntityToNBT(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound tag) {
+        super.writeEntityToNBT(tag);
+        var sp = mcc$serverPlayer();
+        if (sp == null || mcc$ownTag(tag)) return;
+        tag.setInteger("playerGameType", sp.gameMode.getGameModeForPlayer().getId());
+        tag.setBoolean("seenCredits", mcc$SEEN_CREDITS.getBoolean(sp));
+        var entered = getEnteredNetherPosition();
+        if (entered != null) {
+            var at = new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound();
+            at.setDouble("x", entered.x);
+            at.setDouble("y", entered.y);
+            at.setDouble("z", entered.z);
+            tag.setTag("enteredNetherPosition", at);
+        }
+        var book = getRecipeBook();
+        if (book != null) tag.setTag("recipeBook", book.write());
+    }
+
+    @Override
+    public void readEntityFromNBT(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound tag) {
+        super.readEntityFromNBT(tag);
+        var sp = mcc$serverPlayer();
+        if (sp == null || mcc$ownTag(tag)) return; // the layer's own load applies the game mode itself
+        org.kylebeep.legacyconnector.core.LegacyPlayerGameType.apply(sp, tag.mcc$modern());
+        if (tag.hasKey("enteredNetherPosition", 10)) {
+            var at = tag.getCompoundTag("enteredNetherPosition");
+            net.neoforged.fml.util.ObfuscationReflectionHelper.setPrivateValue(net.minecraft.server.level.ServerPlayer.class, sp,
+                    new net.minecraft.world.phys.Vec3(at.getDouble("x"), at.getDouble("y"), at.getDouble("z")), "enteredNetherPosition");
+        }
+        mcc$SEEN_CREDITS.setBoolean(sp, tag.getBoolean("seenCredits"));
+        var book = getRecipeBook();
+        if (book != null && tag.hasKey("recipeBook", 10)) book.read(tag.getCompoundTag("recipeBook"));
+    }
 }

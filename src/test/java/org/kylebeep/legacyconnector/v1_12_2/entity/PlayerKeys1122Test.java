@@ -6,14 +6,19 @@ import com.mojang.authlib.GameProfile;
 import java.util.Map;
 import java.util.UUID;
 import legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer;
+import legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayerMP;
 import legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.kylebeep.legacyconnector.AServerPlayer;
+import org.kylebeep.legacyconnector.Allocated;
 import org.kylebeep.legacyconnector.BlocksLevel;
 import org.kylebeep.legacyconnector.GameForTests;
 
@@ -117,4 +122,39 @@ class PlayerKeys1122Test {
         new View(new APlayer(BlocksLevel.of(Map.of()))).mcc$writeEntityToNBT(tag);
         for (String key : new String[] {"Inventory", "XpLevel", "EnderItems", "Score", "foodLevel"}) assertFalse(tag.hasKey(key), key);
     }
+
+    @Test
+    void aServerPlayersGameModeComesBack() throws ReflectiveOperationException {
+        var creative = AServerPlayer.of(BlocksLevel.of(Map.of()), GameType.CREATIVE);
+        Allocated.set(creative, ServerPlayer.class, "recipeBook", new net.minecraft.stats.ServerRecipeBook());
+        Allocated.set(creative, ServerPlayer.class, "enteredNetherPosition", new net.minecraft.world.phys.Vec3(1.5D, 64.0D, -7.25D));
+        SEEN_CREDITS.setBoolean(creative, true);
+        var tag = new NBTTagCompound();
+        new EntityPlayerMP(creative).writeEntityToNBT(tag);
+        assertEquals(1, tag.getInteger("playerGameType"));
+        var back = AServerPlayer.of(BlocksLevel.of(Map.of()), GameType.SURVIVAL);
+        new EntityPlayerMP(back).readEntityFromNBT(tag);
+        assertEquals(GameType.CREATIVE, back.gameMode.getGameModeForPlayer());
+        assertEquals(1, back.modeSet);
+        assertTrue(SEEN_CREDITS.getBoolean(back));
+        var entered = new EntityPlayerMP(back).getEnteredNetherPosition();
+        assertEquals(1.5D, entered.x);
+        assertEquals(64.0D, entered.y);
+        assertEquals(-7.25D, entered.z);
+        assertTrue(tag.hasKey("recipeBook", 10));
+    }
+
+    /** The layer's own save has the mode from the modern player, and its load applies it itself. */
+    @Test
+    void theLayersOwnSaveLeavesTheGameModeAlone() throws ReflectiveOperationException {
+        var player = AServerPlayer.of(BlocksLevel.of(Map.of()), GameType.CREATIVE);
+        var tag = new NBTTagCompound();
+        new EntityPlayerMP(player).mcc$writeEntityToNBT(tag);
+        assertFalse(tag.hasKey("playerGameType"));
+        tag.setInteger("playerGameType", 2);
+        new EntityPlayerMP(player).mcc$readEntityFromNBT(tag);
+        assertEquals(0, player.modeSet);
+    }
+
+    private static final ModernField1122 SEEN_CREDITS = new ModernField1122(ServerPlayer.class, "seenCredits");
 }

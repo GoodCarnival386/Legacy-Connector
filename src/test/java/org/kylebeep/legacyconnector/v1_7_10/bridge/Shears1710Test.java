@@ -83,4 +83,19 @@ class Shears1710Test {
     void anotherToolTakesNothing() throws Exception {
         assertTrue(broken(new ItemStack(Items.DIAMOND_AXE)).added.isEmpty());
     }
+
+    /** ForgeHooks.onBlockBreakEvent only posted the event: a mod that asks with it breaks nothing yet. */
+    @Test
+    void aModThatOnlyAsksGetsNoDrops() throws Exception {
+        var f = legacyconnector.v1_7_10.net.minecraftforge.common.ForgeHooks.class.getDeclaredField("mcc$legacyBreakDepth");
+        f.setAccessible(true);
+        @SuppressWarnings("unchecked")
+        var depth = (ThreadLocal<Integer>) f.get(null);
+        depth.set(1);
+        try {
+            assertTrue(broken(new ItemStack(Items.SHEARS)).added.isEmpty());
+        } finally {
+            depth.set(0);
+        }
+    }
 }
