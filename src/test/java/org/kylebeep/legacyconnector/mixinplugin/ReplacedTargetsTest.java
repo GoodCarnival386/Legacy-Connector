@@ -9,6 +9,7 @@ import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.tree.AnnotationNode;
@@ -38,6 +39,18 @@ class ReplacedTargetsTest {
         ReplacedTargets.Plan plan = plan(mod(999, method(OVERWRITE, "absorb", "(I)F")), layer(1100, hook("Lgame/Living;absorb(I)F")));
         assertTrue(plan.priorities().isEmpty());
         assertEquals(1, plan.optional().size());
+    }
+
+    /** A mod's handler may bear the name of the hooked method and name its target by {@code @Desc}; a method of another shape is only added. */
+    @Test
+    void aHandlerOfTheSameNameReplacesNothing() {
+        MethodNode handler = method(INJECT, "absorb", "(Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfo;)V");
+        handler.visibleAnnotations.get(0).values = List.of("target", List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/Desc;")));
+        for (MethodNode m : List.of(handler, method(null, "absorb", "(J)F"))) {
+            ReplacedTargets.Plan plan = plan(mod(999, m), layer(1100, hook("absorb")));
+            assertTrue(plan.priorities().isEmpty());
+            assertTrue(plan.optional().isEmpty());
+        }
     }
 
     @Test
@@ -109,7 +122,7 @@ class ReplacedTargetsTest {
         System.setOut(new PrintStream(log, true, StandardCharsets.UTF_8));
         try {
             for (int i = 0; i < 3; i++) {
-                targets.prepare("game/Living", mixins);
+                targets.prepare(new ClassNode(), mixins);
                 assertFalse(targets.restore());
             }
         } finally {
@@ -128,7 +141,7 @@ class ReplacedTargetsTest {
     }
 
     private static ReplacedTargets.Plan plan(ReplacedTargets.Entry... mixins) {
-        return ReplacedTargets.plan(List.of(mixins));
+        return ReplacedTargets.plan(List.of(mixins), Set.of("absorb(I)F"));
     }
 
     private static ReplacedTargets.Entry layer(int priority, MethodNode... methods) {

@@ -584,7 +584,7 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
                 }
                 // a translated mod's local captures must see every local in scope (Mixin miscounts CHOP frames: LocalCaptureFrames)
                 LocalCaptureFrames.prepare(context.getClassInfo(), context.getClassNode(), capturing);
-                replacedTargets.prepare(name, mixins);
+                replacedTargets.prepare(context.getClassNode(), mixins);
                 if (mixins.size() != before) {
                     System.out.println("[LegacyConnector] skipped " + (before - mixins.size()) + " unrelated mixin(s) on "
                             + (legacy ? "legacy" : "non-legacy") + " class " + name.replace('/', '.'));

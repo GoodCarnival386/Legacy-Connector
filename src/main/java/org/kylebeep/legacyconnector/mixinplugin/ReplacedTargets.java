@@ -4,6 +4,7 @@ import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -39,7 +40,8 @@ final class ReplacedTargets {
 
     private static final Set<String> NOT_MERGED = Set.of("Lorg/spongepowered/asm/mixin/Shadow;", "Lorg/spongepowered/asm/mixin/gen/Accessor;", "Lorg/spongepowered/asm/mixin/gen/Invoker;");
 
-    static Plan plan(List<Entry> mixins) {
+    /** @param own the methods the class has itself ({@code name + desc}): only those are replaced, any other a mixin merely adds */
+    static Plan plan(List<Entry> mixins, Set<String> own) {
         Map<Integer, Integer> raised = new LinkedHashMap<>();
         List<AnnotationNode> optional = new ArrayList<>();
         List<String> notes = new ArrayList<>();
@@ -78,7 +80,7 @@ final class ReplacedTargets {
                         if (above || e.layer()) rules.add(new Above(by, i, 1));
                         if (!e.layer()) continue;
                         if (!above) clash = true;
-                        if (!other.layer() && !(above && Integer.valueOf(0).equals(value(a, "require")))) { // else it stands there already, and may miss
+                        if (!other.layer() && own.contains(target.getKey()) && !(above && Integer.valueOf(0).equals(value(a, "require")))) { // else it stands there already, and may miss
                             optional.add(a);
                             notes.add(e.name() + "." + m.name + ": " + other.name() + " (priority " + other.priority() + ") replaces " + target.getKey());
                         }
@@ -138,7 +140,9 @@ final class ReplacedTargets {
     /** Whether Mixin puts the method into the class: not a handler, a shadow, an accessor or a constructor. */
     private static boolean merged(MethodNode m) {
         if (m.name.startsWith("<") || (m.access & (Opcodes.ACC_ABSTRACT | Opcodes.ACC_SYNTHETIC)) != 0) return false;
-        for (AnnotationNode a : HandlerAnnotations.of(m)) if (NOT_MERGED.contains(a.desc) || !selectors(a).isEmpty()) return false;
+        for (AnnotationNode a : HandlerAnnotations.of(m)) {
+            if (NOT_MERGED.contains(a.desc) || !selectors(a).isEmpty() || value(a, "target") != null) return false; // an injector may name its target by @Desc
+        }
         return true;
     }
 
@@ -207,7 +211,7 @@ final class ReplacedTargets {
     private final Map<AnnotationNode, List<Object>> oldValues = new IdentityHashMap<>();
 
     /** Before the mixins of a class apply; {@code mixins}: the sorted set Mixin applies. Never fails: a Mixin whose fields read otherwise switches the feature off. */
-    void prepare(String target, Collection<?> mixins) {
+    void prepare(ClassNode target, Collection<?> mixins) {
         if (off) return;
         try {
             if (restore()) sortAgain(mixins);
@@ -249,7 +253,7 @@ final class ReplacedTargets {
         System.out.println("[LegacyConnector] the layer cannot adjust its hooks to methods that mods replace, this Mixin keeps its mixins otherwise: " + e);
     }
 
-    private void raise(String target, List<Object> infos) throws ReflectiveOperationException {
+    private void raise(ClassNode target, List<Object> infos) throws ReflectiveOperationException {
         if (priority == null) {
             Class<?> info = infos.get(0).getClass();
             state = field(info, "state");
@@ -263,7 +267,9 @@ final class ReplacedTargets {
             if (s == null) return;
             entries.add(new Entry(m.getClassName(), MixinSelfCheck.CONFIGS.contains(m.getConfig().getName()), m.getPriority(), (ClassNode) stateNode.get(s)));
         }
-        Plan plan = plan(entries);
+        Set<String> own = new HashSet<>();
+        for (MethodNode m : target.methods) own.add(m.name + m.desc);
+        Plan plan = plan(entries, own);
         for (AnnotationNode a : plan.optional()) {
             if (oldValues.containsKey(a)) continue;
             List<Object> values = new ArrayList<>(a.values);
@@ -279,7 +285,7 @@ final class ReplacedTargets {
             oldPriorities.put(info, entries.get(e.getKey()).priority());
             priority.set(info, e.getValue());
         }
-        for (String note : plan.notes()) System.out.println("[LegacyConnector] hook of the layer on " + target.replace('/', '.') + " applies as far as a mod's own body has its place: " + note);
+        for (String note : plan.notes()) System.out.println("[LegacyConnector] hook of the layer on " + target.name.replace('/', '.') + " applies as far as a mod's own body has its place: " + note);
     }
 
     private static Field field(Class<?> owner, String name) throws ReflectiveOperationException {
