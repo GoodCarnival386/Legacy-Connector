@@ -324,8 +324,9 @@ public final class BackportWorlds {
             String color = DyeColor.byId(tile.getInt("Base")).getName(); // 0 is white, as the wool it is made of
             int meta = state.getValue(BannerBlock.ROTATION);
             if (!tile.contains("IsStanding") || tile.getBoolean("IsStanding")) return block(color + "_banner").setValue(BannerBlock.ROTATION, meta);
-            Direction side = Direction.from3DDataValue(meta);
-            return block(color + "_wall_banner").setValue(WallBannerBlock.FACING, side.getAxis().isHorizontal() ? side : Direction.NORTH);
+            // the mod's renderer turns the cloth for 2, 4 and 5; any other value shows as 3 does
+            Direction side = meta == 2 || meta == 4 || meta == 5 ? Direction.from3DDataValue(meta) : Direction.SOUTH;
+            return block(color + "_wall_banner").setValue(WallBannerBlock.FACING, side);
         }
         if (state.getBlock() instanceof BeehiveBlock) return state.setValue(BeehiveBlock.HONEY_LEVEL, Math.clamp(tile.getInt("honeyLevel"), 0, 5));
         return state;

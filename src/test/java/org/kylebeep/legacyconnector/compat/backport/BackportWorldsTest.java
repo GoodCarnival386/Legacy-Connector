@@ -184,7 +184,7 @@ class BackportWorldsTest {
 
     @Test
     void bannersTakeTheirColourAndWallFromTheTile() {
-        CompoundTag chunk = chunk(Map.of("0,0,0", "etfuturum:banner:9", "1,0,0", "etfuturum:banner:4", "2,0,0", "etfuturum:banner:2"));
+        CompoundTag chunk = chunk(Map.of("0,0,0", "etfuturum:banner:9", "1,0,0", "etfuturum:banner:4", "2,0,0", "etfuturum:banner:2", "3,0,0", "etfuturum:banner:8"));
         CompoundTag standing = new CompoundTag(), wall = new CompoundTag(), white = new CompoundTag(), layer = new CompoundTag();
         standing.putInt("Base", 14);
         standing.putBoolean("IsStanding", true);
@@ -200,10 +200,12 @@ class BackportWorldsTest {
         tile(chunk, 0, 0, 0, standing);
         tile(chunk, 1, 0, 0, wall);
         tile(chunk, 2, 0, 0, white);
+        tile(chunk, 3, 0, 0, white.copy());
         BackportWorlds.chunk(chunk, registries);
         is("red_banner[rotation=9]", read(chunk).get(0, 0, 0));
         is("blue_wall_banner[facing=west]", read(chunk).get(1, 0, 0));
         is("white_wall_banner[facing=north]", read(chunk).get(2, 0, 0));
+        is("white_wall_banner[facing=south]", read(chunk).get(3, 0, 0));
         CompoundTag made = at(chunk, 48, 64, -32);
         assertEquals("minecraft:banner", made.getString("id"));
         assertEquals("minecraft:creeper", made.getList("patterns", Tag.TAG_COMPOUND).getCompound(0).getString("pattern"));
