@@ -1,59 +1,137 @@
 package org.kylebeep.legacyconnector.v1_10_2.bridge;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import legacyconnector.v1_12_2.net.minecraft.item.Item;
 import legacyconnector.v1_12_2.net.minecraft.item.ItemStack;
 import legacyconnector.v1_12_2.net.minecraft.util.EnumHand;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.Items;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import testmod1122.ClickingPlayer;
+import org.kylebeep.legacyconnector.Allocated;
+import org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122;
+import org.kylebeep.legacyconnector.v1_12_2.entity.LiveStacks1122;
+import testmod1122.HandedPlayer;
 
-/** {@code EntityPlayer.interact(entity, stack, hand)} up to 1.10.2: the click is made with the stack passed. */
+/** {@code EntityPlayer.interact(entity, stack, hand)} up to 1.10.2: the click is made with the stack passed. The player's hand is a real slot of the game. */
 class InteractWithStack1102Test {
+    private ServerPlayer game;
+    private HandedPlayer player;
+    private net.minecraft.world.item.ItemStack held;
+
     @BeforeAll
     static void boot() {
         org.kylebeep.legacyconnector.GameForTests.boot();
     }
 
-    private static ItemStack stick() {
-        return new ItemStack(Item.getByNameOrId("minecraft:stick"));
+    @BeforeEach
+    void aPlayerWithFourSticks() throws Exception {
+        game = Allocated.of(ServerPlayer.class);
+        var level = Allocated.of(net.minecraft.server.level.ServerLevel.class);
+        Allocated.set(game, net.minecraft.world.entity.Entity.class, "level", level);
+        Allocated.set(game, net.minecraft.world.entity.player.Player.class, "inventory", new Inventory(game));
+        var firstTick = net.minecraft.world.entity.Entity.class.getDeclaredField("firstTick"); // changes of the hand make no sound yet
+        firstTick.setAccessible(true);
+        firstTick.setBoolean(game, true);
+        held = new net.minecraft.world.item.ItemStack(Items.STICK, 4);
+        game.getInventory().items.set(0, held);
+        player = Allocated.of(HandedPlayer.class);
+        player.mcc$entity = game;
+    }
+
+    private net.minecraft.world.item.ItemStack inHand() {
+        return game.getItemInHand(InteractionHand.MAIN_HAND);
+    }
+
+    private void click(ItemStack stack) {
+        // on a thread of the server, as in the game: the stacks handed out are written back by side
+        java.util.concurrent.FutureTask<Object> click = new java.util.concurrent.FutureTask<>(() -> Redirects1102.interact(player, null, stack, EnumHand.MAIN_HAND));
+        net.neoforged.fml.util.thread.SidedThreadGroups.SERVER.newThread(click).start();
+        try {
+            click.get();
+        } catch (java.util.concurrent.ExecutionException e) {
+            throw new AssertionError(e.getCause());
+        } catch (InterruptedException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static ItemStack apples(int count) {
+        return new ItemStack(Item.getByNameOrId("minecraft:apple"), count);
     }
 
     @Test
-    void theHeldStackIsClickedWithAsItIs() throws Exception {
-        ItemStack held = stick();
-        ClickingPlayer p = ClickingPlayer.of(held);
-        Redirects1102.interact(p, null, held, EnumHand.MAIN_HAND);
-        assertSame(held, p.seen);
-        assertSame(held, p.held);
+    void theHeldStackIsClickedWithAsItIs() {
+        player.click = () -> inHand().shrink(1);
+        click(player.getHeldItem(EnumHand.MAIN_HAND));
+        assertSame(held, inHand());
+        assertEquals(3, held.getCount());
+    }
+
+    /** An item hook hands the mod another object for the held stack than the slot does; what the click used up stays used up. */
+    @Test
+    void anotherObjectOfTheHeldStackIsTheHeldStack() {
+        ItemStack hooks = Stacks1122.view(held);
+        player.click = () -> inHand().shrink(1);
+        click(hooks);
+        assertSame(held, inHand());
+        assertEquals(3, held.getCount());
+        assertEquals(3, hooks.getCount());
     }
 
     @Test
-    void anotherStackIsInTheHandForTheClickOnly() throws Exception {
-        ItemStack held = stick(), passed = stick();
-        ClickingPlayer p = ClickingPlayer.of(held);
-        Redirects1102.interact(p, null, passed, EnumHand.MAIN_HAND);
-        assertSame(passed, p.seen);
-        assertSame(held, p.held);
+    void anotherStackIsInTheHandForTheClickOnly() {
+        ItemStack passed = apples(2);
+        player.click = () -> {
+            assertSame(Items.APPLE, inHand().getItem());
+            inHand().shrink(1);
+        };
+        click(passed);
+        assertSame(held, inHand());
+        assertEquals(4, held.getCount());
+        assertEquals(1, passed.getCount(), "the click took one of it");
+    }
+
+    /** A hosted mob writes the slots back when it was clicked: the hand answers a new object after that. */
+    @Test
+    void theHeldStackSurvivesAWriteBack() {
+        ItemStack passed = apples(2);
+        player.click = () -> {
+            player.getHeldItem(EnumHand.MAIN_HAND).shrink(1);
+            LiveStacks1122.flushAll();
+        };
+        click(passed);
+        assertSame(held, inHand());
+        assertEquals(1, passed.getCount());
     }
 
     @Test
-    void whatTheEntityPutInTheHandStays() throws Exception {
-        ItemStack given = stick();
-        ClickingPlayer p = ClickingPlayer.of(stick());
-        p.click = s -> given;
-        Redirects1102.interact(p, null, stick(), EnumHand.MAIN_HAND);
-        assertSame(given, p.held);
+    void aStackThatIsUsedUpLeavesTheHeldOne() {
+        ItemStack passed = apples(1);
+        player.click = () -> inHand().shrink(1);
+        click(passed);
+        assertSame(held, inHand());
+        assertTrue(passed.isEmpty());
     }
 
     @Test
-    void noStackIsAnEmptyHand() throws Exception {
-        ItemStack held = stick();
-        ClickingPlayer p = ClickingPlayer.of(held);
-        Redirects1102.interact(p, null, null, EnumHand.MAIN_HAND);
-        assertTrue(p.seen.isEmpty());
-        assertSame(held, p.held);
+    void whatTheEntityPutInTheHandStays() {
+        var given = new net.minecraft.world.item.ItemStack(Items.MILK_BUCKET);
+        player.click = () -> game.setItemInHand(InteractionHand.MAIN_HAND, given);
+        click(apples(1));
+        assertSame(given, inHand());
+    }
+
+    @Test
+    void noStackIsAnEmptyHand() {
+        player.click = () -> assertTrue(inHand().isEmpty());
+        click(null);
+        assertSame(held, inHand());
     }
 }

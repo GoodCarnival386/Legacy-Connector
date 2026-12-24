@@ -509,18 +509,28 @@ public final class Redirects1102 {
     /**
      * {@code player.interact(entity, stack, hand)}: the click was made with the stack passed, 1.12's {@code interactOn} takes the held one. A stack that is not
      * the held one is in the hand for the call; what the entity put there instead (a filled bucket) stays. Unlike 1.10.2, listeners see the passed stack as the held one,
-     * a passed stack that is used up leaves the held one in the hand, and in creative its count is restored too.
+     * and in creative its count is restored too. The game's stacks are compared, not the legacy objects: one stack may have several of those (an item hook's and the slot's),
+     * and the hosted mob that is clicked writes the slots back, after which the hand answers a new one. The passed object stands for the stack in the hand
+     * during the call, so it holds what the click left of it.
      */
     public static legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult interact(Object player, legacyconnector.v1_12_2.net.minecraft.entity.Entity entity, ItemStack stack, EnumHand hand) {
         EntityPlayer p = (EntityPlayer) player;
-        ItemStack held = p.getHeldItem(hand), used = in(stack);
-        if (used == held || used.isEmpty() && held.isEmpty()) return p.interactOn(entity, hand);
-        p.setHeldItem(hand, used);
+        ItemStack used = in(stack);
+        if (used == p.getHeldItem(hand)) return p.interactOn(entity, hand);
+        var modern = p.mcc$player();
+        var side = hand == EnumHand.OFF_HAND ? net.minecraft.world.InteractionHand.OFF_HAND : net.minecraft.world.InteractionHand.MAIN_HAND;
+        org.kylebeep.legacyconnector.v1_12_2.entity.LiveStacks1122.flushAll(); // what the mod changed in the held stack is in the slot
+        var held = modern.getItemInHand(side);
+        var passed = org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.toModernLive(used);
+        if (passed == held || passed.isEmpty() && held.isEmpty()) return p.interactOn(entity, hand);
+        if (!passed.isEmpty() && used.mcc$backing() != passed) org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.bind(used, passed);
+        modern.setItemInHand(side, passed);
         try {
             return p.interactOn(entity, hand);
         } finally {
-            ItemStack after = p.getHeldItem(hand);
-            if (after == used || after.isEmpty()) p.setHeldItem(hand, held);
+            org.kylebeep.legacyconnector.v1_12_2.entity.LiveStacks1122.flushAll();
+            var after = modern.getItemInHand(side);
+            if (after == passed || after.isEmpty()) modern.setItemInHand(side, held);
         }
     }
 
