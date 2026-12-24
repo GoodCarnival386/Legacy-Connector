@@ -274,7 +274,7 @@ public abstract class WorldProvider {
     }
 
     public boolean shouldMapSpin(String entity, double x, double z, double rotation) {
-        return dimensionId < 0 || dimensionId > 1;
+        return dimensionId < 0;
     }
 
     public int getRespawnDimension(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayerMP player) {
