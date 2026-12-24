@@ -41,6 +41,8 @@ public final class PlainKinds1122 {
             return this;
         }
 
+        @Override public long getSeed() { return 1; }
+        @Override public legacyconnector.v1_12_2.net.minecraft.world.chunk.IChunkProvider getChunkProvider() { return null; }
         public void put(BlockPos pos, IBlockState state) { states.put(pos, state); }
 
         @Override public IBlockState getBlockState(BlockPos pos) { return states.getOrDefault(pos, Blocks.AIR.getDefaultState()); }

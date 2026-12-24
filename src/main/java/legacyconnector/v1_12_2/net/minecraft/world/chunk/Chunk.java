@@ -386,10 +386,35 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
         return false;
     }
 
+    /**
+     * Decorates this chunk and the neighbours that were waiting for it: a chunk is decorated once the chunks to its east, south and south-east
+     * are there. The game decorates its own chunks; mods call this for chunks of worlds and generators of their own.
+     */
     public void populate(IChunkProvider provider, legacyconnector.v1_12_2.net.minecraft.world.gen.IChunkGenerator generator) {
+        Chunk north = provider.getLoadedChunk(x, z - 1);
+        Chunk east = provider.getLoadedChunk(x + 1, z);
+        Chunk south = provider.getLoadedChunk(x, z + 1);
+        Chunk west = provider.getLoadedChunk(x - 1, z);
+        if (east != null && south != null && provider.getLoadedChunk(x + 1, z + 1) != null) populate(generator);
+        if (west != null && south != null && provider.getLoadedChunk(x - 1, z + 1) != null) west.populate(generator);
+        if (north != null && east != null && provider.getLoadedChunk(x + 1, z - 1) != null) north.populate(generator);
+        if (north != null && west != null) {
+            Chunk northWest = provider.getLoadedChunk(x - 1, z - 1);
+            if (northWest != null) northWest.populate(generator);
+        }
     }
 
+    /** 1.12.2 noted here that a chunk was decorated in {@code checkLight}; the layer has no light pass of its own, so it is noted before the call. */
     public void populate(legacyconnector.v1_12_2.net.minecraft.world.gen.IChunkGenerator generator) {
+        if (isTerrainPopulated()) {
+            if (generator.generateStructures(this, x, z)) markDirty();
+            return;
+        }
+        setTerrainPopulated(true);
+        checkLight();
+        generator.populate(x, z);
+        legacyconnector.v1_12_2.net.minecraftforge.fml.common.registry.GameRegistry.generateWorld(x, z, world, generator, world.getChunkProvider());
+        markDirty();
     }
 
     public BlockPos getPrecipitationHeight(BlockPos pos) {
