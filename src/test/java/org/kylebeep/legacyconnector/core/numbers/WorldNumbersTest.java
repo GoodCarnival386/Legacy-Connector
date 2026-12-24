@@ -81,9 +81,9 @@ class WorldNumbersTest {
         assertEquals(20005, w.modern(5));
         assertEquals(35000, w.modern(15000), "above 32767 too");
         assertEquals(4097, w.modern(45535), "65535 is no number");
-        assertEquals(423, w.modern(9), "a block's item below 4096");
-        assertEquals(-10, w.at(423));
-        assertEquals(-10, w.at(20009), "and still found by its old one");
+        assertEquals(20009, w.modern(9), "a block's item too, which has one below 4096 in a new world");
+        assertEquals(-10, w.at(20009));
+        assertEquals(0, w.at(423));
         WorldNumbers again = build(List.of(slab, own("a:x", 4096)), w.saved(), false);
         assertEquals(-10, again.at(20009));
         assertEquals(35000, again.saved().numbers().get("m:far"));

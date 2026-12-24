@@ -107,7 +107,12 @@ public final class Platform1122 implements LegacyPlatform {
     }
 
     @Override
-    public java.util.List<? extends org.kylebeep.legacyconnector.core.numbers.SavedNumbers.Lane> savedNumbers() {
+    public void loaded() {
+        savedNumbers().getFirst().loaded();
+    }
+
+    @Override
+    public java.util.List<org.kylebeep.legacyconnector.v1_12_2.bridge.Numbers1122> savedNumbers() {
         return java.util.List.of(new org.kylebeep.legacyconnector.v1_12_2.bridge.Numbers1122(event -> {
             for (LegacyModRecord mod : LegacyMods.ordered()) {
                 if (!"1.12.2".equals(mod.version) || mod.instance == null || !(mod.platformData instanceof LegacyModContainer1122)) continue;

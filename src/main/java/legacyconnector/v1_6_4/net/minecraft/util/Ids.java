@@ -36,6 +36,8 @@ public final class Ids {
         java.util.Map<Object, Integer> start;
         /** What the open world says of them, null while there is none. */
         World world;
+        /** The same claims while mods load, numbered as builds did before worlds kept their numbers ({@link Ids#earlier}). Done with the first world. */
+        IdRegistry earlier;
     }
 
     /** An open world's finished tables. */
@@ -181,6 +183,7 @@ public final class Ids {
             space.blocks = b;
             space.items = it;
             space.registry = r;
+            space.earlier = r.copy().logTo(message -> {});
             // chunk generators that work on block ids (MapGenBase.recursiveGenerate with a byte[]) read the same tables
             legacyconnector.v1_7_10.net.minecraft.world.gen.MapGenBase.mcc$blockById = Ids::block;
             legacyconnector.v1_7_10.net.minecraft.world.gen.MapGenBase.mcc$idOfBlock = Ids::claimedBlockId;
@@ -215,6 +218,40 @@ public final class Ids {
         return out;
     }
 
+    /**
+     * The numbers a build from before worlds kept them gave while mods loaded: what no mod gave one took the highest free number the moment it was first
+     * asked for, and a mod's own whose number was taken by then went elsewhere. {@code chosen}: the layer's own choices, or those of the mods' own that
+     * stand elsewhere today. What was asked for later depended on the play.
+     */
+    public static synchronized java.util.Map<Object, Integer> earlier(String version, boolean chosen) {
+        Space s = space(version);
+        var out = new java.util.IdentityHashMap<Object, Integer>();
+        if (s.earlier == null) return out;
+        var start = started(version);
+        for (IdRegistry.Kind kind : new IdRegistry.Kind[] {IdRegistry.Kind.BLOCK, IdRegistry.Kind.ITEM}) {
+            for (int id = 1; id < kind.size; id++) {
+                Object o = s.earlier.get(kind, id);
+                if (o == null || o instanceof Block != (kind == IdRegistry.Kind.BLOCK)) continue;
+                if (start.containsKey(o) ? chosen : !chosen && s.registry.idOf(kind, o) >= 0 && s.registry.idOf(kind, o) != id) out.put(o, id);
+            }
+        }
+        return out;
+    }
+
+    /** A claim the way builds made it before worlds kept their numbers; {@code instead}: what a mod cleared the place of. */
+    private static void claimEarlier(IdRegistry.Kind kind, Object o, int requested, Object instead) {
+        IdRegistry r = current.earlier;
+        if (r == null || current.start != null || current.world != null || r.idOf(kind, o) >= 0) return;
+        if (instead != null && r.idOf(kind, instead) >= 0) r.release(kind, r.idOf(kind, instead));
+        if (kind == IdRegistry.Kind.BLOCK) r.claimBlock(o, requested, "");
+        else r.claimItem(o, requested, "");
+    }
+
+    private static void claimEarlierBlocksItem(Object block, Item item) {
+        IdRegistry r = current.earlier;
+        if (r != null && current.start == null && current.world == null && block != null && r.blockId(block) > 0) r.claimBlockItem(r.blockId(block), item);
+    }
+
     /** What the layer chose before any world was open. */
     public static synchronized java.util.Map<Object, Integer> started(String version) {
         Space s = space(version);
@@ -237,6 +274,7 @@ public final class Ids {
         s.items = old.items.clone();
         s.pendingItemBlocks.addAll(old.pendingItemBlocks);
         s.start = started(version);
+        s.earlier = old.earlier;
         for (Object o : old.chosen) drop(s, o);
         s.world = b == null ? null : new World(b, i);
         if (b != null) {
@@ -307,6 +345,7 @@ public final class Ids {
         IdRegistry r = reg();
         int id = r.blockId(block);
         if (id >= 0) return id;
+        claimEarlier(IdRegistry.Kind.BLOCK, block, -1, null);
         id = claimBlockInternal(block, r.isFreeId(IdRegistry.Kind.BLOCK, wanted) ? wanted : -1);
         if (id >= 0) current.chosen.add(block);
         return id;
@@ -316,6 +355,7 @@ public final class Ids {
         IdRegistry r = reg();
         int id = r.itemId(item);
         if (id >= 0) return id;
+        claimEarlier(IdRegistry.Kind.ITEM, item, -1, null);
         id = claimItemInternal(item, r.isFreeId(IdRegistry.Kind.ITEM, wanted) ? wanted : -1);
         if (id >= 0) current.chosen.add(item);
         return id;
@@ -324,6 +364,7 @@ public final class Ids {
     private static synchronized boolean claimBlocksItem(Item item, ItemBlock ib) {
         int blockId = reg().blockId(ib.mcc$block());
         if (blockId <= 0 || !registry.claimBlockItem(blockId, item)) return false;
+        claimEarlierBlocksItem(ib.mcc$block(), item);
         items[blockId] = item;
         return true;
     }
@@ -514,6 +555,7 @@ public final class Ids {
                 cleared = held;
             }
         }
+        claimEarlier(IdRegistry.Kind.BLOCK, block, requested, cleared);
         String owner = ownerLabel(block);
         String holder = requested > 0 ? registry.holderOf(IdRegistry.Kind.BLOCK, requested) : null;
         int id = registry.claimBlock(block, requested, owner);
@@ -545,6 +587,7 @@ public final class Ids {
             if (had >= 0 && had != id) continue; // the same block at two ids (a mod's alias): the table keeps its own id
             if (held != null) registry.release(IdRegistry.Kind.BLOCK, id);
             if (!registry.isFreeId(IdRegistry.Kind.BLOCK, id)) continue; // a reserved vanilla id without an object: nothing to take over
+            claimEarlier(IdRegistry.Kind.BLOCK, stored, id, held);
             registry.claimBlock(stored, id, ownerLabel(stored));
             pendingItemBlocks.add(id);
             if (held instanceof Block original && original != stored) org.kylebeep.legacyconnector.v1_6_4.bridge.BlockSwaps164.replaced(original, stored);
@@ -623,6 +666,7 @@ public final class Ids {
     private static void claimItemAt(Item item, int requested, IdRegistry r) {
         if (requested < blocks.length && r.isTaken(IdRegistry.Kind.BLOCK, requested) && item instanceof ItemBlock) {
             if (r.claimBlockItem(requested, item)) {
+                claimEarlierBlocksItem(r.block(requested), item);
                 items[requested] = item;
                 return;
             }
@@ -643,6 +687,12 @@ public final class Ids {
             }
         }
         String owner = ownerLabel(item);
+        if (cleared != null && item instanceof ItemBlock && requested < blocks.length && registry.isTaken(IdRegistry.Kind.BLOCK, requested)) {
+            if (current.earlier != null && current.earlier.itemId(cleared) >= 0) current.earlier.release(IdRegistry.Kind.ITEM, current.earlier.itemId(cleared));
+            claimEarlierBlocksItem(registry.block(requested), item);
+        } else {
+            claimEarlier(IdRegistry.Kind.ITEM, item, requested, cleared);
+        }
         String holder = requested > 0 ? registry.holderOf(IdRegistry.Kind.ITEM, requested) : null;
         // an ItemBlock put in place of a mod's ItemBlock keeps its block's id (the id is the block's, not a free item id)
         int id = cleared != null && item instanceof ItemBlock && requested < blocks.length && registry.isTaken(IdRegistry.Kind.BLOCK, requested)
@@ -696,8 +746,10 @@ public final class Ids {
             } catch (RuntimeException ignored) {
                 // not registered yet
             }
-            if (ib != null && registry.claimBlockItem(blockId, ib)) items[blockId] = ib;
-            else if (ib == null) still.add(blockId);
+            if (ib != null && registry.claimBlockItem(blockId, ib)) {
+                items[blockId] = ib;
+                claimEarlierBlocksItem(b, ib);
+            } else if (ib == null) still.add(blockId);
         }
         pendingItemBlocks.clear();
         pendingItemBlocks.addAll(still);

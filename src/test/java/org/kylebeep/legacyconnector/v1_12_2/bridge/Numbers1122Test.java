@@ -36,6 +36,8 @@ class Numbers1122Test {
     @AfterEach
     void start() {
         lane.use(null, false);
+        Registries1122.BLOCKS.mcc$forgetEarlier();
+        Registries1122.ITEMS.mcc$forgetEarlier();
         for (var name : added) {
             Registries1122.ITEMS.remove(name);
             Registries1122.BLOCKS.remove(name);
@@ -169,5 +171,80 @@ class Numbers1122Test {
         lane.use(lane.build(Map.of("item", saved("gone:thing", start)), false), false);
         assertNotEquals(start, Item.getIdFromItem(a));
         assertNull(Item.getItemById(start));
+    }
+
+    /** Builds from before the tables numbered everything, the game's own too, by its place in the registry. */
+    private static Map<String, Integer> places(legacyconnector.v1_12_2.net.minecraft.util.registry.RegistryNamespaced<ResourceLocation, ?> registry) {
+        Map<String, Integer> out = new java.util.LinkedHashMap<>();
+        for (var name : registry.getKeys()) out.put(name.toString(), out.size());
+        return out;
+    }
+
+    private void check(Map<String, Integer> blocks, Map<String, Integer> items) {
+        List<String> wrong = new ArrayList<>();
+        blocks.forEach((name, n) -> {
+            Block b = Block.REGISTRY.getObject(new ResourceLocation(name));
+            if (Block.getIdFromBlock(b) != n || Block.getBlockById(n) != b) wrong.add("block " + name + " " + n + " " + Block.getIdFromBlock(b));
+        });
+        items.forEach((name, n) -> {
+            Item i = Item.REGISTRY.getObject(new ResourceLocation(name));
+            if (Item.getIdFromItem(i) != n || Item.getItemById(n) != i) wrong.add("item " + name + " " + n + " " + Item.getIdFromItem(i));
+        });
+        assertEquals(List.of(), wrong);
+    }
+
+    @Test
+    void aWorldOfAnEarlierBuildKeepsTheNumbersItHad() {
+        assertNotNull(Blocks.STONE);
+        assertNotNull(Items.DIAMOND);
+        Block a = block("j");
+        Item b = item("k");
+        Item.getIdFromItem(modern(net.minecraft.world.item.Items.TRIDENT)); // asked for while mods load: it had joined the registry
+        var blocks = places(Block.REGISTRY);
+        var items = places(Item.REGISTRY);
+        assertTrue(items.containsKey("minecraft:trident"));
+        var tables = lane.build(Map.of(), true);
+        lane.use(tables, true);
+        check(blocks, items);
+        assertNotEquals(1, Block.getIdFromBlock(Blocks.STONE), "it never was the original's");
+        assertTrue(told.get(0).getRemaps(BLOCKS).stream().anyMatch(r -> r.key.equals(a.getRegistryName()) && r.newId == blocks.get("numbers1122:j")));
+        Map<String, WorldNumbers.Saved> file = new HashMap<>();
+        tables.forEach((name, t) -> file.put(name, t.saved()));
+        lane.use(null, false);
+        assertEquals(1, Block.getIdFromBlock(Blocks.STONE));
+        // the next start, with one mod more
+        Registries1122.BLOCKS.mcc$forgetEarlier();
+        Registries1122.ITEMS.mcc$forgetEarlier();
+        Block later = block("l");
+        Item laterItem = item("m");
+        lane.use(lane.build(file, false), false);
+        check(blocks, items);
+        int n = Block.getIdFromBlock(later), m = Item.getIdFromItem(laterItem);
+        assertFalse(blocks.containsValue(n), "a number of its own: " + n);
+        assertFalse(items.containsValue(m), "a number of its own: " + m);
+        assertSame(later, Block.getBlockById(n));
+        assertSame(laterItem, Item.getItemById(m));
+        assertSame(b, Item.getItemById(items.get("numbers1122:k")));
+    }
+
+    /** Every number leads back to what has it, in such a world too. */
+    @Test
+    void modernOnesHaveNumbersInAWorldOfAnEarlierBuild() {
+        lane.use(lane.build(Map.of(), true), false);
+        List<String> wrong = new ArrayList<>();
+        for (var m : BuiltInRegistries.BLOCK) {
+            var state = StatesBridge1122.toLegacy(m.defaultBlockState());
+            if (state == null || state.getBlock() == Blocks.AIR) continue;
+            int n = Block.getIdFromBlock(state.getBlock());
+            if (n < 0 || Block.getBlockById(n) != state.getBlock()) wrong.add(m + " " + n);
+        }
+        assertEquals(List.of(), wrong);
+    }
+
+    @Test
+    void theEventAfterLoadingSaysNothingMoved() {
+        lane.loaded();
+        assertTrue(told.get(0).isFrozen);
+        assertTrue(told.get(0).getRegistries().isEmpty());
     }
 }

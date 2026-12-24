@@ -85,6 +85,7 @@ public final class NumbersIdEra implements SavedNumbers.Lane {
         Map<Integer, Object> ownBlocks = Ids.numbered(version, Kind.BLOCK, false), ownItems = Ids.numbered(version, Kind.ITEM, false);
         // a number below 4096 is a block's and its item's
         IntPredicate blocked = n -> ownBlocks.containsKey(n) || ownItems.containsKey(n);
+        if (older) saved = earlier(saved);
         WorldNumbers.Saved savedBlocks = without(saved.get("block"), blocked), savedItems = without(saved.get("item"), blocked);
         WorldNumbers blocks = WorldNumbers.build(BLOCKS, blocks(names(ownBlocks), savedItems.numbers().keySet(), started(Kind.BLOCK)), savedBlocks, older, blocked);
         WorldNumbers items = WorldNumbers.build(ITEMS, items(names(ownItems), names(ownBlocks), blocks.saved().numbers().keySet(), started(Kind.ITEM)), savedItems, older, blocked);
@@ -93,6 +94,25 @@ public final class NumbersIdEra implements SavedNumbers.Lane {
         out.put("item", items);
         out.put(BLOCKS_SHOWN, WorldNumbers.build(BLOCKS, List.of(), of(saved.get(BLOCKS_SHOWN), blocks), older, n -> false));
         out.put(ITEMS_SHOWN, WorldNumbers.build(ITEMS, List.of(), of(saved.get(ITEMS_SHOWN), items), older, n -> false));
+        return out;
+    }
+
+    /**
+     * A world played with a build from before the tables: what mods asked for while they loaded has the number that build gave it ({@link Ids#earlier}).
+     * What they asked for in play had one that depended on the play, which nothing recorded.
+     */
+    private Map<String, WorldNumbers.Saved> earlier(Map<String, WorldNumbers.Saved> saved) {
+        Map<String, Integer> blocks = new LinkedHashMap<>(), items = new LinkedHashMap<>();
+        Ids.earlier(version, true).forEach((o, n) -> {
+            if (nameOf(o) != null) (o instanceof Block ? blocks : items).put(nameOf(o), n);
+        });
+        List<String> elsewhere = new ArrayList<>();
+        Ids.earlier(version, false).forEach((o, n) -> elsewhere.add(nameOf(o) + " (" + n + ")"));
+        if (!elsewhere.isEmpty()) org.slf4j.LoggerFactory.getLogger("LegacyConnector/Numbers").error("In this world mods' own blocks and items had other numbers than their configs"
+                + " say, because the layer had given those away: {}. They have the configs' numbers now, so what was saved by the old ones may be something else", elsewhere);
+        Map<String, WorldNumbers.Saved> out = new LinkedHashMap<>(saved);
+        for (String name : new String[] {"block", BLOCKS_SHOWN}) out.putIfAbsent(name, new WorldNumbers.Saved(blocks, Map.of()));
+        for (String name : new String[] {"item", ITEMS_SHOWN}) out.putIfAbsent(name, new WorldNumbers.Saved(items, Map.of()));
         return out;
     }
 

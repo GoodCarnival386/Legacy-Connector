@@ -21,6 +21,9 @@ public final class Numbers1122 implements SavedNumbers.Lane {
     private static final WorldNumbers.Space POTIONS = new WorldNumbers.Space(28, 28, 256, n -> false);
     private static final WorldNumbers.Space ENCHANTMENTS = new WorldNumbers.Space(72, 72, 32767, n -> false);
 
+    /** What a build from before the tables gave ({@link Registries1122.Reg#mcc$earlier}), in the worlds played with one. */
+    static final String EARLIER_BLOCKS = "block earlier", EARLIER_ITEMS = "item earlier";
+
     private final Consumer<FMLModIdMappingEvent> toMods;
 
     public Numbers1122(Consumer<FMLModIdMappingEvent> toMods) {
@@ -34,13 +37,24 @@ public final class Numbers1122 implements SavedNumbers.Lane {
 
     @Override
     public Map<String, WorldNumbers> build(Map<String, WorldNumbers.Saved> saved, boolean older) {
-        // a world from before this table has nothing to keep: the numbers were the order in which things were registered or first asked for, and nothing recorded it
         Map<String, WorldNumbers> out = new LinkedHashMap<>();
-        out.put("block", WorldNumbers.build(BLOCKS, blocks(), saved.getOrDefault("block", WorldNumbers.Saved.NONE), false, n -> n < 256));
-        out.put("item", WorldNumbers.build(ITEMS, items(), saved.getOrDefault("item", WorldNumbers.Saved.NONE), false, n -> n < 4096));
+        numbers(out, "block", EARLIER_BLOCKS, Registries1122.BLOCKS, BLOCKS, blocks(), 256, saved, older);
+        numbers(out, "item", EARLIER_ITEMS, Registries1122.ITEMS, ITEMS, items(), 4096, saved, older);
+        // these were counted the same way before the tables
         out.put("potion", WorldNumbers.build(POTIONS, Registries1122.POTIONS.mcc$ownNumbers(), saved.getOrDefault("potion", WorldNumbers.Saved.NONE), false, n -> n < 28));
         out.put("enchantment", WorldNumbers.build(ENCHANTMENTS, Registries1122.ENCHANTMENTS.mcc$ownNumbers(), saved.getOrDefault("enchantment", WorldNumbers.Saved.NONE), false, n -> n < 72));
         return out;
+    }
+
+    /** A world played with a build from before the tables keeps all numbers that build gave, beside the table for what comes new. */
+    private static void numbers(Map<String, WorldNumbers> out, String name, String earlierName, Registries1122.Reg<?> registry, WorldNumbers.Space space,
+            List<WorldNumbers.Entry> entries, int first, Map<String, WorldNumbers.Saved> saved, boolean older) {
+        Map<String, Integer> earlier = older ? registry.mcc$earlier() : saved.getOrDefault(earlierName, WorldNumbers.Saved.NONE).numbers();
+        if (!earlier.isEmpty()) {
+            out.put(earlierName, WorldNumbers.listed(earlier));
+            entries.removeIf(e -> !e.modern() && earlier.containsKey(e.name()));
+        }
+        out.put(name, WorldNumbers.build(space, entries, saved.getOrDefault(name, WorldNumbers.Saved.NONE), false, n -> n < first, new java.util.HashSet<>(earlier.values())));
     }
 
     private static List<WorldNumbers.Entry> blocks() {
@@ -89,9 +103,24 @@ public final class Numbers1122 implements SavedNumbers.Lane {
                 Map<ResourceLocation, Integer[]> of = new LinkedHashMap<>();
                 WorldNumbers table = tables.get(kept.substring(0, kept.length() - 1));
                 if (table != null) table.moved().forEach((name, n) -> of.put(new ResourceLocation(name), new Integer[] {n[0], n[1]}));
+                if (kept.equals("blocks")) earlier(of, Registries1122.BLOCKS, tables.get(EARLIER_BLOCKS));
+                if (kept.equals("items")) earlier(of, Registries1122.ITEMS, tables.get(EARLIER_ITEMS));
                 moved.put(new ResourceLocation("minecraft", kept), of);
             }
         }
         toMods.accept(new FMLModIdMappingEvent(moved, tables == null));
+    }
+
+    private static void earlier(Map<ResourceLocation, Integer[]> moved, Registries1122.Reg<?> registry, WorldNumbers earlier) {
+        if (earlier == null) return;
+        earlier.saved().numbers().forEach((name, n) -> {
+            int start = registry.mcc$startNumber(new ResourceLocation(name));
+            if (start >= 0 && start != n) moved.put(new ResourceLocation(name), new Integer[] {start, n});
+        });
+    }
+
+    /** Forge's {@code GameData.freezeData}, after the last loading phase: the numbers of the start stand, nothing moved. */
+    public void loaded() {
+        toMods.accept(new FMLModIdMappingEvent(Map.of(), true));
     }
 }

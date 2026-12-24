@@ -39,6 +39,9 @@ public interface LegacyPlatform {
 
     default void loadComplete(LegacyModRecord mod) throws Exception {}
 
+    /** After every mod's last loading phase, the late ones' too. */
+    default void loaded() {}
+
     /** The version's blocks and items for worlds saved with names its mods do not register any more; null when the version had no such event. */
     default MissingContent.Lane missingContent() {
         return null;

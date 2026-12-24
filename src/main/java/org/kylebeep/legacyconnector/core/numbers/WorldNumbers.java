@@ -7,6 +7,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.IntPredicate;
 
 /**
@@ -76,6 +77,16 @@ public final class WorldNumbers {
      * @param blocked low numbers another table uses
      */
     public static WorldNumbers build(Space space, List<Entry> entries, Saved saved, boolean older, IntPredicate blocked) {
+        return build(space, entries, saved, older, blocked, Set.of());
+    }
+
+    /** A list that is only kept in the world; who asks for a number asks the lane. */
+    public static WorldNumbers listed(Map<String, Integer> numbers) {
+        return new WorldNumbers(0, 0, new Saved(Collections.unmodifiableMap(new LinkedHashMap<>(numbers)), Map.of()));
+    }
+
+    /** @param given numbers a {@link #listed} table of the world has given out */
+    public static WorldNumbers build(Space space, List<Entry> entries, Saved saved, boolean older, IntPredicate blocked, Set<Integer> given) {
         int own = 0, modern = 0;
         Map<String, Entry> byName = new LinkedHashMap<>();
         for (Entry e : entries) {
@@ -88,6 +99,7 @@ public final class WorldNumbers {
         Map<String, Integer> numbers = new LinkedHashMap<>(), also = new LinkedHashMap<>();
         WorldNumbers w = new WorldNumbers(own, modern, new Saved(Collections.unmodifiableMap(numbers), Collections.unmodifiableMap(also)));
         BitSet taken = new BitSet(END);
+        for (int n : given) if (n >= 0 && n < END) taken.set(n);
         java.util.Set<Integer> takenBeyond = new java.util.HashSet<>();
         int top = BEYOND;
         // every number the world was saved with is somebody's, whether they are here now or not
@@ -115,7 +127,7 @@ public final class WorldNumbers {
             Entry entry = e.getValue();
             int n = entry.before;
             // an old mod's keeps the number of the start, so in a new world nothing moves; a modern one only what an older world was saved with
-            boolean keeps = entry.modern ? older && entry.place == Place.PLAIN || entry.place == Place.BEYOND || entry.place == Place.DOWN : true;
+            boolean keeps = !entry.modern || older || entry.place == Place.BEYOND || entry.place == Place.DOWN;
             if (keeps && n >= BEYOND && takenBeyond.add(n)) top = Math.max(top, n + 1);
             else if (keeps && n > 0 && n < END && !taken.get(n) && (n >= space.lowEnd && entry.place != Place.DOWN || !blocked.test(n))) taken.set(n);
             else {

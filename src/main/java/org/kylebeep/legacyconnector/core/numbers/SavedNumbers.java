@@ -73,20 +73,61 @@ public final class SavedNumbers {
         file = levelDat;
         for (String key : root.getAllKeys()) if (key.startsWith(UNREADABLE)) UNREAD.put(key, root.get(key).copy());
         CompoundTag saved = new CompoundTag();
-        boolean older = !root.contains(KEY);
-        if (!older) {
+        earlier = root.contains(KEY) ? root.getBoolean(EARLIER) : playedBefore(root);
+        if (root.contains(KEY)) {
             try {
                 saved = check(root.get(KEY));
             } catch (RuntimeException e) {
                 String keep = UNREADABLE;
                 for (int n = 2; UNREAD.contains(keep); n++) keep = UNREADABLE + n;
                 UNREAD.put(keep, root.get(KEY).copy());
-                older = true;
                 LOG.error("The numbers of old blocks and items saved with this world cannot be read ({}). They get the numbers of this start, so things mods saved by"
                         + " number may be others now. The unreadable list stays in level.dat as {}", e.getMessage(), keep);
             }
         }
-        open(saved, older);
+        open(saved);
+    }
+
+    /** Said in {@code level.dat} of a world from before the tables: a version whose mods are not here now has its numbers still to come. */
+    static final String EARLIER = KEY + "_earlier";
+    private static boolean earlier;
+
+    /** The mods running now, name to version; replaced in tests. */
+    static Supplier<Map<String, String>> mods = SavedNumbers::loadedMods;
+
+    private static Map<String, String> loadedMods() {
+        Map<String, String> out = new LinkedHashMap<>();
+        for (var mod : net.neoforged.fml.ModList.get().getMods()) out.put(mod.getModId(), mod.getVersion().toString());
+        return out;
+    }
+
+    /**
+     * Whether the world was played with a build of the layer from before the tables: NeoForge writes the mods into {@code level.dat}. Only such a world has
+     * numbers to keep. They are worked out from the order in which this start's mods made their things, so the log says when that start was another one.
+     */
+    private static boolean playedBefore(CompoundTag root) {
+        Map<String, String> then = new LinkedHashMap<>();
+        for (Tag t : root.getCompound("fml").getList("LoadingModList", Tag.TAG_COMPOUND)) {
+            if (t instanceof CompoundTag mod) then.put(mod.getString("ModId"), mod.getString("ModVersion"));
+        }
+        if (!then.containsKey(org.kylebeep.legacyconnector.LegacyConnector.MOD_ID)) return false;
+        if (lanes.get().isEmpty()) return true;
+        Map<String, String> now = mods.get();
+        List<String> changed = new ArrayList<>();
+        then.forEach((id, version) -> {
+            if (!now.containsKey(id)) changed.add(id + " is gone");
+        });
+        now.keySet().forEach(id -> {
+            if (!then.containsKey(id)) changed.add(id + " is new");
+        });
+        then.forEach((id, version) -> {
+            if (now.containsKey(id) && !now.get(id).equals(version) && !id.equals(org.kylebeep.legacyconnector.LegacyConnector.MOD_ID)) changed.add(id + " was " + version);
+        });
+        if (changed.isEmpty()) LOG.info("This world was last played with an earlier build: its old blocks and items keep the numbers that build gave them");
+        else LOG.warn("This world was last played with an earlier build and other mods. Its old blocks and items get the numbers that build would give with today's mods;"
+                + " a number a mod saved may mean something else now. Changed since: {}{}", String.join(", ", changed.subList(0, Math.min(20, changed.size()))),
+                changed.size() > 20 ? " and " + (changed.size() - 20) + " more" : "");
+        return true;
     }
 
     private static boolean initialized(CompoundTag root) {
@@ -104,10 +145,12 @@ public final class SavedNumbers {
             }
             forget(); // a new world: written before its server starts
             file = levelDat;
-            open(new CompoundTag(), false);
+            open(new CompoundTag());
         }
-        if (!current.isEmpty()) root.put(KEY, whole()); // only written to disk, never changed
-        written = grown();
+        written = grown(); // before the tables are taken: what is asked for in between is written once more
+        // only written to disk, never changed. An empty list says that the world began without old mods; an earlier build's world without them now has none yet
+        if (!current.isEmpty() || !earlier) root.put(KEY, whole());
+        if (earlier) root.putBoolean(EARLIER, true);
         for (String key : UNREAD.getAllKeys()) root.put(key, UNREAD.get(key));
     }
 
@@ -137,7 +180,7 @@ public final class SavedNumbers {
         CompoundTag saved = check(table);
         forget();
         remote = true;
-        open(saved, false);
+        open(saved);
     }
 
     /** In a world. {@code own}: of this game, not of a server elsewhere. */
@@ -204,6 +247,7 @@ public final class SavedNumbers {
     // ------------------------------------------------------------------ both
 
     private static void forget() {
+        earlier = false;
         current = null;
         remote = false;
         file = null;
@@ -215,12 +259,12 @@ public final class SavedNumbers {
         for (Lane lane : lanes.get()) lane.use(null, true);
     }
 
-    private static void open(CompoundTag saved, boolean older) {
+    private static void open(CompoundTag saved) {
         CompoundTag out = saved.copy(); // a version none of whose mods are here now keeps its table
         Map<Lane, Map<String, WorldNumbers>> ready = new LinkedHashMap<>();
         for (Lane lane : lanes.get()) {
             String version = lane.version();
-            Map<String, WorldNumbers> tables = lane.build(read(saved.getCompound(version)), older || !saved.contains(version) && !saved.isEmpty());
+            Map<String, WorldNumbers> tables = lane.build(read(saved.getCompound(version)), earlier && !saved.contains(version));
             CompoundTag all = new CompoundTag();
             tables.forEach((name, table) -> {
                 CompoundTag t = new CompoundTag();
@@ -284,5 +328,6 @@ public final class SavedNumbers {
     static synchronized void resetForTest() {
         forget();
         lanes = SavedNumbers::ofPlatforms;
+        mods = SavedNumbers::loadedMods;
     }
 }

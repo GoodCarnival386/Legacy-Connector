@@ -167,4 +167,38 @@ class NumbersIdEraTest {
         assertNotEquals(free, Ids.itemId(item(Items.ELYTRA)));
         assertNull(Ids.item(free));
     }
+
+    /** Builds from before the tables: the highest free number for whatever was asked for next. */
+    @Test
+    void aWorldOfAnEarlierBuildKeepsWhatWasAskedForWhileLoading() throws Exception {
+        Item trident = item(Items.TRIDENT), elytra = item(Items.ELYTRA);
+        Block calcite = block(Blocks.CALCITE), tuff = block(Blocks.TUFF);
+        Ids.itemId(trident);
+        Ids.blockId(tuff);
+        Ids.itemId(elytra);
+        Ids.blockId(calcite);
+        lane.use(lane.build(Map.of(), true), true);
+        assertEquals(31999, Ids.itemId(trident));
+        assertEquals(31998, Ids.itemId(elytra));
+        assertEquals(4095, Ids.blockId(tuff));
+        assertEquals(4094, Ids.blockId(calcite));
+        assertSame(calcite, Ids.block(4094));
+        assertSame(elytra, Ids.item(31998));
+        // asked for in play and in the next start in another order: the same
+        var file = saved(lane.build(Map.of(), true));
+        afresh();
+        Ids.blockId(calcite);
+        Ids.itemId(elytra);
+        lane.use(lane.build(file, false), true);
+        assertEquals(4094, Ids.blockId(calcite));
+        assertEquals(31999, Ids.itemId(trident));
+    }
+
+    @Test
+    void aNewWorldHasNothingOfTheEarlierOrder() {
+        int calcite = Ids.blockId(block(Blocks.CALCITE));
+        assertNotEquals(4095, calcite);
+        lane.use(lane.build(Map.of(), false), true);
+        assertEquals(calcite, Ids.blockId(block(Blocks.CALCITE)));
+    }
 }
