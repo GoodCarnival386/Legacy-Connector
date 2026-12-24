@@ -33,6 +33,8 @@ public final class LegacyHookTargets {
             "net/minecraft/client/multiplayer/MultiPlayerGameMode",
             // 1.16.5's updateChunkPos is asked before an entity changes its section only when hooked (EntityChunkPos1165)
             "net/minecraft/server/level/ServerLevel",
+            // 1.19.2's questions about redstone signals have their old body only when hooked (LevelSignalsLegacy1192Mixin)
+            "net/minecraft/world/level/Level",
             // the constructor asks the put-back fudgeSpawnLocation only when hooked (ServerPlayerFudgeSpawnLegacy1201Mixin)
             "net/minecraft/server/level/ServerPlayer",
             "net/minecraft/client/multiplayer/ClientLevel",

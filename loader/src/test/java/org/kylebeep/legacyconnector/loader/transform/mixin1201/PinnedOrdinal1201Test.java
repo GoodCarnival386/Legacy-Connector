@@ -38,12 +38,24 @@ class PinnedOrdinal1201Test {
         String flower = "net/minecraft/world/level/block/ChorusFlowerBlock";
         AnnotationNode at = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/At;");
         at.values = new ArrayList<>(List.of("value", "INVOKE", "ordinal", 3));
-        assertTrue(InjectionRepair.nameCountedCall(injector("canSurvive"), at, List.of(flower)));
+        assertTrue(InjectionRepair.nameCountedCall(injector("canSurvive"), at, List.of(flower), "1.16.5"));
         assertEquals(1, ordinal(at));
         assertEquals("Lnet/minecraft/world/level/block/state/BlockState;is(Lnet/minecraft/world/level/block/Block;)Z", at.values.get(at.values.indexOf("target") + 1));
         AnnotationNode other = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/At;");
         other.values = new ArrayList<>(List.of("value", "INVOKE", "ordinal", 2));
-        assertFalse(InjectionRepair.nameCountedCall(injector("canSurvive"), other, List.of(flower)), "no row for that place");
+        assertFalse(InjectionRepair.nameCountedCall(injector("canSurvive"), other, List.of(flower), "1.16.5"), "no row for that place");
+    }
+
+    /** The ninth call of randomTick took the block in 1.16.5 and asks the state itself since 1.17. */
+    @Test
+    void aPlaceIsAnotherCallInAnotherVersion() {
+        String flower = "net/minecraft/world/level/block/ChorusFlowerBlock";
+        AnnotationNode at = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/At;");
+        at.values = new ArrayList<>(List.of("value", "INVOKE", "ordinal", 8));
+        assertFalse(InjectionRepair.nameCountedCall(injector("randomTick"), at, List.of(flower), "1.18.2"));
+        assertEquals(8, ordinal(at));
+        assertTrue(InjectionRepair.nameCountedCall(injector("randomTick"), at, List.of(flower), "1.16.5"));
+        assertEquals("Lnet/minecraft/world/level/block/state/BlockState;getBlock()Lnet/minecraft/world/level/block/Block;", at.values.get(at.values.indexOf("target") + 1));
     }
 
     @Test
