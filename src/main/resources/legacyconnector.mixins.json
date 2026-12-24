@@ -8,7 +8,7 @@
     "DustParticleOptionsColorAccess", "DustColorTransitionOptionsColorAccess",
     "BlockStateMaterialAccess1192", "BlockPropertiesSolidAccess1192",
     "FolderSourceLegacy1192Mixin",
-    "JukeboxOtherItemStop1201Mixin",
+    "JukeboxOtherItemStop1201Mixin", "AbstractContainerMenuSlotInitialize1192Mixin", "ItemStackVerifyTagLegacy1201Mixin",
     "PressurePlateEntityListLegacy1192Mixin",
     "SculkSensorLegacy1182Mixin", "SculkSensorUserLegacy1182Mixin", "SculkListenerLegacy1182Mixin", "CatTypesLegacy1182Mixin", "CatVariantKeyAccessor",
     "EntityStepSoundLegacy1192Mixin",

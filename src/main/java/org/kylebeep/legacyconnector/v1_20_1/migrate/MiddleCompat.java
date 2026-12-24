@@ -119,8 +119,13 @@ public final class MiddleCompat {
         return true;
     }
 
-    /** {@code Item.verifyTagAfterLoad(CompoundTag)}: nothing to repair in component data. */
-    public static void verifyTagAfterLoad(Item item, CompoundTag tag) {}
+    /** {@code item.verifyTagAfterLoad(tag)}: the item's own ({@link LegacyTagVerify}). */
+    public static void verifyTagAfterLoad(Item item, CompoundTag tag) {
+        if ((Object) item instanceof LegacyTagVerify own) own.verifyTagAfterLoad(tag);
+    }
+
+    /** {@code super.verifyTagAfterLoad(tag)}: the game's body was empty. */
+    public static void superVerifyTagAfterLoad(Item item, CompoundTag tag) {}
 
     /** {@code Item.getDefaultTooltipHideFlags(ItemStack)}: no flags (tooltip visibility lives in the components). */
     public static int getDefaultTooltipHideFlags(Item item, ItemStack stack) {
