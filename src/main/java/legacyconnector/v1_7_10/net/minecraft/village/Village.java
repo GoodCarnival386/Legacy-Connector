@@ -59,7 +59,7 @@ public class Village {
         this.tickCounter = tick;
         removeDeadAndOutOfRangeDoors();
         removeDeadAndOldAgressors();
-        if (tick % 20 == 0 && getNumVillagers() == 0) playerReputation.clear();
+        if (tick % 20 == 0 && getNumVillagers() == 0 && !mcc$entitiesPending()) playerReputation.clear();
         if (tick % 30 == 0 && mcc$ofDoors()) numIronGolems = worldObj.getEntitiesWithinAABB(legacyconnector.v1_7_10.net.minecraft.entity.monster.EntityIronGolem.class, mcc$box()).size();
         if (numIronGolems < numVillagers / 10 && villageDoorInfoList.size() > 20 && worldObj.rand.nextInt(7000) == 0 && mcc$ofDoors()) {
             var at = tryGetIronGolemSpawningLocation(center.posX, center.posY, center.posZ, 2, 4, 2);
@@ -70,6 +70,12 @@ public class Village {
                 ++numIronGolems;
             }
         }
+    }
+
+    /** A chunk's villagers come a few ticks after it now; until then the village does not count as empty. */
+    private boolean mcc$entitiesPending() {
+        return worldObj != null && worldObj.mcc$fullLevel() instanceof net.minecraft.server.level.ServerLevel level
+                && org.kylebeep.legacyconnector.core.PendingEntities.around(level, center.posX, center.posZ, villageRadius);
     }
 
     /** Whether the village is made of doors alone (a home or a meeting point has no inside). */

@@ -849,10 +849,22 @@ public abstract class EntityMinecart extends Entity implements legacyconnector.v
 
     @Override
     protected void writeEntityToNBT(NBTTagCompound tag) {
+        if (mcc$cart() != null || !hasDisplayTile()) return; // the game saves its own cart's block
+        tag.setBoolean("CustomDisplayTile", true);
+        var state = getDisplayTile();
+        var name = legacyconnector.v1_12_2.net.minecraft.block.Block.REGISTRY.getNameForObject(state.getBlock());
+        tag.setString("DisplayTile", name == null ? "" : name.toString());
+        tag.setInteger("DisplayData", state.getBlock().getMetaFromState(state));
+        tag.setInteger("DisplayOffset", getDisplayTileOffset());
     }
 
     @Override
     protected void readEntityFromNBT(NBTTagCompound tag) {
+        if (mcc$cart() != null || !tag.getBoolean("CustomDisplayTile")) return;
+        var block = tag.hasKey("DisplayTile", 8) ? legacyconnector.v1_12_2.net.minecraft.block.Block.getBlockFromName(tag.getString("DisplayTile"))
+                : legacyconnector.v1_12_2.net.minecraft.block.Block.getBlockById(tag.getInteger("DisplayTile"));
+        setDisplayTile(block == null ? legacyconnector.v1_12_2.net.minecraft.init.Blocks.AIR.getDefaultState() : block.getStateFromMeta(tag.getInteger("DisplayData")));
+        setDisplayTileOffset(tag.getInteger("DisplayOffset"));
     }
 
     /** The 1.12 cart kinds (Forge's getType). */

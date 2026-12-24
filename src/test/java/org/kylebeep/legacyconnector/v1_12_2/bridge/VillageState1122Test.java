@@ -49,6 +49,46 @@ class VillageState1122Test {
     }
 
     @Test
+    void anEmptyVillageForgetsWhatItThoughtOfThePlayers() {
+        var village = Village.mcc$at(null, BlockPos.ORIGIN);
+        village.modifyPlayerReputation("Alex", -20);
+        village.tick(19);
+        assertEquals(-20, village.getPlayerReputation("Alex"));
+        village.tick(20);
+        assertEquals(0, village.getPlayerReputation("Alex"));
+        assertFalse(village.isPlayerReputationTooLow("Alex"));
+    }
+
+    @Test
+    void anAggressorIsForgottenWhenItIsDeadWithoutAnybodyAsking() throws ReflectiveOperationException {
+        var village = Village.mcc$at(null, BlockPos.ORIGIN);
+        var field = Village.class.getDeclaredField("mcc$aggressors");
+        field.setAccessible(true);
+        @SuppressWarnings("unchecked")
+        var known = (java.util.List<Object[]>) field.get(village);
+        known.add(new Object[] {new Attacker(true), 0L});
+        known.add(new Object[] {new Attacker(false), 0L});
+        known.add(new Object[] {new Attacker(true), -301L});
+        village.tick(1);
+        assertEquals(1, known.size());
+        assertTrue(((Attacker) known.get(0)[0]).alive);
+    }
+
+    static final class Attacker extends legacyconnector.v1_12_2.net.minecraft.entity.passive.EntityPig {
+        final boolean alive;
+
+        Attacker(boolean alive) {
+            super((net.minecraft.world.entity.LivingEntity) null);
+            this.alive = alive;
+        }
+
+        @Override
+        public boolean isEntityAlive() {
+            return alive;
+        }
+    }
+
+    @Test
     void villagesAreSavedWithTheWorld() {
         var saved = new NBTTagCompound();
         var villages = new VillageCollection("villages");

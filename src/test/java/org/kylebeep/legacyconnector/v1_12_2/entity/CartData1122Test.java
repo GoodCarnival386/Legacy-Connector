@@ -96,6 +96,33 @@ class CartData1122Test {
     }
 
     @Test
+    void theShownBlockIsSavedWithAModsCart() {
+        var cart = new ModCart();
+        var tag = new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound();
+        cart.mcc$writeEntityToNBT(tag);
+        assertFalse(tag.hasKey("CustomDisplayTile"));
+        var shown = Blocks.WOOL.getStateFromMeta(14);
+        cart.setDisplayTile(shown);
+        cart.setDisplayTileOffset(11);
+        cart.mcc$writeEntityToNBT(tag);
+        assertTrue(tag.getBoolean("CustomDisplayTile"));
+        assertEquals("minecraft:wool", tag.getString("DisplayTile"));
+        assertEquals(14, tag.getInteger("DisplayData"));
+        assertEquals(11, tag.getInteger("DisplayOffset"));
+        var loaded = new ModCart();
+        loaded.mcc$readEntityFromNBT(tag);
+        assertTrue(loaded.hasDisplayTile());
+        assertSame(Blocks.WOOL, loaded.getDisplayTile().getBlock());
+        assertEquals(14, Blocks.WOOL.getMetaFromState(loaded.getDisplayTile()));
+        assertEquals(11, loaded.getDisplayTileOffset());
+        var none = new ModCart();
+        tag.setString("DisplayTile", "nomod:gone");
+        none.mcc$readEntityFromNBT(tag);
+        assertSame(Blocks.AIR, none.getDisplayTile().getBlock());
+        assertTrue(none.hasDisplayTile());
+    }
+
+    @Test
     void aSetOffsetAloneShowsTheCustomBlock() {
         var cart = new ModCart();
         assertFalse(cart.hasDisplayTile());
