@@ -15,7 +15,7 @@ public class InsideBlocks1122 extends Entity {
     }
 
     @Override
-    protected void onInsideBlock(IBlockState state) {
+    public void onInsideBlock(IBlockState state) {
         seen.add(state);
     }
 
@@ -24,11 +24,11 @@ public class InsideBlocks1122 extends Entity {
     }
 
     @Override
-    protected void entityInit() {}
+    public void entityInit() {}
 
     @Override
-    protected void readEntityFromNBT(NBTTagCompound tag) {}
+    public void readEntityFromNBT(NBTTagCompound tag) {}
 
     @Override
-    protected void writeEntityToNBT(NBTTagCompound tag) {}
+    public void writeEntityToNBT(NBTTagCompound tag) {}
 }
