@@ -60,7 +60,8 @@ public final class Materials1192 {
 
     /** What 1.20 moved from the material into the properties, as Mojang converted its own blocks. */
     static BlockBehaviour.Properties apply(BlockBehaviour.Properties p, LegacyMaterial1192 m) {
-        if (m == LegacyMaterial1192.AIR || m == LegacyMaterial1192.STRUCTURAL_AIR) p.air();
+        // not p.air() for the material air: up to 1.19.2 only Properties.air() (to 1.15.2 the class AirBlock) made a state air. A light block of that material
+        // is a block to the chunk; taken for air it was not placed in a section with nothing else in it.
         if (m.isLiquid()) p.liquid();
         if (m.isReplaceable()) p.replaceable();
         if (m.isFlammable()) p.ignitedByLava();

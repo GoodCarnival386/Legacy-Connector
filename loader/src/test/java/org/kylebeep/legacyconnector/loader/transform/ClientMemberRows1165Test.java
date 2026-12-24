@@ -173,6 +173,14 @@ class ClientMemberRows1165Test implements Opcodes {
                 migrated("1.16.5", particle + "SimpleAnimatedParticle", "setBaseAirFriction", "(F)V"));
     }
 
+    /** Forge up to 36 asked the material whether a place is empty. */
+    @Test
+    void anEmptyPlaceIsAskedByMaterial() throws Exception {
+        for (String version : new String[] {"1.14.4", "1.15.2", "1.16.5"})
+            assertEquals(List.of("org/kylebeep/legacyconnector/v1_16_5/migrate/Misc1165.isEmptyBlock(Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;)Z"),
+                    migrated(version, "net/minecraft/world/level/Level", "isEmptyBlock", "(Lnet/minecraft/core/BlockPos;)Z"), version);
+    }
+
     @Test
     void aModsFireballIsPlacedAfterItsSuperConstructor() throws Exception {
         assertEquals(List.of("EntityAi1165.fireballType", "LargeFireball.<init>", "EntityAi1165.placeFireball"),

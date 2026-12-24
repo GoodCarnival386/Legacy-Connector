@@ -65,6 +65,19 @@ class PropertiesMaterial1192Test {
         assertSame(LegacyMaterial1192.STONE, Materials1192.propertiesMaterial(Materials1192.copy(magma)));
     }
 
+    /** {@code BlockStateBase} of 1.16.5 to 1.19.2 took air from {@code Properties.air()} alone; Forge up to 36 asked the material where it was given a position. */
+    @Test
+    void theMaterialAirMakesNoBlockAir() {
+        var level = net.minecraft.world.level.EmptyBlockGetter.INSTANCE;
+        var zero = net.minecraft.core.BlockPos.ZERO;
+        var light = new net.minecraft.world.level.block.Block(Materials1192.of(LegacyMaterial1192.AIR)).defaultBlockState();
+        org.junit.jupiter.api.Assertions.assertFalse(light.isAir());
+        assertSame(LegacyMaterial1192.AIR, Materials1192.getMaterial(light));
+        org.junit.jupiter.api.Assertions.assertTrue(org.kylebeep.legacyconnector.v1_16_5.migrate.Misc1165.isAir(light, level, zero));
+        org.junit.jupiter.api.Assertions.assertFalse(org.kylebeep.legacyconnector.v1_16_5.migrate.Misc1165.isAir(Blocks.STONE.defaultBlockState(), level, zero));
+        org.junit.jupiter.api.Assertions.assertTrue(new net.minecraft.world.level.block.Block(Materials1192.of(LegacyMaterial1192.AIR).air()).defaultBlockState().isAir());
+    }
+
     /** Fluids and iron golems asked the material: {@code FlowingFluid.canHoldFluid} and the golem's strategy of 1.19.2. */
     @Test
     void portalsKeepWaterOutAndGlassNoGolem() {

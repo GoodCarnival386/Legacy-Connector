@@ -8,6 +8,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.block.AirBlock;
 import net.minecraft.world.level.block.BambooSaplingBlock;
 import net.minecraft.world.level.block.BambooStalkBlock;
 import net.minecraft.world.level.block.Block;
@@ -21,6 +22,7 @@ import net.minecraft.world.level.block.SmallDripleafBlock;
 import net.minecraft.world.level.block.TallGrassBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
+import org.kylebeep.legacyconnector.mixin.BlockStateMaterialAccess1192;
 import org.kylebeep.legacyconnector.util.LegacyCallers;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -53,6 +55,9 @@ public final class BlockAnswers1182 {
     public static void apply() {
         for (Block block : BuiltInRegistries.BLOCK) {
             try {
+                if (block instanceof AirBlock && airByClass(LegacyCallers.registeredBy(BuiltInRegistries.BLOCK.getKey(block).getNamespace()))) {
+                    for (BlockState state : block.getStateDefinition().getPossibleStates()) ((BlockStateMaterialAccess1192) state).legacyconnector$setAir(true);
+                }
                 if (block instanceof OffsetSource s) offset(block, s.getOffsetType());
                 else if (offsetByClass(LegacyCallers.registeredBy(BuiltInRegistries.BLOCK.getKey(block).getNamespace()))) offset(block, offsetOf(block));
                 if (block instanceof LootSource s) loot(block, s.getLootTable());
@@ -60,6 +65,14 @@ public final class BlockAnswers1182 {
                 LOG.warn("Offset or loot table of block {} could not be read: {}", BuiltInRegistries.BLOCK.getKey(block), e.toString());
             }
         }
+    }
+
+    /**
+     * Whether blocks of this version were air by {@code Block.isAir(state)}: 1.13.2 to 1.15.2, where {@code AirBlock} alone answered true. No local mod of these
+     * versions answers it itself.
+     */
+    static boolean airByClass(String version) {
+        return version.equals("1.13.2") || version.equals("1.14.4") || version.equals("1.15.2");
     }
 
     /** Whether blocks of this version said their offset by class: 1.13.2 to 1.18.2; since 1.19 the properties do. */
