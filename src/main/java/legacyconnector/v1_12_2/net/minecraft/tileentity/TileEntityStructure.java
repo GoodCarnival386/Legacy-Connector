@@ -107,7 +107,8 @@ public class TileEntityStructure extends TileEntity {
 
     public void setMode(Mode modeIn) {
         mode = modeIn;
-        if (mcc$structure != null && modeIn != null) mcc$structure.setMode(net.minecraft.world.level.block.state.properties.StructureMode.valueOf(modeIn.name()));
+        // the game's block changes its state in the world with it: without a world there is nothing to change
+        if (mcc$structure != null && modeIn != null && mcc$structure.hasLevel()) mcc$structure.setMode(net.minecraft.world.level.block.state.properties.StructureMode.valueOf(modeIn.name()));
     }
 
     private String author = "";
@@ -244,9 +245,9 @@ public class TileEntityStructure extends TileEntity {
     @Override
     public void readFromNBT(NBTTagCompound compound) {
         super.readFromNBT(compound);
-        name = compound.getString("name");
+        setName(compound.getString("name"));
         author = compound.getString("author");
-        powered = compound.getBoolean("powered");
+        setPowered(compound.getBoolean("powered"));
         setMetadata(compound.getString("metadata"));
         setPosition(new BlockPos(limit(compound.getInteger("posX"), -32), limit(compound.getInteger("posY"), -32), limit(compound.getInteger("posZ"), -32)));
         setSize(new BlockPos(limit(compound.getInteger("sizeX"), 0), limit(compound.getInteger("sizeY"), 0), limit(compound.getInteger("sizeZ"), 0)));
@@ -256,9 +257,9 @@ public class TileEntityStructure extends TileEntity {
         setIntegrity(compound.hasKey("integrity") ? compound.getFloat("integrity") : 1.0F);
         setSeed(compound.getLong("seed"));
         try {
-            mode = Mode.valueOf(compound.getString("mode"));
+            setMode(Mode.valueOf(compound.getString("mode")));
         } catch (IllegalArgumentException e) {
-            mode = Mode.DATA;
+            setMode(Mode.DATA);
         }
         try {
             setRotation(legacyconnector.v1_12_2.net.minecraft.util.Rotation.valueOf(compound.getString("rotation")));
@@ -272,8 +273,10 @@ public class TileEntityStructure extends TileEntity {
         }
     }
 
-    private static int limit(int blocks, int least) {
-        return Math.max(least, Math.min(32, blocks));
+    /** 32 blocks at most, as 1.12.2; the game's own structure block goes to 48, and a tag it wrote must not shrink it. */
+    private int limit(int blocks, int least) {
+        int most = mcc$structure == null ? 32 : 48;
+        return Math.max(least == 0 ? 0 : -most, Math.min(most, blocks));
     }
 
     public enum Mode implements legacyconnector.v1_12_2.net.minecraft.util.IStringSerializable {
