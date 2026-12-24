@@ -1745,8 +1745,9 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         } catch (RuntimeException | LinkageError e) {
             LOG.debug("No models for the states the metadata of {} does not hold: {}", id, e.toString());
         }
-        // a block nobody sees the model of has none in its jar (a portal its tile entity draws): nothing is missing
-        if (original == null && mapper == null && drawnWithoutModel(block, def)) reasons.clear();
+        // a block nobody sees the model of has none in its jar (a portal its tile entity draws), or a file that names none ({"forge_marker": 1}
+        // of a machine): nothing is missing
+        if (!namesModel(original) && mapper == null && drawnWithoutModel(block, def)) reasons.clear();
         boolean anyParts = false;
         for (Res r : results.values()) anyParts |= !r.parts.isEmpty();
         JsonObject result = new JsonObject();
@@ -2247,6 +2248,20 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         if (now == old || !(now.getValue() instanceof net.minecraft.nbt.CompoundTag found) || found.equals(tag)) return null;
         var state = net.minecraft.nbt.NbtUtils.readBlockState(BuiltInRegistries.BLOCK.asLookup(), found);
         return state.isAir() ? null : state;
+    }
+
+    /** Whether a blockstate file (null: there is none) names any model at all: in its variants, its parts or Forge's defaults. */
+    static boolean namesModel(JsonElement file) {
+        if (file == null) return false;
+        if (file.isJsonArray()) {
+            for (JsonElement e : file.getAsJsonArray()) if (namesModel(e)) return true;
+            return false;
+        }
+        if (!file.isJsonObject()) return false;
+        for (var e : file.getAsJsonObject().entrySet()) {
+            if (e.getKey().equals("model") && e.getValue().isJsonPrimitive() || namesModel(e.getValue())) return true;
+        }
+        return false;
     }
 
     /** Whether the game never draws the block's model (render type INVISIBLE: a tile entity renderer shows the block, or nothing does). */
