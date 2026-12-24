@@ -54,8 +54,10 @@ public class EntityLargeFireball extends EntityFireball {
     protected void writeEntityToNBT(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound tag) {
         super.writeEntityToNBT(tag);
         if (mcc$ball() != null && mcc$ownTag(tag)) return;
-        if (mcc$ball() != null) mcc$writeKept(tag, "ExplosionPower");
-        else tag.setInteger("ExplosionPower", explosionPower);
+        if (mcc$ball() != null) {
+            mcc$writeKept(tag, "ExplosionPower");
+            tag.setInteger("ExplosionPower", tag.getInteger("ExplosionPower")); // the game saves a byte now, an int then
+        } else tag.setInteger("ExplosionPower", explosionPower);
     }
 
     @Override
