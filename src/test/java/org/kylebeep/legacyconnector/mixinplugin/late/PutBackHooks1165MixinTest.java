@@ -113,6 +113,14 @@ class PutBackHooks1165MixinTest {
         return out;
     }
 
+    /** The one check stands in front of everything the player's tick does. */
+    @Test
+    void anArrivingPlayerWaitsForItsChunk(@TempDir Path dir) throws Exception {
+        List<String> tick = method(applied(dir, "LocalPlayerArrivalMixin", "net.minecraft.client.player.LocalPlayer"), "tick");
+        int wait = tick.stream().filter(c -> c.contains("legacyconnector$waitForGround")).findFirst().map(tick::indexOf).orElse(-1);
+        assertTrue(wait >= 0 && wait < tick.indexOf("hasChunkAt"), tick.toString());
+    }
+
     private static ClassNode applied(Path dir, String mixin, String target) throws Exception {
         Path root = dir.resolve("root"), out = dir.resolve("out.class"), log = dir.resolve("log.txt"), argFile = dir.resolve("args");
         Path services = root.resolve("META-INF/services/org.spongepowered.asm.service.IGlobalPropertyService");

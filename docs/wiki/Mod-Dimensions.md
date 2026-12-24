@@ -48,6 +48,13 @@ world's own answer. `getCloudHeight` defaults to the world type's. Transfers thr
 the teleporter runs, except to and from the End; a 1.7.10 teleporter still gets the unscaled coordinates as its arguments, as then. A 1.12.2 arrival stays 16 blocks inside the target world's border. The game's own portals and `/execute in` do
 not know the factor of a mod dimension.
 
+Making the land around an arrival can keep the server busy for seconds. The client's player stands still for that time, as in 1.7.10 and 1.12.2, where a player without the chunk it is in was not ticked; the server's place
+for an arriving player is the one the teleporter gave it (`LegacyTravel.tellPlace`), also when the portal was touched in the middle of the player's own tick (`doTick`).
+A portal touched while a movement packet is handled is not covered: `handleMovePlayer` then goes on with the packet's place until the client confirms the journey, as 1.12.2's `processPlayer` did.
+
+A 1.12.2 teleporter may ask for every block column around the arrival whether its chunk was made before (`isChunkGeneratedAt`). The answer comes from the table of the region file, as then (`SavedChunks`);
+a chunk 1.21.1 has saved half made counts as not made, since a mod told otherwise asks for it. Of a saved chunk only that state is read, once for each time it was saved.
+
 ## Eyes of ender and `/locate` in mod dimensions
 
 In 1.7.10 an eye of ender asked `World.findClosestStructure("Stronghold", ...)`, which asked the dimension's chunk provider; a mod

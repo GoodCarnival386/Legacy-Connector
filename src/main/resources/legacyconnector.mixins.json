@@ -793,6 +793,7 @@
     "ClientPacketListenerHook1710Mixin",
     "ClientPacketListenerLateRemovalMixin",
     "LocalPlayerRespawnHook1710Mixin",
+    "LocalPlayerArrivalMixin",
     "GameRendererHookModern1122Mixin",
     "LevelRendererHookModern1122Mixin",
     "LightTextureHook1122Mixin",
