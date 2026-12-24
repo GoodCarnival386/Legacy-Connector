@@ -47,7 +47,8 @@ the teleporter runs, except to and from the End; a 1.7.10 teleporter still gets 
 not know the factor of a mod dimension.
 
 Making the land around an arrival can keep the server busy for seconds. The client's player stands still for that time, as in 1.7.10 and 1.12.2, where a player without the chunk it is in was not ticked; the server's place
-for an arriving player is the one the teleporter gave it (`LegacyTravel.tellPlace`), also when the portal was touched in the middle of the player's own tick.
+for an arriving player is the one the teleporter gave it (`LegacyTravel.tellPlace`), also when the portal was touched in the middle of the player's own tick (`doTick`).
+A portal touched while a movement packet is handled is not covered: `handleMovePlayer` then goes on with the packet's place until the client confirms the journey, as 1.12.2's `processPlayer` did.
 
 ## Eyes of ender and `/locate` in mod dimensions
 
