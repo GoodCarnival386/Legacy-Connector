@@ -84,9 +84,6 @@ class RenamedMembers189RuntimeTest {
 
     @Test
     void numbersOfChestsArmourAndPositions() {
-        assertEquals(BlockChest.Type.BASIC, Redirects189.chestType(0));
-        assertEquals(BlockChest.Type.TRAP, Redirects189.chestType(1));
-        assertEquals(BlockChest.Type.BASIC, Redirects189.chestType(2));
         assertSame(Items.LEATHER_BOOTS, Redirects189.armorItemForSlot(1, 0));
         assertSame(Items.IRON_CHESTPLATE, Redirects189.armorItemForSlot(3, 3));
         assertSame(Items.DIAMOND_HELMET, Redirects189.armorItemForSlot(4, 4));

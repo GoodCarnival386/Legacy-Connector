@@ -933,16 +933,12 @@ public final class Redirects189 {
         entity.setDropChance((EntityEquipmentSlot) slotOfIndex(slot), chance);
     }
 
-    /** {@code EntityEggInfo.spawnedID}: the entity's number (1.9 to 1.12: its name). */
+    /** {@code EntityEggInfo.spawnedID}: the entity's number (1.9 to 1.12: its name); 0, which 1.8 gave to none, when the egg's entity has no number. */
     public static int spawnedId(legacyconnector.v1_12_2.net.minecraft.entity.EntityList.EntityEggInfo egg) {
         Class<? extends Entity> type = egg.spawnedID == null ? null : legacyconnector.v1_12_2.net.minecraft.entity.EntityList.getClass(egg.spawnedID);
         return type == null ? 0 : legacyconnector.v1_12_2.net.minecraft.entity.EntityList.getID(type);
     }
 
-    /** The kind of a chest by 1.8's number: 1 the trapped chest; a mod's own numbers behave like 0. */
-    public static legacyconnector.v1_12_2.net.minecraft.block.BlockChest.Type chestType(int type) {
-        return type == 1 ? legacyconnector.v1_12_2.net.minecraft.block.BlockChest.Type.TRAP : legacyconnector.v1_12_2.net.minecraft.block.BlockChest.Type.BASIC;
-    }
 
     /** {@code BlockLiquid.getLevel(world, pos)}: the level of this liquid there, -1 where another material is. */
     public static int liquidLevel(legacyconnector.v1_12_2.net.minecraft.block.BlockLiquid block, legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world, BlockPos pos) {

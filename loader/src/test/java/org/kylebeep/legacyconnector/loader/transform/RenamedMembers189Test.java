@@ -132,7 +132,7 @@ class RenamedMembers189Test implements Opcodes {
     @Test
     void constructorsWithOtherArguments() {
         String type = l(M + "block/BlockChest$Type");
-        assertEquals(List.of("184 " + REDIRECTS + ".chestType(I)" + type, "183 " + M + "block/BlockChest.<init>(" + type + ")V"),
+        assertEquals(List.of("184 org/kylebeep/legacyconnector/v1_8_9/bridge/Members189.chestType(I)" + type, "183 " + M + "block/BlockChest.<init>(" + type + ")V"),
                 calls(M + "block/BlockChest", new MethodInsnNode(INVOKESPECIAL, M + "block/BlockChest", "<init>", "(I)V", false)));
         String v = l(R + "block/model/ItemTransformVec3f");
         assertEquals(List.of("183 " + R + "block/model/ItemCameraTransforms.<init>(" + v.repeat(8) + ")V"), calls("java/lang/Object",

@@ -569,5 +569,5 @@ G	net/minecraft/entity/ai/EntityAITasks	taskEntries	Ljava/util/List;	static	org/
 G	net/minecraft/entity/ai/EntityAITasks	executingTaskEntries	Ljava/util/List;	static	org/kylebeep/legacyconnector/v1_8_9/bridge/TaskList189	running	(Lnet/minecraft/entity/ai/EntityAITasks;)Ljava/util/List;
 S	net/minecraft/entity/ai/EntityAITasks	taskEntries	Ljava/util/List;	org/kylebeep/legacyconnector/v1_8_9/bridge/TaskList189	set	(Lnet/minecraft/entity/ai/EntityAITasks;Ljava/util/List;)V
 # blocks: a chest's type was a number, the depth of a liquid was asked with its position
-C	net/minecraft/block/BlockChest	(I)V	(Lnet/minecraft/block/BlockChest$Type;)V	args	0:org/kylebeep/legacyconnector/v1_8_9/bridge/Redirects189#chestType#(I)Lnet/minecraft/block/BlockChest$Type;
+C	net/minecraft/block/BlockChest	(I)V	(Lnet/minecraft/block/BlockChest$Type;)V	args	0:org/kylebeep/legacyconnector/v1_8_9/bridge/Members189#chestType#(I)Lnet/minecraft/block/BlockChest$Type;
 R	net/minecraft/block/BlockLiquid	getLevel	(Lnet/minecraft/world/IBlockAccess;Lnet/minecraft/util/math/BlockPos;)I	static	org/kylebeep/legacyconnector/v1_8_9/bridge/Redirects189	liquidLevel	(Lnet/minecraft/block/BlockLiquid;Lnet/minecraft/world/IBlockAccess;Lnet/minecraft/util/math/BlockPos;)I

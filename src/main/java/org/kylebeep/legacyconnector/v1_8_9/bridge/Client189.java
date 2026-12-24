@@ -242,6 +242,23 @@ public final class Client189 {
             if (gone != null) gone.setExpired();
             return gone;
         }
+
+        /** The particle put there goes into the queue in place of the one that was. */
+        @Override
+        public legacyconnector.v1_12_2.net.minecraft.client.particle.Particle set(int index, legacyconnector.v1_12_2.net.minecraft.client.particle.Particle particle) {
+            legacyconnector.v1_12_2.net.minecraft.client.particle.Particle gone = particles.set(index, particle);
+            if (gone == particle) return gone;
+            if (gone != null) gone.setExpired();
+            if (particle != null) manager.addEffect(particle);
+            return gone;
+        }
+
+        /** The order is this list's own: the queue draws in the order the particles came. */
+        @Override
+        public void sort(java.util.Comparator<? super legacyconnector.v1_12_2.net.minecraft.client.particle.Particle> order) {
+            particles.sort(order);
+            modCount++;
+        }
     }
 
     /** {@code ActiveRenderInfo.getBlockAtEntityViewpoint}: the block (or liquid) the entity's eye is in. */

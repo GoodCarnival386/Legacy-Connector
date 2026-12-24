@@ -92,6 +92,7 @@ class Members189Test {
         assertEquals(EntityEquipmentSlot.HEAD, Members189.equipmentSlot(4));
         assertEquals(BlockChest.Type.TRAP, Members189.chestType(1));
         assertEquals(BlockChest.Type.BASIC, Members189.chestType(0));
+        assertEquals(BlockChest.Type.BASIC, Members189.chestType(2));
     }
 
     private static ItemStack stick() {
