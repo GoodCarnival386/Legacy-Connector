@@ -36,10 +36,23 @@ class OldRuleMixinTargets1201Test {
         return found;
     }
 
+    private static final String IS = "is(Lnet/minecraft/tags/TagKey;)Z";
+
     @Test
     void aHitPushesInOnePlace() throws IOException {
         assertEquals(1, count("LivingEntity", "hurt", "knockback(DDD)V"));
         assertEquals(1, count("LivingEntity", "hurt", "indicateDamage(DD)V"));
         assertEquals(1, count("LivingEntity", "hurt", "NO_KNOCKBACK"));
+    }
+
+    @Test
+    void theTypeTagsAreAskedOnce() throws IOException {
+        assertEquals(1, count("boss/wither/WitherBoss", "lambda$static$0", "WITHER_FRIENDS"));
+        assertEquals(1, count("boss/wither/WitherBoss", "lambda$static$0", IS));
+        assertEquals(1, count("boss/wither/WitherBoss", "hurt", "WITHER_FRIENDS"));
+        assertEquals(1, count("animal/Pufferfish", "lambda$static$0", "NOT_SCARY_FOR_PUFFERFISH"));
+        assertEquals(1, count("animal/Pufferfish", "lambda$static$0", IS));
+        assertEquals(1, count("monster/AbstractIllager", "isAlliedTo", "ILLAGER_FRIENDS"));
+        assertEquals(1, count("monster/AbstractIllager", "isAlliedTo", IS));
     }
 }
