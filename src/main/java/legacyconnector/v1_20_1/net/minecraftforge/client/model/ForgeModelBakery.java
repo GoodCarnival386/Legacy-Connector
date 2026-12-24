@@ -146,6 +146,11 @@ public final class ForgeModelBakery {
         return baker(location).bake(location, state, sprites);
     }
 
+    /** Forge 37 to 40 {@code bake(location, state, sprites)}: baked with the caller's sprites. */
+    public BakedModel bake(ResourceLocation location, ModelState state, Function<Material, TextureAtlasSprite> sprites) {
+        return getBakedModel(location, state, sprites);
+    }
+
     /** {@code bake(location, state)} with the atlases' sprites. */
     public BakedModel bake(ResourceLocation location, ModelState state) {
         ModelBaker baker = baker(location);

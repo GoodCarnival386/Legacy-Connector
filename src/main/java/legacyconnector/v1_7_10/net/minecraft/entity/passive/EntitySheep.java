@@ -149,4 +149,20 @@ public class EntitySheep extends EntityAnimal implements legacyconnector.v1_7_10
         playSound("mob.sheep.shear", 1.0F, 1.0F);
         return drops;
     }
+
+    @Override
+    public void writeEntityToNBT(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
+        super.writeEntityToNBT(tag);
+        if (mcc$keepsOwn(tag)) return;
+        tag.setBoolean("Sheared", getSheared());
+        tag.setByte("Color", (byte) getFleeceColor());
+    }
+
+    @Override
+    public void readEntityFromNBT(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
+        super.readEntityFromNBT(tag);
+        if (mcc$keepsOwn(tag, "Color")) return;
+        setSheared(tag.getBoolean("Sheared"));
+        setFleeceColor(tag.getByte("Color"));
+    }
 }

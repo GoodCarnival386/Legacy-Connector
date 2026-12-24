@@ -54,6 +54,17 @@ public final class ModernAccess1122 {
         }
     }
 
+    private static final java.lang.reflect.Method SET_SHARED_FLAG = method(net.minecraft.world.entity.Entity.class, "setSharedFlag", int.class, boolean.class);
+
+    /** One of the synced flags every entity has. */
+    public static void setSharedFlag(net.minecraft.world.entity.Entity e, int flag, boolean value) {
+        try {
+            if (SET_SHARED_FLAG != null && e != null) SET_SHARED_FLAG.invoke(e, flag, value);
+        } catch (ReflectiveOperationException ex) {
+            // the flag stays
+        }
+    }
+
     private static final java.lang.reflect.Method SET_LIVING_FLAG = method(LivingEntity.class, "setLivingEntityFlag", int.class, boolean.class);
 
     /** The synced flag for "is using an item", without starting or stopping a use. */

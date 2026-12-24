@@ -79,8 +79,6 @@ net/minecraft/stats/Stats	PLAY_ONE_MINUTE	Lnet/minecraft/resources/ResourceLocat
 com/mojang/blaze3d/platform/GlStateManager	FOG	Lorg/kylebeep/legacyconnector/v1_16_5/migrate/FogState1165;	-	none	org/kylebeep/legacyconnector/v1_16_5/migrate/GlFixed1165.fog
 com/mojang/blaze3d/platform/GlStateManager	lastBrightnessX	F	-	none	org/kylebeep/legacyconnector/v1_16_5/migrate/GlFixed1165.lastBrightnessX
 com/mojang/blaze3d/platform/GlStateManager	lastBrightnessY	F	-	none	org/kylebeep/legacyconnector/v1_16_5/migrate/GlFixed1165.lastBrightnessY
-# 1.16 FilePackResources.LOGGER (a zip pack mixin logs through it): log4j there, slf4j and package-private in 1.21.1
-net/minecraft/server/packs/FilePackResources	LOGGER	Lorg/apache/logging/log4j/Logger;	-	none	org/kylebeep/legacyconnector/v1_16_5/migrate/PackFiles1165.filePackLogger
 # 1.16 bastion gilded blackstone rules (1.21.1 keeps them private) and the bastion and outpost start pools (1.21.1: keys of data pools; Processors1165)
 # 1.16 Feature.NO_SURFACE_ORE: a marker the layer configures as the game's ore discarding on air exposure (Features1165)
 net/minecraft/world/level/levelgen/feature/Feature	NO_SURFACE_ORE	Lnet/minecraft/world/level/levelgen/feature/Feature;	-	none-name	org/kylebeep/legacyconnector/v1_16_5/world/Features1165.noSurfaceOre
@@ -135,5 +133,10 @@ net/minecraft/client/renderer/BlockEntityWithoutLevelRenderer	instance	Lnet/mine
 net/minecraft/world/level/levelgen/carver/CarverConfiguration	NONE	Lorg/kylebeep/legacyconnector/v1_16_5/world/NoneCarverConfiguration1165;	-	none	org/kylebeep/legacyconnector/v1_16_5/world/FeatureConfigs1165.noCarverConfiguration
 # 1.17 reduced the lava lake decorator to its sea level rule: until 1.16 it also chose the chunk, the square and the height
 org/kylebeep/legacyconnector/v1_17_1/world/FeatureDecorator1171	LAVA_LAKE	Lorg/kylebeep/legacyconnector/v1_17_1/world/FeatureDecorator1171;	org/kylebeep/legacyconnector/v1_17_1/world/FeatureDecorator1171.LAVA_LAKE_1165	-	-
+# and the dark oak's and the gateway's to the spots in the chunk and the height above the ground: until 1.16 they found the ground themselves
+org/kylebeep/legacyconnector/v1_17_1/world/FeatureDecorator1171	DARK_OAK_TREE	Lorg/kylebeep/legacyconnector/v1_17_1/world/FeatureDecorator1171;	org/kylebeep/legacyconnector/v1_17_1/world/FeatureDecorator1171.DARK_OAK_TREE_1165	-	-
+org/kylebeep/legacyconnector/v1_17_1/world/FeatureDecorator1171	END_GATEWAY	Lorg/kylebeep/legacyconnector/v1_17_1/world/FeatureDecorator1171;	org/kylebeep/legacyconnector/v1_17_1/world/FeatureDecorator1171.END_GATEWAY_1165	-	-
 # 1.17 dropped the outline texturing with the texture environments
 net/minecraft/client/renderer/RenderStateShard	OUTLINE_TEXTURING	Lnet/minecraft/client/renderer/RenderStateShard$TexturingStateShard;	-	none	org/kylebeep/legacyconnector/v1_16_5/client/OutlineTexturing1165.outlineTexturing
+# the ambient swirl did not fade in before 1.17
+net/minecraft/core/particles/ParticleTypes	AMBIENT_ENTITY_EFFECT	Lnet/minecraft/core/particles/SimpleParticleType;	-	none	org/kylebeep/legacyconnector/v1_20_1/migrate/EffectParticles1201.ambientEntityEffect1165

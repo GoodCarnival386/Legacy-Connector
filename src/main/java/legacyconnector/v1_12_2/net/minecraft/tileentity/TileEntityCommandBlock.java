@@ -45,6 +45,16 @@ public class TileEntityCommandBlock extends TileEntity {
         public BlockPos getPosition() {
             return pos;
         }
+
+        @Override
+        public legacyconnector.v1_12_2.net.minecraft.util.math.Vec3d getPositionVector() {
+            return new legacyconnector.v1_12_2.net.minecraft.util.math.Vec3d(pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D);
+        }
+
+        @Override
+        public legacyconnector.v1_12_2.net.minecraft.server.MinecraftServer getServer() {
+            return world == null ? null : world.getMinecraftServer();
+        }
     }
 
     @Override

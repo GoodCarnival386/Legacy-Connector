@@ -192,7 +192,13 @@ public final class WorldMembers1182 {
      * 1.18 (1.21.1 takes the random; a mod's dispenser that is not placed, such as one riding a minecart, has no level to draw from).
      */
     public static int randomSlot(net.minecraft.world.level.block.entity.DispenserBlockEntity dispenser) {
+        // a dispenser's own getRandomSlot() is reached through this one (mc-bridges.tsv)
         return dispenser.getRandomSlot(DISPENSER_RANDOM);
+    }
+
+    /** The random of {@code super.getRandomSlot()}. */
+    public static net.minecraft.util.RandomSource dispenserRandom() {
+        return DISPENSER_RANDOM;
     }
 
     /**

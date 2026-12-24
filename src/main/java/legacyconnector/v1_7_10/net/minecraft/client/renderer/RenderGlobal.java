@@ -1,7 +1,7 @@
 package legacyconnector.v1_7_10.net.minecraft.client.renderer;
 
 /** The world renderer; mods only ask it to redraw blocks after their tile entities changed. */
-public class RenderGlobal {
+public class RenderGlobal implements legacyconnector.v1_7_10.net.minecraft.world.IWorldAccess {
     public RenderGlobal() {
     }
 
@@ -253,6 +253,7 @@ public class RenderGlobal {
     }
 
     /** The modern renderer tracks block entities and entities itself. */
+    @Override
     public void onStaticEntitiesChanged() {
     }
 

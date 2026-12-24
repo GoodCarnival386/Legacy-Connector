@@ -1629,7 +1629,7 @@ public class Block {
                 var pos = new net.minecraft.core.BlockPos(x, y, z);
                 var state = org.kylebeep.legacyconnector.v1_7_10.bridge.BlockBridge.toModern(this, metadata);
                 var current = serverLevel.getBlockState(pos);
-                if (current.getBlock() == state.getBlock()) state = current;
+                if (current.getBlock() == state.getBlock() || mcc$showsAs(current, metadata)) state = current;
                 var tool = net.minecraft.world.item.ItemStack.EMPTY;
                 if (fortune > 0) {
                     // the loot table reads Fortune from the tool; the legacy caller passes the level alone
@@ -1652,6 +1652,12 @@ public class Block {
             }
         }
         return null;
+    }
+
+    /** Whether legacy code sees that modern block as this one with that metadata: a deepslate ore reads as the ore, and drops what itself drops (#328). */
+    final boolean mcc$showsAs(net.minecraft.world.level.block.state.BlockState there, int metadata) {
+        return org.kylebeep.legacyconnector.v1_7_10.bridge.BlockBridge.legacyBlock(there) == this
+                && org.kylebeep.legacyconnector.v1_7_10.bridge.BlockBridge.legacyMeta(there) == metadata;
     }
 
     public final void dropBlockAsItem(World world, int x, int y, int z, int meta, int fortune) {

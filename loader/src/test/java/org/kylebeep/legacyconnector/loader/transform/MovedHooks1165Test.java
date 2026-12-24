@@ -6,6 +6,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.kylebeep.legacyconnector.loader.transform.mixin1201.HostIndex;
+import org.kylebeep.legacyconnector.loader.transform.mixin1201.InjectionRepair;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.Type;
 import org.objectweb.asm.tree.AbstractInsnNode;
@@ -68,7 +70,13 @@ class MovedHooks1165Test implements Opcodes {
 
     /** Runs the proof; nothing may be dropped. The method that carries the injector afterwards. */
     private static MethodNode moved(ClassNode n) {
+        return moved(n, "1.20.1");
+    }
+
+    /** {@link #moved(ClassNode)} for a jar built for {@code source}: some rows hold for one version alone. */
+    private static MethodNode moved(ClassNode n, String source) {
         Mixin1201.Stats st = new Mixin1201.Stats();
+        st.repair.source = source;
         Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.get(), st);
         assertEquals(0, st.repair.dropped + st.repair.atDropped, String.valueOf(st.repair.notes));
         assertEquals(List.of(), List.copyOf(st.dropped));
@@ -182,5 +190,102 @@ class MovedHooks1165Test implements Opcodes {
     void theRenderersEventHooksFollow() {
         String player = "Lnet/minecraft/world/entity/player/Player;", now = "levelEvent(I" + POS + "I)V";
         follows("net/minecraft/client/renderer/LevelRenderer", "levelEvent", player + "I" + POS + "I", "V", false, now, "noPlayer", "hook");
+    }
+
+    private static AnnotationNode pointAt(String value, String target, Object... more) {
+        AnnotationNode at = at(value, target);
+        at.values.addAll(List.of(more));
+        return at;
+    }
+
+    /** Abnormals Core and Valhelsia Core: a button after the main hand's, by the count (1.16) or the first variable (1.18.2). */
+    @Test
+    void aButtonOfTheSkinScreenIsAddedInTheOldInit() {
+        String modify = "Lorg/spongepowered/asm/mixin/injection/ModifyVariable;", widget = "Lnet/minecraft/client/gui/components/AbstractWidget;";
+        String screen = "net/minecraft/client/gui/screens/options/SkinCustomizationScreen", add = "L" + screen + ";addButton(" + widget + ")" + widget;
+        ClassNode n = mixin(screen);
+        handler(n, "(I)I", modify, "init()V", pointAt("INVOKE", add, "ordinal", 1), "ordinal", 0);
+        MethodNode w = moved(n);
+        assertEquals("lc$legacyInit()V", selector(w));
+        assertEquals(add, value((AnnotationNode) value(injector(w), "at"), "target"));
+        assertEquals(1, value((AnnotationNode) value(injector(w), "at"), "ordinal"));
+        String create = "Lorg/kylebeep/legacyconnector/v1_16_5/client/CycleOption1165;createButton(Lnet/minecraft/client/Options;III)" + widget;
+        n = mixin(screen);
+        handler(n, "(I)I", modify, "init()V", pointAt("INVOKE", create), "index", 1);
+        w = moved(n);
+        assertEquals("lc$legacyInit()V", selector(w));
+        assertEquals(create, value((AnnotationNode) value(injector(w), "at"), "target"));
+        assertEquals(1, value(injector(w), "index"));
+    }
+
+    /** Endergetic: the block below by the ninth call of the method, and the end stone it is compared with by the first jump. */
+    @Test
+    void theGroundOfAChorusFlowerIsComparedAsBefore() {
+        String redirect = "Lorg/spongepowered/asm/mixin/injection/Redirect;", flower = "net/minecraft/world/level/block/ChorusFlowerBlock";
+        String args = STATE + "Lnet/minecraft/server/level/ServerLevel;" + POS, tick = "randomTick(" + args + "Lnet/minecraft/util/RandomSource;)V";
+        String ground = "lc$legacyGround(" + args + "Ljava/util/Random;)V";
+        ClassNode n = mixin(flower);
+        handler(n, "(" + STATE + ")" + BLOCK, redirect, tick, pointAt("INVOKE", null, "ordinal", 8));
+        MethodNode w = moved(n, "1.16.5");
+        AnnotationNode at = (AnnotationNode) value(injector(w), "at");
+        assertEquals(ground, selector(w));
+        assertEquals(STATE + "getBlock()" + BLOCK, value(at, "target"));
+        assertEquals(0, value(at, "ordinal"));
+        n = mixin(flower);
+        handler(n, "(" + args + "Ljava/util/Random;)" + BLOCK, redirect, tick, pointAt("JUMP", null, "opcode", IF_ACMPNE, "ordinal", 0));
+        w = moved(n, "1.16.5");
+        assertEquals(ground, selector(w));
+        assertEquals("(" + args + "Ljava/util/Random;)" + BLOCK, w.desc);
+        assertEquals("JUMP", value((AnnotationNode) value(injector(w), "at"), "value"));
+    }
+
+    /** Integrated Dynamics, Ars Nouveau (at the returns) and UtilitiX (the call inside): 1.21.1's Level only inherits the methods. */
+    @Test
+    void hooksOfALevelsSignalsStay() {
+        String level = "net/minecraft/world/level/Level", side = "Lnet/minecraft/core/Direction;", redirect = "Lorg/spongepowered/asm/mixin/injection/Redirect;";
+        ClassNode n = mixin(level);
+        handler(n, "(" + POS + side + CIR + ")V", INJECT, "getSignal(" + POS + side + ")I", at("RETURN", null));
+        assertEquals("getSignal(" + POS + side + ")I", selector(moved(n, "1.19.2")));
+        n = mixin(level);
+        handler(n, "(" + POS + CIR + ")V", INJECT, "L" + level + ";getDirectSignalTo(" + POS + ")I", at("RETURN", null));
+        assertEquals("L" + level + ";getDirectSignalTo(" + POS + ")I", selector(moved(n, "1.19.2")));
+        String call = "L" + level + ";getSignal(" + POS + side + ")I";
+        n = mixin(level);
+        MethodNode h = handler(n, "(L" + level + ";" + POS + side + ")I", redirect, "getBestNeighborSignal", at("INVOKE", call));
+        h.instructions.clear();
+        h.instructions.add(new InsnNode(ICONST_0));
+        h.instructions.add(new InsnNode(IRETURN));
+        MethodNode w = moved(n, "1.19.2");
+        assertEquals("getBestNeighborSignal", selector(w));
+        assertEquals(call, value((AnnotationNode) value(injector(w), "at"), "target"));
+    }
+
+    /** One annotation for the event and another method: it follows on the handler when that takes nothing; one that takes the old arguments keeps the other method. */
+    @Test
+    void anEventHookOfSeveralMethodsIsNotLostWhole() {
+        String renderer = "net/minecraft/client/renderer/LevelRenderer", player = "Lnet/minecraft/world/entity/player/Player;";
+        String old = "levelEvent(" + player + "I" + POS + "I)V", now = "levelEvent(I" + POS + "I)V", other = "allChanged()V";
+        ClassNode n = mixin(renderer);
+        MethodNode h = handler(n, "(" + CI + ")V", INJECT, old, at("HEAD", null));
+        h.visibleAnnotations.get(0).values.set(1, new ArrayList<Object>(List.of(old, other)));
+        InjectionRepair.Counts counts = new InjectionRepair.Counts();
+        InjectionRepair.run(n, List.of(renderer), new McHostIndex1201(new Mc1201Hierarchy()), Map.of(), counts);
+        assertEquals(List.of(h), n.methods);
+        assertEquals(List.of(now, other), h.visibleAnnotations.get(0).values.get(1));
+        assertEquals(0, counts.dropped, counts.notes.toString());
+
+        n = mixin(renderer);
+        h = handler(n, "(" + player + "I" + POS + "I" + CI + ")V", INJECT, old, at("HEAD", null));
+        h.visibleAnnotations.get(0).values.set(1, new ArrayList<Object>(List.of(old, "kept")));
+        counts = new InjectionRepair.Counts();
+        // the 1.21.1 index, with one more method that still has the old arguments
+        HostIndex real = new McHostIndex1201(new Mc1201Hierarchy());
+        String d = "(" + player + "I" + POS + "I)V";
+        HostIndex idx = (HostIndex) java.lang.reflect.Proxy.newProxyInstance(HostIndex.class.getClassLoader(), new Class<?>[] {HostIndex.class}, (p, m, args) ->
+                m.getName().equals("methods") && args[1].equals("kept") ? new HostIndex.Lookup(List.of(d), List.of(d), true) : m.invoke(real, args));
+        InjectionRepair.run(n, List.of(renderer), idx, Map.of(), counts);
+        assertEquals(List.of("kept"), h.visibleAnnotations.get(0).values.get(1), counts.notes.toString());
+        assertEquals(1, counts.dropped);
+        assertEquals(1, counts.droppedTargets.size());
     }
 }

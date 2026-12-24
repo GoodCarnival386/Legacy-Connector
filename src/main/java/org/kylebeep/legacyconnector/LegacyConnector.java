@@ -167,6 +167,17 @@ public final class LegacyConnector {
     static {
         ITEM_SUB_PREDICATES.register(org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyItemSubPredicate.NAME,
                 () -> org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyItemSubPredicate.TYPE);
+        ITEM_SUB_PREDICATES.register(org.kylebeep.legacyconnector.v1_20_1.migrate.OldTagPredicate1201.NAME,
+                () -> org.kylebeep.legacyconnector.v1_20_1.migrate.OldTagPredicate1201.TYPE);
+    }
+
+    /** {@code copy_nbt} and {@code set_nbt} in the loot of legacy jars (v1_20_1.migrate.OldTagLoot1201). */
+    private static final DeferredRegister<net.minecraft.world.level.storage.loot.functions.LootItemFunctionType<?>> LOOT_FUNCTIONS =
+            DeferredRegister.create(Registries.LOOT_FUNCTION_TYPE, MOD_ID);
+
+    static {
+        LOOT_FUNCTIONS.register("copy_nbt", () -> org.kylebeep.legacyconnector.v1_20_1.migrate.OldTagLoot1201.Types.COPY);
+        LOOT_FUNCTIONS.register("set_nbt", () -> org.kylebeep.legacyconnector.v1_20_1.migrate.OldTagLoot1201.Types.SET);
     }
 
     static {
@@ -227,6 +238,9 @@ public final class LegacyConnector {
                 // 1.16/1.17 ParticleTypes.BARRIER (1.18 draws barriers as a block marker): a synced particle type, so keyed by the switch too
                 org.kylebeep.legacyconnector.v1_17_1.world.BarrierParticle1171.register(modBus);
                 if (FMLEnvironment.dist.isClient()) org.kylebeep.legacyconnector.v1_17_1.client.BarrierParticle1171Client.register(modBus);
+                // ParticleTypes.ENTITY_EFFECT of 1.20.1 and older: the speeds are the colour (1.21.1's takes a colour option)
+                org.kylebeep.legacyconnector.v1_20_1.migrate.EffectParticles1201.register(modBus);
+                if (FMLEnvironment.dist.isClient()) org.kylebeep.legacyconnector.v1_20_1.client.EffectParticles1201Client.register(modBus);
             }
         }
         org.kylebeep.legacyconnector.core.SilentFailureChecks.register();
@@ -288,6 +302,7 @@ public final class LegacyConnector {
         STRUCTURE_PIECES.register(modBus);
         TRIGGERS.register(modBus);
         ITEM_SUB_PREDICATES.register(modBus);
+        LOOT_FUNCTIONS.register(modBus);
         modBus.addListener(org.kylebeep.legacyconnector.core.worldgen.BiomePlacement::onCommonSetup);
         modBus.addListener(org.kylebeep.legacyconnector.v1_19_2.migrate.DataRegistries1192::onNewRegistry);
         modBus.addListener(org.kylebeep.legacyconnector.v1_7_10.entity.LegacyHosts::onAttributeCreation);

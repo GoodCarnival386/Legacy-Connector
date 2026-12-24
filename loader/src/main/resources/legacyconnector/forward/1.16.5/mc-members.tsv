@@ -92,10 +92,6 @@ net/minecraft/world/level/levelgen/structure/BoundingBox	z0	:I	minZ	hand
 net/minecraft/world/level/levelgen/structure/BoundingBox	x1	:I	maxX	hand
 net/minecraft/world/level/levelgen/structure/BoundingBox	y1	:I	maxY	hand
 net/minecraft/world/level/levelgen/structure/BoundingBox	z1	:I	maxZ	hand
-# rendering and client, round 3 (session mc1165-render, 2026-12-17): Forge 36's KeyBinding.getKeyModifierDefault is NeoForge's getDefaultKeyModifier
-net/minecraft/client/KeyMapping	getKeyModifierDefault	()Lnet/neoforged/neoforge/client/settings/KeyModifier;	getDefaultKeyModifier	hand
-# Forge 36's KeyBinding.hasKeyCodeModifierConflict is NeoForge's hasKeyModifierConflict (the same test)
-net/minecraft/client/KeyMapping	hasKeyCodeModifierConflict	(Lnet/minecraft/client/KeyMapping;)Z	hasKeyModifierConflict	hand
 # world generation data round 3 (2026-12-17): 1.16's tree leaves provider is 1.17's foliage provider
 net/minecraft/world/level/levelgen/feature/configurations/TreeConfiguration	leavesProvider	:Lnet/minecraft/world/level/levelgen/feature/stateproviders/BlockStateProvider;	foliageProvider	hand
 # level, chunk and server round 3 (2026-12-17): 1.16's util IntRange getters (UniformInt)
@@ -115,7 +111,6 @@ net/minecraft/client/model/AgeableListModel	yHeadOffset	:F	babyYHeadOffset	hand
 net/minecraft/client/model/AgeableListModel	zHeadOffset	:F	babyZHeadOffset	hand
 # rendering round 10 level (session mc1165-render): 1.16 playingRecords, the item glint texture
 net/minecraft/client/renderer/LevelRenderer	playingRecords	:Ljava/util/Map;	playingJukeboxSongs	hand
-net/minecraft/client/renderer/entity/ItemRenderer	ENCHANT_GLINT_LOCATION	:Lnet/minecraft/resources/ResourceLocation;	ENCHANTED_GLINT_ITEM	hand
 
 
 # server levels and players (round 10, fork B): renamed in 1.17-1.21 with the same work

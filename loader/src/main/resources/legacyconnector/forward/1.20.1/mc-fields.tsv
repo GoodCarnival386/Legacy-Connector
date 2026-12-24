@@ -290,7 +290,7 @@ net/minecraft/advancements/critereon/ContextAwarePredicate	ANY	Lnet/minecraft/ad
 net/minecraft/advancements/critereon/ItemPredicate	ANY	Lnet/minecraft/advancements/critereon/ItemPredicate;	-	none	CritCompat.anyItem
 net/minecraft/advancements/critereon/EntityPredicate	ANY	Lnet/minecraft/advancements/critereon/EntityPredicate;	-	none	CritCompat.anyEntity
 net/minecraft/advancements/critereon/LocationPredicate	ANY	Lnet/minecraft/advancements/critereon/LocationPredicate;	-	none	CritCompat.anyLocation
-net/minecraft/core/particles/ParticleTypes	ENTITY_EFFECT	Lnet/minecraft/core/particles/SimpleParticleType;	-	none	MiscCompat.entityEffectParticle
+net/minecraft/core/particles/ParticleTypes	ENTITY_EFFECT	Lnet/minecraft/core/particles/SimpleParticleType;	-	none	EffectParticles1201.entityEffect
 # --- middle/tail batch 2
 com/mojang/blaze3d/vertex/DefaultVertexFormat	ELEMENT_POSITION	Lcom/mojang/blaze3d/vertex/VertexFormatElement;	-	none	MiddleClientCompat.elementPosition
 com/mojang/blaze3d/vertex/DefaultVertexFormat	ELEMENT_COLOR	Lcom/mojang/blaze3d/vertex/VertexFormatElement;	-	none	MiddleClientCompat.elementColor
@@ -333,7 +333,7 @@ net/minecraft/client/gui/Gui	GUI_ICONS_LOCATION	Lnet/minecraft/resources/Resourc
 net/neoforged/fml/common/EventBusSubscriber$Bus	FORGE	Lnet/neoforged/fml/common/EventBusSubscriber$Bus;	GAME	-	-
 net/minecraft/network/chat/ComponentContents	EMPTY	Lnet/minecraft/network/chat/ComponentContents;	-	none	RoundCompat.emptyContents
 net/minecraft/world/item/crafting/CraftingBookCategory	CODEC	Lnet/minecraft/util/StringRepresentable$EnumCodec;	-	Lcom/mojang/serialization/Codec;	RoundCompat.craftingCategoryCodec
-net/minecraft/core/particles/ParticleTypes	AMBIENT_ENTITY_EFFECT	Lnet/minecraft/core/particles/SimpleParticleType;	-	none	MiscCompat.entityEffectParticle
+net/minecraft/core/particles/ParticleTypes	AMBIENT_ENTITY_EFFECT	Lnet/minecraft/core/particles/SimpleParticleType;	-	none	EffectParticles1201.ambientEntityEffect
 # --- round 4 batch 9
 net/minecraft/world/level/block/entity/BlockEntity	INFINITE_EXTENT_AABB	Lnet/minecraft/world/phys/AABB;	-	none	MiddleCompat.infiniteExtent
 net/neoforged/neoforge/common/extensions/IBlockEntityExtension	INFINITE_EXTENT_AABB	Lnet/minecraft/world/phys/AABB;	-	none	MiddleCompat.infiniteExtent
@@ -478,8 +478,8 @@ net/minecraft/client/gui/screens/worldselection/CreateWorldScreen	LIGHT_DIRT_BAC
 net/minecraft/client/gui/screens/worldselection/CreateWorldScreen	HEADER_SEPERATOR	Lnet/minecraft/resources/ResourceLocation;	-	none	MenuBackgrounds1201.headerSeparator
 net/minecraft/client/gui/screens/worldselection/CreateWorldScreen	FOOTER_SEPERATOR	Lnet/minecraft/resources/ResourceLocation;	-	none	MenuBackgrounds1201.footerSeparator
 net/minecraft/client/gui/screens/TitleScreen	PANORAMA_OVERLAY	Lnet/minecraft/resources/ResourceLocation;	-	none	Round15ClientCompat.panoramaOverlay
-net/minecraft/client/renderer/RenderStateShard	RENDERTYPE_TRANSLUCENT_NO_CRUMBLING_SHADER	Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;	RENDERTYPE_TRANSLUCENT_SHADER	-	-
-net/minecraft/client/renderer/RenderStateShard$ShaderStateShard	RENDERTYPE_TRANSLUCENT_NO_CRUMBLING_SHADER	Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;	RENDERTYPE_TRANSLUCENT_SHADER	-	-
+net/minecraft/client/renderer/RenderStateShard	RENDERTYPE_TRANSLUCENT_NO_CRUMBLING_SHADER	Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;	-	none	RemovedCoreShadersClient1201.noCrumblingShard
+net/minecraft/client/renderer/RenderStateShard$ShaderStateShard	RENDERTYPE_TRANSLUCENT_NO_CRUMBLING_SHADER	Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;	-	none	RemovedCoreShadersClient1201.noCrumblingShard
 # --- round 15 common: advancement predicates' ANY constants (Round15CommonCompat)
 net/minecraft/advancements/critereon/MobEffectsPredicate	ANY	Lnet/minecraft/advancements/critereon/MobEffectsPredicate;	-	none	Round15CommonCompat.mobEffectsAny
 net/minecraft/advancements/critereon/DamageSourcePredicate	ANY	Lnet/minecraft/advancements/critereon/DamageSourcePredicate;	-	none	Round15CommonCompat.damageSourceAny
@@ -616,3 +616,23 @@ net/minecraft/advancements/critereon/DistancePredicate	ANY	Lnet/minecraft/advanc
 net/minecraft/advancements/critereon/DamagePredicate	ANY	Lnet/minecraft/advancements/critereon/DamagePredicate;	-	none	RemovedMembers1201.damageAny
 # the default marker of a treasure map, a holder since 1.20.5 (read through a mixin's shadow)
 net/minecraft/world/level/storage/loot/functions/ExplorationMapFunction	DEFAULT_DECORATION	Lorg/kylebeep/legacyconnector/v1_20_1/migrate/LegacyMapDecorationType;	-	none	LegacyShadowFields1201.defaultDecoration
+# Forge's lastBrightnessX/Y of 1.17 to 1.20.1: a plain field nothing in the game wrote (ForgeMembers1201); 1.16's own rows are in forward/1.16.5
+com/mojang/blaze3d/platform/GlStateManager	lastBrightnessX	F	-	none	org/kylebeep/legacyconnector/v1_20_1/migrate/ForgeMembers1201.lastBrightnessX
+com/mojang/blaze3d/platform/GlStateManager	lastBrightnessY	F	-	none	org/kylebeep/legacyconnector/v1_20_1/migrate/ForgeMembers1201.lastBrightnessY
+# the gifts of the heroes of the village
+net/minecraft/world/level/storage/loot/BuiltInLootTables	ARMORER_GIFT	Lnet/minecraft/resources/ResourceLocation;	-	Lnet/minecraft/resources/ResourceKey;	location
+net/minecraft/world/level/storage/loot/BuiltInLootTables	BUTCHER_GIFT	Lnet/minecraft/resources/ResourceLocation;	-	Lnet/minecraft/resources/ResourceKey;	location
+net/minecraft/world/level/storage/loot/BuiltInLootTables	CARTOGRAPHER_GIFT	Lnet/minecraft/resources/ResourceLocation;	-	Lnet/minecraft/resources/ResourceKey;	location
+net/minecraft/world/level/storage/loot/BuiltInLootTables	CLERIC_GIFT	Lnet/minecraft/resources/ResourceLocation;	-	Lnet/minecraft/resources/ResourceKey;	location
+net/minecraft/world/level/storage/loot/BuiltInLootTables	FARMER_GIFT	Lnet/minecraft/resources/ResourceLocation;	-	Lnet/minecraft/resources/ResourceKey;	location
+net/minecraft/world/level/storage/loot/BuiltInLootTables	FISHERMAN_GIFT	Lnet/minecraft/resources/ResourceLocation;	-	Lnet/minecraft/resources/ResourceKey;	location
+net/minecraft/world/level/storage/loot/BuiltInLootTables	FLETCHER_GIFT	Lnet/minecraft/resources/ResourceLocation;	-	Lnet/minecraft/resources/ResourceKey;	location
+net/minecraft/world/level/storage/loot/BuiltInLootTables	LEATHERWORKER_GIFT	Lnet/minecraft/resources/ResourceLocation;	-	Lnet/minecraft/resources/ResourceKey;	location
+net/minecraft/world/level/storage/loot/BuiltInLootTables	LIBRARIAN_GIFT	Lnet/minecraft/resources/ResourceLocation;	-	Lnet/minecraft/resources/ResourceKey;	location
+net/minecraft/world/level/storage/loot/BuiltInLootTables	MASON_GIFT	Lnet/minecraft/resources/ResourceLocation;	-	Lnet/minecraft/resources/ResourceKey;	location
+net/minecraft/world/level/storage/loot/BuiltInLootTables	SHEPHERD_GIFT	Lnet/minecraft/resources/ResourceLocation;	-	Lnet/minecraft/resources/ResourceKey;	location
+net/minecraft/world/level/storage/loot/BuiltInLootTables	TOOLSMITH_GIFT	Lnet/minecraft/resources/ResourceLocation;	-	Lnet/minecraft/resources/ResourceKey;	location
+net/minecraft/world/level/storage/loot/BuiltInLootTables	WEAPONSMITH_GIFT	Lnet/minecraft/resources/ResourceLocation;	-	Lnet/minecraft/resources/ResourceKey;	location
+# the brand channel
+net/minecraft/network/protocol/common/ServerboundCustomPayloadPacket	BRAND	Lnet/minecraft/resources/ResourceLocation;	-	none	GameMembers1201.brandChannel
+net/minecraft/network/protocol/common/ClientboundCustomPayloadPacket	BRAND	Lnet/minecraft/resources/ResourceLocation;	-	none	GameMembers1201.brandChannel

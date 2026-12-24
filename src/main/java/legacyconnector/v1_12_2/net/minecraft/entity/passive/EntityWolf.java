@@ -74,7 +74,9 @@ public class EntityWolf extends EntityTameable {
 
     public boolean isAngry() {
         var m = mcc$self();
-        return m != null ? m.isAngry() : getAttackTarget() != null && !isTamed();
+        if (m != null) return m.isAngry();
+        Byte b = dataManager.get(TAMED);
+        return b != null && (b & 2) != 0;
     }
 
     public void setAngry(boolean angry) {
@@ -82,7 +84,20 @@ public class EntityWolf extends EntityTameable {
         if (m != null) {
             if (angry) m.startPersistentAngerTimer();
             else m.stopBeingAngry();
+            return;
         }
+        Byte b = dataManager.get(TAMED);
+        byte v = b == null ? 0 : b;
+        dataManager.set(TAMED, (byte) (angry ? v | 2 : v & -3));
+    }
+
+    /** A wild wolf is angry as long as it has a target; the game's own wolf keeps its anger itself. */
+    @Override
+    public void setAttackTarget(legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase target) {
+        super.setAttackTarget(target);
+        if (mcc$self() != null) return;
+        if (target == null) setAngry(false);
+        else if (!isTamed()) setAngry(true);
     }
 
     public legacyconnector.v1_12_2.net.minecraft.item.EnumDyeColor getCollarColor() {
@@ -92,9 +107,11 @@ public class EntityWolf extends EntityTameable {
         return legacyconnector.v1_12_2.net.minecraft.item.EnumDyeColor.byDyeDamage(c == null ? 14 : c);
     }
 
-    /** Hosted wolves keep the colour; the modern wolf's collar is only dyed by players. */
     public void setCollarColor(legacyconnector.v1_12_2.net.minecraft.item.EnumDyeColor color) {
-        if (color != null) dataManager.set(COLLAR_COLOR, color.getDyeDamage());
+        if (color == null) return;
+        var m = mcc$self();
+        if (m != null) org.kylebeep.legacyconnector.v1_7_10.entity.ModernAccess.setCollarColor(m, net.minecraft.world.item.DyeColor.byId(color.getMetadata()));
+        else dataManager.set(COLLAR_COLOR, color.getDyeDamage());
     }
 
     public boolean isBegging() {
@@ -160,6 +177,7 @@ public class EntityWolf extends EntityTameable {
                 timeWolfIsShaking = 0.0F;
                 prevTimeWolfIsShaking = 0.0F;
             }
+            if (!mcc$get$world(this).isRemote && getAttackTarget() == null && isAngry()) setAngry(false);
         }
     }
 
@@ -207,15 +225,19 @@ public class EntityWolf extends EntityTameable {
     }
 
     @Override
-    protected void writeEntityToNBT(NBTTagCompound tag) {
+    public void writeEntityToNBT(NBTTagCompound tag) {
         super.writeEntityToNBT(tag);
-        if (mcc$self() == null) tag.setByte("CollarColor", (byte) getCollarColor().getDyeDamage());
+        if (mcc$self() != null && mcc$ownTag(tag)) return;
+        tag.setBoolean("Angry", isAngry());
+        tag.setByte("CollarColor", (byte) getCollarColor().getDyeDamage());
     }
 
     @Override
-    protected void readEntityFromNBT(NBTTagCompound tag) {
+    public void readEntityFromNBT(NBTTagCompound tag) {
         super.readEntityFromNBT(tag);
-        if (mcc$self() == null && tag.hasKey("CollarColor", 99)) setCollarColor(legacyconnector.v1_12_2.net.minecraft.item.EnumDyeColor.byDyeDamage(tag.getByte("CollarColor")));
+        if (mcc$self() != null && mcc$ownTag(tag)) return;
+        setAngry(tag.getBoolean("Angry"));
+        if (tag.hasKey("CollarColor", 99)) setCollarColor(legacyconnector.v1_12_2.net.minecraft.item.EnumDyeColor.byDyeDamage(tag.getByte("CollarColor")));
     }
 
     @Override

@@ -154,4 +154,20 @@ public class EntityEnderman extends EntityMob {
         if (mcc$enderman() != null) return;
         dataWatcher.updateObject(18, (byte) (screaming ? 1 : 0));
     }
+
+    @Override
+    public void writeEntityToNBT(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
+        super.writeEntityToNBT(tag);
+        if (mcc$keepsOwn(tag)) return;
+        tag.setShort("carried", (short) Block.getIdFromBlock(getCarriedBlock()));
+        tag.setShort("carriedData", (short) getCarryingData());
+    }
+
+    @Override
+    public void readEntityFromNBT(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
+        super.readEntityFromNBT(tag);
+        if (mcc$keepsOwn(tag, "carried")) return;
+        setCarriedBlock(Block.getBlockById(tag.getShort("carried")));
+        setCarryingData(tag.getShort("carriedData"));
+    }
 }

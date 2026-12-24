@@ -61,6 +61,7 @@ JAR_DIRS_LOCAL="$ROOT/tools/dev/verify/jar-dirs.local"; [ -f "$JAR_DIRS_LOCAL" ]
 
 update=""; listonly=""; names=(); resume=""; expect_run=""
 for a in "$@"; do
+  a="${a%$'\r'}"  # a name read from a file with Windows line ends
   if [ -n "$expect_run" ]; then resume="$a"; expect_run=""; continue; fi
   case "$a" in --update) update="--update";; --list) listonly=1;; --resume) expect_run=1;; --resume=*) resume="${a#--resume=}";; *) names+=("$a");; esac
 done
@@ -103,8 +104,9 @@ emit() { # emit <suite> <json object>: the suite's result file is written right 
 }
 
 if [ -n "$listonly" ]; then
-  files=(); for s in "${names[@]}"; do if [ -f "$SUITES_DIR/$s.txt" ]; then files+=("$SUITES_DIR/$s.txt"); else echo "unknown suite $s" >&2; fi; done
+  files=(); unknown=""; for s in "${names[@]}"; do if [ -f "$SUITES_DIR/$s.txt" ]; then files+=("$SUITES_DIR/$s.txt"); else echo "unknown suite $s" >&2; unknown="$unknown $s"; fi; done
   [ ${#files[@]} -gt 0 ] && resolve_suites "${files[@]}" | tr -d '\r' | awk -F'\t' '{printf "%-18s %-8s %-7s %-34s %s%s\n", $1, $2, $3, $4, $5, ($6==""?"":"   NOTE: " $6)}'
+  [ -z "$unknown" ] || exit 2
   exit 0
 fi
 
@@ -232,11 +234,11 @@ PYEOF
 }
 
 JOBS="${VERIFY_JOBS:-1}"
-idx=0
+idx=0; unknown=""
 for s in "${names[@]}"; do
   idx=$((idx+1))
   file="$SUITES_DIR/$s.txt"
-  if [ ! -f "$file" ]; then echo "unknown suite $s" >&2; emit "$s" "{\"suite\":\"$s\",\"skipped\":\"suite file\"}"; continue; fi
+  if [ ! -f "$file" ]; then echo "unknown suite $s" >&2; unknown="$unknown $s"; emit "$s" "{\"suite\":\"$s\",\"skipped\":\"suite file\"}"; continue; fi
   if [ -n "$resume" ] && "$PY" tools/dev/verify/verify.py resume-check "$RDIR" "$s" "$RUN_ID" "$REV"; then echo "=== suite $s (already finished in run $RUN_ID, skipped)" >&2; continue; fi
   if [ -n "${VERIFY_FAKE_DIE_AFTER:-}" ] && [ "$ran" -ge "$VERIFY_FAKE_DIE_AFTER" ]; then echo "VERIFY_FAKE_DIE_AFTER: dying after $ran suites" >&2; exit 137; fi
   ran=$((ran+1))
@@ -286,4 +288,6 @@ echo "verify run $RUN_ID done (rebuild this table later: python tools/dev/verify
 "$PY" tools/dev/verify/verify.py report "$BASELINE" "$RESULTS" $update | tee build/devtools/verify-report.txt
 rc=${PIPESTATUS[0]}
 mkdir -p build/devtools
+# a suite nobody could find tested nothing: the run fails, whatever the others say
+if [ -n "$unknown" ]; then echo "FAILED: no suite file in $SUITES_DIR for:$unknown" | tee -a build/devtools/verify-report.txt; [ "$rc" != 0 ] || rc=2; fi
 exit $rc

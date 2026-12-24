@@ -223,7 +223,7 @@ class Mc1201TablesAuditTest {
             String owner = cm.getOrDefault(r[0], r[0]);
             String helper = r[3];
             if (helper.startsWith("=")) {
-                String newName = helper.equals("=args") || r[4].equals("-") ? r[1] : r[4];
+                String newName = helper.startsWith("=args:") ? helper.substring("=args:".length()) : helper.equals("=args") || r[4].equals("-") ? r[1] : r[4];
                 String newDesc = r.length > 5 && r[5].startsWith("(") ? r[5] : null;
                 if (McMembers1201.hasClass(owner) && !hasMethod(owner, newName, newDesc, cm)) {
                     bad.add("in place: " + owner + " " + r[1] + r[2] + " -> " + newName + (newDesc == null ? "" : newDesc));

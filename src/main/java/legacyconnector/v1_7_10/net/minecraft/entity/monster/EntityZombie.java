@@ -66,6 +66,7 @@ public class EntityZombie extends EntityMob {
     /** {@code func_146070_a}: lets the zombie break doors down (adds or removes the break-door task). */
     public void func_146070_a(boolean breakDoors) {
         getNavigator().setBreakDoors(breakDoors);
+        if (mcc$zombie() != null) mcc$zombie().setCanBreakDoors(breakDoors);
         if (breakDoors) {
             if (mcc$breakDoors == null) {
                 mcc$breakDoors = new legacyconnector.v1_7_10.net.minecraft.entity.ai.EntityAIBreakDoor(this);
@@ -263,5 +264,39 @@ public class EntityZombie extends EntityMob {
     @Override
     protected boolean canDespawn() {
         return !isConverting() || legacyconnector.v1_6_4.net.minecraft.util.Ids.before16(getClass());
+    }
+
+    /** {@code func_146072_bX}: whether it breaks doors down. */
+    public boolean func_146072_bX() {
+        var z = mcc$zombie();
+        return z != null ? z.canBreakDoors() : mcc$breakDoors != null;
+    }
+
+    private int mcc$conversionTime() {
+        var z = mcc$zombie();
+        if (z == null) return conversionTime;
+        var saved = new net.minecraft.nbt.CompoundTag(); // a private field of the modern class
+        z.addAdditionalSaveData(saved);
+        return saved.getInt("ConversionTime");
+    }
+
+    @Override
+    public void writeEntityToNBT(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
+        super.writeEntityToNBT(tag);
+        if (mcc$keepsOwn(tag)) return;
+        if (isChild()) tag.setBoolean("IsBaby", true);
+        if (isVillager()) tag.setBoolean("IsVillager", true);
+        tag.setInteger("ConversionTime", isConverting() ? mcc$conversionTime() : -1);
+        tag.setBoolean("CanBreakDoors", func_146072_bX());
+    }
+
+    @Override
+    public void readEntityFromNBT(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
+        super.readEntityFromNBT(tag);
+        if (mcc$keepsOwn(tag, "CanBreakDoors")) return;
+        if (tag.getBoolean("IsBaby")) setChild(true);
+        if (tag.getBoolean("IsVillager")) setVillager(true);
+        if (tag.hasKey("ConversionTime", 99) && tag.getInteger("ConversionTime") > -1) startConversion(tag.getInteger("ConversionTime"));
+        func_146070_a(tag.getBoolean("CanBreakDoors"));
     }
 }

@@ -52,10 +52,10 @@ public final class Blocks1152 {
 
     /** 1.15's {@code block.getMaterial(state)}: the block's material. */
     public static LegacyMaterial1192 getMaterial(Block block, BlockState state) {
-        MethodHandle own = find(block, "getMaterial", LegacyMaterial1192.class, BlockState.class);
+        MethodHandle own = override(block.getClass(), "getMaterial", LegacyMaterial1192.class, BlockState.class);
         if (own == null) return superMaterial(block, state);
         try {
-            return (LegacyMaterial1192) own.invoke(state);
+            return (LegacyMaterial1192) own.invokeExact(block, state);
         } catch (Throwable t) {
             throw Blocks1152.<RuntimeException>sneaky(t);
         }
@@ -67,26 +67,32 @@ public final class Blocks1152 {
 
     /** The answer of the block's own override of a question about a state in a level, or null when it has none. */
     private static Boolean overridden(Block block, String name, BlockState state, BlockGetter level, BlockPos pos) {
-        MethodHandle own = find(block, name, boolean.class, BlockState.class, BlockGetter.class, BlockPos.class);
-        return own == null ? null : ask(own, state, level, pos);
+        MethodHandle own = override(block.getClass(), name, boolean.class, BlockState.class, BlockGetter.class, BlockPos.class);
+        if (own == null) return null;
+        try {
+            return (boolean) own.invokeExact(block, state, level, pos);
+        } catch (Throwable t) {
+            throw Blocks1152.<RuntimeException>sneaky(t);
+        }
     }
 
     /**
      * 1.15's {@code material.isAlwaysDestroyable()} (1.16 moved "needs the right tool" to the block's properties): false for the materials 1.15 built
-     * with {@code requiresTool()} (stone, metal, heavy metal, snow blocks, cobweb).
+     * with {@code notAlwaysDestroyable()} (stone, metal, heavy metal, both snows, cobweb, barrier).
      */
     public static boolean isAlwaysDestroyable(LegacyMaterial1192 material) {
         return material.alwaysDestroyable && material != LegacyMaterial1192.STONE && material != LegacyMaterial1192.METAL && material != LegacyMaterial1192.HEAVY_METAL
-                && material != LegacyMaterial1192.SNOW && material != LegacyMaterial1192.TOP_SNOW && material != LegacyMaterial1192.WEB;
+                && material != LegacyMaterial1192.SNOW && material != LegacyMaterial1192.TOP_SNOW && material != LegacyMaterial1192.WEB
+                && material != LegacyMaterial1192.BARRIER;
     }
 
     /** {@code block.getDestroySpeed(state, level, pos)} (1.16: the state's, which holds the block's own answer). */
     public static float getDestroySpeed(Block block, BlockState state, BlockGetter level, BlockPos pos) {
         if (state.getBlock() == block) return state.getDestroySpeed(level, pos);
-        MethodHandle own = find(block, "getDestroySpeed", float.class, BlockState.class, BlockGetter.class, BlockPos.class);
+        MethodHandle own = override(block.getClass(), "getDestroySpeed", float.class, BlockState.class, BlockGetter.class, BlockPos.class);
         if (own == null) return block.defaultDestroyTime();
         try {
-            return (float) own.invoke(state, level, pos);
+            return (float) own.invokeExact(block, state, level, pos);
         } catch (Throwable t) {
             throw Blocks1152.<RuntimeException>sneaky(t);
         }
@@ -256,9 +262,9 @@ public final class Blocks1152 {
     }
 
     public static boolean isValidSpawn(Block block, BlockState state, BlockGetter level, BlockPos pos, EntityType<?> type) {
-        MethodHandle own = find(block, "isValidSpawn", boolean.class, BlockState.class, BlockGetter.class, BlockPos.class, EntityType.class);
+        MethodHandle own = override(block.getClass(), "isValidSpawn", boolean.class, BlockState.class, BlockGetter.class, BlockPos.class, EntityType.class);
         try {
-            return own != null ? (boolean) own.invoke(state, level, pos, type) : superValidSpawn(block, state, level, pos, type);
+            return own != null ? (boolean) own.invokeExact(block, state, level, pos, type) : superValidSpawn(block, state, level, pos, type);
         } catch (Throwable t) {
             throw Blocks1152.<RuntimeException>sneaky(t);
         }
@@ -277,9 +283,9 @@ public final class Blocks1152 {
 
     /** Asked of the block, not the state's: a mod's slab asks its full block with its own state from its own override. */
     static boolean emissiveRendering(Block block, BlockState state) {
-        MethodHandle own = find(block, "emissiveRendering", boolean.class, BlockState.class);
+        MethodHandle own = override(block.getClass(), "emissiveRendering", boolean.class, BlockState.class);
         try {
-            if (own != null) return (boolean) own.invoke(state);
+            if (own != null) return (boolean) own.invokeExact(block, state);
         } catch (Throwable t) {
             throw Blocks1152.<RuntimeException>sneaky(t);
         }
@@ -297,10 +303,10 @@ public final class Blocks1152 {
 
     public static int getLightEmission(Block block, BlockState state) {
         if (state.getBlock() == block) return state.lightEmission;
-        MethodHandle own = find(block, "getLightEmission", int.class, BlockState.class);
+        MethodHandle own = override(block.getClass(), "getLightEmission", int.class, BlockState.class);
         if (own == null) return superLightEmission(block, state);
         try {
-            return (int) own.invoke(state);
+            return (int) own.invokeExact(block, state);
         } catch (Throwable t) {
             throw Blocks1152.<RuntimeException>sneaky(t);
         }
@@ -399,10 +405,34 @@ public final class Blocks1152 {
         throw (T) t;
     }
 
-    /** The override a mod class of the block declares, bound to the block; null when no class below the game's declares it. */
+    /**
+     * Per block class, the override found for each question ({@link #override}); empty when no class below the game's declares one. Questions come for every
+     * block drawn or walked on, and the search goes through the class and all its super classes. A question's name stands for its signature too.
+     */
+    private static final ClassValue<java.util.concurrent.ConcurrentHashMap<String, java.util.Optional<MethodHandle>>> OVERRIDES = new ClassValue<>() {
+        @Override
+        protected java.util.concurrent.ConcurrentHashMap<String, java.util.Optional<MethodHandle>> computeValue(Class<?> type) {
+            return new java.util.concurrent.ConcurrentHashMap<>();
+        }
+    };
+
+    /** The override a mod class of the block declares, {@code (Block, types...) result}; null when no class below the game's declares it. */
+    static MethodHandle override(Class<?> type, String name, Class<?> result, Class<?>... types) {
+        var known = OVERRIDES.get(type);
+        java.util.Optional<MethodHandle> own = known.get(name);
+        if (own == null) {
+            OwnMethods1201.Own found = OwnMethods1201.nearest(type, OwnMethods1201::belowTheGame, name, result, types);
+            own = found == null ? java.util.Optional.empty()
+                    : java.util.Optional.of(found.handle().asType(java.lang.invoke.MethodType.methodType(result, types).insertParameterTypes(0, Block.class)));
+            known.put(name, own);
+        }
+        return own.orElse(null);
+    }
+
+    /** {@link #override} bound to the block. */
     private static MethodHandle find(Block block, String name, Class<?> result, Class<?>... types) {
-        OwnMethods1201.Own own = OwnMethods1201.nearest(block.getClass(), OwnMethods1201::belowTheGame, name, result, types);
-        return own == null ? null : own.handle().bindTo(block);
+        MethodHandle own = override(block.getClass(), name, result, types);
+        return own == null ? null : own.bindTo(block);
     }
 
     /** The collision context 1.16 added to {@code state.getVisualShape(level, pos)}: nobody's. */

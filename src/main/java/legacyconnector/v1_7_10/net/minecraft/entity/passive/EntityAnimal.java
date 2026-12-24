@@ -174,4 +174,19 @@ public abstract class EntityAnimal extends EntityAgeable implements IAnimals {
     public void mcc125$setAge(int age) {
         setGrowingAge(age);
     }
+
+    @Override
+    public void writeEntityToNBT(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
+        super.writeEntityToNBT(tag);
+        if (mcc$keepsOwn(tag)) return;
+        tag.setInteger("InLove", mcc$entity instanceof net.minecraft.world.entity.animal.Animal a && !mcc$hosted() ? a.getInLoveTime() : inLove);
+    }
+
+    @Override
+    public void readEntityFromNBT(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
+        super.readEntityFromNBT(tag);
+        if (mcc$keepsOwn(tag, "InLove")) return;
+        if (mcc$entity instanceof net.minecraft.world.entity.animal.Animal a && !mcc$hosted()) a.setInLoveTime(tag.getInteger("InLove"));
+        else inLove = tag.getInteger("InLove");
+    }
 }

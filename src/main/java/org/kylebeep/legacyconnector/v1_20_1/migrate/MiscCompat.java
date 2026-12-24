@@ -439,9 +439,10 @@ public final class MiscCompat {
     }
 
     /**
-     * 1.20.1's {@code Component.Serializer} read any JSON primitive as literal text (a number or boolean at the top, in an array, as "text", in "extra");
-     * 1.21.1's codec takes strings only ("Not a string: 1"), so a book page or tooltip written with a bare number failed to load. Primitives become
-     * their string form there.
+     * A component's JSON as 1.16.5 to 1.20.1 read it ({@code Component.Serializer}, {@code Style.Serializer}), in the form 1.21.1's codec takes. Those read
+     * any JSON primitive as literal text (a number or boolean at the top, in an array, as "text", in "extra"), where the codec takes strings only ("Not a
+     * string: 1"). They passed over what a style could not use, where the codec refuses the whole component: a colour nobody knows ("none"), a click or
+     * hover event without a known action or without its value. The rest is left as it is, a hover event's item and entity too.
      */
     static JsonElement legacyText(JsonElement j) {
         if (j.isJsonPrimitive() && !j.getAsJsonPrimitive().isString()) return new com.google.gson.JsonPrimitive(j.getAsString());
@@ -450,26 +451,70 @@ public final class MiscCompat {
             for (JsonElement e : j.getAsJsonArray()) out.add(legacyText(e));
             return out;
         }
-        if (j.isJsonObject()) {
-            com.google.gson.JsonObject in = j.getAsJsonObject();
-            if (!needsLegacyText(in)) return j;
-            com.google.gson.JsonObject o = in.deepCopy();
-            if (o.has("text")) o.add("text", legacyText(o.get("text")));
-            if (o.has("separator")) o.add("separator", legacyText(o.get("separator")));
-            if (o.has("extra") && o.get("extra").isJsonArray()) o.add("extra", legacyText(o.get("extra")));
-            return o;
+        if (!j.isJsonObject()) return j;
+        com.google.gson.JsonObject out = new com.google.gson.JsonObject();
+        for (var e : j.getAsJsonObject().entrySet()) {
+            JsonElement value = legacyMember(e.getKey(), e.getValue());
+            if (value != null) out.add(e.getKey(), value);
         }
-        return j;
+        return out.equals(j) ? j : out;
     }
 
-    private static boolean needsLegacyText(com.google.gson.JsonObject o) {
-        for (String k : new String[]{"text", "separator", "extra"}) {
-            JsonElement e = o.get(k);
-            if (e == null) continue;
-            if (e.isJsonPrimitive() && !e.getAsJsonPrimitive().isString()) return true;
-            if (e.isJsonArray() || e.isJsonObject()) return true;
+    /** One member of a component or style object; null for one the old reader passed over. */
+    private static JsonElement legacyMember(String key, JsonElement value) {
+        return switch (key) {
+            case "text", "separator" -> legacyText(value);
+            case "extra", "with" -> value.isJsonArray() ? legacyText(value) : value;
+            case "color" -> value.isJsonPrimitive() ? legacyColor(value.getAsString()) : value;
+            // JsonElement.getAsBoolean: true for true and "true", false for any other primitive
+            case "bold", "italic", "underlined", "strikethrough", "obfuscated" ->
+                    value.isJsonPrimitive() ? new com.google.gson.JsonPrimitive(value.getAsBoolean()) : value;
+            case "insertion" -> value.isJsonPrimitive() ? new com.google.gson.JsonPrimitive(value.getAsString()) : value;
+            case "clickEvent" -> value.isJsonObject() ? legacyClick(value.getAsJsonObject()) : value;
+            case "hoverEvent" -> value.isJsonObject() ? legacyHover(value.getAsJsonObject()) : value;
+            default -> value;
+        };
+    }
+
+    /** {@code TextColor.parseColor}: null for a name nobody knows; a number beyond 24 bits was taken, and drawn with its lower 24. */
+    private static JsonElement legacyColor(String color) {
+        if (color.startsWith("#")) {
+            try {
+                return new com.google.gson.JsonPrimitive(String.format(java.util.Locale.ROOT, "#%06X", Integer.parseInt(color.substring(1), 16) & 0xFFFFFF));
+            } catch (NumberFormatException e) {
+                return null;
+            }
         }
-        return false;
+        return net.minecraft.network.chat.TextColor.parseColor(color).isSuccess() ? new com.google.gson.JsonPrimitive(color) : null;
+    }
+
+    private static JsonElement legacyClick(com.google.gson.JsonObject event) {
+        JsonElement action = event.get("action"), value = event.get("value");
+        if (action == null || value == null) return null;
+        if (!action.isJsonPrimitive() || !value.isJsonPrimitive()) return event;
+        for (var known : net.minecraft.network.chat.ClickEvent.Action.values()) {
+            if (!known.getSerializedName().equals(action.getAsString()) || !known.isAllowedFromServer()) continue;
+            com.google.gson.JsonObject out = new com.google.gson.JsonObject();
+            out.addProperty("action", action.getAsString());
+            out.addProperty("value", value.getAsString());
+            return out;
+        }
+        return null;
+    }
+
+    private static JsonElement legacyHover(com.google.gson.JsonObject event) {
+        JsonElement action = event.get("action");
+        if (action == null) return null;
+        String name = action.isJsonPrimitive() ? action.getAsString() : "";
+        if (!java.util.Set.of("show_text", "show_item", "show_entity").contains(name)) return action.isJsonPrimitive() ? null : event;
+        String key = event.has("contents") ? "contents" : "value";
+        JsonElement shown = event.get(key);
+        if (shown == null || shown.isJsonNull()) return null;
+        if (!name.equals("show_text")) return event;
+        com.google.gson.JsonObject out = new com.google.gson.JsonObject();
+        out.addProperty("action", name);
+        out.add("contents", legacyText(shown));
+        return out;
     }
 
     /** The 1.20.1 wire form of a stack: present flag, item registry id, count, NBT. Independent of the registry access, so it works on any buffer. */
@@ -1746,11 +1791,6 @@ public final class MiscCompat {
         return net.minecraft.world.item.enchantment.EnchantmentHelper.enchantItem(random, stack, level, holders);
     }
 
-    /** {@code ParticleTypes.ENTITY_EFFECT} is a colour particle option now; the closest plain particle is the witch swirl. */
-    public static net.minecraft.core.particles.SimpleParticleType entityEffectParticle() {
-        return net.minecraft.core.particles.ParticleTypes.WITCH;
-    }
-
     /**
      * {@code MethodHandle.invokeExact(CapabilityProvider)} on a handle for {@code CapabilityProvider.serializeCaps()} (AE2's item keys read the stack's capability NBT
      * this way): in 1.20.1 an ItemStack was a CapabilityProvider; here it is not, and it has no persisted capabilities, so the result is null.
@@ -1824,7 +1864,7 @@ public final class MiscCompat {
         for (int i = 0; i < args.length; i++) {
             Object a = args[i];
             if (a instanceof net.minecraft.network.chat.Component || a instanceof Number || a instanceof Boolean || a instanceof String) continue;
-            if (out == null) out = args.clone();
+            if (out == null) out = java.util.Arrays.copyOf(args, args.length, Object[].class); // not the array's own type: a String goes in
             out[i] = String.valueOf(a);
         }
         return out == null ? args : out;

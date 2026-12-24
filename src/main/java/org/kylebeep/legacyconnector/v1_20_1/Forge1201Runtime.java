@@ -128,6 +128,8 @@ public final class Forge1201Runtime {
         modBus.addListener(org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyItemModifiers::onModifyDefaultComponents);
         // Item.maxDamage / maxStackSize written by reflection while mods load: the item's default max_damage / max_stack_size components
         modBus.addListener(org.kylebeep.legacyconnector.v1_20_1.migrate.ItemComponentFields1201::onModifyDefaultComponents);
+        // items of spell add-ons that wrote a tag into every new stack
+        modBus.addListener(org.kylebeep.legacyconnector.v1_20_1.compat.ironsspells.DefaultNbtItem::onModifyDefaultComponents);
         // Forge 36 tool types and digger block sets: the item's default tool component (rules per tool type and harvest level)
         modBus.addListener(org.kylebeep.legacyconnector.v1_16_5.migrate.Harvest1165::onModifyDefaultComponents);
         org.kylebeep.legacyconnector.core.pack.GeneratedPack.addContributor(org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyJukeboxSongs::contribute);

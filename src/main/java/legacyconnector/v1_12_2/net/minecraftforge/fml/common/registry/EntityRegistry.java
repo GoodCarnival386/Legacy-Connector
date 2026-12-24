@@ -170,9 +170,17 @@ public class EntityRegistry {
         return null;
     }
 
+    /**
+     * Forge kept one entry per class, so EntityLiving itself has none: a mod then goes through the mobs that extend it. A mob of today that only
+     * borrows such a class must not answer for it.
+     */
     public static EntityEntry getEntry(Class<? extends Entity> entityClass) {
-        for (EntityEntry e : ForgeRegistries.ENTITIES.getValues()) {
-            if (e.getEntityClass() == entityClass) return e;
+        return mcc$entry(entityClass, ForgeRegistries.ENTITIES.getValues());
+    }
+
+    static EntityEntry mcc$entry(Class<? extends Entity> entityClass, Iterable<EntityEntry> values) {
+        for (EntityEntry e : values) {
+            if (e.getEntityClass() == entityClass && !e.mcc$hasStandInClass()) return e;
         }
         return null;
     }

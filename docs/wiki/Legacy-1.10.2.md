@@ -12,7 +12,8 @@ applies to a 1.10.2 jar too (`LegacyVersion.forwardTableIds()` is `1.11.2` then 
 
 Recognition (`Mc1102Jars`, asked before `Mc1112Jars`): the folder `mods/1.10.2/`, a declared version (`mcmod.info` `mcversion`, `@Mod(acceptedMinecraftVersions)`; a range that also names 1.11
 or 1.12 is left to those versions), or class evidence when nothing is declared (an override with the 1.10 shape of `Item.onItemUse`, `Item.onItemRightClick` or `Block.onBlockActivated`,
-which still take the held stack, and no 1.11/1.12-only name such as `NonNullList`).
+which still take the held stack, and no 1.11/1.12-only name such as `NonNullList`). Before that, a jar that declares nothing is told by the SRG ids it uses, as for 1.9.4
+(`SrgIdVersion1122`, [Legacy 1.9.4](Legacy-1.9.4.md)).
 
 ## The empty-stack rule
 
