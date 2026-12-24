@@ -19,6 +19,8 @@ public final class Compat1122 {
     }
 
     public static void beforePreInit() {
+        org.kylebeep.legacyconnector.compat.mods.avp.SavedEntityNames.repair(net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get(),
+                org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122::isVanillaEntity);
         FoundryFluids1122.bind();
         org.kylebeep.legacyconnector.compat.tinkers.Tinkers1122On1710.createFluidHolders();
         FoundryClientApi1122.initialize();

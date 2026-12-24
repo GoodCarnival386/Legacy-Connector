@@ -147,6 +147,11 @@ public final class Registries1122 {
         return ENTITY_NAMES.getOrDefault(path, path);
     }
 
+    /** Whether 1.12.2 itself had an entity of this path ("zombie_pigman", "villager_golem"). */
+    public static boolean isVanillaEntity(String path) {
+        return ENTITY_NAMES.containsKey(path);
+    }
+
     /** Vanilla entity types as legacy entries (Bountiful lists them by name), under their 1.12 ids. */
     private static void vanillaEntities(Reg<legacyconnector.v1_12_2.net.minecraftforge.fml.common.registry.EntityEntry> reg) {
         Map<String, String> legacyName = new java.util.HashMap<>();
