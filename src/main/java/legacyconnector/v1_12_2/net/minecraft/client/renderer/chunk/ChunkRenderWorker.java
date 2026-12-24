@@ -35,7 +35,6 @@ public class ChunkRenderWorker implements Runnable {
             } catch (Throwable t) {
                 // 1.12.2 ends the game with a crash report here; one failed task of a mod is logged instead
                 LOGGER.error("Batching chunks", t);
-                return;
             }
         }
     }
@@ -79,8 +78,16 @@ public class ChunkRenderWorker implements Runnable {
                 y = (float) legacyconnector.v1_12_2.net.minecraft.entity.Entity.mcc$get$posY(viewer) + viewer.getEyeHeight(),
                 z = (float) legacyconnector.v1_12_2.net.minecraft.entity.Entity.mcc$get$posZ(viewer);
         boolean rebuild = generator.getType() == ChunkCompileTaskGenerator.Type.REBUILD_CHUNK;
-        if (rebuild) chunk.rebuildChunk(x, y, z, generator);
-        else chunk.resortTransparency(x, y, z, generator);
+        try {
+            if (rebuild) chunk.rebuildChunk(x, y, z, generator);
+            else chunk.resortTransparency(x, y, z, generator);
+        } catch (RuntimeException | Error e) {
+            // the buffers serve the next task too, and a layer that was begun would refuse it
+            for (var layer : legacyconnector.v1_12_2.net.minecraft.util.BlockRenderLayer.values()) mcc$end(builder.getWorldRendererByLayer(layer));
+            mcc$free(builder);
+            generator.finish();
+            throw e;
+        }
         if (!mcc$advance(generator, ChunkCompileTaskGenerator.Status.COMPILING, ChunkCompileTaskGenerator.Status.UPLOADING)) {
             mcc$free(builder);
             return;
@@ -107,6 +114,10 @@ public class ChunkRenderWorker implements Runnable {
                 if (!(t instanceof java.util.concurrent.CancellationException) && !(t instanceof InterruptedException)) LOGGER.error("Rendering chunk", t);
             }
         }, Runnable::run);
+    }
+
+    static void mcc$end(legacyconnector.v1_12_2.net.minecraft.client.renderer.BufferBuilder buffer) {
+        if (buffer.isDrawing) buffer.mcc$abort();
     }
 
     private void mcc$free(RegionRenderCacheBuilder builder) {

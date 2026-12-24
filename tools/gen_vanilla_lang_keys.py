@@ -92,6 +92,7 @@ OWN = {
     "stat.entityKills.none": "Never killed %s", "stat.entityKilledBy.none": "Never killed by %s",
     "achievement.get": "Achievement earned!", "achievement.taken": "Earned!", "achievement.unknown": "???", "achievement.requires": "Needs '%1$s'",
     "chat.type.achievement": "%s earned the achievement %s", "chat.type.achievement.taken": "%s lost the achievement %s", "stats.tooltip.type.achievement": "Achievement",
+    "multiplayer.status.client_out_of_date": "The server is newer than this game", "multiplayer.status.server_out_of_date": "The server is older than this game",
     "stat.blocksButton": "Blocks", "potion.prefix.grenade": "Splash",
     "tile.log.name": "Wood", "tile.leaves.name": "Leaves", "tile.cloth.name": "Wool", "tile.woolCarpet.name": "Carpet", "tile.bed.name": "Bed", "item.bed.name": "Bed",
     "item.leaves.name": "Leaves", "item.skull.char.name": "Head", "tile.flower1.name": "Flower", "tile.flower2.name": "Flower", "tile.doublePlant.name": "Plant",

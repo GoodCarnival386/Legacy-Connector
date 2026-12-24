@@ -1209,6 +1209,8 @@ lingering_potion.effect.water_breathing	item.minecraft.lingering_potion.effect.w
 lingering_potion.effect.weakness	item.minecraft.lingering_potion.effect.weakness
 menu.simulating	=Simulating
 menu.switchingLevel	=Switching Level
+multiplayer.status.client_out_of_date	=The server is newer than this game
+multiplayer.status.server_out_of_date	=The server is older than this game
 options.advancedButton	=Advanced Button
 options.advancedOpengl	=Advanced Opengl
 options.advancedVideoTitle	=Advanced Video Title

@@ -37,7 +37,7 @@ public class ChunkRenderDispatcher {
 
     /** @param countRenderBuilders Forge's number of build buffers; the modern dispatcher sizes its own pool */
     public ChunkRenderDispatcher(int countRenderBuilders) {
-        this.renderWorker = new ChunkRenderWorker(this, new RegionRenderCacheBuilder());
+        this.renderWorker = new ChunkRenderWorker(this, RegionRenderCacheBuilder.mcc$small()); // every view has a dispatcher, and most never use its buffers
     }
 
     /** The tasks legacy code queued. */
@@ -117,8 +117,14 @@ public class ChunkRenderDispatcher {
         var section = chunkRenderer.mcc$section();
         SectionRenderDispatcher d = modern();
         if (section == null || d == null) return updateChunkNow(chunkRenderer);
-        section.rebuildSectionAsync(d, new RenderRegionCache());
+        mcc$rebuild(section, d);
         return true;
+    }
+
+    /** Queues a build. It reads the world on the render thread first (NeoForge's model data belongs to it), so another thread hands it over. */
+    private static void mcc$rebuild(SectionRenderDispatcher.RenderSection section, SectionRenderDispatcher d) {
+        if (com.mojang.blaze3d.systems.RenderSystem.isOnRenderThread()) section.rebuildSectionAsync(d, new RenderRegionCache());
+        else Minecraft.getInstance().execute(() -> section.rebuildSectionAsync(d, new RenderRegionCache()));
     }
 
     /** Builds the chunk before returning. Off the render thread it is queued instead: the modern build uploads at once, which needs the GL context. */
@@ -141,7 +147,7 @@ public class ChunkRenderDispatcher {
             return true;
         }
         if (com.mojang.blaze3d.systems.RenderSystem.isOnRenderThread()) d.rebuildSectionSync(section, new RenderRegionCache());
-        else section.rebuildSectionAsync(d, new RenderRegionCache());
+        else mcc$rebuild(section, d);
         return true;
     }
 
@@ -208,7 +214,10 @@ public class ChunkRenderDispatcher {
     boolean mcc$resort(RenderChunk chunk) {
         var section = chunk.mcc$section();
         SectionRenderDispatcher d = modern();
-        return section == null || d == null || section.resortTransparency(RenderType.translucent(), d);
+        if (section == null || d == null) return true;
+        if (com.mojang.blaze3d.systems.RenderSystem.isOnRenderThread()) return section.resortTransparency(RenderType.translucent(), d);
+        Minecraft.getInstance().execute(() -> section.resortTransparency(RenderType.translucent(), d));
+        return true;
     }
 
     /** Finishes the waiting tasks legacy code queued. (The modern dispatcher's own are dropped by the level renderer.) */
@@ -237,7 +246,7 @@ public class ChunkRenderDispatcher {
     }
 
     public RegionRenderCacheBuilder allocateRenderBuilder() throws InterruptedException {
-        return new RegionRenderCacheBuilder();
+        return RegionRenderCacheBuilder.mcc$small();
     }
 
     public ChunkCompileTaskGenerator getNextChunkUpdate() throws InterruptedException {

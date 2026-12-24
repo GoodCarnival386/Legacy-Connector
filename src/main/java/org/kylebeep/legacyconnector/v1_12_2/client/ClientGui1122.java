@@ -188,6 +188,9 @@ public final class ClientGui1122 {
             case "ScreenChatOptions" -> new net.minecraft.client.gui.screens.options.ChatOptionsScreen(parent, mc.options);
             // the snooper (usage data) became telemetry
             case "GuiSnooper" -> new net.minecraft.client.gui.screens.telemetry.TelemetryInfoScreen(parent, mc.options);
+            case "GuiDownloadTerrain" -> new net.minecraft.client.gui.screens.ReceivingLevelScreen(
+                    () -> mc.player == null || mc.level == null || mc.level.getChunkSource().hasChunk(mc.player.chunkPosition().x, mc.player.chunkPosition().z),
+                    net.minecraft.client.gui.screens.ReceivingLevelScreen.Reason.OTHER);
             case "GuiIngameMenu" -> new net.minecraft.client.gui.screens.PauseScreen(true);
             case "GuiStats" -> mc.player == null ? null : new net.minecraft.client.gui.screens.achievement.StatsScreen(parent, mc.player.getStats());
             case "GuiModList" -> new net.neoforged.neoforge.client.gui.ModListScreen(parent);

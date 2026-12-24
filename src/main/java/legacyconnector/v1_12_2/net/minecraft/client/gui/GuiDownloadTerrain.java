@@ -6,6 +6,8 @@ import legacyconnector.v1_12_2.net.minecraft.client.resources.I18n;
 /**
  * The "Downloading terrain" screen. The modern game shows its own (ReceivingLevelScreen) and takes it away itself once the level is there;
  * that one is not announced as this class: a screen put in its place would stay, because nothing closes it (1.12's position packet did).
+ * A mod that shows this screen gets the modern one, which closes when the chunk around the player has come. Only a mod's subclass is drawn as
+ * it is, and closes when the mod closes it.
  */
 public class GuiDownloadTerrain extends GuiScreen {
     /** Up to 1.11.2 the screen was built with the connection and ignored the keyboard; 1.12's has neither. */

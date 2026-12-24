@@ -116,7 +116,8 @@ public class RenderChunk {
     /**
      * Whether legacy code compiles this chunk: one it made itself, of a class with its own {@link #rebuildChunk} (a view of a world that is not
      * the client's: a building plan drawn over the terrain). The dispatcher then runs 1.12's compile and upload; every other chunk is compiled
-     * by the game's section compiler.
+     * by the game's section compiler. That includes one whose class overrides something else only, such as {@link #createRegionRenderCache}: it shows
+     * the game's section of its place.
      */
     public boolean mcc$compilesItself() {
         return mcc$section == null && MCC_COMPILES.get(getClass());
@@ -357,7 +358,7 @@ public class RenderChunk {
 
     /** The blocks a compile reads: the chunk with a border of a block. A mod answers with a cache of its own world here. */
     protected legacyconnector.v1_12_2.net.minecraft.world.ChunkCache createRegionRenderCache(World worldIn, BlockPos from, BlockPos to, int subtract) {
-        return new legacyconnector.v1_12_2.net.minecraft.world.ChunkCache(worldIn, from, to, subtract);
+        return new legacyconnector.v1_12_2.net.minecraft.client.renderer.RegionRenderCache(worldIn, from, to, subtract); // 1.8.9's type, for its subclasses that call super
     }
 
     /**
