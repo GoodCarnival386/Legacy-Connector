@@ -717,6 +717,7 @@
     "ModelBakeryModelsAccess",
     "TabButtonLegacySheetMixin",
     "MinecraftReloadFailureMixin",
+    "SimpleTextureFileFilterMixin",
     "AbstractTextureLegacyFilterMixin",
     "ChatComponentEarly1201Mixin",
     "ClientHooksArmorTextureMixin", "HumanoidArmorLayerResource1201Mixin", "HumanoidArmorLayerDyed1201Mixin", "ClientHooksLegacyPerspectiveMixin",

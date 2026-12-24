@@ -25,6 +25,17 @@ public final class LegacyRenderTypes extends RenderType {
         }
     };
 
+    /** The texture as the old game drew it: smoothed when its .mcmeta says {@code "blur"}, which a render type of today overrules at every draw. */
+    private static TextureStateShard textured(ResourceLocation texture) {
+        return new TextureStateShard(texture, false, false) {
+            @Override
+            public void setupRenderState() {
+                super.setupRenderState();
+                LegacyTextureFilters.applyFile(texture);
+            }
+        };
+    }
+
     private LegacyRenderTypes(String name, VertexFormat format, VertexFormat.Mode mode, int size, boolean crumbling, boolean sort,
             Runnable setup, Runnable clear) {
         super(name, format, mode, size, crumbling, sort, setup, clear);
@@ -34,7 +45,7 @@ public final class LegacyRenderTypes extends RenderType {
             "legacyconnector_cutout_no_depth", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 1536, true, false,
             CompositeState.builder()
                     .setShaderState(RENDERTYPE_ENTITY_CUTOUT_NO_CULL_SHADER)
-                    .setTextureState(new TextureStateShard(texture, false, false))
+                    .setTextureState(textured(texture))
                     .setTransparencyState(NO_TRANSPARENCY)
                     .setCullState(NO_CULL)
                     .setLightmapState(LIGHTMAP)
@@ -51,7 +62,7 @@ public final class LegacyRenderTypes extends RenderType {
             "legacyconnector_translucent_unlit_no_depth", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 1536, false, true,
             CompositeState.builder()
                     .setShaderState(RENDERTYPE_EYES_SHADER)
-                    .setTextureState(new TextureStateShard(texture, false, false))
+                    .setTextureState(textured(texture))
                     .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
                     .setCullState(NO_CULL)
                     .setDepthTestState(LEGACY_NO_DEPTH)
@@ -66,7 +77,7 @@ public final class LegacyRenderTypes extends RenderType {
             "legacyconnector_translucent_no_depth", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 1536, true, true,
             CompositeState.builder()
                     .setShaderState(RENDERTYPE_ENTITY_TRANSLUCENT_SHADER)
-                    .setTextureState(new TextureStateShard(texture, false, false))
+                    .setTextureState(textured(texture))
                     .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
                     .setCullState(NO_CULL)
                     .setLightmapState(LIGHTMAP)
@@ -120,7 +131,7 @@ public final class LegacyRenderTypes extends RenderType {
             "legacyconnector_additive_alpha", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 1536, false, true,
             CompositeState.builder()
                     .setShaderState(RENDERTYPE_EYES_SHADER)
-                    .setTextureState(new TextureStateShard(texture, false, false))
+                    .setTextureState(textured(texture))
                     .setTransparencyState(LIGHTNING_TRANSPARENCY)
                     .setCullState(NO_CULL)
                     .setWriteMaskState(COLOR_WRITE)
@@ -151,7 +162,7 @@ public final class LegacyRenderTypes extends RenderType {
             "legacyconnector_additive_cutout", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 1536, false, true,
             CompositeState.builder()
                     .setShaderState(RENDERTYPE_ENTITY_CUTOUT_NO_CULL_SHADER)
-                    .setTextureState(new TextureStateShard(texture, false, false))
+                    .setTextureState(textured(texture))
                     .setTransparencyState(ADDITIVE_TRANSPARENCY)
                     .setCullState(NO_CULL)
                     .setLightmapState(LIGHTMAP)
@@ -169,7 +180,7 @@ public final class LegacyRenderTypes extends RenderType {
             "legacyconnector_armor_translucent", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 1536, true, true,
             CompositeState.builder()
                     .setShaderState(RENDERTYPE_ENTITY_TRANSLUCENT_SHADER)
-                    .setTextureState(new TextureStateShard(texture, false, false))
+                    .setTextureState(textured(texture))
                     .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
                     .setCullState(NO_CULL)
                     .setLightmapState(LIGHTMAP)
@@ -185,7 +196,7 @@ public final class LegacyRenderTypes extends RenderType {
             "legacyconnector_additive_alpha_no_depth", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 1536, false, true,
             CompositeState.builder()
                     .setShaderState(RENDERTYPE_EYES_SHADER)
-                    .setTextureState(new TextureStateShard(texture, false, false))
+                    .setTextureState(textured(texture))
                     .setTransparencyState(LIGHTNING_TRANSPARENCY)
                     .setCullState(NO_CULL)
                     .setDepthTestState(LEGACY_NO_DEPTH)
@@ -200,7 +211,7 @@ public final class LegacyRenderTypes extends RenderType {
             "legacyconnector_gui_additive", DefaultVertexFormat.POSITION_TEX_COLOR, VertexFormat.Mode.QUADS, 1536, false, false,
             CompositeState.builder()
                     .setShaderState(new ShaderStateShard(net.minecraft.client.renderer.GameRenderer::getPositionTexColorShader))
-                    .setTextureState(new TextureStateShard(texture, false, false))
+                    .setTextureState(textured(texture))
                     .setTransparencyState(LIGHTNING_TRANSPARENCY)
                     .setCullState(NO_CULL)
                     .setWriteMaskState(COLOR_WRITE)
@@ -211,7 +222,7 @@ public final class LegacyRenderTypes extends RenderType {
             "legacyconnector_gui_depth_mask", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 1536, false, false,
             CompositeState.builder()
                     .setShaderState(new ShaderStateShard(LegacyDepthMaskShader::get))
-                    .setTextureState(new TextureStateShard(texture, false, false))
+                    .setTextureState(textured(texture))
                     .setCullState(NO_CULL)
                     .createCompositeState(false)));
 
@@ -224,7 +235,7 @@ public final class LegacyRenderTypes extends RenderType {
             "legacyconnector_gui_unlit", DefaultVertexFormat.POSITION_TEX_COLOR, VertexFormat.Mode.QUADS, 1536, false, false,
             CompositeState.builder()
                     .setShaderState(new ShaderStateShard(net.minecraft.client.renderer.GameRenderer::getPositionTexColorShader))
-                    .setTextureState(new TextureStateShard(texture, false, false))
+                    .setTextureState(textured(texture))
                     .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
                     .setCullState(NO_CULL)
                     .createCompositeState(false)));
@@ -234,7 +245,7 @@ public final class LegacyRenderTypes extends RenderType {
             "legacyconnector_gui_unlit_solid", DefaultVertexFormat.POSITION_TEX_COLOR, VertexFormat.Mode.QUADS, 1536, false, false,
             CompositeState.builder()
                     .setShaderState(new ShaderStateShard(net.minecraft.client.renderer.GameRenderer::getPositionTexColorShader))
-                    .setTextureState(new TextureStateShard(texture, false, false))
+                    .setTextureState(textured(texture))
                     .setTransparencyState(NO_TRANSPARENCY)
                     .setCullState(NO_CULL)
                     .createCompositeState(false)));
@@ -252,7 +263,7 @@ public final class LegacyRenderTypes extends RenderType {
         return batchingClass(create("legacyconnector_gui_unlit_no_depth", DefaultVertexFormat.POSITION_TEX_COLOR, VertexFormat.Mode.QUADS,
                 1536, false, false, CompositeState.builder()
                         .setShaderState(new ShaderStateShard(net.minecraft.client.renderer.GameRenderer::getPositionTexColorShader))
-                        .setTextureState(new TextureStateShard(texture, false, false))
+                        .setTextureState(textured(texture))
                         .setTransparencyState(blend ? TRANSLUCENT_TRANSPARENCY : NO_TRANSPARENCY)
                         .setCullState(NO_CULL)
                         .setDepthTestState(LEGACY_NO_DEPTH)
@@ -309,7 +320,7 @@ public final class LegacyRenderTypes extends RenderType {
             "legacyconnector_sky_textured", DefaultVertexFormat.POSITION_TEX_COLOR, VertexFormat.Mode.QUADS, 1536, false, false,
             CompositeState.builder()
                     .setShaderState(new ShaderStateShard(net.minecraft.client.renderer.GameRenderer::getPositionTexColorShader))
-                    .setTextureState(new TextureStateShard(texture, false, false))
+                    .setTextureState(textured(texture))
                     .setTransparencyState(blend ? TRANSLUCENT_TRANSPARENCY : NO_TRANSPARENCY)
                     .setCullState(NO_CULL)
                     .setWriteMaskState(COLOR_WRITE)
@@ -329,7 +340,7 @@ public final class LegacyRenderTypes extends RenderType {
             "legacyconnector_particle", DefaultVertexFormat.PARTICLE, VertexFormat.Mode.QUADS, 1536, false, blend,
             CompositeState.builder()
                     .setShaderState(new ShaderStateShard(net.minecraft.client.renderer.GameRenderer::getParticleShader))
-                    .setTextureState(new TextureStateShard(texture, false, false))
+                    .setTextureState(textured(texture))
                     .setTransparencyState(blend ? TRANSLUCENT_TRANSPARENCY : NO_TRANSPARENCY)
                     .setCullState(NO_CULL)
                     .setLightmapState(LIGHTMAP)
@@ -343,7 +354,7 @@ public final class LegacyRenderTypes extends RenderType {
                 VertexFormat.Mode.QUADS, 1536, false, true,
                 CompositeState.builder()
                         .setShaderState(RENDERTYPE_BEACON_BEAM_SHADER)
-                        .setTextureState(new TextureStateShard(k.texture(), false, false))
+                        .setTextureState(textured(k.texture()))
                         .setTransparencyState(k.alphaWeighted() ? LIGHTNING_TRANSPARENCY : ADDITIVE_TRANSPARENCY)
                         .setCullState(NO_CULL)
                         .setDepthTestState(k.depthTest() ? LEQUAL_DEPTH_TEST : LEGACY_NO_DEPTH)
@@ -436,7 +447,7 @@ public final class LegacyRenderTypes extends RenderType {
             "legacyconnector_sky_textured_additive", DefaultVertexFormat.POSITION_TEX_COLOR, VertexFormat.Mode.QUADS, 1536, false, false,
             CompositeState.builder()
                     .setShaderState(new ShaderStateShard(net.minecraft.client.renderer.GameRenderer::getPositionTexColorShader))
-                    .setTextureState(new TextureStateShard(texture, false, false))
+                    .setTextureState(textured(texture))
                     .setTransparencyState(alpha ? LIGHTNING_TRANSPARENCY : ADDITIVE_TRANSPARENCY)
                     .setCullState(NO_CULL)
                     .setWriteMaskState(COLOR_WRITE)
