@@ -243,6 +243,39 @@ public final class LegacyRecipes1122 {
         }
     }
 
+    /** Whether a mod class of the recipe says itself what stays in the grid. */
+    private static final ClassValue<Boolean> OWN_LEFTOVERS = new ClassValue<>() {
+        @Override
+        protected Boolean computeValue(Class<?> type) {
+            for (Class<?> c = type; c != null && !c.getName().startsWith("legacyconnector."); c = c.getSuperclass()) {
+                if (org.kylebeep.legacyconnector.util.OwnMethods.declaresAny(c, m -> !m.isBridge() && !m.isStatic() && m.name().equals("getRemainingItems") && m.count() == 1)) return true;
+            }
+            return false;
+        }
+    };
+
+    /** What the legacy recipe leaves in the grid; null for the game's own rule ({@code onlyOwn}: also when no class of the mod's has one). */
+    private static NonNullList<ItemStack> leftovers(String name, CraftingInput input, boolean onlyOwn) {
+        IRecipe r = legacy(name);
+        if (r == null || onlyOwn && !OWN_LEFTOVERS.get(r.getClass())) return null;
+        try {
+            int[] at = placement(name);
+            InventoryCrafting grid = grid(substitute(input, SUBSTITUTED.get(name)), at[0], at[1]);
+            var left = r.getRemainingItems(grid);
+            NonNullList<ItemStack> out = NonNullList.withSize(input.size(), ItemStack.EMPTY);
+            for (int y = 0; y < input.height(); y++) {
+                for (int x = 0; x < input.width(); x++) {
+                    int slot = x + at[0] + (y + at[1]) * grid.getWidth();
+                    if (left != null && slot < left.size()) out.set(x + y * input.width(), Stacks1122.toModern(left.get(slot)).copy());
+                }
+            }
+            return out;
+        } catch (RuntimeException | LinkageError e) {
+            failed(name, e);
+            return null;
+        }
+    }
+
     private static final class Shaped extends ShapedRecipe {
         private final ShapedRecipePattern pattern;
         private final ItemStack base;
@@ -263,6 +296,12 @@ public final class LegacyRecipes1122 {
         @Override
         public ItemStack assemble(CraftingInput input, HolderLookup.Provider registries) {
             return LegacyRecipes1122.assemble(name, input);
+        }
+
+        @Override
+        public NonNullList<ItemStack> getRemainingItems(CraftingInput input) {
+            NonNullList<ItemStack> left = LegacyRecipes1122.leftovers(name, input, true);
+            return left != null ? left : super.getRemainingItems(input);
         }
 
         @Override
@@ -289,6 +328,12 @@ public final class LegacyRecipes1122 {
         @Override
         public ItemStack assemble(CraftingInput input, HolderLookup.Provider registries) {
             return LegacyRecipes1122.assemble(name, input);
+        }
+
+        @Override
+        public NonNullList<ItemStack> getRemainingItems(CraftingInput input) {
+            NonNullList<ItemStack> left = LegacyRecipes1122.leftovers(name, input, true);
+            return left != null ? left : super.getRemainingItems(input);
         }
 
         @Override
@@ -319,24 +364,8 @@ public final class LegacyRecipes1122 {
 
         @Override
         public NonNullList<ItemStack> getRemainingItems(CraftingInput input) {
-            IRecipe r = legacy(name);
-            if (r == null) return super.getRemainingItems(input);
-            try {
-                int[] at = placement(name);
-                InventoryCrafting grid = grid(substitute(input, SUBSTITUTED.get(name)), at[0], at[1]);
-                var left = r.getRemainingItems(grid);
-                NonNullList<ItemStack> out = NonNullList.withSize(input.size(), ItemStack.EMPTY);
-                for (int y = 0; y < input.height(); y++) {
-                    for (int x = 0; x < input.width(); x++) {
-                        int slot = x + at[0] + (y + at[1]) * grid.getWidth();
-                        if (left != null && slot < left.size()) out.set(x + y * input.width(), Stacks1122.toModern(left.get(slot)).copy());
-                    }
-                }
-                return out;
-            } catch (RuntimeException | LinkageError e) {
-                failed(name, e);
-                return super.getRemainingItems(input);
-            }
+            NonNullList<ItemStack> left = LegacyRecipes1122.leftovers(name, input, false);
+            return left != null ? left : super.getRemainingItems(input);
         }
 
         /**

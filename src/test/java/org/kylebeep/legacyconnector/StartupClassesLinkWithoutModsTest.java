@@ -55,6 +55,8 @@ class StartupClassesLinkWithoutModsTest {
             "compat/LibraryCompat$Forestry -> compat/forestry/Backpacks",
             "compat/forestry/genetics/ModernGenomes -> compat/forestry/genetics/Effects$Alias",
             "compat/forestry/genetics/SpeciesData -> compat/forestry/genetics/BeeRoot",
+            // the machine test asks for JEI's categories only behind ModList.isLoaded("jei")
+            "compat/nei/MachineAudit -> compat/jei/JeiMachines",
             // DroppedItems1201.create runs for an item the installed Iron's Spells lacks, and catches the LinkageError
             "v1_20_1/compat/ironsspells/DroppedItems1201 -> v1_20_1/compat/ironsspells/DroppedItems1201$Own");
 

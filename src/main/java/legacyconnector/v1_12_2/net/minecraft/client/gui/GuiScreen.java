@@ -199,6 +199,7 @@ public class GuiScreen extends Gui implements GuiYesNoCallback {
      * events; it makes this call too, because a mod's override does its own work in it.
      */
     public void handleInput() throws IOException {
+        org.kylebeep.legacyconnector.core.client.MouseQueue.GAME.deliver();
         mcc$input.take();
     }
 
@@ -212,7 +213,12 @@ public class GuiScreen extends Gui implements GuiYesNoCallback {
     public void mcc$tick(java.util.function.Supplier<Object> current) {
         Object before = current.get();
         try {
-            handleInput();
+            org.kylebeep.legacyconnector.core.client.MouseQueue.GAME.beginHandling(before);
+            try {
+                handleInput();
+            } finally {
+                org.kylebeep.legacyconnector.core.client.MouseQueue.GAME.endHandling();
+            }
             mcc$input.take(); // an override that does not call this class
         } catch (IOException e) {
             throw new java.io.UncheckedIOException(e);
@@ -225,7 +231,22 @@ public class GuiScreen extends Gui implements GuiYesNoCallback {
         int i = InputEvent1122.guiX;
         int j = InputEvent1122.guiY;
         int k = InputEvent1122.eventButton;
-        if (InputEvent1122.eventButtonState) {
+        boolean pressed = InputEvent1122.eventButtonState;
+        var taken = InputEvent1122.mouseDispatching ? null : org.kylebeep.legacyconnector.core.client.MouseQueue.GAME.taken();
+        if (taken != null) {
+            // a mod passes on an event it took from the queue: the screen has it once, a screen of the game in the game's own way
+            if (taken.seen()) return;
+            if (this instanceof org.kylebeep.legacyconnector.v1_12_2.client.ScreenEvents1122.Modern) {
+                org.kylebeep.legacyconnector.core.client.MouseQueue.GAME.deliverTaken();
+                return;
+            }
+            var window = net.minecraft.client.Minecraft.getInstance().getWindow();
+            i = taken.x * width / Math.max(1, window.getWidth());
+            j = height - taken.y * height / Math.max(1, window.getHeight()) - 1;
+            k = taken.button;
+            pressed = taken.pressed;
+        }
+        if (pressed) {
             eventButton = k;
             lastMouseEvent = Minecraft.getSystemTime();
             mouseClicked(i, j, eventButton);

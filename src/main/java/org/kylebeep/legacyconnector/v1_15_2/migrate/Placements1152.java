@@ -57,7 +57,7 @@ public final class Placements1152 {
         }
 
         /** The height the draw starts at. */
-        static int from(int height, int bottom) {
+        public static int from(int height, int bottom) {
             return height > 0 && bottom <= 0 ? 0 : bottom;
         }
 

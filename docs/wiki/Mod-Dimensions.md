@@ -15,6 +15,8 @@ Biome lookups need the mod's generation monitor (mods keep layer state in static
 looks up 8x8 quarts per hold of the lock and keeps them in a lock-free table, and the server thread reads that table first, so a
 mob asking for its biome does not wait for a worker populating a chunk. Mod dimensions leave out the game's stronghold rings
 (1.7.10 had none there; their placement sampled about a hundred thousand legacy biomes per dimension at every server start).
+A legacy mod that asks for the biome of a place gets the provider's answer for that block column, as its chunks kept it (`LegacyBiomeSource.exactLegacy`, 1.12.2:
+`LegacyBiomeSource1122.exactLegacy`); the modern chunk knows one biome per 4x4 columns only. A cell whose biome a mod changed since keeps the changed one.
 After `populate` the mods' IWorldGenerators run, as `Chunk.populateChunk` ran them; hooks that coremods patched around that pass
 run first (`LegacyChunkGenerator.addPopulationInterceptor`, a cancelled hook skips the pass): DragonAPI's `ChunkPopulationEvent`,
 from which ChromatiCraft places its dimension structures. Those are computed whole at startup into per-chunk buffers (about

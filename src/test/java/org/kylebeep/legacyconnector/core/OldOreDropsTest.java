@@ -25,7 +25,8 @@ class OldOreDropsTest {
     @Test
     void rawMetalOfTheGamesOresIsShownAsTheOre() {
         var iron = OldOreDrops.asBefore(Blocks.DEEPSLATE_IRON_ORE.defaultBlockState(), new ItemStack(Items.RAW_IRON, 3));
-        assertSame(Items.IRON_ORE, iron.getItem());
+        assertSame(Items.DEEPSLATE_IRON_ORE, iron.getItem());
+        assertSame(Items.IRON_ORE, OldOreDrops.asBefore(Blocks.IRON_ORE.defaultBlockState(), new ItemStack(Items.RAW_IRON)).getItem());
         assertEquals(3, iron.getCount());
         assertSame(Items.GOLD_ORE, OldOreDrops.asBefore(Blocks.GOLD_ORE.defaultBlockState(), new ItemStack(Items.RAW_GOLD)).getItem());
         assertSame(Items.RAW_IRON, OldOreDrops.asNow(iron).getItem());

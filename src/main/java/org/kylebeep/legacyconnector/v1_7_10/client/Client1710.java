@@ -21,6 +21,7 @@ public final class Client1710 {
         modBus.addListener(LegacyDepthMaskShader::register);
         modBus.addListener(LegacySkyFogShader::register);
         org.kylebeep.legacyconnector.core.glsl.FixedFunctionPrograms.install(modBus);
+        org.kylebeep.legacyconnector.core.client.SuffixedSprites.install(modBus);
         // an older mod's GLSL reads its own glFog parameters as gl_Fog (the frame's fog where it set none)
         org.kylebeep.legacyconnector.core.glsl.LegacyGlFog.source(false, () -> {
             LegacyFog.WorldFog own = LegacyFog.worldFog();
@@ -64,6 +65,7 @@ public final class Client1710 {
         LegacyParticles.register();
         LegacyMusic.register();
         ClientSelfTest.register();
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.RenderFrameEvent.Pre e) -> LegacySoundSources.frame());
         if (org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSites.any()) { // development aid: the hook mixins inject with require = 0, so a miss is silent
             int[] ticks = {0};
             net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ClientTickEvent.Post e) -> {

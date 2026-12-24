@@ -445,22 +445,25 @@ public abstract class EntityLiving extends EntityLivingBase {
 
     @Override
     public void readEntityFromNBT(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound tag) {
-        if (mcc$ownTag(tag)) return;
+        if (mcc$ownTag(tag)) {
+            // the host has read it, except what only 1.12.2 wrote so
+            mcc$olderSlots(tag, "ArmorItems", MCC$ARMOR);
+            mcc$olderSlots(tag, "HandItems", MCC$HANDS);
+            if (mcc$mob() != null && !tag.mcc$modern().contains("leash") && tag.getBoolean("Leashed")) mcc$readLeash(tag);
+            return;
+        }
         super.readEntityFromNBT(tag);
         Mob m = mcc$mob();
         if (tag.hasKey("CanPickUpLoot", 1)) setCanPickUpLoot(tag.getBoolean("CanPickUpLoot"));
         if (m != null) m.persistenceRequired = tag.getBoolean("PersistenceRequired");
-        mcc$readSlots(tag, "ArmorItems", "ArmorDropChances", EntityEquipmentSlot.FEET, EntityEquipmentSlot.LEGS, EntityEquipmentSlot.CHEST, EntityEquipmentSlot.HEAD);
-        mcc$readSlots(tag, "HandItems", "HandDropChances", EntityEquipmentSlot.MAINHAND, EntityEquipmentSlot.OFFHAND);
+        mcc$readSlots(tag, "ArmorItems", "ArmorDropChances", MCC$ARMOR);
+        mcc$readSlots(tag, "HandItems", "HandDropChances", MCC$HANDS);
         if (m != null && tag.mcc$modern().contains("leash")) {
             m.setLeashData(m.readLeashData(tag.mcc$modern()));
         } else if (m != null && !tag.getBoolean("Leashed")) {
             m.setLeashData(null);
-        } else if (m != null && tag.hasKey("Leash", 10)) {
-            var leash = tag.getCompoundTag("Leash");
-            var knot = leash.hasKey("X", 99) && leash.hasKey("Y", 99) && leash.hasKey("Z", 99)
-                    ? new net.minecraft.core.BlockPos(leash.getInteger("X"), leash.getInteger("Y"), leash.getInteger("Z")) : null;
-            org.kylebeep.legacyconnector.core.SavedLiving.leash(m, leash.hasUniqueId("UUID") ? leash.getUniqueId("UUID") : null, knot);
+        } else if (m != null) {
+            mcc$readLeash(tag);
         }
         setLeftHanded(tag.getBoolean("LeftHanded"));
         if (tag.hasKey("DeathLootTable", 8)) {
@@ -470,19 +473,25 @@ public abstract class EntityLiving extends EntityLivingBase {
         setNoAI(tag.getBoolean("NoAI"));
     }
 
+    private static final EntityEquipmentSlot[] MCC$ARMOR = {EntityEquipmentSlot.FEET, EntityEquipmentSlot.LEGS, EntityEquipmentSlot.CHEST, EntityEquipmentSlot.HEAD};
+    private static final EntityEquipmentSlot[] MCC$HANDS = {EntityEquipmentSlot.MAINHAND, EntityEquipmentSlot.OFFHAND};
+
+    private void mcc$readLeash(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound tag) {
+        if (!tag.hasKey("Leash", 10)) return;
+        var leash = tag.getCompoundTag("Leash");
+        var knot = leash.hasKey("X", 99) && leash.hasKey("Y", 99) && leash.hasKey("Z", 99)
+                ? new net.minecraft.core.BlockPos(leash.getInteger("X"), leash.getInteger("Y"), leash.getInteger("Z")) : null;
+        org.kylebeep.legacyconnector.core.SavedLiving.leash(mcc$mob(), leash.hasUniqueId("UUID") ? leash.getUniqueId("UUID") : null, knot);
+    }
+
     private void mcc$readSlots(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound tag, String items, String chances, EntityEquipmentSlot... slots) {
         if (tag.hasKey(items, 9)) {
             var list = tag.getTagList(items, 10);
-            for (int i = 0; i < slots.length; i++) {
-                var item = list.getCompoundTagAt(i);
-                var stack = mcc$living() == null ? null : org.kylebeep.legacyconnector.core.SavedLiving.stack(mcc$living(), item.mcc$modern());
-                if (stack != null) mcc$living().setItemSlot(mcc$slot(slots[i]), stack);
-                else setItemStackToSlot(slots[i], new ItemStack(item));
-            }
+            for (int i = 0; i < slots.length; i++) mcc$putLoaded(slots[i], list.getCompoundTagAt(i));
         }
         if (tag.hasKey(chances, 9)) {
             var list = tag.getTagList(chances, 5);
-            for (int i = 0; i < Math.min(slots.length, list.tagCount()); i++) setDropChance(slots[i], list.getFloatAt(i));
+            for (int i = 0; i < Math.min(slots.length, list.tagCount()); i++) mcc$putChance(slots[i], list.getFloatAt(i));
         }
     }
 
@@ -492,6 +501,10 @@ public abstract class EntityLiving extends EntityLivingBase {
     }
 
     public void setDropChance(EntityEquipmentSlot slot, float chance) {
+        mcc$putChance(slot, chance);
+    }
+
+    private void mcc$putChance(EntityEquipmentSlot slot, float chance) {
         if (slot.getSlotType() == EntityEquipmentSlot.Type.HAND) inventoryHandsDropChances[slot.getIndex()] = chance;
         else inventoryArmorDropChances[slot.getIndex()] = chance;
         Mob m = mcc$mob();

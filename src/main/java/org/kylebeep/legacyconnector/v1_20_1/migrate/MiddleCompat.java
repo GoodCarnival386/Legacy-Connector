@@ -531,14 +531,48 @@ public final class MiddleCompat {
         });
     }
 
+    /**
+     * The text codecs of 1.20.1 ({@code ExtraCodecs}) read through {@code Component.Serializer.fromJson}, which passed over what a style could not use.
+     * Text 1.21.1's codec refuses is read again in the form {@link MiscCompat#legacyText} gives it; when that fails too, the codec's own error stands.
+     */
+    private static com.mojang.serialization.Codec<net.minecraft.network.chat.Component> oldText(
+            com.mojang.serialization.Codec<net.minecraft.network.chat.Component> codec, boolean flat) {
+        return com.mojang.serialization.Codec.of(codec, new com.mojang.serialization.Decoder<net.minecraft.network.chat.Component>() {
+            @Override
+            public <T> com.mojang.serialization.DataResult<com.mojang.datafixers.util.Pair<net.minecraft.network.chat.Component, T>> decode(
+                    com.mojang.serialization.DynamicOps<T> ops, T input) {
+                var read = codec.decode(ops, input);
+                if (read.isSuccess()) return read;
+                com.google.gson.JsonElement json;
+                try {
+                    json = flat ? com.google.gson.JsonParser.parseString(ops.getStringValue(input).getOrThrow())
+                            : ops.convertTo(com.mojang.serialization.JsonOps.INSTANCE, input);
+                } catch (RuntimeException notText) {
+                    return read;
+                }
+                com.mojang.serialization.DynamicOps<com.google.gson.JsonElement> jsonOps = ops instanceof net.minecraft.resources.RegistryOps<T> registries
+                        ? registries.withParent(com.mojang.serialization.JsonOps.INSTANCE) : com.mojang.serialization.JsonOps.INSTANCE;
+                var again = net.minecraft.network.chat.ComponentSerialization.CODEC.parse(jsonOps, MiscCompat.legacyText(json));
+                return again.isSuccess() ? again.map(text -> com.mojang.datafixers.util.Pair.of(text, ops.empty())) : read;
+            }
+        });
+    }
+
+    private static final class OldText {
+        static final com.mojang.serialization.Codec<net.minecraft.network.chat.Component> TREE =
+                oldText(net.minecraft.network.chat.ComponentSerialization.CODEC, false);
+        static final com.mojang.serialization.Codec<net.minecraft.network.chat.Component> FLAT =
+                oldText(net.minecraft.network.chat.ComponentSerialization.FLAT_CODEC, true);
+    }
+
     /** {@code ExtraCodecs.COMPONENT}. */
     public static com.mojang.serialization.Codec<net.minecraft.network.chat.Component> componentCodec() {
-        return net.minecraft.network.chat.ComponentSerialization.CODEC;
+        return OldText.TREE;
     }
 
     /** {@code ExtraCodecs.FLAT_COMPONENT}. */
     public static com.mojang.serialization.Codec<net.minecraft.network.chat.Component> flatComponentCodec() {
-        return net.minecraft.network.chat.ComponentSerialization.FLAT_CODEC;
+        return OldText.FLAT;
     }
 
     /** {@code Potion.getName(String prefix)}: the prefix and the potion's registry name. */

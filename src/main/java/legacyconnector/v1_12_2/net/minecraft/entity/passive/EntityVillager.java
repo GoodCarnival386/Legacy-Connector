@@ -472,10 +472,13 @@ public class EntityVillager extends EntityAgeable implements INpc, IMerchant {
     @Override
     public void writeEntityToNBT(NBTTagCompound tag) {
         super.writeEntityToNBT(tag);
-        if (mcc$villager() != null) return;
+        if (mcc$villager() != null && mcc$ownTag(tag)) return;
         tag.setInteger("Profession", getProfession());
-        tag.setInteger("Career", mcc$careerId);
-        tag.setInteger("CareerLevel", mcc$careerLevel);
+        tag.setString("ProfessionName", getProfessionForge().getRegistryName().toString());
+        tag.setInteger("Riches", wealth);
+        tag.setInteger("Career", mcc$get$careerId(this));
+        tag.setInteger("CareerLevel", mcc$get$careerLevel(this));
+        tag.setBoolean("Willing", getIsWillingToMate(false));
         if (buyingList != null) tag.setTag("Offers", buyingList.getRecipiesAsTags());
         var items = new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagList();
         for (int i = 0; i < villagerInventory.getSizeInventory(); ++i) {
@@ -488,10 +491,17 @@ public class EntityVillager extends EntityAgeable implements INpc, IMerchant {
     @Override
     public void readEntityFromNBT(NBTTagCompound tag) {
         super.readEntityFromNBT(tag);
-        if (mcc$villager() != null) return;
+        if (mcc$villager() != null && mcc$ownTag(tag)) return;
         setProfession(tag.getInteger("Profession"));
-        mcc$careerId = tag.getInteger("Career");
-        mcc$careerLevel = tag.getInteger("CareerLevel");
+        if (tag.hasKey("ProfessionName")) {
+            var name = new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation(tag.getString("ProfessionName"));
+            var profession = legacyconnector.v1_12_2.net.minecraftforge.fml.common.registry.ForgeRegistries.VILLAGER_PROFESSIONS.getValue(name);
+            setProfession(profession instanceof legacyconnector.v1_12_2.net.minecraftforge.fml.common.registry.VillagerRegistry.VillagerProfession known ? known : legacyconnector.v1_12_2.net.minecraftforge.fml.common.registry.VillagerRegistry.getById(0));
+        }
+        wealth = tag.getInteger("Riches");
+        mcc$set$careerId(this, tag.getInteger("Career"));
+        mcc$set$careerLevel(this, tag.getInteger("CareerLevel"));
+        setIsWillingToMate(tag.getBoolean("Willing"));
         if (tag.hasKey("Offers", 10)) buyingList = new MerchantRecipeList(tag.getCompoundTag("Offers"));
         var items = tag.getTagList("Inventory", 10);
         for (int i = 0; i < items.tagCount(); ++i) {

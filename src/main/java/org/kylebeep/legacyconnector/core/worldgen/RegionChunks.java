@@ -91,8 +91,9 @@ public final class RegionChunks {
      * Whether 1.12's chunk provider would have had the chunk while a generator populated the region's center. 1.12 made chunks one after another,
      * nearest to the player first, and populated a chunk as soon as the three beside it in +x and +z stood. So those four were loaded, a chunk made
      * before the last of them was, and one made later was not. Here the terrain of a wide area stands before the first chunk of it is populated, and
-     * a generator that asks for the chunks around a place (to keep its groups of mobs apart) was told yes where 1.12 said no. A chunk that is
-     * populated already counts whatever the order says (the player came from there). Without a player near, only that and the four count.
+     * a generator that asks for the chunks around a place (to keep its groups of mobs apart) was told yes where 1.12 said no. A chunk that is all
+     * done counts whatever the order says (the player came from there); one that is only populated does not, as worker threads reach some chunks sooner
+     * than 1.12 did. Without a player near there is no order: a populated chunk and the four count.
      */
     public static boolean generatedBefore(net.minecraft.world.level.LevelReader level, int cx, int cz) {
         if (!hasTerrain(level, cx, cz)) return false;
@@ -103,11 +104,11 @@ public final class RegionChunks {
             GenerationChunkHolder holder = region.cache.get(cx, cz);
             var chunk = holder == null ? null : holder.getChunkIfPresentUnchecked(ChunkStatus.EMPTY);
             if (chunk == null) return false;
-            if (chunk.getPersistedStatus().isOrAfter(ChunkStatus.FEATURES)) return true;
+            if (region.getLevel().players().isEmpty()) return chunk.getPersistedStatus().isOrAfter(ChunkStatus.FEATURES);
         } catch (RuntimeException e) {
             return false;
         }
-        return orderedBefore(region, cx, cz);
+        return finished(region, cx, cz) || orderedBefore(region, cx, cz);
     }
 
     /** A chunk that is all done, not one another thread is at work on: the player came from there. */
@@ -129,7 +130,7 @@ public final class RegionChunks {
     }
 
     /** The x and z of the player nearest to a place, or null without one. Read from generation threads: a list that changes meanwhile gives none. */
-    private static double[] nearestPlayer(net.minecraft.server.level.ServerLevel level, double x, double z) {
+    static double[] nearestPlayer(net.minecraft.server.level.ServerLevel level, double x, double z) {
         double[] best = null;
         double distance = Double.MAX_VALUE;
         try {
@@ -167,12 +168,12 @@ public final class RegionChunks {
         return inOrder(px, pz, qx, qz, lastX, lastZ);
     }
 
-    private static boolean inOrder(double px, double pz, int ax, int az, int bx, int bz) {
+    static boolean inOrder(double px, double pz, int ax, int az, int bx, int bz) {
         double a = distance(px, pz, ax, az), b = distance(px, pz, bx, bz);
         return a != b ? a < b : ax != bx ? ax < bx : az <= bz;
     }
 
-    private static double distance(double px, double pz, int cx, int cz) {
+    static double distance(double px, double pz, int cx, int cz) {
         double dx = cx * 16 + 8 - px, dz = cz * 16 + 8 - pz;
         return dx * dx + dz * dz;
     }
