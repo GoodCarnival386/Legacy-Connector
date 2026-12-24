@@ -1,0 +1,19 @@
+# Chat of a 1.12.2 mod: a received message changed in place (JourneyMap puts a clickable waypoint among the arguments of the line), and the words
+# the old chat window finds under the mouse, those without any style too.
+#   SEARCH_EXTRA=<test jars> VERIFY_CLIENT_DIR=<scratch dir> tools/dev/verify-client.sh chat-texts1122
+mods: 1.12.2 journeymap-1.12.2
+cmd /gamerule doMobSpawning false
+cmd /weather clear
+cmd /time set noon
+wait 40
+js mc.executeBlocking(function(){mc.player.connection.sendChat('[name:"Home", x:10, y:64, z:-20]');}); 'said'
+wait 40
+expect \{[^|]*Home[^|]*\|[^|]*\|(run|suggest)_command [^|]*\|[^|]*\} :: (function(){var out=[];mc.executeBlocking(function(){mc.gui.getChat().allMessages.forEach(function(m){m.content().toFlatList(Java.type('net.minecraft.network.chat.Style').EMPTY).forEach(function(p){var s=p.getStyle(),c=s.getClickEvent(),h=s.getHoverEvent();out.push('{'+p.getString()+'|'+(s.getColor()==null?'-':s.getColor().serialize())+'|'+(c==null?'-':c.getAction().getSerializedName()+' '+c.getValue())+'|'+(h==null?'-':'hover')+'}');});});});return 'CHAT '+out.join(' ');})()
+js mc.executeBlocking(function(){mc.player.connection.sendChat('plain words');}); 'said'
+wait 20
+js mc.executeBlocking(function(){var C=Java.type('net.minecraft.client.gui.screens.ChatScreen');mc.setScreen(new C(''));}); 'chat open'
+wait 10
+shot chat-texts1122
+expect ^UNDER .*plain words.* click none$ :: (function(){var out='UNDER nothing';mc.executeBlocking(function(){var G=Java.type('legacyconnector.v1_12_2.net.minecraft.client.Minecraft').getMinecraft().ingameGUI.getChatGUI(),w=mc.getWindow();for(var y=0;y<w.getHeight();y+=4)for(var x=0;x<w.getWidth();x+=8){var c=G.getChatComponent(x,y);if(c==null)continue;var t=String(c.mcc$modern().getString());if(t.indexOf('plain words')>=0){var e=c.mcc$modern().getStyle().getClickEvent();out='UNDER '+t+' click '+(e==null?'none':e.getValue());return;}}});return out;})()
+js mc.executeBlocking(function(){mc.setScreen(null);}); 'closed'
+wait 5
