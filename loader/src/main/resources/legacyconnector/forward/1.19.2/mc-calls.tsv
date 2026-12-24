@@ -183,7 +183,7 @@ net/minecraft/world/inventory/CraftingContainer	<init>	(Lnet/minecraft/world/inv
 net/minecraft/world/inventory/CraftingContainer	$get$items	()Lnet/minecraft/core/NonNullList;	org/kylebeep/legacyconnector/v1_19_2/migrate/Recipes1192	craftingItems	-
 net/minecraft/world/inventory/CraftingContainer	$set$items	(Lnet/minecraft/core/NonNullList;)V	org/kylebeep/legacyconnector/v1_19_2/migrate/Recipes1192	setCraftingItems	-
 net/minecraft/world/level/block/state/properties/WoodType	create	(Ljava/lang/String;)Lnet/minecraft/world/level/block/state/properties/WoodType;	org/kylebeep/legacyconnector/v1_19_2/migrate/Blocks1192	createWoodType
-net/minecraft/world/level/block/state/properties/WoodType	<init>	(Ljava/lang/String;)V	org/kylebeep/legacyconnector/v1_19_2/migrate/Blocks1192	createWoodType
+net/minecraft/world/level/block/state/properties/WoodType	<init>	(Ljava/lang/String;)V	=args	0,org/kylebeep/legacyconnector/v1_19_2/migrate/Blocks1192.woodSet@0	(Ljava/lang/String;Lnet/minecraft/world/level/block/state/properties/BlockSetType;)V
 # registries made in code (1.19.2 Registry.registerDefaulted/registerSimple, private: reached through invoker mixins, Mixin1201.standInRemovedStaticMember)
 net/minecraft/core/Registry	registerDefaulted	(Lnet/minecraft/resources/ResourceKey;Ljava/lang/String;Lorg/kylebeep/legacyconnector/v1_19_2/migrate/RegistryBootstrap1192;)Lnet/minecraft/core/DefaultedRegistry;	org/kylebeep/legacyconnector/v1_19_2/migrate/BuiltinRegistries1192	registerDefaulted	-
 net/minecraft/core/Registry	registerSimple	(Lnet/minecraft/resources/ResourceKey;Lorg/kylebeep/legacyconnector/v1_19_2/migrate/RegistryBootstrap1192;)Lnet/minecraft/core/Registry;	org/kylebeep/legacyconnector/v1_19_2/migrate/BuiltinRegistries1192	registerSimple	-
