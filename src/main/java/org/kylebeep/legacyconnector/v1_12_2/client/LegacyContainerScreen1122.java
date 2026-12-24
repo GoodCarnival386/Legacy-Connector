@@ -243,6 +243,14 @@ public class LegacyContainerScreen1122 extends AbstractContainerScreen<LegacyMen
         return super.mouseReleased(x, y, button);
     }
 
+    /** 1.12.2's GuiContainer asked itself: a screen with side panels says a click on them is not outside, so the carried stack is not thrown. */
+    @Override
+    protected boolean hasClickedOutside(double x, double y, int left, int top, int button) {
+        boolean[] outside = {super.hasClickedOutside(x, y, left, top, button)};
+        if (legacy != null && !failed) guard(() -> outside[0] = legacy.mcc$clickedOutside((int) x, (int) y));
+        return outside[0];
+    }
+
     @Override
     public void mouseMoved(double x, double y) {
         if (legacy != null) guard(() -> legacy.mcc$mouseMoved((int) x, (int) y));
