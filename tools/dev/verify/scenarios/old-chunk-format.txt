@@ -1,5 +1,6 @@
-# A mod of 1.7.10 or 1.12.2 that opens the world's region files itself finds a chunk in the shape it knows (Level, block numbers), and a chunk it writes as it
-# read it, to a backup or back into the world, holds everything the present game saved. The world is closed and opened again after that.
+# A mod of 1.7.10 or 1.12.2 that opens the world's region files itself finds a chunk in the shape it knows (Level, block numbers), and a chunk it writes to a
+# backup as it read it holds everything the present game saved. Writing into the running world is refused (the game has these files open; the log says so): the
+# world's own chunk stays as it was. The world is closed and opened again after that.
 mods: 1.7.10 CodeChickenCore-1.7.10-1.0.7.48-universal.jar
 mods: 1.7.10 CodeChickenLib-1.7.10-1.1.3.138-universal.jar
 mods: 1.12.2 Mekanism-1.12.2-9.8.3.390.jar

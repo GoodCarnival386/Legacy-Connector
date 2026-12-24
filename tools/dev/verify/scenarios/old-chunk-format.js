@@ -46,7 +46,7 @@ var OC = (function () {
             }
             return r + ", chests " + level.getTagList("TileEntities", 10).tagCount();
         }); },
-        // written as it was read, to a backup and into the world: both hold what the game saved
+        // written as it was read to a backup, which holds what the game saved; the write into the running world is refused and leaves its chunk alone
         copy: function (v) { return onServer(function () {
             var before = game(), tag = chunk(v), dir = new File(world(), "backup" + v);
             write(v, dir, tag);
