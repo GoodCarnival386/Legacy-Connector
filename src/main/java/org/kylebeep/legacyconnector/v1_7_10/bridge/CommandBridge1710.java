@@ -56,9 +56,30 @@ public final class CommandBridge1710 {
     }
 
     private static void addTo(com.mojang.brigadier.CommandDispatcher<CommandSourceStack> dispatcher, ICommand command) {
-        dispatcher.register(build(command.getCommandName(), command));
+        add(dispatcher, command.getCommandName(), command);
         List<?> aliases = command.getCommandAliases();
-        if (aliases != null) for (Object alias : aliases) dispatcher.register(build(String.valueOf(alias), command));
+        if (aliases != null) for (Object alias : aliases) add(dispatcher, String.valueOf(alias), command);
+    }
+
+    private static void add(com.mojang.brigadier.CommandDispatcher<CommandSourceStack> dispatcher, String name, ICommand command) {
+        dispatcher.register(build(name, command));
+        org.kylebeep.legacyconnector.core.OldCommandHelp.add(dispatcher, name, src -> usage(command, src));
+    }
+
+    /** The answer of 1.7.10's {@code /help <command>}: the command's {@code getCommandUsage} as a usage error. */
+    static Component usage(ICommand command, CommandSourceStack source) {
+        try {
+            return errorText(new legacyconnector.v1_7_10.net.minecraft.command.WrongUsageException(command.getCommandUsage(sender(source))));
+        } catch (RuntimeException | LinkageError e) {
+            LoggerFactory.getLogger("LegacyConnector/Commands").warn("Cannot read the usage of legacy command {}", command.getClass().getName(), e);
+            return Component.translatable("commands.generic.exception");
+        }
+    }
+
+    /** What 1.7.10's command handler told the sender: a wrong usage is introduced as such, any other error speaks for itself. */
+    static Component errorText(CommandException e) {
+        Component text = Component.translatable(String.valueOf(e.getMessage()), e.getErrorOjbects());
+        return e instanceof legacyconnector.v1_7_10.net.minecraft.command.WrongUsageException ? Component.translatable("commands.generic.usage", text) : text;
     }
 
     private static synchronized void ensureListener() {
@@ -200,7 +221,7 @@ public final class CommandBridge1710 {
             }
             return 1;
         } catch (CommandException e) {
-            ctx.getSource().sendFailure(Component.translatable(e.getMessage(), e.getErrorOjbects()));
+            ctx.getSource().sendFailure(errorText(e));
             return 0;
         } catch (RuntimeException e) {
             LoggerFactory.getLogger("LegacyConnector/Commands").error("Legacy command /{} failed", command.getCommandName(), e);
