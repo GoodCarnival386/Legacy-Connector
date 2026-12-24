@@ -706,7 +706,7 @@
     "VertexBufferPackStateMixin",
     "RenderSystemGameLightsMixin",
     "RenderSystemCurrentColourMixin",
-    "BlockRenderDispatcherLiquidMixin",
+    "BlockRenderDispatcherLiquidMixin", "BlockRenderDispatcherNoLayer1182Mixin",
     "ClientExtensionsManagerAccess",
     "BlockModelAmbientOcclusionAccess", "HttpTextureLegacySkinAccess",
     "GuiGraphicsHudMeasureMixin",

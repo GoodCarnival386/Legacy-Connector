@@ -106,4 +106,30 @@ class GameMembers1201Test {
             assertEquals(-1, type.getChunkLayerId());
         }
     }
+
+    /** Forge 36 to 40 took any type for a fluid and a block; a block without a chunk layer was still drawn by itself. */
+    @Test
+    void aFluidOrBlockWithoutAChunkLayer() {
+        var type = RemovedCoreShadersClient1201.translucentNoCrumbling1165();
+        var fluid = net.minecraft.world.level.material.Fluids.EMPTY;
+        var before = net.minecraft.client.renderer.ItemBlockRenderTypes.TYPE_BY_FLUID.get(fluid);
+        try {
+            org.kylebeep.legacyconnector.v1_16_5.migrate.ClientCalls1165.setFluidRenderLayer(fluid, type);
+            org.junit.jupiter.api.Assertions.assertSame(net.minecraft.client.renderer.RenderType.translucent(), net.minecraft.client.renderer.ItemBlockRenderTypes.TYPE_BY_FLUID.get(fluid));
+        } finally {
+            if (before == null) net.minecraft.client.renderer.ItemBlockRenderTypes.TYPE_BY_FLUID.remove(fluid);
+            else net.minecraft.client.renderer.ItemBlockRenderTypes.TYPE_BY_FLUID.put(fluid, before);
+        }
+        var block = net.minecraft.world.level.block.Blocks.STRUCTURE_VOID;
+        var set = net.minecraft.client.renderer.ItemBlockRenderTypes.BLOCK_RENDER_TYPES.get(block);
+        try {
+            org.kylebeep.legacyconnector.v1_16_5.migrate.ClientCalls1165.setBlockRenderLayer(block, type);
+            assertTrue(org.kylebeep.legacyconnector.v1_16_5.migrate.ClientCalls1165.drawnAlone(block.defaultBlockState()));
+            org.kylebeep.legacyconnector.v1_16_5.migrate.ClientCalls1165.setBlockRenderLayer(block, net.minecraft.client.renderer.RenderType.cutout());
+            assertFalse(org.kylebeep.legacyconnector.v1_16_5.migrate.ClientCalls1165.drawnAlone(block.defaultBlockState()));
+        } finally {
+            if (set == null) net.minecraft.client.renderer.ItemBlockRenderTypes.BLOCK_RENDER_TYPES.remove(block);
+            else net.minecraft.client.renderer.ItemBlockRenderTypes.BLOCK_RENDER_TYPES.put(block, set);
+        }
+    }
 }
