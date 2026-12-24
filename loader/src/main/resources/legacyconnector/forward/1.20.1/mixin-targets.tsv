@@ -399,6 +399,8 @@ C	net/minecraft/world/item/alchemy/PotionBrewing	addMix(Lnet/minecraft/world/ite
 M	net/minecraft/world/item/alchemy/PotionBrewing$Builder	addMix	(Lnet/minecraft/world/item/alchemy/Potion;Lnet/minecraft/world/item/Item;Lnet/minecraft/world/item/alchemy/Potion;)V	(Lnet/minecraft/core/Holder;Lnet/minecraft/world/item/Item;Lnet/minecraft/core/Holder;)V	MixinTargetCompat.potionHolderOf@0,1,MixinTargetCompat.potionHolderOf@2
 # 1.19.4 moved the damage source factories to the level's DamageSources (instance methods there)
 C	net/minecraft/world/damagesource/DamageSource	playerAttack	net/minecraft/world/damagesource/DamageSources	-
+# 1.18.2 WorldGenSettings.stable() decided whether the dimensions count as experimental; 1.21.1 decides in WorldDimensions.bake, which asks it (StableDimensions1182)
+E	net/minecraft/world/level/levelgen/WorldGenSettings	stable	()Z	private
 # 1.19.2 WorldGenSettings(seed, generateStructures, bonusChest, dimensions, legacyCustomOptions) held the world options; since 1.19.3 they are WorldOptions,
 # built for every new and loaded world (a 1.21.1 WorldGenSettings is built only when level.dat is written). Its private constructor takes them all.
 C	net/minecraft/world/level/levelgen/WorldGenSettings	<init>	net/minecraft/world/level/levelgen/WorldOptions	-

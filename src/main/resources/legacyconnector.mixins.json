@@ -5,6 +5,7 @@
   "compatibilityLevel": "JAVA_21",
   "plugin": "org.kylebeep.legacyconnector.mixinplugin.LegacyMixinPlugin",
   "mixins": [
+    "WorldGenSettingsStableLegacy1182Mixin", "WorldDimensionsStableLegacy1182Mixin",
     "DustParticleOptionsColorAccess", "DustColorTransitionOptionsColorAccess",
     "BlockStateMaterialAccess1192", "BlockStateSolidLegacy1192Mixin",
     "FolderSourceLegacy1192Mixin",

@@ -1151,4 +1151,13 @@ class MovedHooks1182Test implements Opcodes {
         handler(n, "(" + CI + ")V", INJECT, "init", at("HEAD", null));
         assertTrue(selector(moved(n)).startsWith("init"));
     }
+
+    /** Applied Energistics 2 1.18.2 answers that a world with its dimension is no experimental one. */
+    @Test
+    void theHookOfTheWorldSettingsStabilityStays() {
+        ClassNode n = mixin("net/minecraft/world/level/levelgen/WorldGenSettings");
+        handler(n, "(" + CIR + ")V", INJECT, "stable", at("HEAD", null), "cancellable", true);
+        assertTrue(selector(moved(n)).startsWith("stable"));
+        assertEquals(List.of("net/minecraft/world/level/levelgen/WorldGenSettings"), Mixin1201.targetsOf(n));
+    }
 }
