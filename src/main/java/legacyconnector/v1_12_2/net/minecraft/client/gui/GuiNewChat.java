@@ -15,20 +15,11 @@ public class GuiNewChat extends Gui {
         // a live view of the modern chat's lines, for mods that read the field by reflection or a method handle (Quark's chat item symbols);
         // set by reflection: shim code never touches a mimicked field directly
         try {
-            var field = GuiNewChat.class.getDeclaredField("drawnChatLines");
-            field.setAccessible(true);
-            field.set(this, new java.util.AbstractList<ChatLine>() {
-                // a live view, for mods that read the field by reflection or a method handle (Quark's chat item symbols)
-                @Override
-                public ChatLine get(int index) {
-                    return mcc$get$drawnChatLines(GuiNewChat.this).get(index);
-                }
-        
-                @Override
-                public int size() {
-                    return mcc$get$drawnChatLines(GuiNewChat.this).size();
-                }
-            });
+            for (String name : new String[] {"drawnChatLines", "chatLines"}) {
+                var field = GuiNewChat.class.getDeclaredField(name);
+                field.setAccessible(true);
+                field.set(this, name.equals("chatLines") ? Lists.LINES : Lists.DRAWN);
+            }
         } catch (ReflectiveOperationException | RuntimeException e) {
             // the accessor still answers translated code
         }
@@ -189,7 +180,7 @@ public class GuiNewChat extends Gui {
 
     // ------------------------------------------------------------------ 1.12 fields over the modern chat
 
-    /** Phantom: the wrapped lines shown, newest first (a snapshot of the modern chat's lines). */
+    /** Phantom: the wrapped lines shown, newest first (a live view of the modern chat's lines). */
     @Deprecated
     public java.util.List<ChatLine> drawnChatLines;
     /** Phantom: the chat was scrolled up and a message arrived since. */
@@ -203,37 +194,39 @@ public class GuiNewChat extends Gui {
         return net.minecraft.client.gui.components.ChatComponent.class;
     }
 
-    /** Phantom: the received messages, newest first, unwrapped (a snapshot of the modern chat's messages). */
+    /** Phantom: the received messages, newest first, unwrapped (a live view of the modern chat's messages). */
     @Deprecated
     public java.util.List<ChatLine> chatLines;
 
-    public static java.util.List<ChatLine> mcc$get$chatLines(GuiNewChat chat) {
-        org.kylebeep.legacyconnector.v1_12_2.client.Chat1122.settle();
-        java.util.List<ChatLine> out = new java.util.ArrayList<>();
-        Object messages = org.kylebeep.legacyconnector.v1_12_2.client.Fields1122.get(chatClass(), chat(), "allMessages");
-        if (messages instanceof java.util.List<?> list) {
-            for (Object o : list) {
-                if (o instanceof net.minecraft.client.GuiMessage message) {
-                    out.add(new ChatLine(message.addedTime(), org.kylebeep.legacyconnector.v1_12_2.client.Fields1122.legacy(message.content()), 0));
-                }
-            }
-        }
-        return out;
+    /** Apart from the window: the first window is made before the statics that follow it. */
+    private static final class Lists {
+        static final java.util.List<ChatLine> LINES = new org.kylebeep.legacyconnector.core.client.ChatLineList<>(() -> {
+            org.kylebeep.legacyconnector.v1_12_2.client.Chat1122.settle();
+            var gui = net.minecraft.client.Minecraft.getInstance().gui;
+            return gui == null ? new java.util.ArrayList<net.minecraft.client.GuiMessage>() : gui.getChat().allMessages;
+        }, m -> new ChatLine(m.addedTime(), org.kylebeep.legacyconnector.v1_12_2.client.Fields1122.legacy(m.content()), 0),
+                l -> new net.minecraft.client.GuiMessage(l.getUpdatedCounter(), mcc$text(l), null, net.minecraft.client.GuiMessageTag.system()),
+                () -> net.minecraft.client.Minecraft.getInstance().gui.getChat().refreshTrimmedMessages());
+
+        static final java.util.List<ChatLine> DRAWN = new org.kylebeep.legacyconnector.core.client.ChatLineList<>(() -> {
+            org.kylebeep.legacyconnector.v1_12_2.client.Chat1122.settle();
+            var gui = net.minecraft.client.Minecraft.getInstance().gui;
+            return gui == null ? new java.util.ArrayList<net.minecraft.client.GuiMessage.Line>() : gui.getChat().trimmedMessages;
+        }, l -> new ChatLine(l.addedTime(), org.kylebeep.legacyconnector.v1_12_2.client.Fields1122.legacy(org.kylebeep.legacyconnector.v1_12_2.client.Fields1122.component(l.content())), 0),
+                l -> new net.minecraft.client.GuiMessage.Line(l.getUpdatedCounter(), mcc$text(l).getVisualOrderText(), null, true), () -> {});
     }
 
+    private static net.minecraft.network.chat.Component mcc$text(ChatLine line) {
+        return line.getChatComponent() == null ? net.minecraft.network.chat.Component.empty() : line.getChatComponent().mcc$modern();
+    }
+
+    public static java.util.List<ChatLine> mcc$get$chatLines(GuiNewChat chat) {
+        return Lists.LINES;
+    }
+
+    /** The lines as wrapped to the window's width: taking one out or putting one in holds until the chat is wrapped again. */
     public static java.util.List<ChatLine> mcc$get$drawnChatLines(GuiNewChat chat) {
-        org.kylebeep.legacyconnector.v1_12_2.client.Chat1122.settle();
-        java.util.List<ChatLine> out = new java.util.ArrayList<>();
-        Object lines = org.kylebeep.legacyconnector.v1_12_2.client.Fields1122.get(chatClass(), chat(), "trimmedMessages");
-        if (lines instanceof java.util.List<?> list) {
-            for (Object o : list) {
-                if (o instanceof net.minecraft.client.GuiMessage.Line line) {
-                    out.add(new ChatLine(line.addedTime(), org.kylebeep.legacyconnector.v1_12_2.client.Fields1122.legacy(
-                            org.kylebeep.legacyconnector.v1_12_2.client.Fields1122.component(line.content())), 0));
-                }
-            }
-        }
-        return out;
+        return Lists.DRAWN;
     }
 
     public static boolean mcc$get$isScrolled(GuiNewChat chat) {
