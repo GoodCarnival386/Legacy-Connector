@@ -152,6 +152,15 @@ public abstract class WorldProvider {
         return biomeProvider;
     }
 
+    /** Whether water evaporates in the world, as its provider says (a world without one: as its dimension type says). */
+    public static boolean mcc$waterVaporizes(World world) {
+        if (world == null) return false;
+        WorldProvider provider = World.mcc$get$provider(world);
+        if (provider != null) return provider.doesWaterVaporize();
+        var level = world.mcc$level();
+        return level != null && level.dimensionType().ultraWarm();
+    }
+
     public boolean doesWaterVaporize() {
         return doesWaterVaporize;
     }

@@ -290,8 +290,13 @@ public final class Dimensions1122 {
 
     /** {@code bedWorks}: the provider's canRespawnHere (a bed where players cannot respawn explodes, as 1.12's did). */
     static JsonObject dimensionType(boolean sky, float ambient, boolean bedWorks) {
+        return dimensionType(sky, ambient, bedWorks, false);
+    }
+
+    /** {@code vaporizes}: the provider's doesWaterVaporize (water and wet sponges dry out, lava runs as in the Nether, as in 1.12). */
+    static JsonObject dimensionType(boolean sky, float ambient, boolean bedWorks, boolean vaporizes) {
         JsonObject type = new JsonObject();
-        type.addProperty("ultrawarm", false);
+        type.addProperty("ultrawarm", vaporizes);
         type.addProperty("natural", true);
         type.addProperty("coordinate_scale", 1.0);
         type.addProperty("has_skylight", sky);
@@ -317,9 +322,22 @@ public final class Dimensions1122 {
      * a dimension without sky light (a cave dimension) would otherwise get the overworld's sky light.
      */
     static boolean initClearsSkyLight(Class<?> provider) {
-        boolean[] cleared = {false};
-        boolean[] declared = {false};
+        return Boolean.FALSE.equals(initStores(provider, "hasSkyLight", "field_191067_f", true));
+    }
+
+    /** Whether water evaporates by the provider's {@code init()} (a hell-like dimension), read as {@link #initClearsSkyLight} reads the sky light. */
+    static boolean initVaporizesWater(Class<?> provider) {
+        return Boolean.TRUE.equals(initStores(provider, "doesWaterVaporize", "field_76575_d", false));
+    }
+
+    /**
+     * The constant the provider's {@code init()} leaves in a boolean field, or null when it stores none. The most derived {@code init()} is the one that runs;
+     * its superclass's counts when it calls that and stores nothing itself. {@code noSky}: a call of setNoSky (1.10's opposite field) is a store too.
+     */
+    private static Boolean initStores(Class<?> provider, String field, String srg, boolean noSky) {
         for (Class<?> c = provider; c != null && c != WorldProvider.class && c != Object.class; c = c.getSuperclass()) {
+            Boolean[] stored = {null};
+            boolean[] declared = {false}, callsSuper = {false};
             String name = c.getName().replace('.', '/');
             try (var in = c.getResourceAsStream("/" + name + ".class")) {
                 if (in == null) continue;
@@ -337,11 +355,9 @@ public final class Dimensions1122 {
                             }
 
                             @Override
-                            public void visitFieldInsn(int opcode, String owner, String field, String fieldDescriptor) {
-                                if (opcode == org.objectweb.asm.Opcodes.PUTFIELD && "Z".equals(fieldDescriptor)
-                                        && ("hasSkyLight".equals(field) || "field_191067_f".equals(field))) {
-                                    if (lastConst == 0) cleared[0] = true;
-                                    else if (lastConst == 1) cleared[0] = false;
+                            public void visitFieldInsn(int opcode, String owner, String f, String fieldDescriptor) {
+                                if (opcode == org.objectweb.asm.Opcodes.PUTFIELD && "Z".equals(fieldDescriptor) && (field.equals(f) || srg.equals(f)) && lastConst >= 0) {
+                                    stored[0] = lastConst == 1;
                                 }
                                 lastConst = -1;
                             }
@@ -350,7 +366,8 @@ public final class Dimensions1122 {
                             @Override
                             public void visitMethodInsn(int opcode, String owner, String n, String d, boolean itf) {
                                 // before 1.11 the field said the opposite (hasNoSky): its write is a call of Redirects1102.setNoSky
-                                if ("setNoSky".equals(n) && lastConst >= 0) cleared[0] = lastConst == 1;
+                                if (noSky && "setNoSky".equals(n) && lastConst >= 0) stored[0] = lastConst == 0;
+                                if (opcode == org.objectweb.asm.Opcodes.INVOKESPECIAL && n.equals(method) && "()V".equals(d)) callsSuper[0] = true;
                                 lastConst = -1;
                             }
                             @Override public void visitLdcInsn(Object value) { lastConst = -1; }
@@ -363,9 +380,9 @@ public final class Dimensions1122 {
             } catch (java.io.IOException | RuntimeException | LinkageError ignored) {
                 // unreadable: keep what the probe said
             }
-            if (declared[0]) return cleared[0]; // the most derived init() is the one that runs
+            if (stored[0] != null || declared[0] && !callsSuper[0]) return stored[0];
         }
-        return false;
+        return null;
     }
 
     /** Data pack entries of every mod dimension registered by the end of legacy loading. */
@@ -381,6 +398,7 @@ public final class Dimensions1122 {
             boolean sky = true;
             float ambient = 0.0F;
             boolean respawn = true;
+            boolean vaporizes = false;
             try {
                 var ctor = Declared.constructor(e.getValue().mcc$providerClass());
                 ctor.setAccessible(true);
@@ -388,10 +406,11 @@ public final class Dimensions1122 {
                 sky = probe.hasSkyLight() && !initClearsSkyLight(e.getValue().mcc$providerClass());
                 ambient = probe.mcc$ambientLight();
                 respawn = probe.canRespawnHere();
+                vaporizes = probe.doesWaterVaporize() || initVaporizesWater(e.getValue().mcc$providerClass());
             } catch (ReflectiveOperationException | RuntimeException | LinkageError ex) {
                 // keep the overworld-like default
             }
-            JsonObject type = dimensionType(sky, ambient, respawn);
+            JsonObject type = dimensionType(sky, ambient, respawn, vaporizes);
             byte[] typeBytes = type.toString().getBytes(StandardCharsets.UTF_8);
             ResourceLocation key = id(id);
             String name = PREFIX + id;

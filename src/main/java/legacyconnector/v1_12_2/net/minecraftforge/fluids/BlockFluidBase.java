@@ -368,6 +368,29 @@ public abstract class BlockFluidBase extends Block implements IFluidBlock {
         return NULL_AABB;
     }
 
+    /** Mobs path through it. */
+    @Override
+    public boolean isPassable(IBlockAccess world, BlockPos pos) {
+        return true;
+    }
+
+    /** A fluid block drops nothing (also when a piston pushes it away). */
+    @Override
+    public legacyconnector.v1_12_2.net.minecraft.item.Item getItemDropped(IBlockState state, java.util.Random rand, int fortune) {
+        return legacyconnector.v1_12_2.net.minecraft.init.Items.AIR;
+    }
+
+    @Override
+    public int quantityDropped(java.util.Random random) {
+        return 0;
+    }
+
+    /** Fences, panes and torches do not attach to it. */
+    @Override
+    public legacyconnector.v1_12_2.net.minecraft.block.state.BlockFaceShape getBlockFaceShape(IBlockAccess world, IBlockState state, BlockPos pos, EnumFacing face) {
+        return legacyconnector.v1_12_2.net.minecraft.block.state.BlockFaceShape.UNDEFINED;
+    }
+
     @Override
     public boolean isReplaceable(IBlockAccess world, BlockPos pos) {
         return true;
