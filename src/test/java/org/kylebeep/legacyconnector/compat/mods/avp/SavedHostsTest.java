@@ -69,6 +69,8 @@ class SavedHostsTest {
         SavedHosts.repair(config, "minecraft:allay"::equals, () -> new SavedHosts.Lists(List.of(first), own));
         assertEquals(ALL, first.getHosts());
         assertEquals("as it was", Files.readString(file.resolveSibling("config.json.before-repair")));
+        Files.writeString(file, "whole lists"); // the mod saves in its postInit
+        SavedHosts.saved(config);
         SavedHosts.repair(config, "minecraft:allay"::equals, () -> new SavedHosts.Lists(List.of(later), own));
         assertEquals(Set.of("minecraft:allay"), later.getHosts());
     }
@@ -78,7 +80,22 @@ class SavedHostsTest {
         Path file = Files.createDirectories(config.resolve("avp")).resolve("config.json");
         Files.writeString(file, "{}");
         SavedHosts.repair(config, "minecraft:allay"::equals, () -> new SavedHosts.Lists(null, List.of()));
+        SavedHosts.saved(config);
         assertTrue(Files.exists(file.resolveSibling(SavedHosts.NOTE)));
         assertFalse(Files.exists(file.resolveSibling("config.json.before-repair")));
+    }
+
+    /** The game ended between the repair and the mod's own save, or the mod could not write its file. */
+    @Test
+    void aStartThatDidNotSaveRepairsAgain(@TempDir Path config) throws Exception {
+        Path file = Files.createDirectories(config.resolve("avp")).resolve("config.json");
+        Files.writeString(file, "as it was");
+        for (boolean ended : new boolean[] {true, false}) {
+            Entry entry = new Entry("avp:matriarch", "minecraft:allay");
+            SavedHosts.repair(config, "minecraft:allay"::equals, () -> new SavedHosts.Lists(List.of(entry), own));
+            assertEquals(ALL, entry.getHosts());
+            if (!ended) SavedHosts.saved(config);
+            assertFalse(Files.exists(file.resolveSibling(SavedHosts.NOTE)));
+        }
     }
 }

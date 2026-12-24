@@ -1,9 +1,11 @@
 package org.kylebeep.legacyconnector.compat.mods.avp;
 
+import java.io.IOException;
 import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -24,6 +26,9 @@ public final class SavedHosts {
     static final String NOTE = "hosts-checked-by-legacyconnector.txt";
 
     private SavedHosts() {}
+
+    /** This start has looked at the lists: the file as it was if some were repaired, empty if none had to be; null otherwise. */
+    private static byte[] looked;
 
     /** The lists as the mod has read them (null: it makes them now, and makes them right) and as its own code makes them. */
     record Lists(Collection<?> saved, Collection<?> own) {}
@@ -46,15 +51,31 @@ public final class SavedHosts {
         if (Files.exists(note) || !Files.isRegularFile(file)) return;
         try {
             Lists lists = source.read();
+            byte[] before = Files.readAllBytes(file);
+            List<String> repaired = List.of();
             if (lists.saved() != null) {
-                List<String> repaired = complete(lists.saved(), lists.own(), standIn, () -> SavedEntityNames.keepOld(file));
+                repaired = complete(lists.saved(), lists.own(), standIn, () -> SavedEntityNames.keepOld(file));
                 if (!repaired.isEmpty()) LOG.info("config/avp/config.json: the hosts of {} were cut to a single mob by an older version of the layer, now they are the mod's own list again"
                         + " (the old file is kept as config.json.before-repair)", repaired);
             }
-            Files.writeString(note, "Legacy Connector has looked for host lists in config.json that an older version of it had cut to one mob.\n"
-                    + "While this file is here it leaves the lists alone.\n");
+            looked = repaired.isEmpty() ? new byte[0] : before;
         } catch (Exception | LinkageError e) {
             LOG.warn("Could not check the host lists in {}: {}", file, e.toString());
+        }
+    }
+
+    /** After the mod has saved: only now the note is written, so a start that ends before the lists are on the disk repairs them again the next time. */
+    public static void saved(Path configDir) {
+        byte[] before = looked;
+        looked = null;
+        if (before == null) return;
+        Path file = configDir.resolve("avp").resolve("config.json");
+        try {
+            if (before.length > 0 && Arrays.equals(before, Files.readAllBytes(file))) return; // the mod could not write it
+            Files.writeString(file.resolveSibling(NOTE), "Legacy Connector has looked for host lists in config.json that an older version of it had cut to one mob.\n"
+                    + "While this file is here it leaves the lists alone.\n");
+        } catch (IOException e) {
+            LOG.warn("Could not note that the host lists in {} were checked: {}", file, e.toString());
         }
     }
 

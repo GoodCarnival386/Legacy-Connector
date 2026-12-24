@@ -30,6 +30,11 @@ public final class Compat1122 {
                 org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122::hasStandInClass);
     }
 
+    /** After the mod's postInit ran through; not when it failed. */
+    public static void afterPostInit(String modId) {
+        if (modId.equals("avp")) org.kylebeep.legacyconnector.compat.mods.avp.SavedHosts.saved(net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get());
+    }
+
     public static void beforePreInit() {
         FoundryFluids1122.bind();
         org.kylebeep.legacyconnector.compat.tinkers.Tinkers1122On1710.createFluidHolders();
