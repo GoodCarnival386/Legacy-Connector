@@ -106,25 +106,34 @@ public final class LevelEvents1710 {
         return song < 0 ? new int[] {1011, 0} : new int[] {1010, song};
     }
 
-    private record Asked(legacyconnector.v1_7_10.net.minecraft.block.Block block, int id) {}
+    /** The blocks whose numbers a thread asked for last, the same one once in a row. */
+    private static final class Asked {
+        final legacyconnector.v1_7_10.net.minecraft.block.Block[] blocks = new legacyconnector.v1_7_10.net.minecraft.block.Block[8];
+        final int[] ids = new int[8];
+        int last;
+    }
 
-    private static final ThreadLocal<Asked> ASKED = new ThreadLocal<>();
-    private static boolean anyAsked;
+    private static final ThreadLocal<Asked> ASKED = ThreadLocal.withInitial(Asked::new);
+    private static volatile boolean anyAsked;
 
-    /** Notes a block whose number (its answer to {@code Block.getIdFromBlock}) is above those of 1.7.10, until this thread asks for another block's. */
+    /**
+     * Notes the block whose number a mod asks for ({@code Block.getIdFromBlock}), from the first one on that is above those of 1.7.10. Between the question
+     * and the effect the mod takes the block away, and what stands beside it may ask for others: the last eight are kept.
+     */
     public static int asked(legacyconnector.v1_7_10.net.minecraft.block.Block block, int id) {
-        if (id >= 4096) {
-            anyAsked = true;
-            ASKED.set(new Asked(block, id));
-        } else if (anyAsked && ASKED.get() != null) {
-            ASKED.remove();
-        }
+        if (id >= 4096) anyAsked = true;
+        else if (!anyAsked) return id;
+        Asked asked = ASKED.get();
+        if (asked.blocks[asked.last] == block && asked.ids[asked.last] == id) return id;
+        asked.last = asked.last + 1 & 7;
+        asked.blocks[asked.last] = block;
+        asked.ids[asked.last] = id;
         return id;
     }
 
     /** Whether the data is this number with some metadata. */
     private static boolean means(int data, int id) {
-        return id >= 4096 && (data - id & ~0xF000) == 0;
+        return (data - id & ~0xF000) == 0;
     }
 
     /**
@@ -135,10 +144,16 @@ public final class LevelEvents1710 {
         if (data >= 4096) {
             if (level != null && pos != null && loaded(level, pos)) {
                 var there = level.getBlockState(pos);
-                if (means(data, BlockBridge.idOf(BlockBridge.legacyBlock(there)))) return there;
+                int id = BlockBridge.idOf(BlockBridge.legacyBlock(there));
+                if (id >= 4096 && means(data, id)) return there;
             }
-            Asked asked = anyAsked ? ASKED.get() : null;
-            if (asked != null && means(data, asked.id)) return BlockBridge.toModern(asked.block, data - asked.id >> 12);
+            if (anyAsked) {
+                Asked asked = ASKED.get();
+                for (int i = 0; i < 8; i++) {
+                    int at = asked.last - i & 7;
+                    if (asked.blocks[at] != null && means(data, asked.ids[at])) return BlockBridge.toModern(asked.blocks[at], data - asked.ids[at] >> 12);
+                }
+            }
         }
         var block = BlockBridge.byId(data & 4095);
         return block == null ? null : BlockBridge.toModern(block, (data >> 12) & 15);

@@ -73,11 +73,29 @@ class BrokenBlockEffect1710Test {
         shows(Blocks.BEEHIVE.defaultBlockState(), LevelEvents1710.toModern(level(Map.of(POS, Blocks.BEEHIVE.defaultBlockState())), POS, 2001, number));
     }
 
-    /** 25000 is also 424 with metadata 6: once another block was asked for, the large number is forgotten. */
+    /** 25000 is also 424 with metadata 6: the block asked for last is meant. */
     @Test
     void anOldSumIsNotTakenForALargeNumber() {
         large();
         shows(Blocks.STONE.defaultBlockState(), LevelEvents1710.toModern(level(Map.of()), POS, 2001, data(Blocks.STONE, 0)));
         shows(Blocks.CHISELED_SANDSTONE.defaultBlockState(), LevelEvents1710.toModern(level(Map.of()), POS, 2001, data(Blocks.SANDSTONE, 1)));
+    }
+
+    /** The mod asks, takes the block away, and what stood beside it asks for others before the effect is played. */
+    @Test
+    void whatNeighboursAskForMeanwhileChangesNothing() {
+        int number = large();
+        data(Blocks.STONE, 0);
+        data(Blocks.SANDSTONE, 0);
+        data(Blocks.STONE, 0);
+        shows(Blocks.BEEHIVE.defaultBlockState(), LevelEvents1710.toModern(level(Map.of()), POS, 2001, number));
+    }
+
+    @Test
+    void ofTwoBlocksThatFitTheSumTheLastOneIsMeant() {
+        large();
+        LevelEvents1710.asked(BlockBridge.legacyBlock(Blocks.SANDSTONE.defaultBlockState()), 424);
+        int shown = LevelEvents1710.toModern(level(Map.of()), POS, 2001, 424 + (6 << 12))[1];
+        org.junit.jupiter.api.Assertions.assertNotEquals(Blocks.BEEHIVE, Block.stateById(shown).getBlock());
     }
 }
