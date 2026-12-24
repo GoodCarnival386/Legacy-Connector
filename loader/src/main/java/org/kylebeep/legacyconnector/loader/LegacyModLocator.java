@@ -1704,6 +1704,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             if ("false".equalsIgnoreCase(LibraryBridges.readConfig(modsDir).getProperty("perf.releaseLoaderData", "true").trim())) return;
             org.kylebeep.legacyconnector.loader.synth.SynthCaches.release();
             org.kylebeep.legacyconnector.loader.mapping.McpMappings.releaseCaches();
+            org.kylebeep.legacyconnector.loader.mapping.SrgMojangTable.releaseCaches();
             org.kylebeep.legacyconnector.loader.mapping.PreSeventeenMethods.releaseCaches();
             org.kylebeep.legacyconnector.loader.transform.Hierarchy.releaseCaches();
             HASHED.clear();
