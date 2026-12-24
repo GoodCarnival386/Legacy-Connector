@@ -290,7 +290,7 @@ net/minecraft/advancements/critereon/ContextAwarePredicate	ANY	Lnet/minecraft/ad
 net/minecraft/advancements/critereon/ItemPredicate	ANY	Lnet/minecraft/advancements/critereon/ItemPredicate;	-	none	CritCompat.anyItem
 net/minecraft/advancements/critereon/EntityPredicate	ANY	Lnet/minecraft/advancements/critereon/EntityPredicate;	-	none	CritCompat.anyEntity
 net/minecraft/advancements/critereon/LocationPredicate	ANY	Lnet/minecraft/advancements/critereon/LocationPredicate;	-	none	CritCompat.anyLocation
-net/minecraft/core/particles/ParticleTypes	ENTITY_EFFECT	Lnet/minecraft/core/particles/SimpleParticleType;	-	none	MiscCompat.entityEffectParticle
+net/minecraft/core/particles/ParticleTypes	ENTITY_EFFECT	Lnet/minecraft/core/particles/SimpleParticleType;	-	none	EffectParticles1201.entityEffect
 # --- middle/tail batch 2
 com/mojang/blaze3d/vertex/DefaultVertexFormat	ELEMENT_POSITION	Lcom/mojang/blaze3d/vertex/VertexFormatElement;	-	none	MiddleClientCompat.elementPosition
 com/mojang/blaze3d/vertex/DefaultVertexFormat	ELEMENT_COLOR	Lcom/mojang/blaze3d/vertex/VertexFormatElement;	-	none	MiddleClientCompat.elementColor
@@ -333,7 +333,7 @@ net/minecraft/client/gui/Gui	GUI_ICONS_LOCATION	Lnet/minecraft/resources/Resourc
 net/neoforged/fml/common/EventBusSubscriber$Bus	FORGE	Lnet/neoforged/fml/common/EventBusSubscriber$Bus;	GAME	-	-
 net/minecraft/network/chat/ComponentContents	EMPTY	Lnet/minecraft/network/chat/ComponentContents;	-	none	RoundCompat.emptyContents
 net/minecraft/world/item/crafting/CraftingBookCategory	CODEC	Lnet/minecraft/util/StringRepresentable$EnumCodec;	-	Lcom/mojang/serialization/Codec;	RoundCompat.craftingCategoryCodec
-net/minecraft/core/particles/ParticleTypes	AMBIENT_ENTITY_EFFECT	Lnet/minecraft/core/particles/SimpleParticleType;	-	none	MiscCompat.entityEffectParticle
+net/minecraft/core/particles/ParticleTypes	AMBIENT_ENTITY_EFFECT	Lnet/minecraft/core/particles/SimpleParticleType;	-	none	EffectParticles1201.ambientEntityEffect
 # --- round 4 batch 9
 net/minecraft/world/level/block/entity/BlockEntity	INFINITE_EXTENT_AABB	Lnet/minecraft/world/phys/AABB;	-	none	MiddleCompat.infiniteExtent
 net/neoforged/neoforge/common/extensions/IBlockEntityExtension	INFINITE_EXTENT_AABB	Lnet/minecraft/world/phys/AABB;	-	none	MiddleCompat.infiniteExtent

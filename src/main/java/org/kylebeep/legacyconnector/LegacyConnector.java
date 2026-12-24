@@ -227,6 +227,9 @@ public final class LegacyConnector {
                 // 1.16/1.17 ParticleTypes.BARRIER (1.18 draws barriers as a block marker): a synced particle type, so keyed by the switch too
                 org.kylebeep.legacyconnector.v1_17_1.world.BarrierParticle1171.register(modBus);
                 if (FMLEnvironment.dist.isClient()) org.kylebeep.legacyconnector.v1_17_1.client.BarrierParticle1171Client.register(modBus);
+                // ParticleTypes.ENTITY_EFFECT of 1.20.1 and older: the speeds are the colour (1.21.1's takes a colour option)
+                org.kylebeep.legacyconnector.v1_20_1.migrate.EffectParticles1201.register(modBus);
+                if (FMLEnvironment.dist.isClient()) org.kylebeep.legacyconnector.v1_20_1.client.EffectParticles1201Client.register(modBus);
             }
         }
         org.kylebeep.legacyconnector.core.SilentFailureChecks.register();

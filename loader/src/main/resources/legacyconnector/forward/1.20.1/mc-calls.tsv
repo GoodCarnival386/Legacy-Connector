@@ -719,6 +719,7 @@ net/minecraft/world/entity/EntityDimensions	<init>	(FFZ)V	RoundCompat	newEntityD
 net/minecraft/core/particles/BlockParticleOption	codec	(Lnet/minecraft/core/particles/ParticleType;)Lcom/mojang/serialization/Codec;	RoundCompat	blockParticleCodec	(Lnet/minecraft/core/particles/ParticleType;)Lcom/mojang/serialization/Codec;
 net/minecraft/core/particles/ItemParticleOption	codec	(Lnet/minecraft/core/particles/ParticleType;)Lcom/mojang/serialization/Codec;	RoundCompat	itemParticleCodec	(Lnet/minecraft/core/particles/ParticleType;)Lcom/mojang/serialization/Codec;
 net/minecraft/world/entity/animal/frog/Frog	getVariant	()Lnet/minecraft/world/entity/animal/FrogVariant;	RoundCompat	frogVariant	-
+net/minecraft/world/entity/AreaEffectCloud	setParticle	(Lnet/minecraft/core/particles/ParticleOptions;)V	EffectParticles1201	setCloudParticle	-
 net/minecraft/world/entity/AreaEffectCloud	setFixedColor	(I)V	RoundCompat	setFixedColor	-
 net/minecraft/world/item/crafting/SimpleCraftingRecipeSerializer	<init>	(Lorg/kylebeep/legacyconnector/v1_20_1/migrate/LegacyCraftingFactory;)V	RoundCompat	newCraftingSerializer	-
 net/minecraft/world/level/storage/loot/predicates/LootItemConditions	register	(Ljava/lang/String;Lorg/kylebeep/legacyconnector/v1_20_1/migrate/LegacyLootSerializer;)Lnet/minecraft/world/level/storage/loot/predicates/LootItemConditionType;	LootCompat	registerCondition	-

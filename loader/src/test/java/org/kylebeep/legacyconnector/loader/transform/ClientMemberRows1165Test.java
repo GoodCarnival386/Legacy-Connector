@@ -116,6 +116,16 @@ class ClientMemberRows1165Test implements Opcodes {
         }
     }
 
+    /** The cloud's colour and the effect particles of 1.20.1. */
+    @Test
+    void theCloudTakesTheEffectParticleInItsColour() {
+        String cloud = "net/minecraft/world/entity/AreaEffectCloud", options = "Lnet/minecraft/core/particles/ParticleOptions;";
+        for (String source : List.of("1.16.5", "1.20.1")) {
+            assertEquals(List.of("org/kylebeep/legacyconnector/v1_20_1/migrate/EffectParticles1201.setCloudParticle(L" + cloud + ";" + options + ")V"),
+                    migrated(source, cloud, "setParticle", "(" + options + ")V"), source);
+        }
+    }
+
     /** The calls of a mod subclass's constructor that hands all its arguments on. */
     private static List<String> superCall(String source, String owner, String desc) throws Exception {
         ClassNode n = new ClassNode();
