@@ -350,3 +350,5 @@ net/minecraft/world/effect/MobEffect	getAttributeModifiers	()Ljava/util/Map;	-	-
 net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	isPathfindable	(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/pathfinder/PathComputationType;)Z	isPathfindable	(Lnet/minecraft/world/level/pathfinder/PathComputationType;)Z	PathContext1201.levelNow@this,PathContext1201.posNow@this,0	-	-
 # a fake player's connection that does nothing when it is closed (Connection.handleDisconnection), instead of taking the player out of the world
 net/minecraft/server/network/ServerGamePacketListenerImpl	onDisconnect	(Lnet/minecraft/network/chat/Component;)V	onDisconnect	(Lnet/minecraft/network/DisconnectionDetails;)V	MixinTargetCompat.disconnectReason@0	-	-
+# a horse that says whether it can wear armour (super.canWearArmor(): mc-calls.tsv)
+net/minecraft/world/entity/animal/horse/AbstractHorse	canWearArmor	()Z	canUseSlot	(Lnet/minecraft/world/entity/EquipmentSlot;)Z	-	self:org/kylebeep/legacyconnector/v1_20_1/migrate/GameMembers1201.canUseSlot:org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyHorseArmor1201	-

@@ -1006,6 +1006,8 @@ jdk/nashorn/api/scripting/ScriptUtils	org/openjdk/nashorn/api/scripting/ScriptUt
 jdk/nashorn/api/scripting/URLReader	org/openjdk/nashorn/api/scripting/URLReader
 # Guava 33 (1.21.1) dropped TreeTraverser (and Files.fileTreeTraverser, lib-calls.tsv): the 1.12.2 shim's copy, same traversal orders
 com/google/common/collect/TreeTraverser	legacyconnector/v1_12_2/com/google/common/collect/TreeTraverser
+# L_Ender's Cataclysm 3.31's lazily looked up tag, which its 1.21.1 build dropped (add-ons)
+com/github/L_Ender/cataclysm/util/LazyTagLookup	org/kylebeep/legacyconnector/v1_20_1/compat/cataclysm/LazyTagLookup
 # Iron's Spells 'n Spellbooks 1.20.1 classes its 1.21.1 build dropped or renamed (add-ons; the layer's own stand-ins)
 io/redspace/ironsspellbooks/item/spell_books/SimpleAttributeSpellBook	org/kylebeep/legacyconnector/v1_20_1/compat/ironsspells/SimpleAttributeSpellBook
 io/redspace/ironsspellbooks/item/armor/IronsExtendedArmorMaterial	org/kylebeep/legacyconnector/v1_20_1/compat/ironsspells/SpellArmorMaterial
@@ -1014,6 +1016,7 @@ io/redspace/ironsspellbooks/setup/Messages	org/kylebeep/legacyconnector/v1_20_1/
 io/redspace/ironsspellbooks/entity/mobs/MagicSummon	org/kylebeep/legacyconnector/v1_20_1/compat/ironsspells/MagicSummon
 io/redspace/ironsspellbooks/item/curios/SimpleAttributeCurio	org/kylebeep/legacyconnector/v1_20_1/compat/ironsspells/SimpleAttributeCurio
 io/redspace/ironsspellbooks/item/UpgradeOrbTypeData	org/kylebeep/legacyconnector/v1_20_1/compat/ironsspells/UpgradeOrbTypeData
+io/redspace/ironsspellbooks/api/backwards_compat/IBackwardsCompatDefaultNbtItem	org/kylebeep/legacyconnector/v1_20_1/compat/ironsspells/DefaultNbtItem
 io/redspace/ironsspellbooks/api/backwards_compat/AttributeHelper	org/kylebeep/legacyconnector/v1_20_1/compat/ironsspells/AttributeHelper
 io/redspace/ironsspellbooks/api/item/CastingImplementData	org/kylebeep/legacyconnector/v1_20_1/compat/ironsspells/CastingImplementData
 io/redspace/ironsspellbooks/entity/mobs/goals/OwnerGetter	org/kylebeep/legacyconnector/v1_20_1/compat/ironsspells/OwnerGetter

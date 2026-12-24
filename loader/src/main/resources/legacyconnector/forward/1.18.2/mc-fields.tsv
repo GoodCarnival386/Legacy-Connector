@@ -123,3 +123,8 @@ net/minecraft/world/level/levelgen/feature/Feature	DISK	Lnet/minecraft/world/lev
 # the point of interest types had the default "unemployed" until 1.18.2 (vanilla's registry and Forge's; none since 1.19)
 net/minecraft/core/Registry	POINT_OF_INTEREST_TYPE	Lnet/minecraft/core/DefaultedRegistry;	-	none	org/kylebeep/legacyconnector/v1_18_2/migrate/PoiTypes1182.registry
 legacyconnector/v1_20_1/net/minecraftforge/registries/ForgeRegistries	POI_TYPES	Llegacyconnector/v1_20_1/net/minecraftforge/registries/IForgeRegistry;	-	none	org/kylebeep/legacyconnector/v1_18_2/migrate/PoiTypes1182.forgeRegistry
+# 1.17 made every on/off option a CycleOption (1.16: BooleanOption, the constants of Option1165)
+org/kylebeep/legacyconnector/v1_16_5/client/Option1165	AUTO_JUMP	Lorg/kylebeep/legacyconnector/v1_16_5/client/CycleOption1165;	-	none	org/kylebeep/legacyconnector/v1_18_2/client/CycleOptions1182.autoJump
+org/kylebeep/legacyconnector/v1_16_5/client/Option1165	TOGGLE_CROUCH	Lorg/kylebeep/legacyconnector/v1_16_5/client/CycleOption1165;	-	none	org/kylebeep/legacyconnector/v1_18_2/client/CycleOptions1182.toggleCrouch
+org/kylebeep/legacyconnector/v1_16_5/client/Option1165	TOGGLE_SPRINT	Lorg/kylebeep/legacyconnector/v1_16_5/client/CycleOption1165;	-	none	org/kylebeep/legacyconnector/v1_18_2/client/CycleOptions1182.toggleSprint
+org/kylebeep/legacyconnector/v1_16_5/client/Option1165	USE_FULLSCREEN	Lorg/kylebeep/legacyconnector/v1_16_5/client/CycleOption1165;	-	none	org/kylebeep/legacyconnector/v1_18_2/client/CycleOptions1182.useFullscreen

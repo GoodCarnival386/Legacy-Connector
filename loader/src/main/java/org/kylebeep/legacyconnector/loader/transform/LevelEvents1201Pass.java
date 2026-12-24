@@ -1,9 +1,11 @@
 package org.kylebeep.legacyconnector.loader.transform;
 
-import org.kylebeep.legacyconnector.loader.LegacyVersion;
+import java.util.ArrayList;
+import java.util.List;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.Type;
 import org.objectweb.asm.tree.AbstractInsnNode;
+import org.objectweb.asm.tree.AnnotationNode;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.InsnList;
 import org.objectweb.asm.tree.InsnNode;
@@ -16,11 +18,13 @@ import org.objectweb.asm.tree.VarInsnNode;
  * every {@code levelEvent} call of a level the runtime makes the number and data 1.21.1's; the call itself stays, so another mod's hook of it finds it; a mod's own {@code levelEvent} override (a level that
  * wraps another one) gets the game's event translated back at its head, so what it compares, sends or hands on is what it was written for. A table row
  * cannot do this: it leaves a call on the mod's own level class alone, and the override behind it would translate what never was translated.
+ * A mixin into a level or the level renderer counts as one of them: its calls of the shadowed method, and a {@code levelEvent} it puts in the target's place.
+ * Its hooks are {@link LevelEventHooks1201}'s, once their targets have 1.21.1's names.
  */
 final class LevelEvents1201Pass implements Opcodes {
     static final String HELPER = "org/kylebeep/legacyconnector/v1_20_1/migrate/LevelEvents1201";
     private static final String ACCESSOR = "net/minecraft/world/level/LevelAccessor";
-    private static final String PACKET = "net/minecraft/network/protocol/game/ClientboundLevelEventPacket";
+    static final String PACKET = "net/minecraft/network/protocol/game/ClientboundLevelEventPacket";
     static final String RENDERER = "net/minecraft/client/renderer/LevelRenderer";
     static final String POS = "Lnet/minecraft/core/BlockPos;";
     static final String PLAYER = "Lnet/minecraft/world/entity/player/Player;";
@@ -33,28 +37,30 @@ final class LevelEvents1201Pass implements Opcodes {
      */
     static int apply(ClassNode node, Mc1201Hierarchy hierarchy, int era) {
         int changes = 0;
+        List<String> targets = targets(node);
+        boolean intoLevel = targets.stream().anyMatch(t -> isLevel(t, hierarchy)), intoRenderer = targets.contains(RENDERER);
         for (MethodNode m : node.methods) {
             if (m.instructions == null || m.instructions.size() == 0) continue;
-            int before = changes;
             for (AbstractInsnNode in : m.instructions.toArray()) {
                 if (!(in instanceof MethodInsnNode call)) continue;
-                if (isPacket(call) || isRenderer(call)) {
+                // javac names the mixin itself as the owner of a method it shadows
+                boolean own = call.owner.equals(node.name) && call.getOpcode() != INVOKESTATIC;
+                if (isPacket(call) || isRenderer(call) || own && intoRenderer && isLevelEvent(call.name, call.desc)) {
                     translated(m, call, era, NONE);
                     changes++;
                     continue;
                 }
-                if (!isLevelEvent(call.name, call.desc) || !isLevel(call.owner, hierarchy)) continue;
+                if (!isLevelEvent(call.name, call.desc) || !isLevel(call.owner, hierarchy) && !(own && intoLevel)) continue;
                 translated(m, call, era, call.getOpcode() == INVOKESPECIAL ? SELF : RECEIVER);
                 changes++;
             }
-            int event = changes > before ? redirected(m) : -1;
-            if (event >= 0) {
-                toMod(m, event, event + 2, false, era);
-                changes++;
-            }
-            if ((m.access & (ACC_STATIC | ACC_ABSTRACT)) == 0 && isLevelEvent(m.name, m.desc) && isLevel(node.name, hierarchy)) {
-                override(m, era);
-                changes++;
+            if ((m.access & (ACC_STATIC | ACC_ABSTRACT)) == 0 && isLevelEvent(m.name, m.desc)) {
+                boolean level = isLevel(node.name, hierarchy);
+                // (a mixin's method of the target's name and shape takes its place, with @Overwrite or without)
+                if (level || (intoLevel || intoRenderer) && !shadowOrHook(m)) {
+                    override(m, level || !intoRenderer, era);
+                    changes++;
+                }
             }
         }
         return changes;
@@ -119,28 +125,32 @@ final class LevelEvents1201Pass implements Opcodes {
     /** The runtime's number for a mod's version: 0 for 1.20.1, 1 for 1.17.1 to 1.19.2, 2 for 1.16.5, 3 for 1.15.2 and older. */
     static int era(String source) {
         var chain = ForwardStage.chainFrom(source);
-        return chain.contains(ForwardStage.A0_1152) ? 3 : chain.contains(ForwardStage.A1_1165) ? 2 : source.equals(LegacyVersion.V1_20_1.id()) ? 0 : 1;
+        return chain.contains(ForwardStage.A0_1152) ? 3 : chain.contains(ForwardStage.A1_1165) ? 2 : chain.contains(ForwardStage.C_1192) ? 1 : 0;
     }
 
     /** The head of a mod's override: number and data as the mod's version had them. */
-    private static void override(MethodNode m, int era) {
+    private static void override(MethodNode m, boolean self, int era) {
         int type = m.desc.equals(PLAIN) ? 1 : 2;
-        toMod(m, type, type + 2, true, era);
+        toMod(m, type, type + 2, self, era);
     }
 
-    /**
-     * The slot of the event's number in a {@code @Redirect} handler of the game's own {@code levelEvent} call or packet, or -1: what it is given and hands on
-     * are the game's number and data, which its calls here would translate a second time.
-     */
-    private static int redirected(MethodNode m) {
-        if (m.visibleAnnotations == null || m.visibleAnnotations.stream().noneMatch(a -> a.desc.equals("Lorg/spongepowered/asm/mixin/injection/Redirect;"))) return -1;
-        Type[] args = Type.getArgumentTypes(m.desc);
-        int slot = (m.access & ACC_STATIC) != 0 ? 0 : 1;
-        for (int i = 0; i < Math.min(args.length - 2, 3); i++) {
-            if (args[i].getSort() == Type.INT && args[i + 1].getDescriptor().equals(POS) && args[i + 2].getSort() == Type.INT) return slot;
-            slot += args[i].getSize();
-        }
-        return -1;
+    /** The classes a mixin goes into, none for another class. */
+    private static List<String> targets(ClassNode node) {
+        AnnotationNode mixin = Mixin1201.find(node.invisibleAnnotations, Mixin1201.MIXIN);
+        if (mixin == null) mixin = Mixin1201.find(node.visibleAnnotations, Mixin1201.MIXIN);
+        return mixin == null ? List.of() : Mixin1201.targets(mixin);
+    }
+
+    static List<AnnotationNode> annotations(MethodNode m) {
+        List<AnnotationNode> out = new ArrayList<>();
+        if (m.visibleAnnotations != null) out.addAll(m.visibleAnnotations);
+        if (m.invisibleAnnotations != null) out.addAll(m.invisibleAnnotations);
+        return out;
+    }
+
+    /** A mixin method that stands for the target's own, or one an injector calls. */
+    private static boolean shadowOrHook(MethodNode m) {
+        return annotations(m).stream().anyMatch(a -> a.desc.equals("Lorg/spongepowered/asm/mixin/Shadow;") || a.desc.contains("/mixin/injection/") || a.desc.contains("/mixinextras/injector/"));
     }
 
     /** The head of {@code m}: number and data in these slots become the mod's. {@code self}: the method is a level's. */

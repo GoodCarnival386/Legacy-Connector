@@ -1330,41 +1330,8 @@ public final class TargetRemap {
         // the old value, rebuilt by the row
         InsnList il = new InsnList();
         String tok = e.argMap().get(p).trim();
-        int at = tok.indexOf('@');
-        if (tok.equals(THIS)) return null;
-        if (at < 0) {
-            int i = Integer.parseInt(tok);
-            if (i < 0 || i >= newArgs.length || !newArgs[i].equals(want)) return null;
-            il.add(new VarInsnNode(newArgs[i].getOpcode(Opcodes.ILOAD), slots[i]));
-        } else {
-            String helper = tok.substring(0, at);
-            String arg = tok.substring(at + 1);
-            int dot = helper.lastIndexOf('.');
-            String cls = helper.substring(0, dot);
-            if (!cls.contains("/")) cls = HELPER_PACKAGE + cls;
-            String hd;
-            boolean cast = false;
-            if (arg.isEmpty()) {
-                hd = "()" + want.getDescriptor();
-            } else if (arg.equals("this")) {
-                // the target instance (the mixin's own this): an argument 1.21.1 dropped that the object still holds
-                if (wrapperStatic) return null;
-                il.add(new VarInsnNode(Opcodes.ALOAD, 0));
-                hd = "(Ljava/lang/Object;)" + want.getDescriptor();
-            } else if (arg.contains("+")) {
-                hd = loadSeveral(il, arg, newArgs, slots);
-                if (hd == null) return null;
-                hd += want.getDescriptor();
-            } else {
-                cast = arg.endsWith(CAST);
-                int i = Integer.parseInt(cast ? arg.substring(0, arg.length() - CAST.length()) : arg);
-                if (i < 0 || i >= newArgs.length || cast && want.getSort() != Type.OBJECT) return null;
-                il.add(new VarInsnNode(newArgs[i].getOpcode(Opcodes.ILOAD), slots[i]));
-                hd = "(" + newArgs[i].getDescriptor() + ")" + (cast ? "Ljava/lang/Object;" : want.getDescriptor());
-            }
-            il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, cls, helper.substring(dot + 1), hd, false));
-            if (cast) il.add(new TypeInsnNode(Opcodes.CHECKCAST, want.getInternalName()));
-        }
+        // (the target itself is no variable the answer could replace)
+        if (tok.equals(THIS) || !loadOld(il, tok, want, newArgs, slots, 0, wrapperStatic, false)) return null;
         boolean itf = (node.access & Opcodes.ACC_INTERFACE) != 0;
         // the value is kept in a local past the callback: the handler gets it, and an answer helper gets it with the handler's answer
         int value = slot + 1;
@@ -1611,7 +1578,7 @@ public final class TargetRemap {
             localSlot += captures[i].getSize();
         }
         if (fromParams != null) {
-            for (int k = 0; k < locals.length; k++) if (!loadFromParams(il, fromParams.get(k).trim(), locals[k], newArgs, slots)) return false;
+            for (int k = 0; k < locals.length; k++) if (!loadOld(il, fromParams.get(k).trim(), locals[k], newArgs, slots, 0, true, false)) return false;
         } else if (fromOld != null) {
             for (int k = 0, c = 0; k < locals.length; k++) {
                 if (fromOld[k] >= 0) {
@@ -1657,7 +1624,8 @@ public final class TargetRemap {
             if (dot < 0) return false;
             String cls = cancel.substring(0, dot);
             if (!cls.contains("/")) cls = HELPER_PACKAGE + cls;
-            int i = Integer.parseInt(cancel.substring(at + 1));
+            int i = index(cancel.substring(at + 1), newArgs.length);
+            if (i < 0) return false;
             il.add(new VarInsnNode(Opcodes.ALOAD, slots[newArgs.length]));
             il.add(new VarInsnNode(newArgs[i].getOpcode(Opcodes.ILOAD), slots[i]));
             il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, cls, cancel.substring(dot + 1, at), "(L" + CALLBACK_INFO + ";" + newArgs[i].getDescriptor() + ")V", false));
@@ -1678,64 +1646,59 @@ public final class TargetRemap {
 
     /** Loads old argument {@code p} (type {@code want}) as the row's argmap makes it from the wrapper's new parameters; false when the token does not fit. */
     private static boolean loadOldArg(InsnList il, Entry e, int p, Type want, Type[] newArgs, int[] slots, boolean wrapperStatic) {
-        String tok = e.argMap().get(p).trim();
-        int at = tok.indexOf('@');
+        return loadOld(il, e.argMap().get(p).trim(), want, newArgs, slots, 0, wrapperStatic, e.narrowed());
+    }
+
+    /**
+     * The one reader of an argmap token, for every kind of hook: {@code this} (the target instance), {@code N} (new parameter N as it is),
+     * {@code Class.method@} (a constant), {@code Class.method@this}, {@code Class.method@N}, {@code Class.method@N:cast} (the helper answers an Object)
+     * and {@code Class.method@N+M}. New parameter N is in variable {@code slots[first + N]}. False when the token does not fit the types or is none of
+     * these; the caller then gives its instructions up, so that hook is reported and nothing else is lost.
+     */
+    private static boolean loadOld(InsnList il, String tok, Type want, Type[] newArgs, int[] slots, int first, boolean noInstance, boolean narrowed) {
         if (tok.equals(THIS)) {
             // the old parameter is the new target itself (a static method that became an instance method of its argument's class)
-            if (wrapperStatic || want.getSort() != Type.OBJECT) return false;
+            if (noInstance || want.getSort() != Type.OBJECT) return false;
             il.add(new VarInsnNode(Opcodes.ALOAD, 0));
             il.add(new TypeInsnNode(Opcodes.CHECKCAST, want.getInternalName()));
             return true;
         }
+        int at = tok.indexOf('@');
         if (at < 0) {
-            int i = Integer.parseInt(tok);
-            if (!newArgs[i].equals(want) && !(e.narrowed() && newArgs[i].getSort() == Type.OBJECT && want.getSort() == Type.OBJECT)) return false;
-            il.add(new VarInsnNode(newArgs[i].getOpcode(Opcodes.ILOAD), slots[i]));
+            int i = index(tok, newArgs.length);
+            if (i < 0 || !newArgs[i].equals(want) && !(narrowed && newArgs[i].getSort() == Type.OBJECT && want.getSort() == Type.OBJECT)) return false;
+            il.add(new VarInsnNode(newArgs[i].getOpcode(Opcodes.ILOAD), slots[first + i]));
             return true;
         }
-        String helper = tok.substring(0, at);
+        if (tok.lastIndexOf('.', at) < 0) return false;
         String arg = tok.substring(at + 1);
-        int dot = helper.lastIndexOf('.');
-        String cls = helper.substring(0, dot);
-        if (!cls.contains("/")) cls = HELPER_PACKAGE + cls;
-        String hd;
-        if (arg.isEmpty()) {
-            hd = "()" + want.getDescriptor();
-        } else if (arg.equals("this")) {
+        boolean cast = arg.endsWith(CAST), any = arg.endsWith(OBJECT);
+        if (cast && want.getSort() != Type.OBJECT) return false;
+        StringBuilder d = new StringBuilder("(");
+        if (arg.equals(THIS)) {
             // the target instance (the mixin's own this): an argument 1.21.1 dropped that the object still holds
-            if (wrapperStatic) return false;
+            if (noInstance) return false;
             il.add(new VarInsnNode(Opcodes.ALOAD, 0));
-            hd = "(Ljava/lang/Object;)" + want.getDescriptor();
-        } else if (arg.contains("+")) {
-            hd = loadSeveral(il, arg, newArgs, slots);
-            if (hd == null) return false;
-            hd += want.getDescriptor();
-        } else {
-            boolean cast = arg.endsWith(CAST), any = arg.endsWith(OBJECT);
-            int i = Integer.parseInt(cast || any ? arg.substring(0, arg.indexOf(':')) : arg);
-            if (cast && want.getSort() != Type.OBJECT || any && newArgs[i].getSort() != Type.OBJECT) return false;
-            il.add(new VarInsnNode(newArgs[i].getOpcode(Opcodes.ILOAD), slots[i]));
-            hd = "(" + (any ? "Ljava/lang/Object;" : newArgs[i].getDescriptor()) + ")" + (cast ? "Ljava/lang/Object;" : want.getDescriptor());
-            if (cast) {
-                il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, cls, helper.substring(dot + 1), hd, false));
-                il.add(new TypeInsnNode(Opcodes.CHECKCAST, want.getInternalName()));
-                return true;
+            d.append("Ljava/lang/Object;");
+        } else if (!arg.isEmpty()) {
+            for (String n : (cast || any ? arg.substring(0, arg.lastIndexOf(':')) : arg).split("\\+", -1)) {
+                int i = index(n, newArgs.length);
+                if (i < 0 || any && newArgs[i].getSort() != Type.OBJECT) return false;
+                il.add(new VarInsnNode(newArgs[i].getOpcode(Opcodes.ILOAD), slots[first + i]));
+                d.append(any ? "Ljava/lang/Object;" : newArgs[i].getDescriptor());
             }
         }
-        il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, cls, helper.substring(dot + 1), hd, false));
+        il.add(helper(tok.substring(0, at), d.append(')').append(cast ? "Ljava/lang/Object;" : want.getDescriptor()).toString()));
+        if (cast) il.add(new TypeInsnNode(Opcodes.CHECKCAST, want.getInternalName()));
         return true;
     }
 
-    /** Several new parameters make the old one ({@code Class.method@N+M}): loads them in that order; the helper's parameters, or null for a wrong index. */
-    private static String loadSeveral(InsnList il, String arg, Type[] newArgs, int[] slots) {
-        StringBuilder d = new StringBuilder("(");
-        for (String n : arg.split("\\+")) {
-            int i = Integer.parseInt(n.trim());
-            if (i < 0 || i >= newArgs.length) return null;
-            il.add(new VarInsnNode(newArgs[i].getOpcode(Opcodes.ILOAD), slots[i]));
-            d.append(newArgs[i].getDescriptor());
-        }
-        return d.append(')').toString();
+    /** The parameter number a token names, or -1 for text that is none of the {@code count} parameters. */
+    private static int index(String text, int count) {
+        String t = text.trim();
+        if (t.isEmpty() || t.length() > 3 || !t.chars().allMatch(ch -> ch >= '0' && ch <= '9')) return -1;
+        int i = Integer.parseInt(t);
+        return i < count ? i : -1;
     }
 
     private static final String SUGAR = "Lcom/llamalad7/mixinextras/sugar/";
@@ -1837,37 +1800,6 @@ public final class TargetRemap {
             q++;
         }
         w.signature = SugarSignature.carry(handler.signature, handler.desc, w.desc, from);
-    }
-
-    /**
-     * Loads a value of type {@code want} made from the new method's parameters by an argmap token ({@code N}, {@code Class.method@N},
-     * {@code Class.method@N+M}, {@code Class.method@}); false when the token does not fit.
-     */
-    private static boolean loadFromParams(InsnList il, String tok, Type want, Type[] newArgs, int[] slots) {
-        int at = tok.indexOf('@');
-        if (at < 0) {
-            int i = Integer.parseInt(tok);
-            if (i < 0 || i >= newArgs.length || !newArgs[i].equals(want)) return false;
-            il.add(new VarInsnNode(newArgs[i].getOpcode(Opcodes.ILOAD), slots[i]));
-            return true;
-        }
-        String helper = tok.substring(0, at);
-        String arg = tok.substring(at + 1);
-        int dot = helper.lastIndexOf('.');
-        if (dot < 0) return false;
-        String cls = helper.substring(0, dot);
-        if (!cls.contains("/")) cls = HELPER_PACKAGE + cls;
-        StringBuilder d = new StringBuilder("(");
-        if (!arg.isEmpty()) {
-            for (String n : arg.split("\\+")) {
-                int i = Integer.parseInt(n.trim());
-                if (i < 0 || i >= newArgs.length) return false;
-                il.add(new VarInsnNode(newArgs[i].getOpcode(Opcodes.ILOAD), slots[i]));
-                d.append(newArgs[i].getDescriptor());
-            }
-        }
-        il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, cls, helper.substring(dot + 1), d.append(')').append(want.getDescriptor()).toString(), false));
-        return true;
     }
 
     /** True when the injector's single {@code @At} is {@code TAIL} or {@code RETURN}. */
@@ -1989,44 +1921,7 @@ public final class TargetRemap {
             il.add(run);
         }
         if (!isStatic) il.add(new VarInsnNode(Opcodes.ALOAD, 0));
-        for (int p = 0; p < oldArgs.length; p++) {
-            String tok = e.argMap().get(p).trim();
-            int at = tok.indexOf('@');
-            if (tok.equals(THIS)) {
-                if (isStatic || oldArgs[p].getSort() != Type.OBJECT) return false;
-                il.add(new VarInsnNode(Opcodes.ALOAD, 0));
-                il.add(new TypeInsnNode(Opcodes.CHECKCAST, oldArgs[p].getInternalName()));
-                continue;
-            }
-            if (at < 0) {
-                int i = Integer.parseInt(tok);
-                if (i < 0 || i >= newArgs.length) return false;
-                if (!newArgs[i].equals(oldArgs[p]) && !(e.narrowed() && newArgs[i].getSort() == Type.OBJECT && oldArgs[p].getSort() == Type.OBJECT)) return false;
-                il.add(new VarInsnNode(newArgs[i].getOpcode(Opcodes.ILOAD), slots[i]));
-                if (!newArgs[i].equals(oldArgs[p])) il.add(new TypeInsnNode(Opcodes.CHECKCAST, oldArgs[p].getInternalName()));
-                continue;
-            }
-            String helper = tok.substring(0, at);
-            String arg = tok.substring(at + 1);
-            String hd;
-            if (arg.isEmpty()) {
-                hd = "()" + oldArgs[p].getDescriptor();
-            } else if (arg.equals("this")) {
-                if (isStatic) return false;
-                il.add(new VarInsnNode(Opcodes.ALOAD, 0));
-                hd = "(Ljava/lang/Object;)" + oldArgs[p].getDescriptor();
-            } else if (arg.contains("+")) {
-                hd = loadSeveral(il, arg, newArgs, slots);
-                if (hd == null) return false;
-                hd += oldArgs[p].getDescriptor();
-            } else {
-                int i = Integer.parseInt(arg);
-                if (i < 0 || i >= newArgs.length) return false;
-                il.add(new VarInsnNode(newArgs[i].getOpcode(Opcodes.ILOAD), slots[i]));
-                hd = "(" + newArgs[i].getDescriptor() + ")" + oldArgs[p].getDescriptor();
-            }
-            il.add(helper(helper, hd));
-        }
+        for (int p = 0; p < oldArgs.length; p++) if (!loadOldArg(il, e, p, oldArgs[p], newArgs, slots, isStatic)) return false;
         String oldName = m.name;
         String body = "legacyconnector$overwritten$" + oldName;
         boolean itf = (node.access & Opcodes.ACC_INTERFACE) != 0;
@@ -2129,25 +2024,7 @@ public final class TargetRemap {
                 il.add(new VarInsnNode(ha[p].getOpcode(Opcodes.ILOAD), slots[p]));
                 continue;
             }
-            String tok = e.argMap().get(p - 1).trim();
-            int at = tok.indexOf('@');
-            if (tok.equals(THIS)) return false;
-            if (at < 0) {
-                int i = Integer.parseInt(tok) + 1;
-                if (i >= wa.length || !wa[i].equals(ha[p])) return false;
-                il.add(new VarInsnNode(wa[i].getOpcode(Opcodes.ILOAD), slots[i]));
-                continue;
-            }
-            String helper = tok.substring(0, at);
-            String arg = tok.substring(at + 1);
-            if (arg.isEmpty()) {
-                il.add(helper(helper, "()" + ha[p].getDescriptor()));
-            } else {
-                int i = Integer.parseInt(arg) + 1;
-                if (i >= wa.length) return false;
-                il.add(new VarInsnNode(wa[i].getOpcode(Opcodes.ILOAD), slots[i]));
-                il.add(helper(helper, "(" + wa[i].getDescriptor() + ")" + ha[p].getDescriptor()));
-            }
+            if (!loadOld(il, e.argMap().get(p - 1).trim(), ha[p], newArgs, slots, 1, isStatic, e.narrowed())) return false;
         }
         boolean itf = (node.access & Opcodes.ACC_INTERFACE) != 0;
         il.add(new MethodInsnNode(isStatic ? Opcodes.INVOKESTATIC : Opcodes.INVOKESPECIAL, node.name, handler.name, handler.desc, itf));
@@ -2281,25 +2158,7 @@ public final class TargetRemap {
         if (!isStatic) il.add(new VarInsnNode(Opcodes.ALOAD, 0));
         for (int i = 0; i < natural; i++) il.add(new VarInsnNode(wa[i].getOpcode(Opcodes.ILOAD), slots[i]));
         for (int p = 0; p < captured; p++) {
-            Type want = ha[natural + p];
-            String tok = e.argMap().get(p).trim();
-            int at = tok.indexOf('@');
-            if (tok.equals(THIS)) return false;
-            if (at < 0) {
-                int i = Integer.parseInt(tok);
-                if (i < 0 || i >= newArgs.length || !newArgs[i].equals(want)) return false;
-                il.add(new VarInsnNode(newArgs[i].getOpcode(Opcodes.ILOAD), slots[natural + i]));
-                continue;
-            }
-            String arg = tok.substring(at + 1);
-            if (arg.isEmpty()) {
-                il.add(helper(tok.substring(0, at), "()" + want.getDescriptor()));
-            } else {
-                int i = Integer.parseInt(arg);
-                if (i < 0 || i >= newArgs.length) return false;
-                il.add(new VarInsnNode(newArgs[i].getOpcode(Opcodes.ILOAD), slots[natural + i]));
-                il.add(helper(tok.substring(0, at), "(" + newArgs[i].getDescriptor() + ")" + want.getDescriptor()));
-            }
+            if (!loadOld(il, e.argMap().get(p).trim(), ha[natural + p], newArgs, slots, natural, isStatic, e.narrowed())) return false;
         }
         boolean itf = (node.access & Opcodes.ACC_INTERFACE) != 0;
         il.add(new MethodInsnNode(isStatic ? Opcodes.INVOKESTATIC : Opcodes.INVOKESPECIAL, node.name, handler.name, handler.desc, itf));
@@ -2427,8 +2286,8 @@ public final class TargetRemap {
             } else {
                 StringBuilder testDesc = new StringBuilder("(");
                 for (String n : test.substring(at + 1).split("\\+")) {
-                    int i = Integer.parseInt(n);
-                    if (i < 0 || i >= newArgs.length) return false;
+                    int i = index(n, newArgs.length);
+                    if (i < 0) return false;
                     il.add(new VarInsnNode(newArgs[i].getOpcode(Opcodes.ILOAD), slots[i]));
                     testDesc.append(newArgs[i].getDescriptor());
                 }

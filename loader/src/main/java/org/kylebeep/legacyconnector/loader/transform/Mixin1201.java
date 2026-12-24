@@ -1303,20 +1303,22 @@ final class Mixin1201 {
             else if (!lk.declared().isEmpty() && !lk.declared().contains(m.desc)) why = "signature of " + m.name + m.desc + " changed in 1.21.1";
             if (why == null) continue;
             // an M row of mixin-targets.tsv gives the 1.21.1 shape (and an R row its new name): the overwrite moves there, rebuilding the old arguments
-            String target = targets.get(0);
-            List<String> supers = idx.allSupers(target);
-            var row = org.kylebeep.legacyconnector.loader.transform.mixin1201.TargetRemap.method(target, m.name, m.desc, supers);
-            if (row != null) {
-                String newName = org.kylebeep.legacyconnector.loader.transform.mixin1201.TargetRemap.renamed(target, m.name, supers);
-                var nl = idx.methods(target, newName);
-                String oldSpec = m.name + m.desc;
-                if (nl != null && nl.declared().contains(row.newDesc())
-                        && org.kylebeep.legacyconnector.loader.transform.mixin1201.TargetRemap.overwrite(node, m, ow, row, newName, resigned)) {
+            String oldSpec = m.name + m.desc, oldName = m.name;
+            int oldAccess = m.access, extra = resigned.size();
+            try {
+                String moved = movedOverwrite(node, m, ow, targets.get(0), idx, resigned);
+                if (moved != null) {
                     st.repair.handlersChanged++;
-                    st.repair.notes.add("Mixin " + node.name + ": @Overwrite " + oldSpec + " moved to " + newName + row.newDesc() + " (1.21.1), which rebuilds the old"
+                    st.repair.notes.add("Mixin " + node.name + ": @Overwrite " + oldSpec + " moved to " + moved + " (1.21.1), which rebuilds the old"
                             + " arguments and runs the mod's method");
                     continue;
                 }
+            } catch (RuntimeException e) {
+                // this overwrite alone is lost (below): an exception from here would fail the translation of the whole jar
+                m.name = oldName;
+                m.access = oldAccess;
+                while (resigned.size() > extra) resigned.remove(resigned.size() - 1);
+                why += "; moving it there failed (" + String.valueOf(e).replace('\t', ' ').replace('\n', ' ') + ")";
             }
             MethodNode bridge = newShape(node, m, lk.declared());
             if (bridge != null) {
@@ -1348,6 +1350,18 @@ final class Mixin1201 {
         }
         node.methods.addAll(resigned);
         return removed;
+    }
+
+    /** The 1.21.1 method an overwrite moved to by its row, or null (nothing changed) without one that can carry it. */
+    private static String movedOverwrite(ClassNode node, MethodNode m, AnnotationNode ow, String target,
+            org.kylebeep.legacyconnector.loader.transform.mixin1201.HostIndex idx, List<MethodNode> resigned) {
+        List<String> supers = idx.allSupers(target);
+        var row = org.kylebeep.legacyconnector.loader.transform.mixin1201.TargetRemap.method(target, m.name, m.desc, supers);
+        if (row == null) return null;
+        String newName = org.kylebeep.legacyconnector.loader.transform.mixin1201.TargetRemap.renamed(target, m.name, supers);
+        var nl = idx.methods(target, newName);
+        return nl != null && nl.declared().contains(row.newDesc())
+                && org.kylebeep.legacyconnector.loader.transform.mixin1201.TargetRemap.overwrite(node, m, ow, row, newName, resigned) ? newName + row.newDesc() : null;
     }
 
     /** A bridge javac made for a generic method the mixin itself declares (same name, the real method beside it). */

@@ -7,7 +7,7 @@
   "mixins": [
     "WorldGenSettingsStableLegacy1182Mixin", "WorldDimensionsStableLegacy1182Mixin",
     "DustParticleOptionsColorAccess", "DustColorTransitionOptionsColorAccess",
-    "BlockStateMaterialAccess1192", "BlockStateSolidLegacy1192Mixin",
+    "BlockStateMaterialAccess1192", "BlockStateSolidLegacy1192Mixin", "FlowingFluidMaterial1192Mixin", "SpawnUtilGolemMaterial1192Mixin",
     "FolderSourceLegacy1192Mixin",
     "JukeboxOtherItemStop1201Mixin", "AbstractContainerMenuSlotInitialize1192Mixin", "ItemStackVerifyTagLegacy1201Mixin",
     "PressurePlateEntityListLegacy1192Mixin",
@@ -31,7 +31,7 @@
     "PigSteeringAccess", "MeleeAttackTimeAccess", "FunctionManagerLibraryAccess", "FunctionLibraryFunctionsAccess",
     "BlockItemCacheAccess", "NbtOpsVerbatimMixin",
     "SetWalkTargetFromBlockMemoryLegacy1182Mixin",
-    "LegacyMerchantOffersSaveMixin", "ArmorStandItemRandomizePose1192Mixin", "MobEffectLegacyModifierValue1201Mixin", "MobEffectTemplatesAccess", "BoatItemLegacyBoat1201Mixin", "MobLegacyEnchantDamage1201Mixin", "SlimeLegacyEnchantDamage1201Mixin", "EntityLegacyEntryPoint1201Mixin",
+    "LegacyMerchantOffersSaveMixin", "ArmorStandItemRandomizePose1192Mixin", "MobEffectLegacyModifierValue1201Mixin", "MobEffectTemplatesAccess", "BoatItemLegacyBoat1201Mixin", "MobLegacyEnchantDamage1201Mixin", "SlimeLegacyEnchantDamage1201Mixin", "EntityLegacyEntryPoint1201Mixin", "GoalSelectorEveryTick1171Mixin", "MobOwnSelector1171Mixin", "WrappedGoalOwnTick1171Mixin",
     "EntityPositionRiderInvoker", "ThrownPotionLegacySplash1201Mixin", "JeiFluidHelperTooltipLegacy1201Mixin", "StriderSteer1192Mixin", "SavedDataWriteAttributionMixin",
     "LegacyMerchantOfferMethodsMixin", "EnchantmentViews1201Mixin", "EnchantmentViewsAnvil1201Mixin", "EnchantmentViewsCommand1201Mixin", "EnchantmentViewsTable1201Mixin", "PoiTypesRegisterAccess", "EnchantmentViewsCombat1201Mixin", "EnchantmentViewsMovement1201Mixin", "MapDecoration1201Mixin", "MapDataClient1201Mixin", "ServerAdvancementLegacy1201Mixin", "RepairItemRecipeLegacy1201Mixin", "MapItemDataPacketLegacy1201Mixin", "FilePackResourcesLegacy1201Mixin", "ResourcePackLoaderLegacy1201Mixin",
     "LegacyMerchantOffersMethodsMixin", "LegacyItemStackLoadedMixin", "EndDragonFightLegacy1201Mixin", "PrimaryLevelDataDragonFight1201Mixin",
@@ -619,10 +619,15 @@
     "MushroomGrowthHookMixin",
     "ArrowKnockbackLegacy1201Mixin", "BowShotKnockbackLegacy1201Mixin", "MobArrowKnockbackLegacy1201Mixin", "ButtonPressDurationLegacy1192Mixin",
     "OldProjectile1152Mixin",
-    "OldWallNbt1152Mixin"
+    "OldWallNbt1152Mixin",
+    "LivingAttackEvent1201Mixin", "PlayerAttackEvent1201Mixin"
   ],
   "client": [
+    "ClientPlayerAttackEvent1201Mixin",
     "DebugRenderer1122Mixin",
+    "BlockModelNormals1201Mixin",
+    "FaceBakeryNormals1201Mixin",
+    "ExtraFaceDataNormals1201Mixin",
     "LayerDefinitionsLaterNamesMixin",
     "PageButtonDrawLegacy1201Mixin",
     "SignRendererMaterialLegacy1192Mixin",
@@ -721,7 +726,7 @@
     "VertexBufferPackStateMixin",
     "RenderSystemGameLightsMixin",
     "RenderSystemCurrentColourMixin",
-    "BlockRenderDispatcherLiquidMixin",
+    "BlockRenderDispatcherLiquidMixin", "BlockRenderDispatcherNoLayer1182Mixin",
     "ClientExtensionsManagerAccess",
     "BlockModelAmbientOcclusionAccess", "HttpTextureLegacySkinAccess",
     "GuiGraphicsHudMeasureMixin",

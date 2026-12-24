@@ -147,4 +147,15 @@ public final class DimensionTypes1165 {
         }
         return Holder.direct(type);
     }
+
+    /** 1.17's {@code DimensionType.create(...)}: 1.16's parts and the heights. A height the game does not take throws, as it did there. */
+    public static DimensionType create(OptionalLong fixedTime, boolean hasSkyLight, boolean hasCeiling, boolean ultraWarm, boolean natural, double coordinateScale,
+            boolean createDragonFight, boolean piglinSafe, boolean bedWorks, boolean respawnAnchorWorks, boolean hasRaids, int minY, int height, int logicalHeight,
+            BiomeZoomer1171 zoomer, ResourceLocation infiniburn, ResourceLocation effectsLocation, float ambientLight) {
+        DimensionType made = new DimensionType(fixedTime, hasSkyLight, hasCeiling, ultraWarm, natural, coordinateScale, bedWorks, respawnAnchorWorks, minY, height,
+                logicalHeight, TagKey.create(Registries.BLOCK, infiniburn), effectsLocation, ambientLight,
+                new DimensionType.MonsterSettings(piglinSafe, hasRaids, UniformInt.of(0, 7), 15));
+        LOST.put(made, new Lost(createDragonFight, zoomer == null ? FuzzyOffsetBiomeZoomer1171.INSTANCE : zoomer));
+        return made;
+    }
 }

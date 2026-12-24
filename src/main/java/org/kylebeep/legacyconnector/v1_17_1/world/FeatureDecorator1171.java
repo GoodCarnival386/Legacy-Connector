@@ -115,7 +115,7 @@ public class FeatureDecorator1171<DC extends DecoratorConfiguration1171> {
     }
 
     /** The 1.21.1 placement modifiers that place as this decorator with {@code config} does. */
-    List<PlacementModifier> modifiers(DC config) {
+    protected List<PlacementModifier> modifiers(DC config) {
         Object c = config;
         if (name == null) return List.of(new Placements1171.ModDecorator(this, config));
         switch (name) {

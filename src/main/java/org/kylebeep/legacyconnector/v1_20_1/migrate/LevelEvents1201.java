@@ -39,9 +39,9 @@ import net.minecraft.world.level.gameevent.GameEvent;
  * </ul>
  * Mod code keeps its own numbers: the loader pass {@code LevelEvents1201Pass} puts {@link #gameType} and {@link #gameData} before every call and translates
  * back what the game hands to a mod's own {@code levelEvent} override; so it does with the event packets a mod makes and its calls of the client's renderer. A
- * mod's hook of {@code levelEvent} of the server's level, the client's or its renderer ({@code @Inject}, {@code @WrapMethod}) gets the mod's numbers too
- * ({@code LevelEventHooks1201}). Lost: other hooks of those methods ({@code @ModifyVariable}, {@code @WrapOperation} of a call), hooks into another mod's
- * {@code levelEvent} call that do not call it themselves and a mod reading the number of a packet it received see the numbers as they are sent; a mod that makes
+ * mod's hook of {@code levelEvent} of the server's level, the client's or its renderer gets the mod's numbers too, as does one that replaces a call and makes the
+ * event itself ({@code LevelEventHooks1201}). Lost and reported: hooks of those methods that change a value ({@code @ModifyVariable}, {@code @ModifyArg}) and
+ * hooks of a {@code levelEvent} call that make no event themselves; a mod reading the number of a packet it received see the numbers as they are sent; a mod that makes
  * a new packet of those has them translated a second time (a stopped record, 1011, is then the iron door). 1003 and 2005 are sent unchanged and played by {@link #play} on the client;
  * those that mean something else now, or were silent for some of the versions, travel under a number of the layer ({@link #MOVED} + the old one).
  *

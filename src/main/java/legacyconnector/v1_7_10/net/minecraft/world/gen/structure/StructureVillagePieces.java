@@ -39,11 +39,19 @@ public class StructureVillagePieces {
         /** Whether {@link #mcc$setGroundLevel} gave the ground (a street below y 0 has a negative height, which -1 as "unset" cannot tell). */
         private boolean mcc$groundSet;
 
-        /** The ground height the component builds from (set when the village generator already placed it on the street). */
+        /** The ground the component builds on, the first free block over it (set when the village generator already placed it on the street). */
         public void mcc$setGroundLevel(int y) {
+            mcc$setGroundLevel(y, y);
+        }
+
+        /** The same for a building that gets another answer when it asks for the average ground (one an older version of the layer began to build). */
+        public void mcc$setGroundLevel(int y, int average) {
             this.field_143015_k = y;
+            this.mcc$average = average;
             this.mcc$groundSet = true;
         }
+
+        private int mcc$average;
         private int villagersSpawned;
         private boolean field_143014_b;
 
@@ -119,12 +127,12 @@ public class StructureVillagePieces {
         }
 
         protected int getAverageGroundLevel(World world, StructureBoundingBox box) {
-            // placed on a street by the modern village generator (mcc$setGroundLevel): the ground is known, as the height of the top
-            // solid block; the average this method returns is the surface (the air above it, as getTopSolidOrLiquidBlock). Components
+            // placed on a street by the modern village generator (mcc$setGroundLevel): the ground is known, as the first free block over
+            // it, which is what this method returns (the average of getTopSolidOrLiquidBlock). Components
             // that keep their own average-ground field (Forestry's apiarist house in 1.4.7 to 1.5.2) shift their box by (average minus
             // its top plus a constant) when they first build; an average measured from the terrain here moved the building away from
             // its plot (buried it).
-            if (this.mcc$groundSet) return mcc$legacyLevel(this.field_143015_k + 1);
+            if (this.mcc$groundSet) return mcc$legacyLevel(this.mcc$average);
             int total = 0;
             int count = 0;
             for (int z = this.boundingBox.minZ; z <= this.boundingBox.maxZ; ++z) {

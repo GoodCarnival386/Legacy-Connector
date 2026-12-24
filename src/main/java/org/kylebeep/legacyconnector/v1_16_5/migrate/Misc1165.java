@@ -102,13 +102,18 @@ public final class Misc1165 {
         inventory.player.containerMenu.setCarried(stack);
     }
 
-    /** Forge 36 {@code isAir(world, pos)}: 1.17 decides air by the block's properties only. */
+    /** Forge 28 to 36 {@code isAir(world, pos)}: whether the material is air, which a mod's light block may be without being air to the chunk ({@code isAir()}). */
     public static boolean isAir(BlockState state, BlockGetter level, BlockPos pos) {
-        return state.isAir();
+        return state.isAir() || org.kylebeep.legacyconnector.v1_19_2.migrate.Materials1192.given(state) == org.kylebeep.legacyconnector.v1_19_2.migrate.LegacyMaterial1192.AIR;
     }
 
     public static boolean isAir(Block block, BlockState state, BlockGetter level, BlockPos pos) {
-        return state.isAir();
+        return isAir(state, level, pos);
+    }
+
+    /** {@code LevelReader.isEmptyBlock(pos)}, which Forge 28 to 36 patched to ask {@code isAir(world, pos)}. The game's own calls ask 1.21.1's. */
+    public static boolean isEmptyBlock(net.minecraft.world.level.LevelReader level, BlockPos pos) {
+        return level.isEmptyBlock(pos) || isAir(level.getBlockState(pos), level, pos);
     }
 
     /** 1.16 {@code Slot.onTake} answered the stack it was given; 1.17's returns nothing. */

@@ -980,9 +980,10 @@ public final class RoundCompat {
         return frog.getVariant().value();
     }
 
-    /** {@code AreaEffectCloud.setFixedColor(int)}: the colour is part of the potion contents. */
+    /** {@code AreaEffectCloud.setFixedColor(int)}: the colour is part of the potion contents, beside the potion and the effects the cloud has. */
     public static void setFixedColor(net.minecraft.world.entity.AreaEffectCloud cloud, int color) {
-        cloud.setPotionContents(new net.minecraft.world.item.alchemy.PotionContents(java.util.Optional.empty(), java.util.Optional.of(color), java.util.List.of()));
+        var had = GapCompat.cloudContents(cloud);
+        cloud.setPotionContents(new net.minecraft.world.item.alchemy.PotionContents(had.potion(), java.util.Optional.of(color), had.customEffects()));
     }
 
     /** {@code new EntityDimensions(width, height, fixed)}: the constructor is private now, the factories make the same sizes. */

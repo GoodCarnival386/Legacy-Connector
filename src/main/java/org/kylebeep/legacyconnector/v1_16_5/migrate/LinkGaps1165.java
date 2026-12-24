@@ -322,15 +322,8 @@ public final class LinkGaps1165 {
         return button.type.canButtonBeActivatedByArrows();
     }
 
-    /**
-     * {@code ModLoadingContext.get().extension()}: Forge 36's language-specific context object, saved by mods that clear the active container for a while
-     * (to register under the {@code minecraft} namespace) and restore it with {@link #setActiveContainer}. NeoForge keeps only the container: null.
-     */
-    public static Object contextExtension(net.neoforged.fml.ModLoadingContext context) {
-        return null;
-    }
-
-    /** {@code ModLoadingContext.get().setActiveContainer(container, extension)} (NeoForge takes the container alone). */
+    /** {@code ModLoadingContext.get().setActiveContainer(container, extension)} (NeoForge takes the container alone, and its
+     * context is the extension {@code extension()} answers: {@link org.kylebeep.legacyconnector.v1_20_1.migrate.ForgeMembers1201#contextExtension}). */
     public static void setActiveContainer(net.neoforged.fml.ModLoadingContext context, net.neoforged.fml.ModContainer container, Object extension) {
         context.setActiveContainer(container);
     }

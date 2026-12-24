@@ -39,4 +39,9 @@ public final class Levels1171 {
     public static Biome getNoiseBiomeAtQuart(BiomeManager manager, int x, int y, int z) {
         return manager.getNoiseBiomeAtQuart(x, y, z).value();
     }
+
+    /** {@code ServerLevel.isPositionEntityTicking(ChunkPos)}: whether the entity sections of the chunk tick, the distance manager not asked. */
+    public static boolean entityTicking(net.minecraft.server.level.ServerLevel level, net.minecraft.world.level.ChunkPos pos) {
+        return level.entityManager.canPositionTick(pos);
+    }
 }
