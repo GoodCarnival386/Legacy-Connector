@@ -54,31 +54,39 @@ cmd /summon thebetweenlands:sludge_menace 0.5 149 10.5
 cmd /tp @s 0.5 151 0.5 0 5
 expect within 20 ^MENACE bars=1 own=([1-9]) listed=\1 :: (function(){try{var e=entity316('sludge_menace');if(e==null)return 'MENACE none';var o=mc.gui.getBossOverlay(),f=o.getClass().getDeclaredField('events');f.setAccessible(true);var ids=Java.from(f.get(o).keySet().toArray()).map(String),L=Java.from(Java.type('thebetweenlands.common.handler.BossHandler').BOSS_ENTITIES.toArray()),u=L.map(function(b){return String(b.getBossInfoUuid())+(b.field_70170_p&&b.field_70170_p.field_72995_K?'c':'?');});var own=0;ids.forEach(function(i){u.forEach(function(k){if(k.indexOf(i)==0)own++;});});var r='MENACE bars='+ids.length+' own='+own+' listed='+u.length+' ids '+ids.join(' ')+' bosses '+u.join(' ');log.info(r);return r;}catch(e){return 'err '+e;}})()
 wait 60
-js grab316('calm')
 shot betweenlands316-native-menace-base
-# the client has to be told of the hit (HURT); the ten ticks it lasts are then held, a slow machine draws none of them otherwise
-js hurt316=function(){var e=entity316('sludge_menace'),n=0;if(e==null)return 'HURT none';server.executeBlocking(function(){server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(),'damage '+e.getUUID()+' 4 minecraft:generic');});for(var i=0;i<1000&&n==0;i++){n=e.hurtTime;if(n==0)Java.type('java.lang.Thread').sleep(5);}mc.executeBlocking(function(){e.hurtTime=100;});Java.type('java.lang.Thread').sleep(700);var r='HURT '+n+' health '+e.getHealth();log.info(r);return r;}; 'ready'
-expect ^HURT [1-9][0-9]* :: hurt316()
+# time stands still from before the hit: the client is told of it (HURT) and stays in its first tick, and nothing but the colour changes
+cmd /tick freeze
+wait 10
+js grab316('calm')
+cmd /damage @e[type=thebetweenlands:sludge_menace,limit=1] 4 minecraft:generic
+expect ^HURT [1-9][0-9]* :: (function(){var e=entity316('sludge_menace'),r='HURT '+(e?e.hurtTime+' health '+e.getHealth():'none');log.info(r);return r;})()
+wait 5
 js grab316('hit')
 shot betweenlands316-native-menace-hit
 expect ^RED true :: (function(){var e=entity316('sludge_menace'),d=diff316('calm','hit',0.3,0.2,0.7,0.9),r='RED '+(d.n>150&&d.q-d.p>20)+' changed '+Math.round(d.n)+' red-green '+d.p.toFixed(1)+' -> '+d.q.toFixed(1)+' health '+(e?e.getHealth():'gone');log.info(r);return r;})()
+cmd /tick unfreeze
 cmd /kill @e[type=thebetweenlands:sludge_menace]
 wait 60
 cmd /kill @e[type=thebetweenlands:sludge_menace]
 cmd /fill -6 148 4 6 148 16 minecraft:stone
-# the other holes, in a wall of bricks
+# the other holes, in a wall of bricks: these mobs live inside a block of the wall (WHERE: their block and the side they look out of)
+js where316=function(id){var e=entity316(id);if(e==null)return 'none';var l=Java.type('org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122').wrap(e),r='WHERE '+id+' '+l.getAnchor()+' '+l.getFacing();log.info(r);return r;}; 'ready'
+cmd /tp @s 0.5 150 4.0 0 0
 cmd /fill -8 149 8 8 157 9 minecraft:bricks
-cmd /summon thebetweenlands:wall_living_root 0.5 151 7.4
+cmd /summon thebetweenlands:wall_living_root 0.5 151 8.5
 expect within 20 ^ROOT true :: 'ROOT '+(entity316('wall_living_root')!=null)
 wait 60
+js where316('wall_living_root')
 shot betweenlands316-native-root
 cmd /kill @e[type=thebetweenlands:wall_living_root]
-cmd /summon thebetweenlands:wall_lamprey 0.5 151 7.4
+cmd /summon thebetweenlands:wall_lamprey 0.5 151 8.5
 expect within 20 ^LAMPREY true :: 'LAMPREY '+(entity316('wall_lamprey')!=null)
 wait 60
+js where316('wall_lamprey')
 shot betweenlands316-native-lamprey
 cmd /kill @e[type=thebetweenlands:wall_lamprey]
-cmd /summon thebetweenlands:moving_spawner_hole 0.5 151 7.4
+cmd /summon thebetweenlands:moving_spawner_hole 0.5 151 8.5
 expect within 20 ^HOLE true :: 'HOLE '+(entity316('moving_spawner_hole')!=null)
 wait 60
 shot betweenlands316-native-spawnerhole
@@ -108,8 +116,12 @@ wait 60
 shot betweenlands316-native-greatsword
 js before316=null; server.executeBlocking(function(){server.overworld().getAllEntities().forEach(function(e){if(String(e.getType()).indexOf('ravager')>=0)before316=e.getHealth();});}); 'health '+before316
 button 0 2
-wait 2
+wait 1
+shot betweenlands316-native-greatsword-draw1
+wait 3
 shot betweenlands316-native-greatsword-draw
+wait 3
+shot betweenlands316-native-greatsword-draw3
 wait 30
 expect ^DAMAGE true :: (function(){var now=null,want=0,speed=0;server.executeBlocking(function(){var A=Java.type('net.minecraft.world.entity.ai.attributes.Attributes'),p=server.getPlayerList().getPlayers().get(0);want=p.getAttributeValue(A.ATTACK_DAMAGE);speed=p.getAttributeValue(A.ATTACK_SPEED);server.overworld().getAllEntities().forEach(function(e){if(String(e.getType()).indexOf('ravager')>=0)now=e.getHealth();});});var tip=Java.from(mc.player.getMainHandItem().getTooltipLines(Java.type('net.minecraft.world.item.Item').TooltipContext.of(mc.level),mc.player,Java.type('net.minecraft.world.item.TooltipFlag').NORMAL).toArray()).map(function(c){return c.getString();}).join(' / ');var r='DAMAGE '+(before316-now>=want-0.6&&before316-now<=want*1.6)+' took '+(before316-now)+' attribute '+want+' speed '+speed+' tooltip '+tip;log.info(r);return r;})()
 slot 1
@@ -119,7 +131,7 @@ cmd /kill @e[type=!minecraft:player]
 # edge moss in the hand, and the Draeton's item used on the ground
 cmd /item replace entity @s hotbar.0 with thebetweenlands:edge_moss
 slot 0
-wait 20
+wait 60
 shot betweenlands316-native-edgemoss
 cmd /item replace entity @s hotbar.0 with thebetweenlands:draeton
 cmd /tp @s 0.5 149 0.5 0 40
@@ -132,6 +144,7 @@ shot betweenlands316-native-draeton
 cmd /kill @e[type=!minecraft:player]
 cmd /gamemode creative @s
 # pebbles in water, and a trough of swamp water that flows past water plants, under glass so that it can be seen from the side
+cmd /fill -6 148 5 6 148 19 thebetweenlands:mud
 cmd /fill -6 149 5 6 151 9 minecraft:glass
 cmd /fill -5 149 6 5 151 8 minecraft:air
 cmd /fill -5 149 6 -2 149 8 thebetweenlands:betweenstone_pebble_pile_water
@@ -147,7 +160,18 @@ cmd /tp @s 2.5 151 3.0 0 45
 wait 20
 shot betweenlands316-native-plants
 expect ^WATER :: (function(){var P=Java.type('net.minecraft.core.BlockPos'),r='WATER';for(var z=6;z<=8;z++){r+=' |';for(var x=0;x<=5;x++){var p=new P(x,149,z),s=mc.level.getBlockState(p),f=s.getFluidState();r+=' '+(f.isEmpty()?'-':f.getHeight(mc.level,p).toFixed(2))+(String(s).indexOf('weeds')>=0?'w':'');}}log.info(r);return r;})()
-cmd /fill -6 149 5 6 151 9 minecraft:air
+# the same from inside the water, which hides from outside what stands in it
+cmd /fill -6 149 11 6 153 19 minecraft:glass
+cmd /fill -5 149 12 5 152 18 thebetweenlands:swamp_water
+cmd /fill -3 149 16 -1 149 17 thebetweenlands:betweenstone_pebble_pile_water
+cmd /fill 1 149 16 3 149 17 thebetweenlands:water_weeds
+cmd /tp @s 0.5 149.5 13.0 0 15
+wait 40
+expect ^STAND 6 6 :: (function(){var n=0,w=0,P=Java.type('net.minecraft.core.BlockPos');for(var x=-3;x<=3;x++)for(var z=16;z<=17;z++){var s=String(mc.level.getBlockState(new P(x,149,z)));if(s.indexOf('pebble')>=0)n++;if(s.indexOf('water_weeds')>=0)w++;}return 'STAND '+Math.round(n)+' '+Math.round(w);})()
+shot betweenlands316-native-underwater
+cmd /tp @s 0.5 149 4.0 0 10
+cmd /fill -6 149 5 6 153 19 minecraft:air
+cmd /fill -6 148 5 6 148 19 minecraft:stone
 # the Beam Origin's mirror world, written out on every draw and drawn from the GPU: one moment, the same picture but for rounding
 cmd /setblock 0 149 7 thebetweenlands:mud_tower_beam_origin
 cmd /tp @s 0.5 149 4.0 0 10
@@ -182,8 +206,9 @@ js beam316(false)
 wait 80
 js grab316('pack-off')
 expect ^(BEAM pack true|NOPACK) :: typeof pack316=='undefined'?'NOPACK':seen316('pack')
-js mc.executeBlocking(function(){try{var I=Java.type('net.irisshaders.iris.Iris');I.getIrisConfig().setShadersEnabled(false);I.reload();}catch(e){}}); 'plain again'
+js mc.executeBlocking(function(){try{var I=Java.type('net.irisshaders.iris.Iris');var c=I.getIrisConfig();c.setShadersEnabled(false);c.save();I.reload();}catch(e){}}); 'plain again'
 wait 60
+expect ^PACK off :: (function(){var r='off';mc.executeBlocking(function(){try{if(Java.type('net.irisshaders.iris.Iris').isPackInUseQuick())r='still on';}catch(e){}});return 'PACK '+r;})()
 # a modifier an earlier version left on the player is gone after joining again
 expect ^STRAY put :: (function(){var r='';server.executeBlocking(function(){try{var A=Java.type('net.minecraft.world.entity.ai.attributes.Attributes'),M=Java.type('net.minecraft.world.entity.ai.attributes.AttributeModifier'),O=Java.type('net.minecraft.world.entity.ai.attributes.AttributeModifier$Operation'),K=Java.type('net.minecraft.resources.ResourceLocation');var a=server.getPlayerList().getPlayers().get(0).getAttribute(A.ATTACK_SPEED);a.addPermanentModifier(new M(K.parse('legacyconnector:modifier/2b9ec2c2-bf9a-3727-b32d-263c40afbf4b'),-2.5,O.ADD_VALUE));r='STRAY put '+a.getValue();}catch(e){r='err '+e;}});return r;})()
 reload
