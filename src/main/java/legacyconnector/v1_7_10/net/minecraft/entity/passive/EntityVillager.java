@@ -51,11 +51,13 @@ public class EntityVillager extends EntityAgeable implements legacyconnector.v1_
     }
 
     public EntityVillager(legacyconnector.v1_7_10.net.minecraft.world.World world) {
-        super(world);
+        this(world, 0);
     }
 
     public EntityVillager(legacyconnector.v1_7_10.net.minecraft.world.World world, int profession) {
         super(world);
+        // a view of a villager that is there already keeps what that one is
+        if (!mcc$existingNativeView()) setProfession(profession);
     }
 
     protected EntityVillager(LivingEntity modern) {
@@ -118,7 +120,9 @@ public class EntityVillager extends EntityAgeable implements legacyconnector.v1_
         var v = villager();
         if (v == null) return;
         var profession = VillagerBridge.professionOf(id);
-        if (profession != null) v.setVillagerData(v.getVillagerData().setProfession(profession));
+        if (profession == null) return;
+        v.setVillagerData(v.getVillagerData().setProfession(profession));
+        org.kylebeep.legacyconnector.core.entity.LegacyProfessions.keep(v);
     }
 
     public MerchantRecipeList getRecipes(EntityPlayer player) {

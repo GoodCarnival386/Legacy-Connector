@@ -299,6 +299,13 @@ public abstract class Entity implements ICommandSender {
         }
     }
 
+    /** Whether this object was made as a view of a modern entity that existed already (a class swap), not as a new entity. */
+    private boolean mcc$existingNativeView;
+
+    protected final boolean mcc$existingNativeView() {
+        return mcc$existingNativeView;
+    }
+
     private void mcc$construct(World world) {
         this.mcc$world = world;
         this.dataWatcher = new DataWatcher(this);
@@ -308,6 +315,7 @@ public abstract class Entity implements ICommandSender {
         var viewed = org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge.takeViewBinding();
         if (viewed != null) {
             this.mcc$entity = viewed;
+            this.mcc$existingNativeView = true;
             try {
                 entityInit();
             } catch (RuntimeException | LinkageError e) {

@@ -64,6 +64,30 @@ class VillagerProfession1710Test {
         assertTrue(set.get(0) >= 0 && set.get(0) < 5, set.toString());
     }
 
+    public static class Hired extends EntityVillager {
+        int profession;
+
+        public Hired(int profession) {
+            super(null, profession);
+        }
+
+        public Hired() {
+            super((World) null);
+            profession += 10;
+        }
+
+        @Override
+        public void setProfession(int id) {
+            profession = id;
+        }
+    }
+
+    @Test
+    void theConstructorGivesTheProfession() {
+        assertEquals(3, new Hired(3).profession);
+        assertEquals(10, new Hired().profession);
+    }
+
     @Test
     void itsOwnChoiceStays() throws Exception {
         assertEquals(List.of(42), spawned(Choosing.class).set);

@@ -51,9 +51,9 @@ public final class LegacyProfessions {
         return profession != null && ALL.containsKey(profession);
     }
 
-    /** Gives a villager one of these professions so that it keeps it: without a job site and without experience it would lose it again. */
+    /** Lets a villager whose profession legacy code chose keep it, the game's too: without a job site and without experience it would lose it again. */
     public static void keep(Villager villager) {
-        if (contains(villager.getVillagerData().getProfession()) && villager.getVillagerXp() < 1) villager.setVillagerXp(1);
+        if (villager.getVillagerData().getProfession() != VillagerProfession.NONE && villager.getVillagerXp() < 1) villager.setVillagerXp(1);
     }
 
     /** Whether villagers of the profession wear a legacy skin: the whole villager, for a model without the modern hat. */
