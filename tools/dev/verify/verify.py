@@ -632,7 +632,30 @@ def load(path, default):
         return default
 
 
+def own_checks(suite_text, metrics, log):
+    """What the suite file's own checks (`# expect:`, `# expect-log:`, `# reject-log:`, `# control-log:`) say against a run. A suite with a `# script:` is judged
+    by ci_suite.py only: verify.sh runs no script, and the checks are about what it prints."""
+    import ci_suite  # it imports this module, so not at the top
+    checks = {k: ci_suite.headers(suite_text, k) for k in ("expect", "expect-log", "reject-log", "control-log")}
+    checks = {k: v for k, v in checks.items() if v}
+    if not checks or ci_suite.headers(suite_text, "script"):
+        return []
+    status, detail = ci_suite.owed_checks.evaluate(checks, metrics, log, [])
+    return [] if status == "PASS" else ["the suite's own check: " + detail]
+
+
 def main(argv):
+    if len(argv) >= 5 and argv[1] == "own-checks":  # <suite file> <metrics.json, changed in place> <log ...>
+        def whole(path):
+            with open(path, encoding="utf-8", errors="replace") as f:
+                return f.read()
+        metrics = load(argv[3], {})
+        found = own_checks(whole(argv[2]), metrics, "\n".join(whole(p) for p in argv[4:] if os.path.isfile(p)))
+        if found:
+            metrics["launch_problems"] = (metrics.get("launch_problems") or []) + found
+            with open(argv[3], "w", encoding="utf-8") as f:
+                json.dump(metrics, f, indent=1, sort_keys=True)
+        return 0
     if len(argv) >= 3 and argv[1] == "parse":
         with open(argv[2], encoding="utf-8", errors="replace") as f:
             text = f.read()

@@ -410,5 +410,27 @@ class ResumeTest(unittest.TestCase):
                 self.assertEqual(verify.main(["verify.py", "report", base, "--run", "nope", "--dir", d]), 2)
 
 
+class OwnChecksTest(unittest.TestCase):
+    SUITE = "# expect: content_items == 21\n# expect-log: handler (?=.*ready)\n# reject-log: [1-9] error\n1.6.4 A\n"
+
+    def test_checks_of_the_suite_file(self):
+        good = {"content_items": 21}
+        self.assertEqual([], verify.own_checks(self.SUITE, good, "handler A ready 0 error"))
+        self.assertIn("content_items == 21 (measured 20)", verify.own_checks(self.SUITE, {"content_items": 20}, "handler A ready")[0])
+        self.assertIn("no log line matches handler", verify.own_checks(self.SUITE, good, "nothing")[0])
+        self.assertIn("log has [1-9] error", verify.own_checks(self.SUITE, good, "handler ready 3 error")[0])
+        self.assertEqual([], verify.own_checks("1.6.4 A\n", {}, ""), "a suite without checks")
+        self.assertEqual([], verify.own_checks("# script: a 200 20\n# expect-log: said\n", {}, ""), "what a script prints is not judged here")
+
+    def test_a_failed_check_fails_a_suite_without_a_baseline(self):
+        with tempfile.TemporaryDirectory() as d:
+            suite, metrics, log = (os.path.join(d, n) for n in ("s.txt", "m.json", "l.log"))
+            for path, text in ((suite, self.SUITE), (metrics, '{"content_items": 0, "reached_selftest": 1}'), (log, "handler ready")):
+                with open(path, "w", encoding="utf-8") as f:
+                    f.write(text)
+            self.assertEqual(0, verify.main(["verify.py", "own-checks", suite, metrics, log, os.path.join(d, "none.txt")]))
+            self.assertEqual("FAIL", verify.compare(None, verify.load(metrics, {}))[0])
+
+
 if __name__ == "__main__":
     unittest.main()
