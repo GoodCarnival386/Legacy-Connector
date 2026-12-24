@@ -24,7 +24,18 @@ class BackportCopiesTest {
 
     @AfterEach
     void defaults() {
+        LoaderFlags.DISABLE_BACKPORT_COPIES.clear();
         BackportCopies.configure(new Properties());
+    }
+
+    @Test
+    void theSystemPropertyWinsOverTheFile() {
+        LoaderFlags.DISABLE_BACKPORT_COPIES.set("false");
+        assertEquals("", apply(LegacyVersion.V1_7_10, "2.6.2", "true"));
+        LoaderFlags.DISABLE_BACKPORT_COPIES.set("enableStones");
+        assertEquals("etfuturum:enableStones", apply(LegacyVersion.V1_7_10, "2.6.2", "false"));
+        LoaderFlags.DISABLE_BACKPORT_COPIES.clear();
+        assertEquals("", apply(LegacyVersion.V1_7_10, "2.6.2", "false"));
     }
 
     @Test

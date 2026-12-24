@@ -52,7 +52,8 @@ public final class BackportCopies {
 
     /** Reads {@link #KEY} (called when the config is read at startup). */
     static void configure(Properties config) {
-        String value = config.getProperty(KEY, "true").trim();
+        String prop = LoaderFlags.DISABLE_BACKPORT_COPIES.get();
+        String value = (prop != null && !prop.isBlank() ? prop : config.getProperty(KEY, "true")).trim();
         disable = !value.equalsIgnoreCase("false");
         Set<String> kept = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
         if (disable && !value.equalsIgnoreCase("true")) for (String s : value.split(",")) if (!s.isBlank()) kept.add(s.trim());
