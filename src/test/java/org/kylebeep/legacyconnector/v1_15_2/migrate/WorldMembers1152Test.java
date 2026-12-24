@@ -70,6 +70,7 @@ class WorldMembers1152Test {
         assertFalse(own.isReplaceable());
         assertTrue(Blocks1152.isAlwaysDestroyable(new LegacyMaterial1192(MapColor.STONE, false, true, true, true, true, false, false, PushReaction.NORMAL)));
         assertFalse(Blocks1152.isAlwaysDestroyable(LegacyMaterial1192.STONE));
+        assertFalse(Blocks1152.isAlwaysDestroyable(LegacyMaterial1192.BARRIER));
         assertTrue(Blocks1152.isAlwaysDestroyable(LegacyMaterial1192.WOOD));
     }
 

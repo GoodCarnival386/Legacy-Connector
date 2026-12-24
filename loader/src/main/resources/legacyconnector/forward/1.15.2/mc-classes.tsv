@@ -18,7 +18,7 @@ net/minecraft/world/level/levelgen/feature/PlainVillagePools	net/minecraft/data/
 net/minecraft/world/level/levelgen/feature/SavannaVillagePools	net/minecraft/data/worldgen/SavannaVillagePools	gen
 net/minecraft/world/level/levelgen/feature/SnowyVillagePools	net/minecraft/data/worldgen/SnowyVillagePools	gen
 net/minecraft/world/level/levelgen/feature/TaigaVillagePools	net/minecraft/data/worldgen/TaigaVillagePools	gen
-net/minecraft/world/level/levelgen/placement/RangeDecoratorConfiguration	net/minecraft/world/level/levelgen/feature/configurations/RangeDecoratorConfiguration	gen
+net/minecraft/world/level/levelgen/placement/RangeDecoratorConfiguration	org/kylebeep/legacyconnector/v1_15_2/migrate/LegacyRange1152	hand
 net/minecraft/util/datafix/OminousBannerBlockEntityRenameFix	net/minecraft/util/datafix/fixes/OminousBannerBlockEntityRenameFix	gen
 net/minecraft/util/datafix/OminousBannerRenameFix	net/minecraft/util/datafix/fixes/OminousBannerRenameFix	gen
 # Block.Properties became AbstractBlock.Properties (Mojang: BlockBehaviour$Properties; 45 of 200 corpus jars)

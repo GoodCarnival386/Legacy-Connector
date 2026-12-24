@@ -719,6 +719,7 @@ net/minecraft/world/entity/EntityDimensions	<init>	(FFZ)V	RoundCompat	newEntityD
 net/minecraft/core/particles/BlockParticleOption	codec	(Lnet/minecraft/core/particles/ParticleType;)Lcom/mojang/serialization/Codec;	RoundCompat	blockParticleCodec	(Lnet/minecraft/core/particles/ParticleType;)Lcom/mojang/serialization/Codec;
 net/minecraft/core/particles/ItemParticleOption	codec	(Lnet/minecraft/core/particles/ParticleType;)Lcom/mojang/serialization/Codec;	RoundCompat	itemParticleCodec	(Lnet/minecraft/core/particles/ParticleType;)Lcom/mojang/serialization/Codec;
 net/minecraft/world/entity/animal/frog/Frog	getVariant	()Lnet/minecraft/world/entity/animal/FrogVariant;	RoundCompat	frogVariant	-
+net/minecraft/world/entity/AreaEffectCloud	setParticle	(Lnet/minecraft/core/particles/ParticleOptions;)V	EffectParticles1201	setCloudParticle	-
 net/minecraft/world/entity/AreaEffectCloud	setFixedColor	(I)V	RoundCompat	setFixedColor	-
 net/minecraft/world/item/crafting/SimpleCraftingRecipeSerializer	<init>	(Lorg/kylebeep/legacyconnector/v1_20_1/migrate/LegacyCraftingFactory;)V	RoundCompat	newCraftingSerializer	-
 net/minecraft/world/level/storage/loot/predicates/LootItemConditions	register	(Ljava/lang/String;Lorg/kylebeep/legacyconnector/v1_20_1/migrate/LegacyLootSerializer;)Lnet/minecraft/world/level/storage/loot/predicates/LootItemConditionType;	LootCompat	registerCondition	-
@@ -1042,6 +1043,8 @@ net/minecraft/world/food/FoodProperties	$set$fastFood	(Z)V	LegacyFoodFields	setF
 net/minecraft/world/food/FoodProperties	$get$fastFood	()Z	LegacyFoodFields	fastFood	-
 net/minecraft/world/food/FoodProperties	$set$saturationModifier	(F)V	LegacyFoodFields	setSaturationModifier	-
 net/minecraft/world/food/FoodProperties	$get$saturationModifier	()F	LegacyFoodFields	saturationModifier	-
+# 1.20.1's getter answered the modifier (FoodData.eat adds nutrition * modifier * 2); saturation() is that finished amount
+net/minecraft/world/food/FoodProperties	getSaturationModifier	()F	LegacyFoodFields	saturationModifier	-
 net/neoforged/neoforge/client/event/EntityRenderersEvent$AddLayers	getSkins	()Ljava/util/Set;	ClientCompat	getSkins	-
 net/minecraft/client/renderer/entity/EntityRenderDispatcher	getSkinMap	()Ljava/util/Map;	ClientCompat	getSkinMap	-
 # model locations: legacy ResourceLocation subclass <-> 1.21.1 record (ModelLocationCompat)
@@ -2005,7 +2008,7 @@ net/minecraft/world/entity/vehicle/ContainerEntity	addChestVehicleSaveData	(Lnet
 net/minecraft/world/entity/vehicle/ContainerEntity	readChestVehicleSaveData	(Lnet/minecraft/nbt/CompoundTag;)V	Members1201Compat	readChestVehicleSaveData	(Lnet/minecraft/world/entity/vehicle/ContainerEntity;Lnet/minecraft/nbt/CompoundTag;)V
 net/minecraft/world/entity/Entity	getEyeHeight	(Lnet/minecraft/world/entity/Pose;Lnet/minecraft/world/entity/EntityDimensions;)F	Members1201Compat	eyeHeightFor	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/entity/Pose;Lnet/minecraft/world/entity/EntityDimensions;)F
 net/minecraft/world/entity/projectile/AbstractArrow	$get$knockback	()I	EntityCompat	arrowGetKnockback	-
-net/minecraft/world/entity/projectile/AbstractArrow	$set$knockback	(I)V	EntityCompat	arrowSetKnockback	-
+net/minecraft/world/entity/projectile/AbstractArrow	$set$knockback	(I)V	EntityCompat	arrowStoreKnockback	-
 net/minecraft/world/entity/ExperienceOrb	repairPlayerItems	(Lnet/minecraft/world/entity/player/Player;I)I	Members1201Compat	xpOrbRepair	(Lnet/minecraft/world/entity/ExperienceOrb;Lnet/minecraft/world/entity/player/Player;I)I
 net/minecraft/world/entity/Mob	enchantSpawnedArmor	(Lnet/minecraft/util/RandomSource;FLnet/minecraft/world/entity/EquipmentSlot;)V	Members1201Compat	enchantSpawnedArmor	(Lnet/minecraft/world/entity/Mob;Lnet/minecraft/util/RandomSource;FLnet/minecraft/world/entity/EquipmentSlot;)V
 net/minecraft/world/entity/Mob	enchantSpawnedWeapon	(Lnet/minecraft/util/RandomSource;F)V	Members1201Compat	enchantSpawnedWeapon	(Lnet/minecraft/world/entity/Mob;Lnet/minecraft/util/RandomSource;F)V
@@ -3048,3 +3051,29 @@ net/minecraft/world/level/block/entity/BlockEntity	getCapabilities	()Llegacyconn
 net/minecraft/world/level/block/entity/BlockEntity	serializeCaps	()Lnet/minecraft/nbt/CompoundTag;	legacyconnector/v1_20_1/Caps1201	blockEntitySerializeCaps	-
 # Item.verifyTagAfterLoad(tag): the game's body was empty (super calls); a call asks the item's own (the row without a suffix)
 net/minecraft/world/item/Item	verifyTagAfterLoad	(Lnet/minecraft/nbt/CompoundTag;)V@special	MiddleCompat	superVerifyTagAfterLoad
+# the super calls of the overrides above and of an arrow's own setKnockback
+net/minecraft/world/entity/LivingEntity	dropExperience	()V@special	=args	EntityCompat.noKiller@	(Lnet/minecraft/world/entity/Entity;)V
+net/minecraft/world/entity/projectile/AbstractArrow	setKnockback	(I)V@special	EntityCompat	arrowStoreKnockback	(Lnet/minecraft/world/entity/projectile/AbstractArrow;I)V
+# what Forge added to game classes up to 1.20.1 (its patches; no Mojang name table lists it, so tools/dev/audit_stage_rows.py does not see it)
+net/minecraft/server/level/ServerLevel	initCapabilities	()V	org/kylebeep/legacyconnector/v1_15_2/migrate/Wrappers1152	initCapabilities	(Lnet/minecraft/server/level/ServerLevel;)V
+com/mojang/blaze3d/platform/GlStateManager	$put$lastBrightnessX	(F)V	org/kylebeep/legacyconnector/v1_20_1/migrate/ForgeMembers1201	lastBrightnessX	(F)V
+com/mojang/blaze3d/platform/GlStateManager	$put$lastBrightnessY	(F)V	org/kylebeep/legacyconnector/v1_20_1/migrate/ForgeMembers1201	lastBrightnessY	(F)V
+# an offer read from a tag (a plain new; the @special row is a subclass's super call)
+net/minecraft/world/item/trading/MerchantOffer	<init>	(Lnet/minecraft/nbt/CompoundTag;)V	=args	org/kylebeep/legacyconnector/v1_16_5/migrate/BlockItem1165.offerTagCostA@0,org/kylebeep/legacyconnector/v1_16_5/migrate/BlockItem1165.offerTagCostB@0,org/kylebeep/legacyconnector/v1_16_5/migrate/BlockItem1165.offerTagResult@0,org/kylebeep/legacyconnector/v1_16_5/migrate/BlockItem1165.offerTagUses@0,org/kylebeep/legacyconnector/v1_16_5/migrate/BlockItem1165.offerTagMaxUses@0,org/kylebeep/legacyconnector/v1_16_5/migrate/BlockItem1165.offerTagRewardExp@0,org/kylebeep/legacyconnector/v1_16_5/migrate/BlockItem1165.offerTagSpecialPrice@0,org/kylebeep/legacyconnector/v1_16_5/migrate/BlockItem1165.offerTagDemand@0,org/kylebeep/legacyconnector/v1_16_5/migrate/BlockItem1165.offerTagPriceMultiplier@0,org/kylebeep/legacyconnector/v1_16_5/migrate/BlockItem1165.offerTagXp@0	(Lnet/minecraft/world/item/trading/ItemCost;Ljava/util/Optional;Lnet/minecraft/world/item/ItemStack;IIZIIFI)V
+# VillagerTrades.ItemsAndEmeraldsToItems with one emerald
+net/minecraft/world/entity/npc/VillagerTrades$ItemsAndEmeraldsToItems	<init>	(Lnet/minecraft/world/level/ItemLike;ILnet/minecraft/world/item/Item;III)V	org/kylebeep/legacyconnector/v1_20_1/migrate/GameMembers1201	itemsAndEmeraldsToItems	(Lnet/minecraft/world/level/ItemLike;ILnet/minecraft/world/item/Item;III)Lnet/minecraft/world/entity/npc/VillagerTrades$ItemsAndEmeraldsToItems;
+net/minecraft/stats/StatType	getTranslationKey	()Ljava/lang/String;	org/kylebeep/legacyconnector/v1_20_1/migrate/GameMembers1201	statTypeKey	(Lnet/minecraft/stats/StatType;)Ljava/lang/String;
+net/minecraft/network/chat/Component$Serializer	fromJson	(Lcom/mojang/brigadier/StringReader;)Lnet/minecraft/network/chat/MutableComponent;	org/kylebeep/legacyconnector/v1_20_1/migrate/GameMembers1201	componentFromJson	(Lcom/mojang/brigadier/StringReader;)Lnet/minecraft/network/chat/MutableComponent;
+# a subtitle was shown wherever its sound was (1.20.5 added the range)
+net/minecraft/client/gui/components/SubtitleOverlay$Subtitle	<init>	(Lnet/minecraft/network/chat/Component;Lnet/minecraft/world/phys/Vec3;)V	=args	0,org/kylebeep/legacyconnector/v1_20_1/migrate/GameMembers1201.everywhere@,1	(Lnet/minecraft/network/chat/Component;FLnet/minecraft/world/phys/Vec3;)V
+# AbstractHorse.canWearArmor() is canUseSlot(BODY) (overrides: mc-bridges.tsv); isArmor: mc-members.tsv
+net/minecraft/world/entity/animal/horse/AbstractHorse	canWearArmor	()Z	=args:canUseSlot	org/kylebeep/legacyconnector/v1_20_1/migrate/GameMembers1201.bodySlot@	(Lnet/minecraft/world/entity/EquipmentSlot;)Z
+net/minecraft/world/item/DiggerItem	$get$blocks	()Lnet/minecraft/tags/TagKey;	org/kylebeep/legacyconnector/v1_20_1/migrate/GameMembers1201	diggerBlocks	(Lnet/minecraft/world/item/DiggerItem;)Lnet/minecraft/tags/TagKey;
+net/minecraft/world/entity/AreaEffectCloud	$get$potion	()Lnet/minecraft/world/item/alchemy/Potion;	org/kylebeep/legacyconnector/v1_20_1/migrate/GapCompat	cloudGetPotion	(Lnet/minecraft/world/entity/AreaEffectCloud;)Lnet/minecraft/world/item/alchemy/Potion;
+# IForgeMobEffectInstance.writeCurativeItems(tag) (Forge up to 1.20.1)
+net/minecraft/world/effect/MobEffectInstance	writeCurativeItems	(Lnet/minecraft/nbt/CompoundTag;)V	Cures1201	write	(Lnet/minecraft/world/effect/MobEffectInstance;Lnet/minecraft/nbt/CompoundTag;)V
+# the same program as the BLOCK format one (RemovedCoreShadersClient1201)
+net/minecraft/client/renderer/GameRenderer	getRendertypeTranslucentNoCrumblingShader	()Lnet/minecraft/client/renderer/ShaderInstance;	RemovedCoreShadersClient1201	noCrumbling	()Lnet/minecraft/client/renderer/ShaderInstance;
+# the screen asked the horse for its chest columns itself
+net/minecraft/client/gui/screens/inventory/HorseInventoryScreen	<init>	(Lnet/minecraft/world/inventory/HorseInventoryMenu;Lnet/minecraft/world/entity/player/Inventory;Lnet/minecraft/world/entity/animal/horse/AbstractHorse;)V	=args	0,1,2,GameMembers1201.horseColumns@2	(Lnet/minecraft/world/inventory/HorseInventoryMenu;Lnet/minecraft/world/entity/player/Inventory;Lnet/minecraft/world/entity/animal/horse/AbstractHorse;I)V
+net/minecraft/client/renderer/RenderType	translucentNoCrumbling	()Lnet/minecraft/client/renderer/RenderType;	RemovedCoreShadersClient1201	translucentNoCrumbling	()Lnet/minecraft/client/renderer/RenderType;

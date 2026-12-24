@@ -259,4 +259,9 @@ public final class Features1171 {
     public static net.minecraft.resources.ResourceLocation decoratorId(FeatureDecorator1171<?> decorator) {
         return decorator == null ? null : DECORATORS.getKey(decorator);
     }
+
+    /** The configured feature a 1.17 {@code FeaturePlaceContext} did not have. */
+    public static java.util.Optional<net.minecraft.world.level.levelgen.feature.ConfiguredFeature<?, ?>> noFeature() {
+        return java.util.Optional.empty();
+    }
 }

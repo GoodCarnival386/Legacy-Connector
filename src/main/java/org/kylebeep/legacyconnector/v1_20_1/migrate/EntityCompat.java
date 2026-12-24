@@ -17,7 +17,6 @@ import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeMap;
@@ -55,9 +54,25 @@ public final class EntityCompat {
         }
     }
 
-    /** {@code LivingEntity.dropExperience()}: the orbs a death drops. */
+    /** {@code LivingEntity.dropExperience()}: 1.21.1 takes the killer, for its enchantments; the rules around it (who hit it, the game rule) are the game's. */
     public static void dropExperience(LivingEntity entity) {
-        if (entity.level() instanceof ServerLevel level) ExperienceOrb.award(level, entity.position(), entity.getExperienceReward(level, null));
+        entity.dropExperience(null);
+    }
+
+    /** The killer 1.20.1's {@code super.dropExperience()} did not name. */
+    @javax.annotation.Nullable
+    public static Entity noKiller() {
+        return null;
+    }
+
+    /** What 1.20.1's {@code Mob.populateDefaultEquipmentEnchantments} passed as the chance. */
+    public static float specialMultiplier(net.minecraft.world.DifficultyInstance difficulty) {
+        return difficulty.getSpecialMultiplier();
+    }
+
+    /** The random 1.20.1's {@code SpawnerRenderer} and {@code BaseSpawner} passed: the level's. */
+    public static net.minecraft.util.RandomSource levelRandom(net.minecraft.world.level.Level level) {
+        return level.getRandom();
     }
 
     /** {@code LivingEntity.getExperienceReward()}. */
@@ -75,24 +90,19 @@ public final class EntityCompat {
         return entity.getBbHeight() * 0.75D;
     }
 
-    /**
-     * 1.20.1 arrows carried their own knockback strength (Punch, or a mod's value); 1.21.1 takes it from the weapon's enchantments. A mod
-     * that sets it and reads it back in its own hit code ({@code getKnockback()}) keeps its value here, per arrow (identity keys: entity
-     * equality is by id, shared by the client and server twins).
-     */
-    private static final java.util.Map<AbstractArrow, Integer> ARROW_KNOCKBACK = new com.google.common.collect.MapMaker().weakKeys().makeMap();
-
+    /** {@code arrow.setKnockback(n)} ({@link ArrowKnockback1201}). */
     public static void arrowSetKnockback(AbstractArrow arrow, int knockback) {
-        if (arrow == null) return;
-        if (knockback == 0) ARROW_KNOCKBACK.remove(arrow);
-        else ARROW_KNOCKBACK.put(arrow, knockback);
+        ArrowKnockback1201.set(arrow, knockback);
     }
 
-    /** {@code AbstractArrow.getKnockback()}: what the mod set (0 when it never did). */
+    /** {@code super.setKnockback(n)} of an arrow's own setter, and a write of the field. */
+    public static void arrowStoreKnockback(AbstractArrow arrow, int knockback) {
+        ArrowKnockback1201.store(arrow, knockback);
+    }
+
+    /** {@code arrow.getKnockback()}. */
     public static int arrowGetKnockback(AbstractArrow arrow) {
-        if (arrow == null) return 0;
-        Integer k = ARROW_KNOCKBACK.get(arrow);
-        return k == null ? 0 : k;
+        return ArrowKnockback1201.get(arrow);
     }
 
     public static ItemStack noStack(EntityType<?> type) {

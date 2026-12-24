@@ -94,4 +94,15 @@ class VillageStandIns1710Test {
         }
         assertTrue(high > keep.maxX(), "the ring ends at " + high + ", inside the keep that ends at " + keep.maxX());
     }
+
+    /** A piece saved before the lowest row moved onto the ground keeps the answer it was begun with; a new one says where it stands. */
+    @Test
+    void aPieceSavedByAnOlderVersionKeepsItsHeight() {
+        var ops = net.minecraft.nbt.NbtOps.INSTANCE;
+        var element = new LegacyVillagePoolElement("none", "plains", List.of(), List.of(), StructureTemplatePool.Projection.RIGID);
+        var saved = (net.minecraft.nbt.CompoundTag) LegacyVillagePoolElement.CODEC.codec().encodeStart(ops, element).getOrThrow();
+        assertEquals(71, LegacyVillagePoolElement.CODEC.codec().parse(ops, saved).getOrThrow().average(71));
+        saved.remove("on_ground");
+        assertEquals(72, LegacyVillagePoolElement.CODEC.codec().parse(ops, saved).getOrThrow().average(71));
+    }
 }
