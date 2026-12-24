@@ -470,7 +470,7 @@ public class EntityVillager extends EntityAgeable implements INpc, IMerchant {
     }
 
     @Override
-    protected void writeEntityToNBT(NBTTagCompound tag) {
+    public void writeEntityToNBT(NBTTagCompound tag) {
         super.writeEntityToNBT(tag);
         if (mcc$villager() != null) return;
         tag.setInteger("Profession", getProfession());
@@ -486,7 +486,7 @@ public class EntityVillager extends EntityAgeable implements INpc, IMerchant {
     }
 
     @Override
-    protected void readEntityFromNBT(NBTTagCompound tag) {
+    public void readEntityFromNBT(NBTTagCompound tag) {
         super.readEntityFromNBT(tag);
         if (mcc$villager() != null) return;
         setProfession(tag.getInteger("Profession"));

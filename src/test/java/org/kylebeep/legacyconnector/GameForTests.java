@@ -25,6 +25,23 @@ public final class GameForTests {
         Bootstrap.bootStrap();
     }
 
+    /** Gives NeoForge's own attributes a value, which every living entity asks for; for tests that construct a mob. */
+    public static void living() {
+        entities();
+        try {
+            var holder = net.neoforged.neoforge.registries.DeferredHolder.class.getDeclaredField("holder");
+            holder.setAccessible(true);
+            for (var attribute : List.of(net.neoforged.neoforge.common.NeoForgeMod.SWIM_SPEED, net.neoforged.neoforge.common.NeoForgeMod.NAMETAG_DISTANCE,
+                    net.neoforged.neoforge.common.NeoForgeMod.CREATIVE_FLIGHT)) {
+                if (holder.get(attribute) == null) {
+                    holder.set(attribute, net.minecraft.core.Holder.direct(new net.minecraft.world.entity.ai.attributes.RangedAttribute("test", 1.0D, 0.0D, 1024.0D)));
+                }
+            }
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        }
+    }
+
     /** Gives the game's empty fluid type a value, which every new entity asks for: NeoForge registers it with its mod, which no unit test loads. */
     public static void entities() {
         try {

@@ -25,6 +25,12 @@ public class SuperCaller1710 extends Entity {
     }
 
     @Override
+    public void doBlockCollisions() {
+        count("doBlockCollisions");
+        super.doBlockCollisions();
+    }
+
+    @Override
     public void applyEntityCollision(Entity other) {
         count("applyEntityCollision");
         super.applyEntityCollision(other);

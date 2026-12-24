@@ -147,7 +147,7 @@ public final class LegacyHookTargets {
         return HOOKS.contains(k + desc) || HOOKS.contains(k) || HOOKS.contains(k + "*");
     }
 
-    private static String bare(String selector) {
+    static String bare(String selector) {
         String s = selector.replace(" ", ""); // Mixin reads selectors without their spaces: "getMobLooting (L...;)I" is one of a mod
         if (s.startsWith("L")) {
             int semi = s.indexOf(';');

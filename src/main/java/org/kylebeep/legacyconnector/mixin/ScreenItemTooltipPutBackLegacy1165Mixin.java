@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.Mixin;
 @Mixin(value = Screen.class, priority = 100)
 public abstract class ScreenItemTooltipPutBackLegacy1165Mixin implements ItemTooltip1165.Drawn {
     protected void renderTooltip(PoseStack pose, ItemStack stack, int x, int y) {
-        ItemTooltip1165.body(pose, stack, x, y);
+        ItemTooltip1165.body((Screen) (Object) this, pose, stack, x, y);
     }
 
     @Override

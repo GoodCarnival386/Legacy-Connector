@@ -144,14 +144,14 @@ public abstract class EntityTameable extends EntityAnimal implements IEntityOwna
     }
 
     @Override
-    protected void writeEntityToNBT(NBTTagCompound tag) {
+    public void writeEntityToNBT(NBTTagCompound tag) {
         super.writeEntityToNBT(tag);
         tag.setString("OwnerUUID", func_152113_b() == null ? "" : func_152113_b());
         tag.setBoolean("Sitting", isSitting());
     }
 
     @Override
-    protected void readEntityFromNBT(NBTTagCompound tag) {
+    public void readEntityFromNBT(NBTTagCompound tag) {
         super.readEntityFromNBT(tag);
         String owner = tag.hasKey("OwnerUUID") ? tag.getString("OwnerUUID") : tag.getString("Owner");
         if (owner != null && !owner.isEmpty()) {

@@ -36,6 +36,16 @@ class RecipeData1201Test {
         return LegacyFluidStackCodec.legacyCodec().parse(JsonOps.INSTANCE, JsonParser.parseString(json)).getOrThrow();
     }
 
+    /** A mod that turns the method it found into a handle calls it with the types of 1.20.1, exactly (invokeExact). */
+    @Test
+    void theRecipesOfATypeAreFoundWithTheirOldReceiver() {
+        Class<?> manager = net.minecraft.world.item.crafting.RecipeManager.class, type = net.minecraft.world.item.crafting.RecipeType.class;
+        var found = ReflectiveAdapters1201.find(manager, "byType", type);
+        assertNotNull(found);
+        org.junit.jupiter.api.Assertions.assertArrayEquals(new Class<?>[] {manager, type}, found.getParameterTypes());
+        org.junit.jupiter.api.Assertions.assertEquals(java.util.Map.class, found.getReturnType());
+    }
+
     @Test
     void fluidStackCodecReadsForgesForm() {
         FluidStack s = decode("{\"FluidName\":\"minecraft:water\",\"Amount\":1000}");

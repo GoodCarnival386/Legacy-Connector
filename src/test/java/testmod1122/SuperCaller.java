@@ -18,6 +18,18 @@ public class SuperCaller extends Entity {
     }
 
     @Override
+    public void doBlockCollisions() {
+        count("doBlockCollisions");
+        super.doBlockCollisions();
+    }
+
+    @Override
+    public void applyOrientationToEntity(Entity passenger) {
+        count("applyOrientationToEntity");
+        super.applyOrientationToEntity(passenger);
+    }
+
+    @Override
     public void applyEntityCollision(Entity other) {
         count("applyEntityCollision");
         super.applyEntityCollision(other);

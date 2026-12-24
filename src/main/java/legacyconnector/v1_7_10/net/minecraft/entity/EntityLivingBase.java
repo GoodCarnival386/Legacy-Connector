@@ -884,6 +884,50 @@ public abstract class EntityLivingBase extends Entity {
 
     // ------------------------------------------------------------------ combat
 
+    /** 1.7.10's own keys, for a mod's own tag; in the layer's save the modern entity wrote its keys, which are read back by it. */
+    @Override
+    public void writeEntityToNBT(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
+        if (mcc$ownTag(tag)) return;
+        tag.setFloat("HealF", getHealth());
+        tag.setShort("Health", (short) ((int) Math.ceil(getHealth())));
+        tag.setShort("HurtTime", (short) mcc$get$hurtTime(this));
+        tag.setShort("DeathTime", (short) mcc$get$deathTime(this));
+        tag.setShort("AttackTime", (short) attackTime);
+        tag.setFloat("AbsorptionAmount", getAbsorptionAmount());
+        // the original took the equipment's modifiers off for this and put them back; here they are applied unsaved and left out
+        tag.setTag("Attributes", SharedMonsterAttributes.writeBaseAttributeMapToNBT(getAttributeMap()));
+        var effects = getActivePotionEffects();
+        if (effects.isEmpty()) return;
+        var list = new legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagList();
+        for (var effect : effects) list.appendTag(effect.writeCustomPotionEffectToNBT(new legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound()));
+        tag.setTag("ActiveEffects", list);
+    }
+
+    @Override
+    public void readEntityFromNBT(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
+        if (mcc$ownTag(tag)) return;
+        setAbsorptionAmount(tag.getFloat("AbsorptionAmount"));
+        var world = mcc$entity == null ? mcc$get$worldObj(this) : null;
+        boolean server = mcc$entity != null ? !mcc$entity.level().isClientSide() : world != null && !world.isRemote;
+        if (tag.hasKey("Attributes", 9) && server) SharedMonsterAttributes.func_151475_a(getAttributeMap(), tag.getTagList("Attributes", 10));
+        var living = mcc$entity instanceof LivingEntity l ? l : null;
+        if (living != null) org.kylebeep.legacyconnector.core.SavedLiving.present(living, tag.mcc$modern());
+        if (living != null && tag.hasKey("ActiveEffects", 9)) {
+            var list = tag.getTagList("ActiveEffects", 10);
+            for (int i = 0; i < list.tagCount(); i++) {
+                var effect = legacyconnector.v1_7_10.net.minecraft.potion.PotionEffect.readCustomPotionEffectFromNBT(list.getCompoundTagAt(i));
+                if (effect != null) org.kylebeep.legacyconnector.core.SavedLiving.effect(living, effect.mcc$modern());
+            }
+        }
+        if (tag.hasKey("HealF", 99)) setHealth(tag.getFloat("HealF"));
+        else if (!tag.hasKey("Health")) setHealth(getMaxHealth());
+        else if (tag.hasKey("Health", 5)) setHealth(tag.getFloat("Health"));
+        else if (tag.hasKey("Health", 2)) setHealth(tag.getShort("Health"));
+        mcc$set$hurtTime(this, tag.getShort("HurtTime"));
+        mcc$set$deathTime(this, tag.getShort("DeathTime"));
+        attackTime = tag.getShort("AttackTime");
+    }
+
     public void setRevengeTarget(EntityLivingBase target) {
         var attacker = target == null ? null : target.mcc$living();
         // the host would ask this entity's own method once more
