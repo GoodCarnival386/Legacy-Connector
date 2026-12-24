@@ -464,14 +464,14 @@ org/kylebeep/legacyconnector/v1_16_5/migrate/MemoryTracker1165	genLists	(I)I	org
 org/kylebeep/legacyconnector/v1_16_5/migrate/MemoryTracker1165	releaseLists	(II)V	org/kylebeep/legacyconnector/v1_14_4/migrate/Gl1144	deleteLists	(II)V
 org/kylebeep/legacyconnector/v1_16_5/migrate/MemoryTracker1165	releaseList	(I)V	org/kylebeep/legacyconnector/v1_14_4/migrate/Gl1144	deleteList	(I)V
 # the sky a common level could be asked for; 1.15 moved it to the client level (Forge's ...Body: the same without the dimension) (Env1144)
-net/minecraft/world/level/Level	getSkyDarken	(F)F	org/kylebeep/legacyconnector/v1_14_4/migrate/Env1144	skyBrightness	(Lnet/minecraft/world/level/Level;F)F
+net/minecraft/world/level/Level	getSkyDarken	(F)F	org/kylebeep/legacyconnector/v1_14_4/migrate/Env1144	skyDarken	(Lnet/minecraft/world/level/Level;F)F
 net/minecraft/world/level/Level	getSunBrightnessBody	(F)F	org/kylebeep/legacyconnector/v1_14_4/migrate/Env1144	skyBrightness	(Lnet/minecraft/world/level/Level;F)F
 net/minecraft/world/level/Level	getStarBrightness	(F)F	org/kylebeep/legacyconnector/v1_14_4/migrate/Env1144	starBrightness	(Lnet/minecraft/world/level/Level;F)F
-net/minecraft/world/level/Level	getStarBrightnessBody	(F)F	org/kylebeep/legacyconnector/v1_14_4/migrate/Env1144	starBrightness	(Lnet/minecraft/world/level/Level;F)F
+net/minecraft/world/level/Level	getStarBrightnessBody	(F)F	org/kylebeep/legacyconnector/v1_14_4/migrate/Env1144	starBrightnessBody	(Lnet/minecraft/world/level/Level;F)F
 net/minecraft/world/level/Level	getSkyColor	(Lnet/minecraft/core/BlockPos;F)Lnet/minecraft/world/phys/Vec3;	org/kylebeep/legacyconnector/v1_14_4/migrate/Env1144	skyColor	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;F)Lnet/minecraft/world/phys/Vec3;
-net/minecraft/world/level/Level	getSkyColorBody	(Lnet/minecraft/core/BlockPos;F)Lnet/minecraft/world/phys/Vec3;	org/kylebeep/legacyconnector/v1_14_4/migrate/Env1144	skyColor	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;F)Lnet/minecraft/world/phys/Vec3;
+net/minecraft/world/level/Level	getSkyColorBody	(Lnet/minecraft/core/BlockPos;F)Lnet/minecraft/world/phys/Vec3;	org/kylebeep/legacyconnector/v1_14_4/migrate/Env1144	skyColorBody	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;F)Lnet/minecraft/world/phys/Vec3;
 net/minecraft/world/level/Level	getCloudColor	(F)Lnet/minecraft/world/phys/Vec3;	org/kylebeep/legacyconnector/v1_14_4/migrate/Env1144	cloudColor	(Lnet/minecraft/world/level/Level;F)Lnet/minecraft/world/phys/Vec3;
-net/minecraft/world/level/Level	getCloudColorBody	(F)Lnet/minecraft/world/phys/Vec3;	org/kylebeep/legacyconnector/v1_14_4/migrate/Env1144	cloudColor	(Lnet/minecraft/world/level/Level;F)Lnet/minecraft/world/phys/Vec3;
+net/minecraft/world/level/Level	getCloudColorBody	(F)Lnet/minecraft/world/phys/Vec3;	org/kylebeep/legacyconnector/v1_14_4/migrate/Env1144	cloudColorBody	(Lnet/minecraft/world/level/Level;F)Lnet/minecraft/world/phys/Vec3;
 net/minecraft/world/level/Level	getSkyFlashTime	()I	org/kylebeep/legacyconnector/v1_14_4/migrate/Env1144	skyFlashTime	(Lnet/minecraft/world/level/Level;)I
 # 1.14 asked a biome for its colours at a block, and for the sky by temperature (LegacyBiome1152)
 net/minecraft/world/level/biome/Biome	getGrassColor	(Lnet/minecraft/core/BlockPos;)I	org/kylebeep/legacyconnector/v1_15_2/migrate/LegacyBiome1152	grassColor	(Lnet/minecraft/world/level/biome/Biome;Lnet/minecraft/core/BlockPos;)I
@@ -605,3 +605,20 @@ net/minecraft/client/model/geom/ModelPart	$set$compiled	(Z)V	org/kylebeep/legacy
 # members of 1.14 and Forge 28 the link check of 2026-12-23 found missing (each read in the original)
 org/kylebeep/legacyconnector/v1_18_2/client/model/ModelLoaderRegistry1182	resolveTexture	(Ljava/lang/String;Lorg/kylebeep/legacyconnector/v1_18_2/client/model/IModelConfiguration1182;)Lnet/minecraft/resources/ResourceLocation;	org/kylebeep/legacyconnector/v1_14_4/client/model/Models1144	resolveTexture	-
 net/minecraft/client/renderer/entity/layers/HumanoidArmorLayer	hideAllArmor	(Lnet/minecraft/client/model/HumanoidModel;)V	org/kylebeep/legacyconnector/v1_14_4/migrate/Model1144	hideAllArmor	-
+# signs of 1.14: no wood type, the edit cursor on the sign (Signs1152)
+net/minecraft/world/level/block/StandingSignBlock	<init>	(Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V	=args	org/kylebeep/legacyconnector/v1_15_2/migrate/Signs1152.oak@,0	(Lnet/minecraft/world/level/block/state/properties/WoodType;Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V
+net/minecraft/world/level/block/WallSignBlock	<init>	(Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V	=args	org/kylebeep/legacyconnector/v1_15_2/migrate/Signs1152.oak@,0	(Lnet/minecraft/world/level/block/state/properties/WoodType;Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V
+net/minecraft/world/level/block/entity/SignBlockEntity	setCursorInfo	(IIIZ)V	org/kylebeep/legacyconnector/v1_15_2/migrate/Signs1152	setCursorInfo	-
+net/minecraft/world/level/block/entity/SignBlockEntity	resetCursorInfo	()V	org/kylebeep/legacyconnector/v1_15_2/migrate/Signs1152	resetCursorInfo	-
+net/minecraft/world/level/block/entity/SignBlockEntity	isShowCursor	()Z	org/kylebeep/legacyconnector/v1_15_2/migrate/Signs1152	isShowCursor	-
+net/minecraft/world/level/block/entity/SignBlockEntity	getSelectedLine	()I	org/kylebeep/legacyconnector/v1_15_2/migrate/Signs1152	getSelectedLine	-
+net/minecraft/world/level/block/entity/SignBlockEntity	getCursorPos	()I	org/kylebeep/legacyconnector/v1_15_2/migrate/Signs1152	getCursorPos	-
+net/minecraft/world/level/block/entity/SignBlockEntity	getSelectionPos	()I	org/kylebeep/legacyconnector/v1_15_2/migrate/Signs1152	getSelectionPos	-
+# a mod that draws a finished buffer itself (BufferUploader as its own copy)
+org/kylebeep/legacyconnector/v1_20_1/migrate/CompatBufferBuilder	getDrawMode	()I	org/kylebeep/legacyconnector/v1_14_4/migrate/Buffer1144	drawMode	-
+org/kylebeep/legacyconnector/v1_20_1/migrate/CompatBufferBuilder	getVertexCount	()I	org/kylebeep/legacyconnector/v1_14_4/migrate/Buffer1144	vertexCount	-
+com/mojang/blaze3d/vertex/VertexFormatElement$Usage	preDraw	(Lcom/mojang/blaze3d/vertex/VertexFormat;IILjava/nio/ByteBuffer;)V	org/kylebeep/legacyconnector/v1_14_4/client/VertexArrays1144	preDraw	(Lcom/mojang/blaze3d/vertex/VertexFormatElement$Usage;Lcom/mojang/blaze3d/vertex/VertexFormat;IILjava/nio/ByteBuffer;)V
+com/mojang/blaze3d/vertex/VertexFormatElement$Usage	postDraw	(Lcom/mojang/blaze3d/vertex/VertexFormat;IILjava/nio/ByteBuffer;)V	org/kylebeep/legacyconnector/v1_14_4/client/VertexArrays1144	postDraw	(Lcom/mojang/blaze3d/vertex/VertexFormatElement$Usage;Lcom/mojang/blaze3d/vertex/VertexFormat;IILjava/nio/ByteBuffer;)V
+# drawing a renderer of the mod's by the call its own class declares
+net/minecraft/client/renderer/entity/MobRenderer	render	(Lnet/minecraft/world/entity/Mob;DDDFF)V@virtual	org/kylebeep/legacyconnector/v1_14_4/migrate/Renderers1144	render	(Lnet/minecraft/client/renderer/entity/MobRenderer;Lnet/minecraft/world/entity/Mob;DDDFF)V
+net/minecraft/client/renderer/entity/LivingEntityRenderer	render	(Lnet/minecraft/world/entity/LivingEntity;DDDFF)V@virtual	org/kylebeep/legacyconnector/v1_14_4/migrate/Renderers1144	render	(Lnet/minecraft/client/renderer/entity/LivingEntityRenderer;Lnet/minecraft/world/entity/LivingEntity;DDDFF)V

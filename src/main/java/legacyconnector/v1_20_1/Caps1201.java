@@ -276,7 +276,7 @@ public final class Caps1201 {
             Object made = init.initCapabilities(stack, savedCaps == null ? null : savedCaps.copy()); // typed Object: no cast, see asProvider
             if (made != null) providers.add(parent = asProvider(made));
         }
-        AttachCapabilitiesEvent<T> event = new AttachCapabilitiesEvent<>(object);
+        AttachCapabilitiesEvent<T> event = new AttachCapabilitiesEvent<>(baseClass(object), object);
         try {
             NeoForge.EVENT_BUS.post(event);
         } catch (RuntimeException | LinkageError e) {
@@ -302,6 +302,19 @@ public final class Caps1201 {
                 }
             }
         }
+    }
+
+    /**
+     * What the event is for, as Forge typed it (28 to 47): each game class that held capabilities named itself to {@code CapabilityProvider}, so a player's
+     * event is one of {@code Entity} and mods compare {@code getGenericType()} with that. An object of a mod's own is typed with its class.
+     */
+    static Class<?> baseClass(Object object) {
+        return object instanceof net.minecraft.world.entity.Entity ? net.minecraft.world.entity.Entity.class
+                : object instanceof ItemStack ? ItemStack.class
+                : object instanceof net.minecraft.world.level.block.entity.BlockEntity ? net.minecraft.world.level.block.entity.BlockEntity.class
+                : object instanceof net.minecraft.world.level.Level ? net.minecraft.world.level.Level.class
+                : object instanceof net.minecraft.world.level.chunk.LevelChunk ? net.minecraft.world.level.chunk.LevelChunk.class
+                : object.getClass();
     }
 
     private record HandlerProvider(Object made) implements ICapabilityProvider {

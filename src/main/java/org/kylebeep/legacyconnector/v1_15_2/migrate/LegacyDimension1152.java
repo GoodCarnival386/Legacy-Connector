@@ -174,6 +174,24 @@ public abstract class LegacyDimension1152 {
         return MOON_BRIGHTNESS_PER_PHASE[getMoonPhase(time)];
     }
 
+    // Forge 28 (1.14.4) only: the light and colours of the sky, the level's own values unless a dimension overrides them (Forge 31 dropped these)
+
+    public float getSunBrightness(float partialTicks) {
+        return org.kylebeep.legacyconnector.v1_14_4.migrate.Env1144.skyBrightness(level, partialTicks);
+    }
+
+    public Vec3 getSkyColor(BlockPos cameraPos, float partialTicks) {
+        return org.kylebeep.legacyconnector.v1_14_4.migrate.Env1144.skyColorBody(level, cameraPos, partialTicks);
+    }
+
+    public Vec3 getCloudColor(float partialTicks) {
+        return org.kylebeep.legacyconnector.v1_14_4.migrate.Env1144.cloudColorBody(level, partialTicks);
+    }
+
+    public float getStarBrightness(float partialTicks) {
+        return org.kylebeep.legacyconnector.v1_14_4.migrate.Env1144.starBrightnessBody(level, partialTicks);
+    }
+
     public long getSeed() {
         return level instanceof net.minecraft.server.level.ServerLevel s ? s.getSeed() : 0L;
     }

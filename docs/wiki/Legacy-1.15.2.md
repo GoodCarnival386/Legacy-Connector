@@ -122,7 +122,7 @@ soft apart. Other workers' merged fixes are in these numbers too:
 | 2abebfb9ae | 406 | 328 | 13 | 53 | 12 |
 | f1bda81833 | 406 | 340 | 8 | 46 | 12 |
 
-Link check of 2026-12-23 (426 jars with the libraries they name; soft-only jars count as linking): 364 link, 50 unresolved before the members of that day, 375 and 39 after,
+Link check of 2026-12-23 (426 jars with the libraries they name; soft-only jars count as linking): 364 link, 50 unresolved before the members of that day, 376 and 38 after,
 12 engine or library. None of the newly linking mods was played. The outline texturing (`RenderState.OUTLINE_TEXTURING`) sets the texture environment, which only the program for several textures reads.
 
 "Links" means every reference resolves, not that the mod works. The gaps left at f1bda81833 are of one to three jars each: `BlockPattern.PortalInfo` with the portal search, structure configurations (`MineshaftConfiguration`,

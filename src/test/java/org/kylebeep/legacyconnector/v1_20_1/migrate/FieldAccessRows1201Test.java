@@ -271,4 +271,16 @@ class FieldAccessRows1201Test {
     private static java.lang.invoke.MethodHandleInfo info(java.lang.invoke.MethodHandle handle) {
         return java.lang.invoke.MethodHandles.lookup().revealDirect(handle);
     }
+
+    /** 1.14's and 1.15's {@code ItemTags.resetCount} (Forge's {@code getGeneration()}), which mods look up by name: an int that can be read. */
+    @Test
+    void theTagCountersAreFoundByName() throws ReflectiveOperationException {
+        for (Class<?> tags : new Class<?>[] {net.minecraft.tags.ItemTags.class, net.minecraft.tags.BlockTags.class, net.minecraft.tags.FluidTags.class, net.minecraft.tags.EntityTypeTags.class}) {
+            java.lang.reflect.Field field = legacyconnector.v1_20_1.Early1201.classGetDeclaredField(tags, "resetCount");
+            FieldAccessRows1201.Accessor accessor = FieldAccessRows1201.find(tags, "resetCount");
+            org.junit.jupiter.api.Assertions.assertNotNull(field);
+            org.junit.jupiter.api.Assertions.assertEquals(int.class, accessor.type());
+            org.junit.jupiter.api.Assertions.assertInstanceOf(Integer.class, accessor.get(null));
+        }
+    }
 }
