@@ -63,6 +63,11 @@ public final class EarlyAttributes {
         EARLY.put(attribute, holder);
     }
 
+    /** The entry went to another attribute: this one has none. */
+    public static void remove(Attribute attribute) {
+        EARLY.remove(attribute);
+    }
+
     /** The holder an object noted here will be registered under, null for any other attribute. An entity's attribute map finds it by its name. */
     static Holder<Attribute> holder(Attribute attribute) {
         return EARLY.get(attribute);
