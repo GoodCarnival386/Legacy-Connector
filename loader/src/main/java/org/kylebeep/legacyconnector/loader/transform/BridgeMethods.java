@@ -755,7 +755,9 @@ public final class BridgeMethods {
                 return;
             }
         }
-        il.add(new InsnNode(CtorChooser.defaultConst(type)));
+        // up to 1.10.2 a slime given its size was healed too
+        if (type.getSort() == Type.BOOLEAN && rule.newName().equals("setSlimeSize")) il.add(new InsnNode(Opcodes.ICONST_1));
+        else il.add(new InsnNode(CtorChooser.defaultConst(type)));
     }
 
     // ------------------------------------------------------------------ table

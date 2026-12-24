@@ -151,3 +151,6 @@ net/minecraft/entity/EntityLivingBase	isOnSameTeam	(Lnet/minecraft/entity/Entity
 net/minecraft/entity/EntityLivingBase	swingItem	()V	swingArm	(Lnet/minecraft/util/EnumHand;)V
 net/minecraft/command/CommandHelp	getSortedPossibleCommands	(Lnet/minecraft/command/ICommandSender;)Ljava/util/List;	getSortedPossibleCommands	(Lnet/minecraft/command/ICommandSender;Lnet/minecraft/server/MinecraftServer;)Ljava/util/List;	0
 net/minecraft/command/CommandHelp	getCommands	()Ljava/util/Map;	getCommandMap	(Lnet/minecraft/server/MinecraftServer;)Ljava/util/Map;
+# the jump sound of a slime was its landing sound too (wb.t_)
+net/minecraft/entity/monster/EntitySlime	getJumpSound	()Ljava/lang/String;	getJumpSound	()Lnet/minecraft/util/SoundEvent;
+net/minecraft/entity/monster/EntitySlime	getJumpSound	()Ljava/lang/String;	getSquishSound	()Lnet/minecraft/util/SoundEvent;		declarations
