@@ -146,8 +146,7 @@ public final class LegacyBiomes1122 {
         effects.addProperty("water_color", water == 0xFFFFFF ? 4159204 : water);
         effects.addProperty("water_fog_color", 329011);
         effects.addProperty("sky_color", safeInt(() -> b.getSkyColorByTemp(temperature), 0x78A7FF) & 0xFFFFFF);
-        effects.addProperty("grass_color", safeInt(() -> b.getGrassColorAtPos(new BlockPos(0, 64, 0)), 0x91BD59) & 0xFFFFFF);
-        effects.addProperty("foliage_color", safeInt(() -> b.getFoliageColorAtPos(new BlockPos(0, 64, 0)), 0x77AB2F) & 0xFFFFFF);
+        colours(effects, b);
         json.add("effects", effects);
 
         json.add("spawners", spawners(b));
@@ -201,6 +200,17 @@ public final class LegacyBiomes1122 {
         } catch (RuntimeException | LinkageError e) {
             return fallback;
         }
+    }
+
+    /** The biome's own grass and foliage colour; the colour map's is left to the client (a dedicated server has no map: every such biome came out black). */
+    static void colours(JsonObject effects, Biome b) {
+        double t = Math.max(0.0F, Math.min(1.0F, safe(b::getDefaultTemperature, 0.5F))), r = Math.max(0.0F, Math.min(1.0F, safe(b::getRainfall, 0.5F)));
+        int mapGrass = legacyconnector.v1_12_2.net.minecraft.world.ColorizerGrass.getGrassColor(t, r);
+        int mapFoliage = legacyconnector.v1_12_2.net.minecraft.world.ColorizerFoliage.getFoliageColor(t, r);
+        BlockPos at = new BlockPos(0, 64, 0);
+        boolean own = org.kylebeep.legacyconnector.v1_12_2.entity.Hosts1122.overrides(b.getClass(), "getGrassColorAtPos", BlockPos.class);
+        org.kylebeep.legacyconnector.core.worldgen.LegacyBiomeColors.write(effects, safeInt(() -> b.getGrassColorAtPos(at), mapGrass), mapGrass,
+                safeInt(() -> b.getFoliageColorAtPos(at), mapFoliage), mapFoliage, b.mcc$grassModifier(own));
     }
 
     private static int safeInt(IntSupplier s, int fallback) {

@@ -990,6 +990,7 @@ public final class Vanilla1122 {
         var b = new legacyconnector.v1_12_2.net.minecraft.world.biome.Biome(new legacyconnector.v1_12_2.net.minecraft.world.biome.Biome.BiomeProperties(VanillaBiomeNames1122.display(field)));
         b.setRegistryName("minecraft", VanillaBiomeNames1122.registryPath(field));
         b.mcc$vanillaClimate(VanillaClimates1122.of(field));
+        b.mcc$ownColours(field);
         Registries1122.BIOMES.registerVanilla(b);
         return b;
     }
