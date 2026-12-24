@@ -189,7 +189,7 @@ public abstract class EntityLiving extends EntityLivingBase {
             java.util.Map.entry("EntityGhast", "ghast"), java.util.Map.entry("EntitySlime", "slime"),
             java.util.Map.entry("EntityMagmaCube", "magma_cube"), java.util.Map.entry("EntityWitch", "witch"),
             java.util.Map.entry("EntitySilverfish", "silverfish"),
-            java.util.Map.entry("EntityHorse", "horse"), java.util.Map.entry("EntityBat", "bat"));
+            java.util.Map.entry("EntityBat", "bat"));
 
     /**
      * A mod's mob that extends a vanilla mob and keeps its drops (no getDropItem or dropFewItems of its own): 1.7.10 dropped what the

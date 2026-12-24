@@ -1,0 +1,221 @@
+package testmod1710;
+
+import java.util.ArrayList;
+import java.util.List;
+import legacyconnector.v1_7_10.net.minecraft.entity.item.EntityItem;
+import legacyconnector.v1_7_10.net.minecraft.entity.monster.EntityIronGolem;
+import legacyconnector.v1_7_10.net.minecraft.entity.monster.EntitySnowman;
+import legacyconnector.v1_7_10.net.minecraft.entity.passive.EntityChicken;
+import legacyconnector.v1_7_10.net.minecraft.entity.passive.EntityCow;
+import legacyconnector.v1_7_10.net.minecraft.entity.passive.EntityHorse;
+import legacyconnector.v1_7_10.net.minecraft.entity.passive.EntityOcelot;
+import legacyconnector.v1_7_10.net.minecraft.entity.passive.EntityPig;
+import legacyconnector.v1_7_10.net.minecraft.entity.passive.EntitySheep;
+import legacyconnector.v1_7_10.net.minecraft.entity.passive.EntitySquid;
+import legacyconnector.v1_7_10.net.minecraft.entity.passive.EntityVillager;
+import legacyconnector.v1_7_10.net.minecraft.entity.passive.EntityWolf;
+import legacyconnector.v1_7_10.net.minecraft.item.Item;
+import legacyconnector.v1_7_10.net.minecraft.item.ItemStack;
+import legacyconnector.v1_7_10.net.minecraft.util.DamageSource;
+import legacyconnector.v1_7_10.net.minecraft.world.World;
+
+/** Mods' animals, golems and villagers that extend the game's; what they drop is written down instead of spawned. */
+public final class Animals1710 {
+    private Animals1710() {}
+
+    /** What the last asked mob dropped. */
+    public static final List<Item> DROPS = new ArrayList<>();
+
+    private static EntityItem drop(Item item) {
+        DROPS.add(item);
+        return null;
+    }
+
+    public static class Pig extends EntityPig {
+        public Pig(World world) {
+            super(world);
+        }
+
+        @Override
+        public EntityItem dropItem(Item item, int count) {
+            return drop(item);
+        }
+
+        @Override
+        public EntityItem entityDropItem(ItemStack stack, float offset) {
+            return drop(stack.getItem());
+        }
+    }
+
+    public static class Cow extends EntityCow {
+        public Cow(World world) {
+            super(world);
+        }
+
+        @Override
+        public EntityItem dropItem(Item item, int count) {
+            return drop(item);
+        }
+
+        @Override
+        public EntityItem entityDropItem(ItemStack stack, float offset) {
+            return drop(stack.getItem());
+        }
+    }
+
+    public static class Sheep extends EntitySheep {
+        public Sheep(World world) {
+            super(world);
+        }
+
+        @Override
+        public EntityItem dropItem(Item item, int count) {
+            return drop(item);
+        }
+
+        @Override
+        public EntityItem entityDropItem(ItemStack stack, float offset) {
+            return drop(stack.getItem());
+        }
+    }
+
+    public static class Chicken extends EntityChicken {
+        public Chicken(World world) {
+            super(world);
+        }
+
+        @Override
+        public EntityItem dropItem(Item item, int count) {
+            return drop(item);
+        }
+
+        @Override
+        public EntityItem entityDropItem(ItemStack stack, float offset) {
+            return drop(stack.getItem());
+        }
+    }
+
+    public static class Wolf extends EntityWolf {
+        public Wolf(World world) {
+            super(world);
+        }
+
+        @Override
+        public EntityItem dropItem(Item item, int count) {
+            return drop(item);
+        }
+
+        @Override
+        public EntityItem entityDropItem(ItemStack stack, float offset) {
+            return drop(stack.getItem());
+        }
+    }
+
+    public static class Ocelot extends EntityOcelot {
+        public Ocelot(World world) {
+            super(world);
+        }
+
+        @Override
+        public EntityItem dropItem(Item item, int count) {
+            return drop(item);
+        }
+
+        @Override
+        public EntityItem entityDropItem(ItemStack stack, float offset) {
+            return drop(stack.getItem());
+        }
+    }
+
+    public static class Horse extends EntityHorse {
+        public Horse(World world) {
+            super(world);
+        }
+
+        @Override
+        public EntityItem dropItem(Item item, int count) {
+            return drop(item);
+        }
+
+        @Override
+        public EntityItem entityDropItem(ItemStack stack, float offset) {
+            return drop(stack.getItem());
+        }
+
+        public int hits;
+
+        @Override
+        public boolean attackEntityFrom(DamageSource source, float amount) {
+            hits++;
+            return true;
+        }
+
+        public float charge() {
+            return jumpPower;
+        }
+    }
+
+    public static class Squid extends EntitySquid {
+        public Squid(World world) {
+            super(world);
+        }
+
+        @Override
+        public EntityItem dropItem(Item item, int count) {
+            return drop(item);
+        }
+
+        @Override
+        public EntityItem entityDropItem(ItemStack stack, float offset) {
+            return drop(stack.getItem());
+        }
+    }
+
+    public static class Villager extends EntityVillager {
+        public Villager(World world) {
+            super(world);
+        }
+
+        @Override
+        public EntityItem dropItem(Item item, int count) {
+            return drop(item);
+        }
+
+        @Override
+        public EntityItem entityDropItem(ItemStack stack, float offset) {
+            return drop(stack.getItem());
+        }
+    }
+
+    public static class Snowman extends EntitySnowman {
+        public Snowman(World world) {
+            super(world);
+        }
+
+        @Override
+        public EntityItem dropItem(Item item, int count) {
+            return drop(item);
+        }
+
+        @Override
+        public EntityItem entityDropItem(ItemStack stack, float offset) {
+            return drop(stack.getItem());
+        }
+    }
+
+    public static class IronGolem extends EntityIronGolem {
+        public IronGolem(World world) {
+            super(world);
+        }
+
+        @Override
+        public EntityItem dropItem(Item item, int count) {
+            return drop(item);
+        }
+
+        @Override
+        public EntityItem entityDropItem(ItemStack stack, float offset) {
+            return drop(stack.getItem());
+        }
+    }
+}
