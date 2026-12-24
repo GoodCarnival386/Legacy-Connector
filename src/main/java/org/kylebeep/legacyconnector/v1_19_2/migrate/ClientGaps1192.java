@@ -316,7 +316,6 @@ public final class ClientGaps1192 {
      */
     public static void renderWidget(Object self, GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         if (!(self instanceof AbstractWidget w)) return;
-        Minecraft mc = Minecraft.getInstance();
         PoseStack ps = Gui1192.pose(graphics);
         // a mod superclass's own drawing (its render/renderButton, bridged when that class is translated) wins over the default
         Method own = RENDER_BUTTON.get(w.getClass());
@@ -328,6 +327,14 @@ public final class ClientGaps1192 {
             }
             return;
         }
+        widgetBody(self, graphics, mouseX, mouseY, partialTick);
+    }
+
+    /** What a mod widget's own {@code super.renderButton} reached: the body alone. {@link #renderWidget} asks the class's own method first, which made this very call. */
+    public static void widgetBody(Object self, GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        if (!(self instanceof AbstractWidget w)) return;
+        Minecraft mc = Minecraft.getInstance();
+        PoseStack ps = Gui1192.pose(graphics);
         float alpha = alpha(w);
         int yImage = !w.active ? 0 : w.isHoveredOrFocused() ? 2 : 1;
         Method yi = Y_IMAGE.get(w.getClass());

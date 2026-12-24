@@ -222,10 +222,14 @@ class Client1192RowsTest implements Opcodes {
         assertEquals("renderButton", render.name);
         assertNull(declared(w, "render", "(" + G + "IIF)V"), "no override of the final render(GuiGraphics, ...)");
         assertNotNull(declared(w, "renderWidget", "(" + G + "IIF)V"));
-        // its super.render(ps, ...) went to AbstractWidget.renderButton, which is renderWidget(graphics, ...) now
-        MethodInsnNode sup = find(render, "net/minecraft/client/gui/components/AbstractWidget", "renderWidget");
+        // its super.render(ps, ...) went to AbstractWidget.renderButton, whose body drew the button; renderWidget is abstract in 1.21.1 (AbstractMethodError).
+        // Not the default's renderWidget helper: that one runs the widget's own renderButton first, which made this call
+        String gaps = "org/kylebeep/legacyconnector/v1_19_2/migrate/ClientGaps1192";
+        assertNull(find(render, "net/minecraft/client/gui/components/AbstractWidget", "renderWidget"));
+        assertNull(find(render, gaps, "renderWidget"));
+        MethodInsnNode sup = find(render, gaps, "widgetBody");
         assertNotNull(sup);
-        assertEquals("(" + G + "IIF)V", sup.desc);
+        assertEquals("(Ljava/lang/Object;" + G + "IIF)V", sup.desc);
     }
 
     @Test

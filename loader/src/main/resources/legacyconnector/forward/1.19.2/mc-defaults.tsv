@@ -18,7 +18,7 @@ net/minecraft/world/entity/OwnableEntity	level	()Lnet/minecraft/world/level/Enti
 net/minecraft/client/gui/components/events/GuiEventListener	isFocused	()Z	org/kylebeep/legacyconnector/v1_19_2/migrate/ClientGaps1192.isFocused	-
 net/minecraft/client/gui/components/events/GuiEventListener	setFocused	(Z)V	org/kylebeep/legacyconnector/v1_19_2/migrate/ClientGaps1192.setFocused	-
 # 1.19.4 made renderWidget abstract; a 1.19.2 AbstractWidget subclass without render/renderButton drew 1.19.2's default button
-net/minecraft/client/gui/components/AbstractWidget	renderWidget	(Lnet/minecraft/client/gui/GuiGraphics;IIF)V	org/kylebeep/legacyconnector/v1_19_2/migrate/ClientGaps1192.renderWidget	-
+net/minecraft/client/gui/components/AbstractWidget	renderWidget	(Lnet/minecraft/client/gui/GuiGraphics;IIF)V	org/kylebeep/legacyconnector/v1_19_2/migrate/ClientGaps1192.renderWidget	-	-	org/kylebeep/legacyconnector/v1_19_2/migrate/ClientGaps1192.widgetBody
 # --- END ATM8 client gaps
 # --- client classes (tools/compat/abstract_gaps.py): 1.19.4 has every key binding entry update its buttons after a change (an older entry did while
 # drawing; widened to protected in META-INF/accesstransformer.cfg so an entry in another package can implement it), gave the two-slot screens their error

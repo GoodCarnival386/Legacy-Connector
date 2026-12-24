@@ -2601,18 +2601,19 @@ public final class Mc1201Migration {
     /**
      * A super call of a method that has a row in {@code mc-defaults.tsv}: 1.20.1's class implemented it, 1.21.1's has only an abstract declaration above
      * ({@code super.defineSynchedData(builder)} of a hanging entity: Hex Casting's wall scroll could not be made, AbstractMethodError). The row's helper answers, as
-     * for a class that never wrote the method.
+     * for a class that never wrote the method; a helper that asks the object first names another one for this call, or none ({@code onSuper}).
      */
     static void superCallsToDefaults(ClassNode node, Mc1201Hierarchy h, Mc1201Tables t, Counts c) {
         if ((node.access & Opcodes.ACC_INTERFACE) != 0) return;
         for (Mc1201Tables.Default d : t.defaults) {
-            if (d.requires() != null || d.also() != null || !Boolean.FALSE.equals(h.isInterface(d.owner())) || !h.isSubclassOf(node.name, d.owner())) continue;
+            if (d.requires() != null || d.also() != null || "none".equals(d.onSuper()) || !Boolean.FALSE.equals(h.isInterface(d.owner())) || !h.isSubclassOf(node.name, d.owner())) continue;
             if (!Boolean.FALSE.equals(h.implementedBelowInClasses(node.name, d.owner(), d.name() + d.desc())) || bridgedAbove(node, h, t, d)) continue;
+            Mc1201Tables.Default body = d.onSuper() == null ? d : new Mc1201Tables.Default(d.owner(), d.name(), d.desc(), d.onSuper(), null, null, null);
             for (MethodNode m : node.methods) {
                 for (AbstractInsnNode in : m.instructions.toArray()) {
                     if (!(in instanceof MethodInsnNode call) || call.getOpcode() != Opcodes.INVOKESPECIAL || !call.name.equals(d.name())
                             || !call.desc.equals(d.desc()) || call.owner.equals(node.name)) continue;
-                    for (AbstractInsnNode helper : defaultMethod(d).instructions.toArray()) {
+                    for (AbstractInsnNode helper : defaultMethod(body).instructions.toArray()) {
                         if (helper instanceof MethodInsnNode to) {
                             m.instructions.set(call, new MethodInsnNode(Opcodes.INVOKESTATIC, to.owner, to.name, to.desc, false));
                             c.calls++;
