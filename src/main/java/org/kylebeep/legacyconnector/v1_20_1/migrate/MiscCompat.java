@@ -1746,11 +1746,6 @@ public final class MiscCompat {
         return net.minecraft.world.item.enchantment.EnchantmentHelper.enchantItem(random, stack, level, holders);
     }
 
-    /** {@code ParticleTypes.ENTITY_EFFECT} is a colour particle option now; the closest plain particle is the witch swirl. */
-    public static net.minecraft.core.particles.SimpleParticleType entityEffectParticle() {
-        return net.minecraft.core.particles.ParticleTypes.WITCH;
-    }
-
     /**
      * {@code MethodHandle.invokeExact(CapabilityProvider)} on a handle for {@code CapabilityProvider.serializeCaps()} (AE2's item keys read the stack's capability NBT
      * this way): in 1.20.1 an ItemStack was a CapabilityProvider; here it is not, and it has no persisted capabilities, so the result is null.
@@ -1824,7 +1819,7 @@ public final class MiscCompat {
         for (int i = 0; i < args.length; i++) {
             Object a = args[i];
             if (a instanceof net.minecraft.network.chat.Component || a instanceof Number || a instanceof Boolean || a instanceof String) continue;
-            if (out == null) out = args.clone();
+            if (out == null) out = java.util.Arrays.copyOf(args, args.length, Object[].class); // not the array's own type: a String goes in
             out[i] = String.valueOf(a);
         }
         return out == null ? args : out;

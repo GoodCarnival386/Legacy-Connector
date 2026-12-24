@@ -1,6 +1,7 @@
 # Beta 1.7.3 blocks in slots stand as Beta stood them: the front (side 3) on the left, side 5 on the right, lit by Beta's slot lights; a mod's own
 # RenderInvBlock at the same angle.
-# judge (b173-item-shapes): the machines show their fronts on the left, no black or missing icon, the left side brighter than the right one.
+# judge (b173-item-shapes): the machines show their fronts on the left, no black or missing icon, the left side brighter than the right one. The purple square is IndustrialCraft's
+# own: the block of its reinforced door, whose item takes Beta's iron door number (98), an unused purple tile in the mod's sheet.
 #   SEARCH_EXTRA=<test jars> tools/dev/verify-client.sh b173-item-shapes
 mods: b1.7.3 IndustrialCraft__v1.00
 mods: b1.7.3 ModEqEx3.55forge

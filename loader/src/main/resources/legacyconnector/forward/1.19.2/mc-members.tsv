@@ -151,3 +151,5 @@ net/minecraft/world/entity/Entity	getControllingPassenger	()Lnet/minecraft/world
 com/mojang/bridge/game/Language	isBidirectional	()Z	bidirectional	hand
 # ContainerEventHandler.magicalSpecialHackyFocus(listener) only called setFocused(listener); 1.19.4 dropped the alias
 net/minecraft/client/gui/components/events/ContainerEventHandler	magicalSpecialHackyFocus	(Lnet/minecraft/client/gui/components/events/GuiEventListener;)V	setFocused	hand
+# the glint texture up to 1.19.2 (1.19.4 has one for items and one for entities)
+net/minecraft/client/renderer/entity/ItemRenderer	ENCHANT_GLINT_LOCATION	:Lnet/minecraft/resources/ResourceLocation;	ENCHANTED_GLINT_ITEM	hand

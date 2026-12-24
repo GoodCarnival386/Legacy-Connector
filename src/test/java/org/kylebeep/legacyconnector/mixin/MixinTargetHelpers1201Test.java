@@ -23,6 +23,8 @@ class MixinTargetHelpers1201Test {
     private static final Path TABLE = Path.of("loader/src/main/resources/legacyconnector/forward/1.20.1/mixin-targets.tsv");
     private static final String HELPER_PACKAGE = "org/kylebeep/legacyconnector/v1_20_1/migrate/";
     private static final String CAST = ":cast";
+    /** The helper takes Object: the value has a library's type, which the layer does not compile against (TargetRemap.OBJECT). */
+    private static final String OBJECT = ":object";
 
     /**
      * The class renames of every stage's {@code mc-classes.tsv} (old TAB new): the handler's old parameter types are renamed before the wrapper is
@@ -96,12 +98,13 @@ class MixinTargetHelpers1201Test {
                     want = d.append(')').append(renamed(oldArgs[p], renames)).toString();
                 } else {
                     boolean cast = arg.endsWith(CAST);
-                    int i = Integer.parseInt(cast ? arg.substring(0, arg.length() - CAST.length()) : arg);
+                    boolean any = arg.endsWith(OBJECT);
+                    int i = Integer.parseInt(cast || any ? arg.substring(0, arg.indexOf(':')) : arg);
                     if (i < 0 || i >= newArgs.length) {
                         problems.add(f[1] + "." + f[2] + " parameter " + p + ": " + tok + " names a new argument the new descriptor does not have");
                         continue;
                     }
-                    want = "(" + newArgs[i].getDescriptor() + ")" + (cast ? "Ljava/lang/Object;" : renamed(oldArgs[p], renames));
+                    want = "(" + (any ? "Ljava/lang/Object;" : newArgs[i].getDescriptor()) + ")" + (cast ? "Ljava/lang/Object;" : renamed(oldArgs[p], renames));
                 }
                 checked++;
                 String name = helper.substring(dot + 1);

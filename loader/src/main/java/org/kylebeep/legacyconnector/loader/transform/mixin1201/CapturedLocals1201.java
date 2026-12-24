@@ -25,9 +25,16 @@ final class CapturedLocals1201 {
     static boolean apply(ClassNode node, List<String> hosts, InjectionRepair.Counts counts) {
         boolean changed = false;
         for (MethodNode handler : new ArrayList<>(node.methods)) {
-            for (AnnotationNode a : InjectionRepair.injectorAnnotations(handler)) {
-                changed |= jumps(a, hosts, node.name + "." + handler.name, counts);
-                if (a.desc.endsWith("/injection/Inject;") && InjectionRepair.hasLocalsCapture(a)) changed |= locals(node, handler, a, hosts, counts);
+            List<String> hooks = InjectionRepair.hookLines(handler);
+            List<MethodNode> before = new ArrayList<>(node.methods);
+            try {
+                for (AnnotationNode a : InjectionRepair.injectorAnnotations(handler)) {
+                    changed |= jumps(a, hosts, node.name + "." + handler.name, counts);
+                    if (a.desc.endsWith("/injection/Inject;") && InjectionRepair.hasLocalsCapture(a)) changed |= locals(node, handler, a, hosts, counts);
+                }
+            } catch (RuntimeException e) {
+                changed = true;
+                InjectionRepair.dropBroken(node, handler, hooks, before, e, counts);
             }
         }
         return changed;

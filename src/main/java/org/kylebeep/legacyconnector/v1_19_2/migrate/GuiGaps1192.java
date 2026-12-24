@@ -25,9 +25,14 @@ public final class GuiGaps1192 {
 
     /**
      * Forge 43 {@code Screen.renderTooltipInternal(poseStack, components, x, y)}: drawn by {@code GuiGraphics} in 1.21.1, with the screen's font and
-     * vanilla's default placement (1.19.2's).
+     * vanilla's default placement (1.19.2's). A screen's own method of that name is asked.
      */
     public static void renderTooltipInternal(Screen screen, PoseStack poseStack, List<ClientTooltipComponent> components, int x, int y) {
+        if (!OwnTooltips1192.ask(screen, OwnTooltips1192.Shape.INTERNAL, poseStack, components, x, y)) tooltipInternalBody(screen, poseStack, components, x, y);
+    }
+
+    /** {@code super.renderTooltipInternal(poseStack, components, x, y)}; the tooltip events see no item stack here (1.21.1 keeps it in {@code GuiGraphics}). */
+    public static void tooltipInternalBody(Screen screen, PoseStack poseStack, List<ClientTooltipComponent> components, int x, int y) {
         Gui1192.graphics(poseStack).renderTooltipInternal(Minecraft.getInstance().font, components, x, y, DefaultTooltipPositioner.INSTANCE);
     }
 

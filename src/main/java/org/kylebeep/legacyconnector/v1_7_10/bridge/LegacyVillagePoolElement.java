@@ -53,6 +53,7 @@ public final class LegacyVillagePoolElement extends StructurePoolElement {
             Codec.STRING.fieldOf("village").forGetter(e -> e.village),
             BoundingBox.CODEC.listOf().optionalFieldOf("streets", List.of()).forGetter(e -> e.streets),
             BoundingBox.CODEC.listOf().optionalFieldOf("buildings", List.of()).forGetter(e -> e.buildings),
+            Codec.BOOL.optionalFieldOf("on_ground", false).forGetter(e -> e.onGround),
             projectionCodec()).apply(i, LegacyVillagePoolElement::new));
 
     public static StructurePoolElementType<LegacyVillagePoolElement> TYPE;
@@ -63,6 +64,11 @@ public final class LegacyVillagePoolElement extends StructurePoolElement {
     /** The village this piece was added to: its streets and other pieces, handed to the component as 1.7.10's component list. */
     private final List<BoundingBox> streets;
     private final List<BoundingBox> buildings;
+    /**
+     * Whether the piece's lowest row is the first free block over the ground. False for a piece saved by an older version, which put it on the
+     * top solid block and answered one more to a building that asked for the ground: a building begun in one chunk goes on like that in the next.
+     */
+    private final boolean onGround;
 
     public LegacyVillagePoolElement(String handler, String village, StructureTemplatePool.Projection projection) {
         this(handler, village, List.of(), List.of(), projection);
@@ -70,7 +76,13 @@ public final class LegacyVillagePoolElement extends StructurePoolElement {
 
     public LegacyVillagePoolElement(String handler, String village, List<BoundingBox> streets, List<BoundingBox> buildings,
             StructureTemplatePool.Projection projection) {
+        this(handler, village, streets, buildings, true, projection);
+    }
+
+    LegacyVillagePoolElement(String handler, String village, List<BoundingBox> streets, List<BoundingBox> buildings, boolean onGround,
+            StructureTemplatePool.Projection projection) {
         super(projection);
+        this.onGround = onGround;
         this.handler = handler;
         this.village = village;
         this.streets = List.copyOf(streets);
@@ -80,6 +92,11 @@ public final class LegacyVillagePoolElement extends StructurePoolElement {
     /** This building as added to one village: the same component, knowing the village's streets and pieces. */
     public LegacyVillagePoolElement inVillage(List<BoundingBox> villageStreets, List<BoundingBox> villageBuildings) {
         return new LegacyVillagePoolElement(handler, village, villageStreets, villageBuildings, getProjection());
+    }
+
+    /** What a building whose lowest row is at this height is told when it asks for the average ground. */
+    int average(int lowestRow) {
+        return onGround ? lowestRow : lowestRow + 1;
     }
 
     /** The key a handler is saved under: its class and its component's class (one handler class may build several components). */
@@ -352,7 +369,7 @@ public final class LegacyVillagePoolElement extends StructurePoolElement {
             int ground = group.parts().get(0).getBoundingBox().minY;
             for (StructureComponent component : group.parts()) {
                 // ground level already found (no 1.7.10 averaging)
-                if (component instanceof StructureVillagePieces.Village v) v.mcc$setGroundLevel(ground);
+                if (component instanceof StructureVillagePieces.Village v) v.mcc$setGroundLevel(ground, average(ground));
                 if (!component.getBoundingBox().intersectsWith(chunk)) continue;
                 try {
                     component.addComponentParts(world, rand, chunk);

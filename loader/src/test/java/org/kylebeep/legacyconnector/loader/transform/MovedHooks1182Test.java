@@ -1054,4 +1054,110 @@ class MovedHooks1182Test implements Opcodes {
         assertTrue(calls(h).contains("asLegacySource"));
         assertEquals(0, PackSourceCasts1192.apply(n));
     }
+
+    private static void shadow(ClassNode n, String name, String desc) {
+        n.visitField(ACC_PRIVATE, name, desc, null, null).visitAnnotation("Lorg/spongepowered/asm/mixin/Shadow;", true).visitEnd();
+    }
+
+    /** Reads the mixin's own field at the head of the handler and drops the value. */
+    private static void read(ClassNode n, MethodNode m, String name, String desc) {
+        var l = new org.objectweb.asm.tree.InsnList();
+        l.add(new VarInsnNode(ALOAD, 0));
+        l.add(new org.objectweb.asm.tree.FieldInsnNode(GETFIELD, n.name, name, desc));
+        l.add(new InsnNode(POP));
+        m.instructions.insert(l);
+    }
+
+    /** Farmer's Delight's canvas sign (1.18.2, 1.19.2): the stored Material of the old render, with the sign from a shadow; another hook of the class stays. */
+    @Test
+    void theStoredSignTextureIsHookedWhereItIsStoredNow() {
+        String screen = "net/minecraft/client/gui/screens/inventory/SignEditScreen", material = "Lnet/minecraft/client/resources/model/Material;";
+        String sign = "Lnet/minecraft/world/level/block/entity/SignBlockEntity;";
+        ClassNode n = mixin(screen);
+        shadow(n, "sign", sign);
+        MethodNode h = handler(n, "(" + material + ")" + material, MODIFY_VARIABLE, "render", at("STORE", null));
+        read(n, h, "sign", sign);
+        handler(n, "(" + CI + ")V", INJECT, "init", at("RETURN", null)).name = "other";
+        MethodNode moved = moved(n);
+        assertTrue(selector(moved).startsWith("renderSignBackground"), selector(moved));
+        assertEquals(List.of(screen), Mixin1201.targetsOf(n));
+        assertEquals("net/minecraft/client/gui/screens/inventory/AbstractSignEditScreen", ((org.objectweb.asm.tree.FieldInsnNode) moved.instructions.get(1)).owner);
+        assertTrue(selector(n.methods.stream().filter(m -> m.name.equals("other")).findFirst().orElseThrow()).startsWith("init"));
+        // a local of another type is none of the row's: that hook is not moved
+        ClassNode other = mixin(screen);
+        handler(other, "(I)I", MODIFY_VARIABLE, "render", at("STORE", null));
+        assertEquals(0, Mixin1201.moveWithin(other, new Mixin1201.Stats(), Map.of()));
+    }
+
+    /** Forbidden Arcanus 1.18.2 frames a tooltip and keeps it on the screen: its hook reads the screen's size, which GuiGraphics gives by a method. */
+    @Test
+    void aMovedTooltipHookReadsTheWindowsSize() {
+        String pose = "Lcom/mojang/blaze3d/vertex/PoseStack;";
+        ClassNode n = mixin("net/minecraft/client/gui/screens/Screen");
+        shadow(n, "width", "I");
+        shadow(n, "height", "I");
+        MethodNode h = handler(n, "(" + pose + "Ljava/util/List;II" + CI + ")V", INJECT, "renderTooltipInternal", at("INVOKE", pose + "popPose()V"));
+        read(n, h, "width", "I");
+        read(n, h, "height", "I");
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.get(), st);
+        assertEquals(List.of(), List.copyOf(st.dropped), String.valueOf(st.repair.notes));
+        assertEquals(1, st.addedNodes.size(), String.valueOf(st.repair.notes));
+        ClassNode copy = st.addedNodes.get(0);
+        assertEquals(List.of("net/minecraft/client/gui/GuiGraphics"), Mixin1201.targetsOf(copy));
+        List<String> asked = new ArrayList<>();
+        for (MethodNode m : copy.methods) for (var in : m.instructions) {
+            if (in instanceof org.objectweb.asm.tree.MethodInsnNode c && c.name.startsWith("gui")) asked.add(c.name + c.desc);
+            assertTrue(!(in instanceof org.objectweb.asm.tree.FieldInsnNode), "no field is read any more");
+        }
+        String desc = "(Lnet/minecraft/client/gui/GuiGraphics;)I";
+        assertEquals(List.of("guiHeight" + desc, "guiWidth" + desc), asked);
+    }
+
+    /** Oh The Biomes You'll Go 1.18.2 checks its configs before a world opens, and opens it through a shadow of the method it hooks. */
+    @Test
+    void theHookBeforeAWorldOpensStaysOnThePutBackMethod() {
+        String dialog = "org/kylebeep/legacyconnector/v1_18_2/client/ExperimentalDialogType1182", args = "Ljava/lang/String;Ljava/util/function/Function;Ljava/util/function/Function;ZL" + dialog + ";Z";
+        assertEquals(dialog, Mc1201Tables.forSource("1.18.2").classes.get("net/minecraft/client/Minecraft$ExperimentalDialogType"));
+        assertEquals(dialog, Mc1201Tables.forSource("1.16.5").classes.get("net/minecraft/client/Minecraft$ExperimentalDialogType"));
+        ClassNode n = mixin("net/minecraft/client/Minecraft");
+        n.access |= ACC_ABSTRACT;
+        MethodNode shadow = new MethodNode(ACC_PROTECTED | ACC_ABSTRACT, "doLoadLevel", "(" + args + ")V", null, null);
+        shadow.visibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/Shadow;")));
+        n.methods.add(shadow);
+        handler(n, "(" + args + CI + ")V", INJECT, "doLoadLevel", at("HEAD", null), "remap", false);
+        MethodNode m = moved(n);
+        assertTrue(selector(m).startsWith("doLoadLevel"), selector(m));
+        assertEquals("(" + args + CI + ")V", m.desc);
+        assertTrue(n.methods.stream().anyMatch(s -> s.name.equals("doLoadLevel") && s.desc.equals("(" + args + ")V")));
+        assertEquals("private", org.kylebeep.legacyconnector.loader.transform.mixin1201.TargetRemap.emulatedAccess("net/minecraft/client/Minecraft", "doLoadLevel", "(" + args + ")V"));
+    }
+
+    /** TipTheScales 1.18.2: the display is resized when the GUI scale's slider is let go, and the screen's own resizing does nothing. */
+    @Test
+    void theVideoScreensOwnResizingIsHookedWhereItWas() {
+        String screen = "net/minecraft/client/gui/screens/options/VideoSettingsScreen", client = "Lnet/minecraft/client/Minecraft;";
+        ClassNode n = mixin(screen);
+        handler(n, "(DDI" + CIR + ")V", INJECT, "mouseReleased", at("HEAD", null));
+        assertTrue(selector(moved(n)).startsWith("mouseReleased"));
+        for (String method : List.of("mouseClicked", "mouseReleased")) {
+            n = mixin(screen);
+            handler(n, "(" + client + ")V", REDIRECT, method, at("INVOKE", client + "resizeDisplay()V"));
+            MethodNode m = moved(n);
+            assertTrue(selector(m).startsWith(method.equals("mouseClicked") ? "lc$clickResize" : "mouseReleased"), selector(m));
+            assertEquals(client + "resizeDisplay()V", value(where(m), "target"));
+        }
+        n = mixin(screen);
+        handler(n, "(" + CI + ")V", INJECT, "init", at("HEAD", null));
+        assertTrue(selector(moved(n)).startsWith("init"));
+    }
+
+    /** Applied Energistics 2 1.18.2 answers that a world with its dimension is no experimental one. */
+    @Test
+    void theHookOfTheWorldSettingsStabilityStays() {
+        ClassNode n = mixin("net/minecraft/world/level/levelgen/WorldGenSettings");
+        handler(n, "(" + CIR + ")V", INJECT, "stable", at("HEAD", null), "cancellable", true);
+        assertTrue(selector(moved(n)).startsWith("stable"));
+        assertEquals(List.of("net/minecraft/world/level/levelgen/WorldGenSettings"), Mixin1201.targetsOf(n));
+    }
 }

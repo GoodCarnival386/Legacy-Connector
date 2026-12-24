@@ -46,9 +46,9 @@ public final class ChatListeners164 {
         if (FMLEnvironment.dist != null && FMLEnvironment.dist.isClient()) ChatListenersClient164.listen();
     }
 
-    /** The text of a chat event as the game goes on with it: a listener's, else what the player typed. */
+    /** The words of a chat event as the game goes on with them: a listener's or another mod's, else what the player typed. */
     public static String text(ServerChatEvent e) {
-        return LISTENERS.isEmpty() ? e.getRawText() : e.getMessage().getString();
+        return e.getMessage().getString();
     }
 
     private static void onChat(ServerChatEvent e) {

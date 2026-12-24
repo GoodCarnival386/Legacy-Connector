@@ -66,13 +66,13 @@ public class EntityOcelot extends EntityTameable {
     }
 
     @Override
-    protected void writeEntityToNBT(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
+    public void writeEntityToNBT(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
         super.writeEntityToNBT(tag);
         tag.setInteger("CatType", getTameSkin());
     }
 
     @Override
-    protected void readEntityFromNBT(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
+    public void readEntityFromNBT(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
         super.readEntityFromNBT(tag);
         setTameSkin(tag.getInteger("CatType"));
     }

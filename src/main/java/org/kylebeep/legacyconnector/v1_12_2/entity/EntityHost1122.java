@@ -480,6 +480,18 @@ public class EntityHost1122 extends net.minecraft.world.entity.Entity implements
         if (!HostForwards1122.removePassenger(legacy, passenger) || HostForwards1122.leftOver(this, passenger)) super.removePassenger(passenger);
     }
 
+    /** {@code doBlockCollisions}: the blocks the entity stands in; a mod's own method answers in place of the modern one. */
+    @Override
+    protected void checkInsideBlocks() {
+        if (!HostForwards1122.blockCollisions(legacy)) super.checkInsideBlocks();
+    }
+
+    /** {@code applyOrientationToEntity}: a rider turned its view. */
+    @Override
+    public void onPassengerTurned(net.minecraft.world.entity.Entity passenger) {
+        if (!HostForwards1122.riderTurned(legacy, passenger)) super.onPassengerTurned(passenger);
+    }
+
     @Override
     public boolean canRiderInteract() {
         Boolean interact = HostForwards1122.riderInteract(legacy);

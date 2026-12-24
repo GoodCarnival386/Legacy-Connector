@@ -23,7 +23,8 @@ import org.kylebeep.legacyconnector.loader.mapping.SrgMojangTable;
  * inspector asks this class last, and it changes their answer only when
  * <ul>
  *   <li>the chosen version's table lacks ids the jar uses and another version's table has them all: two ids, or one of at least
- *       {@link Mc1182Jars#SOLE_ID_CONTEXT} (one alone may be a name in a string), or</li>
+ *       {@link Mc1182Jars#SOLE_ID_CONTEXT} (one alone may be a name in a string) unless the file name names the chosen version, or</li>
+ *   <li>the Forge or loader bound is above every release of the chosen version, and another version's table has them all, or</li>
  *   <li>the tables of both have them all, the metadata and the classes allow both, and the file name or else the folder ({@code mods/1.17.1/}) names the
  *       other one, or</li>
  *   <li>no table has them all (code for several versions) and no range is declared: the file name, or else the folder, names a version that has nine
@@ -76,7 +77,9 @@ final class SrgIdVersion {
     static Found better(ZipFile zip, Path path, LegacyVersion chosen, String mc, int forgeMajor) throws IOException {
         if (chosen != LegacyVersion.V1_16_5 && !VERSIONS.contains(chosen)) return null;   // 1.15.2 and older jars: func_ ids, their own detectors
         boolean wide = mc == null || mc.isBlank() || mc.strip().equals("*") || mc.contains("${");
-        if (!wide && chosen != LegacyVersion.V1_16_5 && namesOnly(mc, chosen)) return null;
+        // a version without brackets is a wish in Maven's syntax: Forge loaded the jar on any version, so the ids answer; it only breaks ties
+        boolean wish = !wide && mc.indexOf('[') < 0 && mc.indexOf('(') < 0;
+        if (!wide && !wish && chosen != LegacyVersion.V1_16_5 && namesOnly(mc, chosen)) return null;
         Set<String> ids = new TreeSet<>();
         boolean older = ids(zip, ids);
         if (ids.isEmpty()) return null;
@@ -91,11 +94,17 @@ final class SrgIdVersion {
             if (missing(v, ids, few + 1).size() > few) return null;
             return new Found(v, (v == name ? "the file name names it" : "the file is in mods/" + v.id() + "/") + " and it has most of the " + ids.size() + " SRG ids, code for several versions");
         }
-        if (!fit.contains(chosen)) {
+        // a Forge bound above every release of the chosen version rules that out as well; not when the range is for another version altogether (1.19.4)
+        boolean refused = chosen != LegacyVersion.V1_16_5 && forgeMajor > newestForge(chosen) && (wide || VERSIONS.stream().anyMatch(v -> allows(mc, v)));
+        if (!fit.contains(chosen) || refused) {
             List<String> without = chosen == LegacyVersion.V1_16_5 ? List.copyOf(ids) : missing(chosen, ids, 2);
-            if (chosen != LegacyVersion.V1_16_5 && without.size() < 2 && ids.size() < Mc1182Jars.SOLE_ID_CONTEXT) return null;
+            if (chosen != LegacyVersion.V1_16_5 && !refused && without.size() < 2 && ids.size() < Mc1182Jars.SOLE_ID_CONTEXT) return null;
+            // one id may stand in a string: it does not outweigh a file name or a version without brackets that agrees with the detectors
+            if (chosen != LegacyVersion.V1_16_5 && !refused && without.size() < 2 && (name == chosen || wish && allows(mc, chosen))) return null;
+            // a Forge bound above every release of a version rules it out, whatever the range says and however many ids: that Forge refused the jar
+            fit.removeIf(v -> forgeMajor > newestForge(v));
             // a range or a Forge bound for later versions than these (1.19.3, 1.19.4): not one the layer takes, and no older one either
-            if (!wide && VERSIONS.stream().noneMatch(v -> allows(mc, v))) fit.removeIf(v -> forgeMajor > newestForge(v) || startsAfter(mc, v));
+            if (!wide && VERSIONS.stream().noneMatch(v -> allows(mc, v))) fit.removeIf(v -> startsAfter(mc, v));
             else if (!wide && fit.stream().anyMatch(v -> allows(mc, v))) fit.removeIf(v -> !allows(mc, v));
             if (fit.isEmpty()) return null;
             String more = "";
@@ -113,7 +122,7 @@ final class SrgIdVersion {
                 v = code.size() == 1 ? code.get(0) : code.contains(name) ? name : code.contains(folder) ? folder : packed != null ? packed : code.contains(bare) ? bare : code.get(0);
             }
             if (!enabled(v)) return null;   // that version is switched off: not hosted as another one
-            String lacks = chosen == LegacyVersion.V1_16_5 ? "names of the form " + without.get(0) : String.join(", ", without);
+            String lacks = chosen == LegacyVersion.V1_16_5 ? "names of the form " + without.get(0) : without.isEmpty() ? "Forge " + forgeMajor : String.join(", ", without);
             return new Found(v, v.id() + " has all SRG ids of its classes (" + ids.size() + ") and " + chosen.id() + " lacks " + lacks + more);
         }
         for (LegacyVersion v : new LegacyVersion[] {name, folder}) {
@@ -173,6 +182,9 @@ final class SrgIdVersion {
 
     private static boolean allows(String mc, LegacyVersion v) {
         for (int[] r : releases(v)) if (LegacyJarInspector.rangeContains(mc, r)) return true;
+        if (mc.indexOf('[') >= 0 || mc.indexOf('(') >= 0) return false;
+        // a version without brackets ("1.19.2", "1.18,1.18.2") names it, as the detectors read it
+        for (String part : mc.split(",")) for (int[] r : releases(v)) if (part.strip().equals("1." + r[1] + "." + r[2]) || r[2] == 0 && part.strip().equals("1." + r[1])) return true;
         return false;
     }
 

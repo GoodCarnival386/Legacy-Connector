@@ -56,8 +56,9 @@ cache key carries the source version.
   method was never called and its features went to the chunk's corner; not run on a server yet. `CountTopSolidDecorator`, which a mod extends, is `LegacyTopSolid1152`.
 - World generation: features, decorators, surface builders, carvers and structures built from a DFU 2 deserializer get a codec reading through it (`Worldgen1152.codec`;
   such a codec cannot write); `Feature.place` and `ConfiguredFeature.place` took an `IWorld`; the decorators 1.16 folded into composable ones (`COUNT_RANGE`, `COUNT_HEIGHTMAP`,
-  `CHANCE_RANGE`, ... with their configurations) place as 1.15 did through placement modifiers (`LegacyDecorator1152`; heights 1.15 drew with headroom above a heightmap go on
-  the surface); the ore filler enum is `RuleTest`. Biomes: `biome.addFeature(step, feature)` and `biome.getMobs(category).add(spawn)` are recorded per biome id and handed to the
+  `CHANCE_RANGE`, ... with their configurations) place as 1.15 did through placement modifiers (`LegacyDecorator1152`; since 2026-12-24 heights
+  drawn with headroom above a heightmap, `_32` and `_DOUBLE`, are drawn as they were, so most tries miss, and every kind has its own case; before, they all went on the
+  surface and such plants were far too common. Ground at 0 or below, which 1.15 did not have, is counted from the world's bottom. An unknown kind says so once in the log); the ore filler enum is `RuleTest`. Biomes: `biome.addFeature(step, feature)` and `biome.getMobs(category).add(spawn)` are recorded per biome id and handed to the
   biome by the layer's biome modifier (the native extension point); before a world, `ForgeRegistries.BIOMES`, `Registry.BIOME` and `Biomes.X` answer the game's own biomes.
   `addCarver`, `addStructureStart` and `addSpawn` in code work the same way, and the structure constants 1.15 kept in `Feature` are found there.
   Removals from biome feature lists are carried, removals from spawn lists are not. A biome a mod makes itself (`class X extends Biome` with the 1.15

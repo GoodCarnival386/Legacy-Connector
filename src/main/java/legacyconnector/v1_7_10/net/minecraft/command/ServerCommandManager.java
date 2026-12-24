@@ -2,7 +2,7 @@ package legacyconnector.v1_7_10.net.minecraft.command;
 
 import legacyconnector.v1_7_10.net.minecraft.command.server.*;
 
-public class ServerCommandManager extends CommandHandler {
+public class ServerCommandManager extends CommandHandler implements IAdminCommand {
     public ServerCommandManager() {
         super();
         mcc$views();
@@ -11,6 +11,12 @@ public class ServerCommandManager extends CommandHandler {
     public ServerCommandManager(net.minecraft.server.MinecraftServer server) {
         super(server);
         mcc$views();
+    }
+
+    /** Tells the operators about a command (mods that announce their own commands' use call it on the server's command manager). */
+    @Override
+    public void func_152372_a(ICommandSender sender, ICommand command, int flags, String message, Object[] args) {
+        CommandBase.mcc$announce(sender, command, flags, message, args);
     }
 
     /** The game's own commands, which mods look up by name or list. */

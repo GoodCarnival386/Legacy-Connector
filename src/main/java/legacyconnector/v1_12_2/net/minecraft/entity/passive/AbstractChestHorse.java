@@ -71,13 +71,13 @@ public abstract class AbstractChestHorse extends AbstractHorse {
     }
 
     @Override
-    protected void writeEntityToNBT(NBTTagCompound tag) {
+    public void writeEntityToNBT(NBTTagCompound tag) {
         super.writeEntityToNBT(tag);
         if (mcc$chested() == null) tag.setBoolean("ChestedHorse", hasChest());
     }
 
     @Override
-    protected void readEntityFromNBT(NBTTagCompound tag) {
+    public void readEntityFromNBT(NBTTagCompound tag) {
         super.readEntityFromNBT(tag);
         if (mcc$chested() == null) setChested(tag.getBoolean("ChestedHorse"));
     }

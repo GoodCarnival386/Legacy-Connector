@@ -960,3 +960,13 @@ net/minecraft/network/protocol/game/ServerboundUseItemPacket	<init>	(Lnet/minecr
 # EntityBlock.getListener(level, blockEntity) (1.17 to 1.18.2; overrides: mc-bridges.tsv): a call, and a block's super call
 net/minecraft/world/level/block/EntityBlock	getListener	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/level/block/entity/BlockEntity;)Lnet/minecraft/world/level/gameevent/GameEventListener;	org/kylebeep/legacyconnector/v1_18_2/migrate/GameEvents1182	getListener	(Lnet/minecraft/world/level/block/EntityBlock;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/level/block/entity/BlockEntity;)Lnet/minecraft/world/level/gameevent/GameEventListener;
 net/minecraft/world/level/block/EntityBlock	getListener	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/level/block/entity/BlockEntity;)Lnet/minecraft/world/level/gameevent/GameEventListener;@special	org/kylebeep/legacyconnector/v1_18_2/migrate/GameEvents1182	noListener	(Lnet/minecraft/world/level/block/EntityBlock;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/level/block/entity/BlockEntity;)Lnet/minecraft/world/level/gameevent/GameEventListener;
+# super.getRandomSlot() of a dispenser; a container minecart's loot (overrides: mc-overrides.tsv)
+net/minecraft/world/level/block/entity/DispenserBlockEntity	getRandomSlot	()I@special	=args	org/kylebeep/legacyconnector/v1_18_2/migrate/WorldMembers1182.dispenserRandom@	(Lnet/minecraft/util/RandomSource;)I
+net/minecraft/world/entity/vehicle/AbstractMinecartContainer	unpackLootTable	(Lnet/minecraft/world/entity/player/Player;)V	=	unpackChestVehicleLootTable	-
+# a plain field in 1.17 and 1.18
+net/minecraft/client/Options	$get$darkMojangStudiosBackground	()Z	org/kylebeep/legacyconnector/v1_18_2/client/Options1182	darkMojangStudiosBackground	(Lnet/minecraft/client/Options;)Z
+net/minecraft/client/Options	$set$darkMojangStudiosBackground	(Z)V	org/kylebeep/legacyconnector/v1_18_2/client/Options1182	setDarkMojangStudiosBackground	(Lnet/minecraft/client/Options;Z)V
+# Forge up to 40: asked of the effect renderer
+net/neoforged/neoforge/client/ClientHooks	shouldRender	(Lnet/minecraft/world/effect/MobEffectInstance;)Z	org/kylebeep/legacyconnector/v1_18_2/client/EffectRenderer1182	listed	(Lnet/minecraft/world/effect/MobEffectInstance;)Z
+# Properties.copy(block): the offset was no property yet (1.19.2's copy takes it)
+net/minecraft/world/level/block/state/BlockBehaviour$Properties	ofFullCopy	(Lnet/minecraft/world/level/block/state/BlockBehaviour;)Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;	org/kylebeep/legacyconnector/v1_19_2/migrate/Materials1192	copyInPlace	-

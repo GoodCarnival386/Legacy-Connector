@@ -2,14 +2,20 @@ package org.kylebeep.legacyconnector.mixin;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import java.util.function.Function;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
 import net.minecraft.client.gui.screens.worldselection.WorldOpenFlows;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.server.WorldStem;
 import net.minecraft.server.packs.repository.PackRepository;
+import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.levelgen.WorldDimensions;
+import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.storage.LevelStorageSource;
 import net.minecraft.world.level.storage.PrimaryLevelData;
+import org.kylebeep.legacyconnector.v1_18_2.client.WorldLoads1182;
 import org.kylebeep.legacyconnector.v1_20_1.migrate.ConnectionCompat;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -69,12 +75,27 @@ public abstract class WorldOpenFlowsLoadLegacy1201Mixin implements ConnectionCom
         Minecraft minecraft = Minecraft.getInstance();
         Screen message = minecraft.screen;
         this.legacyconnector$loads = false;
-        this.doLoadLevel(this.legacyconnector$lastScreen, levelId, false, true, false);
+        // 1.18.2's Minecraft.doLoadLevel first, whose hooks can also turn the question off
+        Screen lastScreen = this.legacyconnector$lastScreen;
+        WorldLoads1182.Host host = (WorldLoads1182.Host) minecraft;
+        WorldLoads1182 loads = host.legacyconnector$worldLoads();
+        if (loads.pass(host, levelId, false, asks -> this.legacyconnector$open(lastScreen, levelId, false, asks, onFail))) {
+            this.doLoadLevel(lastScreen, levelId, false, loads.asks(), false);
+        }
         if (this.legacyconnector$loads) return;
         // 1.21.1's openWorld has put its "reading world data" message up by now. In 1.20.1 only the world list did that, before it asked for the world
         // (WorldListEntry.loadWorld); every other caller kept its screen when a hook stopped the opening. A screen the hook opened stays.
         if (minecraft.screen == message && !(this.legacyconnector$lastScreen instanceof SelectWorldScreen)) minecraft.setScreen(this.legacyconnector$lastScreen);
         ci.cancel();
+    }
+
+    /** A world made without the create screen (a mod's {@code createLevel}, the demo) passed 1.18.2's method too, before its folder is made. */
+    @Inject(method = "createFreshLevel", at = @At("HEAD"), cancellable = true)
+    private void legacyconnector$passCreation(String levelId, LevelSettings settings, WorldOptions options, Function<RegistryAccess, WorldDimensions> dimensions,
+            Screen lastScreen, CallbackInfo ci) {
+        WorldLoads1182.Host host = (WorldLoads1182.Host) Minecraft.getInstance();
+        if (!host.legacyconnector$worldLoads().pass(host, levelId, true,
+                asks -> ((WorldOpenFlows) (Object) this).createFreshLevel(levelId, settings, options, dimensions, lastScreen))) ci.cancel();
     }
 
     /** Forge 1.20.1 marked the loaded world data as confirmed, which skips the question now and is saved with the world. */

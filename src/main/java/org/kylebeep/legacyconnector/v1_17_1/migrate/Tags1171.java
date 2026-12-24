@@ -399,4 +399,14 @@ public final class Tags1171 {
         return NamedTag1171.of(type == net.neoforged.neoforge.common.NeoForgeMod.LAVA_TYPE.value()
                 ? net.minecraft.tags.FluidTags.LAVA : net.minecraft.tags.FluidTags.WATER);
     }
+
+    /** {@code DiggerItem.blocks}: the tag the tool mines ({@link org.kylebeep.legacyconnector.v1_20_1.migrate.GameMembers1201#diggerBlocks}). */
+    public static Tag1171<net.minecraft.world.level.block.Block> diggerBlocks(net.minecraft.world.item.DiggerItem item) {
+        return NamedTag1171.of(org.kylebeep.legacyconnector.v1_20_1.migrate.GameMembers1201.diggerBlocks(item));
+    }
+
+    /** The block tag of an id a 1.17 object kept ({@code GeodeBlockSettings.cannotReplace}). */
+    public static TagKey<net.minecraft.world.level.block.Block> blockTag(net.minecraft.resources.ResourceLocation name) {
+        return NamedTag1171.of(Registries.BLOCK, name).key();
+    }
 }

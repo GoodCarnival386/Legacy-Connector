@@ -2,6 +2,7 @@ package org.kylebeep.legacyconnector.loader.transform;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -104,5 +105,89 @@ class ClientMemberRows1165Test implements Opcodes {
             assertEquals("GLOBE_BANNER_PATTERN", Mc1201Tables.forSource(source).members.get(ITEMS + ".GLOBE_BANNER_PATTER:*"), source);
         }
         assertEquals("FLOWERING_AZALEA_LEAVES", Mc1201Tables.forSource("1.17.1").members.get(ITEMS + ".AZALEA_LEAVES_FLOWERS:*"));
+    }
+
+    /** {@code getSaturationModifier()} kept its number up to 1.20.1; 1.21.1's saturation() is nutrition * modifier * 2. */
+    @Test
+    void theSaturationModifierIsNoAmount() {
+        String food = "net/minecraft/world/food/FoodProperties";
+        for (String source : List.of("1.16.5", "1.18.2", "1.20.1")) {
+            assertEquals(List.of("org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyFoodFields.saturationModifier(L" + food + ";)F"),
+                    migrated(source, food, "getSaturationModifier", "()F"), source);
+        }
+    }
+
+    /** The cloud's colour and the effect particles of 1.20.1. */
+    @Test
+    void theCloudTakesTheEffectParticleInItsColour() {
+        String cloud = "net/minecraft/world/entity/AreaEffectCloud", options = "Lnet/minecraft/core/particles/ParticleOptions;";
+        for (String source : List.of("1.16.5", "1.20.1")) {
+            assertEquals(List.of("org/kylebeep/legacyconnector/v1_20_1/migrate/EffectParticles1201.setCloudParticle(L" + cloud + ";" + options + ")V"),
+                    migrated(source, cloud, "setParticle", "(" + options + ")V"), source);
+        }
+    }
+
+    /** The vertical shift of a projection by width and height changed its sign in 1.17. */
+    @Test
+    void theProjectionOfTheOldVersions() {
+        String row = "org/joml/Matrix4f.orthographic(FFFF)Lorg/joml/Matrix4f;";
+        for (String source : List.of("1.14.4", "1.15.2", "1.16.5")) assertTrue(Mc1201Tables.forSource(source).calls.get(row).helper().endsWith("ClientCalls1165"), source);
+        for (String source : List.of("1.17.1", "1.19.2")) assertTrue(Mc1201Tables.forSource(source).calls.get(row).helper().endsWith("MathFacade1192"), source);
+    }
+
+    /** The calls of a mod subclass's constructor that hands all its arguments on. */
+    private static List<String> superCall(String source, String owner, String desc) throws Exception {
+        ClassNode n = new ClassNode();
+        n.version = V1_8;
+        n.access = ACC_PUBLIC;
+        n.name = "test/Sub";
+        n.superName = owner;
+        MethodNode m = new MethodNode(ACC_PUBLIC, "<init>", desc, null, null);
+        m.instructions.add(new VarInsnNode(ALOAD, 0));
+        int slot = 1;
+        for (Type a : Type.getArgumentTypes(desc)) {
+            m.instructions.add(new VarInsnNode(a.getOpcode(ILOAD), slot));
+            slot += a.getSize();
+        }
+        m.instructions.add(new MethodInsnNode(INVOKESPECIAL, owner, "<init>", desc, false));
+        m.instructions.add(new InsnNode(RETURN));
+        m.maxLocals = m.maxStack = slot;
+        n.methods.add(m);
+        Mc1201Migration.apply(n, new Mc1201Hierarchy().add(n), Mc1201Tables.forSource(source));
+        new org.objectweb.asm.tree.analysis.Analyzer<>(new org.objectweb.asm.tree.analysis.BasicVerifier()).analyze(n.name, m);
+        List<String> calls = new ArrayList<>();
+        for (AbstractInsnNode i : m.instructions) if (i instanceof MethodInsnNode c) calls.add(c.owner.substring(c.owner.lastIndexOf('/') + 1) + "." + c.name);
+        return calls;
+    }
+
+    /** Up to 1.16.5 the particle's gravity was added to its speed each tick, since 1.17 a fraction of it is taken off. */
+    @Test
+    void aParticlesGravityIsConverted() throws Exception {
+        String particle = "net/minecraft/client/particle/", start = "(Lnet/minecraft/client/multiplayer/ClientLevel;DDD";
+        String animated = start + "L" + particle + "SpriteSet;F)V", ash = start + "FFFDDDFL" + particle + "SpriteSet;FI";
+        assertEquals(List.of("Particles1165.gravity", "SimpleAnimatedParticle.<init>"), superCall("1.16.5", particle + "SimpleAnimatedParticle", animated));
+        assertEquals(List.of("Particles1165.gravity", "BaseAshSmokeParticle.<init>"), superCall("1.16.5", particle + "BaseAshSmokeParticle", ash + "DZ)V"));
+        // 1.14.4 and 1.15.2 gave it a Level (their smoke particle is another class)
+        for (String version : new String[] {"1.14.4", "1.15.2"})
+            assertEquals(List.of("Client1152.clientLevel", "Particles1165.gravity", "SimpleAnimatedParticle.<init>"),
+                    superCall(version, particle + "SimpleAnimatedParticle", animated.replace("client/multiplayer/ClientLevel", "world/level/Level")), version);
+        assertEquals(List.of("SimpleAnimatedParticle.<init>"), superCall("1.17.1", particle + "SimpleAnimatedParticle", animated));
+        assertEquals(List.of("BaseAshSmokeParticle.<init>"), superCall("1.17.1", particle + "BaseAshSmokeParticle", ash + "FZ)V"));
+        assertEquals(List.of("org/kylebeep/legacyconnector/v1_16_5/client/Particles1165.setBaseAirFriction(L" + particle + "SimpleAnimatedParticle;F)V"),
+                migrated("1.16.5", particle + "SimpleAnimatedParticle", "setBaseAirFriction", "(F)V"));
+    }
+
+    /** Forge up to 36 asked the material whether a place is empty. */
+    @Test
+    void anEmptyPlaceIsAskedByMaterial() throws Exception {
+        for (String version : new String[] {"1.14.4", "1.15.2", "1.16.5"})
+            assertEquals(List.of("org/kylebeep/legacyconnector/v1_16_5/migrate/Misc1165.isEmptyBlock(Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;)Z"),
+                    migrated(version, "net/minecraft/world/level/Level", "isEmptyBlock", "(Lnet/minecraft/core/BlockPos;)Z"), version);
+    }
+
+    @Test
+    void aModsFireballIsPlacedAfterItsSuperConstructor() throws Exception {
+        assertEquals(List.of("EntityAi1165.fireballType", "LargeFireball.<init>", "EntityAi1165.placeFireball"),
+                superCall("1.16.5", "net/minecraft/world/entity/projectile/LargeFireball", "(Lnet/minecraft/world/level/Level;DDDDDD)V"));
     }
 }

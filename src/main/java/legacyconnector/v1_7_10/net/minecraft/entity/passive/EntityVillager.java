@@ -7,7 +7,8 @@ import net.minecraft.world.entity.LivingEntity;
 import org.kylebeep.legacyconnector.v1_7_10.bridge.VillagerBridge;
 
 /** A modern villager as the 1.7.10 class: numeric professions (vanilla 0-4, mods' registered ids) and its trades. */
-public class EntityVillager extends EntityAgeable implements legacyconnector.v1_7_10.net.minecraft.entity.IMerchant {
+public class EntityVillager extends EntityAgeable implements legacyconnector.v1_7_10.net.minecraft.entity.INpc,
+        legacyconnector.v1_7_10.net.minecraft.entity.IMerchant {
     /** The trade chance curve vanilla uses when it builds trade offers (mods reflect it: FiskHeroes). */
     public static float adjustProbability(float probability) {
         float f = probability + 0.3F;
@@ -111,14 +112,31 @@ public class EntityVillager extends EntityAgeable implements legacyconnector.v1_
         if (v != null && !v.level().isClientSide()) v.updateTrades();
     }
 
+    /** A mod's villager, no view of one of the game's: its profession is in watcher slot 16, as in 1.7.10. */
+    private boolean mcc$own() {
+        return dataWatcher != null && (mcc$entity == null || mcc$hosted());
+    }
+
+    @Override
+    protected void entityInit() {
+        super.entityInit();
+        dataWatcher.addObject(16, Integer.valueOf(0));
+    }
+
+    /** The emeralds it has taken. */
+    private int wealth;
+
     public int getProfession() {
         var v = villager();
-        return v == null ? 0 : VillagerBridge.idOf(v.getVillagerData().getProfession());
+        return v == null ? mcc$own() ? dataWatcher.getWatchableObjectInt(16) : 0 : VillagerBridge.idOf(v.getVillagerData().getProfession());
     }
 
     public void setProfession(int id) {
         var v = villager();
-        if (v == null) return;
+        if (v == null) {
+            if (mcc$own()) dataWatcher.updateObject(16, Integer.valueOf(id));
+            return;
+        }
         var profession = VillagerBridge.professionOf(id);
         if (profession == null) return;
         v.setVillagerData(v.getVillagerData().setProfession(profession));
@@ -127,7 +145,7 @@ public class EntityVillager extends EntityAgeable implements legacyconnector.v1_
 
     public MerchantRecipeList getRecipes(EntityPlayer player) {
         var v = villager();
-        MerchantRecipeList list = v == null ? new MerchantRecipeList() : VillagerBridge.recipesOf(v);
+        MerchantRecipeList list = v == null ? mcc$added == null ? new MerchantRecipeList() : mcc$added : VillagerBridge.recipesOf(v);
         return org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesWorld.tradeList(list, player); // 1.7.10 coremods filtered the list per player
     }
 
@@ -256,5 +274,24 @@ public class EntityVillager extends EntityAgeable implements legacyconnector.v1_
     @Override
     protected boolean canDespawn() {
         return false;
+    }
+
+    @Override
+    public void writeEntityToNBT(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
+        super.writeEntityToNBT(tag);
+        if (mcc$keepsOwn(tag)) return;
+        tag.setInteger("Profession", getProfession());
+        tag.setInteger("Riches", wealth);
+        var offers = mcc$get$buyingList(this);
+        if (offers != null) tag.setTag("Offers", offers.getRecipiesAsTags());
+    }
+
+    @Override
+    public void readEntityFromNBT(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
+        super.readEntityFromNBT(tag);
+        if (mcc$keepsOwn(tag, "Profession")) return;
+        setProfession(tag.getInteger("Profession"));
+        wealth = tag.getInteger("Riches");
+        if (tag.hasKey("Offers", 10)) mcc$set$buyingList(this, new MerchantRecipeList(tag.getCompoundTag("Offers")));
     }
 }
