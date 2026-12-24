@@ -86,4 +86,15 @@ class ChunkLevelTagTest {
         assertEquals(5, root.getCompound("Level").getInt("xPos"));
         assertFalse(root.getCompound("Level").contains("TileEntities"), "not saved twice");
     }
+
+    /** Up to 1.15.2 a mod wrote into Level of the saving event's data and read it from the loading event's data itself. */
+    @Test
+    void aModOf1152ReadsWhatItWrote() {
+        CompoundTag root = chunk();
+        ChunkLevelTag.dataTo1152(new net.neoforged.neoforge.event.level.ChunkDataEvent.Save(null, null, root)).getCompound("Level").putInt("own", 7);
+        CompoundTag read = ChunkLevelTag.dataTo1152(new net.neoforged.neoforge.event.level.ChunkDataEvent.Load(null, root.copy(), null));
+        assertEquals(7, read.getInt("own"));
+        assertEquals(5, read.getInt("xPos"));
+        assertFalse(read.contains("Level"));
+    }
 }

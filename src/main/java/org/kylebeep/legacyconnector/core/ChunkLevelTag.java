@@ -51,4 +51,10 @@ public final class ChunkLevelTag {
         open(root);
         return root;
     }
+
+    /** The same for a mod for 1.13 to 1.15.2: Forge gave the saving event the root, but the loading one {@code Level} itself (the root since 1.16). */
+    public static CompoundTag dataTo1152(ChunkDataEvent event) {
+        CompoundTag root = data(event);
+        return event instanceof ChunkDataEvent.Load ? root.getCompound(LEVEL) : root;
+    }
 }
