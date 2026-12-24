@@ -10,6 +10,9 @@ import org.kylebeep.legacyconnector.util.LegacyCallers;
  * player played on: Forge 47.4.0's {@code PlayMessages.OpenContainer} ran on the client's work queue, whose future nobody reads, and the game's own
  * packet was logged by {@code BlockableEventLoop.doRunTask}. NeoForge 21.1 and 1.21.1 ({@code onPacketError}) disconnect instead. For the menus of mods
  * hosted in place it is as before, with a line in the log; every other menu keeps the host's answer.
+ *
+ * <p>The menu's namespace is looked up as a mod id: a hosted mod that registers its menu under a namespace that is no mod id counts as not hosted, and its
+ * failed menu still disconnects.
  */
 public final class FailedMenus1201 {
     private FailedMenus1201() {}
@@ -26,7 +29,8 @@ public final class FailedMenus1201 {
         }
         try {
             open.run();
-        } catch (RuntimeException | LinkageError e) {
+        } catch (Exception | LinkageError | AssertionError e) {
+            // doRunTask caught every Exception (a checked one a mod throws undeclared too), the unread future kept the errors as well
             org.slf4j.LoggerFactory.getLogger("LegacyConnector/Forge1201").error("The menu {} could not be opened; it stays closed, as in its version", menu, e);
         }
     }
