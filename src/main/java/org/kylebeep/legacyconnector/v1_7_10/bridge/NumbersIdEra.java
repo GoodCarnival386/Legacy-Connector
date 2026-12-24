@@ -46,9 +46,24 @@ public final class NumbersIdEra implements SavedNumbers.Lane {
 
     // ------------------------------------------------------------------ names and first numbers
 
-    /** The registered name of a block or an item, null when it has none. */
+    /**
+     * The name a block or an item has in the tables, null when it has none: its registered one. What stands for blocks or items of the modern game under a
+     * mod's name, because the mod left its copies of them out, goes by the modern one's: it is only made when it is asked for, the tables before that.
+     */
     public static String nameOf(Object o) {
-        return o instanceof Block b ? BlockBridge.nameOf(b) : ItemBridge.nameOf((Item) o);
+        if (o instanceof Block b) {
+            String name = BlockBridge.nameOf(b);
+            if (b.mcc$vanilla == null || !(b.mcc$vanilla.modern() instanceof net.minecraft.world.level.block.Block modern) || !standIn(name, b.mcc$vanilla)) return name;
+            return BlockBridge.rawLegacyBlock(modern.defaultBlockState()) == b ? BuiltInRegistries.BLOCK.getKey(modern).toString() : name;
+        }
+        Item i = (Item) o;
+        String name = ItemBridge.nameOf(i);
+        if (i == null || i.mcc$vanilla == null || !(i.mcc$vanilla.modern() instanceof net.minecraft.world.item.Item modern) || !standIn(name, i.mcc$vanilla)) return name;
+        return ItemBridge.ofCode(-(BuiltInRegistries.ITEM.getId(modern) + 1)) == i ? BuiltInRegistries.ITEM.getKey(modern).toString() : name;
+    }
+
+    private static boolean standIn(String name, VanillaInfo info) {
+        return name != null && info.legacyId() < 0 && !name.startsWith("minecraft:");
     }
 
     /**

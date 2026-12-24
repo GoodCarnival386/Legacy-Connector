@@ -91,6 +91,88 @@ class Numbers1122Test {
         assertEquals(List.of(), wrong);
     }
 
+    /** As if nobody had asked for it yet. */
+    @SuppressWarnings("unchecked")
+    private static void forget(net.minecraft.world.item.Item modern, String... names) throws Exception {
+        for (String field : new String[] {"STAND_INS", "ITEM_REVERSE"}) {
+            var f = Vanilla1122.class.getDeclaredField(field);
+            f.setAccessible(true);
+            ((Map<Object, Object>) f.get(null)).remove(modern);
+        }
+        for (String name : names) Registries1122.ITEMS.remove(new ResourceLocation("minecraft", name));
+    }
+
+    /** Whoever comes first: a stack of today's magma block, the wrapper of its item, or the old name. */
+    @Test
+    void aRenamedBlocksItemIsOneItemWithTheOldNumber() throws Exception {
+        var modern = net.minecraft.world.item.Items.MAGMA_BLOCK;
+        for (int first = 0; first < 4; first++) {
+            forget(modern, "magma", "magma_block");
+            Item item = first == 0 ? modern(modern) : first == 1 ? Vanilla1122.itemForModern(modern) : first == 2 ? Item.getItemById(213) : modern(modern);
+            if (first == 3) Vanilla1122.itemForModern(modern); // the stand-in joins the registry before the old name is asked for
+            assertEquals(213, Item.getIdFromItem(item), "first " + first);
+            assertSame(item, Item.getItemById(213), "first " + first);
+            assertSame(item, Item.getByNameOrId("minecraft:magma"), "first " + first);
+            assertSame(item, Item.getItemFromBlock(Blocks.MAGMA), "first " + first);
+            assertSame(item, modern(modern), "first " + first);
+            assertEquals(213, Item.getIdFromItem(item), "first " + first);
+        }
+    }
+
+    /** 1.12.2's snow was the block, today's is the layer. */
+    @Test
+    void anItemOfTodayDoesNotTakeTheOldNameOfAnother() throws Exception {
+        var layer = net.minecraft.world.item.Items.SNOW;
+        var block = net.minecraft.world.item.Items.SNOW_BLOCK;
+        for (int first = 0; first < 3; first++) {
+            forget(layer, "snow", "snow_layer", "snow_block");
+            forget(block);
+            Item item = first == 0 ? modern(layer) : first == 1 ? Vanilla1122.itemForModern(layer) : Item.getItemById(78);
+            assertEquals(78, Item.getIdFromItem(item), "first " + first);
+            assertSame(item, Item.getItemById(78), "first " + first);
+            Item other = Item.getItemById(80);
+            assertSame(block, other.mcc$vanillaModern, "first " + first);
+            assertEquals(80, Item.getIdFromItem(other), "first " + first);
+            assertSame(other, modern(block), "first " + first);
+        }
+    }
+
+    /** Today's melon is the block, 1.12.2's was the slice, which is there from the start. */
+    @Test
+    void theMelonBlockIsNotTheSlice() throws Exception {
+        var modern = net.minecraft.world.item.Items.MELON;
+        for (int first = 0; first < 3; first++) {
+            forget(modern, "melon_block");
+            Item item = first == 0 ? modern(modern) : first == 1 ? Vanilla1122.itemForModern(modern) : Item.getItemById(103);
+            assertEquals(103, Item.getIdFromItem(item), "first " + first);
+            assertSame(item, Item.getItemById(103), "first " + first);
+            assertSame(Items.MELON, Item.getItemById(360));
+            assertEquals(360, Item.getIdFromItem(Items.MELON));
+        }
+    }
+
+    /** Builds from before the tables counted the entries: a mod's number in their worlds stays. */
+    @Test
+    void theEntriesBeforeAModsItemAreAsMany() throws Exception {
+        var modern = net.minecraft.world.item.Items.MAGMA_BLOCK;
+        int[] more = new int[3];
+        for (int first = 0; first < 3; first++) {
+            forget(modern, "magma", "magma_block");
+            Registries1122.ITEMS.mcc$forgetEarlier();
+            int before = Registries1122.ITEMS.mcc$earlier().size();
+            if (first == 0) modern(modern); // a stand-in, one entry when its old name is asked for
+            if (first == 1) Vanilla1122.itemForModern(modern); // one, and another for the old name
+            if (first == 2) { // one, and none for the old name
+                modern(modern);
+                Vanilla1122.itemForModern(modern);
+            }
+            Item.getByNameOrId("minecraft:magma");
+            Registries1122.ITEMS.mcc$forgetEarlier();
+            more[first] = Registries1122.ITEMS.mcc$earlier().size() - before;
+        }
+        assertArrayEquals(new int[] {1, 2, 1}, more);
+    }
+
     @Test
     void everyModernOneComesBackFromItsNumber() {
         List<String> wrong = new ArrayList<>(); // all of them in one run

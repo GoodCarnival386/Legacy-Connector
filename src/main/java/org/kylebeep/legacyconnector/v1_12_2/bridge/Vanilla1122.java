@@ -159,7 +159,12 @@ public final class Vanilla1122 {
         i.mcc$modern = modern;
         i.mcc$vanillaModern = modern;
         ITEM_REVERSE.put(modern, i);
-        Registries1122.ITEMS.registerVanilla(i);
+        // the modern layer of snow is "snow", which was 1.12.2's block of it: that name stays free for the block
+        String old = oldName(modern);
+        boolean others = old != null && !old.equals(id.getPath()) && VanillaNumbers1122.ITEMS.containsKey(id.getPath())
+                && Registries1122.ITEMS.mcc$has(i.getRegistryName()) == null;
+        if (others) Registries1122.ITEMS.mcc$registerAs(old, i);
+        else Registries1122.ITEMS.registerVanilla(i);
         return i;
     }
 
@@ -178,7 +183,10 @@ public final class Vanilla1122 {
         var modern = id == null ? null : org.kylebeep.legacyconnector.core.host.HostRegistries.get(BuiltInRegistries.ITEM, id);
         // a stand-in made earlier for this modern item (a stack converted before the name was looked up) is the wrapper: one object per item
         Item stand = modern == null ? null : STAND_INS.get(modern);
-        Item i = stand != null ? stand : wrap(modern);
+        boolean its = modern != null && legacy.equals(oldName(modern));
+        // a wrapper made from the modern item without a stand-in is the one object too
+        Item wrapped = stand == null && its ? ITEM_REVERSE.get(modern) : null;
+        Item i = stand != null ? stand : wrapped != null ? wrapped : wrap(modern);
         Item existing = isVanillaSeed(modern) || isBlockPlacer(modern) || modern != null && modern == net.minecraft.world.item.Items.ENCHANTED_BOOK
                 ? ITEM_REVERSE.get(modern) : null;
         if (existing != null) return existing;
@@ -190,8 +198,35 @@ public final class Vanilla1122 {
             ITEM_REVERSE.putIfAbsent(modern, i);
             i.mcc$vanillaModern = modern;
         }
-        Registries1122.ITEMS.registerVanilla(i);
+        // Under the old name, whatever the wrapper is called. One entry as before, or a second one, where builds from before the number tables made a
+        // second object: they counted the entries (Reg.mcc$earlier).
+        if (!its || stand != null && Registries1122.ITEMS.containsValue(i)) Registries1122.ITEMS.registerVanilla(i);
+        else Registries1122.ITEMS.mcc$registerAs(legacy, i);
         return i;
+    }
+
+    private static volatile Map<net.minecraft.world.item.Item, String> oldNames;
+
+    /** The name 1.12.2 had for a modern item (magma for the magma block's; the one with the lowest number where several are one item today), null for none. */
+    static String oldName(net.minecraft.world.item.Item modern) {
+        Map<net.minecraft.world.item.Item, String> names = oldNames;
+        if (names == null) {
+            Map<net.minecraft.world.item.Item, String> all = new IdentityHashMap<>();
+            VanillaNumbers1122.ITEMS.entrySet().stream().sorted(Map.Entry.comparingByValue()).forEach(e -> {
+                var item = modernOfName(e.getKey());
+                if (item != null && item != net.minecraft.world.item.Items.AIR) all.putIfAbsent(item, e.getKey());
+            });
+            oldNames = names = all;
+        }
+        return names.get(modern);
+    }
+
+    /** The modern item {@link #itemByName} takes for a name. */
+    private static net.minecraft.world.item.Item modernOfName(String legacyPath) {
+        String field = fieldOf(legacyPath);
+        // a block's item has the block's legacy name (minecraft:double_plant)
+        ResourceLocation id = findByName(BuiltInRegistries.ITEM, field, ITEM_NAMES.getOrDefault(field, BLOCK_NAMES.getOrDefault(field, legacyPath)));
+        return id == null ? null : org.kylebeep.legacyconnector.core.host.HostRegistries.get(BuiltInRegistries.ITEM, id);
     }
 
     private static boolean isVanillaSeed(net.minecraft.world.item.Item modern) {
@@ -1026,11 +1061,9 @@ public final class Vanilla1122 {
     }
 
     public static Item itemByName(String legacyPath) {
-        String field = fieldOf(legacyPath);
-        // a block's item has the block's legacy name (minecraft:double_plant)
-        ResourceLocation modern = findByName(BuiltInRegistries.ITEM, field, ITEM_NAMES.getOrDefault(field, BLOCK_NAMES.getOrDefault(field, legacyPath)));
-        if (modern == null || org.kylebeep.legacyconnector.core.host.HostRegistries.get(BuiltInRegistries.ITEM, modern) == net.minecraft.world.item.Items.AIR && !legacyPath.equals("air")) return null;
-        return item(field);
+        var modern = modernOfName(legacyPath);
+        if (modern == null || modern == net.minecraft.world.item.Items.AIR && !legacyPath.equals("air")) return null;
+        return item(fieldOf(legacyPath));
     }
 
     /**

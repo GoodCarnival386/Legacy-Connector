@@ -450,6 +450,14 @@ public final class Registries1122 {
             valuesSnapshot = null;
         }
 
+        /** {@link #registerVanilla} under the game's name {@code path}, which need not be what the value calls itself. */
+        synchronized void mcc$registerAs(String path, V value) {
+            ResourceLocation name = new ResourceLocation("minecraft", path);
+            byName.putIfAbsent(name, value);
+            byValue.putIfAbsent(value, name);
+            valuesSnapshot = null;
+        }
+
         /** Types a registry whose entry class is synthesized: the class is looked up by its legacy name once. */
         @SuppressWarnings("unchecked")
         public void mcc$type(String legacyClass) {
@@ -652,10 +660,19 @@ public final class Registries1122 {
             ResourceLocation name = byValue.get(value);
             Integer number = name == null ? null : now != null && now.earlier.containsKey(name) ? now.earlier.get(name) : gameNumber(name);
             int place = value == null ? -1 : modernPlace(value);
+            boolean tables = now == null || now.earlier.isEmpty();
+            // in a world of an earlier build the old number may be another's: what that build had not numbered has the table's
+            if (!tables && place >= 0 && !now.earlier.containsKey(name) && !java.util.Objects.equals(name, value.getRegistryName())) number = null;
             if (number != null) {
                 // the modern game uses some of the old names for other things (its pumpkin has no face): the number is the one's that holds the name here
                 V holder = byName.get(name);
                 if (place < 0 || holder == null || holder == value || modernOf(holder) == modernOf(value)) return number;
+            }
+            if (tables && place >= 0 && value instanceof Item item) {
+                // made from the modern item and called by today's name (magma_block): the number 1.12.2 gave it as magma
+                String old = Vanilla1122.oldName((net.minecraft.world.item.Item) item.mcc$vanillaModern);
+                V holder = old == null ? null : byName.get(new ResourceLocation("minecraft", old));
+                if (old != null && (holder == null || modernOf(holder) == modernOf(value))) return game.get(old);
             }
             if (place >= 0) return now == null ? Numbers1122.MODERN + place : now.table.modern(place);
             if (name == null) return -1;

@@ -280,6 +280,28 @@ class NumbersIdEraTest {
         assertEquals(java.util.List.of(), wrong);
     }
 
+    /** Another mod asks for the concrete Et Futurum left out: then all concrete of the game is that one block, which the table only knows by the game's name. */
+    @Test
+    void whatStandsForAModsLeftOutCopiesKeepsItsNumber() throws Exception {
+        var switches = org.kylebeep.legacyconnector.core.flags.Flags.BACKPORT_COPIES;
+        try {
+            switches.set("etfuturum");
+            Block concrete = BlockBridge.byName("etfuturum:concrete");
+            assertSame(concrete, block(Blocks.LIME_CONCRETE));
+            int start = Ids.blockId(concrete);
+            var tables = lane.build(Map.of(), false);
+            lane.use(tables, true);
+            assertEquals(start, Ids.blockId(concrete), "what a mod was told while it loaded");
+            var file = saved(tables);
+            afresh();
+            lane.use(lane.build(file, false), true);
+            assertSame(concrete, Ids.block(start), "before anyone asks for it");
+            assertSame(Item.getItemFromBlock(concrete), Ids.item(start));
+        } finally {
+            switches.clear();
+        }
+    }
+
     /** The old game's stone_stairs were the cobblestone ones, today's are others: a name both have is not one thing. */
     @Test
     void aBlockOfTodayWithANameOfTheOldGameHasItsOwnNumber() throws Exception {
