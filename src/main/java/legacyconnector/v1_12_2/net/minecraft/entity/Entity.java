@@ -20,7 +20,8 @@ import org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122;
  * behaviour. Exact vanilla classes a mod constructs ({@code new EntityItem(world, x, y, z, stack)}) are views of a new modern entity
  * of that type.</p>
  */
-public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.command.ICommandSender, ICapabilityProvider {
+public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.command.ICommandSender,
+        legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.ICapabilitySerializable<NBTTagCompound> {
     /** Vanilla's shared data keys (ids 0-5); their values are the modern entity's, see {@link org.kylebeep.legacyconnector.v1_12_2.entity.VanillaDataKey1122}. */
     public static final legacyconnector.v1_12_2.net.minecraft.network.datasync.DataParameter<Byte> FLAGS = org.kylebeep.legacyconnector.v1_12_2.entity.VanillaDataKey1122.of(0,
             legacyconnector.v1_12_2.net.minecraft.network.datasync.DataSerializers.BYTE, Entity.class, (byte) 0, e -> {
@@ -1260,6 +1261,7 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     }
 
     /** Forge: the entity as NBT (with its id). */
+    @Override
     public NBTTagCompound serializeNBT() {
         NBTTagCompound tag = new NBTTagCompound();
         String id = getEntityString();
@@ -1267,6 +1269,7 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         return writeToNBT(tag);
     }
 
+    @Override
     public void deserializeNBT(NBTTagCompound tag) {
         readFromNBT(tag);
     }

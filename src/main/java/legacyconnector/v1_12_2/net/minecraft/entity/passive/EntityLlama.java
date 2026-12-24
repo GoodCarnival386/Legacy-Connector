@@ -15,7 +15,7 @@ import legacyconnector.v1_12_2.net.minecraft.world.World;
 import net.minecraft.sounds.SoundEvents;
 
 /** 1.12.2 llama: variant (coat), strength (inventory size), spit attack, carpet decoration. */
-public class EntityLlama extends AbstractChestHorse {
+public class EntityLlama extends AbstractChestHorse implements legacyconnector.v1_12_2.net.minecraft.entity.IRangedAttackMob {
     public EntityLlama(World world) {
         super(world);
         setSize(1.3964844F, 1.6F);
@@ -128,6 +128,37 @@ public class EntityLlama extends AbstractChestHorse {
     public boolean hasColor() {
         return getColor() != null;
     }
+
+    @Override
+    public void attackEntityWithRangedAttack(legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase target, float distanceFactor) {
+        spit(target);
+    }
+
+    @Override
+    public void setSwingingArms(boolean swingingArms) {
+    }
+
+    private void spit(legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase target) {
+        var l = mcc$self();
+        if (l != null && !mcc$hosted()) {
+            // the game's own llama spits the same way and remembers that it did
+            if (target.mcc$entity instanceof net.minecraft.world.entity.LivingEntity modern) l.performRangedAttack(modern, 1.0F);
+            return;
+        }
+        World world = mcc$get$world(this);
+        var spit = new legacyconnector.v1_12_2.net.minecraft.entity.projectile.EntityLlamaSpit(world, this);
+        double dx = mcc$get$posX(target) - mcc$get$posX(this);
+        double dy = target.getEntityBoundingBox().minY + mcc$get$height(target) / 3.0F - mcc$get$posY(spit);
+        double dz = mcc$get$posZ(target) - mcc$get$posZ(this);
+        float up = legacyconnector.v1_12_2.net.minecraft.util.math.MathHelper.sqrt(dx * dx + dz * dz) * 0.2F;
+        spit.shoot(dx, dy + up, dz, 1.5F, 10.0F);
+        world.playSound(null, mcc$get$posX(this), mcc$get$posY(this), mcc$get$posZ(this), legacyconnector.v1_12_2.net.minecraft.init.SoundEvents.ENTITY_LLAMA_SPIT, getSoundCategory(), 1.0F,
+                1.0F + (rand.nextFloat() - rand.nextFloat()) * 0.2F);
+        world.spawnEntity(spit);
+        didSpit = true;
+    }
+
+    private boolean didSpit;
 
     @Override
     protected ResourceLocation getLootTable() {
