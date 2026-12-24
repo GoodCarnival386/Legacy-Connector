@@ -47,12 +47,20 @@ public class EntityMooshroom extends EntityCow implements legacyconnector.v1_12_
         setDead();
         World w = mcc$get$world(this);
         if (w != null && !w.isRemote) {
+            if (w instanceof legacyconnector.v1_12_2.net.minecraft.world.WorldServer server) {
+                server.spawnParticle(legacyconnector.v1_12_2.net.minecraft.util.EnumParticleTypes.EXPLOSION_LARGE, false, mcc$get$posX(this),
+                        mcc$get$posY(this) + mcc$get$height(this) / 2.0F, mcc$get$posZ(this), 1, 0.0D, 0.0D, 0.0D, 0.0D);
+            }
             EntityCow cow = new EntityCow(w);
             cow.setLocationAndAngles(mcc$get$posX(this), mcc$get$posY(this), mcc$get$posZ(this), mcc$get$rotationYaw(this), mcc$get$rotationPitch(this));
+            cow.setHealth(getHealth());
+            mcc$set$renderYawOffset(cow, mcc$get$renderYawOffset(this));
+            if (hasCustomName()) cow.setCustomNameTag(getCustomNameTag());
             w.spawnEntity(cow);
         }
         java.util.List<legacyconnector.v1_12_2.net.minecraft.item.ItemStack> out = new java.util.ArrayList<>();
         for (int i = 0; i < 5; i++) out.add(new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(legacyconnector.v1_12_2.net.minecraft.init.Blocks.RED_MUSHROOM));
+        playSound(legacyconnector.v1_12_2.net.minecraft.init.SoundEvents.ENTITY_MOOSHROOM_SHEAR, 1.0F, 1.0F);
         return out;
     }
 

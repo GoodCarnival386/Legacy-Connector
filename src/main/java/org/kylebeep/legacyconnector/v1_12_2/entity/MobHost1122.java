@@ -1257,7 +1257,13 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
         if (legacy != null && !(legacy instanceof EntityLiving)) return HookState1122.interact(legacy, player, hand, level().isClientSide());
         if (!(legacy instanceof EntityLiving l) || !(EntityBridge1122.wrap(player) instanceof EntityPlayer p)) return InteractionResult.PASS;
         try {
-            return l.mcc$processInteract(p, HookState1122.hand(hand)) ? InteractionResult.sidedSuccess(level().isClientSide()) : InteractionResult.PASS;
+            if (l.mcc$processInteract(p, HookState1122.hand(hand))) return InteractionResult.sidedSuccess(level().isClientSide());
+            // the game's own shears know NeoForge's IShearable only (a mod's shears are asked by the game after this)
+            if (l instanceof legacyconnector.v1_12_2.net.minecraftforge.common.IShearable && player.getItemInHand(hand).getItem() instanceof net.minecraft.world.item.ShearsItem
+                    && legacyconnector.v1_12_2.net.minecraft.item.ItemShears.mcc$shear(player.isCreative() ? p.getHeldItem(HookState1122.hand(hand)).copy() : p.getHeldItem(HookState1122.hand(hand)), l)) {
+                return InteractionResult.SUCCESS;
+            }
+            return InteractionResult.PASS;
         } finally {
             LiveStacks1122.flushAll();
         }

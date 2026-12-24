@@ -208,6 +208,7 @@ public class EntitySheep extends EntityAnimal implements legacyconnector.v1_12_2
         for (int i = 0; i < count; i++) {
             out.add(new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(legacyconnector.v1_12_2.net.minecraft.init.Blocks.WOOL, 1, getFleeceColor().getMetadata()));
         }
+        playSound(legacyconnector.v1_12_2.net.minecraft.init.SoundEvents.ENTITY_SHEEP_SHEAR, 1.0F, 1.0F);
         return out;
     }
 

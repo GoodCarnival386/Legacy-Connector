@@ -832,8 +832,9 @@ public final class EventBridge1710 {
                         var modern = s == null ? net.minecraft.world.item.ItemStack.EMPTY : s.mcc$modern();
                         if (modern.isEmpty()) continue;
                         var drop = new net.minecraft.world.entity.item.ItemEntity(e.getLevel(), target.getX(), target.getY() + 1.0D, target.getZ(), modern);
-                        drop.setDeltaMovement((e.getLevel().random.nextFloat() - e.getLevel().random.nextFloat()) * 0.1F, e.getLevel().random.nextFloat() * 0.05F,
-                                (e.getLevel().random.nextFloat() - e.getLevel().random.nextFloat()) * 0.1F);
+                        drop.setDeltaMovement(drop.getDeltaMovement().add((e.getLevel().random.nextFloat() - e.getLevel().random.nextFloat()) * 0.1F, e.getLevel().random.nextFloat() * 0.05F,
+                                (e.getLevel().random.nextFloat() - e.getLevel().random.nextFloat()) * 0.1F));
+                        drop.setDefaultPickUpDelay();
                         e.getLevel().addFreshEntity(drop);
                     }
                 }
