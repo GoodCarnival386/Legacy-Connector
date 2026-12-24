@@ -46,6 +46,7 @@ class StackCaps1122Test {
     }
 
     private static final class Held implements ICapabilitySerializable<NBTTagInt> {
+        static boolean broken;
         int number;
 
         @Override
@@ -66,6 +67,10 @@ class StackCaps1122Test {
 
         @Override
         public void deserializeNBT(NBTTagInt nbt) {
+            if (broken) {
+                number = 1; // read in part
+                throw new IllegalStateException("a slot that is not there any more");
+            }
             number = nbt.getInt();
         }
     }
@@ -263,5 +268,31 @@ class StackCaps1122Test {
         assertEquals(3, held(stack).number);
         stack.setItem(new Bag());
         assertEquals(0, held(stack).number);
+    }
+
+    /** Forge let the exception out and nothing was written over the saved contents; here the stack lives on and must not lose them. */
+    @Test
+    void whatAProviderCannotReadStays() {
+        var full = modern(12);
+        LegacyStackData.keep(full);
+        var type = LegacyStackData.capsType();
+        var before = full.get(type).copy();
+        Held.broken = true;
+        try {
+            var loaded = full.copy(); // the game's own copy: no provider yet
+            assertEquals(1, number(loaded), "asked, and failed");
+            var again = copy(loaded);
+            assertEquals(before, loaded.get(type));
+            assertEquals(before, again.get(type));
+            ItemStack old = Stacks1122.fromModern(loaded);
+            assertEquals(12, old.writeToNBT(new NBTTagCompound()).getCompoundTag("ForgeCaps").getInteger("Parent"));
+            assertEquals(12, old.copy().writeToNBT(new NBTTagCompound()).getCompoundTag("ForgeCaps").getInteger("Parent"));
+            held(Stacks1122.fromModern(loaded)).number = 5; // something new was put in
+            LegacyStackData.keep(loaded);
+            assertEquals(5, loaded.get(type).getInt("Parent"));
+        } finally {
+            Held.broken = false;
+        }
+        assertEquals(12, number(full.copy()), "readable again in another version of the mod");
     }
 }

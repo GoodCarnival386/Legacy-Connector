@@ -1050,11 +1050,8 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
                 if (!attached.isEmpty() || provider instanceof legacyconnector.v1_12_2.net.minecraftforge.common.util.INBTSerializable<?>) {
                     var d = new legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.CapabilityDispatcher(attached, provider);
                     if (capNbt != null) {
-                        try {
-                            d.deserializeNBT(capNbt);
-                        } catch (RuntimeException | LinkageError e) {
-                            mcc$capsFailed(item.getRegistryName(), e); // the capabilities keep their defaults
-                        }
+                        Throwable failed = d.mcc$load(capNbt);
+                        if (failed != null) mcc$capsFailed(item.getRegistryName(), failed);
                     }
                     provider = d;
                 }
