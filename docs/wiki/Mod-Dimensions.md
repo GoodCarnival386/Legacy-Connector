@@ -261,7 +261,8 @@ it next (a portal, a command, a modern mod) gets it made again, with everything 
 **A mod may then delete the dimension.** Some mods reset the End or the Nether: they have it unloaded and delete `DIM1` or `DIM-1`, with everything
 that was built there. With `legacy.unloadGameDimensions = true` that works as it did, and it cannot be undone. `core/DimensionFolders` stands in for the
 file calls these mods use: the folder is moved aside in one step and deleted then, so a failure leaves all of the old chunks; it goes only if a mod had
-that dimension unloaded in this session and nobody is inside. After the End is gone its dragon fight starts fresh. A mod that only unloads loses nothing.
+that dimension unloaded in this session and nobody is inside. An End reset that got stuck under an older version of the layer stays stopped when the
+world is opened, and operators are told to hold the ritual again. After the End is gone its dragon fight starts fresh. A mod that only unloads loses nothing.
 With `false` nothing is unloaded or deleted, and the log says so once per dimension.
 
 ## A replaced End

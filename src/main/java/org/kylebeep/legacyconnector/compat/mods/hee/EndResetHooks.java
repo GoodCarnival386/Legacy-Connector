@@ -20,8 +20,8 @@ import org.slf4j.LoggerFactory;
 public final class EndResetHooks {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/Dimensions");
     private static final String OFF = "The End is not reset: legacy.unloadGameDimensions is off in config/legacyconnector.properties.";
-    private static final String HELD = "An End reset begun with an older Legacy Connector never finished. It is not continued by itself, because it "
-            + "deletes everything in the End, also what was built there since. To reset the End, hold the temple ritual again.";
+    private static final String HELD = "An End reset begun with an older Legacy Connector never finished in this world. It stays stopped: the End must not be "
+            + "deleted just because the world was opened. To reset the End, hold the temple ritual again.";
     private static Class<?> events;
     private static boolean held;
 
