@@ -30,11 +30,11 @@ class Monsters1122Test {
     }
 
     private static List<Integer> tasks(EntityLiving mob) {
-        return mob.tasks.taskEntries.stream().map(e -> e.priority).sorted().toList();
+        return legacyconnector.v1_12_2.net.minecraft.entity.ai.EntityAITasks.mcc$get$taskEntries(mob.tasks).stream().map(e -> e.priority).sorted().toList();
     }
 
     private static List<Integer> targets(EntityLiving mob) {
-        return mob.targetTasks.taskEntries.stream().map(e -> e.priority).sorted().toList();
+        return legacyconnector.v1_12_2.net.minecraft.entity.ai.EntityAITasks.mcc$get$taskEntries(mob.targetTasks).stream().map(e -> e.priority).sorted().toList();
     }
 
     /** The host asks what the game's class declares, a mod's own method first, and nothing for a mob that extends none of them. */
@@ -96,12 +96,12 @@ class Monsters1122Test {
     @Test
     void onlyChosenZombiesBreakDoors() throws ReflectiveOperationException {
         var zombie = HostedMob1122.of(Monsters1122.Zombie.class);
-        assertTrue(zombie.tasks.taskEntries.stream().noneMatch(e -> e.action instanceof EntityAIBreakDoor));
+        assertTrue(legacyconnector.v1_12_2.net.minecraft.entity.ai.EntityAITasks.mcc$get$taskEntries(zombie.tasks).stream().noneMatch(e -> e.action instanceof EntityAIBreakDoor));
         zombie.setBreakDoorsAItask(true);
         zombie.setBreakDoorsAItask(true);
-        assertEquals(1, zombie.tasks.taskEntries.stream().filter(e -> e.priority == 1 && e.action instanceof EntityAIBreakDoor).count());
+        assertEquals(1, legacyconnector.v1_12_2.net.minecraft.entity.ai.EntityAITasks.mcc$get$taskEntries(zombie.tasks).stream().filter(e -> e.priority == 1 && e.action instanceof EntityAIBreakDoor).count());
         zombie.setBreakDoorsAItask(false);
-        assertTrue(zombie.tasks.taskEntries.stream().noneMatch(e -> e.action instanceof EntityAIBreakDoor));
+        assertTrue(legacyconnector.v1_12_2.net.minecraft.entity.ai.EntityAITasks.mcc$get$taskEntries(zombie.tasks).stream().noneMatch(e -> e.action instanceof EntityAIBreakDoor));
     }
 
     @Test
@@ -158,10 +158,67 @@ class Monsters1122Test {
 
     @Test
     void aWitchHardlyFeelsMagic() throws ReflectiveOperationException {
-        var witch = HostedMob1122.of(Monsters1122.Witch.class);
+        var witch = HostedMob1122.in(Monsters1122.Witch.class, org.kylebeep.legacyconnector.BlocksLevel.of(java.util.Map.of()).withWorldData().withDamage());
         assertEquals(1.5F, witch.applyPotionDamageCalculations(DamageSource.MAGIC, 10.0F), 1.0E-5F);
         assertFalse(witch.isDrinkingPotion());
         witch.setDrinkingPotion(true);
         assertTrue(witch.isDrinkingPotion());
+    }
+
+    @Test
+    void aWitherOfAMod() throws ReflectiveOperationException {
+        var wither = HostedMob1122.of(Monsters1122.Wither.class);
+        assertEquals(List.of(0, 1, 2, 5, 6, 7), tasks(wither));
+        assertEquals(List.of(1, 2), targets(wither));
+        assertEquals(50, wither.points());
+        assertEquals(300.0F, wither.getMaxHealth());
+        assertFalse(wither.isNonBoss());
+
+        wither.ignite();
+        assertEquals(220, wither.getInvulTime());
+        assertEquals(100.0F, wither.getHealth());
+        assertFalse(wither.attackEntityFrom(DamageSource.GENERIC, 5.0F), "nothing hurts it while it charges");
+        assertEquals(100.0F, wither.getHealth());
+        assertTrue(wither.isArmored(), "under half its health");
+        wither.setInvulTime(0);
+        assertFalse(wither.attackEntityFrom(DamageSource.DROWN, 5.0F));
+        wither.updateWatchedTargetId(1, 77);
+        assertEquals(77, wither.getWatchedTargetId(1));
+        assertEquals(0, wither.getWatchedTargetId(2));
+    }
+
+    @Test
+    void aVexOfAMod() throws ReflectiveOperationException {
+        var vex = HostedMob1122.of(Monsters1122.Vex.class);
+        assertEquals(List.of(0, 4, 8, 9, 10), tasks(vex));
+        assertEquals(List.of(1, 2, 3), targets(vex));
+        assertEquals(3, vex.points());
+        assertNotSame(EntityMoveHelper.class, vex.getMoveHelper().getClass(), "it flies by its own helper");
+        assertFalse(vex.isCharging());
+        vex.setCharging(true);
+        assertTrue(vex.isCharging());
+    }
+
+    @Test
+    void aVindicatorNamedJohnny() throws ReflectiveOperationException {
+        var vindicator = HostedMob1122.of(Monsters1122.Vindicator.class);
+        assertEquals(List.of(0, 4, 8, 9, 10), tasks(vindicator));
+        assertEquals(List.of(1, 2, 3, 3, 4), targets(vindicator));
+    }
+
+    /** A weakened zombie villager is cured by a golden apple; the time runs down to a villager. */
+    @Test
+    void aZombieVillagerOfAModIsCured() throws ReflectiveOperationException {
+        var zombie = HostedMob1122.of(Monsters1122.ZombieVillager.class);
+        assertTrue(zombie.getSkullDrop().isEmpty());
+        assertFalse(zombie.isConverting());
+        var starter = new java.util.UUID(1, 2);
+        zombie.mcc$startConverting(starter, 3600);
+        assertTrue(zombie.isConverting());
+        assertEquals(3600, legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityZombieVillager.mcc$get$conversionTime(zombie));
+        assertEquals(starter, legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityZombieVillager.mcc$get$converstionStarter(zombie));
+        var tag = new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound();
+        zombie.writeEntityToNBT(tag);
+        assertEquals(3600, tag.getInteger("ConversionTime"));
     }
 }

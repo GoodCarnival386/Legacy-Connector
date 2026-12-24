@@ -27,7 +27,7 @@ public class EntityAIHarvestFarmland extends EntityAIMoveToBlock {
     public boolean shouldExecute() {
         if (runDelay <= 0) {
             var world = Entity.mcc$get$world(villager);
-            if (world == null || !world.getGameRules().getBoolean("mobGriefing")) return false;
+            if (world == null || !legacyconnector.v1_12_2.net.minecraftforge.event.ForgeEventFactory.getMobGriefingEvent(world, villager)) return false;
             currentTask = -1;
             hasFarmItem = villager.isFarmItemInInventory();
             wantsToReapStuff = villager.wantsMoreFood();
@@ -62,11 +62,16 @@ public class EntityAIHarvestFarmland extends EntityAIMoveToBlock {
                 InventoryBasic inv = villager.getVillagerInventory();
                 for (int i = 0; i < inv.getSizeInventory(); ++i) {
                     ItemStack stack = inv.getStackInSlot(i);
-                    if (stack.isEmpty() || !(stack.getItem().mcc$modern instanceof net.minecraft.world.item.BlockItem b)
-                            || !(b.getBlock() instanceof net.minecraft.world.level.block.CropBlock crop)) {
+                    if (stack.isEmpty()) continue;
+                    if (stack.getItem().mcc$modern instanceof net.minecraft.world.item.BlockItem b
+                            && b.getBlock() instanceof net.minecraft.world.level.block.CropBlock crop) {
+                        access.setBlock(p, crop.defaultBlockState(), 3);
+                    } else if (stack.getItem() instanceof legacyconnector.v1_12_2.net.minecraftforge.common.IPlantable seeds
+                            && seeds.getPlantType(world, up) == legacyconnector.v1_12_2.net.minecraftforge.common.EnumPlantType.Crop) {
+                        world.setBlockState(up, seeds.getPlant(world, up), 3);
+                    } else {
                         continue;
                     }
-                    access.setBlock(p, crop.defaultBlockState(), 3);
                     stack.shrink(1);
                     if (stack.isEmpty()) inv.setInventorySlotContents(i, ItemStack.EMPTY);
                     break;

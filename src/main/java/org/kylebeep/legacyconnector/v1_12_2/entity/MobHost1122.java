@@ -1348,6 +1348,44 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
         return size.withEyeHeight(eyes = legacy == null ? size.height() * 0.85F : legacy.getEyeHeight());
     }
 
+    /** Forge's {@code updateEquipmentIfNeeded}: the mob takes the item in its own way (a villager keeps food). */
+    @Override
+    protected void pickUpItem(net.minecraft.world.entity.item.ItemEntity item) {
+        if (legacy instanceof EntityLiving l && EntityBridge1122.wrap(item) instanceof legacyconnector.v1_12_2.net.minecraft.entity.item.EntityItem found) {
+            l.mcc$pickUp(found);
+        } else {
+            super.pickUpItem(item);
+        }
+    }
+
+    /** A slot only the mob itself knows ({@code replaceItemInInventory}: a villager's from 300 on). */
+    @Override
+    public net.minecraft.world.entity.SlotAccess getSlot(int slot) {
+        var known = super.getSlot(slot);
+        if (known != net.minecraft.world.entity.SlotAccess.NULL || mcc$askingSlot || legacy == null
+                || !Hosts1122.answers(legacy.getClass(), "replaceItemInInventory", int.class, legacyconnector.v1_12_2.net.minecraft.item.ItemStack.class)) {
+            return known;
+        }
+        return new net.minecraft.world.entity.SlotAccess() {
+            @Override
+            public net.minecraft.world.item.ItemStack get() {
+                return net.minecraft.world.item.ItemStack.EMPTY;
+            }
+
+            @Override
+            public boolean set(net.minecraft.world.item.ItemStack stack) {
+                mcc$askingSlot = true;
+                try {
+                    return legacy.replaceItemInInventory(slot, org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.fromModern(stack));
+                } finally {
+                    mcc$askingSlot = false;
+                }
+            }
+        };
+    }
+
+    private boolean mcc$askingSlot;
+
     /** The eye height the dimensions were last made with. */
     private float eyes;
 

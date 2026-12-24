@@ -51,8 +51,8 @@ class Animals1122Test {
 
     private static void tasks(Class<? extends EntityLiving> type, List<Integer> tasks, List<Integer> targets) throws ReflectiveOperationException {
         var mob = HostedMob1122.of(type);
-        assertEquals(tasks, mob.tasks.taskEntries.stream().map(e -> e.priority).sorted().toList(), type.getSimpleName());
-        assertEquals(targets, mob.targetTasks.taskEntries.stream().map(e -> e.priority).sorted().toList(), type.getSimpleName() + "'s targets");
+        assertEquals(tasks, legacyconnector.v1_12_2.net.minecraft.entity.ai.EntityAITasks.mcc$get$taskEntries(mob.tasks).stream().map(e -> e.priority).sorted().toList(), type.getSimpleName());
+        assertEquals(targets, legacyconnector.v1_12_2.net.minecraft.entity.ai.EntityAITasks.mcc$get$taskEntries(mob.targetTasks).stream().map(e -> e.priority).sorted().toList(), type.getSimpleName() + "'s targets");
     }
 
     @Test
@@ -74,7 +74,7 @@ class Animals1122Test {
     @Test
     void aTamedWolfHasTwentyHealthAndBitesHarder() throws ReflectiveOperationException {
         var wolf = HostedMob1122.of(Animals1122.Wolf.class);
-        assertEquals(2.0, wolf.getEntityAttribute(SharedMonsterAttributes.ATTACK_DAMAGE).getBaseValue());
+        assertEquals(4.0, wolf.getEntityAttribute(SharedMonsterAttributes.ATTACK_DAMAGE).getBaseValue(), "2, but the constructor calls setTamed(false)");
         wolf.setTamed(true);
         assertEquals(20.0, wolf.getEntityAttribute(SharedMonsterAttributes.MAX_HEALTH).getBaseValue());
         assertEquals(4.0, wolf.getEntityAttribute(SharedMonsterAttributes.ATTACK_DAMAGE).getBaseValue());
@@ -96,7 +96,7 @@ class Animals1122Test {
         rabbit.setRabbitType(99);
         assertEquals(99, rabbit.getRabbitType());
         assertEquals(8.0, rabbit.getEntityAttribute(SharedMonsterAttributes.ARMOR).getBaseValue());
-        assertEquals(List.of(1, 2, 2), rabbit.targetTasks.taskEntries.stream().map(e -> e.priority).sorted().toList());
+        assertEquals(List.of(1, 2, 2), legacyconnector.v1_12_2.net.minecraft.entity.ai.EntityAITasks.mcc$get$taskEntries(rabbit.targetTasks).stream().map(e -> e.priority).sorted().toList());
         assertTrue(rabbit.isBreedingItem(new ItemStack(Items.CARROT)));
         assertTrue(rabbit.isBreedingItem(new ItemStack(Item.getItemFromBlock(Blocks.YELLOW_FLOWER))));
         assertFalse(rabbit.isBreedingItem(new ItemStack(Items.WHEAT)));

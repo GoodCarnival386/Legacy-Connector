@@ -360,7 +360,7 @@ public final class HostForwards1122 {
 
     /** {@code setRevengeTarget}: true when the mod's method took the attacker (null: forgotten). */
     public static boolean revenge(Entity legacy, net.minecraft.world.entity.LivingEntity attacker) {
-        if (!(legacy instanceof legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase living) || !declares(legacy, "setRevengeTarget", LIVING)) return false;
+        if (!(legacy instanceof legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase living) || !Hosts1122.answers(legacy.getClass(), "setRevengeTarget", LIVING)) return false;
         var view = attacker == null ? null : EntityBridge1122.wrap(attacker) instanceof legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase l ? l : null;
         if (attacker != null && view == null) return false;
         return guarded(legacy, "setRevengeTarget", () -> {

@@ -48,7 +48,7 @@ public class VillageCollection extends legacyconnector.v1_12_2.net.minecraft.wor
                     net.minecraft.world.entity.ai.village.poi.PoiManager.Occupancy.ANY).forEach(p -> {
                         BlockPos center = BlockPos.mcc$of(p);
                         for (Village v : out) if (v.getCenter().equals(center)) return;
-                        out.add(Village.mcc$at(world, center));
+                        out.add(mcc$village(center));
                     });
         }
         return out;
@@ -60,7 +60,17 @@ public class VillageCollection extends legacyconnector.v1_12_2.net.minecraft.wor
         if (level == null || pos == null) return null;
         var found = level.getPoiManager().findClosest(h -> h.is(net.minecraft.world.entity.ai.village.poi.PoiTypes.MEETING), pos.mcc$modern(), radius + 32,
                 net.minecraft.world.entity.ai.village.poi.PoiManager.Occupancy.ANY);
-        return found.map(p -> Village.mcc$at(world, BlockPos.mcc$of(p))).orElse(null);
+        return found.map(p -> mcc$village(BlockPos.mcc$of(p))).orElse(null);
+    }
+
+    /** The villages asked for so far, by center: what a village knows (its attackers, the players' reputation, its mating season) lasts as long as the world is loaded. */
+    private final java.util.Map<BlockPos, Village> mcc$known = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private Village mcc$village(BlockPos center) {
+        Village village = mcc$known.computeIfAbsent(center, c -> Village.mcc$at(world, c));
+        Village.mcc$set$world(village, world);
+        village.mcc$look();
+        return village;
     }
 
     @Override

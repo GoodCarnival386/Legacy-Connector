@@ -1,7 +1,6 @@
 package legacyconnector.v1_12_2.net.minecraft.village;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos;
@@ -19,7 +18,7 @@ public class Village {
     private int villageRadius = 32;
     @Deprecated
     public int numIronGolems;
-    private final Map<String, Integer> playerReputation = new HashMap<>();
+    private final Map<String, Integer> playerReputation = new java.util.concurrent.ConcurrentHashMap<>();
     private int tickCounter;
 
     public Village() {
@@ -44,7 +43,7 @@ public class Village {
     }
 
     public static int mcc$get$numIronGolems(Village v) {
-        return v.mcc$count(net.minecraft.world.entity.animal.IronGolem.class);
+        return v.mcc$count(net.minecraft.world.entity.animal.IronGolem.class, legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityIronGolem.class);
     }
 
     public static void mcc$set$numIronGolems(Village v, int n) {
@@ -58,12 +57,30 @@ public class Village {
         return mcc$world != null && mcc$world.mcc$level() instanceof net.minecraft.server.level.ServerLevel s ? s : null;
     }
 
-    private int mcc$count(Class<? extends net.minecraft.world.entity.Entity> type) {
+    /** The game's own of a kind and the mods' that extend it. */
+    private int mcc$count(Class<? extends net.minecraft.world.entity.Entity> type, Class<? extends legacyconnector.v1_12_2.net.minecraft.entity.Entity> legacy) {
         var level = mcc$level();
         if (level == null) return 0;
         var c = center.mcc$modern();
         var box = new net.minecraft.world.phys.AABB(c).inflate(villageRadius, 4.0D, villageRadius);
-        return level.getEntitiesOfClass(type, box).size();
+        return level.getEntitiesOfClass(net.minecraft.world.entity.Entity.class, box, e -> type.isInstance(e)
+                || e instanceof org.kylebeep.legacyconnector.v1_12_2.entity.Host1122 host && legacy.isInstance(host.mcc$legacy())).size();
+    }
+
+    private int mcc$looked = Integer.MIN_VALUE;
+
+    /** Every second at most: a village without villagers forgets what it thought of the players. */
+    void mcc$look() {
+        int now = mcc$now();
+        if (mcc$level() == null || mcc$looked != Integer.MIN_VALUE && Math.abs(now - mcc$looked) < 20) return;
+        mcc$looked = now;
+        if (!playerReputation.isEmpty() && getNumVillagers() == 0) playerReputation.clear();
+    }
+
+    /** The village's clock: the world's, as nothing ticks the villages. */
+    private int mcc$now() {
+        var level = mcc$level();
+        return level == null ? tickCounter : (int) level.getGameTime();
     }
 
     private List<net.minecraft.core.BlockPos> mcc$homes() {
@@ -94,7 +111,7 @@ public class Village {
     }
 
     public int getNumVillagers() {
-        return mcc$count(net.minecraft.world.entity.npc.Villager.class);
+        return mcc$count(net.minecraft.world.entity.npc.Villager.class, legacyconnector.v1_12_2.net.minecraft.entity.passive.EntityVillager.class);
     }
 
     public boolean isBlockPosWithinSqVillageRadius(BlockPos pos) {
@@ -208,23 +225,42 @@ public class Village {
         }
     }
 
+    /** 1.12.2 kept the reputation by the player's id; the forms with a name look that up. */
+    private String mcc$key(String name) {
+        var level = mcc$level();
+        var server = level == null ? null : level.getServer();
+        if (server == null || name == null) return name;
+        var player = server.getPlayerList().getPlayerByName(name);
+        if (player != null) return player.getStringUUID();
+        var cache = server.getProfileCache();
+        return cache == null ? name : cache.get(name).map(p -> p.getId().toString()).orElse(name);
+    }
+
     public int getPlayerReputation(String name) {
-        Integer r = playerReputation.get(name);
+        return mcc$reputation(mcc$key(name));
+    }
+
+    private int mcc$reputation(String key) {
+        Integer r = playerReputation.get(key);
         return r == null ? 0 : r;
     }
 
     public int getPlayerReputation(java.util.UUID id) {
-        return getPlayerReputation(id == null ? "" : id.toString());
+        return mcc$reputation(id == null ? "" : id.toString());
     }
 
     public int modifyPlayerReputation(String name, int amount) {
-        int r = net.minecraft.util.Mth.clamp(getPlayerReputation(name) + amount, -30, 10);
-        playerReputation.put(name, r);
+        return mcc$modifyReputation(mcc$key(name), amount);
+    }
+
+    private int mcc$modifyReputation(String key, int amount) {
+        int r = net.minecraft.util.Mth.clamp(mcc$reputation(key) + amount, -30, 10);
+        playerReputation.put(key, r);
         return r;
     }
 
     public int modifyPlayerReputation(java.util.UUID id, int amount) {
-        return modifyPlayerReputation(id == null ? "" : id.toString(), amount);
+        return mcc$modifyReputation(id == null ? "" : id.toString(), amount);
     }
 
     public boolean isPlayerReputationTooLow(String name) {
@@ -232,14 +268,18 @@ public class Village {
     }
 
     public void setDefaultPlayerReputation(int reputation) {
-        for (String name : playerReputation.keySet()) modifyPlayerReputation(name, reputation);
+        for (String key : playerReputation.keySet()) mcc$modifyReputation(key, reputation);
     }
 
+    /** When its mating season ended (0: never); it begins again after three minutes. */
+    private int noBreedTicks;
+
     public boolean isMatingSeason() {
-        return false;
+        return noBreedTicks == 0 || mcc$now() - noBreedTicks >= 3600;
     }
 
     public void endMatingSeason() {
+        noBreedTicks = mcc$now();
     }
 
     public boolean isAnnihilated() {

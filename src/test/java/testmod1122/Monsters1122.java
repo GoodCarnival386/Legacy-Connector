@@ -192,4 +192,36 @@ public final class Monsters1122 {
             super(world);
         }
     }
+
+    public static class Wither extends legacyconnector.v1_12_2.net.minecraft.entity.boss.EntityWither {
+        public Wither(World world) {
+            super(world);
+        }
+
+        public int points() {
+            return experienceValue;
+        }
+    }
+
+    public static class Vex extends legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityVex {
+        public Vex(World world) {
+            super(world);
+        }
+
+        public int points() {
+            return experienceValue;
+        }
+    }
+
+    public static class ZombieVillager extends legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityZombieVillager {
+        public ZombieVillager(World world) {
+            super(world);
+        }
+    }
+
+    public static class Vindicator extends legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityVindicator {
+        public Vindicator(World world) {
+            super(world);
+        }
+    }
 }

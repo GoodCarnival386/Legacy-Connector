@@ -580,6 +580,11 @@ public abstract class EntityLiving extends EntityLivingBase {
         updateLeashedState();
     }
 
+    /** The host's call of the protected {@link #updateEquipmentIfNeeded}. */
+    public void mcc$pickUp(legacyconnector.v1_12_2.net.minecraft.entity.item.EntityItem item) {
+        updateEquipmentIfNeeded(item);
+    }
+
     /** The lead's holder: what a lead does to a creature is in {@code EntityCreature}. */
     protected void updateLeashedState() {
         Mob m = mcc$mob();

@@ -149,12 +149,12 @@ class Horses1122Test {
     @Test
     void theTrapIsATask() throws ReflectiveOperationException {
         var horse = HostedMob1122.of(Horses1122.Skeleton.class);
-        int before = horse.tasks.taskEntries.size();
+        int before = legacyconnector.v1_12_2.net.minecraft.entity.ai.EntityAITasks.mcc$get$taskEntries(horse.tasks).size();
         horse.setTrap(true);
         horse.setTrap(true);
-        assertEquals(before + 1, horse.tasks.taskEntries.size());
+        assertEquals(before + 1, legacyconnector.v1_12_2.net.minecraft.entity.ai.EntityAITasks.mcc$get$taskEntries(horse.tasks).size());
         horse.setTrap(false);
-        assertEquals(before, horse.tasks.taskEntries.size());
+        assertEquals(before, legacyconnector.v1_12_2.net.minecraft.entity.ai.EntityAITasks.mcc$get$taskEntries(horse.tasks).size());
     }
 
     /** The inventory key of the rider asks the vehicle's class. */
