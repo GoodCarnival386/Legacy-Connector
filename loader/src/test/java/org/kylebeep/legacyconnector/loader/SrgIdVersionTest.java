@@ -24,7 +24,7 @@ import org.objectweb.asm.Opcodes;
 /** A jar without a usable {@code minecraft} range belongs to the version whose table has all the SRG ids its classes name. */
 class SrgIdVersionTest {
     /** Ids that only 1.17.1, only 1.20.1, and every version from 1.17.1 to 1.20.1 has, taken from the tables themselves. */
-    private static String only1171, other1171, only1201, other1201, shared, upTo1182, from1192, in1182Only;
+    private static String only1171, other1171, only1201, other1201, shared, upTo1182, from1192, in1182Only, only1192, other1192;
     /** Ids of every version, enough for one more to decide. */
     private static List<String> context;
 
@@ -43,6 +43,8 @@ class SrgIdVersionTest {
         upTo1182 = first("1.17.1", in1182.and(in1192.or(in1201).negate()));
         from1192 = first("1.20.1", in1192.and(in1171.or(in1182).negate()));
         in1182Only = first("1.18.2", in1171.or(in1192).or(in1201).negate());
+        only1192 = first("1.19.2", in1171.or(in1182).or(in1201).negate());
+        other1192 = first("1.19.2", in1171.or(in1182).or(in1201).or(only1192::equals).negate());
         context = all("1.17.1", in1182.and(in1192).and(in1201)).limit(40).toList();
     }
 
@@ -206,12 +208,19 @@ class SrgIdVersionTest {
         assertEquals(LegacyVersion.V1_17_1, better(jar("fits.jar", null, only1171, other1171), LegacyVersion.V1_20_1, null, 37));
     }
 
-    /** {@code versionRange="1.19.2"} pins the version as {@code [1.19.2]} does. */
+    /** {@code versionRange="1.19.2"} is a wish in Maven's syntax (Forge loaded such a jar on any version), {@code [1.19.2]} a pin. */
     @Test
-    void aVersionWithoutBracketsIsAPin() throws IOException {
-        assertNull(better(jar("a.jar", null, only1171, other1171), LegacyVersion.V1_19_2, "1.19.2", 43));
-        assertNull(better(jar("b.jar", null, only1201, other1201), LegacyVersion.V1_18_2, "1.18, 1.18.1,1.18.2", 40));
-        assertNull(better(jar("c.jar", null, only1201, other1201), LegacyVersion.V1_17_1, "1.17", 37));
+    void aVersionWithoutBracketsIsNoPin() throws IOException {
+        for (Object[] c : new Object[][] {{LegacyVersion.V1_19_2, "1.19.2"}, {LegacyVersion.V1_18_2, "1.18.2"}, {LegacyVersion.V1_17_1, "1.17.1"}}) {
+            LegacyVersion chosen = (LegacyVersion) c[0];
+            for (int forge : new int[] {-1, 47}) {
+                assertEquals(LegacyVersion.V1_20_1, better(jar("left.jar", null, only1201, other1201), chosen, (String) c[1], forge), c[1] + " " + forge);
+                assertNull(better(jar("left.jar", null, only1201, other1201), chosen, "[" + c[1] + "]", forge), "pinned " + c[1] + " " + forge);
+            }
+        }
+        assertNull(better(jar("a.jar", null, only1171, other1171), LegacyVersion.V1_19_2, "1.19.2", 43), "Forge 43 refuses a jar on 1.17.1");
+        assertEquals(LegacyVersion.V1_20_1, better(jar("b.jar", null, only1201, other1201), LegacyVersion.V1_18_2, "1.18, 1.18.1,1.18.2", 40));
+        assertEquals(LegacyVersion.V1_20_1, better(jar("c.jar", null, only1201, other1201), LegacyVersion.V1_17_1, "1.17", 37));
         assertEquals(LegacyVersion.V1_20_1, better(jar("d.jar", null, only1201, other1201), LegacyVersion.V1_19_2, "1.1", -1), "none of these versions");
         String old = LoaderFlags.MC1182.get();
         LoaderFlags.MC1182.set("false");
@@ -220,6 +229,17 @@ class SrgIdVersionTest {
         } finally {
             if (old == null) LoaderFlags.MC1182.clear();
             else LoaderFlags.MC1182.set(old);
+        }
+    }
+
+    /** Forge 47 refused a jar on 1.19.2 and older whatever the Minecraft range allows: a stray older id, or two, does not make it one. */
+    @Test
+    void aForgeBoundRulesAVersionOutWithARangeToo() throws IOException {
+        String[] many = java.util.stream.Stream.concat(context.stream(), java.util.stream.Stream.of(only1192)).toArray(String[]::new);
+        for (String range : new String[] {"[1.19.2,)", "[1.18,)", "[1.17.1,1.21)"}) {
+            assertNull(better(jar("one.jar", null, many), LegacyVersion.V1_20_1, range, 47), range);
+            assertNull(better(jar("two.jar", null, only1192, other1192), LegacyVersion.V1_20_1, range, 47), range);
+            assertEquals(LegacyVersion.V1_19_2, better(jar("two.jar", null, only1192, other1192), LegacyVersion.V1_20_1, range, 43), range);
         }
     }
 

@@ -76,7 +76,9 @@ final class SrgIdVersion {
     static Found better(ZipFile zip, Path path, LegacyVersion chosen, String mc, int forgeMajor) throws IOException {
         if (chosen != LegacyVersion.V1_16_5 && !VERSIONS.contains(chosen)) return null;   // 1.15.2 and older jars: func_ ids, their own detectors
         boolean wide = mc == null || mc.isBlank() || mc.strip().equals("*") || mc.contains("${");
-        if (!wide && chosen != LegacyVersion.V1_16_5 && namesOnly(mc, chosen)) return null;
+        // a version without brackets is a wish in Maven's syntax: Forge loaded the jar on any version, so the ids answer; it only breaks ties
+        boolean wish = !wide && mc.indexOf('[') < 0 && mc.indexOf('(') < 0;
+        if (!wide && !wish && chosen != LegacyVersion.V1_16_5 && namesOnly(mc, chosen)) return null;
         Set<String> ids = new TreeSet<>();
         boolean older = ids(zip, ids);
         if (ids.isEmpty()) return null;
@@ -94,12 +96,12 @@ final class SrgIdVersion {
         if (!fit.contains(chosen)) {
             List<String> without = chosen == LegacyVersion.V1_16_5 ? List.copyOf(ids) : missing(chosen, ids, 2);
             if (chosen != LegacyVersion.V1_16_5 && without.size() < 2 && ids.size() < Mc1182Jars.SOLE_ID_CONTEXT) return null;
-            // one id may stand in a string: it does not outweigh a file name that agrees with the detectors
-            if (chosen != LegacyVersion.V1_16_5 && without.size() < 2 && name == chosen) return null;
-            // a Forge bound above every release of a version rules it out, with or without a range
-            if (wide) fit.removeIf(v -> forgeMajor > newestForge(v));
+            // one id may stand in a string: it does not outweigh a file name or a version without brackets that agrees with the detectors
+            if (chosen != LegacyVersion.V1_16_5 && without.size() < 2 && (name == chosen || wish && allows(mc, chosen))) return null;
+            // a Forge bound above every release of a version rules it out, whatever the range says and however many ids: that Forge refused the jar
+            fit.removeIf(v -> forgeMajor > newestForge(v));
             // a range or a Forge bound for later versions than these (1.19.3, 1.19.4): not one the layer takes, and no older one either
-            if (!wide && VERSIONS.stream().noneMatch(v -> allows(mc, v))) fit.removeIf(v -> forgeMajor > newestForge(v) || startsAfter(mc, v));
+            if (!wide && VERSIONS.stream().noneMatch(v -> allows(mc, v))) fit.removeIf(v -> startsAfter(mc, v));
             else if (!wide && fit.stream().anyMatch(v -> allows(mc, v))) fit.removeIf(v -> !allows(mc, v));
             if (fit.isEmpty()) return null;
             String more = "";
