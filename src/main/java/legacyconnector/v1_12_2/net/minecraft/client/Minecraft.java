@@ -1146,9 +1146,9 @@ public class Minecraft implements legacyconnector.v1_12_2.net.minecraft.util.ITh
         org.kylebeep.legacyconnector.v1_12_2.client.Fields1122.set(net.minecraft.client.Minecraft.class, mc(), "missTime", value);
     }
 
-    /** The debug overlay renderer (hitboxes, chunk borders): none of its overlays is shown. */
+    /** The debug overlays (chunk borders, path finding, ...); null on a dedicated server, as the other client singletons. */
     public legacyconnector.v1_12_2.net.minecraft.client.renderer.debug.DebugRenderer debugRenderer =
-            new legacyconnector.v1_12_2.net.minecraft.client.renderer.debug.DebugRenderer();
+            CLIENT ? new legacyconnector.v1_12_2.net.minecraft.client.renderer.debug.DebugRenderer() : null;
 
     /** Phantom: ticks until the next right click may use an item again (the modern client's delay). */
     @Deprecated

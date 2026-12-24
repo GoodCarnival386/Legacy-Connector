@@ -417,7 +417,7 @@ public class Minecraft {
 
     public legacyconnector.v1_7_10.net.minecraft.server.integrated.IntegratedServer getIntegratedServer() {
         return (legacyconnector.v1_7_10.net.minecraft.server.integrated.IntegratedServer)
-                legacyconnector.v1_7_10.net.minecraft.server.MinecraftServer.mcc$wrap(mc().getSingleplayerServer());
+                legacyconnector.v1_7_10.net.minecraft.server.MinecraftServer.mcc$wrap((net.minecraft.server.MinecraftServer) running);
     }
 
     public boolean isIntegratedServerRunning() {
@@ -425,6 +425,7 @@ public class Minecraft {
     }
 
     public void refreshResources() {
+        Object running = mc().getSingleplayerServer(); // the cast below: this class verifies without the game's client classes
         org.kylebeep.legacyconnector.core.client.LegacyResourceRefresh.request();
     }
 
@@ -539,7 +540,7 @@ public class Minecraft {
     public void launchIntegratedServer(String folder, String worldName, legacyconnector.v1_7_10.net.minecraft.world.WorldSettings settings) {
         var mc = mc();
         if (getSaveLoader().canLoadWorld(folder)) {
-            mc.createWorldOpenFlows().openWorld(folder, () -> mc.setScreen(new net.minecraft.client.gui.screens.TitleScreen()));
+            mc.createWorldOpenFlows().openWorld(folder, () -> mc.setScreen((net.minecraft.client.gui.screens.Screen) (Object) new net.minecraft.client.gui.screens.TitleScreen()));
         } else {
             net.minecraft.client.gui.screens.worldselection.CreateWorldScreen.openFresh(mc, mc.screen);
         }
@@ -599,7 +600,7 @@ public class Minecraft {
         var mc = mc();
         org.apache.logging.log4j.LogManager.getLogger("LegacyConnector/Client").warn("A legacy mod left the world (loadWorld(null)), called from", new Throwable());
         if (mc.level != null) mc.level.disconnect();
-        mc.disconnect(new net.minecraft.client.gui.screens.TitleScreen());
+        mc.disconnect((net.minecraft.client.gui.screens.Screen) (Object) new net.minecraft.client.gui.screens.TitleScreen()); // as in getIntegratedServer
     }
 
     public void loadWorld(WorldClient world, String loadingMessage) {
