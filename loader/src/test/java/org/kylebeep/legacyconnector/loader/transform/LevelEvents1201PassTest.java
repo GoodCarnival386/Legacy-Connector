@@ -99,7 +99,7 @@ class LevelEvents1201PassTest {
     @Test
     void aMethodOfThatNameOutsideLevelsStays() {
         ClassNode node = node("mod/Listener", "java/lang/Object");
-        MethodNode m = handOn("levelEvent", Opcodes.INVOKEVIRTUAL, "net/minecraft/client/renderer/LevelRenderer");
+        MethodNode m = handOn("levelEvent", Opcodes.INVOKEVIRTUAL, "mod/Speaker");
         node.methods.add(m);
         assertEquals(0, apply(node, 1));
         assertTrue(calls(m).equals(List.of("levelEvent")));
