@@ -178,6 +178,8 @@ public final class LegacyConnector {
     static {
         LOOT_FUNCTIONS.register("copy_nbt", () -> org.kylebeep.legacyconnector.v1_20_1.migrate.OldTagLoot1201.Types.COPY);
         LOOT_FUNCTIONS.register("set_nbt", () -> org.kylebeep.legacyconnector.v1_20_1.migrate.OldTagLoot1201.Types.SET);
+        // the explorer maps of 1.13 to 1.17 loot, whose destination is a structure's name
+        LOOT_FUNCTIONS.register("exploration_map_1171", () -> org.kylebeep.legacyconnector.v1_17_1.migrate.ExplorationMap1171.Types.MAP);
     }
 
     static {

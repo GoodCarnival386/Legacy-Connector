@@ -110,6 +110,11 @@ public final class Entity1132 {
         return HolderCompat.newModifier(id, name, amount, AttributeModifier.Operation.values()[operation]);
     }
 
+    /** {@code new AttributeModifier(name, amount, operation)}: its id is random. */
+    public static AttributeModifier modifier(String name, double amount, int operation) {
+        return org.kylebeep.legacyconnector.v1_15_2.migrate.Modifiers1152.named(name, amount, AttributeModifier.Operation.values()[operation]);
+    }
+
     public static int operation(AttributeModifier modifier) {
         return modifier.operation().ordinal();
     }

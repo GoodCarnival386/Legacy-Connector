@@ -1472,16 +1472,23 @@ public final class Forge1201Transformer {
             return info != null && CallRewrites1201.COMPOUND.equals(info.superName);
         };
         // attribute modifier subclasses of the jar and of the other jars of the set (ModifierSubclasses1201)
-        java.util.function.Predicate<String> modifierSubs = n -> {
+        Map<String, Boolean> modifierSubsAsked = new java.util.HashMap<>();
+        java.util.function.Predicate<String> modifierSubs = name -> modifierSubsAsked.computeIfAbsent(name, n -> {
             if (modifierSubclasses.contains(n)) return true;
             if (setPeers == null || jarClasses.contains(n)) return false;
             org.kylebeep.legacyconnector.loader.shim.ClassInfo info = setPeers.get(n);
             return info != null && ModifierSubclasses1201.MODIFIER.equals(info.superName);
-        };
+        });
         java.util.function.Predicate<String> modEvents = n -> (jarClasses.contains(n) || setPeers != null && setPeers.containsKey(n))
                 && hierarchy.isSubclassOf(n, "net/neoforged/bus/api/Event");
         Map<String, ClassNode> nodeByName = new java.util.HashMap<>();
         for (ClassNode node : nodes) nodeByName.put(node.name, node);
+        java.util.function.BiPredicate<String, String> modifierSubDeclares = (owner, method) -> {
+            ClassNode own = nodeByName.get(owner);
+            if (own != null) return own.methods.stream().anyMatch(m -> method.equals(m.name + m.desc));
+            org.kylebeep.legacyconnector.loader.shim.ClassInfo info = setPeers == null ? null : setPeers.get(owner);
+            return info != null && info.methods.containsKey(method);
+        };
         Map<String, ClassNode> jarMixins = new java.util.HashMap<>();
         for (ClassNode node : nodes) if (Mixin1201.isMixin(node)) jarMixins.put(node.name, node);
         mixinStats.jarMixins = jarMixins;
@@ -1573,7 +1580,7 @@ public final class Forge1201Transformer {
             // fastutil 8.5 dropped the boxed Map defaults of its type-specific maps (computeIfAbsent(Float, Function)): the Map call they made
             viaCalls += FastutilBoxedDefaults1201.apply(node);
             viaCalls += CallRewrites1201.retypeCompoundSubclasses(node, compoundSubs);
-            viaCalls += ModifierSubclasses1201.apply(node, modifierSubs);
+            viaCalls += ModifierSubclasses1201.apply(node, modifierSubs, modifierSubDeclares);
             int palladiumGeckoAnimationChange = compatPasses.run(node, PalladiumGeckoRenderLayer1201::apply);
             palladiumGeckoAnimationChanges += palladiumGeckoAnimationChange;
             viaCalls += palladiumGeckoAnimationChange;
@@ -2603,6 +2610,13 @@ public final class Forge1201Transformer {
             DataConverter1201.Stats stats1165 = new DataConverter1201.Stats();
             outResources = new LinkedHashMap<>(org.kylebeep.legacyconnector.loader.resource.ObjModels1165.convertAll(outResources, stats1165));
             if (stats1165.total() > 0) result.notes.add("1.16.5 resources converted to the 1.19+ formats: " + stats1165);
+        }
+        // a 1.17.1 or older jar (forward stage A2): the explorer maps in its loot name a structure, not a structure tag
+        if (ForwardStage.chainFrom(source).contains(ForwardStage.A2_1171)) {
+            DataConverter1201.Stats stats1171 = new DataConverter1201.Stats();
+            outResources = new LinkedHashMap<>(org.kylebeep.legacyconnector.loader.resource.OldMaps1171.convertAll(outResources,
+                    ForwardStage.chainFrom(source).contains(ForwardStage.A0_1152), stats1171));
+            if (stats1171.total() > 0) result.notes.add("1.17.1 loot kept as it was: " + stats1171);
         }
         // a 1.18.2 jar (forward stage B): its world generation data to 1.19.2's formats first (Data1182: configured structure features are structures)
         if (ForwardStage.chainFrom(source).contains(ForwardStage.B_1182)) {

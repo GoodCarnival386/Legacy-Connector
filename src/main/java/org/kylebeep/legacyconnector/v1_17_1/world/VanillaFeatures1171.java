@@ -1,5 +1,6 @@
 package org.kylebeep.legacyconnector.v1_17_1.world;
 
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.registries.VanillaRegistries;
@@ -22,6 +23,7 @@ import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 import net.minecraft.world.level.levelgen.placement.PlacementModifier;
 import net.minecraft.world.level.levelgen.placement.RarityFilter;
 import net.minecraft.world.level.levelgen.structure.templatesystem.TagMatchTest;
+import org.kylebeep.legacyconnector.v1_16_5.world.TreeGround1165;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -147,9 +149,29 @@ public final class VanillaFeatures1171 {
     private VanillaFeatures1171() {
     }
 
-    /** A read of {@code Features.NAME}. */
+    /** A read of {@code Features.NAME}. A tree asks the ground for the sapling 1.17.1 gave it. */
     public static ConfiguredFeature<?, ?> field(String name) {
-        return CACHE.computeIfAbsent(name, VanillaFeatures1171::resolve);
+        return CACHE.computeIfAbsent(name, n -> TreeGround1165.ruled(resolve(n), TreeGround1165.of(BlockStateProvider.simple(sapling(n)))));
+    }
+
+    /** The {@code saplingProvider} of 1.17.1's trees ({@code Features}). */
+    private static net.minecraft.world.level.block.Block sapling(String name) {
+        if (name.startsWith("DARK_OAK")) return Blocks.DARK_OAK_SAPLING;
+        if (name.contains("BIRCH")) return Blocks.BIRCH_SAPLING;
+        if (name.startsWith("ACACIA")) return Blocks.ACACIA_SAPLING;
+        if (name.contains("SPRUCE") || name.contains("PINE")) return Blocks.SPRUCE_SAPLING;
+        if (name.startsWith("AZALEA")) return Blocks.AZALEA;
+        // the bush of the jungle had the oak's
+        return name.contains("JUNGLE") && !name.equals("JUNGLE_BUSH") ? Blocks.JUNGLE_SAPLING : Blocks.OAK_SAPLING;
+    }
+
+    private static final Map<String, ConfiguredFeature<?, ?>> TREES_1165 = new ConcurrentHashMap<>();
+
+    /** A read of one of 1.16.5's trees: its height map and water depth ({@code Features} of 1.16.5; the others have the builder's own). */
+    public static ConfiguredFeature<?, ?> tree1165(String name) {
+        return TREES_1165.computeIfAbsent(name, n -> TreeGround1165.ruled(field(n), n.equals("DARK_OAK") ? TreeGround1165.of(Heightmap.Types.MOTION_BLOCKING, Integer.MAX_VALUE)
+                : n.startsWith("FANCY_OAK") ? TreeGround1165.of(Heightmap.Types.MOTION_BLOCKING, 0)
+                : n.equals("JUNGLE_BUSH") ? TreeGround1165.of(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, 0) : TreeGround1165.of(Heightmap.Types.OCEAN_FLOOR, 0)));
     }
 
     private static ConfiguredFeature<?, ?> resolve(String name) {

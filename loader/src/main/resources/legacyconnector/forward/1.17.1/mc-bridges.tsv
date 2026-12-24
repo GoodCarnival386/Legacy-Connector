@@ -47,3 +47,6 @@ net/minecraft/world/entity/LivingEntity	getFallDamageSound	(I)Lnet/minecraft/sou
 net/minecraft/world/level/chunk/ChunkSource	tick	(Ljava/util/function/BooleanSupplier;)V	tick	(Ljava/util/function/BooleanSupplier;Z)V	0	-	-
 # up to 1.17.1 a mob's goals were asked and ticked every tick, since 1.18 every other one (Goals1171): a mod's own goal is marked
 net/minecraft/world/entity/ai/goal/Goal	canUse	()Z	canUse	()Z	-	mark:org/kylebeep/legacyconnector/v1_17_1/migrate/Goals1171$EveryTick	-
+# a 1.15 to 1.17 tree grower answers the configured feature itself (a holder since 1.18, forward/1.19.2/mc-bridges.tsv): marked, LegacyTreeGrower asks it
+org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyTreeGrower	getConfiguredFeature	(Ljava/util/Random;Z)Lnet/minecraft/world/level/levelgen/feature/ConfiguredFeature;	getConfiguredFeature	(Ljava/util/Random;Z)Lnet/minecraft/world/level/levelgen/feature/ConfiguredFeature;	-	mark:org/kylebeep/legacyconnector/v1_17_1/migrate/Trees1171$Grower	-
+org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyMegaTreeGrower	getConfiguredMegaFeature	(Ljava/util/Random;)Lnet/minecraft/world/level/levelgen/feature/ConfiguredFeature;	getConfiguredMegaFeature	(Ljava/util/Random;)Lnet/minecraft/world/level/levelgen/feature/ConfiguredFeature;	-	mark:org/kylebeep/legacyconnector/v1_17_1/migrate/Trees1171$MegaGrower	-

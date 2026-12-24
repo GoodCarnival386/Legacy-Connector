@@ -36,6 +36,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.common.CommonHooks;
+import org.kylebeep.legacyconnector.core.HitSide;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.fluids.FluidStack;
@@ -302,8 +303,10 @@ public final class ApiCompat {
         return player.hasCorrectToolForDrops(state);
     }
 
+    /** {@code ForgeHooks.getCriticalHit}: the event of a critical hit, null when the hit is none (NeoForge returns the event in any case). */
     public static net.neoforged.neoforge.event.entity.player.CriticalHitEvent getCriticalHit(Player player, Entity target, boolean vanillaCritical, float damageModifier) {
-        return CommonHooks.fireCriticalHit(player, target, vanillaCritical, damageModifier);
+        var event = CommonHooks.fireCriticalHit(player, target, vanillaCritical, damageModifier);
+        return event.isCriticalHit() ? event : null;
     }
 
     public static PlayerInteractEvent.LeftClickBlock onLeftClickBlock(Player player, BlockPos pos, net.minecraft.core.Direction face) {
@@ -738,16 +741,47 @@ public final class ApiCompat {
         return bonus;
     }
 
-    /** {@code EnchantmentHelper.doPostDamageEffects(attacker, target)}: the post attack effects of the attacker's gear. */
+    /** {@code EnchantmentHelper.doPostDamageEffects(attacker, target)}: what the attacker's enchantments do after a hit, not the target's. */
     public static void doPostDamageEffects(LivingEntity attacker, Entity target) {
-        if (attacker.level() instanceof net.minecraft.server.level.ServerLevel level) {
-            DamageSource source = attacker instanceof Player p ? attacker.damageSources().playerAttack(p) : attacker.damageSources().mobAttack(attacker);
-            net.minecraft.world.item.enchantment.EnchantmentHelper.doPostAttackEffects(level, target, source);
+        if (attacker != null && target != null && attacker.level() instanceof net.minecraft.server.level.ServerLevel level) {
+            DamageSource source = attackBy(attacker);
+            HitSide.ATTACKER.only(source, () -> net.minecraft.world.item.enchantment.EnchantmentHelper.doPostAttackEffects(level, target, source));
         }
     }
 
-    /** {@code EnchantmentHelper.doPostHurtEffects(victim, attacker)}: thorns and friends run inside {@code hurt} in 1.21.1. */
+    /**
+     * A mod's own call of {@code EnchantmentHelper.doPostHurtEffects(victim, attacker)}: what the hurt entity's enchantments do (Thorns). 1.21.1's {@code hurt}
+     * does not run them, the attacker's code does. A handler that stands in for the call of {@code Player.attack} and makes it itself adds nothing: there
+     * the game runs them.
+     */
+    public static void postHurtEffects(LivingEntity victim, Entity attacker) {
+        if (victim == null || victim == PLAYER_HITS.get() || !(victim.level() instanceof net.minecraft.server.level.ServerLevel level)) return;
+        DamageSource source = attacker instanceof LivingEntity living ? attackBy(living)
+                : attacker == null ? victim.damageSources().generic() : victim.damageSources().source(net.minecraft.world.damagesource.DamageTypes.GENERIC, attacker);
+        HitSide.VICTIM.only(source, () -> net.minecraft.world.item.enchantment.EnchantmentHelper.doPostAttackEffectsWithItemSource(level, victim, source, null));
+    }
+
+    private static DamageSource attackBy(LivingEntity attacker) {
+        return attacker instanceof Player p ? attacker.damageSources().playerAttack(p) : attacker.damageSources().mobAttack(attacker);
+    }
+
+    private static final ThreadLocal<LivingEntity> PLAYER_HITS = new ThreadLocal<>();
+
+    /** Runs the place in {@code Player.attack} where 1.20.1 made the call for {@code victim}. */
+    public static void atPlayerHit(Entity victim, Runnable place) {
+        LivingEntity before = PLAYER_HITS.get();
+        PLAYER_HITS.set(victim instanceof LivingEntity living ? living : null);
+        try {
+            place.run();
+        } finally {
+            if (before == null) PLAYER_HITS.remove();
+            else PLAYER_HITS.set(before);
+        }
+    }
+
+    /** The call of 1.20.1's {@code Player.attack}, for mods' injectors at it ({@code PlayerPostHurtEffectsLegacy1201Mixin}): it does nothing itself. */
     public static void doPostHurtEffects(LivingEntity victim, Entity attacker) {}
+
     /**
      * Forge 1.20.1's {@code LoadingFailedException.getErrors()} (the class is NeoForge's {@code ModLoadingException} now, which holds issues): one
      * exception per issue, as Forge listed one per failed mod. A mod that reads the client mod loader's error (null while loading went well) checks this.

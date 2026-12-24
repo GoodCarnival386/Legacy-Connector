@@ -2784,8 +2784,17 @@ public final class DataConverter1201 {
                 }
             }
             case "minecraft:enchant_randomly" -> {
-                if (o.has("enchantments") && !o.has("options")) {
-                    o.add("options", o.remove("enchantments"));
+                if (!o.has("options")) {
+                    JsonElement listed = o.remove("enchantments");
+                    if (listed == null || listed.isJsonArray() && listed.getAsJsonArray().isEmpty()) {
+                        // up to 1.20.1 no list and an empty one meant every discoverable enchantment the item can carry; 1.21.1 takes nothing from an
+                        // empty list and really every enchantment (Soul Speed, Swift Sneak) without one
+                        o.addProperty("options", "#minecraft:on_random_loot");
+                    } else {
+                        // a listed enchantment was given to any item; 1.21.1 asks whether the item supports it unless told not to
+                        o.add("options", listed);
+                        o.addProperty("only_compatible", false);
+                    }
                     c.hit("loot_function");
                 }
                 // 1.20.1 read bare enchantment ids ("sweeping") and the ids that were renamed since; the 1.21.1 holder set wants the registered ids

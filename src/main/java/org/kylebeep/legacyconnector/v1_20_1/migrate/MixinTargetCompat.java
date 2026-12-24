@@ -1389,6 +1389,16 @@ public final class MixinTargetCompat {
         return source.getEntity() instanceof net.minecraft.world.entity.LivingEntity;
     }
 
+    /** Whether the hit asks the attacker's enchantments: the game's own, and a mod's call of doPostDamageEffects, not one of doPostHurtEffects. */
+    public static boolean asksAttacker(net.minecraft.world.damagesource.DamageSource source) {
+        return hasLivingAttacker(source) && org.kylebeep.legacyconnector.core.HitSide.ATTACKER.asked(source);
+    }
+
+    /** Whether the hit asks the hurt entity's enchantments: the game's own, and a mod's call of doPostHurtEffects. */
+    public static boolean asksHurt(net.minecraft.world.damagesource.DamageSource source) {
+        return hasLivingAttacker(source) && org.kylebeep.legacyconnector.core.HitSide.VICTIM.asked(source);
+    }
+
     public static net.minecraft.world.entity.Entity attackerOf(net.minecraft.world.damagesource.DamageSource source) {
         return source.getEntity();
     }

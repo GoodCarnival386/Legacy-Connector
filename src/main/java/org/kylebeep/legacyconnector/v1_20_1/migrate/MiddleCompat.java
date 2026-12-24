@@ -899,7 +899,7 @@ public final class MiddleCompat {
     }
 
     @SuppressWarnings("unchecked")
-    private static com.google.common.collect.Multimap<net.minecraft.core.Holder<Attribute>, net.minecraft.world.entity.ai.attributes.AttributeModifier> attributeHolderKeys(
+    public static com.google.common.collect.Multimap<net.minecraft.core.Holder<Attribute>, net.minecraft.world.entity.ai.attributes.AttributeModifier> attributeHolderKeys(
             com.google.common.collect.Multimap<?, ?> modifiers) {
         com.google.common.collect.Multimap<net.minecraft.core.Holder<Attribute>, net.minecraft.world.entity.ai.attributes.AttributeModifier> out =
                 com.google.common.collect.LinkedHashMultimap.create();

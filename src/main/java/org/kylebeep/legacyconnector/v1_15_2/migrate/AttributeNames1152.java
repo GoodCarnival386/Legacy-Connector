@@ -18,7 +18,6 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import org.kylebeep.legacyconnector.v1_20_1.migrate.EntityCompat;
-import org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyAttributeModifier1201;
 import org.kylebeep.legacyconnector.v1_20_1.migrate.MiddleCompat;
 import org.kylebeep.legacyconnector.v1_20_1.migrate.MiscCompat;
 
@@ -72,11 +71,6 @@ public final class AttributeNames1152 {
         if (attribute == null) return;
         EquipmentSlotGroup group = slot == null ? EquipmentSlotGroup.ANY : EquipmentSlotGroup.bySlot(slot);
         stack.set(DataComponents.ATTRIBUTE_MODIFIERS, stack.getAttributeModifiers().withModifierAdded(attribute, modifier, group));
-    }
-
-    /** {@code setSerialize(save)} on a mod's own modifier class: which modifiers are saved is decided where they are added now. */
-    public static AttributeModifier setSerialize(LegacyAttributeModifier1201 modifier, boolean save) {
-        return LegacyAttributeModifier1201.record(modifier);
     }
 
     /** {@code item.getAttributeModifiers(slot)}, a mod's {@code super} call most of all: a new map by name, which the mod adds to and removes from. */

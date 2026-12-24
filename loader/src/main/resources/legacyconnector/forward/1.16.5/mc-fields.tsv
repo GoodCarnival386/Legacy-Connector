@@ -137,3 +137,27 @@ org/kylebeep/legacyconnector/v1_17_1/world/FeatureDecorator1171	LAVA_LAKE	Lorg/k
 net/minecraft/client/renderer/RenderStateShard	OUTLINE_TEXTURING	Lnet/minecraft/client/renderer/RenderStateShard$TexturingStateShard;	-	none	org/kylebeep/legacyconnector/v1_16_5/client/OutlineTexturing1165.outlineTexturing
 # the ambient swirl did not fade in before 1.17
 net/minecraft/core/particles/ParticleTypes	AMBIENT_ENTITY_EFFECT	Lnet/minecraft/core/particles/SimpleParticleType;	-	none	org/kylebeep/legacyconnector/v1_20_1/migrate/EffectParticles1201.ambientEntityEffect1165
+# 1.16's trees of the game ask the ground themselves, each with its own height map (VanillaFeatures1171.tree1165); the other fields are the 1.17.1 stage's
+net/minecraft/data/worldgen/Features	ACACIA	Lnet/minecraft/world/level/levelgen/feature/ConfiguredFeature;	-	none-name	org/kylebeep/legacyconnector/v1_17_1/world/VanillaFeatures1171.tree1165
+net/minecraft/data/worldgen/Features	BIRCH	Lnet/minecraft/world/level/levelgen/feature/ConfiguredFeature;	-	none-name	org/kylebeep/legacyconnector/v1_17_1/world/VanillaFeatures1171.tree1165
+net/minecraft/data/worldgen/Features	BIRCH_BEES_0002	Lnet/minecraft/world/level/levelgen/feature/ConfiguredFeature;	-	none-name	org/kylebeep/legacyconnector/v1_17_1/world/VanillaFeatures1171.tree1165
+net/minecraft/data/worldgen/Features	BIRCH_BEES_002	Lnet/minecraft/world/level/levelgen/feature/ConfiguredFeature;	-	none-name	org/kylebeep/legacyconnector/v1_17_1/world/VanillaFeatures1171.tree1165
+net/minecraft/data/worldgen/Features	BIRCH_BEES_005	Lnet/minecraft/world/level/levelgen/feature/ConfiguredFeature;	-	none-name	org/kylebeep/legacyconnector/v1_17_1/world/VanillaFeatures1171.tree1165
+net/minecraft/data/worldgen/Features	DARK_OAK	Lnet/minecraft/world/level/levelgen/feature/ConfiguredFeature;	-	none-name	org/kylebeep/legacyconnector/v1_17_1/world/VanillaFeatures1171.tree1165
+net/minecraft/data/worldgen/Features	FANCY_OAK	Lnet/minecraft/world/level/levelgen/feature/ConfiguredFeature;	-	none-name	org/kylebeep/legacyconnector/v1_17_1/world/VanillaFeatures1171.tree1165
+net/minecraft/data/worldgen/Features	FANCY_OAK_BEES_0002	Lnet/minecraft/world/level/levelgen/feature/ConfiguredFeature;	-	none-name	org/kylebeep/legacyconnector/v1_17_1/world/VanillaFeatures1171.tree1165
+net/minecraft/data/worldgen/Features	FANCY_OAK_BEES_002	Lnet/minecraft/world/level/levelgen/feature/ConfiguredFeature;	-	none-name	org/kylebeep/legacyconnector/v1_17_1/world/VanillaFeatures1171.tree1165
+net/minecraft/data/worldgen/Features	FANCY_OAK_BEES_005	Lnet/minecraft/world/level/levelgen/feature/ConfiguredFeature;	-	none-name	org/kylebeep/legacyconnector/v1_17_1/world/VanillaFeatures1171.tree1165
+net/minecraft/data/worldgen/Features	JUNGLE_BUSH	Lnet/minecraft/world/level/levelgen/feature/ConfiguredFeature;	-	none-name	org/kylebeep/legacyconnector/v1_17_1/world/VanillaFeatures1171.tree1165
+net/minecraft/data/worldgen/Features	JUNGLE_TREE	Lnet/minecraft/world/level/levelgen/feature/ConfiguredFeature;	-	none-name	org/kylebeep/legacyconnector/v1_17_1/world/VanillaFeatures1171.tree1165
+net/minecraft/data/worldgen/Features	JUNGLE_TREE_NO_VINE	Lnet/minecraft/world/level/levelgen/feature/ConfiguredFeature;	-	none-name	org/kylebeep/legacyconnector/v1_17_1/world/VanillaFeatures1171.tree1165
+net/minecraft/data/worldgen/Features	MEGA_JUNGLE_TREE	Lnet/minecraft/world/level/levelgen/feature/ConfiguredFeature;	-	none-name	org/kylebeep/legacyconnector/v1_17_1/world/VanillaFeatures1171.tree1165
+net/minecraft/data/worldgen/Features	MEGA_PINE	Lnet/minecraft/world/level/levelgen/feature/ConfiguredFeature;	-	none-name	org/kylebeep/legacyconnector/v1_17_1/world/VanillaFeatures1171.tree1165
+net/minecraft/data/worldgen/Features	MEGA_SPRUCE	Lnet/minecraft/world/level/levelgen/feature/ConfiguredFeature;	-	none-name	org/kylebeep/legacyconnector/v1_17_1/world/VanillaFeatures1171.tree1165
+net/minecraft/data/worldgen/Features	OAK	Lnet/minecraft/world/level/levelgen/feature/ConfiguredFeature;	-	none-name	org/kylebeep/legacyconnector/v1_17_1/world/VanillaFeatures1171.tree1165
+net/minecraft/data/worldgen/Features	OAK_BEES_0002	Lnet/minecraft/world/level/levelgen/feature/ConfiguredFeature;	-	none-name	org/kylebeep/legacyconnector/v1_17_1/world/VanillaFeatures1171.tree1165
+net/minecraft/data/worldgen/Features	OAK_BEES_002	Lnet/minecraft/world/level/levelgen/feature/ConfiguredFeature;	-	none-name	org/kylebeep/legacyconnector/v1_17_1/world/VanillaFeatures1171.tree1165
+net/minecraft/data/worldgen/Features	OAK_BEES_005	Lnet/minecraft/world/level/levelgen/feature/ConfiguredFeature;	-	none-name	org/kylebeep/legacyconnector/v1_17_1/world/VanillaFeatures1171.tree1165
+net/minecraft/data/worldgen/Features	PINE	Lnet/minecraft/world/level/levelgen/feature/ConfiguredFeature;	-	none-name	org/kylebeep/legacyconnector/v1_17_1/world/VanillaFeatures1171.tree1165
+net/minecraft/data/worldgen/Features	SPRUCE	Lnet/minecraft/world/level/levelgen/feature/ConfiguredFeature;	-	none-name	org/kylebeep/legacyconnector/v1_17_1/world/VanillaFeatures1171.tree1165
+net/minecraft/data/worldgen/Features	SUPER_BIRCH_BEES_0002	Lnet/minecraft/world/level/levelgen/feature/ConfiguredFeature;	-	none-name	org/kylebeep/legacyconnector/v1_17_1/world/VanillaFeatures1171.tree1165

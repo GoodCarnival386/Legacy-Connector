@@ -1,6 +1,8 @@
 package org.kylebeep.legacyconnector.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
+import com.llamalad7.mixinextras.sugar.Local;
 import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
@@ -10,6 +12,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import org.kylebeep.legacyconnector.core.EnchantmentCalls;
+import org.kylebeep.legacyconnector.core.HitSide;
 import org.kylebeep.legacyconnector.core.LegacyMods;
 import org.kylebeep.legacyconnector.v1_12_2.bridge.EnchantmentGetters1122;
 import org.kylebeep.legacyconnector.v1_12_2.bridge.Enchantments1122;
@@ -53,15 +56,23 @@ public abstract class EnchantmentHelperLegacyCallbacksMixin {
         return LegacyMods.hasFamily("1.12.2") ? EnchantmentGetters1122.fishingLuck(rod, luck) : luck;
     }
 
+    /** A 1.20.1 mod's {@code doPostDamageEffects} asks the attacker's enchantments only. The hurt side's own call passes no weapon, so it asks no attacker. */
+    @WrapWithCondition(method = "doPostAttackEffectsWithItemSource", require = 0, at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/item/enchantment/EnchantmentHelper;runIterationOnEquipment(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/item/enchantment/EnchantmentHelper$EnchantmentInSlotVisitor;)V"))
+    private static boolean legacyconnector$askHurt(LivingEntity hurt, EnchantmentHelper.EnchantmentInSlotVisitor visitor, @Local(argsOnly = true) DamageSource source) {
+        return HitSide.VICTIM.asked(source);
+    }
+
     /** The hurt entity's enchantments first, then the attacker's, as in every old version. */
     @Inject(method = "doPostAttackEffectsWithItemSource", at = @At("TAIL"), require = 0)
     private static void legacyconnector$enchantmentsAfterHit(ServerLevel level, Entity target, DamageSource source, ItemStack weapon, CallbackInfo ci) {
         if (EnchantmentCalls.takeSwept(target) || !(source.getEntity() instanceof LivingEntity attacker)) return;
+        boolean askHurt = HitSide.VICTIM.asked(source), askAttacker = HitSide.ATTACKER.asked(source);
         if (LegacyMods.hasFamily("1.12.2")) {
-            Enchantments1122.afterHit(target, attacker);
-            EnchantmentGetters1122.fire(target, attacker, source.getDirectEntity());
+            Enchantments1122.afterHit(target, attacker, askHurt, askAttacker);
+            if (askAttacker) EnchantmentGetters1122.fire(target, attacker, source.getDirectEntity());
         }
-        if (LegacyMods.hasFamily("1.7.10")) Enchantments1710.afterHit(target, attacker);
-        LegacyEnchantmentViews.ownAfterHit(target, attacker);
+        if (LegacyMods.hasFamily("1.7.10")) Enchantments1710.afterHit(target, attacker, askHurt, askAttacker);
+        LegacyEnchantmentViews.ownAfterHit(target, attacker, askHurt, askAttacker);
     }
 }

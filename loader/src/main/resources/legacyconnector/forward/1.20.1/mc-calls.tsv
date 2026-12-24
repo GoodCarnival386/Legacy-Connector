@@ -248,8 +248,6 @@ net/minecraft/client/renderer/item/ItemProperties	getProperty	(Lnet/minecraft/wo
 net/minecraft/client/model/HumanoidModel$ArmPose	create	(Ljava/lang/String;ZLnet/neoforged/neoforge/client/IArmPoseTransformer;)Lnet/minecraft/client/model/HumanoidModel$ArmPose;	ClientCompat	createArmPose
 net/neoforged/neoforge/client/event/RenderGuiEvent$Pre	getWindow	()Lcom/mojang/blaze3d/platform/Window;	ClientCompat	guiEventWindow
 net/neoforged/neoforge/common/brewing/BrewingRecipeRegistry	addRecipe	(Lnet/neoforged/neoforge/common/brewing/IBrewingRecipe;)Z	EntityCompat	addBrewingRecipe	(Ljava/lang/Object;)Z
-net/neoforged/neoforge/event/ItemAttributeModifierEvent	addModifier	(Lnet/minecraft/world/entity/ai/attributes/Attribute;Lnet/minecraft/world/entity/ai/attributes/AttributeModifier;)Z	EntityCompat	attrEventAdd
-net/neoforged/neoforge/event/ItemAttributeModifierEvent	getSlotType	()Lnet/minecraft/world/entity/EquipmentSlot;	EntityCompat	attrEventSlot
 net/minecraft/core/Holder	get	()Ljava/lang/Object;	=	value
 net/minecraft/world/item/Item	getDefaultAttributeModifiers	(Lnet/minecraft/world/entity/EquipmentSlot;)Lcom/google/common/collect/Multimap;	EntityCompat	defaultAttributeModifiers
 net/minecraft/world/item/Item	readShareTag	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/nbt/CompoundTag;)V	EntityCompat	readShareTag
@@ -330,7 +328,7 @@ net/neoforged/neoforge/event/BuildCreativeModeTabContentsEvent	accept	(Ljava/uti
 net/neoforged/neoforge/event/BuildCreativeModeTabContentsEvent	accept	(Ljava/util/function/Supplier;Lnet/minecraft/world/item/CreativeModeTab$TabVisibility;)V	ApiCompat	tabAccept	-
 net/minecraft/world/item/enchantment/EnchantmentHelper	getDamageBonus	(Lnet/minecraft/world/item/ItemStack;Lorg/kylebeep/legacyconnector/v1_20_1/migrate/LegacyMobType;)F	ApiCompat	damageBonus	-
 net/minecraft/world/item/enchantment/EnchantmentHelper	doPostDamageEffects	(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/entity/Entity;)V	ApiCompat	doPostDamageEffects	-
-net/minecraft/world/item/enchantment/EnchantmentHelper	doPostHurtEffects	(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/entity/Entity;)V	ApiCompat	doPostHurtEffects	-
+net/minecraft/world/item/enchantment/EnchantmentHelper	doPostHurtEffects	(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/entity/Entity;)V	ApiCompat	postHurtEffects	-
 net/minecraft/client/renderer/entity/MobRenderer	render	(Lnet/minecraft/world/entity/Mob;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V	=	-	(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V
 net/minecraft/client/renderer/entity/HumanoidMobRenderer	render	(Lnet/minecraft/world/entity/Mob;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V	=	-	(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V
 # --- ATM 9 run, batch 4 (Minecraft side)
@@ -1602,10 +1600,6 @@ net/minecraft/world/level/block/state/StateHolder	getValues	()Lcom/google/common
 net/minecraft/world/level/block/state/StateHolder	populateNeighbours	(Ljava/util/Map;)V	MiscCompat	populateNeighbours	-
 net/minecraft/world/level/block/state/StateHolder	$get$values	()Lcom/google/common/collect/ImmutableMap;	EntityCompat	holderValues	-
 net/minecraft/world/level/block/state/StateHolder	$set$values	(Lcom/google/common/collect/ImmutableMap;)V	EntityCompat	setHolderValues	-
-# ItemAttributeModifierEvent: 1.20.1 read and removed modifiers by Attribute (the event is per stack now; the main hand, as attrEventAdd)
-net/neoforged/neoforge/event/ItemAttributeModifierEvent	getModifiers	()Lcom/google/common/collect/Multimap;	EntityCompat	attrEventModifiers	-
-net/neoforged/neoforge/event/ItemAttributeModifierEvent	removeModifier	(Lnet/minecraft/world/entity/ai/attributes/Attribute;Lnet/minecraft/world/entity/ai/attributes/AttributeModifier;)Z	EntityCompat	attrEventRemove	-
-net/neoforged/neoforge/event/ItemAttributeModifierEvent	removeAttribute	(Lnet/minecraft/world/entity/ai/attributes/Attribute;)Ljava/util/Collection;	EntityCompat	attrEventRemoveAll	-
 # LocationPredicate.Builder.setBlock took a built BlockPredicate (1.21.1: a BlockPredicate.Builder)
 net/minecraft/advancements/critereon/LocationPredicate$Builder	setBlock	(Lnet/minecraft/advancements/critereon/BlockPredicate;)Lnet/minecraft/advancements/critereon/LocationPredicate$Builder;	MiscCompat	locationSetBlock	-
 # AbstractPackResources(name, isBuiltin): the pack is described by a PackLocationInfo now (mod pack resource classes call this super constructor)
@@ -3094,6 +3088,9 @@ net/minecraft/client/gui/screens/inventory/HorseInventoryScreen	<init>	(Lnet/min
 net/minecraft/client/renderer/RenderType	translucentNoCrumbling	()Lnet/minecraft/client/renderer/RenderType;	RemovedCoreShadersClient1201	translucentNoCrumbling	()Lnet/minecraft/client/renderer/RenderType;
 # set_nbt built in code: written into the old item tag, not the custom data only (OldTagLoot1201; the name is the renamed one of mc-members.tsv)
 net/minecraft/world/level/storage/loot/functions/SetCustomDataFunction	setCustomData	(Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/world/level/storage/loot/functions/LootItemConditionalFunction$Builder;	OldTagLoot1201	setTag	(Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/world/level/storage/loot/functions/LootItemConditionalFunction$Builder;
+# Forge 1.20.1's two methods on Brain (BrainLegacy1201Mixin has them; a mod's own brain class may override them)
+net/minecraft/world/entity/ai/Brain	createBuilder	()Llegacyconnector/v1_20_1/net/minecraftforge/common/util/BrainBuilder;	org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyBrain	builderOf	(Lnet/minecraft/world/entity/ai/Brain;)Llegacyconnector/v1_20_1/net/minecraftforge/common/util/BrainBuilder;
+net/minecraft/world/entity/ai/Brain	copyFromBuilder	(Llegacyconnector/v1_20_1/net/minecraftforge/common/util/BrainBuilder;)V	org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyBrain	copyInto	(Lnet/minecraft/world/entity/ai/Brain;Llegacyconnector/v1_20_1/net/minecraftforge/common/util/BrainBuilder;)V
 # Forge 1.20.1's fillNormal wrote the normal of the face's direction, NeoForge's calculates it (a mod that bakes its own faces)
 net/neoforged/neoforge/client/ClientHooks	fillNormal	([ILnet/minecraft/core/Direction;)V	org/kylebeep/legacyconnector/v1_20_1/client/FaceNormals1201	fillNormal	([ILnet/minecraft/core/Direction;)V
 net/neoforged/neoforge/client/ClientHooks	fillNormal	([ILnet/minecraft/core/Direction;Z)V	org/kylebeep/legacyconnector/v1_20_1/client/FaceNormals1201	fillNormal	([ILnet/minecraft/core/Direction;Z)V

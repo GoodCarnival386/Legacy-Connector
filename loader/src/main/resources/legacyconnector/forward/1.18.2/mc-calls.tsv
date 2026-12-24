@@ -970,3 +970,7 @@ net/minecraft/client/Options	$set$darkMojangStudiosBackground	(Z)V	org/kylebeep/
 net/neoforged/neoforge/client/ClientHooks	shouldRender	(Lnet/minecraft/world/effect/MobEffectInstance;)Z	org/kylebeep/legacyconnector/v1_18_2/client/EffectRenderer1182	listed	(Lnet/minecraft/world/effect/MobEffectInstance;)Z
 # Properties.copy(block): the offset was no property yet (1.19.2's copy takes it)
 net/minecraft/world/level/block/state/BlockBehaviour$Properties	ofFullCopy	(Lnet/minecraft/world/level/block/state/BlockBehaviour;)Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;	org/kylebeep/legacyconnector/v1_19_2/migrate/Materials1192	copyInPlace	-
+
+# the shot of a mob: Gaussian spread up to 1.18.2, triangle since 1.19 (read in both)
+net/minecraft/world/entity/projectile/AbstractArrow	setEnchantmentEffectsFromEntity	(Lnet/minecraft/world/entity/LivingEntity;F)V	org/kylebeep/legacyconnector/v1_18_2/migrate/Calls1182	arrowEnchantmentEffects
+net/minecraft/world/entity/projectile/ProjectileUtil	getMobArrow	(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/item/ItemStack;F)Lnet/minecraft/world/entity/projectile/AbstractArrow;	org/kylebeep/legacyconnector/v1_18_2/migrate/Calls1182	mobArrow	(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/item/ItemStack;F)Lnet/minecraft/world/entity/projectile/AbstractArrow;
