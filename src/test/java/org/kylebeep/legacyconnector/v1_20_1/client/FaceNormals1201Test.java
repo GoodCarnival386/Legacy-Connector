@@ -39,4 +39,25 @@ class FaceNormals1201Test {
         FaceNormals1201.read(JsonParser.parseString("{\"calculate_normals\":true}"), data);
         assertFalse(FaceNormals1201.byDirection(data));
     }
+
+    /** A quad turned by 45 degrees: Forge 1.20.1 calculated its normal only when told to; code of no 1.20.1 mod keeps the calculated one. */
+    @Test
+    void aModsOwnCallCalculatesOnlyWhenTold() {
+        int[] told = turned(), not = turned(), asked = turned(), neo = turned();
+        net.neoforged.neoforge.client.ClientHooks.fillNormal(neo, Direction.NORTH);
+        FaceNormals1201.fillNormal(told, Direction.NORTH, true);
+        FaceNormals1201.fillNormal(not, Direction.NORTH, false);
+        FaceNormals1201.fillNormal(asked, Direction.NORTH);
+        assertEquals(neo[7], told[7]);
+        assertEquals(0x81 << 16, not[7]);
+        assertEquals(neo[7], asked[7], "this test is no 1.20.1 mod");
+        org.junit.jupiter.api.Assertions.assertNotEquals(not[7], told[7]);
+    }
+
+    private static int[] turned() {
+        float[][] corners = {{0, 1, 0}, {0, 0, 0}, {1, 0, 1}, {1, 1, 1}};
+        int[] v = new int[32];
+        for (int i = 0; i < 4; i++) for (int k = 0; k < 3; k++) v[i * 8 + k] = Float.floatToRawIntBits(corners[i][k]);
+        return v;
+    }
 }
