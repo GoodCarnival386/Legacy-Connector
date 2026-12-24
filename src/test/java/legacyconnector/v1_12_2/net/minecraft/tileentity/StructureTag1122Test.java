@@ -51,6 +51,37 @@ class StructureTag1122Test {
         assertEquals(StructureMode.DATA, block.mode, "no mode in the tag");
     }
 
+    /** A generator's tile: the game's block has no level yet. */
+    @Test void aBlockWithoutALevelTakesTheMode() {
+        var block = new StructureBlockEntity(BlockPos.ZERO, Blocks.STRUCTURE_BLOCK.defaultBlockState());
+        var state = new net.minecraft.world.level.block.state.BlockState[] {Blocks.STRUCTURE_BLOCK.defaultBlockState()};
+        var region = (net.minecraft.world.level.LevelAccessor) java.lang.reflect.Proxy.newProxyInstance(getClass().getClassLoader(),
+                new Class<?>[] {net.minecraft.world.level.LevelAccessor.class}, (p, m, a) -> switch (m.getName()) {
+                    case "getBlockState" -> state[0];
+                    case "setBlock" -> { state[0] = (net.minecraft.world.level.block.state.BlockState) a[1]; yield true; }
+                    default -> throw new AssertionError("asked for " + m.getName());
+                });
+        var tile = new TileEntityStructure(block);
+        tile.readFromNBT(tag());
+        assertEquals(StructureMode.SAVE, block.getMode(), "no world at all");
+        tile.world = new Region(region);
+        tile.setMode(TileEntityStructure.Mode.CORNER);
+        assertEquals(StructureMode.CORNER, block.getMode());
+        assertEquals(TileEntityStructure.Mode.CORNER, tile.getMode());
+        assertEquals(StructureMode.CORNER, state[0].getValue(net.minecraft.world.level.block.StructureBlock.MODE));
+    }
+
+    private static final class Region extends legacyconnector.v1_12_2.net.minecraft.world.World {
+        private final net.minecraft.world.level.LevelAccessor region;
+
+        Region(net.minecraft.world.level.LevelAccessor region) {
+            super((net.minecraft.world.level.LevelAccessor) null);
+            this.region = region;
+        }
+
+        @Override public net.minecraft.world.level.LevelAccessor mcc$access() { return region; }
+    }
+
     @Test void aModsOwnTileHasTheOldLimits() {
         var tile = new TileEntityStructure();
         tile.readFromNBT(tag());

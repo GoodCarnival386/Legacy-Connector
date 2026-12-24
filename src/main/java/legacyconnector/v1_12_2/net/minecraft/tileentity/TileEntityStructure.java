@@ -107,8 +107,19 @@ public class TileEntityStructure extends TileEntity {
 
     public void setMode(Mode modeIn) {
         mode = modeIn;
-        // the game's block changes its state in the world with it: without a world there is nothing to change
-        if (mcc$structure != null && modeIn != null && mcc$structure.hasLevel()) mcc$structure.setMode(net.minecraft.world.level.block.state.properties.StructureMode.valueOf(modeIn.name()));
+        if (mcc$structure == null || modeIn == null) return;
+        var modern = net.minecraft.world.level.block.state.properties.StructureMode.valueOf(modeIn.name());
+        if (mcc$structure.hasLevel()) {
+            mcc$structure.setMode(modern);
+            return;
+        }
+        // placed by a generator: the game's block has no level yet (its setMode would fail), and its state is in the region
+        mcc$structure.mode = modern;
+        var region = world == null ? null : world.mcc$access();
+        if (region == null) return;
+        var state = region.getBlockState(mcc$structure.getBlockPos());
+        if (state.is(net.minecraft.world.level.block.Blocks.STRUCTURE_BLOCK))
+            region.setBlock(mcc$structure.getBlockPos(), state.setValue(net.minecraft.world.level.block.StructureBlock.MODE, modern), 2);
     }
 
     private String author = "";
