@@ -1258,6 +1258,17 @@ class DataConverter1201Test {
         JsonObject f = r.getAsJsonObject().getAsJsonArray("pools").get(0).getAsJsonObject().getAsJsonArray("entries").get(0).getAsJsonObject()
                 .getAsJsonArray("functions").get(0).getAsJsonObject();
         assertEquals(JsonParser.parseString("[\"minecraft:sweeping_edge\",\"minecraft:fire_aspect\",\"minecraft:smite\"]"), f.get("options"));
+        assertEquals(new com.google.gson.JsonPrimitive(false), f.get("only_compatible")); // a listed enchantment went on any item
+    }
+
+    @Test
+    void enchantRandomlyWithoutAListTakesTheDiscoverableOnes() {
+        for (String list : new String[] {"", ",\"enchantments\":[]"}) {
+            JsonElement r = one("data/m/loot_tables/chests/y.json", "{\"type\":\"minecraft:chest\",\"pools\":[{\"rolls\":1,\"entries\":[{\"type\":\"minecraft:item\","
+                    + "\"name\":\"minecraft:book\",\"functions\":[{\"function\":\"minecraft:enchant_randomly\"" + list + "}]}]}]}", "data/m/loot_table/chests/y.json");
+            same("{\"function\":\"minecraft:enchant_randomly\",\"options\":\"#minecraft:on_random_loot\"}", r.getAsJsonObject().getAsJsonArray("pools").get(0).getAsJsonObject()
+                    .getAsJsonArray("entries").get(0).getAsJsonObject().getAsJsonArray("functions").get(0));
+        }
     }
 
     @Test
