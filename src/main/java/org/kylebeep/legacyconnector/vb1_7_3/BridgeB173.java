@@ -38,6 +38,7 @@ public final class BridgeB173 {
         ItemEventsB173.install();
         PacketsB173.install();
         ModLoaderMpB173.install();
+        TimerB173.install();
         ModStaticsB173.install();
         ArmorMaterialsB173.install();
         SpecialArmorB173.install();

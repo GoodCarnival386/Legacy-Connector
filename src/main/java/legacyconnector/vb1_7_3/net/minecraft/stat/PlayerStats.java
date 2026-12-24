@@ -16,7 +16,18 @@ public class PlayerStats {
         var player=Minecraft.mcc$get$player(Minecraft.mcc$instance());
         if(player!=null&&player.mcc$modern instanceof net.minecraft.server.level.ServerPlayer nativePlayer)AdvancementsB173.increment(nativePlayer,stat,amount);
     }
-    public synchronized int get(Stat stat){return stats.getOrDefault(stat,0);}
+    /**
+     * On the server the player's real count, the game's own included. A client knows the server's numbers only while the statistics screen
+     * asks for them, so there it is what this session counted.
+     */
+    public synchronized int get(Stat stat){
+        var player=Minecraft.mcc$get$player(Minecraft.mcc$instance());
+        if(stat!=null&&player!=null&&player.mcc$modern instanceof net.minecraft.server.level.ServerPlayer nativePlayer){
+            if(stat instanceof Achievement achievement)return hasAchievement(achievement)?Math.max(1,stats.getOrDefault(stat,0)):0;
+            return AdvancementsB173.count(nativePlayer,stat);
+        }
+        return stats.getOrDefault(stat,0);
+    }
     public boolean hasAchievement(Achievement achievement){
         var player=Minecraft.mcc$get$player(Minecraft.mcc$instance());
         if(player!=null&&player.mcc$modern instanceof net.minecraft.server.level.ServerPlayer nativePlayer){var advancement=nativePlayer.getServer().getAdvancements().get(AdvancementsB173.idOf(achievement));return advancement!=null&&nativePlayer.getAdvancements().getOrStartProgress(advancement).isDone();}

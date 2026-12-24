@@ -16,6 +16,8 @@ public class Achievement extends Stat {
     public boolean mcc$vanilla;
     /** An achievement of the game itself that no advancement of the modern game stands for: the layer brings one, unseen until it is earned. */
     public boolean mcc$unmatched;
+    /** The path of the game's advancement that is this achievement, or null. */
+    public String mcc$native;
     private boolean challenge;
     public Achievement(int id,String name,int column,int row,Item item,Achievement parent){this(id,name,column,row,new ItemStack(item),parent);}
     public Achievement(int id,String name,int column,int row,Block block,Achievement parent){this(id,name,column,row,new ItemStack(block),parent);}

@@ -25,14 +25,32 @@ public final class Achievements {
     /** Earlier names of this shim, kept for its callers. */
     public static final Achievement BUILD_WORKBENCH=CRAFT_WORKBENCH,BUILD_PICKAXE=CRAFT_PICKAXE,BUILD_FURNACE=CRAFT_FURNACE;
     static{
-        // the modern game has no advancement for a pig ridden off a cliff, and only mods can still award it (its texts left the game's language files)
-        FLY_PIG.mcc$unmatched=true;
-        org.kylebeep.legacyconnector.vb1_7_3.AdvancementsB173.describe(FLY_PIG,"When Pigs Fly","Fly a pig off a cliff");
+        // the modern game has these two (and the open inventory, its first advancement); awarding one awards the game's
+        ACQUIRE_IRON.mcc$native="story/smelt_iron";
+        CRAFT_STONE_PICKAXE.mcc$native="story/upgrade_tools";
+        // it has none for the rest, and only mods can still award them; their names left the game's language files
+        unmatched(MINE_WOOD,"Getting Wood","Hit a tree until it gives wood");
+        unmatched(CRAFT_WORKBENCH,"Benchmarking","Make a workbench from planks");
+        unmatched(CRAFT_PICKAXE,"Time to Mine!","Make a wooden pickaxe");
+        unmatched(CRAFT_FURNACE,"Hot Topic","Make a furnace from cobblestone");
+        unmatched(CRAFT_HOE,"Time to Farm!","Make a wooden hoe");
+        unmatched(CRAFT_BREAD,"Bake Bread","Make bread from wheat");
+        unmatched(CRAFT_CAKE,"The Lie","Make a cake");
+        unmatched(COOK_FISH,"Delicious Fish","Cook a fish you caught");
+        unmatched(CRAFT_RAIL,"On A Rail","Ride a minecart 1 km away from your starting point");
+        unmatched(CRAFT_SWORD,"Time to Strike!","Make a wooden sword");
+        unmatched(KILL_ENEMY,"Monster Hunter","Kill a monster");
+        unmatched(KILL_COW,"Cow Tipper","Get leather from a cow");
+        unmatched(FLY_PIG,"When Pigs Fly","Fly a pig off a cliff");
     }
     private static Achievement vanilla(int id,String name,int column,int row,int icon,Achievement parent){
         var a=new Achievement(id,name,column,row,new ItemStack(icon,1,0),parent,"legacyconnector");
         a.mcc$vanilla=true;
         return a.addStat();
+    }
+    private static void unmatched(Achievement achievement,String title,String description){
+        achievement.mcc$unmatched=true;
+        org.kylebeep.legacyconnector.vb1_7_3.AdvancementsB173.describe(achievement,title,description);
     }
     private Achievements(){}
 }
