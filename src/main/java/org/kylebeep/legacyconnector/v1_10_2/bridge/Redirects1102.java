@@ -155,17 +155,17 @@ public final class Redirects1102 {
 
     // ------------------------------------------------------------------ list parameters of 1.10 hooks
 
-    /** {@code super.getSubItems(item, tab, list)} of a 1.10 item (the list is a plain {@code List}): the item's default sub-items. */
+    /** {@code super.getSubItems(item, tab, list)} of a 1.10 item (the list is a plain {@code List}): the sub-items of the game's class above it. */
     public static void superSubItems(Object item, Item ignoredItem, CreativeTabs tab, List<ItemStack> list) {
         NonNullList<ItemStack> target = list instanceof NonNullList<ItemStack> n ? n : NonNullList.create();
-        ((Item) item).mcc$defaultSubItems(tab, target);
+        org.kylebeep.legacyconnector.v1_11_2.bridge.SuperCalls1112.subItems((Item) item, tab, target);
         if (target != list) list.addAll(target);
     }
 
-    /** {@code super.getSubBlocks(item, tab, list)} of a 1.10 block: the block's default sub-blocks. */
+    /** {@code super.getSubBlocks(item, tab, list)} of a 1.10 block: the sub-blocks of the game's class above it. */
     public static void superSubBlocks(Object block, Item ignoredItem, CreativeTabs tab, List<ItemStack> list) {
         NonNullList<ItemStack> target = list instanceof NonNullList<ItemStack> n ? n : NonNullList.create();
-        ((Block) block).mcc$defaultSubBlocks(tab, target);
+        org.kylebeep.legacyconnector.v1_11_2.bridge.SuperCalls1112.subBlocks((Block) block, tab, target);
         if (target != list) list.addAll(target);
     }
 

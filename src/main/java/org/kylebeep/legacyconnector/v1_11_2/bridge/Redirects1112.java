@@ -265,7 +265,7 @@ public final class Redirects1112 {
 
     /** {@code super.getSubItems(item, tab, list)} of a 1.11 item that overrides it: what the item does without the override. */
     public static void superSubItems(Object item, Item ignoredItem, CreativeTabs tab, NonNullList<ItemStack> list) {
-        ((Item) item).mcc$defaultSubItems(tab, list);
+        SuperCalls1112.subItems((Item) item, tab, list);
     }
 
     /**
@@ -305,13 +305,13 @@ public final class Redirects1112 {
 
     /** {@code super.getSubBlocks(item, tab, list)}. */
     public static void superSubBlocks(Object block, Item ignoredItem, CreativeTabs tab, NonNullList<ItemStack> list) {
-        ((Block) block).mcc$defaultSubBlocks(tab, list);
+        SuperCalls1112.subBlocks((Block) block, tab, list);
     }
 
-    /** {@code super.getDrops(world, pos, state, fortune)} of a 1.11 block that overrides the list form: the block's default drops. */
+    /** {@code super.getDrops(world, pos, state, fortune)} of a 1.11 block that overrides the list form: the drops of the game's class above it. */
     public static List<ItemStack> superDrops(Object block, legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world,
             legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, IBlockState state, int fortune) {
-        return ((Block) block).mcc$defaultDrops(state, fortune);
+        return SuperCalls1112.drops((Block) block, world, pos, state, fortune);
     }
 
     /** {@code EnchantmentHelper.getLuckOfSeaModifier(angler)}: 1.12 asks the rod ({@code getFishingLuckBonus}); the better of the two hands, as 1.9 to 1.11.2 did. */
