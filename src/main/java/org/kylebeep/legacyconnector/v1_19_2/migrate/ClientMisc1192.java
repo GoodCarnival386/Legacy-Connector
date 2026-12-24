@@ -56,21 +56,23 @@ public final class ClientMisc1192 {
         String code = manager.getSelected();
         LanguageInfo info = manager.getLanguage(code);
         Selected selected = SELECTED.get(manager);
-        if (selected != null && selected.code.equals(code) && selected.listed == info) return selected.info;
-        return info != null ? info : new LanguageInfo("US", code, false);
+        if (selected != null && selected.code.equals(code) && selected.english == manager.getLanguage("en_us")) return selected.info;
+        if (info != null) return info;
+        LanguageInfo english = manager.getLanguage("en_us");
+        return english != null ? english : new LanguageInfo("US", "English", false);
     }
 
     /**
-     * What a mod passed to {@link #setSelected}: 1.19.2 answered that very object until a reload took the listed one of its code (the reload makes new
-     * infos, so {@code listed} is another one then).
+     * What a mod passed to {@link #setSelected}: 1.19.2 answered that very object until a reload took the listed one of its code, or
+     * the default (American English) for a code that is not listed. A reload reads new infos from the packs, so {@code english} is another one then.
      */
-    private record Selected(String code, LanguageInfo listed, LanguageInfo info) {}
+    private record Selected(String code, LanguageInfo english, LanguageInfo info) {}
 
     private static final Map<LanguageManager, Selected> SELECTED = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
 
     private static void select(LanguageManager manager, String code, LanguageInfo info) {
         manager.setSelected(code);
-        SELECTED.put(manager, new Selected(code, manager.getLanguage(code), info));
+        SELECTED.put(manager, new Selected(code, manager.getLanguage("en_us"), info));
     }
 
     /**
