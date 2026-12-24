@@ -205,17 +205,18 @@ public final class Round16Compat {
     }
 
     /**
-     * {@code DispenseItemBehavior.setEntityPokingOutOfBlock(source, entity, direction)} (removed in 1.21.1): puts a spawned entity just outside the dispenser
-     * face it was dispensed from. APPROXIMATION of the removed vanilla helper (centre of the face, pushed out by half the entity's size).
+     * {@code DispenseItemBehavior.setEntityPokingOutOfBlock(source, entity, direction)} (removed in 1.21.1): puts a spawned entity into the dispenser with
+     * its front in the face it is dispensed from.
      */
     public static void setEntityPokingOutOfBlock(net.minecraft.core.dispenser.BlockSource source, Entity entity, net.minecraft.core.Direction direction) {
-        BlockPos pos = source.pos();
-        double halfWidth = entity.getBbWidth() / 2.0;
-        double halfHeight = entity.getBbHeight() / 2.0;
-        double x = pos.getX() + 0.5 + direction.getStepX() * (0.5000099999997474 + (direction.getStepX() != 0 ? halfWidth : 0));
-        double y = pos.getY() + 0.5 + direction.getStepY() * (0.5000099999997474 + (direction.getStepY() != 0 ? halfHeight : 0)) - halfHeight;
-        double z = pos.getZ() + 0.5 + direction.getStepZ() * (0.5000099999997474 + (direction.getStepZ() != 0 ? halfWidth : 0));
-        entity.setPos(x, y, z);
+        entity.setPos(pokingOut(source.center(), direction, entity.getBbWidth(), entity.getBbHeight()));
+    }
+
+    /** The place 1.20.1 worked out: {@code 0.5000099999997474 - size / 2} of the way out of the block's centre. */
+    static net.minecraft.world.phys.Vec3 pokingOut(net.minecraft.world.phys.Vec3 center, net.minecraft.core.Direction direction, float width, float height) {
+        return new net.minecraft.world.phys.Vec3(center.x + direction.getStepX() * (0.5000099999997474 - width / 2.0),
+                center.y + direction.getStepY() * (0.5000099999997474 - height / 2.0) - height / 2.0,
+                center.z + direction.getStepZ() * (0.5000099999997474 - width / 2.0));
     }
 
     // ------------------------------------------------------------------ trading, spiders, arrows, crossbows, armor wear
