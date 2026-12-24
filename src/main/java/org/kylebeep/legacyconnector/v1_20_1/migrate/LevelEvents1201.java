@@ -38,7 +38,9 @@ import net.minecraft.world.level.gameevent.GameEvent;
  * </ul>
  * Mod code keeps its own numbers: the loader pass {@code LevelEvents1201Pass} sends every call through {@link #levelEvent} and translates back what the
  * game hands to a mod's own {@code levelEvent} override; so it does with the event packets a mod makes and its calls of the client's renderer. A mod's hook of
- * {@code LevelRenderer.levelEvent} gets its own numbers too ({@link #eventType}), except that a stopped record is 1.21.1's 1011 there. 1003 and 2005 are sent unchanged and played by {@link #play} on the client;
+ * {@code levelEvent} of the server's level, the client's or its renderer ({@code @Inject}, {@code @WrapMethod}) gets its own numbers too ({@link #eventType},
+ * {@link #eventData}), except that a stopped record is 1.21.1's 1011 there and a 1.15 mod sees 1 as the data of 2006. Lost: other hooks of those methods
+ * ({@code @ModifyVariable}, {@code @WrapOperation} of a call) and a mod reading the number of a packet it received see the numbers as they are sent. 1003 and 2005 are sent unchanged and played by {@link #play} on the client;
  * those that mean something else now, or were silent for some of the versions, travel under a number of the layer ({@link #MOVED} + the old one).
  *
  * <p>{@code era} is the mod's version: 0 for 1.20.1, 1 for 1.16.5 to 1.19.2, 2 for 1.15.2 and older.
@@ -118,6 +120,11 @@ public final class LevelEvents1201 {
     /** For a hook of the renderer's method: the event's old number. */
     public static int eventType(int type) {
         return type >= MOVED && type - MOVED < 10000 ? type - MOVED : type;
+    }
+
+    /** The data for the same hook: a played record is its disc's item id again. */
+    public static int eventData(int type, int data) {
+        return type == PLAY_RECORD ? modData(null, type, data, 0) : data;
     }
 
     /** The client's side of the numbers 1.21.1 no longer answers, as the old {@code LevelRenderer.levelEvent} did it. */

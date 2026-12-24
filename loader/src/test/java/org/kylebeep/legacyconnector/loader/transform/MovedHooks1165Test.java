@@ -181,7 +181,9 @@ class MovedHooks1165Test implements Opcodes {
     @Test
     void theRenderersEventHooksGetTheOldNumber() {
         String player = "Lnet/minecraft/world/entity/player/Player;", now = "levelEvent(I" + POS + "I)V";
-        follows("net/minecraft/client/renderer/LevelRenderer", "levelEvent", player + "I" + POS + "I", "V", false, now, "noPlayer", "eventType", "hook");
-        follows("net/minecraft/client/renderer/LevelRenderer", "levelEvent", "I" + POS + "I", "V", false, now, "eventType", "hook");
+        follows("net/minecraft/client/renderer/LevelRenderer", "levelEvent", player + "I" + POS + "I", "V", false, now, "noPlayer", "eventType", "eventData", "hook");
+        follows("net/minecraft/client/renderer/LevelRenderer", "levelEvent", "I" + POS + "I", "V", false, now, "eventType", "eventData", "hook");
+        for (String level : new String[] {"net/minecraft/server/level/ServerLevel", "net/minecraft/client/multiplayer/ClientLevel"})
+            follows(level, "levelEvent", player + "I" + POS + "I", "V", false, "levelEvent(" + player + "I" + POS + "I)V", "eventType", "eventData", "hook");
     }
 }

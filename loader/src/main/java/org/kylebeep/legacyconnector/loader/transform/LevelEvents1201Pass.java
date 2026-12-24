@@ -1,6 +1,7 @@
 package org.kylebeep.legacyconnector.loader.transform;
 
 import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.Type;
 import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.InsnList;
@@ -34,6 +35,7 @@ final class LevelEvents1201Pass implements Opcodes {
         int changes = 0;
         for (MethodNode m : node.methods) {
             if (m.instructions == null || m.instructions.size() == 0) continue;
+            int before = changes;
             for (AbstractInsnNode in : m.instructions.toArray()) {
                 if (!(in instanceof MethodInsnNode call)) continue;
                 if (isPacket(call) || isRenderer(call)) {
@@ -49,6 +51,11 @@ final class LevelEvents1201Pass implements Opcodes {
                     m.instructions.set(call, new MethodInsnNode(INVOKESTATIC, HELPER, "levelEvent", "(L" + ACCESSOR + ";" + call.desc.substring(1).replace(")V", "I)V"), false));
                     m.maxStack++;
                 }
+                changes++;
+            }
+            int event = changes > before ? redirected(m) : -1;
+            if (event >= 0) {
+                toMod(m, event, event + 2, false, era);
                 changes++;
             }
             if ((m.access & (ACC_STATIC | ACC_ABSTRACT)) == 0 && isLevelEvent(m.name, m.desc) && isLevel(node.name, hierarchy)) {
@@ -104,9 +111,29 @@ final class LevelEvents1201Pass implements Opcodes {
 
     /** The head of a mod's override: number and data as the mod's version had them. */
     private static void override(MethodNode m, int era) {
-        int type = m.desc.equals(PLAIN) ? 1 : 2, data = type + 2;
+        int type = m.desc.equals(PLAIN) ? 1 : 2;
+        toMod(m, type, type + 2, true, era);
+    }
+
+    /**
+     * The slot of the event's number in a {@code @Redirect} handler of the game's own {@code levelEvent} call or packet, or -1: what it is given and hands on
+     * are the game's number and data, which its calls here would translate a second time.
+     */
+    private static int redirected(MethodNode m) {
+        if (m.visibleAnnotations == null || m.visibleAnnotations.stream().noneMatch(a -> a.desc.equals("Lorg/spongepowered/asm/mixin/injection/Redirect;"))) return -1;
+        Type[] args = Type.getArgumentTypes(m.desc);
+        int slot = (m.access & ACC_STATIC) != 0 ? 0 : 1;
+        for (int i = 0; i < Math.min(args.length - 2, 3); i++) {
+            if (args[i].getSort() == Type.INT && args[i + 1].getDescriptor().equals(POS) && args[i + 2].getSort() == Type.INT) return slot;
+            slot += args[i].getSize();
+        }
+        return -1;
+    }
+
+    /** The head of {@code m}: number and data in these slots become the mod's. {@code self}: the method is a level's. */
+    private static void toMod(MethodNode m, int type, int data, boolean self, int era) {
         InsnList l = new InsnList();
-        l.add(new VarInsnNode(ALOAD, 0));
+        l.add(self ? new VarInsnNode(ALOAD, 0) : new InsnNode(ACONST_NULL));
         l.add(new VarInsnNode(ILOAD, type));
         l.add(new VarInsnNode(ILOAD, data));
         l.add(flag(era));
