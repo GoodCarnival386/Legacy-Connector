@@ -79,12 +79,12 @@ public final class CapsSave1201 {
     static void attachSaved(ServerLevel level, net.minecraft.world.level.storage.DimensionDataStorage storage) {
         // Forge 1.12.2's file has the same name: what it holds is 1.12.2's mods', and is put aside before this one is written over it
         SavedDataFiles.adoptForgeCapabilities(storage, org.kylebeep.legacyconnector.v1_12_2.bridge.WorldCapabilities1122.FILE);
-        LevelCaps found = storage.get(new SavedData.Factory<>(() -> new LevelCaps(level, new CompoundTag()), (tag, provider) -> {
+        LevelCaps found = storage.get(new SavedData.Factory<>(() -> new LevelCaps(level), (tag, provider) -> {
             restore(level, tag);
             return new LevelCaps(level, tag);
         }), FILE);
         // the game takes a file it cannot read for a missing one, and the next save would write over it
-        if (found == null) storage.set(FILE, SavedDataFiles.keepCopy(storage, FILE) ? new LevelCaps(level, new CompoundTag()) : null);
+        if (found == null) storage.set(FILE, SavedDataFiles.keepCopy(storage, FILE) ? new LevelCaps(level) : null);
     }
 
     private static void onChunkLoad(ChunkDataEvent.Load event) {
@@ -102,6 +102,10 @@ public final class CapsSave1201 {
     private static final class LevelCaps extends SavedData {
         private final ServerLevel level;
         private final CompoundTag last;
+
+        LevelCaps(ServerLevel level) {
+            this(level, new CompoundTag());
+        }
 
         LevelCaps(ServerLevel level, CompoundTag last) {
             this.level = level;
