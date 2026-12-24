@@ -825,7 +825,8 @@ public final class EventBridge1710 {
                 int y = target.getBlockY();
                 int z = target.getBlockZ();
                 if (!shearable.isShearable(tool, view, x, y, z)) return;
-                var sheared = shearable.onSheared(tool, view, x, y, z, 0);
+                var sheared = shearable.onSheared(tool, view, x, y, z, legacyconnector.v1_7_10.net.minecraft.enchantment.EnchantmentHelper.getEnchantmentLevel(
+                        legacyconnector.v1_7_10.net.minecraft.enchantment.Enchantment.fortune.effectId, tool));
                 if (sheared != null) {
                     for (ItemStack s : sheared) {
                         var modern = s == null ? net.minecraft.world.item.ItemStack.EMPTY : s.mcc$modern();
