@@ -24,6 +24,16 @@ class VanillaBlockFieldsTest {
         assertNull(BlockStairs.mcc$vanillaModel("minecraft:stone"));
     }
 
+    /** A mod names its deepslate ores' textures "deepslate_" + the vanilla ore's texture name. */
+    @Test
+    void texturesHaveTheNamesTheBlocksWereRegisteredWith() {
+        assertEquals("iron_ore", VanillaObjects1710.texture("minecraft:iron_ore"));
+        assertEquals("redstone_ore", VanillaObjects1710.texture("lit_redstone_ore"));
+        assertEquals("brick", VanillaObjects1710.texture("minecraft:brick_block"));
+        assertNull(VanillaObjects1710.texture("minecraft:oak_stairs"));
+        assertEquals("minecraft:barrel", VanillaObjects1710.texture("minecraft:barrel"), "1.7.10 had no such block");
+    }
+
     @Test
     void doubleSlabsAreFull() {
         assertTrue(BlockSlab.mcc$vanillaDouble("minecraft:double_stone_slab"));
