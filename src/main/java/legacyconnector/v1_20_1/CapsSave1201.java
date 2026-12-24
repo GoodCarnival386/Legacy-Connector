@@ -8,6 +8,7 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.neoforged.neoforge.event.level.ChunkDataEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
+import org.kylebeep.legacyconnector.core.SavedDataFiles;
 
 /**
  * Saving of the capability providers mods attach through {@code AttachCapabilitiesEvent}, where Forge 1.20.1 kept it: {@code ForgeCaps} in the NBT of
@@ -19,6 +20,7 @@ public final class CapsSave1201 {
     }
 
     private static final String KEY = "ForgeCaps";
+    private static final String FILE = "capabilities";
     private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("LegacyConnector/Forge1201");
     private static volatile boolean active;
     private static int warnings;
@@ -36,12 +38,10 @@ public final class CapsSave1201 {
         if (!active || tag == null) return;
         CapabilityDispatcher saved = Caps1201.saved(object);
         if (saved == null) return;
-        try {
-            CompoundTag caps = saved.serializeNBT();
-            if (!caps.isEmpty()) tag.put(KEY, caps);
-        } catch (RuntimeException | LinkageError e) {
-            warn("save", object, e);
-        }
+        CompoundTag caps = new CompoundTag();
+        Throwable failed = saved.mcc$save(caps);
+        if (failed != null) warn("save", object, failed);
+        if (!caps.isEmpty()) tag.put(KEY, caps);
     }
 
     /** Attaches the providers of an object being loaded and gives them their saved data back. */
@@ -50,11 +50,13 @@ public final class CapsSave1201 {
         restore(object, tag.getCompound(KEY));
     }
 
+    /** What a provider could not read is written again at the next save. */
     private static void restore(Object object, CompoundTag caps) {
         try {
             Caps1201.attach(object);
             CapabilityDispatcher saved = Caps1201.saved(object);
-            if (saved != null) saved.deserializeNBT(caps);
+            Throwable failed = saved == null ? null : saved.mcc$load(caps);
+            if (failed != null) warn("load", object, failed);
         } catch (RuntimeException | LinkageError e) {
             warn("load", object, e);
         }
@@ -71,10 +73,18 @@ public final class CapsSave1201 {
         if (!(event.getLevel() instanceof ServerLevel level)) return;
         Caps1201.attach(level);
         if (Caps1201.saved(level) == null) return;
-        level.getDataStorage().computeIfAbsent(new SavedData.Factory<>(() -> new LevelCaps(level), (tag, provider) -> {
+        attachSaved(level, level.getDataStorage());
+    }
+
+    static void attachSaved(ServerLevel level, net.minecraft.world.level.storage.DimensionDataStorage storage) {
+        // Forge 1.12.2's file has the same name: what it holds is 1.12.2's mods', and is put aside before this one is written over it
+        SavedDataFiles.adoptForgeCapabilities(storage, org.kylebeep.legacyconnector.v1_12_2.bridge.WorldCapabilities1122.FILE);
+        LevelCaps found = storage.get(new SavedData.Factory<>(() -> new LevelCaps(level), (tag, provider) -> {
             restore(level, tag);
-            return new LevelCaps(level);
-        }), "capabilities");
+            return new LevelCaps(level, tag);
+        }), FILE);
+        // the game takes a file it cannot read for a missing one, and the next save would write over it
+        if (found == null) storage.set(FILE, SavedDataFiles.keepCopy(storage, FILE) ? new LevelCaps(level) : null);
     }
 
     private static void onChunkLoad(ChunkDataEvent.Load event) {
@@ -85,12 +95,21 @@ public final class CapsSave1201 {
         if (event.getChunk() instanceof LevelChunk chunk) save(chunk, event.getData());
     }
 
-    /** The level's providers as saved data: always written, since the providers do not tell when they change. */
+    /**
+     * The level's providers as saved data: always written, since the providers do not tell when they change. What a provider cannot write now, and data nobody
+     * attached a provider for (a mod taken out for a while), stays as it was read; Forge's next save dropped the latter.
+     */
     private static final class LevelCaps extends SavedData {
         private final ServerLevel level;
+        private final CompoundTag last;
 
         LevelCaps(ServerLevel level) {
+            this(level, new CompoundTag());
+        }
+
+        LevelCaps(ServerLevel level, CompoundTag last) {
             this.level = level;
+            this.last = last.copy();
         }
 
         @Override
@@ -102,13 +121,10 @@ public final class CapsSave1201 {
         public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
             CapabilityDispatcher saved = Caps1201.saved(level);
             if (saved != null) {
-                try {
-                    tag.merge(saved.serializeNBT());
-                } catch (RuntimeException | LinkageError e) {
-                    warn("save", level, e);
-                }
+                Throwable failed = saved.mcc$save(last);
+                if (failed != null) warn("save", level, failed);
             }
-            return tag;
+            return tag.merge(last);
         }
     }
 }

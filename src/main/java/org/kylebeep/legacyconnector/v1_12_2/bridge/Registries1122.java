@@ -438,6 +438,11 @@ public final class Registries1122 {
             fill.accept(this);
         }
 
+        /** What has the name now; nothing is made for it. */
+        synchronized V mcc$has(ResourceLocation name) {
+            return byName.get(name);
+        }
+
         public synchronized void registerVanilla(V value) {
             ResourceLocation name = value.getRegistryName();
             byName.putIfAbsent(name, value);

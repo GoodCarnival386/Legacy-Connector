@@ -790,6 +790,8 @@ public final class Vanilla1122 {
         // metadata 0 is the base item only where the base is that subtype: the dye's base is bone meal (15) and 0 is the ink sac, so dyeBlack
         // (dye:0) was bone meal (#695); the variant items ask the flattening for 0 too
         if (meta == 0 && !VARIANT_NAMES.contains(name.getPath())) return base;
+        // the stand-in of an item of today that has taken the name of another one: today's stone slab is not 1.12.2's (the smooth stone slab)
+        if (meta == 0 && BuiltInRegistries.ITEM.getKey(base).toString().equals(name.toString())) return base;
         var flat = org.kylebeep.legacyconnector.core.flatten.VanillaFlattening.item(name.getPath(), meta);
         return flat == net.minecraft.world.item.Items.AIR ? base : flat;
     }
