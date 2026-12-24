@@ -1336,6 +1336,10 @@ public final class TargetRemap {
                 if (wrapperStatic) return null;
                 il.add(new VarInsnNode(Opcodes.ALOAD, 0));
                 hd = "(Ljava/lang/Object;)" + want.getDescriptor();
+            } else if (arg.contains("+")) {
+                hd = loadSeveral(il, arg, newArgs, slots);
+                if (hd == null) return null;
+                hd += want.getDescriptor();
             } else {
                 cast = arg.endsWith(CAST);
                 int i = Integer.parseInt(cast ? arg.substring(0, arg.length() - CAST.length()) : arg);
@@ -1688,15 +1692,9 @@ public final class TargetRemap {
             il.add(new VarInsnNode(Opcodes.ALOAD, 0));
             hd = "(Ljava/lang/Object;)" + want.getDescriptor();
         } else if (arg.contains("+")) {
-            // several new parameters make the old one (Class.method@N+M): the helper takes them in that order
-            StringBuilder d = new StringBuilder("(");
-            for (String n : arg.split("\\+")) {
-                int i = Integer.parseInt(n.trim());
-                if (i < 0 || i >= newArgs.length) return false;
-                il.add(new VarInsnNode(newArgs[i].getOpcode(Opcodes.ILOAD), slots[i]));
-                d.append(newArgs[i].getDescriptor());
-            }
-            hd = d.append(')').append(want.getDescriptor()).toString();
+            hd = loadSeveral(il, arg, newArgs, slots);
+            if (hd == null) return false;
+            hd += want.getDescriptor();
         } else {
             boolean cast = arg.endsWith(CAST);
             int i = Integer.parseInt(cast ? arg.substring(0, arg.length() - CAST.length()) : arg);
@@ -1711,6 +1709,18 @@ public final class TargetRemap {
         }
         il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, cls, helper.substring(dot + 1), hd, false));
         return true;
+    }
+
+    /** Several new parameters make the old one ({@code Class.method@N+M}): loads them in that order; the helper's parameters, or null for a wrong index. */
+    private static String loadSeveral(InsnList il, String arg, Type[] newArgs, int[] slots) {
+        StringBuilder d = new StringBuilder("(");
+        for (String n : arg.split("\\+")) {
+            int i = Integer.parseInt(n.trim());
+            if (i < 0 || i >= newArgs.length) return null;
+            il.add(new VarInsnNode(newArgs[i].getOpcode(Opcodes.ILOAD), slots[i]));
+            d.append(newArgs[i].getDescriptor());
+        }
+        return d.append(')').toString();
     }
 
     private static final String SUGAR = "Lcom/llamalad7/mixinextras/sugar/";
@@ -1990,6 +2000,10 @@ public final class TargetRemap {
                 if (isStatic) return false;
                 il.add(new VarInsnNode(Opcodes.ALOAD, 0));
                 hd = "(Ljava/lang/Object;)" + oldArgs[p].getDescriptor();
+            } else if (arg.contains("+")) {
+                hd = loadSeveral(il, arg, newArgs, slots);
+                if (hd == null) return false;
+                hd += oldArgs[p].getDescriptor();
             } else {
                 int i = Integer.parseInt(arg);
                 if (i < 0 || i >= newArgs.length) return false;
