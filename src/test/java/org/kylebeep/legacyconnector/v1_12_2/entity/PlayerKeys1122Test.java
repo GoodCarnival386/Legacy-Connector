@@ -81,6 +81,7 @@ class PlayerKeys1122Test {
         modern.experienceProgress = 0.5F;
         modern.totalExperience = 300;
         modern.setScore(41);
+        org.kylebeep.legacyconnector.Allocated.set(modern, Player.class, "enchantmentSeed", 77); // 0 is rolled anew when it is read, there as here
         modern.getFoodData().setFoodLevel(9);
         var tag = new NBTTagCompound();
         new View(modern).writeEntityToNBT(tag);

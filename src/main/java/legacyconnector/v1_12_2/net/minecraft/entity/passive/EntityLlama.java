@@ -192,7 +192,8 @@ public class EntityLlama extends AbstractChestHorse implements legacyconnector.v
     }
 
     private static net.minecraft.world.level.block.WoolCarpetBlock mcc$carpet(legacyconnector.v1_12_2.net.minecraft.item.ItemStack stack) {
-        return !stack.isEmpty() && stack.getItem().mcc$modern instanceof net.minecraft.world.item.BlockItem b
+        // the colour is the stack's metadata
+        return !stack.isEmpty() && org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.toModern(stack).getItem() instanceof net.minecraft.world.item.BlockItem b
                 && b.getBlock() instanceof net.minecraft.world.level.block.WoolCarpetBlock carpet ? carpet : null;
     }
 
@@ -374,13 +375,15 @@ public class EntityLlama extends AbstractChestHorse implements legacyconnector.v
 
     @Override
     public void readEntityFromNBT(NBTTagCompound tag) {
+        boolean all = mcc$hosted() || mcc$self() == null || !mcc$ownTag(tag);
+        if (all) setStrength(tag.getInteger("Strength")); // first: the chest is as large as the llama is strong
         super.readEntityFromNBT(tag);
-        if (mcc$hosted() || mcc$self() == null || !mcc$ownTag(tag)) {
-            setStrength(tag.getInteger("Strength"));
+        if (all) {
             setVariant(tag.getInteger("Variant"));
             if (tag.hasKey("DecorItem", 10) && horseChest != null && horseChest.getSizeInventory() > 1) {
                 horseChest.setInventorySlotContents(1, new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(tag.getCompoundTag("DecorItem")));
             }
+            updateHorseSlots();
         }
     }
 

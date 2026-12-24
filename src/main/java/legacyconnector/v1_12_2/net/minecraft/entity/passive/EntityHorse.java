@@ -100,6 +100,11 @@ public class EntityHorse extends AbstractHorse {
     }
 
     @Override
+    public boolean isArmor(legacyconnector.v1_12_2.net.minecraft.item.ItemStack stack) {
+        return HorseArmorType.isHorseArmor(stack);
+    }
+
+    @Override
     public void readEntityFromNBT(NBTTagCompound tag) {
         super.readEntityFromNBT(tag);
         if (mcc$self() != null && !mcc$hosted() && mcc$ownTag(tag)) return;
