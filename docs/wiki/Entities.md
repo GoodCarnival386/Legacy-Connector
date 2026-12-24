@@ -137,6 +137,18 @@ to do in. The game's own slimes, seen through these classes, keep the game's beh
 - **Melee damage.** 1.0 to 1.2.5 had the field `EntityMob.attackStrength`, 1.3.2 to 1.5.2 the method `getAttackStrength(Entity)`. The shim's `EntityMob` asks both before a hit
   and puts the answer into the attack damage attribute; a mob that states neither keeps its attribute.
 
+## Size of players and mobs
+
+A size or eye height a legacy mod writes on a player or a mob of the game (`setSize`, `width`, `height`, `eyeHeight`) is applied through NeoForge's
+`EntityEvent.Size` (`LegacyEntitySizes`); no other mod is needed. The server's size is also written to three attributes every living entity has,
+`legacyconnector:hitbox_width`, `legacyconnector:hitbox_height` and `legacyconnector:eye_height` (`SizeAttributes`): factors of the entity's own size, 1 by
+default. The game sends them to every client, so a size that only server code sets is seen by all. They are transient modifiers, so nothing is saved.
+`/attribute @s legacyconnector:hitbox_height base set 2` works too. They change the box and the eye, not the drawn body: old mods draw that themselves.
+
+- A side's own legacy write wins over the attribute there.
+- 1.7.10 sizes are the same in every pose, 1.12.2 sizes follow the pose.
+- While a legacy size holds on an entity, other changes to these three attributes have no effect on it.
+
 ## Pack size of natural spawning
 
 Up to 1.12.2 the smallest and largest group of a biome's spawn entry (`EntityRegistry.addSpawn(class, weight, min, max, ...)`) counted only for the animals a

@@ -4,6 +4,8 @@ package org.kylebeep.legacyconnector.v1_12_2.entity;
 public final class VanillaFields1122 {
     private VanillaFields1122() {}
 
+    public static final ModernField1122 AGEABLE_FORCED_AGE = new ModernField1122(net.minecraft.world.entity.AgeableMob.class, "forcedAge");
+    public static final ModernField1122 ITEM_FRAME_DROP_CHANCE = new ModernField1122(net.minecraft.world.entity.decoration.ItemFrame.class, "dropChance");
     public static final ModernField1122 LIVING_LAND_MOVEMENT = new ModernField1122(net.minecraft.world.entity.LivingEntity.class, "speed");
     public static final ModernField1122 LIVING_ABSORPTION = new ModernField1122(net.minecraft.world.entity.LivingEntity.class, "absorptionAmount");
     public static final ModernField1122 LIVING_LAST_ATTACK_TIME = new ModernField1122(net.minecraft.world.entity.LivingEntity.class, "lastHurtMobTimestamp");

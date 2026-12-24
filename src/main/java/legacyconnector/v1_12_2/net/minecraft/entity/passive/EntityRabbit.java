@@ -140,13 +140,17 @@ public class EntityRabbit extends EntityAnimal {
     @Override
     public void writeEntityToNBT(NBTTagCompound tag) {
         super.writeEntityToNBT(tag);
-        if (mcc$self() == null) tag.setInteger("RabbitType", getRabbitType());
+        if (mcc$self() != null && mcc$ownTag(tag)) return;
+        tag.setInteger("RabbitType", getRabbitType());
+        tag.setInteger("MoreCarrotTicks", mcc$get$carrotTicks(this));
     }
 
     @Override
     public void readEntityFromNBT(NBTTagCompound tag) {
         super.readEntityFromNBT(tag);
-        if (mcc$self() == null) setRabbitType(tag.getInteger("RabbitType"));
+        if (mcc$self() != null && mcc$ownTag(tag)) return;
+        setRabbitType(tag.getInteger("RabbitType"));
+        mcc$set$carrotTicks(this, tag.getInteger("MoreCarrotTicks"));
     }
 
     @Override

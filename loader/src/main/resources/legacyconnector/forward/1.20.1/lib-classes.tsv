@@ -959,6 +959,14 @@ me/jellysquid/mods/sodium/client/render/chunk/shader/ChunkShaderOptions	net/caff
 me/jellysquid/mods/sodium/client/render/chunk/shader/ShaderBindingContext	net/caffeinemc/mods/sodium/client/render/chunk/shader/ShaderBindingContext
 me/jellysquid/mods/sodium/client/render/chunk/terrain/TerrainRenderPass	net/caffeinemc/mods/sodium/client/render/chunk/terrain/TerrainRenderPass
 me/jellysquid/mods/sodium/client/render/viewport/CameraTransform	net/caffeinemc/mods/sodium/client/render/viewport/CameraTransform
+me/jellysquid/mods/sodium/client/render/viewport/Viewport	net/caffeinemc/mods/sodium/client/render/viewport/Viewport
+me/jellysquid/mods/sodium/client/render/chunk/ChunkRenderer	net/caffeinemc/mods/sodium/client/render/chunk/ChunkRenderer
+me/jellysquid/mods/sodium/client/render/chunk/lists/SortedRenderLists	net/caffeinemc/mods/sodium/client/render/chunk/lists/SortedRenderLists
+me/jellysquid/mods/sodium/client/render/chunk/terrain/DefaultTerrainRenderPasses	net/caffeinemc/mods/sodium/client/render/chunk/terrain/DefaultTerrainRenderPasses
+# 0.5's collector of visible sections: a stand-in over 0.8's (compat/SodiumSectionLists). Its rebuild lists were keyed by ChunkUpdateType and are keyed by
+# TaskQueueType in the collector and the manager alike; an update type itself is a number now, and code that asks a section for it stays unresolved
+me/jellysquid/mods/sodium/client/render/chunk/lists/VisibleChunkCollector	org/kylebeep/legacyconnector/compat/VisibleChunkCollector05
+me/jellysquid/mods/sodium/client/render/chunk/ChunkUpdateType	net/caffeinemc/mods/sodium/client/render/chunk/TaskQueueType
 me/jellysquid/mods/sodium/client/SodiumClientMod	net/caffeinemc/mods/sodium/client/SodiumClientMod
 me/jellysquid/mods/sodium/client/gui/options/control/Control	net/caffeinemc/mods/sodium/client/gui/options/control/Control
 me/jellysquid/mods/sodium/client/gui/options/control/ControlElement	net/caffeinemc/mods/sodium/client/gui/options/control/ControlElement

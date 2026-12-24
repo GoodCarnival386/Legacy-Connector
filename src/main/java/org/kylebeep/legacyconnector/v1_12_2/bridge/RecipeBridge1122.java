@@ -498,7 +498,7 @@ public final class RecipeBridge1122 {
         if (shown != null) return shown;
         if (ing instanceof legacyconnector.v1_12_2.net.minecraftforge.common.crafting.IngredientNBT nbt && nbt.mcc$stack() != null) {
             // an exact stack with NBT (potions, enchanted books...): a data component ingredient, so only that variant matches
-            var modern = named(nbt.mcc$stack());
+            var modern = org.kylebeep.legacyconnector.core.LegacyStackData.withoutCaps(named(nbt.mcc$stack())); // it compared the share tag
             if (!modern.isEmpty() && !modern.getComponentsPatch().isEmpty()) {
                 try {
                     return org.kylebeep.legacyconnector.core.pack.RecipeStacks.ingredient(modern, StoredEnchantments1122.NAMES);
