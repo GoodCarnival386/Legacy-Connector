@@ -341,6 +341,7 @@ final class Mixin1201 {
     static int apply(ClassNode node, Map<String, String> srg, Mc1201Hierarchy h, Mc1201Tables t, Stats st, java.util.function.UnaryOperator<String> forge) {
         movedNamesThroughRefmap(node, st, srg);
         moveWhole(node, st, srg);
+        moveWithin(node, st, srg);
         ClassNode moved = splitMoved(node, st, srg, h::supers);
         int changed = applyOne(node, srg, h, t, st, forge) + guardDataFix(node, st) + guardLootHooks(node, st);
         changed += inheritedOverrides(node, h, st);
@@ -365,6 +366,46 @@ final class Mixin1201 {
         st.repair.notes.add("Mixin " + node.name + ": its injectors of " + String.join(", ", movedSelectors(moved)) + " moved with their methods to "
                 + String.join(", ", targetsOf(moved)) + " (copy " + moved.name + "); its other injectors stay on " + from);
         return changed + 1;
+    }
+
+    /**
+     * The injectors of a method of which 1.21.1 moved a part to another method of the same class (C rows whose new owner is the old one:
+     * {@code SignEditScreen.render} takes the sign's texture in {@code renderSignBackground}): each selector is renamed on its own, so the mixin keeps its
+     * shadows and its other injectors. An injector whose locals the row does not vouch for stays as it is and is judged like any other. Returns the
+     * number of injectors moved.
+     */
+    static int moveWithin(ClassNode node, Stats st, Map<String, String> srg) {
+        List<String> targets = targetsOf(node);
+        if (targets.size() != 1) return 0;
+        String target = targets.get(0);
+        List<String[]> all = org.kylebeep.legacyconnector.loader.transform.mixin1201.TargetRemap.movedMethods(target);
+        if (all == null) return 0;
+        List<String[]> rows = new ArrayList<>();
+        for (String[] r : all) if (r[1].equals(target)) rows.add(r);
+        if (rows.isEmpty()) return 0;
+        int n = 0;
+        for (MethodNode m : node.methods) {
+            for (List<AnnotationNode> list : java.util.Arrays.asList(m.visibleAnnotations, m.invisibleAnnotations)) {
+                if (list == null) continue;
+                for (AnnotationNode a : list) {
+                    if (!org.kylebeep.legacyconnector.loader.transform.mixin1201.InjectorCopy.isInjector(a)) continue;
+                    List<String> selectors = org.kylebeep.legacyconnector.loader.transform.mixin1201.InjectorCopy.selectors(a), names = new ArrayList<>();
+                    for (String s : selectors) {
+                        int paren = s.indexOf('(');
+                        String[] row = movedRow(rowsAt(rows, a), srgName(paren < 0 ? s : s.substring(0, paren), srg), paren < 0 ? null : s.substring(paren), m.desc);
+                        boolean safe = row != null && row.length > 3 && ("=".equals(row[2]) || "locals".equals(row[2]) || localReach(a, m, row[2]) == null);
+                        String name = safe ? row[3] : s;
+                        if (!names.contains(name)) names.add(name);
+                    }
+                    if (names.equals(selectors)) continue;
+                    for (int i = 0; i + 1 < a.values.size(); i += 2) if ("method".equals(a.values.get(i))) a.values.set(i + 1, new ArrayList<Object>(names));
+                    st.repair.notes.add("Mixin " + node.name + "." + m.name + ": the part of " + String.join(", ", selectors) + " it hooks is in " + String.join(", ", names)
+                            + " of the same class in 1.21.1; the injection follows it");
+                    n++;
+                }
+            }
+        }
+        return n;
     }
 
     /** Retargets a mixin of a class the layer has a stand-in of the old shape for ({@link org.kylebeep.legacyconnector.loader.transform.mixin1201.TargetRemap#wholeClass}). */
@@ -5043,7 +5084,7 @@ final class Mixin1201 {
     /**
      * The C rows that hold for the injector: a row with the flag {@code at=text} is only for hooks whose {@code @At} targets contain the text (a method that
      * stayed, of which one call moved to another class), one with {@code not=text+text} is not for hooks whose targets contain one of the texts (a method
-     * that moved, of which the layer puts some calls back at the old place).
+     * that moved, of which the layer puts some calls back at the old place). A text {@code @NAME} is the point's kind instead ({@code @STORE}).
      */
     static List<String[]> rowsAt(List<String[]> rows, AnnotationNode injector) {
         List<String[]> out = new ArrayList<>();
@@ -5065,7 +5106,8 @@ final class Mixin1201 {
             for (Object o : ats) {
                 boolean hit = false;
                 if (o instanceof AnnotationNode at && at.values != null) {
-                    for (int j = 0; j + 1 < at.values.size(); j += 2) hit |= "target".equals(at.values.get(j)) && String.valueOf(at.values.get(j + 1)).contains(text);
+                    for (int j = 0; j + 1 < at.values.size(); j += 2) hit |= text.startsWith("@") ? "value".equals(at.values.get(j)) && String.valueOf(at.values.get(j + 1)).equals(text.substring(1))
+                                : "target".equals(at.values.get(j)) && String.valueOf(at.values.get(j + 1)).contains(text);
                 }
                 if (!hit) return false;
             }

@@ -1054,4 +1054,63 @@ class MovedHooks1182Test implements Opcodes {
         assertTrue(calls(h).contains("asLegacySource"));
         assertEquals(0, PackSourceCasts1192.apply(n));
     }
+
+    private static void shadow(ClassNode n, String name, String desc) {
+        n.visitField(ACC_PRIVATE, name, desc, null, null).visitAnnotation("Lorg/spongepowered/asm/mixin/Shadow;", true).visitEnd();
+    }
+
+    /** Reads the mixin's own field at the head of the handler and drops the value. */
+    private static void read(ClassNode n, MethodNode m, String name, String desc) {
+        var l = new org.objectweb.asm.tree.InsnList();
+        l.add(new VarInsnNode(ALOAD, 0));
+        l.add(new org.objectweb.asm.tree.FieldInsnNode(GETFIELD, n.name, name, desc));
+        l.add(new InsnNode(POP));
+        m.instructions.insert(l);
+    }
+
+    /** Farmer's Delight's canvas sign (1.18.2, 1.19.2): the stored Material of the old render, with the sign from a shadow; another hook of the class stays. */
+    @Test
+    void theStoredSignTextureIsHookedWhereItIsStoredNow() {
+        String screen = "net/minecraft/client/gui/screens/inventory/SignEditScreen", material = "Lnet/minecraft/client/resources/model/Material;";
+        String sign = "Lnet/minecraft/world/level/block/entity/SignBlockEntity;";
+        ClassNode n = mixin(screen);
+        shadow(n, "sign", sign);
+        MethodNode h = handler(n, "(" + material + ")" + material, MODIFY_VARIABLE, "render", at("STORE", null));
+        read(n, h, "sign", sign);
+        handler(n, "(" + CI + ")V", INJECT, "init", at("RETURN", null)).name = "other";
+        MethodNode moved = moved(n);
+        assertTrue(selector(moved).startsWith("renderSignBackground"), selector(moved));
+        assertEquals(List.of(screen), Mixin1201.targetsOf(n));
+        assertEquals("net/minecraft/client/gui/screens/inventory/AbstractSignEditScreen", ((org.objectweb.asm.tree.FieldInsnNode) moved.instructions.get(1)).owner);
+        assertTrue(selector(n.methods.stream().filter(m -> m.name.equals("other")).findFirst().orElseThrow()).startsWith("init"));
+        // a local of another type is none of the row's: that hook is not moved
+        ClassNode other = mixin(screen);
+        handler(other, "(I)I", MODIFY_VARIABLE, "render", at("STORE", null));
+        assertEquals(0, Mixin1201.moveWithin(other, new Mixin1201.Stats(), Map.of()));
+    }
+
+    /** Forbidden Arcanus 1.18.2 frames a tooltip and keeps it on the screen: its hook reads the screen's size, which GuiGraphics gives by a method. */
+    @Test
+    void aMovedTooltipHookReadsTheWindowsSize() {
+        String pose = "Lcom/mojang/blaze3d/vertex/PoseStack;";
+        ClassNode n = mixin("net/minecraft/client/gui/screens/Screen");
+        shadow(n, "width", "I");
+        shadow(n, "height", "I");
+        MethodNode h = handler(n, "(" + pose + "Ljava/util/List;II" + CI + ")V", INJECT, "renderTooltipInternal", at("INVOKE", pose + "popPose()V"));
+        read(n, h, "width", "I");
+        read(n, h, "height", "I");
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.get(), st);
+        assertEquals(List.of(), List.copyOf(st.dropped), String.valueOf(st.repair.notes));
+        assertEquals(1, st.addedNodes.size(), String.valueOf(st.repair.notes));
+        ClassNode copy = st.addedNodes.get(0);
+        assertEquals(List.of("net/minecraft/client/gui/GuiGraphics"), Mixin1201.targetsOf(copy));
+        List<String> asked = new ArrayList<>();
+        for (MethodNode m : copy.methods) for (var in : m.instructions) {
+            if (in instanceof org.objectweb.asm.tree.MethodInsnNode c && c.name.startsWith("gui")) asked.add(c.name + c.desc);
+            assertTrue(!(in instanceof org.objectweb.asm.tree.FieldInsnNode), "no field is read any more");
+        }
+        String desc = "(Lnet/minecraft/client/gui/GuiGraphics;)I";
+        assertEquals(List.of("guiHeight" + desc, "guiWidth" + desc), asked);
+    }
 }

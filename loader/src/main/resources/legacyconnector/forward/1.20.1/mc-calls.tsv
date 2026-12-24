@@ -406,6 +406,9 @@ net/minecraft/world/item/Item	getAttributeModifiers	(Lnet/minecraft/world/entity
 # Forge 1.20.1 keyed the colour handler maps by registry delegate (Holder.Reference), 1.21.1 by the block/item: a holder-keyed view (field reads and accessors, Mixin1201.REKEYED_FIELDS)
 net/minecraft/client/color/block/BlockColors	$get$blockColors	()Ljava/util/Map;	ClientCompat	blockColorsByHolder	-
 net/minecraft/client/color/item/ItemColors	$get$itemColors	()Ljava/util/Map;	ClientCompat	itemColorsByHolder	-
+# Screen.width/height of a tooltip hook that moved to GuiGraphics: the window's scaled size, which the game gave the screen up to 1.19.2 (shadows only)
+net/minecraft/client/gui/GuiGraphics	$get$width	()I	ClientCompat	guiWidth	-
+net/minecraft/client/gui/GuiGraphics	$get$height	()I	ClientCompat	guiHeight	-
 net/minecraft/client/color/item/ItemColors	register	(Lnet/minecraft/client/color/item/ItemColor;[Lnet/minecraft/world/level/ItemLike;)V	ClientCompat	registerItemColor
 net/neoforged/neoforge/client/event/RegisterColorHandlersEvent$Item	register	(Lnet/minecraft/client/color/item/ItemColor;[Lnet/minecraft/world/level/ItemLike;)V	ClientCompat	registerItemColor
 net/minecraft/world/item/enchantment/EnchantmentHelper	hasAquaAffinity	(Lnet/minecraft/world/entity/LivingEntity;)Z	MiddleCompat	hasAquaAffinity

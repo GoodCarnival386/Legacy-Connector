@@ -635,4 +635,17 @@ public final class ClientCompat {
         }
         return out;
     }
+
+    /**
+     * {@code Screen.width} as a tooltip hook of up to 1.19.2 reads it, whose method moved to {@code GuiGraphics}: the game gave each screen the window's
+     * scaled size when it was opened and resized.
+     */
+    public static int guiWidth(net.minecraft.client.gui.GuiGraphics graphics) {
+        return graphics.guiWidth();
+    }
+
+    /** {@code Screen.height}, see {@link #guiWidth}. */
+    public static int guiHeight(net.minecraft.client.gui.GuiGraphics graphics) {
+        return graphics.guiHeight();
+    }
 }
