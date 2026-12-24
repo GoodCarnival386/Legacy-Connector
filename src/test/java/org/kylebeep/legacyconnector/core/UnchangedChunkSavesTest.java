@@ -7,6 +7,7 @@ import java.lang.reflect.Field;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.ProtoChunk;
 import net.neoforged.bus.api.BusBuilder;
 import net.neoforged.neoforge.event.level.ChunkDataEvent;
 import net.neoforged.neoforge.event.level.ChunkEvent;
@@ -36,6 +37,11 @@ class UnchangedChunkSavesTest {
         return (T) ((sun.misc.Unsafe) unsafe.get(null)).allocateInstance(type);
     }
 
+    /** The event asks its chunk for the level: one that has none. */
+    static ChunkDataEvent.Load loading(CompoundTag data) throws Exception {
+        return new ChunkDataEvent.Load(bare(ProtoChunk.class), data, null);
+    }
+
     @Test
     void anUnloadedChunkIsSaved() throws Exception {
         LevelChunk chunk = bare(LevelChunk.class);
@@ -51,16 +57,16 @@ class UnchangedChunkSavesTest {
     }
 
     @Test
-    void theFirstChunkReadIsEnough() {
-        ChunkLevelTag.data(new ChunkDataEvent.Load(null, new CompoundTag(), null));
+    void theFirstChunkReadIsEnough() throws Exception {
+        ChunkLevelTag.data(loading(new CompoundTag()));
         assertFalse(UnchangedChunkSaves.listening(), "1.17.1 saved changed chunks only");
-        ChunkLevelTag.data1165(new ChunkDataEvent.Load(null, new CompoundTag(), null));
+        ChunkLevelTag.data1165(loading(new CompoundTag()));
         assertTrue(UnchangedChunkSaves.listening());
     }
 
     @Test
-    void aModOf1152Too() {
-        ChunkLevelTag.dataTo1152(new ChunkDataEvent.Load(null, new CompoundTag(), null));
+    void aModOf1152Too() throws Exception {
+        ChunkLevelTag.dataTo1152(loading(new CompoundTag()));
         assertTrue(UnchangedChunkSaves.listening());
     }
 }

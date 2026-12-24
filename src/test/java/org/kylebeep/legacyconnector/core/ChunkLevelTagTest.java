@@ -89,10 +89,10 @@ class ChunkLevelTagTest {
 
     /** Up to 1.15.2 a mod wrote into Level of the saving event's data and read it from the loading event's data itself. */
     @Test
-    void aModOf1152ReadsWhatItWrote() {
+    void aModOf1152ReadsWhatItWrote() throws Exception {
         CompoundTag root = chunk();
         ChunkLevelTag.dataTo1152(new net.neoforged.neoforge.event.level.ChunkDataEvent.Save(null, null, root)).getCompound("Level").putInt("own", 7);
-        CompoundTag read = ChunkLevelTag.dataTo1152(new net.neoforged.neoforge.event.level.ChunkDataEvent.Load(null, root.copy(), null));
+        CompoundTag read = ChunkLevelTag.dataTo1152(UnchangedChunkSavesTest.loading(root.copy()));
         assertEquals(7, read.getInt("own"));
         assertEquals(5, read.getInt("xPos"));
         assertFalse(read.contains("Level"));
