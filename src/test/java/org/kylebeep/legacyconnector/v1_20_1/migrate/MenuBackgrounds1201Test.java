@@ -24,6 +24,19 @@ class MenuBackgrounds1201Test {
         }
     }
 
+    /** 1.21.1's menu picture is a see-through one: a mod that fills its screen or a panel with the dirt tile must get dirt. */
+    @Test
+    void theDirtTilesAreReadAsDirt() {
+        MenuBackgrounds1201.setMenuBackground(null);
+        MenuBackgrounds1201.lightDirtBackground(null);
+        assertEquals(ResourceLocation.withDefaultNamespace("textures/gui/options_background.png"), MenuBackgrounds1201.menuBackgroundLocation());
+        assertEquals(ResourceLocation.withDefaultNamespace("textures/gui/options_background.png"), Round15ClientCompat.screenBackground());
+        assertEquals(ResourceLocation.withDefaultNamespace("textures/gui/light_dirt_background.png"), MenuBackgrounds1201.lightDirtBackground());
+        assertNull(MenuBackgrounds1201.menuBackground(), "reading it writes nothing");
+        assertEquals(0.0F, MenuBackgrounds1201.dirtTop(0));
+        assertEquals(64.0F, MenuBackgrounds1201.dirtTop(2), "the offset counted whole tiles");
+    }
+
     @Test
     void writtenTileWinsAndTheDefaultMeansNone() {
         ResourceLocation before = LegacyGuiComponent.BACKGROUND_LOCATION;

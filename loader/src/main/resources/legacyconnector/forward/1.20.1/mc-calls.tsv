@@ -366,8 +366,8 @@ net/minecraft/world/level/block/state/BlockState	getCloneItemStack	(Lnet/minecra
 net/minecraft/world/entity/Entity	canChangeDimensions	()Z	MiscCompat	canChangeDimensions	-
 net/minecraft/world/entity/Entity	getMyRidingOffset	()D	OldBody1201	myRidingOffset
 net/minecraft/world/item/DiggerItem	<init>	(FFLnet/minecraft/world/item/Tier;Lnet/minecraft/tags/TagKey;Lnet/minecraft/world/item/Item$Properties;)V	=args	2,3,MiscCompat.diggerProps@2+0+1+4	(Lnet/minecraft/world/item/Tier;Lnet/minecraft/tags/TagKey;Lnet/minecraft/world/item/Item$Properties;)V
-net/minecraft/client/gui/components/ObjectSelectionList	<init>	(Lnet/minecraft/client/Minecraft;IIIII)V	=args	0,1,Round12ClientCompat.listHeight@3+4,3,5	(Lnet/minecraft/client/Minecraft;IIII)V
-net/minecraft/client/gui/components/ContainerObjectSelectionList	<init>	(Lnet/minecraft/client/Minecraft;IIIII)V	=args	0,1,Round12ClientCompat.listHeight@3+4,3,5	(Lnet/minecraft/client/Minecraft;IIII)V
+net/minecraft/client/gui/components/ObjectSelectionList	<init>	(Lnet/minecraft/client/Minecraft;IIIII)V	=args	0,1,Round12ClientCompat.listHeight@2+3+4,3,5	(Lnet/minecraft/client/Minecraft;IIII)V
+net/minecraft/client/gui/components/ContainerObjectSelectionList	<init>	(Lnet/minecraft/client/Minecraft;IIIII)V	=args	0,1,Round12ClientCompat.listHeight@2+3+4,3,5	(Lnet/minecraft/client/Minecraft;IIII)V
 net/minecraft/world/item/enchantment/EnchantmentHelper	enchantItem	(Lnet/minecraft/util/RandomSource;Lnet/minecraft/world/item/ItemStack;IZ)Lnet/minecraft/world/item/ItemStack;	MiscCompat	enchantItem	-
 com/mojang/blaze3d/vertex/VertexConsumer	vertex	(FFFFFFFFFIIFFF)V	VertexCompat	vertex	-
 com/mojang/serialization/DataResult	get	()Lcom/mojang/datafixers/util/Either;	MiscCompat	dataResultGet	(Lcom/mojang/serialization/DataResult;)Lcom/mojang/datafixers/util/Either;
@@ -667,7 +667,7 @@ net/minecraft/client/resources/DefaultPlayerSkin	getSkinModelName	(Ljava/util/UU
 net/minecraft/client/gui/components/EditBox	moveCursorToStart	()V	MiddleClientCompat	moveCursorToStart
 net/minecraft/client/multiplayer/ClientLevel	putNonPlayerEntity	(ILnet/minecraft/world/entity/Entity;)V	MiddleClientCompat	putNonPlayerEntity
 net/minecraft/client/multiplayer/ClientPacketListener	registryAccess	()Lnet/minecraft/core/RegistryAccess;	MiddleClientCompat	registryAccess
-net/minecraft/client/gui/components/AbstractSelectionList	<init>	(Lnet/minecraft/client/Minecraft;IIIII)V	=args	0,1,Round12ClientCompat.listHeight@3+4,3,5	(Lnet/minecraft/client/Minecraft;IIII)V
+net/minecraft/client/gui/components/AbstractSelectionList	<init>	(Lnet/minecraft/client/Minecraft;IIIII)V	=args	0,1,Round12ClientCompat.listHeight@2+3+4,3,5	(Lnet/minecraft/client/Minecraft;IIII)V
 net/minecraft/world/level/storage/loot/BuiltInLootTables	register	(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/resources/ResourceLocation;	LootTableCompat	lootTableId	(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/resources/ResourceLocation;
 net/minecraft/world/item/MobBucketItem	<init>	(Ljava/util/function/Supplier;Ljava/util/function/Supplier;Ljava/util/function/Supplier;Lnet/minecraft/world/item/Item$Properties;)V	LegacyMobBucketItem	create	-
 net/minecraft/world/level/storage/DimensionDataStorage	get	(Ljava/util/function/Function;Ljava/lang/String;)Lnet/minecraft/world/level/saveddata/SavedData;	RoundCompat	getSavedData	-
@@ -925,6 +925,10 @@ net/minecraft/client/gui/components/AbstractSelectionList	$set$x0	(I)V	ClientCom
 net/minecraft/client/gui/components/AbstractSelectionList	$set$x1	(I)V	ClientCompat	setListX1
 net/minecraft/client/gui/components/AbstractSelectionList	$set$y0	(I)V	ClientCompat	setListY0
 net/minecraft/client/gui/components/AbstractSelectionList	$set$y1	(I)V	ClientCompat	setListY1
+net/minecraft/client/gui/components/AbstractSelectionList	$get$width	()I	ClientCompat	listWidth
+net/minecraft/client/gui/components/AbstractSelectionList	$get$height	()I	ClientCompat	listScreenHeight
+net/minecraft/client/gui/components/AbstractSelectionList	$set$width	(I)V	ClientCompat	setListWidth
+net/minecraft/client/gui/components/AbstractSelectionList	$set$height	(I)V	ClientCompat	setListScreenHeight
 net/minecraft/advancements/CriterionTrigger	getId	()Lnet/minecraft/resources/ResourceLocation;	Round5Compat	triggerId
 net/minecraft/world/item/CreativeModeTab$Builder	backgroundSuffix	(Ljava/lang/String;)Lnet/minecraft/world/item/CreativeModeTab$Builder;	Round5Compat	tabBackgroundSuffix
 net/minecraft/world/entity/EntityType	<init>	(Lnet/minecraft/world/entity/EntityType$EntityFactory;Lnet/minecraft/world/entity/MobCategory;ZZZZLcom/google/common/collect/ImmutableSet;Lnet/minecraft/world/entity/EntityDimensions;IILnet/minecraft/world/flag/FeatureFlagSet;)V	=args	0,1,2,3,4,5,6,7,Round5Compat.spawnScale@7,8,9,10	(Lnet/minecraft/world/entity/EntityType$EntityFactory;Lnet/minecraft/world/entity/MobCategory;ZZZZLcom/google/common/collect/ImmutableSet;Lnet/minecraft/world/entity/EntityDimensions;FIILnet/minecraft/world/flag/FeatureFlagSet;)V
@@ -1343,7 +1347,7 @@ net/minecraft/client/renderer/entity/EntityRenderer	renderNameTag	(Lnet/minecraf
 net/minecraft/world/entity/Mob	populateDefaultEquipmentEnchantments	(Lnet/minecraft/util/RandomSource;Lnet/minecraft/world/DifficultyInstance;)V	=args	Round12Compat.levelAccessor@this:net/minecraft/world/entity/Mob,0,1	(Lnet/minecraft/world/level/ServerLevelAccessor;Lnet/minecraft/util/RandomSource;Lnet/minecraft/world/DifficultyInstance;)V
 net/minecraft/world/entity/LivingEntity	dropAllDeathLoot	(Lnet/minecraft/world/damagesource/DamageSource;)V	=args	Round12Compat.serverLevel@this:net/minecraft/world/entity/LivingEntity,0	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/damagesource/DamageSource;)V
 net/minecraft/server/level/ServerPlayer	$get$latency	()I	Round12Compat	playerLatency
-net/minecraft/client/gui/components/AbstractSelectionList	renderBackground	(Lnet/minecraft/client/gui/GuiGraphics;)V	=	renderListBackground
+net/minecraft/client/gui/components/AbstractSelectionList	renderBackground	(Lnet/minecraft/client/gui/GuiGraphics;)V	Round12ClientCompat	listBackgroundHook	(Lnet/minecraft/client/gui/components/AbstractSelectionList;Lnet/minecraft/client/gui/GuiGraphics;)V
 net/minecraft/client/gui/components/AbstractSelectionList	setRenderBackground	(Z)V	Round12ClientCompat	setRenderBackground
 net/minecraft/client/gui/components/AbstractSelectionList	setRenderSelection	(Z)V	Round12ClientCompat	setRenderSelection
 net/minecraft/client/gui/components/AbstractSelectionList	setRenderTopAndBottom	(Z)V	Round12ClientCompat	setRenderTopAndBottom

@@ -307,6 +307,8 @@ net/minecraft/world/level/block/Block	getRespawnPosition	(Lnet/minecraft/world/l
 # an item that says itself whether it survives fire: a component in 1.21.1
 net/minecraft/world/item/Item	isFireResistant	()Z	isFireResistant	()Z	-	mark:org/kylebeep/legacyconnector/v1_20_1/migrate/ItemComponentFields1201$FireResistance	-
 # a list's header click returns whether it was used now (void until 1.20.1; the list took every such click)
+# a list's own renderBackground(graphics) (G-18, G-76), the first thing its render called: asked before the dirt, which it did not replace
+net/minecraft/client/gui/components/AbstractSelectionList	renderBackground	(Lnet/minecraft/client/gui/GuiGraphics;)V	-	-	-	mark:LegacyListBackground1201	-
 net/minecraft/client/gui/components/AbstractSelectionList	clickedHeader	(II)V	clickedHeader	(II)Z	-	const:true	-
 # a hopper's own pick-up area, asked as a box now
 net/minecraft/world/level/block/entity/Hopper	getSuckShape	()Lnet/minecraft/world/phys/shapes/VoxelShape;	getSuckAabb	()Lnet/minecraft/world/phys/AABB;	-	org/kylebeep/legacyconnector/v1_20_1/migrate/HopperShapes1201.suckBox	-
