@@ -71,4 +71,13 @@ class AuditFixesTest {
         for (MethodNode m : read("net/neoforged/neoforge/client/extensions/common/IClientFluidTypeExtensions").methods)
             if (own.stream().anyMatch(o -> o.startsWith(m.name + "(")) && Type.getReturnType(m.desc).getSort() != Type.VOID) assertTrue(own.contains(m.name + m.desc), m.name + m.desc);
     }
+
+    /** Without a hook's change the number a native mod answers stays. */
+    @Test
+    void aNativeModsExperienceNumberStays() {
+        assertEquals(42, org.kylebeep.legacyconnector.v1_19_2.migrate.Gui1192.shownLevel(42, 7, 7));
+        assertEquals(42, org.kylebeep.legacyconnector.v1_19_2.migrate.Gui1192.shownLevel(42, 0, -1));
+        assertEquals(9, org.kylebeep.legacyconnector.v1_19_2.migrate.Gui1192.shownLevel(42, 9, 7));
+        assertEquals(0, org.kylebeep.legacyconnector.v1_19_2.migrate.Gui1192.shownLevel(42, 0, 7));
+    }
 }
