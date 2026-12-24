@@ -108,7 +108,7 @@ class OldStacks1710Test {
         assertEquals(26, entry.getByte("Slot"));
         ItemStack read = ItemStack.loadItemStackFromNBT(entry);
         assertSame(Items.diamond, read.getItem(), "a mod reads the entry itself");
-        assertEquals(33, read.stackSize);
+        assertEquals(33, ItemStack.mcc$get$stackSize(read));
         var back = Cart.make();
         back.readFromNBT(tag);
         isFull(back);
@@ -179,7 +179,7 @@ class OldStacks1710Test {
 
     @Test
     void aVillagerKeepsItsTrades() throws Exception {
-        var villager = new Villager(EntityType.VILLAGER, BlocksLevel.of(Map.of()));
+        var villager = new Villager(EntityType.VILLAGER, BlocksLevel.of(Map.of()).withWorldData());
         var recipe = new NBTTagCompound();
         recipe.setTag("buy", old(new ItemStack(Items.emerald, 5), -1));
         recipe.setTag("sell", old(new ItemStack(Items.iron_sword, 1, 7), -1));

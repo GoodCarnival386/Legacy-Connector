@@ -190,7 +190,7 @@ class OldStacks1122Test {
 
     @Test
     void aVillagerKeepsItsTrades() throws Exception {
-        var villager = new Villager(EntityType.VILLAGER, BlocksLevel.of(Map.of()));
+        var villager = new Villager(EntityType.VILLAGER, BlocksLevel.of(Map.of()).withWorldData());
         var recipe = new NBTTagCompound();
         recipe.setTag("buy", old(new ItemStack(Items.EMERALD, 5), -1));
         recipe.setTag("sell", old(new ItemStack(Items.IRON_SWORD, 1, 7), -1));
