@@ -6,11 +6,12 @@ mods: 1.12.2 twilightforest-1.12.2
 world: minecraft:normal
 failures: all
 cmd /gamerule doMobSpawning false
-cmd /gamemode survival @s
 cmd /fill -4 199 -4 5 199 5 minecraft:dirt
 cmd /fill -4 200 -4 5 200 5 minecraft:grass_block
 cmd /fill 0 200 0 1 200 1 twilightforest:twilight_portal
 cmd /tp @s -2.5 201 -2.5 0 0
+# only now: in the air above the start the player would fall to its death first
+cmd /gamemode survival @s
 wait 60
 expect ^PORTAL 4$ :: (function(){var n=0,B=Java.type('net.minecraft.core.BlockPos');for(var x=0;x<2;x++)for(var z=0;z<2;z++)if((''+mc.level.getBlockState(new B(x,200,z)).getBlock()).indexOf('twilight_portal')>=0)n++;return 'PORTAL '+n;})()
 js ARR={low:9999,seen:0,sky:0}; "ready"
