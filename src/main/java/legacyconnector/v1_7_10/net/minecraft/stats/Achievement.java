@@ -96,15 +96,6 @@ public class Achievement extends StatBase {
         return isSpecial;
     }
 
-    /** The name in green, a special achievement's in dark purple. */
-    @Override
-    public legacyconnector.v1_7_10.net.minecraft.util.IChatComponent getStatName() {
-        legacyconnector.v1_7_10.net.minecraft.util.IChatComponent name = super.getStatName();
-        name.getChatStyle().setColor(getSpecial() ? legacyconnector.v1_7_10.net.minecraft.util.EnumChatFormatting.DARK_PURPLE
-                : legacyconnector.v1_7_10.net.minecraft.util.EnumChatFormatting.GREEN);
-        return name;
-    }
-
     @Override
     public Achievement func_150953_b(Class<?> cls) {
         super.func_150953_b(cls);
