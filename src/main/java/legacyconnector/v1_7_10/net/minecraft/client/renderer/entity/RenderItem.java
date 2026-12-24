@@ -90,7 +90,15 @@ public class RenderItem extends Render {
         if (stack == null) return;
         if (inColor) RenderContext.color(1.0F, 1.0F, 1.0F, 1.0F);
         var gui = RenderContext.gui();
-        if (gui != null) gui.renderItem(stack.mcc$displayStack(), x, y);
+        var shown = stack.mcc$displayStack();
+        var bare = shown.isEmpty() ? stack.mcc$blockWithoutItem() : null;
+        if (bare != null) {
+            // ItemBlock's icon: the block's top; the blocks shown as a cube (a portal) are left out
+            var icon = legacyconnector.v1_7_10.net.minecraft.client.renderer.RenderBlocks.renderItemIn3d(bare.getRenderType()) ? null : bare.getBlockTextureFromSide(1);
+            if (icon != null) new RenderItem().renderIcon(x, y, icon, 16, 16);
+            return;
+        }
+        if (gui != null) gui.renderItem(shown, x, y);
         else drawGuiIconInWorld(stack, x, y, depth);
     }
 
