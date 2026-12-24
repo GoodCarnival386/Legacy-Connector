@@ -57,6 +57,17 @@ class ReplacedTargetsTest {
         }
     }
 
+    @Test
+    void aHookAtTheHeadOrAReturnFitsAnyBody() {
+        MethodNode m = hook("absorb");
+        AnnotationNode at = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/At;");
+        at.values = List.of("value", "RETURN");
+        m.visibleAnnotations.get(0).values.addAll(List.of("at", List.of(at)));
+        ReplacedTargets.Plan plan = plan(layer(100, m), mod(999, method(OVERWRITE, "absorb", "(I)F")));
+        assertTrue(plan.priorities().isEmpty());
+        assertTrue(plan.optional().isEmpty());
+    }
+
     /** A mod that overwrites the hooked method and hooks the layer's own one: no numbers can hold, nothing is changed. */
     @Test
     void mixinsThatHookEachOtherKeepTheirNumbers() {

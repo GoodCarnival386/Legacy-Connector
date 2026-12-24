@@ -21,6 +21,7 @@ import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
  *   <li>the hook's priority is not above the priority of the mixin that replaced the method, whatever {@code require} says;</li>
  *   <li>the hook is required and the mod's body does not have its place.</li>
  * </ul>
+ * A hook at the head or a return of the method, or around all of it, has its place in any body: Mixin lets it through, and so it stays as it is here.
  * The order in which the mixins of a class apply is fixed before {@link LegacyMixinPlugin} sees them, and from there on Mixin only compares the numbers. So
  * the number of the layer's mixin is raised above the other's while the class is made, no mixin changes its place, and the hook is not required. Mixins that
  * hook, or replace, a method the raised one adds are raised with it. Everything is put back afterwards.
@@ -66,7 +67,7 @@ final class ReplacedTargets {
             for (MethodNode m : e.node().methods) {
                 for (AnnotationNode a : HandlerAnnotations.of(m)) {
                     List<String> selectors = selectors(a);
-                    if (selectors.isEmpty()) continue;
+                    if (selectors.isEmpty() || !insideBody(a)) continue;
                     for (var target : mergedBy.entrySet()) {
                         int by = target.getValue();
                         if (by == i || selectors.stream().noneMatch(s -> matches(s, target.getKey()))) continue;
@@ -123,6 +124,25 @@ final class ReplacedTargets {
             if (value instanceof String t) out.add(t);
         }
         return out;
+    }
+
+    private static final Set<String> ANY_BODY = Set.of("HEAD", "RETURN", "TAIL");
+
+    /** Whether the injector looks for a place in the body: the injection points of {@link #ANY_BODY} and {@code @WrapMethod} pass Mixin's check at any priority. */
+    private static boolean insideBody(AnnotationNode injector) {
+        if (injector.desc.endsWith("/WrapMethod;")) return false;
+        for (int i = 0; i + 1 < injector.values.size(); i += 2) {
+            if (!"at".equals(injector.values.get(i))) continue;
+            List<?> points = injector.values.get(i + 1) instanceof List<?> l ? l : List.of(injector.values.get(i + 1));
+            for (Object point : points) if (!(point instanceof AnnotationNode at) || !ANY_BODY.contains(String.valueOf(value(at)))) return true;
+            return false;
+        }
+        return true; // @ModifyConstant, @Expression
+    }
+
+    private static Object value(AnnotationNode at) {
+        if (at.values != null) for (int i = 0; i + 1 < at.values.size(); i += 2) if ("value".equals(at.values.get(i))) return at.values.get(i + 1);
+        return null;
     }
 
     /** Whether the selector ({@code name}, {@code name(desc)}, {@code Lowner;name(desc)}, {@code name*}) takes the method {@code nameAndDesc}. */
