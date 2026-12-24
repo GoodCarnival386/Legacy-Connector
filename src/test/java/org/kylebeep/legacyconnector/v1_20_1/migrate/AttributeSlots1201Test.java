@@ -83,6 +83,50 @@ class AttributeSlots1201Test {
         assertTrue(event.getModifiers().stream().anyMatch(e -> e.attribute().is(Attributes.ATTACK_DAMAGE)));
     }
 
+    private static void withForge(java.util.function.Consumer<legacyconnector.v1_20_1.net.minecraftforge.event.ItemAttributeModifierEvent> handler,
+            ItemAttributeModifierEvent event) {
+        var bus = net.neoforged.neoforge.common.NeoForge.EVENT_BUS;
+        bus.start();
+        bus.addListener(legacyconnector.v1_20_1.net.minecraftforge.event.ItemAttributeModifierEvent.class, handler);
+        try {
+            AttributeSlots1201.postForge(event);
+        } finally {
+            bus.unregister(handler);
+        }
+    }
+
+    /** Forge 1.20.1's own event: asked for each slot, and armour bonuses count where the handler asked for them. */
+    @Test
+    void forgesEventIsPostedForEachSlot() {
+        ItemAttributeModifierEvent event = new ItemAttributeModifierEvent(new ItemStack(Items.IRON_SWORD), swordDefaults());
+        AttributeModifier boots = mod("boots", 2);
+        List<EquipmentSlot> asked = new java.util.ArrayList<>();
+        withForge(e -> {
+            asked.add(e.getSlotType());
+            assertEquals(e.getSlotType() == EquipmentSlot.MAINHAND ? 2 : 0, e.getModifiers().size());
+            if (e.getSlotType() == EquipmentSlot.FEET) assertTrue(e.addModifier(Attributes.ARMOR.value(), boots));
+            if (e.getSlotType() == EquipmentSlot.MAINHAND) assertEquals(1, e.removeAttribute(Attributes.ATTACK_SPEED.value()).size());
+        }, event);
+        assertEquals(List.of(AttributeSlots1201.LEGACY_SLOTS), asked);
+        assertEquals(List.of(boots), List.copyOf(AttributeSlots1201.forSlot(event.getModifiers(), EquipmentSlot.FEET).values()));
+        assertTrue(AttributeSlots1201.forSlot(event.getModifiers(), EquipmentSlot.CHEST).isEmpty());
+        assertEquals(1, AttributeSlots1201.forSlot(event.getModifiers(), EquipmentSlot.MAINHAND).size());
+    }
+
+    /** A handler that never looks at the slot gave its modifier to all of them; the event of 1.21.1 takes an id once. */
+    @Test
+    void oneModifierForEverySlotCountsInEach() {
+        ItemAttributeModifierEvent event = new ItemAttributeModifierEvent(new ItemStack(Items.IRON_SWORD), swordDefaults());
+        AttributeModifier bonus = mod("everywhere", 3);
+        withForge(e -> e.addModifier(Attributes.ARMOR.value(), bonus), event);
+        for (EquipmentSlot slot : AttributeSlots1201.LEGACY_SLOTS) {
+            var there = AttributeSlots1201.forSlot(event.getModifiers(), slot).get(Attributes.ARMOR.value());
+            assertEquals(1, there.size(), slot.getName());
+            assertEquals(3, there.iterator().next().amount());
+        }
+        assertEquals(bonus, AttributeSlots1201.forSlot(event.getModifiers(), EquipmentSlot.MAINHAND).get(Attributes.ARMOR.value()).iterator().next());
+    }
+
     /** Fabric API's per-slot callback: what it does to the slot's map is done to the event, the other slots keep theirs. */
     @Test
     void aPerSlotCallbackChangesTheEvent() {

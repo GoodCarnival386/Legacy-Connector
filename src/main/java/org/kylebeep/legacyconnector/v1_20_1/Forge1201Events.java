@@ -38,6 +38,7 @@ final class Forge1201Events {
     static void init() {
         // Legacy slot-only and stack-sensitive attribute overrides replace the prototype's modifiers before other event listeners run.
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, org.kylebeep.legacyconnector.v1_20_1.migrate.OverrideHooks1201::onItemAttributes);
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, org.kylebeep.legacyconnector.v1_20_1.migrate.AttributeSlots1201::postForge);
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, Forge1201Events::onIncomingDamage);
         Looting.register();
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, org.kylebeep.legacyconnector.v1_20_1.migrate.EntityTickSwitch1201::onTick);
