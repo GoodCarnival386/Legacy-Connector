@@ -907,6 +907,11 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             LoaderFlags.LEGACY_API_PACKAGES.set(String.join(",", apiPackages));
             // Coremods decide what to strip while the jars are translated, before any mod is registered with the game.
             LoaderFlags.PRESENT_LEGACY_MODS.set(String.join(",", presentTagged));
+            // the mod's coremod reads its settings before any mod is registered, so the runtime is told here which mods' copies of the game's content are off
+            LoaderFlags.BACKPORT_COPIES.set(BackportCopies.apply(legacy.stream().filter(j -> skipReason(j) == null).toList(), (j, line) -> {
+                j.notes.add(line);
+                LOG.info("Legacy Connector: {}: {}", j.fileName(), line);
+            }));
             // A render library that keeps its state in statics (CodeChickenLib's CCRenderState, also repackaged inside other mods): block, tile entity and item
             // renderers built on it must not run at once, which they do when chunks mesh on worker threads while the render thread draws items.
             if (LoaderFlags.RENDER_LOCK.get() == null) {

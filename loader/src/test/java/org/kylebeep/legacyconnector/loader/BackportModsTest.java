@@ -35,7 +35,7 @@ class BackportModsTest {
         LibraryBridges.applyUserConfig(p);
     }
 
-    private static LegacyJar jar(LegacyVersion version, String... idsAndVersions) {
+    static LegacyJar jar(LegacyVersion version, String... idsAndVersions) {
         LegacyJar j = new LegacyJar(Path.of("mod.jar"));
         j.version = version;
         for (int i = 0; i < idsAndVersions.length; i += 2) {

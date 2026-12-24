@@ -13,7 +13,7 @@ How they behave:
 
 <!-- switches:begin (generated from Flags, CompatFlags and LoaderFlags; run SwitchRegistryTest with SWITCH_DOCS_UPDATE=1 to rewrite) -->
 
-230 switches. "Read by" says which half of the layer reads (or, for internal ones, sets) the property.
+231 switches. "Read by" says which half of the layer reads (or, for internal ones, sets) the property.
 
 ### Debug (40)
 
@@ -257,10 +257,11 @@ How they behave:
 | `survey.sample` | int | `30` | loader | 1.20.1 mixin survey: number of samples per target. |
 | `triage.tables` | path | `unset` | loader | 1.20.1 mixin triage: directory with the rename tables. |
 
-### Internal (18)
+### Internal (19)
 
 | Switch | Type | Default | Read by | What it does |
 |---|---|---|---|---|
+| `legacyconnector.backportCopies` | string | empty | both | Set by the loader: legacy mods whose copies of Minecraft 1.21.1 content are switched off, as id or id:kept,switches, separated by semicolons (mods.disableBackportCopies). |
 | `legacyconnector.bridgedMods` | string | empty | both | Set by the loader: legacy libraries replaced by a modern mod (they count as loaded), as family:id when the bridge is for one version family. |
 | `legacyconnector.coremodHooks` | string | `unset` | both | Set by the loader: files that list the coremod hook sites. |
 | `legacyconnector.coremodMixinRequests` | path | `unset` | both | Set by the loader: current-run original coremod mixin requests. |

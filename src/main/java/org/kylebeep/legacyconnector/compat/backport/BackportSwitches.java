@@ -1,0 +1,138 @@
+package org.kylebeep.legacyconnector.compat.backport;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import org.kylebeep.legacyconnector.core.flags.Flags;
+
+/**
+ * The switches of mods that load with their copies of Minecraft 1.21.1 content switched off ({@code mods.disableBackportCopies};
+ * {@code compat/backport/switches.tsv}). The mod reads its config file as always and the file keeps the player's value; only the answer to the mod is the
+ * table's. The loader names the mods ({@link Flags#BACKPORT_COPIES}): it compared their versions. No game class is touched here, a coremod asks early.
+ */
+public final class BackportSwitches {
+    private static final String STANDS = "stands";
+
+    /** One table row: {@code value} is what the mod is told, or {@link #STANDS}. */
+    record Row(String mod, String file, String name, String value) {}
+
+    /** The state for one value of {@link Flags#BACKPORT_COPIES}. */
+    static final class Active {
+        final String flag;
+        /** mod id (lower case) to the switches the pack keeps on (lower case). */
+        final Map<String, Set<String>> mods = new HashMap<>();
+        /** "mod/file/switch", lower case, to the row; without the kept ones. */
+        final Map<String, Row> rows = new HashMap<>();
+        /** Switches of the table the player had turned off in the mod's file: what they add was never there. "mod/switch", lower case. */
+        final Set<String> offBefore = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+        Active(String flag) {
+            this.flag = flag;
+            for (String entry : flag.split(";")) {
+                if (entry.isBlank()) continue;
+                int colon = entry.indexOf(':');
+                String keep = colon < 0 ? "" : lower(entry.substring(colon + 1));
+                mods.put(lower(colon < 0 ? entry : entry.substring(0, colon)).trim(), keep.isEmpty() ? Set.of() : new HashSet<>(List.of(keep.split(","))));
+            }
+            if (mods.isEmpty()) return;
+            for (Row r : table()) {
+                Set<String> keep = mods.get(r.mod());
+                if (keep != null && !keep.contains(lower(r.name()))) rows.put(r.mod() + "/" + lower(r.file()) + "/" + lower(r.name()), r);
+            }
+        }
+    }
+
+    private static volatile Active active;
+
+    private BackportSwitches() {}
+
+    static Active active() {
+        String flag = Flags.BACKPORT_COPIES.get("");
+        Active a = active;
+        if (a == null || !a.flag.equals(flag)) {
+            synchronized (BackportSwitches.class) {
+                a = active;
+                if (a == null || !a.flag.equals(flag)) active = a = new Active(flag);
+            }
+        }
+        return a;
+    }
+
+    /** Whether any mod runs with its copies switched off. */
+    public static boolean any() {
+        return !active().mods.isEmpty();
+    }
+
+    static boolean any(String mod) {
+        return active().mods.containsKey(lower(mod));
+    }
+
+    static List<Row> table() {
+        List<Row> out = new ArrayList<>();
+        for (String[] c : lines("switches.tsv", 4)) out.add(new Row(lower(c[0]), c[1], c[2], c[3]));
+        return out;
+    }
+
+    static List<String[]> lines(String name, int columns) {
+        List<String[]> out = new ArrayList<>();
+        try (java.io.InputStream in = BackportSwitches.class.getResourceAsStream("/legacyconnector/compat/backport/" + name)) {
+            if (in == null) throw new IllegalStateException(name + " is missing");
+            for (String line : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\\R")) {
+                if (line.isBlank() || line.startsWith("#")) continue;
+                String[] c = line.split("\t", -1);
+                if (c.length != columns) throw new IllegalStateException(name + ": " + line);
+                out.add(c);
+            }
+        } catch (IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+        return out;
+    }
+
+    private static Row row(java.io.File file, String name) {
+        if (file == null || name == null) return null;
+        Active a = active();
+        if (a.rows.isEmpty() || file.getParentFile() == null) return null;
+        return a.rows.get(lower(file.getParentFile().getName()) + "/" + lower(file.getName()) + "/" + lower(name));
+    }
+
+    /** What a mod that asks for {@code name} of its config {@code file} is told; {@code value} is the file's. */
+    public static boolean answer(java.io.File file, String name, boolean value) {
+        Row r = row(file, name);
+        if (r == null) return value;
+        if (!value) active().offBefore.add(r.mod() + "/" + lower(r.name()));
+        return r.value().equals(STANDS) ? value : Boolean.parseBoolean(r.value());
+    }
+
+    public static int answer(java.io.File file, String name, int value) {
+        Row r = row(file, name);
+        return r == null ? value : Integer.parseInt(r.value());
+    }
+
+    /**
+     * Whether what {@code switches} (all of them, comma separated) add to {@code mod} is the game's now: none is kept on by the pack.
+     */
+    static boolean replaced(String mod, String switches) {
+        Set<String> keep = active().mods.get(lower(mod));
+        if (keep == null) return false;
+        if (!keep.isEmpty()) for (String s : lower(switches).split(",")) if (keep.contains(s)) return false;
+        return true;
+    }
+
+    /** Whether the player had one of {@code switches} turned off in the mod's own file, so that the mod never had the content. */
+    static boolean offBefore(String mod, String switches) {
+        Set<String> off = active().offBefore;
+        if (!off.isEmpty()) for (String s : lower(switches).split(",")) if (off.contains(lower(mod) + "/" + s)) return true;
+        return false;
+    }
+
+    static String lower(String s) {
+        return s.toLowerCase(Locale.ROOT);
+    }
+}

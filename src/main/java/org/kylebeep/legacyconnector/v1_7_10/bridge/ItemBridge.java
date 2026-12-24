@@ -570,7 +570,7 @@ public final class ItemBridge {
                 derivedBase, domain, () -> BlockBridge.ownName(item.getUnlocalizedName()), BlockBridge::idTaken, derivedBase.getPath(), name);
         index(legacyName, nextId++, item);
         MOD_ITEMS.add(item);
-        if (VanillaEquivalents.considerItem(item, name)) {
+        if (org.kylebeep.legacyconnector.compat.backport.BackportStandIns1710.registered(item, legacyName) || VanillaEquivalents.considerItem(item, name)) {
             // its stacks are the vanilla item from now on, and that vanilla item reads back as this item: drop cached answers
             LEGACY_OF_MODERN.clear();
             cacheGeneration++;
@@ -1412,6 +1412,10 @@ public final class ItemBridge {
         }
         if (item.mcc$vanilla != null) {
             VanillaInfo info = item.mcc$vanilla;
+            if (info.legacyId() < 0 && meta != Short.MAX_VALUE) {
+                net.minecraft.world.item.Item copy = VanillaEquivalents.item(item, meta); // one item for several of the game's (compat/backport)
+                if (copy != null) return new net.minecraft.world.item.ItemStack(copy, count);
+            }
             if (SPAWN_EGG.equals(info.legacyName()) && meta != Short.MAX_VALUE) {
                 // 1.7.10's spawn egg damage is the entity id: that entity's own egg (SpawnEggIds)
                 net.minecraft.world.item.SpawnEggItem egg = SpawnEggIds.eggOf(meta);
@@ -1455,8 +1459,12 @@ public final class ItemBridge {
             var vanillaItem = VanillaEquivalents.item(ib.mcc$block(), meta);
             if (vanillaItem != null) return new net.minecraft.world.item.ItemStack(vanillaItem, count);
         }
-        var equivalent = VanillaEquivalents.item(item);
-        if (equivalent != null) return new net.minecraft.world.item.ItemStack(equivalent, count);
+        var equivalent = VanillaEquivalents.item(item, meta);
+        if (equivalent != null) {
+            var stack = new net.minecraft.world.item.ItemStack(equivalent, count);
+            if (meta > 0 && meta != Short.MAX_VALUE && stack.isDamageableItem()) stack.setDamageValue(meta); // a tool's wear
+            return stack;
+        }
         if (item.mcc$variants.isEmpty()) {
             // an item a mod swapped in for a registered one through the registry's maps (a vanilla item replacement: a mod's own glass bottle) is
             // the replaced item's modern form, like a replaced block has its item
@@ -1657,8 +1665,21 @@ public final class ItemBridge {
             int id = SpawnEggIds.legacyId(egg);
             if (id >= 0) return id;
         }
+        int readAs = VanillaEquivalents.damageOf(item, stack.getItem());
+        if (readAs >= 0) return readAs;
         Object[] reverse = vanillaReverse(stack.getItem());
         return reverse != null ? (Integer) reverse[1] : 0;
+    }
+
+    /** The legacy item of a vanilla item. */
+    public static Item legacyOfVanilla(net.minecraft.world.item.Item vanilla) {
+        return legacyOfModern(vanilla);
+    }
+
+    /** An item now stands for vanilla ones that read back as it ({@link VanillaEquivalents#standFor}): drop cached answers. */
+    public static synchronized void standInAdded() {
+        LEGACY_OF_MODERN.clear();
+        cacheGeneration++;
     }
 
     /**
@@ -1683,7 +1704,7 @@ public final class ItemBridge {
             return moved;
         }
         if (!(stack.getItem() instanceof LegacyItemHolder holder)) return stack;
-        var standsFor = VanillaEquivalents.item(item);
+        var standsFor = VanillaEquivalents.item(item, holder.legacyMeta());
         if (standsFor != null) {
             // a stack made before the item was found to stand for a vanilla item (saved inventories too) becomes that item
             net.minecraft.world.item.ItemStack moved = stack.transmuteCopy(standsFor, stack.getCount());
@@ -1814,6 +1835,8 @@ public final class ItemBridge {
         if (i != null) return i;
         Item ci = BY_NAME.getIgnoreCase(full);
         if (ci != null) return ci;
+        Item copy = org.kylebeep.legacyconnector.compat.backport.BackportStandIns1710.item(full); // a copy of the game's item its mod no longer registers
+        if (copy != null) return copy;
         Block b = BlockBridge.byName(full);
         if (b != null) return fromBlock(b);
         ResourceLocation rl = ResourceLocation.tryParse(full.toLowerCase(java.util.Locale.ROOT));

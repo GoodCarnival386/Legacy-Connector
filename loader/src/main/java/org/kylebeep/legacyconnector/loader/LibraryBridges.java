@@ -246,6 +246,7 @@ public final class LibraryBridges {
             }
         }
         BackportMods.configure(config);
+        BackportCopies.configure(config);
         userSkips = Set.copyOf(skips);
         userAliases = java.util.Map.copyOf(aliases);
     }

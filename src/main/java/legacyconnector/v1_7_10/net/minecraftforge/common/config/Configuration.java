@@ -406,7 +406,8 @@ public class Configuration {
         Property prop = get(category, name, defaultValue);
         prop.setLanguageKey(langKey);
         prop.comment = comment + " [default: " + defaultValue + "]";
-        return prop.getBoolean(defaultValue);
+        // a switch for a copy of the game's own content (mods.disableBackportCopies): the file keeps its value, the mod is told the table's
+        return org.kylebeep.legacyconnector.compat.backport.BackportSwitches.answer(file, name, prop.getBoolean(defaultValue));
     }
 
     public int getInt(String name, String category, int defaultValue, int minValue, int maxValue, String comment) {
@@ -419,7 +420,7 @@ public class Configuration {
         prop.comment = comment + " [range: " + minValue + " ~ " + maxValue + ", default: " + defaultValue + "]";
         prop.setMinValue(minValue);
         prop.setMaxValue(maxValue);
-        int v = prop.getInt(defaultValue);
+        int v = org.kylebeep.legacyconnector.compat.backport.BackportSwitches.answer(file, name, prop.getInt(defaultValue));
         return v < minValue ? minValue : Math.min(v, maxValue);
     }
 

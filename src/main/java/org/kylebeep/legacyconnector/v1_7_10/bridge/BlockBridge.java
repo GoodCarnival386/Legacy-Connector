@@ -583,6 +583,7 @@ public final class BlockBridge {
         IdCache.invalidate();
         MOD_BLOCKS.add(block);
         VanillaEquivalents.consider(block, legacyName);
+        org.kylebeep.legacyconnector.compat.backport.BackportStandIns1710.registered(block, legacyName);
         registerDeepVariant(block, adapter, id);
         if (GENERATOR_MODS.contains(namespace)) considerHiddenOre(block, namespace);
 
@@ -1211,6 +1212,8 @@ public final class BlockBridge {
             }
             if (stripped != null) return stripped;
         }
+        Block copy = org.kylebeep.legacyconnector.compat.backport.BackportStandIns1710.block(full); // a copy of the game's block its mod no longer registers
+        if (copy != null) return copy;
         ResourceLocation rl = ResourceLocation.tryParse(full.toLowerCase(java.util.Locale.ROOT));
         if (rl != null && BuiltInRegistries.BLOCK.containsKey(rl)) return rawLegacyBlock(org.kylebeep.legacyconnector.core.host.HostRegistries.get(BuiltInRegistries.BLOCK, rl).defaultBlockState());
         return null;
@@ -1327,6 +1330,8 @@ public final class BlockBridge {
     public static Block rawLegacyBlock(BlockState state) {
         var modern = state.getBlock();
         if (modern instanceof LegacyBlockAdapter a) return (Block) a.legacy();
+        Block readAs = VanillaEquivalents.readBlock(state);
+        if (readAs != null) return readAs;
         if (modern == net.minecraft.world.level.block.Blocks.LAVA || modern == net.minecraft.world.level.block.Blocks.WATER) {
             // A settled liquid of any level is the "still" block, as 1.7.10 worlds held it (Blocks.lava, Blocks.water; flowing_* only while it moved): legacy structure
             // checks compare against Blocks.lava (Thaumcraft's infernal furnace never formed, its middle lava was read as flowing_lava).
@@ -1413,6 +1418,8 @@ public final class BlockBridge {
     public static int legacyMeta(BlockState state) {
         state = org.kylebeep.legacyconnector.api.internal.BlockReadAs.as1710(state); // an addon's read-as pairing (LegacyBlocks.readAs)
         if (state.getBlock() instanceof LegacyBlockAdapter) return LegacyBlockAdapter.metaOf(state);
+        int readAs = VanillaEquivalents.readMeta(state);
+        if (readAs >= 0) return readAs;
         if (!org.kylebeep.legacyconnector.core.perf.Perf.BLOCK_LOOKUP_CACHE
                 || !((Object) state instanceof org.kylebeep.legacyconnector.core.perf.LegacyStateSlot slot)) return vanillaMeta(state);
         // a vanilla state's metadata depends on the state alone (the flattening table): remembered on the state, plus one
@@ -1487,8 +1494,8 @@ public final class BlockBridge {
 
     public static BlockState toModern(Block block, int meta) {
         if (block == null) return Blocks.AIR.defaultBlockState();
-        var equivalent = VanillaEquivalents.block(block, meta);
-        if (equivalent != null) return equivalent.defaultBlockState();
+        var equivalent = VanillaEquivalents.state(block, meta);
+        if (equivalent != null) return equivalent;
         if (block.mcc$modern instanceof LegacyBlockAdapter a) return a.stateForMeta(meta);
         if (block.mcc$vanilla != null) return supported(stateOfVanilla(block.mcc$vanilla, meta));
         if (UNREGISTERED_WARNED.add(block)) LOG.warn("Legacy block {} used in the world before it was registered; placing air (logged once per block)", block);

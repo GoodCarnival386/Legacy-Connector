@@ -89,7 +89,7 @@ public final class BackportMods {
     }
 
     /** The version the mod declares; Forge's {@code ${file.jarVersion}} is the {@code Implementation-Version} of the jar's manifest. */
-    private static String version(LegacyModDecl mod, LegacyJar jar) {
+    static String version(LegacyModDecl mod, LegacyJar jar) {
         if (!"${file.jarVersion}".equals(mod.version)) return mod.version;
         try (ZipFile zip = new ZipFile(jar.existing().toFile())) {
             ZipEntry manifest = zip.getEntry("META-INF/MANIFEST.MF");

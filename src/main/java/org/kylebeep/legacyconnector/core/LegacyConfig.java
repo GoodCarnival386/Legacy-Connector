@@ -279,6 +279,12 @@ public final class LegacyConfig {
             # Mods that only bring features of newer Minecraft versions to an old one are not loaded when Minecraft 1.21.1 has all of those features
             # (the game's own versions are used). true loads them all, a comma separated list of legacy ids only those.
             mods.loadBackports = false
+            # Et Futurum Requiem brings content of its own (deepslate and raw ores of other mods' metals, metal shulker boxes) beside copies of what
+            # Minecraft 1.21.1 has. true: it loads and the copies are off, the game's own blocks, items, mobs and rules are used. ONE WAY for a saved
+            # world: copies placed or stored in it become the game's when their chunk or player loads, and setting this to false later does not turn
+            # them back (the world still opens). false: both exist. A comma separated list of the mod's own switches (enableConcrete, enableBees) keeps
+            # only those on. Client and server need the same value. The mod's config files are not changed.
+            mods.disableBackportCopies = true
             # Treat a dependency on one legacy id as satisfied by another (ordering and the generated mod metadata), e.g. when a mod was
             # renamed or a library is provided under another id. One line per id.
             # mods.alias.oldid = newid
