@@ -72,6 +72,25 @@ class HidingFieldsTest implements Opcodes {
     }
 
     @Test
+    void aClassWhoseCodeCannotBeReadIsLeftAlone() {
+        ClassNode broken = cls("mod/Broken", GAME, "head"), model = cls("mod/Model", GAME, "head");
+        broken.methods.add(reads("mod/Broken", "field_78116_c"));
+        for (int i = 0; i < 3; i++) broken.methods.get(0).instructions.add(new org.objectweb.asm.tree.InsnNode(DCMPG));
+        model.methods.add(reads("mod/Model", "field_78116_c"));
+        byte[] data = bytes(broken);
+        int at = 0;
+        while (data[at] != (byte) DCMPG || data[at + 1] != (byte) DCMPG || data[at + 2] != (byte) DCMPG) at++;
+        data[at + 2] = (byte) 0xFF; // no such instruction
+        byte[] before = data.clone();
+        Map<String, byte[]> jar = new HashMap<>(Map.of(broken.name, data, model.name, bytes(model)));
+
+        assertEquals(1, HidingFields.apply(jar, n -> n.equals("field_78116_c") ? "head" : null));
+
+        assertArrayEquals(before, jar.get("mod/Broken"));
+        assertEquals(List.of(GAME + ".field_78116_c"), owners(jar.get("mod/Model")));
+    }
+
+    @Test
     void aFieldOfAnotherTypeHidesNothing() {
         ClassNode model = cls("mod/Model", GAME);
         model.fields.add(new FieldNode(ACC_PUBLIC, "head", "I", null, null));

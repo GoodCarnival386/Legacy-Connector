@@ -58,7 +58,12 @@ public final class EarlyAttributes {
         return null;
     }
 
-    /** The holder NeoForge will register an object of this class under, null for any other attribute. An entity's attribute map finds it by its name. */
+    /** An attribute made before attributes are registered, and the holder of the entry it will get. */
+    public static void put(Attribute attribute, Holder<Attribute> holder) {
+        EARLY.put(attribute, holder);
+    }
+
+    /** The holder an object noted here will be registered under, null for any other attribute. An entity's attribute map finds it by its name. */
     static Holder<Attribute> holder(Attribute attribute) {
         return EARLY.get(attribute);
     }
