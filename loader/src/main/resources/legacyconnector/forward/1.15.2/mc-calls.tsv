@@ -26,8 +26,11 @@ net/minecraft/server/MinecraftServer	sendMessage	(Lnet/minecraft/network/chat/Co
 net/minecraft/world/entity/Entity	getCommandSenderBlockPosition	()Lnet/minecraft/core/BlockPos;	=	blockPosition	-
 net/minecraft/world/entity/Entity	getCommandSenderWorldPosition	()Lnet/minecraft/world/phys/Vec3;	=	position	-
 net/minecraft/world/entity/LivingEntity	registerAttributes	()V	Mobs1152	registerAttributes	(Ljava/lang/Object;)V
+# the attribute map was there from the first call on, also in Forge's EntityConstructing
+net/minecraft/world/entity/LivingEntity	getAttributes	()Lnet/minecraft/world/entity/ai/attributes/AttributeMap;	org/kylebeep/legacyconnector/v1_15_2/migrate/OwnAttributes1152	attributes	-
+net/minecraft/world/entity/LivingEntity	getAttribute	(Lnet/minecraft/world/entity/ai/attributes/Attribute;)Lnet/minecraft/world/entity/ai/attributes/AttributeInstance;	org/kylebeep/legacyconnector/v1_15_2/migrate/OwnAttributes1152	attribute	-
 net/minecraft/world/entity/ai/attributes/AttributeMap	registerAttribute	(Lnet/minecraft/world/entity/ai/attributes/Attribute;)Lnet/minecraft/world/entity/ai/attributes/AttributeInstance;	Mobs1152	registerAttribute	-
-net/minecraft/world/entity/ai/attributes/RangedAttribute	<init>	(Lnet/minecraft/world/entity/ai/attributes/Attribute;Ljava/lang/String;DDD)V	=args	1,2,3,4	(Ljava/lang/String;DDD)V
+net/minecraft/world/entity/ai/attributes/RangedAttribute	<init>	(Lnet/minecraft/world/entity/ai/attributes/Attribute;Ljava/lang/String;DDD)V	=args	1,2,3,4;org/kylebeep/legacyconnector/v1_15_2/migrate/OwnAttributes1152.made@1	(Ljava/lang/String;DDD)V
 # --- positions: constructors 1.16 replaced by factories
 net/minecraft/core/BlockPos	<init>	(Lnet/minecraft/world/entity/Entity;)V	Misc1152	blockPos	-
 net/minecraft/world/phys/Vec3	<init>	(Lnet/minecraft/core/Vec3i;)V	=args	org/kylebeep/legacyconnector/v1_15_2/migrate/Misc1152.cornerX@0,org/kylebeep/legacyconnector/v1_15_2/migrate/Misc1152.cornerY@0,org/kylebeep/legacyconnector/v1_15_2/migrate/Misc1152.cornerZ@0	(DDD)V
@@ -1317,3 +1320,6 @@ net/minecraft/world/level/block/Block	hasPostProcess	(Lnet/minecraft/world/level
 net/minecraft/world/level/block/Block	hasPostProcess	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Z@special	org/kylebeep/legacyconnector/v1_15_2/migrate/Blocks1152	superHasPostProcess	(Ljava/lang/Object;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Z
 # its gravity was added to the speed each tick up to 1.16.5 (forward/1.16.5); 1.16 took a ClientLevel
 net/minecraft/client/particle/SimpleAnimatedParticle	<init>	(Lnet/minecraft/world/level/Level;DDDLnet/minecraft/client/particle/SpriteSet;F)V	=args	org/kylebeep/legacyconnector/v1_15_2/migrate/Client1152.clientLevel@0,1,2,3,4,org/kylebeep/legacyconnector/v1_16_5/client/Particles1165.gravity@5	(Lnet/minecraft/client/multiplayer/ClientLevel;DDDLnet/minecraft/client/particle/SpriteSet;F)V
+# not abstract until 1.16: a mod makes one from its deserializer alone (a subclass's super call: as the 1.20.1 row)
+net/minecraft/core/particles/ParticleType	<init>	(ZLorg/kylebeep/legacyconnector/v1_20_1/migrate/LegacyParticleDeserializer;)V	org/kylebeep/legacyconnector/v1_15_2/migrate/LegacyParticle1152	of	(ZLorg/kylebeep/legacyconnector/v1_20_1/migrate/LegacyParticleDeserializer;)Lnet/minecraft/core/particles/ParticleType;
+net/minecraft/core/particles/ParticleType	<init>	(ZLorg/kylebeep/legacyconnector/v1_20_1/migrate/LegacyParticleDeserializer;)V@special	=args	0;org/kylebeep/legacyconnector/v1_20_1/migrate/ApiCompat.rememberParticleDeserializer@1	(Z)V

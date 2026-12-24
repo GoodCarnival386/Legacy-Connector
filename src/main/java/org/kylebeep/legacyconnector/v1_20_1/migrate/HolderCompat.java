@@ -38,7 +38,10 @@ public final class HolderCompat {
     }
 
     public static Holder<Attribute> holder(Attribute a) {
-        return BuiltInRegistries.ATTRIBUTE.wrapAsHolder(a);
+        Holder<Attribute> registered = BuiltInRegistries.ATTRIBUTE.wrapAsHolder(a);
+        if (registered.kind() == Holder.Kind.REFERENCE) return registered;
+        Holder<Attribute> early = EarlyAttributes.holder(a);   // a direct holder is found in no entity's attribute map
+        return early == null ? registered : early;
     }
 
     public static Holder<GameEvent> holder(GameEvent g) {

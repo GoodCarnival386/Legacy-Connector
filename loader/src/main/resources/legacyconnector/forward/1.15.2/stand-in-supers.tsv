@@ -37,10 +37,12 @@ org/kylebeep/legacyconnector/v1_15_2/world/LegacyGeneratorSettings1152	java/lang
 org/kylebeep/legacyconnector/v1_15_2/world/LegacyOverworldSettings1152	org/kylebeep/legacyconnector/v1_15_2/world/LegacyGeneratorSettings1152
 org/kylebeep/legacyconnector/v1_15_2/world/LegacyNetherSettings1152	org/kylebeep/legacyconnector/v1_15_2/world/LegacyGeneratorSettings1152
 org/kylebeep/legacyconnector/v1_15_2/world/LegacyEndSettings1152	org/kylebeep/legacyconnector/v1_15_2/world/LegacyGeneratorSettings1152
+org/kylebeep/legacyconnector/v1_15_2/world/LegacyDebugSettings1152	org/kylebeep/legacyconnector/v1_15_2/world/LegacyGeneratorSettings1152
 org/kylebeep/legacyconnector/v1_15_2/world/LegacyNoiseGenerator1152	org/kylebeep/legacyconnector/v1_15_2/world/LegacyChunkGenerator1152
 org/kylebeep/legacyconnector/v1_15_2/world/LegacyOverworldGenerator1152	org/kylebeep/legacyconnector/v1_15_2/world/LegacyNoiseGenerator1152
 org/kylebeep/legacyconnector/v1_15_2/world/LegacyNetherGenerator1152	org/kylebeep/legacyconnector/v1_15_2/world/LegacyNoiseGenerator1152
 org/kylebeep/legacyconnector/v1_15_2/world/LegacyEndGenerator1152	org/kylebeep/legacyconnector/v1_15_2/world/LegacyNoiseGenerator1152
+org/kylebeep/legacyconnector/v1_15_2/world/LegacyDebugGenerator1152	org/kylebeep/legacyconnector/v1_15_2/world/LegacyChunkGenerator1152
 org/kylebeep/legacyconnector/v1_15_2/world/LegacyBiomeSourceType1152	java/lang/Object
 org/kylebeep/legacyconnector/v1_15_2/world/LegacyBiomeSourceSettings1152	java/lang/Object
 org/kylebeep/legacyconnector/v1_15_2/world/LegacyFixedSourceSettings1152	java/lang/Object

@@ -102,6 +102,7 @@ net/minecraft/world/level/levelgen/ChunkGeneratorSettings	org/kylebeep/legacycon
 net/minecraft/world/level/levelgen/OverworldGeneratorSettings	org/kylebeep/legacyconnector/v1_15_2/world/LegacyOverworldSettings1152	hand
 net/minecraft/world/level/levelgen/NetherGeneratorSettings	org/kylebeep/legacyconnector/v1_15_2/world/LegacyNetherSettings1152	hand
 net/minecraft/world/level/levelgen/TheEndGeneratorSettings	org/kylebeep/legacyconnector/v1_15_2/world/LegacyEndSettings1152	hand
+net/minecraft/world/level/levelgen/DebugGeneratorSettings	org/kylebeep/legacyconnector/v1_15_2/world/LegacyDebugSettings1152	hand
 net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator	org/kylebeep/legacyconnector/v1_15_2/world/LegacyNoiseGenerator1152	hand
 net/minecraft/world/level/levelgen/OverworldLevelSource	org/kylebeep/legacyconnector/v1_15_2/world/LegacyOverworldGenerator1152	hand
 net/minecraft/world/level/levelgen/NetherLevelSource	org/kylebeep/legacyconnector/v1_15_2/world/LegacyNetherGenerator1152	hand

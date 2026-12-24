@@ -752,6 +752,13 @@ public final class Forge1201Transformer {
         return n -> n.startsWith("m_") && table != null ? table.get(n) : null;
     }
 
+    /** The Mojang name of an SRG field id of this jar's version, or null. */
+    private java.util.function.Function<String, String> srgFieldIds(Mcp1165Names mcp) {
+        if (mcp != null) return n -> n.startsWith("field_") ? mcp.members.get(n) : null;
+        Map<String, String> table = srg;
+        return n -> n.startsWith("f_") && table != null ? table.get(n) : null;
+    }
+
     /** A class of the side that has SRG ids (the game, Forge, FML, Mojang's libraries), named as the jar names it before the renames. */
     static boolean srgSideType(String name) {
         return name.startsWith("net/minecraft/") || name.startsWith("net/minecraftforge/") || name.startsWith("com/mojang/") || name.startsWith("cpw/mods/");
@@ -1317,6 +1324,8 @@ public final class Forge1201Transformer {
         final Map<String, org.kylebeep.legacyconnector.loader.shim.ClassInfo> setPeers0 = peers;
         SelfCallCollisions.Result selfCalls = SelfCallCollisions.apply(classes, srgIds(mcp), Forge1201Transformer::srgSideType,
                 setPeers0 == null ? null : setPeers0::get);
+        int hidden = HidingFields.apply(classes, srgFieldIds(mcp));
+        if (hidden > 0) result.notes.add("Accesses to a game field moved past a field of the mod that has the same name once the SRG id is renamed: " + hidden);
         if (!selfCalls.renamed().isEmpty()) result.notes.add("Methods renamed with " + SelfCallCollisions.SUFFIX + " because the class calls the game method of"
                 + " the same name and descriptor by its SRG id (one method once renamed; it would call itself): " + new java.util.TreeSet<>(selfCalls.renamed()));
         if (!selfCalls.reflected().isEmpty()) result.notes.add("String constants naming a method renamed with " + SelfCallCollisions.SUFFIX + " (reflection by"
