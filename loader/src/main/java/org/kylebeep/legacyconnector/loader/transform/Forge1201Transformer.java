@@ -2604,6 +2604,13 @@ public final class Forge1201Transformer {
             outResources = new LinkedHashMap<>(org.kylebeep.legacyconnector.loader.resource.ObjModels1165.convertAll(outResources, stats1165));
             if (stats1165.total() > 0) result.notes.add("1.16.5 resources converted to the 1.19+ formats: " + stats1165);
         }
+        // a 1.17.1 or older jar (forward stage A2): the explorer maps in its loot name a structure, not a structure tag
+        if (ForwardStage.chainFrom(source).contains(ForwardStage.A2_1171)) {
+            DataConverter1201.Stats stats1171 = new DataConverter1201.Stats();
+            outResources = new LinkedHashMap<>(org.kylebeep.legacyconnector.loader.resource.OldMaps1171.convertAll(outResources,
+                    ForwardStage.chainFrom(source).contains(ForwardStage.A0_1152), stats1171));
+            if (stats1171.total() > 0) result.notes.add("1.17.1 loot kept as it was: " + stats1171);
+        }
         // a 1.18.2 jar (forward stage B): its world generation data to 1.19.2's formats first (Data1182: configured structure features are structures)
         if (ForwardStage.chainFrom(source).contains(ForwardStage.B_1182)) {
             DataConverter1201.Stats stats1182 = new DataConverter1201.Stats();
