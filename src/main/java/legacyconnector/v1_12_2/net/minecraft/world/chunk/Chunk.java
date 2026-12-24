@@ -486,11 +486,13 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
         byte[] out = new byte[256];
         java.util.Arrays.fill(out, (byte) -1);
         if (access != null) {
+            var server = access instanceof net.minecraft.world.level.chunk.LevelChunk chunk && chunk.getLevel() instanceof net.minecraft.server.level.ServerLevel sl ? sl : null;
             for (int i = 0; i < 16; i++) {
                 for (int j = 0; j < 16; j++) {
                     int y = Math.max(access.getMinBuildHeight(), Math.min(access.getMaxBuildHeight() - 1, mcc$lightHeight(access, i, j)));
                     var holder = access.getNoiseBiome(((x << 4) + i) >> 2, y >> 2, ((z << 4) + j) >> 2);
-                    var legacy = org.kylebeep.legacyconnector.v1_12_2.bridge.BiomeBridge1122.legacy(holder);
+                    var legacy = server == null ? null : org.kylebeep.legacyconnector.v1_12_2.dimension.LegacyBiomeSource1122.exact(server, holder, (x << 4) + i, (z << 4) + j);
+                    if (legacy == null) legacy = org.kylebeep.legacyconnector.v1_12_2.bridge.BiomeBridge1122.legacy(holder);
                     out[j << 4 | i] = (byte) (legacy == null ? -1 : legacyconnector.v1_12_2.net.minecraft.world.biome.Biome.getIdForBiome(legacy));
                 }
             }

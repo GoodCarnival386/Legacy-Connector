@@ -251,6 +251,7 @@ public final class LegacyConnector {
         LegacyMods.registerPlatform(new org.kylebeep.legacyconnector.vb1_7_3.PlatformB173());
         org.kylebeep.legacyconnector.vb1_7_3.GameHookNetworkB173.install();
         org.kylebeep.legacyconnector.v1_12_2.bridge.ChunkCapabilities1122.register(modBus);
+        org.kylebeep.legacyconnector.core.worldgen.PopulationOrder.register(modBus);
         org.kylebeep.legacyconnector.vb1_7_3.PlayerApiLifecycleB173.install(modBus);
         org.kylebeep.legacyconnector.vb1_7_3.PlayerInventoryNetworkB173.install();
 

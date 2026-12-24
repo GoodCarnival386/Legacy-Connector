@@ -3,12 +3,25 @@
 // finished (FULL) but not ticking, so nothing grows, flows or spawns in them. Then a file fingerprint/<n>.txt in the game folder:
 //   area <dim> <centre chunk> <radius> | chunk <dim> <x,z> <block>=<count> ... | start <dim> <x,z> <structure> <bounding box> | done
 // No new chunk for 120 s: WORLD FINGERPRINT STUCK with the state of the chunks that wait; the dimension's finished chunks are written all the same.
+// LC_FINGERPRINT_PLAYER=1: a player arrives in the middle instead and sees 10 chunks far, 17x17 of them are written down: the way a player's view makes a mod's
+// dimension, in the order the old game had (PopulationOrder; without a player there is no order). The world stands still meanwhile, only chunks are made.
 // The server stops when everything is written. Starts once the self tests have let go of the world.
 if (typeof WF === "undefined") {
   var Sys = Java.type("java.lang.System"), TT = Java.type("net.minecraft.server.level.TicketType"), CP = Java.type("net.minecraft.world.level.ChunkPos");
   var Files = Java.type("java.nio.file.Files"), Paths = Java.type("java.nio.file.Paths"), BLOCKS = Java.type("net.minecraft.core.registries.BuiltInRegistries").BLOCK;
   var STRUCTURES = Java.type("net.minecraft.core.registries.Registries").STRUCTURE;
   WF = { levels: null, i: -1, cur: null, lines: [], done: false, CENTRE: 300, RADIUS: 10, MAX_DIMS: 3, WAIT: 120 };
+  WF.player = Sys.getenv("LC_FINGERPRINT_PLAYER") == "1";
+  if (WF.player) WF.RADIUS = 8;
+  WF.arrive = function (level) {
+    if (WF.watcher == null) {
+      WF.watcher = realPlayer("watcher");
+      WF.watcher.setGameMode(Java.type("net.minecraft.world.level.GameType").SPECTATOR);
+      server.getPlayerList().setViewDistance(10);
+      server.tickRateManager().setFrozen(true);
+    }
+    WF.watcher.teleportTo(level, WF.CENTRE * 16 + 8.5, 200, WF.CENTRE * 16 + 8.5, 0, 0);
+  };
   WF.name = function (level) { return String(level.dimension().location()); };
   WF.pick = function () {
     var old = Java.type("org.kylebeep.legacyconnector.v1_7_10.dimension.LegacyChunkGenerator").class;
@@ -51,7 +64,7 @@ if (typeof WF === "undefined") {
       try { state = String(c.source.getChunkDebugData(new CP(x, z))).replace(/\s+/g, " "); } catch (e) { }
       missing.push(x + "," + z + " " + state);
     });
-    WF.each(function (x, z) { var p = new CP(x, z); c.source.removeRegionTicket(TT.FORCED, p, 0, p); });
+    if (!WF.player) WF.each(function (x, z) { var p = new CP(x, z); c.source.removeRegionTicket(TT.FORCED, p, 0, p); });
     if (missing.length) log.error("WORLD FINGERPRINT STUCK {}: no new chunk for {} s, {} missing: {}", WF.name(c.level), WF.WAIT, missing.length, missing.slice(0, 12).join("; "));
     log.info("WORLD FINGERPRINT {}: {} chunks in {} s, longest wait for the next chunk {} s", WF.name(c.level), c.full, ((Sys.nanoTime() - c.start) / 1e9).toFixed(1), c.longest.toFixed(1));
     WF.cur = null;
@@ -71,7 +84,8 @@ if (typeof WF === "undefined") {
     if (++WF.i < WF.levels.length) {
       var level = WF.levels[WF.i], source = level.getChunkSource();
       WF.lines.push("area\t" + WF.name(level) + "\t" + WF.CENTRE + "," + WF.CENTRE + "\t" + WF.RADIUS);
-      WF.each(function (x, z) { var p = new CP(x, z); source.addRegionTicket(TT.FORCED, p, 0, p); });
+      if (WF.player) WF.arrive(level);
+      else WF.each(function (x, z) { var p = new CP(x, z); source.addRegionTicket(TT.FORCED, p, 0, p); });
       WF.cur = { level: level, source: source, start: Sys.nanoTime(), last: Sys.nanoTime(), full: 0, longest: 0 };
       return;
     }
