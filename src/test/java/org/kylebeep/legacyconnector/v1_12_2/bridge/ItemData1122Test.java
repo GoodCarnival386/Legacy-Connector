@@ -99,7 +99,7 @@ class ItemData1122Test {
                 modifiers(Attributes.MAX_HEALTH, 0.5, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL, 3, 4, EquipmentSlotGroup.ANY)),
         POTION(Items.POTION, DataComponents.POTION_CONTENTS, "{Potion:\"minecraft:long_swiftness\",CustomPotionColor:255}",
                 new PotionContents(Optional.of(Potions.LONG_SWIFTNESS), Optional.of(255), List.of()),
-                "{CustomPotionEffects:[{Id:19b,Amplifier:1b,Duration:40,Ambient:0b,ShowParticles:1b}]}",
+                "{CustomPotionEffects:[{Id:19b,Amplifier:1b,Duration:40,Ambient:0b,ShowParticles:1b,CurativeItems:[{id:\"minecraft:milk_bucket\",Count:1b,Damage:0s}]}]}",
                 new PotionContents(Optional.empty(), Optional.empty(), List.of(new MobEffectInstance(MobEffects.POISON, 40, 1, false, true)))),
         HEAD(Items.PLAYER_HEAD, DataComponents.PROFILE, "{SkullOwner:\"Someone\"}", new ResolvableProfile(Optional.of("Someone"), Optional.empty(), new PropertyMap()),
                 "{SkullOwner:{Id:\"00000000-0000-0001-0000-000000000002\",Name:\"Other\",Properties:{textures:[{Value:\"v\",Signature:\"s\"}]}}}", profile()),
@@ -620,7 +620,7 @@ class ItemData1122Test {
     void whatAnEggsMobHoldsAndHasIsConvertedWithoutTheSaveUpgrade() {
         String own = "{EntityTag:{id:\"minecraft:zombie_pigman\",HandItems:[{id:\"minecraft:record_13\",Count:1b,Damage:0s},{}],"
                 + "Attributes:[{Name:\"generic.maxHealth\",Base:40.0d,Modifiers:[{Name:\"m\",Amount:2.0d,Operation:0,UUIDMost:1L,UUIDLeast:2L}]}],"
-                + "ActiveEffects:[{Id:1b,Amplifier:2b,Duration:60,Ambient:0b,ShowParticles:1b}],Passengers:[{id:\"minecraft:illusion_illager\",CustomName:\"Al\"}]}}";
+                + "ActiveEffects:[{Id:1b,Amplifier:2b,Duration:60,Ambient:0b,ShowParticles:1b,CurativeItems:[{id:\"minecraft:milk_bucket\",Count:1b,Damage:0s}]}],Passengers:[{id:\"minecraft:illusion_illager\",CustomName:\"Al\"}]}}";
         assertFalse(PlacedData1122.needsUpgrade(tag(own).getCompound("EntityTag")));
         CompoundTag made = given(Items.ZOMBIFIED_PIGLIN_SPAWN_EGG, own).get(DataComponents.ENTITY_DATA).copyTag();
         assertEquals("minecraft:zombified_piglin", made.getString("id"));
@@ -633,7 +633,7 @@ class ItemData1122Test {
         CompoundTag effect = made.getList("active_effects", 10).getCompound(0);
         assertEquals("minecraft:speed", effect.getString("id"));
         assertEquals(60, effect.getInt("duration"));
-        assertFalse(effect.contains("neoforge:cures"), "the game writes them in any order, so equal eggs would differ");
+        assertEquals(tag("{l:[\"milk\",\"protected_by_totem\"]}").get("l"), effect.get("neoforge:cures"), "in one order: equal eggs would differ; and an effect saved without any has no cure");
         CompoundTag rider = made.getList("Passengers", 10).getCompound(0);
         assertEquals("minecraft:illusioner", rider.getString("id"));
         assertEquals("\"Al\"", rider.getString("CustomName"));

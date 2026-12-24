@@ -51,6 +51,21 @@ class Cures1122Test {
         assertEquals(defaults(), cures, "a potion that says nothing");
     }
 
+    /** Forge copied an effect's own cures with it and saved them. */
+    @Test
+    void aCopyAndASavedEffectKeepTheirCures() {
+        var effect = new legacyconnector.v1_12_2.net.minecraft.potion.PotionEffect(legacyconnector.v1_12_2.net.minecraft.init.MobEffects.POISON, 100);
+        effect.setCurativeItems(new java.util.ArrayList<>(List.of(new ItemStack(Items.APPLE))));
+        var copy = new legacyconnector.v1_12_2.net.minecraft.potion.PotionEffect(effect);
+        effect.addCurativeItem(new ItemStack(Items.MILK_BUCKET));
+        assertEquals(1, copy.getCurativeItems().size(), "a list of its own");
+        assertSame(Items.APPLE, copy.getCurativeItems().get(0).getItem());
+        var tag = copy.writeCustomPotionEffectToNBT(new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound());
+        var read = legacyconnector.v1_12_2.net.minecraft.potion.PotionEffect.readCustomPotionEffectFromNBT(tag);
+        assertEquals(1, read.getCurativeItems().size());
+        assertSame(Items.APPLE, read.getCurativeItems().get(0).getItem());
+    }
+
     @Test
     void theItemsComeBack() {
         assertNull(Cures1122.own(defaults()), "milk alone is the default");

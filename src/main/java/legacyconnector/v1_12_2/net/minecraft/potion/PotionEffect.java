@@ -33,6 +33,7 @@ public class PotionEffect implements Comparable<PotionEffect> {
 
     public PotionEffect(PotionEffect other) {
         this(other.potion, other.duration, other.amplifier, other.isAmbient, other.showParticles);
+        this.mcc$curativeItems = other.mcc$curativeItems == null ? null : new java.util.ArrayList<>(other.mcc$curativeItems);
     }
 
     /** 1.8: the numeric id of the potion. */
@@ -91,6 +92,9 @@ public class PotionEffect implements Comparable<PotionEffect> {
         tag.setInteger("Duration", duration);
         tag.setBoolean("Ambient", isAmbient);
         tag.setBoolean("ShowParticles", showParticles);
+        var cures = new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagList();
+        for (var stack : getCurativeItems()) cures.appendTag(stack.writeToNBT(new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound()));
+        tag.setTag("CurativeItems", cures);
         return tag;
     }
 
@@ -99,7 +103,14 @@ public class PotionEffect implements Comparable<PotionEffect> {
         if (potion == null) return null;
         int amplifier = Math.max(tag.getByte("Amplifier"), 0);
         boolean particles = !tag.hasKey("ShowParticles", 1) || tag.getBoolean("ShowParticles");
-        return new PotionEffect(potion, tag.getInteger("Duration"), amplifier, tag.getBoolean("Ambient"), particles);
+        var effect = new PotionEffect(potion, tag.getInteger("Duration"), amplifier, tag.getBoolean("Ambient"), particles);
+        if (tag.hasKey("CurativeItems", 9)) {
+            var items = new java.util.ArrayList<legacyconnector.v1_12_2.net.minecraft.item.ItemStack>();
+            var cures = tag.getTagList("CurativeItems", 10);
+            for (int i = 0; i < cures.tagCount(); i++) items.add(new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(cures.getCompoundTagAt(i)));
+            effect.setCurativeItems(items);
+        }
+        return effect;
     }
 
     /** The legacy effect of a modern one (vanilla effects by their shared names), or null when its potion has no legacy object. */
