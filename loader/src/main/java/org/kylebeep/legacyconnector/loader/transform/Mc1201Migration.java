@@ -966,6 +966,11 @@ public final class Mc1201Migration {
         }
         if (eyeHeight == null || (eyeHeight.access & Opcodes.ACC_ABSTRACT) != 0) return;
         MethodNode dimensions = declared(node, dimensionsName, dimensionsDesc);
+        if (dimensions != null && (dimensions.access & Opcodes.ACC_ABSTRACT) == 0 && clientOnly(eyeHeight) && !clientOnly(dimensions)) {
+            clientEyeHeight(node, dimensions, eyeDesc);
+            c.bridges++;
+            return;
+        }
         if (dimensions == null) {
             dimensions = new MethodNode(Opcodes.ACC_SYNTHETIC | (dimensionsName.equals("getDimensions")
                     ? Opcodes.ACC_PUBLIC : Opcodes.ACC_PROTECTED), dimensionsName, dimensionsDesc, null, null);
@@ -989,6 +994,38 @@ public final class Mc1201Migration {
         }
         dimensions.maxStack = Math.max(3, dimensions.maxStack + 2);
         c.bridges++;
+    }
+
+    /**
+     * A class with its own dimensions and an eye height for the client only: FML removes the eye height on a dedicated server, the dimensions stay. The class's
+     * method becomes a private one, and the new one adds the eye height where the game is a client.
+     */
+    private static void clientEyeHeight(ClassNode node, MethodNode dimensions, String eyeDesc) {
+        MethodNode all = new MethodNode(dimensions.access, dimensions.name, dimensions.desc, dimensions.signature,
+                dimensions.exceptions == null ? null : dimensions.exceptions.toArray(new String[0]));
+        dimensions.name = "mcc$own$" + dimensions.name;
+        dimensions.access = dimensions.access & ~(Opcodes.ACC_PUBLIC | Opcodes.ACC_PROTECTED | Opcodes.ACC_FINAL) | Opcodes.ACC_PRIVATE;
+        org.objectweb.asm.tree.LabelNode server = new org.objectweb.asm.tree.LabelNode();
+        all.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        all.instructions.add(new VarInsnNode(Opcodes.ALOAD, 1));
+        all.instructions.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, node.name, dimensions.name, dimensions.desc, false));
+        all.instructions.add(new VarInsnNode(Opcodes.ASTORE, 2));
+        all.instructions.add(new org.objectweb.asm.tree.FieldInsnNode(Opcodes.GETSTATIC, "net/neoforged/fml/loading/FMLEnvironment", "dist", "Lnet/neoforged/api/distmarker/Dist;"));
+        all.instructions.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, "net/neoforged/api/distmarker/Dist", "isClient", "()Z", false));
+        all.instructions.add(new JumpInsnNode(Opcodes.IFEQ, server));
+        all.instructions.add(new VarInsnNode(Opcodes.ALOAD, 2));
+        all.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        all.instructions.add(new VarInsnNode(Opcodes.ALOAD, 1));
+        all.instructions.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, node.name, LEGACY_POSE_EYE_HEIGHT, eyeDesc, false));
+        all.instructions.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, ENTITY_DIMENSIONS, "withEyeHeight", "(F)L" + ENTITY_DIMENSIONS + ";", false));
+        all.instructions.add(new InsnNode(Opcodes.ARETURN));
+        all.instructions.add(server);
+        all.instructions.add(new org.objectweb.asm.tree.FrameNode(Opcodes.F_APPEND, 1, new Object[] {ENTITY_DIMENSIONS}, 0, null));
+        all.instructions.add(new VarInsnNode(Opcodes.ALOAD, 2));
+        all.instructions.add(new InsnNode(Opcodes.ARETURN));
+        all.maxStack = 3;
+        all.maxLocals = 3;
+        node.methods.add(all);
     }
 
     /** Renames a legacy override of a now-final method, including its super and own-class calls, or disables it if no replacement exists. */
@@ -2591,7 +2628,9 @@ public final class Mc1201Migration {
             }
             if (bridgedAbove(node, h, t, d)) continue;
             if (h.finalAbove(node.name, d.name() + d.desc())) continue;   // whatever was found above: the JVM would refuse the class
-            node.methods.add(defaultMethod(d));
+            MethodNode added = defaultMethod(d);
+            node.methods.add(added);
+            h.layerDefaults.add(added);
             c.bridges++;
         }
     }
@@ -2599,7 +2638,8 @@ public final class Mc1201Migration {
     /**
      * A super call of an {@code mc-defaults.tsv} method (a mod's {@code super.isFood(stack)}, {@code super.defineSynchedData()} in a hanging entity): the game
      * class the call reaches had a body in the mod's version and has none in 1.21.1 ({@code AbstractMethodError}). The row's helper, that body, answers. A call
-     * that reaches an ancestor with its own method, in the new form or in one that gets a bridge, stays.
+     * that reaches an ancestor with its own method, in the new form or in one that gets a bridge, stays; an ancestor that only got the default is none: its
+     * helper would ask the object, which made the call, again (and whether it has the default yet depends on the order of the classes).
      */
     static void defaultSuperCalls(ClassNode node, Mc1201Hierarchy h, Mc1201Tables t, Counts c) {
         if ((node.access & Opcodes.ACC_INTERFACE) != 0 || t.defaults.isEmpty()) return;
@@ -2609,7 +2649,7 @@ public final class Mc1201Migration {
                 for (Mc1201Tables.Default d : t.defaults) {
                     if (d.also() != null || "none".equals(d.superHelper()) || !d.name().equals(call.name) || !d.desc().equals(call.desc) || call.owner.equals(node.name)) continue;
                     if (!Boolean.FALSE.equals(h.isInterface(d.owner())) || !h.isSubclassOf(node.name, d.owner())) continue;
-                    if (!Boolean.FALSE.equals(h.implementedBelowInClasses(node.name, d.owner(), d.name() + d.desc()))) continue;
+                    if (!Boolean.FALSE.equals(h.implementedBelowInClasses(node.name, d.owner(), d.name() + d.desc(), false))) continue;
                     if (d.requires() != null && !declaresConcrete(node, d.requires()) && !h.implementedBelow(node.name, d.owner(), d.requires())) continue;
                     if (oldFormAbove(node, h, t, d)) continue;
                     m.instructions.insertBefore(call, defaultCall(d, d.superHelper() != null ? d.superHelper() : d.helper()));

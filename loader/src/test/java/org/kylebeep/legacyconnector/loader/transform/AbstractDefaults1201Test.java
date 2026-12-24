@@ -300,6 +300,31 @@ class AbstractDefaults1201Test implements Opcodes {
         assertTrue(seen > 0, "no row says none");
     }
 
+    /** The parent has no shift-click of its own and gets the default first; the child's super call reaches the old body all the same. */
+    @Test
+    void aDefaultTheParentGotIsNoBodyForASuperCall() {
+        String desc = "(Lnet/minecraft/world/entity/player/Player;I)Lnet/minecraft/world/item/ItemStack;";
+        for (String version : new String[] {"1.16.5", "1.18.2"}) {
+            ClassNode parent = cls("test/ParentMenu", "net/minecraft/world/inventory/AbstractContainerMenu", 0);
+            ClassNode child = cls("test/ChildMenu", parent.name, 0);
+            MethodNode m = new MethodNode(ACC_PUBLIC, "quickMoveStack", desc, null, null);
+            m.visitVarInsn(ALOAD, 0);
+            m.visitVarInsn(ALOAD, 1);
+            m.visitVarInsn(ILOAD, 2);
+            m.visitMethodInsn(INVOKESPECIAL, parent.name, "quickMoveStack", desc, false);
+            m.visitInsn(ARETURN);
+            child.methods.add(m);
+            Mc1201Hierarchy h = new Mc1201Hierarchy();
+            h.add(parent);
+            h.add(child);
+            for (ClassNode c : List.of(parent, child)) Mc1201Migration.apply(c, h, Mc1201Tables.forSource(version));
+            assertEquals("quickMoveStack", onlyCall(find(parent, "quickMoveStack", desc)).name, "a menu that never wrote it moves nothing");
+            MethodInsnNode call = onlyCall(m);
+            assertEquals(INVOKESTATIC, call.getOpcode(), version);
+            assertEquals("superQuickMoveStack", call.name);
+        }
+    }
+
     /** A mod's tank with Forge's one-argument save methods: NeoForge's callers (and the layer's, through FluidTank) reach them. */
     @Test
     void aTanksOwnSaveMethodsAreReachedInNeoForgesShape() {
@@ -324,5 +349,24 @@ class AbstractDefaults1201Test implements Opcodes {
         List<String> out = new java.util.ArrayList<>();
         for (AbstractInsnNode in : m.instructions) if (in instanceof MethodInsnNode mi) out.add(mi.owner + "." + mi.name + mi.desc);
         return out;
+    }
+
+    /** A humanoid renderer of 1.19.2 or older that asks its super class for the texture: steve, which the class answered until 1.19.3. */
+    @Test
+    void aHumanoidRenderersSuperTextureIsTheOldOne() {
+        String owner = "net/minecraft/client/renderer/entity/HumanoidMobRenderer", desc = "(Lnet/minecraft/world/entity/Mob;)Lnet/minecraft/resources/ResourceLocation;";
+        ClassNode own = cls("test/OwnRenderer", owner, 0);
+        MethodNode m = new MethodNode(ACC_PUBLIC, "getTextureLocation", desc, null, null);
+        m.visitVarInsn(ALOAD, 0);
+        m.visitVarInsn(ALOAD, 1);
+        m.visitMethodInsn(INVOKESPECIAL, owner, "getTextureLocation", desc, false);
+        m.visitInsn(ARETURN);
+        own.methods.add(m);
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(own);
+        Mc1201Migration.apply(own, h, Mc1201Tables.forSource("1.19.2"));
+        // (between the marks of a super call: SuperCalls)
+        assertTrue(calls(m).stream().anyMatch(c -> c.contains("ClientGaps1192.humanoidTexture(")), calls(m).toString());
+        for (AbstractInsnNode in : m.instructions) assertTrue(!(in instanceof MethodInsnNode mi) || mi.getOpcode() != INVOKESPECIAL, "a super call is left");
     }
 }
