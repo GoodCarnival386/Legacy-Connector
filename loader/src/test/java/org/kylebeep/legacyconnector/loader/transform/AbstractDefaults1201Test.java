@@ -424,6 +424,32 @@ class AbstractDefaults1201Test implements Opcodes {
                 migrate + "SlotInitialize1192.initializeDefault(Lnet/minecraft/world/inventory/Slot;" + stack + ")V"), "the super call");
     }
 
+    /** 1.18.2's Slot has no {@code initialize(stack)}: a slot class of an older jar with a method of that name keeps it to itself. */
+    @Test
+    void aRowForOneVersionOnlyLeavesOlderJarsAlone() {
+        String slot = "net/minecraft/world/inventory/Slot", desc = "(Lnet/minecraft/world/item/ItemStack;)V", marker = "org/kylebeep/legacyconnector/v1_19_2/migrate/SlotInitialize1192";
+        for (String version : List.of("1.19.2", "1.18.2", "1.16.5")) {
+            ClassNode own = cls("test/OwnSlot", slot, 0);
+            own.methods.add(new MethodNode(ACC_PUBLIC, "initialize", desc, null, null));
+            find(own, "initialize", desc).visitInsn(RETURN);
+            MethodNode caller = new MethodNode(ACC_PUBLIC, "fill", desc, null, null);
+            caller.visitVarInsn(ALOAD, 0);
+            caller.visitVarInsn(ALOAD, 1);
+            caller.visitMethodInsn(INVOKEVIRTUAL, "test/OwnSlot", "initialize", desc, false);
+            caller.visitInsn(RETURN);
+            own.methods.add(caller);
+            Mc1201Hierarchy h = new Mc1201Hierarchy();
+            h.add(own);
+            Mc1201Tables t = Mc1201Tables.forSource(version);
+            Mc1201Migration.apply(own, h, t);
+            boolean first = version.equals("1.19.2");
+            assertEquals(first, own.interfaces.contains(marker), version);
+            assertEquals(first, t.calls.containsKey(slot + ".initialize" + desc), version);
+            assertEquals(first, t.calls.containsKey(slot + ".initialize" + desc + "@special"), version);
+            if (!first) assertEquals(List.of("test/OwnSlot.initialize" + desc), calls(find(own, "fill", desc)), version);
+        }
+    }
+
     /** A 1.19.2 class whose method only calls super, translated. */
     private static ClassNode overriding(String name, String sup, String method, String desc, int parameters) {
         ClassNode c = cls(name, sup, 0);
