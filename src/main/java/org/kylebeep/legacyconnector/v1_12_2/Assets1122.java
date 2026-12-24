@@ -2011,6 +2011,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         } else {
             file = new JsonObject();
             file.addProperty("parent", first); // the particle texture and the item transforms
+            file.addProperty("transform", "identity"); // the first piece's own root transform is not the other pieces'
             file.addProperty("loader", "neoforge:composite");
             JsonObject children = new JsonObject();
             for (int i = 0; i < pieces.size(); i++) {
@@ -2377,8 +2378,13 @@ public final class Assets1122 implements GeneratedPack.Contributor {
                     if (common > 1) m.addProperty("weight", (m.has("weight") && m.get("weight").isJsonPrimitive() ? Math.max(1, m.get("weight").getAsInt()) : 1) * common);
                     // the Forge "transform" travels with the variant (ignored by the game's blockstate reader) to become the display of the
                     // render-type wrapper model, see withRenderType
-                    if (a.has(ITEM_TRANSFORM)) m.add(ITEM_TRANSFORM, a.get(ITEM_TRANSFORM).deepCopy());
-                    else if (a.has("transform")) m.add(ITEM_TRANSFORM, a.get("transform").deepCopy());
+                    JsonElement transform = a.get(a.has(ITEM_TRANSFORM) ? ITEM_TRANSFORM : "transform");
+                    if (transform != null) {
+                        transform = transform.deepCopy();
+                        // a base that is in the model itself by now (blockModels) is not part of its views as well
+                        if (transform.isJsonObject() && wholeTransform(forge) != null && !source189(id.getNamespace())) transform.getAsJsonObject().keySet().removeIf(k -> !isView(k));
+                        m.add(ITEM_TRANSFORM, transform);
+                    }
                     alts.add(m);
                 }
                 resolved++;
@@ -2469,6 +2475,11 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             if (!props.containsKey(only.getKey()) || !only.getValue().isJsonObject() || only.getValue().getAsJsonObject().has("model")) apply(acc, only.getValue());
         }
         return acc;
+    }
+
+    /** The merged variant of a state's properties (its first alternative), before its model is looked up. */
+    static JsonObject mergedVariant(JsonObject file, Map<String, String> props) {
+        return merge(file, props, List.of()).alts.get(0);
     }
 
     private static boolean subsetMatches(String key, Map<String, String> props) {
@@ -2581,14 +2592,34 @@ public final class Assets1122 implements GeneratedPack.Contributor {
     /** The Forge transform of a merged variant, for its item model only (no block variant key). */
     private static final String ITEM_TRANSFORM = "mcc$transform";
 
+    /**
+     * A merged variant as Forge's variant loader handed it to a mod's own model loader: with the transform the variant itself names in place of
+     * the defaults' one, whole (Immersive Engineering's connectors turn about z, which vanilla's x/y rotation cannot say), and without the x/y
+     * rotation that was made of it for json models, which would turn the model a second time.
+     */
+    static JsonObject loaderSource(JsonObject merged) {
+        JsonObject source = merged.deepCopy();
+        if (!source.has(ITEM_TRANSFORM)) return source;
+        JsonObject own = new JsonObject();
+        own.add("transform", source.remove(ITEM_TRANSFORM));
+        source.add("transform", own.get("transform"));
+        JsonObject turned = new JsonObject();
+        copyRotation(turned, own);
+        for (var axis : turned.entrySet()) {
+            addAngle(source, axis.getKey(), -axis.getValue().getAsInt());
+            if (source.get(axis.getKey()).getAsInt() == 0) source.remove(axis.getKey());
+        }
+        return source;
+    }
+
     private static void addAngle(JsonObject into, String axis, int angle) {
         int sum = (into.has(axis) ? into.get(axis).getAsInt() : 0) + angle;
         into.addProperty(axis, sum);
     }
 
     /**
-     * The x/y rotation of a variant as vanilla names it: its own "x"/"y", or a Forge transform {@code {"rotation": {"y": 90}}} (counter-clockwise,
-     * so vanilla's y is its negative).
+     * The x/y rotation of a variant as vanilla names it: its own "x"/"y", or a Forge transform {@code {"rotation": {"y": 90}}} (counter-clockwise
+     * about either axis, while ModelRotation turns by the negated angles, so vanilla's x and y are its negatives).
      */
     private static void copyRotation(JsonObject to, JsonObject from) {
         int x = from.has("x") && from.get("x").isJsonPrimitive() ? from.get("x").getAsInt() : 0;
@@ -2596,7 +2627,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         if (from.has("transform") && from.get("transform").isJsonObject() && from.getAsJsonObject("transform").has("rotation")
                 && from.getAsJsonObject("transform").get("rotation").isJsonObject()) {
             JsonObject rot = from.getAsJsonObject("transform").getAsJsonObject("rotation");
-            if (rot.has("x") && rot.get("x").isJsonPrimitive()) x += (int) Math.round(rot.get("x").getAsDouble());
+            if (rot.has("x") && rot.get("x").isJsonPrimitive()) x -= (int) Math.round(rot.get("x").getAsDouble());
             if (rot.has("y") && rot.get("y").isJsonPrimitive()) y -= (int) Math.round(rot.get("y").getAsDouble());
         }
         if (x != 0) to.addProperty("x", x);
@@ -2690,6 +2721,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
                 JsonObject rot = new JsonObject();
                 copyRotation(rot, a);
                 for (var r : rot.entrySet()) if (!a.has(r.getKey())) addAngle(piece, r.getKey(), r.getValue().getAsInt());
+                if (a.has(ITEM_TRANSFORM) && !piece.has(ITEM_TRANSFORM) && !piece.has("transform")) piece.add(ITEM_TRANSFORM, a.get(ITEM_TRANSFORM).deepCopy());
                 JsonObject resolved = piece.has("model") ? blockModels(piece, id, key + "_L" + layer + n++, out) : null;
                 if (resolved == null || !resolved.has("model")) continue;
                 String type = layerRenderType(layer);
@@ -2745,6 +2777,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             JsonObject rot = new JsonObject();
             copyRotation(rot, a);
             for (var r : rot.entrySet()) if (!a.has(r.getKey())) addAngle(b, r.getKey(), r.getValue().getAsInt());
+            if (a.has(ITEM_TRANSFORM) && !b.has(ITEM_TRANSFORM) && !b.has("transform")) b.add(ITEM_TRANSFORM, a.get(ITEM_TRANSFORM).deepCopy());
             return b;
         }
         return null;
@@ -3444,7 +3477,99 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         return element;
     }
 
+    /**
+     * The model of a variant or submodel. A Forge transform that says more than the quarter turns about x and y of a vanilla variant (a turn about
+     * z, several turns, a post-rotation, a translation, a scale) stays whole and becomes a wrapper model's root transform: without it Tinkers'
+     * slime channels, EnderIO's dialing device and Blood Magic's routing nodes stood in their unturned pose.
+     */
     private static JsonObject blockModels(JsonObject source, ResourceLocation blockId, String key, Map<String, Supplier<byte[]>> out) {
+        JsonObject base = wholeTransform(source);
+        if (base == null || source189(blockId.getNamespace())) return plainModels(source, blockId, key, out);
+        JsonObject resolved = plainModels(loaderSource(source), blockId, key, out);
+        if (resolved == null || !resolved.has("model")) return resolved;
+        String model = resolved.get("model").getAsString();
+        if (model.contains("_fallback_")) return resolved; // a plain cube, or the stand-in of a loader's model, which is baked with the transform
+        JsonObject file = transformedModel(model, base, ownsGeometry(model, out));
+        String json = GSON.toJson(file);
+        String path = "block/lc1122/turned/" + blockId.getPath() + "_" + Ids.normalizePath(key);
+        String same = SHARE_MODELS ? GENERATED_MODELS.putIfAbsent(blockId.getNamespace() + "|" + json, path) : null;
+        if (same != null) {
+            path = same;
+        } else {
+            byte[] bytes = json.getBytes(StandardCharsets.UTF_8);
+            out.put("assets/" + blockId.getNamespace() + "/models/" + path + ".json", () -> bytes);
+        }
+        resolved.addProperty("model", blockId.getNamespace() + ":" + path);
+        return resolved;
+    }
+
+    /**
+     * The part of a variant's Forge transform that moves the model itself, when vanilla's x/y rotation does not already say it; null otherwise. A
+     * transform still under its own name ({@code "transform"}: a submodel's, or the defaults' when the variant has none) was never made into x/y.
+     */
+    static JsonObject wholeTransform(JsonObject source) {
+        boolean folded = source.has(ITEM_TRANSFORM);
+        JsonElement transform = source.get(folded ? ITEM_TRANSFORM : "transform");
+        if (transform == null || !transform.isJsonObject()) return null;
+        JsonObject base = new JsonObject();
+        for (var e : transform.getAsJsonObject().entrySet()) if (!isView(e.getKey())) base.add(e.getKey(), e.getValue());
+        if (base.size() == 0 || base.has("matrix") || trsr(base).equals(new org.joml.Matrix4f(), 1.0E-5F)) return null;
+        return folded && isQuarterTurn(base) ? null : base;
+    }
+
+    /** Whether a transform is one turn about x or y by a multiple of 90 degrees, which a vanilla variant says as x/y. */
+    private static boolean isQuarterTurn(JsonObject base) {
+        if (base.size() != 1 || !base.has("rotation") || !base.get("rotation").isJsonObject()) return false;
+        for (var axis : base.getAsJsonObject("rotation").entrySet()) {
+            if (axis.getKey().equals("z") || !axis.getValue().isJsonPrimitive() || axis.getValue().getAsDouble() % 90 != 0) return false;
+        }
+        return true;
+    }
+
+    private static boolean isView(String key) {
+        return key.equals("thirdperson") || key.equals("firstperson") || java.util.Arrays.asList(PERSPECTIVES).contains(key);
+    }
+
+    /**
+     * A model drawing {@code model} moved by a Forge 1.12 transform, about the block centre (NeoForge reads the same keys). A json model takes it as
+     * the root transform of a child; NeoForge's OBJ loader ignores root transforms, so such a model goes through {@code variant1122}.
+     */
+    static JsonObject transformedModel(String model, JsonObject base, boolean ownGeometry) {
+        JsonObject file = new JsonObject();
+        file.addProperty("parent", model);
+        if (ownGeometry) {
+            file.addProperty("loader", "legacyconnector:variant1122");
+            file.addProperty("model", model);
+        }
+        JsonObject transform = base.deepCopy();
+        transform.addProperty("origin", "center");
+        file.add("transform", transform);
+        return file;
+    }
+
+    /** Whether a model draws with a root transform, its own or its parent's. */
+    private static boolean isMoved(String model, Map<String, Supplier<byte[]>> out) {
+        for (int depth = 0; model != null && depth < 16; depth++) {
+            JsonObject json = modelJson(model.indexOf(':') < 0 ? "minecraft:" + model : model, out);
+            if (json == null) return false;
+            if (json.has("transform")) return true;
+            model = json.has("parent") && json.get("parent").isJsonPrimitive() ? json.get("parent").getAsString() : null;
+        }
+        return false;
+    }
+
+    /** Whether a model's geometry comes from a model loader and not from json elements. */
+    private static boolean ownsGeometry(String model, Map<String, Supplier<byte[]>> out) {
+        for (int depth = 0; model != null && depth < 16; depth++) {
+            JsonObject json = modelJson(model.indexOf(':') < 0 ? "minecraft:" + model : model, out);
+            if (json == null) return false;
+            if (json.has("loader")) return true;
+            model = json.has("parent") && json.get("parent").isJsonPrimitive() ? json.get("parent").getAsString() : null;
+        }
+        return false;
+    }
+
+    private static JsonObject plainModels(JsonObject source, ResourceLocation blockId, String key, Map<String, Supplier<byte[]>> out) {
         String defaultNamespace = blockId.getNamespace();
         JsonObject copy = new JsonObject();
         String model = null;
@@ -3520,10 +3645,10 @@ public final class Assets1122 implements GeneratedPack.Contributor {
                     int index = Integer.parseInt(meta.group(5));
                     if (LOADER_SUBS.stream().noneMatch(v -> v.block().equals(blockId) && v.meta() == n && v.index() == index
                             && java.util.Objects.equals(v.state(), ofState))) {
-                        LOADER_SUBS.add(new LoaderSub(blockId, n, index, modelNs, modelPath, source.deepCopy(), ofState));
+                        LOADER_SUBS.add(new LoaderSub(blockId, n, index, modelNs, modelPath, loaderSource(source), ofState));
                     }
                 } else if (LOADER_VARIANTS.stream().noneMatch(v -> v.block().equals(blockId) && v.meta() == n && java.util.Objects.equals(v.state(), ofState))) {
-                    LOADER_VARIANTS.add(new LoaderVariant(blockId, n, modelNs, modelPath, source.deepCopy(), ofState));
+                    LOADER_VARIANTS.add(new LoaderVariant(blockId, n, modelNs, modelPath, loaderSource(source), ofState));
                 }
                 return fallbackModel(blockId, source, key, out) instanceof JsonObject placeholder ? placeholder : null;
             }
@@ -3540,7 +3665,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
                 boolean ofLoaderVariant = LOADER_VARIANTS.stream().anyMatch(v -> v.block().equals(blockId) && v.meta() == n && java.util.Objects.equals(v.state(), ofState));
                 if (ofLoaderVariant && LOADER_SUBS.stream().noneMatch(v -> v.block().equals(blockId) && v.meta() == n && v.index() == index
                         && java.util.Objects.equals(v.state(), ofState))) {
-                    LOADER_SUBS.add(new LoaderSub(blockId, n, index, modelNs, modelPath, source.deepCopy(), ofState));
+                    LOADER_SUBS.add(new LoaderSub(blockId, n, index, modelNs, modelPath, loaderSource(source), ofState));
                 }
             }
         }
@@ -3754,6 +3879,8 @@ public final class Assets1122 implements GeneratedPack.Contributor {
                     }
                     applyItemTransform(model, alt, out);
                 }
+                // the views above hold the base of the item's own variant; the placed block's (its facing) is not the item's
+                if (isMoved(m, out)) model.addProperty("transform", "identity");
             }
             String json = GSON.toJson(model);
             byte[] bytes = json.getBytes(StandardCharsets.UTF_8);
