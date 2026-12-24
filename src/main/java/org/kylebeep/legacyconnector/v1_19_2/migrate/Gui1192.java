@@ -452,7 +452,7 @@ public final class Gui1192 {
 
     /** {@code Screen.renderDirtBackground(int vOffset)}. */
     public static void renderDirtBackground(Screen screen, int vOffset) {
-        org.kylebeep.legacyconnector.v1_20_1.migrate.ClientCompat.renderDirtBackground(screen, graphics());
+        org.kylebeep.legacyconnector.v1_20_1.migrate.MenuBackgrounds1201.drawDirt(graphics(), screen.width, screen.height, vOffset, 64 / 255.0F);
     }
 
     /** The nearest {@code getTooltipFromItem(ItemStack)} a mod's screen class declares: an instance method up to 1.19.4, which every item tooltip of the screen asked. */
