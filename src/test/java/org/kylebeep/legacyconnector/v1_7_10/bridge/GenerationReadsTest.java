@@ -106,12 +106,44 @@ class GenerationReadsTest {
             ready(holder, terrain(x, z));
             return holder;
         });
-        region = (WorldGenRegion) unsafe.allocateInstance(WorldGenRegion.class);
+        region = (WorldGenRegion) unsafe.allocateInstance(AskedRegion.class);
         set(WorldGenRegion.class, region, "level", level);
         set(WorldGenRegion.class, region, "cache", holders);
         set(WorldGenRegion.class, region, "generatingStep", ChunkPyramid.GENERATION_PYRAMID.getStepTo(ChunkStatus.FEATURES));
         set(WorldGenRegion.class, region, "center", chunk(CX, CZ));
         world = World.mcc$wrap(region);
+    }
+
+    /** Counts the requests the game answers with a crash report. */
+    private static final class AskedRegion extends WorldGenRegion {
+        int thrown;
+
+        private AskedRegion() {
+            super(null, null, null, null);
+        }
+
+        @Override
+        public ChunkAccess getChunk(int x, int z, ChunkStatus status, boolean require) {
+            try {
+                return super.getChunk(x, z, status, require);
+            } catch (RuntimeException e) {
+                thrown++;
+                throw e;
+            }
+        }
+    }
+
+    /** A generator that compares its chunk with one at a fixed place (Fossils) asked for it in every chunk, and each time the game built a crash report. */
+    @Test
+    void aChunkOutOfReachIsAnsweredWithoutACrashReport() {
+        for (int[] far : new int[][] {{CX + 40, CZ}, {-5, -5}, {CX, CZ + 2}, {CX - 9, CZ}}) {
+            assertNull(world.mcc$chunkOrNull(far[0], far[1]));
+            assertTrue(world.getChunkFromChunkCoords(far[0], far[1]) instanceof legacyconnector.v1_7_10.net.minecraft.world.chunk.EmptyChunk);
+            assertEquals(0, world.getChunkHeightMapMinimum(far[0] << 4, far[1] << 4));
+        }
+        assertNotNull(world.mcc$chunkOrNull(CX + 1, CZ - 1));
+        assertSame(world.getChunkFromChunkCoords(CX, CZ), world.getChunkFromBlockCoords(CX * 16 + 5, CZ * 16 + 9));
+        assertEquals(0, ((AskedRegion) region).thrown);
     }
 
     @AfterEach
