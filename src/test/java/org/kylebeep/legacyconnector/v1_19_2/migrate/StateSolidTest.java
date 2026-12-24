@@ -21,10 +21,43 @@ class StateSolidTest {
         var stone = Blocks.STONE.defaultBlockState();
         set.put(stone, LegacyMaterial1192.PLANT);
         try {
-            assertEquals(false, Materials1192.setSolid(stone));
-            assertNull(Materials1192.setSolid(Blocks.DIRT.defaultBlockState()));
+            assertEquals(LegacyMaterial1192.PLANT, Materials1192.given(stone));
+            assertNull(Materials1192.given(Blocks.DIRT.defaultBlockState()));
         } finally {
             set.remove(stone);
         }
+    }
+
+    private static final class Small extends net.minecraft.world.level.block.Block {
+        Small(BlockBehaviour.Properties p) {
+            super(p);
+        }
+
+        @Override
+        protected net.minecraft.world.phys.shapes.VoxelShape getShape(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.BlockGetter level,
+                net.minecraft.core.BlockPos pos, net.minecraft.world.phys.shapes.CollisionContext context) {
+            return box(5, 0, 5, 11, 6, 11);
+        }
+    }
+
+    /** 1.19.2 asked the material whether a fluid may flow into the block, whatever its shape is. */
+    @SuppressWarnings("deprecation")
+    @Test
+    void aSmallMetalBlockIsSolid() {
+        GameForTests.boot();
+        ((net.minecraft.core.MappedRegistry<net.minecraft.world.level.block.Block>) net.minecraft.core.registries.BuiltInRegistries.BLOCK).unfreeze();
+        for (BlockBehaviour.Properties p : new BlockBehaviour.Properties[] {Materials1192.of(LegacyMaterial1192.METAL), Materials1192.of(LegacyMaterial1192.WOOD).dynamicShape()}) {
+            var state = new Small(p).defaultBlockState();
+            state.initCache();
+            assertEquals(true, state.isSolid());
+            assertEquals(true, state.blocksMotion());
+        }
+        var plant = new Small(Materials1192.of(LegacyMaterial1192.PLANT)).defaultBlockState();
+        plant.initCache();
+        assertEquals(false, plant.isSolid());
+        // the material of the block the properties were copied from counts, and what it says of movement apart from solid
+        assertEquals(LegacyMaterial1192.METAL, Materials1192.given(new Small(Materials1192.copy(Blocks.IRON_BLOCK)).defaultBlockState()));
+        assertEquals(LegacyMaterial1192.WEB, Materials1192.given(new Small(Materials1192.copy(Blocks.COBWEB)).defaultBlockState()));
+        assertEquals(true, LegacyMaterial1192.WEB.isSolid() && !LegacyMaterial1192.WEB.blocksMotion());
     }
 }
