@@ -1056,6 +1056,8 @@ public class World implements IBlockAccess {
                 if (!(host && y < 0) && (x != 0 || y != 0 || z != 0)) return BlockBridge.legacyBlock(read);
             }
         }
+        BlockState plain = mcc$plainState(x, y, z);
+        if (plain != null) return BlockBridge.legacyBlock(plain);
         BlockState own = ownState(x, y, z);
         if (own != null) return BlockBridge.legacyBlock(own);
         int under = mcc$underWorld(y);
@@ -1066,7 +1068,8 @@ public class World implements IBlockAccess {
         BlockState offThread = far != null ? far : mcc$offThreadState(x, y, z);
         BlockState state = offThread != null ? offThread : lvl().getBlockState(mcc$readPos(x, y, z));
         // Ore generators replace stone; the deep layer is deepslate and tuff.
-        if (mcc$isDeepslateHost(state) && (inDeepPass() || mcc$oreVeinBelowZero(y))) return legacyconnector.v1_7_10.net.minecraft.init.Blocks.stone;
+        // (the tag question last: it is the slow one)
+        if ((inDeepPass() || mcc$oreVeinBelowZero(y)) && mcc$isDeepslateHost(state)) return legacyconnector.v1_7_10.net.minecraft.init.Blocks.stone;
         if (mcc$bedrockFloor(x, y, z, state)) return legacyconnector.v1_7_10.net.minecraft.init.Blocks.bedrock;
         return BlockBridge.legacyBlock(state);
     }
@@ -1118,6 +1121,18 @@ public class World implements IBlockAccess {
         else MCC_OWN_STATE.set(previous);
     }
 
+    /**
+     * The state of the plain read, by far the most frequent one: the server thread reads its level, outside any generation step and any save, inside the
+     * world, in a chunk that is loaded. None of the rules of the ordinary path below apply to it, and asking for each of them which level this thread
+     * works on cost more than the read (a mod's own explosion makes billions of them). Null for every other read, and at the origin, which has a rule
+     * of its own ({@link #mcc$bedrockFloor}).
+     */
+    private BlockState mcc$plainState(int x, int y, int z) {
+        if (!(lvl() instanceof ServerLevel level) || MCC_OWN_ACTIVE.get() != 0 || inDeepPass() || x == 0 && y == 0 && z == 0) return null;
+        if (y < level.getMinBuildHeight() || !level.getServer().isSameThread() || !mcc$chunkReady(level, x >> 4, z >> 4)) return null;
+        return level.getBlockState(mcc$readPos(x, y, z));
+    }
+
     private static BlockState ownState(int x, int y, int z) {
         if (MCC_OWN_ACTIVE.get() == 0) return null;
         Object[] own = MCC_OWN_STATE.get();
@@ -1133,6 +1148,8 @@ public class World implements IBlockAccess {
             BlockState read = reads.state(x, y, z);
             if (read != null) return BlockBridge.legacyMeta(read);
         }
+        BlockState plain = mcc$plainState(x, y, z);
+        if (plain != null) return BlockBridge.legacyMeta(plain);
         BlockState own = ownState(x, y, z);
         if (own != null) return BlockBridge.legacyMeta(own);
         if (mcc$underWorld(y) != 0) return 0;
