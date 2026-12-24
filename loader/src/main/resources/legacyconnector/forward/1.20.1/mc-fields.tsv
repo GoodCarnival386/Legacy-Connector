@@ -616,3 +616,6 @@ net/minecraft/advancements/critereon/DistancePredicate	ANY	Lnet/minecraft/advanc
 net/minecraft/advancements/critereon/DamagePredicate	ANY	Lnet/minecraft/advancements/critereon/DamagePredicate;	-	none	RemovedMembers1201.damageAny
 # the default marker of a treasure map, a holder since 1.20.5 (read through a mixin's shadow)
 net/minecraft/world/level/storage/loot/functions/ExplorationMapFunction	DEFAULT_DECORATION	Lorg/kylebeep/legacyconnector/v1_20_1/migrate/LegacyMapDecorationType;	-	none	LegacyShadowFields1201.defaultDecoration
+# Forge's lastBrightnessX/Y of 1.17 to 1.20.1: a plain field nothing in the game wrote (ForgeMembers1201); 1.16's own rows are in forward/1.16.5
+com/mojang/blaze3d/platform/GlStateManager	lastBrightnessX	F	-	none	org/kylebeep/legacyconnector/v1_20_1/migrate/ForgeMembers1201.lastBrightnessX
+com/mojang/blaze3d/platform/GlStateManager	lastBrightnessY	F	-	none	org/kylebeep/legacyconnector/v1_20_1/migrate/ForgeMembers1201.lastBrightnessY

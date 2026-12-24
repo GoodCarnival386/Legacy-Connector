@@ -2576,7 +2576,6 @@ net/minecraft/world/level/chunk/status/ChunkStatus	getStatus	(I)Lnet/minecraft/w
 net/minecraft/world/level/chunk/ChunkAccess	setLastSaveTime	(J)V	org/kylebeep/legacyconnector/v1_16_5/migrate/ChunkStatuses1165	setLastSaveTime	-
 # r10-other-mc: single members later versions renamed or reshaped (OtherMc1165)
 com/mojang/math/Transformation	getRightRot	()Lorg/joml/Quaternionf;	org/kylebeep/legacyconnector/v1_16_5/migrate/OtherMc1165	getRightRot	-
-com/mojang/authlib/yggdrasil/YggdrasilAuthenticationService	<init>	(Ljava/net/Proxy;Ljava/lang/String;)V	org/kylebeep/legacyconnector/v1_16_5/migrate/OtherMc1165	newAuthenticationService	-
 net/minecraft/world/phys/shapes/VoxelShape	isFullWide	(DDD)Z	org/kylebeep/legacyconnector/v1_16_5/migrate/OtherMc1165	isFullWide	-
 # r10-other-mc: 1.16 furnace recipe placement (ServerPlaceSmeltingRecipe is ServerPlaceRecipe, mc-classes.tsv; 1.20.2 placed a recipe holder)
 net/minecraft/recipebook/ServerPlaceRecipe	recipeClicked	(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/item/crafting/Recipe;Z)V	org/kylebeep/legacyconnector/v1_16_5/migrate/RecipePlacement1165	recipeClicked	-

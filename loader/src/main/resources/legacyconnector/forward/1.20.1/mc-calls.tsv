@@ -3048,3 +3048,7 @@ net/minecraft/world/level/block/entity/BlockEntity	getCapabilities	()Llegacyconn
 net/minecraft/world/level/block/entity/BlockEntity	serializeCaps	()Lnet/minecraft/nbt/CompoundTag;	legacyconnector/v1_20_1/Caps1201	blockEntitySerializeCaps	-
 # Item.verifyTagAfterLoad(tag): the game's body was empty (super calls); a call asks the item's own (the row without a suffix)
 net/minecraft/world/item/Item	verifyTagAfterLoad	(Lnet/minecraft/nbt/CompoundTag;)V@special	MiddleCompat	superVerifyTagAfterLoad
+# what Forge added to game classes up to 1.20.1 (its patches; no Mojang name table lists it, so tools/dev/audit_stage_rows.py does not see it)
+net/minecraft/server/level/ServerLevel	initCapabilities	()V	org/kylebeep/legacyconnector/v1_15_2/migrate/Wrappers1152	initCapabilities	(Lnet/minecraft/server/level/ServerLevel;)V
+com/mojang/blaze3d/platform/GlStateManager	$put$lastBrightnessX	(F)V	org/kylebeep/legacyconnector/v1_20_1/migrate/ForgeMembers1201	lastBrightnessX	(F)V
+com/mojang/blaze3d/platform/GlStateManager	$put$lastBrightnessY	(F)V	org/kylebeep/legacyconnector/v1_20_1/migrate/ForgeMembers1201	lastBrightnessY	(F)V

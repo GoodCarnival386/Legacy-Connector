@@ -29,7 +29,6 @@ legacyconnector/v1_20_1/net/minecraftforge/registries/ForgeRegistry.getID(Lnet/m
 legacyconnector/v1_20_1/net/minecraftforge/registries/ForgeRegistry.getValue(I)Ljava/lang/Object;	org/kylebeep/legacyconnector/v1_16_5/newbiome/LegacyBiomeIds1165.forgeGetValue
 legacyconnector/v1_20_1/net/minecraftforge/registries/ForgeRegistry.getKey(I)Lnet/minecraft/resources/ResourceLocation;	org/kylebeep/legacyconnector/v1_16_5/newbiome/LegacyBiomeIds1165.forgeGetKey
 # batch 4 (mc1165-tooling): ModLoadingContext's language extension (NeoForge keeps only the active container)
-net/neoforged/fml/ModLoadingContext.extension()Ljava/lang/Object;	org/kylebeep/legacyconnector/v1_16_5/migrate/LinkGaps1165.contextExtension
 net/neoforged/fml/ModLoadingContext.setActiveContainer(Lnet/neoforged/fml/ModContainer;Ljava/lang/Object;)V	org/kylebeep/legacyconnector/v1_16_5/migrate/LinkGaps1165.setActiveContainer
 # ForgeHooksClient.bossBarRenderPre/Post (a mod drawing its own boss bars): Forge 43 left only CustomizeGuiOverlayEvent.BossEventProgress; post Forge 36's events
 # IForgePacketBuffer.getBuffer() (Forge 36: the buffer itself, for default-method access from a packet helper); NeoForge's buffer extension has no such member

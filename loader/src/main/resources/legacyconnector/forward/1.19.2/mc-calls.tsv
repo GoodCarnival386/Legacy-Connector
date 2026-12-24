@@ -2167,3 +2167,5 @@ net/minecraft/client/gui/screens/Screen	getTooltipFromItem	(Lnet/minecraft/world
 # Slot.initialize(stack) (1.19 to 1.19.2)
 net/minecraft/world/inventory/Slot	initialize	(Lnet/minecraft/world/item/ItemStack;)V	org/kylebeep/legacyconnector/v1_19_2/migrate/SlotInitialize1192	initialize	(Lnet/minecraft/world/inventory/Slot;Lnet/minecraft/world/item/ItemStack;)V
 net/minecraft/world/inventory/Slot	initialize	(Lnet/minecraft/world/item/ItemStack;)V@special	org/kylebeep/legacyconnector/v1_19_2/migrate/SlotInitialize1192	initializeDefault	(Lnet/minecraft/world/inventory/Slot;Lnet/minecraft/world/item/ItemStack;)V
+# the constructor with a client token: authlib 2.1 (1.16.5) to 3.11 (1.19.2)
+com/mojang/authlib/yggdrasil/YggdrasilAuthenticationService	<init>	(Ljava/net/Proxy;Ljava/lang/String;)V	org/kylebeep/legacyconnector/v1_16_5/migrate/OtherMc1165	newAuthenticationService	-
