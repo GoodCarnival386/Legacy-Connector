@@ -31,6 +31,7 @@ import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
 import net.minecraft.world.level.levelgen.structure.templatesystem.LiquidSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
+import org.kylebeep.legacyconnector.core.worldgen.VillageAdditions;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -118,26 +119,6 @@ public final class LegacyVillagePoolElement extends StructurePoolElement {
         // saved before the key named the component: the handler class alone
         if (handler.indexOf('/') < 0) for (var h : VillagerBridge.creationHandlers()) if (h.getClass().getName().equals(handler)) return h;
         return null;
-    }
-
-    /** 1.7.10 coordBaseMode for a rotation; any one-to-one mapping works, the geometry is computed per mode. */
-    private static int mode(Rotation rotation) {
-        return switch (rotation) {
-            case NONE -> 0;
-            case CLOCKWISE_90 -> 1;
-            case CLOCKWISE_180 -> 2;
-            case COUNTERCLOCKWISE_90 -> 3;
-        };
-    }
-
-    /** The direction the building's front (the side at the street) faces in a mode. */
-    private static Direction front(int mode) {
-        return switch (mode) {
-            case 0 -> Direction.NORTH;
-            case 1 -> Direction.EAST;
-            case 2 -> Direction.SOUTH;
-            default -> Direction.WEST;
-        };
     }
 
     private StructureVillagePieces.Start start(Random rand) {
@@ -311,13 +292,13 @@ public final class LegacyVillagePoolElement extends StructurePoolElement {
 
     @Override
     public Vec3i getSize(StructureTemplateManager manager, Rotation rotation) {
-        BoundingBox b = shape(mode(rotation));
+        BoundingBox b = shape(VillageAdditions.modeOf(rotation));
         return b == null ? Vec3i.ZERO : new Vec3i(b.getXSpan(), b.getYSpan(), b.getZSpan());
     }
 
     @Override
     public BoundingBox getBoundingBox(StructureTemplateManager manager, BlockPos pos, Rotation rotation) {
-        BoundingBox b = shape(mode(rotation));
+        BoundingBox b = shape(VillageAdditions.modeOf(rotation));
         if (b == null) return new BoundingBox(pos);
         return b.moved(pos.getX(), pos.getY(), pos.getZ());
     }
@@ -325,10 +306,10 @@ public final class LegacyVillagePoolElement extends StructurePoolElement {
     @Override
     public List<StructureTemplate.StructureBlockInfo> getShuffledJigsawBlocks(StructureTemplateManager manager, BlockPos pos, Rotation rotation,
             RandomSource random) {
-        int mode = mode(rotation);
+        int mode = VillageAdditions.modeOf(rotation);
         BoundingBox b = shape(mode);
         if (b == null) return List.of();
-        Direction front = front(mode);
+        Direction front = VillageAdditions.front(mode);
         int midX = (b.minX() + b.maxX()) / 2, midZ = (b.minZ() + b.maxZ()) / 2;
         BlockPos at = switch (front) {
             case NORTH -> new BlockPos(midX, b.minY(), b.minZ());
@@ -351,7 +332,7 @@ public final class LegacyVillagePoolElement extends StructurePoolElement {
             BlockPos offset, BlockPos pivot, Rotation rotation, BoundingBox box, RandomSource random, LiquidSettings liquidSettings, boolean keepJigsaws) {
         org.kylebeep.legacyconnector.core.ServerWork.enter(); // server work on a generation worker (see ServerWork)
         try {
-            int mode = mode(rotation);
+            int mode = VillageAdditions.modeOf(rotation);
             if (shape(mode) == null) return false;
             // planned high enough for 1.7.10's "minY > 10" village test (canVillageGoDeeper) however low the street lies: a street below
             // y -54 (a flat world's surface is -61) put the plan under it and no building was ever made there (#105)
