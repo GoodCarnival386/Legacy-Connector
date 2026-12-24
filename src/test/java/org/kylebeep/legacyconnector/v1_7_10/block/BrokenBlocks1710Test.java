@@ -25,7 +25,7 @@ class BrokenBlocks1710Test {
 
     @BeforeAll
     static void boot() {
-        GameForTests.boot();
+        GameForTests.entities();
         org.kylebeep.legacyconnector.core.data.TestComponents.bindLegacyMeta();
     }
 
@@ -45,6 +45,60 @@ class BrokenBlocks1710Test {
         player.held = new ItemStack(Items.diamond_pickaxe);
         if (enchantment != null) player.held.addEnchantment(enchantment, level);
         return player;
+    }
+
+    /** What a mod's drops handler was shown, and what it does with it. */
+    public static final class Pickaxe {
+        final List<String> shown = new java.util.ArrayList<>();
+        boolean takes;
+
+        @legacyconnector.v1_7_10.cpw.mods.fml.common.eventhandler.SubscribeEvent
+        public void drops(legacyconnector.v1_7_10.net.minecraftforge.event.world.BlockEvent.HarvestDropsEvent event) {
+            for (ItemStack stack : event.drops) shown.add(stack.getItem() == legacyconnector.v1_7_10.net.minecraft.item.Item.getItemFromBlock(Blocks.iron_ore) ? "ore" : "other");
+            if (!takes) return;
+            event.drops.clear();
+            event.drops.add(new ItemStack(Items.diamond));
+        }
+    }
+
+    /** Notes the items that come into it. */
+    private static final class Yard extends World {
+        final List<net.minecraft.world.item.Item> items = new java.util.ArrayList<>();
+
+        Yard(net.minecraft.world.level.LevelAccessor level) {
+            super(level);
+        }
+
+        @Override
+        public boolean spawnEntityInWorld(legacyconnector.v1_7_10.net.minecraft.entity.Entity entity) {
+            return items.add(((legacyconnector.v1_7_10.net.minecraft.entity.item.EntityItem) entity).getEntityItem().mcc$modern().getItem());
+        }
+    }
+
+    private static List<net.minecraft.world.item.Item> droppedBesides(Pickaxe pickaxe) throws ReflectiveOperationException {
+        var at = new net.minecraft.core.BlockPos(0, 64, 0);
+        var ore = net.minecraft.world.level.block.Blocks.IRON_ORE;
+        var level = org.kylebeep.legacyconnector.BlocksLevel.of(java.util.Map.of(at, ore.defaultBlockState())).withWorldData()
+                .withDrops(ore, net.minecraft.world.item.Items.RAW_IRON);
+        var world = new Yard(level);
+        legacyconnector.v1_7_10.net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(pickaxe);
+        try {
+            Blocks.iron_ore.dropBlockAsItemWithChance(world, 0, 64, 0, 0, 1.0F, 0);
+        } finally {
+            legacyconnector.v1_7_10.net.minecraftforge.common.MinecraftForge.EVENT_BUS.unregister(pickaxe);
+        }
+        return world.items;
+    }
+
+    @Test
+    void whatAModDropsOfTheGamesOreIsShownAsTheOre() throws ReflectiveOperationException {
+        var looks = new Pickaxe();
+        assertEquals(List.of(net.minecraft.world.item.Items.RAW_IRON), droppedBesides(looks), "nobody changed it: raw metal as the game has it now");
+        assertEquals(List.of("ore"), looks.shown);
+        var takes = new Pickaxe();
+        takes.takes = true;
+        assertEquals(List.of(net.minecraft.world.item.Items.DIAMOND), droppedBesides(takes));
+        assertEquals(List.of("ore"), takes.shown);
     }
 
     @Test
