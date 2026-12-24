@@ -816,6 +816,13 @@ public final class InjectionRepair {
         boolean changed = false;
         Type modified = Type.getReturnType(handler.desc);
         for (AnnotationNode a : injectors) {
+            // a call named by its place alone gets its name first: a row may move it
+            AnnotationNode counted = singleAt(a);
+            if (counted != null && nameCountedCall(a, counted, hosts, counts.source)) {
+                counts.atRepaired++;
+                counts.notes.add("Mixin " + id + ": @At INVOKE counted all calls of the old method; it names the one it meant now, " + string(counted, "target"));
+                changed = true;
+            }
             if (INJECT.equals(a.desc)) {
                 List<String> hs = hints.getOrDefault(a, List.of());
                 changed |= scopedInject(a, node, handler, hosts, hs.size() == 1 ? hs.get(0) : null, id, counts, capturesLocals(handler, a));
@@ -1276,6 +1283,7 @@ public final class InjectionRepair {
         if (methods == null || methods.isEmpty()) return false;
         AnnotationNode at = singleAt(a);
         String target = at == null ? null : string(at, "target");
+        if (target == null && at != null) target = jumpPoint(at);
         if (target == null) return false;
         // a selector list may name the method among others (a lambda, another mapping's name): each entry that moves is replaced in place
         List<Object> out = new ArrayList<>(methods);
@@ -1308,12 +1316,13 @@ public final class InjectionRepair {
         return moved;
     }
 
-    /** {@link #scopedCall} for a {@code @ModifyVariable}: not with an index (the put-back's slots are its own), and only when every row of the call keeps the old descriptor. */
+    /** {@link #scopedCall} for a {@code @ModifyVariable}: not with an index (the put-back's slots are its own, unless the row says {@code slots}), and only when every row of the call keeps the old descriptor. */
     static boolean scopedVariable(AnnotationNode a, List<String> hosts, String hint, String id, Counts counts) {
-        if (has(a, "index")) return false;
+        boolean byIndex = has(a, "index");
         List<Object> methods = stringList(a, "method");
         AnnotationNode at = singleAt(a);
         String target = at == null ? null : string(at, "target");
+        if (byIndex && (target == null || STORE.equals(point(a)))) return false;
         if (STORE.equals(point(a))) return scopedStore(a, hosts, hint, id, counts);
         if (target == null || methods == null || methods.size() != 1 || !(methods.get(0) instanceof String sel)) return false;
         Matcher m = SELECTOR.matcher(sel);
@@ -1323,10 +1332,16 @@ public final class InjectionRepair {
         List<String> owners = m.group(1) != null ? List.of(m.group(1).substring(1, m.group(1).length() - 1)) : hosts;
         for (String owner : owners) {
             for (TargetRemap.Scoped r : TargetRemap.scopedAll(owner, m.group(2), desc, target)) {
-                if (!r.newDesc().equals(desc)) return false;
+                if (!r.newDesc().equals(desc) || byIndex && !TargetRemap.sameSlots(r)) return false;
             }
         }
         return scopedCall(a, hosts, hint, id, counts);
+    }
+
+    /** How an {@code S} row names an {@code @At("JUMP")}: its opcode and ordinal ({@code @JUMP166#0}); null for another point or an incomplete one. */
+    private static String jumpPoint(AnnotationNode at) {
+        Integer opcode = intValue(at, "opcode"), ordinal = intValue(at, "ordinal");
+        return "JUMP".equals(string(at, "value")) && opcode != null && ordinal != null ? "@JUMP" + opcode + "#" + ordinal : null;
     }
 
     /** The old point of an {@code S} row for a {@code @ModifyVariable} at the store of the local with the row's old ordinal among those of its type. */
@@ -3671,7 +3686,7 @@ public final class InjectionRepair {
             counts.notes.add("Mixin " + id + ": ObjectHolderRegistry.applyObjectHolders injection point moved to the end of each RegisterEvent dispatch");
             return true;
         }
-        if (nameCountedCall(injector, at, hosts)) {
+        if (nameCountedCall(injector, at, hosts, counts.source)) {
             counts.atRepaired++;
             counts.notes.add("Mixin " + id + ": @At INVOKE counted all calls of the old method; it names the one it meant now, " + string(at, "target"));
             changed = true;
@@ -3718,13 +3733,13 @@ public final class InjectionRepair {
      * (NeoForge asks {@code canSustainPlant} first in {@code ChorusFlowerBlock.canSurvive}): a {@code @Redirect} there would meet a call its handler does not
      * fit, and Mixin would leave out the whole class.
      */
-    static boolean nameCountedCall(AnnotationNode injector, AnnotationNode at, List<String> hosts) {
+    static boolean nameCountedCall(AnnotationNode injector, AnnotationNode at, List<String> hosts, String source) {
         Integer place = intValue(at, "ordinal");
         if (place == null || has(at, "target") || !"INVOKE".equals(string(at, "value")) || hosts == null || hosts.size() != 1) return false;
         List<Object> methods = stringList(injector, "method");
         if (methods == null || methods.size() != 1 || !(methods.get(0) instanceof String sel)) return false;
         Matcher m = SELECTOR.matcher(sel);
-        String[] call = m.matches() ? TargetRemap.countedCall(hosts.get(0), m.group(2), place) : null;
+        String[] call = m.matches() ? TargetRemap.countedCall(hosts.get(0), m.group(2), place, source) : null;
         if (call == null) return false;
         setValue(at, "target", call[0]);
         setValue(at, "ordinal", Integer.valueOf(call[1]));

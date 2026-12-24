@@ -509,7 +509,8 @@ public final class TargetRemap {
     }
 
     /** Column 15 of an {@code S} row: {@code source=<version>}, {@code source=!<version>}, {@code nolocals} and {@code fabric} (a jar for Fabric: Forge's
-     * own class ran instead of the vanilla method, whose hooks never ran there) and {@code inject} ({@link #injectOnly}), joined by {@code ;}. */
+     * own class ran instead of the vanilla method, whose hooks never ran there) and {@code inject} ({@link #injectOnly}) and {@code slots}
+     * ({@link #sameSlots}), joined by {@code ;}. */
     private static final Map<Scoped, String> CONDITIONS = new java.util.IdentityHashMap<>();
 
     /**
@@ -517,7 +518,10 @@ public final class TargetRemap {
      * version, and a method the layer adds has none of the old method's locals.
      */
     public static synchronized boolean holds(Scoped s, String source, boolean capturesLocals) {
-        String all = CONDITIONS.get(s);
+        return holds(CONDITIONS.get(s), source, capturesLocals);
+    }
+
+    private static boolean holds(String all, String source, boolean capturesLocals) {
         if (all == null) return true;
         boolean fabric = source != null && source.startsWith("fabric-");
         // a Fabric jar of a version calls the same vanilla methods in the same order as a Forge jar of it
@@ -539,6 +543,12 @@ public final class TargetRemap {
     public static synchronized boolean injectOnly(Scoped s) {
         String all = CONDITIONS.get(s);
         return all != null && java.util.Arrays.asList(all.split(";")).contains("inject");
+    }
+
+    /** {@code slots}: the put-back holds the old method's first variables in their old places, so a variable named by its index is the same one there. */
+    public static synchronized boolean sameSlots(Scoped s) {
+        String all = CONDITIONS.get(s);
+        return all != null && java.util.Arrays.asList(all.split(";")).contains("slots");
     }
 
     /** The {@code argsOnly} sources of an {@code S} row ({@code T:Helper.method}, {@code ;}-separated), or null. */
@@ -875,7 +885,7 @@ public final class TargetRemap {
                     continue;
                 }
                 if (f[0].equals("P") && f.length >= 6) {
-                    COUNTED.put(f[1] + "." + f[2] + "|" + f[3].trim(), new String[] {f[4].trim(), f[5].trim()});
+                    COUNTED.put(f[1] + "." + f[2] + "|" + f[3].trim(), new String[] {f[4].trim(), f[5].trim(), f.length > 6 ? f[6].trim() : null});
                     continue;
                 }
                 if (f[0].equals("K") && f.length >= 5) {
@@ -996,16 +1006,18 @@ public final class TargetRemap {
         return WHOLE.get(owner);
     }
     private static final Map<String, Integer> PINNED = new HashMap<>();
-    /** {@code P} rows: {the call, its ordinal in 1.21.1}. */
+    /** {@code P} rows: {the call, its ordinal in 1.21.1, the {@code source=<version>} it holds for or null}. */
     private static final Map<String, String[]> COUNTED = new HashMap<>();
 
     /**
      * A P row: the call an {@code @At("INVOKE")} without a target meant by its place among all calls of the old {@code owner.method}: {the call as an
-     * {@code @At} target, its ordinal among the calls of that target in 1.21.1}. Null when there is no row.
+     * {@code @At} target, its ordinal among the calls of that target in 1.21.1}. Null when there is no row for a jar built for {@code source}: the same
+     * place can be another call in another version.
      */
-    public static synchronized String[] countedCall(String owner, String method, int place) {
+    public static synchronized String[] countedCall(String owner, String method, int place, String source) {
         load();
-        return COUNTED.get(owner + "." + method + "|" + place);
+        String[] row = COUNTED.get(owner + "." + method + "|" + place);
+        return row == null || !holds(row[2], source, false) ? null : row;
     }
 
     /**
