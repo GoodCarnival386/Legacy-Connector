@@ -79,7 +79,8 @@ cache key carries the source version.
   read makes the object with NeoForge's own supplier and hands it to its register (`EarlyAttributes`): the mod's object is the registered one.
 - Attributes a mod makes itself (`new RangedAttribute(parent, name, ...)`) get a registry entry `modid:name` (`OwnAttributes1152`), without which 1.21.1 can
   neither save nor send them. `registerAttribute` adds one to that entity's map, also in Forge's `EntityConstructing`: the map a mod asks for there is the one
-  the entity keeps. An attribute made after attributes are registered is reported and has no effect.
+  the entity keeps. An effect may name one before it is registered. An attribute made after attributes
+  are registered is reported: only the mod that added it to an entity finds it there, and it is neither saved nor sent.
 - `new ParticleType<>(alwaysShow, deserializer)`: the class was not abstract; the layer builds one that uses the mod's deserializer (`LegacyParticle1152`).
 - All in-place versions: a mod class with a field named like a game field it inherits (`head` in a model) had two fields, as Forge ran with SRG ids. An access
   to the game's goes past the mod's own after the rename (`HidingFields`).
