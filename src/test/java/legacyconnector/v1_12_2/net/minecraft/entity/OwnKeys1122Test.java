@@ -164,6 +164,11 @@ class OwnKeys1122Test {
         var saddled = new NBTTagCompound();
         horse.writeEntityToNBT(saddled); // without a world the horse does not look at its slots
         assertTrue(saddled.hasKey("SaddleItem", 10), "what the layer saved before");
+        assertFalse(saddled.hasKey("Saddle"), "1.12.2 had no such key in a mod's tag");
+        var own = new NBTTagCompound();
+        horse.mcc$writeEntityToNBT(own);
+        assertTrue(own.hasKey("SaddleItem", 10));
+        assertTrue(own.getBoolean("Saddle"), "for a player who goes back to an older build");
     }
 
     @Test
