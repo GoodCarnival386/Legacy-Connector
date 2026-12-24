@@ -131,7 +131,7 @@ public abstract class AbstractChestHorse extends AbstractHorse {
                 return true;
             }
             if (used) {
-                if (!player.isCreative()) stack.shrink(1);
+                if (!legacyconnector.v1_12_2.net.minecraft.entity.player.PlayerCapabilities.mcc$get$isCreativeMode(EntityPlayer.mcc$get$capabilities(player))) stack.shrink(1);
                 return true;
             }
         }

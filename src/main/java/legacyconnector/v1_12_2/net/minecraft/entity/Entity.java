@@ -2565,7 +2565,9 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
             teleportDirection = portal.getForwards();
         }
         // the game's own waiting time and journey: a mod's portal block that calls this leads to the nether
-        m.setAsInsidePortal((net.minecraft.world.level.block.Portal) net.minecraft.world.level.block.Blocks.NETHER_PORTAL, pos.mcc$modern());
+        try (var scope = org.kylebeep.legacyconnector.core.swap.SwapGuard.forward(m, org.kylebeep.legacyconnector.core.swap.SwapSlot.PORTAL)) {
+            m.setAsInsidePortal((net.minecraft.world.level.block.Portal) net.minecraft.world.level.block.Blocks.NETHER_PORTAL, pos.mcc$modern());
+        }
     }
 
     /** Whether a rider is thrown off when this mount enters water (living mounts only). */

@@ -1656,7 +1656,10 @@ public abstract class Entity implements ICommandSender {
                     mcc$get$prevPosZ(this) - mcc$get$posZ(this));
         }
         if (pending == null || !(pending[2] instanceof net.minecraft.world.level.block.Portal portal) || !(pending[3] instanceof net.minecraft.core.BlockPos pos)) {
-            if (m != null) m.setAsInsidePortal((net.minecraft.world.level.block.Portal) net.minecraft.world.level.block.Blocks.NETHER_PORTAL, m.blockPosition());
+            if (m == null) return;
+            try (var scope = org.kylebeep.legacyconnector.core.swap.SwapGuard.forward(m, org.kylebeep.legacyconnector.core.swap.SwapSlot.PORTAL)) {
+                m.setAsInsidePortal((net.minecraft.world.level.block.Portal) net.minecraft.world.level.block.Blocks.NETHER_PORTAL, m.blockPosition());
+            }
             return;
         }
         try (var scope = org.kylebeep.legacyconnector.core.swap.SwapGuard.forward(mcc$entity, org.kylebeep.legacyconnector.core.swap.SwapSlot.PORTAL)) {

@@ -53,7 +53,10 @@ public final class PlayerGuis1122 {
     /** {@code EntityPlayer.displayGUIChest}: the window over the inventory ({@link Windows1122}), unless it is locked for the player. */
     public static void displayGUIChest(EntityPlayer player, IInventory inventory) {
         ServerPlayer sp = server(player);
-        if (sp == null || inventory == null || Windows1122.refused(sp, player, inventory) || Windows1122.locked(sp, player, inventory)) return;
+        if (sp == null || inventory == null || Windows1122.refused(sp, player, inventory)) return;
+        // the window that was open closes first, also when the new one turns out to be locked
+        if (sp.containerMenu != sp.inventoryMenu) sp.closeContainer();
+        if (Windows1122.locked(sp, player, inventory)) return;
         if (inventory instanceof IInteractionObject io) {
             displayGui(player, io);
             return;

@@ -1135,7 +1135,6 @@ public abstract class AbstractHorse extends EntityAnimal implements legacyconnec
         updateHorseSlots();
     }
 
-    /** A stack of the horse's inventory: 0 the saddle, 1 the armour or the carpet, from 2 on the chest. The game's own horse is asked for what it has now. */
     /** How many slots there are: the game's horse counts its columns, a mod's has the size its class gave its inventory. */
     final int mcc$chestSlots(int columns) {
         if (mcc$horse() != null) return 2 + 3 * columns;
@@ -1143,6 +1142,7 @@ public abstract class AbstractHorse extends EntityAnimal implements legacyconnec
         return horseChest.getSizeInventory();
     }
 
+    /** A stack of the horse's inventory: 0 the saddle, 1 the armour or the carpet, from 2 on the chest. The game's own horse is asked for what it has now. */
     final legacyconnector.v1_12_2.net.minecraft.item.ItemStack mcc$chestSlot(int slot) {
         var h = mcc$horse();
         if (h != null) {

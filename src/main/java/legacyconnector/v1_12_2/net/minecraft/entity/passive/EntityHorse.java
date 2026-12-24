@@ -84,7 +84,7 @@ public class EntityHorse extends AbstractHorse {
         }
         if (!stack.isEmpty()) {
             if (handleEating(player, stack)) {
-                if (!player.isCreative()) stack.shrink(1);
+                if (!legacyconnector.v1_12_2.net.minecraft.entity.player.PlayerCapabilities.mcc$get$isCreativeMode(EntityPlayer.mcc$get$capabilities(player))) stack.shrink(1);
                 return true;
             }
             if (stack.interactWithEntity(player, this, hand)) return true;
