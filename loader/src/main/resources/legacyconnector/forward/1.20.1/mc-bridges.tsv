@@ -329,3 +329,6 @@ net/minecraft/client/renderer/entity/layers/HumanoidArmorLayer	getArmorResource	
 # a flower's stew effect and its duration, two methods until 1.20.4 (FlowerEffects1201; the 1.21.1 method comes from mc-defaults.tsv)
 net/minecraft/world/level/block/SuspiciousEffectHolder	getSuspiciousEffect	()Lnet/minecraft/world/effect/MobEffect;	getSuspiciousEffect	()Lnet/minecraft/world/effect/MobEffect;	-	mark:FlowerEffects1201$OldEffect	-
 net/minecraft/world/level/block/SuspiciousEffectHolder	getEffectDuration	()I	getEffectDuration	()I	-	mark:FlowerEffects1201$OldDuration	-
+# Forge's FluidTank read and wrote a tag without registries: a mod's tank that adds its own data
+net/neoforged/neoforge/fluids/capability/templates/FluidTank	readFromNBT	(Lnet/minecraft/nbt/CompoundTag;)Lnet/neoforged/neoforge/fluids/capability/templates/FluidTank;	readFromNBT	(Lnet/minecraft/core/HolderLookup$Provider;Lnet/minecraft/nbt/CompoundTag;)Lnet/neoforged/neoforge/fluids/capability/templates/FluidTank;	1	-	0
+net/neoforged/neoforge/fluids/capability/templates/FluidTank	writeToNBT	(Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/nbt/CompoundTag;	writeToNBT	(Lnet/minecraft/core/HolderLookup$Provider;Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/nbt/CompoundTag;	1	-	0
