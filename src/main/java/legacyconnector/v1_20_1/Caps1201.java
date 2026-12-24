@@ -204,8 +204,7 @@ public final class Caps1201 {
                 || !(recv instanceof net.minecraft.world.level.block.entity.BaseContainerBlockEntity be) || be.isRemoved()) return null;
         net.minecraft.resources.ResourceLocation type = net.minecraft.core.registries.BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(be.getType());
         if (type == null || "minecraft".equals(type.getNamespace())) return null;
-        attached(be);
-        Attached held = state(be);
+        Attached held = record(be);
         if (side != null && be instanceof net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity furnace) {
             IItemHandler s;
             synchronized (held) {
@@ -240,15 +239,12 @@ public final class Caps1201 {
     public static CapabilityDispatcher gather(Object object, ICapabilityProvider parent) {
         Map<net.minecraft.resources.ResourceLocation, ICapabilityProvider> caps = Map.of();
         List<Runnable> listeners = List.of();
-        if (object != null) {
-            attached(object);
-            Attached a = state(object);
-            if (a != null) {
-                caps = a.byKey;
-                listeners = a.listeners;
-            }
+        Attached a = record(object);
+        if (a != null) {
+            caps = a.byKey;
+            listeners = a.listeners;
         }
-        return caps.isEmpty() && parent == null ? null : new CapabilityDispatcher(caps, listeners, parent).keeping(object == null ? null : state(object));
+        return caps.isEmpty() && parent == null ? null : new CapabilityDispatcher(caps, listeners, parent).keeping(a);
     }
 
     /**
@@ -262,13 +258,15 @@ public final class Caps1201 {
 
     /** The providers of an object, attaching them on the first query (Forge did it when the object was created; stacks and block entities are too many to hook). */
     private static List<ICapabilityProvider> attached(Object recv) {
+        Attached a = record(recv);
+        return a == null ? null : a.providers;
+    }
+
+    /** The record, made on the first query. The caller must hold it: for a mod's own object the map does not ({@link #ATTACHED}). */
+    private static Attached record(Object recv) {
         if (recv == null || recv instanceof ItemStack stack && stack.isEmpty()) return null;
         Attached a = state(recv);
-        if (a == null) {
-            attach(recv);
-            a = state(recv);
-        }
-        return a == null ? null : a.providers;
+        return a == null ? attachNow(recv) : a;
     }
 
     /**
@@ -277,7 +275,10 @@ public final class Caps1201 {
      * translator puts an {@code instanceof} guard at the head of such handlers, {@code ForgeApi1201.busAddGenericListener} filters the rest.
      */
     public static <T> void attach(T object) {
-        if (state(object) != null) return;
+        if (state(object) == null) attachNow(object);
+    }
+
+    private static <T> Attached attachNow(T object) {
         Attached attached = new Attached();
         List<ICapabilityProvider> providers = attached.providers;
         // before the event: a handler asking for a capability of the object must not attach again
@@ -316,6 +317,7 @@ public final class Caps1201 {
                 }
             }
         }
+        return attached;
     }
 
     /**
