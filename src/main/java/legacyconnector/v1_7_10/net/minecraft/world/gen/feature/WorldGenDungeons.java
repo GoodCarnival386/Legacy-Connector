@@ -35,7 +35,8 @@ public class WorldGenDungeons extends WorldGenerator {
             for (int py = y + height; py >= y - 1; --py) {
                 for (int pz = z - rz - 1; pz <= z + rz + 1; ++pz) {
                     boolean inside = px != x - rx - 1 && py != y - 1 && pz != z - rz - 1 && px != x + rx + 1 && py != y + height + 1 && pz != z + rz + 1;
-                    if (inside || py >= 0 && !solid(world, px, py - 1, pz)) world.setBlockToAir(px, py, pz);
+                    // 1.7.10 asked for y 0, its lowest
+                    if (inside || py >= world.mcc$buildBottom() && !solid(world, px, py - 1, pz)) world.setBlockToAir(px, py, pz);
                     else if (solid(world, px, py, pz)) {
                         world.setBlock(px, py, pz, py == y - 1 && random.nextInt(4) != 0 ? Blocks.mossy_cobblestone : Blocks.cobblestone, 0, 2);
                     }
