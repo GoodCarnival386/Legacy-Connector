@@ -33,6 +33,12 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
         view = value;
     }
 
+    /** There is no server to ask. */
+    @Override
+    public long getSeed() {
+        return 0L;
+    }
+
     @Override
     public BlockState getBlockState(BlockPos pos) {
         return blocks.getOrDefault(pos, Blocks.AIR.defaultBlockState());

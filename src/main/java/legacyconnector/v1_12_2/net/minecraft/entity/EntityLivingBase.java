@@ -137,9 +137,21 @@ public abstract class EntityLivingBase extends Entity {
         } catch (RuntimeException | LinkageError e) {
             org.slf4j.LoggerFactory.getLogger("LegacyConnector/Entities").warn("applyEntityAttributes of {} failed: {}", getClass().getName(), e.toString());
         }
-        // the base value, not the overridable setHealth: mods mirror health into data keys they only add later in their constructor
-        if (mcc$entity instanceof LivingEntity l && mcc$hosted()) l.setHealth(l.getMaxHealth());
+        if (mcc$entity instanceof LivingEntity && mcc$hosted()) mcc$startHealth();
         mcc$set$preventEntitySpawning(this, true);
+    }
+
+    /**
+     * The original constructor's {@code setHealth(getMaxHealth())}: the mob's own override runs in it. One that fails there (it would have ended the
+     * original game) does not keep the mob from being made.
+     */
+    private void mcc$startHealth() {
+        try {
+            setHealth(getMaxHealth());
+        } catch (RuntimeException | LinkageError e) {
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Entities").debug("setHealth of {} failed in its constructor", getClass().getName(), e);
+            if (mcc$entity instanceof org.kylebeep.legacyconnector.v1_12_2.entity.LivingHost1122 h) h.mcc$superSetHealth(getMaxHealth());
+        }
     }
 
     protected EntityLivingBase(LivingEntity modern) {
