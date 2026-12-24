@@ -28,7 +28,10 @@ class MonsterLightRows1171Test {
         node.methods.add(m);
         Mc1201Hierarchy h = new Mc1201Hierarchy();
         h.add(node);
-        Mc1201Migration.apply(node, h, Mc1201Tables.forSource(version));
+        // the order of Forge1201Transformer: Random is RandomSource by the time the rows are read
+        Mc1201Tables tables = Mc1201Tables.forSource(version);
+        Random1182Pass.apply(node, h, tables.calls.keySet(), tables);
+        Mc1201Migration.apply(node, h, tables);
         return node;
     }
 
@@ -40,7 +43,7 @@ class MonsterLightRows1171Test {
         m.instructions.add(new InsnNode(Opcodes.IRETURN));
         m.maxStack = m.maxLocals = 5;
         migrated(version, m);
-        MethodInsnNode call = (MethodInsnNode) m.instructions.get(args);
+        MethodInsnNode call = (MethodInsnNode) m.instructions.getLast().getPrevious();
         return call.owner.replace(W, "") + "." + call.name;
     }
 
@@ -76,6 +79,6 @@ class MonsterLightRows1171Test {
 
     @Test
     void laterVersionsAskTheGame() {
-        for (String v : new String[] {"1.19.2", "1.20.1"}) assertNull(Mc1201Tables.forSource(v).calls.get(MONSTER + ".checkMonsterSpawnRules" + RULES), v);
+        for (String v : new String[] {"1.19.2", "1.20.1"}) assertNull(Mc1201Tables.forSource(v).calls.get(MONSTER + ".checkMonsterSpawnRules" + RULES.replace(Random1182Pass.RANDOM, Random1182Pass.SOURCE)), v);
     }
 }

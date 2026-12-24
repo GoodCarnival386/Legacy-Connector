@@ -1,6 +1,5 @@
 package org.kylebeep.legacyconnector.v1_18_2.migrate;
 
-import java.util.Random;
 import java.util.function.IntSupplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
@@ -20,12 +19,12 @@ import net.minecraft.world.level.ServerLevelAccessor;
 public final class MonsterLight1182 {
     private MonsterLight1182() {}
 
-    public static boolean isDarkEnoughToSpawn(ServerLevelAccessor level, BlockPos pos, Random random) {
-        return dark(level, pos, Random1182.source(random), true);
+    public static boolean isDarkEnoughToSpawn(ServerLevelAccessor level, BlockPos pos, RandomSource random) {
+        return dark(level, pos, random, true);
     }
 
-    public static boolean checkMonsterSpawnRules(EntityType<? extends Monster> type, ServerLevelAccessor level, MobSpawnType reason, BlockPos pos, Random random) {
-        return rules(type, level, reason, pos, Random1182.source(random), true);
+    public static boolean checkMonsterSpawnRules(EntityType<? extends Monster> type, ServerLevelAccessor level, MobSpawnType reason, BlockPos pos, RandomSource random) {
+        return rules(type, level, reason, pos, random, true);
     }
 
     /** {@code noBlockLight}: 1.18's limit, which 1.17.1 and older did not have. A trial spawner (new in 1.21) asks no light of any monster. */

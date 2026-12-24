@@ -101,11 +101,11 @@ public final class Mobs1152 {
 
     public static boolean checkMonsterSpawnRules(net.minecraft.world.entity.EntityType<? extends net.minecraft.world.entity.monster.Monster> type,
             net.minecraft.world.level.LevelAccessor level, net.minecraft.world.entity.MobSpawnType reason, net.minecraft.core.BlockPos pos, java.util.Random random) {
-        return org.kylebeep.legacyconnector.v1_17_1.migrate.MonsterLight1171.checkMonsterSpawnRules(type, serverAccessor(level), reason, pos, random);
+        return org.kylebeep.legacyconnector.v1_17_1.migrate.MonsterLight1171.checkMonsterSpawnRules(type, serverAccessor(level), reason, pos, org.kylebeep.legacyconnector.v1_18_2.migrate.Random1182.source(random));
     }
 
     public static boolean isDarkEnoughToSpawn(net.minecraft.world.level.LevelAccessor level, net.minecraft.core.BlockPos pos, java.util.Random random) {
-        return org.kylebeep.legacyconnector.v1_17_1.migrate.MonsterLight1171.isDarkEnoughToSpawn(serverAccessor(level), pos, random);
+        return org.kylebeep.legacyconnector.v1_17_1.migrate.MonsterLight1171.isDarkEnoughToSpawn(serverAccessor(level), pos, org.kylebeep.legacyconnector.v1_18_2.migrate.Random1182.source(random));
     }
 
     public static <T extends net.minecraft.world.entity.Entity> boolean checkSpawnRules(net.minecraft.world.entity.EntityType<T> type,

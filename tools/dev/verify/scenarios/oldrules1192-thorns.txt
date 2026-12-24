@@ -1,6 +1,7 @@
 # Up to 1.19.3 a guardian gave no thorns for magic damage (Guardian.hurt asked isMagic()); a mod of 1.19.2 says so on the source, 1.21.1 asks a tag. A mod's
 # magic damage gives none, a plain blow does.
 # Jars: <test jars>.
+mods: . kotlinforforge-5
 mods: 1.19.2 paucal-forge-1.19.2-0.5.0
 mods: 1.19.2 Patchouli-1.19.2-77
 mods: 1.19.2 hexcasting-forge-1.19.2-0.10.3
