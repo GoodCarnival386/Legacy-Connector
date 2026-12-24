@@ -46,6 +46,18 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
     public LegacyMobHost(EntityType<? extends LegacyMobHost> type, Level level, Entity adopted) {
         super(type, level);
         this.moveControl = new LegacyMoveControl(this);
+        this.lookControl = new net.minecraft.world.entity.ai.control.LookControl(this) {
+            @Override
+            public void tick() {
+                if (!helperDone(2)) super.tick();
+            }
+        };
+        this.jumpControl = new net.minecraft.world.entity.ai.control.JumpControl(this) {
+            @Override
+            public void tick() {
+                if (!helperDone(4)) super.tick();
+            }
+        };
         if (adopted != null) {
             legacy = adopted;
         } else {
@@ -299,6 +311,11 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
             // the old AI drives the walk by writing moveForward itself (the Travelling Trunk, slimes, mods' own AI)
             if (zza != before) legacyDrivesForward = zza != 0.0F;
         }
+    }
+
+    /** The mob's own AI ran this helper in the AI step just over (1.7.10: 2 look, 4 jump). */
+    private boolean helperDone(int which) {
+        return legacy instanceof legacyconnector.v1_7_10.net.minecraft.entity.EntityLiving l && l.mcc$helperDone(which);
     }
 
     /** The legacy AI wrote the forward input and relies on it staying: the move control that runs after the AI step would reset it. */

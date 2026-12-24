@@ -134,6 +134,11 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
         syncNavigation();
     }
 
+    @Override
+    protected net.minecraft.world.entity.ai.navigation.PathNavigation createNavigation(Level level) {
+        return HostNavigations1122.ground(this, level);
+    }
+
     /** The legacy navigator the modern navigation was last chosen for. */
     private Object boundNavigator;
 
@@ -152,7 +157,7 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
         switch (navigationKind(legacyNav, legacy)) {
             case FLYING -> {
                 if (current instanceof net.minecraft.world.entity.ai.navigation.FlyingPathNavigation) return;
-                var control = new net.minecraft.world.entity.ai.navigation.FlyingPathNavigation(this, level());
+                var control = HostNavigations1122.flying(this, level());
                 if (processor != null) {
                     control.setCanFloat(processor.getCanSwim());
                     control.setCanOpenDoors(processor.getCanOpenDoors());
@@ -162,7 +167,7 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
             }
             case WATER -> {
                 if (!(current instanceof net.minecraft.world.entity.ai.navigation.WaterBoundPathNavigation)) {
-                    navigation = new net.minecraft.world.entity.ai.navigation.WaterBoundPathNavigation(this, level());
+                    navigation = HostNavigations1122.water(this, level());
                 }
             }
             default -> {

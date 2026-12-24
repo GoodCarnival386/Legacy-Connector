@@ -111,8 +111,10 @@ public class PathNavigate {
         return p == null ? null : new PathEntity(p);
     }
 
-    /** Ticked by the host's vanilla AI step. */
+    /** One step along the path. The host takes it before the mob's AI runs, so only a call from elsewhere takes one more. */
     public void onUpdateNavigation() {
+        PathNavigation n = nav();
+        if (n != null && !theEntity.mcc$inAiStep()) n.tick();
     }
 
     /** Moves the entity along the path: the host's navigator does that every tick, so mods overriding or calling it add nothing. */
