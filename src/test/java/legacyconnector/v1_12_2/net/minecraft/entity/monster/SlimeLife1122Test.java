@@ -210,6 +210,33 @@ class SlimeLife1122Test {
         }
     }
 
+    private static final class Jungle extends World {
+        legacyconnector.v1_12_2.net.minecraft.block.Block ground;
+
+        Jungle() { super((LevelAccessor) null); }
+
+        @Override public int getSeaLevel() { return 63; }
+        @Override public legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState getBlockState(legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
+            assertEquals(63, pos.getY(), "the block it stands on");
+            return ground.getDefaultState();
+        }
+    }
+
+    @Test void anOcelotStandsOnGrassOrLeavesAboveTheSea() {
+        var home = new Jungle();
+        var cat = new EntityOcelot(home);
+        cat.setPosition(8.5, 64.0, 8.5);
+        home.ground = legacyconnector.v1_12_2.net.minecraft.init.Blocks.GRASS;
+        assertTrue(cat.isNotColliding());
+        home.ground = legacyconnector.v1_12_2.net.minecraft.init.Blocks.LEAVES;
+        assertTrue(cat.isNotColliding());
+        home.ground = legacyconnector.v1_12_2.net.minecraft.init.Blocks.STONE;
+        assertFalse(cat.isNotColliding());
+        home.ground = legacyconnector.v1_12_2.net.minecraft.init.Blocks.GRASS;
+        cat.setPosition(8.5, 62.0, 8.5);
+        assertFalse(cat.isNotColliding(), "below the sea");
+    }
+
     @Test void anOcelotComesTwoTimesInThree() throws Exception {
         var cat = new Cat();
         cat.mcc$entity = Allocated.of(net.minecraft.world.entity.animal.Ocelot.class);
