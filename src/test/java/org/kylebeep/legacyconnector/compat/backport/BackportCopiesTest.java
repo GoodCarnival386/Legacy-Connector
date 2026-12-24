@@ -195,4 +195,19 @@ class BackportCopiesTest {
         assertSame(Items.RAW_IRON, ItemBridge.toModern(raw, 1, 1).getItem());
         assertFalse(BackportStandIns1710.registered(new Item(), "etfuturum:modded_raw_ore"));
     }
+
+    /** The mod names its stacks after their damage, and the layer their ids after that name: with 0 for each, raw iron was called raw copper. */
+    @Test
+    void aStackTheModMadeKnowsWhichTypeItIs() {
+        Item raw = new Item();
+        BackportStandIns1710.registered(raw, "etfuturum:raw_ore");
+        for (int d = 0; d < 3; d++) assertEquals(d, new ItemStack(raw, 1, d).getItemDamage());
+        NBTTagCompound saved = new ItemStack(raw, 5, 2).writeToNBT(new NBTTagCompound());
+        assertEquals(2, saved.getShort("Damage"));
+        Block wall = new Block(legacyconnector.v1_7_10.net.minecraft.block.material.Material.rock) {};
+        BackportStandIns1710.registered(wall, "etfuturum:deepslate_wall");
+        var item = new legacyconnector.v1_7_10.net.minecraft.item.ItemBlock(wall);
+        for (int m = 0; m < 2; m++) assertEquals(m, new ItemStack(item, 1, m).getItemDamage());
+        assertSame(Items.POLISHED_DEEPSLATE_WALL, ItemStack.mcc$toModern(new ItemStack(item, 1, 1)).getItem());
+    }
 }

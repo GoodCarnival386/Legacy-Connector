@@ -194,11 +194,20 @@ public final class VanillaEquivalents {
         return modern != null && damage != Short.MAX_VALUE ? modern.apply(damage) : modern != null ? modern.apply(0) : item(item);
     }
 
-    /** The damage value under which a vanilla item reads back as {@code item} ({@link #standFor}), or -1. */
+    /** The damage value under which a vanilla item reads back as {@code item} ({@link #standFor}), else the lowest one {@code item} stands for it with, or -1. */
     static int damageOf(legacyconnector.v1_7_10.net.minecraft.item.Item item, Item modern) {
         Map<Item, Integer> now = damageOf;
         Integer damage = now.isEmpty() ? null : now.get(modern);
-        return damage == null || legacyItems.get(modern) != item ? -1 : damage;
+        if (damage != null && legacyItems.get(modern) == item) return damage;
+        // a stack its mod made of a subtype: the mod asks it which one it is (its name, its picture, what a machine saves)
+        var each = byDamage.get(item);
+        if (each != null) {
+            for (int d = 0; d < 16; d++) if (each.apply(d) == modern) return d;
+        } else if (item instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemBlock ib && ib.mcc$block() != null) {
+            var byMeta = blocks.get(ib.mcc$block());
+            for (int m = 0; byMeta != null && m < byMeta.length; m++) if (byMeta[m] != null && byMeta[m].getBlock().asItem() == modern) return m;
+        }
+        return -1;
     }
 
     /** Normalized name (lower case, no underscores) -> plain vanilla item that 1.7.10 did not have; built on first use. */
