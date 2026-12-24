@@ -169,9 +169,16 @@ public class EntityList {
         try {
             return (Entity) Declared.publicConstructor(cls, World.class).newInstance(world);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            // the original printed the exception each time; once per class here: a spawner asks every few ticks
+            if (mcc$failed.add(cls.getName())) {
+                org.slf4j.LoggerFactory.getLogger("LegacyConnector/Entity").warn("Cannot create the entity {}", cls.getName(),
+                        e instanceof java.lang.reflect.InvocationTargetException && e.getCause() != null ? e.getCause() : e);
+            }
             return null;
         }
     }
+
+    private static final java.util.Set<String> mcc$failed = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     public static int getEntityID(Entity entity) {
         Integer id = entity == null ? null : classToIDMapping.get(entity.getClass());
