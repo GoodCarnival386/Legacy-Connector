@@ -51,24 +51,19 @@ public class InventoryPlayer implements IInventory {
         return player.mcc$player().getInventory();
     }
 
+    private LiveStacks1122.InventorySlot[] mcc$slots;
+
     private LiveStacks1122.Slot slot(int index) {
         Inventory inv = inv();
-        return new LiveStacks1122.Slot() {
-            @Override
-            public net.minecraft.world.item.ItemStack get() {
-                return inv.getItem(index);
-            }
-
-            @Override
-            public void set(net.minecraft.world.item.ItemStack stack) {
-                inv.setItem(index, stack);
-            }
-        };
+        if (index < 0 || index >= 41) return new LiveStacks1122.InventorySlot(inv, index);
+        if (mcc$slots == null) mcc$slots = new LiveStacks1122.InventorySlot[41];
+        var known = mcc$slots[index];
+        return known != null && known.inventory() == inv ? known : (mcc$slots[index] = new LiveStacks1122.InventorySlot(inv, index));
     }
 
     private ItemStack view(int index) {
         if (mcc$own != null) return mcc$own[index];
-        return LiveStacks1122.view(player.mcc$entity, "inv:" + index, slot(index));
+        return LiveStacks1122.view(player.mcc$entity, LiveStacks1122.InventorySlot.key(index), slot(index));
     }
 
     private void put(int index, ItemStack stack) {
@@ -76,7 +71,7 @@ public class InventoryPlayer implements IInventory {
             mcc$own[index] = stack == null ? ItemStack.EMPTY : stack;
             return;
         }
-        LiveStacks1122.put(player.mcc$entity, "inv:" + index, slot(index), stack == null ? ItemStack.EMPTY : stack);
+        LiveStacks1122.put(player.mcc$entity, LiveStacks1122.InventorySlot.key(index), slot(index), stack == null ? ItemStack.EMPTY : stack);
     }
 
     /** A list over a range of the inventory's slots. */

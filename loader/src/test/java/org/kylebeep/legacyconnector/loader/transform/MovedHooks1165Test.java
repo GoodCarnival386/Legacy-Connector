@@ -161,7 +161,7 @@ class MovedHooks1165Test implements Opcodes {
         follows("net/minecraft/client/gui/screens/inventory/EffectRenderingInventoryScreen", "renderEffects", POSE, "V", false, "renderEffects(" + GRAPHICS + "II)V", "poseOf", "hook");
         follows(SCREEN, "moveItems", POSE + slot, "V", false, "renderSlot(" + GRAPHICS + slot + ")V", "poseOf", "hook");
         follows("net/minecraft/client/gui/components/EditBox", "onFocusedChanged", "Z", "V", false, "setFocused(Z)V", "hook");
-        follows("net/minecraft/client/gui/screens/Screen", "renderDirtBackground", "I", "V", false, "renderMenuBackground(" + GRAPHICS + ")V", "noOffset", "hook");
+        follows("net/minecraft/client/gui/screens/Screen", "renderDirtBackground", "I", "V", false, "renderMenuBackground(" + GRAPHICS + ")V", "dirtDrawn", "noOffset", "hook");
         follows("net/minecraft/client/Camera", "getFluidInCamera", "", "Lnet/minecraft/world/level/material/FluidState;", false,
                 "getFluidInCamera()Lnet/minecraft/world/level/material/FogType;", "getId", "isCancellable", "getReturnValue", "fluidOfFog", "<init>",
                 "hook", "getReturnValue", "getReturnValue", "fogOfFluid", "propagateValue");

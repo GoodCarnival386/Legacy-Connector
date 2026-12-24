@@ -65,6 +65,7 @@ configurations {
     mcpconfig1132
     intermediary1201
     intermediary1192
+    intermediary1182
     intermediary1211
     betaIntermediary
     betaBiny
@@ -157,6 +158,7 @@ dependencies {
     intermediary1201("net.fabricmc:intermediary:1.20.1") { transitive = false }
     // Fabric 1.19.2 mods (docs/wiki/Fabric-1.19.2-Estimate.md): their names, joined with Mojang's by genFabricNames1192
     intermediary1192("net.fabricmc:intermediary:1.19.2") { transitive = false }
+    intermediary1182("net.fabricmc:intermediary:1.18.2") { transitive = false }
     intermediary1211("net.fabricmc:intermediary:1.21.1") { transitive = false }
     // Beta 1.7.3 mods use the obfuscated names: Babric intermediary (official client/server -> intermediary) chained with
     // biny (intermediary -> named), both CC0, into one table at build time (BetaMappings; never committed)
@@ -786,6 +788,23 @@ def genFabricNames1192 = tasks.register('genFabricNames1192', JavaExec) {
 }
 tasks.named('jar') { dependsOn genFabricNames1192; from(fabricNamesDir1192) }
 sourceSets.main.runtimeClasspath += files(fabricNamesDir1192).builtBy(genFabricNames1192)
+// The same table for Fabric 1.18.2 mods (docs/wiki/Fabric-1.18.2.md)
+def fabricNamesDir1182 = layout.buildDirectory.dir('generated/fabric-names-1182')
+def mojangClient1182 = layout.buildDirectory.file('mojang-mappings/1.18.2-client.txt')
+def genFabricNames1182 = tasks.register('genFabricNames1182', JavaExec) {
+    dependsOn 'verifySrgMojangInputs1182', tasks.named('classes')
+    inputs.files(configurations.intermediary1182)
+    inputs.file(mojangClient1182)
+    outputs.dir(fabricNamesDir1182)
+    classpath = sourceSets.main.output
+    mainClass = 'org.kylebeep.legacyconnector.loader.fabric.FabricNameTable'
+    argumentProviders.add({
+        [configurations.intermediary1182.singleFile.absolutePath, mojangClient1182.get().asFile.absolutePath,
+         fabricNamesDir1182.get().file('legacyconnector/mappings/fabric-1.18.2/intermediary-mojang.tsv').asFile.absolutePath]
+    } as CommandLineArgumentProvider)
+}
+tasks.named('jar') { dependsOn genFabricNames1182; from(fabricNamesDir1182) }
+sourceSets.main.runtimeClasspath += files(fabricNamesDir1182).builtBy(genFabricNames1182)
 
 def extractFabricIntermediary1211 = tasks.register('extractFabricIntermediary1211') {
     inputs.files(configurations.intermediary1211)

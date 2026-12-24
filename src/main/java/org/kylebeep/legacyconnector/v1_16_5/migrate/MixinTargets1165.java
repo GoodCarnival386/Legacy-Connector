@@ -126,14 +126,22 @@ public final class MixinTargets1165 {
     // ---- questions, blocks and menus asked in another shape
 
     /** 1.16 {@code Camera.getFluidInCamera()}: the fluid of 1.17's kind of fog; powder snow was no fluid. Null (no answer yet) stays null. */
-    public static Object fluidOfFog(Object fog) {
+    public static Object fluidOfFog(Object fog, Object camera) {
         if (fog == null) return null;
+        // 1.21.1 knows no fog of a mod's own fluid: 1.16.5 answered whatever fluid the camera is in (its body, from the block's surface down)
+        if (fog == net.minecraft.world.level.material.FogType.NONE && camera instanceof net.minecraft.client.Camera c && c.isInitialized()) {
+            var level = c.getEntity().level();
+            var at = c.getBlockPosition();
+            var fluid = level.getFluidState(at);
+            if (!fluid.isEmpty() && c.getPosition().y < at.getY() + fluid.getHeight(level, at)) return fluid;
+        }
         return (fog == net.minecraft.world.level.material.FogType.WATER ? net.minecraft.world.level.material.Fluids.WATER
                 : fog == net.minecraft.world.level.material.FogType.LAVA ? net.minecraft.world.level.material.Fluids.LAVA
                 : net.minecraft.world.level.material.Fluids.EMPTY).defaultFluidState();
     }
 
-    /** The kind of fog of the fluid a 1.16 hook answers; {@code original}: 1.21.1's own answer, if there is one. */
+    /** The kind of fog of the fluid a 1.16 hook answers; {@code original}: 1.21.1's own answer, if there is one. A fluid without the
+     * water or lava tag is no fog in 1.21.1; 1.16.5's narrower view in any fluid ({@code GameRenderer.getFov}) is lost for it. */
     public static Object fogOfFluid(Object fluid, Object original) {
         if (!(fluid instanceof net.minecraft.world.level.material.FluidState state)) return null;
         return state.is(net.minecraft.tags.FluidTags.WATER) ? net.minecraft.world.level.material.FogType.WATER
@@ -144,6 +152,21 @@ public final class MixinTargets1165 {
     /** {@code Screen.renderDirtBackground(offset)}: how far the pattern was shifted; the game always passed 0. */
     public static int noOffset() {
         return 0;
+    }
+
+    /**
+     * Whether the game up to 1.20.1 drew the dirt on this screen: {@code Screen.renderBackground} did without a level (over one it filled a gradient), and
+     * the screens that called {@code renderDirtBackground} themselves did always (the classes of 1.16.5 to 1.20.1 that call it; 1.21.1's {@code PopupScreen} draws another
+     * background).
+     */
+    public static boolean dirtDrawn(Object screen) {
+        return net.minecraft.client.Minecraft.getInstance().level == null || dirtOverALevel(screen);
+    }
+
+    static boolean dirtOverALevel(Object screen) {
+        return screen instanceof net.minecraft.client.gui.screens.ReceivingLevelScreen || screen instanceof net.minecraft.client.gui.screens.GenericMessageScreen
+                || screen instanceof net.minecraft.client.gui.screens.packs.PackSelectionScreen
+                || screen instanceof net.minecraft.client.gui.screens.telemetry.TelemetryInfoScreen;
     }
 
     /** 1.16 asked {@code Feature.isDirt}, {@code Block.isExceptionForConnection} and {@code BlockEntityType.isValid} with the block; since 1.17 with its state. */

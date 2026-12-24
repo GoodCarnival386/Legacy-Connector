@@ -127,6 +127,8 @@ final class Mixin1201 {
         final Map<String, Retyped> retypedAccessors = new java.util.HashMap<>();
         /** accessor interfaces of peer jars that left their config with their last accessor: casts to them go, as for this jar's own dropped ones */
         final Set<String> peerInterfacesGone = new HashSet<>();
+        /** accessor/invoker interfaces dropped as a whole, by name: their callers must not name them any more ({@link DroppedAccessors1201}) */
+        final Map<String, DroppedAccessors1201.Dropped> droppedAccessors = new java.util.TreeMap<>();
         /** accessors re-signed to their field's compatible 1.21.1 type ({@link #resignCompatibleAccessors}): "owner.name+oldDesc" to the new descriptor */
         final Map<String, String> resignedAccessors = new java.util.HashMap<>();
         /** getters re-signed to a wider field type whose value is always their old type ({@link #FIELD_VALUES}): "owner.name+oldDesc" to the class to cast back to */
@@ -251,6 +253,7 @@ final class Mixin1201 {
         }
         st.dropped.add(node.name + " (" + why + ")");
         st.droppedClasses.add(node.name);
+        DroppedAccessors1201.remember(node, targets, st.droppedAccessors);
         stripMixinMarker(node);
         return true;
     }
@@ -949,7 +952,8 @@ final class Mixin1201 {
         if (ChatIconEnumMixin1201.apply(node, targets) > 0) st.repair.notes.add("Mixin " + node.name + ": chat icon constructor invoker re-declared for the 1.21.1 constructor (sprite "
                 + ChatIconEnumMixin1201.SPRITE + " in place of the texture position)");
         // where every argument of the new constructor is known (a pose: name, ordinal and the network id, which is the ordinal), the invoker calls that one
-        for (String done : knownEnumConstructors(node, targets)) st.repair.notes.add("Mixin " + node.name + ": enum constant factory " + done + " calls the 1.21.1 constructor");
+        for (String done : knownEnumConstructors(node, targets)) st.repair.notes.add("Mixin " + node.name + ": enum constant factory " + done + " calls the 1.21.1 constructor"
+                + (lateEnumConstants(node, targets.get(0), done) ? "; a constant is added after the enum's network id table is built and is sent as the first constant" : ""));
         String ctor = missingConstructorInvoker(node, targets);
         if (ctor != null) {
             if (giveUp(node, targets, h, st, "constructor invoker " + ctor + ": " + targets.get(0) + " has no such constructor in 1.21.1")) return 0;
@@ -1110,6 +1114,7 @@ final class Mixin1201 {
                 }
                 else st.dropped.add(node.name + " (target " + missing + (unmet != null ? ", a layer stand-in that does not declare the mixin's " + unmet : "") + ")");
                 st.droppedClasses.add(node.name);
+                DroppedAccessors1201.remember(node, targets, st.droppedAccessors);
                 stripMixinMarker(node);
                 return 0;
             }
@@ -2106,7 +2111,9 @@ final class Mixin1201 {
         if (mixin == null) return;
         List<String> targets = targets(mixin);
         if (targets.size() != 1) return;
-        for (MethodNode m : node.methods) standInRemovedStaticMember(m, targets.get(0), node.name, st, t);
+        Set<MethodNode> stoodIn = new HashSet<>();
+        for (MethodNode m : node.methods) if (standInRemovedStaticMember(m, targets.get(0), node.name, st, t)) stoodIn.add(m);
+        boolean instance = false;
         for (MethodNode m : node.methods) {
             // an invoker the peer's own translation re-declares with the 1.21.1 descriptor (its jar's calls go through a bridge): this jar's calls do too.
             // A copy is reshaped: the peer's class is only read here
@@ -2114,7 +2121,7 @@ final class Mixin1201 {
             copy.visibleAnnotations = m.visibleAnnotations;
             copy.invisibleAnnotations = m.invisibleAnnotations;
             if (reshapeBridgedInvoker(copy, targets.get(0), node.name, st, t, h)) continue;
-            if (!standInRemovedInstanceAccessor(m, targets.get(0), node.name, st, t)) standInRemovedInstanceInvoker(m, targets.get(0), node.name, st, t, h);
+            if (standInRemovedInstanceAccessor(m, targets.get(0), node.name, st, t) || standInRemovedInstanceInvoker(m, targets.get(0), node.name, st, t, h)) instance |= stoodIn.add(m);
         }
         // accessors of a field 1.21.1 kept with another type (TitleScreen.splash, a SplashRenderer now): the peer's translation takes them off the interface
         // too, on a copy here (the scan still reads the class's method list)
@@ -2122,6 +2129,10 @@ final class Mixin1201 {
         rest.name = node.name;
         rest.access = node.access;
         rest.methods = new ArrayList<>(node.methods);
+        rest.methods.removeAll(stoodIn);
+        // the two cases in which the peer's own translation takes the interface out of its config
+        boolean abstractLeft = rest.methods.stream().anyMatch(m -> (m.access & org.objectweb.asm.Opcodes.ACC_ABSTRACT) != 0);
+        if (!stoodIn.isEmpty() && (instance || !abstractLeft) && rest.methods.stream().noneMatch(Mixin1201::hasMixinAnnotation)) st.peerInterfacesGone.add(node.name);
         if (standInRetypedAccessors(rest, targets.get(0), h, t, st) > 0 && rest.methods.stream().noneMatch(Mixin1201::hasMixinAnnotation)) st.peerInterfacesGone.add(node.name);
     }
 
@@ -2429,7 +2440,7 @@ final class Mixin1201 {
             // interface to check that what is passed fits, and Mixin refuses every class of a config's package, so those descriptors take Object; every use
             // of the object goes to a helper that takes Object already
             java.util.Set<String> outOfConfig = new HashSet<>();
-            for (String o : standInOwners) if (st.droppedClasses.contains(o)) outOfConfig.add(o);
+            for (String o : standInOwners) if (st.droppedClasses.contains(o) || st.peerInterfacesGone.contains(o)) outOfConfig.add(o);
             if (!outOfConfig.isEmpty()) n += retypeToObject(nodes, outOfConfig);
         }
         for (ClassNode c : nodes) for (MethodNode m : c.methods) for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions) {
@@ -2724,6 +2735,32 @@ final class Mixin1201 {
             if (enumConstructorInvokerRewritten(m, inv, targets.get(0), true)) out.add(m.name + m.desc);
         }
         return out;
+    }
+
+    /**
+     * Whether an enum mixin's factory is called after the target's own static initializer: from the mixin's own one, or a hook at its end. 1.21.1 builds the
+     * id table right after {@code $VALUES}; an id added later is not in it, where 1.20.1 looked the number up in the constants themselves.
+     */
+    static boolean lateEnumConstants(ClassNode node, String target, String factory) {
+        McMembers1201.Members host = McMembers1201.get(target);
+        if (host == null || !host.methods().contains("id()I")) return false;
+        Set<String> reach = new HashSet<>(Set.of(factory));
+        for (boolean more = true; more; ) {
+            more = false;
+            for (MethodNode m : node.methods) for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions)
+                if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi && mi.owner.equals(node.name) && reach.contains(mi.name + mi.desc)) more |= reach.add(m.name + m.desc);
+        }
+        for (MethodNode m : node.methods) {
+            if (!reach.contains(m.name + m.desc)) continue;
+            if (m.name.equals("<clinit>")) return true;
+            AnnotationNode inject = find(m.invisibleAnnotations, "Lorg/spongepowered/asm/mixin/injection/Inject;");
+            if (inject == null) inject = find(m.visibleAnnotations, "Lorg/spongepowered/asm/mixin/injection/Inject;");
+            if (inject == null || inject.values == null || !String.valueOf(inject.values.get(inject.values.indexOf("method") + 1)).contains("<clinit>")) continue;
+            Object at = inject.values.get(inject.values.indexOf("at") + 1);
+            for (Object o : at instanceof List<?> l ? l : List.of(at))
+                if (o instanceof AnnotationNode a && a.values != null && (a.values.contains("TAIL") || a.values.contains("RETURN"))) return true;
+        }
+        return false;
     }
 
     static final String MUTABLE = "Lorg/spongepowered/asm/mixin/Mutable;";
@@ -3118,7 +3155,14 @@ final class Mixin1201 {
         body.add(new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.DUP));
         boolean id = false, text = false;
         for (int n = 0; n < now.length; n++) {
-            if (from[n] >= 0) body.add(new org.objectweb.asm.tree.VarInsnNode(old[from[n]].getOpcode(org.objectweb.asm.Opcodes.ILOAD), slot[from[n]]));
+            if (n == 0) {
+                // a name 1.21.1 has itself by now: valueOf must keep answering the game's constant
+                body.add(new org.objectweb.asm.tree.LdcInsnNode(Type.getObjectType(target)));
+                body.add(new org.objectweb.asm.tree.VarInsnNode(org.objectweb.asm.Opcodes.ALOAD, slot[0]));
+                body.add(new org.objectweb.asm.tree.VarInsnNode(org.objectweb.asm.Opcodes.ILOAD, slot[1]));
+                body.add(new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESTATIC, "org/kylebeep/legacyconnector/v1_20_1/migrate/EnumConstants1201", "free",
+                        "(Ljava/lang/Class;Ljava/lang/String;I)Ljava/lang/String;", false));
+            } else if (from[n] >= 0) body.add(new org.objectweb.asm.tree.VarInsnNode(old[from[n]].getOpcode(org.objectweb.asm.Opcodes.ILOAD), slot[from[n]]));
             else if (now[n].getSort() == Type.INT && !id) {
                 body.add(new org.objectweb.asm.tree.VarInsnNode(org.objectweb.asm.Opcodes.ILOAD, slot[1]));
                 id = true;

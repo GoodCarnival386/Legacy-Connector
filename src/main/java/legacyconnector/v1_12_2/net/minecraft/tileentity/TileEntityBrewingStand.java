@@ -78,6 +78,7 @@ public class TileEntityBrewingStand extends TileEntityLockable implements ITicka
 
     public void setName(String name) {
         this.customName = name;
+        org.kylebeep.legacyconnector.core.TileNames.set(mcc$stand, name);
     }
 
     @Override
@@ -150,10 +151,10 @@ public class TileEntityBrewingStand extends TileEntityLockable implements ITicka
     public void readFromNBT(NBTTagCompound compound) {
         super.readFromNBT(compound);
         if (mcc$stand == null) brewingItemStacks = NonNullList.withSize(getSizeInventory(), ItemStack.EMPTY);
-        ItemStackHelper.loadAllItems(compound, brewingItemStacks);
-        setField(0, compound.getShort("BrewTime"));
-        if (compound.hasKey("CustomName", 8)) customName = compound.getString("CustomName");
-        setField(1, compound.getByte("Fuel"));
+        org.kylebeep.legacyconnector.v1_12_2.bridge.ModernStackList1122.load(compound, brewingItemStacks);
+        if (compound.hasKey("CustomName", 8)) setName(compound.getString("CustomName"));
+        if (mcc$stand == null || compound.hasKey("BrewTime")) setField(0, compound.getShort("BrewTime"));
+        if (mcc$stand == null || compound.hasKey("Fuel")) setField(1, compound.getByte("Fuel"));
     }
 
     @Override

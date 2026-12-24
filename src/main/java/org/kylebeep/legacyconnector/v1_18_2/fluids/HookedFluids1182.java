@@ -84,5 +84,7 @@ public final class HookedFluids1182 {
         @Override public ResourceLocation getFlowingTexture(FluidStack s) { var a = changed(s.getFluid()); return a == null ? original.getFlowingTexture(s) : a.getFlowingTexture(s); }
         @Override public ResourceLocation getFlowingTexture(FluidState s, BlockAndTintGetter l, BlockPos p) { var a = changed(s.getType()); return a == null ? original.getFlowingTexture(s, l, p) : a.getFlowingTexture(l, p); }
         @Override public ResourceLocation getOverlayTexture() { var a = changed(source); return a == null ? original.getOverlayTexture() : a.getOverlayTexture(); }
+        @Override public ResourceLocation getOverlayTexture(FluidStack s) { var a = changed(s.getFluid()); return a == null ? original.getOverlayTexture(s) : a.getOverlayTexture(); }
+        @Override public ResourceLocation getOverlayTexture(FluidState s, BlockAndTintGetter l, BlockPos p) { var a = changed(s.getType()); return a == null ? original.getOverlayTexture(s, l, p) : a.getOverlayTexture(); }
     }
 }

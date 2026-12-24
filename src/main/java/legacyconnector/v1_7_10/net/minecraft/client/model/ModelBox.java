@@ -18,6 +18,8 @@ public class ModelBox {
     public final float posZ2;
     public String field_78247_g;
     final ModelPart.Cube mcc$cube;
+    /** No thickness: two of its faces lie in one plane. */
+    final boolean mcc$flat;
     /** The quads made here: a subclass that put its own in {@link #quadList} (a box with fractional sizes) is drawn from those. */
     private final TexturedQuad[] mcc$plainQuads;
     /** A box that draws itself, as recorded by its first draw: x, y, z, u, v, normal per vertex. */
@@ -32,6 +34,7 @@ public class ModelBox {
         this.posX2 = x + w;
         this.posY2 = y + h;
         this.posZ2 = z + d;
+        this.mcc$flat = grow == 0.0F && (w == 0 || h == 0 || d == 0);
         // Models are built by common code too (entity constructors); only a client has the modern cube class.
         this.mcc$cube = net.neoforged.fml.loading.FMLEnvironment.dist.isClient()
                 ? new ModelPart.Cube(u, v, x, y, z, w, h, d, grow, grow, grow, renderer.mirror, renderer.textureWidth, renderer.textureHeight,

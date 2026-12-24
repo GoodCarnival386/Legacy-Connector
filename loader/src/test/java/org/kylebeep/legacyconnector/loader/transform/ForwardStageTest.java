@@ -41,6 +41,8 @@ class ForwardStageTest {
     void aFabricChainTakesTheFabricStageOfEveryVersion() {
         assertEquals(List.of(ForwardStage.F_1201, ForwardStage.D_1201), ForwardStage.chainFrom("fabric-1.20.1"));
         assertEquals(List.of(ForwardStage.F_1192, ForwardStage.C_1192, ForwardStage.F_1201, ForwardStage.D_1201), ForwardStage.chainFrom("fabric-1.19.2"));
+        assertEquals(List.of(ForwardStage.F_1182, ForwardStage.B_1182, ForwardStage.F_1192, ForwardStage.C_1192, ForwardStage.F_1201, ForwardStage.D_1201),
+                ForwardStage.chainFrom("fabric-1.18.2"));
         assertEquals(List.of(ForwardStage.B_1182, ForwardStage.C_1192, ForwardStage.D_1201), ForwardStage.chainFrom("1.18.2"), "a Forge jar gets no Fabric stage");
     }
 

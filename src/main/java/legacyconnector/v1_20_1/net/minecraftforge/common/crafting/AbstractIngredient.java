@@ -184,8 +184,8 @@ public abstract class AbstractIngredient extends Ingredient {
         public JsonElement toJson() {
             if (owner instanceof AbstractIngredient a) return a.toJson();
             try {
-                return (JsonElement) owner.getClass().getMethod("toJson").invoke(owner);
-            } catch (ReflectiveOperationException | ClassCastException e) {
+                return (JsonElement) org.kylebeep.legacyconnector.util.Declared.publicMethod(owner.getClass(), "toJson").invoke(owner);
+            } catch (ReflectiveOperationException | ClassCastException | LinkageError e) {
                 return new JsonObject();
             }
         }

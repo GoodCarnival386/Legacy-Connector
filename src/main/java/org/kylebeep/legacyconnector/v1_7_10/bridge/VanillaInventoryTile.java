@@ -23,7 +23,7 @@ public class VanillaInventoryTile extends TileEntity implements IInventory {
     @Override
     public void readFromNBT(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
         super.readFromNBT(tag);
-        ViewItems1710.read(this, tag);
+        ViewItems1710.read(this, inv, tag);
     }
 
     @Override
@@ -53,12 +53,13 @@ public class VanillaInventoryTile extends TileEntity implements IInventory {
 
     @Override
     public String getInventoryName() {
-        return "container.inventory";
+        String name = org.kylebeep.legacyconnector.core.TileNames.get(inv);
+        return name != null ? name : "container.inventory";
     }
 
     @Override
     public boolean hasCustomInventoryName() {
-        return false;
+        return org.kylebeep.legacyconnector.core.TileNames.get(inv) != null;
     }
 
     @Override

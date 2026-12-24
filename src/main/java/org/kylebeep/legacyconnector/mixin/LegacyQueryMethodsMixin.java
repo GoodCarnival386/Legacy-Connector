@@ -43,10 +43,15 @@ public abstract class LegacyQueryMethodsMixin {
         return EnchantmentQueries1201.plainLooting(entity);
     }
 
-    /** 1.20.1's {@code EnchantmentHelper.getSweepingDamageRatio(LivingEntity)}: 1.21.1's attribute of that name. */
+    /** 1.20.1's {@code EnchantmentHelper.getSweepingDamageRatio(LivingEntity)}: 1.21.1's attribute of that name, for the level the hooks give. */
     private static float getSweepingDamageRatio(LivingEntity entity) {
         AttributeInstance attribute = entity.getAttribute(Attributes.SWEEPING_DAMAGE_RATIO);
-        return attribute == null ? 0.0F : (float) attribute.getValue();
+        return attribute == null ? 0.0F : (float) EnchantmentQueries1201.attribute(entity, Attributes.SWEEPING_DAMAGE_RATIO, attribute.getValue());
+    }
+
+    /** 1.20.1's {@code EnchantmentHelper.getDepthStrider(LivingEntity)}: the level on the entity's armour, asked where water slows it. */
+    private static int getDepthStrider(LivingEntity entity) {
+        return org.kylebeep.legacyconnector.v1_20_1.migrate.MiddleCompat.getDepthStrider(entity);
     }
 
     /** 1.20.1's {@code EnchantmentHelper.getSneakingSpeedBonus(LivingEntity)}: what 1.21.1's sneaking speed attribute has beyond its base. */

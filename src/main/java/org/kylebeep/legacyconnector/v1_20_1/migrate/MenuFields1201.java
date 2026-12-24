@@ -68,9 +68,10 @@ public final class MenuFields1201 {
 
     /**
      * The recipe the smithing menu makes: what a mod wrote to the field after {@code first} was put there, else the method's own local (which a mod of
-     * 1.20.1 changes instead). See {@code SmithingMenuSelectedRecipeLegacyMixin}.
+     * 1.20.1 changes instead). See {@code SmithingMenuSelectedRecipeLegacyMixin}. Without {@code first} the layer put
+     * nothing into the field (another mod picks the recipe its own way): what is there is the last recipe made, not a mod's choice.
      */
     public static <T> T chosen(T local, T field, Object first) {
-        return field != null && field != first ? field : local;
+        return first != null && field != null && field != first ? field : local;
     }
 }

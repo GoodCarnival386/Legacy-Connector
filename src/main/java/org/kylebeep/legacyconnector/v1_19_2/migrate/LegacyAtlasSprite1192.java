@@ -86,7 +86,8 @@ public class LegacyAtlasSprite1192 extends TextureAtlasSprite {
     /**
      * Called when this sprite takes the place of {@code original} in an atlas (a 1.19.2 mixin replaced it in {@code getLoadedSprites}): the images the
      * class wrote become this sprite's contents. When they are the original's own images (1.19.2's copy of another sprite), this sprite takes the
-     * original's contents with their animation; otherwise the written images are uploaded for this sprite's frame.
+     * original's contents with their animation; otherwise the written images are uploaded for this sprite's frame. The original's contents
+     * answer for its frames and transparent pixels then; overrides of {@link #getUniqueFrames} and {@link #isTransparent} in the class are not asked.
      */
     public final void adopt(TextureAtlasSprite original) {
         // a sprite that animates itself from its own images (its class's animation writes them at each tick) keeps its own contents
@@ -102,15 +103,15 @@ public class LegacyAtlasSprite1192 extends TextureAtlasSprite {
      * wrote, else the contents' own. A class that copies another sprite (its images and this) takes that sprite's contents in {@link #adopt}, so the copy
      * keeps animating with the original.
      */
+    public static SpriteContents.AnimatedTexture animatedTexture(TextureAtlasSprite sprite) {
+        if (sprite instanceof LegacyAtlasSprite1192 legacy && legacy.animatedTexture != null) return legacy.animatedTexture;
+        return sprite.contents().animatedTexture;
+    }
+
     /** A read of 1.18.2-1.19.2's {@code sprite.mainImage}: the images a legacy sprite class wrote, else the contents' (1.19.3 moved them there). */
     public static NativeImage[] mainImage(TextureAtlasSprite sprite) {
         if (sprite instanceof LegacyAtlasSprite1192 legacy && legacy.mainImage != null) return legacy.mainImage;
         return sprite.contents().byMipLevel;
-    }
-
-    public static SpriteContents.AnimatedTexture animatedTexture(TextureAtlasSprite sprite) {
-        if (sprite instanceof LegacyAtlasSprite1192 legacy && legacy.animatedTexture != null) return legacy.animatedTexture;
-        return sprite.contents().animatedTexture;
     }
 
     /** Set while the atlas uploads the contents ({@link #uploadImages}): then {@link #upload} only lets the class write the images. */

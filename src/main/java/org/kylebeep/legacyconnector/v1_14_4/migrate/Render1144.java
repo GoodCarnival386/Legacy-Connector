@@ -346,7 +346,11 @@ public final class Render1144 {
         Render1165.pushMatrix();
         try {
             Render1165.multMatrix(pose.last().pose());
-            WorldGl1144.run(() -> old.renderByItem(stack));
+            Runnable draw = () -> WorldGl1144.run(() -> old.renderByItem(stack));
+            // 1.14 lit slots from other directions, and the mod draws under its own matrices
+            if (context == net.minecraft.world.item.ItemDisplayContext.GUI && buffers instanceof MultiBufferSource.BufferSource batch) {
+                org.kylebeep.legacyconnector.v1_7_10.client.SlotLight.withOldShaderLights(() -> flush(batch), draw);
+            } else draw.run();
         } catch (RuntimeException | LinkageError e) {
             if (FAILED.add(renderer.getClass().getName())) LOG.error("1.14.4 item renderer {} failed (logged once)", renderer.getClass().getName(), e);
         } finally {

@@ -107,9 +107,9 @@ public final class AccessorCasts {
 
     private static Method method(Class<?> c, String name, Class<?>[] params) {
         try {
-            Method m = c.getMethod(name, params);
+            Method m = org.kylebeep.legacyconnector.util.Declared.publicMethod(c, name, params);
             return Modifier.isStatic(m.getModifiers()) ? null : m;
-        } catch (NoSuchMethodException e) {
+        } catch (NoSuchMethodException | LinkageError e) {
             return null;
         }
     }

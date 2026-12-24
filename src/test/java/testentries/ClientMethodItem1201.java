@@ -20,6 +20,10 @@ public class ClientMethodItem1201 extends Item {
         return null;
     }
 
+    public boolean isDamageable(ItemStack stack) {
+        return false;
+    }
+
     public Set<ToolType1165> getToolTypes(ItemStack stack) {
         return Set.of(ToolType1165.PICKAXE);
     }

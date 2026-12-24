@@ -40,7 +40,7 @@ public final class ChatHud1182 {
     }
 
     public static void enqueueMessage(ChatComponent chat, Component message) {
-        chat.addMessage(message);
+        if (!org.kylebeep.legacyconnector.v1_18_2.client.StandardChatListener1182.adding(message)) chat.addMessage(message);
     }
 
     public static void scrollChat(ChatComponent chat, double amount) {

@@ -24,24 +24,27 @@ final class LevelEvents1201Pass implements Opcodes {
 
     private LevelEvents1201Pass() {}
 
-    /** Rewrites the calls and overrides of {@code node}; answers how many. {@code before120}: the mod's version is 1.19.2 or older. */
-    static int apply(ClassNode node, Mc1201Hierarchy hierarchy, boolean before120) {
+    /**
+     * Rewrites the calls and overrides of {@code node}; answers how many. {@code era}: 0 for 1.20.1, 1 for 1.16.5 to 1.19.2, 2 for
+     * 1.15.2 and older.
+     */
+    static int apply(ClassNode node, Mc1201Hierarchy hierarchy, int era) {
         int changes = 0;
         for (MethodNode m : node.methods) {
             if (m.instructions == null || m.instructions.size() == 0) continue;
             for (AbstractInsnNode in : m.instructions.toArray()) {
                 if (!(in instanceof MethodInsnNode call) || !isLevelEvent(call.name, call.desc) || !isLevel(call.owner, hierarchy)) continue;
                 if (call.getOpcode() == INVOKESPECIAL) {
-                    superCall(m, call, before120);
+                    superCall(m, call, era);
                 } else {
-                    m.instructions.insertBefore(call, flag(before120));
-                    m.instructions.set(call, new MethodInsnNode(INVOKESTATIC, HELPER, "levelEvent", "(L" + ACCESSOR + ";" + call.desc.substring(1).replace(")V", "Z)V"), false));
+                    m.instructions.insertBefore(call, flag(era));
+                    m.instructions.set(call, new MethodInsnNode(INVOKESTATIC, HELPER, "levelEvent", "(L" + ACCESSOR + ";" + call.desc.substring(1).replace(")V", "I)V"), false));
                     m.maxStack++;
                 }
                 changes++;
             }
             if ((m.access & (ACC_STATIC | ACC_ABSTRACT)) == 0 && isLevelEvent(m.name, m.desc) && isLevel(node.name, hierarchy)) {
-                override(m, before120);
+                override(m, era);
                 changes++;
             }
         }
@@ -57,7 +60,7 @@ final class LevelEvents1201Pass implements Opcodes {
     }
 
     /** {@code super.levelEvent(...)}: the arguments become the game's, the call stays. */
-    private static void superCall(MethodNode m, MethodInsnNode call, boolean before120) {
+    private static void superCall(MethodNode m, MethodInsnNode call, int era) {
         int data = m.maxLocals, pos = data + 1, type = data + 2;
         m.maxLocals += 3;
         InsnList l = new InsnList();
@@ -67,8 +70,8 @@ final class LevelEvents1201Pass implements Opcodes {
         l.add(new VarInsnNode(ALOAD, 0));
         l.add(new VarInsnNode(ILOAD, type));
         l.add(new VarInsnNode(ILOAD, data));
-        l.add(flag(before120));
-        l.add(new MethodInsnNode(INVOKESTATIC, HELPER, "gameType", "(L" + ACCESSOR + ";IIZ)I", false));
+        l.add(flag(era));
+        l.add(new MethodInsnNode(INVOKESTATIC, HELPER, "gameType", "(L" + ACCESSOR + ";III)I", false));
         l.add(new VarInsnNode(ALOAD, pos));
         l.add(new VarInsnNode(ALOAD, 0));
         l.add(new VarInsnNode(ILOAD, type));
@@ -79,24 +82,24 @@ final class LevelEvents1201Pass implements Opcodes {
     }
 
     /** The head of a mod's override: number and data as the mod's version had them. */
-    private static void override(MethodNode m, boolean before120) {
+    private static void override(MethodNode m, int era) {
         int type = m.desc.equals(PLAIN) ? 1 : 2, data = type + 2;
         InsnList l = new InsnList();
         l.add(new VarInsnNode(ALOAD, 0));
         l.add(new VarInsnNode(ILOAD, type));
         l.add(new VarInsnNode(ILOAD, data));
-        l.add(flag(before120));
-        l.add(new MethodInsnNode(INVOKESTATIC, HELPER, "modData", "(L" + ACCESSOR + ";IIZ)I", false));
+        l.add(flag(era));
+        l.add(new MethodInsnNode(INVOKESTATIC, HELPER, "modData", "(L" + ACCESSOR + ";III)I", false));
         l.add(new VarInsnNode(ISTORE, data));
         l.add(new VarInsnNode(ILOAD, type));
-        l.add(flag(before120));
-        l.add(new MethodInsnNode(INVOKESTATIC, HELPER, "modType", "(IZ)I", false));
+        l.add(flag(era));
+        l.add(new MethodInsnNode(INVOKESTATIC, HELPER, "modType", "(II)I", false));
         l.add(new VarInsnNode(ISTORE, type));
         m.instructions.insert(l);
         m.maxStack = Math.max(m.maxStack, 4);
     }
 
-    private static InsnNode flag(boolean value) {
-        return new InsnNode(value ? ICONST_1 : ICONST_0);
+    private static InsnNode flag(int value) {
+        return new InsnNode(ICONST_0 + value);
     }
 }

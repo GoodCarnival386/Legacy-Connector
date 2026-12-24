@@ -16,7 +16,8 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 
-/** 1.19.2's choice of a sign's material in {@code render}, with the block entity; a hook's answer is what 1.21.1's {@code renderSign} draws. */
+/** 1.19.2's choice of a sign's material in {@code render}, with the block entity; a hook's answer is what 1.21.1's {@code renderSign} draws,
+ * and one that cancels draws no sign. (The cancelled 1.19.2 method left its pose pushed; that is not brought back.) */
 @Mixin(value = SignRenderer.class, priority = 100)
 public abstract class SignRendererMaterialLegacy1192Mixin {
     private static final String LC$RENDER =
@@ -37,6 +38,7 @@ public abstract class SignRendererMaterialLegacy1192Mixin {
             return;
         }
         lc$signMaterial(sign, partialTick, pose, buffers, light, overlay);
+        if (this.legacyconnector$material == null) return;
         try {
             original.call(sign, partialTick, pose, buffers, light, overlay);
         } finally {

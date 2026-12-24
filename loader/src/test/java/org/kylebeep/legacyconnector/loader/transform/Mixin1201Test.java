@@ -428,7 +428,12 @@ class Mixin1201Test implements Opcodes {
         use.visitInsn(ARETURN);
         use.visitMaxs(2, 2);
         caller.methods.add(use);
+        MethodNode typed = new MethodNode(ACC_PUBLIC | ACC_STATIC, "typed", "(Lbase/RecipeManagerAccessor;)V", null, null);
+        typed.visitInsn(RETURN);
+        typed.visitMaxs(0, 1);
+        caller.methods.add(typed);
         Mixin1201.Stats st = new Mixin1201.Stats();
+        assertTrue(info.accessorsGone, "the peer's interface held nothing else: it leaves its config");
 
         Forge1201Transformer.peerStandIns(List.of(caller), Set.of("addon/Stove"), Map.of(info.name, info), st);
         Mixin1201.redirectStandIns(List.of(caller), st);
@@ -437,6 +442,7 @@ class Mixin1201Test implements Opcodes {
             assertFalse(in instanceof org.objectweb.asm.tree.TypeInsnNode, "the cast to the peer's stood-in interface goes");
             assertFalse(in instanceof org.objectweb.asm.tree.MethodInsnNode mi && mi.owner.equals("base/RecipeManagerAccessor"), "no call of the removed invoker is left");
         }
+        assertEquals("(Ljava/lang/Object;)V", typed.desc, "the verifier would load the interface Mixin refuses");
         MethodNode bridge = caller.methods.stream().filter(m -> m.name.startsWith("lc$invoker$")).findFirst().orElseThrow();
         boolean helper = false;
         for (var in : bridge.instructions) {

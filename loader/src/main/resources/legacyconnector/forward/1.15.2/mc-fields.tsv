@@ -711,3 +711,8 @@ net/minecraft/world/level/levelgen/structure/StructureFeatureIO	WOODLAND_MANSION
 net/minecraft/world/level/levelgen/structure/StructureFeatureIO	BURIED_TREASURE	Lorg/kylebeep/legacyconnector/v1_17_1/world/structure/StructureFeature1171;	-	none-name	org/kylebeep/legacyconnector/v1_15_2/migrate/Worldgen1152.savedStructure
 net/minecraft/world/level/levelgen/structure/StructureFeatureIO	SHIPWRECK	Lorg/kylebeep/legacyconnector/v1_17_1/world/structure/StructureFeature1171;	-	none-name	org/kylebeep/legacyconnector/v1_15_2/migrate/Worldgen1152.savedStructure
 net/minecraft/world/level/levelgen/structure/StructureFeatureIO	VILLAGE	Lorg/kylebeep/legacyconnector/v1_17_1/world/structure/StructureFeature1171;	-	none-name	org/kylebeep/legacyconnector/v1_15_2/migrate/Worldgen1152.savedStructure
+# how often the tags were loaded: the counter that Forge's getGeneration() reads, looked up by name (1.14 and 1.15)
+net/minecraft/tags/BlockTags	resetCount	I	-	none	org/kylebeep/legacyconnector/v1_15_2/migrate/Members1152.tagGeneration
+net/minecraft/tags/ItemTags	resetCount	I	-	none	org/kylebeep/legacyconnector/v1_15_2/migrate/Members1152.tagGeneration
+net/minecraft/tags/FluidTags	resetCount	I	-	none	org/kylebeep/legacyconnector/v1_15_2/migrate/Members1152.tagGeneration
+net/minecraft/tags/EntityTypeTags	resetCount	I	-	none	org/kylebeep/legacyconnector/v1_15_2/migrate/Members1152.tagGeneration

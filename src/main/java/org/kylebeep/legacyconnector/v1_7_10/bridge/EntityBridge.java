@@ -117,6 +117,41 @@ public final class EntityBridge {
     private static final ThreadLocal<java.util.Set<net.minecraft.world.entity.Entity>> CREATING =
             ThreadLocal.withInitial(() -> java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>()));
 
+    /** The mod classes among the views of entities that host nothing (see {@link #wanted}). */
+    private static final org.kylebeep.legacyconnector.core.EntityViewSearch.OwnViews OWN_VIEWS = new org.kylebeep.legacyconnector.core.EntityViewSearch.OwnViews();
+
+    private static void record(net.minecraft.world.entity.Entity modern, Entity view) {
+        if (!(modern instanceof org.kylebeep.legacyconnector.v1_7_10.entity.LegacyHost)) OWN_VIEWS.note(view.getClass());
+        VIEWS.put(modern, view);
+    }
+
+    /** Hosts and views for {@link org.kylebeep.legacyconnector.core.EntityViewSearch}. */
+    public static final org.kylebeep.legacyconnector.core.EntityViewSearch.Views<net.minecraft.world.entity.Entity, Entity> SEARCH =
+            new org.kylebeep.legacyconnector.core.EntityViewSearch.Views<>() {
+                @Override
+                public Entity hosted(net.minecraft.world.entity.Entity modern) {
+                    return modern instanceof org.kylebeep.legacyconnector.v1_7_10.entity.LegacyHost h ? h.mcc$legacy() : null;
+                }
+
+                @Override
+                public Entity view(net.minecraft.world.entity.Entity modern) {
+                    return wrap(modern);
+                }
+            };
+
+    /** Which entities that host nothing can have a view of the legacy class {@code type}. */
+    public static org.kylebeep.legacyconnector.core.EntityViewSearch.Wanted wanted(Class<?> type) {
+        boolean player = legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer.class.isAssignableFrom(type);
+        // a swapped class is only known once its view is made: players always, other entities when a coremod swapped one
+        boolean hostsOnly = !player && !org.kylebeep.legacyconnector.core.swap.ClassSwaps.NON_PLAYER && OWN_VIEWS.none(type);
+        return new org.kylebeep.legacyconnector.core.EntityViewSearch.Wanted(player ? Player.class : modernBase(type), hostsOnly);
+    }
+
+    /** The modern class every entity has that is, or whose view is, of the legacy class {@code type} (living entities are hosted by mobs). */
+    public static Class<? extends net.minecraft.world.entity.Entity> modernBase(Class<?> type) {
+        return legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase.class.isAssignableFrom(type) ? LivingEntity.class : net.minecraft.world.entity.Entity.class;
+    }
+
     public static Entity wrap(net.minecraft.world.entity.Entity modern) {
         if (modern == null) return null;
         if (modern instanceof org.kylebeep.legacyconnector.core.host.LegacyPartEntity part && part.legacy() instanceof Entity legacy) return legacy;
@@ -141,7 +176,7 @@ public final class EntityBridge {
         } finally {
             creating.remove(modern);
         }
-        VIEWS.put(modern, view);
+        record(modern, view);
         remember(modern, view);
         // Legacy fired EntityConstructing for every entity; mods attach attributes and extended properties here.
         view.mcc$fireConstructing();
@@ -209,7 +244,7 @@ public final class EntityBridge {
     /** Registers an existing legacy object as the view of a freshly created modern entity. */
     public static void bind(Entity legacy, net.minecraft.world.entity.Entity modern) {
         legacy.mcc$entity = modern;
-        VIEWS.put(modern, legacy);
+        record(modern, legacy);
         remember(modern, legacy);
     }
 
@@ -243,7 +278,7 @@ public final class EntityBridge {
             }
             entity.mcc$hosted(host.mcc$self());
         }
-        VIEWS.put(entity.mcc$entity, entity);
+        record(entity.mcc$entity, entity);
         remember(entity.mcc$entity, entity);
         org.kylebeep.legacyconnector.core.EntityKinds.spawning(entity.mcc$entity);
         // 1.7.10 added a dead entity and dropped it on the next tick; the modern level refuses it (and logs every attempt).

@@ -217,10 +217,11 @@ public final class ClientEvents1122 {
 
     // ---------------------------------------------------------------- HUD
 
-    private static boolean wantsHud() {
+    /** Whether a mod listens to this phase of the HUD's events: most listen to one, and each of the game's layers asks for both. */
+    private static boolean wantsHud(Class<? extends RenderGameOverlayEvent> phase) {
         // 1.12's renderGameOverlay (and its events) was skipped while the HUD is hidden (F1)
         if (Minecraft.getInstance().options.hideGui && Minecraft.getInstance().screen == null) return false;
-        return wants(RenderGameOverlayEvent.Pre.class) || wants(RenderGameOverlayEvent.Post.class);
+        return wants(phase);
     }
 
     private static RenderGameOverlayEvent root(float partial) {
@@ -251,7 +252,7 @@ public final class ClientEvents1122 {
     private static void onHudPre(net.neoforged.neoforge.client.event.RenderGuiEvent.Pre e) {
         GuiIngameForge.left_height = 39;
         GuiIngameForge.right_height = 39;
-        if (!wantsHud()) return;
+        if (!wantsHud(RenderGameOverlayEvent.Pre.class)) return;
         RenderContext.beginGui(e.getGuiGraphics());
         try {
             if (post(new RenderGameOverlayEvent.Pre(root(e.getPartialTick().getGameTimeDeltaPartialTick(false)), ElementType.ALL), "HUD")) e.setCanceled(true);
@@ -280,7 +281,7 @@ public final class ClientEvents1122 {
                 }
                 if (!cancelled) drawText(graphics, left, right);
             }
-            if (wantsHud()) {
+            if (wantsHud(RenderGameOverlayEvent.Post.class)) {
                 RenderContext.beginGui(graphics);
                 try {
                     // GuiIngameForge.renderHUDText ended with post(TEXT) after the text lines; HUD overlays that draw below the hotbar
@@ -372,7 +373,7 @@ public final class ClientEvents1122 {
             e.setCanceled(true);
             return;
         }
-        if (!wantsHud() || !drawnForMode(type)) return;
+        if (!wantsHud(RenderGameOverlayEvent.Pre.class) || !drawnForMode(type)) return;
         RenderContext.beginGui(e.getGuiGraphics());
         try {
             bindIcons(e.getName());
@@ -386,7 +387,7 @@ public final class ClientEvents1122 {
         ElementType type = LAYERS.get(e.getName());
         if (type == null) return;
         countRow(type);
-        if (!wantsHud() || !drawnForMode(type)) return;
+        if (!wantsHud(RenderGameOverlayEvent.Post.class) || !drawnForMode(type)) return;
         RenderContext.beginGui(e.getGuiGraphics());
         try {
             if (type != ElementType.EXPERIENCE) bindIcons(e.getName()); // the level number left the font bound
@@ -494,9 +495,10 @@ public final class ClientEvents1122 {
                     post(new RenderWorldLastEvent(legacyconnector.v1_12_2.net.minecraft.client.Minecraft.mcc$get$renderGlobal(legacyMc()), partial), "RenderWorldLastEvent");
                 } finally {
                     RenderShift1122.worldLast = false;
-                    RenderContext.end();
-                    buffers.endBatch();
                 }
+            }, () -> {
+                RenderContext.end();
+                buffers.endBatch();
             });
         } finally {
             setCamera(cam);

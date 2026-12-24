@@ -1,5 +1,6 @@
 package org.kylebeep.legacyconnector.loader.transform.mixin1201;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import org.kylebeep.legacyconnector.loader.transform.NativeClasses1201;
@@ -36,11 +37,15 @@ public final class UnreadArguments1201 implements Opcodes {
             if (inject == null || InjectorCopy.value(inject, "locals") != null || annotated(m.visibleParameterAnnotations) || annotated(m.invisibleParameterAnnotations)) continue;
             Type[] args = Type.getArgumentTypes(m.desc);
             if (args.length < 2 || !args[args.length - 1].getDescriptor().startsWith(CALLBACK)) continue;
-            if (!misfits(InjectorCopy.selectors(inject), args, host)) continue;
+            List<Object> fitted = misfits(InjectorCopy.selectors(inject), args, host);
+            if (fitted == null) continue;
             int first = (m.access & ACC_STATIC) != 0 ? 0 : 1, callback = first;
             for (int i = 0; i < args.length - 1; i++) callback += args[i].getSize();
             if (reads(m, first, callback)) continue;
             drop(m, first, callback, args[args.length - 1]);
+            InjectorCopy.remove(inject, "method");
+            inject.values.add("method");
+            inject.values.add(fitted);
             changed++;
         }
         return changed;
@@ -50,22 +55,29 @@ public final class UnreadArguments1201 implements Opcodes {
         return parameters != null && Arrays.stream(parameters).anyMatch(p -> p != null && !p.isEmpty());
     }
 
-    /** Every selected method is in the native class, none with the arguments the handler takes. */
-    private static boolean misfits(List<String> selectors, Type[] args, NativeClasses1201.Info host) {
-        if (selectors.isEmpty()) return false;
+    /**
+     * The selectors with the native methods' descriptors, when each names exactly one native method and none has the arguments the handler takes; else null.
+     * Of several methods with the name nothing says which one the hook is for.
+     */
+    private static List<Object> misfits(List<String> selectors, Type[] args, NativeClasses1201.Info host) {
+        if (selectors.isEmpty()) return null;
+        List<Object> out = new ArrayList<>();
         for (String selector : selectors) {
             String name = selector.indexOf('(') < 0 ? selector : selector.substring(0, selector.indexOf('('));
-            name = name.substring(name.indexOf(';') + 1);   // an owner may stand in front
-            boolean there = false;
+            String owner = name.substring(0, name.indexOf(';') + 1);
+            name = name.substring(owner.length());
+            String only = null;
             for (String method : host.methods()) {
                 if (!method.startsWith(name + "(")) continue;
-                there = true;
-                Type[] now = Type.getArgumentTypes(method.substring(name.length()));
-                if (now.length >= args.length - 1 && Arrays.equals(now, 0, args.length - 1, args, 0, args.length - 1)) return false;
+                if (only != null) return null;
+                only = method;
+                // Mixin takes the callback alone or all the arguments: a method that gained some at the end fits no more than one with others
+                if (Arrays.equals(Type.getArgumentTypes(method.substring(name.length())), Arrays.copyOf(args, args.length - 1))) return null;
             }
-            if (!there) return false;
+            if (only == null) return null;
+            out.add(owner + only);
         }
-        return true;
+        return out;
     }
 
     /** The handler touches a slot of an argument, or holds a full frame, which names their types. */

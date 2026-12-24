@@ -1,5 +1,6 @@
 package org.kylebeep.legacyconnector.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.sugar.Local;
 import java.util.List;
 import net.minecraft.client.Minecraft;
@@ -25,12 +26,20 @@ public abstract class DownloadedPackSourceLegacy1192Mixin {
     @Shadow
     private PackSource packType;
 
-    @Inject(method = "startReload", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Minecraft;reloadResourcePacks()Ljava/util/concurrent/CompletableFuture;"))
-    private void legacyconnector$setServerPack(CallbackInfo ci, @Local(ordinal = 0) List<PackReloadConfig.IdAndPath> paths, @Local(ordinal = 1) List<Pack> packs) {
+    /** Before the packs become the source of the reload, so that a hook can refuse one; null when the game itself could not read them. */
+    @ModifyReturnValue(method = "loadRequestedPacks", at = @At("RETURN"), require = 0)
+    private List<Pack> legacyconnector$setServerPack(List<Pack> packs, @Local(argsOnly = true) List<PackReloadConfig.IdAndPath> paths) {
+        if (packs == null) return null;
         // the class must be prepared before the question is final
         ProbeClientGaps1192.clientPackSource(this.minecraft);
         if (LegacyHookTargets.hooked("net/minecraft/client/resources/ClientPackSource", "setServerPack",
                 "(Ljava/io/File;Lnet/minecraft/server/packs/repository/PackSource;)Ljava/util/concurrent/CompletableFuture;"))
-            ServerPack1192.use(this.minecraft, paths, packs, this.packType);
+            return ServerPack1192.use(this.minecraft, paths, packs, this.packType);
+        return packs;
+    }
+
+    @Inject(method = {"onReloadSuccess", "onRecoveryFailure"}, at = @At("RETURN"), require = 0)
+    private void legacyconnector$reloaded(CallbackInfo ci) {
+        ServerPack1192.reloaded();
     }
 }

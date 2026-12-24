@@ -117,6 +117,7 @@ public class LegacyEntityRenderer extends EntityRenderer<Entity> {
             int overlay = entity instanceof LivingEntity l && renderer instanceof legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RendererLivingEntity
                     ? LivingEntityRenderer.getOverlayCoords(l, 0.0F) : OverlayTexture.NO_OVERLAY;
             RenderContext.beginWorld(pose, buffers, light, overlay);
+            RenderContext.startCulled(); // a living entity's renderer switches it off
             pose.pushPose();
             // 1.7.10 drew entities inside RenderGlobal.renderEntities' pass 0: MinecraftForgeClient.getRenderPass() answered 0
             int previousPass = legacyconnector.v1_7_10.net.minecraftforge.client.ForgeHooksClient.mcc$swapRenderPass(0);

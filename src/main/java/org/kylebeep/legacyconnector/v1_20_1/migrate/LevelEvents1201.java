@@ -32,56 +32,64 @@ import net.minecraft.world.level.gameevent.GameEvent;
  *   <li>1011 stops a record since 1.20; up to 1.19.2 it was the closing iron door;</li>
  *   <li>1005 to 1008, 1012 to 1014, 1036 and 1037 (doors, trapdoors, fence gates) are gone since 1.20, 1003 (thrown eye of ender) and 2005 (growth
  *       particles) since 1.21.1;</li>
+ *   <li>2005 drew the plain number of particles inside the block up to 1.15.2;</li>
+ *   <li>2006 (dragon fireball) always sounded up to 1.15.2, since 1.16.5 for data 1 only;</li>
  *   <li>1505 draws other growth particles in 1.21.1 (none at all over a block bone meal does not work on).</li>
  * </ul>
  * Mod code keeps its own numbers: the loader pass {@code LevelEvents1201Pass} sends every call through {@link #levelEvent} and translates back what the
- * game hands to a mod's own {@code levelEvent} override. The numbers the game no longer answers are sent unchanged and played by
- * {@link #play} on the client; the two whose number means something else now travel under a number of the layer ({@link #MOVED} + the old one).
+ * game hands to a mod's own {@code levelEvent} override. 1003 and 2005 are sent unchanged and played by {@link #play} on the client;
+ * those that mean something else now, or were silent for some of the versions, travel under a number of the layer ({@link #MOVED} + the old one).
+ *
+ * <p>{@code era} is the mod's version: 0 for 1.20.1, 1 for 1.16.5 to 1.19.2, 2 for 1.15.2 and older.
  */
 public final class LevelEvents1201 {
     /** Added to an old event number that 1.21.1 uses for something else; far from the game's numbers (at most four digits). */
     static final int MOVED = 0x4C430000;
-    private static final int PLAY_RECORD = 1010, STOP_RECORD = 1011, IRON_DOOR_CLOSE = 1011, BONE_MEAL = 1505;
+    private static final int PLAY_RECORD = 1010, STOP_RECORD = 1011, IRON_DOOR_CLOSE = 1011, BONE_MEAL = 1505, GROWTH = 2005, FIREBALL = 2006;
+    /** The door sounds of 1.19.2 and older. */
+    private static final java.util.Set<Integer> DOORS = java.util.Set.of(1005, 1006, 1007, 1008, IRON_DOOR_CLOSE, 1012, 1013, 1014, 1036, 1037);
 
     private LevelEvents1201() {}
 
-    /** A mod's {@code level.levelEvent(player, type, pos, data)}; {@code before120}: the mod was built for 1.19.2 or older. */
-    public static void levelEvent(LevelAccessor level, Player except, int type, BlockPos pos, int data, boolean before120) {
-        level.levelEvent(except, gameType(level, type, data, before120), pos, gameData(level, type, data));
+    /** A mod's {@code level.levelEvent(player, type, pos, data)}; {@code era}: the mod's version. */
+    public static void levelEvent(LevelAccessor level, Player except, int type, BlockPos pos, int data, int era) {
+        level.levelEvent(except, gameType(level, type, data, era), pos, gameData(level, type, data, era));
     }
 
     /** A mod's {@code level.levelEvent(type, pos, data)}. */
-    public static void levelEvent(LevelAccessor level, int type, BlockPos pos, int data, boolean before120) {
-        level.levelEvent(gameType(level, type, data, before120), pos, gameData(level, type, data));
+    public static void levelEvent(LevelAccessor level, int type, BlockPos pos, int data, int era) {
+        level.levelEvent(gameType(level, type, data, era), pos, gameData(level, type, data, era));
     }
 
     /** The number 1.21.1 or {@link #play} knows a mod's event by. */
-    public static int gameType(LevelAccessor level, int type, int data, boolean before120) {
-        return gameType(type, type != PLAY_RECORD || data < 0 || songOf(level, data) >= 0, before120);
+    public static int gameType(LevelAccessor level, int type, int data, int era) {
+        return gameType(type, type != PLAY_RECORD || data < 0 || songOf(level, data) >= 0, era);
     }
 
     /** {@code disc}: a played record's item is one. */
-    static int gameType(int type, boolean disc, boolean before120) {
-        if (type == PLAY_RECORD && before120 && !disc) return STOP_RECORD;
-        if (type == IRON_DOOR_CLOSE && before120 || type == BONE_MEAL) return MOVED + type;
+    static int gameType(int type, boolean disc, int era) {
+        if (type == PLAY_RECORD && era > 0 && !disc) return STOP_RECORD;
+        if (era > 0 && DOORS.contains(type) || type == BONE_MEAL || type == GROWTH && era == 2) return MOVED + type;
         return type;
     }
 
     /** The data 1.21.1 reads for a mod's event. A song no item plays was handed to the mod as a negative number ({@link #modData}). */
-    public static int gameData(LevelAccessor level, int type, int data) {
+    public static int gameData(LevelAccessor level, int type, int data, int era) {
+        if (type == FIREBALL && era == 2) return data < 0 ? data : 1; // below 0: 1.21.1's own mark of a silent one, handed on by a mod's level
         if (type != PLAY_RECORD) return data;
         return data < 0 ? -(data + 1) : songOf(level, data);
     }
 
     /** The number a mod's {@code levelEvent} override knows an event of the game by. */
-    public static int modType(int type, boolean before120) {
-        if (type == MOVED + IRON_DOOR_CLOSE || type == MOVED + BONE_MEAL) return type - MOVED;
-        return type == STOP_RECORD && before120 ? PLAY_RECORD : type;
+    public static int modType(int type, int era) {
+        // a number the mod's version has another meaning for (an older mod's door) stays as it is
+        if (type >= MOVED && gameType(type - MOVED, true, era) == type) return type - MOVED;
+        return type == STOP_RECORD && era > 0 ? PLAY_RECORD : type;
     }
 
     /** The data a mod's {@code levelEvent} override expects: for a record the item id of the disc, 0 to stop one up to 1.19.2. */
-    public static int modData(LevelAccessor level, int type, int data, boolean before120) {
-        if (type == STOP_RECORD && before120) return 0;
+    public static int modData(LevelAccessor level, int type, int data, int era) {
+        if (type == STOP_RECORD && era > 0 || type == FIREBALL && era == 2 && data > 0) return 0;
         if (type != PLAY_RECORD || data < 0) return data;
         Holder<JukeboxSong> song = songs(level).getHolder(data).orElse(null);
         if (song == null) return 0;
@@ -105,17 +113,18 @@ public final class LevelEvents1201 {
     public static void play(Level level, int type, BlockPos pos, int data) {
         switch (type) {
             case 1003 -> level.playLocalSound(pos, SoundEvents.ENDER_EYE_LAUNCH, SoundSource.NEUTRAL, 1.0F, 1.2F, false);
-            case 1005 -> door(level, pos, SoundEvents.IRON_DOOR_OPEN);
-            case 1006 -> door(level, pos, SoundEvents.WOODEN_DOOR_OPEN);
-            case 1007 -> door(level, pos, SoundEvents.WOODEN_TRAPDOOR_OPEN);
-            case 1008 -> door(level, pos, SoundEvents.FENCE_GATE_OPEN);
+            case MOVED + 1005 -> door(level, pos, SoundEvents.IRON_DOOR_OPEN);
+            case MOVED + 1006 -> door(level, pos, SoundEvents.WOODEN_DOOR_OPEN);
+            case MOVED + 1007 -> door(level, pos, SoundEvents.WOODEN_TRAPDOOR_OPEN);
+            case MOVED + 1008 -> door(level, pos, SoundEvents.FENCE_GATE_OPEN);
             case MOVED + IRON_DOOR_CLOSE -> door(level, pos, SoundEvents.IRON_DOOR_CLOSE);
-            case 1012 -> door(level, pos, SoundEvents.WOODEN_DOOR_CLOSE);
-            case 1013 -> door(level, pos, SoundEvents.WOODEN_TRAPDOOR_CLOSE);
-            case 1014 -> door(level, pos, SoundEvents.FENCE_GATE_CLOSE);
-            case 1036 -> door(level, pos, SoundEvents.IRON_TRAPDOOR_CLOSE);
-            case 1037 -> door(level, pos, SoundEvents.IRON_TRAPDOOR_OPEN);
-            case 2005 -> addGrowthParticles(level, pos, data);
+            case MOVED + 1012 -> door(level, pos, SoundEvents.WOODEN_DOOR_CLOSE);
+            case MOVED + 1013 -> door(level, pos, SoundEvents.WOODEN_TRAPDOOR_CLOSE);
+            case MOVED + 1014 -> door(level, pos, SoundEvents.FENCE_GATE_CLOSE);
+            case MOVED + 1036 -> door(level, pos, SoundEvents.IRON_TRAPDOOR_CLOSE);
+            case MOVED + 1037 -> door(level, pos, SoundEvents.IRON_TRAPDOOR_OPEN);
+            case GROWTH -> addGrowthParticles(level, pos, data);
+            case MOVED + GROWTH -> addGrowthParticles1152(level, pos, data);
             case MOVED + BONE_MEAL -> {
                 addGrowthParticles(level, pos, data);
                 level.playLocalSound(pos, SoundEvents.BONE_MEAL_USE, SoundSource.BLOCKS, 1.0F, 1.0F, false);
@@ -160,6 +169,21 @@ public final class LevelEvents1201 {
             if (!level.getBlockState(BlockPos.containing(x, y, z).below()).isAir()) {
                 level.addParticle(ParticleTypes.HAPPY_VILLAGER, x, y, z, dx, dy, dz);
             }
+        }
+    }
+
+    /** 1.15.2's {@code BoneMealItem.addGrowthParticles} (the same in 1.14.4): {@code data} particles inside the block's shape, whatever the block. */
+    public static void addGrowthParticles1152(LevelAccessor level, BlockPos pos, int data) {
+        int count = data == 0 ? 15 : data;
+        BlockState state = level.getBlockState(pos);
+        if (state.isAir()) return;
+        RandomSource random = level.getRandom();
+        for (int i = 0; i < count; i++) {
+            double dx = random.nextGaussian() * 0.02;
+            double dy = random.nextGaussian() * 0.02;
+            double dz = random.nextGaussian() * 0.02;
+            level.addParticle(ParticleTypes.HAPPY_VILLAGER, pos.getX() + random.nextFloat(),
+                    pos.getY() + random.nextFloat() * state.getShape(level, pos).max(Direction.Axis.Y), pos.getZ() + random.nextFloat(), dx, dy, dz);
         }
     }
 

@@ -63,7 +63,7 @@ public final class Dispense164 {
         if (answer < 0) return stack.isEmpty() ? net.minecraft.world.item.ItemStack.EMPTY : usual.get();
         if (answer == 0) return new DefaultDispenseItemBehavior().dispense(source, stack);
         if (answer == 1) stack.shrink(1);
-        source.level().levelEvent(2000, pos, facing.get3DDataValue());
+        world.playAuxSFX(2000, pos.getX(), pos.getY(), pos.getZ(), facing.getStepX() + 1 + (facing.getStepZ() + 1) * 3);
         return stack;
     }
 }

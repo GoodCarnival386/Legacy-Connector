@@ -144,7 +144,7 @@ public class BlockRendererDispatcher {
         pose.pushPose();
         try {
             var modern = StatesBridge1122.toModern(state);
-            net.minecraft.client.Minecraft.getInstance().getBlockRenderer().renderSingleBlock(modern, pose, RenderContext.buffers(), RenderContext.vertexLight(),
+            net.minecraft.client.Minecraft.getInstance().getBlockRenderer().renderSingleBlock(modern, pose, RenderContext.legacyLitBuffers(), RenderContext.vertexLight(),
                     RenderContext.overlay());
         } catch (RuntimeException e) {
             org.kylebeep.legacyconnector.v1_12_2.client.RenderErrors1122.report("drawing a block", e);

@@ -273,6 +273,24 @@ public final class Models1144 {
         return owner.resolveTexture(name).texture().toString();
     }
 
+    /** Forge 28's {@code ModelLoaderRegistry2.FILESYSTEM_PATH_TO_RESLOC}: a texture named by the path of its file. */
+    private static final java.util.regex.Pattern FILE_PATH = java.util.regex.Pattern.compile(
+            "(?:.*[\\\\/]assets[\\\\/](?<namespace>[a-z_-]+)[\\\\/]textures[\\\\/])?(?<path>[a-z_\\\\/-]+)\\.png");
+
+    /**
+     * Forge 28's {@code ModelLoaderRegistry2.resolveTexture(texture, owner)}: no name is the white texture, a {@code #name} is the model's texture (asked
+     * with its {@code #}), a file path is the texture of that file, anything else the texture of that name.
+     */
+    public static ResourceLocation resolveTexture(String texture, IModelConfiguration1182 owner) {
+        if (texture == null) return ResourceLocation.parse("forge:white");
+        if (texture.startsWith("#")) return ResourceLocation.parse(resolveTexture(owner, texture));
+        java.util.regex.Matcher file = FILE_PATH.matcher(texture);
+        if (!file.matches()) return ResourceLocation.parse(texture);
+        String namespace = file.group("namespace");
+        String path = file.group("path").replace("\\", "/");
+        return namespace != null ? ResourceLocation.fromNamespaceAndPath(namespace, path) : ResourceLocation.parse(path);
+    }
+
     /** {@code owner.getCombinedState()}. */
     public static IModelState1144 getCombinedState(IModelConfiguration1182 owner) {
         return States1144.getState(owner.getCombinedTransform());

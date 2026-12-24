@@ -346,6 +346,7 @@ public final class Audit1201 {
         Map<String, ClassNode> nodes = new HashMap<>();
         Map<String, Integer> data = new HashMap<>();
         String mixinText = null;
+        List<byte[]> mixinConfigs = new ArrayList<>();
         try (ZipFile zip = new ZipFile(jar.toFile())) {
             for (var en = zip.entries(); en.hasMoreElements();) {
                 ZipEntry e = en.nextElement();
@@ -358,6 +359,11 @@ public final class Audit1201 {
                         nodes.put(n.name, n);
                     } catch (RuntimeException ignored) {
                         // unreadable class
+                    }
+                } else if (name.indexOf('/') < 0 && name.endsWith(".json")) {
+                    try (InputStream in = zip.getInputStream(e)) {
+                        byte[] text = in.readAllBytes();
+                        if (Forge1201Transformer.looksLikeMixinConfig(text)) mixinConfigs.add(text);
                     }
                 } else if (name.equals("META-INF/legacyconnector/mixin-dropped.txt")) {
                     try (InputStream in = zip.getInputStream(e)) {
@@ -384,7 +390,9 @@ public final class Audit1201 {
         for (ClassNode n : nodes.values()) h.add(n);
         Set<String> facades = new HashSet<>();
         if (live != null) for (String k : live.methodTier.keySet()) if (k.startsWith(FACADE)) facades.add(k.substring(0, k.indexOf('.')));
+        Set<String> unlisted = UnlistedMixins.of(mixinConfigs, nodes.values());
         for (ClassNode c : nodes.values()) {
+            if (unlisted.contains(c.name)) continue;   // never applied: its code does not run
             boolean hotClass = false;
             for (String s : HOT_SUPERS) if (h.isSubclassOf(c.name, s)) hotClass = true;
             for (MethodNode m : c.methods) {

@@ -43,6 +43,12 @@ public final class LegacyItemStackRenderer1122 extends BlockEntityWithoutLevelRe
         return true;
     }
 
+    /** 1.12's setupGuiTransform: lighting on for a gui3d model, off for others. A model that is only {@code builtin/entity} was gui3d. */
+    private static boolean gui3d(net.minecraft.world.item.ItemStack stack) {
+        var model = Minecraft.getInstance().getItemRenderer().getModel(stack, null, null, 0);
+        return !(model instanceof Models1122.ModernView) || model.isGui3d();
+    }
+
     private static final java.util.Map<Class<?>, java.util.Optional<java.lang.reflect.Method>> ITEM_RENDERERS = new java.util.concurrent.ConcurrentHashMap<>();
 
     /** The {@code renderItem(ItemStack, TransformType)} of a class implementing an interface called IItemRenderer, or null. */
@@ -84,8 +90,9 @@ public final class LegacyItemStackRenderer1122 extends BlockEntityWithoutLevelRe
             int light, int overlay) {
         ItemStack view = Stacks1122.fromModern(stack);
         if (view == null || view.isEmpty()) return;
+        boolean lit = context != ItemDisplayContext.GUI || gui3d(stack);
         RenderContext.beginWorld(pose, buffers, light, overlay);
-        Object slot = context == ItemDisplayContext.GUI ? RenderContext.beginSlotItem() : null;
+        Object slot = context == ItemDisplayContext.GUI ? RenderContext.beginSlotItem(lit) : null;
         try {
             Tessellator.mcc$reset();
             // 1.12's RenderItem.renderItemModel enabled alpha blending (SRC_ALPHA, ONE_MINUS_SRC_ALPHA, alpha func 0.1) before it drew any item

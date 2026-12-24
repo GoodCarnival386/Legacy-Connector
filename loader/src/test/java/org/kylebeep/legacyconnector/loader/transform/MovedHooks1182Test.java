@@ -705,7 +705,8 @@ class MovedHooks1182Test implements Opcodes {
             MethodNode w = moved(n);
             assertEquals(placement + "addPieces(" + args + modern + ")Ljava/util/Optional;", value(where(w), "target"));
             assertTrue(w.desc.startsWith("(" + args + modern), w.desc);
-            assertEquals(injector.equals(WRAP) ? List.of("addPieces", "hook") : List.of("hook"), calls(w));
+            assertEquals(injector.equals(WRAP) ? List.of("modern", "valueOf", "valueOf", "valueOf", "call", "addPieces", "hook") : List.of("modern", "addPieces", "hook"), calls(w),
+                    "a structure with aliases, padding or liquids runs the game's own call, through the other mods' wrappers");
         }
     }
 

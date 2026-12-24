@@ -59,14 +59,12 @@ none duplicates FerriteCore or ModernFix (they work on modern block states, mode
 - `perf.sweepDeadViews` (on): the 1.7.10 `NetworkManager` of a connection (holding its packet listener, player and on the client the
   level) is swept two sweeps after its channel closed; the modern container view of a legacy inventory once its block entity is
   removed or unloaded; the 1.12.2 view of a game block entity likewise.
-- `perf.weakStackViews1122` (off): 1.12.2 keeps one live view per modern item stack, and every stack it ever viewed stayed in
-  memory. With the switch on a view is held weakly unless it made capabilities (their providers may hold state that is not in the
-  tag) or its tag could not be written to the stack; tag changes still pending are held by the flush list, and a tag (or a part of
-  it) that a mod keeps without the stack holds the view, so a later change is still read. That last case was the reason the switch
-  is off by default; it stays off until the 1.12.2 suites have run with it on. What the kept views cost, computed from the fields and
-  not measured: about 250 bytes for a stack without a tag, about 1 KB with a small one, never freed before the game ends; one new
-  stack per tick is 72,000 an hour, 20 to 70 MB. It costs memory and garbage collection, not lookups. "item stack views" in the
-  reports below is their number.
+- Item stack views of 1.12.2 (no switch; the former `perf.weakStackViews1122` is gone): the live view of a modern item stack and the capability
+  providers made for it are fields of that stack (`core/LegacyViewHolder`), as 1.20.1's providers are. They were map entries whose value
+  held the key, so every stack ever viewed stayed in memory with its tag until the game ended (computed from the fields: about 250 bytes without a
+  tag, 1 KB and more with one). View and stack are now collected together, and live as long as anybody holds one of them, as 1.12.2's one object did.
+- Legacy quads made for modern ones (1.12.2) are held softly, so those of an earlier resource reload go; the parsed model files of the
+  mods are dropped once the assets are generated.
 - `perf.releaseLoaderData` (on): the loader is an FML service whose classes live as long as the game. On a translation run it
   read the legacy hierarchy, method and field tables (about 3 MB of text per version, several times that as maps), MCP name tables
   and the class infos of every library class it linked against; they stayed for the whole session. They are dropped when
@@ -112,6 +110,11 @@ comparison comes from object layout, not from a Forge heap dump.
   button), a legacy command's `processCommand` and a teleporter's `placeInPortal`. There a read loads the chunk, as 1.7.10 did, so
   the player lands on the real ground (LOTR's map teleport, which reads `getTopSolidOrLiquidBlock` before it runs `/tp`; check:
   `tools/dev/server-scripts/scenarios/lotr-map-tp.js`). Tick code never gets the scope.
+- A legacy block write beside a chunk that is not loaded does not wait for it (`core/NeighbourUpdates`: 1.7.10, 1.12.2 and Beta worlds). The old
+  games loaded or generated the chunk of each neighbour they told about the change; the modern game waits on the server thread until the
+  generation threads are done with it (14.4 s for one fence while other terrain was generated, 12 ms now; more than a minute in a pack). The block
+  is placed at once; the neighbour update of a block in an unloaded chunk is made when that chunk is loaded (kept over a save). The write no
+  longer loads the chunk beside it. A write into a chunk that is itself not loaded still loads it. Client scenario: `edge-writes`.
 
 ## Chunk generation
 
@@ -211,8 +214,15 @@ three seconds behind, at most once a minute and eight times a game:
 - the share of the samples per mod ("by mod": the mod whose code was nearest to where the thread was; "no mod": only the game and the layer), and
   the leading methods of the mods, of the layer (shim and bridges) and of the game;
 - per level the entities, the block entities of ticking chunks, the loaded chunks and the most frequent entity types, then the number of legacy event
-  handlers and the heap in use, each with its value 30 s after the start of the session in brackets. A number that grows with the tick time names
+  handlers and the heap in use, each with its value 30 s after the start of the session in brackets. "K in chunks that do not tick them" are entities
+  that only stand in loaded chunks at the edge: they cost no entity tick. A number that grows with the tick time names
   what to look at. Handlers of mods for 1.14.4 and newer sit on NeoForge's own bus and are not counted.
+
+- the memory (`core/HeapWatch`): the most the game may use, how much of it is in use, and how many full collections there were since the last report
+  and how long they took. In a full collection the whole game stands still. When they took more than 5% of the time (over the last two minutes, or since the last report)
+  the line ends in "The game has too little memory"; that sentence is also logged by itself, without a server that lags, at most every
+  15 minutes. No busy method names this case: the ticks are cheap and the server falls behind all the same. The last line of
+  `logs/legacyconnector-degraded.txt` and the summary of a bug report bundle have the same numbers for the whole game.
 
 The levels are counted once per session and once per report; while the server keeps up nothing is sampled.
 
@@ -221,6 +231,22 @@ the same counts, each with its number in the first period. The client scenarios 
 five back at the first place) and compare the last two with the second and third; compare the scenarios with each other: `slow659-fisk-rotp`,
 each mod alone (`slow659-fisk`, `slow659-rotp`), and `slow659-nospawn` without natural spawning. `slow659-all` and `slow659-tf2` need a jar that
 is not on Modrinth and run only on a machine that has it.
+
+## What a legacy search for entities and a legacy frame cost
+
+- **Searches by class** (`World.getEntitiesWithinAABB` and its relatives, 1.7.10 and 1.12.2 shims; `core/EntityViewSearch`): the level is asked for the
+  modern class that can hold what is wanted (living entities, items), and an entity that hosts no legacy one is only wrapped when its view can be of
+  the class. A search for a mod's own class among 400 other entities wraps none of them; before, each was looked up and tested.
+- **Entities out of view** (1.12.2, `client/EntityView1122`): legacy entities pass the game's view test unasked, because Sodium and Entity Culling add tests to
+  it that cut large models off. 1.12's own test (the render box, half a block larger; the renderer's `shouldRender`) is made first, so mobs behind the player are not drawn.
+- **`RenderWorldLastEvent`** (`client/WorldLastDepth`, `DepthStandIn`): the depth without the translucent blocks is only copied while a handler has drawn
+  something in the last 100 frames, and only put in place when one begins to draw. Handlers of 1.7.10 and 1.12.2 mods that draw nothing cost no copy (four
+  full-screen copies a frame before); those of 1.13.2 and 1.14.4 mods still cost them, since nothing tells when they begin.
+- **Held stacks, equipment and inventory slots** (1.12.2, `entity/LiveStacks1122`): a slot keeps the legacy stack it handed out while it holds the same modern
+  stack, across ticks; a second read converts, copies and compares nothing (the tag only when something was written to it: `NBTBase.mcc$writes`), and
+  client and server each have their own lock. Before, each read compared the tag and every tick made all stacks anew; in a profile of a client with TF2 Stuff (#659) that was 29% of the
+  render thread. 1.7.10 stacks are views of the modern stack kept per thread and never had this.
+- **HUD events** (1.12.2): `RenderGameOverlayEvent.Pre` and `.Post` are each built only when a mod listens to that one.
 
 ## World load
 

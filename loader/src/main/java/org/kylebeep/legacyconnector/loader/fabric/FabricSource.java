@@ -11,7 +11,9 @@ import org.kylebeep.legacyconnector.loader.LoaderFlags;
 public enum FabricSource {
     MC_1_20_1(LegacyVersion.V1_20_1, List.of("1.20.1", "1.20"), LoaderFlags.FABRIC1201),
     /** First tables only (docs/wiki/Fabric-1.19.2-Estimate.md); 1.19 and 1.19.1 use the same names but for a few of the chat's. */
-    MC_1_19_2(LegacyVersion.V1_19_2, List.of("1.19.2", "1.19.1", "1.19"), LoaderFlags.FABRIC1192);
+    MC_1_19_2(LegacyVersion.V1_19_2, List.of("1.19.2", "1.19.1", "1.19"), LoaderFlags.FABRIC1192),
+    /** First tables only (docs/wiki/Fabric-1.18.2.md); what 1.18.2 itself removed from 1.18 and 1.18.1 (block tags as objects, structure features) has no rows. */
+    MC_1_18_2(LegacyVersion.V1_18_2, List.of("1.18.2", "1.18.1", "1.18"), LoaderFlags.FABRIC1182);
 
     private static volatile Set<FabricSource> configured = EnumSet.noneOf(FabricSource.class);
 

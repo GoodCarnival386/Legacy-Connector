@@ -418,4 +418,89 @@ class LegacyBodies1182Test implements Opcodes {
         assertEquals(1, attack("Ljava/lang/Object;", false).repair.dropped, "Mixin refuses it without the mark");
         assertEquals(1, attack("Lnet/minecraft/world/item/ItemStack;", true).repair.dropped);
     }
+
+    private static final String WRAP_METHOD = "Lcom/llamalad7/mixinextras/injector/wrapmethod/WrapMethod;";
+
+    /** The dirt was drawn over a world only by the screens that called it themselves; 1.21.1's menu background is drawn over it on every screen. */
+    @Test
+    void theDirtBackgroundsHooksAskWhereItWasDrawn() {
+        String screen = "net/minecraft/client/gui/screens/Screen", now = "renderMenuBackground(" + GRAPHICS + ")V";
+        for (String arg : new String[] {"I", GRAPHICS}) {
+            ClassNode n = mixin(screen);
+            handler(n, "(" + arg + CI + ")V", INJECT, "renderDirtBackground(" + arg + ")V", at("HEAD", null));
+            MethodNode m = moved(n);
+            assertEquals(now, selector(m));
+            assertEquals("dirtDrawn", calls(m).get(0));
+
+            n = mixin(screen);
+            AnnotationNode a = new AnnotationNode(WRAP_METHOD);
+            a.values = new ArrayList<>(List.of("method", new ArrayList<Object>(List.of("renderDirtBackground"))));
+            handler(n, "(" + arg + OPERATION + ")V", INJECT, "renderDirtBackground", at("HEAD", null)).visibleAnnotations = new ArrayList<>(List.of(a));
+            m = moved(n);
+            assertEquals(now, selector(m));
+            assertEquals(List.of("dirtDrawn", "call"), calls(m).subList(0, 2), "elsewhere the game's own method runs alone");
+            assertTrue(calls(m).contains("hook"));
+
+            n = mixin(screen);
+            MethodNode own = handler(n, "(" + arg + ")V", INJECT, "x", at("HEAD", null));
+            own.name = "renderDirtBackground";
+            own.access = ACC_PUBLIC;
+            own.visibleAnnotations = null;
+            own.invisibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/Overwrite;")));
+            m = moved(n);
+            assertEquals(WRAP_METHOD, injector(m).desc, "an overwrite too");
+            assertEquals(now, selector(m));
+            assertEquals(List.of("dirtDrawn", "call"), calls(m).subList(0, 2));
+            assertTrue(calls(m).stream().anyMatch(c -> c.startsWith("legacyconnector$overwritten$")), calls(m).toString());
+        }
+    }
+
+    /** A hook that answers another level moves to a read whose value is the number's (GuiExperienceLevelLegacyMixin). */
+    @Test
+    void aRedirectOfTheLevelMovesWithItsRead() {
+        String level = "Lnet/minecraft/client/player/LocalPlayer;experienceLevel:I", player = "Lnet/minecraft/client/player/LocalPlayer;";
+        for (String graphics : new String[] {POSE, GRAPHICS}) {
+            ClassNode n = mixin("net/minecraft/client/gui/Gui");
+            MethodNode h = handler(n, "(" + player + ")I", REDIRECT, "renderExperienceBar(" + graphics + "I)V", at("FIELD", level));
+            h.instructions.clear();
+            h.instructions.add(new InsnNode(ICONST_0));
+            h.instructions.add(new InsnNode(IRETURN));
+            MethodNode m = moved(n);
+            assertEquals("lc$experienceLevel(" + graphics + "I)V", selector(m));
+            assertEquals(level, target(m));
+        }
+    }
+
+    /** The put-back start of handleBlockEntityData reads the type for the hooks' place only: a changed answer would do nothing, so it is reported as lost. */
+    @Test
+    void anAnswerTheGameDoesNotReadStaysReportedAsLost() {
+        String packet = "Lnet/minecraft/network/protocol/game/ClientboundBlockEntityDataPacket;", type = "Lnet/minecraft/world/level/block/entity/BlockEntityType;";
+        String method = "handleBlockEntityData(" + packet + ")V", call = packet + "getType()" + type;
+        ClassNode n = mixin("net/minecraft/client/multiplayer/ClientPacketListener");
+        handler(n, "(" + packet + CI + ")V", INJECT, method, at("INVOKE", call));
+        assertEquals("lc$blockEntityData(" + packet + ")V", selector(moved(n)));
+        for (String[] kind : new String[][] {{REDIRECT, "(" + packet + ")" + type}, {EXPRESSION, "(" + type + ")" + type}}) {
+            n = mixin("net/minecraft/client/multiplayer/ClientPacketListener");
+            handler(n, kind[1], kind[0], method, at("INVOKE", call));
+            // left where 1.21.1 has no such call in the method: the runtime names it as not applied
+            assertEquals(method, selector(moved(n)), kind[0]);
+        }
+    }
+
+    /** 1.17.1 split the mouse's 8 s^3 into two locals: the fourth double is the finished factor up to 1.16.5 and s^3 after. */
+    @Test
+    void theMousesFactorIsTheVersionsOwn() {
+        for (Object[] c : new Object[][] {{"1.16.5", 3, 3}, {"1.15.2", 3, 3}, {"1.17.1", 3, 2}, {"1.20.1", 3, 2}, {"1.20.1", 4, 3}, {"1.16.5", 2, 1}}) {
+            ClassNode n = mixin("net/minecraft/client/MouseHandler");
+            MethodNode h = handler(n, "(D)D", MODIFY_VARIABLE, "turnPlayer()V", at("STORE", null));
+            AnnotationNode a = injector(h);
+            a.values.add("ordinal");
+            a.values.add(c[1]);
+            Mixin1201.Stats st = new Mixin1201.Stats();
+            st.repair.source = (String) c[0];
+            Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.forSource((String) c[0]), st);
+            assertEquals(c[2], a.values.get(a.values.indexOf("ordinal") + 1), c[0] + " double " + c[1]);
+            assertEquals("turnPlayer(D)V", selector(h));
+        }
+    }
 }

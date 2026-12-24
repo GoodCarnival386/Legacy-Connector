@@ -138,9 +138,9 @@ public final class ReflectiveAdapters1201 {
         return MiscCompat.registerTrigger(trigger);
     }
 
-    /** {@code ThrowableItemProjectile.getItemRaw()}: the thrown stack, as 1.21.1's {@code getItem()} answers it. */
+    /** {@code ThrowableItemProjectile.getItemRaw()} ({@link ThrownItems1201#rawItem}). */
     public static net.minecraft.world.item.ItemStack throwableItemRaw(Object projectile) {
-        return ((net.minecraft.world.entity.projectile.ThrowableItemProjectile) projectile).getItem();
+        return ThrownItems1201.rawItem((net.minecraft.world.entity.projectile.ThrowableItemProjectile) projectile);
     }
 
     /** {@code chunkGenerator.codec()} as 1.20.1 and older answered it: a Codec (the receiver comes first, as Method.invoke hands it on). */

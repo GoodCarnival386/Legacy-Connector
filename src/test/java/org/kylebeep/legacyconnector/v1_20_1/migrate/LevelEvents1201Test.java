@@ -15,37 +15,37 @@ import org.kylebeep.legacyconnector.GameForTests;
 class LevelEvents1201Test {
     @Test
     void aRecordStopsAsInTheModsVersion() {
-        assertEquals(1010, LevelEvents1201.gameType(1010, true, true), "a disc plays");
-        assertEquals(1010, LevelEvents1201.gameType(1010, true, false));
-        assertEquals(1011, LevelEvents1201.gameType(1010, false, true), "up to 1.19.2 no disc stopped the record");
-        assertEquals(1010, LevelEvents1201.gameType(1010, false, false), "1.20.1 ignored an item that is no disc");
-        assertEquals(1011, LevelEvents1201.gameType(1011, true, false), "1.20.1 stopped a record with 1011");
+        assertEquals(1010, LevelEvents1201.gameType(1010, true, 1), "a disc plays");
+        assertEquals(1010, LevelEvents1201.gameType(1010, true, 0));
+        assertEquals(1011, LevelEvents1201.gameType(1010, false, 1), "up to 1.19.2 no disc stopped the record");
+        assertEquals(1010, LevelEvents1201.gameType(1010, false, 0), "1.20.1 ignored an item that is no disc");
+        assertEquals(1011, LevelEvents1201.gameType(1011, true, 0), "1.20.1 stopped a record with 1011");
     }
 
     @Test
     void theClosingIronDoorOfOlderModsIsNoStoppedRecord() {
-        int moved = LevelEvents1201.gameType(1011, true, true);
+        int moved = LevelEvents1201.gameType(1011, true, 1);
         assertEquals(LevelEvents1201.MOVED + 1011, moved);
-        assertEquals(1011, LevelEvents1201.modType(moved, true), "a mod's override sees its own number");
-        assertEquals(1010, LevelEvents1201.modType(1011, true), "the game stops a record: 1010 with no item up to 1.19.2");
-        assertEquals(0, LevelEvents1201.modData(null, 1011, 7, true));
-        assertEquals(1011, LevelEvents1201.modType(1011, false));
+        assertEquals(1011, LevelEvents1201.modType(moved, 1), "a mod's override sees its own number");
+        assertEquals(1010, LevelEvents1201.modType(1011, 1), "the game stops a record: 1010 with no item up to 1.19.2");
+        assertEquals(0, LevelEvents1201.modData(null, 1011, 7, 1));
+        assertEquals(1011, LevelEvents1201.modType(1011, 0));
     }
 
     @Test
     void everyOtherNumberComesBackAsItWas() {
         for (int type = 1000; type < 3100; type++) {
-            for (boolean before120 : new boolean[] {true, false}) {
-                assertEquals(type, LevelEvents1201.modType(LevelEvents1201.gameType(type, true, before120), before120), "event " + type);
-                if (type != 1010) assertEquals(5, LevelEvents1201.gameData(null, type, 5));
+            for (int era = 0; era < 3; era++) {
+                assertEquals(type, LevelEvents1201.modType(LevelEvents1201.gameType(type, true, era), era), "event " + type);
+                if (type != 1010 && type != 2006) assertEquals(5, LevelEvents1201.gameData(null, type, 5, era));
             }
         }
     }
 
     @Test
     void aSongWithoutADiscSurvivesAWrappingLevel() {
-        assertEquals(3, LevelEvents1201.gameData(null, 1010, -4), "modData hands song 3 on as -(3 + 1)");
-        assertEquals(-4, LevelEvents1201.modData(null, 1010, -4, false));
+        assertEquals(3, LevelEvents1201.gameData(null, 1010, -4, 0), "modData hands song 3 on as -(3 + 1)");
+        assertEquals(-4, LevelEvents1201.modData(null, 1010, -4, 0));
     }
 
     @Test
@@ -56,6 +56,43 @@ class LevelEvents1201Test {
         assertEquals(1 + 10, particles(Blocks.OAK_FENCE, 10), "takes no bone meal: 1.21.1 shows none");
         assertEquals(0, particles(Blocks.AIR, 10));
     }
+
+    /** 1.15.2's body: no wide form, no first particle at the block's middle. */
+    @Test
+    void theOldestParticlesStayInsideTheBlock() {
+        GameForTests.boot();
+        old = true;
+        try {
+            assertEquals(15, particles(Blocks.STONE, 0));
+            assertEquals(10, particles(Blocks.WATER, 10));
+            assertEquals(0, particles(Blocks.AIR, 10));
+        } finally {
+            old = false;
+        }
+        assertEquals(LevelEvents1201.MOVED + 2005, LevelEvents1201.gameType(2005, true, 2));
+        assertEquals(2005, LevelEvents1201.gameType(2005, true, 1));
+    }
+
+    /** 1.20.1's client did nothing for the doors' numbers; the older ones' come back as sounds. */
+    @Test
+    void doorsSoundForTheVersionsThatHadThem() {
+        for (int door : new int[] {1005, 1006, 1007, 1008, 1012, 1013, 1014, 1036, 1037}) {
+            assertEquals(door, LevelEvents1201.gameType(door, true, 0));
+            assertEquals(LevelEvents1201.MOVED + door, LevelEvents1201.gameType(door, true, 1));
+            LevelEvents1201.play(null, door, null, 0); // silent: a sound would ask the level
+        }
+        assertEquals(LevelEvents1201.MOVED + 1011, LevelEvents1201.modType(LevelEvents1201.MOVED + 1011, 0), "an older mod's door is no stopped record to a 1.20.1 mod");
+    }
+
+    @Test
+    void theOldFireballAlwaysSounds() {
+        assertEquals(1, LevelEvents1201.gameData(null, 2006, 0, 2), "1.15.2's own sent 0 and was heard");
+        assertEquals(0, LevelEvents1201.gameData(null, 2006, 0, 1));
+        assertEquals(0, LevelEvents1201.modData(null, 2006, 1, 2));
+        assertEquals(-1, LevelEvents1201.gameData(null, 2006, LevelEvents1201.modData(null, 2006, -1, 2), 2), "a silent one of 1.21.1 stays silent");
+    }
+
+    private static boolean old;
 
     private static int particles(Block block, int count) {
         int[] seen = new int[1];
@@ -69,7 +106,8 @@ class LevelEvents1201Test {
             }
             default -> throw new UnsupportedOperationException(m.toString());
         });
-        LevelEvents1201.addGrowthParticles(level, new BlockPos(3, 64, 5), count);
+        if (old) LevelEvents1201.addGrowthParticles1152(level, new BlockPos(3, 64, 5), count);
+        else LevelEvents1201.addGrowthParticles(level, new BlockPos(3, 64, 5), count);
         return seen[0];
     }
 }

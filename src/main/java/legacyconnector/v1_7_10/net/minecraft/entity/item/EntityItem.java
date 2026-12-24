@@ -256,7 +256,7 @@ public class EntityItem extends Entity {
      * item. A modern stack of 0 does not, so the entity keeps a copy of what it was for them.
      */
     public void mcc$pickedUp(net.minecraft.world.item.ItemStack original) {
-        if (!mcc$bare(mcc$item()) && mcc$item().getItem().isEmpty()) mcc$pickedUp = ItemStack.mcc$emptied(original);
+        if (!original.isEmpty() && !mcc$bare(mcc$item()) && mcc$item().getItem().isEmpty()) mcc$pickedUp = ItemStack.mcc$emptied(original);
     }
 
     public void setEntityItemStack(ItemStack stack) {
@@ -473,20 +473,25 @@ public class EntityItem extends Entity {
         if (event.getResult() != legacyconnector.v1_7_10.cpw.mods.fml.common.eventhandler.Event.Result.ALLOW && count > 0
                 && !player.inventory.addItemStackToInventory(stack)) return;
         mcc$pickedUp(before);
+        mcc$achievements(player, item);
+        legacyconnector.v1_7_10.cpw.mods.fml.common.FMLCommonHandler.instance().firePlayerItemPickupEvent(player, this);
+        if (taker != null) net.neoforged.neoforge.event.EventHooks.fireItemPickupPost(mcc$item(), taker, before);
+        world.playSoundAtEntity(player, "random.pop", 0.2F, ((rand.nextFloat() - rand.nextFloat()) * 0.7F + 1.0F) * 2.0F);
+        player.onItemPickup(this, count);
+        if (stack.mcc$count() <= 0) setDead();
+    }
+
+    /** The achievements of a pickup. */
+    public void mcc$achievements(EntityPlayer player, Item item) {
         if (item == Item.getItemFromBlock(Blocks.log)) player.triggerAchievement(AchievementList.mineWood);
         if (item == Item.getItemFromBlock(Blocks.log2)) player.triggerAchievement(AchievementList.mineWood);
         if (item == Items.leather) player.triggerAchievement(AchievementList.killCow);
         if (item == Items.diamond) player.triggerAchievement(AchievementList.diamonds);
         if (item == Items.blaze_rod) player.triggerAchievement(AchievementList.blazeRod);
         if (item == Items.diamond && getThrower() != null) {
-            var thrower = world.getPlayerEntityByName(getThrower());
+            var thrower = mcc$world().getPlayerEntityByName(getThrower());
             if (thrower != null && thrower != player) thrower.triggerAchievement(AchievementList.field_150966_x);
         }
-        legacyconnector.v1_7_10.cpw.mods.fml.common.FMLCommonHandler.instance().firePlayerItemPickupEvent(player, this);
-        if (taker != null) net.neoforged.neoforge.event.EventHooks.fireItemPickupPost(mcc$item(), taker, before);
-        world.playSoundAtEntity(player, "random.pop", 0.2F, ((rand.nextFloat() - rand.nextFloat()) * 0.7F + 1.0F) * 2.0F);
-        player.onItemPickup(this, count);
-        if (stack.mcc$count() <= 0) setDead();
     }
 
     @Override

@@ -201,14 +201,14 @@ public final class CraftingHelper {
         if (!active.add(owner)) return null;
         try {
             if (owner instanceof AbstractIngredient a) return a.toJson();
-            java.lang.reflect.Method m = owner.getClass().getMethod("toJson");
+            java.lang.reflect.Method m = org.kylebeep.legacyconnector.util.Declared.publicMethod(owner.getClass(), "toJson");
             if (m.getParameterCount() != 0 || !JsonElement.class.isAssignableFrom(m.getReturnType())) return null;
             return (JsonElement) m.invoke(owner);
         } catch (java.lang.reflect.InvocationTargetException e) {
             if (e.getCause() instanceof RuntimeException r) throw r;
             if (e.getCause() instanceof Error err) throw err;
             return null;
-        } catch (ReflectiveOperationException e) {
+        } catch (ReflectiveOperationException | LinkageError e) {
             return null;
         } finally {
             active.remove(owner);
@@ -226,9 +226,9 @@ public final class CraftingHelper {
         if (ingredient.getClass() == net.minecraft.world.item.crafting.Ingredient.class) return null;
         java.lang.reflect.Method m = SERIALIZER_GETTERS.computeIfAbsent(ingredient.getClass(), c -> {
             try {
-                java.lang.reflect.Method g = c.getMethod("getSerializer");
+                java.lang.reflect.Method g = org.kylebeep.legacyconnector.util.Declared.publicMethod(c, "getSerializer");
                 return IIngredientSerializer.class.isAssignableFrom(g.getReturnType()) ? java.util.Optional.of(g) : java.util.Optional.empty();
-            } catch (ReflectiveOperationException | RuntimeException e) {
+            } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
                 return java.util.Optional.empty();
             }
         }).orElse(null);
@@ -339,9 +339,9 @@ public final class CraftingHelper {
         @Override
         protected java.lang.reflect.Method computeValue(Class<?> type) {
             try {
-                java.lang.reflect.Method m = type.getMethod("getID");
+                java.lang.reflect.Method m = org.kylebeep.legacyconnector.util.Declared.publicMethod(type, "getID");
                 return ResourceLocation.class.isAssignableFrom(m.getReturnType()) ? m : null;
-            } catch (NoSuchMethodException e) {
+            } catch (NoSuchMethodException | LinkageError e) {
                 return null;
             }
         }

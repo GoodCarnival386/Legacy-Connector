@@ -45,10 +45,10 @@ class LevelEvents1201PassTest {
         return m;
     }
 
-    private static int apply(ClassNode node, boolean before120) {
+    private static int apply(ClassNode node, int era) {
         Mc1201Hierarchy h = new Mc1201Hierarchy();
         h.add(node);
-        return LevelEvents1201Pass.apply(node, h, before120);
+        return LevelEvents1201Pass.apply(node, h, era);
     }
 
     private static List<String> calls(MethodNode m) {
@@ -61,15 +61,15 @@ class LevelEvents1201PassTest {
 
     @Test
     void aCallOnAnyLevelGoesThroughTheRuntime() throws Exception {
-        for (boolean before120 : new boolean[] {true, false}) {
+        for (int era = 0; era < 3; era++) {
             ClassNode node = node("mod/Eye", "java/lang/Object");
             MethodNode m = handOn("send", Opcodes.INVOKEVIRTUAL, LEVEL);
             node.methods.add(m);
-            assertEquals(1, apply(node, before120));
+            assertEquals(1, apply(node, era));
             MethodInsnNode call = (MethodInsnNode) Arrays.stream(m.instructions.toArray()).filter(i -> i instanceof MethodInsnNode).findFirst().orElseThrow();
             assertEquals(Opcodes.INVOKESTATIC, call.getOpcode());
-            assertEquals("(Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/world/entity/player/Player;ILnet/minecraft/core/BlockPos;IZ)V", call.desc);
-            assertEquals(before120 ? Opcodes.ICONST_1 : Opcodes.ICONST_0, call.getPrevious().getOpcode());
+            assertEquals("(Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/world/entity/player/Player;ILnet/minecraft/core/BlockPos;II)V", call.desc);
+            assertEquals(Opcodes.ICONST_0 + era, call.getPrevious().getOpcode());
             verify(node, m);
         }
     }
@@ -79,7 +79,7 @@ class LevelEvents1201PassTest {
         ClassNode node = node("mod/WrappedLevel", LEVEL);
         MethodNode m = handOn("levelEvent", Opcodes.INVOKEVIRTUAL, LEVEL);
         node.methods.add(m);
-        assertEquals(2, apply(node, false));
+        assertEquals(2, apply(node, 0));
         assertEquals(List.of("modData", "modType", "levelEvent"), calls(m));
         verify(node, m);
     }
@@ -89,7 +89,7 @@ class LevelEvents1201PassTest {
         ClassNode node = node("mod/WrappedLevel", LEVEL);
         MethodNode m = handOn("levelEvent", Opcodes.INVOKESPECIAL, LEVEL);
         node.methods.add(m);
-        assertEquals(2, apply(node, true));
+        assertEquals(2, apply(node, 1));
         assertEquals(List.of("modData", "modType", "gameType", "gameData", "levelEvent"), calls(m));
         AbstractInsnNode last = m.instructions.getLast().getPrevious();
         assertEquals(Opcodes.INVOKESPECIAL, last.getOpcode());
@@ -101,7 +101,7 @@ class LevelEvents1201PassTest {
         ClassNode node = node("mod/Listener", "java/lang/Object");
         MethodNode m = handOn("levelEvent", Opcodes.INVOKEVIRTUAL, "net/minecraft/client/renderer/LevelRenderer");
         node.methods.add(m);
-        assertEquals(0, apply(node, true));
+        assertEquals(0, apply(node, 1));
         assertTrue(calls(m).equals(List.of("levelEvent")));
     }
 
@@ -127,5 +127,23 @@ class LevelEvents1201PassTest {
         assertEquals(List.of(helper + ".startPlaying(L" + jukebox + ";)V", helper + ".stopPlaying(L" + jukebox + ";)V", jukebox + ".popOutTheItem()V",
                 helper + ".addGrowthParticles" + growth),
                 Arrays.stream(m.instructions.toArray()).filter(i -> i instanceof MethodInsnNode).map(i -> (MethodInsnNode) i).map(i -> i.owner + "." + i.name + i.desc).toList());
+    }
+
+    /** 1.14.4 and 1.15.2 drew the plain number of growth particles; their direct call keeps that body. */
+    @Test
+    void theOldestGrowthCallHasItsOwnBody() {
+        for (String[] c : new String[][] {{"1.14.4", "addGrowthParticles1152"}, {"1.15.2", "addGrowthParticles1152"}, {"1.16.5", "addGrowthParticles"}}) {
+            ClassNode node = node("mod/Meal", "java/lang/Object");
+            MethodNode m = new MethodNode(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "run", "()V", null, null);
+            m.instructions.add(new InsnNode(Opcodes.ACONST_NULL));
+            m.instructions.add(new InsnNode(Opcodes.ACONST_NULL));
+            m.instructions.add(new InsnNode(Opcodes.ICONST_0));
+            m.instructions.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "net/minecraft/world/item/BoneMealItem", "addGrowthParticles",
+                    "(Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/core/BlockPos;I)V", false));
+            m.instructions.add(new InsnNode(Opcodes.RETURN));
+            node.methods.add(m);
+            Mc1201Migration.apply(node, new Mc1201Hierarchy().add(node), Mc1201Tables.forSource(c[0]));
+            assertEquals(List.of(c[1]), calls(m), c[0]);
+        }
     }
 }

@@ -99,7 +99,7 @@ public final class AnimalsB173 {
             var id=ResourceLocation.fromNamespaceAndPath(r.mod().modernId,path);if(BuiltInRegistries.ENTITY_TYPE.containsKey(id))continue;
             EntityType<LegacyB173Animal> type=EntityType.Builder.<LegacyB173Animal>of((t,l)->new LegacyB173Animal(t,l,null),category(c)).sized(.6F,1.8F).clientTrackingRange(10).build(id.toString());
             LegacyRegistrar.register(BuiltInRegistries.ENTITY_TYPE,id,type);BridgeB173.entityName(id,r.name());Info info=new Info(r,type);BY_CLASS.put(c,info);BY_TYPE.put(type,info);
-            LOG.info("Hosted original Beta animal {} as {} with its original renderer",c.getName(),id);
+            LOG.info("Hosted original Beta animal {} as {} with {}",c.getName(),id,RenderersB173.registered(c)?"its original renderer":"the renderer of its base-game class");
         }
     }
     public static MobCategory category(Class<?> type){

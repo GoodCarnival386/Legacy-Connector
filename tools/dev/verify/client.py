@@ -899,8 +899,10 @@ def run_group(scs, out_root):
         game_dir = os.path.join(CLIENT_DIR, scs[0].name)
         again = status == "FAIL" and re.search(r"the game (?:crashed|exited)", detail) and len(out) < fabric_drop.MAX_STARTS and time.time() - begin < fabric_drop.BUDGET
         crash = crash_report(game_dir) if again else None
-        found = fabric_drop.take_out(os.path.join(game_dir, "mods", "fabric-1.20.1"), os.path.join(game_dir, "taken-out"), os.path.join(game_dir, "taken-out", "taken-out.json"),
-                                     [fabric_drop.read(os.path.join(game_dir, "logs", "latest.log")), fabric_drop.read(crash) if crash else ""]) if again else {}
+        found = {}
+        for ver in sorted({v for v, _ in scs[0].mods if v.startswith("fabric-")}) if again else ():  # one folder per Minecraft version of the Fabric mods
+            found.update(fabric_drop.take_out(os.path.join(game_dir, "mods", ver), os.path.join(game_dir, "taken-out"), os.path.join(game_dir, "taken-out", "taken-out.json"),
+                                              [fabric_drop.read(os.path.join(game_dir, "logs", "latest.log")), fabric_drop.read(crash) if crash else ""]))
         sys.stdout.flush()
         out.update(found)
         if not found:

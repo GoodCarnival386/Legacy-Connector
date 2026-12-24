@@ -15,6 +15,7 @@ import net.minecraft.world.level.material.MapColor;
 import org.kylebeep.legacyconnector.v1_19_2.migrate.LegacyMaterial1192;
 import org.kylebeep.legacyconnector.v1_19_2.migrate.Materials1192;
 import org.kylebeep.legacyconnector.v1_20_1.migrate.OwnMethods1201;
+import org.kylebeep.legacyconnector.v1_20_1.migrate.SuperCalls;
 import org.slf4j.Logger;
 
 /** Forward stage A0 (1.15.2), blocks: members 1.16 moved from the block to its state or properties. */
@@ -24,11 +25,29 @@ public final class Blocks1152 {
     private Blocks1152() {}
 
     // 1.15's methods with a state answered from the fields of the block they were called on (Block.getDestroySpeed, getLightEmission, getMaterial ...
-    // read this.destroySpeed, this.lightEmission, this.material): a mod's ore asks its base ore with its own state
+    // read this.destroySpeed, this.lightEmission, this.material): a mod's ore asks its base ore with its own state. They were virtual, so the block's own
+    // override answers a call through a variable typed as a Minecraft block (find); a super call of that override (marked, SuperCalls) gets Block's body
+
+    private static final String STATE = "(Lnet/minecraft/world/level/block/state/BlockState;";
+    private static final String STATE_AT = STATE + "Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;";
 
     /** 1.15's {@code block.getMaterial(state)}: the block's material. */
     public static LegacyMaterial1192 getMaterial(Block block, BlockState state) {
-        return Materials1192.material(block);
+        MethodHandle own = SuperCalls.pending(block, "getMaterial" + STATE + ")Lorg/kylebeep/legacyconnector/v1_19_2/migrate/LegacyMaterial1192;") ? null
+                : find(block, "getMaterial", LegacyMaterial1192.class, BlockState.class);
+        if (own == null) return Materials1192.material(block);
+        try {
+            return (LegacyMaterial1192) own.invoke(state);
+        } catch (Throwable t) {
+            throw Blocks1152.<RuntimeException>sneaky(t);
+        }
+    }
+
+    /** The answer of the block's own override of a question about a state in a level, or null when it has none or this is that override's super call. */
+    private static Boolean overridden(Block block, String name, BlockState state, BlockGetter level, BlockPos pos) {
+        if (SuperCalls.pending(block, name + STATE_AT + ")Z")) return null;
+        MethodHandle own = find(block, name, boolean.class, BlockState.class, BlockGetter.class, BlockPos.class);
+        return own == null ? null : ask(own, state, level, pos);
     }
 
     /**
@@ -42,6 +61,7 @@ public final class Blocks1152 {
 
     /** {@code block.getDestroySpeed(state, level, pos)} (1.16: the state's, which holds the block's own answer). */
     public static float getDestroySpeed(Block block, BlockState state, BlockGetter level, BlockPos pos) {
+        if (SuperCalls.pending(block, "getDestroySpeed" + STATE_AT + ")F")) return block.defaultDestroyTime();
         if (state.getBlock() == block) return state.getDestroySpeed(level, pos);
         MethodHandle own = find(block, "getDestroySpeed", float.class, BlockState.class, BlockGetter.class, BlockPos.class);
         if (own == null) return block.defaultDestroyTime();
@@ -75,18 +95,39 @@ public final class Blocks1152 {
     // 1.15's own answers, for super calls of the overrides below (1.16 moved them into the block's properties)
 
     public static boolean isRedstoneConductor(Block block, BlockState state, BlockGetter level, BlockPos pos) {
+        Boolean own = overridden(block, "isRedstoneConductor", state, level, pos);
+        if (own != null) return own;
         return Materials1192.getMaterial(state).isSolidBlocking() && state.isCollisionShapeFullBlock(level, pos) && !state.isSignalSource();
     }
 
     public static boolean isSuffocating(Block block, BlockState state, BlockGetter level, BlockPos pos) {
+        Boolean own = overridden(block, "isSuffocating", state, level, pos);
+        if (own != null) return own;
         return Materials1192.material(block).blocksMotion() && state.isCollisionShapeFullBlock(level, pos);
     }
 
+    /** 1.15.2's body asks the state whether it suffocates, that is the state's own block (1.14.4 had one method, of that name, with {@link #isSuffocating}'s body). */
+    public static boolean isViewBlocking(Block block, BlockState state, BlockGetter level, BlockPos pos) {
+        Boolean own = overridden(block, "isViewBlocking", state, level, pos);
+        if (own != null) return own;
+        return isSuffocating(state.getBlock(), state, level, pos);
+    }
+
     public static boolean isValidSpawn(Block block, BlockState state, BlockGetter level, BlockPos pos, EntityType<?> type) {
+        if (!SuperCalls.pending(block, "isValidSpawn" + STATE_AT + "Lnet/minecraft/world/entity/EntityType;)Z")) {
+            MethodHandle own = find(block, "isValidSpawn", boolean.class, BlockState.class, BlockGetter.class, BlockPos.class, EntityType.class);
+            try {
+                if (own != null) return (boolean) own.invoke(state, level, pos, type);
+            } catch (Throwable t) {
+                throw Blocks1152.<RuntimeException>sneaky(t);
+            }
+        }
         return state.isFaceSturdy(level, pos, Direction.UP) && (state.getBlock() == block ? state : block.defaultBlockState()).lightEmission < 14;
     }
 
     public static int getLightEmission(Block block, BlockState state) {
+        // (the states' numbers may hold the override's answer already, overrides())
+        if (SuperCalls.pending(block, "getLightEmission" + STATE + ")I")) return block.properties().lightEmission.applyAsInt(block.defaultBlockState());
         if (state.getBlock() == block) return state.lightEmission;
         MethodHandle own = find(block, "getLightEmission", int.class, BlockState.class);
         if (own == null) return block.defaultBlockState().lightEmission;

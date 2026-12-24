@@ -15,6 +15,8 @@ public enum Flags implements Switch {
     ENTITY_SELF_TEST("legacyconnector.entitySelfTest", Type.FLAG, "false", Category.TEST, "Runs the headless server self tests (blocks, items, entities, dimensions, world generation, placement) after the server starts, and enables the per-level census."),
     /** Which self tests run (comma list of blocks, entities, dimensions, worldgen, villages, terrain, placement); unset runs them all. Blocks covers items and creative tabs. */
     SELF_TEST_PARTS("legacyconnector.selfTestParts", Type.STRING, "unset", Category.TEST, "Which self tests run (comma list of blocks, entities, dimensions, worldgen, villages, terrain, placement); unset runs them all. Blocks covers items and creative tabs."),
+    /** Block ids the block self test leaves out (comma list, e.g. a debug block that fills the heap in a large pack); unset tests them all. */
+    SELF_TEST_SKIP("legacyconnector.selfTestSkip", Type.STRING, "unset", Category.TEST, "Block ids the block self test leaves out (comma list, e.g. a debug block that fills the heap in a large pack); unset tests them all."),
     /** Any value: client smoke test on the title screen (missing textures and models per mod), then quits. */
     VILLAGE_TEST_ALWAYS("legacyconnector.villageTestAlways", Type.FLAG, "false", Category.TEST, "Runs the village self test even when no legacy mod registered a village creation handler (it is skipped then, with an all-zero summary)."),
     CLIENT_SELF_TEST("legacyconnector.clientSelfTest", Type.STRING, "unset", Category.TEST, "Any value: client smoke test on the title screen (missing textures and models per mod), then quits."),
@@ -183,8 +185,8 @@ public enum Flags implements Switch {
     FRAME_STALL_MS("legacyconnector.frameStallMs", Type.INT, "1000", Category.DEBUG, "Client: a frame that takes longer than this many milliseconds in a world is logged with the render and server thread stacks seen while it waited (0 = off)."),
     /** A server further behind than this many milliseconds is logged with what its thread is busy with, at most once a minute; also logged: 100 ticks that ran in less than half their time when it caught up (0 = off). */
     SERVER_LAG_MS("legacyconnector.serverLagMs", Type.INT, "3000", Category.DEBUG, "A server further behind than this many milliseconds is logged with what its thread is busy with, at most once a minute; also logged: 100 ticks that ran in less than half their time when it caught up (0 = off)."),
-    /** Every N ticks with a player: the mean and median time of a server tick, entities by type, block entities, loaded chunks, legacy event handlers, 1.12.2 item stack views and heap, each with its number in the first period (0 = off). */
-    SERVER_LOAD_LOG("legacyconnector.serverLoadLog", Type.INT, "0", Category.DEBUG, "Every N ticks with a player: the mean and median time of a server tick, entities by type, block entities, loaded chunks, legacy event handlers, 1.12.2 item stack views and heap, each with its number in the first period (0 = off)."),
+    /** Every N ticks with a player: the mean and median time of a server tick, entities by type, block entities, loaded chunks, legacy event handlers and heap, each with its number in the first period (0 = off). */
+    SERVER_LOAD_LOG("legacyconnector.serverLoadLog", Type.INT, "0", Category.DEBUG, "Every N ticks with a player: the mean and median time of a server tick, entities by type, block entities, loaded chunks, legacy event handlers and heap, each with its number in the first period (0 = off)."),
     /** Logs mean, median, 99th percentile and maximum server tick time and the heap every N ticks (0 = off). */
     MSPT_LOG("legacyconnector.msptLog", Type.INT, "0", Category.DEBUG, "Logs mean, median, 99th percentile and maximum server tick time and the heap every N ticks (0 = off)."),
     /** Logs which legacy particle classes spawn near the camera. */
@@ -256,7 +258,7 @@ public enum Flags implements Switch {
     /** Set by the loader: ids of the 1.20.1 mods translated in place. */
     FORGE1201_MODS("legacyconnector.forge1201.mods", Type.STRING, "", Category.INTERNAL, "Set by the loader: ids of the 1.20.1 mods translated in place."),
     /** Set by the loader: id=version of the translated mods of an older version hosted through the 1.20.1 pipeline (1.16.5 to 1.19.2). */
-    FABRIC1201_MODS("legacyconnector.fabric1201.mods", Type.STRING, "", Category.INTERNAL, "Set by the loader: ids of the Fabric 1.20.1 and 1.19.2 mods translated for Sinytra Connector (they start the 1.20.1 runtime, but are no Forge mods)."),
+    FABRIC1201_MODS("legacyconnector.fabric1201.mods", Type.STRING, "", Category.INTERNAL, "Set by the loader: ids of the Fabric 1.20.1, 1.19.2 and 1.18.2 mods translated for Sinytra Connector (they start the 1.20.1 runtime, but are no Forge mods)."),
     FORGE1201_SOURCES("legacyconnector.forge1201.sources", Type.STRING, "", Category.INTERNAL, "Set by the loader: id=version of the translated mods of an older version hosted through the 1.20.1 pipeline (1.16.5 to 1.19.2)."),
     FORGE1201_SERVICES("legacyconnector.forge1201.services", Type.STRING, "", Category.INTERNAL, "Set by the loader: ModLauncher transformation service classes of 1.20.1 service jars, run by the runtime before the game reads its options."),
     OVERLAY_ORIGINALS("legacyconnector.overlayOriginals", Type.STRING, "", Category.INTERNAL, "Set by the loader: one line per class-only translated jar, the translated jar and the user's jar it reads its unchanged files from, tab separated."),

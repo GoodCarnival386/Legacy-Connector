@@ -177,7 +177,7 @@ run_suite() {
     mapfile -t cmd < <(tr -d '\r' < "$LAUNCH")
     cmd[0]="$(cygpath -u "${cmd[0]}")"
     # the lane of Fabric mods is off by default
-    case " ${jars[*]}" in *" fabric-"*) cmd=("${cmd[0]}" -Dlegacyconnector.fabric1201=true -Dlegacyconnector.fabric1192=true "${cmd[@]:1}");; esac
+    case " ${jars[*]}" in *" fabric-"*) cmd=("${cmd[0]}" -Dlegacyconnector.fabric1201=true -Dlegacyconnector.fabric1192=true -Dlegacyconnector.fabric1182=true "${cmd[@]:1}");; esac
     ( cd "$D" && while IFS= read -r kv; do [ -n "$kv" ] && export "$kv"; done < <(tr -d '\r' < "$ROOT/build/moddev/serverSubTestLaunchEnv.txt" 2>/dev/null; printf '%s\n' "$envs")
       MSYS2_ARG_CONV_EXCL='*' exec "${cmd[@]}" ) > "$glog" 2>&1 < /dev/null &
   else
@@ -195,8 +195,8 @@ run_suite() {
   drop_slot
 
   # one Fabric mod that cannot be loaded ends the start for all: take out the jars the failure names (they count as failed) and start again (fabric_drop.py)
-  fabric="$D/mods/fabric-1.20.1"; [ -d "$fabric" ] || fabric="$D/mods/fabric-1.19.2"
-  if [ -d "$fabric" ] && [ "$launches" = 1 ] && [ -z "$timedout" ] && [ "$starts" -lt 8 ] && [ $((SECONDS-suite_start)) -lt "${VERIFY_DROP_BUDGET:-2100}" ] \
+  fabric=""; for f in 1.20.1 1.19.2 1.18.2; do [ -n "$fabric" ] || { [ -d "$D/mods/fabric-$f" ] && fabric="$D/mods/fabric-$f"; }; done
+  if [ -n "$fabric" ] && [ "$launches" = 1 ] && [ -z "$timedout" ] && [ "$starts" -lt 8 ] && [ $((SECONDS-suite_start)) -lt "${VERIFY_DROP_BUDGET:-2100}" ] \
       && { ! grep -q 'Fabric 1.20.1 mods: ' "$glog" || [ -n "$(ls "$D/crash-reports" 2>/dev/null)" ]; } \
       && "$PY" tools/dev/verify/fabric_drop.py "$fabric" "$D/taken-out" "$D/logs/fabric-taken-out.json" "$glog" "$D"/crash-reports/*.txt > "build/devtools/verify-$s-taken-out-$starts.txt"; then
     grep '^Fabric mod taken out' "build/devtools/verify-$s-taken-out-$starts.txt" >&2

@@ -60,7 +60,8 @@ public class TileEntityBrewingStand extends VanillaInventoryTile implements lega
 
     @Override
     public String getInventoryName() {
-        return "container.brewing";
+        String name = org.kylebeep.legacyconnector.core.TileNames.get(mcc$stand);
+        return name != null ? name : "container.brewing";
     }
 
     /** 1.7.10's rule for a mod's subclass: an ingredient in slot 3, potions and glass bottles in the others; the modern stand answers its own. */

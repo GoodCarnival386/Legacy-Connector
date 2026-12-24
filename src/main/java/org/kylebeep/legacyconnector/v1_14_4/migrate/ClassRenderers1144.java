@@ -8,7 +8,9 @@ import net.minecraft.world.entity.EntityType;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import org.kylebeep.legacyconnector.util.LegacyCallers;
 import org.kylebeep.legacyconnector.v1_16_5.migrate.IRenderFactory1165;
+import org.kylebeep.legacyconnector.v1_16_5.migrate.LateRenderers1165;
 import org.kylebeep.legacyconnector.v1_16_5.migrate.RenderingRegistry1165;
 
 /**
@@ -17,6 +19,8 @@ import org.kylebeep.legacyconnector.v1_16_5.migrate.RenderingRegistry1165;
  * bound to the type of the first entity of the class (or a subclass) that enters the client's level, before it is drawn.
  */
 public final class ClassRenderers1144 {
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("LegacyConnector/1.14.4");
+
     private ClassRenderers1144() {}
 
     private static final Map<Class<?>, IRenderFactory1165<?>> BY_CLASS = new ConcurrentHashMap<>();
@@ -26,6 +30,24 @@ public final class ClassRenderers1144 {
     public static synchronized void register(Class<?> entityClass, IRenderFactory1165<?> factory) {
         BY_CLASS.put(entityClass, factory);
         SEEN.clear();
+        listen();
+    }
+
+    /** Whether a mod of that version found the renderer of an entity by its class: 1.15 keeps them by type and had none for a type without one. */
+    static boolean byClass(String version) {
+        return version.startsWith("1.14") || version.startsWith("1.13");
+    }
+
+    /** Some entity types have no renderer: those of a mod of 1.13.2 or 1.14.4 get one when their first entity comes, also when no mod registered any by class. */
+    public static void missing(java.util.Collection<EntityType<?>> types) {
+        for (EntityType<?> type : types) {
+            if (!byClass(LegacyCallers.registeredBy(EntityType.getKey(type).getNamespace()))) continue;
+            listen();
+            return;
+        }
+    }
+
+    private static synchronized void listen() {
         if (listening) return;
         listening = true;
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, true, EntityJoinLevelEvent.class, ClassRenderers1144::joined);
@@ -61,6 +83,30 @@ public final class ClassRenderers1144 {
         TYPES.put(entity.getClass(), entity.getType());
         IRenderFactory1165<?> factory = find(BY_CLASS, entity.getClass());
         if (factory != null) RenderingRegistry1165.registerEntityRenderingHandler((EntityType) entity.getType(), (IRenderFactory1165) factory);
+        else if (byClass(LegacyCallers.writtenFor(entity.getClass()))) inherit(entity);
+    }
+
+    /**
+     * A mod's entity without a renderer (a zombie subclass its mod registered none for): 1.14's {@code EntityRendererManager} went on to the superclass, so it
+     * was drawn as the game's zombie. An entity with no such superclass stayed invisible.
+     */
+    private static void inherit(Entity entity) {
+        EntityType<?> type = entity.getType();
+        var now = net.minecraft.client.Minecraft.getInstance().getEntityRenderDispatcher().renderers.get(type);
+        if (now != null && now.getClass() != net.minecraft.client.renderer.entity.NoopRenderer.class) return;
+        var provider = nearestOfTheGame(entity.getClass(), c -> Renderers1144.provider(typeOf(c)));
+        if (provider == null) return;
+        LOG.info("Entity {} has no renderer of its own; it is drawn as its superclass, as in 1.14", EntityType.getKey(type));
+        LateRenderers1165.bind(type, provider);
+    }
+
+    /** What {@code of} answers for the nearest superclass of the game's that has something; null when none has. */
+    static <V> V nearestOfTheGame(Class<?> entityClass, java.util.function.Function<Class<?>, V> of) {
+        for (Class<?> c = entityClass.getSuperclass(); c != null && c != Entity.class && c != Object.class; c = c.getSuperclass()) {
+            V found = c.getName().startsWith("net.minecraft.") ? of.apply(c) : null;
+            if (found != null) return found;
+        }
+        return null;
     }
 
     /**

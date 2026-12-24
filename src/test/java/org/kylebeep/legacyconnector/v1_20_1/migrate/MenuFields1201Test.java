@@ -23,5 +23,6 @@ class MenuFields1201Test {
         assertEquals("field", MenuFields1201.chosen("first", "field", "first"));
         assertEquals("local", MenuFields1201.chosen("local", "first", "first"));
         assertEquals("first", MenuFields1201.chosen("first", null, "first"));
+        assertEquals("local", MenuFields1201.chosen("local", "last time's", null), "another mod picks the recipe: the field is not a choice");
     }
 }

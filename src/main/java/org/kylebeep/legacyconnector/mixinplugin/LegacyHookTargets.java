@@ -17,6 +17,8 @@ public final class LegacyHookTargets {
     /** The classes whose put-backs ask {@link #hooked}: only their mixins are read. */
     static final Set<String> WATCHED = Set.of(
             "net/minecraft/world/entity/animal/Sheep",
+            // 1.20.1's getBlockPathType(mob, pos) is asked for the start of a path only when hooked (PathHooks1201)
+            "net/minecraft/world/level/pathfinder/WalkNodeEvaluator",
             // the item tooltip of 1.16.5-1.19.4 screens and 1.16.5's stronghold places are asked only when hooked (ItemTooltip1165, Strongholds1165),
             // so are the calls 1.18.2/1.19.2's tooltip method made for its box and images (Tooltip1192)
             "net/minecraft/client/gui/screens/Screen",
@@ -59,8 +61,6 @@ public final class LegacyHookTargets {
             "net/minecraft/world/level/block/PressurePlateBlock",
             "net/minecraft/world/entity/Entity",
             "net/minecraft/world/level/block/EnchantingTableBlock",
-            // the old call of the pieces of a jigsaw structure, without 1.21's aliases and padding (JigsawAddPiecesLegacy1201Mixin)
-            "net/minecraft/world/level/levelgen/structure/structures/JigsawStructure",
             // 1.18.2's constructor of a chat message (ChatHud1182) and 1.19.2's taking of a server's resource pack (ServerPack1192)
             "net/minecraft/client/GuiMessage",
             "net/minecraft/client/resources/ClientPackSource",

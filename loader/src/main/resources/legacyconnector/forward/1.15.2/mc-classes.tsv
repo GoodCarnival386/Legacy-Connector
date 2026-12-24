@@ -173,3 +173,5 @@ net/minecraft/world/level/levelgen/placement/DepthAverageConfigation	org/kylebee
 # an interface of arrows and throwables, since 1.16 their base class; what a dispenser shot was one of them
 net/minecraft/world/entity/projectile/Projectile	org/kylebeep/legacyconnector/v1_15_2/migrate/LegacyProjectile1152	hand
 net/minecraft/core/dispenser/AbstractProjectileDispenseBehavior	org/kylebeep/legacyconnector/v1_15_2/migrate/LegacyProjectileDispense1152	hand
+# the callback a vehicle places its rider with
+net/minecraft/world/entity/Entity$MoveCallback	net/minecraft/world/entity/Entity$MoveFunction	hand
