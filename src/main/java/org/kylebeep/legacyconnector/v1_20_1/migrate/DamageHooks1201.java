@@ -8,11 +8,13 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.damagesource.DamageContainer;
 
 /**
  * Forge 1.20.1's damage hooks ({@code ForgeHooks.onLivingAttack/onLivingHurt/onLivingDamage/onShieldBlock}), which mods call when they run their own damage
  * code. NeoForge 21 replaced them with the {@code DamageContainer} pipeline. These keep 1.20.1's contract: they post the same 1.20.1 event a mod's
- * listeners know (the layer posts those events from NeoForge's own pipeline for vanilla damage, {@code Forge1201Events}) and answer as Forge did.
+ * listeners know and answer as Forge did. For the game's own damage the attack and shield events come from {@code Forge1201Events}, the hurt and damage
+ * events from {@link #hurt} and {@link #damage} inside {@code actuallyHurt}.
  */
 public final class DamageHooks1201 {
     private DamageHooks1201() {
@@ -21,6 +23,26 @@ public final class DamageHooks1201 {
     /** True when the attack goes on: always for players (Forge posts their attack event from the player's own hurt path), else unless a listener cancels. */
     public static boolean onLivingAttack(LivingEntity entity, DamageSource source, float amount) {
         return entity instanceof Player || !NeoForge.EVENT_BUS.post(new LivingAttackEvent(entity, source, amount)).isCanceled();
+    }
+
+    /**
+     * The hurt event at the start of {@code actuallyHurt}: after the shield, and inside the hurt time with the part above the last hit only. False when the
+     * method is to stop there (cancelled, or nothing left); hurt time, anger, knock-back and the answer of {@code hurt} stay, as 1.20.1 left them.
+     */
+    public static boolean hurt(LivingEntity entity, DamageSource source, DamageContainer container) {
+        float before = container.getNewDamage();
+        float amount = onLivingHurt(entity, source, before);
+        if (amount <= 0) return false;
+        if (amount != before) container.setNewDamage(amount);
+        return true;
+    }
+
+    /** The damage event, once the absorption hearts are used up: what goes off the health. NeoForge's {@code Pre} stands before the absorption. */
+    public static float damage(LivingEntity entity, DamageSource source, DamageContainer container) {
+        float before = container.getNewDamage();
+        float amount = onLivingDamage(entity, source, before);
+        if (amount != before) container.setNewDamage(amount);
+        return amount;
     }
 
     /** The hurt amount after the listeners (before armor); 0 when one cancels. */

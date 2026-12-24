@@ -1,9 +1,7 @@
 package org.kylebeep.legacyconnector.v1_20_1;
 
 import legacyconnector.v1_20_1.net.minecraftforge.event.entity.living.LivingAttackEvent;
-import legacyconnector.v1_20_1.net.minecraftforge.event.entity.living.LivingDamageEvent;
 import legacyconnector.v1_20_1.net.minecraftforge.event.entity.living.LivingEvent$LivingTickEvent;
-import legacyconnector.v1_20_1.net.minecraftforge.event.entity.living.LivingHurtEvent;
 import legacyconnector.v1_20_1.net.minecraftforge.event.entity.living.LootingLevelEvent;
 import legacyconnector.v1_20_1.net.minecraftforge.event.entity.living.ShieldBlockEvent;
 import legacyconnector.v1_20_1.net.minecraftforge.event.entity.player.PlayerSleepInBedEvent;
@@ -11,7 +9,6 @@ import legacyconnector.v1_20_1.net.minecraftforge.eventbus.api.Event$Result;
 import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Pre;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingShieldBlockEvent;
 import net.neoforged.neoforge.event.entity.player.CanPlayerSleepEvent;
@@ -42,7 +39,6 @@ final class Forge1201Events {
         // Legacy slot-only and stack-sensitive attribute overrides replace the prototype's modifiers before other event listeners run.
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, org.kylebeep.legacyconnector.v1_20_1.migrate.OverrideHooks1201::onItemAttributes);
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, Forge1201Events::onIncomingDamage);
-        NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, Forge1201Events::onDamagePre);
         Looting.register();
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, org.kylebeep.legacyconnector.v1_20_1.migrate.EntityTickSwitch1201::onTick);
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, Forge1201Events::onEntityTick);
@@ -145,20 +141,7 @@ final class Forge1201Events {
     private static void onIncomingDamage(LivingIncomingDamageEvent e) {
         LivingAttackEvent attack = new LivingAttackEvent(e.getEntity(), e.getSource(), e.getAmount());
         NeoForge.EVENT_BUS.post(attack);
-        if (attack.isCanceled()) {
-            e.setCanceled(true);
-            return;
-        }
-        LivingHurtEvent hurt = new LivingHurtEvent(e.getEntity(), e.getSource(), e.getAmount());
-        NeoForge.EVENT_BUS.post(hurt);
-        if (hurt.isCanceled()) e.setCanceled(true);
-        else if (hurt.getAmount() != e.getAmount()) e.setAmount(hurt.getAmount());
-    }
-
-    private static void onDamagePre(Pre e) {
-        LivingDamageEvent damage = new LivingDamageEvent(e.getEntity(), e.getSource(), e.getNewDamage());
-        NeoForge.EVENT_BUS.post(damage);
-        e.setNewDamage(damage.isCanceled() ? 0 : damage.getAmount());
+        if (attack.isCanceled()) e.setCanceled(true);
     }
 
     private static void onEntityTick(EntityTickEvent.Pre e) {
@@ -166,14 +149,20 @@ final class Forge1201Events {
         if (NeoForge.EVENT_BUS.post(new LivingEvent$LivingTickEvent(living)).isCanceled()) e.setCanceled(true);
     }
 
-    private static void onShieldBlock(LivingShieldBlockEvent e) {
+    /** NeoForge posts its event for every hit, Forge only when a shield takes it. The shield wears by the whole hit, however much of it a mod lets through. */
+    static void onShieldBlock(LivingShieldBlockEvent e) {
+        if (!e.getBlocked()) return;
+        float wear = e.shieldDamage();
         ShieldBlockEvent old = new ShieldBlockEvent(e.getEntity(), e.getDamageSource(), e.getBlockedDamage());
         NeoForge.EVENT_BUS.post(old);
         if (old.isCanceled()) {
             e.setBlocked(false);
             return;
         }
-        e.setBlockedDamage(old.getBlockedDamage());
+        if (old.getBlockedDamage() != old.getOriginalBlockedDamage()) {
+            e.setBlockedDamage(old.getBlockedDamage());
+            e.setShieldDamage(wear);
+        }
         if (!old.shieldTakesDamage()) e.setShieldDamage(0);
     }
 
