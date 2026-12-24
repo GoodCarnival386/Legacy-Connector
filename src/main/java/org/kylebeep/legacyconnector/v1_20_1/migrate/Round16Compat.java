@@ -240,12 +240,31 @@ public final class Round16Compat {
         data.effect = effect == null ? null : net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT.wrapAsHolder(effect);
     }
 
-    /**
-     * {@code AbstractArrow.setEnchantmentEffectsFromEntity(shooter, velocity)}: 1.21.1 applies the shooter's enchantments when the weapon creates the arrow.
-     * APPROXIMATION: only the velocity-based base damage ({@code setBaseDamageFromMob}) of the removed method is applied.
-     */
+    /** {@code AbstractArrow.setEnchantmentEffectsFromEntity(shooter, velocity)}: the damage of the shot (as 1.21.1 still rolls it), then the shooter's bow. */
     public static void arrowEnchantmentEffects(net.minecraft.world.entity.projectile.AbstractArrow arrow, net.minecraft.world.entity.LivingEntity shooter, float velocity) {
         arrow.setBaseDamageFromMob(velocity);
+        shootersEnchantments(arrow, shooter);
+    }
+
+    /**
+     * What the removed method took from the shooter's equipment: Power, Punch and Flame. 1.21.1 reads them from the weapon the arrow carries; an arrow that
+     * carries one with the enchantment gets it from there, not twice.
+     */
+    public static void shootersEnchantments(net.minecraft.world.entity.projectile.AbstractArrow arrow, net.minecraft.world.entity.LivingEntity shooter) {
+        int power = shootersLevel(net.minecraft.world.item.enchantment.Enchantments.POWER, arrow, shooter);
+        int punch = shootersLevel(net.minecraft.world.item.enchantment.Enchantments.PUNCH, arrow, shooter);
+        if (power > 0) arrow.setBaseDamage(arrow.getBaseDamage() + power * 0.5 + 0.5);
+        if (punch > 0) ArrowKnockback1201.set(arrow, punch);
+        if (shootersLevel(net.minecraft.world.item.enchantment.Enchantments.FLAME, arrow, shooter) > 0) arrow.igniteForSeconds(100);
+    }
+
+    private static int shootersLevel(net.minecraft.resources.ResourceKey<net.minecraft.world.item.enchantment.Enchantment> key,
+            net.minecraft.world.entity.projectile.AbstractArrow arrow, net.minecraft.world.entity.LivingEntity shooter) {
+        var enchantment = arrow.level().registryAccess().lookup(net.minecraft.core.registries.Registries.ENCHANTMENT).flatMap(all -> all.get(key)).orElse(null);
+        if (enchantment == null) return 0;
+        net.minecraft.world.item.ItemStack weapon = arrow.getWeaponItem();
+        if (weapon != null && net.minecraft.world.item.enchantment.EnchantmentHelper.getItemEnchantmentLevel(enchantment, weapon) > 0) return 0;
+        return net.minecraft.world.item.enchantment.EnchantmentHelper.getEnchantmentLevel(enchantment, shooter);
     }
 
     /** {@code CrossbowItem.getStartSound(quickCharge)} (private in 1.20.1, gone in 1.21.1). */

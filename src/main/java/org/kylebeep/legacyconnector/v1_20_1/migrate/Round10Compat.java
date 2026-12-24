@@ -268,8 +268,10 @@ public final class Round10Compat {
                 net.minecraft.world.inventory.InventoryMenu.EMPTY_ARMOR_SLOT_HELMET};
     }
 
-    /** {@code ProjectileUtil.getMobArrow(shooter, arrow, velocity)}: 1.21.1 also passes the weapon (none here). */
+    /** {@code ProjectileUtil.getMobArrow(shooter, arrow, velocity)}: 1.21.1 takes the enchantments from the weapon it is given (none here), 1.20.1 from the shooter. */
     public static net.minecraft.world.entity.projectile.AbstractArrow mobArrow(net.minecraft.world.entity.LivingEntity shooter, net.minecraft.world.item.ItemStack arrow, float velocity) {
-        return net.minecraft.world.entity.projectile.ProjectileUtil.getMobArrow(shooter, arrow, velocity, null);
+        net.minecraft.world.entity.projectile.AbstractArrow made = net.minecraft.world.entity.projectile.ProjectileUtil.getMobArrow(shooter, arrow, velocity, null);
+        Round16Compat.shootersEnchantments(made, shooter);
+        return made;
     }
 }
