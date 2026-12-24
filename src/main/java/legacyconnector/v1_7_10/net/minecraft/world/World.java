@@ -969,7 +969,32 @@ public class World implements IBlockAccess {
             mcc$loadNow(sl, x >> 4, z >> 4);
             return false;
         }
+        return !mcc$tileWaits(sl, x >> 4, z >> 4);
+    }
+
+    /**
+     * Waits for a chunk that a tile entity reads in its own tick, where {@link org.kylebeep.legacyconnector.v1_7_10.bridge.TileTickReads} says so. False
+     * when this read does not wait; the chunk is not ready then.
+     */
+    private static boolean mcc$tileWaits(ServerLevel sl, int cx, int cz) {
+        if (!org.kylebeep.legacyconnector.v1_7_10.bridge.TileTickReads.waits(sl, cx, cz)) return false;
+        org.kylebeep.legacyconnector.v1_7_10.bridge.TileTickReads.await(cx, cz, () -> mcc$loadNow(sl, cx, cz));
         return true;
+    }
+
+    /** Whether a chunk can be read, after waiting for it if this is a tile entity's own tick and the chunk is one it waits for. */
+    public static boolean mcc$readyInTick(ServerLevel sl, int cx, int cz) {
+        return mcc$chunkReady(sl, cx, cz) || mcc$tileWaits(sl, cx, cz);
+    }
+
+    /** {@link #mcc$hasChunkAt} for a read that loaded the chunk in 1.7.10; {@code blockExists} and its like only look. */
+    private boolean mcc$readable(BlockPos p) {
+        return lvl() instanceof ServerLevel sl ? mcc$readyInTick(sl, p.getX() >> 4, p.getZ() >> 4) : lvl().hasChunkAt(p);
+    }
+
+    /** For reads the level itself answers without the chunk (light, height): waits first where a tile entity's own tick waits. */
+    private void mcc$awaitInTick(int x, int z) {
+        if (lvl() instanceof ServerLevel sl) mcc$readyInTick(sl, x >> 4, z >> 4);
     }
 
     /**
@@ -1174,7 +1199,10 @@ public class World implements IBlockAccess {
     private BlockState mcc$plainState(int x, int y, int z) {
         if (!(lvl() instanceof ServerLevel level) || MCC_OWN_ACTIVE.get() != 0 || inDeepPass() || x == 0 && y == 0 && z == 0) return null;
         if (y < level.getMinBuildHeight() || !level.getServer().isSameThread()) return null;
-        if (!mcc$chunkReady(level, x >> 4, z >> 4)) return MCC_LOAD_ON_READ.get() == Boolean.TRUE ? null : Blocks.AIR.defaultBlockState();
+        if (!mcc$chunkReady(level, x >> 4, z >> 4)) {
+            boolean loads = MCC_LOAD_ON_READ.get() == Boolean.TRUE || org.kylebeep.legacyconnector.v1_7_10.bridge.TileTickReads.waits(level, x >> 4, z >> 4);
+            return loads ? null : Blocks.AIR.defaultBlockState();
+        }
         return level.getBlockState(mcc$readPos(x, y, z));
     }
 
@@ -1792,7 +1820,7 @@ public class World implements IBlockAccess {
         int under = mcc$underWorld(y);
         if (under != 0) return under == 1;
         BlockPos p = pos(x, y, z);
-        if (!mcc$hasChunkAt(p)) return def;
+        if (!mcc$readable(p)) return def;
         return org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockCore.normalCube(lvl(), p, lvl().getBlockState(p));
     }
 
@@ -1800,7 +1828,7 @@ public class World implements IBlockAccess {
         int under = mcc$underWorld(y);
         if (under != 0) return under == 1;
         BlockPos p = pos(x, y, z);
-        if (!mcc$hasChunkAt(p)) return false; // as the other solidity checks: an unready chunk is not loaded and waited for
+        if (!mcc$readable(p)) return false; // as the other solidity checks: an unready chunk is waited for only in a tile entity's tick
         return lvl().getBlockState(p).isCollisionShapeFullBlock(lvl(), p);
     }
 
@@ -1809,7 +1837,7 @@ public class World implements IBlockAccess {
         int under = mcc$underWorld(y);
         if (under != 0) return under == 1;
         BlockPos p = pos(x, y, z);
-        if (!mcc$hasChunkAt(p)) return defaultValue;
+        if (!mcc$readable(p)) return defaultValue;
         Direction d = side.mcc$modern();
         return d != null && org.kylebeep.legacyconnector.core.SolidFaces.isSideSolid(lvl().getBlockState(p), lvl(), p, d);
     }
@@ -1888,6 +1916,7 @@ public class World implements IBlockAccess {
 
     /** {@link #surface}, or 1.7.10's -1 for a column without such a block (the End's void); its height map said 0 there, as getHeightValue does. */
     private int mcc$topOrNone(int x, int z, Heightmap.Types type) {
+        mcc$awaitInTick(x, z); // these two loaded the chunk; getHeightValue did not
         int modern = modernSurface(x, z, type);
         if (modern <= lvl().getMinBuildHeight()) return org.kylebeep.legacyconnector.core.worldgen.WorldFloor.NO_BLOCK;
         return legacyY(inDeepPass() ? Math.min(modern, deepCross()) : modern);
@@ -1910,7 +1939,7 @@ public class World implements IBlockAccess {
         if (!org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesGen.PRECIPITATION_STOP.active()) return Integer.MIN_VALUE;
         LevelAccessor level = lvl();
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(x, 0, z);
-        if (!mcc$hasChunkAt(p)) return Integer.MIN_VALUE;
+        if (!mcc$readable(p)) return Integer.MIN_VALUE;
         legacyconnector.v1_7_10.net.minecraft.world.chunk.Chunk chunk = mcc$chunkOrNull(x >> 4, z >> 4);
         if (chunk == null) return Integer.MIN_VALUE;
         int min = level.getMinBuildHeight();
@@ -1933,6 +1962,7 @@ public class World implements IBlockAccess {
         BlockPos p = pos(x, y, z);
         // a chunk a generator cannot reach is 1.7.10's EmptyChunk: no sky; asking its height would write a crash report first
         if (org.kylebeep.legacyconnector.core.worldgen.RegionChunks.outOfReach(lvl(), x, z)) return false;
+        mcc$awaitInTick(x, z);
         boolean sky;
         // a chunk being generated has no light yet (the modern engine lights it after the features) and canSeeSky reads the sky light:
         // the heightmap answers, as the legacy height map did (#326: flowers of legacy decorators never generated)
@@ -1951,6 +1981,7 @@ public class World implements IBlockAccess {
     }
 
     public int getBlockLightValue(int x, int y, int z) {
+        mcc$awaitInTick(x, z);
         return lvl().getMaxLocalRawBrightness(pos(x, y, z));
     }
 
@@ -2003,6 +2034,7 @@ public class World implements IBlockAccess {
      */
     public int getFullBlockLightValue(int x, int y, int z) {
         if (org.kylebeep.legacyconnector.core.worldgen.RegionChunks.outOfReach(lvl(), x, z)) return 0; // as 1.7.10's EmptyChunk
+        mcc$awaitInTick(x, z);
         BlockPos p = pos(x, y, z);
         int raw = lvl().getRawBrightness(p, 0);
         if (raw < 15 && lvl() instanceof net.minecraft.server.level.WorldGenRegion
@@ -2206,7 +2238,7 @@ public class World implements IBlockAccess {
     @Override
     public net.minecraft.world.level.block.state.BlockState mcc$modernState(int x, int y, int z) {
         BlockPos p = pos(x, y, z);
-        return mcc$hasChunkAt(p) ? lvl().getBlockState(p) : null;
+        return mcc$readable(p) ? lvl().getBlockState(p) : null;
     }
 
     @Override
@@ -2217,14 +2249,14 @@ public class World implements IBlockAccess {
     @Override
     public int mcc$weakSignal(int x, int y, int z, int side) {
         BlockPos p = pos(x, y, z);
-        if (!mcc$hasChunkAt(p)) return 0;
+        if (!mcc$readable(p)) return 0;
         return lvl().getBlockState(p).getSignal(lvl(), p, Direction.from3DDataValue(side));
     }
 
     @Override
     public int isBlockProvidingPowerTo(int x, int y, int z, int side) {
         BlockPos p = pos(x, y, z);
-        if (!mcc$hasChunkAt(p)) return 0;
+        if (!mcc$readable(p)) return 0;
         return lvl().getBlockState(p).getDirectSignal(lvl(), p, Direction.from3DDataValue(side));
     }
 
@@ -2661,7 +2693,8 @@ public class World implements IBlockAccess {
         }
         if (lvl() instanceof net.minecraft.server.level.ServerLevel sl) {
             // the server thread: never wait on a chunk a generation worker is still working on (LOTR's chunk-unwatch handler read a
-            // chunk that was being generated and stood the server still for 40 s behind the workers)
+            // chunk that was being generated and stood the server still for 40 s behind the workers), except in a tile entity's own tick
+            mcc$readyInTick(sl, cx, cz);
             var holder = org.kylebeep.legacyconnector.core.ReadyChunks.holder(sl, cx, cz);
             if (holder != null) {
                 net.minecraft.world.level.chunk.ChunkAccess now = org.kylebeep.legacyconnector.core.ReadyChunks.now(sl, cx, cz);
@@ -3442,7 +3475,7 @@ public class World implements IBlockAccess {
     public boolean canBlockFreezeBody(int x, int y, int z, boolean byWater) {
         try {
             BlockPos p = pos(x, y, z);
-            if (!mcc$hasChunkAt(p)) return false;
+            if (!mcc$readable(p)) return false;
             return lvl().getBiome(p).value().shouldFreeze(lvl(), p, byWater);
         } catch (RuntimeException e) {
             return false;
@@ -3457,7 +3490,7 @@ public class World implements IBlockAccess {
     public boolean canSnowAtBody(int x, int y, int z, boolean checkLight) {
         try {
             BlockPos p = pos(x, y, z);
-            if (!mcc$hasChunkAt(p)) return false;
+            if (!mcc$readable(p)) return false;
             var biome = lvl().getBiome(p).value();
             if (checkLight) return biome.shouldSnow(lvl(), p);
             return !biome.warmEnoughToRain(p) && lvl().getBlockState(p).isAir()
