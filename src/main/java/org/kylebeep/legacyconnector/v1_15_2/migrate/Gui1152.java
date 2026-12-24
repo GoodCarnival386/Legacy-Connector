@@ -197,7 +197,7 @@ public final class Gui1152 {
 
     /** {@code keyMapping.getTranslatedKeyMessage()}: a String in 1.15, a Component since 1.16. */
     public static String keyMessage(net.minecraft.client.KeyMapping key) {
-        return key.getTranslatedKeyMessage().getString();
+        return org.kylebeep.legacyconnector.v1_19_2.migrate.KeyNames1192.message(key).getString();
     }
 
     /** {@code options.thirdPersonView} (0 first person, 1 behind, 2 in front): 1.16's camera type. */
