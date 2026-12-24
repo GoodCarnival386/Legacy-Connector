@@ -146,4 +146,25 @@ class MissingMembers1152Test {
         org.junit.jupiter.api.Assertions.assertArrayEquals(new int[] {1935789727, 1489523683, 1935789727}, hashes(-7L, LegacyLevelType1152.LARGE_BIOMES));
         org.junit.jupiter.api.Assertions.assertArrayEquals(new int[] {-520003143, 1139846636, -520003143}, hashes(-7L, LegacyLevelType1152.NORMAL_1_1));
     }
+
+    /** {@code Tag.getSource()} of a tag read from files: a TagEntry for each tag named there, a ValuesEntry of one value for each item; else one of all values. */
+    @Test
+    void aLoadedTagsSourceIsItsEntries() {
+        var key = net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM, ResourceLocation.parse("mod:ores"));
+        var tag = org.kylebeep.legacyconnector.v1_17_1.migrate.NamedTag1171.of(key);
+        java.util.function.Function<net.minecraft.tags.TagEntry, net.minecraft.tags.TagLoader.EntryWithSource> of = e -> new net.minecraft.tags.TagLoader.EntryWithSource(e, "pack");
+        TagSources1152.loaded("tags/item", java.util.Map.of(key.location(), List.of(
+                of.apply(net.minecraft.tags.TagEntry.tag(ResourceLocation.parse("mod:ores/tin"))),
+                of.apply(net.minecraft.tags.TagEntry.element(ResourceLocation.parse("minecraft:diamond_ore"))),
+                of.apply(net.minecraft.tags.TagEntry.element(ResourceLocation.parse("minecraft:diamond_ore"))),
+                of.apply(net.minecraft.tags.TagEntry.optionalElement(ResourceLocation.parse("absent:ore"))))));
+        List<net.minecraft.tags.TagEntry> source = TagSources1152.read(key, tag);
+        assertEquals(2, source.size(), source.toString());
+        assertEquals("mod:ores/tin", ((org.kylebeep.legacyconnector.v1_18_2.migrate.TagEntries1182.TagRefEntry) source.get(0)).id.toString());
+        assertEquals(java.util.Set.of(net.minecraft.world.item.Items.DIAMOND_ORE), ((LegacyTagValues1152) source.get(1)).getValues());
+
+        Collection<?> unnamed = TagSources1152.of(org.kylebeep.legacyconnector.v1_17_1.migrate.Tag1171.fromSet(java.util.Set.of("a")));
+        assertEquals(List.of("a"), ((LegacyTagValues1152) unnamed.iterator().next()).getValues());
+        assertEquals(1, unnamed.size());
+    }
 }

@@ -1,5 +1,7 @@
 package org.kylebeep.legacyconnector.mixin;
 
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
@@ -19,11 +21,10 @@ public abstract class ClientLevelDimensionSky1144Mixin {
         if (asked != now) cir.setReturnValue(asked);
     }
 
-    @Inject(method = "getSkyColor", at = @At("RETURN"), cancellable = true)
-    private void legacyconnector$skyColor(Vec3 pos, float partialTick, CallbackInfoReturnable<Vec3> cir) {
-        Vec3 now = cir.getReturnValue();
-        Vec3 asked = DimensionSky1144.ask((ClientLevel) (Object) this, "getSkyColor", now, d -> d.getSkyColor(BlockPos.containing(pos), partialTick));
-        if (asked != now) cir.setReturnValue(asked);
+    // around the whole method: a mod that answers it early from a cache (a performance mod does) returns before a hook at RETURN
+    @WrapMethod(method = "getSkyColor")
+    private Vec3 legacyconnector$skyColor(Vec3 pos, float partialTick, Operation<Vec3> original) {
+        return DimensionSky1144.ask((ClientLevel) (Object) this, "getSkyColor", original.call(pos, partialTick), d -> d.getSkyColor(BlockPos.containing(pos), partialTick));
     }
 
     @Inject(method = "getCloudColor", at = @At("RETURN"), cancellable = true)

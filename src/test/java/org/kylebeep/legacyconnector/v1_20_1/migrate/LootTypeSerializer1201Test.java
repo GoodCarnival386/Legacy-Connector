@@ -49,4 +49,23 @@ class LootTypeSerializer1201Test {
         assertEquals(2.0F, assertInstanceOf(ConstantValue.class, read.min()).value());
         assertEquals(5.0F, assertInstanceOf(ConstantValue.class, read.max()).value());
     }
+
+    /** 1.14 to 1.16: a mod's function asks its context for a {@code RandomValueBounds}, and its JSON gives a plain number. */
+    @Test
+    void aNumberIsARangeWhereTheSerializerAsksForOne() {
+        Object[] read = new Object[2];
+        LootCompat.codec(new LegacyLootSerializer<Object>() {
+            @Override
+            public void serialize(JsonObject json, Object value, com.google.gson.JsonSerializationContext context) {}
+
+            @Override
+            public Object deserialize(JsonObject json, com.google.gson.JsonDeserializationContext context) {
+                read[0] = net.minecraft.util.GsonHelper.getAsObject(json, "power", context, UniformGenerator.class);
+                read[1] = net.minecraft.util.GsonHelper.getAsObject(json, "count", context, UniformGenerator.class);
+                return json;
+            }
+        }).codec().parse(com.mojang.serialization.JsonOps.INSTANCE, com.google.gson.JsonParser.parseString("{\"power\": 3, \"count\": {\"min\": 1, \"max\": 4}}")).getOrThrow();
+        assertEquals(UniformGenerator.between(3.0F, 3.0F), read[0]);
+        assertEquals(UniformGenerator.between(1.0F, 4.0F), read[1]);
+    }
 }

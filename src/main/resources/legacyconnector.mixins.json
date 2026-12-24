@@ -51,6 +51,7 @@
     "EnchantingTableMenu1122Mixin",
     "TagLoaderLegacyBuilderMixin",
     "TagLoaderForgeTagsMixin",
+    "TagLoaderSources1152Mixin",
     "TagLoaderLegacyTags1165Mixin",
     "BlocksReplacedRegistrationMixin",
     "MappedRegistryUnregisteredReportMixin",

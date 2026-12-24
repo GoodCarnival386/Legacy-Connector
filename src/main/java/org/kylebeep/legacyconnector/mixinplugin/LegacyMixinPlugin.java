@@ -144,6 +144,7 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
         {"EntityNameParts1144Mixin", "1.14.4", "1.13.2"},
         {"EntityLight1144Mixin", "1.14.4", "1.13.2"},
         {"ClientLevelDimensionSky1144Mixin", "1.14.4", "1.13.2"},
+        {"TagLoaderSources1152Mixin", "1.15.2", "1.14.4", "1.13.2"},
         {"BlockGetterTrace1132Mixin", "1.13.2"},
         {"EntityFireImmunity1132Mixin", "1.13.2"},
         {"PlayerOldFields1132Mixin", "1.13.2"},
