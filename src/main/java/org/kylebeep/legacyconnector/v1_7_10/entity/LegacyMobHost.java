@@ -482,7 +482,7 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
         dropSource = source;
         dropRecentlyHit = recentlyHit;
         try {
-            l.mcc$dropLoot(recentlyHit, 0);
+            l.mcc$dropLoot(recentlyHit, org.kylebeep.legacyconnector.v1_7_10.bridge.Drops1710.looting(source));
         } finally {
             dropLevel = null;
             dropSource = null;

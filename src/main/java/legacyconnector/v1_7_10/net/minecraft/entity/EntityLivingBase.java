@@ -959,11 +959,17 @@ public abstract class EntityLivingBase extends Entity {
         return true;
     }
 
+    /** The roll that decided on the rare drop, which {@code LivingDropsEvent.specialDropValue} tells mods. */
+    public int mcc$specialDrop;
+
     public final void mcc$dropLoot(boolean recentlyHit, int looting) {
+        mcc$specialDrop = 0;
         if (!func_146066_aG()) return;
         dropFewItems(recentlyHit, looting);
         dropEquipment(recentlyHit, looting);
-        if (recentlyHit && getRNG().nextFloat() < 0.025F + looting * 0.01F) dropRareDrop(looting);
+        if (!recentlyHit) return;
+        mcc$specialDrop = getRNG().nextInt(200) - looting;
+        if (mcc$specialDrop < 5) dropRareDrop(mcc$specialDrop <= 0 ? 1 : 0);
     }
 
     protected String getHurtSound() {
