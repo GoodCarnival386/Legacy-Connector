@@ -110,4 +110,33 @@ class LinkGapRows1171Test {
         assertNotNull(up);
         assertEquals("canUseSlot(" + slot + ")Z", up.name + up.desc);
     }
+
+    @Test
+    void optionsDimensionsAndPacks() {
+        String[] to1182 = {"1.17.1", "1.18.2"}, to1192 = {"1.17.1", "1.18.2", "1.19.2"};
+        for (String[] o : new String[][] {{"AUTO_JUMP", "autoJump"}, {"TOGGLE_CROUCH", "toggleCrouch"}, {"TOGGLE_SPRINT", "toggleSprint"}, {"USE_FULLSCREEN", "useFullscreen"}}) {
+            field(W + "v1_16_5/client/Option1165." + o[0] + ":L" + W + "v1_16_5/client/CycleOption1165;", W + "v1_18_2/client/CycleOptions1182." + o[1], to1182);
+        }
+        call("net/minecraft/client/Options.$get$darkMojangStudiosBackground()Z", W + "v1_18_2/client/Options1182.darkMojangStudiosBackground", to1182);
+        call("net/minecraft/client/gui/components/PlayerTabOverlay.render(Lcom/mojang/blaze3d/vertex/PoseStack;ILnet/minecraft/world/scores/Scoreboard;"
+                + "Lnet/minecraft/world/scores/Objective;)V", "=args", to1192);
+        call("net/minecraft/server/packs/repository/FolderRepositorySource.<init>(Ljava/io/File;Lnet/minecraft/server/packs/repository/PackSource;)V",
+                W + "v1_19_2/migrate/FolderSource1192.of", to1192);
+        String id = "Lnet/minecraft/resources/ResourceLocation;", type = "net/minecraft/world/level/dimension/DimensionType";
+        call("net/minecraft/data/models/BlockModelGenerators.createFenceGate(Lnet/minecraft/world/level/block/Block;" + id + id + id + id
+                + ")Lnet/minecraft/data/models/blockstates/BlockStateGenerator;", W + "v1_19_2/migrate/FenceGateModels1192.createFenceGate", to1192);
+        call(type + ".create(Ljava/util/OptionalLong;ZZZZDZZZZZIIIL" + W + "v1_17_1/world/BiomeZoomer1171;" + id + id + "F)L" + type + ";",
+                W + "v1_16_5/world/DimensionTypes1165.create", "1.17.1");
+        call("net/minecraft/world/effect/MobEffectInstance.writeCurativeItems(Lnet/minecraft/nbt/CompoundTag;)V", W + "v1_20_1/migrate/Cures1201.write", "1.17.1", "1.18.2",
+                "1.19.2", "1.20.1");
+    }
+
+    @Test
+    void geodesAndPlacesOfFeatures() {
+        String id = "Lnet/minecraft/resources/ResourceLocation;";
+        call("net/minecraft/world/level/levelgen/GeodeBlockSettings.<init>(" + "Lnet/minecraft/world/level/levelgen/feature/stateproviders/BlockStateProvider;".repeat(5)
+                + "Ljava/util/List;" + id + id + ")V", "=args", "1.17.1");
+        call("net/minecraft/world/level/levelgen/feature/FeaturePlaceContext.<init>(Lnet/minecraft/world/level/WorldGenLevel;Lnet/minecraft/world/level/chunk/ChunkGenerator;"
+                + "Ljava/util/Random;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/levelgen/feature/configurations/FeatureConfiguration;)V", "=args", "1.17.1");
+    }
 }

@@ -3064,3 +3064,5 @@ net/minecraft/client/gui/components/SubtitleOverlay$Subtitle	<init>	(Lnet/minecr
 net/minecraft/world/entity/animal/horse/AbstractHorse	canWearArmor	()Z	=args:canUseSlot	org/kylebeep/legacyconnector/v1_20_1/migrate/GameMembers1201.bodySlot@	(Lnet/minecraft/world/entity/EquipmentSlot;)Z
 net/minecraft/world/item/DiggerItem	$get$blocks	()Lnet/minecraft/tags/TagKey;	org/kylebeep/legacyconnector/v1_20_1/migrate/GameMembers1201	diggerBlocks	(Lnet/minecraft/world/item/DiggerItem;)Lnet/minecraft/tags/TagKey;
 net/minecraft/world/entity/AreaEffectCloud	$get$potion	()Lnet/minecraft/world/item/alchemy/Potion;	org/kylebeep/legacyconnector/v1_20_1/migrate/GapCompat	cloudGetPotion	(Lnet/minecraft/world/entity/AreaEffectCloud;)Lnet/minecraft/world/item/alchemy/Potion;
+# IForgeMobEffectInstance.writeCurativeItems(tag) (Forge up to 1.20.1)
+net/minecraft/world/effect/MobEffectInstance	writeCurativeItems	(Lnet/minecraft/nbt/CompoundTag;)V	Cures1201	write	(Lnet/minecraft/world/effect/MobEffectInstance;Lnet/minecraft/nbt/CompoundTag;)V

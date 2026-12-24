@@ -957,3 +957,6 @@ net/minecraft/world/level/block/entity/SculkSensorBlockEntity	$get$listener	()Lo
 # up to 1.18.2 the packets of a use click had no prediction number
 net/minecraft/network/protocol/game/ServerboundUseItemOnPacket	<init>	(Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/phys/BlockHitResult;)V	org/kylebeep/legacyconnector/v1_20_1/migrate/UsePackets1201	useItemOn	-
 net/minecraft/network/protocol/game/ServerboundUseItemPacket	<init>	(Lnet/minecraft/world/InteractionHand;)V	org/kylebeep/legacyconnector/v1_20_1/migrate/UsePackets1201	useItem	-
+# a plain field in 1.17 and 1.18
+net/minecraft/client/Options	$get$darkMojangStudiosBackground	()Z	org/kylebeep/legacyconnector/v1_18_2/client/Options1182	darkMojangStudiosBackground	(Lnet/minecraft/client/Options;)Z
+net/minecraft/client/Options	$set$darkMojangStudiosBackground	(Z)V	org/kylebeep/legacyconnector/v1_18_2/client/Options1182	setDarkMojangStudiosBackground	(Lnet/minecraft/client/Options;Z)V
