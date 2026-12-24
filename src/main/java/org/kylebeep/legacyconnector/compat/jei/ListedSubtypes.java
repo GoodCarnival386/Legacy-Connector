@@ -15,7 +15,7 @@ final class ListedSubtypes {
 
     /** Every component the stack has changed (the legacy tag, damage, enchantments, name, ...), in a fixed order; nothing for a plain stack. */
     static String of(ItemStack stack) {
-        var patch = stack.getComponentsPatch();
+        var patch = org.kylebeep.legacyconnector.core.LegacyStackData.withoutCaps(stack.getComponentsPatch());
         if (patch.isEmpty()) return IIngredientSubtypeInterpreter.NONE;
         Map<String, String> parts = new TreeMap<>();
         for (var e : patch.entrySet()) parts.put(String.valueOf(e.getKey()), e.getValue().map(String::valueOf).orElse("-"));
