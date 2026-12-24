@@ -21,6 +21,7 @@ public final class NumberTablesReset implements BeforeAllCallback, AfterAllCallb
     @Override
     public void beforeAll(ExtensionContext context) throws Exception {
         GameForTests.boot();
+        org.kylebeep.legacyconnector.core.data.TestComponents.bindLegacyMeta(); // the ore dictionary makes stacks when it is first asked, here in reset()
         reset();
         // which of a mod's blocks and items stand for the game's: set once while a game's mods load, never taken back
         for (String name : PAIRS) keep(field(BRIDGE + "VanillaEquivalents", name), false);
