@@ -18,6 +18,9 @@ public class StandardChatListener1182 {
     /** The same, from {@link #handle} until its own {@link #enqueueMessage} takes it: a line a hook adds on the way is another message. */
     private static Consumer<Component> adding;
 
+    /** The chat {@link #handle} asked for, which {@link #enqueueMessage} cannot be given: a hook of that call may have answered another one. */
+    private static net.minecraft.client.gui.components.ChatComponent into;
+
     private final Minecraft minecraft;
 
     public StandardChatListener1182(Minecraft minecraft) {
@@ -30,9 +33,13 @@ public class StandardChatListener1182 {
         pending = null;
         try {
             if (type != LegacyChatType1182.CHAT) this.minecraft.gui.getChat().addMessage(message);
-            else enqueueMessage(message);
+            else {
+                into = this.minecraft.gui.getChat();
+                enqueueMessage(message);
+            }
         } finally {
             adding = outer;
+            into = null;
         }
     }
 
@@ -43,18 +50,21 @@ public class StandardChatListener1182 {
     public static void enqueueMessage(Component message) {
         Consumer<Component> add = adding;
         adding = null;
-        if (add != null) add.accept(message);
-        else ChatHud1182.enqueueMessage(Minecraft.getInstance().gui.getChat(), message);
+        var chat = into;
+        into = null;
+        if (add != null && (chat == null || chat == instance.minecraft.gui.getChat())) add.accept(message);
+        else ChatHud1182.enqueueMessage(chat != null ? chat : Minecraft.getInstance().gui.getChat(), message);
     }
 
     /** {@code add}: how the game adds this chat message; null for a system message, which {@link #handle} adds as the game does. */
     public static void around(LegacyChatType1182 type, Component message, UUID sender, Consumer<Component> add) {
         if (instance == null) instance = new StandardChatListener1182(Minecraft.getInstance());
+        Consumer<Component> outer = pending; // a hook at the head of handle may show a line of its own first
         pending = add;
         try {
             instance.handle(type, message, sender);
         } finally {
-            pending = null;
+            pending = outer;
         }
     }
 }

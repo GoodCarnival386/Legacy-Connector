@@ -45,7 +45,7 @@ public final class BlockMembers1152 {
 
     /** 1.15's {@code block.emissiveRendering(state)}: a block property that takes the position since 1.16. */
     public static boolean emissiveRendering(Block block, BlockState state) {
-        return emissiveRendering(state);
+        return state.getBlock() == block ? emissiveRendering(state) : Blocks1152.emissiveRendering(block, state);
     }
 
     public static boolean emissiveRendering(BlockState state) {

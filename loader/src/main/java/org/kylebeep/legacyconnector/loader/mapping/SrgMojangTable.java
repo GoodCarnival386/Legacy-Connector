@@ -178,6 +178,7 @@ public final class SrgMojangTable {
     }
 
     private static Map<String, String> loadVersion(String version) {
+        versionLoads++;
         Map<String, String> map = new HashMap<>(80_000);
         String resource = "legacyconnector/mappings/" + version + "/srg-mojang.tsv";
         try (InputStream in = SrgMojangTable.class.getClassLoader().getResourceAsStream(resource)) {
@@ -234,15 +235,30 @@ public final class SrgMojangTable {
         return result;
     }
 
+    private static final Map<String, java.util.Set<String>> IDS = new HashMap<>();
+    /** How often an older version's table was read from the jar (tests: a question per id must not read it again). */
+    private static int versionLoads;
+
+    public static synchronized int versionLoads() {
+        return versionLoads;
+    }
+
+    /** Every SRG id of {@code version}'s table (built in), read once and kept until {@link #releaseCaches}; empty when the build has no such table. */
+    public static synchronized java.util.Set<String> ids(String version) {
+        if (version.equals("1.20.1")) return load().keySet();
+        return IDS.computeIfAbsent(version, v -> java.util.Set.copyOf(loadVersion(v).keySet()));
+    }
+
     /** True when {@code version}'s table (built in) names the SRG id. */
-    public static synchronized boolean has(String version, String id) {
-        return loadVersion(version).containsKey(id);
+    public static boolean has(String version, String id) {
+        return ids(version).contains(id);
     }
 
     public static synchronized void releaseCaches() {
         table = null;
         CHAINS.clear();
         ONLY_IN.clear();
+        IDS.clear();
     }
 
     /**

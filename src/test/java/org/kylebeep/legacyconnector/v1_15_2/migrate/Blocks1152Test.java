@@ -117,4 +117,109 @@ class Blocks1152Test {
         Blocks1152.materials(Blocks.STONE, set::put);
         assertTrue(set.isEmpty());
     }
+
+    /** A mod's own stove: a lit state, off by default, and the light number of a furnace. */
+    public static class Stove extends Block {
+        static final net.minecraft.world.level.block.state.properties.BooleanProperty LIT = net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT;
+
+        public Stove(BlockBehaviour.Properties properties) {
+            super(properties);
+            registerDefaultState(defaultBlockState().setValue(LIT, false));
+        }
+
+        @Override
+        protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<Block, BlockState> builder) {
+            builder.add(LIT);
+        }
+
+        public int getLightEmission(BlockState state) {
+            return state.getValue(LIT) ? Blocks1152.superLightEmission(this, state) : 0;
+        }
+    }
+
+    @Test
+    void aCopiedFurnaceGivesItsNumber() {
+        assertEquals(13, new Block(Blocks1152.copy(Blocks.FURNACE)).defaultBlockState().lightEmission, "a block without a lit state");
+        assertEquals(9, new Block(Blocks1152.copy(Blocks.REDSTONE_ORE)).defaultBlockState().lightEmission);
+        assertEquals(3, Blocks1152.blockLight(Blocks.SEA_PICKLE));
+        Stove stove = new Stove(Blocks1152.copy(Blocks.FURNACE));
+        Blocks1152.overrides(stove);
+        assertEquals(0, stove.defaultBlockState().lightEmission);
+        assertEquals(13, stove.defaultBlockState().setValue(Stove.LIT, true).lightEmission);
+        assertEquals(13, Blocks1152.propertiesLight(stove.properties()));
+    }
+
+    /** What 1.15's own classes answered, inherited by a mod's block of that class and answered to its super calls. */
+    @Test
+    void aBlockAnswersAsItsClassDid() {
+        var lamp = new net.minecraft.world.level.block.RedstoneLampBlock(Blocks1152.lightLevel(Blocks1152.of(LegacyMaterial1192.STONE), 15));
+        BlockState off = lamp.defaultBlockState(), on = off.setValue(net.minecraft.world.level.block.RedstoneLampBlock.LIT, true);
+        assertEquals(0, off.lightEmission);
+        assertEquals(15, on.lightEmission);
+        assertEquals(0, Blocks1152.superLightEmission(lamp, off));
+        assertEquals(15, Blocks1152.superLightEmission(lamp, on));
+        assertTrue(on.isValidSpawn(LEVEL, BlockPos.ZERO, EntityType.PIG), "a lamp said yes, lit or not");
+        BlockState glass = new net.minecraft.world.level.block.TransparentBlock(Blocks1152.of(LegacyMaterial1192.GLASS)).defaultBlockState();
+        BlockState stone = new Block(Blocks1152.of(LegacyMaterial1192.STONE)).defaultBlockState();
+        for (BlockState s : new BlockState[] {glass, stone}) {
+            s.initCache();
+            assertEquals(s == stone, s.isSuffocating(LEVEL, BlockPos.ZERO));
+            assertEquals(s == stone, s.isViewBlocking(LEVEL, BlockPos.ZERO));
+            assertEquals(s == stone, s.isRedstoneConductor(LEVEL, BlockPos.ZERO));
+            assertEquals(s == stone, s.isValidSpawn(LEVEL, BlockPos.ZERO, EntityType.PIG));
+            assertEquals(s == stone, Blocks1152.superSuffocating(s.getBlock(), s, LEVEL, BlockPos.ZERO));
+        }
+    }
+
+    /** 1.15.2 copied the material: a copied lamp conducts redstone (its glass is a solid one), a copied glass does not, whatever the sound. */
+    @Test
+    void aCopyKeepsTheMaterial() {
+        BlockState lamp = new Block(Blocks1152.copy(Blocks.REDSTONE_LAMP)).defaultBlockState();
+        lamp.initCache();
+        assertTrue(lamp.isRedstoneConductor(LEVEL, BlockPos.ZERO));
+        assertSame(LegacyMaterial1192.GLASS, Blocks1152.getMaterial(new Block(Blocks1152.copy(Blocks.BEACON)), lamp));
+        Block machine = new Block(Blocks1152.of(LegacyMaterial1192.METAL).sound(net.minecraft.world.level.block.SoundType.GLASS));
+        Block copied = new Block(Blocks1152.copy(machine));
+        BlockState state = copied.defaultBlockState();
+        state.initCache();
+        assertSame(LegacyMaterial1192.METAL, Blocks1152.getMaterial(copied, state));
+        assertTrue(state.isRedstoneConductor(LEVEL, BlockPos.ZERO));
+        Block pane = new Block(Blocks1152.copy(new Block(Blocks1152.of(LegacyMaterial1192.GLASS).sound(net.minecraft.world.level.block.SoundType.STONE))));
+        pane.defaultBlockState().initCache();
+        assertFalse(pane.defaultBlockState().isRedstoneConductor(LEVEL, BlockPos.ZERO));
+    }
+
+    /** A block with its own answers, and a slab that asks its full block with its own state. */
+    public static class Glowing extends Block {
+        private final Block parent;
+
+        public Glowing(BlockBehaviour.Properties properties, Block parent) {
+            super(properties);
+            this.parent = parent;
+        }
+
+        public boolean emissiveRendering(BlockState state) {
+            return parent == null || BlockMembers1152.emissiveRendering(parent, state);
+        }
+
+        public boolean hasPostProcess(BlockState state, BlockGetter level, BlockPos pos) {
+            return !Blocks1152.superHasPostProcess(this, state, level, pos);
+        }
+    }
+
+    @Test
+    void glowAndPostProcessAreAskedOfTheBlock() {
+        Glowing full = new Glowing(Blocks1152.of(LegacyMaterial1192.STONE), null), slab = new Glowing(Blocks1152.of(LegacyMaterial1192.STONE), full),
+                dark = new Glowing(Blocks1152.of(LegacyMaterial1192.STONE), Blocks.STONE);
+        for (Glowing g : new Glowing[] {full, slab, dark}) Blocks1152.overrides(g);
+        assertTrue(full.defaultBlockState().emissiveRendering(LEVEL, BlockPos.ZERO));
+        assertTrue(slab.defaultBlockState().emissiveRendering(LEVEL, BlockPos.ZERO));
+        assertFalse(dark.defaultBlockState().emissiveRendering(LEVEL, BlockPos.ZERO));
+        assertTrue(full.defaultBlockState().hasPostProcess(LEVEL, BlockPos.ZERO));
+        // inherited from the game's class, and not copied from its block
+        BlockState magma = new net.minecraft.world.level.block.MagmaBlock(Blocks1152.of(LegacyMaterial1192.STONE)).defaultBlockState();
+        assertTrue(magma.emissiveRendering(LEVEL, BlockPos.ZERO));
+        assertTrue(magma.hasPostProcess(LEVEL, BlockPos.ZERO));
+        assertFalse(new Block(Blocks1152.copy(Blocks.MAGMA_BLOCK)).defaultBlockState().emissiveRendering(LEVEL, BlockPos.ZERO));
+    }
 }

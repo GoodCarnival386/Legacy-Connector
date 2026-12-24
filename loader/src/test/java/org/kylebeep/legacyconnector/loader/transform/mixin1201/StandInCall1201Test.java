@@ -91,4 +91,21 @@ class StandInCall1201Test {
         assertEquals("Lorg/kylebeep/legacyconnector/v1_18_2/client/StandardChatListener1182;enqueueMessage" + desc, TargetRemap.standInCall(chat, "enqueueMessage", desc));
         assertNull(TargetRemap.standInCall(chat, "addMessage", desc), "still the chat's own");
     }
+
+    /** A handler that takes the old receiver finds no such call in the stand-in: the report says so. */
+    @Test
+    void aRedirectInAMixinOnTheStandInAloneIsReported() {
+        AnnotationNode at = at();
+        MethodNode handler = new MethodNode(0x8, "reload", "()V", null, null);
+        handler.visibleAnnotations = new ArrayList<>(List.of(injector("Lorg/spongepowered/asm/mixin/injection/Redirect;", at)));
+        org.objectweb.asm.tree.ClassNode mixin = new org.objectweb.asm.tree.ClassNode();
+        mixin.name = "mod/mixin/DataPackRegistriesMixin";
+        mixin.methods.add(handler);
+        InjectionRepair.Counts counts = new InjectionRepair.Counts();
+        InjectionRepair.run(mixin, List.of(STAND_IN), HOST, java.util.Map.of(), counts);
+        assertEquals(OLD, target(at));
+        assertEquals(1, counts.atDropped);
+        assertTrue(counts.notes.stream().anyMatch(n -> n.contains("DataPackRegistriesMixin.reload: @Redirect at " + OLD + " is lost")), counts.notes.toString());
+        assertEquals(1, counts.droppedTargets.size());
+    }
 }

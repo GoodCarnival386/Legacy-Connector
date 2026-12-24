@@ -62,11 +62,6 @@ public final class Misc1152 {
         org.kylebeep.legacyconnector.v1_16_5.migrate.BlockEntity1165.load(be, be.getBlockState(), tag);
     }
 
-    /** {@code Block.Properties.lightValue(int)} (Mojang 1.15: lightLevel(int)): 1.16 takes the light per state. */
-    public static net.minecraft.world.level.block.state.BlockBehaviour.Properties lightLevel(net.minecraft.world.level.block.state.BlockBehaviour.Properties properties, int light) {
-        return properties.lightLevel(state -> light);
-    }
-
     /**
      * Forge 1.15's {@code FMLServerStartingEvent.getCommandDispatcher()} (commands were registered there; 1.16 added RegisterCommandsEvent): the server's
      * dispatcher, which holds the commands NeoForge registered before this event, so the mod's commands join them.

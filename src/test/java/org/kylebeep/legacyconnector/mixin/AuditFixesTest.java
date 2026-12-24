@@ -86,6 +86,7 @@ class AuditFixesTest {
     @Test
     void theHostedChatStepMakesTheOldCalls() throws IOException {
         List<String> calls = calls("org/kylebeep/legacyconnector/v1_18_2/client/StandardChatListener1182", "handle");
+        assertEquals(2, calls.stream().filter(c -> c.startsWith("net/minecraft/client/gui/Gui.getChat(")).count(), "asked for in both branches");
         assertTrue(calls.contains("net/minecraft/client/gui/components/ChatComponent.addMessage(Lnet/minecraft/network/chat/Component;)V"), calls.toString());
         assertTrue(calls.contains("org/kylebeep/legacyconnector/v1_18_2/client/StandardChatListener1182.enqueueMessage(Lnet/minecraft/network/chat/Component;)V"), calls.toString());
     }
