@@ -20,6 +20,7 @@ public class EntityShulker extends EntityGolem implements IMob {
         super(world);
         experienceValue = 5;
         setSize(1.0F, 1.0F);
+        if (!mcc$existingNativeView()) mcc$set$isImmuneToFire(this, true);
     }
 
     protected EntityShulker(net.minecraft.world.entity.LivingEntity modern) {

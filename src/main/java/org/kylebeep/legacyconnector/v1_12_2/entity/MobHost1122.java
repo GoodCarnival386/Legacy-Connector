@@ -278,7 +278,10 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
         try {
             legacy.onUpdate();
             // 1.12 called it from EntityLiving.onUpdate; the modern mob only keeps the lead
-            if (!level().isClientSide() && ticking instanceof EntityLiving l) l.mcc$updateLeashedState();
+            if (!level().isClientSide() && ticking instanceof EntityLiving l) {
+                l.mcc$updateLeashedState();
+                l.mcc$updateControlFlags();
+            }
             mcc$followEyes();
             failedTicks = 0;
         } catch (RuntimeException | LinkageError e) {
@@ -552,11 +555,15 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
         else super.jumpInFluid(type);
     }
 
-    /** 1.12 {@code getJumpUpwardsMotion}: how fast the mob leaves the ground, before Jump Boost. */
+    /**
+     * 1.12 {@code getJumpUpwardsMotion}: how fast the mob leaves the ground, before Jump Boost. The game reads the attribute that is also a horse's jump
+     * strength, which counted only for the jump its rider makes; a horse that jumps by itself does so like every mob.
+     */
     @Override
     protected float getJumpPower(float multiplier) {
         EntityLivingBase l = living();
-        if (l == null || !Hosts1122.answers(legacy.getClass(), "getJumpUpwardsMotion")) return super.getJumpPower(multiplier);
+        if (l == null || !(legacy instanceof legacyconnector.v1_12_2.net.minecraft.entity.passive.AbstractHorse)
+                && !Hosts1122.answers(legacy.getClass(), "getJumpUpwardsMotion")) return super.getJumpPower(multiplier);
         return l.mcc$jumpUpwardsMotion() * multiplier * getBlockJumpFactor() + getJumpBoostPower();
     }
 
@@ -1031,6 +1038,44 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
             if (wrapped != null) return l.isPotionApplicable(wrapped);
         }
         return super.canBeAffected(effect);
+    }
+
+    /** Set while the mob's own {@code addPotionEffect} runs: what reaches the game from there is no longer asked about. */
+    private boolean givingEffect;
+
+    /** 1.12: every effect came through {@code addPotionEffect}, where a mob may refuse it (a wither) or change it. */
+    @Override
+    public boolean addEffect(net.minecraft.world.effect.MobEffectInstance effect, net.minecraft.world.entity.Entity source) {
+        EntityLivingBase l = living();
+        if (l == null || givingEffect || level().isClientSide() || !Hosts1122.answers(legacy.getClass(), "addPotionEffect", POTION)) return super.addEffect(effect, source);
+        var wrapped = legacyconnector.v1_12_2.net.minecraft.potion.PotionEffect.mcc$fromModern(effect);
+        if (wrapped == null) return super.addEffect(effect, source);
+        var before = getEffect(effect.getEffect());
+        var was = before == null ? null : new net.minecraft.world.effect.MobEffectInstance(before);
+        givingEffect = true;
+        try {
+            l.addPotionEffect(wrapped);
+        } finally {
+            givingEffect = false;
+        }
+        return !java.util.Objects.equals(was, getEffect(effect.getEffect()));
+    }
+
+    private boolean inWeb;
+
+    /** 1.12's web called {@code setInWeb}, which spiders and withers leave empty. */
+    @Override
+    public void makeStuckInBlock(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.phys.Vec3 speed) {
+        if (legacy == null || inWeb || !state.is(net.minecraft.world.level.block.Blocks.COBWEB) || !Hosts1122.answers(legacy.getClass(), "setInWeb")) {
+            super.makeStuckInBlock(state, speed);
+            return;
+        }
+        inWeb = true;
+        try {
+            legacy.setInWeb();
+        } finally {
+            inWeb = false;
+        }
     }
 
     @Override

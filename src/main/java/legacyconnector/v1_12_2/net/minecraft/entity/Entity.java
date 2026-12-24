@@ -3282,6 +3282,14 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         tag.removeTag("Dimension");
         readFromNBT(tag);
         mcc$set$timeUntilPortal(this, mcc$get$timeUntilPortal(old));
+        mcc$copyPortal(old);
+    }
+
+    /** Where and which way it went into a portal: the teleporter at the other end reads that from the copy that arrives. */
+    public final void mcc$copyPortal(Entity old) {
+        mcc$set$lastPortalPos(this, mcc$get$lastPortalPos(old));
+        lastPortalVec = old.lastPortalVec;
+        teleportDirection = old.teleportDirection;
     }
 
     /** After a hit: the target's thorns and the attacker's weapon enchantments act (the modern post-attack enchantment effects). */

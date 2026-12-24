@@ -658,7 +658,7 @@ public abstract class EntityLiving extends EntityLivingBase {
         Mob m = mcc$mob();
         if (m == null || !m.isLeashed()) return;
         var holder = m.getLeashHolder();
-        if (holder == null || !holder.isAlive()) m.dropLeash(true, true);
+        if (holder == null || !holder.isAlive()) clearLeashed(true, true);
     }
 
     /** The armor piece for a slot (4 helmet, 3 chestplate, 2 leggings, 1 boots) of a tier (0 leather, 1 gold, 2 chain, 3 iron, 4 diamond). */

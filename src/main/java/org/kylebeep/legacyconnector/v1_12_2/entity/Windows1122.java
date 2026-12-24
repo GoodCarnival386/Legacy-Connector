@@ -59,6 +59,21 @@ final class Windows1122 {
         else if (inventory instanceof EntityMinecartContainer cart) cart.addLoot(player);
     }
 
+    /**
+     * The game's double chest a mod opens through its {@code InventoryLargeChest}, or null. Each half counts who looks in and asks the windows for it: it
+     * knows its own container and a double one, not a view of them, so its lid stayed shut and its count went wrong.
+     */
+    static Container gameChests(IInventory inventory, ServerPlayer player) {
+        if (!(inventory instanceof legacyconnector.v1_12_2.net.minecraft.inventory.InventoryLargeChest large)) return null;
+        var chests = large.mcc$gameChests();
+        if (chests != null && (Object) chests instanceof org.kylebeep.legacyconnector.mixin.CompoundContainerAccess1122 halves) {
+            for (var half : new Container[] {halves.legacyconnector$first(), halves.legacyconnector$second()}) {
+                if (half instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest) chest.unpackLootTable(player);
+            }
+        }
+        return chests;
+    }
+
     static MenuConstructor window(String id, IInventory inventory, Container modern, EntityPlayer player) {
         int size = modern.getContainerSize();
         if (id.equals("minecraft:furnace") && size >= 3) {

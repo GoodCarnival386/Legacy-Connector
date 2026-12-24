@@ -406,6 +406,15 @@ public class EntityWither extends legacyconnector.v1_12_2.net.minecraft.entity.m
         return m != null && !mcc$hosted() ? m.getHeadXRot(head) : xRotationHeads[head];
     }
 
+    /** No effect takes hold of a wither. */
+    @Override
+    public void addPotionEffect(legacyconnector.v1_12_2.net.minecraft.potion.PotionEffect effect) {
+    }
+
+    @Override
+    public void setInWeb() {
+    }
+
     @Override
     public boolean isNonBoss() {
         return false;

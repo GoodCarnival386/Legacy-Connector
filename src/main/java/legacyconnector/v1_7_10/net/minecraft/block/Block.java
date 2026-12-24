@@ -1718,7 +1718,8 @@ public class Block {
 
     public void dropBlockAsItemWithChance(World world, int x, int y, int z, int meta, float chance, int fortune) {
         if (world.isRemote) return;
-        ArrayList<ItemStack> drops = mcc$modernDrops(world, x, y, z, meta, fortune, false); // these go into the world: raw metal stays raw metal
+        // the drops event sees iron and gold ore as the ore, as it does when a player breaks it; what is still that is spawned as raw metal
+        ArrayList<ItemStack> drops = mcc$modernDrops(world, x, y, z, meta, fortune, true);
         if (drops == null) drops = getDrops(world, x, y, z, meta, fortune);
         if (drops == null) return;
         chance = legacyconnector.v1_7_10.net.minecraftforge.event.ForgeEventFactory.fireBlockHarvesting(drops, world, this, x, y, z, meta, fortune, chance,
@@ -1752,6 +1753,7 @@ public class Block {
             capturedDrops.get().add(stack);
             return;
         }
+        if (stack.mcc$shownAsOre) stack = ItemStack.mcc$wrap(ItemStack.mcc$dropped(stack));
         float f = 0.7F;
         double dx = world.rand.nextFloat() * f + (1.0F - f) * 0.5D;
         double dy = world.rand.nextFloat() * f + (1.0F - f) * 0.5D;

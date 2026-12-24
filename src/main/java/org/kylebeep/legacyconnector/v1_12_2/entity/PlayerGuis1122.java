@@ -69,7 +69,8 @@ public final class PlayerGuis1122 {
             return;
         }
         Windows1122.loot(player, inventory);
-        net.minecraft.world.Container modern = modernContainer(inventory);
+        net.minecraft.world.Container modern = Windows1122.gameChests(inventory, sp);
+        if (modern == null) modern = modernContainer(inventory);
         // 1.12's displayGUIChest sent the inventory's getDisplayName (which a tile entity or a mod's inventory may override)
         sp.openMenu(new SimpleMenuProvider(Windows1122.window(id, inventory, modern, player), displayName(inventory)));
     }

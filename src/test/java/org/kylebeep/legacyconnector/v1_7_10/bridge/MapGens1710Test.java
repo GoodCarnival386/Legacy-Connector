@@ -39,6 +39,7 @@ class MapGens1710Test {
             assertSame(Blocks.stone, blocks[(16 + 2) * 256 + 10]);
             blocks[(16 + 2) * 256 + 10] = Blocks.wool;
             meta[(16 + 2) * 256 + 10] = 14;
+            blocks[(16 + 3) * 256 + 12] = Blocks.bedrock;
         }
     }
 
@@ -73,9 +74,11 @@ class MapGens1710Test {
             for (int x = 32; x < 48; x++) for (int z = 48; z < 64; z++) for (int y = -64; y < 320; y++) {
                 if (chunk.getBlockState(pos.set(x, y, z)) != before.getBlockState(pos)) changed++;
             }
-            assertEquals(1, changed);
+            assertEquals(2, changed);
             assertTrue(chunk.getBlockState(new BlockPos(33, 10, 50)).is(wool));
             assertTrue(MapGens1710.placed(wool));
+            assertTrue(chunk.getBlockState(new BlockPos(33, 12, 51)).is(net.minecraft.world.level.block.Blocks.BEDROCK));
+            assertFalse(MapGens1710.placed(net.minecraft.world.level.block.Blocks.BEDROCK), "the caves would open the world's floor");
             assertFalse(MapGens1710.placed(net.minecraft.world.level.block.Blocks.STONE));
         } finally {
             MinecraftForge.TERRAIN_GEN_BUS.unregister(handler);

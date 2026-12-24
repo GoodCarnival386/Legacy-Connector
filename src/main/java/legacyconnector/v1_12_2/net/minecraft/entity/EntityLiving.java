@@ -580,6 +580,19 @@ public abstract class EntityLiving extends EntityLivingBase {
         updateLeashedState();
     }
 
+    /**
+     * The rest of 1.12.2's {@code onUpdate}: every fifth tick a mob may walk and jump again unless another mob rides and steers it, and look about unless
+     * it sits in a boat besides. Without it a creature whose lead had snapped ({@code EntityCreature.updateLeashedState}) never walked again.
+     */
+    public final void mcc$updateControlFlags() {
+        if (mcc$get$ticksExisted(this) % 5 != 0) return;
+        boolean free = !(getControllingPassenger() instanceof EntityLiving);
+        boolean ashore = !(getRidingEntity() instanceof legacyconnector.v1_12_2.net.minecraft.entity.item.EntityBoat);
+        tasks.setControlFlag(1, free);
+        tasks.setControlFlag(4, free && ashore);
+        tasks.setControlFlag(2, free);
+    }
+
     /** The host's call of the protected {@link #updateEquipmentIfNeeded}. */
     public void mcc$pickUp(legacyconnector.v1_12_2.net.minecraft.entity.item.EntityItem item) {
         updateEquipmentIfNeeded(item);

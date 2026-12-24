@@ -23,7 +23,7 @@ class ArmorStandSounds1122Test {
     }
 
     @Test
-    void aStandHasItsOwnSounds() {
+    void aStandHasItsOwnSounds() throws ReflectiveOperationException {
         var stand = new EntityArmorStand(new ArmorStand(EntityType.ARMOR_STAND, BlocksLevel.of(Map.of()))) {};
         assertSame(SoundEvents.ARMOR_STAND_HIT, Sounds1122.modern(stand.mcc$hurtSound(DamageSource.GENERIC)));
         assertSame(SoundEvents.ARMOR_STAND_BREAK, Sounds1122.modern(stand.mcc$deathSound()));

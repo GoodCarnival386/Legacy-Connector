@@ -86,7 +86,8 @@ public final class MapGens1710 {
             }
         }
         TerrainEvents1710.write(chunk, blocks, meta, oldBlocks, oldMeta, height, state -> {
-            if (!state.isAir()) PLACED.add(state.getBlock());
+            // never bedrock: a generator that writes it would open the world's floor to the caves
+            if (!state.isAir() && state.getBlock().defaultDestroyTime() >= 0.0F) PLACED.add(state.getBlock());
         });
     }
 
@@ -99,7 +100,10 @@ public final class MapGens1710 {
             if (held != null && held.level.get() == level) return held.generators;
             if (!listening) {
                 listening = true;
-                net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e) -> HELD.clear());
+                net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e) -> {
+                    HELD.clear();
+                    PLACED.clear();
+                });
             }
             held = new Held(new WeakReference<>(level), ask(level.dimension()));
             HELD.put(level.dimension(), held);

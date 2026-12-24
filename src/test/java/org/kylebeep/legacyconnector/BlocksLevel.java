@@ -52,6 +52,7 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
         server = Allocated.of(net.minecraft.server.dedicated.DedicatedServer.class);
         Allocated.set(server, net.minecraft.server.MinecraftServer.class, "serverThread", Thread.currentThread());
         Allocated.set(server, net.minecraft.server.MinecraftServer.class, "potionBrewing", net.minecraft.world.item.alchemy.PotionBrewing.EMPTY);
+        Allocated.set(this, ServerLevel.class, "server", server);
         var source = Allocated.of(Chunks.class);
         source.chunk = Allocated.of(OfBlocks.class);
         source.chunk.in = this;

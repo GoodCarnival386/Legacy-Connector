@@ -40,9 +40,16 @@ public class BlockFence extends Block {
         super.registerBlockIcons(register);
     }
 
+    /**
+     * As in 1.7.10: itself, the game's fence gate, and solid cubes but pumpkins and melons; no other fence. The game has a fence and a gate of each wood
+     * now where 1.7.10 had one: a fence of the game joins those of its material, and every gate of the game stands for the old one.
+     */
     public boolean canConnectFenceTo(IBlockAccess world, int x, int y, int z) {
         Block other = world.getBlock(x, y, z);
-        return other instanceof BlockFence || other instanceof BlockFenceGate || other.isOpaqueCube();
+        if (other == this || other.mcc$vanilla != null && (other instanceof BlockFenceGate
+                || mcc$vanilla != null && other instanceof BlockFence && other.getMaterial() == getMaterial())) return true;
+        var material = other.getMaterial();
+        return material.isOpaque() && other.renderAsNormalBlock() && material != legacyconnector.v1_7_10.net.minecraft.block.material.Material.gourd;
     }
 
     /*

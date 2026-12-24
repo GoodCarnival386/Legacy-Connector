@@ -219,6 +219,12 @@ public class EntityArmorStand extends legacyconnector.v1_12_2.net.minecraft.enti
         }
     }
 
+    /** A small stand counts as a child: half the eye height. */
+    @Override
+    public boolean isChild() {
+        return isSmall();
+    }
+
     public boolean isSmall() {
         var a = mcc$stand();
         return a != null ? a.isSmall() : mcc$flag(1);

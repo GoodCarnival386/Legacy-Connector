@@ -22,6 +22,76 @@ public class EntityGuardian extends EntityMob {
         setSize(0.85F, 0.85F);
         mcc$local_clientSideTailAnimation = rand.nextFloat();
         mcc$local_clientSideTailAnimationO = mcc$local_clientSideTailAnimation;
+        if (!mcc$existingNativeView()) moveHelper = new GuardianMoveHelper(this);
+    }
+
+    /** It swims: no friction of the water and hardly any sinking, only while it neither goes anywhere nor hunts. */
+    @Override
+    public void travel(float strafe, float vertical, float forward) {
+        if (!mcc$hosted() || !isServerWorld() || !isInWater()) {
+            super.travel(strafe, vertical, forward);
+            return;
+        }
+        moveRelative(strafe, vertical, forward, 0.1F);
+        move(legacyconnector.v1_12_2.net.minecraft.entity.MoverType.SELF, mcc$get$motionX(this), mcc$get$motionY(this), mcc$get$motionZ(this));
+        mcc$set$motionX(this, mcc$get$motionX(this) * 0.8999999761581421D);
+        mcc$set$motionY(this, mcc$get$motionY(this) * 0.8999999761581421D);
+        mcc$set$motionZ(this, mcc$get$motionZ(this) * 0.8999999761581421D);
+        if (!isMoving() && getAttackTarget() == null) mcc$set$motionY(this, mcc$get$motionY(this) - 0.005D);
+    }
+
+    @Override
+    protected legacyconnector.v1_12_2.net.minecraft.pathfinding.PathNavigate createNavigator(World world) {
+        return new legacyconnector.v1_12_2.net.minecraft.pathfinding.PathNavigateSwimmer(this, world);
+    }
+
+    /** Swims along its path in all three directions, swaying a little, and looks where it goes. */
+    static class GuardianMoveHelper extends legacyconnector.v1_12_2.net.minecraft.entity.ai.EntityMoveHelper {
+        private final EntityGuardian guardian;
+
+        GuardianMoveHelper(EntityGuardian guardian) {
+            super(guardian);
+            this.guardian = guardian;
+        }
+
+        @Override
+        public void onUpdateMoveHelper() {
+            var g = guardian;
+            if (action != Action.MOVE_TO || g.getNavigator().noPath()) {
+                g.setAIMoveSpeed(0.0F);
+                g.mcc$setMoving(false);
+                return;
+            }
+            double dx = posX - mcc$get$posX(g), dy = posY - mcc$get$posY(g), dz = posZ - mcc$get$posZ(g);
+            double distance = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
+            dy /= distance;
+            float yaw = (float) (Math.atan2(dz, dx) * 57.2957763671875D) - 90.0F;
+            mcc$set$rotationYaw(g, limitAngle(mcc$get$rotationYaw(g), yaw, 90.0F));
+            mcc$set$renderYawOffset(g, mcc$get$rotationYaw(g));
+            float wanted = (float) (speed * g.getEntityAttribute(SharedMonsterAttributes.MOVEMENT_SPEED).getAttributeValue());
+            g.setAIMoveSpeed(g.getAIMoveSpeed() + (wanted - g.getAIMoveSpeed()) * 0.125F);
+            int time = mcc$get$ticksExisted(g) + g.getEntityId();
+            double sway = Math.sin(time * 0.5D) * 0.05D;
+            double cos = Math.cos(mcc$get$rotationYaw(g) * 0.017453292F), sin = Math.sin(mcc$get$rotationYaw(g) * 0.017453292F);
+            mcc$set$motionX(g, mcc$get$motionX(g) + sway * cos);
+            mcc$set$motionZ(g, mcc$get$motionZ(g) + sway * sin);
+            sway = Math.sin(time * 0.75D) * 0.05D;
+            mcc$set$motionY(g, mcc$get$motionY(g) + sway * (sin + cos) * 0.25D + g.getAIMoveSpeed() * dy * 0.1D);
+            var look = g.getLookHelper();
+            double toX = mcc$get$posX(g) + dx / distance * 2.0D, toY = g.getEyeHeight() + mcc$get$posY(g) + dy / distance, toZ = mcc$get$posZ(g) + dz / distance * 2.0D;
+            double x = look.getLookPosX(), y = look.getLookPosY(), z = look.getLookPosZ();
+            if (!look.getIsLooking()) {
+                x = toX;
+                y = toY;
+                z = toZ;
+            }
+            look.setLookPosition(x + (toX - x) * 0.125D, y + (toY - y) * 0.125D, z + (toZ - z) * 0.125D, 10.0F, 40.0F);
+            g.mcc$setMoving(true);
+        }
+    }
+
+    private void mcc$setMoving(boolean moving) {
+        if (moving != isMoving()) dataManager.set(MOVING, moving);
     }
 
     protected EntityGuardian(net.minecraft.world.entity.LivingEntity modern) {
@@ -159,18 +229,14 @@ public class EntityGuardian extends EntityMob {
     }
 
     /**
-     * A mod's own guardian: the tail and spike animation, the flop sound on land and the bubbles behind it, as in 1.12.2. The server tells whether
-     * it is moving (1.12.2's move helper did, by the same question: whether there is a path). The game's guardian does all this itself, and the
+     * A mod's own guardian: the tail and spike animation, the flop sound on land and the bubbles behind it, as in 1.12.2. The move helper tells
+     * whether it is moving. The game's guardian does all this itself, and the
      * beam's part is left out because a hosted guardian has no beam target here.
      */
     @Override
     public void onLivingUpdate() {
         if (mcc$hosted() && mcc$self() == null) {
             if (mcc$living() != null && mcc$living().level().isClientSide()) mcc$animate();
-            else {
-                boolean moving = !getNavigator().noPath();
-                if (moving != isMoving()) dataManager.set(MOVING, moving);
-            }
         }
         super.onLivingUpdate();
     }

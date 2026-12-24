@@ -152,7 +152,7 @@ public abstract class AbstractChestHorse extends AbstractHorse {
         if (mcc$chested() == null || !mcc$ownTag(tag)) tag.setBoolean("ChestedHorse", hasChest());
         if (mcc$chested() != null && mcc$ownTag(tag) || !hasChest()) return;
         var items = new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagList();
-        for (int slot = 2; slot < 2 + 3 * getInventoryColumns(); slot++) {
+        for (int slot = 2, slots = mcc$chestSlots(getInventoryColumns()); slot < slots; slot++) {
             var stack = mcc$chestSlot(slot);
             if (stack.isEmpty()) continue;
             var item = new NBTTagCompound();
@@ -174,7 +174,7 @@ public abstract class AbstractChestHorse extends AbstractHorse {
             for (int i = 0; i < items.tagCount(); i++) {
                 var item = items.getCompoundTagAt(i);
                 int slot = item.getByte("Slot") & 255;
-                if (slot >= 2 && slot < 2 + 3 * getInventoryColumns()) mcc$chestSlot(slot, new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(item));
+                if (slot >= 2 && slot < mcc$chestSlots(getInventoryColumns())) mcc$chestSlot(slot, new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(item));
             }
         }
         updateHorseSlots();

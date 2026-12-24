@@ -317,7 +317,7 @@ public final class Vanilla1122 {
             // mods cast vanilla food to ItemFood (Project Vibrant Journeys); 1.12 kept the modifier, 1.21 the absolute saturation
             int nutrition = food.nutrition();
             return new VanillaFood(nutrition, nutrition == 0 ? 0F : food.saturation() / (nutrition * 2F),
-                    isWolfMeat(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(modern).getPath()));
+                    isWolfMeat(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(modern)));
         }
         return new VanillaItem();
     }
@@ -1421,8 +1421,8 @@ public final class Vanilla1122 {
     }
 
     /** The foods 1.12.2's {@code Item.registerItems} made with {@code isWolfFood}. */
-    private static boolean isWolfMeat(String path) {
-        return switch (path) {
+    private static boolean isWolfMeat(net.minecraft.resources.ResourceLocation name) {
+        return name.getNamespace().equals("minecraft") && switch (name.getPath()) {
             case "porkchop", "cooked_porkchop", "beef", "cooked_beef", "chicken", "cooked_chicken", "rabbit", "cooked_rabbit", "mutton", "cooked_mutton", "rotten_flesh" -> true;
             default -> false;
         };

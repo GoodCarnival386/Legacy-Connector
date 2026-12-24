@@ -352,7 +352,7 @@ public class FluidUtil {
         if (world == null || world.isRemote) return;
         var state = world.getBlockState(pos);
         var material = state.getMaterial();
-        if (!material.isSolid() && !material.isLiquid()) world.destroyBlock(pos, true);
+        if ((!material.isSolid() || state.getBlock().isReplaceable(world, pos)) && !material.isLiquid()) world.destroyBlock(pos, true);
     }
 
     /** Fills an empty container from the fluid block at a position (a source block of a mod fluid, vanilla water or lava). */

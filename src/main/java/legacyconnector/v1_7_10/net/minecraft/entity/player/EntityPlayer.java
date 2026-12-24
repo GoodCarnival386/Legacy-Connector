@@ -578,7 +578,7 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
             return;
         }
         int rows = Math.min(6, size / 9);
-        var view = org.kylebeep.legacyconnector.v1_7_10.gui.LegacyInventoryContainer.of(inventory);
+        var view = org.kylebeep.legacyconnector.v1_7_10.gui.LegacyInventoryContainer.shown(inventory);
         var type = switch (rows) {
             case 1 -> net.minecraft.world.inventory.MenuType.GENERIC_9x1;
             case 2 -> net.minecraft.world.inventory.MenuType.GENERIC_9x2;

@@ -549,6 +549,13 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
         else super.jumpFromGround();
     }
 
+    /** A horse that jumps by itself does so like every mob; the game reads the attribute that is its strength when a rider makes it jump. */
+    @Override
+    protected float getJumpPower(float multiplier) {
+        if (!(legacy instanceof legacyconnector.v1_7_10.net.minecraft.entity.passive.EntityHorse)) return super.getJumpPower(multiplier);
+        return 0.42F * multiplier * getBlockJumpFactor() + getJumpBoostPower();
+    }
+
     @Override
     public void mcc$superTravel(float strafe, float forward) {
         inTravel = true;
@@ -765,6 +772,47 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
     @Override
     public void mcc$superTickDeath() {
         super.tickDeath();
+    }
+
+    /** Set while the mob's own {@code addPotionEffect} runs: what reaches the game from there is no longer asked about. */
+    private boolean givingEffect;
+
+    /** 1.7.10: every effect came through {@code addPotionEffect}, where a mob may refuse it (a wither) or change it. */
+    @Override
+    public boolean addEffect(net.minecraft.world.effect.MobEffectInstance effect, net.minecraft.world.entity.Entity source) {
+        EntityLivingBase l = living();
+        if (l == null || givingEffect || level().isClientSide() || !(legacy instanceof legacyconnector.v1_7_10.net.minecraft.entity.boss.EntityWither)
+                && !LegacyHosts.overrides(legacy.getClass(), "addPotionEffect", POTION_PARAMS)) return super.addEffect(effect, source);
+        var wrapped = legacyconnector.v1_7_10.net.minecraft.potion.PotionEffect.mcc$wrap(effect);
+        if (wrapped == null) return super.addEffect(effect, source);
+        var before = getEffect(effect.getEffect());
+        var was = before == null ? null : new net.minecraft.world.effect.MobEffectInstance(before);
+        givingEffect = true;
+        try {
+            l.addPotionEffect(wrapped);
+        } finally {
+            givingEffect = false;
+        }
+        return !java.util.Objects.equals(was, getEffect(effect.getEffect()));
+    }
+
+    private boolean inWeb;
+
+    /** 1.7.10's web called {@code setInWeb}, which spiders and withers leave empty. */
+    @Override
+    public void makeStuckInBlock(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.phys.Vec3 speed) {
+        if (legacy == null || inWeb || !state.is(net.minecraft.world.level.block.Blocks.COBWEB)
+                || !(legacy instanceof legacyconnector.v1_7_10.net.minecraft.entity.boss.EntityWither
+                || legacy instanceof legacyconnector.v1_7_10.net.minecraft.entity.monster.EntitySpider || LegacyHosts.overrides(legacy.getClass(), "setInWeb"))) {
+            super.makeStuckInBlock(state, speed);
+            return;
+        }
+        inWeb = true;
+        try {
+            legacy.setInWeb();
+        } finally {
+            inWeb = false;
+        }
     }
 
     @Override

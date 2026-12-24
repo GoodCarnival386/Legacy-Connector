@@ -142,7 +142,7 @@ public class EntityParrot extends EntityShoulderRiding {
 
     private legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos jukeboxPosition;
     /** The sounds of the game's own mobs, by their exact class, and those mods registered. */
-    private static final java.util.Map<Class<?>, SoundEvent> MIMIC_SOUNDS = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final java.util.Map<Class<?>, SoundEvent> MIMIC_SOUNDS = java.util.Collections.synchronizedMap(new java.util.HashMap<>());
 
     static {
         MIMIC_SOUNDS.put(legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityBlaze.class, legacyconnector.v1_12_2.net.minecraft.init.SoundEvents.E_PARROT_IM_BLAZE);
@@ -291,7 +291,7 @@ public class EntityParrot extends EntityShoulderRiding {
     private static boolean playMimicSound(World world, legacyconnector.v1_12_2.net.minecraft.entity.Entity bird) {
         if (bird.isSilent() || world.rand.nextInt(50) != 0) return false;
         var near = world.getEntitiesWithinAABB(legacyconnector.v1_12_2.net.minecraft.entity.EntityLiving.class, bird.getEntityBoundingBox().grow(20.0D),
-                e -> e != null && MIMIC_SOUNDS.containsKey(e.getClass()));
+                e -> e != null && MIMIC_SOUNDS.get(e.getClass()) != null); // a mod may have taken a mob its voice
         if (near.isEmpty()) return false;
         var mob = (legacyconnector.v1_12_2.net.minecraft.entity.EntityLiving) near.get(world.rand.nextInt(near.size()));
         if (mob.isSilent()) return false;
@@ -308,6 +308,7 @@ public class EntityParrot extends EntityShoulderRiding {
     private static SoundEvent getAmbientSound(java.util.Random random) {
         if (random.nextInt(1000) != 0) return legacyconnector.v1_12_2.net.minecraft.init.SoundEvents.ENTITY_PARROT_AMBIENT;
         var all = new java.util.ArrayList<>(MIMIC_SOUNDS.values());
+        all.removeIf(java.util.Objects::isNull);
         return all.get(random.nextInt(all.size()));
     }
 

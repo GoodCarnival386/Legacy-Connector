@@ -40,6 +40,11 @@ public final class LateUpdates {
                 net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.LevelTickEvent.Post e) -> {
                     if (e.getLevel() instanceof ServerLevel server) run(server, server.getGameTime());
                 });
+                // an update holds its level: one still waiting would keep the whole world after it closed
+                net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.level.LevelEvent.Unload e) -> {
+                    if (e.getLevel() instanceof ServerLevel server) forget(server);
+                });
+                net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e) -> forget(null));
             }
             var queue = QUEUES.computeIfAbsent(level, l -> new Queue());
             BlockPos at = pos.immutable();
@@ -52,6 +57,14 @@ public final class LateUpdates {
         synchronized (QUEUES) {
             var queue = QUEUES.get(level);
             return queue != null && queue.keys.contains(new Key(pos.immutable(), block));
+        }
+    }
+
+    /** Drops what waits in a level, or in all of them (null). */
+    static void forget(ServerLevel level) {
+        synchronized (QUEUES) {
+            if (level == null) QUEUES.clear();
+            else QUEUES.remove(level);
         }
     }
 

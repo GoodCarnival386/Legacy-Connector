@@ -2258,6 +2258,13 @@ public abstract class Entity implements ICommandSender {
         other.writeToNBT(tag);
         tag.removeTag("Dimension");
         readFromNBT(tag);
+        mcc$set$timeUntilPortal(this, mcc$get$timeUntilPortal(other));
+        mcc$copyPortal(other);
+    }
+
+    /** Which way it went into a portal: the teleporter at the other end reads that from the copy that arrives. */
+    public final void mcc$copyPortal(Entity old) {
+        teleportDirection = old.teleportDirection;
     }
 
     public int getBrightnessForRender(float partial) {

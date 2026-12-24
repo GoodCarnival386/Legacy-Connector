@@ -156,10 +156,11 @@ public class Teleporter implements legacyconnector.v1_12_2.net.minecraftforge.co
                 () -> teleporter.placeEntity(world, entity, yaw));
     }
 
-    /** Forge's ITeleporter hook. */
+    /** Forge's ITeleporter hook: a portal is built for a player only, anything else goes to one that is there. */
     @Override
     public void placeEntity(World world, Entity entity, float yaw) {
-        placeInPortal(entity, yaw);
+        if (entity instanceof legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayerMP) placeInPortal(entity, yaw);
+        else placeInExistingPortal(entity, yaw);
     }
 
     @Override

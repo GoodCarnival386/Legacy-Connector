@@ -40,8 +40,12 @@ public class EntityAIHarvestFarmland extends EntityAIMoveToBlock {
         return currentTask >= 0 && super.shouldContinueExecuting();
     }
 
-    private static boolean ripe(net.minecraft.world.level.block.state.BlockState state) {
-        return state.getBlock() instanceof net.minecraft.world.level.block.CropBlock crop && crop.isMaxAge(state);
+    /** Any {@code BlockCrops} that says so itself, a mod's too. */
+    public static boolean mcc$ripe(World world, BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
+        if (state.getBlock() instanceof net.minecraft.world.level.block.CropBlock crop) return crop.isMaxAge(state);
+        if (state.isAir()) return false;
+        var legacy = world.getBlockState(pos);
+        return legacy.getBlock() instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockCrops crop && crop.isMaxAge(legacy);
     }
 
     @Override
@@ -56,7 +60,7 @@ public class EntityAIHarvestFarmland extends EntityAIMoveToBlock {
             BlockPos up = destinationBlock.up();
             var p = up.mcc$modern();
             var state = access.getBlockState(p);
-            if (currentTask == 0 && ripe(state)) {
+            if (currentTask == 0 && mcc$ripe(world, up, state)) {
                 world.destroyBlock(up, true);
             } else if (currentTask == 1 && state.isAir()) {
                 InventoryBasic inv = villager.getVillagerInventory();
@@ -88,7 +92,7 @@ public class EntityAIHarvestFarmland extends EntityAIMoveToBlock {
         if (access == null) return false;
         if (!(access.getBlockState(pos.mcc$modern()).getBlock() instanceof net.minecraft.world.level.block.FarmBlock)) return false;
         var above = access.getBlockState(pos.mcc$modern().above());
-        if (ripe(above) && wantsToReapStuff && (currentTask == 0 || currentTask < 0)) {
+        if (mcc$ripe(world, pos.up(), above) && wantsToReapStuff && (currentTask == 0 || currentTask < 0)) {
             currentTask = 0;
             return true;
         }

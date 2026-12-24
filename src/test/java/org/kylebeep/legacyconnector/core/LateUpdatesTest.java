@@ -41,4 +41,18 @@ class LateUpdatesTest {
         LateUpdates.run(level, now + 200);
         assertEquals(List.of("first"), ran, "another block stands there");
     }
+
+    /** What waits holds its level, so none of it may outlive the level. */
+    @Test
+    void aClosedLevelLeavesNothingWaiting() throws ReflectiveOperationException {
+        var closed = BlocksLevel.of(Map.of(AT, Blocks.WHEAT.defaultBlockState())).withWorldData();
+        var open = BlocksLevel.of(Map.of(AT, Blocks.WHEAT.defaultBlockState())).withWorldData();
+        LateUpdates.add(closed, AT, Blocks.WHEAT, 5, () -> {});
+        LateUpdates.add(open, AT, Blocks.WHEAT, 5, () -> {});
+        LateUpdates.forget(closed);
+        assertFalse(LateUpdates.waits(closed, AT, Blocks.WHEAT));
+        assertTrue(LateUpdates.waits(open, AT, Blocks.WHEAT));
+        LateUpdates.forget(null);
+        assertFalse(LateUpdates.waits(open, AT, Blocks.WHEAT));
+    }
 }
