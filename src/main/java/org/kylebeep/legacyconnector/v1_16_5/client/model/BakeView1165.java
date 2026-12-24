@@ -35,8 +35,22 @@ public final class BakeView1165 {
         Map<ModelResourceLocation, BakedModel> models = BAKING.get();
         if (models == null || answered == null || answered == models) return;
         Map<ModelResourceLocation, BakedModel> copy = new java.util.LinkedHashMap<>(); // the answer may be a view of the bakery's
+        java.util.Set<Object> known = new java.util.HashSet<>();
+        // the bakery's records first: two of them can have one old key (an item's model and the same one a mod asked for by name), under which a copy of the
+        // bakery's map holds the model of one: each keeps its own then
+        Map<Object, java.util.Set<BakedModel>> before = new java.util.HashMap<>();
+        models.forEach((record, model) -> before.computeIfAbsent(ModelLocationCompat.legacy(record), k -> java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>())).add(model));
+        for (Map.Entry<ModelResourceLocation, BakedModel> e : models.entrySet()) {
+            ModelResourceLocation record = e.getKey();
+            Object old = ModelLocationCompat.legacy(record), key = answered.containsKey(record) ? record : old;
+            if (!answered.containsKey(key)) continue;
+            known.add(record);
+            known.add(old);
+            BakedModel now = answered.get(key);
+            copy.put(record, key == old && before.get(old).contains(now) ? e.getValue() : now);
+        }
         for (Map.Entry<?, BakedModel> e : answered.entrySet()) {
-            ModelResourceLocation key = ModelLocationCompat.written(models, e.getKey());
+            ModelResourceLocation key = known.contains(e.getKey()) ? null : ModelLocationCompat.written(models, e.getKey());
             if (key != null) copy.put(key, e.getValue());
         }
         models.clear();
