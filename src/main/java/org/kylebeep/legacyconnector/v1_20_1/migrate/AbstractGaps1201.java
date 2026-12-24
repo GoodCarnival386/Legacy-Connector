@@ -112,6 +112,11 @@ public final class AbstractGaps1201 {
         return new MapId(id);
     }
 
+    /** The number of a map id. */
+    public static int mapNumber(MapId id) {
+        return id.id();
+    }
+
     // ------------------------------------------------------------------ LevelData (spawn position held as three coordinates in 1.20.1)
 
     private static final ClassValue<MethodHandle[]> SPAWN_GETTERS = new ClassValue<>() {

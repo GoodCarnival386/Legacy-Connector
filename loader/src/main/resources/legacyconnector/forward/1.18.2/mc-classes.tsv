@@ -155,6 +155,7 @@ net/minecraft/client/searchtree/ReloadableIdSearchTree	org/kylebeep/legacyconnec
 # classes as stage A1 (forward/1.16.5/mc-classes.tsv)
 com/mojang/blaze3d/platform/MemoryTracker	org/kylebeep/legacyconnector/v1_16_5/migrate/MemoryTracker1165	hand
 net/minecraft/client/CycleOption	org/kylebeep/legacyconnector/v1_16_5/client/CycleOption1165	hand
+net/minecraft/client/Minecraft$ExperimentalDialogType	org/kylebeep/legacyconnector/v1_18_2/client/ExperimentalDialogType1182	hand
 net/minecraft/client/Option	org/kylebeep/legacyconnector/v1_16_5/client/Option1165	hand
 net/minecraft/client/ProgressOption	org/kylebeep/legacyconnector/v1_16_5/client/ProgressOption1165	hand
 net/minecraft/client/gui/chat/NarratorChatListener	org/kylebeep/legacyconnector/v1_16_5/client/NarratorChatListener1165	hand
