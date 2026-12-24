@@ -1676,21 +1676,9 @@ public class World implements IBlockAccess {
         return changed;
     }
 
+    /** As 1.7.10: {@code setBlock} with air, so a deep pass refuses it like its other air, and past the generation region it waits for its chunk. */
     public boolean setBlockToAir(int x, int y, int z) {
-        if (WALLS.get() != null) {
-            BlockPos at = pos(x, y, z);
-            boolean outside = outsideRegion(at);
-            mcc$opens(at, outside);
-            if (!inDeepPass()) WALLS.get().forget(at);
-        }
-        if (outsideRegion(pos(x, y, z))) {
-            org.kylebeep.legacyconnector.core.worldgen.GenAudit.write(org.kylebeep.legacyconnector.core.worldgen.GenAudit.Outcome.DROPPED_OUTSIDE_REGION);
-            return false;
-        }
-        if (!org.kylebeep.legacyconnector.core.worldgen.InPlaceStructureGuard.allowWrite(lvl(), pos(x, y, z), Blocks.AIR.defaultBlockState())) return false;
-        mcc$replacesWaiting(lvl(), pos(x, y, z));
-        TileEntityBridge.beforeBlockChange(this, pos(x, y, z));
-        return org.kylebeep.legacyconnector.core.NeighbourUpdates.setBlock(lvl(), pos(x, y, z), Blocks.AIR.defaultBlockState(), mcc$flags(3));
+        return setBlock(x, y, z, legacyconnector.v1_7_10.net.minecraft.init.Blocks.air, 0, 3);
     }
 
     /** {@code func_147480_a}: break a block, optionally dropping its items. */
