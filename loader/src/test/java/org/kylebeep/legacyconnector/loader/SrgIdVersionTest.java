@@ -145,6 +145,8 @@ class SrgIdVersionTest {
         assertEquals(LegacyVersion.V1_17_1, better(jar("a.jar", null, old, -1, upTo1182), LegacyVersion.V1_16_5, "[1.16.3]", 34), "Forge 37's package");
         assertEquals(LegacyVersion.V1_18_2, better(jar("b.jar", null, upTo1182), LegacyVersion.V1_16_5, "[1.16.3]", 34), "the newest");
         assertEquals(LegacyVersion.V1_17_1, better(jar("c.jar", null, null, 7, upTo1182), LegacyVersion.V1_16_5, null, 34));
+        assertEquals(LegacyVersion.V1_17_1, better(jar("range.jar", null, upTo1182), LegacyVersion.V1_16_5, "[1.17,1.18)", 34), "the declared range before the newest");
+        assertEquals(LegacyVersion.V1_17_1, better(jar("1.18.2/moved-1.17.1-2.0.jar", null, upTo1182), LegacyVersion.V1_16_5, null, 34), "the file name before the folder");
         List<String> ids = new java.util.ArrayList<>(context);
         ids.add(from1192);
         String[] later = ids.toArray(String[]::new);
