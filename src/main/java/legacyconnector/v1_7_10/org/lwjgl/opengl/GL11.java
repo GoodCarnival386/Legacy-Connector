@@ -343,6 +343,12 @@ public class GL11 extends GL11Guard {
         org.kylebeep.legacyconnector.core.glsl.LegacyFixedState.glLight(light, pname, floats(params, colorName(pname)));
     }
 
+    /** Reads a light back (positions and directions in eye space, as GL keeps them) from the buffer's position on, which stays. */
+    public static void glGetLight(int light, int pname, FloatBuffer params) {
+        float[] value = org.kylebeep.legacyconnector.core.glsl.LegacyFixedState.current().light(light, pname);
+        for (int i = 0; i < value.length; i++) params.put(params.position() + i, value[i]);
+    }
+
     public static void glLightf(int light, int pname, float v) {
         org.kylebeep.legacyconnector.core.glsl.LegacyFixedState.glLight(light, pname, new float[] {v});
     }
@@ -458,6 +464,7 @@ public class GL11 extends GL11Guard {
             return;
         }
         if (!coreTexParameter(pname)) return;
+        if (target == org.lwjgl.opengl.GL11.GL_TEXTURE_2D && mcc$gameTextureOnUnit()) return;
         int param = coreTexParameterValue(pname, legacyParam);
         if (target == org.lwjgl.opengl.GL11.GL_TEXTURE_2D) {
             var tex = RenderContext.bindCurrentTextureToGl();
@@ -478,6 +485,7 @@ public class GL11 extends GL11Guard {
             return;
         }
         if (!coreTexParameter(pname)) return;
+        if (target == org.lwjgl.opengl.GL11.GL_TEXTURE_2D && mcc$gameTextureOnUnit()) return;
         if (target == org.lwjgl.opengl.GL11.GL_TEXTURE_2D) {
             RenderContext.bindCurrentTextureToGl();
             if (mcc$askTexParameter() && org.lwjgl.opengl.GL11.glGetTexParameterf(target, pname) != param) {
@@ -497,6 +505,14 @@ public class GL11 extends GL11Guard {
         if (!mcc$askTexParameter() || org.lwjgl.opengl.GL11.glGetTexParameteri(target, pname) == param) return;
         RenderContext.mcc$beforeTargetChange();
         RenderContext.bindCurrentTextureToGl(); // drawing the batch bound other textures: the parameter is the legacy texture's
+    }
+
+    /**
+     * Whether the active unit is another than the main one and holds no texture of a mod: the game's lightmap, whose filter the game sets itself. The real GL
+     * unit stays 0, so a parameter meant for the lightmap (enableLightmap's linear filter) would change the texture bound there, the block atlas for one.
+     */
+    private static boolean mcc$gameTextureOnUnit() {
+        return !RenderContext.onDefaultTextureUnit() && RenderContext.unitTexture(RenderContext.activeUnit()) == 0;
     }
 
     /** Whether the parameter in force matters: only a batch waiting to be drawn has to come before the change, and the query can wait for the driver. */
@@ -1202,6 +1218,59 @@ public class GL11 extends GL11Guard {
 
     public static void glColorPointer(int size, int stride, FloatBuffer data) {
         org.kylebeep.legacyconnector.v1_7_10.client.ClientArrays.setPointer(0x8076, size, 0x1406, stride, data);
+    }
+
+    // The other pointers into client memory of LWJGL 2: the buffer's element type names the GL type (the same constants its own methods pass).
+    public static void glVertexPointer(int size, int stride, java.nio.DoubleBuffer data) {
+        org.kylebeep.legacyconnector.v1_7_10.client.ClientArrays.setPointer(0x8074, size, 0x140A, stride, data);
+    }
+
+    public static void glVertexPointer(int size, int stride, java.nio.IntBuffer data) {
+        org.kylebeep.legacyconnector.v1_7_10.client.ClientArrays.setPointer(0x8074, size, 0x1404, stride, data);
+    }
+
+    public static void glVertexPointer(int size, int stride, java.nio.ShortBuffer data) {
+        org.kylebeep.legacyconnector.v1_7_10.client.ClientArrays.setPointer(0x8074, size, 0x1402, stride, data);
+    }
+
+    public static void glVertexPointer(int size, int type, int stride, java.nio.ByteBuffer data) {
+        org.kylebeep.legacyconnector.v1_7_10.client.ClientArrays.setPointer(0x8074, size, type, stride, data);
+    }
+
+    public static void glTexCoordPointer(int size, int stride, java.nio.DoubleBuffer data) {
+        org.kylebeep.legacyconnector.v1_7_10.client.ClientArrays.setPointer(0x8078, size, 0x140A, stride, data);
+    }
+
+    public static void glTexCoordPointer(int size, int stride, java.nio.IntBuffer data) {
+        org.kylebeep.legacyconnector.v1_7_10.client.ClientArrays.setPointer(0x8078, size, 0x1404, stride, data);
+    }
+
+    public static void glTexCoordPointer(int size, int stride, java.nio.ShortBuffer data) {
+        org.kylebeep.legacyconnector.v1_7_10.client.ClientArrays.setPointer(0x8078, size, 0x1402, stride, data);
+    }
+
+    public static void glTexCoordPointer(int size, int type, int stride, java.nio.ByteBuffer data) {
+        org.kylebeep.legacyconnector.v1_7_10.client.ClientArrays.setPointer(0x8078, size, type, stride, data);
+    }
+
+    public static void glColorPointer(int size, int stride, java.nio.DoubleBuffer data) {
+        org.kylebeep.legacyconnector.v1_7_10.client.ClientArrays.setPointer(0x8076, size, 0x140A, stride, data);
+    }
+
+    public static void glNormalPointer(int stride, java.nio.ByteBuffer data) {
+        org.kylebeep.legacyconnector.v1_7_10.client.ClientArrays.setPointer(0x8075, 3, 0x1400, stride, data);
+    }
+
+    public static void glNormalPointer(int stride, java.nio.DoubleBuffer data) {
+        org.kylebeep.legacyconnector.v1_7_10.client.ClientArrays.setPointer(0x8075, 3, 0x140A, stride, data);
+    }
+
+    public static void glNormalPointer(int stride, java.nio.IntBuffer data) {
+        org.kylebeep.legacyconnector.v1_7_10.client.ClientArrays.setPointer(0x8075, 3, 0x1404, stride, data);
+    }
+
+    public static void glNormalPointer(int type, int stride, java.nio.ByteBuffer data) {
+        org.kylebeep.legacyconnector.v1_7_10.client.ClientArrays.setPointer(0x8075, 3, type, stride, data);
     }
 
     public static void glDrawArrays(int mode, int first, int count) {

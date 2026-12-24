@@ -131,8 +131,46 @@ public class EntityZombie extends EntityMob {
         multiplySize(child ? 0.5F : 1.0F);
     }
 
+    private float mcc$zombieWidth = -1.0F;
+    private float mcc$zombieHeight;
+
+    /** As in 1.12.2: the first size is applied, a later one only by the next {@link #multiplySize} (a mod's zombie sets its size and then multiplies). */
+    @Override
+    public final void setSize(float width, float height) {
+        boolean sized = mcc$zombieWidth > 0.0F && mcc$zombieHeight > 0.0F;
+        mcc$zombieWidth = width;
+        mcc$zombieHeight = height;
+        if (!sized) multiplySize(1.0F);
+    }
+
     protected final void multiplySize(float size) {
-        setSize(0.6F * size, 1.95F * size);
+        // a view of the game's zombie has no size of its own until a mod sets one
+        boolean sized = mcc$zombieWidth > 0.0F && mcc$zombieHeight > 0.0F;
+        super.setSize((sized ? mcc$zombieWidth : mcc$get$zombieWidth(this)) * size, (sized ? mcc$zombieHeight : mcc$get$zombieHeight(this)) * size);
+    }
+
+    /** Phantom: the size of the grown zombie; of the game's zombies the size of their kind. */
+    @Deprecated
+    public float zombieWidth;
+    @Deprecated
+    public float zombieHeight;
+
+    public static float mcc$get$zombieWidth(EntityZombie e) {
+        var z = e.mcc$hosted() ? null : e.mcc$zombie();
+        return z != null ? z.getType().getWidth() : e.mcc$zombieWidth;
+    }
+
+    public static void mcc$set$zombieWidth(EntityZombie e, float v) {
+        e.mcc$zombieWidth = v;
+    }
+
+    public static float mcc$get$zombieHeight(EntityZombie e) {
+        var z = e.mcc$hosted() ? null : e.mcc$zombie();
+        return z != null ? z.getType().getHeight() : e.mcc$zombieHeight;
+    }
+
+    public static void mcc$set$zombieHeight(EntityZombie e, float v) {
+        e.mcc$zombieHeight = v;
     }
 
     // ------------------------------------------------------------------ 1.8 to 1.10: the villager zombie was a value of this class

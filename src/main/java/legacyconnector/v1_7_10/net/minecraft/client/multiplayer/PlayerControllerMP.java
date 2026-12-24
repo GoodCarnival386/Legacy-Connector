@@ -239,4 +239,10 @@ public class PlayerControllerMP {
     public PlayerControllerMP(legacyconnector.v1_7_10.net.minecraft.client.Minecraft mc) {
         this(mc, null);
     }
+
+    /** Whether the block is the one being dug and the held tool still the one the digging began with (private in 1.7.10, opened by access transformers of mods). */
+    public boolean sameToolAndBlock(int x, int y, int z) {
+        var m = mode();
+        return m != null && local() != null && m.sameDestroyTarget(new net.minecraft.core.BlockPos(x, y, z));
+    }
 }

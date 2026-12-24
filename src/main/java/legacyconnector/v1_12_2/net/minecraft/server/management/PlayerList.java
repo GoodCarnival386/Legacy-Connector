@@ -57,6 +57,44 @@ public class PlayerList {
         list.setCommandsAllowedForAll(allowed);
     }
 
+    /** The game mode {@link #setGameType} asked for and the server it was asked for (every list is a view of the running one). */
+    private static volatile java.util.Map.Entry<java.lang.ref.WeakReference<net.minecraft.server.MinecraftServer>, legacyconnector.v1_12_2.net.minecraft.world.GameType> mcc$joinType;
+    private static boolean mcc$joinListener;
+
+    /**
+     * The game mode every player gets who joins from now on, whatever they had when they left; null leaves the players theirs. The game asks its own
+     * setting for this only on a world opened through its LAN button, so the mode is set when the player has joined.
+     */
+    public void setGameType(legacyconnector.v1_12_2.net.minecraft.world.GameType type) {
+        var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        if (type == null || server == null) {
+            mcc$joinType = null;
+            return;
+        }
+        synchronized (PlayerList.class) {
+            mcc$joinType = java.util.Map.entry(new java.lang.ref.WeakReference<>(server), type);
+            if (mcc$joinListener) return;
+            mcc$joinListener = true;
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST,
+                    net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent.class, PlayerList::mcc$joined);
+        }
+    }
+
+    private static void mcc$joined(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent event) {
+        var wanted = mcc$joinType;
+        if (wanted == null || !(event.getEntity() instanceof net.minecraft.server.level.ServerPlayer p) || wanted.getKey().get() != p.server) return;
+        var mode = wanted.getValue().mcc$modern();
+        // NOT_SET: the original then gave the world's own mode
+        p.setGameMode(mode != null && wanted.getValue().getID() >= 0 ? mode : p.server.getDefaultGameType());
+    }
+
+    /**
+     * 1.12.2 took the saved players' folder from the first world here and told every player when that world's border changed. The game does both for its own
+     * worlds when it makes them, so there is nothing left to connect.
+     */
+    public void setPlayerManager(legacyconnector.v1_12_2.net.minecraft.world.WorldServer[] worlds) {
+    }
+
     /** Whether the player may join: no whitelist in use, or the player is an operator or on it. */
     public boolean canJoin(GameProfile profile) {
         var m = modern();
@@ -310,13 +348,27 @@ public class PlayerList {
     private static void mcc$transfer(EntityPlayerMP player, net.minecraft.server.level.ServerPlayer sp, net.minecraft.server.level.ServerLevel target,
             legacyconnector.v1_12_2.net.minecraftforge.common.util.ITeleporter teleporter) {
         var entrance = org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122.endEntrance(sp.serverLevel(), target);
-        var at = entrance == null ? sp.position() : entrance.getBottomCenter();
+        var at = entrance == null ? mcc$arrival(sp.serverLevel(), target, sp.position()) : entrance.getBottomCenter();
         LegacyTravel.go(target, net.minecraft.server.level.ServerPlayer::serverLevel,
                 () -> target == sp.serverLevel() ? sp : LegacyTravel.move(sp, target, at.x, at.y, at.z), teleporter == null ? null : there -> {
             if (org.kylebeep.legacyconnector.v1_12_2.bridge.WorldBridge1122.wrap(target) instanceof legacyconnector.v1_12_2.net.minecraft.world.WorldServer ws) ws.mcc$rememberTeleporter(teleporter);
             legacyconnector.v1_12_2.net.minecraft.world.Teleporter.mcc$loadDestination(target, sp.getX(), sp.getZ());
             legacyconnector.v1_12_2.net.minecraft.world.Teleporter.mcc$place(teleporter, org.kylebeep.legacyconnector.v1_12_2.bridge.WorldBridge1122.wrap(target), player, sp.getYRot());
         }, org.kylebeep.legacyconnector.v1_12_2.bridge.Travel1122::syncPosition);
+    }
+
+    /** Where a traveller to a world without an entrance of its own arrives: for this class's transfers and {@code Entity.changeDimension} alike. */
+    public static net.minecraft.world.phys.Vec3 mcc$arrival(net.minecraft.world.level.Level from, net.minecraft.world.level.Level target,
+            net.minecraft.world.phys.Vec3 at) {
+        return LegacyTravel.inside(target.getWorldBorder(), LegacyTravel.scaled(from, target, at, mcc$movementFactor(from), mcc$movementFactor(target)));
+    }
+
+    private static double mcc$movementFactor(net.minecraft.world.level.Level level) {
+        try {
+            return legacyconnector.v1_12_2.net.minecraft.world.World.mcc$get$provider(org.kylebeep.legacyconnector.v1_12_2.bridge.WorldBridge1122.wrap(level)).getMovementFactor();
+        } catch (RuntimeException | LinkageError e) {
+            return 1.0D;
+        }
     }
 
     /** Moves a (non-player) entity between the worlds, then lets the teleporter place it. */
@@ -336,7 +388,7 @@ public class PlayerList {
         var entrance = org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122.endEntrance(m.level(), target);
         org.kylebeep.legacyconnector.v1_12_2.bridge.Travel1122.run(() -> LegacyTravel.<net.minecraft.world.entity.Entity, net.minecraft.world.level.Level>go(target,
                 net.minecraft.world.entity.Entity::level, () -> m.level() == target ? m
-                    : m.changeDimension(new net.minecraft.world.level.portal.DimensionTransition(target, entrance == null ? m.position() : entrance.getBottomCenter(), m.getDeltaMovement(), m.getYRot(),
+                    : m.changeDimension(new net.minecraft.world.level.portal.DimensionTransition(target, entrance == null ? mcc$arrival(m.level(), target, m.position()) : entrance.getBottomCenter(), m.getDeltaMovement(), m.getYRot(),
                             m.getXRot(), net.minecraft.world.level.portal.DimensionTransition.DO_NOTHING)), teleporter == null ? null : arrived -> {
             legacyconnector.v1_12_2.net.minecraft.world.Teleporter.mcc$loadDestination(target, arrived.getX(), arrived.getZ());
             legacyconnector.v1_12_2.net.minecraft.world.Teleporter.mcc$place(teleporter, toWorldIn, arrived == m ? entityIn : org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122.wrap(arrived),
@@ -415,6 +467,29 @@ public class PlayerList {
     public void removePlayerFromWhitelist(GameProfile profile) {
         var m = modern();
         if (m != null) m.getWhiteList().remove(profile);
+    }
+
+    /** 1.8: whether only listed players may join. */
+    public boolean isWhiteListEnabled() {
+        var list = mcc$list();
+        return list != null && list.isUsingWhitelist();
+    }
+
+    public void setWhiteListEnabled(boolean enabled) {
+        var list = mcc$list();
+        if (list != null) list.setUsingWhiteList(enabled);
+    }
+
+    /** The saved data of a single player world's owner; null on a dedicated server and for a world the owner has not left yet. */
+    public legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound getHostPlayerData() {
+        var list = mcc$list();
+        var tag = list == null ? null : list.getSingleplayerData();
+        return tag == null ? null : new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound(tag);
+    }
+
+    private static net.minecraft.server.players.PlayerList mcc$list() {
+        var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        return server == null ? null : server.getPlayerList();
     }
 
     /** Reads the whitelist file again. */

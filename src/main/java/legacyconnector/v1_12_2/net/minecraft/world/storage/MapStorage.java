@@ -60,14 +60,73 @@ public class MapStorage {
         return adapter.legacy;
     }
 
+    /** Phantom: the data to save; redirected to {@link #mcc$get$loadedDataList}. */
+    @Deprecated
+    public java.util.List<WorldSavedData> loadedDataList;
+
+    /** The loaded data as the live list 1.12 saved from: data taken out of it stays known by its name but is not written again, data added is saved. */
+    public static java.util.List<WorldSavedData> mcc$get$loadedDataList(MapStorage s) {
+        return new java.util.AbstractList<>() {
+            private java.util.List<WorldSavedData> now() {
+                synchronized (s) {
+                    java.util.List<WorldSavedData> out = new java.util.ArrayList<>();
+                    for (WorldSavedData d : s.loadedDataMap.values()) if (!d.mcc$unsaved) out.add(d);
+                    return out;
+                }
+            }
+
+            @Override
+            public WorldSavedData get(int index) {
+                return now().get(index);
+            }
+
+            @Override
+            public int size() {
+                return now().size();
+            }
+
+            @Override
+            public WorldSavedData remove(int index) {
+                WorldSavedData d = now().get(index);
+                d.mcc$unsaved = true;
+                return d;
+            }
+
+            @Override
+            public boolean remove(Object o) {
+                int i = indexOf(o);
+                if (i >= 0) remove(i);
+                return i >= 0;
+            }
+
+            @Override
+            public void add(int index, WorldSavedData data) {
+                s.setData(data.mapName, data);
+            }
+        };
+    }
+
     public synchronized void setData(String dataIdentifier, WorldSavedData data) {
         if (data == null) return;
+        data.mcc$unsaved = false;
         loadedDataMap.put(dataIdentifier, data);
         if (storage != null) org.kylebeep.legacyconnector.core.LayerSavedData.set(storage, file(dataIdentifier), VERSION, new Adapter(data));
     }
 
     public void saveAllData() {
         if (storage != null) storage.save();
+    }
+
+    /** Writes one saved data to its file at once, changed or not (private in the game, mods open it with an access transformer). The dirty mark stays the caller's. */
+    public synchronized void saveData(WorldSavedData data) {
+        if (storage == null) return;
+        try {
+            NBTTagCompound tag = new NBTTagCompound();
+            NBTTagCompound written = data.writeToNBT(tag);
+            org.kylebeep.legacyconnector.core.LayerSavedData.write(storage, file(data.mapName), VERSION, (written != null ? written : tag).mcc$modern());
+        } catch (Exception e) {
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/SavedData").warn("Cannot save legacy saved data {}", data == null ? null : data.mapName, e);
+        }
     }
 
     public synchronized int getUniqueDataId(String key) {
@@ -108,7 +167,7 @@ public class MapStorage {
 
         @Override
         public boolean dirty() {
-            return legacy.isDirty();
+            return legacy.isDirty() && !legacy.mcc$unsaved;
         }
     }
 

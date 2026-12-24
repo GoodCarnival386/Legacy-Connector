@@ -24,6 +24,8 @@ class RendererFamiliesB173Test {
     static class Kraken extends SquidEntity{Kraken(World w){super(w);}}
     static class Bandit extends MonsterEntity{Bandit(World w){super(w);}}
     static class Boar extends PigEntity{Boar(World w){super(w);}}
+    static class Jelly extends SlimeEntity{Jelly(World w){super(w);}}
+    static class Wisp extends GhastEntity{Wisp(World w){super(w);}}
     private static EntityModel model(Class<?> type){return ((LivingEntityRenderer)RenderersB173.familyRenderer(RenderersB173.family(type))).mcc$model();}
     @Test void theNearestBaseGameClassDecides(){
         assertSame(ZombieEntity.class,RenderersB173.family(Ghoul.class));
@@ -53,6 +55,22 @@ class RendererFamiliesB173Test {
         var swung=draw(kraken);boolean body=false,arms=false;
         for(int q=0;q<still.size();q++)for(int v=0;v<4;v++)for(int k=0;k<3;k++)if(Math.abs(still.get(q,v,k)-swung.get(q,v,k))>.001){if(q<6)body=true;else arms=true;}
         assertFalse(body);assertTrue(arms);
+    }
+    /** Heights do not depend on where the mob looks. */ private static double height(RenderContext.Capture drawn,int from,int to){
+        double least=Double.MAX_VALUE,most=-Double.MAX_VALUE;
+        for(int q=from;q<to;q++)for(int v=0;v<4;v++){least=Math.min(least,drawn.get(q,v,1));most=Math.max(most,drawn.get(q,v,1));}
+        return most-least;
+    }
+    @Test void aSlimeIsItsBodyWithAFaceInAShellOfItsSize(){
+        var jelly=new Jelly(new World(){});jelly.setSize(1);
+        var small=draw(jelly);assertEquals((4+1)*6,small.size());assertEquals("mob/slime.png",small.texture(0).getPath());
+        jelly.setSize(4);var large=draw(jelly);
+        assertEquals(4*height(small,24,30),height(large,24,30),.01F);
+        assertTrue(height(small,24,30)>height(small,0,6),"the shell is around the body");
+    }
+    @Test void aGhastIsACubeWithNineTentaclesFourAndAHalfTimesTheModel(){
+        var drawn=draw(new Wisp(new World(){}));assertEquals((1+9)*6,drawn.size());assertEquals("mob/ghast.png",drawn.texture(0).getPath());
+        assertEquals(4.5F,height(drawn,0,6),.01F);
     }
     @Test void aPlainMobIsABiped(){assertEquals(7*6,draw(new Bandit(new World(){})).size());}
     @Test void tallSkinsAreCutToBetasSheet(){

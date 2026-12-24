@@ -130,6 +130,26 @@ public final class LegacyToasts1122 {
         }
     }
 
+    private static boolean warnedAchievement;
+
+    /** Draws 1.8.9's achievement window of the stack while a mod shows one ({@code GuiToast.displayAchievement} or its fields). */
+    public static void renderAchievementWindow(GuiGraphics graphics) {
+        GuiToast stack = GuiToast.mcc$current();
+        if (stack.achievement == null || stack.notificationTime == 0L) return;
+        RenderContext.beginGui(graphics);
+        try {
+            stack.updateAchievementWindow();
+        } catch (RuntimeException | LinkageError e) {
+            stack.clearAchievements();
+            if (!warnedAchievement) {
+                warnedAchievement = true;
+                org.slf4j.LoggerFactory.getLogger("LegacyConnector/Gui").warn("A legacy achievement window failed to draw: {}", e.toString());
+            }
+        } finally {
+            RenderContext.end();
+        }
+    }
+
     /** 1.12.2's toast slot: every toast of a legacy stack is drawn in it, slots are 32 apart and slide in by 160. */
     static final int SLOT_WIDTH = 160, SLOT_HEIGHT = 32;
 

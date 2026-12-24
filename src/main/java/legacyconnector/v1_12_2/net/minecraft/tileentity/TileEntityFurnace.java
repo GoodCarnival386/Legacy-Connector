@@ -58,6 +58,11 @@ public class TileEntityFurnace extends TileEntityLockable implements ITickable, 
         mcc$refresh();
     }
 
+    /** The slots' list, for the array the field was up to 1.10.2 ({@code Redirects1102.furnaceStacks}). */
+    public NonNullList<ItemStack> mcc$stacks() {
+        return furnaceItemStacks;
+    }
+
     /** Copies a view's progress values from the modern furnace. */
     public void mcc$refresh() {
         if (mcc$data == null) return;

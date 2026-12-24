@@ -21,6 +21,31 @@ public abstract class Enchantment extends IForgeRegistryEntry.Impl<Enchantment> 
         return org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.ENCHANTMENTS.getValue(new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation(location));
     }
 
+    /** 1.8, unnamed there: the names of all enchantments. */
+    public static java.util.Set<legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation> func_181077_c() {
+        mcc$vanilla();
+        return REGISTRY.getKeys();
+    }
+
+    /** Phantom, up to 1.8: the enchantments by numeric id; redirected to {@link #mcc$get$enchantmentsList}. */
+    @Deprecated
+    public static Enchantment[] enchantmentsList;
+    /** Phantom, up to 1.8: the enchantments by name; redirected to {@link #mcc$get$locationEnchantments}. */
+    @Deprecated
+    public static java.util.Map<legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation, Enchantment> locationEnchantments;
+
+    /** 256 places by id, null where no enchantment is. A copy: 1.8 registered through the constructor, not by writing here. */
+    public static Enchantment[] mcc$get$enchantmentsList() {
+        Enchantment[] all = new Enchantment[256];
+        for (int i = 0; i < all.length; i++) all[i] = getEnchantmentByID(i);
+        return all;
+    }
+
+    public static java.util.Map<legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation, Enchantment> mcc$get$locationEnchantments() {
+        mcc$vanilla();
+        return org.kylebeep.legacyconnector.v1_8_9.bridge.RegistryMaps189.byName(REGISTRY);
+    }
+
     public static Enchantment getEnchantmentByID(int id) {
         mcc$vanilla();
         return REGISTRY.getObjectById(id);

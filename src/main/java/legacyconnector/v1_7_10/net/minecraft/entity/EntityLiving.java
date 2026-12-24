@@ -320,6 +320,18 @@ public abstract class EntityLiving extends EntityLivingBase {
     }
 
     public boolean getCanSpawnHere() {
+        return mcc$freeSpot();
+    }
+
+    /** The difficulty where the entity is placed: of the region being generated, or of its level. */
+    protected final boolean mcc$peaceful() {
+        if (mcc$entity == null) return false;
+        var level = mcc$worldOverride != null ? mcc$worldOverride : mcc$entity.level();
+        return level.getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL;
+    }
+
+    /** Nothing in the way and no liquid: all that {@code EntityLiving} asks, for the mobs that leave out the rules of the classes between. */
+    protected final boolean mcc$freeSpot() {
         Mob m = mcc$mob();
         if (m == null) return true;
         var region = mcc$worldOverride;

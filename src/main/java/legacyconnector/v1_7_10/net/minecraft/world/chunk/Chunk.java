@@ -445,12 +445,13 @@ public class Chunk {
         return null;
     }
 
+    /** Not through the world provider: one that names biomes itself may read this very array, as vanilla's own answer did (1.7.10's chunk never asked it either). */
     private byte[] currentBiomeIds() {
         byte[] ids = new byte[256];
         for (int x = 0; x < 16; x++) {
             for (int z = 0; z < 16; z++) {
                 int wx = wx(x), wz = wz(z);
-                var biome = worldObj.getBiomeGenForCoords(wx, wz);
+                var biome = worldObj.getBiomeGenForCoordsBody(wx, wz);
                 ids[z << 4 | x] = (byte) (biome == null ? 1 : biome.biomeID);
             }
         }
@@ -524,7 +525,7 @@ public class Chunk {
             }
             return legacyconnector.v1_7_10.net.minecraft.world.biome.BiomeGenBase.plains;
         }
-        return worldObj.getBiomeGenForCoords(wx(x), wz(z));
+        return worldObj.getBiomeGenForCoordsBody(wx(x), wz(z));
     }
 
     public TileEntity func_150806_e(int x, int y, int z) {

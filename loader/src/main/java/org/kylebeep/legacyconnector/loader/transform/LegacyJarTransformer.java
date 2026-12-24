@@ -67,7 +67,7 @@ public final class LegacyJarTransformer {
     private final ClassLoader libraries;
 
     /** Lower-cased ids of the legacy mods being loaded, for {@code @Optional} stripping. */
-    private java.util.Set<String> presentMods = java.util.Set.of();
+    private java.util.Map<LegacyVersion, java.util.Set<String>> presentMods = java.util.Map.of();
 
     public LegacyJarTransformer(ShimIndex shim, ClassLoader libraries) {
         this.shim = shim;
@@ -152,6 +152,7 @@ public final class LegacyJarTransformer {
     private LegacyRemapper remapperFor(LegacyVersion version, LegacyVersion source, SynthDemand demand) {
         boolean from1112 = source != null && source.isSourceOn1122() && version == LegacyVersion.V1_12_2;
         LegacyRemapper remapper = new LegacyRemapper(version, McpMappings.forVersion(from1112 ? source : version), shim, demand);
+        remapper.source(source);
         if (from1112) {
             remapper.sourceRenames(org.kylebeep.legacyconnector.loader.mapping.ForwardRenames.forVersion(source));
             remapper.sourceMembers(org.kylebeep.legacyconnector.loader.mapping.ForwardMembers.forVersion(source));
@@ -195,8 +196,11 @@ public final class LegacyJarTransformer {
         return this;
     }
 
-    private Contents readPatched(LegacyJar jar) throws IOException {
+    /** {@code others}: original class names of the other jars of the set. */
+    private Contents readPatched(LegacyJar jar, java.util.Set<String> others) throws IOException {
         Contents c = read(jar);
+        // Forge gave obfuscated names their SRG names before any coremod or access transformer saw the class
+        c.notes.addAll(ObfuscatedNames.apply(jar, c.classes, others, () -> c.foreignLetters[0] = true));
         if (accessTransformers != null && jar.version != LegacyVersion.V1_20_1) {
             int[] opened = {0};
             c.classes.replaceAll((name, bytes) -> {
@@ -220,6 +224,8 @@ public final class LegacyJarTransformer {
             if (fieldAccesses > 0) c.notes.add(fieldAccesses + " access(es) of fields legacy coremods added to Minecraft's classes read and write the per-object coremod state");
         }
         c.notes.addAll(org.kylebeep.legacyconnector.loader.transform.compat.TinkersLoaded1122.apply(jar, c.classes));
+        // mixins that name their target as text: the refmap's name for it, before anything asks what they target
+        if (LegacyMixinConfigs.handles(jar.version)) c.notes.addAll(MixinTargetNames.apply(c.classes, c.other));
         // the mod's calls of its own accessor/invoker mixin interfaces on vanilla classes access the vanilla class directly
         if (LegacyMixinConfigs.handles(jar.version)) c.notes.addAll(AccessorCalls.rewrite(c.classes, c.other));
         // mixins on vanilla classes: their @Shadow fields become accesses of the vanilla class, translated like the mod's own code
@@ -258,11 +264,27 @@ public final class LegacyJarTransformer {
         });
     }
 
+    /** The installed legacy mods; an id with a version family in front ({@code 1.7.10:Name}, a library bridged for that family only) counts for its jars. */
     public LegacyJarTransformer presentMods(java.util.Collection<String> legacyIds) {
-        java.util.Set<String> s = new java.util.HashSet<>();
-        for (String id : legacyIds) s.add(id.toLowerCase(java.util.Locale.ROOT));
-        this.presentMods = s;
+        java.util.Map<LegacyVersion, java.util.Set<String>> byFamily = new java.util.EnumMap<>(LegacyVersion.class);
+        for (LegacyVersion v : LegacyVersion.values()) {
+            java.util.Set<String> s = new java.util.HashSet<>();
+            for (String id : presentFor(legacyIds, v)) s.add(id.toLowerCase(java.util.Locale.ROOT));
+            byFamily.put(v, s);
+        }
+        this.presentMods = byFamily;
         return this;
+    }
+
+    /** The ids of {@link #presentMods} that count for a jar of {@code version}, without the family. */
+    public static java.util.List<String> presentFor(java.util.Collection<String> ids, LegacyVersion version) {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        for (String id : ids) {
+            int colon = id.indexOf(':');
+            if (colon < 0) out.add(id);
+            else if (id.substring(0, colon).equals(version.family().id())) out.add(id.substring(colon + 1));
+        }
+        return out;
     }
 
     public static final class Result {
@@ -287,7 +309,8 @@ public final class LegacyJarTransformer {
     }
 
     /** Raw contents of a legacy jar. */
-    private record Contents(Map<String, byte[]> classes, Map<String, byte[]> other, Manifest manifest, List<String> notes) {}
+    /** {@code foreignLetters}: one flag, set when the jar's obfuscated names are another release's. */
+    private record Contents(Map<String, byte[]> classes, Map<String, byte[]> other, Manifest manifest, List<String> notes, boolean[] foreignLetters) {}
 
     private static Contents read(LegacyJar jar) throws IOException {
         Map<String, byte[]> classes = new LinkedHashMap<>();
@@ -339,7 +362,7 @@ public final class LegacyJarTransformer {
         }
         if (jar.version == LegacyVersion.VB1_7_3) stripInstallRoot(classes, other);
         for (var e : jar.adoptedResources.entrySet()) other.putIfAbsent(e.getKey(), e.getValue());
-        return new Contents(classes, other, manifest, new ArrayList<>());
+        return new Contents(classes, other, manifest, new ArrayList<>(), new boolean[1]);
     }
 
     /**
@@ -460,7 +483,7 @@ public final class LegacyJarTransformer {
                 for (LegacyModDecl mod : jar.mods) if (name.equals(mod.mainClass)) mod.mainClass = privateRoot + "root/" + name;
                 continue;
             }
-            if (!LegacyVersion.isRelocatedRoot(name) && !remapper.relocatedForVersion(name)) continue;
+            if (!remapper.relocatedRoot(name) && !remapper.relocatedForVersion(name)) continue;
             String forwarded = org.kylebeep.legacyconnector.loader.mapping.ForwardRenames.map(jar.version, name);
             if (shim.contains(jar.version.linkPrefix() + forwarded)
                     || (jar.version.forward() != null && shim.contains(jar.version.shimPrefix() + forwarded))) {
@@ -480,7 +503,7 @@ public final class LegacyJarTransformer {
         }
         // A mod whose own classes live under a relocated root (Engender: net.minecraft.AgeOfMinecraft.*) moved with them.
         for (LegacyModDecl mod : jar.mods) {
-            if (mod.mainClass != null && classes.containsKey(mod.mainClass) && LegacyVersion.isRelocatedRoot(mod.mainClass)) {
+            if (mod.mainClass != null && classes.containsKey(mod.mainClass) && remapper.relocatedRoot(mod.mainClass)) {
                 mod.mainClass = privateRoot + mod.mainClass;
             }
         }
@@ -498,7 +521,7 @@ public final class LegacyJarTransformer {
             if (owner.startsWith(privateRoot) || !classes.containsKey(owner)) continue;
             String moved;
             if (owner.indexOf('/') < 0) moved = privateRoot + "root/" + owner;
-            else if (LegacyVersion.isRelocatedRoot(owner)) moved = privateRoot + owner;
+            else if (remapper.relocatedRoot(owner)) moved = privateRoot + owner;
             else moved = crossVersion.map(jar.version, owner);
             if (moved != null) sp[0] = moved.replace('/', '.');
         }
@@ -581,8 +604,9 @@ public final class LegacyJarTransformer {
 
     public List<ClassInfo> scan(LegacyJar jar, java.util.Set<String> ownedClasses) throws IOException {
         if (jar.version == LegacyVersion.V1_20_1) return new Forge1201Transformer(shim).scan(jar);
-        Contents c = readPatched(jar);
+        Contents c = readPatched(jar, ownedClasses);
         LegacyRemapper remapper = remapperFor(jar.version, jar.sourceVersion, null);
+        if (c.foreignLetters[0]) remapper.foreignLetters();
         notchLocals(c.classes, remapper);
         relocateBundled(jar, c.classes, remapper);
         // A provider's own classes win over optional versioned compatibility shims. Use the same
@@ -756,7 +780,10 @@ public final class LegacyJarTransformer {
         LegacyVersion version = jar.version;
         LegacyRemapper remapper = remapperFor(version, jar.sourceVersion, result.demand);
 
-        Contents contents = readPatched(jar);
+        java.util.Set<String> others = new java.util.HashSet<>();
+        for (ClassInfo peer : peers.values()) others.add(peer.originalName != null ? peer.originalName : peer.name);
+        Contents contents = readPatched(jar, others);
+        if (contents.foreignLetters[0]) remapper.foreignLetters();
         Map<String, byte[]> classes = contents.classes;
         Map<String, byte[]> other = contents.other;
         Manifest manifest = contents.manifest;
@@ -879,7 +906,7 @@ public final class LegacyJarTransformer {
         if (downloaders > 0) result.notes.add(downloaders + " runtime dependency downloader entry point(s) turned off (Minecraft 1.21.1 ships the libraries)");
         int optionalStripped = 0;
         for (ClassNode node : nodes.values()) {
-            int n = OptionalStripper.apply(node, version.linkPrefix(), presentMods, hierarchy, result.links.optionalRemoved, crossVersionFit.owners()::containsKey);
+            int n = OptionalStripper.apply(node, version.linkPrefix(), presentMods.getOrDefault(version, java.util.Set.of()), hierarchy, result.links.optionalRemoved, crossVersionFit.owners()::containsKey);
             if (n > 0) hierarchy.addLocal(ClassInfo.of(node));
             optionalStripped += n;
         }
@@ -997,7 +1024,8 @@ public final class LegacyJarTransformer {
             // a 1.11.2 jar reads the tables of its own source version on top of the 1.12.2 pipeline
             LegacyVersion tables = jar.sourceVersion != null && jar.sourceVersion.isSourceOn1122() && version == LegacyVersion.V1_12_2 ? jar.sourceVersion : version;
             if (jar.sourceVersion == LegacyVersion.V1_7_2) result.compatRedirects += Mc172Calls.apply(node);
-            result.compatRedirects += ForwardRedirects.apply(node, tables);
+            result.compatRedirects += ForwardRedirects.apply(node, tables, hierarchy);
+            result.compatRedirects += Horses1102.apply(node, hierarchy, tables);
             if (MergedTypes.apply(node) > 0) hierarchy.addLocal(ClassInfo.of(node));
             InterfaceFlags.apply(node, hierarchy);
             int bridged = BridgeMethods.apply(node, hierarchy, tables) + Forward1112.apply(node, hierarchy, tables);
@@ -1105,7 +1133,7 @@ public final class LegacyJarTransformer {
             jar.mixinConfigResources.clear();
             java.util.Set<String> droppedMixins = new java.util.HashSet<>(), reducedMixins = new java.util.HashSet<>();
             result.notes.addAll(LegacyMixinConfigs.apply(jar, outResources, nodes, hierarchy, droppedMixins, remapper::map,
-                    id -> presentMods.contains(id.toLowerCase(java.util.Locale.ROOT)), reducedMixins));
+                    id -> presentMods.getOrDefault(version, java.util.Set.of()).contains(id.toLowerCase(java.util.Locale.ROOT)), reducedMixins));
             for (String name : reducedMixins) outClasses.put(name + ".class", bytes(nodes.get(name)));
             // a mixin that is not applied is never loaded: what it references of the legacy API is not a placeholder in use
             result.links.forgetReferencesFrom(droppedMixins);

@@ -70,6 +70,8 @@ final class DataSync1122 {
                     // a mod reacting to a value it cannot handle yet
                 }
             }
+            var watcher = legacy.mcc$dataWatcher;
+            if (watcher != null && !entries.isEmpty()) watcher.mcc$received();
         } catch (Exception | LinkageError e) {
             if (FAILED.add(legacy.getClass())) {
                 LoggerFactory.getLogger("LegacyConnector/Entities").warn("Cannot read the data of {} from the server: {}", legacy.getClass().getName(), e.toString());

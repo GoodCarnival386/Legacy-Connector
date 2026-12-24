@@ -31,10 +31,25 @@ public final class EntityPlayerSP {
         return self.isPlayerSleeping();
     }
 
-    /** Whether the player's box touches a cobweb (1.4.7 set the flag there and cleared it with the next move). */
+    /** What a cobweb leaves on an entity for its next move: the slowdown 1.7.10's {@code isInWeb} stood for. */
+    private static final net.minecraft.world.phys.Vec3 WEB = new net.minecraft.world.phys.Vec3(0.25, 0.05F, 0.25);
+
+    /**
+     * Whether the player's next move is slowed by a cobweb (1.4.7 set the flag when the box touched one and cleared it with the next move). Other blocks slow
+     * through the same modern value (sweet berries, powder snow): those are no web.
+     */
     public static boolean getIsInWebField(legacyconnector.v1_7_10.net.minecraft.client.entity.EntityPlayerSP self) {
         var player = self.mcc$entity;
-        return player != null && player.level().getBlockStates(player.getBoundingBox()).anyMatch(s -> s.is(net.minecraft.world.level.block.Blocks.COBWEB));
+        if (player == null || player.stuckSpeedMultiplier.lengthSqr() <= 1.0E-7) return false;
+        return player.stuckSpeedMultiplier.equals(WEB) || player.level().getBlockStates(player.getBoundingBox()).anyMatch(s -> s.is(net.minecraft.world.level.block.Blocks.COBWEB));
+    }
+
+    /** {@code isInWeb = value}: false lets the next move ignore the web the player stands in, true slows it as a web does. */
+    public static void setIsInWebField(legacyconnector.v1_7_10.net.minecraft.client.entity.EntityPlayerSP self, boolean inWeb) {
+        var player = self.mcc$entity;
+        if (player == null) return;
+        if (!inWeb) player.stuckSpeedMultiplier = net.minecraft.world.phys.Vec3.ZERO;
+        else if (player.stuckSpeedMultiplier.lengthSqr() <= 1.0E-7) player.stuckSpeedMultiplier = WEB;
     }
 
     public static boolean getIsJumpingField(legacyconnector.v1_7_10.net.minecraft.client.entity.EntityPlayerSP self) {

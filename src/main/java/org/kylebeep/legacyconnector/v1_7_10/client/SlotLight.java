@@ -27,7 +27,11 @@ public final class SlotLight {
     private static final Matrix4f OLD_GUI = new Matrix4f().rotateY((float) Math.toRadians(-30.0)).rotateX((float) Math.toRadians(165.0));
 
     /** Two lights of an old game, in the space normals are in when they reach the shader. */
-    record Lights(Vector3f a, Vector3f b) {
+    record Lights(Vector3f a, Vector3f b, Vector3f overflowing, Vector3f litBy) {
+        Lights(Vector3f a, Vector3f b) {
+            this(a, b, null, null);
+        }
+
         /** RenderHelper's two lights, set while {@code m} was the model-view matrix. */
         static Lights under(Matrix4f m) {
             return new Lights(m.transformDirection(new Vector3f(LEVEL0)).normalize(), m.transformDirection(new Vector3f(LEVEL1)).normalize());
@@ -41,13 +45,27 @@ public final class SlotLight {
         /** The brightness of a surface with this normal of any length; without one (GL's normal is the viewer's then) it is not dimmed. */
         float brightness(float x, float y, float z) {
             float len = (float) Math.sqrt(x * x + y * y + z * z);
-            return len > 1.0E-6F ? SlotLight.brightness(a, b, x / len, y / len, z / len) : 1.0F;
+            if (!(len > 1.0E-6F)) return 1.0F;
+            if (overflowing != null && overflowing.dot(x, y, z) > 0.999F * len) return SlotLight.brightness(a, b, litBy.x, litBy.y, litBy.z);
+            return SlotLight.brightness(a, b, x / len, y / len, z / len);
         }
     }
 
     /** The lights of slots from 1.0 to 1.14.4, and Beta 1.7.3's (GuiContainer and GuiIngame: {@code glRotatef(120, 1, 0, 0)} before RenderHelper's). */
     static final Lights OLD = Lights.underGui(new Matrix4f());
     static final Lights BETA = Lights.under(new Matrix4f().rotateX((float) Math.toRadians(120.0)));
+    /** The y angle of the slot display AssetsB173 gives Beta blocks. */
+    private static final float BETA_ANGLE = 315.0F;
+    /**
+     * {@link #BETA} for the baked model of a block at Beta's slot angle: its side 5 was lit by the normal the tessellator made of (1, 0, 0), whose packed
+     * byte overflowed to -128 (a mod's own renderer goes through that tessellator and has it already).
+     */
+    static final Lights BETA_MODEL = betaModel();
+
+    private static Lights betaModel() {
+        Matrix4f pose = new Matrix4f().scaling(1.0F, -1.0F, 1.0F).rotateXYZ((float) Math.toRadians(30.0), (float) Math.toRadians(BETA_ANGLE), 0.0F);
+        return new Lights(BETA.a, BETA.b, pose.transformDirection(new Vector3f(1.0F, 0.0F, 0.0F)), pose.transformDirection(new Vector3f(-128.0F, -1.0F, -1.0F).normalize()));
+    }
 
     /** {@code Lighting.setupForFlatItems} and {@code setupFor3DItems}. */
     static final SlotLight FLAT = turned(new Matrix4f().rotationY((float) (-Math.PI / 8)).rotateX((float) (Math.PI * 3.0 / 4.0)));
@@ -157,6 +175,7 @@ public final class SlotLight {
         lights = old == null ? OLD : old;
         if (old != null && !baked.isCustomRenderer()) {
             Vector3f r = baked.getTransforms().getTransform(ItemDisplayContext.GUI).rotation;
+            if (old == BETA && block && r.y == BETA_ANGLE) lights = BETA_MODEL;
             modelLit = baked.isGui3d();
             boolean ownModel = baked instanceof org.kylebeep.legacyconnector.v1_12_2.client.Models1122.ModernView;
             if (!keepsNormals(block, modelLit, ownModel, r.x, r.y)) model = slot;

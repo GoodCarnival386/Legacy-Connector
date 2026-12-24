@@ -210,6 +210,13 @@ public abstract class PathNavigate {
         return false;
     }
 
+    private float mcc$heightRequirement = Float.NaN;
+
+    /** 1.8: how near counts as reached, a factor of the mob's squared width. 1.9 made it a distance; a navigator that never sets it follows that rule. */
+    public void setHeightRequirement(float requirement) {
+        this.mcc$heightRequirement = requirement;
+    }
+
     /** The 1.12 path following: skips reached and directly reachable points of the current path, then checks for being stuck. */
     protected void pathFollow() {
         Path path = getPath();
@@ -224,11 +231,17 @@ public abstract class PathNavigate {
         }
         float width = Entity.mcc$get$width(entity);
         maxDistanceToWaypoint = width > 0.75F ? width / 2.0F : 0.75F - width / 2.0F;
-        if (!path.isFinished()) {
+        if (Float.isNaN(mcc$heightRequirement) && !path.isFinished()) {
             Vec3d current = path.getCurrentPos();
             if (Math.abs(entity.mcc$x() - (current.x + 0.5D)) < maxDistanceToWaypoint && Math.abs(entity.mcc$z() - (current.z + 0.5D)) < maxDistanceToWaypoint
                     && Math.abs(entity.mcc$y() - current.y) < 1.0D) {
                 path.setCurrentPathIndex(path.getCurrentPathIndex() + 1);
+            }
+        }
+        if (!Float.isNaN(mcc$heightRequirement)) {
+            float reached = width * width * mcc$heightRequirement;
+            for (int j = path.getCurrentPathIndex(); j < end; ++j) {
+                if (pos.squareDistanceTo(path.getVectorFromIndex(entity, j)) < reached) path.setCurrentPathIndex(j + 1);
             }
         }
         int sx = MathHelper.ceil(width);

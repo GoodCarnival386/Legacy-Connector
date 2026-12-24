@@ -147,9 +147,9 @@ public class FontRenderer implements legacyconnector.v1_12_2.net.minecraft.clien
         if (pose == null) return (int) x + getStringWidth(text);
         // text in the world (labels over blocks): drawn with the legacy matrix; without depth testing it shows through blocks
         var mode = RenderContext.depthTest() ? Font.DisplayMode.NORMAL : Font.DisplayMode.SEE_THROUGH;
-        if (styled != null) return font().drawInBatch(styled, x, y, argb, dropShadow, pose.last().pose(), RenderContext.buffers(), mode, 0, RenderContext.light());
+        if (styled != null) return font().drawInBatch(styled, x, y, argb, dropShadow, pose.last().pose(), RenderContext.buffers(), mode, 0, RenderContext.vertexLight());
         return font().drawInBatch(text, x, y, argb, dropShadow, pose.last().pose(), RenderContext.buffers(),
-                mode, 0, RenderContext.light());
+                mode, 0, RenderContext.vertexLight());
     }
 
     /**
@@ -309,7 +309,7 @@ public class FontRenderer implements legacyconnector.v1_12_2.net.minecraft.clien
                 if (pose == null || RenderContext.buffers() == null) return width;
                 matrix = pose.last().pose();
                 buffers = RenderContext.buffers();
-                light = RenderContext.light();
+                light = RenderContext.vertexLight();
             }
             var vc = buffers.getBuffer(net.minecraft.client.renderer.RenderType.text(r.locationFontTexture.mcc$modern()));
             float u = index % 16 * 8, v = index / 16 * 8, k = italic ? 1.0F : 0.0F, f = width - 0.01F;

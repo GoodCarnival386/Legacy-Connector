@@ -126,6 +126,11 @@ public final class ShimLinker {
                         // Local owners matter too: `this.blockHardness` in a mod block resolves into the shim.
                         Hierarchy.Lookup l = hierarchy.resolveField(f.owner, f.name, f.desc);
                         if (l == Hierarchy.Lookup.MISSING_MEMBER && narrowerField(insns, f, hierarchy, report, node.name)) l = Hierarchy.Lookup.FOUND;
+                        AbstractInsnNode twin = l == Hierarchy.Lookup.MISSING_MEMBER ? LibraryTwinLink.field(method, f, hierarchy, report, node.name) : null;
+                        if (twin != null) {
+                            insn = twin;
+                            continue;
+                        }
                         AbstractInsnNode fixed = demand == null ? null : missingField(f, l, hierarchy, demand, report, node.name);
                         if (fixed == null) {
                             record(report, l, node.name, f.owner, f.name + ":" + f.desc, true);
@@ -407,6 +412,8 @@ public final class ShimLinker {
                 return m;
             }
         }
+        AbstractInsnNode twin = LibraryTwinLink.method(method, m, h, report, from);
+        if (twin != null) return twin;
 
         boolean itf = m.itf || m.getOpcode() == Opcodes.INVOKEINTERFACE;
         String anchor = anchor(m.owner, h, itf);

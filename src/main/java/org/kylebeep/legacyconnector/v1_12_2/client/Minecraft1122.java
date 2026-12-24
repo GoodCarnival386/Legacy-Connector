@@ -22,6 +22,12 @@ public final class Minecraft1122 {
         mc().hitResult = result == null ? null : result.mcc$modern();
     }
 
+    public static Thread gameThread() {
+        var mc = mc();
+        Thread thread = mc == null ? null : (Thread) Fields1122.get(Minecraft.class, mc, "gameThread");
+        return thread == null ? Thread.currentThread() : thread;
+    }
+
     public static boolean connected() {
         return mc().getConnection() != null;
     }
@@ -59,6 +65,26 @@ public final class Minecraft1122 {
 
     public static void resize() {
         mc().resizeDisplay();
+    }
+
+    /**
+     * Stops the single player server and waits until its thread has ended, so its world folder is complete and free. The wait has an end (a minute): a server
+     * that hangs must not hang the window with it. Called on the server's own thread it only asks, since that thread cannot wait for itself.
+     */
+    public static void stopIntegratedServer() {
+        var server = mc().getSingleplayerServer();
+        if (server == null) return;
+        server.halt(false);
+        if (server.isSameThread()) return;
+        long end = System.nanoTime() + java.util.concurrent.TimeUnit.MINUTES.toNanos(1);
+        while (!server.isShutdown() && System.nanoTime() < end) {
+            try {
+                Thread.sleep(10L);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return;
+            }
+        }
     }
 
     /** Crashes the game with the report, as 1.12 did on its next frame. */

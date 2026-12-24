@@ -128,6 +128,12 @@ public class InventoryPlayer implements IInventory {
         return java.util.List.of(mcc$get$mainInventory(inv), mcc$get$armorInventory(inv), mcc$get$offHandInventory(inv));
     }
 
+    /** Counts the inventory's stacks (and the off hand's) for the recipe book. */
+    public void fillStackedContents(legacyconnector.v1_12_2.net.minecraft.client.util.RecipeItemHelper helper, boolean offHand) {
+        for (ItemStack stack : mcc$get$mainInventory(this)) helper.accountStack(stack);
+        if (offHand) helper.accountStack(mcc$get$offHandInventory(this).get(0));
+    }
+
     public void damageArmor(float damage) {
         var p = player == null ? null : player.mcc$player();
         if (p == null || damage <= 0) return;
@@ -208,9 +214,13 @@ public class InventoryPlayer implements IInventory {
     /** Stores as much of the stack as fits in one slot (a mergeable one, else an empty one); returns the count left over. */
     public int storePartialItemStack(ItemStack stack) {
         if (stack == null || stack.isEmpty()) return 0;
+        Inventory inv = inv();
+        return org.kylebeep.legacyconnector.v1_12_2.entity.LentHand.withHeld(inv, () -> mcc$storePartial(inv, stack));
+    }
+
+    private static int mcc$storePartial(Inventory inv, ItemStack stack) {
         int count = stack.getCount();
         var modern = Stacks1122.toModern(stack);
-        Inventory inv = inv();
         int slot = inv.getSlotWithRemainingSpace(modern);
         if (slot == -1) slot = inv.getFreeSlot();
         if (slot == -1) return count;
@@ -239,7 +249,7 @@ public class InventoryPlayer implements IInventory {
             for (int i = 0; i < 36; i++) if (mcc$own[i].isEmpty()) return i;
             return -1;
         }
-        return inv().getFreeSlot();
+        return org.kylebeep.legacyconnector.v1_12_2.entity.LentHand.withHeld(inv(), inv()::getFreeSlot);
     }
 
     public int getSlotFor(ItemStack stack) {
@@ -301,7 +311,7 @@ public class InventoryPlayer implements IInventory {
         if (stack == null || stack.isEmpty()) return false;
         if (mcc$own != null) return mcc$addOwn(stack);
         var modern = Stacks1122.toModern(stack);
-        boolean added = inv().add(modern);
+        boolean added = org.kylebeep.legacyconnector.v1_12_2.entity.LentHand.withHeld(inv(), () -> inv().add(modern));
         // vanilla shrank the passed stack by what fitted
         stack.setCount(modern.getCount());
         return added;
@@ -341,7 +351,7 @@ public class InventoryPlayer implements IInventory {
             return true;
         }
         var modern = Stacks1122.toModern(stack);
-        boolean added = slot < 0 ? inv().add(modern) : inv().add(slot, modern);
+        boolean added = slot < 0 ? org.kylebeep.legacyconnector.v1_12_2.entity.LentHand.withHeld(inv(), () -> inv().add(modern)) : inv().add(slot, modern);
         stack.setCount(modern.getCount());
         return added;
     }

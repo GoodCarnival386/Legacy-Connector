@@ -500,12 +500,13 @@ public final class Gui1192 {
     }
 
     public static void renderTooltip(Screen screen, PoseStack ps, ItemStack stack, int x, int y) {
-        // 1.19.2's body: the lines of this.getTooltipFromItem(stack), the stack's image
-        org.kylebeep.legacyconnector.v1_16_5.migrate.ItemTooltip1165.Drawing drawing = OWN_TOOLTIP.get(screen.getClass()).isEmpty() ? null
-                : (atX, atY) -> graphics(ps).renderTooltip(font(), tooltipOfItem(screen, stack), stack.getTooltipImage(), stack, atX, atY);
-        if (org.kylebeep.legacyconnector.v1_16_5.migrate.ItemTooltip1165.draw(screen, ps, stack, x, y, drawing)) return;
-        if (drawing != null) drawing.at(x, y);
-        else graphics(ps).renderTooltip(font(), stack, x, y);
+        if (!org.kylebeep.legacyconnector.v1_16_5.migrate.ItemTooltip1165.draw(screen, ps, stack, x, y, null)) itemTooltip(screen, ps, stack, x, y);
+    }
+
+    /** 1.19.2's body of {@code Screen.renderTooltip(pose, stack, x, y)}: the lines of {@code this.getTooltipFromItem(stack)} and the stack's image. */
+    public static void itemTooltip(Screen screen, PoseStack ps, ItemStack stack, int x, int y) {
+        if (OWN_TOOLTIP.get(screen.getClass()).isEmpty()) graphics(ps).renderTooltip(font(), stack, x, y);
+        else graphics(ps).renderTooltip(font(), tooltipOfItem(screen, stack), stack.getTooltipImage(), stack, x, y);
     }
 
     public static void renderTooltip(Screen screen, PoseStack ps, List<Component> lines, Optional<TooltipComponent> image, int x, int y) {

@@ -340,6 +340,13 @@ public abstract class EntityLiving extends EntityLivingBase {
         return angle + f;
     }
 
+    /** The difficulty where the entity is placed: of the region being generated, or of its level. */
+    protected final boolean mcc$peaceful() {
+        if (mcc$entity == null) return false;
+        var level = mcc$worldOverride != null ? mcc$worldOverride : mcc$entity.level();
+        return level.getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL;
+    }
+
     /** Whether the mob may spawn where it stands (no collisions; mods add light and block checks). */
     public boolean getCanSpawnHere() {
         Mob m = mcc$mob();
@@ -347,11 +354,13 @@ public abstract class EntityLiving extends EntityLivingBase {
         var region = mcc$worldOverride;
         if (region != null) {
             var pos = m.blockPosition().below();
-            return region.getBlockState(pos).isValidSpawn(region, pos, m.getType());
+            var ground = region.getBlockState(pos);
+            return ground.isValidSpawn(region, pos, m.getType()) && !org.kylebeep.legacyconnector.v1_12_2.entity.ForgeEvents1122.refusesSpawn(ground, m);
         }
         var level = m.level();
         var below = m.blockPosition().below();
-        return level.getBlockState(below).isValidSpawn(level, below, m.getType());
+        var ground = level.getBlockState(below);
+        return ground.isValidSpawn(level, below, m.getType()) && !org.kylebeep.legacyconnector.v1_12_2.entity.ForgeEvents1122.refusesSpawn(ground, m);
     }
 
     /** Whether the spawn spot is free of blocks, liquids and other entities. */
@@ -556,12 +565,9 @@ public abstract class EntityLiving extends EntityLivingBase {
     // ------------------------------------------------------------------ spawning and equipment (area E, 1.12.2)
 
     /** Client interpolation targets (kept for legacy renderers and movement code; the modern entity interpolates itself). */
-    public int newPosRotationIncrements;
-    public double interpTargetX;
-    public double interpTargetY;
-    public double interpTargetZ;
-    public double interpTargetYaw;
-    public double interpTargetPitch;
+    /** The interpolation targets of a mob (the position, the yaw, the pitch) and the ticks left; the fields' accessors in {@link EntityLivingBase} answer them. */
+    public final double[] mcc$interpolationTarget = new double[5];
+    public int mcc$interpolationSteps;
 
     /** 1.12's EntityLivingBase: the server's position and rotation become the interpolation targets, reached over {@code increments} ticks. */
     @Override
@@ -572,12 +578,12 @@ public abstract class EntityLiving extends EntityLivingBase {
 
     /** Sets the interpolation targets mods read in their own movement code (the modern entity interpolates itself). */
     public final void mcc$interpolateTo(double x, double y, double z, float yaw, float pitch, int increments) {
-        interpTargetX = x;
-        interpTargetY = y;
-        interpTargetZ = z;
-        interpTargetYaw = yaw;
-        interpTargetPitch = pitch;
-        newPosRotationIncrements = increments;
+        mcc$interpolationTarget[0] = x;
+        mcc$interpolationTarget[1] = y;
+        mcc$interpolationTarget[2] = z;
+        mcc$interpolationTarget[3] = yaw;
+        mcc$interpolationTarget[4] = pitch;
+        mcc$interpolationSteps = increments;
     }
     public float randomYawVelocity;
     public float movedDistance;

@@ -161,8 +161,12 @@ public class LegacyB173BlockEntity extends net.minecraft.world.level.block.entit
             if (ContentB173.tileEntityRenderer(t) != null) return true;
             // a sign's lines are set by the server (a mod's panels write their text from its building tick) and the client copy draws them
             if (legacyconnector.vb1_7_3.net.minecraft.block.entity.SignBlockEntity.class.isAssignableFrom(t)) return true;
-            try { return Declared.publicMethod(t, "getDescriptionPacket").getDeclaringClass() != BlockEntity.class; }
-            catch (ReflectiveOperationException e) { return false; }
+            // a tile entity that writes its own update packet: under Beta's name for it, or (a mod built against MCP names) under MCP's
+            for (String name : new String[]{"createUpdatePacket", "getDescriptionPacket"}) {
+                try { if (Declared.publicMethod(t, name).getDeclaringClass() != BlockEntity.class) return true; }
+                catch (ReflectiveOperationException e) { /* the other name */ }
+            }
+            return false;
         });
     }
 
@@ -180,6 +184,7 @@ public class LegacyB173BlockEntity extends net.minecraft.world.level.block.entit
         if (tag.equals(lastSent)) return;
         lastSent = tag;
         level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+        ModLoaderMpB173.tileChanged(this);
     }
 
     static void tickAndCommit(Runnable callback,Runnable storageDirty){

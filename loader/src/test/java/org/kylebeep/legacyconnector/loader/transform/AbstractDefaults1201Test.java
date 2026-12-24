@@ -9,6 +9,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.tree.AbstractInsnNode;
+import org.objectweb.asm.Type;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.InsnNode;
 import org.objectweb.asm.tree.MethodInsnNode;
@@ -424,18 +425,102 @@ class AbstractDefaults1201Test implements Opcodes {
                 migrate + "SlotInitialize1192.initializeDefault(Lnet/minecraft/world/inventory/Slot;" + stack + ")V"), "the super call");
     }
 
+    /** 1.18.2's Slot has no {@code initialize(stack)}: a slot class of an older jar with a method of that name keeps it to itself. */
+    @Test
+    void aRowForOneVersionOnlyLeavesOlderJarsAlone() {
+        String slot = "net/minecraft/world/inventory/Slot", desc = "(Lnet/minecraft/world/item/ItemStack;)V", marker = "org/kylebeep/legacyconnector/v1_19_2/migrate/SlotInitialize1192";
+        for (String version : List.of("1.19.2", "1.18.2", "1.16.5")) {
+            ClassNode own = cls("test/OwnSlot", slot, 0);
+            own.methods.add(new MethodNode(ACC_PUBLIC, "initialize", desc, null, null));
+            find(own, "initialize", desc).visitInsn(RETURN);
+            MethodNode caller = new MethodNode(ACC_PUBLIC, "fill", desc, null, null);
+            caller.visitVarInsn(ALOAD, 0);
+            caller.visitVarInsn(ALOAD, 1);
+            caller.visitMethodInsn(INVOKEVIRTUAL, "test/OwnSlot", "initialize", desc, false);
+            caller.visitInsn(RETURN);
+            own.methods.add(caller);
+            Mc1201Hierarchy h = new Mc1201Hierarchy();
+            h.add(own);
+            Mc1201Tables t = Mc1201Tables.forSource(version);
+            Mc1201Migration.apply(own, h, t);
+            boolean first = version.equals("1.19.2");
+            assertEquals(first, own.interfaces.contains(marker), version);
+            assertEquals(first, t.calls.containsKey(slot + ".initialize" + desc), version);
+            assertEquals(first, t.calls.containsKey(slot + ".initialize" + desc + "@special"), version);
+            if (!first) assertEquals(List.of("test/OwnSlot.initialize" + desc), calls(find(own, "fill", desc)), version);
+        }
+    }
+
+    /** A list's own background and a screen's own item tooltip: the list is marked, and the tooltip's super call runs the method the layer puts back on Screen. */
+    @Test
+    void listBackgroundsAndItemTooltipsOf1192AreAskedAgain() {
+        String pose = "Lcom/mojang/blaze3d/vertex/PoseStack;", list = "net/minecraft/client/gui/components/ObjectSelectionList", migrate = "org/kylebeep/legacyconnector/v1_19_2/migrate/";
+        for (String version : List.of("1.18.2", "1.19.2")) {
+            ClassNode rows = overriding(version, "test/Backed", list, "renderBackground", "(" + pose + ")V", 1);
+            assertTrue(rows.interfaces.contains(migrate + "LegacyListBackground1192"), version);
+            assertTrue(calls(find(rows, "renderBackground", "(" + pose + ")V")).toString().contains("GuiCalls1192.listBackgroundHook"), "the super call");
+
+            String desc = "(" + pose + "Lnet/minecraft/world/item/ItemStack;II)V";
+            for (String sup : List.of("Screen", "inventory/AbstractContainerScreen")) {
+                ClassNode screen = overriding(version, "test/Manual", "net/minecraft/client/gui/screens/" + sup, "renderTooltip", desc, 4);
+                List<String> made = calls(find(screen, "renderTooltip", desc));
+                assertEquals(1, made.size(), made.toString());
+                assertTrue(made.get(0).startsWith("net/minecraft/client/gui/screens/") && made.get(0).endsWith(".renderTooltip" + desc), made.toString());
+            }
+        }
+    }
+
+    /** A 1.18.2 block's listener for its block entity, and the listener itself. */
+    @Test
+    void listenersOf1182AreAsked() {
+        String at = "net/minecraft/world/level/", listener = "L" + at + "gameevent/GameEventListener;", entity = "L" + at + "block/entity/BlockEntity;", events = "org/kylebeep/legacyconnector/v1_18_2/migrate/GameEvents1182.";
+        String old = "(L" + at + "Level;" + entity + ")" + listener, now = "(Lnet/minecraft/server/level/ServerLevel;" + entity + ")" + listener;
+        ClassNode block = cls("test/Bell", at + "block/Block", 0);
+        block.interfaces.add(at + "block/EntityBlock");
+        MethodNode m = new MethodNode(ACC_PUBLIC, "getListener", old, null, null);
+        for (int i = 0; i < 3; i++) m.visitVarInsn(ALOAD, i);
+        m.visitMethodInsn(INVOKESPECIAL, at + "block/EntityBlock", "getListener", old, true);
+        m.visitInsn(ARETURN);
+        block.methods.add(m);
+        translate(block, "1.18.2");
+        assertEquals(List.of("test/Bell.getListener" + old), calls(find(block, "getListener", now)));
+        assertEquals(List.of(events + "noListener(L" + at + "block/EntityBlock;L" + at + "Level;" + entity + ")" + listener), calls(m), "the super call");
+
+        String heard = "(L" + at + "Level;L" + at + "gameevent/GameEvent;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/core/BlockPos;)Z";
+        ClassNode ear = cls("test/Ear", "java/lang/Object", 0);
+        ear.interfaces.add(at + "gameevent/GameEventListener");
+        MethodNode hear = new MethodNode(ACC_PUBLIC, "handleGameEvent", heard, null, null);
+        hear.visitInsn(ICONST_1);
+        hear.visitInsn(IRETURN);
+        ear.methods.add(hear);
+        translate(ear, "1.18.2");
+        MethodNode bridge = find(ear, "handleGameEvent", "(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/Holder;L" + at + "gameevent/GameEvent$Context;Lnet/minecraft/world/phys/Vec3;)Z");
+        assertNotNull(bridge);
+        assertTrue(calls(bridge).toString().contains(events + "source(") && calls(bridge).toString().contains(events + "position("), calls(bridge).toString());
+        assertTrue(calls(bridge).contains("test/Ear.handleGameEvent" + heard), calls(bridge).toString());
+    }
+
+    private static void translate(ClassNode c, String version) {
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(c);
+        Mc1201Migration.apply(c, h, Mc1201Tables.forSource(version));
+    }
+
     /** A 1.19.2 class whose method only calls super, translated. */
     private static ClassNode overriding(String name, String sup, String method, String desc, int parameters) {
+        return overriding("1.19.2", name, sup, method, desc, parameters);
+    }
+
+    private static ClassNode overriding(String version, String name, String sup, String method, String desc, int parameters) {
         ClassNode c = cls(name, sup, 0);
         MethodNode m = new MethodNode(ACC_PUBLIC, method, desc, null, null);
         m.visitVarInsn(ALOAD, 0);
-        for (int i = 1; i <= parameters; i++) m.visitVarInsn(i == 1 ? ALOAD : ILOAD, i);
+        Type[] types = Type.getArgumentTypes(desc);
+        for (int i = 1; i <= parameters; i++) m.visitVarInsn(types[i - 1].getOpcode(ILOAD), i);
         m.visitMethodInsn(INVOKESPECIAL, sup, method, desc, false);
         m.visitInsn(desc.endsWith("V") ? RETURN : ARETURN);
         c.methods.add(m);
-        Mc1201Hierarchy h = new Mc1201Hierarchy();
-        h.add(c);
-        Mc1201Migration.apply(c, h, Mc1201Tables.forSource("1.19.2"));
+        translate(c, version);
         return c;
     }
 }

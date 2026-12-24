@@ -232,7 +232,10 @@ public final class Client1122 {
         try {
             MinecraftForge.EVENT_BUS.post(new legacyconnector.v1_12_2.net.minecraftforge.client.event.ModelBakeEvent(
                     legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelManager.mcc$instance(), registry,
-                    new legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader()));
+                    new legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader(
+                            legacyconnector.v1_12_2.net.minecraft.client.Minecraft.getMinecraft().getResourceManager(),
+                            legacyconnector.v1_12_2.net.minecraft.client.renderer.texture.TextureMap.mcc$blocks(),
+                            legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelManager.mcc$instance().getBlockModelShapes())));
         } catch (RuntimeException | LinkageError e) {
             RenderErrors1122.report("posting ModelBakeEvent", e);
         }
@@ -262,6 +265,11 @@ public final class Client1122 {
             DynamicItemMeshes1122.wrap(event.getModels(), meshesBefore, registry.putByName);
         } catch (RuntimeException | LinkageError e) {
             RenderErrors1122.report("installing dynamic item meshes", e);
+        }
+        try {
+            HeldItemModels189.wrap(event.getModels(), registry.putByName);
+        } catch (RuntimeException | LinkageError e) {
+            RenderErrors1122.report("installing the held models of items", e);
         }
         if (registry.replaced > 0) org.slf4j.LoggerFactory.getLogger("LegacyConnector/Models").info("1.12.2 mods replaced {} baked model(s)", registry.replaced);
     }

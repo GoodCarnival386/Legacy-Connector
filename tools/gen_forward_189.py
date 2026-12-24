@@ -98,6 +98,13 @@ MANUAL = {
     M + "network/play/server/S29PacketSoundEffect": M + "network/play/server/SPacketCustomSound",
     M + "network/play/server/S3FPacketCustomPayload": M + "network/play/server/SPacketCustomPayload",
     M + "network/play/client/C17PacketCustomPayload": M + "network/play/client/CPacketCustomPayload",
+    # 1.8 numbered the inner packets too, and called the state of the status packet EnumState
+    M + "network/play/client/C03PacketPlayer$C04PacketPlayerPosition": M + "network/play/client/CPacketPlayer$Position",
+    M + "network/play/client/C03PacketPlayer$C05PacketPlayerLook": M + "network/play/client/CPacketPlayer$Rotation",
+    M + "network/play/client/C03PacketPlayer$C06PacketPlayerPosLook": M + "network/play/client/CPacketPlayer$PositionRotation",
+    M + "network/play/client/C16PacketClientStatus$EnumState": M + "network/play/client/CPacketClientStatus$State",
+    # an icon on a map: type, x, z, rotation
+    M + "util/Vec4b": M + "world/storage/MapDecoration",
     "net/minecraftforge/common/ChestGenHooks": "net/minecraftforge/common/ChestGenHooks",
     "net/minecraftforge/fluids/FluidContainerRegistry": "net/minecraftforge/fluids/FluidContainerRegistry",
     "net/minecraftforge/client/ClientCommandHandler": "net/minecraftforge/client/ClientCommandHandler",
@@ -112,7 +119,7 @@ MANUAL = {
 # Forge's own classes are not in the SRG list (only Minecraft's are): these rows are written as they stand
 FORGE = {"net/minecraftforge/client/model/IFlexibleBakedModel": M + "client/renderer/block/model/IBakedModel"}
 # renamed between 1.8.9 and 1.9 under another SRG name, so the class list does not pair them
-FORGE.update({M + "nbt/NBTBase$NBTPrimitive": M + "nbt/NBTPrimitive", M + "entity/player/EntityPlayer$EnumStatus": M + "entity/player/EntityPlayer$SleepResult",
+FORGE.update({M + "entity/player/EntityPlayer$EnumStatus": M + "entity/player/EntityPlayer$SleepResult",
               M + "server/management/PlayerManager": M + "server/management/PlayerChunkMap",
               M + "server/management/PlayerManager$PlayerInstance": M + "server/management/PlayerChunkMapEntry"})
 FORGE.update({"net/minecraftforge/client/model/" + c: "net/minecraftforge/common/model/" + c for c in ("IModelPart", "IModelState", "ITransformation", "TRSRTransformation")})
@@ -127,6 +134,14 @@ PARTICLES = {P + a: P + b for a, b in {
     "EntitySmokeFX": "ParticleSmokeNormal", "EntitySpellParticleFX": "ParticleSpell", "MobAppearance": "ParticleMobAppearance"}.items()}
 MANUAL.update({P + "EntityFirework$SparkFX": P + "ParticleFirework$Spark", P + "EntityFirework$OverlayFX": P + "ParticleFirework$Overlay",
                P + "EntityFirework$StarterFX": P + "ParticleFirework$Starter"})
+# client classes 1.9 renamed under another simple name (a sound event's entry, the two halves of a block definition)
+MANUAL.update({M + "client/" + a: M + "client/" + b for a, b in {
+    "resources/data/IMetadataSerializer": "resources/data/MetadataSerializer",
+    "audio/SoundPoolEntry": "audio/Sound",
+    "renderer/entity/ArmorStandRenderer": "renderer/entity/RenderArmorStand",
+    "renderer/block/model/ModelBlockDefinition$Variants": "renderer/block/model/VariantList",
+    "renderer/block/model/ModelBlockDefinition$Variant": "renderer/block/model/Variant",
+    "renderer/block/model/ModelBlockDefinition$Variant$Deserializer": "renderer/block/model/Variant$Deserializer"}.items()})
 # 1.8.9 classes whose 1.12.2 equivalents do not exist (removed or reshaped): never paired by simple name, left to the shim and the synthesizer
 NO_PAIR = {M + "util/MathHelper$1", "net/minecraftforge/fml/common/event/FMLMissingMappingsEvent"}
 

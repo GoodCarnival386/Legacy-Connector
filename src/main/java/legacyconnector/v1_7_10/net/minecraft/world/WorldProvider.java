@@ -59,7 +59,7 @@ public class WorldProvider {
     }
 
     public boolean isDaytime() {
-        return worldObj == null || worldObj.isDaytime();
+        return worldObj == null || worldObj.mcc$isDaytime();
     }
 
     public final void registerWorld(World world) {
@@ -227,7 +227,8 @@ public class WorldProvider {
 
     /** How many blocks of this dimension one block of the overworld is when travelling through a portal (the nether is 8). */
     public double getMovementFactor() {
-        return dimensionId == -1 ? 8.0D : 1.0D;
+        // the original asks the class; the game's own Nether has the layer's plain provider here
+        return this instanceof WorldProviderHell || getClass() == WorldProvider.class && dimensionId == -1 ? 8.0D : 1.0D;
     }
 
     public long getSeed() {
@@ -258,8 +259,9 @@ public class WorldProvider {
         return true;
     }
 
+    /** Forge: the world type's. */
     public float getCloudHeight() {
-        return 128.0F;
+        return terrainType == null ? 128.0F : terrainType.getCloudHeight();
     }
 
     public boolean doesXZShowFog(int x, int z) {

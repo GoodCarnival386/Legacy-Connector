@@ -216,10 +216,10 @@ public final class BlockAccessView implements IBlockAccess {
         return 256;
     }
 
-    /** Whether the block here conducts redstone (a normal cube), and whether it fills its cell: for {@link AccessWorld}. */
+    /** Whether the block here is a normal cube, and whether it fills its cell: for {@link AccessWorld}. */
     boolean normalCube(int x, int y, int z) {
         BlockPos p = at(x, y, z);
-        return getter.getBlockState(p).isRedstoneConductor(getter, p);
+        return org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockCore.normalCube(getter, p, getter.getBlockState(p));
     }
 
     boolean fullCube(int x, int y, int z) {

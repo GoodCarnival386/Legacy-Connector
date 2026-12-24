@@ -1,12 +1,12 @@
 package legacyconnector.v1_12_2.net.minecraft.tileentity;
 
-import java.util.Arrays;
 import legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer;
 import legacyconnector.v1_12_2.net.minecraft.entity.player.InventoryPlayer;
 import legacyconnector.v1_12_2.net.minecraft.init.Items;
 import legacyconnector.v1_12_2.net.minecraft.inventory.Container;
 import legacyconnector.v1_12_2.net.minecraft.inventory.ContainerBrewingStand;
 import legacyconnector.v1_12_2.net.minecraft.inventory.ISidedInventory;
+import legacyconnector.v1_12_2.net.minecraft.inventory.InventoryHelper;
 import legacyconnector.v1_12_2.net.minecraft.inventory.ItemStackHelper;
 import legacyconnector.v1_12_2.net.minecraft.item.Item;
 import legacyconnector.v1_12_2.net.minecraft.item.ItemStack;
@@ -19,10 +19,11 @@ import legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.Capability
 import legacyconnector.v1_12_2.net.minecraftforge.items.CapabilityItemHandler;
 import legacyconnector.v1_12_2.net.minecraftforge.items.IItemHandler;
 import legacyconnector.v1_12_2.net.minecraftforge.items.wrapper.SidedInvWrapper;
+import net.minecraft.world.level.block.entity.BrewingStandBlockEntity;
 
 /**
- * 1.12.2's brewing stand: three bottles, the ingredient and the fuel, brewing through {@link BrewingRecipeRegistry}. The game's stand is seen through a
- * view over the modern block entity; a mod's subclass has slots of its own and brews by itself.
+ * 1.12.2's brewing stand: three bottles, the ingredient, the blaze powder, and 400 ticks for a brew by {@link BrewingRecipeRegistry}. Mods' stands extend
+ * it; a stand of the game is seen through a view over the modern block entity (its slots, its brewing time and its fuel).
  */
 public class TileEntityBrewingStand extends TileEntityLockable implements ITickable, ISidedInventory {
     private static final int[] SLOTS_FOR_UP = {3};
@@ -31,10 +32,10 @@ public class TileEntityBrewingStand extends TileEntityLockable implements ITicka
     private NonNullList<ItemStack> brewingItemStacks = NonNullList.withSize(5, ItemStack.EMPTY);
     private int brewTime;
     private boolean[] filledSlots;
+    private int fuel;
     private Item ingredientID;
     private String customName;
-    private int fuel;
-    private final net.minecraft.world.level.block.entity.BrewingStandBlockEntity mcc$stand;
+    private final BrewingStandBlockEntity mcc$stand;
     private net.minecraft.world.inventory.ContainerData mcc$data;
     IItemHandler handlerInput = new SidedInvWrapper(this, EnumFacing.UP);
     IItemHandler handlerOutput = new SidedInvWrapper(this, EnumFacing.DOWN);
@@ -44,12 +45,12 @@ public class TileEntityBrewingStand extends TileEntityLockable implements ITicka
         this.mcc$stand = null;
     }
 
-    /** A view of the game's brewing stand. */
-    public TileEntityBrewingStand(net.minecraft.world.level.block.entity.BrewingStandBlockEntity stand) {
+    /** A view of a game brewing stand. */
+    public TileEntityBrewingStand(BrewingStandBlockEntity stand) {
         this.mcc$stand = stand;
         this.brewingItemStacks = new org.kylebeep.legacyconnector.v1_12_2.bridge.ModernStackList1122(stand);
         try {
-            var f = net.minecraft.world.level.block.entity.BrewingStandBlockEntity.class.getDeclaredField("dataAccess");
+            var f = BrewingStandBlockEntity.class.getDeclaredField("dataAccess");
             f.setAccessible(true);
             mcc$data = (net.minecraft.world.inventory.ContainerData) f.get(stand);
         } catch (ReflectiveOperationException | RuntimeException e) {
@@ -73,9 +74,10 @@ public class TileEntityBrewingStand extends TileEntityLockable implements ITicka
 
     @Override
     public boolean hasCustomName() {
-        return customName != null && !customName.isEmpty() || mcc$stand != null && mcc$stand.hasCustomName();
+        return mcc$stand != null && mcc$stand.hasCustomName() || customName != null && !customName.isEmpty();
     }
 
+    /** The name the GUI shows; a view names the game's stand. */
     public void setName(String name) {
         this.customName = name;
         org.kylebeep.legacyconnector.core.TileNames.set(mcc$stand, name);
@@ -90,81 +92,6 @@ public class TileEntityBrewingStand extends TileEntityLockable implements ITicka
     public boolean isEmpty() {
         for (ItemStack s : brewingItemStacks) if (!s.isEmpty()) return false;
         return true;
-    }
-
-    @Override
-    public void update() {
-        if (mcc$stand != null) return; // the game ticks its own stands
-        ItemStack powder = brewingItemStacks.get(4);
-        if (fuel <= 0 && powder.getItem() == Items.BLAZE_POWDER) {
-            fuel = 20;
-            powder.shrink(1);
-            markDirty();
-        }
-        boolean can = canBrew();
-        ItemStack ingredient = brewingItemStacks.get(3);
-        if (brewTime > 0) {
-            --brewTime;
-            if (brewTime == 0 && can) {
-                brewPotions();
-                markDirty();
-            } else if (!can || ingredientID != ingredient.getItem()) {
-                brewTime = 0;
-                markDirty();
-            }
-        } else if (can && fuel > 0) {
-            --fuel;
-            brewTime = 400;
-            ingredientID = ingredient.getItem();
-            markDirty();
-        }
-        if (world != null && !world.isRemote) {
-            boolean[] filled = createFilledSlotsArray();
-            if (!Arrays.equals(filled, filledSlots)) filledSlots = filled;
-        }
-    }
-
-    /** Which of the three bottle places hold something. */
-    public boolean[] createFilledSlotsArray() {
-        boolean[] filled = new boolean[3];
-        for (int i = 0; i < 3; i++) filled[i] = !brewingItemStacks.get(i).isEmpty();
-        return filled;
-    }
-
-    private boolean canBrew() {
-        return BrewingRecipeRegistry.canBrew(brewingItemStacks, brewingItemStacks.get(3), new int[] {0, 1, 2});
-    }
-
-    private void brewPotions() {
-        ItemStack ingredient = brewingItemStacks.get(3);
-        BrewingRecipeRegistry.brewPotions(brewingItemStacks, ingredient, new int[] {0, 1, 2});
-        ItemStack left = ingredient.getItem().hasContainerItem(ingredient) ? ingredient.getItem().getContainerItem(ingredient) : ItemStack.EMPTY;
-        ingredient.shrink(1);
-        if (ingredient.isEmpty()) brewingItemStacks.set(3, left);
-        else if (!left.isEmpty() && world != null) {
-            legacyconnector.v1_12_2.net.minecraft.inventory.InventoryHelper.spawnItemStack(world, pos.getX(), pos.getY(), pos.getZ(), left);
-        }
-        if (world != null) world.playEvent(1035, pos, 0);
-    }
-
-    @Override
-    public void readFromNBT(NBTTagCompound compound) {
-        super.readFromNBT(compound);
-        if (mcc$stand == null) brewingItemStacks = NonNullList.withSize(getSizeInventory(), ItemStack.EMPTY);
-        org.kylebeep.legacyconnector.v1_12_2.bridge.ModernStackList1122.load(compound, brewingItemStacks);
-        if (compound.hasKey("CustomName", 8)) setName(compound.getString("CustomName"));
-        if (mcc$stand == null || compound.hasKey("BrewTime")) setField(0, compound.getShort("BrewTime"));
-        if (mcc$stand == null || compound.hasKey("Fuel")) setField(1, compound.getByte("Fuel"));
-    }
-
-    @Override
-    public NBTTagCompound writeToNBT(NBTTagCompound compound) {
-        super.writeToNBT(compound);
-        compound.setShort("BrewTime", (short) getField(0));
-        ItemStackHelper.saveAllItems(compound, brewingItemStacks);
-        if (hasCustomName()) compound.setString("CustomName", getName());
-        compound.setByte("Fuel", (byte) getField(1));
-        return compound;
     }
 
     @Override
@@ -184,7 +111,86 @@ public class TileEntityBrewingStand extends TileEntityLockable implements ITicka
 
     @Override
     public void setInventorySlotContents(int index, ItemStack stack) {
-        if (index >= 0 && index < brewingItemStacks.size()) brewingItemStacks.set(index, stack);
+        if (index >= 0 && index < brewingItemStacks.size()) brewingItemStacks.set(index, stack == null ? ItemStack.EMPTY : stack);
+    }
+
+    @Override
+    public void update() {
+        if (mcc$stand != null) return; // the game ticks its own stands
+        ItemStack powder = brewingItemStacks.get(4);
+        if (fuel <= 0 && powder.getItem() == Items.BLAZE_POWDER) {
+            fuel = 20;
+            powder.shrink(1);
+            markDirty();
+        }
+        ItemStack ingredient = brewingItemStacks.get(3);
+        boolean can = canBrew();
+        if (brewTime > 0) {
+            brewTime--;
+            if (brewTime == 0 && can) {
+                brewPotions();
+                markDirty();
+            } else if (!can || ingredientID != ingredient.getItem()) {
+                brewTime = 0;
+                markDirty();
+            }
+        } else if (can && fuel > 0) {
+            fuel--;
+            brewTime = 400;
+            ingredientID = ingredient.getItem();
+            markDirty();
+        }
+        if (world != null && !world.isRemote) {
+            boolean[] filled = createFilledSlotsArray();
+            if (!java.util.Arrays.equals(filled, filledSlots)) filledSlots = filled;
+            // the original then showed the bottles in the state of the game's own brewing stand block, which only the game's stand has
+        }
+    }
+
+    /** Which of the three bottle places hold something: what the block shows. */
+    public boolean[] createFilledSlotsArray() {
+        boolean[] filled = new boolean[3];
+        for (int i = 0; i < filled.length; i++) filled[i] = !brewingItemStacks.get(i).isEmpty();
+        return filled;
+    }
+
+    private boolean canBrew() {
+        return BrewingRecipeRegistry.canBrew(brewingItemStacks, brewingItemStacks.get(3), OUTPUT_SLOTS);
+    }
+
+    private void brewPotions() {
+        if (legacyconnector.v1_12_2.net.minecraftforge.event.ForgeEventFactory.onPotionAttemptBrew(brewingItemStacks)) return;
+        ItemStack ingredient = brewingItemStacks.get(3);
+        BrewingRecipeRegistry.brewPotions(brewingItemStacks, ingredient, OUTPUT_SLOTS);
+        ingredient.shrink(1);
+        if (ingredient.getItem().hasContainerItem(ingredient)) {
+            ItemStack container = ingredient.getItem().getContainerItem(ingredient);
+            if (ingredient.isEmpty()) ingredient = container;
+            else InventoryHelper.spawnItemStack(world, pos.getX(), pos.getY(), pos.getZ(), container);
+        }
+        brewingItemStacks.set(3, ingredient);
+        world.playEvent(1035, pos, 0);
+        legacyconnector.v1_12_2.net.minecraftforge.event.ForgeEventFactory.onPotionBrewed(brewingItemStacks);
+    }
+
+    @Override
+    public void readFromNBT(NBTTagCompound compound) {
+        super.readFromNBT(compound);
+        if (mcc$stand == null) brewingItemStacks = NonNullList.withSize(getSizeInventory(), ItemStack.EMPTY);
+        org.kylebeep.legacyconnector.v1_12_2.bridge.ModernStackList1122.load(compound, brewingItemStacks);
+        if (mcc$stand == null || compound.hasKey("BrewTime")) setField(0, compound.getShort("BrewTime"));
+        if (compound.hasKey("CustomName", 8)) setName(compound.getString("CustomName"));
+        if (mcc$stand == null || compound.hasKey("Fuel")) setField(1, compound.getByte("Fuel"));
+    }
+
+    @Override
+    public NBTTagCompound writeToNBT(NBTTagCompound compound) {
+        super.writeToNBT(compound);
+        compound.setShort("BrewTime", (short) getField(0));
+        ItemStackHelper.saveAllItems(compound, brewingItemStacks);
+        if (hasCustomName()) compound.setString("CustomName", getName());
+        compound.setByte("Fuel", (byte) getField(1));
+        return compound;
     }
 
     @Override
@@ -208,6 +214,8 @@ public class TileEntityBrewingStand extends TileEntityLockable implements ITicka
 
     @Override
     public boolean isItemValidForSlot(int index, ItemStack stack) {
+        // the game's stand knows the recipes of today's mods too
+        if (mcc$stand != null) return mcc$stand.canPlaceItem(index, org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.toModern(stack));
         if (index == 3) return BrewingRecipeRegistry.isValidIngredient(stack);
         if (index == 4) return stack.getItem() == Items.BLAZE_POWDER;
         return BrewingRecipeRegistry.isValidInput(stack) && getStackInSlot(index).isEmpty();
@@ -220,8 +228,8 @@ public class TileEntityBrewingStand extends TileEntityLockable implements ITicka
     }
 
     @Override
-    public boolean canInsertItem(int index, ItemStack stack, EnumFacing direction) {
-        return isItemValidForSlot(index, stack);
+    public boolean canInsertItem(int index, ItemStack itemStackIn, EnumFacing direction) {
+        return isItemValidForSlot(index, itemStackIn);
     }
 
     @Override
@@ -270,10 +278,25 @@ public class TileEntityBrewingStand extends TileEntityLockable implements ITicka
     }
 
     @Override
+    public boolean hasCapability(Capability<?> capability, EnumFacing facing) {
+        return mcc$stand != null && mcc$modernCapability(capability, facing) != null || super.hasCapability(capability, facing);
+    }
+
+    /** What today's mods offer on the game's stand (items of a side, energy, a fluid), null for nothing. */
+    private <T> T mcc$modernCapability(Capability<T> capability, EnumFacing facing) {
+        T found = org.kylebeep.legacyconnector.v1_12_2.bridge.ModernEnergy1122.capability(mcc$stand, capability, facing);
+        if (found == null) found = org.kylebeep.legacyconnector.v1_12_2.bridge.ModernItems1122.capability(mcc$stand, capability, facing);
+        return found != null ? found : org.kylebeep.legacyconnector.v1_12_2.bridge.ModernFluids1122.capability(mcc$stand, capability, facing);
+    }
+
+    @Override
     @SuppressWarnings("unchecked")
     public <T> T getCapability(Capability<T> capability, EnumFacing facing) {
-        if (facing != null && capability == CapabilityItemHandler.ITEM_HANDLER_CAPABILITY) {
-            return (T) (facing == EnumFacing.UP ? handlerInput : facing == EnumFacing.DOWN ? handlerOutput : handlerSides);
+        T modern = mcc$stand == null ? null : mcc$modernCapability(capability, facing);
+        if (modern != null) return modern;
+        if (facing != null && capability != null && capability == CapabilityItemHandler.ITEM_HANDLER_CAPABILITY) {
+            if (facing == EnumFacing.UP) return (T) handlerInput;
+            return (T) (facing == EnumFacing.DOWN ? handlerOutput : handlerSides);
         }
         return super.getCapability(capability, facing);
     }

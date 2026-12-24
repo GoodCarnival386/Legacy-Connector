@@ -51,6 +51,13 @@ public class Shader {
         return mcc$pass;
     }
 
+    /** The projection the pass is drawn with (the uniform ProjMat). */
+    public void setProjectionMatrix(legacyconnector.v1_12_2.org.lwjgl.util.vector.Matrix4f projectionMatrixIn) {
+        var m = projectionMatrixIn;
+        mcc$pass.setOrthoMatrix(new org.joml.Matrix4f(m.m00, m.m01, m.m02, m.m03, m.m10, m.m11, m.m12, m.m13, m.m20, m.m21, m.m22, m.m23, m.m30, m.m31,
+                m.m32, m.m33));
+    }
+
     /** One more texture for the pass: a framebuffer (its colours) or a texture id. */
     public void addAuxFramebuffer(String name, Object texture, int width, int height) {
         if (texture instanceof Framebuffer fb) mcc$pass.addAuxAsset(name, () -> fb.mcc$target() == null ? fb.framebufferTexture : fb.mcc$target().getColorTextureId(), width, height);

@@ -268,6 +268,11 @@ public final class Forward164 {
         return (legacyconnector.v1_7_10.net.minecraft.world.WorldServer) world;
     }
 
+    /** 1.6.4 kept the difficulty as its number (0 peaceful to 3 hard); 1.7.10 as an enum. */
+    public static legacyconnector.v1_7_10.net.minecraft.world.EnumDifficulty difficulty(int id) {
+        return legacyconnector.v1_7_10.net.minecraft.world.EnumDifficulty.getDifficultyEnum(id);
+    }
+
     /** 1.6.4 {@code new Achievement(id, name, ...)}: the stat id was derived from the name. */
     public static String achievementId(String name) {
         return "achievement." + name;
@@ -484,6 +489,23 @@ public final class Forward164 {
     /** 1.6.4 {@code EntityFishHook.inTile}: the id of the block the bobber is stuck in (0 for none). */
     public static int fishHookInTile(legacyconnector.v1_7_10.net.minecraft.entity.projectile.EntityFishHook hook) {
         return legacyconnector.v1_6_4.net.minecraft.util.Ids.blockId(hook.inTile);
+    }
+
+    /** 1.6.4 {@code EntityArrow.inTile}: the id of the block the arrow sticks in (0 for none). */
+    public static int arrowInTile(legacyconnector.v1_7_10.net.minecraft.entity.projectile.EntityArrow arrow) {
+        legacyconnector.v1_7_10.net.minecraft.block.Block block = arrow.mcc$inTile();
+        return block == null ? 0 : legacyconnector.v1_6_4.net.minecraft.util.Ids.blockId(block);
+    }
+
+    /** 1.6.4 {@code arrow.inTile = id}. */
+    public static void setArrowInTile(legacyconnector.v1_7_10.net.minecraft.entity.projectile.EntityArrow arrow, int id) {
+        arrow.mcc$inTile(legacyconnector.v1_6_4.net.minecraft.util.Ids.blockOrAir(id));
+    }
+
+    /** 1.4.7 to 1.6.4 {@code ItemSeeds.blockType}: the id of the crop the seeds plant. */
+    public static int seedsBlockType(legacyconnector.v1_7_10.net.minecraft.item.ItemSeeds seeds) {
+        legacyconnector.v1_7_10.net.minecraft.block.Block crop = seeds.mcc$crop();
+        return crop == null ? 0 : legacyconnector.v1_6_4.net.minecraft.util.Ids.blockId(crop);
     }
 
     /** 1.6.4 {@code TileEntityPiston.getStoredBlockID()}: the id of the block the piston moves. */

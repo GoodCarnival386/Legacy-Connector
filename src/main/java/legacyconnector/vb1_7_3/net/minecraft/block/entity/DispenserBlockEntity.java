@@ -36,7 +36,7 @@ public class DispenserBlockEntity extends BlockEntity implements Inventory {
 
     @Override
     public ItemStack getStack(int slot) {
-        return slot >= 0 && slot < inventory.length ? inventory[slot] : null;
+        return inventory[slot];
     }
 
     @Override
@@ -67,7 +67,6 @@ public class DispenserBlockEntity extends BlockEntity implements Inventory {
 
     @Override
     public void setStack(int slot, ItemStack stack) {
-        if (slot < 0 || slot >= inventory.length) return;
         inventory[slot] = stack;
         if (stack != null && stack.count > getMaxCountPerStack()) stack.count = getMaxCountPerStack();
         markDirty();

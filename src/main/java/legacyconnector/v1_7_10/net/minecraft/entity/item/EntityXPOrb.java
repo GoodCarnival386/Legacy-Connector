@@ -153,4 +153,11 @@ public class EntityXPOrb extends Entity {
     public static int getXPSplit(int value) {
         return ExperienceOrb.getExperienceValue(value);
     }
+
+    /** Half of full block light more than where it is. */
+    @Override
+    public int getBrightnessForRender(float partial) {
+        int light = super.getBrightnessForRender(partial);
+        return Math.min((light & 255) + 120, 240) | (light >> 16 & 255) << 16;
+    }
 }

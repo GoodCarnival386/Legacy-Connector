@@ -85,6 +85,8 @@ public final class Platform1122 implements LegacyPlatform {
                 legacyconnector.v1_12_2.net.minecraftforge.fml.common.event.FMLServerStoppingEvent::new));
         bus.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e) -> dispatchAll(LoaderState.SERVER_STOPPED,
                 legacyconnector.v1_12_2.net.minecraftforge.fml.common.event.FMLServerStoppedEvent::new));
+        // after the mods' own handlers, which may still ask the stopped server
+        org.kylebeep.legacyconnector.core.WorldStateReset.onServerStopped(legacyconnector.v1_12_2.net.minecraft.server.MinecraftServer::mcc$stopped);
     }
 
     private static void dispatchAll(LoaderState state, java.util.function.Supplier<FMLEvent> event) {
@@ -795,7 +797,11 @@ public final class Platform1122 implements LegacyPlatform {
         org.kylebeep.legacyconnector.compat.Compat1122.afterFluids();
         org.kylebeep.legacyconnector.core.crossversion.VersionBridges.itemsReady("1.12.2"); // the subtypes are complete by now
         org.kylebeep.legacyconnector.v1_12_2.bridge.TileEntityBridge1122.registerType();
-        if (org.kylebeep.legacyconnector.core.NativeMods.isLoaded("curios")) org.kylebeep.legacyconnector.compat.curios.CuriosBaubles1122.registerItems();
+        if (org.kylebeep.legacyconnector.core.NativeMods.isLoaded("curios")) {
+            org.kylebeep.legacyconnector.compat.curios.CuriosBaubles1122.registerItems();
+            // not with the bridge switched off: the real Baubles has the same channel and numbers
+            if (LegacyMods.isBridged("Baubles", "1.12.2")) legacyconnector.v1_12_2.baubles.common.network.PacketHandler.init();
+        }
         org.kylebeep.legacyconnector.compat.waila.Waila1122.processPlugins();
         org.kylebeep.legacyconnector.compat.top.TopBridge1122.processRegistrations();
         java.util.Map<String, int[]> perMod = new java.util.TreeMap<>();

@@ -213,6 +213,12 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
         return access.getBlockState(p).getLightBlock(access, p);
     }
 
+    /** The opacity at a position of this chunk; a chunk that is not in its world yet asks the state without a position. */
+    private int getBlockLightOpacity(int x, int y, int z) {
+        IBlockState state = getBlockState(x, y, z);
+        return !loaded ? state.getLightOpacity() : state.getLightOpacity(world, legacyAbsolute(x, y, z));
+    }
+
     public IBlockState getBlockState(BlockPos pos) {
         return getBlockState(pos.getX(), pos.getY(), pos.getZ());
     }
@@ -624,7 +630,7 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
     }
 
     public legacyconnector.v1_12_2.net.minecraft.world.biome.Biome getBiome(BlockPos pos, legacyconnector.v1_12_2.net.minecraft.world.biome.BiomeProvider provider) {
-        if (world != null && (access != null || world.mcc$level() != null)) return world.getBiome(pos);
+        if (world != null && (access != null || world.mcc$level() != null)) return world.getBiomeForCoordsBody(pos); // not the provider: it may be the one asking
         return provider == null ? legacyconnector.v1_12_2.net.minecraft.init.Biomes.PLAINS : provider.getBiome(pos, legacyconnector.v1_12_2.net.minecraft.init.Biomes.PLAINS);
     }
 

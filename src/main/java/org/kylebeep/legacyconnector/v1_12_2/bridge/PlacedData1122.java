@@ -161,10 +161,8 @@ final class PlacedData1122 {
         var effect = legacy == null ? null : legacy.mcc$toModern();
         if (effect == null) return null;
         CompoundTag out = (CompoundTag) effect.save();
-        if (out.get("neoforge:cures") instanceof ListTag cures) { // written in any order: two equal eggs would not stack
-            if (effect.getCures().equals(new MobEffectInstance(effect.getEffect()).getCures())) out.remove("neoforge:cures"); // the game's own when absent
-            else cures.sort(Comparator.comparing(Tag::getAsString));
-        }
+        // written in any order: two equal eggs would not stack. An effect that is read without the list has no cure, so the default ones stay in it
+        if (out.get("neoforge:cures") instanceof ListTag cures) cures.sort(Comparator.comparing(Tag::getAsString));
         return out;
     }
 

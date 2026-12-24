@@ -57,7 +57,7 @@ public final class ReflectiveAdapters1201 {
             // (mc-calls.tsv of 1.20.1, RoundCompat.byType)
             if (owner == net.minecraft.world.item.crafting.RecipeManager.class && "byType".equals(name) && params.length == 1
                     && params[0] == net.minecraft.world.item.crafting.RecipeType.class)
-                return ReflectiveAdapters1201.class.getMethod("recipeManagerByType", Object.class, net.minecraft.world.item.crafting.RecipeType.class);
+                return ReflectiveAdapters1201.class.getMethod("recipeManagerByType", owner, net.minecraft.world.item.crafting.RecipeType.class);
             // ChunkGenerator.codec() / BiomeSource.codec() up to 1.20.1 answered a Codec; 1.21.1's answer a MapCodec, which the caller's cast to Codec fails on
             // (a mod asks a generator's codec to find its registry name). The Codec view of the map codec, as a direct call gets (mc-bridges.tsv, EntityCompat.toMapCodec)
             if (owner == net.minecraft.world.level.chunk.ChunkGenerator.class && "codec".equals(name) && params.length == 0)
@@ -190,10 +190,11 @@ public final class ReflectiveAdapters1201 {
         };
     }
 
-    /** {@code RecipeManager.byType(type)} as it was up to 1.20.1: the type's recipes by id (the receiver comes first, as Method.invoke hands it on). */
-    public static java.util.Map<net.minecraft.resources.ResourceLocation, net.minecraft.world.item.crafting.Recipe> recipeManagerByType(Object manager,
+    /** {@code RecipeManager.byType(type)} as it was up to 1.20.1: the type's recipes by id (the receiver comes first, as Method.invoke hands it on).
+     * Its declared type is the old one: a mod that unreflects the method calls the handle with invokeExact. */
+    public static java.util.Map<net.minecraft.resources.ResourceLocation, net.minecraft.world.item.crafting.Recipe> recipeManagerByType(net.minecraft.world.item.crafting.RecipeManager manager,
             net.minecraft.world.item.crafting.RecipeType<?> type) {
-        return RoundCompat.byType((net.minecraft.world.item.crafting.RecipeManager) manager, type);
+        return RoundCompat.byType(manager, type);
     }
 
     /** {@code BuiltInLootTables.register(id)} as it was up to 1.20.1 (the first argument is the null receiver of the static call). */

@@ -9,8 +9,15 @@ import org.kylebeep.legacyconnector.compat.nei.NeiBridge;
 
 /** NEI's public registration API, recorded for the JEI bridge. GUI overlay handlers become JEI recipe transfers. */
 public class API {
-    /** An entry of NEI's options screen (none here): accepted and kept nowhere. */
-    public static void addOption(legacyconnector.v1_7_10.codechicken.nei.config.Option option) {}
+    /** An entry of NEI's options screen: put into its list, which gives the option its names and its config tag. The screen itself is never shown. */
+    public static void addOption(legacyconnector.v1_7_10.codechicken.nei.config.Option option) {
+        legacyconnector.v1_7_10.codechicken.nei.NEIClientConfig.getOptionList().addOption(option);
+    }
+
+    /** A layout of NEI's overlay, found again by its id; the recipe viewer lays out its own overlay. */
+    public static void addLayoutStyle(int styleID, LayoutStyle style) {
+        legacyconnector.v1_7_10.codechicken.nei.LayoutManager.layoutStyles.put(styleID, style);
+    }
 
     public static void registerRecipeHandler(ICraftingHandler handler) {
         NeiBridge.registerCraftingHandler(handler);
@@ -21,11 +28,11 @@ public class API {
     }
 
     public static void hideItem(ItemStack stack) {
-        NeiBridge.hide(stack);
+        ItemInfo.hiddenItems.add(stack);
     }
 
     public static void hideItem(Item item) {
-        if (item != null) NeiBridge.hide(new ItemStack(item, 1, 32767));
+        if (item != null) hideItem(legacyconnector.v1_7_10.codechicken.nei.ItemStackMap.wildcard(item));
     }
 
     /** Groups items under a named subset of NEI's item panel; JEI has none, so the range is accepted and ignored. */
@@ -49,6 +56,11 @@ public class API {
     /** Adds a stack to the item list. */
     public static void addItemListEntry(ItemStack stack) {
         NeiBridge.list(stack);
+    }
+
+    /** A further stack of the item in the item list, beside those its creative tabs list. */
+    public static void addItemVariant(Item item, ItemStack variant) {
+        ItemInfo.itemVariants.put(item, variant);
     }
 
     /** Lists exactly these stacks of the item (none: the item is not listed); null lists its own subtypes again. */
@@ -89,6 +101,18 @@ public class API {
     public static void addSubset(String name, ItemFilter filter) {
     }
 
+    /** {@link #addSubset(String, ItemFilter)} of the stacks (read at once, a null list fails as in NEI). */
+    public static void addSubset(String name, Iterable<ItemStack> items) {
+        legacyconnector.v1_7_10.codechicken.nei.ItemStackSet set = new legacyconnector.v1_7_10.codechicken.nei.ItemStackSet();
+        for (ItemStack item : items) set.add(item);
+        addSubset(name, set);
+    }
+
+    /** A provider of item filters for the search text, see {@link legacyconnector.v1_7_10.codechicken.nei.SearchField#searchProviders}. */
+    public static void addSearchProvider(legacyconnector.v1_7_10.codechicken.nei.SearchField.ISearchProvider provider) {
+        legacyconnector.v1_7_10.codechicken.nei.SearchField.searchProviders.add(provider);
+    }
+
     /** NEI 1.4.7 / 1.5.2: the root tag of a mod's subsets in the item panel's tree (kept, nothing draws it under JEI). */
     private static final legacyconnector.v1_7_10.codechicken.nei.SubSetRangeTag RANGE_ROOT = new legacyconnector.v1_7_10.codechicken.nei.SubSetRangeTag("root");
 
@@ -119,10 +143,13 @@ public class API {
     }
 
     public static void registerNEIGuiHandler(INEIGuiHandler handler) {
-        org.kylebeep.legacyconnector.compat.nei.NeiBridge.registerGuiHandler(handler);
+        GuiInfo.guiHandlers.add(handler);
+        NeiBridge.registerGuiHandler(handler);
     }
 
+    /** Where the GUI has the recipe area of its handlers (their transfer rectangles count from there), when it is not 5, 11. */
     public static void setGuiOffset(Class<? extends GuiContainer> gui, int x, int y) {
+        legacyconnector.v1_7_10.codechicken.nei.recipe.RecipeInfo.setGuiOffset(gui, x, y);
     }
 
     /**

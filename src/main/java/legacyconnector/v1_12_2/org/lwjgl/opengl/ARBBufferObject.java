@@ -57,4 +57,16 @@ public class ARBBufferObject {
     public static void glBufferDataARB(int target, IntBuffer data, int usage) {
         GL15.glBufferData(target, data, usage);
     }
+
+    public static ByteBuffer glMapBufferARB(int target, int access, ByteBuffer oldBuffer) {
+        return GL15.glMapBuffer(target, access, oldBuffer);
+    }
+
+    public static ByteBuffer glMapBufferARB(int target, int access, long length, ByteBuffer oldBuffer) {
+        return GL15.glMapBuffer(target, access, length, oldBuffer);
+    }
+
+    public static boolean glUnmapBufferARB(int target) {
+        return GL15.glUnmapBuffer(target);
+    }
 }

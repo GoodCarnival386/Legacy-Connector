@@ -75,4 +75,13 @@ public final class Minecraft {
         var local = net.minecraft.client.Minecraft.getInstance().player;
         if (local != null) local.respawn();
     }
+
+    /**
+     * Forge 1.2.5 {@code Minecraft.usePortal(dimension, teleporter)}: the game's own single player portal with a mod's teleporter. The integrated server owns the
+     * dimensions now and moves the player ({@code Teleporter.placeInPortal}, with the eight to one scale of the Nether it applies itself); the client follows.
+     * Without a teleporter the player arrives without a portal.
+     */
+    public static void usePortal(legacyconnector.v1_7_10.net.minecraft.client.Minecraft self, int dimension, legacyconnector.v1_7_10.net.minecraft.world.Teleporter teleporter) {
+        org.kylebeep.legacyconnector.v1_6_4.bridge.PortalDimensions.travel(dimension, teleporter);
+    }
 }

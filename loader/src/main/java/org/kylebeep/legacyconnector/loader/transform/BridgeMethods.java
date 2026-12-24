@@ -14,6 +14,7 @@ import java.util.Set;
 import org.kylebeep.legacyconnector.loader.LegacyVersion;
 import org.kylebeep.legacyconnector.loader.shim.ClassInfo;
 import org.kylebeep.legacyconnector.loader.synth.CtorChooser;
+import org.objectweb.asm.Handle;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.Type;
 import org.objectweb.asm.tree.AbstractInsnNode;
@@ -21,6 +22,7 @@ import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.InsnList;
 import org.objectweb.asm.tree.FieldInsnNode;
 import org.objectweb.asm.tree.InsnNode;
+import org.objectweb.asm.tree.InvokeDynamicInsnNode;
 import org.objectweb.asm.tree.JumpInsnNode;
 import org.objectweb.asm.tree.LabelNode;
 import org.objectweb.asm.tree.MethodInsnNode;
@@ -56,6 +58,7 @@ public final class BridgeMethods {
 
     /** Sixth column of a rule that only gives a mod's implementation its 1.7.10 shape: calls of the old method already have their own redirect. */
     private static final String DECLARATIONS_ONLY = "declarations";
+    private static final String HELPERS147 = "org/kylebeep/legacyconnector/v1_6_4/bridge/Redirects147";
 
     private static final Map<LegacyVersion, List<String[]>> RAW = new EnumMap<>(LegacyVersion.class);
 
@@ -69,7 +72,7 @@ public final class BridgeMethods {
         Map<String, List<Rule>> byOld = new java.util.HashMap<>();
         for (Rule r : rules) if (!r.declarationsOnly()) byOld.computeIfAbsent(r.oldName() + r.oldDesc(), k -> new ArrayList<>()).add(r);
 
-        int n = 0;
+        int n = lambdas(node, rules, h);
         for (MethodNode method : List.copyOf(node.methods)) {
             if (method.instructions == null || method.instructions.size() == 0) continue;
             SpillSlots spill = new SpillSlots(method);
@@ -104,6 +107,91 @@ public final class BridgeMethods {
             }
         }
         return n;
+    }
+
+    // ------------------------------------------------------------------ lambdas
+
+    /** A lambda or method reference that implements the old shape of an interface method: the object made for it only has the old method, the shim calls the new one. */
+    private static int lambdas(ClassNode node, List<Rule> rules, Hierarchy h) {
+        int n = 0;
+        for (MethodNode method : List.copyOf(node.methods)) {
+            if (method.instructions == null) continue;
+            for (AbstractInsnNode insn = method.instructions.getFirst(); insn != null; insn = insn.getNext()) {
+                if (!(insn instanceof InvokeDynamicInsnNode d) || !d.bsm.getOwner().equals("java/lang/invoke/LambdaMetafactory") || !d.bsm.getName().equals("metafactory")) continue;
+                Type itf = Type.getReturnType(d.desc);
+                for (Rule rule : rules) {
+                    if (rule.guard() != null || !d.name.equals(rule.oldName()) || !((Type) d.bsmArgs[0]).getDescriptor().equals(rule.oldDesc())
+                            || !h.isSubclassOf(itf.getInternalName(), rule.owner())) continue;
+                    MethodNode shaped = lambdaBridge(node, d, rule, h);
+                    if (shaped == null) continue;
+                    node.methods.add(shaped);
+                    Type now = Type.getMethodType(rule.newDesc());
+                    d.name = rule.newName();
+                    d.bsmArgs = new Object[] {now, new Handle(Opcodes.H_INVOKESTATIC, node.name, shaped.name, shaped.desc, (node.access & Opcodes.ACC_INTERFACE) != 0), now};
+                    n++;
+                    break;
+                }
+            }
+        }
+        return n;
+    }
+
+    /** {@code static <new result> (captured..., new arguments)}: converts the arguments, calls the lambda's own body, converts the result; null when that is not possible. */
+    private static MethodNode lambdaBridge(ClassNode node, InvokeDynamicInsnNode d, Rule rule, Hierarchy h) {
+        Handle body = (Handle) d.bsmArgs[1];
+        int opcode = switch (body.getTag()) {
+            case Opcodes.H_INVOKESTATIC -> Opcodes.INVOKESTATIC;
+            case Opcodes.H_INVOKEVIRTUAL -> Opcodes.INVOKEVIRTUAL;
+            case Opcodes.H_INVOKEINTERFACE -> Opcodes.INVOKEINTERFACE;
+            case Opcodes.H_INVOKESPECIAL -> Opcodes.INVOKESPECIAL;
+            default -> -1;
+        };
+        if (opcode < 0) return null;
+        List<Type> takes = new ArrayList<>();
+        if (opcode != Opcodes.INVOKESTATIC) takes.add(Type.getObjectType(body.getOwner()));
+        takes.addAll(List.of(Type.getArgumentTypes(body.getDesc())));
+        Type[] captured = Type.getArgumentTypes(d.desc), oldArgs = Type.getArgumentTypes(rule.oldDesc()), newArgs = Type.getArgumentTypes(rule.newDesc());
+        if (rule.from() == null && oldArgs.length != newArgs.length || takes.size() != captured.length + oldArgs.length) return null;
+        InsnList il = new InsnList();
+        List<Type> params = new ArrayList<>(List.of(captured));
+        params.addAll(List.of(newArgs));
+        int[] slots = new int[params.size()];
+        int slot = 0, stack = 2;
+        for (int i = 0; i < slots.length; i++) {
+            slots[i] = slot;
+            slot += params.get(i).getSize();
+        }
+        for (int i = 0; i < takes.size(); i++) {
+            int from = i < captured.length ? i : rule.source(i - captured.length);
+            if (i >= captured.length) {
+                if (from < 0 || from >= newArgs.length) return null; // a value the bridge of a method makes from the object itself
+                from += captured.length;
+            }
+            Type given = params.get(from);
+            il.add(new VarInsnNode(given.getOpcode(Opcodes.ILOAD), slots[from]));
+            if (i >= captured.length) {
+                Type old = oldArgs[i - captured.length];
+                if (!convert(il, given, old, rule, h)) return null;
+                given = old;
+            }
+            // the lambda's own type, which can be narrower than the interface's (a callback for the entries of one registry): the old call cast it so as well
+            if (!given.equals(takes.get(i))) {
+                if (given.getSort() < Type.ARRAY || takes.get(i).getSort() < Type.ARRAY) return null;
+                il.add(new TypeInsnNode(Opcodes.CHECKCAST, takes.get(i).getInternalName()));
+            }
+            stack += 2;
+        }
+        il.add(new MethodInsnNode(opcode, body.getOwner(), body.getName(), body.getDesc(), body.isInterface()));
+        Type gives = Type.getReturnType(body.getDesc()), oldRet = Type.getReturnType(rule.oldDesc()), newRet = Type.getReturnType(rule.newDesc());
+        if (!gives.equals(oldRet)) return null;
+        if (oldRet.getSort() == Type.VOID ? newRet.getSort() != Type.VOID : newRet.getSort() == Type.VOID || !convert(il, oldRet, newRet, rule, h)) return null;
+        il.add(new InsnNode(newRet.getOpcode(Opcodes.IRETURN)));
+        MethodNode m = new MethodNode(Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC | Opcodes.ACC_SYNTHETIC, "mcc$shaped$" + node.methods.size(),
+                Type.getMethodDescriptor(newRet, params.toArray(new Type[0])), null, null);
+        m.instructions = il;
+        m.maxLocals = slot;
+        m.maxStack = stack;
+        return m;
     }
 
     // ------------------------------------------------------------------ bridge
@@ -152,6 +240,11 @@ public final class BridgeMethods {
                 // a parameter the new method no longer has (1.11's partial ticks of getBrightness): the default value
                 il.add(new InsnNode(CtorChooser.defaultConst(oldArgs[i])));
                 stack += oldArgs[i].getSize();
+                continue;
+            }
+            if (src == LABEL_SCALE) {
+                il.add(new org.objectweb.asm.tree.LdcInsnNode(0.02666667F)); // what RendererLivingEntity.renderName of 1.8.9 passes
+                stack++;
                 continue;
             }
             if (src < 0 || src >= newArgs.length) return null;
@@ -315,6 +408,12 @@ public final class BridgeMethods {
     }
 
     private static boolean convert(InsnList il, Type from, Type to, Rule rule, Hierarchy h) {
+        if (rule.oldName().equals("getBackgroundIconTexture")) {   // 1.5.2 slots named the sheet of their background icon by its path
+            boolean path = to.getInternalName().equals("java/lang/String");
+            il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HELPERS147, path ? "sheetPath" : "sheetLocation", "(Ljava/lang/Object;)Ljava/lang/Object;", false));
+            il.add(new TypeInsnNode(Opcodes.CHECKCAST, to.getInternalName()));
+            return true;
+        }
         String helper = valueHelper(from, to, rule, h);
         if (helper == null) return convert(il, from, to, h);
         // helpers take and return Object so the desc needs no shim types
@@ -330,6 +429,11 @@ public final class BridgeMethods {
      */
     private static boolean convert(InsnList il, Type from, Type to, Hierarchy h) {
         if (from.equals(to)) return true;
+        if (from.getSort() == Type.OBJECT && to.getSort() == Type.OBJECT && to.getInternalName().equals("java/util/Map")
+                && from.getInternalName().equals(h.relocate("net/minecraftforge/registries/IForgeRegistryInternal"))) {   // 1.10's registry callback was handed the slave maps, 1.12's the registry that keeps them
+            il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HELPERS, "slaveMaps", "(Ljava/lang/Object;)Ljava/util/Map;", false));
+            return true;
+        }
         if (isGuavaPair(from, to)) {   // Forge's model API took Guava's Optional and Function up to 1.11, java.util's since 1.12
             boolean toGuava = to.getInternalName().startsWith(GUAVA);
             boolean optional = to.getInternalName().endsWith("Optional");
@@ -365,6 +469,12 @@ public final class BridgeMethods {
         }
         if (from.getSort() == Type.OBJECT && to.getSort() == Type.INT && from.getInternalName().equals(h.relocate("net/minecraft/inventory/ClickType"))) {   // 1.8 slotClick mode: the same order
             il.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, from.getInternalName(), "ordinal", "()I", false));
+            return true;
+        }
+        if (from.getSort() == Type.OBJECT && to.getSort() == Type.ARRAY && from.getInternalName().equals("java/util/List")
+                && to.getInternalName().equals("[L" + h.relocate("net/minecraft/item/ItemStack") + ";")) {   // up to 1.10 a container's whole content was an array (null for an empty slot)
+            il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HELPERS194, "listToStacks", "(Ljava/lang/Object;)Ljava/lang/Object;", false));
+            il.add(new TypeInsnNode(Opcodes.CHECKCAST, to.getInternalName()));
             return true;
         }
         if (from.getSort() == Type.ARRAY && to.getSort() == Type.OBJECT && from.getInternalName().startsWith("[L" + h.relocate("net/minecraft/item/ItemStack") + ";")
@@ -477,6 +587,14 @@ public final class BridgeMethods {
         return null;
     }
 
+    /** Whether a mod class below {@code owner} that declares the old method gets a bridge for it: a call of the new method then reaches that override. */
+    static boolean carries(String owner, String name, String desc, Hierarchy h, LegacyVersion version) {
+        for (Rule r : rules(version, h)) {
+            if (r.oldName().equals(name) && r.oldDesc().equals(desc) && h.isSubclassOf(owner, r.owner())) return true;
+        }
+        return false;
+    }
+
     // ------------------------------------------------------------------ call sites
 
     /** The call's receiver type is a shim type (or a mod class inheriting the shim's method) below the rule's owner, and no mod class declares the old method on the way. */
@@ -507,6 +625,7 @@ public final class BridgeMethods {
             needsConversion |= blockToState(oldArgs[i], newArgs[i], h);
             needsConversion |= isGuavaPair(oldArgs[i], newArgs[i]);
             needsConversion |= valueHelper(oldArgs[i], newArgs[i], rule, h) != null;
+            needsConversion |= narrows(oldArgs[i], newArgs[i], h);
         }
         InsnList pre = new InsnList();
         if (needsConversion) {
@@ -520,8 +639,10 @@ public final class BridgeMethods {
             for (int i = oldArgs.length - 1; i >= 0; i--) pre.add(new VarInsnNode(oldArgs[i].getOpcode(Opcodes.ISTORE), slots[i]));
             // the receiver, now on top, for the parameters only it can supply
             int receiver = slot++;
-            pre.add(new InsnNode(Opcodes.DUP));
-            pre.add(new VarInsnNode(Opcodes.ASTORE, receiver));
+            if (m.getOpcode() != Opcodes.INVOKESTATIC) {   // a static call has none, whatever lies below its arguments
+                pre.add(new InsnNode(Opcodes.DUP));
+                pre.add(new VarInsnNode(Opcodes.ASTORE, receiver));
+            }
             int pushed = 0;
             for (int j = 0; j < newArgs.length; j++) {
                 int i = rule.target(j, oldArgs.length);
@@ -546,6 +667,8 @@ public final class BridgeMethods {
                         pre.add(new InsnNode(Opcodes.F2D));
                     } else if (isGuavaPair(oldArgs[i], newArgs[j])) {
                         convert(pre, oldArgs[i], newArgs[j], h);
+                    } else if (narrows(oldArgs[i], newArgs[j], h)) {
+                        pre.add(new TypeInsnNode(Opcodes.CHECKCAST, newArgs[j].getInternalName()));
                     }
                 } else if (!addStateAt(pre, newArgs[j], rule, receiver, oldArgs, slots, h)) {
                     addDefault(pre, newArgs[j], rule, receiver, h);
@@ -567,6 +690,11 @@ public final class BridgeMethods {
         method.instructions.insert(m, post);
         method.maxStack += 1;
         return last;
+    }
+
+    /** Whether the new parameter is a subclass of the old one: the verifier wants the cast (every player a client renders is an AbstractClientPlayer). */
+    private static boolean narrows(Type from, Type to, Hierarchy h) {
+        return from.getSort() == Type.OBJECT && to.getSort() == Type.OBJECT && !from.equals(to) && h.isSubclassOf(to.getInternalName(), from.getInternalName());
     }
 
     /** A block hook that took the world and a position but no state: the state there, when it is the receiver's (else its default state). */
@@ -616,6 +744,10 @@ public final class BridgeMethods {
                 il.add(new FieldInsnNode(Opcodes.GETSTATIC, name, "MAIN_HAND", type.getDescriptor()));
                 return;
             }
+            if (name.equals(h.relocate("net/minecraft/util/EnumHandSide"))) { // 1.8's held item was in the right arm
+                il.add(new FieldInsnNode(Opcodes.GETSTATIC, name, "RIGHT", type.getDescriptor()));
+                return;
+            }
             if (name.equals(h.relocate("net/minecraft/inventory/EntityEquipmentSlot"))) {
                 il.add(new VarInsnNode(Opcodes.ALOAD, receiver));
                 il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HELPERS189, "modifierSlot", "(Ljava/lang/Object;)Ljava/lang/Object;", false));
@@ -623,7 +755,9 @@ public final class BridgeMethods {
                 return;
             }
         }
-        il.add(new InsnNode(CtorChooser.defaultConst(type)));
+        // up to 1.10.2 a slime given its size was healed too
+        if (type.getSort() == Type.BOOLEAN && rule.newName().equals("setSlimeSize")) il.add(new InsnNode(Opcodes.ICONST_1));
+        else il.add(new InsnNode(CtorChooser.defaultConst(type)));
     }
 
     // ------------------------------------------------------------------ table
@@ -659,9 +793,10 @@ public final class BridgeMethods {
 
     /**
      * Sixth-column tokens besides parameter indexes: the old parameter is {@code this}, the item of {@code this} block, the client player, or
-     * {@code none} (the new method dropped it: a bridge passes the default value, a rewritten call drops the argument).
+     * {@code none} (the new method dropped it: a bridge passes the default value, a rewritten call drops the argument). {@code labelScale} is a dropped
+     * one whose value was a constant: the scale of an entity's name label.
      */
-    static final int THIS = -1, BLOCK_ITEM = -2, PLAYER = -3, NONE = -4;
+    static final int THIS = -1, BLOCK_ITEM = -2, PLAYER = -3, NONE = -4, LABEL_SCALE = -5;
     /** {@code held<p>_<h>}: the stack in the hand of new parameter p (the player) in the hand of new parameter h; encoded as {@code HELD_BASE - (p * 64 + h)}. */
     static final int HELD_BASE = -1000;
     private static final int TYPE_GUARD = -2, SLOT_GUARD = -3;
@@ -673,6 +808,7 @@ public final class BridgeMethods {
             case "blockItem" -> BLOCK_ITEM;
             case "player" -> PLAYER;
             case "none" -> NONE;
+            case "labelScale" -> LABEL_SCALE;
             default -> {
                 if (t.startsWith("held")) {
                     String[] ph = t.substring(4).split("_");

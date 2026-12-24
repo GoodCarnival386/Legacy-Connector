@@ -56,6 +56,11 @@ public class Scoreboard {
         return objective != null && scoreboard.getPlayerScoreInfo(holder(name), objective.mcc$modern()) != null;
     }
 
+    /** 1.8, called when a name lost all its scores: a server's scoreboard tells every player and marks itself changed; any other does nothing. */
+    public void broadcastScoreUpdate(String name) {
+        if (scoreboard instanceof net.minecraft.server.ServerScoreboard server) server.onPlayerRemoved(holder(name));
+    }
+
     public Score getOrCreateScore(String username, ScoreObjective objective) {
         if (username.length() > 40) throw new IllegalArgumentException("The player name '" + username + "' is too long!");
         scoreboard.getOrCreatePlayerScore(holder(username), objective.mcc$modern(), true);
