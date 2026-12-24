@@ -459,10 +459,6 @@ public class EntityPlayerMP extends EntityPlayer implements legacyconnector.v1_1
         mcc$serverPlayer().resetLastActionTime();
     }
 
-    public boolean hasSpawnDimension() {
-        return true;
-    }
-
     /** Forge: moves the player to another dimension; the teleporter places it (or the same position when it is a vanilla teleporter). */
     @Override
     public legacyconnector.v1_12_2.net.minecraft.entity.Entity changeDimension(int dimension,
