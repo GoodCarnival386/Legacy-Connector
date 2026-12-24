@@ -113,6 +113,7 @@ public final class Members1182 {
 
     /** {@code PoiType.getName()}: the type's name was its registry path (the vanilla types and Forge 40's registered ones alike). */
     public static String poiName(PoiType type) {
+        if (type == null) return "unemployed"; // PoiTypes1182.none: UNEMPLOYED (a NITWIT cannot be told from it)
         var id = BuiltInRegistries.POINT_OF_INTEREST_TYPE.getKey(type);
         return id == null ? "" : id.getPath();
     }
