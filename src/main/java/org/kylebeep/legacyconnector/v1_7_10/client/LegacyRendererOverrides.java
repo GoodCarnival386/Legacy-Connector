@@ -204,18 +204,45 @@ public final class LegacyRendererOverrides {
         }
     }
 
+    /** Whether the running {@code getMouseOver} override made the modern search or wrote a target of its own. */
+    private static boolean picked;
+
+    /** A mod wrote {@code Minecraft.objectMouseOver}. */
+    public static void target(legacyconnector.v1_7_10.net.minecraft.util.MovingObjectPosition value) {
+        picked = true;
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        if (mc != null) mc.hitResult = modern(value);
+    }
+
+    /** The modern form of a 1.7.10 target; null stays null, as nothing was under the crosshair then. */
+    static net.minecraft.world.phys.HitResult modern(legacyconnector.v1_7_10.net.minecraft.util.MovingObjectPosition value) {
+        if (value == null) return null;
+        var at = value.hitVec == null ? net.minecraft.world.phys.Vec3.ZERO : new net.minecraft.world.phys.Vec3(value.hitVec.xCoord, value.hitVec.yCoord, value.hitVec.zCoord);
+        var type = value.typeOfHit;
+        if (type == legacyconnector.v1_7_10.net.minecraft.util.MovingObjectPosition.MovingObjectType.ENTITY)
+            return value.entityHit == null || value.entityHit.mcc$entity == null ? null : new net.minecraft.world.phys.EntityHitResult(value.entityHit.mcc$entity, at);
+        var pos = new net.minecraft.core.BlockPos(value.blockX, value.blockY, value.blockZ);
+        var side = net.minecraft.core.Direction.from3DDataValue(Math.max(0, value.sideHit));
+        return type == legacyconnector.v1_7_10.net.minecraft.util.MovingObjectPosition.MovingObjectType.MISS ? net.minecraft.world.phys.BlockHitResult.miss(at, side, pos)
+                : new net.minecraft.world.phys.BlockHitResult(at, side, pos, false);
+    }
+
     /**
-     * The search for what the crosshair is on, through a mod's {@code getMouseOver} override; its {@code super} call is the modern pick. False when there is none (the
-     * caller then picks itself).
+     * The search for what the crosshair is on, through a mod's {@code getMouseOver} override; its {@code super} call is the modern pick. False when there is none, or when
+     * the override neither called {@code super} nor wrote a target (the caller then picks itself).
      */
     public static boolean pick(float partialTick) {
         if (IN_PICK.get() != null) return false; // the override's super call
         var renderer = overriddenRenderer();
-        if (renderer == null || failures > 5) return false;
+        return renderer != null && failures <= 5 && pick(renderer, partialTick);
+    }
+
+    static boolean pick(EntityRenderer renderer, float partialTick) {
         IN_PICK.set(Boolean.TRUE);
+        picked = false;
         try {
             renderer.getMouseOver(partialTick);
-            return true;
+            return picked;
         } catch (RuntimeException | LinkageError e) {
             if (failures++ < 3) org.slf4j.LoggerFactory.getLogger("LegacyConnector/Render").warn("A mod's EntityRenderer.getMouseOver failed", e);
             return false;
@@ -228,8 +255,10 @@ public final class LegacyRendererOverrides {
     public static void modernPick(float partialTick) {
         Boolean before = IN_PICK.get();
         IN_PICK.set(Boolean.TRUE);
+        picked = true;
         try {
-            net.minecraft.client.Minecraft.getInstance().gameRenderer.pick(partialTick);
+            var mc = net.minecraft.client.Minecraft.getInstance();
+            if (mc != null) mc.gameRenderer.pick(partialTick);
         } finally {
             if (before == null) IN_PICK.remove();
         }

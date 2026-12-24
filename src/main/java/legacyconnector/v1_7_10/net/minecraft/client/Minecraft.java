@@ -323,6 +323,15 @@ public class Minecraft {
                 b.getDirection().get3DDataValue(), vec);
     }
 
+    /** The original's search wrote its result here, and so does a mod's own one ({@code EntityRenderer.getMouseOver}). */
+    public static void mcc$set$objectMouseOver(Minecraft m, legacyconnector.v1_7_10.net.minecraft.util.MovingObjectPosition value) {
+        org.kylebeep.legacyconnector.v1_7_10.client.LegacyRendererOverrides.target(value);
+    }
+
+    public static void mcc$set$pointedEntity(Minecraft m, legacyconnector.v1_7_10.net.minecraft.entity.Entity value) {
+        mc().crosshairPickEntity = value == null ? null : value.mcc$entity;
+    }
+
     public static legacyconnector.v1_7_10.net.minecraft.entity.Entity mcc$get$pointedEntity(Minecraft m) {
         var e = mc().crosshairPickEntity;
         return e == null ? null : EntityBridge.wrap(e);
@@ -416,6 +425,7 @@ public class Minecraft {
     }
 
     public legacyconnector.v1_7_10.net.minecraft.server.integrated.IntegratedServer getIntegratedServer() {
+        Object running = mc().getSingleplayerServer(); // the cast below: this class verifies without the game's client classes
         return (legacyconnector.v1_7_10.net.minecraft.server.integrated.IntegratedServer)
                 legacyconnector.v1_7_10.net.minecraft.server.MinecraftServer.mcc$wrap((net.minecraft.server.MinecraftServer) running);
     }
@@ -425,7 +435,6 @@ public class Minecraft {
     }
 
     public void refreshResources() {
-        Object running = mc().getSingleplayerServer(); // the cast below: this class verifies without the game's client classes
         org.kylebeep.legacyconnector.core.client.LegacyResourceRefresh.request();
     }
 
