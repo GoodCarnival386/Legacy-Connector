@@ -48,6 +48,15 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
         return net.minecraft.world.flag.FeatureFlags.DEFAULT_FLAGS;
     }
 
+    /** Nobody hears it: there is no server to send it. */
+    @Override
+    public void playSeededSound(net.minecraft.world.entity.player.Player except, double x, double y, double z, net.minecraft.core.Holder<net.minecraft.sounds.SoundEvent> sound,
+            net.minecraft.sounds.SoundSource source, float volume, float pitch, long seed) {}
+
+    @Override
+    public void playSeededSound(net.minecraft.world.entity.player.Player except, net.minecraft.world.entity.Entity at, net.minecraft.core.Holder<net.minecraft.sounds.SoundEvent> sound,
+            net.minecraft.sounds.SoundSource source, float volume, float pitch, long seed) {}
+
     @Override
     public java.util.List<net.minecraft.server.level.ServerPlayer> players() {
         return java.util.List.of();
