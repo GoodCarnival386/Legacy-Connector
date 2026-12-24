@@ -92,7 +92,13 @@ public class RegistryBuilder<T extends IForgeRegistryEntry<T>> {
         var reg = Registries1122.custom(registryName, registryType, dummyFactory);
         if (!mcc$overrides) reg.mcc$disableOverrides();
         for (var c : addCallbacks) reg.mcc$addCallback(c);
-        for (var c : createCallbacks) c.onCreate(reg, RegistryManager.ACTIVE);
+        for (var c : createCallbacks) {
+            try {
+                c.onCreate(reg, RegistryManager.ACTIVE);
+            } catch (AbstractMethodError e) {
+                ForgeRegistry.mcc$oldShape("create", c);
+            }
+        }
         return reg;
     }
 }

@@ -23,7 +23,19 @@ public abstract class ForgeRegistry<V extends IForgeRegistryEntry<V>> implements
     /** Tells the add callbacks about a registered entry. */
     protected void mcc$added(V value) {
         if (mcc$addCallbacks.isEmpty()) return;
-        for (IForgeRegistry.AddCallback<V> c : mcc$addCallbacks) c.onAdd(this, RegistryManager.ACTIVE, getID(value), value, null);
+        for (IForgeRegistry.AddCallback<V> c : mcc$addCallbacks) {
+            try {
+                c.onAdd(this, RegistryManager.ACTIVE, getID(value), value, null);
+            } catch (AbstractMethodError e) {
+                mcc$addCallbacks.remove(c);
+                mcc$oldShape("add", c);
+            }
+        }
+    }
+
+    /** A callback of an older Forge the loader has no bridge for: the registry works without it, as long as the mod does not need what it did. */
+    static void mcc$oldShape(String kind, Object callback) {
+        org.slf4j.LoggerFactory.getLogger("LegacyConnector/1.12.2").warn("The {} callback {} of a mod's registry has a shape older than 1.12 and is not called", kind, callback.getClass().getName());
     }
 
     /** Declared here, as in Forge: mods' mixins hook it (and cancel it, to keep an entry out). */

@@ -64,6 +64,27 @@ class RegistryCallback1112Test {
         check(pages, added, new Page().setRegistryName(new ResourceLocation("callbacktest", "first")));
     }
 
+    public static class Note extends IForgeRegistryEntry.Impl<Note> {}
+
+    /** Callbacks that only have an older Forge's method: the registry works without them. */
+    @Test
+    void callbacksOfAShapeWithoutABridge() {
+        int[] asked = {0};
+        IForgeRegistry.AddCallback<Note> add = (owner, stage, id, obj, old) -> {
+            asked[0]++;
+            throw new AbstractMethodError("onAdd");
+        };
+        IForgeRegistry.CreateCallback<Note> create = (owner, stage) -> {
+            asked[0]++;
+            throw new AbstractMethodError("onCreate");
+        };
+        IForgeRegistry<Note> notes = new RegistryBuilder<Note>().setName(new ResourceLocation("callbacktest", "notes")).setType(Note.class).add(add).add(create).create();
+        notes.register(new Note().setRegistryName(new ResourceLocation("callbacktest", "first")));
+        notes.register(new Note().setRegistryName(new ResourceLocation("callbacktest", "second")));
+        assertEquals(2, notes.getValues().size());
+        assertEquals(2, asked[0]);
+    }
+
     @Test
     void aRegistryOfThePersistentRegistryManager() {
         Added<Leaf> added = new Added<>();

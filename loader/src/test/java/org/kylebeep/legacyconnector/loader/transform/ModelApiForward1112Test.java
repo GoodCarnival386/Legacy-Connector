@@ -39,8 +39,10 @@ class ModelApiForward1112Test implements Opcodes {
 
     private static Hierarchy hierarchy() {
         Map<String, ClassInfo> shim = new HashMap<>();
-        for (String itf : List.of(MODEL, STATE, BAKED)) shim.put(itf, new ClassInfo(itf, "java/lang/Object", List.of(), ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT));
-        for (String c : List.of(LOADER, FORMAT, GROUP, S + "net/minecraftforge/client/model/ItemLayerModel", S + "net/minecraft/client/renderer/texture/TextureAtlasSprite")) shim.put(c, new ClassInfo(c, "java/lang/Object", List.of(), ACC_PUBLIC));
+        for (String itf : List.of(MODEL, STATE, BAKED, S + "net/minecraftforge/registries/IForgeRegistry$AddCallback",
+                S + "net/minecraftforge/registries/IForgeRegistryInternal", S + "net/minecraftforge/registries/IForgeRegistryEntry")) shim.put(itf, new ClassInfo(itf, "java/lang/Object", List.of(), ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT));
+        for (String c : List.of(LOADER, FORMAT, GROUP, S + "net/minecraftforge/client/model/ItemLayerModel", S + "net/minecraft/client/renderer/texture/TextureAtlasSprite",
+                S + "net/minecraftforge/registries/RegistryManager")) shim.put(c, new ClassInfo(c, "java/lang/Object", List.of(), ACC_PUBLIC));
         shim.put("java/lang/Object", new ClassInfo("java/lang/Object", null, List.of(), ACC_PUBLIC));
         return new Hierarchy(new ShimIndex(shim), null, Map.of(), LegacyVersion.V1_12_2);
     }
@@ -165,6 +167,30 @@ class ModelApiForward1112Test implements Opcodes {
         assertEquals("(Ljava/util/List;L" + JOPT + ";)L" + JOPT + ";", shaped.desc);
         assertEquals(List.of(HELP + "guavaOptional(Ljava/lang/Object;)Ljava/lang/Object;", "mod/Thing.lambda$0" + lambda, HELP + "javaOptional(Ljava/lang/Object;)Ljava/lang/Object;"), calls(shaped));
         assertEquals(0, BridgeMethods.apply(n, h, LegacyVersion.V1_11_2));
+    }
+
+    /** {@code (page, id, maps) -> ...} as a registry's add callback: typed for its own entries, and 1.12 passes the values in another order. */
+    @Test void aCallbackLambdaWithItsOwnTypeAndOrder() throws Exception {
+        String registries = S + "net/minecraftforge/registries/", callback = registries + "IForgeRegistry$AddCallback", entry = registries + "IForgeRegistryEntry";
+        Hierarchy h = hierarchy();
+        ClassNode n = mod();
+        Type old = Type.getMethodType("(L" + entry + ";ILjava/util/Map;)V"), own = Type.getMethodType("(Lmod/Thing;ILjava/util/Map;)V");
+        InvokeDynamicInsnNode made = new InvokeDynamicInsnNode("onAdd", "()L" + callback + ";", new Handle(H_INVOKESTATIC, "java/lang/invoke/LambdaMetafactory", "metafactory",
+                "(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;",
+                false), old, new Handle(H_INVOKESTATIC, "mod/Thing", "lambda$0", own.getDescriptor(), false), own);
+        method(n, ACC_PUBLIC | ACC_STATIC, "callback", "()L" + callback + ";", made);
+        h.addLocal(ClassInfo.of(n));
+        assertEquals(1, BridgeMethods.apply(n, h, LegacyVersion.V1_11_2));
+        String now = "(L" + registries + "IForgeRegistryInternal;L" + registries + "RegistryManager;IL" + entry + ";L" + entry + ";)V";
+        assertEquals(Type.getMethodType(now), made.bsmArgs[0]);
+        Handle body = (Handle) made.bsmArgs[1];
+        MethodNode shaped = find(n, body.getName(), now);
+        assertNotNull(shaped);
+        assertEquals(List.of(HELP + "slaveMaps(Ljava/lang/Object;)Ljava/util/Map;", "mod/Thing.lambda$0" + own.getDescriptor()), calls(shaped));
+        List<Integer> read = new ArrayList<>();
+        for (AbstractInsnNode i : shaped.instructions) if (i instanceof VarInsnNode v) read.add(v.var);
+        assertEquals(List.of(3, 2, 0), read);
+        new org.objectweb.asm.tree.analysis.Analyzer<>(new org.objectweb.asm.tree.analysis.BasicVerifier()).analyze(n.name, shaped);
     }
 
     @Test void aStaticCallNeedsNothingBelowItsArguments() throws Exception {

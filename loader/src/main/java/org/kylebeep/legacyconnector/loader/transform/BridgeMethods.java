@@ -117,11 +117,10 @@ public final class BridgeMethods {
         for (MethodNode method : List.copyOf(node.methods)) {
             if (method.instructions == null) continue;
             for (AbstractInsnNode insn = method.instructions.getFirst(); insn != null; insn = insn.getNext()) {
-                if (!(insn instanceof InvokeDynamicInsnNode d) || !d.bsm.getOwner().equals("java/lang/invoke/LambdaMetafactory") || !d.bsm.getName().equals("metafactory")
-                        || !d.bsmArgs[0].equals(d.bsmArgs[2])) continue;
+                if (!(insn instanceof InvokeDynamicInsnNode d) || !d.bsm.getOwner().equals("java/lang/invoke/LambdaMetafactory") || !d.bsm.getName().equals("metafactory")) continue;
                 Type itf = Type.getReturnType(d.desc);
                 for (Rule rule : rules) {
-                    if (rule.from() != null || rule.guard() != null || !d.name.equals(rule.oldName()) || !((Type) d.bsmArgs[0]).getDescriptor().equals(rule.oldDesc())
+                    if (rule.guard() != null || !d.name.equals(rule.oldName()) || !((Type) d.bsmArgs[0]).getDescriptor().equals(rule.oldDesc())
                             || !h.isSubclassOf(itf.getInternalName(), rule.owner())) continue;
                     MethodNode shaped = lambdaBridge(node, d, rule, h);
                     if (shaped == null) continue;
@@ -152,20 +151,30 @@ public final class BridgeMethods {
         if (opcode != Opcodes.INVOKESTATIC) takes.add(Type.getObjectType(body.getOwner()));
         takes.addAll(List.of(Type.getArgumentTypes(body.getDesc())));
         Type[] captured = Type.getArgumentTypes(d.desc), oldArgs = Type.getArgumentTypes(rule.oldDesc()), newArgs = Type.getArgumentTypes(rule.newDesc());
-        if (oldArgs.length != newArgs.length || takes.size() != captured.length + oldArgs.length) return null;
+        if (rule.from() == null && oldArgs.length != newArgs.length || takes.size() != captured.length + oldArgs.length) return null;
         InsnList il = new InsnList();
         List<Type> params = new ArrayList<>(List.of(captured));
         params.addAll(List.of(newArgs));
+        int[] slots = new int[params.size()];
         int slot = 0, stack = 2;
-        for (int i = 0; i < params.size(); i++) {
-            Type given = params.get(i);
-            il.add(new VarInsnNode(given.getOpcode(Opcodes.ILOAD), slot));
-            slot += given.getSize();
+        for (int i = 0; i < slots.length; i++) {
+            slots[i] = slot;
+            slot += params.get(i).getSize();
+        }
+        for (int i = 0; i < takes.size(); i++) {
+            int from = i < captured.length ? i : rule.source(i - captured.length);
+            if (i >= captured.length) {
+                if (from < 0 || from >= newArgs.length) return null; // a value the bridge of a method makes from the object itself
+                from += captured.length;
+            }
+            Type given = params.get(from);
+            il.add(new VarInsnNode(given.getOpcode(Opcodes.ILOAD), slots[from]));
             if (i >= captured.length) {
                 Type old = oldArgs[i - captured.length];
                 if (!convert(il, given, old, rule, h)) return null;
                 given = old;
             }
+            // the lambda's own type, which can be narrower than the interface's (a callback for the entries of one registry): the old call cast it so as well
             if (!given.equals(takes.get(i))) {
                 if (given.getSort() < Type.ARRAY || takes.get(i).getSort() < Type.ARRAY) return null;
                 il.add(new TypeInsnNode(Opcodes.CHECKCAST, takes.get(i).getInternalName()));
