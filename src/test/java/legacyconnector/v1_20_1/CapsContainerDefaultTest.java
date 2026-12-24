@@ -68,13 +68,14 @@ class CapsContainerDefaultTest {
         net.minecraft.SharedConstants.tryDetectVersion();
         net.minecraft.server.Bootstrap.bootStrap();
         ((net.minecraft.core.MappedRegistry<?>) BuiltInRegistries.BLOCK_ENTITY_TYPE).unfreeze();
+        // the type stays in the registry for the tests after this one: on a block none of them asks about
         boxType = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, ResourceLocation.fromNamespaceAndPath("capsdefaulttest", "box"),
-                BlockEntityType.Builder.of(Box::new, Blocks.STONE).build(null));
+                BlockEntityType.Builder.of(Box::new, Blocks.BARRIER).build(null));
     }
 
     @Test
     void onlyASuperCallNamingBlockEntitySkipsTheUnsidedWrapper() {
-        Box box = new Box(BlockPos.ZERO, Blocks.STONE.defaultBlockState());
+        Box box = new Box(BlockPos.ZERO, Blocks.BARRIER.defaultBlockState());
         Class<?> wrapper = net.neoforged.neoforge.items.wrapper.InvWrapper.class;
         assertInstanceOf(wrapper, Caps1201.superGetCapability(box, ForgeCapabilities.ITEM_HANDLER, null).resolve().orElse(null));
         assertInstanceOf(wrapper, Caps1201.blockEntityGetCapability(box, ForgeCapabilities.ITEM_HANDLER, null).resolve().orElse(null));
