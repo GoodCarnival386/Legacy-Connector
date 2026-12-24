@@ -5,7 +5,8 @@ package legacyconnector.v1_7_10.net.minecraft.block;
  * subclassing, legacy constructors, inherited default behaviour. Vanilla-specific logic is not ported yet.
  * Regenerate with tools/gen_vanilla_shims.py; replace with a hand-written class to add behaviour.
  */
-public class BlockDoublePlant extends legacyconnector.v1_7_10.net.minecraft.block.BlockBush implements legacyconnector.v1_7_10.net.minecraft.block.IGrowable {
+public class BlockDoublePlant extends legacyconnector.v1_7_10.net.minecraft.block.BlockBush implements legacyconnector.v1_7_10.net.minecraft.block.IGrowable,
+        legacyconnector.v1_7_10.net.minecraftforge.common.IShearable {
     public BlockDoublePlant(org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaInfo info) {
         super(info);
     }
@@ -36,6 +37,25 @@ public class BlockDoublePlant extends legacyconnector.v1_7_10.net.minecraft.bloc
     /** The plant type of a lower half's metadata. */
     public static int func_149890_d(int meta) {
         return meta & 7;
+    }
+
+    /** Forge's rule as it was: the upper half's metadata (its bit 3 set) with 3 or 4 in the low bits, which is the half's facing, not its plant. */
+    @Override
+    public boolean isShearable(legacyconnector.v1_7_10.net.minecraft.item.ItemStack item, legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess world, int x, int y, int z) {
+        int meta = world.getBlockMetadata(x, y, z);
+        int type = func_149890_d(meta);
+        return func_149887_c(meta) && (type == 3 || type == 4);
+    }
+
+    @Override
+    public java.util.ArrayList<legacyconnector.v1_7_10.net.minecraft.item.ItemStack> onSheared(legacyconnector.v1_7_10.net.minecraft.item.ItemStack item,
+            legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess world, int x, int y, int z, int fortune) {
+        java.util.ArrayList<legacyconnector.v1_7_10.net.minecraft.item.ItemStack> ret = new java.util.ArrayList<>();
+        int type = func_149890_d(world.getBlockMetadata(x, y, z));
+        if (type == 3 || type == 2) {
+            ret.add(new legacyconnector.v1_7_10.net.minecraft.item.ItemStack(legacyconnector.v1_7_10.net.minecraft.init.Blocks.tallgrass, 2, type == 3 ? 2 : 1));
+        }
+        return ret;
     }
 
     /** The plant type at the position, read from the lower half. */

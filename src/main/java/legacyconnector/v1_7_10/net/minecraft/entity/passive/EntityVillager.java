@@ -7,7 +7,8 @@ import net.minecraft.world.entity.LivingEntity;
 import org.kylebeep.legacyconnector.v1_7_10.bridge.VillagerBridge;
 
 /** A modern villager as the 1.7.10 class: numeric professions (vanilla 0-4, mods' registered ids) and its trades. */
-public class EntityVillager extends EntityAgeable implements legacyconnector.v1_7_10.net.minecraft.entity.IMerchant {
+public class EntityVillager extends EntityAgeable implements legacyconnector.v1_7_10.net.minecraft.entity.INpc,
+        legacyconnector.v1_7_10.net.minecraft.entity.IMerchant {
     /** The trade chance curve vanilla uses when it builds trade offers (mods reflect it: FiskHeroes). */
     public static float adjustProbability(float probability) {
         float f = probability + 0.3F;
