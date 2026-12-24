@@ -299,18 +299,29 @@ public final class VillageAdditions {
         int streetY = alongX ? groundY(context, Math.clamp(midX, s.minX(), s.maxX()), low ? s.minZ() : s.maxZ())
                 : groundY(context, low ? s.minX() : s.maxX(), Math.clamp(midZ, s.minZ(), s.maxZ()));
         if (Math.abs(y - streetY) > 4) return 2;
-        BoundingBox box = shape.moved(cx, y, cz);
+        BoundingBox box = standing(shape, cx, y, cz);
         // a block of free ground around the building, except toward its own street, which it stands right beside
         BoundingBox margin = box.inflatedBy(1);
         if (box.intersects(s)) return 3;
         for (BoundingBox b : streets) if (b != s && b.intersects(margin)) return 3;
         for (BoundingBox b : others) if (b.intersects(margin)) return 3;
         for (BoundingBox b : added) if (b.intersects(margin)) return 3;
-        plots.add(new Plot(c.building(), new BlockPos(cx, y, cz), mode, box));
+        plots.add(new Plot(c.building(), new BlockPos(cx, y + 1, cz), mode, box));
         added.add(box);
         return -1;
     }
 
+    /**
+     * The building's box on its plot: its lowest row is the first free block over the ground, as every village piece of 1.7.10 and 1.12.2 moved
+     * its box to the average of getTopSolidOrLiquidBlock (the floor of a house lies on the ground, not in it). The terrain adaptation of a
+     * piece with ground offset 0 fills up to the block under the box and takes away what is higher, so the ground keeps its own height; with
+     * the box on the top solid block it dug the building into a hollow one block deep.
+     */
+    static BoundingBox standing(BoundingBox shape, int cx, int topSolid, int cz) {
+        return shape.moved(cx, topSolid + 1, cz);
+    }
+
+    /** The top solid (or water) block. */
     private static int groundY(Structure.GenerationContext context, int x, int z) {
         return context.chunkGenerator().getFirstOccupiedHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, context.heightAccessor(), context.randomState());
     }
