@@ -54,6 +54,9 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
     public void onLoad(String mixinPackage) {
         this.mixinPackage = mixinPackage;
         install();
+        if (!System.getProperty(IN_PLACE_MODS_PROPERTY, "").isEmpty()) {
+            org.kylebeep.legacyconnector.compat.kotlin.KotlinPackages.show(LegacyMixinPlugin.class);
+        }
     }
 
     @Override
@@ -109,6 +112,9 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
         {"BlockFaceCoremodHookMixin", "net/minecraft/block/Block.func_149646_a("},
         {"SodiumOcclusionSideMixin", "net/minecraft/block/Block.func_149646_a("},
     };
+
+    /** The ids of the translated Forge mods ({@code Flags.FORGE1201_MODS}; a plain property for the same reason as the next one). */
+    static final String IN_PLACE_MODS_PROPERTY = "legacyconnector.forge1201.mods";
 
     /** The loader's hook lists ({@code Flags.COREMOD_HOOKS}; read here as a plain property, no layer class may load this early). */
     static final String COREMOD_HOOKS_PROPERTY = "legacyconnector.coremodHooks";
