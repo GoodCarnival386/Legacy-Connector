@@ -31,15 +31,15 @@ class Llama1122Test {
 
     private static List<String> goals(EntityAITasks tasks) {
         List<String> out = new ArrayList<>();
-        for (var entry : tasks.taskEntries) out.add(entry.priority + " " + entry.action.getClass().getSimpleName());
+        for (var entry : EntityAITasks.mcc$get$taskEntries(tasks)) out.add(entry.priority + " " + entry.action.getClass().getSimpleName());
         return out;
     }
 
     @Test
     void itsGoals() {
         var llama = new Own();
-        llama.tasks.taskEntries.clear();
-        llama.targetTasks.taskEntries.clear();
+        EntityAITasks.mcc$get$taskEntries(llama.tasks).clear();
+        EntityAITasks.mcc$get$taskEntries(llama.targetTasks).clear();
         llama.initEntityAI();
         assertEquals(List.of("0 EntityAISwimming", "1 EntityAIRunAroundLikeCrazy", "2 EntityAILlamaFollowCaravan", "3 EntityAIAttackRanged", "3 EntityAIPanic",
                 "4 EntityAIMate", "5 EntityAIFollowParent", "6 EntityAIWanderAvoidWater", "7 EntityAIWatchClosest", "8 EntityAILookIdle"), goals(llama.tasks));
