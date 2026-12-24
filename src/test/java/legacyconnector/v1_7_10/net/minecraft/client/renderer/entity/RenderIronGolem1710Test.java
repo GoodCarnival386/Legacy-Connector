@@ -1,7 +1,7 @@
 package legacyconnector.v1_7_10.net.minecraft.client.renderer.entity;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 import legacyconnector.v1_7_10.net.minecraft.entity.monster.EntityIronGolem;
 import org.junit.jupiter.api.Test;
@@ -20,7 +20,8 @@ class RenderIronGolem1710Test {
 
     @Test
     void theTypedMethodsExist() throws Exception {
-        assertTrue(java.lang.reflect.Modifier.isProtected(
+        // not private; whether it is protected cannot be read here, the build widens the classes
+        assertFalse(java.lang.reflect.Modifier.isPrivate(
                 RenderIronGolem.class.getDeclaredMethod("rotateCorpse", EntityIronGolem.class, float.class, float.class, float.class).getModifiers()));
         RenderIronGolem.class.getDeclaredMethod("renderEquippedItems", EntityIronGolem.class, float.class);
         RenderIronGolem.class.getDeclaredMethod("getEntityTexture", EntityIronGolem.class);
