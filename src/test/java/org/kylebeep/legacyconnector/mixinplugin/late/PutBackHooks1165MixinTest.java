@@ -103,17 +103,17 @@ class PutBackHooks1165MixinTest {
         return n.methods.stream().filter(m -> m.name.equals(name)).findFirst().orElseThrow(() -> new AssertionError("no " + name));
     }
 
-    private static List<String> method(ClassNode n, String name) {
+    static List<String> method(ClassNode n, String name) {
         return calls(find(n, name));
     }
 
-    private static List<String> calls(MethodNode m) {
+    static List<String> calls(MethodNode m) {
         List<String> out = new java.util.ArrayList<>();
         for (AbstractInsnNode in : m.instructions) if (in instanceof MethodInsnNode c) out.add(c.name);
         return out;
     }
 
-    private static ClassNode applied(Path dir, String mixin, String target) throws Exception {
+    static ClassNode applied(Path dir, String mixin, String target) throws Exception {
         Path root = dir.resolve("root"), out = dir.resolve("out.class"), log = dir.resolve("log.txt"), argFile = dir.resolve("args");
         Path services = root.resolve("META-INF/services/org.spongepowered.asm.service.IGlobalPropertyService");
         Files.createDirectories(services.getParent());
