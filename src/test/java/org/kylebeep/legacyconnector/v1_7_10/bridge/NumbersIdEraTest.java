@@ -264,7 +264,8 @@ class NumbersIdEraTest {
             today.putIfAbsent(block(modern), modern);
         }
         for (var modern : BuiltInRegistries.ITEM) {
-            if (modern == Items.AIR || item(modern) == null) continue;
+            // (another test's items, registered past the bridge, have no name)
+            if (modern == Items.AIR || item(modern) == null || BuiltInRegistries.ITEM.getKey(modern).getNamespace().equals("testmod")) continue;
             all.put(1_000_000 + Ids.itemId(item(modern)), item(modern));
             today.putIfAbsent(item(modern), BuiltInRegistries.ITEM.getKey(modern) + " " + modern.getClass().getName());
         }
@@ -295,8 +296,9 @@ class NumbersIdEraTest {
         lane.use(lane.build(file, false), true);
         assertSame(stone, Ids.block(number), "before anyone asks for it");
         assertSame(cobblestone, Ids.block(67));
-        assertSame(item(Items.STONE_STAIRS), Ids.item(number));
-        assertEquals(number, Ids.itemId(item(Items.STONE_STAIRS)));
+        // the item is the old game's to a mod, so that its machines take it; a saved stack says which one it was (SameLook1710Test)
+        assertSame(item(Items.COBBLESTONE_STAIRS), item(Items.STONE_STAIRS));
+        assertEquals(67, Ids.itemId(item(Items.STONE_STAIRS)));
     }
 
     /** A config claims the number the world had given a block whose item has another one: the block gets a new number, not none. */
