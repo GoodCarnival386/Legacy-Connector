@@ -19,7 +19,8 @@ import net.minecraft.world.level.levelgen.feature.stateproviders.BlockStateProvi
 public class PlainFlowers1165 extends BlockStateProvider {
     public static final PlainFlowers1165 INSTANCE = new PlainFlowers1165();
     public static final Codec<PlainFlowers1165> CODEC = Codec.unit(() -> INSTANCE);
-    public static final BlockStateProviderType<BlockStateProvider> TYPE = new BlockStateProviderType<>(MapCodec.unit(() -> INSTANCE));
+    public static final BlockStateProviderType<BlockStateProvider> TYPE =
+            org.kylebeep.legacyconnector.v1_20_1.migrate.StandInNames.named(new BlockStateProviderType<BlockStateProvider>(MapCodec.unit(() -> INSTANCE)), "plain_flower_provider");
 
     public PlainFlowers1165() {}
 

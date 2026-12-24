@@ -5,6 +5,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.world.item.ItemStack;
 import org.kylebeep.legacyconnector.mixinplugin.LegacyHookTargets;
 import org.kylebeep.legacyconnector.v1_19_2.migrate.Gui1192;
+import org.kylebeep.legacyconnector.v1_19_2.migrate.OwnTooltips1192;
 import org.kylebeep.legacyconnector.v1_20_1.migrate.OwnMethods1201;
 
 /** The hovered item's tooltip drawn through the put-back {@code Screen.renderTooltip(pose, stack, x, y)}, so that hooks at its head or end run (render thread only). */
@@ -23,11 +24,15 @@ public final class ItemTooltip1165 {
     private static Drawing pending;
     private static ItemStack pendingStack;
 
-    /** Whether a mod's screen class has the method of its own ({@code Screen.renderTooltip} was not final): the game asked that one. */
+    /**
+     * Whether a mod's screen class has the method of its own ({@code Screen.renderTooltip} was not final): the game asked that one. Or one of the methods the
+     * old body called in turn, which then draws the tooltip.
+     */
     private static final ClassValue<Boolean> OWN = new ClassValue<>() {
         @Override
         protected Boolean computeValue(Class<?> type) {
-            return OwnMethods1201.nearest(type, OwnMethods1201::belowTheGame, "renderTooltip", void.class, PoseStack.class, ItemStack.class, int.class, int.class) != null;
+            return OwnMethods1201.nearest(type, OwnMethods1201::belowTheGame, "renderTooltip", void.class, PoseStack.class, ItemStack.class, int.class, int.class) != null
+                    || OwnTooltips1192.onTheWayOfAnItem(type);
         }
     };
 
@@ -73,7 +78,7 @@ public final class ItemTooltip1165 {
     public static void body(Screen screen, PoseStack pose, ItemStack stack, int x, int y) {
         Drawing drawing = pending;
         pending = null; // a tooltip drawn from within the drawing is its own
-        if (drawing != null && stack == pendingStack) drawing.at(x, y);
+        if (drawing != null && stack == pendingStack && !OwnTooltips1192.onTheWayOfAnItem(screen.getClass())) drawing.at(x, y);
         else Gui1192.itemTooltip(screen, pose, stack, x, y);
     }
 }

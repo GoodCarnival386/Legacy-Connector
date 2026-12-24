@@ -174,4 +174,191 @@ class SodiumRenderRows1201Test {
         AnnotationNode a = n.invisibleAnnotations.get(0);
         assertTrue(a.values.toString().contains(NEW + "render/chunk/shader/DefaultShaderInterface"), a.values.toString());
     }
+
+    private static final String WORLD = NEW + "render/SodiumWorldRenderer", MANAGER = NEW + "render/chunk/RenderSectionManager", SHADOW = "Lorg/spongepowered/asm/mixin/Shadow;";
+    private static final String COLLECTOR = "org/kylebeep/legacyconnector/compat/VisibleChunkCollector05", LISTS = "org/kylebeep/legacyconnector/compat/SodiumSectionLists";
+
+    /** A mod's own section lists (Valkyrien Skies' ships): the types it names, with the collector as a stand-in. */
+    @Test
+    void aModsOwnSectionListsHaveTheirTypes() {
+        var classes = Mc1201Tables.forSource("1.20.1").classes;
+        for (String c : List.of("render/viewport/Viewport", "render/chunk/ChunkRenderer", "render/chunk/lists/SortedRenderLists", "render/chunk/terrain/DefaultTerrainRenderPasses")) {
+            assertEquals(NEW + c, classes.get(OLD + c), c);
+        }
+        assertEquals(COLLECTOR, classes.get(OLD + "render/chunk/lists/VisibleChunkCollector"));
+        assertEquals(NEW + "render/chunk/TaskQueueType", classes.get(OLD + "render/chunk/ChunkUpdateType"));
+    }
+
+    @Test
+    void theGraphUpdateAndTheLayerDrawAreHookedInTheirNewShape() {
+        String update = "Lnet/minecraft/client/Camera;L" + NEW + "render/viewport/Viewport;IZ";
+        ClassNode n = mixin(MANAGER, "createTerrainRenderList", "(" + update + CI + ")V", Opcodes.ACC_PRIVATE);
+        run(n);
+        assertEquals("createTerrainRenderList(" + update + ")Z", selector(injected(n)));
+        assertEquals("(" + update + CIR + ")V", injected(n).desc);
+
+        String type = "Lnet/minecraft/client/renderer/RenderType;", pose = "Lcom/mojang/blaze3d/vertex/PoseStack;";
+        n = mixin(WORLD, "drawChunkLayer", "(" + type + pose + "DDD" + CI + ")V", Opcodes.ACC_PRIVATE);
+        run(n);
+        assertEquals("drawChunkLayer(" + type + "L" + NEW + "render/chunk/ChunkRenderMatrices;DDD)V", selector(injected(n)));
+        MethodInsnNode made = null;
+        for (var i : injected(n).instructions) if (i instanceof MethodInsnNode c && c.name.equals("pose")) made = c;
+        assertEquals(LISTS + ".pose(Ljava/lang/Object;)" + pose, made.owner + "." + made.name + made.desc);
+    }
+
+    private static void shadowField(ClassNode n, String name, String desc) {
+        n.visitField(Opcodes.ACC_PRIVATE, name, desc, null, null).visitAnnotation(SHADOW, true).visitEnd();
+    }
+
+    @Test
+    void shadowsOfTheRenamedFieldsFollow() {
+        String level = "Lnet/minecraft/client/multiplayer/ClientLevel;";
+        ClassNode n = mixin(MANAGER, "resetRenderLists", "(" + CI + ")V", Opcodes.ACC_PRIVATE);
+        shadowField(n, "world", level);
+        shadowField(n, "rebuildLists", "Ljava/util/Map;");
+        MethodNode h = injected(n);
+        var read = new org.objectweb.asm.tree.InsnList();
+        read.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 0));
+        read.add(new org.objectweb.asm.tree.FieldInsnNode(Opcodes.GETFIELD, n.name, "rebuildLists", "Ljava/util/Map;"));
+        read.add(new InsnNode(Opcodes.POP));
+        h.instructions.insert(read);
+        h.maxStack = 1;
+        run(n);
+        assertEquals(List.of("level", "taskLists"), n.fields.stream().map(f -> f.name).toList());
+        assertEquals("taskLists", ((org.objectweb.asm.tree.FieldInsnNode) injected(n).instructions.get(1)).name);
+    }
+
+    private static final String ENTITIES = "Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/RenderBuffers;Lit/unimi/dsi/fastutil/longs/Long2ObjectMap;F"
+            + "Lnet/minecraft/client/renderer/MultiBufferSource$BufferSource;DDDLnet/minecraft/client/renderer/blockentity/BlockEntityRenderDispatcher;";
+    private static final String ALL = "Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/RenderBuffers;Lit/unimi/dsi/fastutil/longs/Long2ObjectMap;Lnet/minecraft/client/Camera;F";
+    private static final String GLOWED = "Lcom/llamalad7/mixinextras/sugar/ref/LocalBooleanRef;", ADDED = "Lnet/minecraft/client/player/LocalPlayer;" + GLOWED;
+
+    /** A mixin that redirects the draw of the block entities, calls it itself through a shadow, and changes the lists it reads. */
+    private static ClassNode blockEntities() {
+        ClassNode n = mixin(WORLD, "isEntityVisible", "(" + CI + ")V", Opcodes.ACC_PRIVATE);
+        n.methods.clear();
+        MethodNode shadow = new MethodNode(Opcodes.ACC_PROTECTED | Opcodes.ACC_ABSTRACT, "renderBlockEntities", "(" + ENTITIES + ")V", null, null);
+        shadow.visibleAnnotations = new ArrayList<>(List.of(new AnnotationNode(SHADOW)));
+        n.methods.add(shadow);
+        MethodNode h = new MethodNode(Opcodes.ACC_PUBLIC, "redirect", "(L" + WORLD + ";" + ENTITIES + ")V", null, null);
+        h.visitVarInsn(Opcodes.ALOAD, 0);
+        int slot = 2;
+        for (Type t : Type.getArgumentTypes("(" + ENTITIES + ")V")) {
+            h.visitVarInsn(t.getOpcode(Opcodes.ILOAD), slot);
+            slot += t.getSize();
+        }
+        h.visitMethodInsn(Opcodes.INVOKEVIRTUAL, n.name, "renderBlockEntities", "(" + ENTITIES + ")V", false);
+        h.visitInsn(Opcodes.ACONST_NULL);
+        h.visitVarInsn(Opcodes.ASTORE, slot);
+        h.visitInsn(Opcodes.RETURN);
+        h.visitMaxs(slot, slot + 1);
+        h.visibleAnnotations = new ArrayList<>(List.of(injector("Lorg/spongepowered/asm/mixin/injection/Redirect;", "renderBlockEntities(" + ALL + ")V",
+                "L" + WORLD + ";renderBlockEntities(" + ENTITIES + ")V", false)));
+        n.methods.add(h);
+        String lists = "L" + NEW + "render/chunk/lists/SortedRenderLists;";
+        MethodNode e = new MethodNode(Opcodes.ACC_PRIVATE, "lists", "(" + lists + ")" + lists, null, null);
+        e.visitVarInsn(Opcodes.ALOAD, 1);
+        e.visitInsn(Opcodes.ARETURN);
+        e.visitMaxs(1, 2);
+        e.visibleAnnotations = new ArrayList<>(List.of(injector("Lcom/llamalad7/mixinextras/injector/ModifyExpressionValue;", "renderBlockEntities(" + ENTITIES + ")V",
+                "L" + MANAGER + ";getRenderLists()" + lists, true)));
+        n.methods.add(e);
+        return n;
+    }
+
+    private static AnnotationNode injector(String kind, String method, String target, boolean list) {
+        AnnotationNode at = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/At;");
+        at.values = new ArrayList<>(List.of("value", "INVOKE", "target", target));
+        AnnotationNode a = new AnnotationNode(kind);
+        a.values = new ArrayList<>(List.of("method", new ArrayList<Object>(List.of(method)), "at", list ? new ArrayList<Object>(List.of(at)) : at));
+        return a;
+    }
+
+    private static MethodNode named(ClassNode n, String name) {
+        return n.methods.stream().filter(m -> m.name.equals(name)).findFirst().orElseThrow();
+    }
+
+    @Test
+    void aRedirectHandsTheAddedArgumentsOn() {
+        ClassNode n = blockEntities();
+        run(n);
+        assertEquals("(" + ENTITIES + ADDED + ")V", named(n, "renderBlockEntities").desc);
+        MethodNode h = named(n, "redirect");
+        assertEquals("(L" + WORLD + ";" + ENTITIES + ADDED + ")V", h.desc);
+        String a = h.visibleAnnotations.get(0).values.toString();
+        assertTrue(a.contains("renderBlockEntities(" + ALL + GLOWED + ")V"), a);
+        assertEquals("L" + WORLD + ";renderBlockEntities(" + ENTITIES + ADDED + ")V", ((AnnotationNode) h.visibleAnnotations.get(0).values.get(3)).values.get(3));
+        List<Integer> loads = new ArrayList<>();
+        MethodInsnNode call = null;
+        int stored = -1;
+        for (var i : h.instructions) {
+            if (i instanceof MethodInsnNode c) call = c;
+            else if (i instanceof org.objectweb.asm.tree.VarInsnNode v && v.getOpcode() == Opcodes.ASTORE) stored = v.var;
+            else if (i instanceof org.objectweb.asm.tree.VarInsnNode v) loads.add(v.var);
+        }
+        assertEquals("(" + ENTITIES + ADDED + ")V", call.desc);
+        // this, five references and floats, three doubles, the dispatcher, then the player and the flag; the handler's own local is behind them
+        assertEquals(List.of(0, 2, 3, 4, 5, 6, 7, 9, 11, 13, 14, 15), loads);
+        assertEquals(16, stored);
+        assertTrue(selectorOf(named(n, "lists")).equals("renderBlockEntities(" + ENTITIES + ADDED + ")V"), selectorOf(named(n, "lists")));
+    }
+
+    private static String selectorOf(MethodNode m) {
+        return String.valueOf(((List<?>) m.visibleAnnotations.get(0).values.get(1)).get(0));
+    }
+
+    /** Another method of the mixin calls the shadow, with no added arguments to give: the shadow and the redirect keep their shape. */
+    @Test
+    void aShadowSomethingElseCallsKeepsItsShape() {
+        ClassNode n = blockEntities();
+        MethodNode other = new MethodNode(Opcodes.ACC_PRIVATE, "other", "()V", null, null);
+        other.visitMethodInsn(Opcodes.INVOKEVIRTUAL, n.name, "renderBlockEntities", "(" + ENTITIES + ")V", false);
+        other.visitInsn(Opcodes.RETURN);
+        other.visitMaxs(15, 1);
+        n.methods.add(other);
+        org.kylebeep.legacyconnector.loader.transform.mixin1201.InjectionRepair.libraryAddedParameters(n, List.of(WORLD),
+                new org.kylebeep.legacyconnector.loader.transform.mixin1201.InjectionRepair.Counts());
+        assertEquals("(" + ENTITIES + ")V", named(n, "renderBlockEntities").desc);
+        assertEquals("(L" + WORLD + ";" + ENTITIES + ")V", named(n, "redirect").desc);
+        assertEquals("renderBlockEntities(" + ALL + ")V", selectorOf(named(n, "redirect")));
+    }
+
+    /** The calls of the collector and of the draw reach the layer, which gives the caller its Sodium type back. */
+    @Test
+    void theCallsOfAModsOwnListsReachTheLayer() {
+        ClassNode n = new ClassNode();
+        n.visit(Opcodes.V17, Opcodes.ACC_PUBLIC, "m/Ships", null, "java/lang/Object", null);
+        String section = "L" + NEW + "render/chunk/RenderSection;", lists = "L" + NEW + "render/chunk/lists/SortedRenderLists;", collector = "L" + COLLECTOR + ";";
+        MethodNode m = new MethodNode(Opcodes.ACC_STATIC, "collect", "(" + collector + section + ")" + lists, null, null);
+        m.visitVarInsn(Opcodes.ALOAD, 0);
+        m.visitVarInsn(Opcodes.ALOAD, 1);
+        m.visitInsn(Opcodes.ICONST_1);
+        m.visitMethodInsn(Opcodes.INVOKEVIRTUAL, COLLECTOR, "visit", "(" + section + "Z)V", false);
+        m.visitVarInsn(Opcodes.ALOAD, 0);
+        m.visitMethodInsn(Opcodes.INVOKEVIRTUAL, COLLECTOR, "createRenderLists", "()" + lists, false);
+        m.visitInsn(Opcodes.ARETURN);
+        m.visitMaxs(3, 2);
+        n.methods.add(m);
+        String args = "L" + NEW + "render/chunk/ChunkRenderMatrices;L" + NEW + "gl/device/CommandList;L" + NEW + "render/chunk/lists/ChunkRenderListIterable;L" + NEW
+                + "render/chunk/terrain/TerrainRenderPass;L" + NEW + "render/viewport/CameraTransform;";
+        MethodNode d = new MethodNode(Opcodes.ACC_STATIC, "draw", "(L" + NEW + "render/chunk/ChunkRenderer;" + args + ")V", null, null);
+        for (int i = 0; i < 6; i++) d.visitVarInsn(Opcodes.ALOAD, i);
+        d.visitMethodInsn(Opcodes.INVOKEINTERFACE, NEW + "render/chunk/ChunkRenderer", "render", "(" + args + ")V", true);
+        d.visitInsn(Opcodes.RETURN);
+        d.visitMaxs(6, 6);
+        n.methods.add(d);
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(n);
+        Mc1201Migration.apply(n, h, Mc1201Tables.forSource("1.20.1"));
+        String object = "Ljava/lang/Object;";
+        assertEquals(List.of(COLLECTOR + ".visit(" + collector + object + "Z)V", COLLECTOR + ".createRenderLists(" + collector + ")" + object), callsOf(m));
+        assertTrue(m.instructions.get(m.instructions.size() - 2) instanceof org.objectweb.asm.tree.TypeInsnNode c && lists.equals("L" + c.desc + ";"));
+        assertEquals(List.of(LISTS + ".render(" + object.repeat(6) + ")V"), callsOf(d));
+    }
+
+    private static List<String> callsOf(MethodNode m) {
+        List<String> out = new ArrayList<>();
+        for (var i : m.instructions) if (i instanceof MethodInsnNode c) out.add(c.owner + "." + c.name + c.desc);
+        return out;
+    }
 }
