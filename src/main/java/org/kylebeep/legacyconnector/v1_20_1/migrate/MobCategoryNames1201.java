@@ -29,6 +29,7 @@ import org.slf4j.LoggerFactory;
  * there are more than 16 constants, so {@link #byName} looks at the constants as they are. A category that could not be declared is the constant that stands
  * in for it ({@link RoundCompat#createMobCategory}). A name nobody made (the data of an add-on whose mod is there in its native build, with other names)
  * would fail the whole biome: each mob of such a list goes to the category of its own type, the one it is counted under.
+ * This reads every biome and structure, a modern mod's or data pack's too: one with a category nobody made loads as well now, with a warning, instead of failing.
  */
 public final class MobCategoryNames1201 {
     private MobCategoryNames1201() {}
@@ -99,6 +100,8 @@ public final class MobCategoryNames1201 {
             changed[0] = true;
             MobCategory standIn = byName.apply(other.getFirst());
             if (standIn != null) {
+                // "none of the mod's own category here" (an empty override) must not become "no monsters here"
+                if (spawns(ops, other.getSecond()).isEmpty()) continue;
                 out.merge(standIn.getSerializedName(), other.getSecond(), (a, b) -> joined(ops, a, b));
                 continue;
             }

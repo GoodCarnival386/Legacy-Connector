@@ -63,6 +63,13 @@ class MobCategoryNames1201Test {
     }
 
     @Test
+    void anEmptyOverrideOfAStandInSaysNothingAboutTheGamesCategory() {
+        MapLike<JsonElement> out = MobCategoryNames1201.named(JsonOps.INSTANCE, map("{'spawn_overrides':{'m:cave':{'bounding_box':'full','spawns':[]},'ambient':{'bounding_box':'piece','spawns':[]}}}"),
+                "spawn_overrides", Map.of("m:cave", MobCategory.MONSTER, "ambient", MobCategory.AMBIENT)::get, t -> null);
+        assertEquals(json("{'ambient':{'bounding_box':'piece','spawns':[]}}"), out.get("spawn_overrides"));
+    }
+
+    @Test
     void anUndeclaredCategoryIsTheSameStandInForTheMobAndForTheList() {
         assertSame(MobCategory.CREATURE, RoundCompat.createMobCategory("computed_test_name", "testmod:computed", 10, true, true, 128));
         assertSame(MobCategory.CREATURE, MobCategoryNames1201.byName("testmod:computed"));
