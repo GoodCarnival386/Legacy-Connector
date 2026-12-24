@@ -34,7 +34,7 @@ public final class ChatListeners164 {
 
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/Network164");
     private static final List<IChatListener> LISTENERS = new CopyOnWriteArrayList<>();
-    /** A command run in place of a line a listener rewrote: the line passed the listeners already. */
+    /** A command run or a line said in place of one a listener rewrote: the line passed the listeners already. */
     private static final ThreadLocal<Boolean> REPLACING = new ThreadLocal<>();
 
     public static synchronized void register(IChatListener listener) {
@@ -52,6 +52,7 @@ public final class ChatListeners164 {
     }
 
     private static void onChat(ServerChatEvent e) {
+        if (REPLACING.get() != null) return;
         String before = e.getRawText();
         String after = server(e.getPlayer(), before);
         if (after == null) {
@@ -85,7 +86,24 @@ public final class ChatListeners164 {
             e.setParseResults(player.server.getCommands().getDispatcher().parse(new StringReader(after.substring(1)), source));
         } else {
             e.setCanceled(true);
-            player.server.getPlayerList().broadcastChatMessage(PlayerChatMessage.unsigned(player.getUUID(), after), player, ChatType.bind(ChatType.CHAT, player));
+            chat(player, after);
+        }
+    }
+
+    /** A line of chat a listener made of a command: the old server went on with it as with any other. */
+    private static void chat(ServerPlayer player, String line) {
+        Component shown = shown(player, line);
+        if (shown == null) return;
+        player.server.getPlayerList().broadcastChatMessage(PlayerChatMessage.unsigned(player.getUUID(), line).withUnsignedContent(shown), player, ChatType.bind(ChatType.CHAT, player));
+    }
+
+    /** What Forge's chat event leaves of such a line; null when a mod drops it. The listeners are not asked again. */
+    static Component shown(ServerPlayer player, String line) {
+        REPLACING.set(Boolean.TRUE);
+        try {
+            return net.neoforged.neoforge.common.CommonHooks.onServerChatSubmittedEvent(player, line, Component.literal(line));
+        } finally {
+            REPLACING.remove();
         }
     }
 

@@ -20,6 +20,12 @@ public class EntityMagmaCube extends EntitySlime {
         this.squishAmount *= 0.9F;
     }
 
+    /** Magma cubes wait four times as long as slimes between two jumps. */
+    @Override
+    protected int getJumpDelay() {
+        return super.getJumpDelay() * 4;
+    }
+
     /** Magma cubes squish on every landing, whatever their size. */
     @Override
     protected boolean makesSoundOnLand() {

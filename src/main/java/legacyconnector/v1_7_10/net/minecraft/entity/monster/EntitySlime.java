@@ -1,6 +1,7 @@
 package legacyconnector.v1_7_10.net.minecraft.entity.monster;
 
 import legacyconnector.v1_7_10.net.minecraft.entity.EntityLiving;
+import legacyconnector.v1_7_10.net.minecraft.util.MathHelper;
 import legacyconnector.v1_7_10.net.minecraft.world.World;
 
 /** 1.7.10 slime: size in watcher slot 16. */
@@ -59,9 +60,48 @@ public class EntitySlime extends EntityLiving implements IMob {
     public float squishFactor;
     public float prevSquishFactor;
 
-    /** Eases the squash of the body (each tick it keeps 80% of it). */
+    /** Eases the squash of the body (each tick it keeps 60% of it). */
     protected void alterSquishAmount() {
-        this.squishAmount *= 0.8F;
+        this.squishAmount *= 0.6F;
+    }
+
+    /** What a slime does besides living: it leaves in a peaceful world, and squashes, splashes and squishes where it lands. */
+    @Override
+    public void onUpdate() {
+        World world = mcc$get$worldObj(this);
+        if (!world.isRemote && World.mcc$get$difficultySetting(world) == legacyconnector.v1_7_10.net.minecraft.world.EnumDifficulty.PEACEFUL && getSlimeSize() > 0) {
+            mcc$set$isDead(this, true);
+        }
+        squishFactor += (squishAmount - squishFactor) * 0.5F;
+        prevSquishFactor = squishFactor;
+        boolean stood = mcc$get$onGround(this);
+        super.onUpdate();
+        mcc$moved(world, stood, mcc$get$onGround(this));
+    }
+
+    /** The part of {@link #onUpdate} after the slime has moved: it left the ground, or came back to it. */
+    final void mcc$moved(World world, boolean stood, boolean stands) {
+        if (stands && !stood) {
+            int size = getSlimeSize();
+            for (int i = 0; i < size * 8; i++) {
+                float angle = rand.nextFloat() * (float) Math.PI * 2.0F;
+                float far = rand.nextFloat() * 0.5F + 0.5F;
+                float dx = MathHelper.sin(angle) * size * 0.5F * far;
+                float dz = MathHelper.cos(angle) * size * 0.5F * far;
+                world.spawnParticle(getSlimeParticle(), mcc$get$posX(this) + dx, mcc$get$boundingBox(this).minY, mcc$get$posZ(this) + dz, 0.0D, 0.0D, 0.0D);
+            }
+            if (makesSoundOnLand()) playSound(getJumpSound(), getSoundVolume(), ((rand.nextFloat() - rand.nextFloat()) * 0.2F + 1.0F) / 0.8F);
+            squishAmount = -0.5F;
+        } else if (!stands && stood) {
+            squishAmount = 1.0F;
+        }
+        alterSquishAmount();
+        if (world.isRemote) setSize(0.6F * getSlimeSize(), 0.6F * getSlimeSize());
+    }
+
+    @Override
+    protected float getSoundVolume() {
+        return 0.4F * getSlimeSize();
     }
 
     /** Whether landing makes the squish sound: the bigger slimes only. */
