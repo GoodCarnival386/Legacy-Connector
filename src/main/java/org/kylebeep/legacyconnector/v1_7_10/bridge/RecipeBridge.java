@@ -80,6 +80,25 @@ public final class RecipeBridge {
     public static boolean isBridged(ResourceLocation id) {
         return bridgedIds.contains(id);
     }
+
+    /** The id a legacy recipe object got in the last generated pack, or null. */
+    public static ResourceLocation idOf(Object source) {
+        return idOf.get(source);
+    }
+
+    /** The position of every translated crafting recipe in the legacy recipe list, by id. */
+    public static Map<ResourceLocation, Integer> listOrder() {
+        Map<ResourceLocation, Integer> out = new java.util.HashMap<>();
+        Map<Object, ResourceLocation> ids = idOf;
+        int n = 0;
+        for (Object recipe : CraftingManager.getInstance().mcc$snapshot()) {
+            n++;
+            ResourceLocation id = ids.get(recipe);
+            if (id != null) out.putIfAbsent(id, n);
+        }
+        return out;
+    }
+
     /** The JSON generated for each id in the last pack, to tell a recipe a data pack or KubeJS changed from the translation. */
     private static volatile Map<ResourceLocation, JsonObject> jsonOf = Map.of();
     /** {@link #state()} as the last generation saw it. */

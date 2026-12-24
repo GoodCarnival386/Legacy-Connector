@@ -72,6 +72,29 @@ the generated pack that asks for one of them by item takes the tag, so any of th
   `core/recipe/SameThings`. The groups are logged at start-up ("Same thing from different mods, ...").
 - Switch: `oreDictionary.sameThings` (off by default; not tested in a game client) in [Configuration](Configuration.md).
 
+## Two recipes with the same grid
+
+A mod for 1.7.10 may add what Minecraft added later (four prismarine shards make its own prismarine), or two mods of different versions use one grid for different things. The game
+takes the first recipe that matches, in the order of a hash map, so one of the two items could not be crafted, and which one was chance. After each data pack load the layer
+(`core/recipe/SameGridRecipes`, `EqualGrids`) compares every shaped and shapeless crafting recipe of a legacy mod with all others and fixes the order:
+
+1. vanilla's recipes for items 1.7.10 had, which stood in front of the mods' in its recipe list, and every recipe with an ingredient 1.7.10 did not have (a mod's "any planks" recipe must not
+   take the slab of a newer wood)
+2. mods of 1.7.10 and older, in the order of the old recipe list with shaped recipes first (Forge's `RecipeSorter`)
+3. vanilla's recipes for items 1.12.2 had, then mods of 1.8.9 to 1.12.2 in the order they registered
+4. everything else (newer vanilla recipes, modern mods), then what an addon put last with `LegacyRecipes.vanillaFirst`
+
+The recipe that goes second loses nothing when it also takes other ingredients or its item has another recipe. Otherwise the layer adds an exchange, `legacyconnector:same_grid/<mod>/<item>`:
+the item the grid makes becomes the other one, in the ratio of the two recipes. There is no exchange when its own grid is taken, or when other crafting recipes would turn it into items from
+nothing. Two mods of one version that already clashed in the old game keep their old order without an exchange. Each pair is one line in the log ("Same crafting grid: ..."); a line with
+"NO recipe" names an item that cannot be crafted.
+
+- Which of today's items the old versions had: `legacyconnector/old-items.tsv`, written by `tools/gen_old_items.py`.
+- Not compared: recipes whose matching is a mod's own code, special recipes, and machines. The check against items from nothing looks at crafting recipes only.
+- Forge's sorter also put a mod's recipe classes in an order the mod could register; the layer does not.
+- Crafting tables of legacy mods that ask `CraftingManager` follow the same order.
+- Switch: `recipes.sameGrid` (on) in [Configuration](Configuration.md).
+
 ## Legacy ZenScript through KubeJS
 
 With KubeJS installed (KubeJS 2101 for NeoForge 1.21.1, with Rhino and Architectury) the MineTweaker 3 and CraftTweaker 4 scripts of

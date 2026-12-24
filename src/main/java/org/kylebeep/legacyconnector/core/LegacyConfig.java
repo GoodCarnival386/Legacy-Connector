@@ -82,6 +82,11 @@ public final class LegacyConfig {
             # take any of them. Tools, armor, machines, ores and materials are never joined. false (default): each mod's item stays its own.
             oreDictionary.sameThings = false
 
+            # A legacy recipe and another recipe with the same crafting grid: a fixed order decides what the grid makes (vanilla's recipe first,
+            # then the older mod's), one log line names each case, and an item that no grid makes any more is crafted from the item its grid
+            # makes now. false: the order is the game's, which is chance, and the other item cannot be crafted.
+            recipes.sameGrid = true
+
             # The same thing from different mods counts as one, as packs did with the ore dictionary: a legacy mod's plant, flower, sapling,
             # leaves, log, planks, food or seed and another mod's (or vanilla's) with the same English name share a tag
             # (legacyconnector:same/<kind>/<name>), and legacy recipes take any of them. Tools, armor, machines, ores and materials are never
@@ -721,6 +726,11 @@ public final class LegacyConfig {
      */
     public static boolean sameThings() {
         return bool("oreDictionary.sameThings", false);
+    }
+
+    /** {@code recipes.sameGrid} (on): legacy recipes that share their crafting grid with another recipe get a fixed order and an exchange (SameGridRecipes). */
+    public static boolean sameGridRecipes() {
+        return bool("recipes.sameGrid", true);
     }
 
     /**
