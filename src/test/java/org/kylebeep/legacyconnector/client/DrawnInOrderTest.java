@@ -45,6 +45,18 @@ class DrawnInOrderTest {
         }
     }
 
+    /** The game takes the glint of the item target for its see-through item sheet; the twin draws there too, the other sheets do not. */
+    @Test
+    void theTwinCountsAsTheItemSheetForItsGlint() {
+        RenderType sheet = Sheets.translucentItemSheet();
+        RenderType kept = DrawnInOrder.of(sheet);
+        assertSame(kept, DrawnInOrder.itemSheet(kept, sheet));
+        assertSame(sheet, DrawnInOrder.itemSheet(sheet, sheet));
+        RenderType cull = DrawnInOrder.of(Sheets.translucentCullBlockSheet());
+        assertSame(sheet, DrawnInOrder.itemSheet(cull, sheet));
+        assertSame(sheet, DrawnInOrder.itemSheet(Sheets.cutoutBlockSheet(), sheet));
+    }
+
     @Test
     void otherTypesStay() {
         List<RenderType> cutout = List.of(Sheets.cutoutBlockSheet());

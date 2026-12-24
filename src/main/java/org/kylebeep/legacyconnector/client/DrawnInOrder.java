@@ -36,6 +36,11 @@ public final class DrawnInOrder extends RenderStateShard {
         return type == Sheets.translucentCullBlockSheet() ? CULL : type;
     }
 
+    /** What {@code drawn} is compared with to find out whether it is the game's see-through item sheet: itself when it is that sheet's twin. */
+    public static RenderType itemSheet(RenderType drawn, RenderType sheet) {
+        return drawn == ITEM ? drawn : sheet;
+    }
+
     /** {@link #of(RenderType)} for each type (the same list when none is sorted). */
     public static List<RenderType> of(List<RenderType> types) {
         List<RenderType> out = null;
