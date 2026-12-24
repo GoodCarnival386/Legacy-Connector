@@ -369,4 +369,99 @@ class AbstractDefaults1201Test implements Opcodes {
         assertTrue(calls(m).stream().anyMatch(c -> c.contains("ClientGaps1192.humanoidTexture(")), calls(m).toString());
         for (AbstractInsnNode in : m.instructions) assertTrue(!(in instanceof MethodInsnNode mi) || mi.getOpcode() != INVOKESPECIAL, "a super call is left");
     }
+
+    /** The point of interest registries had a default until 1.18.2: older jars read those that still answer it, 1.19.2 jars the plain one. */
+    @Test
+    void thePoiRegistriesOfOlderJarsKeepTheirDefault() {
+        String forge = "legacyconnector/v1_20_1/net/minecraftforge/registries/";
+        for (String version : new String[] {"1.16.5", "1.18.2", "1.19.2"}) {
+            ClassNode c = cls("test/Pois", "java/lang/Object", 0);
+            MethodNode m = new MethodNode(ACC_PUBLIC | ACC_STATIC, "read", "()V", null, null);
+            m.visitFieldInsn(GETSTATIC, forge + "ForgeRegistries", "POI_TYPES", "L" + forge + "IForgeRegistry;");
+            m.visitInsn(POP);
+            boolean older = !version.equals("1.19.2");
+            if (older) {
+                m.visitFieldInsn(GETSTATIC, "net/minecraft/core/Registry", "POINT_OF_INTEREST_TYPE", "Lnet/minecraft/core/DefaultedRegistry;");
+                m.visitInsn(POP);
+            }
+            m.visitInsn(RETURN);
+            c.methods.add(m);
+            Mc1201Hierarchy h = new Mc1201Hierarchy();
+            h.add(c);
+            Mc1201Migration.apply(c, h, Mc1201Tables.forSource(version));
+            String helper = "org/kylebeep/legacyconnector/v1_18_2/migrate/PoiTypes1182.";
+            assertEquals(older ? List.of(helper + "forgeRegistry()L" + forge + "IForgeRegistry;", helper + "registry()Lnet/minecraft/core/DefaultedRegistry;") : List.of(),
+                    calls(m), version);
+        }
+    }
+
+    /** What a 1.19.2 screen, list and slot class overrode and 1.21.1 asks under another name or not at all; their super calls get the game's own. */
+    @Test
+    void screensListsAndSlotsOf1192AreAskedAgain() {
+        String stack = "Lnet/minecraft/world/item/ItemStack;", screens = "net/minecraft/client/gui/screens/", list = "net/minecraft/client/gui/components/AbstractSelectionList",
+                migrate = "org/kylebeep/legacyconnector/v1_19_2/migrate/";
+        ClassNode screen = overriding("test/PotScreen", screens + "inventory/AbstractContainerScreen", "getTooltipFromItem", "(" + stack + ")Ljava/util/List;", 1);
+        MethodNode asked = find(screen, "getTooltipFromContainerItem", "(" + stack + ")Ljava/util/List;");
+        assertNotNull(asked);
+        assertTrue(calls(asked).containsAll(List.of("test/PotScreen.getTooltipFromItem(" + stack + ")Ljava/util/List;",
+                migrate + "Gui1192.tooltipLines(Ljava/util/List;)Ljava/util/List;")), calls(asked).toString());
+        assertTrue(calls(find(screen, "getTooltipFromItem", "(" + stack + ")Ljava/util/List;")).contains(
+                migrate + "Gui1192.getTooltipFromItem(L" + screens + "Screen;" + stack + ")Ljava/util/List;"), "the super call");
+
+        String pose = "(Lcom/mojang/blaze3d/vertex/PoseStack;II)V", graphics = "(Lnet/minecraft/client/gui/GuiGraphics;II)V";
+        ClassNode rows = overriding("test/Rows", list, "renderDecorations", pose, 3);
+        assertNotNull(find(rows, "renderDecorations", graphics));
+        assertTrue(calls(find(rows, "renderDecorations", graphics)).contains("test/Rows.renderDecorations" + pose));
+
+        ClassNode item = overriding("test/PotItem", "net/minecraft/world/item/Item", "verifyTagAfterLoad", "(Lnet/minecraft/nbt/CompoundTag;)V", 1);
+        assertTrue(item.interfaces.contains("org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyTagVerify"));
+        assertTrue(calls(find(item, "verifyTagAfterLoad", "(Lnet/minecraft/nbt/CompoundTag;)V")).contains(
+                "org/kylebeep/legacyconnector/v1_20_1/migrate/MiddleCompat.superVerifyTagAfterLoad(Lnet/minecraft/world/item/Item;Lnet/minecraft/nbt/CompoundTag;)V"), "the super call");
+
+        ClassNode slot = overriding("test/PotSlot", "net/minecraft/world/inventory/Slot", "initialize", "(" + stack + ")V", 1);
+        assertTrue(slot.interfaces.contains(migrate + "SlotInitialize1192"));
+        assertTrue(calls(find(slot, "initialize", "(" + stack + ")V")).contains(
+                migrate + "SlotInitialize1192.initializeDefault(Lnet/minecraft/world/inventory/Slot;" + stack + ")V"), "the super call");
+    }
+
+    /** 1.18.2's Slot has no {@code initialize(stack)}: a slot class of an older jar with a method of that name keeps it to itself. */
+    @Test
+    void aRowForOneVersionOnlyLeavesOlderJarsAlone() {
+        String slot = "net/minecraft/world/inventory/Slot", desc = "(Lnet/minecraft/world/item/ItemStack;)V", marker = "org/kylebeep/legacyconnector/v1_19_2/migrate/SlotInitialize1192";
+        for (String version : List.of("1.19.2", "1.18.2", "1.16.5")) {
+            ClassNode own = cls("test/OwnSlot", slot, 0);
+            own.methods.add(new MethodNode(ACC_PUBLIC, "initialize", desc, null, null));
+            find(own, "initialize", desc).visitInsn(RETURN);
+            MethodNode caller = new MethodNode(ACC_PUBLIC, "fill", desc, null, null);
+            caller.visitVarInsn(ALOAD, 0);
+            caller.visitVarInsn(ALOAD, 1);
+            caller.visitMethodInsn(INVOKEVIRTUAL, "test/OwnSlot", "initialize", desc, false);
+            caller.visitInsn(RETURN);
+            own.methods.add(caller);
+            Mc1201Hierarchy h = new Mc1201Hierarchy();
+            h.add(own);
+            Mc1201Tables t = Mc1201Tables.forSource(version);
+            Mc1201Migration.apply(own, h, t);
+            boolean first = version.equals("1.19.2");
+            assertEquals(first, own.interfaces.contains(marker), version);
+            assertEquals(first, t.calls.containsKey(slot + ".initialize" + desc), version);
+            assertEquals(first, t.calls.containsKey(slot + ".initialize" + desc + "@special"), version);
+            if (!first) assertEquals(List.of("test/OwnSlot.initialize" + desc), calls(find(own, "fill", desc)), version);
+        }
+    }
+
+    /** A 1.19.2 class whose method only calls super, translated. */
+    private static ClassNode overriding(String name, String sup, String method, String desc, int parameters) {
+        ClassNode c = cls(name, sup, 0);
+        MethodNode m = new MethodNode(ACC_PUBLIC, method, desc, null, null);
+        m.visitVarInsn(ALOAD, 0);
+        for (int i = 1; i <= parameters; i++) m.visitVarInsn(i == 1 ? ALOAD : ILOAD, i);
+        m.visitMethodInsn(INVOKESPECIAL, sup, method, desc, false);
+        m.visitInsn(desc.endsWith("V") ? RETURN : ARETURN);
+        c.methods.add(m);
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(c);
+        Mc1201Migration.apply(c, h, Mc1201Tables.forSource("1.19.2"));
+        return c;
+    }
 }

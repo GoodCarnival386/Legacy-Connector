@@ -455,6 +455,42 @@ public final class Gui1192 {
         org.kylebeep.legacyconnector.v1_20_1.migrate.ClientCompat.renderDirtBackground(screen, graphics());
     }
 
+    /** The nearest {@code getTooltipFromItem(ItemStack)} a mod's screen class declares: an instance method up to 1.19.4, which every item tooltip of the screen asked. */
+    private static final ClassValue<java.util.Optional<java.lang.invoke.MethodHandle>> OWN_TOOLTIP = new ClassValue<>() {
+        @Override
+        protected java.util.Optional<java.lang.invoke.MethodHandle> computeValue(Class<?> type) {
+            var own = org.kylebeep.legacyconnector.v1_20_1.migrate.OwnMethods1201.nearest(type,
+                    org.kylebeep.legacyconnector.v1_20_1.migrate.OwnMethods1201::belowTheGame, "getTooltipFromItem", List.class, ItemStack.class);
+            return own == null ? java.util.Optional.empty() : java.util.Optional.of(own.handle());
+        }
+    };
+
+    /** {@code screen.getTooltipFromItem(stack)}: the screen's own method, else the game's lines. */
+    public static List<Component> tooltipOfItem(Screen screen, ItemStack stack) {
+        var own = OWN_TOOLTIP.get(screen.getClass());
+        if (own.isEmpty()) return getTooltipFromItem(screen, stack);
+        try {
+            return tooltipLines((List<?>) own.get().invoke(screen, stack));
+        } catch (RuntimeException | Error e) {
+            throw e;
+        } catch (Throwable e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** The lines an old {@code getTooltipFromItem} answers as components: 1.15.2 screens answer strings. */
+    @SuppressWarnings("unchecked")
+    public static List<Component> tooltipLines(List<?> lines) {
+        for (Object line : lines) {
+            if (!(line instanceof String)) continue;
+            List<Component> out = new java.util.ArrayList<>(lines.size());
+            for (Object l : lines) out.add(l instanceof String text ? Component.literal(text) : (Component) l);
+            return out;
+        }
+        return (List<Component>) lines;
+    }
+
+    /** {@code super.getTooltipFromItem(stack)}: the game's lines. */
     public static List<Component> getTooltipFromItem(Screen screen, ItemStack stack) {
         return Screen.getTooltipFromItem(Minecraft.getInstance(), stack);
     }
@@ -464,8 +500,12 @@ public final class Gui1192 {
     }
 
     public static void renderTooltip(Screen screen, PoseStack ps, ItemStack stack, int x, int y) {
-        if (org.kylebeep.legacyconnector.v1_16_5.migrate.ItemTooltip1165.draw(screen, ps, stack, x, y, null)) return;
-        graphics(ps).renderTooltip(font(), stack, x, y);
+        // 1.19.2's body: the lines of this.getTooltipFromItem(stack), the stack's image
+        org.kylebeep.legacyconnector.v1_16_5.migrate.ItemTooltip1165.Drawing drawing = OWN_TOOLTIP.get(screen.getClass()).isEmpty() ? null
+                : (atX, atY) -> graphics(ps).renderTooltip(font(), tooltipOfItem(screen, stack), stack.getTooltipImage(), stack, atX, atY);
+        if (org.kylebeep.legacyconnector.v1_16_5.migrate.ItemTooltip1165.draw(screen, ps, stack, x, y, drawing)) return;
+        if (drawing != null) drawing.at(x, y);
+        else graphics(ps).renderTooltip(font(), stack, x, y);
     }
 
     public static void renderTooltip(Screen screen, PoseStack ps, List<Component> lines, Optional<TooltipComponent> image, int x, int y) {

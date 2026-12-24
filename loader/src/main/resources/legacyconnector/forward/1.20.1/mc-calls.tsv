@@ -3046,3 +3046,5 @@ net/minecraft/world/entity/animal/horse/AbstractHorse	getInventorySize	()I	Horse
 # Forge's protected capability methods, called by a mod's own block entity on itself
 net/minecraft/world/level/block/entity/BlockEntity	getCapabilities	()Llegacyconnector/v1_20_1/net/minecraftforge/common/capabilities/CapabilityDispatcher;	legacyconnector/v1_20_1/Caps1201	blockEntityCapabilities	-
 net/minecraft/world/level/block/entity/BlockEntity	serializeCaps	()Lnet/minecraft/nbt/CompoundTag;	legacyconnector/v1_20_1/Caps1201	blockEntitySerializeCaps	-
+# Item.verifyTagAfterLoad(tag): the game's body was empty (super calls); a call asks the item's own (the row without a suffix)
+net/minecraft/world/item/Item	verifyTagAfterLoad	(Lnet/minecraft/nbt/CompoundTag;)V@special	MiddleCompat	superVerifyTagAfterLoad

@@ -333,3 +333,5 @@ net/minecraft/world/level/block/SuspiciousEffectHolder	getEffectDuration	()I	get
 # Calls of the old methods go to ForgeApi1201.tankRead/tankWrite, super calls to superTankRead/superTankWrite (forge-call-rewrites.tsv).
 net/neoforged/neoforge/fluids/capability/templates/FluidTank	readFromNBT	(Lnet/minecraft/nbt/CompoundTag;)Lnet/neoforged/neoforge/fluids/capability/templates/FluidTank;	readFromNBT	(Lnet/minecraft/core/HolderLookup$Provider;Lnet/minecraft/nbt/CompoundTag;)Lnet/neoforged/neoforge/fluids/capability/templates/FluidTank;	1	-	0
 net/neoforged/neoforge/fluids/capability/templates/FluidTank	writeToNBT	(Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/nbt/CompoundTag;	writeToNBT	(Lnet/minecraft/core/HolderLookup$Provider;Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/nbt/CompoundTag;	1	-	0
+# an item's own verifyTagAfterLoad(tag) (1.17 to 1.20.4: after a stack was read and in ItemStack.setTag): asked by ItemStackVerifyTagLegacy1201Mixin and ItemStackNbt.setTag
+net/minecraft/world/item/Item	verifyTagAfterLoad	(Lnet/minecraft/nbt/CompoundTag;)V	-	-	-	mark:org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyTagVerify	-
