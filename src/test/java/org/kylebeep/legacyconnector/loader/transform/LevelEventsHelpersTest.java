@@ -69,9 +69,9 @@ class LevelEventsHelpersTest implements Opcodes {
 
     @Test
     void everyHelperExists() throws Exception {
-        for (int era = 0; era < 3; era++) {
+        for (int era = 0; era < 4; era++) {
             assertEquals(List.of("modData", "modType", "gameType", "gameData", "levelEvent"), translated(LEVEL, method("levelEvent", LEVEL, INVOKESPECIAL, "levelEvent", PLAIN), era));
-            assertEquals(List.of("levelEvent"), translated(LEVEL, method("send", LEVEL, INVOKEVIRTUAL, "levelEvent", PLAIN), era));
+            assertEquals(List.of("gameType", "gameData", "levelEvent"), translated(LEVEL, method("send", LEVEL, INVOKEVIRTUAL, "levelEvent", PLAIN), era));
         }
     }
 
@@ -80,13 +80,12 @@ class LevelEventsHelpersTest implements Opcodes {
     void packetsAndTheRenderersEventsAreTranslated() throws Exception {
         assertEquals(List.of("gameType", "gameData", "<init>"), translated("java/lang/Object", method("send", PACKET, INVOKESPECIAL, "<init>", "(I" + POS + "IZ)V"), 1));
         assertEquals(List.of("gameType", "gameData", "levelEvent"), translated("java/lang/Object", method("send", RENDERER, INVOKEVIRTUAL, "levelEvent", PLAIN), 1));
-        assertEquals(1005, LevelEvents1201.eventType(LevelEvents1201.gameType(null, 1005, 0, 1)), "a hook of the renderer sees the old number");
-        assertEquals(1011, LevelEvents1201.eventType(1011));
     }
 
     /** A handler in place of the game's own call is given the game's number: it has the mod's there and hands it on as the game's. */
     @Test
     void aRedirectedEventIsNotTranslatedTwice() throws Exception {
+        org.kylebeep.legacyconnector.GameForTests.boot();
         MethodNode m = method("instead", RENDERER, INVOKEVIRTUAL, "levelEvent", PLAIN);
         m.access |= ACC_STATIC;
         m.desc = "(L" + RENDERER + ";I" + POS + "I)V";

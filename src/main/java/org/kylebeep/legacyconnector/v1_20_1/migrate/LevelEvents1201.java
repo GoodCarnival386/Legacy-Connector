@@ -25,7 +25,7 @@ import net.minecraft.world.level.gameevent.GameEvent;
 
 /**
  * Level events ({@code levelEvent(player, type, pos, data)}) of mods up to 1.20.1. The numbers a client answers changed (read from
- * {@code LevelRenderer.levelEvent} of 1.14.4, 1.15.2, 1.16.5, 1.18.2, 1.19.2, 1.20.1 and 1.21.1; the other numbers do the same in all of them):
+ * {@code LevelRenderer.levelEvent} of 1.14.4, 1.15.2, 1.16.5, 1.17.1 (1009 alone), 1.18.2, 1.19.2, 1.20.1 and 1.21.1; the other numbers do the same in all of them):
  * <ul>
  *   <li>1010 plays a record: its data was the disc's item id, in 1.21.1 it is the id of the song. Up to 1.19.2 an item that is no disc (0) stopped the
  *       record, in 1.20.1 it did nothing;</li>
@@ -34,35 +34,29 @@ import net.minecraft.world.level.gameevent.GameEvent;
  *       particles) since 1.21.1;</li>
  *   <li>2005 drew the plain number of particles inside the block up to 1.15.2;</li>
  *   <li>2006 (dragon fireball) always sounded up to 1.15.2, since 1.16.5 for data 1 only;</li>
+ *   <li>1009 (fire put out) sounded whatever its data was up to 1.16.5; since 1.17.1 it is data 0 for that sound, 1 for an entity's fire, else nothing;</li>
  *   <li>1505 draws other growth particles in 1.21.1 (none at all over a block bone meal does not work on).</li>
  * </ul>
- * Mod code keeps its own numbers: the loader pass {@code LevelEvents1201Pass} sends every call through {@link #levelEvent} and translates back what the
- * game hands to a mod's own {@code levelEvent} override; so it does with the event packets a mod makes and its calls of the client's renderer. A mod's hook of
- * {@code levelEvent} of the server's level, the client's or its renderer ({@code @Inject}, {@code @WrapMethod}) gets its own numbers too ({@link #eventType},
- * {@link #eventData}), except that a stopped record is 1.21.1's 1011 there and a 1.15 mod sees 1 as the data of 2006. Lost: other hooks of those methods
- * ({@code @ModifyVariable}, {@code @WrapOperation} of a call) and a mod reading the number of a packet it received see the numbers as they are sent. 1003 and 2005 are sent unchanged and played by {@link #play} on the client;
+ * Mod code keeps its own numbers: the loader pass {@code LevelEvents1201Pass} puts {@link #gameType} and {@link #gameData} before every call and translates
+ * back what the game hands to a mod's own {@code levelEvent} override; so it does with the event packets a mod makes and its calls of the client's renderer. A
+ * mod's hook of {@code levelEvent} of the server's level, the client's or its renderer ({@code @Inject}, {@code @WrapMethod}) gets the mod's numbers too
+ * ({@code LevelEventHooks1201}). Lost: other hooks of those methods ({@code @ModifyVariable}, {@code @WrapOperation} of a call), hooks into another mod's
+ * {@code levelEvent} call that do not call it themselves and a mod reading the number of a packet it received see the numbers as they are sent; a mod that makes
+ * a new packet of those has them translated a second time (a stopped record, 1011, is then the iron door). 1003 and 2005 are sent unchanged and played by {@link #play} on the client;
  * those that mean something else now, or were silent for some of the versions, travel under a number of the layer ({@link #MOVED} + the old one).
  *
- * <p>{@code era} is the mod's version: 0 for 1.20.1, 1 for 1.16.5 to 1.19.2, 2 for 1.15.2 and older.
+ * <p>{@code era} is the mod's version: 0 for 1.20.1, 1 for 1.17.1 to 1.19.2, 2 for 1.16.5, 3 for 1.15.2 and older.
  */
 public final class LevelEvents1201 {
     /** Added to an old event number that 1.21.1 uses for something else; far from the game's numbers (at most four digits). */
     static final int MOVED = 0x4C430000;
-    private static final int PLAY_RECORD = 1010, STOP_RECORD = 1011, IRON_DOOR_CLOSE = 1011, BONE_MEAL = 1505, GROWTH = 2005, FIREBALL = 2006;
+    private static final int FIRE_OUT = 1009, PLAY_RECORD = 1010, STOP_RECORD = 1011, IRON_DOOR_CLOSE = 1011, BONE_MEAL = 1505, GROWTH = 2005, FIREBALL = 2006;
+    /** 1.21.1's 1009 with data 1 for a mod of 1.16.5 or older, which never read the data: known again when the mod hands it on. */
+    private static final int ENTITY_FIRE_OUT = -2;
     /** The door sounds of 1.19.2 and older. */
     private static final java.util.Set<Integer> DOORS = java.util.Set.of(1005, 1006, 1007, 1008, IRON_DOOR_CLOSE, 1012, 1013, 1014, 1036, 1037);
 
     private LevelEvents1201() {}
-
-    /** A mod's {@code level.levelEvent(player, type, pos, data)}; {@code era}: the mod's version. */
-    public static void levelEvent(LevelAccessor level, Player except, int type, BlockPos pos, int data, int era) {
-        level.levelEvent(except, gameType(level, type, data, era), pos, gameData(level, type, data, era));
-    }
-
-    /** A mod's {@code level.levelEvent(type, pos, data)}. */
-    public static void levelEvent(LevelAccessor level, int type, BlockPos pos, int data, int era) {
-        level.levelEvent(gameType(level, type, data, era), pos, gameData(level, type, data, era));
-    }
 
     /** The number 1.21.1 or {@link #play} knows a mod's event by. */
     public static int gameType(LevelAccessor level, int type, int data, int era) {
@@ -72,13 +66,14 @@ public final class LevelEvents1201 {
     /** {@code disc}: a played record's item is one. */
     static int gameType(int type, boolean disc, int era) {
         if (type == PLAY_RECORD && era > 0 && !disc) return STOP_RECORD;
-        if (era > 0 && DOORS.contains(type) || type == BONE_MEAL || type == GROWTH && era == 2) return MOVED + type;
+        if (era > 0 && DOORS.contains(type) || type == BONE_MEAL || type == GROWTH && era == 3) return MOVED + type;
         return type;
     }
 
     /** The data 1.21.1 reads for a mod's event. A song no item plays was handed to the mod as a negative number ({@link #modData}). */
     public static int gameData(LevelAccessor level, int type, int data, int era) {
-        if (type == FIREBALL && era == 2) return data < 0 ? data : 1; // below 0: 1.21.1's own mark of a silent one, handed on by a mod's level
+        if (type == FIRE_OUT && era >= 2) return data == ENTITY_FIRE_OUT ? 1 : 0;
+        if (type == FIREBALL && era == 3) return data < 0 ? data : 1; // below 0: 1.21.1's own mark of a silent one, handed on by a mod's level
         if (type != PLAY_RECORD) return data;
         return data < 0 ? -(data + 1) : songOf(level, data);
     }
@@ -92,7 +87,8 @@ public final class LevelEvents1201 {
 
     /** The data a mod's {@code levelEvent} override expects: for a record the item id of the disc, 0 to stop one up to 1.19.2. */
     public static int modData(LevelAccessor level, int type, int data, int era) {
-        if (type == STOP_RECORD && era > 0 || type == FIREBALL && era == 2 && data > 0) return 0;
+        if (type == STOP_RECORD && era > 0 || type == FIREBALL && era == 3 && data > 0) return 0;
+        if (type == FIRE_OUT && era >= 2 && data == 1) return ENTITY_FIRE_OUT;
         if (type != PLAY_RECORD || data < 0) return data;
         Holder<JukeboxSong> song = songs(level).getHolder(data).orElse(null);
         if (song == null) return 0;
@@ -115,16 +111,6 @@ public final class LevelEvents1201 {
     /** {@code level}: null for a packet the mod makes, which knows no level. */
     private static net.minecraft.core.RegistryAccess registries(LevelAccessor level) {
         return level == null ? MigrateContext.registries() : level.registryAccess();
-    }
-
-    /** For a hook of the renderer's method: the event's old number. */
-    public static int eventType(int type) {
-        return type >= MOVED && type - MOVED < 10000 ? type - MOVED : type;
-    }
-
-    /** The data for the same hook: a played record is its disc's item id again. */
-    public static int eventData(int type, int data) {
-        return type == PLAY_RECORD ? modData(null, type, data, 0) : data;
     }
 
     /** The client's side of the numbers 1.21.1 no longer answers, as the old {@code LevelRenderer.levelEvent} did it. */

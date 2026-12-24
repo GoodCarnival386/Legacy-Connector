@@ -177,13 +177,10 @@ class MovedHooks1165Test implements Opcodes {
         follows("net/minecraft/world/level/chunk/ChunkGenerator", "generateStrongholds", "", "V", false, "generateStrongholds()V");
     }
 
-    /** A level event the layer sends under a number of its own has the mod's number for a hook of the renderer, whichever of the two old shapes that has. */
+    /** The old shape with the player is handed on; the one 1.21.1 has stays (the numbers are LevelEventHooks1201's). */
     @Test
-    void theRenderersEventHooksGetTheOldNumber() {
+    void theRenderersEventHooksFollow() {
         String player = "Lnet/minecraft/world/entity/player/Player;", now = "levelEvent(I" + POS + "I)V";
-        follows("net/minecraft/client/renderer/LevelRenderer", "levelEvent", player + "I" + POS + "I", "V", false, now, "noPlayer", "eventType", "eventData", "hook");
-        follows("net/minecraft/client/renderer/LevelRenderer", "levelEvent", "I" + POS + "I", "V", false, now, "eventType", "eventData", "hook");
-        for (String level : new String[] {"net/minecraft/server/level/ServerLevel", "net/minecraft/client/multiplayer/ClientLevel"})
-            follows(level, "levelEvent", player + "I" + POS + "I", "V", false, "levelEvent(" + player + "I" + POS + "I)V", "eventType", "eventData", "hook");
+        follows("net/minecraft/client/renderer/LevelRenderer", "levelEvent", player + "I" + POS + "I", "V", false, now, "noPlayer", "hook");
     }
 }
