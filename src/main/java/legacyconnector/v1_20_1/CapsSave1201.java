@@ -21,7 +21,6 @@ public final class CapsSave1201 {
     private static final String KEY = "ForgeCaps";
     private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("LegacyConnector/Forge1201");
     private static volatile boolean active;
-    private static int warnings;
 
     /** Called once when 1.20.1 mods are present; until then the save hooks do nothing. */
     public static void enable(net.neoforged.bus.api.IEventBus gameBus) {
@@ -60,11 +59,22 @@ public final class CapsSave1201 {
         }
     }
 
-    private static void warn(String what, Object object, Throwable e) {
-        if (warnings < 10) {
-            warnings++;
-            LOG.warn("Could not {} the attached capabilities of {}", what, object.getClass().getName(), e);
-        }
+    /** What was reported: every failure of its own is, once (one flag for all would let the first, harmless one hide another mod's lost data). */
+    private static final java.util.Set<String> WARNED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /** Reports a failure (Forge 1.20.1 caught none of them). */
+    static void warn(String what, Object object, Throwable e) {
+        String subject = object instanceof net.minecraft.world.item.ItemStack stack ? net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).toString()
+                : object.getClass().getName();
+        if (!WARNED.add(key(what, subject, e))) return;
+        if (what.equals("attach")) LOG.warn("An AttachCapabilitiesEvent handler failed for {}", subject, e);
+        else LOG.warn("Could not {} the attached capabilities of {}", what, subject, e);
+    }
+
+    /** The same failure: of the same kind of object, thrown at the same place. */
+    static String key(String what, String subject, Throwable e) {
+        StackTraceElement[] trace = e.getStackTrace();
+        return what + ' ' + subject + ' ' + e.getClass().getName() + (trace.length == 0 ? "" : " " + trace[0]);
     }
 
     private static void onLevelLoad(LevelEvent.Load event) {

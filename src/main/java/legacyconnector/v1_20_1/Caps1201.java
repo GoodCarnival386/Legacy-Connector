@@ -295,10 +295,7 @@ public final class Caps1201 {
         try {
             NeoForge.EVENT_BUS.post(event);
         } catch (RuntimeException | LinkageError e) {
-            if (!warned) {
-                warned = true;
-                org.slf4j.LoggerFactory.getLogger("LegacyConnector/Forge1201").warn("An AttachCapabilitiesEvent handler failed for {}: {}", object.getClass().getName(), e.toString());
-            }
+            CapsSave1201.warn("attach", object, e);
         }
         providers.addAll(event.getCapabilities().values());
         attached.byKey = new java.util.LinkedHashMap<>(event.getCapabilities());
@@ -310,10 +307,7 @@ public final class Caps1201 {
                 try {
                     saved.deserializeNBT(savedCaps.copy());
                 } catch (RuntimeException | LinkageError e) {
-                    if (!warned) {
-                        warned = true;
-                        org.slf4j.LoggerFactory.getLogger("LegacyConnector/Forge1201").warn("Could not restore the saved capabilities of {}: {}", object, e.toString());
-                    }
+                    CapsSave1201.warn("load", object, e);
                 }
             }
         }
@@ -362,10 +356,7 @@ public final class Caps1201 {
                 stack.set(type, caps);
             }
         } catch (RuntimeException | LinkageError e) {
-            if (!warned) {
-                warned = true;
-                org.slf4j.LoggerFactory.getLogger("LegacyConnector/Forge1201").warn("Could not save the capabilities of {}: {}", stack, e.toString());
-            }
+            CapsSave1201.warn("save", stack, e);
         }
     }
 
@@ -375,7 +366,6 @@ public final class Caps1201 {
         return a == null ? null : a.saved;
     }
 
-    private static boolean warned;
     private static final ThreadLocal<Boolean> DELEGATING = new ThreadLocal<>();
 
     /**
