@@ -42,11 +42,6 @@ class CartData1122Test {
         GameForTests.boot();
         GameForTests.living();
         org.kylebeep.legacyconnector.core.data.TestComponents.bindLegacyMeta();
-        var numbers = net.minecraft.world.level.block.Block.BLOCK_STATE_REGISTRY;
-        // the loader numbers the states when it closes the registries, which no unit test does
-        if (numbers.size() == 0) {
-            for (var block : net.minecraft.core.registries.BuiltInRegistries.BLOCK) block.getStateDefinition().getPossibleStates().forEach(numbers::add);
-        }
     }
 
     /** A mod's cart with a value of its own after the game's six. */

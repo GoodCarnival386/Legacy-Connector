@@ -23,6 +23,11 @@ public final class GameForTests {
         LoadingModList.of(List.of(), List.of(), List.of(), List.of(), Map.of());
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
+        // the game numbers the block states when it closes the registries, which no unit test does: all of them in its order, so that 0 is air for every test
+        var numbers = net.minecraft.world.level.block.Block.BLOCK_STATE_REGISTRY;
+        for (var block : net.minecraft.core.registries.BuiltInRegistries.BLOCK) {
+            for (var state : block.getStateDefinition().getPossibleStates()) if (numbers.getId(state) < 0) numbers.add(state);
+        }
     }
 
     /** Gives NeoForge's own attributes a value, which every living entity asks for; for tests that construct a mob. */
