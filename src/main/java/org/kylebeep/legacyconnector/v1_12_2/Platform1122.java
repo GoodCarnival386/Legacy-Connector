@@ -85,6 +85,8 @@ public final class Platform1122 implements LegacyPlatform {
                 legacyconnector.v1_12_2.net.minecraftforge.fml.common.event.FMLServerStoppingEvent::new));
         bus.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e) -> dispatchAll(LoaderState.SERVER_STOPPED,
                 legacyconnector.v1_12_2.net.minecraftforge.fml.common.event.FMLServerStoppedEvent::new));
+        // after the mods' own handlers, which may still ask the stopped server
+        org.kylebeep.legacyconnector.core.WorldStateReset.onServerStopped(legacyconnector.v1_12_2.net.minecraft.server.MinecraftServer::mcc$stopped);
     }
 
     private static void dispatchAll(LoaderState state, java.util.function.Supplier<FMLEvent> event) {

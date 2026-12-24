@@ -96,6 +96,11 @@ public class CPacketUseEntity implements Packet<INetHandlerPlayServer> {
 
     @Override
     public net.minecraft.network.protocol.Packet<?> mcc$modern() {
+        // 1.12.2 told the server about sneaking in a packet of its own; the modern one repeats it
+        return mcc$modern(org.kylebeep.legacyconnector.v1_12_2.bridge.PacketCodec1122.sneaking());
+    }
+
+    public net.minecraft.network.protocol.game.ServerboundInteractPacket mcc$modern(boolean sneaking) {
         if (action == null) return null;
         var use = switch (action) {
             case ATTACK -> net.minecraft.network.protocol.game.ServerboundInteractPacket.ATTACK_ACTION;
@@ -103,7 +108,6 @@ public class CPacketUseEntity implements Packet<INetHandlerPlayServer> {
             case INTERACT_AT -> new net.minecraft.network.protocol.game.ServerboundInteractPacket.InteractionAtLocationAction(hand.mcc$modern(),
                     new net.minecraft.world.phys.Vec3(hitVec.x, hitVec.y, hitVec.z));
         };
-        // 1.12.2 told the server about sneaking in a packet of its own; the modern one repeats it
-        return new net.minecraft.network.protocol.game.ServerboundInteractPacket(entityId, org.kylebeep.legacyconnector.v1_12_2.bridge.PacketCodec1122.sneaking(), use);
+        return new net.minecraft.network.protocol.game.ServerboundInteractPacket(entityId, sneaking, use);
     }
 }

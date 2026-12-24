@@ -61,13 +61,39 @@ class CommonWorldMembers1122Test {
         NBTTagCompound saved = tile.writeToNBT(new NBTTagCompound());
         assertEquals("LEFT_RIGHT", saved.getString("mirror"));
         assertEquals("CLOCKWISE_90", saved.getString("rotation"));
+        saved.setInteger("posX", -40);
+        saved.setInteger("sizeY", 7);
+        saved.setString("metadata", "chest");
+        saved.setBoolean("ignoreEntities", false);
+        saved.setBoolean("showair", true);
+        saved.setFloat("integrity", 0.5F);
+        saved.setLong("seed", 99L);
         TileEntityStructure read = new TileEntityStructure();
         read.readFromNBT(saved);
+        assertEquals(-32, read.getPosition().getX(), "at most 32 blocks away");
+        assertEquals(1, read.getPosition().getY());
+        NBTTagCompound again = read.writeToNBT(new NBTTagCompound());
+        assertEquals(7, again.getInteger("sizeY"));
+        assertEquals("chest", again.getString("metadata"));
+        assertFalse(again.getBoolean("ignoreEntities"));
+        assertTrue(again.getBoolean("showair"));
+        assertTrue(again.getBoolean("showboundingbox"));
+        assertEquals(0.5F, again.getFloat("integrity"));
+        assertEquals(99L, again.getLong("seed"));
         assertEquals(Mirror.LEFT_RIGHT, TileEntityStructure.mcc$get$mirror(read));
         assertEquals(Rotation.CLOCKWISE_90, read.getRotation());
         saved.setString("mirror", "SIDEWAYS");
         read.readFromNBT(saved);
         assertEquals(Mirror.NONE, read.getMirror());
+    }
+
+    @Test
+    void theLampPostIsAVillagePiece() {
+        assertEquals("ViL", legacyconnector.v1_12_2.net.minecraft.world.gen.structure.MapGenStructureIO.getStructureComponentName(new StructureVillagePieces.Torch()));
+        var box = StructureVillagePieces.Torch.findPieceBox(null, new java.util.ArrayList<>(), new Random(1), 10, 64, 20, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.SOUTH);
+        assertEquals(2, box.maxX - box.minX);
+        assertEquals(3, box.maxY - box.minY);
+        assertEquals(1, box.maxZ - box.minZ);
     }
 
     @Test

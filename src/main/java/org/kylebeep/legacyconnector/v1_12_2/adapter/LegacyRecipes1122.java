@@ -83,6 +83,7 @@ public final class LegacyRecipes1122 {
 
     /** Whether a mod class between the recipe's class and the layer's own declares matching or result logic. */
     public static boolean overridesLogic(IRecipe recipe) {
+        if (recipe instanceof legacyconnector.v1_12_2.net.minecraft.item.crafting.ShapedRecipes shaped && shaped.copyIngredientNBT) return true;
         for (Class<?> c = recipe.getClass(); c != null && !c.getName().startsWith("legacyconnector."); c = c.getSuperclass()) {
             if (org.kylebeep.legacyconnector.util.OwnMethods.declaresAny(c, m -> !m.isBridge() && !m.isStatic()
                     && (m.name().equals("getCraftingResult") && m.count() == 1 || m.name().equals("matches") && m.count() == 2))) return true;

@@ -1,6 +1,7 @@
 package legacyconnector.v1_12_2.net.minecraft.tileentity;
 
 import legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound;
+import legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos;
 
 /** 1.12.2's structure block: its mode and structure name. A structure block of the game is seen through a view of these. */
 public class TileEntityStructure extends TileEntity {
@@ -111,6 +112,66 @@ public class TileEntityStructure extends TileEntity {
 
     private String author = "";
     private boolean powered;
+    private String metadata = "";
+    private boolean ignoreEntities = true;
+    private boolean showAir;
+    private boolean showBoundingBox = true;
+    private float integrity = 1.0F;
+    private long seed;
+
+    public String getMetadata() {
+        return mcc$structure != null ? mcc$structure.getMetaData() : metadata;
+    }
+
+    public void setMetadata(String value) {
+        metadata = value;
+        if (mcc$structure != null) mcc$structure.setMetaData(value);
+    }
+
+    public boolean ignoresEntities() {
+        return mcc$structure != null ? mcc$structure.isIgnoreEntities() : ignoreEntities;
+    }
+
+    public void setIgnoresEntities(boolean value) {
+        ignoreEntities = value;
+        if (mcc$structure != null) mcc$structure.setIgnoreEntities(value);
+    }
+
+    public boolean showsAir() {
+        return mcc$structure != null ? mcc$structure.getShowAir() : showAir;
+    }
+
+    public void setShowAir(boolean value) {
+        showAir = value;
+        if (mcc$structure != null) mcc$structure.setShowAir(value);
+    }
+
+    public boolean showsBoundingBox() {
+        return mcc$structure != null ? mcc$structure.getShowBoundingBox() : showBoundingBox;
+    }
+
+    public void setShowBoundingBox(boolean value) {
+        showBoundingBox = value;
+        if (mcc$structure != null) mcc$structure.setShowBoundingBox(value);
+    }
+
+    public float getIntegrity() {
+        return mcc$structure != null ? mcc$structure.getIntegrity() : integrity;
+    }
+
+    public void setIntegrity(float value) {
+        integrity = value;
+        if (mcc$structure != null) mcc$structure.setIntegrity(value);
+    }
+
+    public long getSeed() {
+        return mcc$structure != null ? mcc$structure.getSeed() : seed;
+    }
+
+    public void setSeed(long value) {
+        seed = value;
+        if (mcc$structure != null) mcc$structure.setSeed(value);
+    }
 
     /** Opens the block's screen for an operator. A mod's own structure tile that does not override this has no screen here. */
     public boolean usedBy(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player) {
@@ -162,6 +223,18 @@ public class TileEntityStructure extends TileEntity {
         compound.setString("name", getName());
         compound.setString("mode", getMode().toString());
         compound.setString("author", author);
+        compound.setString("metadata", getMetadata());
+        compound.setInteger("posX", getPosition().getX());
+        compound.setInteger("posY", getPosition().getY());
+        compound.setInteger("posZ", getPosition().getZ());
+        compound.setInteger("sizeX", getStructureSize().getX());
+        compound.setInteger("sizeY", getStructureSize().getY());
+        compound.setInteger("sizeZ", getStructureSize().getZ());
+        compound.setBoolean("ignoreEntities", ignoresEntities());
+        compound.setBoolean("showair", showsAir());
+        compound.setBoolean("showboundingbox", showsBoundingBox());
+        compound.setFloat("integrity", getIntegrity());
+        compound.setLong("seed", getSeed());
         compound.setString("rotation", getRotation().toString());
         compound.setString("mirror", getMirror().toString());
         compound.setBoolean("powered", isPowered());
@@ -174,6 +247,14 @@ public class TileEntityStructure extends TileEntity {
         name = compound.getString("name");
         author = compound.getString("author");
         powered = compound.getBoolean("powered");
+        setMetadata(compound.getString("metadata"));
+        setPosition(new BlockPos(limit(compound.getInteger("posX"), -32), limit(compound.getInteger("posY"), -32), limit(compound.getInteger("posZ"), -32)));
+        setSize(new BlockPos(limit(compound.getInteger("sizeX"), 0), limit(compound.getInteger("sizeY"), 0), limit(compound.getInteger("sizeZ"), 0)));
+        setIgnoresEntities(compound.getBoolean("ignoreEntities"));
+        setShowAir(compound.getBoolean("showair"));
+        setShowBoundingBox(compound.getBoolean("showboundingbox"));
+        setIntegrity(compound.hasKey("integrity") ? compound.getFloat("integrity") : 1.0F);
+        setSeed(compound.getLong("seed"));
         try {
             mode = Mode.valueOf(compound.getString("mode"));
         } catch (IllegalArgumentException e) {
@@ -189,6 +270,10 @@ public class TileEntityStructure extends TileEntity {
         } catch (IllegalArgumentException e) {
             setMirror(legacyconnector.v1_12_2.net.minecraft.util.Mirror.NONE);
         }
+    }
+
+    private static int limit(int blocks, int least) {
+        return Math.max(least, Math.min(32, blocks));
     }
 
     public enum Mode implements legacyconnector.v1_12_2.net.minecraft.util.IStringSerializable {

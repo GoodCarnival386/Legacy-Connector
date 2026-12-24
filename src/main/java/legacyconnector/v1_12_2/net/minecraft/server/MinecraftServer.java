@@ -252,6 +252,18 @@ public class MinecraftServer implements legacyconnector.v1_12_2.net.minecraft.co
         return s.mcc$tickables;
     }
 
+    /** The server that ran has stopped: nothing of it is held until the next. */
+    public static synchronized void mcc$stopped() {
+        INSTANCE.mcc$forget();
+    }
+
+    private synchronized void mcc$forget() {
+        mcc$network = null;
+        if (mcc$ticking == null) return; // what waits for the first server stays
+        mcc$tickables = null;
+        mcc$ticking = null;
+    }
+
     public int getTickCounter() {
         var m = modern();
         return m == null ? 0 : m.getTickCount();

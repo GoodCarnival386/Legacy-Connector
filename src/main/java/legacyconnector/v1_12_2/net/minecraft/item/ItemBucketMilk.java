@@ -21,6 +21,9 @@ public class ItemBucketMilk extends Item {
     public ItemStack onItemUseFinish(ItemStack stack, World worldIn, EntityLivingBase entityLiving) {
         if (!worldIn.isRemote) entityLiving.curePotionEffects(stack);
         if (entityLiving instanceof EntityPlayer player) {
+            if (player.mcc$entity instanceof net.minecraft.server.level.ServerPlayer drinker) {
+                net.minecraft.advancements.CriteriaTriggers.CONSUME_ITEM.trigger(drinker, org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.toModernLive(stack));
+            }
             if (!worldIn.isRemote) player.addStat(StatList.getObjectUseStats(this));
             if (!legacyconnector.v1_12_2.net.minecraft.entity.player.PlayerCapabilities.mcc$get$isCreativeMode(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer.mcc$get$capabilities(player))) stack.shrink(1);
         }

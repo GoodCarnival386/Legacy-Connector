@@ -79,7 +79,14 @@ public class NetHandlerPlayServer implements legacyconnector.v1_12_2.net.minecra
 
     @Override
     public void processUseEntity(legacyconnector.v1_12_2.net.minecraft.network.play.client.CPacketUseEntity packet) {
-        mcc$handle(packet);
+        var m = modern();
+        if (m == null) return;
+        if (!m.player.server.isSameThread()) {
+            m.player.server.execute(() -> processUseEntity(packet));
+            return;
+        }
+        var described = packet.mcc$modern(m.player.isShiftKeyDown()); // the modern packet sets the player's sneaking, 1.12.2's did not touch it
+        if (described != null) described.handle(m);
     }
 
     @Override
@@ -94,7 +101,11 @@ public class NetHandlerPlayServer implements legacyconnector.v1_12_2.net.minecra
 
     @Override
     public void processClientSettings(legacyconnector.v1_12_2.net.minecraft.network.play.client.CPacketClientSettings packet) {
-        mcc$handle(packet);
+        var m = modern();
+        if (m == null) return;
+        // keeps the player's settings 1.12.2's packet does not know (text filtering, being listed)
+        if (m.player.server.isSameThread()) player.handleClientSettings(packet);
+        else m.player.server.execute(() -> player.handleClientSettings(packet));
     }
 
     private static java.lang.reflect.Field aboveGroundField() throws ReflectiveOperationException {

@@ -24,6 +24,7 @@ public class StructureVillagePieces {
         MapGenStructureIO.registerStructureComponent(WoodHut.class, "ViSmH");
         MapGenStructureIO.registerStructureComponent(Church.class, "ViST");
         MapGenStructureIO.registerStructureComponent(House2.class, "ViS");
+        MapGenStructureIO.registerStructureComponent(Torch.class, "ViL");
         MapGenStructureIO.registerStructureComponent(House3.class, "ViTRH");
         MapGenStructureIO.registerStructureComponent(Path.class, "ViSR");
         MapGenStructureIO.registerStructureComponent(Well.class, "ViW");
@@ -916,6 +917,42 @@ public class StructureVillagePieces {
         /** Builds nothing: see {@link #getStructureVillageWeightedPieceList}. */
         @Override
         public boolean addComponentParts(World worldIn, Random randomIn, StructureBoundingBox sbb) {
+            return true;
+        }
+    }
+
+    /** The lamp post: three fences, a block of black wool and a torch on each side of it. */
+    public static class Torch extends Village {
+        public Torch() {
+        }
+
+        public Torch(Start start, int type, Random rand, StructureBoundingBox box, EnumFacing facing) {
+            super(start, type);
+            this.setCoordBaseMode(facing);
+            this.boundingBox = box;
+        }
+
+        public static StructureBoundingBox findPieceBox(Start start, List<StructureComponent> list, Random rand, int x, int y, int z, EnumFacing facing) {
+            StructureBoundingBox box = StructureBoundingBox.getComponentToAddBoundingBox(x, y, z, 0, 0, 0, 3, 4, 2, facing);
+            return StructureComponent.findIntersecting(list, box) != null ? null : box;
+        }
+
+        @Override
+        public boolean addComponentParts(World worldIn, Random randomIn, StructureBoundingBox sbb) {
+            if (this.averageGroundLvl < 0) {
+                this.averageGroundLvl = this.getAverageGroundLevel(worldIn, sbb);
+                if (this.averageGroundLvl < 0) return true;
+                this.boundingBox.offset(0, this.averageGroundLvl - this.boundingBox.maxY + 4 - 1, 0);
+            }
+            IBlockState air = mcc$of(net.minecraft.world.level.block.Blocks.AIR);
+            IBlockState fence = this.getBiomeSpecificBlockState(mcc$of(net.minecraft.world.level.block.Blocks.OAK_FENCE));
+            this.fillWithBlocks(worldIn, sbb, 0, 0, 0, 2, 3, 1, air, air, false);
+            for (int y = 0; y < 3; y++) this.setBlockState(worldIn, fence, 1, y, 0, sbb);
+            this.setBlockState(worldIn, mcc$of(net.minecraft.world.level.block.Blocks.BLACK_WOOL), 1, 3, 0, sbb);
+            this.placeTorch(worldIn, EnumFacing.EAST, 2, 3, 0, sbb);
+            this.placeTorch(worldIn, EnumFacing.NORTH, 1, 3, 1, sbb);
+            this.placeTorch(worldIn, EnumFacing.WEST, 0, 3, 0, sbb);
+            this.placeTorch(worldIn, EnumFacing.SOUTH, 1, 3, -1, sbb);
             return true;
         }
     }
