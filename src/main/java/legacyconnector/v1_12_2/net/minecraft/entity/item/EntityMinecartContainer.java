@@ -82,9 +82,14 @@ public abstract class EntityMinecartContainer extends EntityMinecart implements 
         return mcc$get$lootTable(this);
     }
 
-    /** Rolls the loot table into a mod's own cart, once (the game's carts do it themselves when they are opened). */
+    /** Rolls the loot table into the cart, once; for one of the game's carts the table is the modern cart's own. */
     public void addLoot(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player) {
-        if (mcc$table == null || mcc$container() != null) return;
+        var c = mcc$container();
+        if (c != null) {
+            c.unpackChestVehicleLootTable(player != null && player.mcc$entity instanceof net.minecraft.server.level.ServerPlayer p ? p : null);
+            return;
+        }
+        if (mcc$table == null) return;
         if (mcc$entity == null || !(mcc$entity.level() instanceof net.minecraft.server.level.ServerLevel level)) return;
         var table = mcc$table;
         mcc$table = null;

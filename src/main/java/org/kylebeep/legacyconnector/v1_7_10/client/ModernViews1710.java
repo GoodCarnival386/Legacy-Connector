@@ -283,21 +283,92 @@ public final class ModernViews1710 {
     }
 
     /**
-     * Whether a mod's screen is one of the game's own with something added, which draws nothing itself (Xaero's Minimap's options screen: 1.7.10's plus a
-     * button). The shim's own have no contents, so the modern screen stays and gets what the mod's adds ({@link #placeButtons}).
+     * Whether a mod's screen is one of the game's own with something added (Xaero's Minimap's options screen: 1.7.10's plus a button). The shim's own have
+     * no contents, so the modern screen stays, gets what the mod's adds ({@link #placeButtons}) and is drawn where the mod's {@code drawScreen} calls the
+     * game's ({@link #drawDressed}). One that never calls it drew nothing of the game's in 1.7.10 either and is a screen of its own.
      */
     static boolean dresses(GuiScreen screen, GuiScreen original, Screen modern) {
         if (original instanceof View || original instanceof GuiMainMenu || original instanceof legacyconnector.v1_7_10.net.minecraft.client.gui.GuiChat || !original.getClass().isInstance(screen)) return false;
-        if (original instanceof legacyconnector.v1_7_10.net.minecraft.client.gui.inventory.GuiContainer ? ClientGui.overrides(screen, "drawGuiContainerBackgroundLayer", float.class, int.class, int.class)
-                : ClientGui.overrides(screen, "drawScreen", int.class, int.class, float.class)) return false;
+        boolean container = original instanceof legacyconnector.v1_7_10.net.minecraft.client.gui.inventory.GuiContainer;
+        if (container ? ClientGui.overrides(screen, "drawGuiContainerBackgroundLayer", float.class, int.class, int.class)
+                : !SuperCalls.made(screen.getClass(), "drawScreen", "(IIF)V")) return false;
         synchronized (OPENED) {
             OPENED.put(screen, modern);
         }
         synchronized (ModernViews1710.class) {
             slotScreen = modern;
             slotView = screen;
+            slotDraws = !container && ClientGui.overrides(screen, "drawScreen", int.class, int.class, float.class);
         }
         return true;
+    }
+
+    /** The mod's version of a game screen that is being drawn, and what draws the game's part of it; both null outside {@link #compose}. */
+    private static GuiScreen composing;
+    private static Runnable gamePart;
+    /** What the game's own part threw: no fault of the mod's, it goes on out. */
+    private static Throwable gameFault;
+
+    /** {@code GuiScreen.drawScreen}: true when the game's screen was drawn here, in the middle of a mod's version of it. */
+    public static boolean drawGame(GuiScreen screen) {
+        if (composing != screen || screen == null) return false;
+        Runnable game = gamePart;
+        gamePart = null; // once a frame
+        try {
+            if (game != null) game.run();
+        } catch (RuntimeException | Error ex) {
+            gameFault = ex;
+            throw ex;
+        }
+        return true;
+    }
+
+    /** Draws a mod's version of a game screen; {@code game} draws the game's where the mod calls it. False when the mod failed before that. */
+    static boolean compose(GuiScreen view, Runnable game, int mouseX, int mouseY, float partialTick) {
+        composing = view;
+        gamePart = game;
+        try {
+            view.drawScreen(mouseX, mouseY, partialTick);
+            return true;
+        } catch (RuntimeException | LinkageError ex) {
+            if (ex == gameFault) throw ex;
+            LoggerFactory.getLogger("LegacyConnector/Gui").warn("{} failed to draw, the game's own screen is shown: {}", view.getClass().getName(), ex.toString());
+            synchronized (ModernViews1710.class) {
+                if (slotView == view) slotDraws = false;
+            }
+            return gamePart == null;
+        } finally {
+            composing = null;
+            gamePart = null;
+            gameFault = null;
+        }
+    }
+
+    private static synchronized GuiScreen drawnByMod(Screen modern) {
+        return slotDraws && dressed(modern) ? slotView : null;
+    }
+
+    /** A modern screen a mod's version stands on: the mod's {@code drawScreen} draws, and the modern screen in it. The last listener, as the others may cancel. */
+    static void drawDressed(ScreenEvent.Render.Pre e) {
+        Screen modern = e.getScreen();
+        GuiScreen view = drawnByMod(modern);
+        if (view == null) return;
+        GuiGraphics graphics = e.getGuiGraphics();
+        RenderContext.beginGui(graphics);
+        try {
+            boolean drawn = compose(view, () -> {
+                RenderContext.flushPending(); // what the mod drew before lies under it
+                com.mojang.blaze3d.systems.RenderSystem.setShaderColor(1, 1, 1, 1);
+                com.mojang.blaze3d.systems.RenderSystem.defaultBlendFunc();
+                com.mojang.blaze3d.systems.RenderSystem.enableDepthTest();
+                com.mojang.blaze3d.systems.RenderSystem.depthMask(true);
+                modern.renderWithTooltip(graphics, e.getMouseX(), e.getMouseY(), e.getPartialTick());
+                graphics.flush();
+            }, e.getMouseX(), e.getMouseY(), e.getPartialTick());
+            if (drawn) e.setCanceled(true);
+        } finally {
+            RenderContext.end();
+        }
     }
 
     private static synchronized boolean dressed(Screen modern) {
@@ -315,6 +386,8 @@ public final class ModernViews1710 {
 
     private static Screen slotScreen;
     private static GuiScreen slotView;
+    /** The mod's version in {@link #slotView} has a {@code drawScreen} of its own. */
+    private static boolean slotDraws;
 
     /** {@link #of} for code outside this package (coremod places that offer the screen's legacy view). */
     public static GuiScreen openView(Screen s) {
@@ -378,6 +451,8 @@ public final class ModernViews1710 {
     private static Placed placeButtons(Screen screen) {
         GuiScreen view = of(screen);
         int dx = view instanceof View v ? v.mcc$offsetX() : 0;
+        // the game's initGui added its buttons: a mod's version that does not call it had only its own
+        boolean gameButtons = view instanceof View || SuperCalls.made(view.getClass(), "initGui", "()V");
         var buttons = view.mcc$buttons();
         buttons.clear();
         // the screen's own buttons, as GuiButtons, so handlers can find "Mods", place theirs beside it, move or remove vanilla ones
@@ -397,11 +472,16 @@ public final class ModernViews1710 {
             if (!MinecraftForge.EVENT_BUS.post(new GuiScreenEvent.InitGuiEvent.Pre(view, buttons))) {
                 buttons.clear();
                 if (!(view instanceof View)) view.initGui(); // a mod's own version of this screen
-                buttons.addAll(0, mirrors);
+                if (gameButtons) buttons.addAll(0, mirrors);
             }
             MinecraftForge.EVENT_BUS.post(new GuiScreenEvent.InitGuiEvent.Post(view, buttons));
         } catch (RuntimeException | LinkageError ex) {
             LoggerFactory.getLogger("LegacyConnector/Gui").warn("A legacy InitGuiEvent handler failed on {}: {}", screen.getClass().getSimpleName(), ex.toString());
+        }
+        if (!gameButtons) {
+            for (GuiEventListener child : screen.children()) {
+                if (child instanceof AbstractWidget w && !(w instanceof ButtonWidget)) w.visible = w.active = false;
+            }
         }
         List<int[]> taken = new ArrayList<>();
         for (Mirror m : mirrors) {

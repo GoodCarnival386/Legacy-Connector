@@ -92,7 +92,10 @@ public final class CapabilityDispatcher implements INBTSerializable<NBTTagCompou
     public Throwable mcc$load(NBTTagCompound nbt) {
         Throwable first = null;
         for (int x = 0; x < writers.length; x++) {
-            if (!nbt.hasKey(names[x])) continue;
+            if (!nbt.hasKey(names[x])) {
+                if (mcc$unread != null) mcc$unread.forget(names[x]);
+                continue;
+            }
             var writer = writers[x];
             var saved = nbt.getTag(names[x]);
             if (mcc$unread == null) mcc$unread = new org.kylebeep.legacyconnector.core.UnreadData();

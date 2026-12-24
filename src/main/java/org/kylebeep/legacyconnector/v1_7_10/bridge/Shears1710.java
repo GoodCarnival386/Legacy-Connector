@@ -30,6 +30,8 @@ final class Shears1710 {
     private Shears1710() {}
 
     static void beforeBreak(BlockEvent.BreakEvent e) {
+        // a mod that asks whether a player may break a block (ForgeHooks.onBlockBreakEvent) only had the event posted; the shears were asked by tryHarvestBlock
+        if (legacyconnector.v1_7_10.net.minecraftforge.common.ForgeHooks.mcc$inLegacyBreak()) return;
         PENDING.remove();
         if (e.isCanceled() || e.getPlayer() == null || !(e.getLevel() instanceof Level level) || level.isClientSide()) return;
         var held = e.getPlayer().getMainHandItem();

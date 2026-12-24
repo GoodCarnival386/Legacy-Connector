@@ -533,13 +533,13 @@ public abstract class EntityLiving extends EntityLivingBase {
     }
 
     /**
-     * The name, which the present game saves as a JSON text. A name of 1.7.10 may look like one ("[Guard]"), so its own keys decide first. The attributes
-     * say nothing: loading adds the present list to an old tag. A tag with neither (a command) has a text where it is an object or in quotes.
+     * The name, which the present game saves as a JSON text, always with HurtByTimestamp, which 1.7.10 did not know. A name of 1.7.10 may look like one
+     * ("[Guard]"), so its own keys decide next. The attributes say nothing: loading adds the present list to an old tag. A tag with neither (a command) has a text where it is an object or in quotes.
      */
     private String mcc$savedName(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
         String name = tag.getString("CustomName");
-        if (mcc$entity == null || tag.hasKey("HealF") || tag.hasKey("Equipment")) return name;
-        if (!tag.hasKey("HurtByTimestamp") && !name.startsWith("{") && !name.startsWith("\"")) return name;
+        if (mcc$entity == null) return name;
+        if (!tag.hasKey("HurtByTimestamp") && (tag.hasKey("HealF") || tag.hasKey("Equipment") || !name.startsWith("{") && !name.startsWith("\""))) return name;
         try {
             var text = Component.Serializer.fromJson(name, mcc$entity.registryAccess());
             return text == null ? name : text.getString();

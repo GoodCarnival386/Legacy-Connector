@@ -86,8 +86,10 @@ class BrokenBlockEffect1710Test {
     void whatNeighboursAskForMeanwhileChangesNothing() {
         int number = large();
         data(Blocks.STONE, 0);
-        data(Blocks.SANDSTONE, 0);
-        data(Blocks.STONE, 0);
+        for (int i = 0; i < 10; i++) { // two neighbours in turn
+            data(Blocks.SANDSTONE, 0);
+            data(Blocks.STONE, 0);
+        }
         shows(Blocks.BEEHIVE.defaultBlockState(), LevelEvents1710.toModern(level(Map.of()), POS, 2001, number));
     }
 

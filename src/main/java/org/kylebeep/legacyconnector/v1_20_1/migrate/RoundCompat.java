@@ -1127,8 +1127,18 @@ public final class RoundCompat {
     /** {@code MobEffect.getAttributeModifiers()}: attribute to the modifier at amplifier 0 (1.21.1 keeps templates private and builds modifiers per level). */
     public static Map<net.minecraft.world.entity.ai.attributes.Attribute, net.minecraft.world.entity.ai.attributes.AttributeModifier> getAttributeModifiers(
             net.minecraft.world.effect.MobEffect effect) {
+        if (effect instanceof LegacyEffectModifierMap own) return own.getAttributeModifiers();
         Map<net.minecraft.world.entity.ai.attributes.Attribute, net.minecraft.world.entity.ai.attributes.AttributeModifier> out = new LinkedHashMap<>();
         effect.createModifiers(0, (attribute, modifier) -> out.put(attribute.value(), modifier));
+        return out;
+    }
+
+    /** {@code super.getAttributeModifiers()}: the modifiers the effect was given in code. */
+    public static Map<net.minecraft.world.entity.ai.attributes.Attribute, net.minecraft.world.entity.ai.attributes.AttributeModifier> attributeModifiersBody(
+            net.minecraft.world.effect.MobEffect effect) {
+        Map<net.minecraft.world.entity.ai.attributes.Attribute, net.minecraft.world.entity.ai.attributes.AttributeModifier> out = new LinkedHashMap<>();
+        ((org.kylebeep.legacyconnector.mixin.MobEffectTemplatesAccess) effect).legacyconnector$templates().forEach((attribute, template) -> out.put(attribute.value(),
+                new net.minecraft.world.entity.ai.attributes.AttributeModifier(template.id(), template.amount(), template.operation())));
         return out;
     }
 

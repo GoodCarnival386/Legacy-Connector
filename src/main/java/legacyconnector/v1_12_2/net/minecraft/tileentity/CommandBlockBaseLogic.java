@@ -116,6 +116,11 @@ public abstract class CommandBlockBaseLogic implements legacyconnector.v1_12_2.n
         if (mcc$modern != null) return mcc$modern.performCommand(server);
         if (worldIn.getTotalWorldTime() == lastExecution) return false;
         lastExecution = mcc$updateLastExecution ? worldIn.getTotalWorldTime() : -1L;
+        // a server with command blocks switched off runs none, a mod's no more than the game's
+        if (server.getServer() == null || !server.getServer().isCommandBlockEnabled()) {
+            successCount = 0;
+            return true;
+        }
         String command = getCommand();
         if (command.isEmpty()) {
             successCount = 0;

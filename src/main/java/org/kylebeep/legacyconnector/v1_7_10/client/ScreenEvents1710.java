@@ -54,6 +54,7 @@ public final class ScreenEvents1710 {
         NeoForge.EVENT_BUS.addListener((ScreenEvent.Render.Pre e) -> {
             if (wants(GuiScreenEvent.DrawScreenEvent.Pre.class) && draw(e, true)) e.setCanceled(true); // the screen is not drawn
         });
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, ModernViews1710::drawDressed);
         NeoForge.EVENT_BUS.addListener((ScreenEvent.Render.Post e) -> {
             try {
                 if (wants(GuiScreenEvent.DrawScreenEvent.Post.class)) draw(e, false);
@@ -99,7 +100,8 @@ public final class ScreenEvents1710 {
     private static boolean waits(net.minecraft.client.gui.screens.Screen screen) {
         return screen instanceof net.minecraft.client.gui.screens.ReceivingLevelScreen || screen instanceof net.minecraft.client.gui.screens.ConnectScreen
                 || screen instanceof net.minecraft.client.gui.screens.LevelLoadingScreen || screen instanceof net.minecraft.client.gui.screens.ProgressScreen
-                || screen instanceof net.minecraft.client.gui.screens.GenericMessageScreen;
+                || screen instanceof net.minecraft.client.gui.screens.GenericMessageScreen
+                || screen instanceof net.minecraft.client.gui.screens.GenericWaitingScreen || screen instanceof net.minecraft.client.gui.screens.multiplayer.ServerReconfigScreen;
     }
 
     /** Forge asked for every screen, whoever opened it; a handler can keep it closed or put another in its place. */

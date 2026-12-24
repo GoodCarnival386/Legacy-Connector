@@ -106,4 +106,25 @@ class CommandBlockOutput1122Test {
         assertFalse(other.isTrackOutput());
         assertEquals("", other.getLastOutput().getString());
     }
+
+    /** enable-command-block=false holds for a mod's own command block too. */
+    @Test
+    void aServerWithoutCommandBlocksRunsNoneOfAMod() throws Exception {
+        var settings = Allocated.of(net.minecraft.server.dedicated.DedicatedServerSettings.class);
+        Allocated.set(settings, net.minecraft.server.dedicated.DedicatedServerSettings.class, "properties",
+                Allocated.of(net.minecraft.server.dedicated.DedicatedServerProperties.class)); // every switch off
+        var server = Allocated.of(net.minecraft.server.dedicated.DedicatedServer.class);
+        Allocated.set(server, net.minecraft.server.dedicated.DedicatedServer.class, "settings", settings);
+        assertFalse(server.isCommandBlockEnabled());
+        var level = org.kylebeep.legacyconnector.BlocksLevel.of(java.util.Map.of()).withWorldData();
+        Allocated.set(level, ServerLevel.class, "server", server);
+        var world = Allocated.of(legacyconnector.v1_12_2.net.minecraft.world.WorldServer.class);
+        Allocated.set(world, World.class, "level", level);
+        var logic = new View(null, world);
+        logic.setCommand("say hello");
+        logic.setSuccessCount(3);
+        assertTrue(logic.trigger(world));
+        assertEquals(0, logic.getSuccessCount());
+        assertEquals("", logic.getLastOutput().getUnformattedText(), "nothing was run");
+    }
 }
