@@ -55,8 +55,7 @@ public final class VanillaMobsB173 {
             mob.moveTo(legacy.x,legacy.y-legacy.standingEyeHeight,legacy.z,legacy.yaw,legacy.pitch);
             mob.setYHeadRot(legacy.yaw);mob.setYBodyRot(legacy.yaw);
             // the mob's own equipment (a skeleton's bow); what Beta's object decides itself follows after it
-            net.neoforged.neoforge.event.EventHooks.finalizeMobSpawn(mob,server,server.getCurrentDifficultyAt(mob.blockPosition()),MobSpawnType.EVENT,
-                    mob instanceof net.minecraft.world.entity.monster.Zombie?new net.minecraft.world.entity.monster.Zombie.ZombieGroupData(false,false):null); // Beta had no small zombies
+            finalizeSpawn(legacy.world==null?World.mcc$wrap(level):legacy.world,server,mob);
             if(mob instanceof net.minecraft.world.entity.monster.Slime slime)slime.setSize(size,true);
             if(mob instanceof net.minecraft.world.entity.animal.Sheep sheep){sheep.setColor(net.minecraft.world.item.DyeColor.byId(wool));sheep.setSheared(sheared);}
             if(charged&&mob instanceof net.minecraft.world.entity.monster.Creeper){
@@ -81,5 +80,34 @@ public final class VanillaMobsB173 {
             if(added){legacy.health=Math.round(mob.getHealth());EntityViewsB173.spawned(mob,legacy);}
             return added;
         }finally{if(!added){legacy.mcc$modern=null;mob.discard();}}
+    }
+
+    /**
+     * What the spawn may read of the world. While a mod's generator runs this is the region being generated: the real level would answer a question about a
+     * chunk that is not finished by waiting for it, and it waits for this very generator.
+     */
+    static net.minecraft.world.level.ServerLevelAccessor reads(World world,ServerLevel server){
+        return world.mcc$access() instanceof net.minecraft.server.level.WorldGenRegion region?region:server;
+    }
+
+    private static void finalizeSpawn(World world,ServerLevel server,Mob mob){
+        var access=reads(world,server);var at=mob.blockPosition();
+        // a wolf reads the biome around it. Outside of the region nothing can be read: such a mob comes without the game's own equipment
+        if(access instanceof net.minecraft.server.level.WorldGenRegion region)for(int dx=-8;dx<=8;dx+=16)for(int dz=-8;dz<=8;dz+=16)
+            if(!org.kylebeep.legacyconnector.core.worldgen.RegionChunks.readable(region,(at.getX()+dx)>>4,(at.getZ()+dz)>>4))return;
+        net.neoforged.neoforge.event.EventHooks.finalizeMobSpawn(mob,access,access.getCurrentDifficultyAt(at),MobSpawnType.EVENT,group(mob));
+        dropRiders(mob);
+    }
+
+    /** What Beta's mobs did not have: small zombies, and spiders with a potion effect. */
+    static net.minecraft.world.entity.SpawnGroupData group(Mob mob){
+        if(mob instanceof net.minecraft.world.entity.monster.Zombie)return new net.minecraft.world.entity.monster.Zombie.ZombieGroupData(false,false);
+        if(mob instanceof net.minecraft.world.entity.monster.Spider)return new net.minecraft.world.entity.monster.Spider.SpiderEffectsGroupData();
+        return null;
+    }
+
+    /** One spider in a hundred gets a skeleton from the game here. In Beta the natural spawner alone did that, never the spider a mod made. */
+    static void dropRiders(Mob mob){
+        for(var rider:java.util.List.copyOf(mob.getPassengers())){rider.stopRiding();rider.discard();}
     }
 }

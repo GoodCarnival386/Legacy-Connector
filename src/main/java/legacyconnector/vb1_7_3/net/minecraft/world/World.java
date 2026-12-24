@@ -926,6 +926,8 @@ public class World implements BlockView {
                 return org.kylebeep.legacyconnector.vb1_7_3.AnimalsB173.spawn(mcc$level,living);
             return org.kylebeep.legacyconnector.vb1_7_3.MobsB173.spawn(mcc$level,living);
         }
+        if(org.kylebeep.legacyconnector.vb1_7_3.GravityEntitiesB173.handles(entity.getClass()))
+            return org.kylebeep.legacyconnector.vb1_7_3.GravityEntitiesB173.spawn(this,entity);
         if(org.kylebeep.legacyconnector.vb1_7_3.LegacyB173Arrow.supports(entity.getClass()))return org.kylebeep.legacyconnector.vb1_7_3.LegacyB173Arrow.spawn(mcc$level,entity);
         return org.kylebeep.legacyconnector.vb1_7_3.NeutralEntitiesB173.spawn(mcc$level,entity);
     }
