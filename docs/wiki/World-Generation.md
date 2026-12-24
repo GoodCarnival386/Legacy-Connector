@@ -246,10 +246,13 @@ What a legacy generator builds depends on the seed and on two other things, in t
 - **The order in which chunks are populated.** A structure of which there is one per area goes to the first chunk that can hold it (The Betweenlands looks
   for a dungeon location that is already stored, then builds). The old game populated one chunk after another, nearest to the player first, so the same way to
   the place gave the same order; another way could give another place. Here several worker threads make the terrain, and the chunk whose terrain is
-  finished first is populated first: **the order can differ from run to run**, and with it the place by a few blocks (seen: 7 of 9 worlds alike,
-  the other two up to 9 blocks off). A fixed order would need every chunk to wait for its neighbours' population, which the game's chunk steps
-  do not offer, and more chunks made ahead of the view. Not done. `LC_POPULATE_AUDIT=1` (environment) logs the order in 1.12.2 dimensions.
-  The suites `owed-samegen1122` and `owed-samegen1710` make two worlds of one seed and list what differs ([Development](Development.md), "Two worlds, one seed").
+  finished first reaches its features step first: the order differs from run to run (a dungeon stood in the same place in 7 of 9 worlds, up to 9 blocks off in
+  the other two). In dimensions a 1.12.2 or 1.7.10 mod generates itself, `core/worldgen/PopulationOrder` therefore populates, before a chunk, the chunks within
+  three of it that the old game had populated earlier for the nearest player, as soon as their terrain and that of their neighbours stands. It waits for nothing
+  and asks for no chunk: an earlier chunk that is not that far yet is passed over and populated by its own step, so **the order is the old one as far as the
+  terrain arrives in time, not in every case**. Without a player (spawn chunks, a pregenerator) there is no order to follow. A chunk populated ahead keeps the mark
+  `legacyconnector:populated_ahead` until its own step, so a world closed in between does not populate it twice. `LC_POPULATE_AUDIT=1` (environment) logs the order.
+  The suites `owed-samegen1122` and `owed-samegen1710` (with a player in the middle: `owed-samegen-player1122`, `owed-samegen-player1710`) make two worlds of one seed and list what differs ([Development](Development.md), "Two worlds, one seed").
 - **What it reads around itself.** The random numbers of one chunk are one row: a populator that finds another block, or is told that a chunk is not loaded, draws
   other numbers from there on. Reads and "is it loaded" questions beyond the neighbouring chunks no longer depend on the worker threads: reads
   see above; in dimensions a 1.12.2 mod generates itself, a chunk further out counts as loaded when 1.12 would have made it before (`RegionChunks.madeBefore`).

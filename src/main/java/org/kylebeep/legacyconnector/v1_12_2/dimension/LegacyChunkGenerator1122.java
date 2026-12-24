@@ -617,7 +617,8 @@ public class LegacyChunkGenerator1122 extends ChunkGenerator implements org.kyle
     private void auditPopulate(int cx, int cz) {
         int n = POPULATE_AUDIT.merge(((long) cx << 32) ^ (cz & 0xFFFFFFFFL), 1, Integer::sum);
         int calls = POPULATE_CALLS.incrementAndGet();
-        LOG.info("populate order: dimension {} number {} chunk {},{}", dimension, calls, cx, cz);
+        LOG.info("populate order: dimension {} number {} chunk {},{} (ahead {}, passed over {})", dimension, calls, cx, cz,
+                org.kylebeep.legacyconnector.core.worldgen.PopulationOrder.AHEAD_COUNT, org.kylebeep.legacyconnector.core.worldgen.PopulationOrder.PASSED_OVER);
         if (n > 1) LOG.info("populate audit: dimension {} chunk {},{} populated {} times", dimension, cx, cz, n);
         if (calls % 250 == 0) {
             int minX = Integer.MAX_VALUE, maxX = Integer.MIN_VALUE, minZ = Integer.MAX_VALUE, maxZ = Integer.MIN_VALUE;
@@ -648,6 +649,22 @@ public class LegacyChunkGenerator1122 extends ChunkGenerator implements org.kyle
 
     @Override
     public void applyBiomeDecoration(WorldGenLevel level, ChunkAccess chunk, StructureManager structures) {
+        if (!(level instanceof WorldGenRegion region)) {
+            decorate(level, chunk);
+        } else if (!org.kylebeep.legacyconnector.core.worldgen.PopulationOrder.populate(this,
+                org.kylebeep.legacyconnector.core.worldgen.PopulationOrder.Game.V1_12_2, region, chunk, this::decorate)) {
+            // populated with a neighbour already; what other chunks have put into it since goes in now
+            WorldGenLevel previous = World.mcc$enterRegion(level);
+            try {
+                org.kylebeep.legacyconnector.v1_7_10.bridge.DeferredGenWrites.applyDuringGeneration(level, chunk.getPos().x, chunk.getPos().z);
+            } finally {
+                World.mcc$leaveRegion(previous);
+            }
+        }
+    }
+
+    /** What 1.12 did with one new chunk: its load events, the generator's {@code populate}, the mods' world generators. */
+    private void decorate(WorldGenLevel level, ChunkAccess chunk) {
         IChunkGenerator generator = legacy();
         int cx = chunk.getPos().x, cz = chunk.getPos().z;
         WorldGenLevel previous = World.mcc$enterRegion(level);
