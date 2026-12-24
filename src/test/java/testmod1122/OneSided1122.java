@@ -17,6 +17,21 @@ public class OneSided1122 extends Block {
         return side == EnumFacing.UP;
     }
 
+    /** A block that says itself whether another may take its place, whatever its material says. */
+    public static class Gives extends Block {
+        private final boolean way;
+
+        public Gives(Material material, boolean way) {
+            super(material);
+            this.way = way;
+        }
+
+        @Override
+        public boolean isReplaceable(legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world, BlockPos pos) {
+            return way;
+        }
+    }
+
     /** A plant that says nothing itself, as most mods' saplings. */
     public static class Sapling extends legacyconnector.v1_12_2.net.minecraft.block.BlockBush {}
 }

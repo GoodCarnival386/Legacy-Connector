@@ -786,11 +786,11 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
     }
 
     /**
-     * Whether the block may be placed here: the block there now can be replaced. Read through the world view (its generation region
+     * Whether the block may be placed here: the block there now says itself whether it can be replaced. Read through the world view (its generation region
      * while decorating: a read of the real level from a generation worker waited on the server thread for good).
      */
     public boolean canPlaceBlockAt(legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
-        return world == null || world.mcc$state(pos.mcc$modern()).canBeReplaced();
+        return world == null || world.getBlockState(pos).getBlock().isReplaceable(world, pos);
     }
 
     /** Whether water next to this side falls faster (1.8's {@code isBlockSolid}, the same method). */

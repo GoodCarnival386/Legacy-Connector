@@ -1,9 +1,12 @@
 package org.kylebeep.legacyconnector.v1_12_2.block;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Map;
+import legacyconnector.v1_12_2.net.minecraft.block.Block;
+import legacyconnector.v1_12_2.net.minecraft.block.material.Material;
 import legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayerMP;
 import legacyconnector.v1_12_2.net.minecraft.init.Blocks;
 import legacyconnector.v1_12_2.net.minecraft.util.EnumFacing;
@@ -13,6 +16,8 @@ import org.junit.jupiter.api.Test;
 import org.kylebeep.legacyconnector.Allocated;
 import org.kylebeep.legacyconnector.BlocksLevel;
 import org.kylebeep.legacyconnector.GameForTests;
+import org.kylebeep.legacyconnector.v1_12_2.adapter.BlockItemsForTests;
+import org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122PlainBlock;
 import org.kylebeep.legacyconnector.v1_12_2.bridge.WorldBridge1122;
 import testmod1122.OneSided1122;
 
@@ -21,6 +26,31 @@ class MayPlace1122Test {
     @BeforeAll
     static void boot() {
         GameForTests.boot();
+        if (net.minecraft.core.registries.BuiltInRegistries.BLOCK instanceof net.minecraft.core.MappedRegistry<?> r) r.unfreeze();
+    }
+
+    private static net.minecraft.world.level.block.state.BlockState hosted(Block legacy, String name) {
+        legacy.setRegistryName(new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation("mayplace", name));
+        var modern = new Legacy1122PlainBlock(legacy, net.minecraft.world.level.block.state.BlockBehaviour.Properties.of());
+        legacy.mcc$modern = modern;
+        return modern.defaultBlockState();
+    }
+
+    /** The block that is there answers, not its material: for {@code World.mayPlace} and for the click with an item. */
+    @Test
+    void theBlockThatIsThereSaysWhetherItGivesWay() throws ReflectiveOperationException {
+        var level = BlocksLevel.of(Map.of(
+                new net.minecraft.core.BlockPos(0, 64, 0), hosted(new OneSided1122.Gives(Material.ROCK, true), "gives"),
+                new net.minecraft.core.BlockPos(1, 64, 0), hosted(new OneSided1122.Gives(Material.PLANTS, false), "stays"),
+                new net.minecraft.core.BlockPos(2, 64, 0), hosted(new OneSided1122.Gives(Material.VINE, false), "stays_vine"))).withServer();
+        var world = WorldBridge1122.wrap(level);
+        var block = new Block(Material.ROCK);
+        var item = new legacyconnector.v1_12_2.net.minecraft.item.ItemBlock(block);
+        var player = Allocated.of(EntityPlayerMP.class);
+        for (int x = 0; x < 3; x++) {
+            assertEquals(x == 0, world.mayPlace(block, new BlockPos(x, 64, 0), true, EnumFacing.UP, player), "mayPlace " + x);
+            assertEquals(x == 0, BlockItemsForTests.agrees(item, level, new net.minecraft.core.BlockPos(x, 64, 0)), "item " + x);
+        }
     }
 
     @Test
