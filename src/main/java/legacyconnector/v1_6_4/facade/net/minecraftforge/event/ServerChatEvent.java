@@ -7,19 +7,22 @@ import legacyconnector.v1_7_10.net.minecraft.util.ChatComponentTranslation;
 public final class ServerChatEvent {
     private ServerChatEvent() {}
 
-    /** 1.4.7 and 1.5.2 {@code event.line}: the text the player typed. */
+    /** 1.4.7 and 1.5.2 {@code event.line}: the line as it will be broadcast ({@code <player> text}). */
     public static String mcc$get$line(legacyconnector.v1_7_10.net.minecraftforge.event.ServerChatEvent self) {
-        return self.message;
+        return self.line;
+    }
+
+    public static void mcc$set$line(legacyconnector.v1_7_10.net.minecraftforge.event.ServerChatEvent self, String line) {
+        self.mcc$line(line);
     }
 
     /** 1.6.4 {@code event.component}: the line as it will be broadcast ({@code <player> text}). */
     public static ChatMessageComponent mcc$get$component(legacyconnector.v1_7_10.net.minecraftforge.event.ServerChatEvent self) {
-        return ChatMessageComponent.createFromText(self.component == null ? self.message : self.component.getFormattedText());
+        return self.component == null ? null : ChatMessageComponent.mcc$of(self.component);
     }
 
-    /** {@code event.component = c}: the broadcast line is the component, shown as the chat line of the player. */
+    /** {@code event.component = c}: the whole line that is broadcast, null for none. */
     public static void mcc$set$component(legacyconnector.v1_7_10.net.minecraftforge.event.ServerChatEvent self, ChatMessageComponent component) {
-        if (component == null) return;
-        self.component = new ChatComponentTranslation("chat.type.text", self.username, component.mcc$toLegacy());
+        self.component = component == null ? null : new ChatComponentTranslation("%s", component.mcc$toLegacy());
     }
 }

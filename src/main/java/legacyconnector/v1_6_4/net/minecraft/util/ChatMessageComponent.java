@@ -46,7 +46,27 @@ public class ChatMessageComponent {
 
     public static ChatMessageComponent createFromJson(String json) {
         IChatComponent parsed = IChatComponent.Serializer.jsonToComponent(json);
-        return createFromText(parsed == null ? "" : parsed.getUnformattedText());
+        return parsed == null ? createFromText("") : mcc$of(parsed);
+    }
+
+    /** A message of the 1.7.10 shim as 1.6.4's: the same tree, without what 1.6.4 had not (what a click does, a tooltip, struck out text). */
+    public static ChatMessageComponent mcc$of(IChatComponent message) {
+        ChatMessageComponent c = new ChatMessageComponent();
+        if (message instanceof ChatComponentTranslation line) {
+            c.translationKey = line.getKey();
+            c.translationArgs = line.getFormatArgs().clone();
+            for (int i = 0; i < c.translationArgs.length; i++) if (c.translationArgs[i] instanceof IChatComponent arg) c.translationArgs[i] = mcc$of(arg);
+        } else {
+            c.text = message.getUnformattedTextForChat();
+        }
+        ChatStyle style = message.getChatStyle().createShallowCopy().setParentStyle(null);
+        c.color = style.getColor();
+        if (style.getBold()) c.bold = true;
+        if (style.getItalic()) c.italic = true;
+        if (style.getUnderlined()) c.underline = true;
+        if (style.getObfuscated()) c.obfuscated = true;
+        for (Object sibling : message.getSiblings()) c.subComponents.add(mcc$of((IChatComponent) sibling));
+        return c;
     }
 
     public ChatMessageComponent setColor(EnumChatFormatting color) {
@@ -150,7 +170,23 @@ public class ChatMessageComponent {
 
     public String toStringWithFormatting(boolean withFormatting) {
         IChatComponent legacy = mcc$toLegacy();
-        return withFormatting ? legacy.getFormattedText() : legacy.getUnformattedText();
+        return withFormatting ? mcc$codes(legacy, false) : legacy.getUnformattedText();
+    }
+
+    /**
+     * A message as 1.6.4 wrote it with formatting: a piece's codes stand before it, a reset before decorations without a colour, nothing behind it
+     * (1.7.10 closes every piece with a reset). {@code apart}: a plain piece behind a formatted one gets a reset too, for a message that was not made of 1.6.4's.
+     */
+    public static String mcc$codes(IChatComponent message, boolean apart) {
+        StringBuilder out = new StringBuilder();
+        boolean open = false;
+        for (IChatComponent piece : message) {
+            String codes = piece.getChatStyle().getFormattingCode();
+            if (codes.isEmpty() ? apart && open : piece.getChatStyle().getColor() == null) out.append(EnumChatFormatting.RESET);
+            open = !codes.isEmpty();
+            out.append(codes).append(piece.getUnformattedTextForChat());
+        }
+        return out.toString();
     }
 
     public String toJson() {
