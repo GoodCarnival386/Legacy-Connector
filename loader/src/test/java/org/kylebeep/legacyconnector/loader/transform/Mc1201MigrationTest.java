@@ -1798,7 +1798,7 @@ class Mc1201MigrationTest implements Opcodes {
             assertEquals("(Lnet/minecraft/client/Minecraft;IIII)V", find(init, owner, "<init>").desc, base);
             MethodInsnNode height = find(init, MIGRATE + "Round12ClientCompat", "listHeight");
             assertNotNull(height, base);
-            assertEquals("(II)I", height.desc);
+            assertEquals("(III)I", height.desc);
         }
     }
 

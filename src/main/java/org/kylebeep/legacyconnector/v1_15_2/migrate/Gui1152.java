@@ -268,4 +268,23 @@ public final class Gui1152 {
 
     /** {@code selectionList.renderBackground()}: empty in 1.14 and 1.15, a place for a list's own drawing. */
     public static void renderBackground(net.minecraft.client.gui.components.AbstractSelectionList<?> list) {}
+
+    /** The strips above and below a list of 1.14 or 1.15: {@code renderHoleBackground(0, top, 255, 255)} and {@code (bottom, height, 255, 255)}, the list's own if it has one. */
+    public static void renderHoles(net.minecraft.client.gui.components.AbstractSelectionList<?> list, int top, int bottom, int height) {
+        com.mojang.blaze3d.systems.RenderSystem.disableDepthTest();
+        if (list instanceof LegacyListHoles1152 own) {
+            own.renderHoleBackground(0, top, 255, 255);
+            own.renderHoleBackground(bottom, height, 255, 255);
+        } else {
+            renderHoleBackground(list, 0, top, 255, 255);
+            renderHoleBackground(list, bottom, height, 255, 255);
+        }
+    }
+
+    /** {@code selectionList.renderHoleBackground(from, to, alphaFrom, alphaTo)}: the dirt between two heights, as wide as the list was built. */
+    public static void renderHoleBackground(net.minecraft.client.gui.components.AbstractSelectionList<?> list, int from, int to, int alphaFrom, int alphaTo) {
+        GuiGraphics g = graphics();
+        if (g != null) org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyListDirt1201.drawHole(g, list.getX(),
+                ((org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyListLook) list).legacyconnector$oldWidth(), from, to, alphaFrom, alphaTo);
+    }
 }
