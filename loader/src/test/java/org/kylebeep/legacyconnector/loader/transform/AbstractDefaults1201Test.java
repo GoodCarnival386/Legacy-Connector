@@ -299,4 +299,30 @@ class AbstractDefaults1201Test implements Opcodes {
         }
         assertTrue(seen > 0, "no row says none");
     }
+
+    /** A mod's tank with Forge's one-argument save methods: NeoForge's callers (and the layer's, through FluidTank) reach them. */
+    @Test
+    void aTanksOwnSaveMethodsAreReachedInNeoForgesShape() {
+        String tank = "net/neoforged/neoforge/fluids/capability/templates/FluidTank", tag = "Lnet/minecraft/nbt/CompoundTag;";
+        String provider = "Lnet/minecraft/core/HolderLookup$Provider;";
+        ClassNode scaled = cls("test/ScaledTank", tank, 0), reader = cls("test/ReaderTank", tank, 0);
+        method(scaled, "writeToNBT", "(" + tag + ")" + tag, ARETURN);
+        method(scaled, "readFromNBT", "(" + tag + ")L" + tank + ";", ARETURN);
+        method(reader, "readFromNBT", "(" + tag + ")L" + tank + ";", ARETURN);
+        migrate(scaled, reader);
+        for (ClassNode c : List.of(scaled, reader)) {
+            MethodNode read = find(c, "readFromNBT", "(" + provider + tag + ")L" + tank + ";");
+            assertNotNull(read, c.name);
+            assertTrue(calls(read).contains(c.name + ".readFromNBT(" + tag + ")L" + tank + ";"), calls(read).toString());
+        }
+        MethodNode write = find(scaled, "writeToNBT", "(" + provider + tag + ")" + tag);
+        assertTrue(calls(write).contains("test/ScaledTank.writeToNBT(" + tag + ")" + tag), calls(write).toString());
+        assertNull(find(reader, "writeToNBT", "(" + provider + tag + ")" + tag), "it never wrote one");
+    }
+
+    private static List<String> calls(MethodNode m) {
+        List<String> out = new java.util.ArrayList<>();
+        for (AbstractInsnNode in : m.instructions) if (in instanceof MethodInsnNode mi) out.add(mi.owner + "." + mi.name + mi.desc);
+        return out;
+    }
 }

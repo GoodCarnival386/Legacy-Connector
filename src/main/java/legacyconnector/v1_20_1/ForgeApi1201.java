@@ -2011,24 +2011,22 @@ public final class ForgeApi1201 {
     }
 
     public static net.neoforged.neoforge.fluids.capability.templates.FluidTank tankRead(net.neoforged.neoforge.fluids.capability.templates.FluidTank tank, net.minecraft.nbt.CompoundTag tag) {
-        // Forge's own tank read the stack from the tag itself; NeoForge's looks under "Fluid" (what earlier builds of the layer saved)
-        boolean nested = tag != null && tag.contains("Fluid", 10) && !tag.contains("FluidName", 8);
-        return nested || !org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyFluidTag.plainTank(tank) ? tank.readFromNBT(registries(), tag) : superTankRead(tank, tag);
+        return !org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyFluidTag.plainRead(tank) ? tank.readFromNBT(registries(), tag) : superTankRead(tank, tag);
     }
 
     public static net.minecraft.nbt.CompoundTag tankWrite(net.neoforged.neoforge.fluids.capability.templates.FluidTank tank, net.minecraft.nbt.CompoundTag tag) {
-        return org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyFluidTag.plainTank(tank) ? superTankWrite(tank, tag) : tank.writeToNBT(registries(), tag);
+        return org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyFluidTag.plainWrite(tank) ? superTankWrite(tank, tag) : tank.writeToNBT(registries(), tag);
     }
 
     /** {@code super.readFromNBT(tag)} of a mod's FluidTank subclass: Forge's base read the stack from the tag itself (1.20.1 keys), never virtually. */
     public static net.neoforged.neoforge.fluids.capability.templates.FluidTank superTankRead(net.neoforged.neoforge.fluids.capability.templates.FluidTank tank, net.minecraft.nbt.CompoundTag tag) {
-        tank.setFluid(fluidLoad(tag));
+        tank.setFluid(org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyFluidTag.readTank(tag, registries()));
         return tank;
     }
 
     /** {@code super.writeToNBT(tag)} of a mod's FluidTank subclass: the stack written into the given tag (1.20.1 keys), the tag returned. */
     public static net.minecraft.nbt.CompoundTag superTankWrite(net.neoforged.neoforge.fluids.capability.templates.FluidTank tank, net.minecraft.nbt.CompoundTag tag) {
-        return fluidWriteToNBT(tank.getFluid(), tag);
+        return fluidWriteToNBT(org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyFluidTag.stored(tank), tag);
     }
 
     /** Forge's {@code FluidStack.writeToNBT(tag)}, see {@code LegacyFluidTag}. */

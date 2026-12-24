@@ -1,5 +1,8 @@
 package org.kylebeep.legacyconnector.v1_20_1.migrate;
 
+import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodHandles;
+import java.lang.reflect.Field;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.component.DataComponents;
@@ -13,6 +16,7 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
+import org.kylebeep.legacyconnector.util.Declared;
 
 /**
  * The tag of a Forge fluid stack (1.14.4 to 1.20.1): {@code FluidName}, {@code Amount} and, when the stack has one, {@code Tag}, written into the tag the
@@ -25,32 +29,75 @@ import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 public final class LegacyFluidTag {
     private static final String COMPONENTS = "legacyconnector:components";
 
-    /** Whether a tank's class leaves {@code writeToNBT} to NeoForge's own (a translated mod's override is reached through its bridge of that method). */
-    private static final ClassValue<Boolean> PLAIN = new ClassValue<>() {
-        @Override
-        protected Boolean computeValue(Class<?> type) {
-            for (Class<?> c = type; c != null && c != FluidTank.class; c = c.getSuperclass()) {
-                try {
-                    org.kylebeep.legacyconnector.util.Declared.method(c, "writeToNBT", HolderLookup.Provider.class, CompoundTag.class);
-                    return false;
-                } catch (NoSuchMethodException next) {
-                    // asks the parent
-                } catch (LinkageError unreadable) {
-                    return false;
+    /**
+     * Whether a tank's class leaves the method to NeoForge's own. A translated mod's override of Forge's one-argument method has a bridge in this shape
+     * ({@code mc-bridges.tsv}), so it is found here and asked, as Forge's virtual call did.
+     */
+    private static final ClassValue<Boolean> PLAIN_READ = plain("readFromNBT"), PLAIN_WRITE = plain("writeToNBT");
+
+    private static ClassValue<Boolean> plain(String method) {
+        return new ClassValue<>() {
+            @Override
+            protected Boolean computeValue(Class<?> type) {
+                for (Class<?> c = type; c != null && c != FluidTank.class; c = c.getSuperclass()) {
+                    try {
+                        Declared.method(c, method, HolderLookup.Provider.class, CompoundTag.class);
+                        return false;
+                    } catch (NoSuchMethodException next) {
+                        // asks the parent
+                    } catch (LinkageError unreadable) {
+                        return false;
+                    }
                 }
+                return true;
             }
-            return true;
-        }
-    };
+        };
+    }
 
     private LegacyFluidTag() {}
 
-    public static boolean plainTank(FluidTank tank) {
-        return PLAIN.get(tank.getClass());
+    public static boolean plainRead(FluidTank tank) {
+        return PLAIN_READ.get(tank.getClass());
+    }
+
+    public static boolean plainWrite(FluidTank tank) {
+        return PLAIN_WRITE.get(tank.getClass());
+    }
+
+    private static final class StoredFluid {
+        static final MethodHandle GET;
+
+        static {
+            try {
+                Field f = Declared.field(FluidTank.class, "fluid");
+                f.setAccessible(true);
+                GET = MethodHandles.lookup().unreflectGetter(f);
+            } catch (ReflectiveOperationException e) {
+                throw new ExceptionInInitializerError(e);
+            }
+        }
+    }
+
+    /** The fluid a tank holds. Forge's {@code writeToNBT} read the field: a tank that shows another one in {@code getFluid()} saves what it has. */
+    public static FluidStack stored(FluidTank tank) {
+        try {
+            return (FluidStack) StoredFluid.GET.invokeExact(tank);
+        } catch (Throwable t) {
+            throw new IllegalStateException(t);
+        }
+    }
+
+    /** The stack of a tank's tag: in the tag itself, or under {@code Fluid} (NeoForge's form, which earlier builds of the layer saved). */
+    public static FluidStack readTank(CompoundTag tag, HolderLookup.Provider registries) {
+        if (tag != null && tag.contains("Fluid", Tag.TAG_COMPOUND) && !tag.contains("FluidName", Tag.TAG_STRING)) {
+            return FluidStack.parseOptional(registries, tag.getCompound("Fluid"));
+        }
+        return read(tag, registries);
     }
 
     /** {@code stack.writeToNBT(tag)}; an empty stack is written as {@code minecraft:empty}, which clears what the tag said before. */
     public static CompoundTag write(FluidStack stack, CompoundTag tag, HolderLookup.Provider registries) {
+        tag.remove(COMPONENTS); // what an earlier stack left in a tag the mod keeps
         tag.putString("FluidName", BuiltInRegistries.FLUID.getKey(stack.getFluid()).toString());
         tag.putInt("Amount", stack.getAmount());
         if (stack.isEmpty()) return tag;

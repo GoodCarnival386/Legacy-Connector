@@ -97,4 +97,45 @@ class FluidTag1201Test {
         };
         assertTrue(ForgeApi1201.tankWrite(own, new CompoundTag()).getBoolean("own"));
     }
+
+    /** Read and write are separate: a tank with only its own reading writes Forge's form and is still asked when it is read. */
+    @Test
+    void aTankWithOnlyItsOwnReadingIsAsked() {
+        boolean[] asked = new boolean[1];
+        FluidTank own = new FluidTank(4000) {
+            @Override
+            public FluidTank readFromNBT(HolderLookup.Provider registries, CompoundTag nbt) {
+                asked[0] = true;
+                return this;
+            }
+        };
+        own.setFluid(lava());
+        CompoundTag tag = ForgeApi1201.tankWrite(own, new CompoundTag());
+        assertEquals("minecraft:lava", tag.getString("FluidName"));
+        ForgeApi1201.tankRead(own, tag);
+        assertTrue(asked[0]);
+    }
+
+    /** Forge wrote the tank's field: a tank that shows another fluid than it holds saves the one it holds. */
+    @Test
+    void aTankSavesWhatItHoldsNotWhatItShows() {
+        FluidTank shown = new FluidTank(4000) {
+            @Override
+            public FluidStack getFluid() {
+                return new FluidStack(Fluids.WATER, 1);
+            }
+        };
+        shown.setFluid(lava());
+        assertEquals("minecraft:lava", ForgeApi1201.tankWrite(shown, new CompoundTag()).getString("FluidName"));
+        assertEquals(1234, ForgeApi1201.superTankWrite(shown, new CompoundTag()).getInt("Amount"));
+    }
+
+    @Test
+    void aLaterStackDoesNotKeepTheComponentsOfAnEarlierOne() {
+        FluidStack named = lava();
+        named.set(DataComponents.CUSTOM_NAME, Component.literal("n"));
+        CompoundTag tag = ForgeApi1201.fluidWriteToNBT(named, new CompoundTag());
+        ForgeApi1201.fluidWriteToNBT(lava(), tag);
+        same(lava(), ForgeApi1201.fluidLoad(tag));
+    }
 }

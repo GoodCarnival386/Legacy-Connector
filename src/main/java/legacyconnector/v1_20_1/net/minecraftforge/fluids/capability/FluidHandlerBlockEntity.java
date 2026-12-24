@@ -1,5 +1,6 @@
 package legacyconnector.v1_20_1.net.minecraftforge.fluids.capability;
 
+import legacyconnector.v1_20_1.ForgeApi1201;
 import legacyconnector.v1_20_1.net.minecraftforge.common.capabilities.Capability;
 import legacyconnector.v1_20_1.net.minecraftforge.common.capabilities.ForgeCapabilities;
 import legacyconnector.v1_20_1.net.minecraftforge.common.capabilities.ICapabilityProvider;
@@ -15,6 +16,7 @@ import net.neoforged.neoforge.fluids.FluidType;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import org.kylebeep.legacyconnector.v1_16_5.migrate.BlockEntity1165;
+import org.kylebeep.legacyconnector.v1_20_1.migrate.MigrateContext;
 
 /**
  * Forge's {@code FluidHandlerBlockEntity} (1.16.5 to 1.18.2: {@code TileFluidHandler}; NeoForge removed it): a block entity with one tank of a bucket, saved
@@ -36,13 +38,15 @@ public class FluidHandlerBlockEntity extends BlockEntity implements ICapabilityP
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
-        tank.readFromNBT(registries, tag);
+        MigrateContext.remember(registries);
+        ForgeApi1201.tankRead(tank, tag);
     }
 
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
-        tank.writeToNBT(registries, tag);
+        MigrateContext.remember(registries);
+        ForgeApi1201.tankWrite(tank, tag);
     }
 
     @Override
