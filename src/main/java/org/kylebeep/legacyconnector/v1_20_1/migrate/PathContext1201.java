@@ -51,4 +51,16 @@ public final class PathContext1201 {
         BlockPos pos = FRAME.get().pos;
         return pos != null ? pos.immutable() : BlockPos.ZERO;
     }
+
+    /**
+     * Whether the game's own answer (a full collision shape blocks the way) is to be asked at the place of the check in progress: versions up to 1.20.1 asked there, 1.21.1
+     * asks an empty level. That differs only for a block whose shape is not the state's alone ({@code dynamicShape()}), and only an old mod's is asked the old way.
+     */
+    public static boolean asksThePlace(BlockState state) {
+        return state.getBlock().hasDynamicShape() && asksThePlace(state, org.kylebeep.legacyconnector.util.LegacyCallers.writtenFor(state.getBlock().getClass()));
+    }
+
+    static boolean asksThePlace(BlockState state, String version) {
+        return state.getBlock().hasDynamicShape() && FRAME.get().level != null && DamageRules1201.inPlace(version);
+    }
 }

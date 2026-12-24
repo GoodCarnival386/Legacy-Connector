@@ -15,7 +15,7 @@
     "PlayerStepSoundLegacy1192Mixin",
     "EnchantingTableEmptyLegacy1192Mixin",
     "MapExtendingRecipeLegacy1201Mixin", "SmithingMenuSelectedRecipeLegacyMixin",
-    "LivingEnchantmentLevelsLegacy1201Mixin", "EnchantmentLocationLevelLegacy1201Mixin", "PlayerEfficiencyLevelLegacy1201Mixin", "MagicAbsorbArmorLegacy1201Mixin", "MagicAbsorbHookedArmorLegacy1201Mixin", "MenuDistance1201Mixin",
+    "LivingEnchantmentLevelsLegacy1201Mixin", "EnchantmentLocationLevelLegacy1201Mixin", "PlayerEfficiencyLevelLegacy1201Mixin", "MagicAbsorbArmorLegacy1201Mixin", "MagicAbsorbHookedArmorLegacy1201Mixin", "MenuDistance1201Mixin", "PathfindablePlace1201Mixin",
     "ExperienceOrbMendingLegacy1201Mixin", "FlowerPotUsedLegacy1201Mixin", "ThrownPotionColorLegacy1201Mixin", "PotionColorEntitiesLegacy1201Mixin",
     "EffectNbtLegacy1201Mixin", "WalkNodeCacheLegacy1201Mixin", "FlyNodeStartLegacy1201Mixin", "ExperienceOrbMendingInvoker1201",
     "FluidAttributesLegacy1182Mixin",
