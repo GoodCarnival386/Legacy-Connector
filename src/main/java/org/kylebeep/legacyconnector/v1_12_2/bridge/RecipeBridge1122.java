@@ -330,8 +330,14 @@ public final class RecipeBridge1122 {
         return o;
     }
 
+    /** The stack a recipe names, empty when the running mod has no such subtype ({@link ItemBridge1122#missingSubtype}): the recipe is left out. */
+    private static net.minecraft.world.item.ItemStack named(ItemStack stack) {
+        if (stack != null && !stack.isEmpty() && ItemBridge1122.missingSubtype(stack.getItem(), stack.getMetadata())) return net.minecraft.world.item.ItemStack.EMPTY;
+        return Stacks1122.toModern(stack);
+    }
+
     private static JsonElement result(ItemStack output) {
-        net.minecraft.world.item.ItemStack modern = Stacks1122.toModern(output).copy();
+        net.minecraft.world.item.ItemStack modern = named(output).copy();
         if (modern.isEmpty()) throw new IllegalArgumentException("empty result");
         if (modern.getCount() > modern.getMaxStackSize()) modern.setCount(modern.getMaxStackSize());
         return org.kylebeep.legacyconnector.core.pack.RecipeStacks.encode(modern);
@@ -400,7 +406,7 @@ public final class RecipeBridge1122 {
         if (stacks != null) for (ItemStack stack : stacks) {
             if (stack == null || stack.isEmpty()) continue;
             if (stack.getMetadata() != OreDictionary.WILDCARD_VALUE) {
-                var modern = Stacks1122.toModern(stack);
+                var modern = named(stack);
                 if (!modern.isEmpty()) out.add(modern.copyWithCount(1));
                 continue;
             }
@@ -448,7 +454,7 @@ public final class RecipeBridge1122 {
         if (shown != null) return shown;
         if (ing instanceof legacyconnector.v1_12_2.net.minecraftforge.common.crafting.IngredientNBT nbt && nbt.mcc$stack() != null) {
             // an exact stack with NBT (potions, enchanted books...): a data component ingredient, so only that variant matches
-            var modern = Stacks1122.toModern(nbt.mcc$stack());
+            var modern = named(nbt.mcc$stack());
             if (!modern.isEmpty() && !modern.getComponentsPatch().isEmpty()) {
                 try {
                     return org.kylebeep.legacyconnector.core.pack.RecipeStacks.ingredient(modern, StoredEnchantments1122.NAMES);
@@ -465,7 +471,7 @@ public final class RecipeBridge1122 {
                 if (base != null) ids.add(BuiltInRegistries.ITEM.getKey(base).toString());
                 for (var v : variants(stack)) ids.add(v);
             } else {
-                var modern = Stacks1122.toModern(stack);
+                var modern = named(stack);
                 if (!modern.isEmpty()) ids.add(BuiltInRegistries.ITEM.getKey(modern.getItem()).toString());
             }
         }
@@ -498,7 +504,7 @@ public final class RecipeBridge1122 {
         for (ItemStack stack : ing.getMatchingStacks()) {
             if (stack.isEmpty()) continue;
             if (stack.getMetadata() == OreDictionary.WILDCARD_VALUE) return null;
-            var modern = Stacks1122.toModern(stack);
+            var modern = named(stack);
             if (modern.isEmpty()) continue;
             tagged |= stack.hasTagCompound();
             stacks.add(modern.copyWithCount(1));

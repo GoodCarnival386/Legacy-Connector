@@ -93,7 +93,18 @@ class ExtremeRecipesTest {
         ItemStack back = org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.fromModern(new net.minecraft.world.item.ItemStack(items.get(5)));
         assertSame(resource, back.getItem());
         assertEquals(5, back.getMetadata());
-        assertTrue(org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.toModern(new ItemStack(resource, 1, 6)).isEmpty(), "the running mod has no such material: not another one");
+        org.junit.jupiter.api.Assertions.assertNotNull(org.kylebeep.legacyconnector.v1_12_2.bridge.RecipeBridge1122.ingredientOfStack(new ItemStack(resource, 1, 5)));
+        org.junit.jupiter.api.Assertions.assertNull(org.kylebeep.legacyconnector.v1_12_2.bridge.RecipeBridge1122.ingredientOfStack(new ItemStack(resource, 1, 6)),
+                "the running mod has no such material: a recipe asks for no other one");
+        // a stack somebody has does not vanish for it
+        org.kylebeep.legacyconnector.core.data.TestComponents.bindLegacyMeta();
+        var had = org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.fromModern(new net.minecraft.world.item.ItemStack(items.get(5), 3));
+        had.setItemDamage(6);
+        var stored = org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.toModern(had.copy());
+        assertEquals(3, stored.getCount());
+        ItemStack again = org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.fromModern(stored);
+        assertSame(resource, again.getItem());
+        assertEquals(6, again.getMetadata());
     }
 
     @Test
