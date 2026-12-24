@@ -70,6 +70,16 @@ class AirMetadata1710Test {
         assertEquals(0, BlockBridge.legacyMeta(net.minecraft.world.level.block.Blocks.CAVE_AIR.defaultBlockState()));
     }
 
+    /** The changes of a section reach the client in any order: a mark may come before the block beside it. The server keeps 1.7.10's rule. */
+    @Test
+    void theClientTakesAMarkBeforeItsBlock() {
+        var air = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+        var marked = BlockBridge.withMeta(air, 4);
+        assertTrue(org.kylebeep.legacyconnector.v1_7_10.adapter.AirWithMetadata.sentToEmptySection(true, marked));
+        org.junit.jupiter.api.Assertions.assertFalse(org.kylebeep.legacyconnector.v1_7_10.adapter.AirWithMetadata.sentToEmptySection(false, marked));
+        org.junit.jupiter.api.Assertions.assertFalse(org.kylebeep.legacyconnector.v1_7_10.adapter.AirWithMetadata.sentToEmptySection(true, air));
+    }
+
     /** 1.7.10's chunk constructor copied the metadata of blocks alone; a section a generator fills itself keeps all of it. */
     @Test
     void aGeneratorsSectionKeepsItButItsArraysDoNot() {

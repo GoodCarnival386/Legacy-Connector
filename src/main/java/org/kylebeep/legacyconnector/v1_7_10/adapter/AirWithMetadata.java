@@ -48,6 +48,11 @@ public final class AirWithMetadata extends AirBlock {
         return kept == 0 || block == null ? Blocks.AIR.defaultBlockState() : block.defaultBlockState().setValue(METADATA, kept);
     }
 
+    /** Whether a section without a block takes that state all the same: a mark the server sent, whose block may be the next change of the same packet. */
+    public static boolean sentToEmptySection(boolean client, BlockState state) {
+        return client && state.getBlock() instanceof AirWithMetadata;
+    }
+
     /** The metadata of that air, 0 for any other state. */
     public static int metadata(BlockState state) {
         return state.getBlock() instanceof AirWithMetadata ? state.getValue(METADATA) : 0;
