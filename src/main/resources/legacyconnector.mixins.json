@@ -688,7 +688,7 @@
     "LegacyJukeboxStreaming1201Mixin", "LegacyLevelEvents1201Mixin",
     "PanoramaRendererAccessor", "PlayerTabOverlayAccessor",
     "ScreenMenuBackground1201Mixin",
-    "MenuSeparators1201Mixin",
+    "MenuSeparators1201Mixin", "AbstractSelectionListLookLegacy1201Mixin",
     "MenuFooterSeparators1201Mixin",
     "CreateWorldBackground1201Mixin",
     "ButtonToolTip1192Mixin",

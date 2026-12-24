@@ -241,8 +241,9 @@ def write_snapshot(over):
 LOW = os.path.join(ROOT, "tools", "dev", "low-priority-injectors.tsv")
 
 
-def low_priority_problems(low, text, added, hooked):
-    """low: {mixin class: priority}; text: the reasons file; added(mixin) -> the names of its methods; hooked: the names in the forward tables."""
+def low_priority_problems(low, text, added, hooked, unknown=()):
+    """low: {mixin class: priority}; text: the reasons file; added(mixin) -> the names of its methods; hooked: the names in the forward tables;
+    unknown: mixins changed since the last compile, which are not judged."""
     rows, out = {}, []
     for n, line in enumerate(text.splitlines(), 1):
         if not line.strip() or line.startswith("#"):
@@ -255,15 +256,17 @@ def low_priority_problems(low, text, added, hooked):
         else:
             rows[c[0]] = c
     for mixin, priority in sorted(low.items()):
+        if mixin in unknown:
+            continue
         if mixin not in rows:
             out.append("%s has priority %d and hooks inside a method: any mod that overwrites the method is above it. Leave the priority out, or give the reason in "
                        "tools/dev/low-priority-injectors.tsv" % (mixin, priority))
         elif rows[mixin][1] == "hook-point" and (rows[mixin][2] not in added(mixin) or rows[mixin][2] not in hooked):
             out.append("low-priority-injectors.tsv: %s adds no method %s that a forward table names" % (mixin, rows[mixin][2]))
-    return out + ["low-priority-injectors.tsv: %s has no such hook any more: remove the line" % m for m in rows if m not in low]
+    return out + ["low-priority-injectors.tsv: %s has no such hook any more: remove the line" % m for m in rows if m not in low and m not in unknown]
 
 
-def low_priority(hooks):
+def low_priority(hooks, outdated):
     low = {h[4]: h[3] for h in hooks if h[3] < 1000}
     names = {c.rsplit("/", 1)[-1]: c for c in low}
 
@@ -276,7 +279,7 @@ def low_priority(hooks):
         with open(table, encoding="utf-8") as f:
             hooked.update(re.findall(r"[\w$]+", f.read()))
     with open(LOW, encoding="utf-8") as f:
-        return low_priority_problems({c.rsplit("/", 1)[-1]: p for c, p in low.items()}, f.read(), added, hooked)
+        return low_priority_problems({c.rsplit("/", 1)[-1]: p for c, p in low.items()}, f.read(), added, hooked, {c.rsplit("/", 1)[-1] for c in outdated})
 
 
 def main():
@@ -309,7 +312,7 @@ def main():
               % (len(outdated), ", ".join(outdated[:5]), ", ..." if len(outdated) > 5 else ""), file=sys.stderr)
     print("check_layer_priority: %d layer injector(s) into methods a mod overwrites at the same or a higher priority (%d overwritten methods seen)"
           % (len(set(hits)), len(over)), file=sys.stderr)
-    problems = [] if args else low_priority(hooks)
+    problems = [] if args else low_priority(hooks, outdated)
     for p in problems:
         print(p)
     if not args:

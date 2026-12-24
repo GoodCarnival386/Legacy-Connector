@@ -32,6 +32,9 @@ class LowPriorityTest(unittest.TestCase):
         self.assertEqual(len(self.problems("AMixin\thook-point\thelper\n")), 1)  # no mod's mixin is sent there
         self.assertEqual(len(self.problems("AMixin\torder\tinnermost\n", {})), 1)
 
+    def test_not_compiled(self):
+        self.assertEqual(low_priority_problems({}, "AMixin\torder\tinnermost\n", None, set(), {"AMixin"}), [])
+
 
 class ReplacedTest(unittest.TestCase):
     def test_inside_body(self):

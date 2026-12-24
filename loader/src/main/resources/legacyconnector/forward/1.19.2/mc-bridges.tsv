@@ -170,3 +170,5 @@ net/minecraft/client/gui/screens/inventory/AbstractContainerScreen	getTooltipFro
 net/minecraft/client/gui/components/AbstractSelectionList	renderDecorations	(Lcom/mojang/blaze3d/vertex/PoseStack;II)V	renderDecorations	(Lnet/minecraft/client/gui/GuiGraphics;II)V	org/kylebeep/legacyconnector/v1_19_2/migrate/Gui1192.pose@0,1,2	-	-
 # a slot's own initialize(stack) (1.19 to 1.19.2: the server's first contents of a menu; 1.20 calls set(stack) there): asked by AbstractContainerMenuSlotInitialize1192Mixin; not in 1.18.2's Slot, so only for 1.19.2 jars
 net/minecraft/world/inventory/Slot	initialize	(Lnet/minecraft/world/item/ItemStack;)V	-	-	-	mark:org/kylebeep/legacyconnector/v1_19_2/migrate/SlotInitialize1192	-	first
+# a list's own renderBackground(pose), the first thing its render called: asked by AbstractSelectionListLookLegacy1201Mixin before the list's background
+net/minecraft/client/gui/components/AbstractSelectionList	renderBackground	(Lcom/mojang/blaze3d/vertex/PoseStack;)V	-	-	-	mark:org/kylebeep/legacyconnector/v1_19_2/migrate/LegacyListBackground1192	-
