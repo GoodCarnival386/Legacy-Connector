@@ -32,9 +32,12 @@ public abstract class LevelRendererSecondViewMixin {
         else org.kylebeep.legacyconnector.client.NestedLevelRender.beforeSections(camera, ((LevelRenderer) (Object) this).cullingFrustum);
     }
 
-    /** The depth legacy RenderWorldLastEvent handlers are drawn against ({@link org.kylebeep.legacyconnector.client.WorldLastDepth}). */
+    /**
+     * The depth legacy RenderWorldLastEvent handlers are drawn against ({@link org.kylebeep.legacyconnector.client.WorldLastDepth}). After the call: Iris
+     * draws the solid hand before it.
+     */
     @Inject(method = "renderLevel", at = @At(value = "INVOKE_STRING", target = "Lnet/minecraft/util/profiling/ProfilerFiller;popPush(Ljava/lang/String;)V",
-            args = "ldc=translucent"), require = 0)
+            args = "ldc=translucent", shift = At.Shift.AFTER), require = 0)
     private void legacyconnector$depthBeforeTranslucent(CallbackInfo ci) {
         org.kylebeep.legacyconnector.client.WorldLastDepth.beforeTranslucent();
     }
