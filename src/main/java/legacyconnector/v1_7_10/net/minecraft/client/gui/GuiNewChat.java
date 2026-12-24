@@ -20,64 +20,36 @@ public class GuiNewChat extends Gui {
     @Deprecated
     public java.util.List<ChatLine> chatLines;
 
-    private static final java.util.List<ChatLine> MCC_LINES = new org.kylebeep.legacyconnector.core.client.ChatLineList<>(() -> {
-        var gui = net.minecraft.client.Minecraft.getInstance().gui;
-        return gui == null ? new java.util.ArrayList<net.minecraft.client.GuiMessage>() : gui.getChat().allMessages;
-    }, m -> new ChatLine(m.addedTime(), IChatComponent.mcc$fromModern(m.content()), 0),
-            l -> new net.minecraft.client.GuiMessage(l.getUpdatedCounter(), mcc$text(l), null, net.minecraft.client.GuiMessageTag.system()),
-            () -> net.minecraft.client.Minecraft.getInstance().gui.getChat().refreshTrimmedMessages());
-
     public static java.util.List<ChatLine> mcc$get$chatLines(GuiNewChat chat) {
-        return MCC_LINES;
+        return new java.util.AbstractList<>() {
+            private java.util.List<net.minecraft.client.GuiMessage> messages() {
+                var gui = net.minecraft.client.Minecraft.getInstance().gui;
+                return gui == null ? java.util.List.of() : gui.getChat().allMessages;
+            }
+
+            @Override
+            public ChatLine get(int i) {
+                var message = messages().get(i);
+                return new ChatLine(message.addedTime(), IChatComponent.mcc$fromModern(message.content()), 0);
+            }
+
+            @Override
+            public int size() {
+                return messages().size();
+            }
+
+            @Override
+            public ChatLine remove(int i) {
+                ChatLine line = get(i);
+                messages().remove(i);
+                net.minecraft.client.Minecraft.getInstance().gui.getChat().refreshTrimmedMessages();
+                return line;
+            }
+        };
     }
 
     public static void mcc$set$chatLines(GuiNewChat chat, java.util.List<ChatLine> lines) {
         // the modern chat keeps its own list
-    }
-
-    /**
-     * Phantom: 1.7.10's second list, the lines as they are wrapped to the window's width, newest first: a live view of the modern chat's. Taking one out
-     * or putting one in holds until the chat is wrapped again. A text changed inside its line is not seen by the modern chat.
-     */
-    @Deprecated
-    public java.util.List<ChatLine> field_146253_i;
-
-    private static final java.util.List<ChatLine> MCC_DRAWN = new org.kylebeep.legacyconnector.core.client.ChatLineList<>(() -> {
-        var gui = net.minecraft.client.Minecraft.getInstance().gui;
-        return gui == null ? new java.util.ArrayList<net.minecraft.client.GuiMessage.Line>() : gui.getChat().trimmedMessages;
-    }, l -> {
-        var text = Component.empty();
-        org.kylebeep.legacyconnector.core.client.ChatPieces.of(l.content()).forEach(text::append);
-        return new ChatLine(l.addedTime(), IChatComponent.mcc$fromModern(text), 0);
-    }, l -> new net.minecraft.client.GuiMessage.Line(l.getUpdatedCounter(), mcc$text(l).getVisualOrderText(), null, true), () -> {});
-
-    public static java.util.List<ChatLine> mcc$get$field_146253_i(GuiNewChat chat) {
-        return MCC_DRAWN;
-    }
-
-    public static void mcc$set$field_146253_i(GuiNewChat chat, java.util.List<ChatLine> lines) {
-        // the modern chat keeps its own list
-    }
-
-    private static Component mcc$text(ChatLine line) {
-        return line.getChatComponent() == null ? Component.empty() : mcc$line(line.getChatComponent());
-    }
-
-    /** Phantom: the history the arrow keys walk through, see {@link #getSentMessages}. */
-    @Deprecated
-    public java.util.List sentMessages;
-
-    public static java.util.List mcc$get$sentMessages(GuiNewChat chat) {
-        return chat.getSentMessages();
-    }
-
-    /** A chat replacement hands the old window's history to its own: the lines become the modern chat's history. */
-    public static void mcc$set$sentMessages(GuiNewChat chat, java.util.List messages) {
-        java.util.List now = chat.getSentMessages();
-        if (messages == null || messages == now) return;
-        java.util.List copy = new java.util.ArrayList(messages);
-        now.clear();
-        now.addAll(copy);
     }
 
     /**
