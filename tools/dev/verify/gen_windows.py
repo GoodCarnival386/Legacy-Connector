@@ -43,7 +43,7 @@ def on_server(body):
 
 def state(lane):
     items = ("var n=0,q=P().serverLevel().getAllEntities().iterator();while(q.hasNext()){var e=q.next();"
-             "if(String(e.getClass().getSimpleName())=='ItemEntity')n++;}return side(P())+' lying='+n;")
+             "if(String(e.getClass().getSimpleName())=='ItemEntity'&&e.distanceTo(P())<16)n++;}return side(P())+' lying='+n;")
     return ("(function(){%s%s%s%svar a=side(mc.player),b=String(%s);return b.indexOf(a+' ')==0?'STATE same '+b:'STATE client '+a+' server '+b;})()"
             % (HEAD, LANES[lane], COMMON, SIDE, on_server(items)))
 
@@ -137,13 +137,13 @@ def windows(lane, mods, station, station_kind):
     out += crafting(lane, "ContainerWorkbench", "46/46", False)
     out += [clicks(lane, [("mine:oak_planks", 0, 0), (5, 0, 0)]), sees(lane, "ContainerWorkbench", "46/46", r"0:\w+*\d+,5:oak_planks*2", "-", "stick*4"),
             "shot windows%s-crafting" % lane, "close", inventory(lane, "oak_planks*2,stick*4"), "cmd /clear @s"]
-    out += ["# a trader: an emerald for two apples", "cmd /setblock 0 149 2 minecraft:air",
+    out += ["# a trader: an emerald for two apples (the one summoned here, not one of a village nearby)", "cmd /setblock 0 149 2 minecraft:air",
             'cmd /summon minecraft:villager 0.5 149 2.5 {NoAI:1b,Silent:1b,VillagerData:{profession:"minecraft:farmer",level:1,type:"minecraft:plains"},'
             'Offers:{Recipes:[{buy:{id:"minecraft:emerald",count:1},sell:{id:"minecraft:apple",count:2},maxUses:99}]}}',
             "cmd /give @s minecraft:emerald 3",
             "expect ^TRADER open$ :: " + on_server(
                 "var p=server.getPlayerList().getPlayers().get(0),l=p.serverLevel(),q=l.getAllEntities().iterator();while(q.hasNext()){var v=q.next();"
-                "if(String(v.getClass().getSimpleName())=='Villager'){v.setTradingPlayer(p);v.openTradingScreen(p,v.getDisplayName(),1);return 'TRADER open';}}return 'no villager';"),
+                "if(String(v.getClass().getSimpleName())=='Villager'&&v.distanceTo(p)<4){v.setTradingPlayer(p);v.openTradingScreen(p,v.getDisplayName(),1);return 'TRADER open';}}return 'no villager';"),
             sees(lane, "ContainerMerchant", "39/39", "", "-", "emerald*3"),
             clicks(lane, [("mine:emerald", 0, 0)]), clicks(lane, [(0, 0, 0)]),
             sees(lane, "ContainerMerchant", "39/39", "0:emerald*3,2:apple*2", "-", ""),
