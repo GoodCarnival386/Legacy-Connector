@@ -99,7 +99,7 @@ class GameMobKeys1122Test {
     }
 
     private static Level level() throws ReflectiveOperationException {
-        return BlocksLevel.of(Map.of());
+        return BlocksLevel.of(Map.of()).withWorldData();
     }
 
     private static NBTTagCompound written(legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase mob) {

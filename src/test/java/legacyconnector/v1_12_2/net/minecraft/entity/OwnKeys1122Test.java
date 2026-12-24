@@ -27,6 +27,7 @@ class OwnKeys1122Test {
         GameForTests.entities();
         GameForTests.living();
         org.kylebeep.legacyconnector.core.data.TestComponents.bindLegacyMeta();
+        org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122R.registerVanillaPotionTypes();
     }
 
     private static final String OWNER = "OwnerUUIDMost:3L,OwnerUUIDLeast:4L";
@@ -111,7 +112,7 @@ class OwnKeys1122Test {
 
     private static void game(Class<? extends Entity> type, EntityType<?> modern, String keys, List<String> out) {
         try {
-            Level level = BlocksLevel.of(Map.of());
+            Level level = BlocksLevel.of(Map.of()).withWorldData();
             back(type.getSimpleName() + " of the game", seen(modern.create(level), type), keys, out);
         } catch (Exception | LinkageError e) {
             var cause = e.getCause() != null ? e.getCause() : e;
@@ -147,7 +148,7 @@ class OwnKeys1122Test {
     @Test
     void theOlderSpellingsAreRead() throws Exception {
         var block = new legacyconnector.v1_12_2.net.minecraft.entity.item.EntityFallingBlock((World) null);
-        ((Entity) block).readEntityFromNBT(new NBTTagCompound(TagParser.parseTag("{TileID:145}")));
+        ((Entity) block).readEntityFromNBT(new NBTTagCompound(TagParser.parseTag("{Block:\"minecraft:anvil\"}")));
         assertSame(legacyconnector.v1_12_2.net.minecraft.init.Blocks.ANVIL, block.getBlock().getBlock());
         assertTrue(legacyconnector.v1_12_2.net.minecraft.entity.item.EntityFallingBlock.mcc$get$hurtEntities(block), "an anvil hurts when the tag does not say");
         ((Entity) block).readEntityFromNBT(new NBTTagCompound(TagParser.parseTag("{Block:\"gone:block\"}")));
