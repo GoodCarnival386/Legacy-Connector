@@ -167,10 +167,22 @@ class ClientMemberRows1165Test implements Opcodes {
         String animated = start + "L" + particle + "SpriteSet;F)V", ash = start + "FFFDDDFL" + particle + "SpriteSet;FI";
         assertEquals(List.of("Particles1165.gravity", "SimpleAnimatedParticle.<init>"), superCall("1.16.5", particle + "SimpleAnimatedParticle", animated));
         assertEquals(List.of("Particles1165.gravity", "BaseAshSmokeParticle.<init>"), superCall("1.16.5", particle + "BaseAshSmokeParticle", ash + "DZ)V"));
+        // 1.14.4 and 1.15.2 gave it a Level (their smoke particle is another class)
+        for (String version : new String[] {"1.14.4", "1.15.2"})
+            assertEquals(List.of("Client1152.clientLevel", "Particles1165.gravity", "SimpleAnimatedParticle.<init>"),
+                    superCall(version, particle + "SimpleAnimatedParticle", animated.replace("client/multiplayer/ClientLevel", "world/level/Level")), version);
         assertEquals(List.of("SimpleAnimatedParticle.<init>"), superCall("1.17.1", particle + "SimpleAnimatedParticle", animated));
         assertEquals(List.of("BaseAshSmokeParticle.<init>"), superCall("1.17.1", particle + "BaseAshSmokeParticle", ash + "FZ)V"));
         assertEquals(List.of("org/kylebeep/legacyconnector/v1_16_5/client/Particles1165.setBaseAirFriction(L" + particle + "SimpleAnimatedParticle;F)V"),
                 migrated("1.16.5", particle + "SimpleAnimatedParticle", "setBaseAirFriction", "(F)V"));
+    }
+
+    /** Forge up to 36 asked the material whether a place is empty. */
+    @Test
+    void anEmptyPlaceIsAskedByMaterial() throws Exception {
+        for (String version : new String[] {"1.14.4", "1.15.2", "1.16.5"})
+            assertEquals(List.of("org/kylebeep/legacyconnector/v1_16_5/migrate/Misc1165.isEmptyBlock(Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;)Z"),
+                    migrated(version, "net/minecraft/world/level/Level", "isEmptyBlock", "(Lnet/minecraft/core/BlockPos;)Z"), version);
     }
 
     @Test

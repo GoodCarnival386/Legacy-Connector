@@ -30,6 +30,11 @@ public interface BlockStateMaterialAccess1192 {
     @Accessor("instrument")
     void legacyconnector$setInstrument(NoteBlockInstrument value);
 
+    /** For the air blocks of 1.13.2 to 1.15.2 mods ({@code BlockAnswers1182}). */
+    @Mutable
+    @Accessor("isAir")
+    void legacyconnector$setAir(boolean value);
+
     @Accessor("legacySolid")
     void legacyconnector$setLegacySolid(boolean value);
 

@@ -13,6 +13,7 @@ public final class EffectParticles1201Client {
         modBus.addListener((RegisterParticleProvidersEvent e) -> {
             e.registerSpriteSet(EffectParticles1201.entityEffect(), LegacySpellParticle.MobProvider::new);
             e.registerSpriteSet(EffectParticles1201.ambientEntityEffect(), LegacySpellParticle.AmbientMobProvider::new);
+            e.registerSpriteSet(EffectParticles1201.ambientEntityEffect1165(), LegacySpellParticle.AmbientMobProvider1165::new);
         });
     }
 }

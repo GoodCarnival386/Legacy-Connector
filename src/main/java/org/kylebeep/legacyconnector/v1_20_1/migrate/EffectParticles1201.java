@@ -22,7 +22,7 @@ public final class EffectParticles1201 {
 
     /** Made when first asked, before the registry event: a mod reads the constants while it constructs. */
     private static final class Types {
-        static final SimpleParticleType ENTITY = named("entity_effect"), AMBIENT = named("ambient_entity_effect");
+        static final SimpleParticleType ENTITY = named("entity_effect"), AMBIENT = named("ambient_entity_effect"), AMBIENT_1165 = named("ambient_entity_effect_1165");
 
         /** Not exempt from the particle limit, as in every version up to 1.20.1. Named at once: mods read a particle type's name while they construct. */
         private static SimpleParticleType named(String path) {
@@ -43,6 +43,7 @@ public final class EffectParticles1201 {
         modBus.addListener((RegisterEvent e) -> e.register(Registries.PARTICLE_TYPE, helper -> {
             helper.register(id("entity_effect"), Types.ENTITY);
             helper.register(id("ambient_entity_effect"), Types.AMBIENT);
+            helper.register(id("ambient_entity_effect_1165"), Types.AMBIENT_1165);
         }));
     }
 
@@ -54,6 +55,11 @@ public final class EffectParticles1201 {
     /** {@code ParticleTypes.AMBIENT_ENTITY_EFFECT}. */
     public static SimpleParticleType ambientEntityEffect() {
         return registered ? Types.AMBIENT : ParticleTypes.WITCH;
+    }
+
+    /** The one mods up to 1.16.5 read, when the swirl did not fade in: a type of its own, as a particle does not say whose it is. */
+    public static SimpleParticleType ambientEntityEffect1165() {
+        return registered ? Types.AMBIENT_1165 : ParticleTypes.WITCH;
     }
 
     /**

@@ -60,7 +60,8 @@ public final class Materials1192 {
 
     /** What 1.20 moved from the material into the properties, as Mojang converted its own blocks. */
     static BlockBehaviour.Properties apply(BlockBehaviour.Properties p, LegacyMaterial1192 m) {
-        if (m == LegacyMaterial1192.AIR || m == LegacyMaterial1192.STRUCTURAL_AIR) p.air();
+        // not p.air() for the material air: up to 1.19.2 only Properties.air() (to 1.15.2 the class AirBlock) made a state air. A light block of that material
+        // is a block to the chunk; taken for air it was not placed in a section with nothing else in it.
         if (m.isLiquid()) p.liquid();
         if (m.isReplaceable()) p.replaceable();
         if (m.isFlammable()) p.ignitedByLava();
@@ -94,11 +95,23 @@ public final class Materials1192 {
         if (m == null) m = GUESSED.computeIfAbsent((Block) source, Materials1192::classify);
         BlockBehaviour.Properties p = org.kylebeep.legacyconnector.v1_20_1.migrate.MiscCompat.copyProperties(source).emissiveRendering((state, level, pos) -> false);
         conductor(p, m);
+        sound(p, m, source);
         BY_PROPERTIES.put(p, m);
         return p;
     }
 
-    /** {@link #copy} of 1.16.5 to 1.18.2, where the block and not its properties said how far a plant stands off the middle. */
+    /**
+     * The note block sound of a copy: {@code NoteBlockInstrument.byState} up to 1.19.2 gave the iron, gold, bone and other single blocks theirs, and any other
+     * block, also one made from their properties, the sound of its material. 1.21.1's copy takes the block's own. The guitar went by the wool tag, which is not
+     * known yet: a copy of wool keeps it.
+     */
+    private static void sound(BlockBehaviour.Properties p, LegacyMaterial1192 m, BlockBehaviour source) {
+        if (((Block) source).defaultBlockState().instrument() == NoteBlockInstrument.GUITAR) return;
+        NoteBlockInstrument of = instrument(m);
+        p.instrument(of != null ? of : NoteBlockInstrument.HARP);
+    }
+
+    /** {@link #copy} of 1.16.5 to 1.18.2, where the block and not its properties said how far a plant stands off the middle ({@code BlockAnswers1182}). */
     public static BlockBehaviour.Properties copyInPlace(BlockBehaviour source) {
         return copy(source).offsetType(BlockBehaviour.OffsetType.NONE);
     }
@@ -108,7 +121,9 @@ public final class Materials1192 {
      * and no offset, as {@link #copyInPlace}.
      */
     public static BlockBehaviour.Properties copied(BlockBehaviour.Properties p, BlockBehaviour source) {
-        BY_PROPERTIES.put(p, material(source));
+        LegacyMaterial1192 m = material(source);
+        sound(p, m, source);
+        BY_PROPERTIES.put(p, m);
         return p.offsetType(BlockBehaviour.OffsetType.NONE);
     }
 
@@ -204,6 +219,24 @@ public final class Materials1192 {
     public static LegacyMaterial1192 given(BlockBehaviour.BlockStateBase state) {
         LegacyMaterial1192 set = SET_ON_STATE.isEmpty() ? null : SET_ON_STATE.get(state);
         return set != null ? set : BY_PROPERTIES.get(state.getBlock().properties());
+    }
+
+    /**
+     * Whether a fluid may not flow into the state for its material: {@code FlowingFluid.canHoldFluid} of 1.14.4 to 1.19.2 refused these four before it asked
+     * whether the material stops movement. 1.21.1 names the game's own portals and the structure void instead, so water washed a mod's portal away.
+     */
+    public static boolean refusesFluid(BlockBehaviour.BlockStateBase state) {
+        LegacyMaterial1192 m = given(state);
+        return m == LegacyMaterial1192.PORTAL || m == LegacyMaterial1192.STRUCTURAL_AIR || m == LegacyMaterial1192.WATER_PLANT || m == LegacyMaterial1192.REPLACEABLE_WATER_PLANT;
+    }
+
+    /**
+     * Whether a village's iron golem may not stand on the state for its material: up to 1.19.2 it had to be solid blocking (not glass, ice, a cactus, ...).
+     * 1.21.1 names the game's own such blocks and asks whether the state is solid.
+     */
+    public static boolean refusesGolem(BlockBehaviour.BlockStateBase state) {
+        LegacyMaterial1192 m = given(state);
+        return m != null && !m.isSolidBlocking();
     }
 
     /**

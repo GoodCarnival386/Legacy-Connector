@@ -117,4 +117,60 @@ class Goals1171Test {
         assertFalse(Goals1171.askedEveryTick(new Plain()));
         assertTrue(Goals1171.everyTick(new Old()));
     }
+
+    /** A goal of the game with a smaller number takes the free flag, as when all were asked together; else the mod's goal ran for one tick. */
+    @Test
+    void aGoalOfTheGameWithASmallerNumberComesFirst() {
+        Plain first = new Plain(Goal.Flag.MOVE);
+        Old old = new Old(Goal.Flag.MOVE);
+        var goals = ask(new WrappedGoal(0, first), old); // a goal class of the game that hands every question on
+        assertTrue(goals.get(0).isRunning());
+        assertFalse(goals.get(1).isRunning());
+        assertEquals(0, old.asked);
+        first.use = false;
+        first.goOn = false;
+        goals.get(0).stop();
+        between(goals);
+        assertTrue(goals.get(1).isRunning(), "it does not want the flag now");
+    }
+
+    /** A selector class of a mod with its own tick (own locks, own disabled flags) is left to that tick. */
+    @Test
+    void aModsOwnSelectorTicksItself() {
+        class Own extends net.minecraft.world.entity.ai.goal.GoalSelector {
+            int ticks;
+            boolean lureAsked, lureGoesOn, plainWaits;
+
+            Own() {
+                super(() -> net.minecraft.util.profiling.InactiveProfiler.INSTANCE);
+            }
+
+            @Override
+            public void tick() {
+                ticks++;
+                try {
+                    Lure lure = (Lure) Allocated.of(Lure.class);
+                    lureAsked = Goals1171.mayAsk(lure, true);
+                    lureGoesOn = Goals1171.goesOnUnasked(lure);
+                } catch (ReflectiveOperationException e) {
+                    throw new AssertionError(e);
+                }
+                plainWaits = Goals1171.waits(new Plain());
+            }
+        }
+        class Adds extends net.minecraft.world.entity.ai.goal.GoalSelector {
+            Adds() {
+                super(() -> net.minecraft.util.profiling.InactiveProfiler.INSTANCE);
+            }
+        }
+        assertTrue(Goals1171.declaresTick(Own.class));
+        assertFalse(Goals1171.declaresTick(Adds.class));
+        assertFalse(Goals1171.ticksItself(new Own()), "not a class of a translated mod");
+        Own own = new Own();
+        Goals1171.tickOwn(own, true);
+        assertTrue(own.ticks == 1 && !own.lureAsked && own.lureGoesOn && own.plainWaits);
+        Goals1171.tickOwn(own, false);
+        assertTrue(own.ticks == 2 && !own.lureAsked && !own.lureGoesOn && !own.plainWaits);
+        assertTrue(Goals1171.mayAsk(new Old(), true), "outside such a tick nothing changes");
+    }
 }

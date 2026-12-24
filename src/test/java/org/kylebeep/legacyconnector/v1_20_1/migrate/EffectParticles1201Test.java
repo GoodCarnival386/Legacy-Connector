@@ -24,6 +24,8 @@ class EffectParticles1201Test {
         SimpleParticleType effect = EffectParticles1201.entityEffect(), ambient = EffectParticles1201.ambientEntityEffect();
         assertSame(effect, EffectParticles1201.entityEffect(), "every read answers the same instance");
         assertNotSame(effect, ambient);
+        assertNotSame(ambient, EffectParticles1201.ambientEntityEffect1165());
+        assertEquals("legacyconnector:ambient_entity_effect_1165", RegistryNames1182.getRegistryName(EffectParticles1201.ambientEntityEffect1165()).toString());
         assertEquals("legacyconnector:entity_effect", RegistryNames1182.getRegistryName(effect).toString());
         assertEquals("legacyconnector:ambient_entity_effect", RegistryNames1182.getRegistryName(ambient).toString());
         assertFalse(effect.getOverrideLimiter() || ambient.getOverrideLimiter());
@@ -32,7 +34,7 @@ class EffectParticles1201Test {
     /** Each has the sprites of the game's own effect. */
     @Test
     void theSprites() throws Exception {
-        for (String name : new String[] {"entity_effect", "ambient_entity_effect"}) {
+        for (String name : new String[] {"entity_effect", "ambient_entity_effect", "ambient_entity_effect_1165"}) {
             try (var in = getClass().getResourceAsStream("/assets/legacyconnector/particles/" + name + ".json")) {
                 var textures = com.google.gson.JsonParser.parseString(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject().getAsJsonArray("textures");
                 assertEquals(8, textures.size(), name);

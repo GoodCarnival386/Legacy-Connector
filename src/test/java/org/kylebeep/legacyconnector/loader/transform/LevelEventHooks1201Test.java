@@ -263,6 +263,50 @@ public class LevelEventHooks1201Test implements Opcodes {
         }
     }
 
+    /** Mixin reads {@code owner.name(desc)} as well, and for NEW the {@code class} (or {@code target}) among the {@code args}. */
+    @Test
+    void theOtherSpellingsOfATarget() throws Exception {
+        String desc = "(" + LEVEL + "I" + POS + "I)V", packet = "(I" + POS + "I)V";
+        assertEquals(List.of(1010, 0), run(SERVER, atCall(REDIRECT, "net/minecraft/world/level/Level.levelEvent(I" + POS + "I)V", desc, "tick", true), 1, 1, null, 1011, null, 0));
+        assertEquals(List.of(1011, 0), run(SERVER, atCall(REDIRECT, "net/minecraft/world/level/Level.destroyBlockProgress(I" + POS + "I)V", desc, "tick", true), 1, 0, null, 1011, null, 0));
+        assertEquals(List.of(1010, 0), run(SERVER, atCall(REDIRECT, PACKET + ".<init>(I" + POS + "IZ)V", packet, "tick", true), 1, 1, 1011, null, 0));
+        for (String arg : new String[] {"class=" + PACKET, "class=" + PACKET.replace('/', '.'), "target=(I" + POS + "IZ)L" + PACKET + ";"})
+            assertEquals(List.of(1010, 0), run(SERVER, at(atCall(REDIRECT, "", packet, "tick", true), "value", "NEW", "args", new ArrayList<Object>(List.of(arg))), 1, 1, 1011, null, 0), arg);
+        assertEquals(List.of(1011, 0), run(SERVER, at(atCall(REDIRECT, "", packet, "tick", true), "value", "NEW", "args", new ArrayList<Object>(List.of("class=mod/Crack"))), 1, 0, 1011, null, 0));
+    }
+
+    private static MethodNode at(MethodNode m, Object... values) {
+        Object at = m.visibleAnnotations.get(0).values.getLast();
+        ((AnnotationNode) (at instanceof List<?> l ? l.get(0) : at)).values = new ArrayList<>(List.of(values));
+        return m;
+    }
+
+    /** An expression names its calls in {@code @Definition}s; a handler of the event's shape whose call nothing names is reported. */
+    @Test
+    void theCallOfAnExpression() throws Exception {
+        String desc = "(" + LEVEL + "I" + POS + "I" + OPERATION + ")V";
+        for (String call : new String[] {EVENT, CRACK, null}) {
+            MethodNode m = at(atCall(WRAP_OPERATION, "", desc, "tick", true), "value", "MIXINEXTRAS:EXPRESSION");
+            if (call != null) {
+                AnnotationNode definition = new AnnotationNode("Lcom/llamalad7/mixinextras/expression/Definition;");
+                definition.values = new ArrayList<>(List.of("id", "call", "method", new ArrayList<Object>(List.of(call))));
+                m.visibleAnnotations.add(definition);
+            }
+            boolean event = EVENT.equals(call);
+            assertEquals(List.of(event ? 1010 : 1011, 0), run(SERVER, m, 1, event ? 1 : 0, null, 1011, null, 0, null));
+            assertEquals(CRACK.equals(call) ? 0 : 1, NOTES.size(), String.valueOf(call));
+        }
+    }
+
+    /** The arguments a {@code @ModifyArg} gives an event call are not translated: said, not silent. */
+    @Test
+    void aChangedArgumentOfAnEventCallIsReported() throws Exception {
+        for (String call : new String[] {EVENT, CRACK}) {
+            assertEquals(List.of(1011), run(SERVER, atCall("Lorg/spongepowered/asm/mixin/injection/ModifyArg;", call, "(I)V", "tick", false), 1, 0, 1011));
+            assertEquals(call.equals(EVENT) ? 1 : 0, NOTES.size(), call);
+        }
+    }
+
     /** The event made in a lambda or another method of the mixin. */
     @Test
     void aHandlerThatSendsThroughAnotherMethod() throws Exception {

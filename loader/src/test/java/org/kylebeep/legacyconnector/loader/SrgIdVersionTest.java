@@ -243,6 +243,18 @@ class SrgIdVersionTest {
         }
     }
 
+    /** Forge 47 also rules out the version a left-over "1.19.2" chose: with one id it lacks, or none; not for a jar of 1.19.4, which no version here is. */
+    @Test
+    void aForgeBoundRulesTheChosenVersionOut() throws IOException {
+        String[] many = java.util.stream.Stream.concat(context.stream(), java.util.stream.Stream.of(only1201)).toArray(String[]::new), same = context.toArray(String[]::new);
+        assertEquals(LegacyVersion.V1_20_1, better(jar("one.jar", null, many), LegacyVersion.V1_19_2, "1.19.2", 47));
+        assertEquals(LegacyVersion.V1_20_1, better(jar("mymod-1.20.1.jar", null, same), LegacyVersion.V1_19_2, "1.19.2", 47));
+        assertEquals(LegacyVersion.V1_20_1, better(jar("mymod.jar", null, same), LegacyVersion.V1_19_2, "1.19.2", 47));
+        assertNull(better(jar("one.jar", null, many), LegacyVersion.V1_19_2, "1.19.2", 43), "one id does not outweigh the version it names");
+        assertNull(better(jar("mymod.jar", null, same), LegacyVersion.V1_19_2, "1.19.2", 43));
+        assertNull(better(jar("mymod.jar", null, same), LegacyVersion.V1_19_2, "[1.19.4]", 45));
+    }
+
     /** Ids of 1.20.1 answer for a jar whose metadata alone says nothing or another version. */
     @Test
     void aJarOf1201WithLeftOverMetadataIsTaken() throws IOException {

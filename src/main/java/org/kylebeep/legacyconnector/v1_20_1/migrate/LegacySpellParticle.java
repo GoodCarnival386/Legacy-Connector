@@ -57,4 +57,18 @@ public class LegacySpellParticle extends SpellParticle {
             return colored(level, x, y, z, xSpeed, ySpeed, zSpeed, sprite, 0.15F);
         }
     }
+
+    /** {@code AmbientMobProvider} of 1.14.4 to 1.16.5, whose particle did not fade: it stays at alpha 0.15. */
+    public static class AmbientMobProvider1165 extends AmbientMobProvider {
+        public AmbientMobProvider1165(SpriteSet sprites) {
+            super(sprites);
+        }
+
+        @Override
+        public Particle createParticle(SimpleParticleType type, ClientLevel level, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
+            Particle particle = super.createParticle(type, level, x, y, z, xSpeed, ySpeed, zSpeed);
+            ((LegacySpellParticle) particle).setAlpha(0.15F); // in 1.21.1 also what the tick fades towards
+            return particle;
+        }
+    }
 }
