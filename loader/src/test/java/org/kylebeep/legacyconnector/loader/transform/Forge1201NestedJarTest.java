@@ -239,4 +239,24 @@ class Forge1201NestedJarTest {
         }
         return bytes.toByteArray();
     }
+
+    /** NeoForge fails on a config registered twice ("Decoration with key 'fabric-modId' already exists"); a mod's own table can list it twice. */
+    @Test
+    void aMixinConfigListedTwiceIsKeptOnce() {
+        String toml = "modLoader=\"javafml\"\n[[mixins]]\n\tconfig = \"a.mixins.json\"\n[[mixins]]\n\tconfig = \"a.mixins.json\"\n[[mixins]]\nconfig='b.mixins.json'\n\n[[mods]]\nmodId=\"a\"\n";
+        assertEquals("modLoader=\"javafml\"\n[[mixins]]\n\tconfig = \"a.mixins.json\"\n[[mixins]]\nconfig='b.mixins.json'\n\n[[mods]]\nmodId=\"a\"\n",
+                Forge1201Transformer.withoutRepeatedMixins(toml));
+    }
+
+    /** FML loads what {@code META-INF/jarjar/metadata.json} lists, in whatever folder it lies. */
+    @Test
+    void aListedJarInFabricsFolderIsLoadedToo(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws Exception {
+        byte[] list = "{\"jars\":[{\"path\":\"META-INF/jars/listed.jar\"}]}".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        var file = java.nio.file.Files.write(dir.resolve("native.jar"), jarOf(java.util.Map.of("META-INF/jarjar/metadata.json", list, "META-INF/neoforge.mods.toml", new byte[0])));
+        try (var zip = new java.util.zip.ZipFile(file.toFile())) {
+            assertTrue(NativeClasses1201.nestedJar(zip, "META-INF/jars/listed.jar"));
+            org.junit.jupiter.api.Assertions.assertFalse(NativeClasses1201.nestedJar(zip, "META-INF/jars/other.jar"));
+            assertTrue(NativeClasses1201.nestedJar(zip, "META-INF/jarjar/any.jar"));
+        }
+    }
 }

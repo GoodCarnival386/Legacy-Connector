@@ -455,6 +455,9 @@ net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	getMaterial	
 net/minecraft/world/level/block/state/BlockBehaviour$Properties	$get$material	()Lorg/kylebeep/legacyconnector/v1_19_2/migrate/LegacyMaterial1192;	Materials1192	propertiesMaterial
 net/minecraft/world/level/block/state/BlockBehaviour$Properties	$set$material	(Lorg/kylebeep/legacyconnector/v1_19_2/migrate/LegacyMaterial1192;)V	Materials1192	setPropertiesMaterial
 net/minecraft/world/level/block/state/BlockBehaviour	$get$material	()Lorg/kylebeep/legacyconnector/v1_19_2/migrate/LegacyMaterial1192;	Materials1192	material
+# writes of the material of a block or a state (scripting mods change the blocks of other mods this way)
+net/minecraft/world/level/block/state/BlockBehaviour	$set$material	(Lorg/kylebeep/legacyconnector/v1_19_2/migrate/LegacyMaterial1192;)V	Materials1192	setMaterial
+net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	$set$material	(Lorg/kylebeep/legacyconnector/v1_19_2/migrate/LegacyMaterial1192;)V	Materials1192	setStateMaterial
 net/minecraft/world/item/DyeColor	getMaterialColor	()Lnet/minecraft/world/level/material/MapColor;	=	getMapColor
 net/minecraft/world/level/block/state/BlockBehaviour	defaultMaterialColor	()Lnet/minecraft/world/level/material/MapColor;	=	defaultMapColor
 # creative tabs: CreativeModeTab -> LegacyCreativeModeTab1192 (mc-classes.tsv); items keep their tab through Tabs1192 (ItemTab1192Mixin)
@@ -2136,13 +2139,24 @@ net/minecraft/world/entity/player/Player	openTextEdit	(Lnet/minecraft/world/leve
 # members 1.19.2 still had, whose rows stood in an older stage only (tools/dev/audit_stage_rows.py)
 net/minecraft/server/level/ServerPlayer	doCheckFallDamage	(DZ)V	org/kylebeep/legacyconnector/v1_15_2/migrate/Wrappers1152	doCheckFallDamage	(Lnet/minecraft/server/level/ServerPlayer;DZ)V
 net/minecraft/data/recipes/SingleItemRecipeBuilder	stonecutting	(Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/world/level/ItemLike;I)Lnet/minecraft/data/recipes/SingleItemRecipeBuilder;	org/kylebeep/legacyconnector/v1_19_2/migrate/LinkGaps1192	stonecutting	-
+# the effect packet clamped long durations to 32767 ticks and named that value (1.19.4 dropped the limit)
+net/minecraft/network/protocol/game/ClientboundUpdateMobEffectPacket	isSuperLongDuration	()Z	org/kylebeep/legacyconnector/v1_20_1/migrate/PacketCompat1201	superLongDuration	(Lnet/minecraft/network/protocol/game/ClientboundUpdateMobEffectPacket;)Z
+# the create world screen's data pack choice (CreateWorldPacks1192)
+net/minecraft/client/gui/screens/worldselection/CreateWorldScreen	getDataPackSelectionSettings	()Lcom/mojang/datafixers/util/Pair;	org/kylebeep/legacyconnector/v1_19_2/client/CreateWorldPacks1192	packSettings	(Lnet/minecraft/client/gui/screens/worldselection/CreateWorldScreen;)Lcom/mojang/datafixers/util/Pair;
+net/minecraft/client/gui/screens/worldselection/CreateWorldScreen	tryApplyNewDataPacks	(Lnet/minecraft/server/packs/repository/PackRepository;)V	org/kylebeep/legacyconnector/v1_19_2/client/CreateWorldPacks1192	tryApply	(Lnet/minecraft/client/gui/screens/worldselection/CreateWorldScreen;Lnet/minecraft/server/packs/repository/PackRepository;)V
+# the frame an animation of a mod's own shows (1.19.3 moved both counters into the ticker)
+net/minecraft/client/renderer/texture/SpriteContents$AnimatedTexture	$get$frame	()I	org/kylebeep/legacyconnector/v1_19_2/migrate/LegacyAnimatedTexture1192	frame	(Lnet/minecraft/client/renderer/texture/SpriteContents$AnimatedTexture;)I
+net/minecraft/client/renderer/texture/SpriteContents$AnimatedTexture	$get$subFrame	()I	org/kylebeep/legacyconnector/v1_19_2/migrate/LegacyAnimatedTexture1192	subFrame	(Lnet/minecraft/client/renderer/texture/SpriteContents$AnimatedTexture;)I
+# PackEntry kept the screen its list is on until 1.19.2
+net/minecraft/client/gui/screens/packs/TransferableSelectionList$PackEntry	$get$screen	()Lnet/minecraft/client/gui/screens/Screen;	org/kylebeep/legacyconnector/v1_19_2/migrate/Gui1192	packEntryScreen	(Lnet/minecraft/client/gui/screens/packs/TransferableSelectionList$PackEntry;)Lnet/minecraft/client/gui/screens/Screen;
+net/minecraft/client/resources/ClientPackSource	$get$serverPack	()Lnet/minecraft/server/packs/repository/Pack;	org/kylebeep/legacyconnector/v1_19_2/migrate/ServerPack1192	serverPack	-
+# up to 1.19.2 the game's pools were made in code, with a list mods added to; 1.21.1's is the codec's immutable one (poolRawTemplates: a mutable copy, kept)
+net/minecraft/world/level/levelgen/structure/pools/StructureTemplatePool	$get$rawTemplates	()Ljava/util/List;	org/kylebeep/legacyconnector/v1_16_5/world/WorldgenData1165	poolRawTemplates	-
+net/minecraft/world/level/levelgen/structure/pools/StructureTemplatePool	$set$rawTemplates	(Ljava/util/List;)V	org/kylebeep/legacyconnector/v1_16_5/world/WorldgenData1165	setPoolRawTemplates	(Lnet/minecraft/world/level/levelgen/structure/pools/StructureTemplatePool;Ljava/util/List;)V
 net/minecraft/world/level/block/Block	isPossibleToRespawnInThis	()Z@special	org/kylebeep/legacyconnector/v1_16_5/migrate/Blocks1165	superPossibleToRespawnInThis	(Lnet/minecraft/world/level/block/Block;)Z
 # up to 1.19.3 a recipe collection was made without the registries (#728: its lists hold holders now)
 net/minecraft/client/gui/screens/recipebook/RecipeCollection	<init>	(Ljava/util/List;)V	org/kylebeep/legacyconnector/v1_20_1/migrate/RecipeCollections1201	create	(Ljava/util/List;)Lnet/minecraft/client/gui/screens/recipebook/RecipeCollection;
 net/minecraft/client/ClientRecipeBook	setupCollections	(Ljava/lang/Iterable;)V	org/kylebeep/legacyconnector/v1_20_1/migrate/RecipeCollections1201	setupCollections	(Lnet/minecraft/client/ClientRecipeBook;Ljava/lang/Iterable;)V
-# doors, trapdoors and gates sounded through level events up to 1.19.2; 1011 stops a record now
-net/minecraft/world/level/LevelAccessor	levelEvent	(Lnet/minecraft/world/entity/player/Player;ILnet/minecraft/core/BlockPos;I)V@outside	org/kylebeep/legacyconnector/v1_19_2/migrate/LevelEvents1192	levelEvent	-
-net/minecraft/world/level/LevelAccessor	levelEvent	(ILnet/minecraft/core/BlockPos;I)V@outside	org/kylebeep/legacyconnector/v1_19_2/migrate/LevelEvents1192	levelEvent	-
 # super.playOnSound / playOffSound of a pressure plate: the click of its block set
 net/minecraft/world/level/block/BasePressurePlateBlock	playOnSound	(Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/core/BlockPos;)V	org/kylebeep/legacyconnector/v1_19_2/migrate/PlateSounds1192	superOn	(Lnet/minecraft/world/level/block/BasePressurePlateBlock;Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/core/BlockPos;)V
 net/minecraft/world/level/block/BasePressurePlateBlock	playOffSound	(Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/core/BlockPos;)V	org/kylebeep/legacyconnector/v1_19_2/migrate/PlateSounds1192	superOff	(Lnet/minecraft/world/level/block/BasePressurePlateBlock;Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/core/BlockPos;)V

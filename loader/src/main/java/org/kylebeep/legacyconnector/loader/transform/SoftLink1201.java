@@ -1082,10 +1082,16 @@ public final class SoftLink1201 implements Opcodes {
                     stats.missingClasses.add(bad);
                     gone = true;
                 } else if (hostOrMod(mi.owner) && methodMissing(mi.owner, mi.name, mi.desc)) {
-                    String widened = widenedDesc(mi);
-                    CallAdapter1201.Plan plan = widened == null && !mod.containsKey(mi.owner) && !mi.name.equals("<clinit>")
+                    String scalaThree = mod.containsKey(mi.owner) ? null : ScalaThreeCalls1201.apply(m, mi, adapterLookup);
+                    String widened = scalaThree != null ? null : widenedDesc(mi);
+                    CallAdapter1201.Plan plan = scalaThree == null && widened == null && !mod.containsKey(mi.owner) && !mi.name.equals("<clinit>")
                             ? CallAdapter1201.plan(mi, adapterLookup) : null;
-                    if (widened != null) {
+                    if (scalaThree != null) {
+                        // a Scala 2.13 caller of a library that Scala 3 compiled (ScalaThreeCalls1201)
+                        stats.adapted.add("method " + sym + " (" + scalaThree + ")");
+                        stats.sites++;
+                        changes++;
+                    } else if (widened != null) {
                         // 1.21.1 declares a supertype where 1.20.1 had the subtype (ResourceManager -> ResourceProvider): the same call links
                         mi.desc = widened;
                         stats.sites++;

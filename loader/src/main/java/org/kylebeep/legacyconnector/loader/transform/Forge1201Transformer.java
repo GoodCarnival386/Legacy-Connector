@@ -995,17 +995,25 @@ public final class Forge1201Transformer {
         for (ClassNode c : nodes) for (MethodNode m : c.methods) {
             if (m.instructions == null) continue;
             for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions) {
-                if (!(in instanceof org.objectweb.asm.tree.MethodInsnNode mi) || !mi.itf || own.contains(mi.owner) || !asked.add(mi.owner)) continue;
-                if (mi.owner.startsWith("java/") || mi.owner.startsWith("net/minecraft/") || mi.owner.startsWith("com/mojang/") || mi.owner.startsWith("net/neoforged/")) continue;
-                var info = peers.get(mi.owner);
-                if (info == null) continue;
-                st.standIns.putAll(info.staticStandIns);
-                st.instanceStandIns.putAll(info.instanceStandIns);
-                info.reshapedInvokers.forEach((k, line) -> st.reshapedInvokers.put(k, Mixin1201.Reshaped.decode(line)));
-                info.retypedAccessors.forEach((k, line) -> st.retypedAccessors.put(k, Mixin1201.Retyped.decode(line)));
-                if (info.accessorsGone) st.peerInterfacesGone.add(info.name);
+                if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi) {
+                    if (mi.itf) peerStandInsOf(mi.owner, own, asked, peers, st);
+                } else if (in instanceof org.objectweb.asm.tree.InvokeDynamicInsnNode indy) {
+                    for (Object arg : indy.bsmArgs) if (arg instanceof org.objectweb.asm.Handle h && h.isInterface()) peerStandInsOf(h.getOwner(), own, asked, peers, st);
+                }
             }
         }
+    }
+
+    private static void peerStandInsOf(String owner, Set<String> own, Set<String> asked, Map<String, org.kylebeep.legacyconnector.loader.shim.ClassInfo> peers, Mixin1201.Stats st) {
+        if (own.contains(owner) || !asked.add(owner)) return;
+        if (owner.startsWith("java/") || owner.startsWith("net/minecraft/") || owner.startsWith("com/mojang/") || owner.startsWith("net/neoforged/")) return;
+        var info = peers.get(owner);
+        if (info == null) return;
+        st.standIns.putAll(info.staticStandIns);
+        st.instanceStandIns.putAll(info.instanceStandIns);
+        info.reshapedInvokers.forEach((k, line) -> st.reshapedInvokers.put(k, Mixin1201.Reshaped.decode(line)));
+        info.retypedAccessors.forEach((k, line) -> st.retypedAccessors.put(k, Mixin1201.Retyped.decode(line)));
+        if (info.accessorsGone) st.peerInterfacesGone.add(info.name);
     }
 
     /**
@@ -1442,6 +1450,8 @@ public final class Forge1201Transformer {
         mixinStats.repair.source = source;
         mixinStats.refmaps = org.kylebeep.legacyconnector.loader.transform.mixin1201.Refmaps.parse(other);
         mixinStats.refmapNames = org.kylebeep.legacyconnector.loader.transform.mixin1201.Refmaps.parseNames(other);
+        // 1.18.2 / 1.19.2: a jar's own frame blending of an animated sprite (the class is final since 1.19.3)
+        if (ForwardStage.chainFrom(source).contains(ForwardStage.C_1192)) rewrites += OldSprite1192Pass.ownInterpolation(nodes);
         Set<String> jarClasses = new HashSet<>();
         Set<String> compoundSubclasses = new HashSet<>();
         // casts to the jar's accessor-only mixins, for objects of layer stand-ins that are not the mixin's target (AccessorCasts1201)
@@ -1604,6 +1614,7 @@ public final class Forge1201Transformer {
             viaCalls += JavaCompatRedirects.guardDeserialization(node);
             // a Forge registry delegate read by reflection is the modern holder: a cast to the delegate type converts it
             viaCalls += DelegateCasts1182.apply(node);
+            viaCalls += PackSourceCasts1192.apply(node);
             // register event handlers that only read the key: Forge's place for the registries it posted after blocks and items
             viaCalls += RegisterTiming1201.apply(node);
             viaCalls += ExtensibleEnumCreate1201.apply(node);
@@ -1692,6 +1703,8 @@ public final class Forge1201Transformer {
             viaCalls += CommandLines1201Pass.apply(node);
             Mc1201Migration.Counts changed = Mc1201Migration.apply(node, hierarchy, tables());
             mc.add(changed);
+            // level events: numbers and data are those of the mod's version in its code, 1.21.1's outside it
+            viaCalls += LevelEvents1201Pass.apply(node, hierarchy, source.equals(VER.id()) ? 0 : ForwardStage.chainFrom(source).contains(ForwardStage.A0_1152) ? 2 : 1);
             // NeoForge: a block whose light depends on the position must say so, or a chunk being lit never asks it (after the renames: 1.16.5 getLightValue)
             viaCalls += DynamicLight1201Pass.apply(node);
             // lambda bridges and markers that one erased or renamed type made identical (IForgeRegistryEntry -> Object): the JVM refuses duplicates
@@ -3676,7 +3689,19 @@ public final class Forge1201Transformer {
         for (String config : mixinConfigs) {
             if (!declared.contains(config)) out.append("\n[[mixins]]\nconfig=\"").append(config).append("\"\n");
         }
-        return out.toString();
+        return withoutRepeatedMixins(out.toString());
+    }
+
+    /** A config the mod's own table lists twice (a build script that added it once per run) is kept once: Forge read each name once, NeoForge fails on the second. */
+    static String withoutRepeatedMixins(String toml) {
+        Matcher m = Pattern.compile("(?ms)^[ \\t]*\\[\\[mixins\\]\\].*?(?=^[ \\t]*\\[|\\z)").matcher(toml); // to the next table header: a bracket may stand in a value or comment
+        Set<String> seen = new HashSet<>();
+        StringBuilder out = new StringBuilder();
+        while (m.find()) {
+            Matcher config = Pattern.compile("(?m)^\\s*config\\s*=\\s*[\"']([^\"']+)[\"']").matcher(m.group());
+            m.appendReplacement(out, config.find() && !seen.add(config.group(1)) ? "" : Matcher.quoteReplacement(m.group()));
+        }
+        return m.appendTail(out).toString();
     }
 
     /** The part of a toml before its first table header (its top-level keys). */

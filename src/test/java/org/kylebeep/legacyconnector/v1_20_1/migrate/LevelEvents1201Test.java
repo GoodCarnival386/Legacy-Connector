@@ -1,103 +1,113 @@
 package org.kylebeep.legacyconnector.v1_20_1.migrate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.lang.reflect.Proxy;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
-import net.minecraft.server.Bootstrap;
-import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.state.BlockState;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-import org.kylebeep.legacyconnector.v1_19_2.migrate.LevelEvents1192;
+import org.kylebeep.legacyconnector.GameForTests;
 
-/** The level events 1.21.1 dropped or renumbered, as the version of the sending mod had them. */
+/** The numbers of level events between a mod up to 1.20.1 and 1.21.1 (both read from the versions' {@code LevelRenderer.levelEvent}). */
 class LevelEvents1201Test {
-    private static final BlockPos POS = new BlockPos(3, 64, 5);
-
-    @BeforeAll
-    static void bootstrap() throws Exception {
-        var dist = net.neoforged.fml.loading.FMLLoader.class.getDeclaredField("dist");
-        dist.setAccessible(true);
-        dist.set(null, net.neoforged.api.distmarker.Dist.CLIENT);
-        net.neoforged.fml.loading.LoadingModList.of(List.of(), List.of(), List.of(), List.of(), Map.of());
-        SharedConstants.tryDetectVersion();
-        Bootstrap.bootStrap();
-    }
-
-    /** A level of one kind of block that writes down what it is asked to show. */
-    private static LevelAccessor level(List<String> log, BlockState state) {
-        RandomSource random = RandomSource.create(1);
-        return (LevelAccessor) Proxy.newProxyInstance(LevelAccessor.class.getClassLoader(), new Class<?>[] {LevelAccessor.class}, (p, m, a) -> switch (m.getName()) {
-            case "getBlockState" -> state;
-            case "getRandom" -> random;
-            case "levelEvent" -> log.add("event " + a[1] + " " + a[3]) ? null : null;
-            case "playSound" -> log.add(((SoundEvent) a[2]).getLocation().getPath() + " " + a[3] + " " + a[4]) ? null : null;
-            case "addParticle" -> log.add("particle") ? null : null;
-            default -> throw new UnsupportedOperationException(m.toString());
-        });
-    }
-
-    private static List<String> of1201(int type, int data) {
-        List<String> log = new ArrayList<>();
-        LevelEvents1201.levelEvent(level(log, Blocks.STONE.defaultBlockState()), type, POS, data);
-        return log;
-    }
-
-    private static List<String> of1192(int type, int data) {
-        List<String> log = new ArrayList<>();
-        LevelEvents1192.levelEvent(level(log, Blocks.STONE.defaultBlockState()), type, POS, data);
-        return log;
+    @Test
+    void aRecordStopsAsInTheModsVersion() {
+        assertEquals(1010, LevelEvents1201.gameType(1010, true, 1), "a disc plays");
+        assertEquals(1010, LevelEvents1201.gameType(1010, true, 0));
+        assertEquals(1011, LevelEvents1201.gameType(1010, false, 1), "up to 1.19.2 no disc stopped the record");
+        assertEquals(1010, LevelEvents1201.gameType(1010, false, 0), "1.20.1 ignored an item that is no disc");
+        assertEquals(1011, LevelEvents1201.gameType(1011, true, 0), "1.20.1 stopped a record with 1011");
     }
 
     @Test
-    void doorsSoundForOlderModsOnly() {
-        assertEquals(List.of("block.iron_door.open BLOCKS 1.0"), of1192(1005, 0));
-        assertEquals(List.of("block.iron_door.close BLOCKS 1.0"), of1192(1011, 0)); // 1.21.1: stops a jukebox song
-        assertEquals(List.of("block.fence_gate.close BLOCKS 1.0"), of1192(1014, 0));
-        assertEquals(List.of("block.iron_trapdoor.open BLOCKS 1.0"), of1192(1037, 0));
-        assertEquals(List.of("event 1005 0"), of1201(1005, 0)); // nothing in 1.20.1, nothing in 1.21.1
-        assertEquals(List.of("event 1011 0"), of1201(1011, 0)); // stops the record in both
+    void theClosingIronDoorOfOlderModsIsNoStoppedRecord() {
+        int moved = LevelEvents1201.gameType(1011, true, 1);
+        assertEquals(LevelEvents1201.MOVED + 1011, moved);
+        assertEquals(1011, LevelEvents1201.modType(moved, 1), "a mod's override sees its own number");
+        assertEquals(1010, LevelEvents1201.modType(1011, 1), "the game stops a record: 1010 with no item up to 1.19.2");
+        assertEquals(0, LevelEvents1201.modData(null, 1011, 7, 1));
+        assertEquals(1011, LevelEvents1201.modType(1011, 0));
     }
 
     @Test
-    void anItemThatIsNoDiscStopsTheRecordUpTo1192AndDoesNothingIn1201() {
-        assertEquals(List.of("event 1011 0"), of1192(1010, 0));
-        assertEquals(List.of("event 1011 0"), of1192(1010, Item.getId(Items.STICK)));
-        assertEquals(List.of(), of1201(1010, Item.getId(Items.STICK)));
-        assertTrue(LevelEvents1201.isDisc(Item.getId(Items.MUSIC_DISC_CAT)));
+    void everyOtherNumberComesBackAsItWas() {
+        for (int type = 1000; type < 3100; type++) {
+            for (int era = 0; era < 3; era++) {
+                assertEquals(type, LevelEvents1201.modType(LevelEvents1201.gameType(type, true, era), era), "event " + type);
+                if (type != 1010 && type != 2006) assertEquals(5, LevelEvents1201.gameData(null, type, 5, era));
+            }
+        }
     }
 
     @Test
-    void growthAndTheEnderEye() {
-        assertEquals(List.of("event 2005 0"), of1201(2005, 0));
-        assertEquals(List.of("event 2005 15", "item.bone_meal.use BLOCKS 1.0"), of1201(1505, 15));
-        assertEquals(List.of("entity.ender_eye.launch NEUTRAL 1.0"), of1201(1003, 0));
-        assertEquals(List.of("event 2001 7"), of1201(2001, 7));
-        assertEquals(of1201(1505, 0), of1192(1505, 0));
+    void aSongWithoutADiscSurvivesAWrappingLevel() {
+        assertEquals(3, LevelEvents1201.gameData(null, 1010, -4, 0), "modData hands song 3 on as -(3 + 1)");
+        assertEquals(-4, LevelEvents1201.modData(null, 1010, -4, 0));
     }
 
     @Test
     void particlesAsTheOldGameCountedThem() {
-        assertEquals(1 + 45, particles(Blocks.STONE.defaultBlockState(), 0)); // 0 is 15, three times that over a solid block
-        assertEquals(1 + 30, particles(Blocks.WATER.defaultBlockState(), 10));
-        assertEquals(1 + 10, particles(Blocks.OAK_FENCE.defaultBlockState(), 10)); // not bonemealable: 1.21.1 shows none
-        assertEquals(0, particles(Blocks.AIR.defaultBlockState(), 10));
+        GameForTests.boot();
+        assertEquals(1 + 45, particles(Blocks.STONE, 0), "0 is 15, three times that over a solid block");
+        assertEquals(1 + 30, particles(Blocks.WATER, 10));
+        assertEquals(1 + 10, particles(Blocks.OAK_FENCE, 10), "takes no bone meal: 1.21.1 shows none");
+        assertEquals(0, particles(Blocks.AIR, 10));
     }
 
-    private static int particles(BlockState state, int count) {
-        List<String> log = new ArrayList<>();
-        LevelEvents1201.addGrowthParticles(level(log, state), POS, count);
-        return log.size();
+    /** 1.15.2's body: no wide form, no first particle at the block's middle. */
+    @Test
+    void theOldestParticlesStayInsideTheBlock() {
+        GameForTests.boot();
+        old = true;
+        try {
+            assertEquals(15, particles(Blocks.STONE, 0));
+            assertEquals(10, particles(Blocks.WATER, 10));
+            assertEquals(0, particles(Blocks.AIR, 10));
+        } finally {
+            old = false;
+        }
+        assertEquals(LevelEvents1201.MOVED + 2005, LevelEvents1201.gameType(2005, true, 2));
+        assertEquals(2005, LevelEvents1201.gameType(2005, true, 1));
+    }
+
+    /** 1.20.1's client did nothing for the doors' numbers; the older ones' come back as sounds. */
+    @Test
+    void doorsSoundForTheVersionsThatHadThem() {
+        for (int door : new int[] {1005, 1006, 1007, 1008, 1012, 1013, 1014, 1036, 1037}) {
+            assertEquals(door, LevelEvents1201.gameType(door, true, 0));
+            assertEquals(LevelEvents1201.MOVED + door, LevelEvents1201.gameType(door, true, 1));
+            LevelEvents1201.play(null, door, null, 0); // silent: a sound would ask the level
+        }
+        assertEquals(LevelEvents1201.MOVED + 1011, LevelEvents1201.modType(LevelEvents1201.MOVED + 1011, 0), "an older mod's door is no stopped record to a 1.20.1 mod");
+    }
+
+    @Test
+    void theOldFireballAlwaysSounds() {
+        assertEquals(1, LevelEvents1201.gameData(null, 2006, 0, 2), "1.15.2's own sent 0 and was heard");
+        assertEquals(0, LevelEvents1201.gameData(null, 2006, 0, 1));
+        assertEquals(0, LevelEvents1201.modData(null, 2006, 1, 2));
+        assertEquals(-1, LevelEvents1201.gameData(null, 2006, LevelEvents1201.modData(null, 2006, -1, 2), 2), "a silent one of 1.21.1 stays silent");
+    }
+
+    private static boolean old;
+
+    private static int particles(Block block, int count) {
+        int[] seen = new int[1];
+        RandomSource random = RandomSource.create(1);
+        LevelAccessor level = (LevelAccessor) Proxy.newProxyInstance(LevelAccessor.class.getClassLoader(), new Class<?>[] {LevelAccessor.class}, (p, m, a) -> switch (m.getName()) {
+            case "getBlockState" -> block.defaultBlockState();
+            case "getRandom" -> random;
+            case "addParticle" -> {
+                seen[0]++;
+                yield null;
+            }
+            default -> throw new UnsupportedOperationException(m.toString());
+        });
+        if (old) LevelEvents1201.addGrowthParticles1152(level, new BlockPos(3, 64, 5), count);
+        else LevelEvents1201.addGrowthParticles(level, new BlockPos(3, 64, 5), count);
+        return seen[0];
     }
 }

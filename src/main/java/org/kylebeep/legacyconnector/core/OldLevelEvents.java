@@ -13,7 +13,7 @@ import org.kylebeep.legacyconnector.v1_7_10.bridge.LevelEvents1710;
 /**
  * World effects of 1.7.10 and 1.12.2 that 1.21.1's {@code LevelRenderer.levelEvent} dropped or shows another way. The server sends them as a level event
  * under a number of the layer's own (the old number with the version in the upper half), so that they reach the same players as any other effect, and the
- * client shows what the old game showed ({@code LevelRendererGrowthEventMixin}).
+ * client shows what the old game showed ({@code LegacyLevelEvents1201Mixin}).
  */
 public final class OldLevelEvents {
     private OldLevelEvents() {}

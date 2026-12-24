@@ -580,9 +580,9 @@ public final class LibraryBridges {
         return org.kylebeep.legacyconnector.loader.transform.TranslationDeps.digest(String.join("\n", sorted)) + "/" + sorted.size();
     }
 
-    /** The mods a native jar carries in {@code META-INF/jarjar/}: FML loads them too. */
+    /** The mods a native jar carries inside: FML loads them too. The same jars {@link org.kylebeep.legacyconnector.loader.transform.NativeClasses1201} reads classes of. */
     private static void nestedModIds(ZipFile zip, Set<String> ids) throws IOException {
-        for (ZipEntry nested : zip.stream().filter(n -> n.getName().startsWith("META-INF/jarjar/") && n.getName().endsWith(".jar")).toList()) {
+        for (ZipEntry nested : zip.stream().filter(n -> org.kylebeep.legacyconnector.loader.transform.NativeClasses1201.nestedJar(zip, n.getName())).toList()) {
             try (java.util.zip.ZipInputStream in = new java.util.zip.ZipInputStream(zip.getInputStream(nested))) {
                 for (ZipEntry n; (n = in.getNextEntry()) != null;) {
                     if (!n.getName().equals("META-INF/neoforge.mods.toml")) continue;

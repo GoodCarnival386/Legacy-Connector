@@ -320,6 +320,33 @@ public final class LegacyEnchantmentViews {
         }
     }
 
+    /** {@code points} with the protection of the stacks only {@code asked} has added and of those only {@code own} has taken off (by identity). */
+    public static float armorProtection(net.minecraft.server.level.ServerLevel level, net.minecraft.world.entity.LivingEntity entity,
+            net.minecraft.world.damagesource.DamageSource source, Iterable<ItemStack> own, Iterable<ItemStack> asked, float points) {
+        java.util.Set<ItemStack> before = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        own.forEach(before::add);
+        for (ItemStack stack : asked) if (!before.remove(stack)) points += protectionOf(level, entity, source, stack);
+        for (ItemStack stack : before) points -= protectionOf(level, entity, source, stack);
+        return Math.max(0.0F, points);
+    }
+
+    private static float protectionOf(net.minecraft.server.level.ServerLevel level, net.minecraft.world.entity.LivingEntity entity,
+            net.minecraft.world.damagesource.DamageSource source, ItemStack stack) {
+        if (stack.isEmpty()) return 0.0F;
+        var sum = new org.apache.commons.lang3.mutable.MutableFloat(0.0F);
+        for (var e : stack.getTagEnchantments().entrySet()) {
+            e.getKey().value().modifyDamageProtection(level, e.getIntValue(), stack, entity, source, sum);
+            LegacyEnchantment mine = own(e.getKey());
+            if (mine == null) continue;
+            try {
+                sum.add(mine.getDamageProtection(e.getIntValue(), source));
+            } catch (RuntimeException | LinkageError ex) {
+                ownFailed(mine, ex);
+            }
+        }
+        return sum.floatValue();
+    }
+
     private static final java.util.Set<Class<?>> OWN_FAILED = ConcurrentHashMap.newKeySet();
 
     private static void ownFailed(LegacyEnchantment e, Throwable ex) {

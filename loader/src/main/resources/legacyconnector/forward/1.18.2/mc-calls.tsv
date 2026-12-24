@@ -65,6 +65,9 @@ net/neoforged/neoforge/client/model/data/ModelData$Builder	withProperty	(Lnet/ne
 # render layers (Render1182): Forge 40's thread-local layer and the four-argument getQuads
 net/neoforged/neoforge/client/ClientHooks	setRenderType	(Lnet/minecraft/client/renderer/RenderType;)V	org/kylebeep/legacyconnector/v1_18_2/migrate/Render1182	setLayer	-
 net/minecraft/client/resources/model/BakedModel	getQuads	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/Direction;Ljava/util/Random;Lnet/neoforged/neoforge/client/model/data/ModelData;)Ljava/util/List;	org/kylebeep/legacyconnector/v1_18_2/migrate/Render1182	getQuads	(Lnet/minecraft/client/resources/model/BakedModel;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/Direction;Ljava/util/Random;Lnet/neoforged/neoforge/client/model/data/ModelData;)Ljava/util/List;
+# Forge 40's views of the layer tests per block and fluid (the solid layer without an entry), which NeoForge keeps as layer sets
+net/minecraft/client/renderer/ItemBlockRenderTypes	getBlockLayerPredicatesView	()Ljava/util/Map;	org/kylebeep/legacyconnector/v1_18_2/client/RenderLayers1182	getBlockLayerPredicatesView	-
+net/minecraft/client/renderer/ItemBlockRenderTypes	getFluidLayerPredicatesView	()Ljava/util/Map;	org/kylebeep/legacyconnector/v1_18_2/client/RenderLayers1182	getFluidLayerPredicatesView	-
 net/minecraft/client/renderer/ItemBlockRenderTypes	canRenderInLayer	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/client/renderer/RenderType;)Z	org/kylebeep/legacyconnector/v1_18_2/migrate/Calls1182	canRenderInLayer	-
 net/minecraft/client/renderer/ItemBlockRenderTypes	canRenderInLayer	(Lnet/minecraft/world/level/material/FluidState;Lnet/minecraft/client/renderer/RenderType;)Z	org/kylebeep/legacyconnector/v1_18_2/migrate/Calls1182	canRenderInLayer	-
 
@@ -738,8 +741,8 @@ net/minecraft/server/level/ServerLevel	findNearestBiome	(Ljava/util/function/Pre
 net/minecraft/advancements/critereon/EntityPredicate$Builder	catType	(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/advancements/critereon/EntityPredicate$Builder;	org/kylebeep/legacyconnector/v1_18_2/migrate/Misc1182	catType	-
 # 1.18.2 Entity.killed (void): a call reaches 1.20's boolean killedEntity, its answer dropped
 net/minecraft/world/entity/Entity	killed	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/LivingEntity;)V	=ret	killedEntity	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/LivingEntity;)Z
-# 1.18.2 light brightness by level (a static method: the helper descriptor has no receiver); 1.19 by dimension type (Light1182, client)
-net/minecraft/client/renderer/LightTexture	getBrightness	(Lnet/minecraft/world/level/Level;I)F	org/kylebeep/legacyconnector/v1_18_2/client/Light1182	getBrightness	(Lnet/minecraft/world/level/Level;I)F
+# 1.18.2 light brightness by level (a private instance method, reached by a mixin's shadow); 1.19 by dimension type, static (Light1182, client)
+net/minecraft/client/renderer/LightTexture	getBrightness	(Lnet/minecraft/world/level/Level;I)F	org/kylebeep/legacyconnector/v1_18_2/client/Light1182	getBrightness	(Lnet/minecraft/client/renderer/LightTexture;Lnet/minecraft/world/level/Level;I)F
 # 1.16.5 stage rows for members 1.18.2 shares (sweep of the 1.18.2 probe, 2026-12-21: exact owner, name and descriptor of a reference that did not link)
 legacyconnector/v1_20_1/net/minecraftforge/registries/ForgeRegistry	getKey	(I)Lnet/minecraft/resources/ResourceKey;	org/kylebeep/legacyconnector/v1_16_5/migrate/LinkGaps1165	registryKeyById	-
 net/minecraft/world/entity/animal/Cat	getCatType	()I	org/kylebeep/legacyconnector/v1_16_5/migrate/Variants1165	catType	-
@@ -947,3 +950,10 @@ net/minecraft/client/gui/screens/AlertScreen	<init>	(Ljava/lang/Runnable;Lnet/mi
 # members 1.18.2 still had, whose rows stood in an older stage only (tools/dev/audit_stage_rows.py)
 net/minecraft/client/renderer/ItemInHandRenderer	<init>	(Lnet/minecraft/client/Minecraft;)V	=args	0,org/kylebeep/legacyconnector/v1_14_4/migrate/ClientLeftovers1144.entities@,org/kylebeep/legacyconnector/v1_14_4/migrate/ClientLeftovers1144.items@	(Lnet/minecraft/client/Minecraft;Lnet/minecraft/client/renderer/entity/EntityRenderDispatcher;Lnet/minecraft/client/renderer/entity/ItemRenderer;)V
 net/minecraft/client/resources/sounds/Sound	getSound	()Lnet/minecraft/client/resources/sounds/Sound;	=args	org/kylebeep/legacyconnector/v1_14_4/migrate/ClientLeftovers1144.random@	(Lnet/minecraft/util/RandomSource;)Lnet/minecraft/client/resources/sounds/Sound;
+# the effect packet held the number of the effect
+net/minecraft/network/protocol/game/ClientboundUpdateMobEffectPacket	getEffectId	()I	org/kylebeep/legacyconnector/v1_20_1/migrate/PacketCompat1201	effectId	(Lnet/minecraft/network/protocol/game/ClientboundUpdateMobEffectPacket;)I
+# a read of the sculk sensor's listener (a shadow): the sensor's 1.21.1 listener as 1.18.2 mods see it
+net/minecraft/world/level/block/entity/SculkSensorBlockEntity	$get$listener	()Lorg/kylebeep/legacyconnector/v1_19_2/migrate/LegacyVibrationListener1192;	org/kylebeep/legacyconnector/v1_18_2/migrate/SensorListener1182	of	(Lnet/minecraft/world/level/block/entity/SculkSensorBlockEntity;)Lorg/kylebeep/legacyconnector/v1_19_2/migrate/LegacyVibrationListener1192;
+# up to 1.18.2 the packets of a use click had no prediction number
+net/minecraft/network/protocol/game/ServerboundUseItemOnPacket	<init>	(Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/phys/BlockHitResult;)V	org/kylebeep/legacyconnector/v1_20_1/migrate/UsePackets1201	useItemOn	-
+net/minecraft/network/protocol/game/ServerboundUseItemPacket	<init>	(Lnet/minecraft/world/InteractionHand;)V	org/kylebeep/legacyconnector/v1_20_1/migrate/UsePackets1201	useItem	-

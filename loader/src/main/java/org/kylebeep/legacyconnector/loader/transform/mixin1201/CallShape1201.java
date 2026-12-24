@@ -59,7 +59,9 @@ import org.objectweb.asm.tree.VarInsnNode;
  * <p>
  * The flag {@code oldStatic}: the old call was a static one, its operands are its arguments alone. The flag {@code ordinal=N}: only the Nth call of the
  * new target in the method stands for the old one (1.20.1's {@code EnchantmentHelper.getSweepingDamageRatio(entity)} is the second
- * {@code getAttributeValue} of {@code Player.attack}). A {@code ret=} helper of a primitive result is {@code (old return) -> new return}.
+ * {@code getAttributeValue} of {@code Player.attack}). The flag {@code unless=Helper.method@8+9} (a static new call): a {@code @Redirect} or
+ * {@code @WrapOperation} is left out for a call whose named operands the helper ({@code (operands) -> boolean}) says the old game had no such thing for;
+ * the new call runs, other mods' hooks of it included. A {@code ret=} helper of a primitive result is {@code (old return) -> new return}.
  */
 public final class CallShape1201 {
     private static final String HELPER_PACKAGE = "org/kylebeep/legacyconnector/v1_20_1/migrate/";
@@ -78,13 +80,13 @@ public final class CallShape1201 {
     /** One {@code W} row. */
     public record Row(String newOwner, String newName, String newDesc, List<String> operands, String operation, String scope, boolean newStatic, String ret,
             String val, String back, java.util.Map<Integer, String> argBack, String combine, java.util.Map<Integer, Integer> ordinals, List<String> params,
-            boolean oldStatic, Integer ordinal) {
+            boolean oldStatic, Integer ordinal, String unless) {
         public Row(String newOwner, String newName, String newDesc, List<String> operands, String operation, String scope) {
             this(newOwner, newName, newDesc, operands, operation, scope, false, null);
         }
 
         public Row(String newOwner, String newName, String newDesc, List<String> operands, String operation, String scope, boolean newStatic, String ret) {
-            this(newOwner, newName, newDesc, operands, operation, scope, newStatic, ret, null, null, java.util.Map.of(), null, java.util.Map.of(), List.of(), false, null);
+            this(newOwner, newName, newDesc, operands, operation, scope, newStatic, ret, null, null, java.util.Map.of(), null, java.util.Map.of(), List.of(), false, null, null);
         }
 
         public Row(String newOwner, String newName, String newDesc, List<String> operands, String operation, String scope, boolean newStatic) {
@@ -185,14 +187,14 @@ public final class CallShape1201 {
      * (and, for {@code @WrapOperation}, the {@code Operation} after them).
      */
     public static boolean wrap(ClassNode node, MethodNode handler, AnnotationNode annotation, String oldOwner, String oldDesc, Row row) {
+        // a read field is hooked as a call without arguments
+        if (oldDesc.startsWith(":")) oldDesc = "()" + oldDesc.substring(1);
         if (MODIFY_EXPRESSION.equals(annotation.desc)) return wrapExpression(node, handler, annotation, oldDesc, row);
         if (MODIFY_ARGS.equals(annotation.desc)) return wrapModifyArgs(node, handler, annotation, oldDesc, row);
         if (MODIFY_ARG.equals(annotation.desc)) return wrapModifyArg(node, handler, annotation, oldDesc, row);
         boolean wrapOp = WRAP_OPERATION.equals(annotation.desc);
         boolean condition = WRAP_WITH_CONDITION.contains(annotation.desc);
         boolean redirect = REDIRECT.equals(annotation.desc);
-        // a read field is redirected as a call without arguments
-        if (oldDesc.startsWith(":")) oldDesc = "()" + oldDesc.substring(1);
         if (!redirect && !(wrapOp && row.operation() != null) && row.combine() != null || !redirect && !row.params().isEmpty()) return false;
         Integer ordinal = row.ordinals().isEmpty() ? row.ordinal() : row.ordinals().get(ordinalOf(annotation));
         if (!row.ordinals().isEmpty() && ordinal == null) return false;
@@ -247,6 +249,10 @@ public final class CallShape1201 {
             slot += wrapperArgs.get(i).getSize();
         }
         MethodNode w = new MethodNode(Opcodes.ACC_PRIVATE | Opcodes.ACC_SYNTHETIC | (isStatic ? Opcodes.ACC_STATIC : 0), name, desc, null, null);
+        if (row.unless() != null && !condition) {
+            if (!row.newStatic() || !newRet.equals(Type.getReturnType(desc)) || newRet.getSort() < Type.ARRAY) return false;
+            leaveOut(w.instructions, row, newOps, slots, wrapOp);
+        }
         if (!isStatic) w.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
         for (int p = 0; p < oldOps.size(); p++) {
             String tok = row.operands().get(p).trim();
@@ -313,7 +319,7 @@ public final class CallShape1201 {
         }
         w.instructions.add(new InsnNode(Type.getReturnType(desc).getOpcode(Opcodes.IRETURN)));
         w.maxLocals = slot;
-        w.maxStack = slot + 4;
+        w.maxStack = slot + (row.unless() != null ? 8 : 4);
         // the annotation moves to the wrapper, aimed at the new call
         for (List<AnnotationNode> l : java.util.Arrays.asList(handler.invisibleAnnotations, handler.visibleAnnotations)) if (l != null) l.remove(annotation);
         // a @Share or @Local argument is marked on the method Mixin calls
@@ -325,6 +331,44 @@ public final class CallShape1201 {
         w.visibleAnnotations.add(annotation);
         node.methods.add(w);
         return true;
+    }
+
+    /** {@code unless=}: the new call itself (a wrap's own operation) with its own arguments, when the row's helper says so. */
+    private static void leaveOut(InsnList il, Row row, List<Type> newOps, int[] slots, boolean wrapOp) {
+        String tok = row.unless();
+        int at = tok.indexOf('@');
+        StringBuilder desc = new StringBuilder("(");
+        for (String n : tok.substring(at + 1).split("\\+")) {
+            int i = Integer.parseInt(n);
+            il.add(new VarInsnNode(newOps.get(i).getOpcode(Opcodes.ILOAD), slots[i]));
+            desc.append(newOps.get(i).getDescriptor());
+        }
+        org.objectweb.asm.tree.LabelNode run = new org.objectweb.asm.tree.LabelNode();
+        il.add(helper(tok.substring(0, at), desc.append(")Z").toString()));
+        il.add(new org.objectweb.asm.tree.JumpInsnNode(Opcodes.IFEQ, run));
+        Type ret = Type.getReturnType(row.newDesc());
+        if (wrapOp) {
+            il.add(new VarInsnNode(Opcodes.ALOAD, slots[newOps.size()]));
+            il.add(new org.objectweb.asm.tree.IntInsnNode(Opcodes.BIPUSH, newOps.size()));
+            il.add(new org.objectweb.asm.tree.TypeInsnNode(Opcodes.ANEWARRAY, "java/lang/Object"));
+        }
+        for (int i = 0; i < newOps.size(); i++) {
+            if (wrapOp) {
+                il.add(new InsnNode(Opcodes.DUP));
+                il.add(new org.objectweb.asm.tree.IntInsnNode(Opcodes.BIPUSH, i));
+            }
+            il.add(new VarInsnNode(newOps.get(i).getOpcode(Opcodes.ILOAD), slots[i]));
+            if (wrapOp) {
+                box(il, newOps.get(i));
+                il.add(new InsnNode(Opcodes.AASTORE));
+            }
+        }
+        if (wrapOp) {
+            il.add(new MethodInsnNode(Opcodes.INVOKEINTERFACE, OPERATION, "call", "([Ljava/lang/Object;)Ljava/lang/Object;", true));
+            il.add(new org.objectweb.asm.tree.TypeInsnNode(Opcodes.CHECKCAST, ret.getInternalName()));
+        } else il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, row.newOwner(), row.newName(), row.newDesc(), false));
+        il.add(new InsnNode(Opcodes.ARETURN));
+        il.add(run);
     }
 
     /** The {@code ordinal} of the annotation's {@code @At}, -1 without one. */
@@ -440,7 +484,8 @@ public final class CallShape1201 {
         Type[] oldArgs = Type.getArgumentTypes(oldDesc);
         Type[] newArgs = Type.getArgumentTypes(row.newDesc());
         int receiver = row.newStatic() ? 0 : 1;
-        if (row.operands().size() != oldArgs.length + 1) return false;
+        int first = firstArgument(row, oldArgs);
+        if (first < 0) return false;
         boolean isStatic = (handler.access & Opcodes.ACC_STATIC) != 0;
         String name = handler.name + "$mcc1201args";
         for (MethodNode m : node.methods) if (m.name.equals(name)) return false;
@@ -452,7 +497,7 @@ public final class CallShape1201 {
         for (Type t : params) old += t.getSize();
         StringBuilder places = new StringBuilder();
         for (int p = 0; p < oldArgs.length; p++) {
-            String tok = row.operands().get(p + 1).trim();
+            String tok = row.operands().get(p + first).trim();
             int at = tok.indexOf('@');
             int place = -1;
             if (at < 0) {
@@ -513,6 +558,12 @@ public final class CallShape1201 {
         return true;
     }
 
+    /** The operand of the old call's first argument: after the receiver's, or the first one of a static call ({@code oldStatic}); -1 when the row does not fit. */
+    private static int firstArgument(Row row, Type[] oldArgs) {
+        int first = row.operands().size() - oldArgs.length;
+        return first == 1 || first == 0 && row.oldStatic() ? first : -1;
+    }
+
     /**
      * A {@code @ModifyArg} (explicit {@code index}) of the old call: it modifies the new call's argument that the row's operand map makes the old one
      * from (a plain new operand, or {@code Helper.method@N} of one). A wrapper takes the new argument (or all new arguments, for a handler that takes all
@@ -528,9 +579,10 @@ public final class CallShape1201 {
         Type[] oldArgs = Type.getArgumentTypes(oldDesc);
         Type[] newArgs = Type.getArgumentTypes(row.newDesc());
         int recv = row.newStatic() ? 0 : 1;
-        if (index < 0 || index >= oldArgs.length || row.operands().size() != oldArgs.length + 1) return false;
+        int first = firstArgument(row, oldArgs);
+        if (first < 0 || index < 0 || index >= oldArgs.length) return false;
         // the new argument the old one is made from
-        String tok = row.operands().get(index + 1).trim();
+        String tok = row.operands().get(index + first).trim();
         int at = tok.indexOf('@');
         if (at == tok.length() - 1 || !tok.substring(at + 1).trim().matches("[0-9+ ]+")) return false;
         int from = Integer.parseInt(at < 0 ? tok : tok.substring(at + 1).split("\\+")[0].trim()) - recv;
@@ -573,7 +625,7 @@ public final class CallShape1201 {
             if (!loadOld(il, tok, oldT, recv, newArgs, slots, 0)) return false;
         } else {
             for (int k = 0; k < oldArgs.length; k++) {
-                if (loadOld(il, row.operands().get(k + 1).trim(), oldArgs[k], recv, newArgs, slots, -1)) continue;
+                if (loadOld(il, row.operands().get(k + first).trim(), oldArgs[k], recv, newArgs, slots, -1)) continue;
                 if (reads(handler, handlerSlots[k])) return false;
                 il.add(defaultValue(oldArgs[k]));
             }

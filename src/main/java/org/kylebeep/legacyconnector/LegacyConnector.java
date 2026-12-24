@@ -272,6 +272,7 @@ public final class LegacyConnector {
         org.kylebeep.legacyconnector.core.emulation.LegacyEmulation.init();
         FEATURES.register(modBus);
         org.kylebeep.legacyconnector.v1_17_1.world.Features1171.register(modBus);
+        org.kylebeep.legacyconnector.v1_18_2.migrate.CatTypes1182.register(modBus);
         // dimension types and dimensions 1.18.2 mods add in code, written as data (a mod's mixins of the 1.18.2 methods run there)
         org.kylebeep.legacyconnector.v1_18_2.world.ModDimensions1182.install();
         org.kylebeep.legacyconnector.v1_16_5.world.TwinOres1165.register(modBus);

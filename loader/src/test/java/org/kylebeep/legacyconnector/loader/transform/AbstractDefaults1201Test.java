@@ -151,6 +151,62 @@ class AbstractDefaults1201Test implements Opcodes {
         assertNull(find(abstractLevel, "tickRateManager", "()Lnet/minecraft/world/TickRateManager;"));
     }
 
+    private static MethodInsnNode superCall(ClassNode c, String name, String desc) {
+        MethodNode m = new MethodNode(ACC_PUBLIC, name, desc, null, null);
+        m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 0));
+        if (!desc.startsWith("()")) m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 1));
+        MethodInsnNode call = new MethodInsnNode(INVOKESPECIAL, c.superName, name, desc, false);
+        m.instructions.add(call);
+        m.instructions.add(new InsnNode(desc.endsWith("V") ? RETURN : IRETURN));
+        c.methods.add(m);
+        return call;
+    }
+
+    /** An override that asks super: 1.20.1's Animal answered (wheat), 1.21.1's is abstract. A mod ancestor with its own answer is still asked. */
+    @Test
+    void aSuperCallOfAMethodThatLostItsBodyReachesTheOldBody() {
+        String isFood = "(Lnet/minecraft/world/item/ItemStack;)Z";
+        ClassNode goat = cls("test/Goat", "net/minecraft/world/entity/animal/Animal", 0);
+        superCall(goat, "isFood", isFood);
+        ClassNode base = cls("test/AbstractBase", "net/minecraft/world/entity/animal/Animal", ACC_ABSTRACT);
+        ClassNode overBase = cls("test/OverBase", "test/AbstractBase", 0);
+        superCall(overBase, "isFood", isFood);
+        ClassNode fed = cls("test/Fed", "net/minecraft/world/entity/animal/Animal", 0);
+        method(fed, "isFood", isFood, IRETURN);
+        ClassNode child = cls("test/FedChild", "test/Fed", 0);
+        superCall(child, "isFood", isFood);
+        ClassNode cow = cls("test/BigCow", "net/minecraft/world/entity/animal/Cow", 0);
+        superCall(cow, "isFood", isFood);
+        migrate(goat, base, overBase, fed, child, cow);
+        for (ClassNode c : List.of(goat, overBase)) {
+            MethodInsnNode call = onlyCall(find(c, "isFood", isFood));
+            assertEquals(INVOKESTATIC, call.getOpcode(), c.name);
+            assertEquals(GAPS + ".isFood(Ljava/lang/Object;Lnet/minecraft/world/item/ItemStack;)Z", call.owner + "." + call.name + call.desc);
+        }
+        for (ClassNode c : List.of(child, cow)) assertEquals(INVOKESPECIAL, onlyCall(find(c, "isFood", isFood)).getOpcode(), c.name + ": its super class has the method");
+    }
+
+    /** A hanging entity of 1.14.4 to 1.20.1 calls super.defineSynchedData(), which was empty in HangingEntity. */
+    @Test
+    void aHangingEntityMayCallItsEmptySuperMethod() {
+        for (String version : new String[] {"1.14.4", "1.16.5", "1.18.2", "1.20.1"}) {
+            ClassNode wall = cls("test/WallItem", "net/minecraft/world/entity/decoration/HangingEntity", 0);
+            superCall(wall, "defineSynchedData", "()V");
+            ClassNode framed = cls("test/Framed", "test/WallItem", 0);
+            superCall(framed, "defineSynchedData", "()V");
+            Mc1201Hierarchy h = new Mc1201Hierarchy();
+            h.add(wall);
+            h.add(framed);
+            for (ClassNode c : List.of(wall, framed)) Mc1201Migration.apply(c, h, Mc1201Tables.forSource(version));
+            List<String> calls = new java.util.ArrayList<>();
+            for (AbstractInsnNode in : find(wall, "defineSynchedData", "()V").instructions) if (in instanceof MethodInsnNode mi) calls.add(mi.getOpcode() + " " + mi.owner + "." + mi.name);
+            assertEquals(INVOKESTATIC + " " + GAPS + ".defineSynchedData", calls.get(calls.size() - 1), version);
+            calls.clear();
+            for (AbstractInsnNode in : find(framed, "defineSynchedData", "()V").instructions) if (in instanceof MethodInsnNode mi) calls.add(mi.getOpcode() + " " + mi.owner + "." + mi.name);
+            assertEquals(INVOKESPECIAL + " test/WallItem.defineSynchedData", calls.get(calls.size() - 1), version + ": the mod's own parent is asked");
+        }
+    }
+
     /** An animal without isFood gets 1.20.1's wheat check; one that has it, and the subclass of a mod animal that has it, keep the mod's. */
     @Test
     void animalsGetIsFoodOnlyWhereNoAncestorHasIt() {
@@ -213,5 +269,34 @@ class AbstractDefaults1201Test implements Opcodes {
         boolean wraps = false;
         for (AbstractInsnNode in : get.instructions) wraps |= in instanceof MethodInsnNode mi && mi.owner.equals(GAPS) && mi.name.equals("recipeHolder");
         assertTrue(wraps, "the old result is wrapped in a holder");
+    }
+
+    /** A row whose super column says none: the helper is no old body, so the class's own super call stays. */
+    @Test
+    void aSuperCallOfARowThatSaysNoneStays() {
+        Mc1201Tables t = Mc1201Tables.forSource("1.14.4");
+        int seen = 0;
+        for (Mc1201Tables.Default d : t.defaults) {
+            if (!"none".equals(d.superHelper())) continue;
+            seen++;
+            ClassNode own = cls("test/None" + seen, d.owner(), 0);
+            MethodNode m = new MethodNode(ACC_PUBLIC, d.name(), d.desc(), null, null);
+            m.visitVarInsn(ALOAD, 0);
+            int slot = 1;
+            for (org.objectweb.asm.Type a : org.objectweb.asm.Type.getArgumentTypes(d.desc())) {
+                m.visitVarInsn(a.getOpcode(ILOAD), slot);
+                slot += a.getSize();
+            }
+            m.visitMethodInsn(INVOKESPECIAL, d.owner(), d.name(), d.desc(), false);
+            m.visitInsn(org.objectweb.asm.Type.getReturnType(d.desc()).getOpcode(IRETURN));
+            own.methods.add(m);
+            Mc1201Hierarchy h = new Mc1201Hierarchy();
+            h.add(own);
+            Mc1201Migration.defaultSuperCalls(own, h, t, new Mc1201Migration.Counts());
+            MethodInsnNode call = onlyCall(m);
+            assertEquals(INVOKESPECIAL, call.getOpcode(), d.owner() + "." + d.name());
+            assertEquals(d.owner(), call.owner);
+        }
+        assertTrue(seen > 0, "no row says none");
     }
 }

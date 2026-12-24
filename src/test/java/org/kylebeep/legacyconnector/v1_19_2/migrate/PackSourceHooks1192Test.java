@@ -23,4 +23,24 @@ class PackSourceHooks1192Test {
         assertSame(PackConstructor1192.DEFAULT, given.get());
         assertSame(before, Packs1192.modernSources(before, null));
     }
+
+    /** 1.18.2's repository set read by a mod: every source in the old shape, and one put into it asked by the game. */
+    @Test
+    void aSourceStandsInTheGamesSetInBothShapes() {
+        java.util.concurrent.atomic.AtomicInteger asked = new java.util.concurrent.atomic.AtomicInteger();
+        RepositorySource game = consumer -> asked.incrementAndGet();
+        RepositorySource1192 seen = Packs1192.asLegacySource(game);
+        seen.loadPacks(pack -> {}, null);
+        seen.loadPacks(pack -> {});
+        assertEquals(2, asked.get());
+        AtomicReference<PackConstructor1192> given = new AtomicReference<>();
+        RepositorySource1192 own = (consumer, constructor) -> given.set(constructor);
+        assertSame(own, Packs1192.asLegacySource(own));
+        assertSame(own, Packs1192.legacySource(own));
+        assertSame(own, Packs1192.modernSource(own));
+        ((RepositorySource) own).loadPacks(pack -> {});
+        assertSame(PackConstructor1192.DEFAULT, given.get());
+        assertEquals(null, Packs1192.asLegacySource(null));
+        org.junit.jupiter.api.Assertions.assertThrows(ClassCastException.class, () -> Packs1192.asLegacySource("no source"));
+    }
 }

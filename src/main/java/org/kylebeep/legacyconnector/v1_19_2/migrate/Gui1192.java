@@ -46,6 +46,11 @@ import org.joml.Matrix4f;
  * <p>Render thread only, as the GUI is.
  */
 public final class Gui1192 {
+    /** {@code PackEntry.screen} up to 1.19.2: the screen its list is on. */
+    public static net.minecraft.client.gui.screens.Screen packEntryScreen(net.minecraft.client.gui.screens.packs.TransferableSelectionList.PackEntry entry) {
+        return entry.parent.screen;
+    }
+
     private Gui1192() {}
 
     // ------------------------------------------------------------------ the current GuiGraphics
@@ -459,6 +464,7 @@ public final class Gui1192 {
     }
 
     public static void renderTooltip(Screen screen, PoseStack ps, ItemStack stack, int x, int y) {
+        if (org.kylebeep.legacyconnector.v1_16_5.migrate.ItemTooltip1165.draw(screen, ps, stack, x, y, null)) return;
         graphics(ps).renderTooltip(font(), stack, x, y);
     }
 
@@ -778,5 +784,10 @@ public final class Gui1192 {
     /** 1.19.2's {@code TitleScreen.WarningLabel.render(poseStack, alpha)}. */
     public static void renderWarningLabel(org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyWarningLabel1201 label, PoseStack ps, int alpha) {
         label.render(graphics(ps), alpha);
+    }
+
+    /** The experience number: what the hooks of the old method answered when that is not the player's level, else 1.21.1's read, which a native mod may have changed. */
+    public static int shownLevel(int read, int hooked, int player) {
+        return Math.max(0, hooked) == Math.max(0, player) ? read : hooked;
     }
 }

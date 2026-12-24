@@ -17,6 +17,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.MapColor;
@@ -85,14 +86,15 @@ public final class Members1152 {
 
     // ------------------------------------------------------------------ blocks and levels
 
-    /** {@code block.getMapColor(state, level, pos)}. */
+    /** {@code block.getMapColor(state, level, pos)}: the called block's colour, also for the state of another block. */
     public static MapColor mapColor(net.minecraft.world.level.block.Block block, BlockState state, BlockGetter level, BlockPos pos) {
-        return state.getMapColor(level, pos);
+        return state.getBlock() == block ? state.getMapColor(level, pos) : block.getMapColor(state, level, pos, block.defaultMapColor());
     }
 
     /** {@code super.getMapColor(state, level, pos)}: the colour of the block's properties. */
     public static MapColor superMapColor(Object block, BlockState state, BlockGetter level, BlockPos pos) {
-        return state.mapColor;
+        // 1.15 answered this.materialColor, also when asked with another block's state
+        return block instanceof Block b && state.getBlock() != b ? b.defaultMapColor() : state.mapColor;
     }
 
     /** {@code chunkSource.isInAccessibleChunk(entity)}: the entity's chunk is loaded fully. */

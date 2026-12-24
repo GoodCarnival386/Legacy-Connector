@@ -44,11 +44,8 @@ public final class Mc1201Tables {
      * mod ancestor must declare for the default to apply (the helper calls it), or null.
      */
     /** {@code also}: a second type the class must extend, whose own chain must not implement the method either (null: none); see mc-defaults.tsv. */
-    /**
-     * {@code onSuper}: the helper a mod's own super call of the method reaches where {@code helper} asks the object itself first (its method would call itself
-     * for ever); {@code none} leaves such a call as it is; null: {@code helper} itself.
-     */
-    record Default(String owner, String name, String desc, String helper, String requires, String also, String onSuper) {}
+    /** {@code superHelper}: the helper of a super call, when {@code helper} first looks for the class's own old form, which made that call (null: the same; {@code none}: such a call stays). */
+    record Default(String owner, String name, String desc, String helper, String requires, String also, String superHelper) {}
 
     final Map<String, String> classes = new HashMap<>();
     /** key: owner.name+desc (desc "*" for any) to the new name. */
@@ -286,7 +283,7 @@ public final class Mc1201Tables {
         for (String[] f : rows(stage, "mc-calls.tsv", 5)) {
             String helper = f[3].contains("/") || f[3].startsWith("=") ? f[3] : stage.helperPackage() + f[3];
             String hdesc = f.length > 5 && !f[5].equals("-") ? f[5] : null;
-            t.calls.put(f[0] + "." + f[1] + f[2].replace("@outside", "@virtual"), new Call(f[0], f[1], f[2], helper, f[4], hdesc));
+            t.calls.put(f[0] + "." + f[1] + f[2], new Call(f[0], f[1], f[2], helper, f[4], hdesc));
         }
         for (String[] f : rows(stage, "mc-fields.tsv", 6)) t.fields.put(f[0] + "." + f[1] + ":" + f[2], new Field(f[0], f[1], f[2], f[3], f[4], f[5]));
         t.overrides.addAll(rows(stage, "mc-overrides.tsv", 4));
@@ -325,7 +322,7 @@ public final class Mc1201Tables {
             for (var e : calls.entrySet()) {
                 Call r = e.getValue();
                 if (e.getKey().endsWith("@special") || r.helper().startsWith("=")) continue;
-                String key = r.name() + r.desc().replace("@virtual", "").replace("@outside", "").replace("@native", "");
+                String key = r.name() + r.desc().replace("@virtual", "").replace("@native", "");
                 if (bridged.contains(key) && !inPlaceSuper.contains(r.owner() + "." + key)) out.computeIfAbsent(key, k -> new java.util.HashSet<>()).add(r.owner());
             }
             superRisk = out;

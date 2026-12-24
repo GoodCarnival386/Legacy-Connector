@@ -134,7 +134,7 @@ public final class Gap1201 {
             List<Path> nativeMods = new ArrayList<>(), plain = new ArrayList<>();
             for (String j : targets.split(",")) {
                 if (j.isBlank() || !j.trim().endsWith(".jar") || Path.of(j.trim()).getFileName().toString().startsWith("neoforge-")) continue;
-                (isNeoForgeJar(Path.of(j.trim())) ? nativeMods : plain).add(Path.of(j.trim()));
+                (isNeoForgeJar(Path.of(j.trim())) || isLanguageProvider(Path.of(j.trim())) ? nativeMods : plain).add(Path.of(j.trim()));
             }
             org.kylebeep.legacyconnector.loader.transform.NativeClasses1201.setJars(nativeMods);
             org.kylebeep.legacyconnector.loader.transform.NativeClasses1201.setPlainJars(plain);
@@ -230,7 +230,7 @@ public final class Gap1201 {
             for (var en = zip.entries(); en.hasMoreElements(); ) {
                 ZipEntry e = en.nextElement();
                 // jar-in-jar libraries (Create 1.21.1 carries Registrate, Flywheel, Ponder; mods carry Mixin extras...) are part of the mod at run time
-                boolean nestedJar = e.getName().startsWith("META-INF/jarjar/") && e.getName().endsWith(".jar");
+                boolean nestedJar = org.kylebeep.legacyconnector.loader.transform.NestedCopies1201.nestedJarPath(e.getName());
                 if (nestedMode == 1 && nestedJar) continue;
                 if (nestedMode == 2 && !nestedJar) continue;
                 if (nestedJar) {
@@ -606,6 +606,15 @@ public final class Gap1201 {
             if (manifest == null) return false;
             return new java.util.jar.Manifest(zip.getInputStream(manifest)).getMainAttributes().getValue("FMLModType") != null;
         } catch (IOException | RuntimeException e) {
+            return false;
+        }
+    }
+
+    /** A NeoForge language provider that is a plain library jar (Scalable Cats Force: the Scala library itself): the game reads its classes like a native mod's. */
+    private static boolean isLanguageProvider(Path jar) {
+        try (ZipFile zip = new ZipFile(jar.toFile())) {
+            return zip.getEntry("META-INF/services/net.neoforged.neoforgespi.language.IModLanguageLoader") != null;
+        } catch (IOException e) {
             return false;
         }
     }
@@ -1827,7 +1836,7 @@ public final class Gap1201 {
             try (ZipFile zip = new ZipFile(j.toFile())) {
                 for (var en = zip.entries(); en.hasMoreElements(); ) {
                     ZipEntry e = en.nextElement();
-                    if (e.getName().startsWith("META-INF/jarjar/") && e.getName().endsWith(".jar")) {
+                    if (org.kylebeep.legacyconnector.loader.transform.NestedCopies1201.nestedJarPath(e.getName())) {
                         // a jar-in-jar library is translated (and its data generators shelled) with the mod: Registrate's loot tables, which a mod's
                         // loot callback takes, are judged as written too
                         try (var nested = new java.util.zip.ZipInputStream(new java.io.ByteArrayInputStream(zip.getInputStream(e).readAllBytes()))) {
