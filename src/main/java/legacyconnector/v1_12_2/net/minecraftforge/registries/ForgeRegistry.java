@@ -27,9 +27,21 @@ public abstract class ForgeRegistry<V extends IForgeRegistryEntry<V>> implements
             try {
                 c.onAdd(this, RegistryManager.ACTIVE, getID(value), value, null);
             } catch (AbstractMethodError e) {
+                if (mcc$implemented(c, "onAdd", IForgeRegistryInternal.class, RegistryManager.class, int.class, IForgeRegistryEntry.class, IForgeRegistryEntry.class)) throw e;
                 mcc$addCallbacks.remove(c);
                 mcc$oldShape("add", c);
             }
+        }
+    }
+
+    /** Whether the callback has the 1.12.2 method: an error of that kind came from inside it then, and is the mod's. */
+    static boolean mcc$implemented(Object callback, String name, Class<?>... params) {
+        try {
+            return !java.lang.reflect.Modifier.isAbstract(org.kylebeep.legacyconnector.util.Declared.publicMethod(callback.getClass(), name, params).getModifiers());
+        } catch (NoSuchMethodException e) {
+            return false;
+        } catch (LinkageError e) {
+            return true; // unknown: the error is told rather than hidden
         }
     }
 

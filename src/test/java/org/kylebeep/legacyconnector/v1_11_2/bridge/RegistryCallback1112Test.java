@@ -66,23 +66,56 @@ class RegistryCallback1112Test {
 
     public static class Note extends IForgeRegistryEntry.Impl<Note> {}
 
+    /** A class that names the interface and has none of its methods, as one compiled against an older Forge. */
+    private static Object old(Class<?> callback) throws ReflectiveOperationException {
+        var w = new org.objectweb.asm.ClassWriter(0);
+        String name = "testmod/Old" + callback.getSimpleName();
+        w.visit(org.objectweb.asm.Opcodes.V1_8, org.objectweb.asm.Opcodes.ACC_PUBLIC, name, null, "java/lang/Object", new String[] {callback.getName().replace('.', '/')});
+        var m = w.visitMethod(org.objectweb.asm.Opcodes.ACC_PUBLIC, "<init>", "()V", null, null);
+        m.visitCode();
+        m.visitVarInsn(org.objectweb.asm.Opcodes.ALOAD, 0);
+        m.visitMethodInsn(org.objectweb.asm.Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false);
+        m.visitInsn(org.objectweb.asm.Opcodes.RETURN);
+        m.visitMaxs(1, 1);
+        m.visitEnd();
+        w.visitEnd();
+        byte[] bytes = w.toByteArray();
+        return new ClassLoader(RegistryCallback1112Test.class.getClassLoader()) {
+            Class<?> made() {
+                return defineClass(null, bytes, 0, bytes.length);
+            }
+        }.made().getConstructor().newInstance();
+    }
+
     /** Callbacks that only have an older Forge's method: the registry works without them. */
     @Test
-    void callbacksOfAShapeWithoutABridge() {
-        int[] asked = {0};
-        IForgeRegistry.AddCallback<Note> add = (owner, stage, id, obj, old) -> {
-            asked[0]++;
-            throw new AbstractMethodError("onAdd");
-        };
-        IForgeRegistry.CreateCallback<Note> create = (owner, stage) -> {
-            asked[0]++;
-            throw new AbstractMethodError("onCreate");
-        };
-        IForgeRegistry<Note> notes = new RegistryBuilder<Note>().setName(new ResourceLocation("callbacktest", "notes")).setType(Note.class).add(add).add(create).create();
+    void callbacksOfAShapeWithoutABridge() throws ReflectiveOperationException {
+        IForgeRegistry<Note> notes = new RegistryBuilder<Note>().setName(new ResourceLocation("callbacktest", "notes")).setType(Note.class)
+                .addCallback(old(IForgeRegistry.AddCallback.class)).addCallback(old(IForgeRegistry.CreateCallback.class)).create();
         notes.register(new Note().setRegistryName(new ResourceLocation("callbacktest", "first")));
         notes.register(new Note().setRegistryName(new ResourceLocation("callbacktest", "second")));
         assertEquals(2, notes.getValues().size());
-        assertEquals(2, asked[0]);
+    }
+
+    public static class Card extends IForgeRegistryEntry.Impl<Card> {}
+
+    public static class Slip extends IForgeRegistryEntry.Impl<Slip> {}
+
+    /** A callback of the right shape that fails on something it calls: that is the mod's error, and the callback stays. */
+    @Test
+    void anErrorInsideACallbackIsTold() {
+        IForgeRegistry.AddCallback<Card> add = (owner, stage, id, obj, old) -> {
+            throw new AbstractMethodError("something the callback called");
+        };
+        IForgeRegistry<Card> cards = new RegistryBuilder<Card>().setName(new ResourceLocation("callbacktest", "cards")).setType(Card.class).add(add).create();
+        for (String name : new String[] {"first", "second"}) {
+            org.junit.jupiter.api.Assertions.assertThrows(AbstractMethodError.class, () -> cards.register(new Card().setRegistryName(new ResourceLocation("callbacktest", name))));
+        }
+        IForgeRegistry.CreateCallback<Slip> create = (owner, stage) -> {
+            throw new AbstractMethodError("something the callback called");
+        };
+        var slips = new RegistryBuilder<Slip>().setName(new ResourceLocation("callbacktest", "slips")).setType(Slip.class).add(create);
+        org.junit.jupiter.api.Assertions.assertThrows(AbstractMethodError.class, slips::create);
     }
 
     @Test

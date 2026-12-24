@@ -96,6 +96,7 @@ public class RegistryBuilder<T extends IForgeRegistryEntry<T>> {
             try {
                 c.onCreate(reg, RegistryManager.ACTIVE);
             } catch (AbstractMethodError e) {
+                if (ForgeRegistry.mcc$implemented(c, "onCreate", IForgeRegistryInternal.class, RegistryManager.class)) throw e;
                 ForgeRegistry.mcc$oldShape("create", c);
             }
         }
