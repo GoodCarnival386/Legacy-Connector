@@ -167,6 +167,10 @@ class ClientMemberRows1165Test implements Opcodes {
         String animated = start + "L" + particle + "SpriteSet;F)V", ash = start + "FFFDDDFL" + particle + "SpriteSet;FI";
         assertEquals(List.of("Particles1165.gravity", "SimpleAnimatedParticle.<init>"), superCall("1.16.5", particle + "SimpleAnimatedParticle", animated));
         assertEquals(List.of("Particles1165.gravity", "BaseAshSmokeParticle.<init>"), superCall("1.16.5", particle + "BaseAshSmokeParticle", ash + "DZ)V"));
+        // 1.14.4 and 1.15.2 gave it a Level (their smoke particle is another class)
+        for (String version : new String[] {"1.14.4", "1.15.2"})
+            assertEquals(List.of("Client1152.clientLevel", "Particles1165.gravity", "SimpleAnimatedParticle.<init>"),
+                    superCall(version, particle + "SimpleAnimatedParticle", animated.replace("client/multiplayer/ClientLevel", "world/level/Level")), version);
         assertEquals(List.of("SimpleAnimatedParticle.<init>"), superCall("1.17.1", particle + "SimpleAnimatedParticle", animated));
         assertEquals(List.of("BaseAshSmokeParticle.<init>"), superCall("1.17.1", particle + "BaseAshSmokeParticle", ash + "FZ)V"));
         assertEquals(List.of("org/kylebeep/legacyconnector/v1_16_5/client/Particles1165.setBaseAirFriction(L" + particle + "SimpleAnimatedParticle;F)V"),
