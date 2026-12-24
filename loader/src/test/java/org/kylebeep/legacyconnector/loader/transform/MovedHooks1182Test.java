@@ -1113,4 +1113,23 @@ class MovedHooks1182Test implements Opcodes {
         String desc = "(Lnet/minecraft/client/gui/GuiGraphics;)I";
         assertEquals(List.of("guiHeight" + desc, "guiWidth" + desc), asked);
     }
+
+    /** Oh The Biomes You'll Go 1.18.2 checks its configs before a world opens, and opens it through a shadow of the method it hooks. */
+    @Test
+    void theHookBeforeAWorldOpensStaysOnThePutBackMethod() {
+        String dialog = "org/kylebeep/legacyconnector/v1_18_2/client/ExperimentalDialogType1182", args = "Ljava/lang/String;Ljava/util/function/Function;Ljava/util/function/Function;ZL" + dialog + ";Z";
+        assertEquals(dialog, Mc1201Tables.forSource("1.18.2").classes.get("net/minecraft/client/Minecraft$ExperimentalDialogType"));
+        assertEquals(dialog, Mc1201Tables.forSource("1.16.5").classes.get("net/minecraft/client/Minecraft$ExperimentalDialogType"));
+        ClassNode n = mixin("net/minecraft/client/Minecraft");
+        n.access |= ACC_ABSTRACT;
+        MethodNode shadow = new MethodNode(ACC_PROTECTED | ACC_ABSTRACT, "doLoadLevel", "(" + args + ")V", null, null);
+        shadow.visibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/Shadow;")));
+        n.methods.add(shadow);
+        handler(n, "(" + args + CI + ")V", INJECT, "doLoadLevel", at("HEAD", null), "remap", false);
+        MethodNode m = moved(n);
+        assertTrue(selector(m).startsWith("doLoadLevel"), selector(m));
+        assertEquals("(" + args + CI + ")V", m.desc);
+        assertTrue(n.methods.stream().anyMatch(s -> s.name.equals("doLoadLevel") && s.desc.equals("(" + args + ")V")));
+        assertEquals("private", org.kylebeep.legacyconnector.loader.transform.mixin1201.TargetRemap.emulatedAccess("net/minecraft/client/Minecraft", "doLoadLevel", "(" + args + ")V"));
+    }
 }

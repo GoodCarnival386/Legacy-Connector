@@ -568,6 +568,8 @@ S	net/minecraft/client/multiplayer/ClientPacketListener	handleCustomPayload	(Lne
 S	net/minecraft/server/network/ServerGamePacketListenerImpl	handleCustomPayload	(Lnet/minecraft/network/protocol/common/ServerboundCustomPayloadPacket;)V	lc$unownedPayload	(Lnet/minecraft/network/protocol/common/ServerboundCustomPayloadPacket;)V	Llegacyconnector/v1_20_1/net/minecraftforge/network/NetworkHooks;onCustomPayload(	Llegacyconnector/v1_20_1/net/minecraftforge/network/NetworkHooks;onCustomPayload(Llegacyconnector/v1_20_1/net/minecraftforge/network/ICustomPacket;Lnet/minecraft/network/Connection;)Z
 # Forge 1.20.1's doLoadLevel(lastScreen, levelId, safeMode, askForBackup, confirmWarning), which every opened world passed (WorldOpenFlowsLoadLegacy1201Mixin)
 E	net/minecraft/client/gui/screens/worldselection/WorldOpenFlows	doLoadLevel	(Lnet/minecraft/client/gui/screens/Screen;Ljava/lang/String;ZZZ)V	private
+# Forge 1.18.2's doLoadLevel(levelId, dataPacks, worldData, safeMode, dialog, creating), which every opened and created world passed (MinecraftDoLoadLevelLegacy1182Mixin)
+E	net/minecraft/client/Minecraft	doLoadLevel	(Ljava/lang/String;Ljava/util/function/Function;Ljava/util/function/Function;ZLorg/kylebeep/legacyconnector/v1_18_2/client/ExperimentalDialogType1182;Z)V	private
 # 1.20.1 Player.attack called EnchantmentHelper.doPostHurtEffects(victim, player) once per hit of a living target, right after setLastHurtMob and on both sides
 # (Forge 47.4.0, offsets 997-1012); 1.21.1 runs doPostAttackEffects later, on the server, for any target and per swept entity. The layer's
 # lc$postHurtEffects makes the old call at the old place (PlayerPostHurtEffectsLegacy1201Mixin)
