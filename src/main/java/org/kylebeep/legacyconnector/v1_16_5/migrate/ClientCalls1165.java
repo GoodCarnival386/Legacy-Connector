@@ -117,11 +117,6 @@ public final class ClientCalls1165 {
         return 0;
     }
 
-    /** {@code =args} token: a 1.16 {@code double} parameter that 1.17 made a {@code float} (the ash particle's gravity). */
-    public static float narrow(double value) {
-        return (float) value;
-    }
-
     // ---- ClientLevel, LanguageInfo
 
     /** {@code ClientLevel.onChunkLoaded(x, z)}: 1.17 takes a {@code ChunkPos}. */

@@ -275,10 +275,21 @@ public final class EntityAi1165 {
     public static net.minecraft.world.entity.projectile.LargeFireball largeFireball(Level level, double x, double y, double z, double ax, double ay,
             double az) {
         net.minecraft.world.entity.projectile.LargeFireball fireball = new net.minecraft.world.entity.projectile.LargeFireball(EntityType.FIREBALL, level);
+        placeFireball(fireball, x, y, z, ax, ay, az);
+        return fireball;
+    }
+
+    /** {@code =args} token: the type 1.16's constructor gave a large fireball, a mod's subclass too. */
+    public static EntityType<net.minecraft.world.entity.projectile.LargeFireball> fireballType() {
+        return EntityType.FIREBALL;
+    }
+
+    /** What the constructor with place and acceleration did after making the fireball (its power stays the class's 1). */
+    public static void placeFireball(Object made, double x, double y, double z, double ax, double ay, double az) {
+        net.minecraft.world.entity.projectile.LargeFireball fireball = (net.minecraft.world.entity.projectile.LargeFireball) made;
         fireball.moveTo(x, y, z, fireball.getYRot(), fireball.getXRot());
         fireball.setDeltaMovement(new Vec3(ax, ay, az).normalize().scale(fireball.accelerationPower));
         fireball.hasImpulse = true;
-        return fireball;
     }
 
     /** The trident a 1.16 {@code new ThrownTrident(level, x, y, z)} carried (1.21.1 takes the stack). */
