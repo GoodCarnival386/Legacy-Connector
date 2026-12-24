@@ -92,11 +92,13 @@ class GenerationRegionReads1122Test {
     /** A region around chunk 0, 0 whose other chunks have not come far enough: a read of one makes the game write a crash report before it throws. */
     private static class Lone extends net.minecraft.server.level.WorldGenRegion {
         int reads;
+        net.minecraft.server.level.ServerLevel level;
 
         Lone() { super(null, null, null, null); }
 
         @Override public net.minecraft.world.level.ChunkPos getCenter() { return new net.minecraft.world.level.ChunkPos(0, 0); }
         @Override public boolean hasChunk(int x, int z) { return false; }
+        @Override public net.minecraft.server.level.ServerLevel getLevel() { return level; }
         @Override public int getMinBuildHeight() { return -64; }
         @Override public int getMaxBuildHeight() { return 320; }
         @Override public int getSeaLevel() { return 63; }
@@ -115,7 +117,10 @@ class GenerationRegionReads1122Test {
     }
 
     private static Lone lone() throws ReflectiveOperationException {
-        return org.kylebeep.legacyconnector.Allocated.of(Lone.class);
+        var region = org.kylebeep.legacyconnector.Allocated.of(Lone.class);
+        region.level = org.kylebeep.legacyconnector.Allocated.of(net.minecraft.server.level.ServerLevel.class);
+        org.kylebeep.legacyconnector.Allocated.set(region.level, net.minecraft.world.level.Level.class, "dimension", net.minecraft.world.level.Level.END); // its sea level needs no generator
+        return region;
     }
 
     /** World with this access and nothing of the real level behind it. */

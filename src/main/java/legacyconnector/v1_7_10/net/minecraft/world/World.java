@@ -1931,6 +1931,8 @@ public class World implements IBlockAccess {
     public boolean canBlockSeeTheSky(int x, int y, int z) {
         if (inDeepPass() && !shiftedPass()) return false; // the deep layer is buried (see mcc$aboveDeepLayer)
         BlockPos p = pos(x, y, z);
+        // a chunk a generator cannot reach is 1.7.10's EmptyChunk: no sky; asking its height would write a crash report first
+        if (org.kylebeep.legacyconnector.core.worldgen.RegionChunks.outOfReach(lvl(), x, z)) return false;
         boolean sky;
         // a chunk being generated has no light yet (the modern engine lights it after the features) and canSeeSky reads the sky light:
         // the heightmap answers, as the legacy height map did (#326: flowers of legacy decorators never generated)
@@ -2000,6 +2002,7 @@ public class World implements IBlockAccess {
      * yet, open sky counts as full light (leaves let it through, as legacy's sky map did).
      */
     public int getFullBlockLightValue(int x, int y, int z) {
+        if (org.kylebeep.legacyconnector.core.worldgen.RegionChunks.outOfReach(lvl(), x, z)) return 0; // as 1.7.10's EmptyChunk
         BlockPos p = pos(x, y, z);
         int raw = lvl().getRawBrightness(p, 0);
         if (raw < 15 && lvl() instanceof net.minecraft.server.level.WorldGenRegion
