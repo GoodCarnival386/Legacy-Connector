@@ -5,6 +5,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 
+import java.lang.ref.WeakReference;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.UUID;
@@ -28,6 +29,8 @@ public abstract class LegacyAttributeModifier1201 {
     private final AttributeModifier.Operation operation;
     /** Up to 1.15: whether the entity's save keeps the modifier ({@code Modifiers1152}). */
     private boolean serialize = true;
+    /** The 1.21.1 modifier made from this object last (weak: {@link #SOURCES} holds this object for as long as the modifier lives). */
+    private WeakReference<AttributeModifier> made = new WeakReference<>(null);
 
     protected LegacyAttributeModifier1201(UUID id, String name, double amount, AttributeModifier.Operation operation) {
         this(id, () -> name, amount, operation);
@@ -95,7 +98,21 @@ public abstract class LegacyAttributeModifier1201 {
         LegacyAttributeModifier1201 s = (LegacyAttributeModifier1201) source;
         AttributeModifier m = HolderCompat.newModifier(s.getId(), s.getName(), s.amount(), s.operation());
         SOURCES.put(m, s);
+        s.made = new WeakReference<>(m);
         return m;
+    }
+
+    /** A mod's object where the modifier is asked for: the 1.21.1 modifier made from it, the same one each time; a modifier stays as it is. */
+    public static AttributeModifier modifier(Object of) {
+        if (!(of instanceof LegacyAttributeModifier1201 s)) return (AttributeModifier) of;
+        AttributeModifier m = s.made.get();
+        return m != null ? m : record(s);
+    }
+
+    /** A modifier where the mod's own class is meant (its method, a cast, {@code instanceof}): the mod's object; anything else as it is. */
+    public static Object own(Object of) {
+        LegacyAttributeModifier1201 s = of instanceof AttributeModifier m ? SOURCES.get(m) : null;
+        return s != null ? s : of;
     }
 
     /** The modifier with its amount as its source computes it now (itself for a modifier not made from a subclass). */

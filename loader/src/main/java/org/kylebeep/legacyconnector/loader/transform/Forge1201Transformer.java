@@ -1472,16 +1472,23 @@ public final class Forge1201Transformer {
             return info != null && CallRewrites1201.COMPOUND.equals(info.superName);
         };
         // attribute modifier subclasses of the jar and of the other jars of the set (ModifierSubclasses1201)
-        java.util.function.Predicate<String> modifierSubs = n -> {
+        Map<String, Boolean> modifierSubsAsked = new java.util.HashMap<>();
+        java.util.function.Predicate<String> modifierSubs = name -> modifierSubsAsked.computeIfAbsent(name, n -> {
             if (modifierSubclasses.contains(n)) return true;
             if (setPeers == null || jarClasses.contains(n)) return false;
             org.kylebeep.legacyconnector.loader.shim.ClassInfo info = setPeers.get(n);
             return info != null && ModifierSubclasses1201.MODIFIER.equals(info.superName);
-        };
+        });
         java.util.function.Predicate<String> modEvents = n -> (jarClasses.contains(n) || setPeers != null && setPeers.containsKey(n))
                 && hierarchy.isSubclassOf(n, "net/neoforged/bus/api/Event");
         Map<String, ClassNode> nodeByName = new java.util.HashMap<>();
         for (ClassNode node : nodes) nodeByName.put(node.name, node);
+        java.util.function.BiPredicate<String, String> modifierSubDeclares = (owner, method) -> {
+            ClassNode own = nodeByName.get(owner);
+            if (own != null) return own.methods.stream().anyMatch(m -> method.equals(m.name + m.desc));
+            org.kylebeep.legacyconnector.loader.shim.ClassInfo info = setPeers == null ? null : setPeers.get(owner);
+            return info != null && info.methods.containsKey(method);
+        };
         Map<String, ClassNode> jarMixins = new java.util.HashMap<>();
         for (ClassNode node : nodes) if (Mixin1201.isMixin(node)) jarMixins.put(node.name, node);
         mixinStats.jarMixins = jarMixins;
@@ -1573,7 +1580,7 @@ public final class Forge1201Transformer {
             // fastutil 8.5 dropped the boxed Map defaults of its type-specific maps (computeIfAbsent(Float, Function)): the Map call they made
             viaCalls += FastutilBoxedDefaults1201.apply(node);
             viaCalls += CallRewrites1201.retypeCompoundSubclasses(node, compoundSubs);
-            viaCalls += ModifierSubclasses1201.apply(node, modifierSubs);
+            viaCalls += ModifierSubclasses1201.apply(node, modifierSubs, modifierSubDeclares);
             int palladiumGeckoAnimationChange = compatPasses.run(node, PalladiumGeckoRenderLayer1201::apply);
             palladiumGeckoAnimationChanges += palladiumGeckoAnimationChange;
             viaCalls += palladiumGeckoAnimationChange;

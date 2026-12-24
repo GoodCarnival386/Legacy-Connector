@@ -37,7 +37,7 @@ public final class Modifiers1152 {
         LegacyAttributeModifier1201 own = own(modifier);
         if (own != null) {
             own.legacyconnector$setSerialize(save);
-            return modifier instanceof AttributeModifier m ? m : LegacyAttributeModifier1201.record(own);
+            return LegacyAttributeModifier1201.modifier(modifier);
         }
         AttributeModifier m = (AttributeModifier) modifier;
         if (save) NOT_SAVED.remove(m);
