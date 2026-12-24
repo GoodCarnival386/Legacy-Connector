@@ -8,7 +8,7 @@ import org.kylebeep.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192;
 import org.kylebeep.legacyconnector.v1_19_2.migrate.Pools1192;
 
 /** 1.14 and 1.15's {@code JigsawPlacement.POOLS} (MCP {@code JigsawManager.REGISTRY}), which 1.16 replaced by the template pool registry. */
-public final class LegacyTemplatePools1152 {
+public class LegacyTemplatePools1152 {
     private static final LegacyTemplatePools1152 POOLS = new LegacyTemplatePools1152();
 
     public LegacyTemplatePools1152() {}

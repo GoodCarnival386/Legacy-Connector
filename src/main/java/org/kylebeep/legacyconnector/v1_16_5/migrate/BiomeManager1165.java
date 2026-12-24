@@ -68,7 +68,10 @@ public final class BiomeManager1165 {
     private static final List<ResourceKey<Biome>> ADDITIONAL = new ArrayList<>();
     private static boolean installed;
 
-    /** Forge 28 and 31's public list {@code oceanBiomes}: ocean, deep ocean and frozen ocean, and what mods add to it. */
+    /**
+     * Forge 28 and 31's public list {@code oceanBiomes}: ocean, deep ocean and frozen ocean, and what mods add to it. Nothing in the layer reads what a mod
+     * adds, and nothing in Forge did: in 28.2.26 and 31.2.57 only {@code BiomeManager} names the list. It is there for mods that list its biomes.
+     */
     public static List<Biome> oceanBiomes = new Oceans();
 
     /** The three oceans are looked up when they are read: biomes are a data pack's, and there are none yet when this class is loaded. */

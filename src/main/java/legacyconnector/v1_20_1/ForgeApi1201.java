@@ -1380,7 +1380,7 @@ public final class ForgeApi1201 {
         // never called it (Titanium subscribes its registry handlers on either bus); NeoForge's game bus refuses it
         if (net.neoforged.fml.event.IModBusEvent.class.isAssignableFrom(type) && bus == net.neoforged.neoforge.common.NeoForge.EVENT_BUS) return;
         bus.addListener(priority, receiveCancelled, type, (Consumer) (Object event) -> {
-            // the attach event is generic too, but its type is the object's own class: filtered by the object, as Forge's type hierarchy did
+            // the attach event is generic too, but filtered by the object: a mod may name a class below the event's type
             if (event instanceof legacyconnector.v1_20_1.net.minecraftforge.event.AttachCapabilitiesEvent<?> attach) {
                 if (!filter.isInstance(attach.getObject())) return;
             } else if (event instanceof legacyconnector.v1_20_1.net.minecraftforge.eventbus.api.IGenericEvent<?> generic && generic.getGenericType() != filter
@@ -1396,7 +1396,7 @@ public final class ForgeApi1201 {
      */
     public static boolean genericMismatch(Object event, String typeName) {
         if (!(event instanceof legacyconnector.v1_20_1.net.minecraftforge.eventbus.api.IGenericEvent<?> generic)) return false;
-        // the attach event's type is the object's own class, not the declared one: its handlers have their own guard (AttachGuards1201)
+        // the attach event is for a base class, not always the declared one: its handlers have their own guard (AttachGuards1201)
         if (event instanceof legacyconnector.v1_20_1.net.minecraftforge.event.AttachCapabilitiesEvent<?>) return false;
         return !(generic.getGenericType() instanceof Class<?> c && c.getName().equals(typeName)) && !sameGenericType(generic.getGenericType(), typeName);
     }

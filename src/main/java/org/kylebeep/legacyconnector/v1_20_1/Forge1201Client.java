@@ -89,11 +89,32 @@ final class Forge1201Client {
 
     private static void onRenderFramePre(net.neoforged.neoforge.client.event.RenderFrameEvent.Pre e) {
         org.kylebeep.legacyconnector.v1_16_5.client.AlphaTest1165.frameStart(); // the 1.16 alpha test's frame-start state
-        NeoForge.EVENT_BUS.post(new TickEvent.RenderTickEvent(TickEvent.Phase.START, e.getPartialTick().getGameTimeDeltaPartialTick(true)));
+        postRenderTick(new TickEvent.RenderTickEvent(TickEvent.Phase.START, e.getPartialTick().getGameTimeDeltaPartialTick(true)));
     }
 
     private static void onRenderFramePost(net.neoforged.neoforge.client.event.RenderFrameEvent.Post e) {
-        NeoForge.EVENT_BUS.post(new TickEvent.RenderTickEvent(TickEvent.Phase.END, e.getPartialTick().getGameTimeDeltaPartialTick(true)));
+        postRenderTick(new TickEvent.RenderTickEvent(TickEvent.Phase.END, e.getPartialTick().getGameTimeDeltaPartialTick(true)));
+    }
+
+    /** The event with the screen that 1.14 to 1.20.1 showed in that frame; a screen a listener opens stays. */
+    private static void postRenderTick(TickEvent.RenderTickEvent event) {
+        Minecraft mc = Minecraft.getInstance();
+        net.minecraft.client.gui.screens.Screen shown = mc.screen;
+        net.minecraft.client.gui.screens.Screen then = screenThen(shown, mc.level != null);
+        mc.screen = then;
+        try {
+            NeoForge.EVENT_BUS.post(event);
+        } finally {
+            if (mc.screen == then) mc.screen = shown;
+        }
+    }
+
+    /**
+     * {@code Minecraft.setLevel} draws one frame before the level is set. Until 1.20.1 that frame showed a {@code ProgressScreen}, and "loading terrain" was
+     * opened once there was a level; 1.21.1 shows "loading terrain" in it already. Mods that see that screen use the level.
+     */
+    static net.minecraft.client.gui.screens.Screen screenThen(net.minecraft.client.gui.screens.Screen shown, boolean level) {
+        return !level && shown instanceof net.minecraft.client.gui.screens.ReceivingLevelScreen ? new net.minecraft.client.gui.screens.ProgressScreen(true) : shown;
     }
 
     /** Forge's overlay registration event goes to the mods that listen to it, on their own mod buses. */
