@@ -349,8 +349,24 @@ public final class ClientCompat {
                 net.minecraft.client.gui.screens.Screen.MENU_BACKGROUND, 0, 0, 0, 0, screen.width, screen.height);
     }
 
-    /** {@code Screen.renderBackground(GuiGraphics)}: 1.21.1's screens draw their background themselves before {@code render}. */
+    /** Per class: the {@code renderBackground(GuiGraphics)} a mod's screen class declares (a menu that fades its background in), or empty. */
+    private static final ClassValue<java.util.Optional<java.lang.invoke.MethodHandle>> OWN_BACKGROUND = new ClassValue<>() {
+        @Override
+        protected java.util.Optional<java.lang.invoke.MethodHandle> computeValue(Class<?> type) {
+            var own = OwnMethods1201.nearest(type, OwnMethods1201::belowTheGame, "renderBackground", void.class, net.minecraft.client.gui.GuiGraphics.class);
+            return own == null ? java.util.Optional.empty() : java.util.Optional.of(own.handle());
+        }
+    };
+
+    /** {@code screen.renderBackground(GuiGraphics)}, called on a type above the screen's own class: the screen's own method, else the game's. */
     public static void renderBackground(net.minecraft.client.gui.screens.Screen screen, net.minecraft.client.gui.GuiGraphics graphics) {
+        var own = OWN_BACKGROUND.get(screen.getClass());
+        if (own.isEmpty()) background(screen, graphics);
+        else OwnMethods1201.invoke(own.get(), screen, graphics);
+    }
+
+    /** {@code super.renderBackground(GuiGraphics)}: 1.21.1's screens draw their background themselves before {@code render}. */
+    public static void background(net.minecraft.client.gui.screens.Screen screen, net.minecraft.client.gui.GuiGraphics graphics) {
         if (gated(screen.getClass())) {
             // 1.20.1 drew the background right here: a mod that draws its panel after this call and then calls super.render (which only drew the widgets)
             // would get 1.21.1's blur laid over its own panel if the background came at the start of Screen.render instead
