@@ -555,6 +555,12 @@ public class LegacyItemHost extends net.minecraft.world.entity.item.ItemEntity i
         return flames != null ? flames : super.displayFireAnimation();
     }
 
+    /** {@code doBlockCollisions}: the blocks the entity stands in; a mod's own method answers in place of the modern one. */
+    @Override
+    protected void checkInsideBlocks() {
+        if (!HostForwards1710.blockCollisions(legacy)) super.checkInsideBlocks();
+    }
+
     /** Forge's {@code canRiderInteract}: a rider may hit and use things around it. */
     @Override
     public boolean canRiderInteract() {

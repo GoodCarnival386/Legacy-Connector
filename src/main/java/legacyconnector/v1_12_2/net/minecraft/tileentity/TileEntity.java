@@ -10,7 +10,7 @@ import legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.ICapabilit
 import org.kylebeep.legacyconnector.util.Declared;
 
 /** A 1.12.2 tile entity, hosted by a modern block entity once it is placed. */
-public abstract class TileEntity implements ICapabilityProvider {
+public abstract class TileEntity implements legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.ICapabilitySerializable<NBTTagCompound> {
     protected World world;
     protected BlockPos pos = BlockPos.ORIGIN;
     protected boolean tileEntityInvalid;
@@ -135,10 +135,12 @@ public abstract class TileEntity implements ICapabilityProvider {
         return false;
     }
 
+    @Override
     public NBTTagCompound serializeNBT() {
         return writeToNBT(new NBTTagCompound());
     }
 
+    @Override
     public void deserializeNBT(NBTTagCompound nbt) {
         readFromNBT(nbt);
     }

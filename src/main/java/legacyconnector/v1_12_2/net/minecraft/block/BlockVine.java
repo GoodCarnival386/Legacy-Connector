@@ -22,7 +22,7 @@ import legacyconnector.v1_12_2.net.minecraft.world.World;
  * 1.12.2 vines: hang on the solid faces around them (and under a solid block above), fall off when unsupported, climbable, dropped only
  * by shears. Spreading is not reproduced (mods' vines spread through their own updateTick).
  */
-public class BlockVine extends Block {
+public class BlockVine extends Block implements legacyconnector.v1_12_2.net.minecraftforge.common.IShearable {
     public static final PropertyBool UP = PropertyBool.create("up");
     public static final PropertyBool NORTH = PropertyBool.create("north");
     public static final PropertyBool EAST = PropertyBool.create("east");
@@ -241,10 +241,12 @@ public class BlockVine extends Block {
         return true;
     }
 
+    @Override
     public boolean isShearable(ItemStack item, IBlockAccess world, BlockPos pos) {
         return true;
     }
 
+    @Override
     public java.util.List<ItemStack> onSheared(ItemStack item, IBlockAccess world, BlockPos pos, int fortune) {
         return java.util.Arrays.asList(new ItemStack(this, 1));
     }

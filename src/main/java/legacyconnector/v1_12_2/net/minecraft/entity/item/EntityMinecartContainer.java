@@ -4,7 +4,8 @@ import legacyconnector.v1_12_2.net.minecraft.world.World;
 
 /** 1.12.2 minecart with an inventory (chest and hopper carts): its slots are the modern cart's (a mod's own cart keeps its own), a loot
  * table fills it on first open, and it drops its contents when broken. */
-public abstract class EntityMinecartContainer extends EntityMinecart implements legacyconnector.v1_12_2.net.minecraft.inventory.IInventory {
+public abstract class EntityMinecartContainer extends EntityMinecart implements legacyconnector.v1_12_2.net.minecraft.world.ILockableContainer,
+        legacyconnector.v1_12_2.net.minecraft.world.storage.loot.ILootContainer {
     public EntityMinecartContainer(World world) {
         super(world);
     }
@@ -76,6 +77,39 @@ public abstract class EntityMinecartContainer extends EntityMinecart implements 
                 table.mcc$modern()), seed);
     }
 
+    @Override
+    public legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation getLootTable() {
+        return mcc$get$lootTable(this);
+    }
+
+    /** Rolls the loot table into a mod's own cart, once (the game's carts do it themselves when they are opened). */
+    public void addLoot(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player) {
+        if (mcc$table == null || mcc$container() != null) return;
+        if (mcc$entity == null || !(mcc$entity.level() instanceof net.minecraft.server.level.ServerLevel level)) return;
+        var table = mcc$table;
+        mcc$table = null;
+        org.kylebeep.legacyconnector.v1_12_2.bridge.LootFill1122.fill(level, table, mcc$seed, mcc$entity.position(), player, mcc$items());
+    }
+
+    @Override
+    public boolean isLocked() {
+        return false;
+    }
+
+    @Override
+    public void setLockCode(legacyconnector.v1_12_2.net.minecraft.world.LockCode code) {
+    }
+
+    @Override
+    public legacyconnector.v1_12_2.net.minecraft.world.LockCode getLockCode() {
+        return legacyconnector.v1_12_2.net.minecraft.world.LockCode.EMPTY_CODE;
+    }
+
+    @Override
+    public legacyconnector.v1_12_2.net.minecraft.util.text.ITextComponent getDisplayName() {
+        return super.getDisplayName();
+    }
+
     public abstract int getSizeInventory();
 
     public boolean isEmpty() {
@@ -88,12 +122,14 @@ public abstract class EntityMinecartContainer extends EntityMinecart implements 
     public legacyconnector.v1_12_2.net.minecraft.item.ItemStack getStackInSlot(int index) {
         var c = mcc$container();
         if (c != null) return org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.view(c.getItem(index));
+        addLoot(null);
         return index >= 0 && index < mcc$items().size() ? mcc$items().get(index) : legacyconnector.v1_12_2.net.minecraft.item.ItemStack.EMPTY;
     }
 
     public legacyconnector.v1_12_2.net.minecraft.item.ItemStack decrStackSize(int index, int count) {
         var c = mcc$container();
         if (c != null) return org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.fromModern(c.removeItem(index, count));
+        addLoot(null);
         return legacyconnector.v1_12_2.net.minecraft.inventory.ItemStackHelper.getAndSplit(mcc$items(), index, count);
     }
 
@@ -111,6 +147,7 @@ public abstract class EntityMinecartContainer extends EntityMinecart implements 
             c.setItem(index, org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.toModernLive(stack));
             return;
         }
+        addLoot(null);
         if (index >= 0 && index < mcc$items().size()) mcc$items().set(index, stack);
     }
 
@@ -149,8 +186,12 @@ public abstract class EntityMinecartContainer extends EntityMinecart implements 
 
     public void clear() {
         var c = mcc$container();
-        if (c != null) c.clearContent();
-        else mcc$items().clear();
+        if (c != null) {
+            c.clearContent();
+            return;
+        }
+        addLoot(null);
+        mcc$items().clear();
     }
 
     /** Opening a mod's container cart shows its slots as a chest-like GUI. */

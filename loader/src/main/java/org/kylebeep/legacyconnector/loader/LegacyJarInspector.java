@@ -414,8 +414,11 @@ public final class LegacyJarInspector {
             if (jar.version == LegacyVersion.V1_12_2) {
                 // a Minecraft 1.9.x jar says so (mods/1.9.4/ or a declared 1.9 version, Mc194Jars); the folder beats a declared newer version
                 String evidence194 = Mc194Jars.evidence(zip, jar, infoById);
+                // a jar that declares nothing: the SRG ids it uses tell 1.9.4 and 1.10.2 apart from the later versions
+                var byIds = evidence194 != null ? null : SrgIdVersion1122.find(zip, jar, infoById);
+                if (byIds != null && byIds.version() == LegacyVersion.V1_9_4) evidence194 = byIds.evidence();
                 // a Minecraft 1.10.2 jar: hosted as 1.12.2, with the 1.11.2 and 1.10.2 tables on top (Mc1102Jars; asked before 1.11.2, whose class evidence matches 1.10.2 jars too)
-                String evidence1102 = evidence194 != null ? null : Mc1102Jars.evidence(zip, jar, infoById);
+                String evidence1102 = evidence194 != null ? null : byIds != null ? byIds.evidence() : Mc1102Jars.evidence(zip, jar, infoById);
                 // a Minecraft 1.11.2 jar: hosted as 1.12.2, with the 1.11.2 tables on top (Mc1112Jars)
                 String evidence1112 = evidence194 != null || evidence1102 != null ? null : Mc1112Jars.evidence(zip, jar, infoById);
                 if (evidence194 != null) {

@@ -9,6 +9,16 @@ public class EntityLlamaSpit extends legacyconnector.v1_12_2.net.minecraft.entit
         setSize(0.25F, 0.25F);
     }
 
+    /** Spit from the mouth of the llama. */
+    public EntityLlamaSpit(World world, legacyconnector.v1_12_2.net.minecraft.entity.passive.EntityLlama llama) {
+        this(world);
+        mcc$set$owner(this, llama);
+        double ahead = (mcc$get$width(llama) + 1.0F) * 0.5D;
+        float yaw = legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase.mcc$get$renderYawOffset(llama) * 0.017453292F;
+        setPosition(mcc$get$posX(llama) - ahead * legacyconnector.v1_12_2.net.minecraft.util.math.MathHelper.sin(yaw), mcc$get$posY(llama) + llama.getEyeHeight() - 0.10000000149011612D,
+                mcc$get$posZ(llama) + ahead * legacyconnector.v1_12_2.net.minecraft.util.math.MathHelper.cos(yaw));
+    }
+
     /** Spit at a position with a motion (the client's spawn of a spit packet). */
     public EntityLlamaSpit(World world, double x, double y, double z, double motionX, double motionY, double motionZ) {
         this(world);

@@ -1478,7 +1478,7 @@ public final class DataConverter1201 {
             String function = o.get("function").getAsString();
             renameEntityTarget(o, ENTITY_TARGET_FUNCTIONS.get(id(function)), c);
             if (function.equals("minecraft:set_nbt")) {
-                o.addProperty("function", "minecraft:set_custom_data");
+                o.addProperty("function", setNbt(o.get("tag"), null));
                 c.hit("item_modifier");
             } else if (function.equals("minecraft:set_lore")) {
                 JsonElement replace = o.remove("replace");
@@ -1755,6 +1755,7 @@ public final class DataConverter1201 {
                     JsonObject comps = PATCHOULI_GUIDE.equals(o.get("item")) && nativeBuild.test("patchouli")
                             ? patchouliBookComponent(en.getValue()) : null;
                     if (comps == null) comps = components(en.getValue(), c, o.has("item") && o.get("item").isJsonPrimitive() ? o.get("item").getAsString() : null, true);
+                    ItemComponents1201.mark(comps);
                     if (comps.size() > 0) out.add("components", comps);
                     c.hit("recipe_nbt");
                 }
@@ -2402,7 +2403,12 @@ public final class DataConverter1201 {
         }
         if (o.has("nbt")) {
             JsonElement nbt = o.remove("nbt");
-            if (!nbtPredicate(nbt, predicateItem(o), preds)) preds.add("minecraft:custom_data", nbt);
+            String item = predicateItem(o);
+            if (!nbtPredicate(nbt, item, preds)) {
+                Snbt1201.Compound tag = Snbt1201.parseField(nbt);
+                if (tag != null && holdsOldKey(item, tag)) preds.addProperty(OLD_TAG_PREDICATE, Snbt1201.write(tag));
+                else preds.add("minecraft:custom_data", nbt);
+            }
             changed = true;
         }
         if (o.has("enchantments") && o.get("enchantments").isJsonArray()) {
@@ -2440,10 +2446,10 @@ public final class DataConverter1201 {
 
     /**
      * A legacy predicate NBT whose Minecraft keys now are components, which {@code custom_data} never matches: the potion, the enchantments and the damage
-     * have a sub-predicate that tests what the NBT test tested. Anything else of Minecraft's (a name, a model number) has none, and the NBT stays a
-     * custom data test as before. The mod's own keys stay a custom data test.
+     * have a sub-predicate that tests what the NBT test tested. Anything else of Minecraft's (a name, the data of a placed block) has none.
+     * The mod's own keys stay a custom data test.
      *
-     * @return false when nothing was converted (the caller keeps the NBT as custom data)
+     * @return false when nothing was converted (the caller compares the old tag, or the custom data when all keys are the mod's own)
      */
     private static boolean nbtPredicate(JsonElement nbt, String item, JsonObject preds) {
         Snbt1201.Compound tag = Snbt1201.parseField(nbt);
@@ -2648,8 +2654,8 @@ public final class DataConverter1201 {
 
     /**
      * Replaces each {@code set_nbt} of a function list by the functions that set what its NBT means in 1.21.1: {@code set_components} for the keys
-     * Minecraft owns and {@code set_custom_data} (which merges, as {@code set_nbt} did) for the mod's own keys and what could not be carried over. A
-     * {@code set_nbt} that cannot be split (a key only some items read, on an item we cannot name) is left for {@link #lootFunction}.
+     * Minecraft owns and {@code set_custom_data} (which merges, as {@code set_nbt} did) for the mod's own keys. A {@code set_nbt} that cannot be split
+     * (a key only some items read, on an item we cannot name) or not carried over whole becomes the layer's own {@code set_nbt} ({@link #OLD_TAG_SET}).
      */
     private static void splitSetNbt(JsonArray functions, Ctx c) {
         for (int i = 0; i < functions.size(); i++) {
@@ -2662,7 +2668,13 @@ public final class DataConverter1201 {
             // a pure potion keeps its short form (set_potion), as before
             if (tag.entries().size() == 1 && tag.string("Potion") != null) continue;
             ItemComponents1201.Split split = ItemComponents1201.split(c.entryItem, tag);
-            if (split == null || split.components().size() == 0) continue; // nothing of Minecraft's: lootFunction turns it into set_custom_data
+            if (split == null || !split.unmapped().isEmpty()) {
+                // a key of Minecraft's that cannot be named here (the data of a placed block without its block entity type): written at run time as it was
+                f.addProperty("function", OLD_TAG_SET);
+                c.hit("loot_old_tag");
+                continue;
+            }
+            if (split.components().size() == 0) continue; // nothing of Minecraft's: lootFunction turns it into set_custom_data
             JsonObject rest = f.deepCopy();
             rest.remove("function");
             rest.remove("tag");
@@ -2681,6 +2693,22 @@ public final class DataConverter1201 {
             i += out.size() - 1;
             c.hit("loot_set_components");
         }
+    }
+
+    /** The layer's loot functions that write into the old item tag at run time (runtime {@code v1_20_1.migrate.OldTagLoot1201}). */
+    static final String OLD_TAG_COPY = "legacyconnector:copy_nbt", OLD_TAG_SET = "legacyconnector:set_nbt";
+    /** The layer's item sub-predicate that compares with the old item tag (runtime {@code v1_20_1.migrate.OldTagPredicate1201}). */
+    static final String OLD_TAG_PREDICATE = "legacyconnector:old_tag";
+
+    /** The function for a whole {@code set_nbt} that was not split: custom data when the mod's own keys are all there is. */
+    private static String setNbt(JsonElement tag, String item) {
+        Snbt1201.Compound parsed = tag == null ? null : Snbt1201.parseField(tag);
+        return parsed != null && holdsOldKey(item, parsed) ? OLD_TAG_SET : "minecraft:set_custom_data";
+    }
+
+    /** Whether the NBT has a key Minecraft read on this item, or may have read when the item is not known (null). */
+    private static boolean holdsOldKey(String item, Snbt1201.Compound tag) {
+        return tag.entries().keySet().stream().anyMatch(key -> ItemComponents1201.readByMinecraft(item, key));
     }
 
     private static JsonObject withFields(String function, String key, JsonElement value, JsonObject rest) {
@@ -2702,7 +2730,7 @@ public final class DataConverter1201 {
                     o.remove("tag");
                     o.addProperty("id", ItemComponents1201.potionId(m.group(1)));
                 } else {
-                    o.addProperty("function", "minecraft:set_custom_data");
+                    o.addProperty("function", setNbt(o.get("tag"), c.entryItem));
                 }
                 c.hit("loot_function");
             }
@@ -2716,7 +2744,8 @@ public final class DataConverter1201 {
                 }
             }
             case "minecraft:copy_nbt" -> {
-                o.addProperty("function", "minecraft:copy_custom_data");
+                // not copy_custom_data: a target may be any part of the old tag, and 1.21.1 reads the placed block's data, the name, ... elsewhere
+                o.addProperty("function", OLD_TAG_COPY);
                 c.hit("loot_function");
             }
             case "minecraft:looting_enchant" -> {

@@ -28,6 +28,23 @@ public final class HostForwards1122 {
         }
     }
 
+    /** {@code doBlockCollisions}: true when the mod's method ran in place of the modern one. */
+    public static boolean blockCollisions(Entity legacy) {
+        return declares(legacy, "doBlockCollisions") && run(legacy, "doBlockCollisions", () -> {
+            legacy.mcc$doBlockCollisions();
+            return Boolean.TRUE;
+        }) != null;
+    }
+
+    /** {@code applyOrientationToEntity}: true when the vehicle took the rider's turn (a boat's own keeps the rider within 105 degrees of the bow). */
+    public static boolean riderTurned(Entity legacy, net.minecraft.world.entity.Entity passenger) {
+        Entity rider = legacy == null ? null : EntityBridge1122.wrap(passenger);
+        return rider != null && run(legacy, "applyOrientationToEntity", () -> {
+            legacy.applyOrientationToEntity(rider);
+            return Boolean.TRUE;
+        }) != null;
+    }
+
     /** Forge 1.12.2's {@code onAddedToWorld}, after the modern entity joined its level. */
     public static void added(Entity legacy) {
         if (declares(legacy, "onAddedToWorld")) run(legacy, "onAddedToWorld", () -> {
