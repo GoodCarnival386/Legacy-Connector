@@ -67,8 +67,12 @@ public final class OwnAttributes1152 {
                 closed = true;
                 for (Made m : MADE) {
                     if (BuiltInRegistries.ATTRIBUTE.wrapAsHolder(m.attribute).kind() == Holder.Kind.REFERENCE) continue;
-                    if (!BuiltInRegistries.ATTRIBUTE.containsKey(m.id)) helper.register(m.id, m.attribute);
-                    else LoggerFactory.getLogger("LegacyConnector").warn("Attribute {} is registered already; the old mod's own is neither saved nor sent to clients", m.id);
+                    if (!BuiltInRegistries.ATTRIBUTE.containsKey(m.id)) {
+                        helper.register(m.id, m.attribute);
+                        continue;
+                    }
+                    EarlyAttributes.remove(m.attribute); // its holder names the other one's entry
+                    LoggerFactory.getLogger("LegacyConnector").warn("Attribute {} is registered already; the old mod's own is neither saved nor sent to clients", m.id);
                 }
                 MADE.clear();
             }
