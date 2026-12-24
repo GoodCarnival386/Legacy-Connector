@@ -354,6 +354,7 @@ public final class LegacyConnectorJeiPlugin implements IModPlugin {
         jeiRuntime = null;
         NeiBridge.lookupOpener = null;
         NeiBridge.viewer = null;
+        Jei1122Overlay.ended();
     }
 
     /** The JEI category that lists the handler's recipes, null when it has none to list. */

@@ -191,6 +191,12 @@ public final class Jei1122Overlay {
         else rt.getIngredientFilter().setFilterText(text);
     }
 
+    /** The JEI that ran has ended (a world was left): its list goes with it. */
+    static void ended() {
+        fieldOwner = null;
+        field = null;
+    }
+
     /** The modern list's search field, or null when it is not found. */
     public static EditBox searchField() {
         var rt = runtime();

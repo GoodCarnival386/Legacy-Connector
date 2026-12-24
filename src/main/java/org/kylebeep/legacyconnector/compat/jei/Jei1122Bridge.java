@@ -57,7 +57,7 @@ public final class Jei1122Bridge implements mezz.jei.api.IModPlugin {
     private final List<IModPlugin> plugins = new ArrayList<>();
     private boolean loaded;
     final List<Category> categories = new ArrayList<>();
-    private final Registry registry = new Registry();
+    final Registry registry = new Registry();
     /** The bridge JEI created, for the legacy runtime's recipe lookups. */
     static volatile Jei1122Bridge current;
 
@@ -1066,6 +1066,13 @@ public final class Jei1122Bridge implements mezz.jei.api.IModPlugin {
                 IRecipeWrapper w = handler.getRecipeWrapper(recipe);
                 return uid == null || w == null ? null : Map.entry(uid, w);
             }
+            return null;
+        }
+
+        /** The category the handler of a recipe object names, or null when no handler takes it. */
+        @SuppressWarnings({"unchecked", "rawtypes"})
+        String uidOf(Object recipe) {
+            for (var h : jei3Handlers) if (h.getRecipeClass().isInstance(recipe)) return ((legacyconnector.v1_12_2.mezz.jei.api.recipe.IRecipeHandler) h).getRecipeCategoryUid(recipe);
             return null;
         }
 
@@ -2203,7 +2210,9 @@ public final class Jei1122Bridge implements mezz.jei.api.IModPlugin {
                 if (bridge == null || recipe == null) return;
                 IRecipeWrapper w = bridge.registry.wrapperOf.remove(recipe);
                 if (w == null) return;
-                for (Category c : bridge.categories) removeRecipe(w, c.uid);
+                String uid = bridge.registry.uidOf(recipe); // JEI 4 took it from the category its handler names, no other
+                if (uid != null) removeRecipe(w, uid);
+                else hideRecipe(w);
             }
 
             @SuppressWarnings("rawtypes")

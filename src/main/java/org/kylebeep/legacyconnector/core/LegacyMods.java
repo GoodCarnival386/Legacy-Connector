@@ -419,6 +419,12 @@ public final class LegacyMods {
         return out;
     }
 
+    /** Whether a modern mod stands for the library {@code id} for mods of {@code version} (a bridge switched off in the config does not). */
+    public static boolean isBridged(String id, String version) {
+        for (String bridged : bridgedIds(version)) if (bridged.equalsIgnoreCase(id)) return true;
+        return false;
+    }
+
     public static boolean crossVersionLinkable(String id, String version) {
         if (id == null || "false".equalsIgnoreCase(org.kylebeep.legacyconnector.core.flags.Flags.CROSS_VERSION.get())) return false;
         String want = family(version) + ":" + id.toLowerCase(Locale.ROOT);

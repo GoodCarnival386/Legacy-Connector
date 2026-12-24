@@ -797,7 +797,8 @@ public final class Platform1122 implements LegacyPlatform {
         org.kylebeep.legacyconnector.v1_12_2.bridge.TileEntityBridge1122.registerType();
         if (org.kylebeep.legacyconnector.core.NativeMods.isLoaded("curios")) {
             org.kylebeep.legacyconnector.compat.curios.CuriosBaubles1122.registerItems();
-            legacyconnector.v1_12_2.baubles.common.network.PacketHandler.init();
+            // not with the bridge switched off: the real Baubles has the same channel and numbers
+            if (LegacyMods.isBridged("Baubles", "1.12.2")) legacyconnector.v1_12_2.baubles.common.network.PacketHandler.init();
         }
         org.kylebeep.legacyconnector.compat.waila.Waila1122.processPlugins();
         org.kylebeep.legacyconnector.compat.top.TopBridge1122.processRegistrations();

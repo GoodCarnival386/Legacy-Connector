@@ -63,6 +63,8 @@ final class LegacyJade1122 {
         registration.registerBlockComponent(new Blocks(), net.minecraft.world.level.block.Block.class);
         registration.registerEntityComponent(new Entities(), net.minecraft.world.entity.Entity.class);
         LegacyJadeTop1122.registerClient(registration);
+        // the last thing looked at holds its level
+        org.kylebeep.legacyconnector.core.WorldStateReset.onClientLogout(() -> ModuleRegistrar.instance().mcc$looking(null));
         registration.addBeforeRenderCallback((box, rect, graphics, accessor) -> before(rect, accessor));
         registration.addAfterRenderCallback((box, rect, graphics, accessor) -> post(new WailaRenderEvent.Post(rect.rect.getX(), rect.rect.getY(),
                 rect.rect.getWidth(), rect.rect.getHeight())));

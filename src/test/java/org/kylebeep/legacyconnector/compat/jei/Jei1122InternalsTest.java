@@ -263,6 +263,33 @@ class Jei1122InternalsTest {
         recipes.unhideRecipeCategory("test.first");
     }
 
+    /** A recipe object goes out of the category its handler names, as it came in: the wrapper may be in others for another reason. */
+    @Test
+    void aRecipeObjectLeavesItsOwnCategoryOnly() {
+        IRecipeWrapper wrapper = new IRecipeWrapper() {
+            @Override public void getIngredients(IIngredients ingredients) {}
+        };
+        var bridge = new Jei1122Bridge();
+        var first = category("test.first");
+        var second = category("test.second");
+        bridge.categories.add(first);
+        bridge.categories.add(second);
+        bridge.registry.addRecipeHandlers(new legacyconnector.v1_12_2.mezz.jei.api.recipe.IRecipeHandler<StringBuilder>() {
+            @Override public Class<StringBuilder> getRecipeClass() { return StringBuilder.class; }
+            @Override public String getRecipeCategoryUid() { return "test.first"; }
+            @Override public IRecipeWrapper getRecipeWrapper(StringBuilder recipe) { return wrapper; }
+            @Override public boolean isRecipeValid(StringBuilder recipe) { return true; }
+        });
+        var recipes = Jei1122Bridge.Helpers.RECIPES;
+        var recipe = new StringBuilder("one");
+        recipes.addRecipe(recipe);
+        recipes.addRecipe(wrapper, "test.second");
+        recipes.removeRecipe(recipe);
+        assertTrue(recipes.getRecipeWrappers(first.legacy).isEmpty());
+        assertEquals(List.of(wrapper), recipes.getRecipeWrappers(second.legacy));
+        assertTrue(second.hidden.isEmpty());
+    }
+
     private static Jei1122Bridge.Category category(String uid) {
         return new Jei1122Bridge.Category(new IRecipeCategory<>() {
             @Override public String getUid() { return uid; }

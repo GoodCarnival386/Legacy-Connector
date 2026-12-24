@@ -477,7 +477,8 @@ public final class Platform1710 implements LegacyPlatform {
         CreativeTabBridge.registerTabs();
         if (org.kylebeep.legacyconnector.core.NativeMods.isLoaded("curios")) {
             org.kylebeep.legacyconnector.compat.curios.CuriosBaubles.registerItems();
-            legacyconnector.v1_7_10.baubles.common.network.PacketHandler.init();
+            // not with the bridge switched off: the real Baubles has the same channel and numbers
+            if (org.kylebeep.legacyconnector.core.LegacyMods.isBridged("Baubles", "1.7.10")) legacyconnector.v1_7_10.baubles.common.network.PacketHandler.init();
         }
         org.kylebeep.legacyconnector.compat.waila.WailaBridge.processRegistrations();
         // Mods (Biomes O' Plenty) replace the vanilla biome statics by reflection and can leave them null: put the vanilla ones back,
