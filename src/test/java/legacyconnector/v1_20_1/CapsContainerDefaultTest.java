@@ -69,12 +69,12 @@ class CapsContainerDefaultTest {
         net.minecraft.server.Bootstrap.bootStrap();
         ((net.minecraft.core.MappedRegistry<?>) BuiltInRegistries.BLOCK_ENTITY_TYPE).unfreeze();
         boxType = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, ResourceLocation.fromNamespaceAndPath("capsdefaulttest", "box"),
-                BlockEntityType.Builder.of(Box::new, Blocks.STONE).build(null));
+                BlockEntityType.Builder.of(Box::new, Blocks.BEDROCK).build(null));
     }
 
     @Test
     void onlyASuperCallNamingBlockEntitySkipsTheUnsidedWrapper() {
-        Box box = new Box(BlockPos.ZERO, Blocks.STONE.defaultBlockState());
+        Box box = new Box(BlockPos.ZERO, Blocks.BEDROCK.defaultBlockState());
         Class<?> wrapper = net.neoforged.neoforge.items.wrapper.InvWrapper.class;
         assertInstanceOf(wrapper, Caps1201.superGetCapability(box, ForgeCapabilities.ITEM_HANDLER, null).resolve().orElse(null));
         assertInstanceOf(wrapper, Caps1201.blockEntityGetCapability(box, ForgeCapabilities.ITEM_HANDLER, null).resolve().orElse(null));
