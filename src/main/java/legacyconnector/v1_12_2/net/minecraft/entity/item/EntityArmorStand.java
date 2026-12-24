@@ -121,8 +121,10 @@ public class EntityArmorStand extends legacyconnector.v1_12_2.net.minecraft.enti
     public void writeEntityToNBT(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound tag) {
         super.writeEntityToNBT(tag);
         if (mcc$stand() != null && mcc$ownTag(tag)) return;
-        tag.setTag("ArmorItems", mcc$items(MCC$ARMOR));
-        tag.setTag("HandItems", mcc$items(MCC$HANDS));
+        if (!mcc$itemsKept(tag)) {
+            tag.setTag("ArmorItems", mcc$items(MCC$ARMOR));
+            tag.setTag("HandItems", mcc$items(MCC$HANDS));
+        }
         tag.setBoolean("Invisible", isInvisible());
         tag.setBoolean("Small", isSmall());
         tag.setBoolean("ShowArms", getShowArms());
@@ -141,8 +143,12 @@ public class EntityArmorStand extends legacyconnector.v1_12_2.net.minecraft.enti
     public void readEntityFromNBT(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound tag) {
         super.readEntityFromNBT(tag);
         if (mcc$stand() != null && mcc$ownTag(tag)) return;
-        mcc$items(tag, "ArmorItems", MCC$ARMOR);
-        mcc$items(tag, "HandItems", MCC$HANDS);
+        if (!mcc$itemsKept(tag)) {
+            mcc$items(tag, "ArmorItems", MCC$ARMOR);
+            mcc$items(tag, "HandItems", MCC$HANDS);
+        }
+        // a world saved before the layer wrote these keys: the stand stays as the mod's constructor made it (every save since has DisabledSlots)
+        if (mcc$ownTag(tag) && !tag.hasKey("DisabledSlots")) return;
         setInvisible(tag.getBoolean("Invisible"));
         setSmall(tag.getBoolean("Small"));
         setShowArms(tag.getBoolean("ShowArms"));
@@ -183,6 +189,14 @@ public class EntityArmorStand extends legacyconnector.v1_12_2.net.minecraft.enti
         }
     }
 
+    /**
+     * Whether the modern mob that hosts a mod's own stand has these two lists in {@code tag} already, in the present game's shape. It wrote them and has
+     * read them; 1.12.2's shape in their place could not be read by it, nor its shape by 1.12.2's reader.
+     */
+    private boolean mcc$itemsKept(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound tag) {
+        return mcc$ownTag(tag) && mcc$entity instanceof net.minecraft.world.entity.Mob;
+    }
+
     private legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagList mcc$items(legacyconnector.v1_12_2.net.minecraft.inventory.EntityEquipmentSlot[] slots) {
         var list = new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagList();
         for (var slot : slots) {
@@ -197,7 +211,12 @@ public class EntityArmorStand extends legacyconnector.v1_12_2.net.minecraft.enti
     private void mcc$items(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound tag, String key, legacyconnector.v1_12_2.net.minecraft.inventory.EntityEquipmentSlot[] slots) {
         if (!tag.hasKey(key, 9)) return;
         var list = tag.getTagList(key, 10);
-        for (int i = 0; i < slots.length; i++) setItemStackToSlot(slots[i], new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(list.getCompoundTagAt(i)));
+        for (int i = 0; i < slots.length; i++) {
+            var item = list.getCompoundTagAt(i);
+            var stack = mcc$living() == null ? null : org.kylebeep.legacyconnector.core.SavedLiving.stack(mcc$living(), item.mcc$modern());
+            if (stack != null) mcc$living().setItemSlot(mcc$slot(slots[i]), stack);
+            else setItemStackToSlot(slots[i], new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(item));
+        }
     }
 
     public boolean isSmall() {

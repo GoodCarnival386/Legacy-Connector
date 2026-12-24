@@ -71,4 +71,77 @@ class ArmorStandKeys1122Test {
         read.writeEntityToNBT(again);
         assertEquals(5, again.getInteger("DisabledSlots"));
     }
+
+    /** A mod's own stand is hosted by a modern mob, which writes into the same tag before it and reads that tag before it. */
+    private static EntityArmorStand ownStand(net.minecraft.world.entity.Mob host) {
+        var stand = new EntityArmorStand((legacyconnector.v1_12_2.net.minecraft.world.World) null) {};
+        stand.mcc$entity = host;
+        return stand;
+    }
+
+    private static net.minecraft.world.entity.Mob host() throws ReflectiveOperationException {
+        return new net.minecraft.world.entity.animal.Pig(EntityType.PIG, BlocksLevel.of(Map.of()));
+    }
+
+    private static net.minecraft.world.item.ItemStack worn() {
+        var worn = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_HELMET);
+        worn.setDamageValue(7);
+        return worn;
+    }
+
+    @Test
+    void aModsOwnStandKeepsWhatItWears() throws ReflectiveOperationException {
+        var head = net.minecraft.world.entity.EquipmentSlot.HEAD;
+        var hand = net.minecraft.world.entity.EquipmentSlot.OFFHAND;
+        var first = host();
+        first.setItemSlot(head, worn());
+        first.setItemSlot(hand, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND, 5));
+        var modern = new net.minecraft.nbt.CompoundTag();
+        first.addAdditionalSaveData(modern);
+        var armor = modern.get("ArmorItems").copy();
+        var hands = modern.get("HandItems").copy();
+        ownStand(first).mcc$writeEntityToNBT(new NBTTagCompound(modern));
+        assertEquals(armor, modern.get("ArmorItems"), "the host's list, which the host reads");
+        assertEquals(hands, modern.get("HandItems"));
+        var second = host();
+        second.readAdditionalSaveData(modern);
+        ownStand(second).mcc$readEntityFromNBT(new NBTTagCompound(modern));
+        assertTrue(net.minecraft.world.item.ItemStack.matches(worn(), second.getItemBySlot(head)), "worn, with its damage");
+        assertEquals(5, second.getItemBySlot(hand).getCount());
+    }
+
+    @Test
+    void aStandOfAnOlderWorldStaysAsTheModMadeIt() throws ReflectiveOperationException {
+        var second = host();
+        second.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, worn());
+        var old = new net.minecraft.nbt.CompoundTag();
+        second.addAdditionalSaveData(old);
+        assertFalse(old.contains("DisabledSlots"));
+        var stand = ownStand(second);
+        var chosen = new NBTTagCompound();
+        chosen.setBoolean("Small", true);
+        chosen.setBoolean("ShowArms", true);
+        chosen.setInteger("DisabledSlots", 9);
+        stand.readEntityFromNBT(chosen); // a mod's own tag: read as 1.12.2 read it
+        assertTrue(stand.isSmall());
+        stand.mcc$readEntityFromNBT(new NBTTagCompound(old));
+        assertTrue(stand.isSmall());
+        assertTrue(stand.getShowArms());
+        assertTrue(net.minecraft.world.item.ItemStack.matches(worn(), second.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD)));
+        var saved = new net.minecraft.nbt.CompoundTag();
+        stand.mcc$writeEntityToNBT(new NBTTagCompound(saved));
+        assertEquals(9, saved.getInt("DisabledSlots"));
+    }
+
+    /** A mod copies what the layer saved into a tag of its own: the present game's shape is read there too. */
+    @Test
+    void thePresentShapeInAModsTag() throws ReflectiveOperationException {
+        var first = host();
+        first.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, worn());
+        var modern = new net.minecraft.nbt.CompoundTag();
+        first.addAdditionalSaveData(modern);
+        var second = host();
+        ownStand(second).readEntityFromNBT(new NBTTagCompound(modern));
+        assertTrue(net.minecraft.world.item.ItemStack.matches(worn(), second.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD)));
+    }
 }

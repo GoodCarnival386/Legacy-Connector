@@ -642,6 +642,8 @@ public abstract class AbstractHorse extends EntityAnimal implements legacyconnec
         if (getOwnerUniqueId() != null) tag.setString("OwnerUUID", getOwnerUniqueId().toString());
         var saddle = mcc$chestSlot(0);
         if (!saddle.isEmpty()) tag.setTag("SaddleItem", saddle.writeToNBT(new NBTTagCompound()));
+        // not a key of 1.12.2: the layer's builds before SaddleItem know only this one, and a player may go back to one
+        if (mcc$ownTag(tag)) tag.setBoolean("Saddle", !saddle.isEmpty());
     }
 
     @Override
