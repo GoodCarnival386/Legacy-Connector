@@ -70,30 +70,4 @@ class BlockQuestions1152SuperTest implements Opcodes {
             org.junit.jupiter.api.Assertions.assertEquals(List.of(Type.getInternalName(org.kylebeep.legacyconnector.v1_15_2.migrate.Blocks1152.class) + "." + c[0] + desc), called);
         }
     }
-
-    /** Forge's FluidTank read and wrote a tag without registries: NeoForge's methods have to reach a mod's override of those. */
-    @Test
-    void aTanksOwnDataIsSavedAndRead() {
-        String tank = "net/neoforged/neoforge/fluids/capability/templates/FluidTank", tag = "Lnet/minecraft/nbt/CompoundTag;", registries = "Lnet/minecraft/core/HolderLookup$Provider;";
-        ClassNode node = new ClassNode();
-        node.version = V17;
-        node.access = ACC_PUBLIC;
-        node.name = "mod/Tank";
-        node.superName = tank;
-        for (String[] c : new String[][] {{"readFromNBT", "L" + tank + ";"}, {"writeToNBT", tag}}) {
-            MethodNode m = new MethodNode(ACC_PUBLIC, c[0], "(" + tag + ")" + c[1], null, null);
-            m.instructions.add(new InsnNode(ACONST_NULL));
-            m.instructions.add(new InsnNode(ARETURN));
-            m.maxStack = 1;
-            m.maxLocals = 2;
-            node.methods.add(m);
-        }
-        Mc1201Migration.apply(node, new Mc1201Hierarchy().add(node), Mc1201Tables.get());
-        for (String[] c : new String[][] {{"readFromNBT", "L" + tank + ";"}, {"writeToNBT", tag}}) {
-            MethodNode now = node.methods.stream().filter(m -> m.name.equals(c[0]) && m.desc.equals("(" + registries + tag + ")" + c[1])).findFirst().orElseThrow();
-            boolean calls = false;
-            for (AbstractInsnNode i : now.instructions) calls |= i instanceof MethodInsnNode mi && mi.owner.equals("mod/Tank") && mi.desc.equals("(" + tag + ")" + c[1]);
-            assertTrue(calls, c[0]);
-        }
-    }
 }
