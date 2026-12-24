@@ -92,4 +92,10 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
     public boolean hasChunksAt(int fromX, int fromY, int fromZ, int toX, int toY, int toZ) {
         return true;
     }
+
+    /** Every chunk is there: an item frame tells the comparators beside it when it is turned. */
+    @Override
+    public boolean hasChunk(int x, int z) {
+        return true;
+    }
 }
