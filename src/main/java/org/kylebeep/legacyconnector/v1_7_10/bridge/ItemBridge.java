@@ -1727,9 +1727,7 @@ public final class ItemBridge {
     public static net.minecraft.world.item.ItemStack withLegacyDamage(Item item, net.minecraft.world.item.ItemStack stack, int damage) {
         if (item != null && item.mcc$vanilla != null && !stack.isEmpty() && damage != Short.MAX_VALUE && damage != legacyDamage(item, stack)
                 && (stack.is(Items.POTION) || stack.is(Items.SPLASH_POTION))) {
-            net.minecraft.world.item.ItemStack potion = Brewing1710.stackOf(damage);
-            potion.setCount(stack.getCount());
-            return potion;
+            return Brewing1710.withValue(stack, damage);
         }
         Integer mapMeta = stack.getItem() instanceof net.minecraft.world.item.MapItem ? stack.get(CompatComponents.legacyMeta()) : null;
         if (stack.getItem() instanceof net.minecraft.world.item.MapItem && (mapMeta == null || mapMeta == Short.MAX_VALUE)) {

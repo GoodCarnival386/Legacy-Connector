@@ -114,8 +114,10 @@ public final class Brewing1710 {
         int value = valueOf(stack);
         if (value >= 0) return value;
         PotionContents contents = stack.get(DataComponents.POTION_CONTENTS);
-        Integer base = contents == null || contents.potion().isEmpty() ? null : VALUE.get(contents.potion().get());
-        return base == null ? -1 : base | (stack.is(Items.SPLASH_POTION) ? SPLASH : 0);
+        if (contents == null || contents.potion().isEmpty() || contents.customEffects().isEmpty()) return -1;
+        ItemStack bottle = new ItemStack(stack.getItem());
+        bottle.set(DataComponents.POTION_CONTENTS, new PotionContents(contents.potion().get()));
+        return valueOf(bottle);
     }
 
     /**
@@ -231,16 +233,43 @@ public final class Brewing1710 {
         return stack;
     }
 
+    /** The potion with another damage value, as {@code setItemDamage} left it: its tag stays, and with it its name and the effects of its own. */
+    static ItemStack withValue(ItemStack stack, int value) {
+        List<MobEffectInstance> own = hasCustomEffects(stack) ? stack.get(DataComponents.POTION_CONTENTS).customEffects() : List.of();
+        ItemStack bottle = stackOf(value), out = stack.transmuteCopy(bottle.getItem(), stack.getCount());
+        CustomData data = out.get(DataComponents.CUSTOM_DATA);
+        if (data != null && data.contains(TAG)) CustomData.update(DataComponents.CUSTOM_DATA, out, tag -> tag.remove(TAG));
+        for (var type : List.of(DataComponents.POTION_CONTENTS, DataComponents.ITEM_NAME, CompatComponents.legacyMeta())) copy(bottle, out, type);
+        if (!own.isEmpty()) customEffects(out, own);
+        return out;
+    }
+
+    /**
+     * Whether 1.7.10's brewing stand changed a potion of one damage into the other ({@code TileEntityBrewingStand.canBrew} and {@code brewPotions}): the
+     * effects must change and not go away (nothing is needed of a water bottle), or the potion becomes one to throw. Effects a stack has of its own do not count.
+     */
+    static boolean brews(int from, int to) {
+        if (from == to) return false;
+        String before = signature(from), after = signature(to);
+        if (before == null ? from <= 0 || after != null : after != null && !before.equals(after)) return true;
+        return (from & SPLASH) == 0 && (to & SPLASH) != 0;
+    }
+
     /** Whether the potion has effects of its own ({@code CustomPotionEffects}) and not only those of its damage. */
     private static boolean hasCustomEffects(ItemStack stack) {
         PotionContents contents = stack.get(DataComponents.POTION_CONTENTS);
         return contents != null && !contents.customEffects().isEmpty() && !ComponentCarrier.expressedByDamage(stack, contents);
     }
 
+    /** What the brewing stand makes of a potion with an ingredient, or the empty stack when it leaves it (or leaves it to the game). */
+    static ItemStack brew(ItemStack input, ItemStack ingredient) {
+        return LegacyBrewing.brewed(input, ingredient);
+    }
+
     private static final class LegacyBrewing implements IBrewingRecipe {
         @Override
         public boolean isInput(ItemStack input) {
-            return valueOf(input) >= 0 && !hasCustomEffects(input);
+            return damageOf(input) >= 0;
         }
 
         @Override
@@ -264,20 +293,21 @@ public final class Brewing1710 {
 
         @Override
         public ItemStack getOutput(ItemStack input, ItemStack ingredient) {
-            if (ingredient.isEmpty() || hasCustomEffects(input)) return ItemStack.EMPTY;
+            return brewed(input, ingredient);
+        }
+
+        static ItemStack brewed(ItemStack input, ItemStack ingredient) {
+            if (ingredient.isEmpty()) return ItemStack.EMPTY;
             boolean modIngredient = !BuiltInRegistries.ITEM.getKey(ingredient.getItem()).getNamespace().equals("minecraft");
             CustomData data = input.get(DataComponents.CUSTOM_DATA);
-            boolean legacyPotion = data != null && data.contains(TAG) || input.has(CompatComponents.legacyMeta());
+            boolean legacyPotion = data != null && data.contains(TAG) || input.has(CompatComponents.legacyMeta()) || hasCustomEffects(input);
             if (!modIngredient && !legacyPotion) return ItemStack.EMPTY; // vanilla on vanilla: the modern mixes
-            int from = valueOf(input);
+            int from = damageOf(input);
             String expression = expression(ingredient);
             if (from < 0 || expression == null) return ItemStack.EMPTY;
             try {
                 int to = PotionHelper.applyIngredient(from, expression);
-                // as the 1.7.10 brewing stand: something must change, and an effect must not be brewed away
-                String before = signature(from), after = signature(to);
-                if (to == from || before != null && (after == null || before.equals(after))) return ItemStack.EMPTY;
-                return stackOf(to);
+                return brews(from, to) ? withValue(input, to) : ItemStack.EMPTY;
             } catch (RuntimeException | LinkageError e) {
                 LoggerFactory.getLogger("LegacyConnector/Brewing").warn("Legacy brewing failed for {} on {}: {}", ingredient, input, e.toString());
                 return ItemStack.EMPTY;
