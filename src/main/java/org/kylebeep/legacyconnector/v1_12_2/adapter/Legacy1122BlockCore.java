@@ -1984,6 +1984,10 @@ public final class Legacy1122BlockCore {
     static boolean positionalLight(Object block) {
         Class<?> S = IBlockState.class, A = legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess.class,
                 P = legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos.class;
+        // Forge's fluid blocks work it out of the level, but only for a fluid that gives light
+        if (block instanceof legacyconnector.v1_12_2.net.minecraftforge.fluids.BlockFluidBase fluid && !fluid.mcc$scalesLight()
+                && !LegacyOverrideLookup1122.overridesBeforeConnectorBase(block.getClass(), "getLightValue", S, A, P)
+                && !LegacyOverrideLookup1122.overridesBeforeConnectorBase(block.getClass(), "getLightValue", S)) return false;
         return overrides(block, "getLightValue", S, A, P) || overrides(block, "getLightValue", S)
                 || overrides(block, "getLightValue", A, P) || overrides(block, "getLightValue");
     }

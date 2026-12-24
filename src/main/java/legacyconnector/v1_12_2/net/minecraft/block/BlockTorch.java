@@ -145,4 +145,23 @@ public class BlockTorch extends Block {
     protected BlockStateContainer createBlockState() {
         return new BlockStateContainer(this, FACING);
     }
+
+    /** Smoke and a flame at the tip, which leans out from the wall the torch is stuck on. */
+    @Override
+    public void randomDisplayTick(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState stateIn, legacyconnector.v1_12_2.net.minecraft.world.World worldIn,
+            legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, java.util.Random rand) {
+        if (org.kylebeep.legacyconnector.v1_12_2.bridge.VanillaSwap1122.superToVanilla(this)) return; // a swapped vanilla block's super call
+        var facing = stateIn.getValue(FACING);
+        double px = pos.getX() + 0.5D;
+        double py = pos.getY() + 0.7D;
+        double pz = pos.getZ() + 0.5D;
+        if (facing.getAxis().isHorizontal()) {
+            var wall = facing.getOpposite();
+            px += 0.27D * wall.getXOffset();
+            py += 0.22D;
+            pz += 0.27D * wall.getZOffset();
+        }
+        worldIn.spawnParticle(legacyconnector.v1_12_2.net.minecraft.util.EnumParticleTypes.SMOKE_NORMAL, px, py, pz, 0.0D, 0.0D, 0.0D);
+        worldIn.spawnParticle(legacyconnector.v1_12_2.net.minecraft.util.EnumParticleTypes.FLAME, px, py, pz, 0.0D, 0.0D, 0.0D);
+    }
 }

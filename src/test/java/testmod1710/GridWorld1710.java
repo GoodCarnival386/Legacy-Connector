@@ -64,6 +64,16 @@ public class GridWorld1710 extends World {
     @Override public boolean getIndirectPowerOutput(int x, int y, int z, int side) { return powered; }
     @Override public boolean isBlockIndirectlyGettingPowered(int x, int y, int z) { return powered; }
     @Override public void addBlockEvent(int x, int y, int z, Block block, int id, int param) { log.add("event " + id + " " + param); }
+    public boolean raining;
+    @Override public void spawnParticle(String name, double x, double y, double z, double vx, double vy, double vz) {
+        log.add(String.format(java.util.Locale.ROOT, "%s %.2f %.2f %.2f", name, x, y, z));
+    }
+    @Override public void playSound(double x, double y, double z, String name, float volume, float pitch, boolean delay) { log.add(name); }
+    @Override public boolean isSideSolid(int x, int y, int z, legacyconnector.v1_7_10.net.minecraftforge.common.util.ForgeDirection side, boolean other) {
+        return getBlock(x, y, z).isSideSolid(this, x, y, z, side);
+    }
+    @Override public boolean checkNoEntityCollision(AxisAlignedBB box, Entity except) { return true; }
+    @Override public boolean canLightningStrikeAt(int x, int y, int z) { return raining; }
     @Override public void playSoundEffect(double x, double y, double z, String name, float volume, float pitch) { log.add(name + " " + volume); }
     @Override public void notifyBlocksOfNeighborChange(int x, int y, int z, Block block) { }
     @Override public int mcc$buildBottom() { return -64; }

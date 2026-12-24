@@ -289,6 +289,18 @@ public abstract class BlockFluidBase extends Block implements IFluidBlock {
         return !here.getMaterial().isSolid() && above.getBlock() == this ? 1.0F : getQuantaPercentage(world, pos) * quantaFraction;
     }
 
+    /** The fuller the block, the brighter. */
+    @Override
+    public int getLightValue(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, IBlockAccess world, BlockPos pos) {
+        if (maxScaledLight == 0) return super.getLightValue(state, world, pos);
+        return (int) (getQuantaPercentage(world, pos) * maxScaledLight);
+    }
+
+    /** Whether the light depends on the fluid's level ({@link #getLightValue}). */
+    public boolean mcc$scalesLight() {
+        return maxScaledLight != 0;
+    }
+
     public float getQuantaPercentage(IBlockAccess world, BlockPos pos) {
         int quantaRemaining = getQuantaValue(world, pos);
         return quantaRemaining / quantaPerBlockFloat;

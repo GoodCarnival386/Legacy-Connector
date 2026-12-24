@@ -257,9 +257,11 @@ public final class LegacyBlockCore {
                     // Block.isSideSolid ends in it
                     || overrides(legacy, "isNormalCube", legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class, int.class);
             this.torchTop = overrides(legacy, "canPlaceTorchOnTop", World.class, int.class, int.class, int.class);
-            this.dynamicLight = overrides(legacy, "getLightValue", legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class, int.class);
+            this.dynamicLight = overrides(legacy, "getLightValue", legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class, int.class)
+                    // Forge's fluid blocks work it out of the level
+                    || legacy instanceof legacyconnector.v1_7_10.net.minecraftforge.fluids.BlockFluidBase fluid && fluid.mcc$scalesLight();
             this.dynamicOpacity = overrides(legacy, "getLightOpacity", legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class, int.class);
-            this.displayTick = LegacyBlockCore.overrides(legacy, "randomDisplayTick", World.class, int.class, int.class, int.class, Random.class);
+            this.displayTick = showsParticles(legacy);
             this.underwater = isWaterPlant(legacy);
             this.customLocalizedName = overrides(legacy, "getLocalizedName");
             Material material = legacy.getMaterial();
@@ -450,6 +452,11 @@ public final class LegacyBlockCore {
 
     private static boolean declaresBelowBlock(Object obj, String name, Class<?>... params) {
         return declares(obj, false, name, params);
+    }
+
+    /** Whether the block has a {@code randomDisplayTick}, the shim classes included: a mod's torch or leaves without one show the particles of the vanilla class. */
+    static boolean showsParticles(Block legacy) {
+        return declaresBelowBlock(legacy, "randomDisplayTick", World.class, int.class, int.class, int.class, Random.class);
     }
 
     private static boolean declares(Object obj, boolean modOnly, String name, Class<?>... params) {
