@@ -129,4 +129,21 @@ class Animals1122Test {
         golem.handleStatusUpdate((byte) 34);
         assertEquals(0, golem.getHoldRoseTick());
     }
+
+    /** The meats the game's own items are marked as in 1.12.2's Item.registerItems: only those are a wolf's food. */
+    @Test
+    void theGamesMeatIsAWolfsFood() throws ReflectiveOperationException {
+        var wolf = HostedMob1122.of(Animals1122.Wolf.class);
+        for (var meat : List.of("porkchop", "cooked_porkchop", "beef", "cooked_beef", "chicken", "cooked_chicken", "rabbit", "cooked_rabbit", "mutton",
+                "cooked_mutton", "rotten_flesh")) {
+            assertTrue(wolf.isBreedingItem(vanilla(meat)), meat);
+        }
+        for (var other : List.of("bread", "spider_eye", "fish", "bone")) assertFalse(wolf.isBreedingItem(vanilla(other)), other);
+    }
+
+    private static legacyconnector.v1_12_2.net.minecraft.item.ItemStack vanilla(String name) {
+        var item = legacyconnector.v1_12_2.net.minecraft.item.Item.getByNameOrId("minecraft:" + name);
+        assertNotNull(item, name);
+        return new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(item);
+    }
 }

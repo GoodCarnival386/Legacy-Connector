@@ -316,7 +316,8 @@ public final class Vanilla1122 {
         if (food != null) {
             // mods cast vanilla food to ItemFood (Project Vibrant Journeys); 1.12 kept the modifier, 1.21 the absolute saturation
             int nutrition = food.nutrition();
-            return new VanillaFood(nutrition, nutrition == 0 ? 0F : food.saturation() / (nutrition * 2F));
+            return new VanillaFood(nutrition, nutrition == 0 ? 0F : food.saturation() / (nutrition * 2F),
+                    isWolfMeat(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(modern).getPath()));
         }
         return new VanillaItem();
     }
@@ -1419,10 +1420,18 @@ public final class Vanilla1122 {
         }
     }
 
+    /** The foods 1.12.2's {@code Item.registerItems} made with {@code isWolfFood}. */
+    private static boolean isWolfMeat(String path) {
+        return switch (path) {
+            case "porkchop", "cooked_porkchop", "beef", "cooked_beef", "chicken", "cooked_chicken", "rabbit", "cooked_rabbit", "mutton", "cooked_mutton", "rotten_flesh" -> true;
+            default -> false;
+        };
+    }
+
     /** A vanilla food item as a legacy {@code ItemFood}. */
     public static final class VanillaFood extends legacyconnector.v1_12_2.net.minecraft.item.ItemFood {
-        VanillaFood(int amount, float saturation) {
-            super(amount, saturation, false);
+        VanillaFood(int amount, float saturation, boolean wolfMeat) {
+            super(amount, saturation, wolfMeat);
             // ItemFood's constructor files it under food; 1.12's registration then moved some (golden carrot: brewing, chorus fruit:
             // miscellaneous). Without a tab of its own the item answers the table's.
             setCreativeTab(null);
