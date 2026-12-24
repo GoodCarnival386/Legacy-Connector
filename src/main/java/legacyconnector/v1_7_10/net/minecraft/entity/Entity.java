@@ -483,11 +483,14 @@ public abstract class Entity implements ICommandSender {
     }
 
     /** Saves every extended property into its own compound under {@code tag} (legacy layout). */
+    /** What a property could not read, saved again as it was. */
+    private org.kylebeep.legacyconnector.core.UnreadData mcc$unread = new org.kylebeep.legacyconnector.core.UnreadData();
+
     public final void mcc$saveExtended(NBTTagCompound tag) {
         if (mcc$extended == null) return;
         mcc$extended.forEach((id, p) -> {
             try {
-                p.saveNBTData(tag);
+                mcc$unread.writeShared(id, tag.mcc$modern(), t -> p.saveNBTData(t == tag.mcc$modern() ? tag : new NBTTagCompound(t)));
             } catch (RuntimeException | LinkageError e) {
                 org.slf4j.LoggerFactory.getLogger("LegacyConnector/Entities").warn("Extended properties {} failed to save: {}", id, e.toString());
             }
@@ -497,11 +500,8 @@ public abstract class Entity implements ICommandSender {
     public final void mcc$loadExtended(NBTTagCompound tag) {
         if (mcc$extended == null) return;
         mcc$extended.forEach((id, p) -> {
-            try {
-                p.loadNBTData(tag);
-            } catch (RuntimeException | LinkageError e) {
-                org.slf4j.LoggerFactory.getLogger("LegacyConnector/Entities").warn("Extended properties {} failed to load: {}", id, e.toString());
-            }
+            Throwable e = mcc$unread.readShared(id, tag.mcc$modern(), () -> p.loadNBTData(tag), t -> p.saveNBTData(new NBTTagCompound(t)));
+            if (e != null) org.slf4j.LoggerFactory.getLogger("LegacyConnector/Entities").warn("Extended properties {} failed to load: {}", id, e.toString());
         });
     }
 
@@ -511,6 +511,7 @@ public abstract class Entity implements ICommandSender {
      */
     public final void mcc$takeOverExtended(Entity old) {
         mcc$extended = old.mcc$extended;
+        mcc$unread = old.mcc$unread;
         mcc$initExtended();
     }
 
