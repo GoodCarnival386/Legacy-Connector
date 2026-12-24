@@ -55,6 +55,27 @@ public final class ModernAccess {
         call(Hanging.SET_DIRECTION, entity, null, direction);
     }
 
+    private static final class Wolves {
+        static final Method SET_COLLAR_COLOR = find(net.minecraft.world.entity.animal.Wolf.class, "setCollarColor", net.minecraft.world.item.DyeColor.class);
+    }
+
+    public static void setCollarColor(net.minecraft.world.entity.animal.Wolf wolf, net.minecraft.world.item.DyeColor color) {
+        if (Wolves.SET_COLLAR_COLOR != null) call(Wolves.SET_COLLAR_COLOR, wolf, null, color);
+    }
+
+    private static final class Pigs {
+        static final java.lang.reflect.Field STEERING = findField(net.minecraft.world.entity.animal.Pig.class, "steering");
+    }
+
+    /** Puts a saddle on a pig or takes it off without a sound or a drop (the game's own method only puts it on). */
+    public static void setSaddled(net.minecraft.world.entity.animal.Pig pig, boolean saddled) {
+        try {
+            if (Pigs.STEERING != null && Pigs.STEERING.get(pig) instanceof net.minecraft.world.entity.ItemBasedSteering steering) steering.setSaddle(saddled);
+        } catch (IllegalAccessException e) {
+            // made accessible by findField
+        }
+    }
+
     private static final class Horses {
         static final Method SET_TYPE_VARIANT = find(net.minecraft.world.entity.animal.horse.Horse.class, "setTypeVariant", int.class);
     }
