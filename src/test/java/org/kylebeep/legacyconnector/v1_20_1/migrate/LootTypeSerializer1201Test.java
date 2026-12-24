@@ -68,4 +68,15 @@ class LootTypeSerializer1201Test {
         assertEquals(UniformGenerator.between(3.0F, 3.0F), read[0]);
         assertEquals(UniformGenerator.between(1.0F, 4.0F), read[1]);
     }
+
+    /** 1.17 to 1.20.1: the bounds of a range may be providers themselves; the range adapter of 1.16 must not flatten them to numbers. */
+    @Test
+    void aRangeOfProvidersKeepsThemWhenItIsWritten() {
+        var adapter = new org.kylebeep.legacyconnector.v1_16_5.migrate.RandomValueBoundsSerializer1165();
+        UniformGenerator nested = new UniformGenerator(UniformGenerator.between(1.0F, 2.0F), ConstantValue.exactly(9.0F));
+        assertEquals(nested, adapter.deserialize(adapter.serialize(nested, UniformGenerator.class, null), UniformGenerator.class, null));
+        UniformGenerator plain = UniformGenerator.between(1.0F, 4.0F);
+        assertEquals("{\"min\":1.0,\"max\":4.0}", adapter.serialize(plain, UniformGenerator.class, null).toString());
+        assertEquals(plain, adapter.deserialize(adapter.serialize(plain, UniformGenerator.class, null), UniformGenerator.class, null));
+    }
 }

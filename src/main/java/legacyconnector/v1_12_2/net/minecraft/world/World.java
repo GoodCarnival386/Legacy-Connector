@@ -339,6 +339,88 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         return org.kylebeep.legacyconnector.core.worldgen.OreSpread.refuse(ore, bedrockOre, pass, bottomPass, vein);
     }
 
+    /** The walls of what the running generator builds ({@link org.kylebeep.legacyconnector.core.worldgen.StructureWalls}); null outside a shifted pass and the normal pass beside it. */
+    private static final ThreadLocal<org.kylebeep.legacyconnector.core.worldgen.StructureWalls> WALLS = new ThreadLocal<>();
+
+    /** A wall the normal pass left out as an ore: the generator's write, made again. */
+    private record LeftOut(Runnable write) {}
+
+    /** A block the shifted pass placed: what stood there before, and what it wrote. */
+    private record PlacedDeep(BlockState before, BlockState written) {}
+
+    /**
+     * Runs a generator and then settles which of its untagged blocks were walls: the normal pass places those it left out, the shifted pass takes back
+     * those it kept (the normal pass builds the structure, at its own height). As the 1.7.10 world does.
+     */
+    public void mcc$building(String owner, Runnable generate) {
+        int[] s = SHIFT.get();
+        if (s[0] == 0 && s[1] == 0 || !(acc() instanceof net.minecraft.server.level.WorldGenRegion)) {
+            generate.run();
+            return;
+        }
+        var outer = WALLS.get();
+        var walls = new org.kylebeep.legacyconnector.core.worldgen.StructureWalls(owner);
+        WALLS.set(walls);
+        try {
+            generate.run();
+        } finally {
+            if (outer == null) WALLS.remove();
+            else WALLS.set(outer);
+            // what is placed now is placed as written: no partition
+            int refuses = s[1];
+            s[1] = 0;
+            try {
+                walls.decide(k -> mcc$solidFar(net.minecraft.core.BlockPos.of(k)), false, (p, what, wall) -> {
+                    BlockState now = acc().getBlockState(p);
+                    if (what instanceof LeftOut o) {
+                        if (now.is(net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD)) o.write().run();
+                    } else if (what instanceof PlacedDeep d && now.is(d.written().getBlock())) { // the kind of block: a neighbour written since may have connected to it
+                        acc().setBlock(p, d.before(), net.minecraft.world.level.block.Block.UPDATE_CLIENTS | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE);
+                    }
+                });
+            } finally {
+                s[1] = refuses;
+            }
+        }
+    }
+
+    /**
+     * Notes what the running generator writes, before it is written and whether it is kept or not. Answers what stands there when the block may be a
+     * vein or a wall, which is decided when the run is over; else null.
+     */
+    private BlockState mcc$builds(net.minecraft.core.BlockPos p, BlockState state) {
+        var walls = WALLS.get();
+        if (walls == null || state == null) return null;
+        boolean air = state.isAir(), entity = state.hasBlockEntity();
+        if (!air && !entity && state.is(net.neoforged.neoforge.common.Tags.Blocks.ORES)) { // a tagged ore is always a vein
+            if (!shifted()) walls.forget(p);
+            return null;
+        }
+        BlockState there = acc().getBlockState(p);
+        if (air) walls.air(p, there);
+        else if (!entity) walls.block(p);
+        // a block with a tile entity in the floor of the world is one of its ores, and makes no room
+        else if (!there.is(net.minecraft.world.level.block.Blocks.BEDROCK) || p.getY() >= acc().getMinBuildHeight() + 5) walls.opened(p);
+        if (org.kylebeep.legacyconnector.core.worldgen.StructureWalls.veinOrWall(state, there)) return there;
+        // a shifted pass keeps its record: what it wrote stands until it is taken back, whatever was refused there since
+        if (!shifted()) walls.forget(p);
+        return null;
+    }
+
+    /** {@link #mcc$builds} for a write past the generation region. */
+    private void mcc$buildsOutside(net.minecraft.core.BlockPos p, BlockState state) {
+        var walls = WALLS.get();
+        if (walls == null || state == null) return;
+        if (state.isAir()) walls.maybeOpened(p); // what stood there is predicted, so asked at the end, if it matters
+        else if (state.hasBlockEntity()) walls.opened(p);
+        else if (!state.is(net.neoforged.neoforge.common.Tags.Blocks.ORES)) walls.block(p);
+    }
+
+    private boolean mcc$solidFar(net.minecraft.core.BlockPos p) {
+        BlockState there = acc() instanceof net.minecraft.server.level.WorldGenRegion r ? org.kylebeep.legacyconnector.v1_7_10.bridge.GenerationFarReads.state(r, p) : null;
+        return there != null && there.blocksMotion();
+    }
+
     /** An ore a legacy generator put into deepslate becomes its deepslate variant (vanilla's, or the one made for the mod's ore). */
     private BlockState deepslateVariant(net.minecraft.core.BlockPos p, BlockState state) {
         if (!(acc() instanceof net.minecraft.server.level.WorldGenRegion region) || !region.getBlockState(p).is(net.minecraft.world.level.block.Blocks.DEEPSLATE)) return state;
@@ -871,11 +953,18 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         if (internal ? mcc$outsideBuildHeight(pos) : isOutsideBuildHeight(pos)) return false;
         if (outsideRegion(p)) {
             org.kylebeep.legacyconnector.core.worldgen.GenAudit.write(org.kylebeep.legacyconnector.core.worldgen.GenAudit.Outcome.DEFERRED);
+            if (WALLS.get() != null) mcc$buildsOutside(p, StatesBridge1122.toModern(state));
             deferOutsideRegion(p, state);
             return false;
         }
         BlockState modernState = StatesBridge1122.toModern(state);
+        BlockState rock = mcc$builds(p, modernState);
         if (refusedByOrePartition(p, modernState)) {
+            if (rock != null && !shifted()) {
+                int as = flags;
+                BlockPos at = pos.toImmutable();
+                WALLS.get().ask(p, new LeftOut(() -> mcc$writeState(at, state, as, internal)));
+            }
             org.kylebeep.legacyconnector.core.worldgen.GenAudit.write(org.kylebeep.legacyconnector.core.worldgen.GenAudit.Outcome.DROPPED_ORE_SPLIT);
             if (shifted()) recordShiftedWrite(p, modernState);
             return false;
@@ -892,6 +981,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
             org.kylebeep.legacyconnector.v1_7_10.bridge.DeferredGenWrites.overwritten(region.getLevel(), p);
             net.minecraft.world.level.block.Block before = region.getBlockState(p).getBlock();
             boolean placed = region.setBlock(p, modernState, flags & ~1);
+            if (placed && rock != null && shifted()) WALLS.get().ask(p, new PlacedDeep(rock, modernState));
             if (placed) {
                 region.getChunk(p).markPosForPostprocessing(p);
                 // 1.12's liquids scheduled their first flow tick in onBlockAdded, which a generation region does not run
@@ -1047,11 +1137,19 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         var p = modern(pos);
         if (isOutsideBuildHeight(pos)) return false;
         if (outsideRegion(p)) {
+            mcc$buildsOutside(p, modernState);
             deferOutsideRegion(p, modernState); // vanilla blocks of a template spill past the region like mod blocks
             return false;
         }
+        BlockState rock = mcc$builds(p, modernState);
         if (refusedByOrePartition(p, modernState)) {
-            if (shifted()) recordShiftedWrite(p, modernState);
+            if (shifted()) {
+                recordShiftedWrite(p, modernState);
+            } else if (rock != null) {
+                BlockState written = modernState;
+                BlockPos at = pos.toImmutable();
+                WALLS.get().ask(p, new LeftOut(() -> mcc$setModernState(at, written, flags)));
+            }
             return false;
         }
         modernState = mcc$outOfWall(p, modernState);
@@ -1059,6 +1157,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         if (acc() instanceof net.minecraft.server.level.WorldGenRegion region) {
             org.kylebeep.legacyconnector.v1_7_10.bridge.DeferredGenWrites.overwritten(region.getLevel(), p);
             boolean placed = region.setBlock(p, modernState, flags & ~1);
+            if (placed && rock != null && shifted()) WALLS.get().ask(p, new PlacedDeep(rock, modernState));
             if (placed) {
                 region.getChunk(p).markPosForPostprocessing(p);
                 ensureGeneratedBlockEntity(region, p, modernState);
@@ -1070,7 +1169,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     private boolean mcc$writeLevel(net.minecraft.core.BlockPos p, BlockState modernState, int flags) {
         var level = acc();
-        boolean placed = level.setBlock(p, modernState, flags);
+        boolean placed = org.kylebeep.legacyconnector.core.NeighbourUpdates.setBlock(level, p, modernState, flags);
         if (placed) org.kylebeep.legacyconnector.core.ClickAim.wrote(level, p, flags);
         return placed;
     }
@@ -1729,7 +1828,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     public void notifyNeighborsOfStateChange(BlockPos pos, Block blockType, boolean updateObservers) {
         Level live = mcc$liveLevel();
-        if (live != null) live.updateNeighborsAt(modern(pos), modernBlock(blockType));
+        if (live != null) org.kylebeep.legacyconnector.core.NeighbourUpdates.notifying(live, modern(pos), () -> live.updateNeighborsAt(modern(pos), modernBlock(blockType)));
     }
 
     public void notifyNeighborsRespectDebug(BlockPos pos, Block blockType, boolean updateObservers) {
@@ -1738,12 +1837,12 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     public void notifyNeighborsOfStateExcept(BlockPos pos, Block blockType, EnumFacing skipSide) {
         Level live = mcc$liveLevel();
-        if (live != null) live.updateNeighborsAtExceptFromFacing(modern(pos), modernBlock(blockType), skipSide == null ? null : skipSide.mcc$modern());
+        if (live != null) org.kylebeep.legacyconnector.core.NeighbourUpdates.notifying(live, modern(pos), () -> live.updateNeighborsAtExceptFromFacing(modern(pos), modernBlock(blockType), skipSide == null ? null : skipSide.mcc$modern()));
     }
 
     public void neighborChanged(BlockPos pos, Block blockIn, BlockPos fromPos) {
         Level live = mcc$liveLevel();
-        if (live != null) live.neighborChanged(modern(pos), modernBlock(blockIn), modern(fromPos));
+        if (live != null) org.kylebeep.legacyconnector.core.NeighbourUpdates.notifying(live, modern(fromPos), () -> live.neighborChanged(modern(pos), modernBlock(blockIn), modern(fromPos)));
     }
 
     public void observedNeighborChanged(BlockPos pos, Block changedBlock, BlockPos changedBlockPos) {
@@ -1756,6 +1855,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         var p = modern(pos);
         for (Direction d : Direction.values()) {
             var other = p.relative(d);
+            if (live instanceof net.minecraft.server.level.ServerLevel server && !org.kylebeep.legacyconnector.core.ReadyChunks.ready(server, other.getX() >> 4, other.getZ() >> 4)) continue; // never waits for one
             var state = live.getBlockState(other);
             if (state.getBlock() instanceof net.minecraft.world.level.block.ObserverBlock) live.neighborChanged(other, modernBlock(blockType), p);
         }

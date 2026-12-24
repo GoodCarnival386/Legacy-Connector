@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.InputStream;
 import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodType;
 import org.junit.jupiter.api.Test;
 
 /** A mod class with one method that names a class which is not there (an absent optional mod) or is refused (a client class on a server). */
@@ -16,7 +17,17 @@ class OwnMethodsTest {
     /** The class that cannot be loaded. */
     public static class Absent {}
 
-    public static class Base {
+    public interface Defaults {
+        default int byDefault() {
+            return 2;
+        }
+
+        default int overridden() {
+            return 3;
+        }
+    }
+
+    public static class Base implements Defaults {
         public int inherited() {
             return 1;
         }
@@ -26,6 +37,11 @@ class OwnMethodsTest {
         public void optional(Absent a) {}
 
         public void tick() {}
+
+        @Override
+        public int overridden() {
+            return 4;
+        }
 
         protected int damage(int amount, String kind) {
             return amount + kind.length();
@@ -77,6 +93,20 @@ class OwnMethodsTest {
             assertEquals(5, OwnMethods.invoke(damage, c.getConstructor().newInstance(), 2, "abc"));
             assertNull(OwnMethods.own(c, "shared", int.class), "a static method has no receiver");
             assertNull(OwnMethods.own(c, m -> m.name().equals("optional")), "its own type does not load");
+        }
+    }
+
+    @Test
+    void theDeclaringClassIsNamed() throws Throwable {
+        MethodType number = MethodType.methodType(int.class);
+        for (Class<?> c : new Class<?>[] {mod(false), mod(true), Mod.class}) {
+            assertEquals(c, OwnMethods.find(c, "overridden", number).declaredBy());
+            assertEquals(Base.class, OwnMethods.find(c, "inherited", number).declaredBy());
+            // an interface default is not the class's own
+            assertEquals(Defaults.class, OwnMethods.find(c, "byDefault", number).declaredBy());
+            assertNull(OwnMethods.resolved(c, "byDefault", number));
+            assertNotNull(OwnMethods.resolved(c, "overridden", number));
+            assertNull(OwnMethods.find(c, "nowhere", number));
         }
     }
 

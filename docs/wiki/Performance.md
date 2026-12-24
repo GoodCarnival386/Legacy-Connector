@@ -110,6 +110,11 @@ comparison comes from object layout, not from a Forge heap dump.
   button), a legacy command's `processCommand` and a teleporter's `placeInPortal`. There a read loads the chunk, as 1.7.10 did, so
   the player lands on the real ground (LOTR's map teleport, which reads `getTopSolidOrLiquidBlock` before it runs `/tp`; check:
   `tools/dev/server-scripts/scenarios/lotr-map-tp.js`). Tick code never gets the scope.
+- A legacy block write beside a chunk that is not loaded does not wait for it (`core/NeighbourUpdates`: 1.7.10, 1.12.2 and Beta worlds). The old
+  games loaded or generated the chunk of each neighbour they told about the change; the modern game waits on the server thread until the
+  generation threads are done with it (14.4 s for one fence while other terrain was generated, 12 ms now; more than a minute in a pack). The block
+  is placed at once; the neighbour update of a block in an unloaded chunk is made when that chunk is loaded (kept over a save). The write no
+  longer loads the chunk beside it. A write into a chunk that is itself not loaded still loads it. Client scenario: `edge-writes`.
 
 ## Chunk generation
 

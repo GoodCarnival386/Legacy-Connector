@@ -424,7 +424,7 @@ public class World implements BlockView {
         var again=!mcc$level.isClientSide&&!(access instanceof net.minecraft.server.level.WorldGenRegion)
                 ?org.kylebeep.legacyconnector.vb1_7_3.LegacyB173Block.placedAgain(previous,next):null;
         if(again!=null)again.mcc$removedFor(mcc$level,p);
-        boolean changed=access.setBlock(p,next,writeFlags(access instanceof net.minecraft.server.level.WorldGenRegion?2:flags));
+        boolean changed=org.kylebeep.legacyconnector.core.NeighbourUpdates.setBlock(access,p,next,writeFlags(access instanceof net.minecraft.server.level.WorldGenRegion?2:flags));
         if(again!=null&&changed&&state(x,y,z)==next)again.mcc$addedFor(mcc$level,p);
         if(changed&&chestChange)chestChanged(p);
         if(changed&&skipsShapes(access,flags))org.kylebeep.legacyconnector.v1_7_10.bridge.DeferredGenWrites.refreshShapes(access,p);
@@ -542,7 +542,7 @@ public class World implements BlockView {
         if(chest)next=org.kylebeep.legacyconnector.vb1_7_3.VanillaChestPlacementB173.metadata(pos,state(pos.getX(),pos.getY(),pos.getZ()),next,
                 p->state(p.getX(),p.getY(),p.getZ()),this::writeChestState);
         if(org.kylebeep.legacyconnector.vb1_7_3.WorldGenWritesB173.defer(this,pos,next)){if(chest)chestChanged(pos);return true;}
-        var access=mcc$access();boolean changed=org.kylebeep.legacyconnector.core.worldgen.InPlaceStructureGuard.allowWrite(access,pos,next)&&access.setBlock(pos,next,writeFlags(access instanceof net.minecraft.server.level.WorldGenRegion?2:flags));
+        var access=mcc$access();boolean changed=org.kylebeep.legacyconnector.core.worldgen.InPlaceStructureGuard.allowWrite(access,pos,next)&&org.kylebeep.legacyconnector.core.NeighbourUpdates.setBlock(access,pos,next,writeFlags(access instanceof net.minecraft.server.level.WorldGenRegion?2:flags));
         if(changed&&chest)chestChanged(pos);
         // a metadata write rebuilds a fence or pane from its unconnected default state (Millenaire writes metadata after placing its fences)
         if(changed&&skipsShapes(access,flags))org.kylebeep.legacyconnector.v1_7_10.bridge.DeferredGenWrites.refreshShapes(access,pos);
@@ -580,7 +580,7 @@ public class World implements BlockView {
     /** MCP {@code notifyBlocksOfNeighborChange}. */
     public void notifyNeighbors(int x, int y, int z, int id) {
         if (mcc$level == null || pauseTicking) return;
-        mcc$level.updateNeighborsAt(pos(x, y, z), id > 0 ? BlocksB173.modernBlock(id) : state(x, y, z).getBlock());
+        org.kylebeep.legacyconnector.core.NeighbourUpdates.notifying(mcc$level, pos(x, y, z), () -> mcc$level.updateNeighborsAt(pos(x, y, z), id > 0 ? BlocksB173.modernBlock(id) : state(x, y, z).getBlock()));
     }
 
     /** MCP {@code scheduleBlockUpdate}. */
