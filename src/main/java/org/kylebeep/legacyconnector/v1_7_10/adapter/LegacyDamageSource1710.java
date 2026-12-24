@@ -22,12 +22,11 @@ public final class LegacyDamageSource1710 extends DamageSource {
         return legacy;
     }
 
-    /** The mod's {@code setDifficultyScaled} or its own {@code isDifficultyScaled}: whether a player takes more of it on hard and less on easy. */
+    /** The legacy source's own answer ({@code isDifficultyScaled}), whatever the picked type says: whether a player takes more of it on hard and less on easy. */
     @Override
     public boolean scalesWithDifficulty() {
         try {
-            boolean scaled = legacy.isDifficultyScaled();
-            if (scaled || org.kylebeep.legacyconnector.v1_7_10.entity.LegacyHosts.overrides(legacy.getClass(), "isDifficultyScaled")) return scaled;
+            return legacy.isDifficultyScaled();
         } catch (RuntimeException | LinkageError e) {
             // the mod's override failed: the picked type's rule
         }

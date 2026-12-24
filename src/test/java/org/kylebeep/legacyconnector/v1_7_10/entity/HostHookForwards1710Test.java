@@ -77,3 +77,9 @@ class HostHookForwards1710Test {
         assertTrue(new LegacyDamageSource1710(fall, new HostHooks1710.Unfair()).scalesWithDifficulty());
     }
 }
+        // a mod's own explosion that never asked for it, and one that did
+        var plain = new legacyconnector.v1_7_10.net.minecraft.util.DamageSource("spell").setExplosion();
+        assertFalse(new LegacyDamageSource1710(mob, plain).scalesWithDifficulty());
+        assertTrue(new LegacyDamageSource1710(mob, plain.setDifficultyScaled()).scalesWithDifficulty());
+        // an entity's source goes by the entity that hits
+        assertFalse(new legacyconnector.v1_7_10.net.minecraft.util.EntityDamageSource("spell", null).setDifficultyScaled().isDifficultyScaled());
