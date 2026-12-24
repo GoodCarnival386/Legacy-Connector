@@ -108,6 +108,8 @@ public final class VanillaMobsB173 {
 
     /** One spider in a hundred gets a skeleton from the game here. In Beta the natural spawner alone did that, never the spider a mod made. */
     static void dropRiders(Mob mob){
-        for(var rider:java.util.List.copyOf(mob.getPassengers())){rider.stopRiding();rider.discard();}
+        // not stopRiding() first: a rider that is still in the world looks for a place to stand, in the live level, which waits for the chunk being
+        // generated here. A removed one is taken off without that.
+        for(var rider:java.util.List.copyOf(mob.getPassengers()))rider.discard();
     }
 }

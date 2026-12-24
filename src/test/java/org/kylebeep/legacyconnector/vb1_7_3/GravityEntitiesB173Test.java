@@ -121,6 +121,26 @@ class GravityEntitiesB173Test {
         assertTrue(rider.isRemoved());
     }
 
+    /** Leaving the mount, a living rider looks for a place to stand: the real level would wait for the chunk being generated. */
+    @Test void aRidersRemovalReadsNoWorld() throws Exception {
+        var level = Allocated.of(ServerLevel.class);
+        boolean[] left = {false};
+        var rider = new PrimedTnt(EntityType.TNT, level) {
+            @Override public void stopRiding() {
+                assertTrue(isRemoved(), "LivingEntity.dismountVehicle asks the level for an entity that is still there");
+                left[0] = true;
+                super.stopRiding();
+            }
+        };
+        var spider = Allocated.of(net.minecraft.world.entity.monster.Spider.class);
+        Allocated.set(spider, Entity.class, "passengers", com.google.common.collect.ImmutableList.of(rider));
+        Allocated.set(rider, Entity.class, "vehicle", spider);
+        Allocated.set(spider, Entity.class, "level", Allocated.of(net.minecraft.client.multiplayer.ClientLevel.class)); // its game events go nowhere
+        VanillaMobsB173.dropRiders(spider);
+        assertTrue(spider.getPassengers().isEmpty());
+        assertTrue(rider.isRemoved() && left[0]);
+    }
+
     /** Through the block itself: what the unit test of the sand block replaces with a stand-in. */
     @Test void aModsSandFalls() throws Exception {
         int[] mark = ContentB173.mark();
