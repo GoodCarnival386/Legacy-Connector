@@ -228,4 +228,67 @@ class Animals1710Test {
         assertTrue(sold.contains(Items.iron_sword) && sold.contains(Items.emerald), sold.toString());
         assertFalse(sold.contains(Items.bread), "a farmer's");
     }
+
+    private static Animals1710.Plain plain(org.kylebeep.legacyconnector.BlocksLevel level) throws ReflectiveOperationException {
+        return HostedMob1710.in(Animals1710.Plain.class, level);
+    }
+
+    @Test
+    void animalsWithoutTheTaskAiFindTheirMateAndTheirYoung() throws ReflectiveOperationException {
+        var level = org.kylebeep.legacyconnector.BlocksLevel.of(java.util.Map.of());
+        var one = plain(level);
+        var two = plain(level);
+        assertNull(one.looksFor());
+        one.setInLove(null);
+        assertNull(one.looksFor(), "the other is not in love");
+        two.setInLove(null);
+        assertSame(two, one.looksFor());
+        one.flees(5);
+        assertNull(one.looksFor(), "it runs");
+        one.flees(0);
+        one.resetInLove();
+        one.setGrowingAge(6000);
+        two.setGrowingAge(-24000);
+        assertSame(two, one.looksFor(), "its young");
+        one.meets(two, 2.4F);
+        assertTrue(one.stops());
+        one.meets(two, 2.6F);
+        assertFalse(one.stops());
+    }
+
+    @Test
+    void animalsWithoutTheTaskAiHaveAChildAfterSixtyTicks() throws ReflectiveOperationException {
+        var level = org.kylebeep.legacyconnector.BlocksLevel.of(java.util.Map.of());
+        var one = plain(level);
+        var two = plain(level);
+        one.child = plain(level);
+        one.setInLove(null);
+        two.setInLove(null);
+        for (int i = 0; i < 30; i++) one.meets(two, 2.0F);
+        one.meets(two, 3.5F);
+        for (int i = 0; i < 59; i++) one.meets(two, 2.0F);
+        assertEquals(0, one.getGrowingAge(), "too far away once: it starts again");
+        assertSame(one, two.getEntityToAttack());
+        one.meets(two, 2.0F);
+        assertEquals(6000, one.getGrowingAge());
+        assertEquals(6000, two.getGrowingAge());
+        assertEquals(-24000, one.child.getGrowingAge());
+        assertFalse(one.isInLove() || two.isInLove());
+        assertNull(two.getEntityToAttack());
+    }
+
+    @Test
+    void aPetIsOfItsOwnersTeam() throws ReflectiveOperationException {
+        var pet = HostedMob1710.of(Animals1710.Pet.class);
+        var owner = HostedMob1710.of(Animals1710.Owner.class);
+        var friend = HostedMob1710.of(Animals1710.Cow.class);
+        var stranger = HostedMob1710.of(Animals1710.Cow.class);
+        owner.friend = friend;
+        pet.owner = owner;
+        assertFalse(pet.isOnSameTeam(owner), "not tamed");
+        pet.setTamed(true);
+        assertTrue(pet.isOnSameTeam(owner));
+        assertTrue(pet.isOnSameTeam(friend));
+        assertFalse(pet.isOnSameTeam(stranger));
+    }
 }

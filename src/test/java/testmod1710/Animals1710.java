@@ -218,4 +218,63 @@ public final class Animals1710 {
             return drop(stack.getItem());
         }
     }
+
+    /** An animal of a mod that never switched the task AI on. */
+    public static class Plain extends legacyconnector.v1_7_10.net.minecraft.entity.passive.EntityAnimal {
+        /** What {@code createChild} gives. */
+        public legacyconnector.v1_7_10.net.minecraft.entity.EntityAgeable child;
+
+        public Plain(World world) {
+            super(world);
+        }
+
+        @Override
+        public legacyconnector.v1_7_10.net.minecraft.entity.EntityAgeable createChild(legacyconnector.v1_7_10.net.minecraft.entity.EntityAgeable mate) {
+            return child;
+        }
+
+        public legacyconnector.v1_7_10.net.minecraft.entity.Entity looksFor() {
+            return findPlayerToAttack();
+        }
+
+        public void meets(legacyconnector.v1_7_10.net.minecraft.entity.Entity target, float distance) {
+            hasAttacked = false;
+            attackEntity(target, distance);
+        }
+
+        public boolean stops() {
+            return hasAttacked;
+        }
+
+        public void flees(int ticks) {
+            fleeingTick = ticks;
+        }
+    }
+
+    /** Whose pet is on whose side is its owner's word. */
+    public static class Owner extends Cow {
+        public legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase friend;
+
+        public Owner(World world) {
+            super(world);
+        }
+
+        @Override
+        public boolean isOnSameTeam(legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase other) {
+            return other == friend;
+        }
+    }
+
+    public static class Pet extends Wolf {
+        public legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase owner;
+
+        public Pet(World world) {
+            super(world);
+        }
+
+        @Override
+        public legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase getOwner() {
+            return owner;
+        }
+    }
 }

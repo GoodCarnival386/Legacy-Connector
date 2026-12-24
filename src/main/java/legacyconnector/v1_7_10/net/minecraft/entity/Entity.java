@@ -325,6 +325,7 @@ public abstract class Entity implements ICommandSender {
         }
         // A host constructing this legacy entity, or a new host for an entity a mod constructs itself.
         org.kylebeep.legacyconnector.v1_7_10.entity.LegacyHost host = org.kylebeep.legacyconnector.v1_7_10.entity.LegacyHosts.takeBinding();
+        this.mcc$madeForHost = host != null;
         // An exact vanilla class (new EntityGhast(world)) is a view of the real modern entity.
         net.minecraft.world.entity.Entity vanilla = host == null ? org.kylebeep.legacyconnector.v1_7_10.entity.VanillaEntities.create(this, world) : null;
         if (vanilla != null) {
@@ -442,8 +443,12 @@ public abstract class Entity implements ICommandSender {
 
     /** True when this legacy object is run by a host (rather than being a view of a vanilla entity). */
     public final boolean mcc$hosted() {
-        return mcc$entity instanceof org.kylebeep.legacyconnector.v1_7_10.entity.LegacyHost h && h.mcc$legacy() == this;
+        return mcc$entity instanceof org.kylebeep.legacyconnector.v1_7_10.entity.LegacyHost h
+                && (h.mcc$legacy() == this || mcc$madeForHost && h.mcc$legacy() == null);
     }
+
+    /** A host is making this object: it stores the object only when the constructor is done, which calls setSize, setTamed... before that. */
+    private boolean mcc$madeForHost;
 
     protected final org.kylebeep.legacyconnector.v1_7_10.entity.LegacyHost mcc$host() {
         return mcc$entity instanceof org.kylebeep.legacyconnector.v1_7_10.entity.LegacyHost h ? h : null;

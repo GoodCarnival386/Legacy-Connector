@@ -50,6 +50,11 @@ public abstract class EntityCreature extends EntityLiving {
         } else {
             entityToAttack = null;
         }
+        // since 1.7: not a creative player
+        if (entityToAttack instanceof legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayerMP player && legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayerMP.mcc$get$theItemInWorldManager(player).isCreative()
+                && !legacyconnector.v1_6_4.net.minecraft.util.Ids.idEraClass(getClass())) {
+            entityToAttack = null;
+        }
         if (hasAttacked) {
             getNavigator().clearPathEntity();
         } else if (entityToAttack != null && (getNavigator().noPath() || getRNG().nextInt(20) == 0)) {

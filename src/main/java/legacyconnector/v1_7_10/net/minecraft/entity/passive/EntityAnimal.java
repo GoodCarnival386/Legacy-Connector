@@ -10,6 +10,8 @@ import net.minecraft.world.entity.LivingEntity;
 /** 1.7.10 EntityAnimal: breeding state and the animal's preference for grass. */
 public abstract class EntityAnimal extends EntityAgeable implements IAnimals {
     private int inLove;
+    /** How long an animal without the task AI has stood by its mate. */
+    private int breeding;
 
     public EntityAnimal(World world) {
         super(world);
@@ -89,7 +91,105 @@ public abstract class EntityAnimal extends EntityAgeable implements IAnimals {
                 mcc$world().spawnParticle("heart", mcc$x() + (rand.nextFloat() * 2.0F - 1.0F) * mcc$get$width(this) * 0.5D, mcc$y() + 0.5D + rand.nextFloat() * mcc$get$height(this),
                         mcc$z() + (rand.nextFloat() * 2.0F - 1.0F) * mcc$get$width(this) * 0.5D, rand.nextGaussian() * 0.02D, rand.nextGaussian() * 0.02D, rand.nextGaussian() * 0.02D);
             }
+        } else {
+            breeding = 0;
         }
+    }
+
+    /**
+     * What an animal without the task AI goes to, within eight blocks: its mate when it is in love, else (grown) a player who holds its food,
+     * else (it has bred) one of the young.
+     */
+    @Override
+    protected legacyconnector.v1_7_10.net.minecraft.entity.Entity findPlayerToAttack() {
+        if (!mcc$hosted()) return super.findPlayerToAttack();
+        if (fleeingTick > 0) return null;
+        var box = legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$boundingBox(this).expand(8.0D, 8.0D, 8.0D);
+        if (inLove > 0) {
+            for (Object o : mcc$world().getEntitiesWithinAABB(getClass(), box)) {
+                if (o != this && ((EntityAnimal) o).inLove > 0) return (EntityAnimal) o;
+            }
+        } else if (getGrowingAge() == 0) {
+            for (Object o : mcc$world().getEntitiesWithinAABB(EntityPlayer.class, box)) {
+                var held = ((EntityPlayer) o).getCurrentEquippedItem();
+                if (held != null && isBreedingItem(held)) return (EntityPlayer) o;
+            }
+        } else if (getGrowingAge() > 0) {
+            for (Object o : mcc$world().getEntitiesWithinAABB(getClass(), box)) {
+                if (o != this && ((EntityAnimal) o).getGrowingAge() < 0) return (EntityAnimal) o;
+            }
+        }
+        return null;
+    }
+
+    /** Without the task AI: it stops before the player with its food and by its young, and has a child after sixty ticks by its mate. */
+    @Override
+    protected void attackEntity(legacyconnector.v1_7_10.net.minecraft.entity.Entity target, float distance) {
+        if (!mcc$hosted()) {
+            super.attackEntity(target, distance);
+        } else if (target instanceof EntityPlayer player) {
+            if (distance < 3.0F) {
+                double dx = legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$posX(player) - mcc$x(), dz = legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$posZ(player) - mcc$z();
+                mcc$set$rotationYaw(this, (float) (Math.atan2(dz, dx) * 180.0D / 3.1415927410125732D) - 90.0F);
+                hasAttacked = true;
+            }
+            var held = player.getCurrentEquippedItem();
+            if (held == null || !isBreedingItem(held)) entityToAttack = null;
+        } else if (target instanceof EntityAnimal other) {
+            if (getGrowingAge() > 0 && other.getGrowingAge() < 0) {
+                if (distance < 2.5D) hasAttacked = true;
+            } else if (inLove > 0 && other.inLove > 0) {
+                if (other.entityToAttack == null) other.entityToAttack = this;
+                if (other.entityToAttack == this && distance < 3.5D) {
+                    ++other.inLove;
+                    ++inLove;
+                    ++breeding;
+                    if (breeding % 4 == 0) {
+                        mcc$world().spawnParticle("heart", mcc$x() + rand.nextFloat() * mcc$get$width(this) * 2.0F - mcc$get$width(this),
+                                mcc$y() + 0.5D + rand.nextFloat() * mcc$get$height(this),
+                                mcc$z() + rand.nextFloat() * mcc$get$width(this) * 2.0F - mcc$get$width(this), 0.0D, 0.0D, 0.0D);
+                    }
+                    if (breeding == 60) mcc$procreate(other);
+                } else {
+                    breeding = 0;
+                }
+            } else {
+                breeding = 0;
+                entityToAttack = null;
+            }
+        }
+    }
+
+    /** {@code procreate}: the child, and both parents wait five minutes. The achievements came with 1.7. */
+    private void mcc$procreate(EntityAnimal other) {
+        EntityAgeable child = createChild(other);
+        if (child == null) return;
+        if (mcc$loveCause == null && other.func_146083_cb() != null) mcc$loveCause = other.func_146083_cb();
+        mcc$bred(this, mcc$loveCause);
+        setGrowingAge(6000);
+        other.setGrowingAge(6000);
+        inLove = 0;
+        breeding = 0;
+        entityToAttack = null;
+        other.entityToAttack = null;
+        other.breeding = 0;
+        other.inLove = 0;
+        child.setGrowingAge(-24000);
+        child.setLocationAndAngles(mcc$x(), mcc$y(), mcc$z(), mcc$get$rotationYaw(this), mcc$get$rotationPitch(this));
+        for (int i = 0; i < 7; i++) {
+            double vx = rand.nextGaussian() * 0.02D, vy = rand.nextGaussian() * 0.02D, vz = rand.nextGaussian() * 0.02D;
+            mcc$world().spawnParticle("heart", mcc$x() + rand.nextFloat() * mcc$get$width(this) * 2.0F - mcc$get$width(this),
+                    mcc$y() + 0.5D + rand.nextFloat() * mcc$get$height(this),
+                    mcc$z() + rand.nextFloat() * mcc$get$width(this) * 2.0F - mcc$get$width(this), vx, vy, vz);
+        }
+        mcc$world().spawnEntityInWorld(child);
+    }
+
+    /** The statistic and the cow's achievement for the player who fed a pair (not in 1.6.4 and older). */
+    public static void mcc$bred(EntityAnimal parent, EntityPlayer cause) {
+        if (cause == null || legacyconnector.v1_6_4.net.minecraft.util.Ids.idEraClass(parent.getClass())) return;
+        cause.triggerAchievement(legacyconnector.v1_7_10.net.minecraft.stats.StatList.animalsBredStat);
+        if (parent instanceof EntityCow) cause.triggerAchievement(legacyconnector.v1_7_10.net.minecraft.stats.AchievementList.breedCow);
     }
 
     /** Feeding the breeding item puts an adult in love; a young one takes none (that came with 1.8). */

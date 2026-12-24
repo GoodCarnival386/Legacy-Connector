@@ -425,10 +425,9 @@ public class EntityHorse extends EntityAnimal implements legacyconnector.v1_7_10
         else mcc$temper = temper;
     }
 
-    /** Donkeys and mules cannot breed. */
+    /** Mules and the undead cannot breed. */
     public boolean isSterile() {
-        int type = getHorseType();
-        return type == 1 || type == 2;
+        return isUndead() || getHorseType() == 2;
     }
 
     /** {@code func_110201_q}: how far the mouth is open (0-1), as {@link #getMouthOpennessAngle}. */

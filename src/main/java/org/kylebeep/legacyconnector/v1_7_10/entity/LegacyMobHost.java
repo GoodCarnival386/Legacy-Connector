@@ -1337,4 +1337,20 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
     protected void doWaterSplashEffect() {
         if (!waterAnswered) super.doWaterSplashEffect();
     }
+
+    private boolean inTeam;
+
+    /** {@code getTeam}: a mod's own answer; a tamed animal is of its owner's team. */
+    @Override
+    public net.minecraft.world.scores.PlayerTeam getTeam() {
+        if (inTeam || !(legacy instanceof EntityLivingBase l) || !LegacyHosts.overrides(l.getClass(), "getTeam") && !l.mcc$answers("getTeam")) return super.getTeam();
+        inTeam = true;
+        try {
+            var team = l.getTeam();
+            if (team == null) return null;
+            return team instanceof legacyconnector.v1_7_10.net.minecraft.scoreboard.ScorePlayerTeam t ? t.mcc$modern() : super.getTeam();
+        } finally {
+            inTeam = false;
+        }
+    }
 }

@@ -23,13 +23,18 @@ final class HostedMob1710 extends LegacyMobHost implements org.kylebeep.legacyco
     }
 
     static <T extends Entity> T of(Class<T> type) throws ReflectiveOperationException {
-        var level = BlocksLevel.of(Map.of());
+        return in(type, BlocksLevel.of(Map.of()));
+    }
+
+    /** One of several mobs in a level that finds them. */
+    static <T extends Entity> T in(Class<T> type, BlocksLevel level) throws ReflectiveOperationException {
         var host = new HostedMob1710(level);
         var legacy = LegacyHosts.construct(type, host, level);
         assertNotNull(legacy, "constructed");
         Allocated.set(host, LegacyMobHost.class, "legacy", legacy);
         EntityBridge.bind(legacy, host);
         assertTrue(legacy.mcc$hosted());
+        level.entities.add(host);
         return type.cast(legacy);
     }
 
