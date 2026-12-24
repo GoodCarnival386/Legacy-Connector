@@ -55,4 +55,10 @@ class OldRuleMixinTargets1201Test {
         assertEquals(1, count("monster/AbstractIllager", "isAlliedTo", "ILLAGER_FRIENDS"));
         assertEquals(1, count("monster/AbstractIllager", "isAlliedTo", IS));
     }
+
+    @Test
+    void aBirdsDragIsTheFirstOfTwoTests() throws IOException {
+        assertEquals(2, count("LivingEntity", "travel", "net.minecraft.world.entity.animal.FlyingAnimal"));
+        assertEquals(1, count("LivingEntity", "isBlocking", "canPerformAction(Lnet/neoforged/neoforge/common/ItemAbility;)Z"));
+    }
 }

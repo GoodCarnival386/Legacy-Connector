@@ -77,6 +77,16 @@ class DamageRules1201Test {
     }
 
     @Test
+    void aParryingItemBlocksByItsAnimationUpTo1192() {
+        var shield = net.minecraft.world.item.Items.SHIELD.getDefaultInstance();
+        assertTrue(DamageRules1201.blocksByAnimation(shield, "1.16.5"));
+        assertTrue(DamageRules1201.blocksByAnimation(shield, "1.19.2"));
+        assertFalse(DamageRules1201.blocksByAnimation(shield, "1.20.1"));
+        assertFalse(DamageRules1201.blocksByAnimation(shield, ""));
+        assertFalse(DamageRules1201.blocksByAnimation(net.minecraft.world.item.Items.BOW.getDefaultInstance(), "1.16.5"));
+    }
+
+    @Test
     void armourStandsKnowThePlayerByNameAndAnArrow() throws Exception {
         assertTrue(DamageRules1201.rule(modern("player", null, null), DamageTypeTags.CAN_BREAK_ARMOR_STAND, false));
         assertFalse(DamageRules1201.rule(modern("claw", null, null), DamageTypeTags.CAN_BREAK_ARMOR_STAND, false));
