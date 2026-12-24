@@ -1948,17 +1948,17 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     public boolean isInRangeToRenderDist(double distanceSq) {
         double size = getEntityBoundingBox().getAverageEdgeLength();
         if (Double.isNaN(size)) size = 1.0D;
-        size = size * 64.0D * renderDistanceWeight;
+        size = size * 64.0D * getRenderDistanceWeight();
         return distanceSq < size * size;
     }
 
-    private double renderDistanceWeight = 1.0D;
-
+    /** The factor the render distance puts on how far entities are drawn (1 to 2.5, from 8 chunks on); the modern game keeps it too, with the entity distance setting in it. */
     public static double getRenderDistanceWeight() {
-        return 1.0D;
+        return net.minecraft.world.entity.Entity.getViewScale();
     }
 
     public static void setRenderDistanceWeight(double weight) {
+        net.minecraft.world.entity.Entity.setViewScale(weight);
     }
 
     public int getBrightnessForRender() {

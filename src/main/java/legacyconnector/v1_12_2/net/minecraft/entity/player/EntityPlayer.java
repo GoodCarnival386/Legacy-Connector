@@ -1355,4 +1355,11 @@ public abstract class EntityPlayer extends EntityLivingBase {
             level.addWithUUID(e);
         });
     }
+
+    /** The game rule of the overworld. */
+    @Override
+    public boolean sendCommandFeedback() {
+        var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        return server != null && server.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_SENDCOMMANDFEEDBACK);
+    }
 }
