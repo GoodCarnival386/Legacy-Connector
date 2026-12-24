@@ -4,6 +4,7 @@ import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -77,7 +78,7 @@ final class ReplacedTargets {
                         if (above || e.layer()) rules.add(new Above(by, i, 1));
                         if (!e.layer()) continue;
                         if (!above) clash = true;
-                        if (!other.layer()) {
+                        if (!other.layer() && !(above && Integer.valueOf(0).equals(value(a, "require")))) { // else it stands there already, and may miss
                             optional.add(a);
                             notes.add(e.name() + "." + m.name + ": " + other.name() + " (priority " + other.priority() + ") replaces " + target.getKey());
                         }
@@ -86,6 +87,7 @@ final class ReplacedTargets {
             }
         }
         if (!clash) return plan;
+        redirects(mixins, rules);
 
         long[] number = new long[mixins.size()];
         for (int i = 0; i < number.length; i++) number[i] = mixins.get(i).priority();
@@ -106,6 +108,31 @@ final class ReplacedTargets {
         }
         for (int i = 0; i < number.length; i++) if (number[i] != mixins.get(i).priority()) raised.put(i, (int) number[i]);
         return plan;
+    }
+
+    /**
+     * Two redirects of one instruction: Mixin keeps the first unless the second's number is higher ({@code RedirectInjector.addTargetNode}, also for
+     * {@code @ModifyConstant}). Who wins now must win with the new numbers; that both name the same method is reason enough here.
+     */
+    private static void redirects(List<Entry> mixins, List<Above> rules) {
+        List<Map.Entry<Integer, String>> seen = new ArrayList<>();
+        for (int i = 0; i < mixins.size(); i++) {
+            for (MethodNode m : mixins.get(i).node().methods) {
+                for (AnnotationNode a : HandlerAnnotations.of(m)) {
+                    if (!a.desc.endsWith("/Redirect;") && !a.desc.endsWith("/ModifyConstant;")) continue;
+                    for (String s : selectors(a)) {
+                        String name = methodName(s);
+                        for (var other : seen) {
+                            int before = other.getKey();
+                            if (before == i || !other.getValue().equals(name)) continue;
+                            boolean wins = mixins.get(i).priority() > mixins.get(before).priority();
+                            rules.add(wins ? new Above(before, i, 1) : new Above(i, before, 0));
+                        }
+                        seen.add(Map.entry(i, name));
+                    }
+                }
+            }
+        }
     }
 
     /** Whether Mixin puts the method into the class: not a handler, a shadow, an accessor or a constructor. */
@@ -134,14 +161,14 @@ final class ReplacedTargets {
         for (int i = 0; i + 1 < injector.values.size(); i += 2) {
             if (!"at".equals(injector.values.get(i))) continue;
             List<?> points = injector.values.get(i + 1) instanceof List<?> l ? l : List.of(injector.values.get(i + 1));
-            for (Object point : points) if (!(point instanceof AnnotationNode at) || !ANY_BODY.contains(String.valueOf(value(at)))) return true;
+            for (Object point : points) if (!(point instanceof AnnotationNode at) || !ANY_BODY.contains(String.valueOf(value(at, "value")))) return true;
             return false;
         }
         return true; // @ModifyConstant, @Expression
     }
 
-    private static Object value(AnnotationNode at) {
-        if (at.values != null) for (int i = 0; i + 1 < at.values.size(); i += 2) if ("value".equals(at.values.get(i))) return at.values.get(i + 1);
+    private static Object value(AnnotationNode a, String name) {
+        if (a.values != null) for (int i = 0; i + 1 < a.values.size(); i += 2) if (name.equals(a.values.get(i))) return a.values.get(i + 1);
         return null;
     }
 
@@ -149,54 +176,102 @@ final class ReplacedTargets {
     static boolean matches(String selector, String nameAndDesc) {
         String s = LegacyHookTargets.bare(selector);
         int paren = s.indexOf('('), end = nameAndDesc.indexOf('(');
-        String name = paren < 0 ? s : s.substring(0, paren);
         if (paren >= 0 && !s.substring(paren).equals(nameAndDesc.substring(end))) return false;
+        return methodName(selector).equals(nameAndDesc.substring(0, end));
+    }
+
+    private static String methodName(String selector) {
+        String name = LegacyHookTargets.bare(selector);
+        int paren = name.indexOf('(');
+        if (paren >= 0) name = name.substring(0, paren);
         int quantifier = name.indexOf('{');
         if (quantifier > 0) name = name.substring(0, quantifier);
         while (name.endsWith("*") || name.endsWith("+")) name = name.substring(0, name.length() - 1);
-        return name.equals(nameAndDesc.substring(0, end));
+        return name;
     }
 
     // --- applying a plan to Mixin's own objects
+    //
+    // Read in the Mixin the game runs on (sponge-mixin 0.16.4 with Mixin 0.8.7) and in MixinExtras 0.5.5:
+    // - MixinTransformer.transformClass and MixinProcessor.applyMixins are synchronized and hold the whole way from preApply to postApply, so two threads never
+    //   meet here. A class asked for on the way, with mixins of its own, ends in ReEntrantTransformerError before its preApply (MixinProcessor.applyMixins).
+    // - MixinTargetContext.getPriority reads MixinInfo.priority each time, and MixinInfo.State.createClassNode copies the annotations after preApply. MixinExtras'
+    //   injectors are InjectionInfo of Mixin, which reads "require"; its wrappers (WrapperInjectionInfo) hand on to the injector they wrap.
+    // - A class whose mixins fail never reaches postApply, and Mixin sorts the mixins of the next one before its preApply: prepare() sorts them again.
 
-    private final Field priority;
-    private final Field state;
+    private Field priority;
+    private Field state;
     private Field stateNode;
-    private final Map<Object, Integer> oldPriorities = new HashMap<>();
-    private final Map<AnnotationNode, List<Object>> oldValues = new java.util.IdentityHashMap<>();
+    private boolean off;
+    private final Map<Object, Integer> oldPriorities = new IdentityHashMap<>();
+    private final Map<AnnotationNode, List<Object>> oldValues = new IdentityHashMap<>();
 
-    ReplacedTargets(Class<?> mixinInfo) throws ReflectiveOperationException {
-        priority = mixinInfo.getDeclaredField("priority");
-        priority.setAccessible(true);
-        state = mixinInfo.getDeclaredField("state");
-        state.setAccessible(true);
+    /** Before the mixins of a class apply; {@code mixins}: the sorted set Mixin applies. Never fails: a Mixin whose fields read otherwise switches the feature off. */
+    void prepare(String target, Collection<?> mixins) {
+        if (off) return;
+        try {
+            if (restore()) sortAgain(mixins);
+            if (mixins.size() >= 2) raise(target, new ArrayList<>(mixins));
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            switchOff(e);
+        }
     }
 
-    /** Before the mixins of a class apply. */
-    void prepare(String target, Collection<?> mixins) throws ReflectiveOperationException {
-        restore(); // a class whose mixins failed never came to its end
-        if (mixins.size() < 2) return;
+    /** After them. Whether there was something to put back. */
+    boolean restore() {
+        boolean some = !oldPriorities.isEmpty() || !oldValues.isEmpty();
+        oldValues.forEach((a, values) -> a.values = values);
+        oldValues.clear();
+        try {
+            for (var e : oldPriorities.entrySet()) priority.set(e.getKey(), e.getValue());
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            off = true; // set a moment ago, so this does not happen; the numbers stay as they are
+            report(e);
+        }
+        oldPriorities.clear();
+        return some;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void sortAgain(Collection<?> mixins) {
+        List<Object> all = new ArrayList<>(mixins);
+        mixins.clear();
+        ((Collection<Object>) mixins).addAll(all);
+    }
+
+    private void switchOff(Throwable e) {
+        restore();
+        if (!off) report(e);
+        off = true;
+    }
+
+    private static void report(Throwable e) {
+        System.out.println("[LegacyConnector] the layer cannot adjust its hooks to methods that mods replace, this Mixin keeps its mixins otherwise: " + e);
+    }
+
+    private void raise(String target, List<Object> infos) throws ReflectiveOperationException {
+        if (priority == null) {
+            Class<?> info = infos.get(0).getClass();
+            state = field(info, "state");
+            stateNode = field(state.getType(), "classNode");
+            priority = field(info, "priority");
+        }
         List<Entry> entries = new ArrayList<>();
-        List<Object> infos = new ArrayList<>(mixins);
         for (Object info : infos) {
             IMixinInfo m = (IMixinInfo) info;
             Object s = state.get(info);
             if (s == null) return;
-            if (stateNode == null) {
-                stateNode = s.getClass().getDeclaredField("classNode");
-                stateNode.setAccessible(true);
-            }
             entries.add(new Entry(m.getClassName(), MixinSelfCheck.CONFIGS.contains(m.getConfig().getName()), m.getPriority(), (ClassNode) stateNode.get(s)));
         }
         Plan plan = plan(entries);
         for (AnnotationNode a : plan.optional()) {
             if (oldValues.containsKey(a)) continue;
-            oldValues.put(a, a.values);
             List<Object> values = new ArrayList<>(a.values);
             int at = -1;
             for (int i = 0; i + 1 < values.size(); i += 2) if ("require".equals(values.get(i))) at = i;
             if (at < 0) values.addAll(List.of("require", 0));
             else values.set(at + 1, 0);
+            oldValues.put(a, a.values);
             a.values = values;
         }
         for (var e : plan.priorities().entrySet()) {
@@ -207,11 +282,9 @@ final class ReplacedTargets {
         for (String note : plan.notes()) System.out.println("[LegacyConnector] hook of the layer on " + target.replace('/', '.') + " applies as far as a mod's own body has its place: " + note);
     }
 
-    /** After them. */
-    void restore() throws ReflectiveOperationException {
-        for (var e : oldPriorities.entrySet()) priority.set(e.getKey(), e.getValue());
-        oldPriorities.clear();
-        oldValues.forEach((a, values) -> a.values = values);
-        oldValues.clear();
+    private static Field field(Class<?> owner, String name) throws ReflectiveOperationException {
+        Field f = owner.getDeclaredField(name);
+        f.setAccessible(true);
+        return f;
     }
 }

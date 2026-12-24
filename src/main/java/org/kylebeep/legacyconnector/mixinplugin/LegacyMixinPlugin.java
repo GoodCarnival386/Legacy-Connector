@@ -506,7 +506,7 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
         private volatile boolean rootsScanned;
         private java.lang.reflect.Field mixinsField;
         /** Lets the layer's hooks stand where a mod replaces the hooked method ({@link ReplacedTargets}). */
-        private ReplacedTargets replacedTargets;
+        private final ReplacedTargets replacedTargets = new ReplacedTargets();
 
         @Override
         public boolean checkActive(MixinEnvironment environment) {
@@ -584,10 +584,7 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
                 }
                 // a translated mod's local captures must see every local in scope (Mixin miscounts CHOP frames: LocalCaptureFrames)
                 LocalCaptureFrames.prepare(context.getClassInfo(), context.getClassNode(), capturing);
-                if (!mixins.isEmpty()) {
-                    if (replacedTargets == null) replacedTargets = new ReplacedTargets(mixins.iterator().next().getClass());
-                    replacedTargets.prepare(name, mixins);
-                }
+                replacedTargets.prepare(name, mixins);
                 if (mixins.size() != before) {
                     System.out.println("[LegacyConnector] skipped " + (before - mixins.size()) + " unrelated mixin(s) on "
                             + (legacy ? "legacy" : "non-legacy") + " class " + name.replace('/', '.'));
@@ -733,7 +730,7 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
         @Override
         public void postApply(ITargetClassContext context) {
             try {
-                if (replacedTargets != null) replacedTargets.restore();
+                replacedTargets.restore();
                 if (mixinsField == null) return;
                 List<String> ours = null;
                 for (Object m : (Collection<?>) mixinsField.get(context)) {

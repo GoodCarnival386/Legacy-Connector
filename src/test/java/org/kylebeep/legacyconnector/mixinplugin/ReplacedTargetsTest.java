@@ -4,6 +4,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.ByteArrayOutputStream;
+import java.io.PrintStream;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -11,6 +14,7 @@ import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.tree.AnnotationNode;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.MethodNode;
+import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 
 /** Numbers for the mixins of a class in which a mod replaces a method the layer hooks. */
 class ReplacedTargetsTest {
@@ -34,6 +38,15 @@ class ReplacedTargetsTest {
         ReplacedTargets.Plan plan = plan(mod(999, method(OVERWRITE, "absorb", "(I)F")), layer(1100, hook("Lgame/Living;absorb(I)F")));
         assertTrue(plan.priorities().isEmpty());
         assertEquals(1, plan.optional().size());
+    }
+
+    @Test
+    void aHigherHookThatMayMissIsLeftAlone() {
+        MethodNode m = hook("absorb");
+        m.visibleAnnotations.get(0).values.addAll(List.of("require", 0));
+        ReplacedTargets.Plan plan = plan(mod(999, method(OVERWRITE, "absorb", "(I)F")), layer(1100, m));
+        assertTrue(plan.optional().isEmpty());
+        assertTrue(plan.notes().isEmpty());
     }
 
     /** The layer puts a method back and hooks another, which a mod overwrites; a second mod hooks the method put back and a third overwrites that. */
@@ -74,6 +87,37 @@ class ReplacedTargetsTest {
         ReplacedTargets.Plan plan = plan(layer(100, hook("absorb"), method(null, "oldArmor", "()V")), mod(999, method(OVERWRITE, "absorb", "(I)F"), hook("oldArmor")));
         assertTrue(plan.priorities().isEmpty());
         assertFalse(plan.notes().isEmpty());
+    }
+
+    /** Mixin keeps the first of two redirects of a call unless the second's number is higher: a mod's redirect that won goes on winning. */
+    @Test
+    void theRedirectThatWonStillWins() {
+        MethodNode ours = hook("other()V"), theirs = hook("other");
+        ours.visibleAnnotations.get(0).desc = theirs.visibleAnnotations.get(0).desc = "Lorg/spongepowered/asm/mixin/injection/Redirect;";
+        ReplacedTargets.Plan plan = plan(layer(100, hook("absorb"), ours), mod(999, method(OVERWRITE, "absorb", "(I)F")), mod(1000, theirs));
+        assertEquals(Map.of(0, 1000, 2, 1001), plan.priorities());
+    }
+
+    /** A Mixin whose own classes have other fields: one line in the log, no exception, and nothing is tried again. */
+    @Test
+    void anotherMixinSwitchesItOff() {
+        Object info = java.lang.reflect.Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[] {IMixinInfo.class}, (proxy, m, args) -> null);
+        List<Object> mixins = List.of(info, info);
+        ReplacedTargets targets = new ReplacedTargets();
+        PrintStream out = System.out;
+        ByteArrayOutputStream log = new ByteArrayOutputStream();
+        System.setOut(new PrintStream(log, true, StandardCharsets.UTF_8));
+        try {
+            for (int i = 0; i < 3; i++) {
+                targets.prepare("game/Living", mixins);
+                assertFalse(targets.restore());
+            }
+        } finally {
+            System.setOut(out);
+        }
+        String text = log.toString(StandardCharsets.UTF_8);
+        assertEquals(1, text.lines().count(), text);
+        assertTrue(text.contains("NoSuchFieldException"), text);
     }
 
     @Test
