@@ -141,6 +141,8 @@ public abstract class EntityLivingBase extends Entity {
         mcc$set$preventEntitySpawning(this, true);
     }
 
+    private static final java.util.Set<String> mcc$startHealthFailed = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
     /**
      * The original constructor's {@code setHealth(getMaxHealth())}: the mob's own override runs in it. One that fails there (it would have ended the
      * original game) does not keep the mob from being made.
@@ -149,7 +151,8 @@ public abstract class EntityLivingBase extends Entity {
         try {
             setHealth(getMaxHealth());
         } catch (RuntimeException | LinkageError e) {
-            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Entities").debug("setHealth of {} failed in its constructor", getClass().getName(), e);
+            if (mcc$startHealthFailed.add(getClass().getName()))
+                org.slf4j.LoggerFactory.getLogger("LegacyConnector/Entities").warn("setHealth of {} failed in its constructor (reported once)", getClass().getName(), e);
             if (mcc$entity instanceof org.kylebeep.legacyconnector.v1_12_2.entity.LivingHost1122 h) h.mcc$superSetHealth(getMaxHealth());
         }
     }
