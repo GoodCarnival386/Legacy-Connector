@@ -19,11 +19,12 @@ import org.objectweb.asm.tree.VarInsnNode;
  * wraps another one) gets the game's event translated back at its head, so what it compares, sends or hands on is what it was written for. A table row
  * cannot do this: it leaves a call on the mod's own level class alone, and the override behind it would translate what never was translated.
  * A mixin into a level or the level renderer counts as one of them: its calls of the shadowed method, and a {@code levelEvent} it puts in the target's place.
+ * Its hooks are {@link LevelEventHooks1201}'s, once their targets have 1.21.1's names.
  */
 final class LevelEvents1201Pass implements Opcodes {
     static final String HELPER = "org/kylebeep/legacyconnector/v1_20_1/migrate/LevelEvents1201";
     private static final String ACCESSOR = "net/minecraft/world/level/LevelAccessor";
-    private static final String PACKET = "net/minecraft/network/protocol/game/ClientboundLevelEventPacket";
+    static final String PACKET = "net/minecraft/network/protocol/game/ClientboundLevelEventPacket";
     static final String RENDERER = "net/minecraft/client/renderer/LevelRenderer";
     static final String POS = "Lnet/minecraft/core/BlockPos;";
     static final String PLAYER = "Lnet/minecraft/world/entity/player/Player;";
@@ -40,7 +41,6 @@ final class LevelEvents1201Pass implements Opcodes {
         boolean intoLevel = targets.stream().anyMatch(t -> isLevel(t, hierarchy)), intoRenderer = targets.contains(RENDERER);
         for (MethodNode m : node.methods) {
             if (m.instructions == null || m.instructions.size() == 0) continue;
-            int before = changes;
             for (AbstractInsnNode in : m.instructions.toArray()) {
                 if (!(in instanceof MethodInsnNode call)) continue;
                 // javac names the mixin itself as the owner of a method it shadows
@@ -54,7 +54,6 @@ final class LevelEvents1201Pass implements Opcodes {
                 translated(m, call, era, call.getOpcode() == INVOKESPECIAL ? SELF : RECEIVER);
                 changes++;
             }
-            if (changes > before && replacesCall(m, era)) changes++;
             if ((m.access & (ACC_STATIC | ACC_ABSTRACT)) == 0 && isLevelEvent(m.name, m.desc)) {
                 boolean level = isLevel(node.name, hierarchy);
                 // (a mixin's method of the target's name and shape takes its place, with @Overwrite or without)
@@ -142,7 +141,7 @@ final class LevelEvents1201Pass implements Opcodes {
         return mixin == null ? List.of() : Mixin1201.targets(mixin);
     }
 
-    private static List<AnnotationNode> annotations(MethodNode m) {
+    static List<AnnotationNode> annotations(MethodNode m) {
         List<AnnotationNode> out = new ArrayList<>();
         if (m.visibleAnnotations != null) out.addAll(m.visibleAnnotations);
         if (m.invisibleAnnotations != null) out.addAll(m.invisibleAnnotations);
@@ -152,42 +151,6 @@ final class LevelEvents1201Pass implements Opcodes {
     /** A mixin method that stands for the target's own, or one an injector calls. */
     private static boolean shadowOrHook(MethodNode m) {
         return annotations(m).stream().anyMatch(a -> a.desc.equals("Lorg/spongepowered/asm/mixin/Shadow;") || a.desc.contains("/mixin/injection/") || a.desc.contains("/mixinextras/injector/"));
-    }
-
-    private static final String REDIRECT = "Lorg/spongepowered/asm/mixin/injection/Redirect;", WRAP = "Lcom/llamalad7/mixinextras/injector/wrapoperation/WrapOperation;";
-    private static final String OPERATION = "Lcom/llamalad7/mixinextras/injector/wrapoperation/Operation;";
-
-    /**
-     * A {@code @Redirect} or {@code @WrapOperation} handler of the game's own {@code levelEvent} call or packet that makes one itself: what it is given and hands
-     * on are the game's number and data, which its calls here would translate a second time, so they become the mod's at its head. A wrapped operation it
-     * calls beside that gets the game's again. False for any other method.
-     */
-    private static boolean replacesCall(MethodNode m, int era) {
-        List<AnnotationNode> all = annotations(m);
-        boolean wrap = all.stream().anyMatch(a -> a.desc.equals(WRAP));
-        if (!wrap && all.stream().noneMatch(a -> a.desc.equals(REDIRECT))) return false;
-        Type[] args = Type.getArgumentTypes(m.desc);
-        int[] slots = new int[args.length];
-        int slot = (m.access & ACC_STATIC) != 0 ? 0 : 1, event = -1;
-        for (int i = 0; i < args.length; i++) {
-            slots[i] = slot;
-            slot += args[i].getSize();
-            if (event < 0 && i < 3 && i + 2 < args.length && args[i].getSort() == Type.INT && args[i + 1].getDescriptor().equals(POS) && args[i + 2].getSort() == Type.INT) event = i;
-        }
-        if (event < 0) return false;
-        toMod(m, slots[event], slots[event + 2], false, era);
-        for (int i = event + 3; wrap && i < args.length; i++) {
-            if (!args[i].getDescriptor().equals(OPERATION)) continue;
-            InsnList l = new InsnList();
-            l.add(new VarInsnNode(ALOAD, slots[i]));
-            l.add(flag(event));
-            l.add(flag(era));
-            l.add(new MethodInsnNode(INVOKESTATIC, "org/kylebeep/legacyconnector/v1_20_1/migrate/MethodWraps1201", "levelEventCall", "(" + OPERATION + "II)" + OPERATION, false));
-            l.add(new VarInsnNode(ASTORE, slots[i]));
-            m.instructions.insert(l);
-            m.maxStack = Math.max(m.maxStack, 3);
-        }
-        return true;
     }
 
     /** The head of {@code m}: number and data in these slots become the mod's. {@code self}: the method is a level's. */

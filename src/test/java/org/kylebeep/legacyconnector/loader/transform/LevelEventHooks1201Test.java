@@ -185,4 +185,109 @@ public class LevelEventHooks1201Test implements Opcodes {
         original.call(1005, null, 0);
         original.call(1009, null, -1);
     }
+
+    private static final String REDIRECT = "Lorg/spongepowered/asm/mixin/injection/Redirect;", WRAP_OPERATION = "Lcom/llamalad7/mixinextras/injector/wrapoperation/WrapOperation;";
+    private static final String LEVEL = "Lnet/minecraft/world/level/Level;", EVENT = LEVEL + "levelEvent(I" + POS + "I)V", CRACK = LEVEL + "destroyBlockProgress(I" + POS + "I)V";
+    private static final String PACKET = "net/minecraft/network/protocol/game/ClientboundLevelEventPacket";
+
+    /** A handler of the call {@code at}, in {@code method}; it makes an event itself when {@code sends}. */
+    private static MethodNode atCall(String injector, String at, String desc, String method, boolean sends) {
+        MethodNode m = handler(injector, desc, method);
+        AnnotationNode point = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/At;");
+        point.values = new ArrayList<>(List.of("value", "INVOKE", "target", at));
+        m.visibleAnnotations.get(0).values.addAll(List.of("at", injector.equals(REDIRECT) ? point : new ArrayList<Object>(List.of(point))));
+        if (sends) send(m);
+        return m;
+    }
+
+    /** What LevelEvents1201Pass puts before a call. */
+    private static void send(MethodNode m) {
+        var l = new org.objectweb.asm.tree.InsnList();
+        l.add(new InsnNode(ACONST_NULL));
+        for (int i = 0; i < 3; i++) l.add(new InsnNode(ICONST_0));
+        l.add(new MethodInsnNode(INVOKESTATIC, LevelEvents1201Pass.HELPER, "gameType", "(Lnet/minecraft/world/level/LevelAccessor;III)I", false));
+        l.add(new InsnNode(POP));
+        m.instructions.insertBefore(m.instructions.getLast(), l);
+        m.maxStack = 4;
+    }
+
+    /** The call's name counts, not the shape: a block's cracks have a number, a position and a number too. */
+    @Test
+    void theReplacedCallIsTheOneTheTargetNames() throws Exception {
+        String values = "(" + LEVEL + "I" + POS + "I";
+        for (String injector : new String[] {REDIRECT, WRAP_OPERATION}) {
+            String desc = values + (injector.equals(REDIRECT) ? ")V" : OPERATION + ")V");
+            Object[] args = injector.equals(REDIRECT) ? new Object[] {null, 1011, null, 0} : new Object[] {null, 1011, null, 0, null};
+            assertEquals(List.of(1011, 0), run(SERVER, atCall(injector, CRACK, desc, "tick", true), 1, 0, args));
+            assertEquals(List.of(), NOTES);
+            assertEquals(List.of(1010, 0), run(SERVER, atCall(injector, EVENT, desc, "tick", true), 1, 1, args));
+            assertEquals(List.of(1011, 0), run(SERVER, atCall(injector, EVENT, desc, "tick", false), 1, 0, args));
+            assertEquals(1, NOTES.size(), "makes no event itself");
+        }
+        // the packet's constructor, in the spellings Mixin takes; into any class
+        for (String at : new String[] {PACKET, "(I" + POS + "IZ)L" + PACKET + ";", "L" + PACKET + ";<init>(I" + POS + "IZ)V"}) {
+            assertEquals(List.of(1010, 0), run("net/minecraft/world/level/block/entity/JukeboxBlockEntity",
+                    atCall(REDIRECT, at, "(I" + POS + "I)V", "stop", true), 1, 1, 1011, null, 0), at);
+        }
+    }
+
+    @Test
+    void aConditionOfTheCallIsAHookOfIt() throws Exception {
+        for (String v : new String[] {"", "v2/"}) {
+            MethodNode m = atCall("Lcom/llamalad7/mixinextras/injector/" + v + "WrapWithCondition;", EVENT, "(" + LEVEL + "I" + POS + "I)V", "tick", true);
+            assertEquals(List.of(1010, 0), run(SERVER, m, 1, 1, null, 1011, null, 0));
+        }
+    }
+
+    /** {@code PlayerList.broadcast(...)} in the level's {@code levelEvent}: the event stands behind the call's own values. */
+    @Test
+    void theEventCapturedBehindACallsValues() throws Exception {
+        String at = "Lnet/minecraft/server/players/PlayerList;broadcast(" + PLAYER + "DLnet/minecraft/network/protocol/Packet;)V";
+        String desc = "(Lnet/minecraft/server/players/PlayerList;" + PLAYER + "DLnet/minecraft/network/protocol/Packet;" + PLAYER + "I" + POS + "I)V";
+        assertEquals(List.of(1010, 0), run(SERVER, atCall(REDIRECT, at, desc, "levelEvent", false), 1, 1, null, null, 0.0, null, null, 1011, null, 0));
+        assertEquals(List.of(1011, 0), run(SERVER, atCall(REDIRECT, at, desc, "tick", false), 1, 0, null, null, 0.0, null, null, 1011, null, 0));
+    }
+
+    /** A local beside the captured parameters is the event's as well, one that writes through is reported. */
+    @SuppressWarnings("unchecked")
+    @Test
+    void aLocalBesideCapturedParameters() throws Exception {
+        for (String type : new String[] {"I", "Lcom/llamalad7/mixinextras/sugar/ref/LocalIntRef;"}) {
+            MethodNode m = handler(INJECT, "(" + PLAYER + "I" + POS + "I" + INFO + type + ")V", "levelEvent");
+            AnnotationNode local = new AnnotationNode("Lcom/llamalad7/mixinextras/sugar/Local;");
+            local.values = new ArrayList<>(List.of("ordinal", 0));
+            m.invisibleParameterAnnotations = new List[] {null, null, null, null, null, List.of(local)};
+            boolean plain = type.equals("I");
+            assertEquals(plain ? List.of(1010, 0, 1010) : List.of(1010, 0), run(SERVER, m, 1, 1, null, 1011, null, 0, null, plain ? 1011 : null));
+            assertEquals(plain ? 1 : 2, NOTES.size(), type);
+        }
+    }
+
+    /** The event made in a lambda or another method of the mixin. */
+    @Test
+    void aHandlerThatSendsThroughAnotherMethod() throws Exception {
+        ClassNode node = new ClassNode();
+        node.name = "mod/Hooks";
+        AnnotationNode mixin = new AnnotationNode(Mixin1201.MIXIN);
+        mixin.values = new ArrayList<>(List.of("value", new ArrayList<Object>(List.of(Type.getObjectType(SERVER)))));
+        node.invisibleAnnotations = new ArrayList<>(List.of(mixin));
+        String desc = "(" + LEVEL + "I" + POS + "I)V";
+        MethodNode byLambda = atCall(REDIRECT, EVENT, desc, "tick", false), byCall = atCall(REDIRECT, EVENT, desc, "tick", false), lambda = handler(INJECT, "()V", "none");
+        byCall.name = "second";
+        lambda.name = "lambda$hook$0";
+        lambda.visibleAnnotations = null;
+        send(lambda);
+        byLambda.instructions.insert(new org.objectweb.asm.tree.InvokeDynamicInsnNode("run", "()Ljava/lang/Runnable;", null,
+                new org.objectweb.asm.Handle(H_INVOKESTATIC, node.name, lambda.name, lambda.desc, false)));
+        byCall.instructions.insert(new MethodInsnNode(INVOKESTATIC, node.name, lambda.name, lambda.desc, false));
+        node.methods.addAll(List.of(byLambda, byCall, lambda));
+        assertEquals(2, LevelEventHooks1201.apply(node, 1, new ArrayList<>()));
+    }
+
+    /** An injector that is not followed is reported. */
+    @Test
+    void anotherInjectorIsReported() throws Exception {
+        assertEquals(List.of(1011), run(SERVER, handler("Lorg/spongepowered/asm/mixin/injection/ModifyVariable;", "(I)V", "levelEvent"), 1, 0, 1011));
+        assertEquals(1, NOTES.size());
+    }
 }

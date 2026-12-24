@@ -152,8 +152,12 @@ class LevelEvents1201PassTest {
         m.instructions.add(new InsnNode(Opcodes.RETURN));
         m.maxLocals = 7;
         annotate(m, "Lcom/llamalad7/mixinextras/injector/wrapoperation/WrapOperation;");
+        AnnotationNode at = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/At;");
+        at.values = new ArrayList<>(List.of("value", "INVOKE", "target", "L" + LEVEL + ";levelEvent" + DESC));
+        m.visibleAnnotations.get(0).values = new ArrayList<>(List.of("method", new ArrayList<Object>(List.of("tick")), "at", new ArrayList<Object>(List.of(at))));
         node.methods.add(m);
-        assertEquals(2, apply(node, 1));
+        assertEquals(1, apply(node, 1));
+        assertEquals(1, LevelEventHooks1201.apply(node, 1, new ArrayList<>()));
         assertEquals(List.of("levelEventCall", "modData", "modType", "gameType", "gameData", "levelEvent"), calls(m));
         // the number is the third value of the operation: level, player, number, position, data
         assertEquals(Opcodes.ICONST_2, m.instructions.getFirst().getNext().getOpcode());
