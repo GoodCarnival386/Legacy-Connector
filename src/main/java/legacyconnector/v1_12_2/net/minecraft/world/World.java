@@ -1428,6 +1428,10 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     public int getHeight(int x, int z) {
         if (x < -30000000 || z < -30000000 || x >= 30000000 || z >= 30000000) return seaLevel + 1;
+        if (acc() instanceof net.minecraft.server.level.WorldGenRegion region && (shifted() || !outsideRegion(new net.minecraft.core.BlockPos(x, 0, z)))
+                && org.kylebeep.legacyconnector.core.worldgen.RegionChunks.readable(region, x >> 4, z >> 4)) {
+            return Chunk.mcc$lightHeight(this, region.getChunk(x >> 4, z >> 4), x, z) - SHIFT.get()[0];
+        }
         // the chunk's height map of 1.12: above the topmost block that takes light away; grass, flowers, torches, snow layers and glass do not count.
         // The top block of any kind bounds it from above, so mostly one block is read; the modern maps by motion miss cobwebs and count glass and fences
         return mcc$walkDown(x, z, surfaceModern(x, z, Heightmap.Types.WORLD_SURFACE), (below, p) -> mcc$dimsLight(this, acc(), below, p)) - SHIFT.get()[0];
@@ -1438,13 +1442,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
      * the modern one of a block 1.12.2 never had.
      */
     public static boolean mcc$dimsLight(World world, net.minecraft.world.level.BlockGetter blocks, BlockState state, net.minecraft.core.BlockPos p) {
-        if (state.isAir()) return false;
-        IBlockState legacy = StatesBridge1122.toLegacy(state);
-        if (legacy == null || legacy.getBlock().mcc$vanilla == null && legacy.getBlock() instanceof org.kylebeep.legacyconnector.v1_12_2.bridge.Vanilla1122.VanillaBlock) {
-            return state.getLightBlock(blocks, p) != 0;
-        }
-        return (world == null ? legacy.getLightOpacity()
-                : legacy.getLightOpacity(world, new BlockPos(p.getX(), p.getY() - mcc$shift(), p.getZ()))) != 0;
+        return StatesBridge1122.dimsLight(world, blocks, state, p, mcc$shift());
     }
 
     /** How far legacy heights lie above the modern ones while a populator runs a second time for the deep layer, else 0. */
@@ -1690,6 +1688,8 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
             Biome generated = mcc$generatorBiome(pos.getX(), pos.getY(), pos.getZ());
             if (generated != null) return generated;
         }
+        Biome exact = mcc$exactBiome(p);
+        if (exact != null) return exact;
         try {
             if (acc() instanceof net.minecraft.server.level.WorldGenRegion) {
                 return org.kylebeep.legacyconnector.v1_12_2.bridge.BiomeBridge1122.legacy(acc().getNoiseBiome(p.getX() >> 2, p.getY() >> 2, p.getZ() >> 2));
@@ -1698,6 +1698,19 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         } catch (RuntimeException e) {
             Biome generated = mcc$generatorBiome(pos.getX(), pos.getY(), pos.getZ());
             return generated != null ? generated : legacyconnector.v1_12_2.net.minecraft.init.Biomes.PLAINS;
+        }
+    }
+
+    /** The biome of a column of a chunk that is here ({@code LegacyBiomeSource1122.exact}), or null when the modern chunk says it. */
+    private Biome mcc$exactBiome(net.minecraft.core.BlockPos p) {
+        var level = acc() instanceof net.minecraft.server.level.WorldGenRegion r ? r.getLevel() : acc() instanceof ServerLevel sl ? sl : null;
+        if (level == null) return null;
+        try {
+            int qx = p.getX() >> 2, qy = p.getY() >> 2, qz = p.getZ() >> 2;
+            var cell = acc() instanceof ServerLevel sl ? sl.getChunk(p.getX() >> 4, p.getZ() >> 4).getNoiseBiome(qx, qy, qz) : acc().getNoiseBiome(qx, qy, qz);
+            return org.kylebeep.legacyconnector.v1_12_2.dimension.LegacyBiomeSource1122.exact(level, cell, p.getX(), p.getZ());
+        } catch (RuntimeException e) {
+            return null;
         }
     }
 
@@ -1716,6 +1729,9 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     public Biome mcc$generatorBiome(int x, int y, int z) {
         try {
             if (level instanceof ServerLevel sl) {
+                var source = org.kylebeep.legacyconnector.v1_12_2.dimension.LegacyBiomeSource1122.of(sl);
+                Biome exact = source == null ? null : source.exactLegacy(x, z);
+                if (exact != null) return exact;
                 // the generator's multi-noise sampler is costly and legacy generators ask per block or per vein point (CustomOreGen was a third
                 // of its generation time here): the answer is per 4x4x4 cell, kept per thread and level
                 var cells = GENERATOR_BIOMES.get();

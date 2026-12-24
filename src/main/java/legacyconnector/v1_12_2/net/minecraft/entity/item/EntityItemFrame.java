@@ -156,18 +156,28 @@ public class EntityItemFrame extends EntityHanging {
     @Override
     protected void writeEntityToNBT(NBTTagCompound tag) {
         super.writeEntityToNBT(tag);
-        if (mcc$frame() != null) return;
-        if (!mcc$item.isEmpty()) {
-            tag.setTag("Item", mcc$item.writeToNBT(new NBTTagCompound()));
-            tag.setByte("ItemRotation", (byte) mcc$rotation);
-            tag.setFloat("ItemDropChance", itemDropChance);
+        if (mcc$frame() != null && mcc$ownTag(tag)) return;
+        ItemStack item = getDisplayedItem();
+        if (!item.isEmpty()) {
+            var f = mcc$frame();
+            tag.setTag("Item", item.writeToNBT(new NBTTagCompound()));
+            tag.setByte("ItemRotation", (byte) getRotation());
+            tag.setFloat("ItemDropChance", f != null ? org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.ITEM_FRAME_DROP_CHANCE.getFloat(f) : itemDropChance);
         }
     }
 
     @Override
     protected void readEntityFromNBT(NBTTagCompound tag) {
         super.readEntityFromNBT(tag);
-        if (mcc$frame() != null) return;
+        if (mcc$frame() != null && mcc$ownTag(tag)) return;
+        var f = mcc$frame();
+        if (f != null) {
+            if (!tag.hasKey("Item", 10)) return;
+            f.setItem(org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.toModern(new ItemStack(tag.getCompoundTag("Item"))), false);
+            f.setRotation(tag.getByte("ItemRotation"));
+            if (tag.hasKey("ItemDropChance", 99)) org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.ITEM_FRAME_DROP_CHANCE.set(f, tag.getFloat("ItemDropChance"));
+            return;
+        }
         if (tag.hasKey("Item", 10)) {
             mcc$item = new ItemStack(tag.getCompoundTag("Item"));
             mcc$rotation = tag.getByte("ItemRotation");

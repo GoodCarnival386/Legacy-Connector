@@ -8,6 +8,7 @@
 - **Items and blocks of old mods in the inventory should no longer look too dark** (1.7.10, 1.12.2 and the versions that run on them, Beta 1.7.3, 1.14.4). Not yet compared side by side in the game.
 - **Enchantments of old mods do more:** their protection, their effects after a hit, the levels they add to vanilla enchantments (1.12.2) and a mod's own enchanting table (1.12.2). Not yet tried in the game.
 - **PortalMod (1.16.5) works better:** opening the inventory no longer crashes and the portal gun has its model (seen in a game client). The all-black world and many of the mod's smaller hooks have fixes that are not checked in the game yet.
+- **Mods that change a player's or mob's size no longer need Pehkui** (1.7.10, 1.12.2 and older): the size goes through attributes of the game's own kind, for width, height and eye height. Tried in a game client with Fisk's Superheroes, Lucraft Core and Pym Tech.
 - **Worn armour of 1.7.10 and 1.12.2 mods sits where the mod put it,** for example Construct's Armory's boots and leggings. Not yet checked in the game.
 - **1.14.4 and 1.15.2 (early alpha):** much more of the drawing and custom models works, and the structures of these mods generate. In a server test all 12 structures of a 1.14.4 mod were built.
 - **1.16.5 to 1.20.1:** many more of the changes mods make to the game's own code apply again, also with Sodium 0.8 installed.

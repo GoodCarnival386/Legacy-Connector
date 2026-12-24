@@ -145,7 +145,7 @@ public final class TreeParts1152 {
         static final Map<Shape, Shaped> OF = new java.util.EnumMap<>(Shape.class);
 
         static {
-            for (Shape shape : Shape.values()) OF.put(shape, new Shaped(shape));
+            for (Shape shape : Shape.values()) OF.put(shape, org.kylebeep.legacyconnector.v1_20_1.migrate.StandInNames.named(new Shaped(shape), shape.name().toLowerCase(java.util.Locale.ROOT)));
         }
 
         private final Shape shape;

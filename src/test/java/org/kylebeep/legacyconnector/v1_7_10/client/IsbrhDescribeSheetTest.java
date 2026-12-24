@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
  * which looked like cross-mod texture mixing. The description names the sheet and the tile bake() maps the quad to.
  */
 class IsbrhDescribeSheetTest {
-    /** The texture lookup makes the 1.7.10 client object, which asks for the game folder: without one every later test of the run fails on it. */
+    /** Binding a sheet asks the old {@code Minecraft}, whose class needs a game folder; without one it stays broken for every later test. */
     @org.junit.jupiter.api.BeforeAll
     static void gameFolder(@org.junit.jupiter.api.io.TempDir java.nio.file.Path gameDir) {
         if (net.neoforged.fml.loading.FMLPaths.GAMEDIR.get() == null) net.neoforged.fml.loading.FMLPaths.loadAbsolutePaths(gameDir);

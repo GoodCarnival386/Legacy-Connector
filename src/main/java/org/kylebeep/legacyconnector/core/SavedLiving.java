@@ -36,6 +36,28 @@ public final class SavedLiving {
     }
 
     /**
+     * Whether only an old version's reader can read this stack: {@code Count}, {@code Damage} and {@code tag}. The present game takes such an entry for one
+     * undamaged item. An id alone is the present game's short form, and an empty entry is written alike.
+     */
+    public static boolean older(CompoundTag tag) {
+        return !tag.contains("count") && !tag.contains("components") && (tag.contains("Count") || tag.contains("Damage") || tag.contains("tag"));
+    }
+
+    /** Puts a loaded stack into its slot as the originals and the present game do: straight into the list, without a sound and without asking the mob. */
+    public static void put(LivingEntity entity, net.minecraft.world.entity.EquipmentSlot slot, ItemStack stack) {
+        if (slots(entity, slot) instanceof net.minecraft.core.NonNullList<ItemStack> list && slot.getIndex() < list.size()) list.set(slot.getIndex(), stack);
+        else entity.setItemSlot(slot, stack);
+    }
+
+    private static Iterable<ItemStack> slots(LivingEntity entity, net.minecraft.world.entity.EquipmentSlot slot) {
+        return switch (slot.getType()) {
+            case HAND -> entity.getHandSlots();
+            case HUMANOID_ARMOR -> entity.getArmorSlots();
+            default -> null;
+        };
+    }
+
+    /**
      * The id of the present game's own modifier an old one was read from (an effect's, a spawn bonus), or null for a mod's. Its name is that id then and
      * its UUID made from it; under another id the game could not take it off again.
      */

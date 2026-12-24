@@ -389,6 +389,11 @@ public class RenderGlobal implements legacyconnector.v1_12_2.net.minecraft.clien
         if (pos != null) Records.play(mcc$records, sound, pos);
     }
 
+    /** Stops the record this renderer itself started there. */
+    public void mcc$stopRecord(BlockPos pos) {
+        if (!mcc$records.isEmpty()) Records.play(mcc$records, null, pos);
+    }
+
     /** The records this renderer started, by position (a new one or null stops the old one, as 1.12's mapSoundPositions did). */
     private final java.util.Map<net.minecraft.core.BlockPos, Object> mcc$records = new java.util.HashMap<>();
 

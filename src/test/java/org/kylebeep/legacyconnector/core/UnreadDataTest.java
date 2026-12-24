@@ -1,0 +1,68 @@
+package org.kylebeep.legacyconnector.core;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.IntTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.nbt.TagParser;
+import org.junit.jupiter.api.Test;
+
+/** What a mod's object could not read is not lost with the next save. */
+class UnreadDataTest {
+    private int held;
+    private boolean broken = true;
+
+    private void read(Tag tag) {
+        if (broken) {
+            held = 1;
+            throw new IllegalStateException("cannot read this");
+        }
+        held = ((IntTag) tag).getAsInt();
+    }
+
+    private Tag write() {
+        return IntTag.valueOf(held);
+    }
+
+    @Test
+    void theDataStaysUntilTheObjectHoldsSomethingNew() {
+        var unread = new UnreadData();
+        Tag saved = IntTag.valueOf(12);
+        assertNotNull(unread.read("bag", saved, () -> read(saved), this::write));
+        assertEquals(saved, unread.write("bag", this::write));
+        assertEquals(saved, unread.write("bag", () -> {
+            throw new IllegalStateException("cannot save either");
+        }));
+        held = 5;
+        assertEquals(IntTag.valueOf(5), unread.write("bag", this::write));
+        held = 1;
+        assertEquals(IntTag.valueOf(1), unread.write("bag", this::write), "the old data is gone for good now");
+    }
+
+    @Test
+    void readAgainItIsForgotten() {
+        var unread = new UnreadData();
+        Tag saved = IntTag.valueOf(12);
+        unread.read("bag", saved, () -> read(saved), this::write);
+        broken = false;
+        assertNull(unread.read("bag", IntTag.valueOf(1), () -> read(IntTag.valueOf(1)), this::write));
+        assertEquals(IntTag.valueOf(1), unread.write("bag", this::write));
+    }
+
+    /** The old extended properties: several objects, one tag. */
+    @Test
+    void inASharedTagOnlyItsOwnKeysArePutBack() throws Exception {
+        var unread = new UnreadData();
+        CompoundTag tag = TagParser.parseTag("{Mana:12,Health:20f}");
+        assertNotNull(unread.readShared("mana", tag, () -> read(tag.get("Mana")), t -> t.put("Mana", write())));
+        CompoundTag out = TagParser.parseTag("{Health:3f}");
+        unread.writeShared("mana", out, t -> t.put("Mana", write()));
+        assertEquals(TagParser.parseTag("{Mana:12,Health:3f}"), out);
+        held = 7;
+        unread.writeShared("mana", out, t -> t.put("Mana", write()));
+        assertEquals(7, out.getInt("Mana"));
+    }
+}

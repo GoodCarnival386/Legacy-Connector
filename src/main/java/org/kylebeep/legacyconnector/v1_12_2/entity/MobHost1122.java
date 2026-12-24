@@ -1481,6 +1481,12 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
         if (!HostForwards1122.blockCollisions(legacy)) super.checkInsideBlocks();
     }
 
+    @Override
+    protected void onInsideBlock(net.minecraft.world.level.block.state.BlockState state) {
+        super.onInsideBlock(state);
+        HostForwards1122.insideBlock(legacy, state);
+    }
+
     /** {@code applyOrientationToEntity}: a rider turned its view. */
     @Override
     public void onPassengerTurned(net.minecraft.world.entity.Entity passenger) {

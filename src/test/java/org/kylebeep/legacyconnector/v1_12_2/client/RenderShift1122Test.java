@@ -36,6 +36,20 @@ class RenderShift1122Test {
     }
 
     @Test
+    void onlyTheModACompatibilityPatchNamesIsMovedAndOnlyWithAShiftedGenerator() {
+        var before = RenderShift1122.generationSpaceDrawing;
+        try {
+            RenderShift1122.generationSpaceDrawing =
+                    org.kylebeep.legacyconnector.compat.mods.customoregen.ConfiguredVeins::madeBy;
+            assertTrue(RenderShift1122.shiftsWorldLast("customoregen", true));
+            assertFalse(RenderShift1122.shiftsWorldLast("customoregen", false), "split generation: its positions are world positions");
+            assertFalse(RenderShift1122.shiftsWorldLast("embers", true));
+        } finally {
+            RenderShift1122.generationSpaceDrawing = before;
+        }
+    }
+
+    @Test
     void aModsOwnRenderChunkKeepsItsPositionBoxAndCompiledState() {
         RenderChunk chunk = new ListedRenderChunk(null, null, 0);
         chunk.setPosition(16, 64, -32);

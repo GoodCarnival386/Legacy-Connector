@@ -850,6 +850,15 @@ public final class DeferredGenWrites {
         bus.addListener((net.neoforged.neoforge.event.level.LevelEvent.Save e) -> {
             if (e.getLevel() instanceof ServerLevel level) save(level);
         });
+        bus.addListener((net.neoforged.neoforge.event.level.LevelEvent.Unload e) -> {
+            if (e.getLevel() instanceof ServerLevel level) unloaded(level);
+        });
+    }
+
+    /** The game saves all levels before it unloads the first: nothing here is needed any more, and the level must not be kept in memory. */
+    static void unloaded(ServerLevel level) {
+        SAVED.remove(level);
+        RESTORED.remove(level);
     }
 
     private static java.nio.file.Path file(ServerLevel level) {
@@ -857,7 +866,7 @@ public final class DeferredGenWrites {
         return net.minecraft.world.level.dimension.DimensionType.getStorageFolder(level.dimension(), root).resolve("data").resolve("legacyconnector_deferred.nbt");
     }
 
-    private static void save(ServerLevel level) {
+    static void save(ServerLevel level) {
         try {
             Map<Long, Waiting> byChunk = PENDING.get(level);
             Integer last = SAVED.get(level);
@@ -895,7 +904,8 @@ public final class DeferredGenWrites {
             var tiles = tileContents(level);
             var redstone = redstoneUpdates(level);
             if (data.isEmpty() && told.isEmpty() && tiles.isEmpty() && redstone.length == 0) {
-                if (RESTORED.contains(level) || java.nio.file.Files.exists(f)) java.nio.file.Files.deleteIfExists(f);
+                // a level nothing was restored or saved for (one that is unloaded already) knows nothing about the file: it stays
+                if (last != null || RESTORED.contains(level)) java.nio.file.Files.deleteIfExists(f);
                 SAVED.put(level, version);
                 return;
             }

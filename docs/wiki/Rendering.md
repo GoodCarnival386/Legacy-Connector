@@ -470,8 +470,8 @@ they are 1.62 again for game logic.
 
 1.12.2 `RenderWorldLastEvent` handlers draw from the view entity's interpolated feet, at world height. A mod that draws positions its
 own shifted deep-layer generator recorded (legacy y, floor at 0) would need its drawing moved down by the dimension floor, but the
-layer cannot tell those positions from world ones, so it moves none (`RenderShift1122.shiftsWorldLast`; a compatibility patch may name
-a mod: CustomOreGen's debug wireframes, #295, sit 64 blocks above their veins without one). Until 2026-12 every mod with a shifted
+layer cannot tell those positions from world ones, so it moves none (`RenderShift1122.shiftsWorldLast`), except a mod a compatibility
+patch names: CustomOreGen (`compat/mods/customoregen/ConfiguredVeins`, #295), whose debug wireframes sat 64 blocks above their veins. Until 2026-12 every mod with a shifted
 generator was moved, which hid the world-last effects of ore-adding mods 64 blocks under the ground (Embers' glow particles).
 
 ## 1.12.2 world events and the renderer as a listener

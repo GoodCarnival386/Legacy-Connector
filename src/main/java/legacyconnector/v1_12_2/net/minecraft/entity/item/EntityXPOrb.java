@@ -81,10 +81,12 @@ public class EntityXPOrb extends Entity {
     }
 
     public static int mcc$get$xpOrbAge(EntityXPOrb e) {
-        return mcc$get$ticksExisted(e);
+        return e.mcc$orb() != null ? MCC$AGE.getInt(e.mcc$orb()) : mcc$get$ticksExisted(e) + e.mcc$localAge;
     }
 
     public static void mcc$set$xpOrbAge(EntityXPOrb e, int v) {
+        if (e.mcc$orb() != null) MCC$AGE.set(e.mcc$orb(), v);
+        else e.mcc$localAge = v - mcc$get$ticksExisted(e);
     }
 
     public int getXpValue() {
@@ -118,13 +120,24 @@ public class EntityXPOrb extends Entity {
         player.onItemPickup(this, 1);
         ItemStack mending = EnchantmentHelper.getEnchantedItem(Enchantments.MENDING, player);
         if (!mending.isEmpty() && mending.isItemDamaged()) {
-            double points = mcc$get$xpValue(this) * mending.getItem().getXpRepairRatio(mending), whole = Math.floor(points);
-            int repaired = Math.min((int) whole + (Math.random() < points - whole ? 1 : 0), mending.getItemDamage());
-            mcc$set$xpValue(this, mcc$get$xpValue(this) - repaired / 2);
-            mending.setItemDamage(mending.getItemDamage() - repaired);
+            mcc$set$xpValue(this, mcc$mend(mending, mcc$get$xpValue(this)));
         }
         if (mcc$get$xpValue(this) > 0) player.addExperience(mcc$get$xpValue(this));
         setDead();
+    }
+
+    /** Repairs with the experience and says what is left of it. */
+    static int mcc$mend(ItemStack mending, int xp) {
+        float ratio = mending.getItem().getXpRepairRatio(mending);
+        int repaired = Math.min(roundAverage(xp * ratio), mending.getItemDamage());
+        mending.setItemDamage(mending.getItemDamage() - repaired);
+        return xp - roundAverage(repaired / ratio);
+    }
+
+    /** Rounds down, or up as often as the fraction says. */
+    private static int roundAverage(float value) {
+        double whole = Math.floor(value);
+        return (int) whole + (Math.random() < value - whole ? 1 : 0);
     }
 
     /** Half of full block light more than where it is. */
@@ -132,5 +145,27 @@ public class EntityXPOrb extends Entity {
     public int getBrightnessForRender() {
         int light = super.getBrightnessForRender();
         return Math.min((light & 255) + 120, 240) | (light >> 16 & 255) << 16;
+    }
+
+    private static final org.kylebeep.legacyconnector.v1_12_2.entity.ModernField1122 MCC$AGE = new org.kylebeep.legacyconnector.v1_12_2.entity.ModernField1122(ExperienceOrb.class, "age");
+    private int xpOrbHealth = 5;
+    private int mcc$localAge;
+
+    @Override
+    public void writeEntityToNBT(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound tag) {
+        if (mcc$orb() != null && mcc$ownTag(tag)) return;
+        if (mcc$orb() != null) mcc$writeKept(tag, "Health");
+        else tag.setShort("Health", (short) xpOrbHealth);
+        tag.setShort("Age", (short) mcc$get$xpOrbAge(this));
+        tag.setShort("Value", (short) mcc$get$xpValue(this));
+    }
+
+    @Override
+    public void readEntityFromNBT(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound tag) {
+        if (mcc$orb() != null && mcc$ownTag(tag)) return;
+        xpOrbHealth = tag.getShort("Health");
+        if (mcc$orb() != null) mcc$readKept(tag, "Health");
+        mcc$set$xpOrbAge(this, tag.getShort("Age"));
+        mcc$set$xpValue(this, tag.getShort("Value"));
     }
 }

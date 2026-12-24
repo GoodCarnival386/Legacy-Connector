@@ -127,6 +127,22 @@ public final class Focus1192 {
 
     /** {@code AbstractWidget.getYImage(hovered)}: the button texture row, 0 inactive, 2 hovered, 1 otherwise. */
     public static int getYImage(AbstractWidget widget, boolean hovered) {
+        var own = OWN_Y_IMAGE.get(widget.getClass());
+        return own.isEmpty() ? yImageBody(widget, hovered) : (int) org.kylebeep.legacyconnector.v1_20_1.migrate.OwnMethods1201.invoke(own.get(), widget, hovered);
+    }
+
+    /** Per class: the {@code getYImage(boolean)} a mod's widget class declares (a status light with one look), or empty; a call through a class above it asks that. */
+    private static final ClassValue<java.util.Optional<MethodHandle>> OWN_Y_IMAGE = new ClassValue<>() {
+        @Override
+        protected java.util.Optional<MethodHandle> computeValue(Class<?> type) {
+            var own = org.kylebeep.legacyconnector.v1_20_1.migrate.OwnMethods1201.nearest(type,
+                    org.kylebeep.legacyconnector.v1_20_1.migrate.OwnMethods1201::belowTheGame, "getYImage", int.class, boolean.class);
+            return own == null ? java.util.Optional.empty() : java.util.Optional.of(own.handle());
+        }
+    };
+
+    /** {@code super.getYImage(hovered)}. */
+    public static int yImageBody(AbstractWidget widget, boolean hovered) {
         if (!widget.active) return 0;
         return hovered ? 2 : 1;
     }

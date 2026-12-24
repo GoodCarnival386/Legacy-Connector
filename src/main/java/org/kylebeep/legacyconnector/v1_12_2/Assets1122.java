@@ -1193,6 +1193,12 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         return acc.alts.isEmpty() ? null : fluidName(acc.alts.get(0));
     }
 
+    /** What a named variant of {@code file} comes to over the file's defaults (for tests). */
+    static JsonObject merged(JsonObject file, String variant) {
+        Acc acc = merge(file, new TreeMap<>(), List.of(variant));
+        return acc.alts.isEmpty() ? null : acc.alts.get(0);
+    }
+
     private static String fluidName(JsonObject alt) {
         if (!alt.has("model") || !alt.get("model").isJsonPrimitive() || !"forge:fluid".equalsIgnoreCase(alt.get("model").getAsString())) return null;
         JsonObject custom = alt.has("custom") && alt.get("custom").isJsonObject() ? alt.getAsJsonObject("custom") : null;
@@ -1215,7 +1221,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             keys.add(variant);
             keys.add(keyOf(props));
             Acc acc = merge(file, props, keys);
-            boolean inventoryKey = variant.equals("inventory") || variant.startsWith("inventory,") || variant.contains(",inventory");
+            boolean inventoryKey = isInventory(variant);
             if (inventoryKey && file.has("variants") && file.get("variants").isJsonObject() && file.getAsJsonObject("variants").has(variant)) {
                 apply(acc, file.getAsJsonObject("variants").get(variant));
             }
@@ -1246,7 +1252,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         // (the controller of a smeltery names its front texture only there)
         // a fully named inventory variant ("inventory,type=blast_furnace") is the item's own as well: Forge drew the item from it (its model, textures
         // and transform: Immersive Engineering's machine items scale a block of three cubes down to one); the property variants under it stay
-        boolean inventoryKey = variant.equals("inventory") || variant.startsWith("inventory,") || variant.contains(",inventory");
+        boolean inventoryKey = isInventory(variant);
         if (inventoryKey && file.has("variants") && file.get("variants").isJsonObject() && file.getAsJsonObject("variants").has(variant)) {
             apply(acc, file.getAsJsonObject("variants").get(variant));
         }
@@ -2418,6 +2424,14 @@ public final class Assets1122 implements GeneratedPack.Contributor {
     // Forge blockstate v1: merging
 
     /**
+     * The variant Forge drew a block's item from: "inventory", alone or with properties beside it. A name that only holds the word
+     * ("inventory_oak", named by a mod's setCustomModelResourceLocation) is a variant like any other.
+     */
+    static boolean isInventory(String variant) {
+        return variant.equals("inventory") || variant.startsWith("inventory,") || variant.contains(",inventory");
+    }
+
+    /**
      * The variant of a state as Forge puts it together (ForgeBlockStateV1's Deserializer and Variant.sync): the first one that says something wins, asked in
      * the order the full key, the properties' tables by the properties' names, the defaults. Here the last one applied wins, so they are applied the other
      * way round. (Two leniencies of the layer: "normal" lies under the tables, a key of some of the properties above them.)
@@ -2433,7 +2447,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         boolean applied = false;
         String used = null;
         for (String key : exactKeys) {
-            if (variants.has(key) && !key.contains("inventory")) {
+            if (variants.has(key) && !isInventory(key)) {
                 used = key;
                 break;
             }
@@ -2444,7 +2458,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         }
         for (var value : new TreeMap<>(props).descendingMap().entrySet()) {
             String k = value.getKey();
-            if (k.equals("normal") || k.equals(used) || k.contains("inventory") || k.contains("=")) continue;
+            if (k.equals("normal") || k.equals(used) || isInventory(k) || k.contains("=")) continue;
             if (!variants.has(k) || !variants.get(k).isJsonObject()) continue;
             JsonElement sub = variants.getAsJsonObject(k).get(value.getValue());
             if (sub != null) {
@@ -2454,7 +2468,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         }
         for (var e : variants.entrySet()) {
             String k = e.getKey();
-            if (k.equals(used) || k.contains("inventory") || !k.contains("=") || !subsetMatches(k, props)) continue;
+            if (k.equals(used) || isInventory(k) || !k.contains("=") || !subsetMatches(k, props)) continue;
             apply(acc, e.getValue());
             applied = true;
         }

@@ -572,6 +572,11 @@ public abstract class EntityLivingBase extends Entity {
         if (mcc$entity != null) mcc$living().setItemSlot(mcc$slot(slot), ItemStack.mcc$toModern(stack));
     }
 
+    /** A loaded stack: into the slot itself, as the original's reader did, past a mod's {@link #setCurrentItemOrArmor}. */
+    final void mcc$putLoaded(int slot, ItemStack stack) {
+        if (mcc$living() != null) org.kylebeep.legacyconnector.core.SavedLiving.put(mcc$living(), mcc$slot(slot), ItemStack.mcc$toModern(stack));
+    }
+
     public ItemStack[] getLastActiveItems() {
         ItemStack[] out = new ItemStack[5];
         for (int i = 0; i < 5; i++) out[i] = getEquipmentInSlot(i);
@@ -923,7 +928,10 @@ public abstract class EntityLivingBase extends Entity {
 
     @Override
     public void readEntityFromNBT(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
-        if (mcc$ownTag(tag)) return;
+        if (mcc$ownTag(tag)) {
+            if (tag.hasKey("HealF", 99)) setHealth(tag.getFloat("HealF")); // only 1.7.10 wrote it: the host has read the others
+            return;
+        }
         setAbsorptionAmount(tag.getFloat("AbsorptionAmount"));
         var world = mcc$entity == null ? mcc$get$worldObj(this) : null;
         boolean server = mcc$entity != null ? !mcc$entity.level().isClientSide() : world != null && !world.isRemote;
