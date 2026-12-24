@@ -121,4 +121,20 @@ class Mixin1201ConstructorInvokerTest implements Opcodes {
             assertEquals(c[1], Mixin1201.lateEnumConstants(n, pose, factory));
         }
     }
+
+    @Test
+    void aLateConstantAddedThroughALambdaIsNamedToo() {
+        String pose = "net/minecraft/world/entity/Pose", desc = "(Ljava/lang/String;I)L" + pose + ";";
+        ClassNode n = mixinWithCtorInvoker(desc);
+        MethodNode hook = new MethodNode(Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC, "hook", "()V", null, null);
+        hook.instructions.add(new org.objectweb.asm.tree.InvokeDynamicInsnNode("apply", "()Ljava/util/function/BiFunction;",
+                new org.objectweb.asm.Handle(Opcodes.H_INVOKESTATIC, "java/lang/invoke/LambdaMetafactory", "metafactory", "()V", false),
+                new org.objectweb.asm.Handle(Opcodes.H_INVOKESTATIC, n.name, "create", desc, false)));
+        AnnotationNode at = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/At;"), inject = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/Inject;");
+        at.values = new ArrayList<>(List.of("value", "TAIL"));
+        inject.values = new ArrayList<>(List.of("method", new ArrayList<>(List.of("<clinit>")), "at", new ArrayList<>(List.of(at))));
+        hook.visibleAnnotations = new ArrayList<>(List.of(inject));
+        n.methods.add(hook);
+        assertEquals(true, Mixin1201.lateEnumConstants(n, pose, "create" + desc));
+    }
 }

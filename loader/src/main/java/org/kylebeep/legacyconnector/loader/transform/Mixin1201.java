@@ -2095,7 +2095,22 @@ final class Mixin1201 {
         if (mixin == null) return;
         List<String> targets = targets(mixin);
         if (targets.size() != 1) return;
-        for (MethodNode m : node.methods) standInRemovedStaticMember(m, targets.get(0), node.name, st, t);
+        Set<MethodNode> stoodIn = new HashSet<>();
+        for (MethodNode m : node.methods) if (standInRemovedStaticMember(m, targets.get(0), node.name, st, t)) stoodIn.add(m);
+        if (!stoodIn.isEmpty()) directStaticInvokers(node, stoodIn, targets.get(0), st);
+    }
+
+    /** The interface's methods without the stood-in ones, after its own translation made the other static invokers direct calls (on copies). */
+    private static List<MethodNode> directStaticInvokers(ClassNode node, Set<MethodNode> stoodIn, String target, Stats st) {
+        List<MethodNode> rest = new ArrayList<>();
+        for (MethodNode m : node.methods) {
+            if (stoodIn.contains(m)) continue;
+            MethodNode copy = new MethodNode(m.access, m.name, m.desc, m.signature, null);
+            if (m.visibleAnnotations != null) copy.visibleAnnotations = new ArrayList<>(m.visibleAnnotations);
+            if (m.invisibleAnnotations != null) copy.invisibleAnnotations = new ArrayList<>(m.invisibleAnnotations);
+            rest.add(directStaticInvoker(copy, target, node.name, st) ? copy : m);
+        }
+        return rest;
     }
 
     /**
@@ -2113,8 +2128,9 @@ final class Mixin1201 {
         if (targets.size() != 1) return;
         Set<MethodNode> stoodIn = new HashSet<>();
         for (MethodNode m : node.methods) if (standInRemovedStaticMember(m, targets.get(0), node.name, st, t)) stoodIn.add(m);
+        List<MethodNode> others = stoodIn.isEmpty() ? node.methods : directStaticInvokers(node, stoodIn, targets.get(0), st);
         boolean instance = false;
-        for (MethodNode m : node.methods) {
+        for (MethodNode m : others) {
             // an invoker the peer's own translation re-declares with the 1.21.1 descriptor (its jar's calls go through a bridge): this jar's calls do too.
             // A copy is reshaped: the peer's class is only read here
             MethodNode copy = new MethodNode(m.access, m.name, m.desc, null, null);
@@ -2128,7 +2144,7 @@ final class Mixin1201 {
         ClassNode rest = new ClassNode();
         rest.name = node.name;
         rest.access = node.access;
-        rest.methods = new ArrayList<>(node.methods);
+        rest.methods = new ArrayList<>(others);
         rest.methods.removeAll(stoodIn);
         // the two cases in which the peer's own translation takes the interface out of its config
         boolean abstractLeft = rest.methods.stream().anyMatch(m -> (m.access & org.objectweb.asm.Opcodes.ACC_ABSTRACT) != 0);
@@ -2748,7 +2764,9 @@ final class Mixin1201 {
         for (boolean more = true; more; ) {
             more = false;
             for (MethodNode m : node.methods) for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions)
-                if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi && mi.owner.equals(node.name) && reach.contains(mi.name + mi.desc)) more |= reach.add(m.name + m.desc);
+                if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi && mi.owner.equals(node.name) && reach.contains(mi.name + mi.desc)
+                        || in instanceof org.objectweb.asm.tree.InvokeDynamicInsnNode lambda && java.util.Arrays.stream(lambda.bsmArgs).anyMatch(
+                                a -> a instanceof org.objectweb.asm.Handle to && to.getOwner().equals(node.name) && reach.contains(to.getName() + to.getDesc()))) more |= reach.add(m.name + m.desc);
         }
         for (MethodNode m : node.methods) {
             if (!reach.contains(m.name + m.desc)) continue;

@@ -56,7 +56,7 @@ public final class UnreadArguments1201 implements Opcodes {
     }
 
     /**
-     * The selectors with the native methods' descriptors, when each names exactly one native method and none has the arguments the handler takes; else null.
+     * The selectors without a descriptor (the later passes would read the native one as 1.20.1's), when each names exactly one native method and none has the arguments the handler takes; else null.
      * Of several methods with the name nothing says which one the hook is for.
      */
     private static List<Object> misfits(List<String> selectors, Type[] args, NativeClasses1201.Info host) {
@@ -75,7 +75,7 @@ public final class UnreadArguments1201 implements Opcodes {
                 if (Arrays.equals(Type.getArgumentTypes(method.substring(name.length())), Arrays.copyOf(args, args.length - 1))) return null;
             }
             if (only == null) return null;
-            out.add(owner + only);
+            out.add(owner + name);
         }
         return out;
     }
