@@ -26,7 +26,7 @@ class OldRuleMixinTargets1201Test {
     /** How often the method's code has an instruction of this text ({@code name + desc} of a call, {@code name} of a field, a type test's class). */
     private static int count(String owner, String method, String wanted) throws IOException {
         int found = 0;
-        for (var m : game("net/minecraft/world/" + (owner.startsWith("pathfinder/") ? "level/" : "entity/") + owner).methods) {
+        for (var m : game("net/minecraft/world/" + (owner.startsWith("pathfinder/") ? "level/" : owner.startsWith("inventory/") ? "" : "entity/") + owner).methods) {
             if (!m.name.equals(method)) continue;
             for (AbstractInsnNode i : m.instructions) {
                 String text = i instanceof MethodInsnNode c ? c.name + c.desc : i instanceof FieldInsnNode f ? f.name
@@ -44,6 +44,11 @@ class OldRuleMixinTargets1201Test {
         assertEquals(1, count("LivingEntity", "hurt", "knockback(DDD)V"));
         assertEquals(1, count("LivingEntity", "hurt", "indicateDamage(DD)V"));
         assertEquals(1, count("LivingEntity", "hurt", "NO_KNOCKBACK"));
+    }
+
+    @Test
+    void aMenuAsksItsDistanceOnce() throws IOException {
+        assertEquals(1, count("inventory/AbstractContainerMenu", "lambda$stillValid$0", "canInteractWithBlock(Lnet/minecraft/core/BlockPos;D)Z"));
     }
 
     @Test
