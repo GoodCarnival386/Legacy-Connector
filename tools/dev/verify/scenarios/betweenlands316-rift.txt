@@ -13,6 +13,9 @@ cmd /gamerule sendCommandFeedback false
 cmd /time set 6000
 cmd /weather clear
 wait 40
+# the hole's sky is drawn 55 blocks away with fog from a quarter to half of the view distance (RiftMaskRenderer): with 4 chunks it is all fog, in the
+# original too. 12 chunks is what the game itself starts with.
+js mc.options.renderDistance().set(12); 'far'
 js mc.options.hideGui=true; mc.options.cloudStatus().set(Java.type('net.minecraft.client.CloudStatus').FANCY); mc.options.fov().set(30); mc.getWindow().setWindowed(1280,720); 'zoom'
 expect ^moved to .*betweenlands :: (function(){return server.submit(new (Java.type('java.util.function.Supplier'))({get:function(){try{var it=server.getAllLevels().iterator(),l=null;while(it.hasNext()){var k=it.next();if((''+k.dimension().location()).indexOf('betweenlands')>=0)l=k;}if(l==null)return 'no level';var p=server.getPlayerList().getPlayers().get(0);p.getAbilities().flying=true;p.onUpdateAbilities();p.teleportTo(l,0.5,150.0,0.5,0.0,30.0);return 'moved to '+l.dimension().location();}catch(e){return 'error '+e;}}})).get();})()
 expect within 180 ^client full .*betweenlands :: (function(){var p=mc.player,l=mc.level,n=0,all=0;for(var x=-2;x<=2;x++)for(var z=-2;z<=2;z++){all++;if(l.getChunkSource().hasChunk(p.chunkPosition().x+x,p.chunkPosition().z+z))n++;}return (n==all?'client full ':'client missing ')+n+' of '+all+' in '+l.dimension().location();})()
@@ -24,6 +27,7 @@ expect ^BIG set :: (function(){var r='BIG no answer';server.executeBlocking(func
 wait 40
 expect ^CLIENT BIG .*mask_3.* scale 1 :: (function(){var w=Java.type('org.kylebeep.legacyconnector.v1_12_2.bridge.WorldBridge1122').wrap(mc.level),e=Java.type('thebetweenlands.common.world.storage.BetweenlandsWorldStorage').forWorld(w).getEnvironmentEventRegistry().rift,r='CLIENT BIG '+e.getVariant().getMaskTexture()+' scale '+e.getRiftScale(1)+' visible '+e.getVisibility(1);log.info(r);return r;})()
 cmd /tick freeze
+expect ^FOG [0-9.]+ [0-9.]+$ :: (function(){var F=Java.type('thebetweenlands.client.handler.FogHandler'),r='FOG '+F.getCurrentFogStart()+' '+F.getCurrentFogEnd();log.info(r);return r;})()
 js grab316=function(){var r=null;mc.executeBlocking(function(){var i=Java.type('net.minecraft.client.Screenshot').takeScreenshot(mc.getMainRenderTarget()),w=i.getWidth(),h=i.getHeight(),a=[];for(var y=0;y<h;y+=3)for(var x=0;x<w;x+=3)a.push(i.getPixelRGBA(x,y));i.close();r=a;});return r;}; count316=function(a,b){var n=0;for(var k=0;k<a.length;k++){var p=a[k],q=b[k];if(Math.abs((p&255)-(q&255))+Math.abs((p>>8&255)-(q>>8&255))+Math.abs((p>>16&255)-(q>>16&255))>15)n++;}return n;}; sky316=function(on){Java.type('thebetweenlands.common.config.BetweenlandsConfig').RENDERING.skyRiftClouds=on;return 'rift clouds '+on;}; views316=[]; 'ready'
 expect ^SIZE 1280 720 :: 'SIZE '+mc.getWindow().getWidth()+' '+mc.getWindow().getHeight()
 cmd /tp @s ~ 200 ~ 0 -40
