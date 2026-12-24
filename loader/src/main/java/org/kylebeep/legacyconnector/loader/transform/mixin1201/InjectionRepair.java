@@ -380,7 +380,7 @@ public final class InjectionRepair {
         boolean changed = false;
         for (MethodNode handler : node.methods) {
             for (AnnotationNode injector : injectorAnnotations(handler)) {
-                if (injector.values == null || !STAND_IN_CALL_OK.contains(injector.desc)) continue;
+                if (injector.values == null) continue;
                 for (int i = 0; i + 1 < injector.values.size(); i += 2) {
                     if (!"at".equals(injector.values.get(i))) continue;
                     Object v = injector.values.get(i + 1);
@@ -394,6 +394,14 @@ public final class InjectionRepair {
                         if (!m.matches() || m.group(3) == null || !m.group(3).startsWith("(")) continue;
                         String moved = TargetRemap.standInCall(m.group(1), m.group(2), m.group(3));
                         if (moved == null) continue;
+                        if (!STAND_IN_CALL_OK.contains(injector.desc)) {
+                            String kindOf = injector.desc.substring(injector.desc.lastIndexOf('/') + 1, injector.desc.length() - 1);
+                            counts.atDropped++;
+                            counts.notes.add("Mixin " + node.name + "." + handler.name + ": @" + kindOf + " at " + target
+                                    + " is lost: the layer's stand-in makes this call without the object the handler takes");
+                            counts.droppedTargets.add("at\t" + m.group(1) + "." + m.group(2) + m.group(3) + "\tthe stand-in makes this call without its receiver\t" + kindOf);
+                            continue;
+                        }
                         setString(at, "target", moved);
                         counts.atRepaired++;
                         counts.notes.add("Mixin " + node.name + "." + handler.name + ": @At " + target + " follows the call to the stand-in: " + moved);
