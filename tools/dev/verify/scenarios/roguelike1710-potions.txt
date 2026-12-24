@@ -1,6 +1,9 @@
 # #124 Roguelike Dungeons 1.5.0 (1.7.10): what the potions of its chests do. A potion with CustomPotionEffects had only those in 1.7.10, not the effect of the bottle it was made from too
 # (the mod's Laudanum is made from a strength potion), is named and coloured, and no potion the mod can make is an "Uncraftable Potion"; its spawners give their mobs mining fatigue (effects by number)
 mods: 1.7.10 roguelike-1.7.10-1.5.0b
+cmd /difficulty normal
+cmd /execute at @s positioned over motion_blocking run tp @s ~ ~ ~ 0 0
+wait 20
 cmd /gamemode survival
 cmd /effect clear @s
 wait 20
