@@ -29,7 +29,7 @@ import org.slf4j.LoggerFactory;
  * {@code registerRecipeOredictMelting}. That is done here at the same place, before the first mod that comes after Tinkers, in the same order and with the
  * original's amounts. The entries only answer add-ons: the installed Tinkers melts these items by its own recipes ({@link OredictCasting1122#own}).
  *
- * <p>Left out are the entries of items an installed Tinkers has under other rules: tool parts of stone, slime blocks.
+ * <p>Left out: the tool parts of every material, congealed purple slime (1000 mB) and the purple slime block (2250 mB).
  */
 public final class MeltingTable1122 {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/MeltingTable1122");
@@ -101,7 +101,8 @@ public final class MeltingTable1122 {
             own(metal[1], () -> api.integration().getMethod("integrate").invoke(integration.newInstance(null, fluid, metal[1], needed)));
         }
         for (Object queued : new ArrayList<>((Collection<?>) api.registry().getMethod("getMaterialIntegrations").invoke(null))) {
-            try { // an add-on's: recorded for the installed Tinkers as before
+            try { // an add-on's: recorded for the installed Tinkers as before. preInit came first (it takes the registered fluid of that name) and runs once
+                Tinkers1122On1710.asOriginal(() -> api.integration().getMethod("preInit").invoke(queued));
                 Tinkers1122On1710.asOriginal(() -> api.integration().getMethod("integrate").invoke(queued));
             } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
                 LOG.debug("A material integration failed", e);

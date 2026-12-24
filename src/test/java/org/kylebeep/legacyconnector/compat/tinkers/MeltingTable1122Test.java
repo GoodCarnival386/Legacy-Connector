@@ -130,13 +130,20 @@ class MeltingTable1122Test {
         public Fluid fluid;
         String suffix;
         String[] needed;
-        boolean integrated;
+        boolean integrated, preInit;
 
         public Integration(Material material, Fluid fluid, String suffix, String... needed) {
             this.material = material;
             this.fluid = fluid;
             this.suffix = suffix;
             this.needed = needed;
+        }
+
+        /** The original's: the registered fluid of that name takes the place of the add-on's own object. */
+        public void preInit() {
+            if (preInit) return;
+            preInit = true;
+            if (fluid != null) fluid = FluidRegistry.getFluid(fluid.getName());
         }
 
         public void integrate() {
@@ -207,6 +214,26 @@ class MeltingTable1122Test {
         assertEquals("144 table_alloy", Registry.getMelting(new ItemStack(Items.BRICK)));
         assertSame(alloy, OredictCasting1122.recorded().get("TableAlloy"), "its casting is written for the installed Tinkers");
         assertNull(OredictCasting1122.recorded().get("Gold"), "the installed Tinkers' own metal is not");
+    }
+
+    @Test
+    void aSecondFluidOfARegisteredNameIsTheRegisteredOne() throws Exception {
+        OreDictionary.registerOre("ingotTableTwin", new ItemStack(Items.NETHERBRICK));
+        Fluid registered = fluid("table_twin");
+        var second = new Fluid("table_twin", new ResourceLocation("test:still"), new ResourceLocation("test:flow"));
+        Registry.QUEUE.add(new Integration(null, second, "TableTwin", "ingotTableTwin"));
+        MeltingTable1122.fill(API);
+        assertEquals("144 table_twin", Registry.getMelting(new ItemStack(Items.NETHERBRICK)));
+        assertSame(registered, Registry.TABLE.stream().filter(r -> r.input.of.equals("ingotTableTwin")).findFirst().orElseThrow().fluid);
+        assertSame(registered, OredictCasting1122.recorded().get("TableTwin"));
+    }
+
+    @Test
+    void aMeltingHalfThatThrewDoesNotMarkWhatComesLater() {
+        assertTrue(OredictCasting1122.begin(Fluids.gold, "TableBroken")); // and no record() after it
+        Registry.registerMelting(Items.STICK, Fluids.gold, 7);
+        Smeltery.registerOredictMeltingCasting(null, "TableNothing");
+        assertFalse(OredictCasting1122.own(Registry.TABLE.get(0)), "an add-on's own entry is carried over");
     }
 
     @Test

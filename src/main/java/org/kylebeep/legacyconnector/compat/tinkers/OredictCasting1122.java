@@ -31,6 +31,7 @@ public final class OredictCasting1122 {
 
     /** Called first by the rewritten {@code registerOredictMeltingCasting}: whether the original's melting entries can be made for the fluid. If not, the call is recorded only. */
     public static boolean begin(Object fluid, String oreSuffix) {
+        from = -1; // left over when the melting half before this one threw
         if (fluid instanceof Fluid f && oreSuffix != null && FluidRegistry.isFluidRegistered(f)) {
             from = table().size();
             return true;
