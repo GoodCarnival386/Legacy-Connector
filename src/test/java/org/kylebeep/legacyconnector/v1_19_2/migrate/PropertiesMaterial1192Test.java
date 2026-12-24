@@ -65,6 +65,32 @@ class PropertiesMaterial1192Test {
         assertSame(LegacyMaterial1192.STONE, Materials1192.propertiesMaterial(Materials1192.copy(magma)));
     }
 
+    /** Fluids and iron golems asked the material: {@code FlowingFluid.canHoldFluid} and the golem's strategy of 1.19.2. */
+    @Test
+    void portalsKeepWaterOutAndGlassNoGolem() {
+        for (Object[] c : new Object[][] {{LegacyMaterial1192.PORTAL, true}, {LegacyMaterial1192.STRUCTURAL_AIR, true}, {LegacyMaterial1192.WATER_PLANT, true},
+                {LegacyMaterial1192.REPLACEABLE_WATER_PLANT, true}, {LegacyMaterial1192.PLANT, false}, {LegacyMaterial1192.AIR, false}}) {
+            var state = new net.minecraft.world.level.block.Block(Materials1192.of((LegacyMaterial1192) c[0])).defaultBlockState();
+            org.junit.jupiter.api.Assertions.assertEquals(c[1], Materials1192.refusesFluid(state), c[0].toString());
+        }
+        for (Object[] c : new Object[][] {{LegacyMaterial1192.GLASS, true}, {LegacyMaterial1192.ICE, true}, {LegacyMaterial1192.EXPLOSIVE, true}, {LegacyMaterial1192.STONE, false}}) {
+            var state = new net.minecraft.world.level.block.Block(Materials1192.of((LegacyMaterial1192) c[0])).defaultBlockState();
+            org.junit.jupiter.api.Assertions.assertEquals(c[1], Materials1192.refusesGolem(state), c[0].toString());
+        }
+        org.junit.jupiter.api.Assertions.assertFalse(Materials1192.refusesFluid(Blocks.KELP.defaultBlockState()) || Materials1192.refusesGolem(Blocks.GLASS.defaultBlockState())); // the game's own: 1.21.1 names them
+    }
+
+    /** {@code NoteBlockInstrument.byState} of 1.19.2: the single blocks' sounds were theirs alone. */
+    @Test
+    void aCopySoundsAsItsMaterial() {
+        var harp = net.minecraft.world.level.block.state.properties.NoteBlockInstrument.HARP;
+        for (var block : new net.minecraft.world.level.block.Block[] {Blocks.IRON_BLOCK, Blocks.GOLD_BLOCK, Blocks.CLAY, Blocks.HAY_BLOCK})
+            assertSame(harp, new net.minecraft.world.level.block.Block(Materials1192.copy(block)).defaultBlockState().instrument(), block.toString());
+        assertSame(net.minecraft.world.level.block.state.properties.NoteBlockInstrument.BASEDRUM, new net.minecraft.world.level.block.Block(Materials1192.copy(Blocks.BONE_BLOCK)).defaultBlockState().instrument());
+        assertSame(net.minecraft.world.level.block.state.properties.NoteBlockInstrument.GUITAR, new net.minecraft.world.level.block.Block(Materials1192.copy(Blocks.WHITE_WOOL)).defaultBlockState().instrument());
+        assertSame(harp, new net.minecraft.world.level.block.Block(Materials1192.copied(BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK), Blocks.IRON_BLOCK)).defaultBlockState().instrument());
+    }
+
     private static void expect(LegacyMaterial1192 material, String blocks) {
         for (String id : blocks.split(" "))
             assertSame(material, Materials1192.classify(net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.withDefaultNamespace(id))), id);
