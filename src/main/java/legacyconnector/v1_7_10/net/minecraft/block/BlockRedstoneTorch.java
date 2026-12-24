@@ -175,4 +175,13 @@ public class BlockRedstoneTorch extends BlockTorch {
     public boolean isAssociatedBlock(Block other) {
         return other == Blocks.unlit_redstone_torch || other == Blocks.redstone_torch;
     }
+
+    /** Lit: red dust around the tip. */
+    @Override
+    public void randomDisplayTick(World world, int x, int y, int z, Random random) {
+        if (!field_150113_a) return;
+        double[] tip = mcc$tip(world.getBlockMetadata(x, y, z), x + 0.5F + (random.nextFloat() - 0.5F) * 0.2D, y + 0.7F + (random.nextFloat() - 0.5F) * 0.2D,
+                z + 0.5F + (random.nextFloat() - 0.5F) * 0.2D);
+        world.spawnParticle("reddust", tip[0], tip[1], tip[2], 0.0D, 0.0D, 0.0D);
+    }
 }

@@ -92,4 +92,13 @@ public class BlockFalling extends Block {
     public static boolean canFallInto(World world, BlockPos pos) {
         return canFallThrough(world.getBlockState(pos));
     }
+
+    /** Sheds dust where it could fall. */
+    @Override
+    public void randomDisplayTick(IBlockState state, World world, BlockPos pos, Random random) {
+        if (random.nextInt(16) == 0 && canFallThrough(world.getBlockState(pos.down()))) {
+            world.spawnParticle(legacyconnector.v1_12_2.net.minecraft.util.EnumParticleTypes.FALLING_DUST, pos.getX() + random.nextFloat(), pos.getY() - 0.05D,
+                    pos.getZ() + random.nextFloat(), 0.0D, 0.0D, 0.0D, Block.getStateId(state));
+        }
+    }
 }

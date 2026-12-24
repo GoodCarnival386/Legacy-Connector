@@ -1,5 +1,6 @@
 package legacyconnector.v1_12_2.net.minecraft.block;
 
+import java.util.Random;
 import legacyconnector.v1_12_2.net.minecraft.block.material.Material;
 import legacyconnector.v1_12_2.net.minecraft.block.properties.PropertyDirection;
 import legacyconnector.v1_12_2.net.minecraft.block.state.BlockStateContainer;
@@ -144,5 +145,20 @@ public class BlockTorch extends Block {
     @Override
     protected BlockStateContainer createBlockState() {
         return new BlockStateContainer(this, FACING);
+    }
+
+    /** Smoke and a flame at the tip (a torch on a wall leans off it). */
+    @Override
+    public void randomDisplayTick(IBlockState state, World world, BlockPos pos, Random random) {
+        EnumFacing facing = state.getValue(FACING);
+        double x = pos.getX() + 0.5D, y = pos.getY() + 0.7D, z = pos.getZ() + 0.5D;
+        if (facing.getAxis().isHorizontal()) {
+            EnumFacing wall = facing.getOpposite();
+            x += 0.27D * wall.getXOffset();
+            y += 0.22D;
+            z += 0.27D * wall.getZOffset();
+        }
+        world.spawnParticle(legacyconnector.v1_12_2.net.minecraft.util.EnumParticleTypes.SMOKE_NORMAL, x, y, z, 0.0D, 0.0D, 0.0D);
+        world.spawnParticle(legacyconnector.v1_12_2.net.minecraft.util.EnumParticleTypes.FLAME, x, y, z, 0.0D, 0.0D, 0.0D);
     }
 }

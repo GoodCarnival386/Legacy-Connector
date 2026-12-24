@@ -153,4 +153,21 @@ public class BlockRedstoneTorch extends BlockTorch {
             this.time = time;
         }
     }
+
+    /** Lit: red dust around the tip. */
+    @Override
+    public void randomDisplayTick(IBlockState state, World world, BlockPos pos, Random random) {
+        if (!isOn) return;
+        double x = pos.getX() + 0.5D + (random.nextDouble() - 0.5D) * 0.2D;
+        double y = pos.getY() + 0.7D + (random.nextDouble() - 0.5D) * 0.2D;
+        double z = pos.getZ() + 0.5D + (random.nextDouble() - 0.5D) * 0.2D;
+        EnumFacing facing = state.getValue(FACING);
+        if (facing.getAxis().isHorizontal()) {
+            EnumFacing wall = facing.getOpposite();
+            x += 0.27D * wall.getXOffset();
+            y += 0.22D;
+            z += 0.27D * wall.getZOffset();
+        }
+        world.spawnParticle(legacyconnector.v1_12_2.net.minecraft.util.EnumParticleTypes.REDSTONE, x, y, z, 0.0D, 0.0D, 0.0D);
+    }
 }

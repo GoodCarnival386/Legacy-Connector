@@ -202,4 +202,13 @@ public abstract class BlockLeaves extends Block implements legacyconnector.v1_12
     public int getBlockColor() {
         return legacyconnector.v1_12_2.net.minecraft.world.ColorizerFoliage.getFoliageColor(0.5D, 1.0D);
     }
+
+    /** Drips in the rain where nothing solid is below. */
+    @Override
+    public void randomDisplayTick(IBlockState state, World world, BlockPos pos, Random random) {
+        if (world.isRainingAt(pos.up()) && !world.getBlockState(pos.down()).isTopSolid() && random.nextInt(15) == 1) {
+            world.spawnParticle(legacyconnector.v1_12_2.net.minecraft.util.EnumParticleTypes.DRIP_WATER, pos.getX() + random.nextFloat(), pos.getY() - 0.05D,
+                    pos.getZ() + random.nextFloat(), 0.0D, 0.0D, 0.0D);
+        }
+    }
 }

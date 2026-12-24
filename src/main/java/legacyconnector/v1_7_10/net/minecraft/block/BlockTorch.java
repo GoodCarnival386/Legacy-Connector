@@ -166,4 +166,24 @@ public class BlockTorch extends Block {
         if (mcc$vanilla == null) mcc$setTorchBounds(world.getBlockMetadata(x, y, z));
         return super.collisionRayTrace(world, x, y, z, start, end);
     }
+
+    /** Smoke and a flame at the tip. */
+    @Override
+    public void randomDisplayTick(World world, int x, int y, int z, Random random) {
+        double[] tip = mcc$tip(world.getBlockMetadata(x, y, z), x + 0.5F, y + 0.7F, z + 0.5F);
+        world.spawnParticle("smoke", tip[0], tip[1], tip[2], 0.0D, 0.0D, 0.0D);
+        world.spawnParticle("flame", tip[0], tip[1], tip[2], 0.0D, 0.0D, 0.0D);
+    }
+
+    /** Where the tip of a torch with that metadata is: a torch on a wall leans off it. */
+    static double[] mcc$tip(int meta, double x, double y, double z) {
+        final double up = 0.2199999988079071D, aside = 0.27000001072883606D;
+        return switch (meta) {
+            case 1 -> new double[] {x - aside, y + up, z};
+            case 2 -> new double[] {x + aside, y + up, z};
+            case 3 -> new double[] {x, y + up, z - aside};
+            case 4 -> new double[] {x, y + up, z + aside};
+            default -> new double[] {x, y, z};
+        };
+    }
 }
