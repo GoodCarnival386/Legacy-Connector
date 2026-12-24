@@ -105,4 +105,39 @@ public final class Declared {
         answer.initCause(e);
         return answer;
     }
+
+    /** The public method without parameters, made accessible, or null. */
+    public static Method openMethod(Class<?> type, String name) {
+        try {
+            Method m = publicMethod(type, name);
+            m.setAccessible(true);
+            return m;
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return null;
+        }
+    }
+
+    /** The declared field, made accessible, or null. */
+    public static Field openField(Class<?> owner, String name) {
+        try {
+            Field f = owner.getDeclaredField(name);
+            f.setAccessible(true);
+            return f;
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return null;
+        }
+    }
+
+    /** The class a primitive type is boxed in; any other class itself. */
+    public static Class<?> boxed(Class<?> c) {
+        if (!c.isPrimitive()) return c;
+        if (c == int.class) return Integer.class;
+        if (c == boolean.class) return Boolean.class;
+        if (c == float.class) return Float.class;
+        if (c == double.class) return Double.class;
+        if (c == long.class) return Long.class;
+        if (c == short.class) return Short.class;
+        if (c == byte.class) return Byte.class;
+        return Character.class;
+    }
 }
