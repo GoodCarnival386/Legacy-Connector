@@ -20,27 +20,33 @@ wait 60
 js dS=function(f){var o='not run';server.executeBlocking(function(){try{var p=server.getPlayerList().getPlayers().get(0);o=String(f(p.serverLevel(),p));}catch(e){o='error '+e;}});log.info('DRAW '+o);return o;}; 'ready'
 js dReg=Java.type('net.minecraft.core.registries.BuiltInRegistries');dRL=Java.type('net.minecraft.resources.ResourceLocation');dHand=Java.type('net.minecraft.world.InteractionHand').MAIN_HAND;dPos=Java.type('net.minecraft.core.BlockPos');dIds=function(r,re){var l=[];var it=r.keySet().iterator();while(it.hasNext()){var k=String(it.next().toString());if(re.test(k))l.push(k);}l.sort();return l;}; 'ready'
 js dHold=function(re){return dS(function(w,p){var l=dIds(dReg.ITEM,re);if(!l.length)return 'HELD none';p.setItemInHand(dHand,dReg.ITEM.get(dRL.parse(l[0])).getDefaultInstance());return 'HELD '+l[0]+' of '+l.length;});}; 'ready'
-js dMobs=function(re,n){return dS(function(w,p){var l=dIds(dReg.ENTITY_TYPE,re),ok=0;for(var i=0;i<l.length&&i<n;i++){var e=dReg.ENTITY_TYPE.get(dRL.parse(l[i])).create(w);if(e==null)continue;e.moveTo(-4.5+i*3,149,8.5,180,0);try{e.setNoAi(true);}catch(x){}try{e.setPersistenceRequired();}catch(x){}try{e.finalizeSpawn(w,w.getCurrentDifficultyAt(e.blockPosition()),Java.type('net.minecraft.world.entity.MobSpawnType').COMMAND,null);}catch(x){}if(w.addFreshEntity(e))ok++;}return 'MOBS '+ok+' '+l.slice(0,n).join(' ');});}; 'ready'
+js dMobs=function(re,n){return dS(function(w,p){var l=dIds(dReg.ENTITY_TYPE,re),ok=0;for(var i=0;i<l.length&&i<n;i++){var e=dReg.ENTITY_TYPE.get(dRL.parse(l[i])).create(w);if(e==null)continue;e.moveTo(-4.5+i*3,149,8.5,180,0);e.setYBodyRot(180);e.setYHeadRot(180);try{e.setNoAi(true);}catch(x){}try{e.setPersistenceRequired();}catch(x){}try{e.finalizeSpawn(w,w.getCurrentDifficultyAt(e.blockPosition()),Java.type('net.minecraft.world.entity.MobSpawnType').COMMAND,null);}catch(x){}if(w.addFreshEntity(e))ok++;}return 'MOBS '+ok+' '+l.slice(0,n).join(' ');});}; 'ready'
 js dCam=function(n){mc.options.setCameraType(Java.type('net.minecraft.client.CameraType')[n]);return n;}; 'ready'
+# holduse lets go before the next line runs: the key stays down over the picture here
+js dUse=function(on){if(on)Java.type('net.minecraft.client.KeyMapping').click(mc.options.keyUse.getKey());mc.options.keyUse.setDown(on);return 'use '+on;}; 'ready'
 js dCam('THIRD_PERSON_FRONT')
 expect ^HELD riov: :: dHold(/^riov:bow_?of_?wur.?tun$/)
 cmd /give @s minecraft:arrow 64
 wait 20
 shot draw491-wurtun
-holduse 25
-wait 12
+js dUse(true)
+wait 25
+expect ^DRAWING true :: (function(){var r='DRAWING '+mc.player.isUsingItem()+' '+mc.player.getTicksUsingItem();log.info(r);return r;})()
 shot draw491-wurtun-draw
+js dUse(false)
 wait 25
 expect ^HELD riov: :: dHold(/^riov:vravinite_?bow$/)
 cmd /give @s minecraft:arrow 64
 wait 20
 shot draw491-vravinite
-holduse 25
-wait 12
+js dUse(true)
+wait 25
+expect ^DRAWING true :: (function(){var r='DRAWING '+mc.player.isUsingItem()+' '+mc.player.getTicksUsingItem();log.info(r);return r;})()
 shot draw491-vravinite-draw
+js dUse(false)
 wait 25
 js dCam('FIRST_PERSON')
-expect ^ARMED :: dS(function(w,p){var e=dReg.ENTITY_TYPE.get(dRL.parse('minecraft:zombie')).create(w);e.moveTo(0.5,149,4.5,180,0);e.setNoAi(true);e.setItemInHand(dHand,dReg.ITEM.get(dRL.parse(dIds(dReg.ITEM,/^riov:bow_?of_?wur.?tun$/)[0])).getDefaultInstance());w.addFreshEntity(e);return 'ARMED '+e.getMainHandItem();})
+expect ^ARMED :: dS(function(w,p){var e=dReg.ENTITY_TYPE.get(dRL.parse('minecraft:zombie')).create(w);e.moveTo(0.5,149,4.5,180,0);e.setYBodyRot(180);e.setYHeadRot(180);e.setNoAi(true);e.setItemInHand(dHand,dReg.ITEM.get(dRL.parse(dIds(dReg.ITEM,/^riov:bow_?of_?wur.?tun$/)[0])).getDefaultInstance());w.addFreshEntity(e);return 'ARMED '+e.getMainHandItem();})
 cmd /time set 18000
 cmd /effect give @s minecraft:night_vision 600 0 true
 wait 20
