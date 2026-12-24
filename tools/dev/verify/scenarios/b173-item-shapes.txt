@@ -7,6 +7,9 @@ mods: b1.7.3 ModEqEx3.55forge
 wait 40
 expect ^FILLED [1-9]\d* :: (function(){var BR=Java.type('net.minecraft.core.registries.BuiltInRegistries'),BI=Java.type('org.kylebeep.legacyconnector.vb1_7_3.LegacyB173BlockItem').class,IS=Java.type('net.minecraft.world.item.ItemStack');var all=[];BR.ITEM.forEach(function(i){if(BI.isInstance(i))all.push(i);});var n=Math.min(36,all.length);server.executeBlocking(function(){var inv=server.getPlayerList().getPlayers().get(0).getInventory();for(var k=0;k<n;k++)inv.setItem(k,new IS(all[k]));});for(var k=0;k<n;k++)log.info('B173ITEM '+k+' '+BR.ITEM.getKey(all[k]));return 'FILLED '+n;})()
 wait 20
+cmd /fill -4 148 -4 4 148 4 minecraft:stone
+cmd /tp @s 0.5 149 0.5
+wait 5
 cmd /gamemode survival
 js (function(){ mc.options.guiScale().set(2); mc.resizeDisplay(); return 'gui scale ' + mc.getWindow().getGuiScale(); })()
 wait 20
