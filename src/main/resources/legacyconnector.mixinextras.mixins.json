@@ -36,6 +36,7 @@
   ],
   "client": [
     "FramedLegacyMapMixin",
+    "GlintOfItemsInOrderMixin",
     "HeldLegacyMapMixin",
     "DimensionEffects1165Mixin",
     "RenderLayer1165FallingMixin",
