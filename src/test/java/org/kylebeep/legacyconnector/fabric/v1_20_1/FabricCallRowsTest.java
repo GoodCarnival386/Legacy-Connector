@@ -21,8 +21,9 @@ import org.junit.jupiter.api.Test;
 class FabricCallRowsTest {
     @Test
     void helpersHaveTheDescriptorOfTheirRow() throws Exception {
-        int now = helpersHaveTheDescriptorOfTheirRow("1.20.1"), older = helpersHaveTheDescriptorOfTheirRow("1.19.2");
-        assertTrue(now > 50 && older > 15, "rows read: " + now + ", " + older);
+        int now = helpersHaveTheDescriptorOfTheirRow("1.20.1"), older = helpersHaveTheDescriptorOfTheirRow("1.19.2"),
+                oldest = helpersHaveTheDescriptorOfTheirRow("1.18.2");
+        assertTrue(now > 50 && older > 15 && oldest > 15, "rows read: " + now + ", " + older + ", " + oldest);
     }
 
     private static int helpersHaveTheDescriptorOfTheirRow(String version) throws Exception {
@@ -34,6 +35,7 @@ class FabricCallRowsTest {
             if (line.isBlank() || line.startsWith("#")) continue;
             String[] f = line.split("\t");
             if (f[3].startsWith("=")) continue;
+            f[2] = f[2].replace("@virtual", "");
             Set<String> accepted = new HashSet<>();
             if (f.length > 5 && !f[5].equals("-")) accepted.add(f[5]);
             else if (f[1].equals("<init>")) accepted.add(f[2].substring(0, f[2].length() - 1) + "L" + f[0] + ";");

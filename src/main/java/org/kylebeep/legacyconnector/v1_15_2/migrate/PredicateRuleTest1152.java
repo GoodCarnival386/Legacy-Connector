@@ -20,7 +20,29 @@ public final class PredicateRuleTest1152 extends RuleTest {
     }
 
     public static RuleTest create(String constant, String name, Predicate<BlockState> predicate) {
-        return new PredicateRuleTest1152(name, predicate);
+        PredicateRuleTest1152 made = new PredicateRuleTest1152(name, predicate);
+        BY_NAME.put(name, made);
+        return made;
+    }
+
+    private static final java.util.Map<String, RuleTest> BY_NAME = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** {@code Predicates.byName(name)}: the game's two and what mods added (Forge put a new constant into the same map), null for another name. */
+    public static RuleTest byName(String name) {
+        return switch (name) {
+            case "natural_stone" -> org.kylebeep.legacyconnector.v1_17_1.world.OrePredicates1171.NATURAL_STONE;
+            case "netherrack" -> org.kylebeep.legacyconnector.v1_17_1.world.OrePredicates1171.NETHERRACK;
+            case null -> null;
+            default -> BY_NAME.get(name);
+        };
+    }
+
+    /** {@code Predicates.getName()}, the name {@link #byName} finds it by. A rule test that is no 1.15 filler has none. */
+    public static String getName(RuleTest filler) {
+        if (filler == org.kylebeep.legacyconnector.v1_17_1.world.OrePredicates1171.NATURAL_STONE) return "natural_stone";
+        if (filler == org.kylebeep.legacyconnector.v1_17_1.world.OrePredicates1171.NETHERRACK) return "netherrack";
+        if (filler instanceof PredicateRuleTest1152 own) return own.name;
+        throw new IllegalArgumentException("Not an ore filler of 1.15: " + filler);
     }
 
     @Override

@@ -55,6 +55,7 @@ final class ConnectorMixins {
     private static final String ARGUMENT = "Lorg/spongepowered/asm/mixin/injection/ModifyArg;";
     private static final String ARGUMENTS = "Lorg/spongepowered/asm/mixin/injection/ModifyArgs;";
     private static final String VARIABLE = "Lorg/spongepowered/asm/mixin/injection/ModifyVariable;";
+    private static final String CONSTANTS = "Lorg/spongepowered/asm/mixin/injection/ModifyConstant;";
     private static final String SURROGATE = "Lorg/spongepowered/asm/mixin/injection/Surrogate;";
     private static final String WRAP = "Lcom/llamalad7/mixinextras/injector/wrapoperation/WrapOperation;";
     private static final String OVERWRITE = "Lorg/spongepowered/asm/mixin/Overwrite;";
@@ -62,6 +63,8 @@ final class ConnectorMixins {
     private static final List<String> CLIENT = List.of("net/minecraft/client/", "com/mojang/blaze3d/", "net/neoforged/neoforge/client/");
     private static final Pattern METHOD = Pattern.compile("^(?:L([^;*]+);)?([A-Za-z0-9_$<>]+)(\\(.*)?$");
     private static final Pattern MEMBER = Pattern.compile("^(?:L([^;*]+);)?([A-Za-z0-9_$<>]+)(\\([^*]*|:[^*]+)?$");
+    /** Mixin's other way to write the owner: {@code java/util/List.isEmpty()Z}. */
+    private static final Pattern DOTTED = Pattern.compile("^([A-Za-z0-9_$/]+)\\.([A-Za-z0-9_$<>]+[(:])");
     private static final Pattern CONSTRUCTION = Pattern.compile("^(\\([^)]*\\))L([A-Za-z0-9_$/]+);$");
     private static final Pattern CLASS = Pattern.compile("^(?:L([A-Za-z0-9_$/]+);|([A-Za-z0-9_$/]+))$");
 
@@ -100,7 +103,7 @@ final class ConnectorMixins {
                     set(a, "require", 0);
                     removed[0]++;
                 }
-                boolean stops = fit == Fit.MOVED && adapterStops(a, targets, game);
+                boolean stops = fit == Fit.MOVED && (adapterStops(a, targets, game) || sugar(m, a)) || constantGone(a, targets, game);
                 if (fit == Fit.MOVED && !stops) {
                     set(a, "require", 0);
                     dropUnread(node, m, a);
@@ -143,7 +146,7 @@ final class ConnectorMixins {
      * (NeoForge asks such questions through another call or a type check, and the adapter makes a redirect of the injector without the parameters one has),
      * an injection that captures local variables, when another method of the class has the place now (the adapter moves the injection there and counts past the
      * handler's variables), the breathing part of an entity's tick, which it looks for in a NeoForge method under a name that is not there, and
-     * two places it sends to a class of the old Forge: whether the item in use is a shield, and the entry a key mapping makes in the table of keys. Mixin
+     * the use animation of a blocking item, for which it hands the animation's handler a yes or no, and two places it sends to a class of the old Forge: whether the item in use is a shield, and the entry a key mapping makes in the table of keys. Mixin
      * stops the game when it does not find a class that a mixin names.
      */
     private static boolean adapterStops(AnnotationNode injector, List<String> targets, GameCode game) {
@@ -154,16 +157,58 @@ final class ConnectorMixins {
             if (value(injector, "locals") instanceof String[] capture && !capture[1].equals("NO_CAPTURE")) {
                 for (String owner : targets) {
                     ClassNode host = game.host(owner);
-                    if (host != null) for (MethodNode code : host.methods) if (Boolean.TRUE.equals(place(a, null, code))) return true;
+                    if (host != null) for (MethodNode code : host.methods) if (Boolean.TRUE.equals(place(a, null, null, code))) return true;
                 }
             }
             String methods = String.valueOf(value(injector, "method"));
             if (target.contains("isEyeInFluid(") && methods.contains("baseTick")) return true;
+            if (target.contains("getUseAnimation(") && methods.contains("isBlocking")) return true;
             if (injector.desc.equals(WRAP) && target.contains("ItemStack;is(Lnet/minecraft/world/item/Item;)Z") && methods.contains("hurtCurrentlyUsedShield")) return true;
             if (injector.desc.equals(REDIRECT) && target.contains("java/util/Map;put(") && methods.contains("resetMapping")
                     && targets.contains("net/minecraft/client/KeyMapping")) return true;
         }
         return false;
+    }
+
+    /**
+     * Whether the injector wraps or redirects a call and its handler takes marked parameters ({@code @Local}, {@code @Share}). For a call with other parameters the
+     * adapter adds some and removes some, and counts the marks wrong: the class cannot be written, which leaves the whole mod out.
+     */
+    private static boolean sugar(MethodNode handler, AnnotationNode injector) {
+        if (!injector.desc.equals(WRAP) && !injector.desc.equals(REDIRECT) || handler.invisibleParameterAnnotations == null) return false;
+        for (Object at : list(value(injector, "at"))) {
+            if (at instanceof AnnotationNode a && value(a, "target") instanceof String target && target.contains("(") && !target.contains("()")) return true;
+        }
+        return false;
+    }
+
+    /** Whether the injector names its place by a constant alone and NeoForge's code no longer has it: the adapter expects an {@code @At} and ends in an error. */
+    private static boolean constantGone(AnnotationNode injector, List<String> targets, GameCode game) {
+        if (!game.known() || injector.desc.equals(CONSTANTS) || !list(value(injector, "at")).isEmpty()) return false;
+        List<?> constants = list(value(injector, "constant"));
+        if (constants.isEmpty()) return false;
+        for (Object one : constants) {
+            if (!(one instanceof AnnotationNode c) || c.values == null) return false;
+            Object type = value(c, "classValue"), wanted = null;
+            for (String key : List.of("floatValue", "doubleValue", "longValue", "intValue", "stringValue")) if (value(c, key) != null) wanted = value(c, key);
+            if (!(type instanceof Type) && (wanted == null || wanted.equals(0))) return false;
+            for (Object selector : list(value(injector, "method"))) {
+                Matcher m = METHOD.matcher(String.valueOf(selector));
+                if (!m.matches()) return false;
+                for (String owner : m.group(1) != null ? List.of(m.group(1)) : targets) {
+                    ClassNode host = game.host(owner);
+                    if (host == null) return false;
+                    for (MethodNode code : host.methods) {
+                        if (!code.name.equals(m.group(2)) || m.group(3) != null && !code.desc.equals(m.group(3))) continue;
+                        for (AbstractInsnNode in : code.instructions) {
+                            if (type instanceof Type t ? in.getOpcode() == Opcodes.INSTANCEOF && ((TypeInsnNode) in).desc.equals(t.getInternalName())
+                                    : wanted.equals(pushed(in))) return false;
+                        }
+                    }
+                }
+            }
+        }
+        return true;
     }
 
     /** Whether 1.21.1's class has none of the methods the injector names. */
@@ -279,7 +324,7 @@ final class ConnectorMixins {
                         for (MethodNode code : c.methods) {
                             if (!code.name.equals(m.group(2)) || m.group(3) != null && !code.desc.equals(m.group(3))) continue;
                             found = true;
-                            Boolean there = place(a, variable == null || variable.length == 0 ? null : variable[0], code);
+                            Boolean there = place(a, variable == null || variable.length == 0 ? null : variable[0], value(injector, "ordinal"), code);
                             if (there == null) return Fit.UNKNOWN;
                             if (there && c == host) return Fit.HERE;
                             mojang |= there;
@@ -297,6 +342,10 @@ final class ConnectorMixins {
 
     /** The injector's first place, for the report. */
     private static String placeName(AnnotationNode injector) {
+        if (list(value(injector, "at")).isEmpty()) {
+            AnnotationNode constant = (AnnotationNode) list(value(injector, "constant")).get(0);
+            return "the constant " + constant.values.get(1) + " in " + list(value(injector, "method")).get(0);
+        }
         AnnotationNode at = (AnnotationNode) list(value(injector, "at")).get(0);
         Object target = value(at, "target");
         return (target != null ? target : value(at, "value") + " " + list(value(at, "args"))) + " in " + list(value(injector, "method")).get(0);
@@ -306,8 +355,9 @@ final class ConnectorMixins {
      * Whether the code has the injection point; null when the kind of point or its target is not one this reads.
      *
      * @param variable the type of the local variable the injector changes, null for the other injectors
+     * @param which    the number of that variable among those of its type, null when the injector does not say
      */
-    private static Boolean place(AnnotationNode at, Type variable, MethodNode code) {
+    private static Boolean place(AnnotationNode at, Type variable, Object which, MethodNode code) {
         String kind = String.valueOf(value(at, "value"));
         int colon = kind.indexOf(':');
         if (colon >= 0) kind = kind.substring(0, colon);
@@ -323,11 +373,18 @@ final class ConnectorMixins {
             // the kind of variable is all the code tells: a method without any double in a local variable has no place to change one
             if (variable == null) return null;
             int op = variable.getOpcode(kind.equals("STORE") ? Opcodes.ISTORE : Opcodes.ILOAD);
+            if (code.localVariables != null && !code.localVariables.isEmpty()) {
+                // the adapter ends in an error on a number the method does not have
+                int least = which instanceof Integer i && i > 0 ? i : 0;
+                boolean named = code.localVariables.stream().filter(v -> v.desc.equals(variable.getDescriptor())).count() > least;
+                for (AbstractInsnNode in : code.instructions) if (in.getOpcode() == op && (named || !named((VarInsnNode) in, code))) return true;
+                return false;
+            }
             for (AbstractInsnNode in : code.instructions) if (in.getOpcode() == op) return true;
             return false;
         }
         if (!(value(at, "target") instanceof String target)) return null;
-        target = target.replace(" ", "");
+        target = DOTTED.matcher(target.replace(" ", "")).replaceFirst("L$1;$2");
         switch (kind) {
             case "INVOKE", "INVOKE_ASSIGN", "INVOKE_STRING", "FIELD" -> {
                 boolean field = kind.equals("FIELD");
@@ -363,6 +420,12 @@ final class ConnectorMixins {
                 return null;
             }
         }
+    }
+
+    /** Whether the variable table has the variable this reads or writes; it lacks the ones the compiler made, like the iterator of a loop. */
+    private static boolean named(VarInsnNode in, MethodNode code) {
+        int at = code.instructions.indexOf(in) + (in.getOpcode() >= Opcodes.ISTORE ? 1 : 0);
+        return code.localVariables.stream().anyMatch(v -> v.index == in.var && code.instructions.indexOf(v.start) <= at && at < code.instructions.indexOf(v.end));
     }
 
     /** The number or text of a CONSTANT point with that one argument; null for the others (zero as an int may also stand for a comparison). */

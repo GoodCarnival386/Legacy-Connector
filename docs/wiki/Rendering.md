@@ -86,6 +86,11 @@ Back to [Home](Home.md); see also [Entities](Entities.md). The GL emulation is c
   shader pack was actually in use (fixed by the optional pack compat `compat.auroras.irisPackCheck`, see [Configuration](Configuration.md)).
   The small black squares floating everywhere in Nullscape's shadowlands are that biome's ambient `minecraft:ash` particles, as in basalt deltas.
   To find out whether a legacy handler draws something, skip it with `events.skip` (see [Configuration](Configuration.md)).
+- **Brightness in slots:** up to 1.14.4 slots had lights of their own (`RenderHelper.enableGUIStandardItemLighting`; Beta turned them another way) and
+  flat icons were drawn with lighting off. The shader's slot lights stand elsewhere since 1.15. `SlotLight` gives each vertex of an old item the normal
+  that takes the old brightness from them: baked models, item renderers, block handlers, model boxes, and quads a legacy renderer has the game draw
+  (`RenderContext.legacyLit`). In screens the lights follow RenderHelper's calls and their matrix. World brightness (`setBrightness`) has no effect in a slot.
+  The numbers per way of drawing are in `docs/agent-notes/worker-ndark-2026-12-23.md`; tests `SlotLightTest`, `SlotBrightnessTest`, scenarios `slotlight1710`, `slotlight1122`.
 - **Empty slot icons:** a legacy slot's `getBackgroundIconIndex()` (armor outlines from `ItemArmor.func_94602_b`, a mod slot's own icon) is drawn by
   the modern slot as its no-item icon (`LegacySlot.getNoItemIcon`, the icon's sprite on the block atlas). A slot whose icon lives on a texture of
   the mod's own (`setBackgroundIconTexture` to a plain PNG) shows none.
@@ -363,11 +368,13 @@ set only what differs from the defaults, so a leftover depth or colour mask made
   (JER's ore distribution graphs plot their curves as `glPointSize(1.3)` points). Not covered: points through a mod's own GLSL program
   (user-attribute path), round (`GL_POINT_SMOOTH`) points, and 1.16.5+ code calling LWJGL 3 directly.
 - *Blending off*: no type blends while `GL_BLEND` is off, whatever the blend function or the alpha (solid untextured and screen types).
-- *Culling*: `GL_CULL_FACE`, `glCullFace` and `glFrontFace` travel with the render type (raw geometry; model boxes in screens, in the world they
-  stay two-sided; lines and points are never culled). A hosted screen starts with culling on, as 1.7.10's `renderWorld` left it; a world render
+- *Culling*: `GL_CULL_FACE`, `glCullFace` and `glFrontFace` travel with the render type, for raw geometry and for model boxes
+  (`ModelRenderer`); lines and points are never culled. A hosted screen starts with culling on, as 1.7.10's `renderWorld` left it; a world render
   context starts with it off, as the emulation always drew both sides, except `RenderWorldLastEvent` (1.7.10 and 1.12.2), which starts with it on
   as both games posted it; an item drawn by an `IItemRenderer` or a block handler
   starts with 1.7.10's state (on in slots, first person, dropped and framed; in third person and on the head only for blocks of render pass 1).
+  In a tile entity's or entity's renderer that has not set the state, model boxes without thickness are culled all the same, as the old game
+  did: their two faces share one plane with different texture areas and flickered through each other.
 - *Lighting off*: with `GL_LIGHTING` off in the world, model boxes (`ModelRenderer`) take the same normal as raw geometry (straight up, or
   the slot's normal for an item), which the entity shader lights fully. With their face normals the shader darkened the faces turned away
   from its lights, though GL drew them unshaded (Advanced Lightsabers' white blade core had a grey side).

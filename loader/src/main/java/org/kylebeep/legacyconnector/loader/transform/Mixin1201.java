@@ -127,6 +127,8 @@ final class Mixin1201 {
         final Map<String, Retyped> retypedAccessors = new java.util.HashMap<>();
         /** accessor interfaces of peer jars that left their config with their last accessor: casts to them go, as for this jar's own dropped ones */
         final Set<String> peerInterfacesGone = new HashSet<>();
+        /** accessor/invoker interfaces dropped as a whole, by name: their callers must not name them any more ({@link DroppedAccessors1201}) */
+        final Map<String, DroppedAccessors1201.Dropped> droppedAccessors = new java.util.TreeMap<>();
         /** accessors re-signed to their field's compatible 1.21.1 type ({@link #resignCompatibleAccessors}): "owner.name+oldDesc" to the new descriptor */
         final Map<String, String> resignedAccessors = new java.util.HashMap<>();
         /** getters re-signed to a wider field type whose value is always their old type ({@link #FIELD_VALUES}): "owner.name+oldDesc" to the class to cast back to */
@@ -251,6 +253,7 @@ final class Mixin1201 {
         }
         st.dropped.add(node.name + " (" + why + ")");
         st.droppedClasses.add(node.name);
+        DroppedAccessors1201.remember(node, targets, st.droppedAccessors);
         stripMixinMarker(node);
         return true;
     }
@@ -1111,6 +1114,7 @@ final class Mixin1201 {
                 }
                 else st.dropped.add(node.name + " (target " + missing + (unmet != null ? ", a layer stand-in that does not declare the mixin's " + unmet : "") + ")");
                 st.droppedClasses.add(node.name);
+                DroppedAccessors1201.remember(node, targets, st.droppedAccessors);
                 stripMixinMarker(node);
                 return 0;
             }

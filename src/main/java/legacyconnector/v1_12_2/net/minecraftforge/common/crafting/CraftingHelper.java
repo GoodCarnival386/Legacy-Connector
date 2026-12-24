@@ -22,12 +22,16 @@ public class CraftingHelper {
 
     public static Ingredient getIngredient(Object obj) {
         if (obj instanceof Ingredient i) return i;
-        if (obj instanceof ItemStack s) return s.isEmpty() ? Ingredient.EMPTY : Ingredient.fromStacks(s);
+        if (obj instanceof ItemStack given) {
+            ItemStack s = org.kylebeep.legacyconnector.v1_10_2.bridge.ZeroSizeStacks1102.ingredient(given);
+            return s.isEmpty() ? Ingredient.EMPTY : Ingredient.fromStacks(s);
+        }
         if (obj instanceof Item item) return Ingredient.fromItem(item);
         if (obj instanceof Block block) return Ingredient.fromBlock(block);
         if (obj instanceof String ore) return new OreIngredient(ore);
         if (obj instanceof List<?> list) {
-            ItemStack[] stacks = list.stream().filter(e -> e instanceof ItemStack).map(e -> (ItemStack) e).toArray(ItemStack[]::new);
+            ItemStack[] stacks = list.stream().filter(e -> e instanceof ItemStack)
+                    .map(e -> org.kylebeep.legacyconnector.v1_10_2.bridge.ZeroSizeStacks1102.ingredient((ItemStack) e)).toArray(ItemStack[]::new);
             return Ingredient.fromStacks(stacks);
         }
         return Ingredient.EMPTY;

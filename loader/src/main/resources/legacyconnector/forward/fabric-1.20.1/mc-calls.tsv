@@ -141,3 +141,13 @@ net/fabricmc/fabric/mixin/object/builder/AbstractBlockSettingsAccessor	getPiston
 net/fabricmc/fabric/mixin/object/builder/AbstractBlockAccessor	getSettings	()Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;	=	getProperties	()Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;
 net/fabricmc/fabric/impl/transfer/fluid/FluidVariantImpl	<init>	(Lnet/minecraft/world/level/material/Fluid;Lnet/minecraft/nbt/CompoundTag;)V	=args	0,org/kylebeep/legacyconnector/fabric/v1_20_1/FabricTransfer.patch@1	(Lnet/minecraft/world/level/material/Fluid;Lnet/minecraft/core/component/DataComponentPatch;)V
 net/fabricmc/fabric/impl/transfer/fluid/FluidVariantImpl	toNbt	()Lnet/minecraft/nbt/CompoundTag;	FabricTransfer	toNbt	(Lnet/fabricmc/fabric/api/transfer/v1/storage/TransferVariant;)Lnet/minecraft/nbt/CompoundTag;
+# loot api v1: the methods of the interfaces every pool and table had
+net/minecraft/world/level/storage/loot/LootPool	asVanilla	()Lnet/minecraft/world/level/storage/loot/LootPool;	FabricLoot	asVanilla	-
+net/minecraft/world/level/storage/loot/LootPool	getEntries	()Ljava/util/List;	FabricLoot	getEntries	-
+net/minecraft/world/level/storage/loot/LootPool	getConditions	()Ljava/util/List;	FabricLoot	getConditions	-
+net/minecraft/world/level/storage/loot/LootPool	getFunctions	()Ljava/util/List;	FabricLoot	getFunctions	-
+net/minecraft/world/level/storage/loot/LootPool	getRolls	()Lnet/minecraft/world/level/storage/loot/providers/number/NumberProvider;	FabricLoot	getRolls	-
+net/minecraft/world/level/storage/loot/LootTable	asVanilla	()Lnet/minecraft/world/level/storage/loot/LootTable;	FabricLoot	asVanilla	-
+net/minecraft/world/level/storage/loot/LootTable	getPools	()Ljava/util/List;	FabricLoot	getPools	-
+net/minecraft/world/level/storage/loot/LootTable	getFunctions	()Ljava/util/List;	FabricLoot	getFunctions	-
+net/minecraft/world/level/storage/loot/LootTable	getType	()Lnet/minecraft/world/level/storage/loot/parameters/LootContextParamSet;	FabricLoot	getType	-

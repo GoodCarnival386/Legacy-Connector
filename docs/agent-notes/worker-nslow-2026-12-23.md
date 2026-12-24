@@ -33,4 +33,28 @@ TF2's `natural` flag: a mercenary despawns only when it is natural, and the mod 
 order (SpecialSpawn, onInitialSpawn, data handed on in the pack) gives the same, so that is the mod's own rule and not the layer's. The layer's packs were 1 to 3 (the spawn
 entry) where 1.12.2 made 1 to 4 tries, so a larger share of the mercenaries was a first one: with every try a success 50% instead of 40%. Fixed for all hosted mobs (`core/SpawnPacks`).
 
-`perf.weakStackViews1122`: to try it, set the default to true on a test branch and run the 1.12.2 suites and `slow659-tf2`; "item stack views" should then stop growing.
+`perf.weakStackViews1122` is gone since the third round: the views are fields of their stacks.
+
+## Third round: TF2 Stuff by reading (branch nslow3)
+
+Nothing was measured. Server: its searches are many (each mercenary asks for living entities within 20 to 60 blocks about every 6 ticks without a target,
+every hostile mob gets two more target tasks) but of the same order in 1.12.2. Ours also looked up every item and block entity in the box for classes with no instance; now it
+does not. By estimate that was a fraction of a millisecond per tick and does NOT explain 75 to 223 ms. No static collection of TF2 grows in play, it loads no chunks; the only
+thing our layer kept longer was the item stack view (now a field of its stack). The falling blocks of the four runs keep their number over
+1200 ticks, twice what one lives when ticked, so they stand in chunks that do not tick; `ServerLoadLog` now prints that number ("39 still").
+
+Then the tester's spark profile came (nightly 718, render thread, 120 s, 68 entities of which 52 slimes). It measures three causes:
+- `LiveStacks1122` 29% of the render thread: TF2's HUD handler asks for the held stack for every HUD element, its render layers and client tick for every
+  slot of every mercenary; each read took a lock shared with the server thread, compared the tag, and every tick threw all stacks away and made them anew. Rewritten.
+- Full collections: 2444 MB for the game, 2.2 GB in use, one of 1.4 s about every 19 s (7.6% of the time). The server's median tick is 8.5 ms: it falls behind
+  through these, not through tick cost. `HeapWatch` names the case now. That is also the best explanation of 75 to 223 ms, but that session has no memory data.
+- Fisk's beams about 26%: another worker's topic (#151).
+How much of the lock was waiting for the server thread is not known: the sampler puts waiting and work on the same line.
+
+Also found by reading: with Sodium, Embeddium or Entity Culling (the tester has two of them) every 1.12.2 mob in range was drawn, also behind the player.
+`WorldLastDepth` (new on 2026-12-23, perhaps not in the tester's build) cost four depth copies a frame with any `RenderWorldLastEvent` handler.
+
+For GitHub: `entityview1122-behind` (new: 40 mobs behind the player with Sodium, `E: 0/4x`), `portalmod1165-view-sodium` and `botania1144-world-last` (the depth code moved), the
+`slow659-*` four again (types now say how many stand still). Only a player sees: a beam behind translucent blocks in 1.7.10/1.12.2 (its first frame after a pause is drawn against the real depth),
+SRParasites' large mobs at the edge of the screen with Sodium (#110).
+Also only seen by a player: a gun's ammo display on the right side (Techguns), a drawn bow, an item's own inventory GUI (backpack) that keeps what is put in, armour and hand items of mobs.

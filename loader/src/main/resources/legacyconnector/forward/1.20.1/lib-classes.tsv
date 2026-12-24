@@ -1013,3 +1013,6 @@ io/redspace/ironsspellbooks/player/KeyState	org/kylebeep/legacyconnector/v1_20_1
 io/redspace/ironsspellbooks/spells/eldritch/AbstractEldritchSpell	org/kylebeep/legacyconnector/v1_20_1/compat/ironsspells/AbstractEldritchSpell
 io/redspace/ironsspellbooks/capabilities/magic/CastTargetingData	io/redspace/ironsspellbooks/capabilities/magic/TargetEntityCastData
 io/redspace/ironsspellbooks/network/ClientboundSyncMana	io/redspace/ironsspellbooks/network/SyncManaPacket
+# MavAPI 1.0 had its API below fabric/, 1.3.0 for 1.21.1 has not
+fabric/io/github/akashiikun/mavapi/v1/api/ModdedAxolotlVariant	io/github/akashiikun/mavapi/v1/api/ModdedAxolotlVariant
+fabric/io/github/akashiikun/mavapi/v1/api/ModdedAxolotlVariant$Builder	io/github/akashiikun/mavapi/v1/api/ModdedAxolotlVariant$Builder

@@ -426,6 +426,16 @@ public final class ClientGuiB173 implements GuiDrawB173.Sink {
         return sheets;
     }
 
+    /** The biped skins of {@code MobTexturesB173.MOB_SHEETS} in Beta's layout, by their b1.7.3 path. */
+    public static java.util.Map<String, BufferedImage> mobSheets() {
+        var sheets = new java.util.LinkedHashMap<String, BufferedImage>();
+        for (var sheet : org.kylebeep.legacyconnector.vb1_7_3.MobTexturesB173.MOB_SHEETS.entrySet()) {
+            BufferedImage image = vanilla(sheet.getValue());
+            if (image != null) sheets.put(sheet.getKey(), org.kylebeep.legacyconnector.vb1_7_3.MobTexturesB173.upperHalf(image));
+        }
+        return sheets;
+    }
+
     private static BufferedImage vanilla(String location) {
         try (InputStream in = Minecraft.getInstance().getResourceManager().open(ResourceLocation.withDefaultNamespace(location))) {
             return ImageIO.read(in);

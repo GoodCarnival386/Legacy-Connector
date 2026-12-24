@@ -248,7 +248,13 @@ public final class TileViews1122 {
         @Override
         public void readFromNBT(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound compound) {
             super.readFromNBT(compound);
-            if (compound.hasKey("Items", 9)) legacyconnector.v1_12_2.net.minecraft.inventory.ItemStackHelper.loadAllItems(compound, items);
+            ModernStackList1122.load(compound, items);
+            mcc$readName(compound);
+        }
+
+        @Override
+        protected Object mcc$viewed() {
+            return modern;
         }
 
         /** 1.12.2's limit was 64 (the modern default is 99). */

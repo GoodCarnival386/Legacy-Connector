@@ -4,3 +4,5 @@ net/fabricmc/fabric/api/client/model/ModelResourceProvider	org/kylebeep/legacyco
 net/fabricmc/fabric/api/client/model/ModelVariantProvider	org/kylebeep/legacyconnector/fabric/v1_20_1/LegacyModelVariantProvider
 net/fabricmc/fabric/api/client/model/ModelProviderContext	org/kylebeep/legacyconnector/fabric/v1_20_1/LegacyModelProviderContext
 net/fabricmc/fabric/api/client/model/ModelProviderException	org/kylebeep/legacyconnector/fabric/v1_20_1/LegacyModelProviderException
+net/fabricmc/fabric/api/client/screenhandler/v1/ScreenRegistry	org/kylebeep/legacyconnector/fabric/v1_20_1/LegacyScreenRegistry
+net/fabricmc/fabric/api/client/screenhandler/v1/ScreenRegistry$Factory	net/minecraft/client/gui/screens/MenuScreens$ScreenConstructor

@@ -33,7 +33,7 @@ import org.slf4j.LoggerFactory;
 
 /**
  * Enchantment getters of 1.14.4 to 1.20.1 that mods' mixins change and 1.21.1 no longer asks: {@code EnchantmentHelper.getMobLooting},
- * {@code getSweepingDamageRatio} and {@code getSneakingSpeedBonus} ({@code LegacyQueryMethodsMixin} puts them back with the modern game's own answer) and
+ * {@code getSweepingDamageRatio}, {@code getDepthStrider} and {@code getSneakingSpeedBonus} ({@code LegacyQueryMethodsMixin} puts them back with the modern game's own answer) and
  * {@code ProtectionEnchantment.getExplosionKnockbackAfterDampener} (on its stand-in). Each is asked where 1.20.1 asked it, only when a translated mixin
  * hooks it, and what the hooks make of the modern value is used.
  *
@@ -67,6 +67,7 @@ public final class EnchantmentQueries1201 {
         static final boolean LEVEL = LegacyHookTargets.hooked(HELPER, "getEnchantmentLevel", "(" + LEGACY + "Lnet/minecraft/world/entity/LivingEntity;)I");
         static final boolean RANDOM_ITEM = LegacyHookTargets.hooked(HELPER, "getRandomItemWith",
                 "(" + LEGACY + "Lnet/minecraft/world/entity/LivingEntity;Ljava/util/function/Predicate;)Ljava/util/Map$Entry;");
+        static final boolean DEPTH = LegacyHookTargets.hooksAny(HELPER, Set.of("getDepthStrider"));
         static final boolean BLAST = LegacyHookTargets.hooksAny(PROTECTION, Set.of("getExplosionKnockbackAfterDampener"));
     }
 
@@ -106,6 +107,18 @@ public final class EnchantmentQueries1201 {
     /** For the put-back {@code getSneakingSpeedBonus}: with the level the hooks give, as the old getter asked it. */
     public static float plainSneaking(LivingEntity entity) {
         return entity.getAttributes().hasAttribute(Attributes.SNEAKING_SPEED) ? (float) attribute(entity, Attributes.SNEAKING_SPEED, entity.getAttributeValue(Attributes.SNEAKING_SPEED)) - SNEAKING : 0.0F;
+    }
+
+    /** How far water is from slowing the entity (0 to 1); 1.20.1 asked for the Depth Strider level and counted up to 3. */
+    public static double waterMovement(LivingEntity entity, double efficiency) {
+        if (!Hooked.DEPTH) return efficiency;
+        int plain = org.kylebeep.legacyconnector.v1_20_1.migrate.MiddleCompat.getDepthStrider(entity);
+        return waterMovement(efficiency, plain, ask("getDepthStrider", entity, plain).intValue());
+    }
+
+    static double waterMovement(double efficiency, int plain, int hooked) {
+        if (hooked == plain) return efficiency;
+        return Math.max(0.0, Math.min(1.0, efficiency + (Math.min(hooked, 3) - Math.min(plain, 3)) / 3.0));
     }
 
     /** The modern value with the difference between what the getter answers and what it answers without hooks. */

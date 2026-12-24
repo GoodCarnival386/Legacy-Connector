@@ -14,3 +14,5 @@ net/minecraft/world/inventory/RecipeBookMenu	getRecipeBookType	()Lnet/minecraft/
 net/minecraft/world/item/ProjectileWeaponItem	getDefaultProjectileRange	()I	org/kylebeep/legacyconnector/v1_15_2/migrate/AbstractGaps1152.projectileRange	-
 # --- a mod's own resource manager: 1.16 added the list of its packs
 net/minecraft/server/packs/resources/ResourceManager	listPacks	()Ljava/util/stream/Stream;	org/kylebeep/legacyconnector/v1_15_2/migrate/Packs1152.listPacks	-
+# --- 1.15's tree decorators were made with their type
+net/minecraft/world/level/levelgen/feature/treedecorators/TreeDecorator	type	()Lnet/minecraft/world/level/levelgen/feature/treedecorators/TreeDecoratorType;	org/kylebeep/legacyconnector/v1_15_2/migrate/TreeDecorators1152.type	-

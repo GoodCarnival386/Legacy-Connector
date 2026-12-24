@@ -66,4 +66,46 @@ class GameTileNamesTest {
         TileEntityBridge.viewOf(to).readFromNBT(new legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound());
         assertEquals(1, to.getItem(2).getCount());
     }
+
+    private static net.minecraft.world.level.block.entity.FurnaceBlockEntity furnace() {
+        return new net.minecraft.world.level.block.entity.FurnaceBlockEntity(BlockPos.ZERO, Blocks.FURNACE.defaultBlockState());
+    }
+
+    @Test
+    void namesReachTheBlockEntity() {
+        var barrel = barrel();
+        var old = (legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityLockableLoot) TileViews1122.view(null, barrel);
+        old.setCustomName("Ores");
+        assertEquals("Ores", barrel.getCustomName().getString());
+        var older = (legacyconnector.v1_7_10.net.minecraft.inventory.IInventory) TileEntityBridge.viewOf(barrel);
+        assertTrue(older.hasCustomInventoryName());
+        assertEquals("Ores", older.getInventoryName());
+        var tag = new legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound();
+        ((legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntity) older).writeToNBT(tag);
+        var to = barrel();
+        TileEntityBridge.viewOf(to).readFromNBT(tag);
+        assertEquals("Ores", to.getCustomName().getString());
+    }
+
+    @Test
+    void furnaceTimes1122() {
+        var tag = new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound();
+        tag.setTag("Items", new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagList());
+        tag.setShort("BurnTime", (short) 90);
+        tag.setShort("CookTime", (short) 40);
+        tag.setShort("CookTimeTotal", (short) 200);
+        tag.setString("CustomName", "Smelter");
+        var furnace = furnace();
+        furnace.setItem(2, new ItemStack(Items.STICK));
+        var view = TileViews1122.view(null, furnace);
+        view.readFromNBT(tag);
+        var saved = furnace.saveWithoutMetadata(net.minecraft.core.RegistryAccess.EMPTY);
+        assertEquals(90, saved.getShort("BurnTime"));
+        assertEquals(40, saved.getShort("CookTime"));
+        assertEquals(200, saved.getShort("CookTimeTotal"));
+        assertTrue(furnace.getItem(2).isEmpty()); // 1.12.2 loaded into empty slots
+        assertEquals("Smelter", furnace.getCustomName().getString());
+        view.readFromNBT(new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound());
+        assertEquals(90, furnace.saveWithoutMetadata(net.minecraft.core.RegistryAccess.EMPTY).getShort("BurnTime"));
+    }
 }
