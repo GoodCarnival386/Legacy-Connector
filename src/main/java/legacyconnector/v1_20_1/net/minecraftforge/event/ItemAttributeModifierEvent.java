@@ -42,11 +42,20 @@ public class ItemAttributeModifierEvent extends Event {
     }
 
     public boolean addModifier(Attribute attribute, AttributeModifier modifier) {
-        return getModifiableMap().put(attribute, modifier);
+        Multimap<Attribute, AttributeModifier> map = getModifiableMap();
+        return find(map, attribute, modifier) == null && map.put(attribute, modifier);
     }
 
     public boolean removeModifier(Attribute attribute, AttributeModifier modifier) {
-        return getModifiableMap().remove(attribute, modifier);
+        Multimap<Attribute, AttributeModifier> map = getModifiableMap();
+        AttributeModifier there = find(map, attribute, modifier);
+        return there != null && map.remove(attribute, there);
+    }
+
+    /** Up to 1.20.1 two modifiers with the same id were equal, whatever they did; 1.21.1's compare everything. */
+    private static AttributeModifier find(Multimap<Attribute, AttributeModifier> map, Attribute attribute, AttributeModifier modifier) {
+        for (AttributeModifier m : map.get(attribute)) if (m.id().equals(modifier.id())) return m;
+        return null;
     }
 
     public Collection<AttributeModifier> removeAttribute(Attribute attribute) {

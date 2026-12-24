@@ -122,9 +122,23 @@ class AttributeSlots1201Test {
         for (EquipmentSlot slot : AttributeSlots1201.LEGACY_SLOTS) {
             var there = AttributeSlots1201.forSlot(event.getModifiers(), slot).get(Attributes.ARMOR.value());
             assertEquals(1, there.size(), slot.getName());
-            assertEquals(3, there.iterator().next().amount());
+            assertEquals(bonus, there.iterator().next()); // with its own id: equipping two such pieces puts one in the other's place
         }
-        assertEquals(bonus, AttributeSlots1201.forSlot(event.getModifiers(), EquipmentSlot.MAINHAND).get(Attributes.ARMOR.value()).iterator().next());
+        assertEquals(8, event.build().modifiers().size());
+    }
+
+    /** 1.20.1's modifiers were equal by their id alone (read in {@code AttributeModifier.equals}). */
+    @Test
+    void anIdCountsOnceInASlot() {
+        ItemAttributeModifierEvent event = new ItemAttributeModifierEvent(new ItemStack(Items.IRON_SWORD), swordDefaults());
+        withForge(e -> {
+            if (e.getSlotType() != EquipmentSlot.HEAD) return;
+            assertTrue(e.addModifier(Attributes.ARMOR.value(), mod("same", 1)));
+            assertFalse(e.addModifier(Attributes.ARMOR.value(), mod("same", 2)));
+            assertTrue(e.addModifier(Attributes.ARMOR.value(), mod("other", 4)));
+            assertTrue(e.removeModifier(Attributes.ARMOR.value(), mod("other", 9)));
+        }, event);
+        assertEquals(List.of(mod("same", 1)), List.copyOf(AttributeSlots1201.forSlot(event.getModifiers(), EquipmentSlot.HEAD).values()));
     }
 
     /** Fabric API's per-slot callback: what it does to the slot's map is done to the event, the other slots keep theirs. */

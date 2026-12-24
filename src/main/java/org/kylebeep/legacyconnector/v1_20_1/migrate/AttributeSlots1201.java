@@ -107,6 +107,25 @@ public final class AttributeSlots1201 {
         }
     }
 
+    private static boolean besideFailed;
+
+    /** Adds an entry to the event's own list, past the check for its id (the game reads a stack's entries slot by slot and does not mind). */
+    @SuppressWarnings("unchecked")
+    private static void addBeside(ItemAttributeModifierEvent event, ItemAttributeModifiers.Entry entry) {
+        event.removeIf(e -> false); // makes the builder
+        try {
+            var builder = ItemAttributeModifierEvent.class.getDeclaredField("builder");
+            builder.setAccessible(true);
+            Object made = builder.get(event);
+            var entries = made.getClass().getDeclaredField("entries");
+            entries.setAccessible(true);
+            ((List<ItemAttributeModifiers.Entry>) entries.get(made)).add(entry);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            if (!besideFailed) org.slf4j.LoggerFactory.getLogger("LegacyConnector/Attributes").warn("A modifier for more than one slot counts in the first only", e);
+            besideFailed = true;
+        }
+    }
+
     /** Forge's {@code ItemAttributeModifierEvent}, posted for each slot as its {@code ItemStack.getAttributeModifiers(slot)} did. */
     public static void postForge(ItemAttributeModifierEvent event) {
         modify(event, (slot, modifiers) -> {
@@ -162,9 +181,11 @@ public final class AttributeSlots1201 {
             var attribute = BuiltInRegistries.ATTRIBUTE.wrapAsHolder(added.getKey());
             AttributeModifier modifier = added.getValue();
             if (event.addModifier(attribute, modifier, EquipmentSlotGroup.bySlot(slot))) continue;
-            // the event holds an id once per attribute, 1.20.1 had a map per slot: a handler that never looks at the slot adds the same one to each
-            event.addModifier(attribute, new AttributeModifier(modifier.id().withSuffix("/" + slot.getName()), modifier.amount(), modifier.operation()),
-                    EquipmentSlotGroup.bySlot(slot));
+            // the event takes an id once per attribute, 1.20.1 had a map per slot: a handler that never looks at the slot adds the same one to each. With
+            // another id two worn pieces would count twice, where the second took the first one's place
+            if (event.getModifiers().stream().noneMatch(e -> e.slot().test(slot) && e.attribute().equals(attribute) && e.matches(attribute, modifier.id()))) {
+                addBeside(event, new ItemAttributeModifiers.Entry(attribute, modifier, EquipmentSlotGroup.bySlot(slot)));
+            }
         }
     }
 
