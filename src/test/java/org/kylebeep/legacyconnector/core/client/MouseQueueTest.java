@@ -150,4 +150,19 @@ class MouseQueueTest {
         assertEquals(List.of("press"), screen);
         assertSame(null, queue.taken());
     }
+
+    /** The first click opens a mod's screen that empties the queue, as many did so that the click does not reach them. */
+    @Test
+    void whatAModTakesWhileTheScreenHandlesAnEventIsNotHandedOn() {
+        drain();
+        queue.tick(open);
+        assertTrue(queue.arrived(new MouseQueue.Event(1, 2, 0, true, 0, () -> {
+            screen.add("first");
+            drain();
+        })));
+        event(0, false, 0);
+        queue.tick(open);
+        assertEquals(List.of("first"), screen);
+        assertEquals(List.of("release0"), mod);
+    }
 }

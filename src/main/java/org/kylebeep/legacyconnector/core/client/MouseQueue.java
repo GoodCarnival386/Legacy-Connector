@@ -15,6 +15,9 @@ import java.util.List;
  * </ul>
  *
  * <p>Nothing is kept or held back before a mod has asked for the first time.
+ *
+ * <p>Limits: while a mod asks at the start of every tick, the clicks of every screen wait for the tick, a modern mod's too (up to 50 ms). With no screen
+ * open there is nothing in the queue: a mod that takes the game's own clicks with {@code next()} does not get them.
  */
 public final class MouseQueue {
     /** The game's own. Used on the render thread only. */
@@ -129,6 +132,7 @@ public final class MouseQueue {
     /** The screen has everything that waits. */
     public void deliver() {
         for (Event e : List.copyOf(events)) {
+            if (!events.contains(e)) continue; // a mod took it while the screen handled one before it
             e.ticked = true;
             run(e);
         }
