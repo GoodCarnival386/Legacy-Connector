@@ -13,3 +13,4 @@ expect ^zombies 10$ :: server.submit(new (Java.type('java.util.function.Supplier
 wait 200
 shot hbm-gear
 expect ^10 zombies, 50 of 50 pieces kept$ :: server.submit(new (Java.type('java.util.function.Supplier'))({get:function(){var L=server.overworld();var A=Java.type('net.minecraft.world.phys.AABB');var K=Java.type('net.minecraft.world.entity.monster.Zombie');var S=Java.type('net.minecraft.world.entity.EquipmentSlot');var R=Java.type('net.minecraft.core.registries.BuiltInRegistries');var l=L.getEntitiesOfClass(K.class,new A(-40,140,-40,40,170,40));var s=[S.HEAD,S.CHEST,S.LEGS,S.FEET,S.MAINHAND];var k=0;for(var i=0;i<l.size();i++)for(var j=0;j<s.length;j++)if(String(R.ITEM.getKey(l.get(i).getItemBySlot(s[j]).getItem())).indexOf('minecraft:iron_')==0)k++;return l.size()+' zombies, '+k+' of '+5*l.size()+' pieces kept';}})).get()
+logabsent legacy mod\(s\) failed to load
