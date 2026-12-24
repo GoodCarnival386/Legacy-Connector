@@ -19,6 +19,7 @@ public final class ScreenEvents1710 {
     private static boolean screenOpen;
 
     public static void register() {
+        org.kylebeep.legacyconnector.core.client.MouseQueueEvents.register();
         NeoForge.EVENT_BUS.addListener(ScreenEvents1710::onOpening);
         NeoForge.EVENT_BUS.addListener((ScreenEvent.Opening e) -> {
             if (e.getCurrentScreen() == null) legacyconnector.v1_7_10.org.lwjgl.input.Mouse.mcc$resetMotion();
