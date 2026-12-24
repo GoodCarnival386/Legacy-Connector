@@ -79,6 +79,11 @@ public final class CapabilityDispatcher implements INBTSerializable<NBTTagCompou
         }
     }
 
+    /** Whether anything of it is saved. */
+    public boolean mcc$saves() {
+        return writers.length > 0;
+    }
+
     public boolean areCompatible(CapabilityDispatcher other) {
         if (other == null) return writers.length == 0;
         if (writers.length == 0) return other.writers.length == 0;

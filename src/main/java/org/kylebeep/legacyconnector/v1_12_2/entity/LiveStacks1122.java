@@ -167,9 +167,9 @@ public final class LiveStacks1122 {
             tagWrites = t == null ? 0 : t.mcc$writes();
         }
 
-        /** Whether the slot's stack is what the legacy stack was made from. */
+        /** Whether the slot's stack is what the legacy stack was made from. Its capability providers are the legacy stack's too: what they hold is no other's change. */
         boolean untouched(net.minecraft.world.item.ItemStack now) {
-            return now == modern && modernSnapshot != null && net.minecraft.world.item.ItemStack.matches(now, modernSnapshot);
+            return now == modern && modernSnapshot != null && org.kylebeep.legacyconnector.core.LegacyStackData.sameButCaps(now, modernSnapshot);
         }
 
         boolean legacyChanged(boolean exact) {
