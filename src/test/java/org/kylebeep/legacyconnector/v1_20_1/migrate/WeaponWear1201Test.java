@@ -41,6 +41,15 @@ class WeaponWear1201Test {
         assertFalse(WeaponWear1201.superHurtEnemy(Items.STICK, ItemStack.EMPTY, null, null));
     }
 
+    /** Read in the hoe's {@code hurtEnemy} of 1.13.2, 1.14.4 and 1.15.2, and in 1.16.5's {@code DiggerItem}, whose class it became. */
+    @Test
+    void aHoeWoreOneBefore116() {
+        for (String version : new String[]{"1.13.2", "1.14.4", "1.15.2"}) assertEquals(1, WeaponWear1201.wear(Items.IRON_HOE, version), version);
+        for (String version : new String[]{"1.16.5", "1.20.1", "", null}) assertEquals(2, WeaponWear1201.wear(Items.IRON_HOE, version), version);
+        assertEquals(2, WeaponWear1201.wear(Items.IRON_AXE, "1.15.2"));
+        assertEquals(2, WeaponWear1201.wear(Items.IRON_HOE)); // the game's own
+    }
+
     @Test
     void theClassThatDecidesTheWear() {
         assertSame(Blade.class, WeaponWear1201.declaring(Blade.class));

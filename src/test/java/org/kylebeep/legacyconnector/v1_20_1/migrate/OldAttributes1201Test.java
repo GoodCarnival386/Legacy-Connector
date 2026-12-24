@@ -50,7 +50,14 @@ class OldAttributes1201Test {
         assertEquals(1.0D, inherited(IronGolem.class, Attributes.STEP_HEIGHT));
         assertEquals(1.0D, inherited(EnderMan.class, Attributes.STEP_HEIGHT));
         assertEquals(0.0D, inherited(ArmorStand.class, Attributes.STEP_HEIGHT));
-        assertEquals(0.6D, inherited(Zombie.class, Attributes.STEP_HEIGHT), 1e-6);
+        assertEquals(0.6D, inherited(Zombie.class, Attributes.STEP_HEIGHT));
+    }
+
+    @Test
+    void aMobLikeTheOthersSavesNothingOfIt() throws Exception {
+        LivingEntity zombie = of(Zombie.class, living());
+        OldAttributes1201.inherit(zombie, "1.20.1");
+        assertEquals(0, zombie.getAttributes().save().size());
     }
 
     @Test

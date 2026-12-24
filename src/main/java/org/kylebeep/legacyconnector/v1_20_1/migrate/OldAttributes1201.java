@@ -54,7 +54,7 @@ public final class OldAttributes1201 {
         if (entity instanceof Camel) return 1.5D;
         if (entity instanceof AbstractHorse || entity instanceof IronGolem || entity instanceof Turtle || entity instanceof Drowned || entity instanceof EnderMan
                 || entity instanceof Ravager || entity instanceof Axolotl || entity instanceof Frog) return 1.0D;
-        return 0.6F;
+        return 0.6D; // the attribute's own default, to the digit: 0.6F is another number, and each mob would be given and save an instance for it
     }
 
     /** Up to 1.19.2 a mount climbed no higher because a player rode it. */
