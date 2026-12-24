@@ -360,9 +360,6 @@ dependencies {
     // Biomes O' Plenty... also use). A required dependency players install next to Legacy Connector; never bundled.
     implementation("com.github.glitchfiend:TerraBlender-neoforge:${terrablender_version}") { transitive = false }
 
-    // Pehkui (MIT, Modrinth): entity size scaling (legacy Entity.setSize / eyeHeight); optional, ignored without it. Never bundled.
-    compileOnly "maven.modrinth:pehkui:${pehkui_version}"
-
     // Forgified Fabric API 0.116.15+2.3.6+1.21.1 (Apache-2.0), the modules the packages fabric/v1_20_1, fabric/v1_19_2 and fabric/v1_18_2 name: only translated Fabric mods reach them,
     // and those need the API installed. Never bundled; the versions are those of the release's POM.
     for (module in ['fabric-api-base:0.4.42+d1308ded19', 'fabric-networking-api-v1:4.3.1+204211bf19', 'fabric-item-api-v1:11.3.0+b24c12f719',

@@ -518,6 +518,7 @@
     "PlayerSwapEntityMixin",
     "PlayerSwapLivingMixin",
     "LivingEntityServerAiStepInvoker",
+    "LivingEntitySizeAttributesMixin",
     "PlayerSwapMobHurtMixin",
     "PlayerSwapMobRideMixin",
     "PlayerSwapPlayerMixin",
