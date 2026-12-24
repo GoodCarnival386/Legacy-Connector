@@ -76,7 +76,7 @@ public final class CapsSave1201 {
         attachSaved(level, level.getDataStorage());
     }
 
-    static void attachSaved(Object level, net.minecraft.world.level.storage.DimensionDataStorage storage) {
+    static void attachSaved(ServerLevel level, net.minecraft.world.level.storage.DimensionDataStorage storage) {
         // Forge 1.12.2's file has the same name: what it holds is 1.12.2's mods', and is put aside before this one is written over it
         SavedDataFiles.adoptForgeCapabilities(storage, org.kylebeep.legacyconnector.v1_12_2.bridge.WorldCapabilities1122.FILE);
         LevelCaps found = storage.get(new SavedData.Factory<>(() -> new LevelCaps(level, new CompoundTag()), (tag, provider) -> {
@@ -100,10 +100,10 @@ public final class CapsSave1201 {
      * attached a provider for (a mod taken out for a while), stays as it was read; Forge's next save dropped the latter.
      */
     private static final class LevelCaps extends SavedData {
-        private final Object level;
+        private final ServerLevel level;
         private final CompoundTag last;
 
-        LevelCaps(Object level, CompoundTag last) {
+        LevelCaps(ServerLevel level, CompoundTag last) {
             this.level = level;
             this.last = last.copy();
         }

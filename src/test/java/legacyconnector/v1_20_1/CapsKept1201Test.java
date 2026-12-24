@@ -107,7 +107,9 @@ class CapsKept1201Test {
         root.put("data", saved(5, 6));
         NbtIo.writeCompressed(root, dir.resolve("capabilities.dat"));
         var storage = new DimensionDataStorage(dir.toFile(), null, RegistryAccess.EMPTY);
-        CapsSave1201.attachSaved(new Object(), storage);
+        var field = sun.misc.Unsafe.class.getDeclaredField("theUnsafe");
+        field.setAccessible(true);
+        CapsSave1201.attachSaved((net.minecraft.server.level.ServerLevel) ((sun.misc.Unsafe) field.get(null)).allocateInstance(net.minecraft.server.level.ServerLevel.class), storage);
         storage.save();
         net.neoforged.neoforge.common.IOUtilities.waitUntilIOWorkerComplete();
         assertTrue(NbtIo.readCompressed(dir.resolve("capabilities.dat"), NbtAccounter.unlimitedHeap()).contains("DataVersion"), "the new file is written");
