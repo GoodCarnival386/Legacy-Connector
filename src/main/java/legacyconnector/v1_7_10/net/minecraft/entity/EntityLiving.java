@@ -422,8 +422,12 @@ public abstract class EntityLiving extends EntityLivingBase {
     /** 1.7.10's own keys, for a mod's own tag (see {@link EntityLivingBase#writeEntityToNBT}). */
     @Override
     public void writeEntityToNBT(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
-        if (mcc$ownTag(tag)) return;
         super.writeEntityToNBT(tag);
+    }
+
+    @Override
+    void mcc$oldKeys(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
+        super.mcc$oldKeys(tag);
         Mob m = mcc$mob();
         tag.setBoolean("CanPickUpLoot", canPickUpLoot());
         tag.setBoolean("PersistenceRequired", m != null && m.persistenceRequired);
@@ -478,6 +482,7 @@ public abstract class EntityLiving extends EntityLivingBase {
             if (!tag.mcc$modern().contains("leash") && tag.getBoolean("Leashed")) mcc$readLeash(tag);
             return;
         }
+        tag = mcc$present(tag);
         super.readEntityFromNBT(tag);
         setCanPickUpLoot(tag.getBoolean("CanPickUpLoot"));
         if (m != null) m.persistenceRequired = tag.getBoolean("PersistenceRequired");

@@ -98,6 +98,60 @@ class OwnSave1710Test {
         assertNull(third.pig.getCustomName());
     }
 
+    /** Mods read a mob's health, equipment and effects from the tag of writeToNBT where 1.7.10 had them. */
+    @Test
+    void theTagHasTheOldKeysToo() throws Exception {
+        var mob = full();
+        var tag = new NBTTagCompound();
+        mob.writeToNBT(tag);
+        assertEquals(25F, tag.getFloat("HealF"));
+        assertEquals(25, tag.getShort("Health"));
+        assertEquals(5, tag.getTagList("DropChances", 5).tagCount());
+        assertEquals(5, tag.getTagList("Equipment", 10).tagCount());
+        assertSame(Items.iron_sword, ItemStack.loadItemStackFromNBT(tag.getTagList("Equipment", 10).getCompoundTagAt(0)).getItem());
+        assertEquals(1, tag.getTagList("ActiveEffects", 10).tagCount());
+        assertTrue(tag.getTagList("Attributes", 10).tagCount() > 0);
+        assertTrue(tag.hasKey("CustomName", 8), "empty for none");
+        var back = Mob.make();
+        back.readFromNBT(tag);
+        same(back);
+        assertNull(back.pig.getCustomName());
+    }
+
+    /** The old form of a stack has no place for all the present one holds: untouched, the present one is read. */
+    @Test
+    void anOldKeyCountsOnlyWhenAModChangedIt() throws Exception {
+        var mob = full();
+        var rare = net.minecraft.core.component.DataComponents.RARITY;
+        mob.pig.getMainHandItem().set(rare, net.minecraft.world.item.Rarity.EPIC);
+        var tag = new NBTTagCompound();
+        mob.writeToNBT(tag);
+        var loaded = Mob.make();
+        loaded.readFromNBT(tag);
+        assertEquals(net.minecraft.world.item.Rarity.EPIC, loaded.pig.getMainHandItem().get(rare));
+        var own = Mob.make();
+        own.readEntityFromNBT(tag);
+        assertEquals(net.minecraft.world.item.Rarity.EPIC, own.pig.getMainHandItem().get(rare), "read by the mod itself");
+
+        tag.setFloat("HealF", 7);
+        tag.setString("CustomName", "[Guard]");
+        new ItemStack(Items.diamond).writeToNBT(tag.getTagList("Equipment", 10).getCompoundTagAt(0));
+        tag.removeTag("ActiveEffects");
+        var changed = Mob.make();
+        changed.readFromNBT(tag);
+        assertEquals(7F, changed.pig.getHealth());
+        assertEquals("[Guard]", changed.getCustomNameTag());
+        assertSame(net.minecraft.world.item.Items.DIAMOND, changed.pig.getMainHandItem().getItem());
+
+        mob.pig.setHealth(3);
+        mob.writeToNBT(tag);
+        assertEquals(3F, tag.getFloat("HealF"), "the same tag used again");
+        var again = Mob.make();
+        again.readFromNBT(tag);
+        assertEquals(3F, again.pig.getHealth());
+        assertNull(again.pig.getCustomName());
+    }
+
     private static Mob full() throws ReflectiveOperationException {
         var mob = Mob.make();
         mob.pig.getAttribute(Attributes.MAX_HEALTH).setBaseValue(30);

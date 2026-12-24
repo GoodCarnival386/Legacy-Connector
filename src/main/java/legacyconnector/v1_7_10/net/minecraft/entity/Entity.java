@@ -2153,7 +2153,18 @@ public abstract class Entity implements ICommandSender {
     /** Keys both games write with another meaning: the frame's turn is an eighth now and was a quarter. The name is {@code SavedName}'s. */
     private static final java.util.Set<String> MCC$OTHER_MEANING = java.util.Set.of("ItemRotation");
 
+    /** What only this game's living entities wrote, beside the present game's save, for a mod that reads the tag ({@code OldKeys}). */
+    void mcc$addOldKeys(NBTTagCompound tag) {
+    }
+
+    /** The tag without what {@link #mcc$addOldKeys} added and nobody changed; the same one when there is nothing of it. */
+    static NBTTagCompound mcc$present(NBTTagCompound tag) {
+        var out = org.kylebeep.legacyconnector.core.OldKeys.present(tag.mcc$modern());
+        return out == tag.mcc$modern() ? tag : new NBTTagCompound(out);
+    }
+
     public void writeToNBT(NBTTagCompound tag) {
+        org.kylebeep.legacyconnector.core.OldKeys.forget(tag.mcc$modern());
         org.kylebeep.legacyconnector.core.SavedName.forget(tag.mcc$modern());
         if (mcc$entity == null || mcc$hosted()) { // a host's save already includes the legacy data
             if (mcc$entity == null) {
@@ -2162,6 +2173,7 @@ public abstract class Entity implements ICommandSender {
             }
             mcc$entity.saveWithoutId(tag.mcc$modern());
             org.kylebeep.legacyconnector.core.SavedName.old(tag.mcc$modern(), mcc$entity.registryAccess());
+            mcc$addOldKeys(tag);
             return;
         }
         // one of the game's own: what it saved stays, 1.7.10's other keys come beside it (a view's fields are not what the entity holds)
@@ -2171,9 +2183,11 @@ public abstract class Entity implements ICommandSender {
         mcc$callWrite(tag);
         for (String key : saved.getAllKeys()) if (!MCC$OTHER_MEANING.contains(key)) tag.mcc$modern().put(key, saved.get(key));
         org.kylebeep.legacyconnector.core.SavedName.old(tag.mcc$modern(), mcc$entity.registryAccess());
+        mcc$addOldKeys(tag);
     }
 
-    public void readFromNBT(NBTTagCompound tag) {
+    public void readFromNBT(NBTTagCompound saved) {
+        NBTTagCompound tag = mcc$present(saved);
         if (mcc$entity != null) {
             var present = org.kylebeep.legacyconnector.core.SavedName.present(tag.mcc$modern(), mcc$entity.registryAccess());
             mcc$entity.load(mcc$hosted() ? present : org.kylebeep.legacyconnector.core.OldStackTags.present(mcc$entity, present,

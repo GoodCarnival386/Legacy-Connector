@@ -30,7 +30,7 @@ public final class SpawnerEntities1710 {
 
     /** The entity as the modern spawn data names it: its id and its data. */
     public static CompoundTag entity(EntityType<?> type, CompoundTag properties) {
-        CompoundTag out = properties == null ? new CompoundTag() : properties.copy();
+        CompoundTag out = properties == null ? new CompoundTag() : org.kylebeep.legacyconnector.core.OldKeys.present(properties.copy());
         out.putString("id", EntityType.getKey(kind(type, out)).toString());
         if (!EntityType.getKey(type).getNamespace().equals("minecraft")) return out;
         if (org.kylebeep.legacyconnector.core.SavedName.isOld(out)) {

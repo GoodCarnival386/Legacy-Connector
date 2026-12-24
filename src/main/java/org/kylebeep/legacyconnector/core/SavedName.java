@@ -24,6 +24,11 @@ public final class SavedName {
         tag.putString(PRESENT, json);
     }
 
+    /** The name in {@code tag} is a plain one a mod wrote, not the present game's text. */
+    static void plain(CompoundTag tag) {
+        tag.putString(PRESENT, "");
+    }
+
     /** Before another save into the same tag: the name of the earlier one goes. */
     public static void forget(CompoundTag tag) {
         if (!isOld(tag)) return;
