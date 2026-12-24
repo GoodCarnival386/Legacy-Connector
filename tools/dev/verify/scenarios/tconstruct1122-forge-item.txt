@@ -22,7 +22,7 @@ expect ^cam$ :: (function(){mc.options.setCameraType(Java.type('net.minecraft.cl
 wait 10
 shot tconstruct1122-forge-item-third
 expect ^cam$ :: (function(){mc.options.setCameraType(Java.type('net.minecraft.client.CameraType').FIRST_PERSON);return 'cam';})()
-cmd /summon minecraft:item 0.5 149.2 3.5 {PickupDelay:32767,item:{id:"tconstruct:toolforge",count:1,components:{"minecraft:custom_data":{textureBlock:{id:"minecraft:gold_block",Count:1b,Damage:0s}}}}}
+cmd /summon minecraft:item 0.5 149.2 3.5 {PickupDelay:32767,Item:{id:"tconstruct:toolforge",count:1,components:{"minecraft:custom_data":{textureBlock:{id:"minecraft:gold_block",Count:1b,Damage:0s}}}}}
 wait 20
 shot tconstruct1122-forge-item-ground
 logabsent baking the retextured
