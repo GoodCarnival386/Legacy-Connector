@@ -25,7 +25,10 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V>, IFo
         Registry<V> r = mcc$registryOrNull();
         // a data-driven world generation registry before any world: the number among mods' entries so far (-1 for the game's)
         if (r == null) return org.kylebeep.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192.idBeforeWorld(mcc$key(), mcc$raw(value));
-        return r.getId(mcc$raw(value));
+        int id = r.getId(mcc$raw(value));
+        if (id != -1) return id;
+        V none = org.kylebeep.legacyconnector.v1_20_1.migrate.RoundCompat.defaultEntry(r); // an unknown or null value: the number of the default entry, as Forge 40 and 47
+        return none == null ? -1 : r.getId(none);
     }
 
     public int getID(ResourceLocation key) {
@@ -64,7 +67,7 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V>, IFo
 
     // Forge's ForgeRegistry declares the queries itself: mixins that shadow or inject into them (getValues, getKey, isEmpty) look for them in this class
     public boolean containsKey(ResourceLocation k) {
-        if (mcc$view() != null) return getValue(k) != null;
+        if (mcc$view() != null) return getRaw(k) != null;
         // enchantments: a vanilla or native one (data-driven in 1.21.1, never in the legacy registry) is known when getValue finds it, as on 1.20.1 where
         // they shared one registry; a loot function checking containsKey before getValue rejected every vanilla enchantment
         if (k != null && ((Object) mcc$key()) == org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyEnchantments.KEY) return getValue(k) != null;
@@ -89,8 +92,8 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V>, IFo
         Registry<V> r = mcc$registryOrNull();
         if (r == null || value == null) return false;
         V raw = mcc$raw(value);
-        ResourceLocation id = r.getKey(raw);
-        return id != null && r.containsKey(id) && (mcc$view() == null || mcc$legacy(raw) != null);
+        // getKey answers the default's id for a stranger (items, blocks, fluids, entity types); Forge asked the names it had
+        return r.getResourceKey(raw).isPresent() && (mcc$view() == null || mcc$legacy(raw) != null);
     }
 
     public boolean isEmpty() {
@@ -129,11 +132,11 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V>, IFo
     public V getRaw(ResourceLocation k) {
         if (k == null) return null;
         Registry<V> r = mcc$registryOrNull();
-        if (r instanceof net.minecraft.core.DefaultedRegistry<V> && !r.containsKey(k)) return null;
+        if (r != null && org.kylebeep.legacyconnector.v1_20_1.migrate.RoundCompat.defaultKey(r) != null && !r.containsKey(k)) return null;
         return getValue(k);
     }
 
-    /** Forge 36-47's {@code getRaw(id)}: the entry of a numeric id, null when there is none. */
+    /** Forge 36-47's {@code getRaw(id)}: the entry of a numeric id; for an unknown one the default entry, null in a registry without one. */
     public V getRaw(int id) {
         Registry<V> r = mcc$registryOrNull();
         V v = r == null ? null : mcc$byId(r, id);
@@ -146,17 +149,17 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V>, IFo
      * "none" marker (Forbidden Arcanus' modifiers, read for every item name; the integrated server stopped at start).
      */
     static <V> V mcc$get(Registry<V> r, ResourceLocation k) {
-        if (!(r instanceof net.minecraft.core.DefaultedRegistry<V> d)) return r.get(k);
+        if (org.kylebeep.legacyconnector.v1_20_1.migrate.RoundCompat.defaultKey(r) == null) return r.get(k);
         Optional<V> v = k == null ? Optional.empty() : r.getOptional(k);
-        return v.isPresent() ? v.get() : r.getOptional(d.getDefaultKey()).orElse(null);
+        return v.isPresent() ? v.get() : org.kylebeep.legacyconnector.v1_20_1.migrate.RoundCompat.defaultEntry(r);
     }
 
     /** {@code registry.byId(id)} as {@link #mcc$get}: the entry, else the default entry, else null. */
     static <V> V mcc$byId(Registry<V> r, int id) {
-        if (!(r instanceof net.minecraft.core.DefaultedRegistry<V> d)) return r.byId(id);
+        if (org.kylebeep.legacyconnector.v1_20_1.migrate.RoundCompat.defaultKey(r) == null) return r.byId(id);
         Optional<? extends net.minecraft.core.Holder<V>> h = r.getHolder(id);
         if (h.isPresent() && h.get().isBound()) return h.get().value();
-        return r.getOptional(d.getDefaultKey()).orElse(null);
+        return org.kylebeep.legacyconnector.v1_20_1.migrate.RoundCompat.defaultEntry(r);
     }
 
     public ResourceLocation getKey(V value) {
@@ -166,12 +169,13 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V>, IFo
         if (id == null && value instanceof org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyEnchantment e) return e.wrappedId();
         // a data-driven world generation registry before any world: a mod's entry registered in code so far (the reverse of getValue)
         if (id == null && r == null && value != null) id = org.kylebeep.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192.keyBeforeWorld(mcc$key(), mcc$raw(value));
-        return id;
+        // a value the registry does not know, null included: the default id (ForgeRegistry.getKey of 1.18.2 to 1.20.1), so a mod's save never meets null
+        return id != null ? id : getDefaultKey();
     }
 
     public ResourceLocation getDefaultKey() {
         Registry<V> r = mcc$registryOrNull();
-        return r instanceof net.minecraft.core.DefaultedRegistry<V> d ? d.getDefaultKey() : null;
+        return org.kylebeep.legacyconnector.v1_20_1.migrate.RoundCompat.defaultKey(r);
     }
 
     public Optional<ResourceKey<V>> getResourceKey(V value) {

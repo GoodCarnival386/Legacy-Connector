@@ -81,4 +81,22 @@ public final class PacketCompat1201 {
     private static RegistryFriendlyByteBuf registryView(FriendlyByteBuf buf) {
         return buf instanceof RegistryFriendlyByteBuf r ? r : new RegistryFriendlyByteBuf(buf, MigrateContext.registries());
     }
+
+    /** 1.18.2's {@code ClientboundUpdateMobEffectPacket.getEffectId()}: the effect's number. */
+    public static int effectId(ClientboundUpdateMobEffectPacket packet) {
+        return MiddleCompat.effectGetId(packet.getEffect().value());
+    }
+
+    /** {@code ClientboundUpdateMobEffectPacket.getEffectAmplifier()} up to 1.20.1: a byte. */
+    public static byte effectAmplifier(ClientboundUpdateMobEffectPacket packet) {
+        return (byte) (packet.getEffectAmplifier() & 255);
+    }
+
+    /**
+     * {@code ClientboundUpdateMobEffectPacket.isSuperLongDuration()} up to 1.19.2, which sent at most 32767 ticks and called that value super long; 1.21.1
+     * sends the duration itself, and -1 for an infinite one.
+     */
+    public static boolean superLongDuration(ClientboundUpdateMobEffectPacket packet) {
+        return packet.getEffectDurationTicks() >= 32767 || packet.getEffectDurationTicks() == net.minecraft.world.effect.MobEffectInstance.INFINITE_DURATION;
+    }
 }

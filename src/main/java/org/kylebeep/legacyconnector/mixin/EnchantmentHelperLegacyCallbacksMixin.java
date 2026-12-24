@@ -40,7 +40,7 @@ public abstract class EnchantmentHelperLegacyCallbacksMixin {
     @ModifyReturnValue(method = "getEnchantmentLevel(Lnet/minecraft/core/Holder;Lnet/minecraft/world/entity/LivingEntity;)I", at = @At("RETURN"), require = 0)
     private static int legacyconnector$hookedLevel(int level, Holder<Enchantment> enchantment, LivingEntity entity) {
         if (LegacyMods.hasFamily("1.12.2")) level = EnchantmentGetters1122.level(enchantment, entity, level);
-        return EnchantmentQueries1201.looting(enchantment, entity, level);
+        return EnchantmentQueries1201.looting(enchantment, entity, EnchantmentQueries1201.level(enchantment, entity, level));
     }
 
     @ModifyReturnValue(method = "getFishingTimeReduction", at = @At("RETURN"), require = 0)

@@ -390,8 +390,8 @@ public final class AbstractGaps1201 {
     /** One an interface gives the class. */
     private static Method findMethod(Class<?> type, String name, Class<?>[] params) {
         try {
-            return type.getMethod(name, params);
-        } catch (NoSuchMethodException e) {
+            return org.kylebeep.legacyconnector.util.Declared.publicMethod(type, name, params);
+        } catch (NoSuchMethodException | LinkageError e) {
             return null;
         }
     }

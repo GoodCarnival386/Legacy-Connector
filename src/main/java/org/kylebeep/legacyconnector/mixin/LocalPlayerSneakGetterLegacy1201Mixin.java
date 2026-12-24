@@ -16,7 +16,7 @@ public abstract class LocalPlayerSneakGetterLegacy1201Mixin {
     @WrapOperation(method = "aiStep", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/player/LocalPlayer;getAttributeValue(Lnet/minecraft/core/Holder;)D"), require = 0)
     private double legacyconnector$hookedSneaking(LocalPlayer player, Holder<Attribute> attribute, Operation<Double> original) {
-        double value = original.call(player, attribute);
+        double value = EnchantmentQueries1201.attribute(player, attribute, original.call(player, attribute));
         return attribute == Attributes.SNEAKING_SPEED ? EnchantmentQueries1201.sneaking(player, value) : value;
     }
 }

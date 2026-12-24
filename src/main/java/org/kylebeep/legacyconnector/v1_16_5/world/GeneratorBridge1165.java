@@ -243,10 +243,7 @@ public final class GeneratorBridge1165 {
     }
 
     private static java.lang.invoke.MethodHandle above(Class<?> generatorClass, String name, java.lang.invoke.MethodType type) {
-        Class<?> top = null;
-        for (Class<?> c = generatorClass; c != null && !host(c); c = c.getSuperclass()) {
-            if (org.kylebeep.legacyconnector.util.OwnMethods.resolved(c, name, type) != null) top = c;
-        }
+        Class<?> top = topmost(generatorClass, name, type);
         try {
             if (top == null) {
                 return java.lang.invoke.MethodHandles.publicLookup().findVirtual(net.minecraft.world.level.chunk.ChunkGenerator.class, name, type);
@@ -305,8 +302,29 @@ public final class GeneratorBridge1165 {
             if (FAILED.add("carvers-outside-step")) LOG.warn("A 1.16 mod carves a chunk outside the carver step; 1.21.1's carvers need the generation region, so nothing is carved");
             return;
         }
-        superStep(generator, "applyCarvers", Steps.APPLY_CARVERS, c.region(), seed, c.random() == null ? randomState(generator) : c.random(), biomes, c.structures(),
-                chunk, step);
+        RandomState random = c.random() == null ? randomState(generator) : c.random();
+        // directly above the mod's generator is 1.21.1's abstract method; 1.16's had the carving in it
+        if (!carversAbove(generator.getClass())) carvers(generator, c.region(), seed, random, biomes, c.structures(), chunk, step);
+        else superStep(generator, "applyCarvers", Steps.APPLY_CARVERS, c.region(), seed, random, biomes, c.structures(), chunk, step);
+    }
+
+    /** Whether a class between the topmost one of the mod that carves (see {@link #above}) and ChunkGenerator has a carving step. */
+    static boolean carversAbove(Class<?> generatorClass) {
+        Class<?> top = topmost(generatorClass, "applyCarvers", Steps.APPLY_CARVERS);
+        for (Class<?> c = top == null ? generatorClass : top.getSuperclass(); c != null && c != net.minecraft.world.level.chunk.ChunkGenerator.class; c = c.getSuperclass()) {
+            for (var m : org.kylebeep.legacyconnector.util.OwnMethods.of(c)) {
+                if (m.name().equals("applyCarvers") && m.desc().equals(Steps.APPLY_CARVERS.toMethodDescriptorString())) return !m.isAbstract();
+            }
+        }
+        return false;
+    }
+
+    private static Class<?> topmost(Class<?> generatorClass, String name, java.lang.invoke.MethodType type) {
+        Class<?> top = null;
+        for (Class<?> c = generatorClass; c != null && !host(c); c = c.getSuperclass()) {
+            if (org.kylebeep.legacyconnector.util.OwnMethods.resolved(c, name, type) != null) top = c;
+        }
+        return top;
     }
 
     /** 1.16 {@code generator.applyBiomeDecoration(region, structures)}: the region's centre chunk, as 1.16 decorated. */

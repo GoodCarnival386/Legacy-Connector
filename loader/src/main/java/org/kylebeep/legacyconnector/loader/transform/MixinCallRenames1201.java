@@ -59,6 +59,7 @@ final class MixinCallRenames1201 {
     private static int selectors(ClassNode node, MethodNode m, AnnotationNode a, List<String> targets, HostIndex idx, Mc1201Tables t, List<String> notes) {
         if (a.values == null) return 0;
         int n = 0;
+        String point = InjectionRepair.point(a);
         for (int i = 0; i + 1 < a.values.size(); i += 2) {
             if (!"method".equals(a.values.get(i))) continue;
             Object value = a.values.get(i + 1);
@@ -74,6 +75,12 @@ final class MixinCallRenames1201 {
                 List<String> owners = prefix.isEmpty() ? targets : List.of(prefix.substring(1, prefix.length() - 1));
                 String renamed = null;
                 for (String owner : owners) {
+                    // an S row says where this point of the old method went: MouseHandler.turnPlayer() is handleAccumulatedMovement() to its callers, but
+                    // turns the player in turnPlayer(double)
+                    if (point != null && !TargetRemap.scopedAll(owner, sel.group(2), desc, point, InjectionRepair.pointOrdinal(a)).isEmpty()) {
+                        renamed = null;
+                        break;
+                    }
                     String r = desc == null ? renamedByName(owner, sel.group(2), idx, t) : renamed(owner, sel.group(2), desc, idx, t);
                     if (r == null || renamed != null && !renamed.equals(r)) {
                         renamed = null;

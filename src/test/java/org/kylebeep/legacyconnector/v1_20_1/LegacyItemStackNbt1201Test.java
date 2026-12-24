@@ -212,6 +212,7 @@ class LegacyItemStackNbt1201Test {
     void spawnTagRetainsNullSemanticsWhenNoLegacyRootDataExists() {
         ItemStack plain = new ItemStack(Items.STONE);
         assertNull(ItemStackNbt.getSpawnTag(plain, RegistryAccess.EMPTY));
+        assertNull(ItemStackNbt.getSpawnTag(null, RegistryAccess.EMPTY), "EntityType.spawn(level, null, player, ...): a mob spawned without an item");
 
         ItemStack ordinaryName = new ItemStack(Items.STONE);
         ordinaryName.set(DataComponents.ITEM_NAME, Component.literal("not a legacy custom name"));

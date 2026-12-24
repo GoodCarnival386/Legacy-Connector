@@ -11,6 +11,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.BonemealableBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import org.kylebeep.legacyconnector.v1_18_2.migrate.Random1182;
+import org.kylebeep.legacyconnector.v1_20_1.migrate.BlockCalls1201;
 import org.kylebeep.legacyconnector.v1_20_1.migrate.SuperCalls;
 
 /**
@@ -30,11 +31,11 @@ public final class Ticks1144 {
     // ------------------------------------------------------------------ plain calls
 
     public static void tick(Block block, BlockState state, Level level, BlockPos pos, Random random) {
-        if (level instanceof ServerLevel server) state.tick(server, pos, Random1182.source(random));
+        if (level instanceof ServerLevel server) BlockCalls1201.tick(block, state, server, pos, Random1182.source(random));
     }
 
     public static void randomTick(Block block, BlockState state, Level level, BlockPos pos, Random random) {
-        if (level instanceof ServerLevel server) state.randomTick(server, pos, Random1182.source(random));
+        if (level instanceof ServerLevel server) BlockCalls1201.randomTick(block, state, server, pos, Random1182.source(random));
     }
 
     /** {@code BlockState.tick(world, pos, random)}. */

@@ -29,7 +29,7 @@ final class BlockOverrides1152Pass {
         if ((node.access & Opcodes.ACC_INTERFACE) != 0) return 0;
         boolean declares = false;
         for (MethodNode m : node.methods) {
-            if ((m.access & (Opcodes.ACC_STATIC | Opcodes.ACC_ABSTRACT)) == 0 && m.desc.equals(HOOKS.get(m.name))) declares = true;
+            if ((m.access & (Opcodes.ACC_STATIC | Opcodes.ACC_ABSTRACT)) == 0 && (m.desc.equals(HOOKS.get(m.name)) || m.name.equals("getMaterial") && m.desc.startsWith("(" + STATE + ")L"))) declares = true;
         }
         if (!declares || !h.isSubclassOf(node.name, BLOCK)) return 0;
         int n = 0;

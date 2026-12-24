@@ -31,6 +31,7 @@ public class TileEntityBrewingStand extends TileEntityLockable implements ITicka
     private static final int[] OUTPUT_SLOTS = {0, 1, 2, 4};
     private NonNullList<ItemStack> brewingItemStacks = NonNullList.withSize(5, ItemStack.EMPTY);
     private int brewTime;
+    private boolean[] filledSlots;
     private int fuel;
     private Item ingredientID;
     private String customName;
@@ -123,7 +124,7 @@ public class TileEntityBrewingStand extends TileEntityLockable implements ITicka
             markDirty();
         }
         ItemStack ingredient = brewingItemStacks.get(3);
-        boolean can = BrewingRecipeRegistry.canBrew(brewingItemStacks, ingredient, OUTPUT_SLOTS);
+        boolean can = canBrew();
         if (brewTime > 0) {
             brewTime--;
             if (brewTime == 0 && can) {
@@ -139,7 +140,11 @@ public class TileEntityBrewingStand extends TileEntityLockable implements ITicka
             ingredientID = ingredient.getItem();
             markDirty();
         }
-        // the original then showed the bottles in the state of the game's own brewing stand block, which only the game's stand has
+        if (world != null && !world.isRemote) {
+            boolean[] filled = createFilledSlotsArray();
+            if (!java.util.Arrays.equals(filled, filledSlots)) filledSlots = filled;
+            // the original then showed the bottles in the state of the game's own brewing stand block, which only the game's stand has
+        }
     }
 
     /** Which of the three bottle places hold something: what the block shows. */
@@ -147,6 +152,10 @@ public class TileEntityBrewingStand extends TileEntityLockable implements ITicka
         boolean[] filled = new boolean[3];
         for (int i = 0; i < filled.length; i++) filled[i] = !brewingItemStacks.get(i).isEmpty();
         return filled;
+    }
+
+    private boolean canBrew() {
+        return BrewingRecipeRegistry.canBrew(brewingItemStacks, brewingItemStacks.get(3), OUTPUT_SLOTS);
     }
 
     private void brewPotions() {

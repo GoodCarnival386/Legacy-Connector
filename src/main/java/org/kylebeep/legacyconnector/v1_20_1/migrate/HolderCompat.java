@@ -674,6 +674,18 @@ public final class HolderCompat {
         return registry.get(key);
     }
 
+    /** {@code Registry.get(name)}: as {@link #registryGet}; the root registry of 1.18.2 to 1.20.1 held the enchantments' registry under its name. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static Object registryGet(net.minecraft.core.Registry registry, net.minecraft.resources.ResourceLocation name) {
+        Object own = registry.get(name);
+        return own == null && registry == BuiltInRegistries.REGISTRY && Registries.ENCHANTMENT.location().equals(name) ? enchantmentRegistry() : own;
+    }
+
+    /** {@code Registry.containsKey(name)}: as {@link #registryGet}. */
+    public static boolean registryContainsKey(net.minecraft.core.Registry<?> registry, net.minecraft.resources.ResourceLocation name) {
+        return registry.containsKey(name) || registry == BuiltInRegistries.REGISTRY && Registries.ENCHANTMENT.location().equals(name);
+    }
+
     /** {@code Registry.getOptional(key)}: as {@link #registryGet}. */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static java.util.Optional registryGetOptional(net.minecraft.core.Registry registry, ResourceKey key) {

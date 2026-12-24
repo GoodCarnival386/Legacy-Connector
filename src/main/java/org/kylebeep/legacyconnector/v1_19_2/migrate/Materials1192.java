@@ -117,12 +117,69 @@ public final class Materials1192 {
         return LegacyMaterial1192.STONE;
     }
 
+    /** Materials written to a block or a state afterwards ({@link #setMaterial}, {@link #setStateMaterial}); most games never write one. */
+    private static final Map<Block, LegacyMaterial1192> SET_ON_BLOCK = new ConcurrentHashMap<>();
+    private static final Map<BlockBehaviour.BlockStateBase, LegacyMaterial1192> SET_ON_STATE = new ConcurrentHashMap<>();
+
     public static LegacyMaterial1192 getMaterial(BlockBehaviour.BlockStateBase state) {
-        return material(state.getBlock());
+        if (!SET_ON_STATE.isEmpty()) {
+            LegacyMaterial1192 set = SET_ON_STATE.get(state);
+            if (set != null) return set;
+        }
+        LegacyMaterial1192 m = BY_PROPERTIES.get(state.getBlock().properties());
+        // a state took its material when it was made: a later write to the block does not reach it
+        return m != null ? m : GUESSED.computeIfAbsent(state.getBlock(), Materials1192::classify);
+    }
+
+    /**
+     * A write of 1.19.2's {@code BlockBehaviour.material}. Its readers there ({@code canBeReplaced}, {@code getPistonPushReaction}) ask the state in 1.21.1,
+     * so what the game does with the block follows {@link #setStateMaterial}; mods that read the block's material get the new one.
+     */
+    public static void setMaterial(BlockBehaviour block, LegacyMaterial1192 material) {
+        SET_ON_BLOCK.put((Block) block, java.util.Objects.requireNonNull(material, "material"));
+    }
+
+    /**
+     * A write of 1.19.2's {@code BlockStateBase.material}: what 1.20 moved from the material into the state changes with it (liquid, replaceable, ignited by
+     * lava, solid, push reaction, and the note block sound where the material chose it). Unlike {@link #apply}, both answers of a flag are written, as the
+     * new material replaces the old one. Solid is worked out again from the block's properties whenever tags load, so it is written there as well: for that
+     * one flag, a block whose states got different materials follows the last one after a reload.
+     */
+    public static void setStateMaterial(BlockBehaviour.BlockStateBase state, LegacyMaterial1192 material) {
+        SET_ON_STATE.put(state, java.util.Objects.requireNonNull(material, "material"));
+        var fields = (org.kylebeep.legacyconnector.mixin.BlockStateMaterialAccess1192) state;
+        fields.legacyconnector$setLiquid(material.isLiquid());
+        fields.legacyconnector$setReplaceable(material.isReplaceable());
+        fields.legacyconnector$setIgnitedByLava(material.isFlammable());
+        fields.legacyconnector$setPushReaction(material.getPushReaction());
+        fields.legacyconnector$setLegacySolid(material.isSolid());
+        var solid = (org.kylebeep.legacyconnector.mixin.BlockPropertiesSolidAccess1192) state.getBlock().properties();
+        solid.legacyconnector$setForceSolidOn(material.isSolid());
+        solid.legacyconnector$setForceSolidOff(!material.isSolid());
+        NoteBlockInstrument sound = instrumentAfter(state.instrument(), material);
+        if (sound != state.instrument()) fields.legacyconnector$setInstrument(sound);
+    }
+
+    /**
+     * 1.19.2's {@code NoteBlockInstrument.byState} asked for single blocks and the wool tag first (clay, gold, ice, bone, ...) and for the material after
+     * that: an instrument only those give stays, one of the material's (or the harp, its answer for every other material) follows the new material.
+     */
+    static NoteBlockInstrument instrumentAfter(NoteBlockInstrument now, LegacyMaterial1192 material) {
+        return switch (now) {
+            case HARP, BASEDRUM, SNARE, HAT, BASS -> {
+                NoteBlockInstrument sound = instrument(material);
+                yield sound != null ? sound : NoteBlockInstrument.HARP;
+            }
+            default -> now;
+        };
     }
 
     /** {@code BlockBehaviour.material} (a protected field in 1.19.2). */
     public static LegacyMaterial1192 material(BlockBehaviour block) {
+        if (!SET_ON_BLOCK.isEmpty()) {
+            LegacyMaterial1192 set = SET_ON_BLOCK.get((Block) block);
+            if (set != null) return set;
+        }
         LegacyMaterial1192 m = BY_PROPERTIES.get(block.properties());
         if (m != null) return m;
         Block b = (Block) block;

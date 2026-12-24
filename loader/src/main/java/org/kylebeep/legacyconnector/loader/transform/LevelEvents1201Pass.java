@@ -1,0 +1,126 @@
+package org.kylebeep.legacyconnector.loader.transform;
+
+import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.tree.AbstractInsnNode;
+import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.InsnList;
+import org.objectweb.asm.tree.InsnNode;
+import org.objectweb.asm.tree.MethodInsnNode;
+import org.objectweb.asm.tree.MethodNode;
+import org.objectweb.asm.tree.VarInsnNode;
+
+/**
+ * Level events keep the numbers of the mod's version inside its code (runtime {@code v1_20_1/migrate/LevelEvents1201} lists what changed). Every
+ * {@code levelEvent} call of a level goes through the runtime, which knows 1.21.1's number and data; a mod's own {@code levelEvent} override (a level that
+ * wraps another one) gets the game's event translated back at its head, so what it compares, sends or hands on is what it was written for. A table row
+ * cannot do this: it leaves a call on the mod's own level class alone, and the override behind it would translate what never was translated.
+ */
+final class LevelEvents1201Pass implements Opcodes {
+    private static final String HELPER = "org/kylebeep/legacyconnector/v1_20_1/migrate/LevelEvents1201";
+    private static final String ACCESSOR = "net/minecraft/world/level/LevelAccessor";
+    private static final String PACKET = "net/minecraft/network/protocol/game/ClientboundLevelEventPacket";
+    private static final String RENDERER = "net/minecraft/client/renderer/LevelRenderer";
+    private static final String POS = "Lnet/minecraft/core/BlockPos;";
+    private static final String PLAYER = "Lnet/minecraft/world/entity/player/Player;";
+    private static final String PLAIN = "(I" + POS + "I)V", WITH_PLAYER = "(" + PLAYER + "I" + POS + "I)V";
+
+    private LevelEvents1201Pass() {}
+
+    /**
+     * Rewrites the calls and overrides of {@code node}; answers how many. {@code era}: 0 for 1.20.1, 1 for 1.16.5 to 1.19.2, 2 for
+     * 1.15.2 and older.
+     */
+    static int apply(ClassNode node, Mc1201Hierarchy hierarchy, int era) {
+        int changes = 0;
+        for (MethodNode m : node.methods) {
+            if (m.instructions == null || m.instructions.size() == 0) continue;
+            for (AbstractInsnNode in : m.instructions.toArray()) {
+                if (!(in instanceof MethodInsnNode call)) continue;
+                if (isPacket(call) || isRenderer(call)) {
+                    translated(m, call, era, false);
+                    changes++;
+                    continue;
+                }
+                if (!isLevelEvent(call.name, call.desc) || !isLevel(call.owner, hierarchy)) continue;
+                if (call.getOpcode() == INVOKESPECIAL) {
+                    translated(m, call, era, true);
+                } else {
+                    m.instructions.insertBefore(call, flag(era));
+                    m.instructions.set(call, new MethodInsnNode(INVOKESTATIC, HELPER, "levelEvent", "(L" + ACCESSOR + ";" + call.desc.substring(1).replace(")V", "I)V"), false));
+                    m.maxStack++;
+                }
+                changes++;
+            }
+            if ((m.access & (ACC_STATIC | ACC_ABSTRACT)) == 0 && isLevelEvent(m.name, m.desc) && isLevel(node.name, hierarchy)) {
+                override(m, era);
+                changes++;
+            }
+        }
+        return changes;
+    }
+
+    private static boolean isLevelEvent(String name, String desc) {
+        return name.equals("levelEvent") && (desc.equals(PLAIN) || desc.equals(WITH_PLAYER));
+    }
+
+    private static boolean isLevel(String owner, Mc1201Hierarchy hierarchy) {
+        return owner.equals(ACCESSOR) || hierarchy.isSubclassOf(owner, ACCESSOR);
+    }
+
+    /** A packet the mod sends itself: the client hands its number and data to the level as they are. */
+    private static boolean isPacket(MethodInsnNode call) {
+        return call.owner.equals(PACKET) && call.name.equals("<init>") && call.desc.equals("(I" + POS + "IZ)V");
+    }
+
+    private static boolean isRenderer(MethodInsnNode call) {
+        return call.owner.equals(RENDERER) && call.getOpcode() == INVOKEVIRTUAL && isLevelEvent(call.name, call.desc);
+    }
+
+    /** The number and data become the game's, the call stays. {@code self}: {@code super.levelEvent(...)} of a level; else no level is at hand. */
+    private static void translated(MethodNode m, MethodInsnNode call, int era, boolean self) {
+        int data = m.maxLocals, pos = data + 1, type = data + 2, global = data + 3;
+        boolean packet = isPacket(call);
+        m.maxLocals += packet ? 4 : 3;
+        InsnList l = new InsnList();
+        if (packet) l.add(new VarInsnNode(ISTORE, global));
+        l.add(new VarInsnNode(ISTORE, data));
+        l.add(new VarInsnNode(ASTORE, pos));
+        l.add(new VarInsnNode(ISTORE, type));
+        l.add(self ? new VarInsnNode(ALOAD, 0) : new InsnNode(ACONST_NULL));
+        l.add(new VarInsnNode(ILOAD, type));
+        l.add(new VarInsnNode(ILOAD, data));
+        l.add(flag(era));
+        l.add(new MethodInsnNode(INVOKESTATIC, HELPER, "gameType", "(L" + ACCESSOR + ";III)I", false));
+        l.add(new VarInsnNode(ALOAD, pos));
+        l.add(self ? new VarInsnNode(ALOAD, 0) : new InsnNode(ACONST_NULL));
+        l.add(new VarInsnNode(ILOAD, type));
+        l.add(new VarInsnNode(ILOAD, data));
+        l.add(flag(era));
+        l.add(new MethodInsnNode(INVOKESTATIC, HELPER, "gameData", "(L" + ACCESSOR + ";III)I", false));
+        if (packet) l.add(new VarInsnNode(ILOAD, global));
+        m.instructions.insertBefore(call, l);
+        m.maxStack += 4;
+    }
+
+    /** The head of a mod's override: number and data as the mod's version had them. */
+    private static void override(MethodNode m, int era) {
+        int type = m.desc.equals(PLAIN) ? 1 : 2, data = type + 2;
+        InsnList l = new InsnList();
+        l.add(new VarInsnNode(ALOAD, 0));
+        l.add(new VarInsnNode(ILOAD, type));
+        l.add(new VarInsnNode(ILOAD, data));
+        l.add(flag(era));
+        l.add(new MethodInsnNode(INVOKESTATIC, HELPER, "modData", "(L" + ACCESSOR + ";III)I", false));
+        l.add(new VarInsnNode(ISTORE, data));
+        l.add(new VarInsnNode(ILOAD, type));
+        l.add(flag(era));
+        l.add(new MethodInsnNode(INVOKESTATIC, HELPER, "modType", "(II)I", false));
+        l.add(new VarInsnNode(ISTORE, type));
+        m.instructions.insert(l);
+        m.maxStack = Math.max(m.maxStack, 4);
+    }
+
+    private static InsnNode flag(int value) {
+        return new InsnNode(ICONST_0 + value);
+    }
+}

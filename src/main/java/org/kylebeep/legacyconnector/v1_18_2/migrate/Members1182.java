@@ -239,20 +239,9 @@ public final class Members1182 {
 
     // ------------------------------------------------------------------ entities, blocks, saves, the server's player game mode
 
-    /** 1.18.2's cat types by number (Cat.TYPE_*: 0 tabby to 10 all black); 1.19 made them data entries. */
-    private static final List<ResourceKey<net.minecraft.world.entity.animal.CatVariant>> CAT_TYPES = List.of(
-            net.minecraft.world.entity.animal.CatVariant.TABBY, net.minecraft.world.entity.animal.CatVariant.BLACK,
-            net.minecraft.world.entity.animal.CatVariant.RED, net.minecraft.world.entity.animal.CatVariant.SIAMESE,
-            net.minecraft.world.entity.animal.CatVariant.BRITISH_SHORTHAIR, net.minecraft.world.entity.animal.CatVariant.CALICO,
-            net.minecraft.world.entity.animal.CatVariant.PERSIAN, net.minecraft.world.entity.animal.CatVariant.RAGDOLL,
-            net.minecraft.world.entity.animal.CatVariant.WHITE, net.minecraft.world.entity.animal.CatVariant.JELLIE,
-            net.minecraft.world.entity.animal.CatVariant.ALL_BLACK);
-
     /** {@code cat.setCatType(n)}: as 1.18.2, a number out of range picks one of the first ten types at random. */
     public static void setCatType(net.minecraft.world.entity.animal.Cat cat, int type) {
-        if (type < 0 || type >= CAT_TYPES.size()) type = cat.getRandom().nextInt(10);
-        ResourceKey<net.minecraft.world.entity.animal.CatVariant> key = CAT_TYPES.get(type);
-        cat.level().registryAccess().registryOrThrow(Registries.CAT_VARIANT).getHolder(key).ifPresent(cat::setVariant);
+        ((CatTypes1182.Numbered) cat).setCatType(type);
     }
 
     /** 1.18.2's {@code CaveVines.use(state, level, pos)}: 1.19 added the entity that picked the berries (the game event's source); none was known. */

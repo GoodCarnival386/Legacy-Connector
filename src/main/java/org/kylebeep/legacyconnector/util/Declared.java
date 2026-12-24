@@ -73,6 +73,15 @@ public final class Declared {
         }
     }
 
+    /** {@link Class#getDeclaredField}. */
+    public static Field field(Class<?> owner, String name) throws NoSuchFieldException {
+        try {
+            return owner.getDeclaredField(name);
+        } catch (MixinError e) {
+            throw unloadable(owner, e);
+        }
+    }
+
     /** {@link Class#getDeclaredFields()}. */
     public static Field[] fields(Class<?> owner) {
         return ask(owner, owner::getDeclaredFields);

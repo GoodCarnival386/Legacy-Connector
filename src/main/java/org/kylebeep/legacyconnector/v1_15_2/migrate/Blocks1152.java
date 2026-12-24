@@ -23,9 +23,29 @@ public final class Blocks1152 {
 
     private Blocks1152() {}
 
-    /** 1.15's {@code block.getMaterial(state)} (1.16: the state's material). */
+    // 1.15's methods with a state answered from the fields of the block they were called on (Block.getDestroySpeed, getLightEmission, getMaterial ...
+    // read this.destroySpeed, this.lightEmission, this.material): a mod's ore asks its base ore with its own state. They were virtual, so the block's own
+    // override answers a call through a variable typed as a Minecraft block (find); a super call, from whichever method, gets Block's body (super..., @special rows)
+
+    /** 1.15's {@code block.getMaterial(state)}: the block's material. */
     public static LegacyMaterial1192 getMaterial(Block block, BlockState state) {
-        return Materials1192.getMaterial(state);
+        MethodHandle own = find(block, "getMaterial", LegacyMaterial1192.class, BlockState.class);
+        if (own == null) return superMaterial(block, state);
+        try {
+            return (LegacyMaterial1192) own.invoke(state);
+        } catch (Throwable t) {
+            throw Blocks1152.<RuntimeException>sneaky(t);
+        }
+    }
+
+    public static LegacyMaterial1192 superMaterial(Object block, BlockState state) {
+        return Materials1192.material((Block) block);
+    }
+
+    /** The answer of the block's own override of a question about a state in a level, or null when it has none. */
+    private static Boolean overridden(Block block, String name, BlockState state, BlockGetter level, BlockPos pos) {
+        MethodHandle own = find(block, name, boolean.class, BlockState.class, BlockGetter.class, BlockPos.class);
+        return own == null ? null : ask(own, state, level, pos);
     }
 
     /**
@@ -37,14 +57,25 @@ public final class Blocks1152 {
                 && material != LegacyMaterial1192.SNOW && material != LegacyMaterial1192.TOP_SNOW && material != LegacyMaterial1192.WEB;
     }
 
-    /** {@code block.getDestroySpeed(state, level, pos)} (1.16: the state's). */
+    /** {@code block.getDestroySpeed(state, level, pos)} (1.16: the state's, which holds the block's own answer). */
     public static float getDestroySpeed(Block block, BlockState state, BlockGetter level, BlockPos pos) {
-        return state.getDestroySpeed(level, pos);
+        if (state.getBlock() == block) return state.getDestroySpeed(level, pos);
+        MethodHandle own = find(block, "getDestroySpeed", float.class, BlockState.class, BlockGetter.class, BlockPos.class);
+        if (own == null) return block.defaultDestroyTime();
+        try {
+            return (float) own.invoke(state, level, pos);
+        } catch (Throwable t) {
+            throw Blocks1152.<RuntimeException>sneaky(t);
+        }
     }
 
-    /** {@code block.canOcclude(state)}: the state's (final in 1.15). */
+    public static float superDestroySpeed(Object block, BlockState state, BlockGetter level, BlockPos pos) {
+        return ((Block) block).defaultDestroyTime();
+    }
+
+    /** {@code block.canOcclude(state)}: the state's (final in 1.15: a property of the block). */
     public static boolean canOcclude(Block block, BlockState state) {
-        return state.canOcclude();
+        return (state.getBlock() == block ? state : block.defaultBlockState()).canOcclude();
     }
 
     /** The field {@code block.destroySpeed} (MCP {@code blockHardness}). */
@@ -52,9 +83,23 @@ public final class Blocks1152 {
         return block.defaultDestroyTime();
     }
 
-    /** The field {@code block.lightEmission} (MCP {@code lightValue}). */
+    private record Light(java.util.function.ToIntFunction<BlockState> from, int number) {}
+
+    private static final java.util.Map<Block, Light> LIGHTS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * The field {@code block.lightEmission} (MCP {@code lightValue}), one number for the block; the states' numbers may hold the answers of a mod's
+     * {@code getLightEmission} already ({@link #overrides}). 1.21.1's properties answer per state: what a mod gave is the same for all, and the ones copied
+     * from a furnace or a lamp answer the old field for the lit state and 0 for the other, so it is the largest.
+     */
     public static int blockLight(Block block) {
-        return block.getStateDefinition().any().lightEmission;
+        var from = block.properties().lightEmission;
+        Light known = LIGHTS.get(block);
+        if (known != null && known.from == from) return known.number;
+        int number = 0;
+        for (BlockState state : block.getStateDefinition().getPossibleStates()) number = Math.max(number, from.applyAsInt(state));
+        LIGHTS.put(block, new Light(from, number));
+        return number;
     }
 
     /** The field {@code block.materialColor}. */
@@ -62,22 +107,62 @@ public final class Blocks1152 {
         return block.defaultMapColor();
     }
 
-    // 1.15's own answers, for super calls of the overrides below (1.16 moved them into the block's properties)
+    // 1.15's own answers (1.16 moved them into the block's properties)
 
     public static boolean isRedstoneConductor(Block block, BlockState state, BlockGetter level, BlockPos pos) {
+        Boolean own = overridden(block, "isRedstoneConductor", state, level, pos);
+        return own != null ? own : superRedstoneConductor(block, state, level, pos);
+    }
+
+    public static boolean superRedstoneConductor(Object block, BlockState state, BlockGetter level, BlockPos pos) {
         return Materials1192.getMaterial(state).isSolidBlocking() && state.isCollisionShapeFullBlock(level, pos) && !state.isSignalSource();
     }
 
     public static boolean isSuffocating(Block block, BlockState state, BlockGetter level, BlockPos pos) {
-        return Materials1192.getMaterial(state).blocksMotion() && state.isCollisionShapeFullBlock(level, pos);
+        Boolean own = overridden(block, "isSuffocating", state, level, pos);
+        return own != null ? own : superSuffocating(block, state, level, pos);
+    }
+
+    public static boolean superSuffocating(Object block, BlockState state, BlockGetter level, BlockPos pos) {
+        return Materials1192.material((Block) block).blocksMotion() && state.isCollisionShapeFullBlock(level, pos);
+    }
+
+    /** 1.15.2's body asks the state whether it suffocates, that is the state's own block (1.14.4 had one method, of that name, with {@link #isSuffocating}'s body). */
+    public static boolean isViewBlocking(Block block, BlockState state, BlockGetter level, BlockPos pos) {
+        Boolean own = overridden(block, "isViewBlocking", state, level, pos);
+        return own != null ? own : superViewBlocking(block, state, level, pos);
+    }
+
+    public static boolean superViewBlocking(Object block, BlockState state, BlockGetter level, BlockPos pos) {
+        return isSuffocating(state.getBlock(), state, level, pos);
     }
 
     public static boolean isValidSpawn(Block block, BlockState state, BlockGetter level, BlockPos pos, EntityType<?> type) {
-        return state.isFaceSturdy(level, pos, Direction.UP) && state.lightEmission < 14;
+        MethodHandle own = find(block, "isValidSpawn", boolean.class, BlockState.class, BlockGetter.class, BlockPos.class, EntityType.class);
+        try {
+            return own != null ? (boolean) own.invoke(state, level, pos, type) : superValidSpawn(block, state, level, pos, type);
+        } catch (Throwable t) {
+            throw Blocks1152.<RuntimeException>sneaky(t);
+        }
+    }
+
+    public static boolean superValidSpawn(Object block, BlockState state, BlockGetter level, BlockPos pos, EntityType<?> type) {
+        return state.isFaceSturdy(level, pos, Direction.UP) && blockLight((Block) block) < 14;
     }
 
     public static int getLightEmission(Block block, BlockState state) {
-        return state.lightEmission;
+        if (state.getBlock() == block) return state.lightEmission;
+        MethodHandle own = find(block, "getLightEmission", int.class, BlockState.class);
+        if (own == null) return blockLight(block);
+        try {
+            return (int) own.invoke(state);
+        } catch (Throwable t) {
+            throw Blocks1152.<RuntimeException>sneaky(t);
+        }
+    }
+
+    public static int superLightEmission(Object block, BlockState state) {
+        return blockLight((Block) block);
     }
 
     /** The post hook of 1.15's {@code new LogBlock(topColor, properties)} ({@code RotatedPillarBlock} since 1.16): an upright log shows its top colour on maps. */
@@ -89,7 +174,7 @@ public final class Blocks1152 {
     }
 
     /**
-     * What a 1.15 block answered by overriding a method that 1.16 made a block property: whether it conducts redstone, suffocates, lets mobs spawn, its
+     * What a 1.15 block answered by overriding a method that 1.16 made a block property: its material, whether it conducts redstone, suffocates, lets mobs spawn, its
      * light and its hardness. The loader ({@code BlockOverrides1152Pass}) calls this at the end of the constructors of a class declaring such an override;
      * the block's states then ask the override. Light and hardness are numbers of the state in 1.21.1, read once here (a hardness depending on the
      * position keeps the answer it gives without a world).
@@ -102,6 +187,7 @@ public final class Blocks1152 {
         MethodHandle light = find(block, "getLightEmission", int.class, BlockState.class);
         MethodHandle hardness = find(block, "getDestroySpeed", float.class, BlockState.class, BlockGetter.class, BlockPos.class);
         MethodHandle spawn = find(block, "isValidSpawn", boolean.class, BlockState.class, BlockGetter.class, BlockPos.class, EntityType.class);
+        materials(block, Materials1192::setStateMaterial);
         for (BlockState state : block.getStateDefinition().getPossibleStates()) {
             if (conductor != null) state.isRedstoneConductor = (s, level, pos) -> ask(conductor, s, level, pos);
             if (suffocating != null) {
@@ -126,6 +212,22 @@ public final class Blocks1152 {
                     throw Blocks1152.<RuntimeException>sneaky(t);
                 }
             };
+        }
+    }
+
+    /** 1.15's {@code state.getMaterial()} asked the block's {@code getMaterial(state)}: a state for which an override answers another material takes that one. */
+    static void materials(Block block, java.util.function.BiConsumer<BlockState, LegacyMaterial1192> set) {
+        MethodHandle own = find(block, "getMaterial", LegacyMaterial1192.class, BlockState.class);
+        if (own == null) return;
+        for (BlockState state : block.getStateDefinition().getPossibleStates()) {
+            LegacyMaterial1192 material;
+            try {
+                material = (LegacyMaterial1192) own.invoke(state);
+            } catch (Throwable t) {
+                LOG.debug("1.15.2 block {}: no material of {} yet, kept from its properties", block.getClass().getName(), state, t);
+                continue;
+            }
+            if (material != null && material != Materials1192.getMaterial(state)) set.accept(state, material);
         }
     }
 

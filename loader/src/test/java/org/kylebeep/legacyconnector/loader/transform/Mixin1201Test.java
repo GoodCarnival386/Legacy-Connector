@@ -428,7 +428,12 @@ class Mixin1201Test implements Opcodes {
         use.visitInsn(ARETURN);
         use.visitMaxs(2, 2);
         caller.methods.add(use);
+        MethodNode typed = new MethodNode(ACC_PUBLIC | ACC_STATIC, "typed", "(Lbase/RecipeManagerAccessor;)V", null, null);
+        typed.visitInsn(RETURN);
+        typed.visitMaxs(0, 1);
+        caller.methods.add(typed);
         Mixin1201.Stats st = new Mixin1201.Stats();
+        assertTrue(info.accessorsGone, "the peer's interface held nothing else: it leaves its config");
 
         Forge1201Transformer.peerStandIns(List.of(caller), Set.of("addon/Stove"), Map.of(info.name, info), st);
         Mixin1201.redirectStandIns(List.of(caller), st);
@@ -437,6 +442,7 @@ class Mixin1201Test implements Opcodes {
             assertFalse(in instanceof org.objectweb.asm.tree.TypeInsnNode, "the cast to the peer's stood-in interface goes");
             assertFalse(in instanceof org.objectweb.asm.tree.MethodInsnNode mi && mi.owner.equals("base/RecipeManagerAccessor"), "no call of the removed invoker is left");
         }
+        assertEquals("(Ljava/lang/Object;)V", typed.desc, "the verifier would load the interface Mixin refuses");
         MethodNode bridge = caller.methods.stream().filter(m -> m.name.startsWith("lc$invoker$")).findFirst().orElseThrow();
         boolean helper = false;
         for (var in : bridge.instructions) {
@@ -878,6 +884,39 @@ class Mixin1201Test implements Opcodes {
         assertEquals(List.of("org/kylebeep/legacyconnector/v1_20_1/migrate/Round12Compat.armorModifierUuids()Ljava/util/EnumMap;",
                 "org/kylebeep/legacyconnector/v1_20_1/migrate/Round6Compat.armorDefaultModifiers(Ljava/lang/Object;)Lcom/google/common/collect/Multimap;",
                 "org/kylebeep/legacyconnector/v1_20_1/migrate/Round6Compat.setArmorDefaultModifiers(Ljava/lang/Object;Lcom/google/common/collect/Multimap;)V"), calls);
+    }
+
+    /** The colour setter of 1.20.1's common dust base, which is a layer class now: its caller, holding vanilla's redstone dust, goes to the helper without the cast. */
+    @Test
+    void theDustColourSetterGoesToTheHelper() {
+        String base = "org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyDustParticleOptionsBase";
+        ClassNode n = mixin("m/mixin/DustAccessor", base);
+        n.access = ACC_PUBLIC | ACC_ABSTRACT | ACC_INTERFACE;
+        MethodNode set = new MethodNode(ACC_PUBLIC | ACC_ABSTRACT, "setColor", "(Lorg/joml/Vector3f;)V", null, null);
+        set.visibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/Mutable;"), accessor("color")));
+        n.methods.add(set);
+        ClassNode user = new ClassNode();
+        user.version = V17;
+        user.name = "m/Colors";
+        user.superName = "java/lang/Object";
+        MethodNode use = new MethodNode(ACC_PUBLIC, "use", "(Lnet/minecraft/core/particles/DustParticleOptions;Lorg/joml/Vector3f;)V", null, null);
+        use.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 1));
+        use.instructions.add(new org.objectweb.asm.tree.TypeInsnNode(CHECKCAST, "m/mixin/DustAccessor"));
+        use.instructions.add(new org.objectweb.asm.tree.VarInsnNode(ALOAD, 2));
+        use.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(INVOKEINTERFACE, "m/mixin/DustAccessor", "setColor", "(Lorg/joml/Vector3f;)V", true));
+        use.instructions.add(new org.objectweb.asm.tree.InsnNode(RETURN));
+        user.methods.add(use);
+
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.get(), st);
+        Mixin1201.redirectStandIns(List.of(n, user), st);
+
+        List<String> calls = new ArrayList<>();
+        for (var in : use.instructions) {
+            if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi) calls.add(mi.owner + "." + mi.name + mi.desc);
+            assertFalse(in instanceof org.objectweb.asm.tree.TypeInsnNode, "no cast to the accessor is left");
+        }
+        assertEquals(List.of("org/kylebeep/legacyconnector/v1_20_1/migrate/Round6Compat.setDustColor(Ljava/lang/Object;Lorg/joml/Vector3f;)V"), calls);
     }
 
     /**
@@ -1330,6 +1369,57 @@ class Mixin1201Test implements Opcodes {
     }
 
     /**
+     * A 1.18.2 constructor invoker of a class the layer hosts with its own stand-in (the music disc): no call row, since a plain {@code new} of it names the
+     * stand-in's constructor. The interface used to leave its config with its callers still naming it, which Mixin refuses to load.
+     */
+    @Test
+    void constructorInvokerOfAStandInBuildsTheStandInAtItsCallers() throws Exception {
+        String disc = "org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyRecordItem";
+        String args = "(ILnet/minecraft/sounds/SoundEvent;Lnet/minecraft/world/item/Item$Properties;)";
+        ClassNode n = mixin("m/mixin/DiscAccess", disc);
+        n.access = ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT;
+        MethodNode create = new MethodNode(ACC_PUBLIC | ACC_STATIC, "create", args + "L" + disc + ";", null, null);
+        create.visitInsn(ACONST_NULL);
+        create.visitInsn(ARETURN);
+        create.visitMaxs(1, 3);
+        create.invisibleAnnotations = new ArrayList<>(List.of(invoker("<init>")));
+        n.methods.add(create);
+
+        ClassNode user = new ClassNode();
+        user.version = V17;
+        user.access = ACC_PUBLIC;
+        user.name = "m/Discs";
+        user.superName = "java/lang/Object";
+        MethodNode use = new MethodNode(ACC_PUBLIC | ACC_STATIC, "make", create.desc, null, null);
+        use.visitVarInsn(ILOAD, 0);
+        use.visitVarInsn(ALOAD, 1);
+        use.visitVarInsn(ALOAD, 2);
+        use.visitMethodInsn(INVOKESTATIC, n.name, create.name, create.desc, true);
+        use.visitInsn(ARETURN);
+        use.visitMaxs(3, 3);
+        user.methods.add(use);
+
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.forSource("1.18.2"), st);
+        Mixin1201.redirectStandIns(List.of(n, user), st);
+
+        assertEquals(Set.of(n.name), st.droppedClasses);
+        assertEquals(List.of(), List.copyOf(st.dropped), "nothing is lost");
+        assertEquals(1, calls(use).size());
+        assertTrue(calls(use).get(0).startsWith("m/Discs.lc$ctorInvoker$create("), String.valueOf(calls(use)));
+        MethodNode bridge = user.methods.stream().filter(m -> m.name.startsWith("lc$ctorInvoker$")).findFirst().orElseThrow();
+        assertEquals(List.of(disc + ".<init>" + args + "V"), calls(bridge));
+        new org.objectweb.asm.tree.analysis.Analyzer<>(new org.objectweb.asm.tree.analysis.BasicVerifier()).analyze(user.name, bridge);
+    }
+
+    /** 1.18.2's {@code LightTexture.getBrightness(Level, int)} is a private instance method: its helper takes the texture too, or the call leaves it on the stack. */
+    @Test
+    void theBrightnessHelperTakesTheTextureItWasCalledOn() {
+        Mc1201Tables.Call row = Mc1201Tables.forSource("1.18.2").calls.get("net/minecraft/client/renderer/LightTexture.getBrightness(Lnet/minecraft/world/level/Level;I)F");
+        assertEquals("(Lnet/minecraft/client/renderer/LightTexture;Lnet/minecraft/world/level/Level;I)F", row.helperDesc());
+    }
+
+    /**
      * The same constructor invoker in an interface that also holds an accessor Mixin still applies (BYG's HoeItemAccess: its TILLABLES accessor): the
      * interface stays in its config, so the stood-in static method leaves it (a plain static method there made Mixin reject the whole class, "is
      * invalid"), and its callers go to a bridge of their own class.
@@ -1513,5 +1603,29 @@ class Mixin1201Test implements Opcodes {
         assertTrue(Mixin1201.isMissing("org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyPotionUtils", null));
         // the frost walker stand-in is the class of the entry's enchantment view, so its mixins apply
         assertFalse(Mixin1201.isMissing("org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyFrostWalkerEnchantment", null));
+    }
+
+    /**
+     * A peer's accessor interface with a static member stood in and another static invoker its own translation turns into a direct call: nothing is left for
+     * Mixin, so the interface leaves its config, and the add-on's call of the second invoker has to go to the method too.
+     */
+    @Test
+    void aPeersOtherStaticInvokerIsADirectCallToo() {
+        String item = "net/minecraft/world/item/MapItem", data = "(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;)Lnet/minecraft/world/level/saveddata/maps/MapItemSavedData;";
+        ClassNode n = mixin("base/MapItemAccessor", item);
+        n.access = ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT;
+        for (String[] c : new String[][] {{"callCreateAndStoreSavedData", "(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;IIIZZLnet/minecraft/resources/ResourceKey;)V", "createAndStoreSavedData"}, {"callGetSavedData", data, "getSavedData"}}) {
+            MethodNode m = new MethodNode(ACC_PUBLIC | ACC_STATIC, c[0], c[1], null, null);
+            m.visitInsn(ACONST_NULL);
+            m.visitInsn(ATHROW);
+            AnnotationNode a = new AnnotationNode("Lorg/spongepowered/asm/mixin/gen/Invoker;");
+            a.values = new ArrayList<>(List.of("value", c[2]));
+            m.visibleAnnotations = new ArrayList<>(List.of(a));
+            n.methods.add(m);
+        }
+        var info = org.kylebeep.legacyconnector.loader.shim.ClassInfo.of(n);
+        Forge1201Transformer.peerMixinStandIns(n, info, Mc1201Tables.get(), new Mc1201Hierarchy());
+        assertTrue(info.accessorsGone, "nothing is left on the interface");
+        assertEquals(1, n.methods.get(1).visibleAnnotations.size(), "the peer's class is only read");
     }
 }

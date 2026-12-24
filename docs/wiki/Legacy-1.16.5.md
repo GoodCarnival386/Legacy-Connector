@@ -75,6 +75,12 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
   `EditBox.onFocusedChanged`, the smithing result, the effect list, `startAttack`, `LanguageManager.setSelected`, `TrunkPlacer.setDirtAt`. Two methods are put back and asked again:
   `LocalPlayer.chat` (chat and commands go through it, `ChatLine1165`: a mod's own client command can stop the line) and `BubbleColumnBlock.getDrag` (a column over a mod's
   own block). Tested offline only, not in a game client.
+- **Scala mods built against cats** (QuarryPlus): the Scala language provider's 1.21.1 build carries a cats that Scala 3 compiled. `ScalaThreeCalls1201` rewrites the
+  calls it no longer has: a trait's `$init$` is left out, the `@specialized` copies (`combine$mcI$sp$`) are the general method with boxed numbers, and a method
+  that answers `A with B` is cast back to the type the mod names. QuarryPlus 16.1.15 went from 64 missing methods to 1 in the offline link check; not run in a game.
+- **More moved hooks** (same survey, asked only when a mod hooks them): a container screen, the stonecutter, a trade button and an item in chat draw the item's tooltip through `Screen.renderTooltip(pose, stack, x, y)`
+  again (`ItemTooltip1165`; also 1.18.2 and 1.19.2 mods), and `ChunkGenerator.generateStrongholds` is asked before a level places the vanilla strongholds, so a mod with its own can
+  cancel them (`Strongholds1165`). `Camera.getFluidInCamera`, `renderDirtBackground` and Forge's `canHarvestBlock` follow to their 1.21.1 place. Tested offline only.
 
 ## Stage A1 rows (forward/1.16.5)
 

@@ -9,3 +9,5 @@ forestry/api/apiculture/IBreedingManager	forestry/api/apiculture/IBeeRoot
 forestry/api/arboriculture/ITreeInterface	forestry/api/arboriculture/ITreeRoot
 forestry/api/apiculture/IFlowerProvider	forestry/api/genetics/IFlowerProvider
 forestry/api/genetics/IApiaristTracker	forestry/api/apiculture/IApiaristTracker
+# an older FML had Side in common (a mod built for 1.4.5 names it so, the same mod's 1.4.7 build names relauncher/Side)
+cpw/mods/fml/common/Side	cpw/mods/fml/relauncher/Side

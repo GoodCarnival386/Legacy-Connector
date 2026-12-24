@@ -234,6 +234,8 @@ def scan():
         for line, f in rows(version_dir / "mc-defaults.tsv"):
             if len(f) >= 4 and f[3] != "-":
                 check_helper(f"{version}/mc-defaults.tsv", line, *split_token(f[3], D_PACKAGE))
+            if len(f) >= 7 and f[6] != "-":
+                check_helper(f"{version}/mc-defaults.tsv", line, *split_token(f[6], D_PACKAGE))
         for line, f in rows(version_dir / "forge-call-rewrites.tsv"):
             if len(f) != 2 or f[1].startswith("@"):
                 continue

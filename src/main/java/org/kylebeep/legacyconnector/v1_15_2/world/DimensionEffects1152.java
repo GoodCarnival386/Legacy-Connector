@@ -25,10 +25,16 @@ public final class DimensionEffects1152 extends DimensionSpecialEffects {
     public static DimensionSpecialEffects of(ResourceLocation id) {
         if (id == null || !LegacyDimensionType1152.anyOfMods() || !LegacyDimensionType1152.ofMods().containsKey(id)) return null;
         var level = Minecraft.getInstance().level;
-        LegacyDimension1152 dimension = level != null && level.dimension().location().equals(id) ? LegacyDimension1152.ofMod(level) : null;
-        if (dimension == null) return MADE.get(id);
-        DimensionSpecialEffects known = MADE.get(id);
-        if (known instanceof DimensionEffects1152 e && e.dimension == dimension) return known;
+        DimensionSpecialEffects now = level != null && level.dimension().location().equals(id) ? of(level) : null;
+        return now != null ? now : MADE.get(id);
+    }
+
+    /** The effects of a level of a mod's dimension, or null for any other level. A level under construction asks here: the game has no level yet then. */
+    public static DimensionSpecialEffects of(net.minecraft.client.multiplayer.ClientLevel level) {
+        LegacyDimension1152 dimension = LegacyDimension1152.ofMod(level);
+        if (dimension == null) return null;
+        ResourceLocation id = level.dimension().location();
+        if (MADE.get(id) instanceof DimensionEffects1152 e && e.dimension == dimension) return e;
         try {
             DimensionSpecialEffects made = new DimensionEffects1152(dimension);
             MADE.put(id, made);
@@ -37,6 +43,11 @@ public final class DimensionEffects1152 extends DimensionSpecialEffects {
         } catch (RuntimeException | LinkageError e) {
             return null;
         }
+    }
+
+    /** Whether these are the effects of {@code dimension} itself. */
+    static boolean isOf(DimensionSpecialEffects effects, LegacyDimension1152 dimension) {
+        return effects instanceof DimensionEffects1152 e && e.dimension == dimension;
     }
 
     @Override
