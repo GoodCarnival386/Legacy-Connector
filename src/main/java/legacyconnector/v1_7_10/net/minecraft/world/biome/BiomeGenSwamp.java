@@ -17,4 +17,14 @@ public class BiomeGenSwamp extends BiomeGenBase {
         this.waterColorMultiplier = 14745518;
         this.spawnableMonsterList.add(new SpawnListEntry(legacyconnector.v1_7_10.net.minecraft.entity.monster.EntitySlime.class, 1, 1, 1));
     }
+
+    @Override
+    public int getBiomeGrassColor(int x, int y, int z) {
+        return mcc$swampGrass(x, z);
+    }
+
+    @Override
+    public int getBiomeFoliageColor(int x, int y, int z) {
+        return MCC_SWAMP_FOLIAGE;
+    }
 }

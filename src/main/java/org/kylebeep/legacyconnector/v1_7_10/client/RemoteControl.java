@@ -298,7 +298,7 @@ public final class RemoteControl implements java.util.function.Consumer<Minecraf
                 if (mc.screen != null) {
                     int key = Integer.parseInt(a[0]);
                     mc.screen.keyPressed(key, 0, 0);
-                    mc.screen.keyReleased(key, 0, 0);
+                    if (mc.screen != null) mc.screen.keyReleased(key, 0, 0);   // Escape has closed it
                 }
                 waitTicks = 3;
             }

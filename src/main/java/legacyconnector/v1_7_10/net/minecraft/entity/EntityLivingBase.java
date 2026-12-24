@@ -199,8 +199,24 @@ public abstract class EntityLivingBase extends Entity {
         super(world);
         applyEntityAttributes();
         mcc$applyLegacyMaxHealth();
-        // Not the overridable setHealth: mods mirror health into watcher ids they only add later in their constructor.
-        if (mcc$entity instanceof LivingEntity l) l.setHealth(l.getMaxHealth());
+        // a view of an entity that exists already (a class swap) leaves its health alone
+        if (mcc$entity instanceof LivingEntity && !mcc$existingNativeView()) mcc$startHealth();
+    }
+
+    private static final java.util.Set<String> mcc$startHealthFailed = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /**
+     * The original constructor's {@code setHealth(getMaxHealth())}: the mob's own override runs in it. One that fails there (it would have ended the
+     * original game) does not keep the mob from being made.
+     */
+    private void mcc$startHealth() {
+        try {
+            setHealth(getMaxHealth());
+        } catch (RuntimeException | LinkageError e) {
+            if (mcc$startHealthFailed.add(getClass().getName()))
+                org.slf4j.LoggerFactory.getLogger("LegacyConnector/Entities").warn("setHealth of {} failed in its constructor (reported once)", getClass().getName(), e);
+            if (mcc$entity instanceof org.kylebeep.legacyconnector.v1_7_10.entity.LegacyLivingHost h) h.mcc$superSetHealth(getMaxHealth());
+        }
     }
 
     protected EntityLivingBase(LivingEntity modern) {
@@ -434,7 +450,8 @@ public abstract class EntityLivingBase extends Entity {
 
 
     public void setHealth(float health) {
-        if (mcc$entity != null) mcc$living().setHealth(health);
+        if (mcc$entity instanceof org.kylebeep.legacyconnector.v1_7_10.entity.LegacyLivingHost h) h.mcc$superSetHealth(health);
+        else if (mcc$entity != null) mcc$living().setHealth(health);
     }
 
     /**
@@ -462,7 +479,8 @@ public abstract class EntityLivingBase extends Entity {
     }
 
     public void heal(float amount) {
-        if (mcc$entity != null) mcc$living().heal(amount);
+        if (mcc$entity instanceof org.kylebeep.legacyconnector.v1_7_10.entity.LegacyLivingHost h) h.mcc$superHeal(amount);
+        else if (mcc$entity != null) mcc$living().heal(amount);
     }
 
     public float getAbsorptionAmount() {

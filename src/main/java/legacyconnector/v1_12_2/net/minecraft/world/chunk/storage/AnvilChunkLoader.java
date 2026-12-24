@@ -67,9 +67,20 @@ public class AnvilChunkLoader implements IChunkLoader {
         return c == null ? null : new Object[] {c, new NBTTagCompound()};
     }
 
-    /** Whether the chunk is saved in the world's region files. */
+    /** Whether the chunk was made: the world knows it for its own folder (also chunks not written yet), else the region files say. */
     public boolean chunkExists(World world, int x, int z) {
-        return isChunkGeneratedAt(x, z);
+        return mcc$isFolderOf(world) ? world.isChunkGeneratedAt(x, z) : isChunkGeneratedAt(x, z);
+    }
+
+    private boolean mcc$isFolderOf(World world) {
+        if (world == null || !(world.mcc$liveLevel() instanceof net.minecraft.server.level.ServerLevel level)) return false;
+        try {
+            var root = level.getServer().getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT);
+            File own = net.minecraft.world.level.dimension.DimensionType.getStorageFolder(level.dimension(), root).toFile();
+            return own.getCanonicalFile().equals(chunkSaveLocation.getCanonicalFile());
+        } catch (java.io.IOException | RuntimeException e) {
+            return false;
+        }
     }
 
     @Override

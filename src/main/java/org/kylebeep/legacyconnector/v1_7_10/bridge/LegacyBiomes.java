@@ -310,10 +310,14 @@ public final class LegacyBiomes {
             effects.remove("grass_color");
             effects.remove("foliage_color");
         }
-        int grass = safeColor(() -> b.getBiomeGrassColor(0, 64, 0), 0x91BD59);
-        int foliage = safeColor(() -> b.getBiomeFoliageColor(0, 64, 0), 0x77AB2F);
-        if (grass != 0x91BD59) effects.addProperty("grass_color", grass & 0xFFFFFF);
-        if (foliage != 0x77AB2F) effects.addProperty("foliage_color", foliage & 0xFFFFFF);
+        // only a colour of its own: what the climate gives comes from the game's (or a resource pack's) colour map, which is not loaded yet here
+        double temperature = Math.max(0.0F, Math.min(1.0F, b.temperature)), rainfall = Math.max(0.0F, Math.min(1.0F, b.rainfall));
+        int climateGrass = legacyconnector.v1_7_10.net.minecraft.world.ColorizerGrass.getGrassColor(temperature, rainfall);
+        int climateFoliage = legacyconnector.v1_7_10.net.minecraft.world.ColorizerFoliage.getFoliageColor(temperature, rainfall);
+        int grass = safeColor(() -> b.getBiomeGrassColor(0, 64, 0), climateGrass);
+        int foliage = safeColor(() -> b.getBiomeFoliageColor(0, 64, 0), climateFoliage);
+        if (((grass ^ climateGrass) & 0xFFFFFF) != 0) effects.addProperty("grass_color", grass & 0xFFFFFF);
+        if (((foliage ^ climateFoliage) & 0xFFFFFF) != 0) effects.addProperty("foliage_color", foliage & 0xFFFFFF);
         effects.addProperty("water_color", waterColor(safeColor(b::getWaterColorMultiplier, b.waterColorMultiplier)));
         effects.addProperty("sky_color", safeColor(() -> b.getSkyColorByTemp(b.temperature), 0x78A7FF) & 0xFFFFFF);
         JsonArray steps = json.getAsJsonArray("features");
