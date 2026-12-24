@@ -89,12 +89,7 @@ class LevelEventsHelpersTest implements Opcodes {
         MethodNode m = method("instead", RENDERER, INVOKEVIRTUAL, "levelEvent", PLAIN);
         m.access |= ACC_STATIC;
         m.desc = "(L" + RENDERER + ";I" + POS + "I)V";
-        assertEquals(List.of("gameType", "gameData", "levelEvent"), translated("java/lang/Object", m, 1), "any other method");
-        m = method("instead", RENDERER, INVOKEVIRTUAL, "levelEvent", PLAIN);
-        m.access |= ACC_STATIC;
-        m.desc = "(L" + RENDERER + ";I" + POS + "I)V";
-        m.visibleAnnotations = List.of(new org.objectweb.asm.tree.AnnotationNode("Lorg/spongepowered/asm/mixin/injection/Redirect;"));
-        assertEquals(List.of("modData", "modType", "gameType", "gameData", "levelEvent"), translated("java/lang/Object", m, 1));
+        assertEquals(List.of("gameType", "gameData", "levelEvent"), translated("java/lang/Object", m, 1), "any other method (the handler's head: LevelEventHooks1201Test)");
         for (int type : new int[] {1011, 0x4C430000 + 1011, 0x4C430000 + 1005, 1023})
             assertEquals(type, LevelEvents1201.gameType(null, LevelEvents1201.modType(type, 1), LevelEvents1201.modData(null, type, 0, 1), 1));
     }

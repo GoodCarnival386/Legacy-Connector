@@ -178,6 +178,9 @@ class Blocks1152Test {
         lamp.initCache();
         assertTrue(lamp.isRedstoneConductor(LEVEL, BlockPos.ZERO));
         assertSame(LegacyMaterial1192.GLASS, Blocks1152.getMaterial(new Block(Blocks1152.copy(Blocks.BEACON)), lamp));
+        assertSame(LegacyMaterial1192.STONE, Blocks1152.getMaterial(new Block(Blocks1152.copy(Blocks.END_PORTAL_FRAME)), lamp));
+        assertSame(LegacyMaterial1192.PLANT, Blocks1152.getMaterial(new Block(Blocks1152.copy(Blocks.CHORUS_FLOWER)), lamp));
+        assertSame(LegacyMaterial1192.PLANT, Blocks1152.getMaterial(new Block(Blocks1152.copy(Blocks.CHORUS_PLANT)), lamp));
         Block machine = new Block(Blocks1152.of(LegacyMaterial1192.METAL).sound(net.minecraft.world.level.block.SoundType.GLASS));
         Block copied = new Block(Blocks1152.copy(machine));
         BlockState state = copied.defaultBlockState();
@@ -187,6 +190,17 @@ class Blocks1152Test {
         Block pane = new Block(Blocks1152.copy(new Block(Blocks1152.of(LegacyMaterial1192.GLASS).sound(net.minecraft.world.level.block.SoundType.STONE))));
         pane.defaultBlockState().initCache();
         assertFalse(pane.defaultBlockState().isRedstoneConductor(LEVEL, BlockPos.ZERO));
+    }
+
+    /** The search for an override runs once per class: chunks ask for every block they draw. */
+    @Test
+    void anOverrideIsLookedUpOncePerClass() throws Throwable {
+        var first = Blocks1152.override(Glowing.class, "emissiveRendering", boolean.class, BlockState.class);
+        assertTrue(first != null && first == Blocks1152.override(Glowing.class, "emissiveRendering", boolean.class, BlockState.class));
+        assertSame(null, Blocks1152.override(Block.class, "emissiveRendering", boolean.class, BlockState.class));
+        Block one = new Glowing(Blocks1152.of(LegacyMaterial1192.STONE), Blocks.STONE), two = new Glowing(Blocks1152.of(LegacyMaterial1192.STONE), Blocks.MAGMA_BLOCK);
+        assertTrue((boolean) first.invokeExact(two, two.defaultBlockState()) == Blocks1152.emissiveRendering(two, two.defaultBlockState()));
+        assertTrue((boolean) first.invokeExact(one, one.defaultBlockState()) == Blocks1152.emissiveRendering(one, one.defaultBlockState()));
     }
 
     /** A block with its own answers, and a slab that asks its full block with its own state. */

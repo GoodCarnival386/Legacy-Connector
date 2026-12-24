@@ -258,6 +258,23 @@ class OwnSave1710Test {
         assertSame(Items.iron_sword, back.getEquipmentInSlot(0).getItem());
     }
 
+    /** A mod's mob may write an "Equipment" of its own: the present game's name stays a JSON text and must not gain quotes with every load. */
+    @Test
+    void theNameIsReadAsTheGameThatWroteItMeantIt() throws ReflectiveOperationException {
+        var tag = new NBTTagCompound();
+        tag.setString("CustomName", "\"Guard\"");
+        tag.setInteger("Equipment", 3);
+        tag.setInteger("HurtByTimestamp", 0);
+        var mob = Mob.make();
+        mob.readEntityFromNBT(tag);
+        assertEquals("Guard", mob.getCustomNameTag());
+        tag = new NBTTagCompound();
+        tag.setString("CustomName", "[Guard]");
+        tag.setFloat("HealF", 5);
+        mob.readEntityFromNBT(tag);
+        assertEquals("[Guard]", mob.getCustomNameTag());
+    }
+
     @Test
     void aModsTagHoldsTheOldKeys() throws ReflectiveOperationException {
         var tag = new NBTTagCompound();

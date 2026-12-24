@@ -28,6 +28,16 @@ public class ChatComponentModern extends ChatComponentStyle {
     }
 
     @Override
+    public boolean equals(Object other) {
+        return this == other || other instanceof ChatComponentModern that && modern.equals(that.modern) && super.equals(other);
+    }
+
+    @Override
+    public int hashCode() {
+        return 31 * super.hashCode() + modern.hashCode();
+    }
+
+    @Override
     protected MutableComponent mcc$self() {
         return modern.copy();
     }

@@ -287,7 +287,8 @@ public final class ClientEvents1710 {
     private static void onChat(net.neoforged.neoforge.client.event.ClientChatReceivedEvent e) {
         if (!wants(ClientChatReceivedEvent.class)) return;
         try {
-            var original = legacyconnector.v1_7_10.net.minecraft.util.IChatComponent.mcc$fromModern(e.getMessage());
+            var original = legacyconnector.v1_7_10.net.minecraft.util.IChatComponent.mcc$fromModern(
+                    org.kylebeep.legacyconnector.core.ChatLines.received(e.getBoundChatType(), e.getMessage()));
             var before = original.mcc$toModern();
             var event = new ClientChatReceivedEvent(original);
             if (MinecraftForge.EVENT_BUS.post(event) || event.message == null) {

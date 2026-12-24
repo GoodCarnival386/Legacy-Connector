@@ -64,4 +64,18 @@ public class EntityPotion extends EntityThrowable {
     protected void onImpact(MovingObjectPosition hit) {
         if (!mcc$world().isRemote) setDead();
     }
+
+    @Override
+    public void writeEntityToNBT(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
+        super.writeEntityToNBT(tag);
+        if (potionDamage != null) tag.setTag("Potion", potionDamage.writeToNBT(new legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound()));
+    }
+
+    @Override
+    public void readEntityFromNBT(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
+        super.readEntityFromNBT(tag);
+        if (tag.hasKey("Potion", 10)) potionDamage = ItemStack.loadItemStackFromNBT(tag.getCompoundTag("Potion"));
+        else setPotionDamage(tag.getInteger("potionValue"));
+        if (potionDamage == null) setDead();
+    }
 }

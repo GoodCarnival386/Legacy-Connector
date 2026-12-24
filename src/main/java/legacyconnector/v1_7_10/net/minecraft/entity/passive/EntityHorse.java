@@ -124,7 +124,11 @@ public class EntityHorse extends EntityAnimal implements legacyconnector.v1_7_10
     @Override
     public void writeEntityToNBT(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
         super.writeEntityToNBT(tag);
-        if (mcc$horse() != null) return;
+        if (mcc$keepsOwn(tag)) return;
+        tag.setBoolean("EatingHaystack", isEatingHaystack());
+        tag.setBoolean("HasReproduced", getHasReproduced());
+        tag.setBoolean("Bred", func_110205_ce());
+        tag.setInteger("Temper", getTemper());
         tag.setBoolean("ChestedHorse", isChested());
         tag.setInteger("Type", getHorseType());
         tag.setInteger("Variant", getHorseVariant());
@@ -150,10 +154,14 @@ public class EntityHorse extends EntityAnimal implements legacyconnector.v1_7_10
     @Override
     public void readEntityFromNBT(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
         super.readEntityFromNBT(tag);
-        if (mcc$horse() != null) return;
+        if (mcc$ownTag(tag) && !mcc$hosted()) return;
+        setEatingHaystack(tag.getBoolean("EatingHaystack"));
+        func_110242_l(tag.getBoolean("Bred"));
+        setHasReproduced(tag.getBoolean("HasReproduced"));
         if (tag.hasKey("Type")) setHorseType(tag.getInteger("Type"));
         if (tag.hasKey("Variant")) setHorseVariant(tag.getInteger("Variant"));
         if (tag.hasKey("ChestedHorse")) setChested(tag.getBoolean("ChestedHorse"));
+        if (tag.hasKey("Temper")) setTemper(tag.getInteger("Temper"));
         if (tag.hasKey("Tame")) setHorseTamed(tag.getBoolean("Tame"));
         if (tag.hasKey("OwnerUUID")) func_152120_b(tag.getString("OwnerUUID"));
         // a horse that has the attribute of the first horse saves ("Speed") runs by a quarter of it
@@ -405,26 +413,38 @@ public class EntityHorse extends EntityAnimal implements legacyconnector.v1_7_10
         }
     }
 
-    /** Whether the horse has bred already: modern horses do not track it. */
+    private boolean hasReproduced;
+
+    /** Whether the horse has bred already: modern horses do not track it, it is only kept. */
     public boolean getHasReproduced() {
-        return false;
+        return hasReproduced;
+    }
+
+    public void setHasReproduced(boolean reproduced) {
+        hasReproduced = reproduced;
     }
 
     /** Vanilla's "is breeding" flag (legacy data flag 16): in love, as the modern animal tracks it. */
     public boolean func_110205_ce() {
-        return isInLove();
+        return mcc$horse() != null ? isInLove() : getHorseWatchableObjectIntAsBoolean(16);
+    }
+
+    /** Sets that flag of a mod's horse; a modern one's time in love is its own key. */
+    public void func_110242_l(boolean breeding) {
+        if (mcc$horse() == null) setHorseWatchableBoolean(16, breeding);
     }
 
     /** Whether the horse is eating (lowering its head to the grass). */
     public boolean isEatingHaystack() {
         var h = mcc$horse();
-        return h != null && h.isEating();
+        return h != null ? h.isEating() : getHorseWatchableObjectIntAsBoolean(32);
     }
 
     /** Starts or stops the eating animation (head down to the grass). */
     public void setEatingHaystack(boolean eating) {
         var h = mcc$horse();
         if (h != null) h.setEating(eating);
+        else setHorseWatchableBoolean(32, eating);
     }
 
     /** Rears the horse up on its hind legs or puts it down. */

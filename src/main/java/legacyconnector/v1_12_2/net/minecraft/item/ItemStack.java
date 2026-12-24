@@ -400,6 +400,7 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
 
     /** Minecraft 1.9 to 1.10: replaces the stack's item. */
     public void setItem(Item item) {
+        if (item != this.item) mcc$resetCaps(null); // Forge 1.8.9 to 1.10.2 made new providers for another item
         this.item = item;
         if (mcc$backing != null && item != null) org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.followItem(this, mcc$backing);
         mcc$changed();
@@ -853,6 +854,123 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
     private java.lang.ref.WeakReference<net.minecraft.world.item.ItemStack> mcc$capKey;
     /** Capability data handed over by {@link #copy()} (Forge: copy = serialise + deserialise the capabilities). */
     private NBTTagCompound mcc$capNbt;
+    /** What {@link #mcc$caps} said of {@link #mcc$capKey}'s stack when this one was made from it: still true when that stack is gone. */
+    private Object[] mcc$capKnown;
+
+    static {
+        org.kylebeep.legacyconnector.core.LegacyStackData.keeper(new org.kylebeep.legacyconnector.core.LegacyStackData.Keeper() {
+            @Override
+            public void keep(net.minecraft.world.item.ItemStack stack) {
+                mcc$keepCaps(stack);
+            }
+
+            @Override
+            public void beforeComparing(net.minecraft.world.item.ItemStack a, net.minecraft.world.item.ItemStack b) {
+                if (a == b || a.isEmpty() || b.isEmpty() || a.getItem() != b.getItem()) return;
+                mcc$keepCaps(a);
+                mcc$keepCaps(b);
+                if (a.isComponentsPatchEmpty() && b.isComponentsPatchEmpty()) return;
+                var type = org.kylebeep.legacyconnector.core.LegacyStackData.capsType();
+                if (type == null) return;
+                boolean has = a.has(type);
+                if (has == b.has(type)) return;
+                // Forge made the providers with the stack: one nobody asked for holds what a new one holds
+                var other = has ? b : a;
+                var view = org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.fromModern(other);
+                if (!view.mcc$mayKeepCaps()) return;
+                view.mcc$capabilities();
+                mcc$keepCaps(other);
+            }
+        });
+    }
+
+    /** Brings the component of a modern stack up to date with its live provider. One nobody asked for its capabilities has nothing newer. */
+    private static void mcc$keepCaps(net.minecraft.world.item.ItemStack modern) {
+        Object[] known = modern.isEmpty() ? null : mcc$caps(modern);
+        if (known == null) return;
+        var type = org.kylebeep.legacyconnector.core.LegacyStackData.capsType();
+        if (type == null) return;
+        try {
+            var data = mcc$write(known[1]);
+            if (data == null) {
+                if (modern.has(type)) modern.remove(type);
+            } else if (!data.mcc$modern().equals(modern.get(type))) {
+                modern.set(type, data.mcc$modern().copy());
+            }
+        } catch (RuntimeException | LinkageError e) {
+            mcc$capsFailed(modern.getItem(), e); // what was saved before stays
+        }
+    }
+
+    /** What a provider saves (Forge's {@code ForgeCaps}), null when nothing. */
+    private static NBTTagCompound mcc$write(Object provider) {
+        if (!(provider instanceof legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.CapabilityDispatcher d) || !d.mcc$saves()) return null;
+        NBTTagCompound data = d.serializeNBT();
+        return data == null || data.getKeySet().isEmpty() ? null : data;
+    }
+
+    private static int mcc$capFailures;
+
+    private static void mcc$capsFailed(Object item, Throwable e) {
+        if (mcc$capFailures++ < 5) org.slf4j.LoggerFactory.getLogger("LegacyConnector/Stacks").warn("The capability data of a stack of {} could not be handled", item, e);
+    }
+
+    /** {@link Item#mcc$capKinds}: this many failures and more in a row count as {@link #CAPS_NONE}. */
+    private static final int CAPS_FAILED = 3, CAPS_NONE = 100, CAPS_SAVED = 101;
+
+    private int mcc$capKind() {
+        return item.getHasSubtypes() ? itemDamage : 0;
+    }
+
+    /** Remembers whether stacks like this one have something to save, so the others are not all asked. */
+    private void mcc$learnCaps(boolean saves) {
+        if (saves) item.mcc$capKinds.put(mcc$capKind(), CAPS_SAVED);
+        else item.mcc$capKinds.merge(mcc$capKind(), CAPS_NONE, (was, now) -> was == CAPS_SAVED ? was : now);
+    }
+
+    /** Whether the capabilities of this stack can hold data that is saved, compared and copied. */
+    private boolean mcc$mayKeepCaps() {
+        if (item == null) return false;
+        if (mcc$capabilitiesMade && mcc$capabilities != null)
+            return mcc$capabilities instanceof legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.CapabilityDispatcher d && d.mcc$saves();
+        int kind = item.mcc$capKinds.getOrDefault(mcc$capKind(), 0);
+        return kind == CAPS_SAVED || kind < CAPS_FAILED || mcc$storedCaps() != null;
+    }
+
+    /** The modern stack this one stands for, or null. */
+    private net.minecraft.world.item.ItemStack mcc$capStack() {
+        if (mcc$backing != null && !mcc$backing.isEmpty()) return mcc$backing;
+        var key = mcc$capKey == null ? null : mcc$capKey.get();
+        return key == null || key.isEmpty() ? null : key;
+    }
+
+    /** The data a new provider of this stack starts with: the modern stack's, else what the stack was made with. Not to be changed. */
+    private NBTTagCompound mcc$storedCaps() {
+        var type = org.kylebeep.legacyconnector.core.LegacyStackData.capsType();
+        var key = type == null ? null : mcc$capStack();
+        var data = key == null ? null : key.get(type);
+        if (data != null) return new NBTTagCompound(data);
+        return mcc$capNbt == null || mcc$capNbt.getKeySet().isEmpty() ? null : mcc$capNbt;
+    }
+
+    /** Forgets the providers and their data: the stack starts again with {@code data} (its own from here on, or null). */
+    private void mcc$resetCaps(NBTTagCompound data) {
+        mcc$capabilitiesMade = false;
+        mcc$capabilities = null;
+        mcc$capMaker = null;
+        mcc$capKnown = null;
+        mcc$capNbt = data;
+        if (mcc$backing == null) {
+            mcc$capKey = null;
+            return;
+        }
+        if (mcc$backing.isEmpty()) return;
+        mcc$caps(mcc$backing, null);
+        var type = org.kylebeep.legacyconnector.core.LegacyStackData.capsType();
+        if (type == null) return;
+        if (data == null || data.getKeySet().isEmpty()) mcc$backing.remove(type);
+        else mcc$backing.set(type, data.mcc$modern().copy());
+    }
 
     /** Makes the capabilities this stack already made the ones every legacy view of {@code modern} answers with (Forge: one ItemStack object). */
     public void mcc$shareCaps(net.minecraft.world.item.ItemStack modern) {
@@ -870,7 +988,12 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
     }
 
     public void mcc$capKey(net.minecraft.world.item.ItemStack modern) {
-        this.mcc$capKey = modern == null || modern.isEmpty() ? null : new java.lang.ref.WeakReference<>(modern);
+        boolean none = modern == null || modern.isEmpty();
+        this.mcc$capKey = none ? null : new java.lang.ref.WeakReference<>(modern);
+        this.mcc$capKnown = none ? null : mcc$caps(modern);
+        var type = none ? null : org.kylebeep.legacyconnector.core.LegacyStackData.capsType();
+        var data = type == null ? null : modern.get(type);
+        if (data != null) this.mcc$capNbt = new NBTTagCompound(data); // the component's own, only read
     }
 
     /** The legacy stack {@link #mcc$capabilities} was made for, when that is another one. */
@@ -906,6 +1029,7 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
             if (key != null) {
                 Object[] known = mcc$caps(key);
                 if (known != null) {
+                    mcc$capKnown = known;
                     if (known[0] == item) {
                         mcc$capabilities = (legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.ICapabilityProvider) known[1];
                         mcc$capMaker = (java.lang.ref.WeakReference<ItemStack>) known[2];
@@ -914,9 +1038,14 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
                     return mcc$capabilities;
                 }
             }
+            if (key == null && mcc$capKnown != null && mcc$capKnown[0] == item) {
+                mcc$capMaker = (java.lang.ref.WeakReference<ItemStack>) mcc$capKnown[2];
+                return mcc$capabilities = (legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.ICapabilityProvider) mcc$capKnown[1];
+            }
             try {
                 NBTTagCompound tag = getTagCompound();
-                NBTTagCompound capNbt = mcc$capNbt != null ? mcc$capNbt : tag != null && tag.hasKey("ForgeCaps", 10) ? tag.getCompoundTag("ForgeCaps") : null;
+                NBTTagCompound stored = mcc$storedCaps();
+                NBTTagCompound capNbt = stored != null ? (NBTTagCompound) stored.copy() : tag != null && tag.hasKey("ForgeCaps", 10) ? tag.getCompoundTag("ForgeCaps") : null;
                 var provider = item.initCapabilities(this, capNbt);
                 // vanilla's buckets and the generated buckets had Forge's FluidBucketWrapper
                 if (provider == null) provider = legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidUtil.bucketCapabilities(this);
@@ -930,36 +1059,48 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
                 if (!attached.isEmpty() || provider instanceof legacyconnector.v1_12_2.net.minecraftforge.common.util.INBTSerializable<?>) {
                     var d = new legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.CapabilityDispatcher(attached, provider);
                     if (capNbt != null) {
-                        try {
-                            d.deserializeNBT(capNbt);
-                        } catch (RuntimeException | LinkageError e) {
-                            // the capabilities keep their defaults
-                        }
+                        Throwable failed = d.mcc$load(capNbt);
+                        if (failed != null) mcc$capsFailed(item.getRegistryName(), failed);
                     }
                     provider = d;
                 }
                 mcc$capabilities = provider;
+                mcc$learnCaps(provider instanceof legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.CapabilityDispatcher d && d.mcc$saves());
                 if (provider != null) {
                     mcc$capMaker = new java.lang.ref.WeakReference<>(this);
                     if (key != null) mcc$caps(key, new Object[] {item, provider, mcc$capMaker});
                 }
             } catch (RuntimeException | LinkageError e) {
                 mcc$capabilities = null;
+                item.mcc$capKinds.merge(mcc$capKind(), 1, (was, one) -> was >= CAPS_NONE ? was : was + one);
+                mcc$capsFailed(item.getRegistryName(), e);
             }
         }
         return mcc$capabilities;
     }
 
-    /** The capability data of this stack as Forge saved it ({@code ForgeCaps}), null when none is serializable. */
-    private NBTTagCompound mcc$capsToNbt() {
-        var p = mcc$capabilitiesMade ? mcc$capabilities : null;
-        if (!(p instanceof legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.CapabilityDispatcher d)) return null;
-        try {
-            NBTTagCompound c = d.serializeNBT();
-            return c != null && !c.getKeySet().isEmpty() ? c : null;
-        } catch (RuntimeException | LinkageError e) {
-            return null;
+    /**
+     * The capability data of this stack as Forge saved it ({@code ForgeCaps}), null when there is none: what its providers hold, or, while nobody asked for
+     * them, the data the stack came with. Forge also wrote what new providers hold; without that they start the same way.
+     */
+    public NBTTagCompound mcc$capsToNbt() {
+        if (item == null) return null;
+        Object p = mcc$capabilitiesMade ? mcc$capabilities : null;
+        if (p == null) {
+            var key = mcc$capStack();
+            Object[] known = key == null ? mcc$capKnown : mcc$caps(key);
+            if (known != null && known[0] == item) p = known[1];
         }
+        if (p != null) {
+            try {
+                NBTTagCompound c = mcc$write(p);
+                return c == null ? null : (NBTTagCompound) c.copy();
+            } catch (RuntimeException | LinkageError e) {
+                mcc$capsFailed(item.getRegistryName(), e);
+            }
+        }
+        NBTTagCompound stored = mcc$storedCaps();
+        return stored == null ? null : (NBTTagCompound) stored.copy();
     }
 
     /** The display name as a translation key (display.LocName), translated where it is shown. */
@@ -1008,8 +1149,7 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
         // may itself copy the stack (for example to inspect a fluid capability).
         ItemStack copy = new ItemStack(item, stackSize, mcc$rawDamage());
         if (stackTagCompound != null) copy.stackTagCompound = (NBTTagCompound) stackTagCompound.copy();
-        NBTTagCompound caps = mcc$capsToNbt();
-        if (caps != null) copy.mcc$capNbt = (NBTTagCompound) caps.copy();
+        copy.mcc$capNbt = mcc$capsToNbt();
         copy.mcc$deepslate = mcc$deepslate;
         copy.mcc$shownAsOre = mcc$shownAsOre;
         copy.mcc$modernExtra = mcc$backing != null && !mcc$backing.isEmpty()
@@ -1041,7 +1181,16 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
         if (a.isEmpty() && b.isEmpty()) return true;
         if (a.isEmpty() || b.isEmpty()) return false;
         if (!mcc$sameVariant(a, b)) return false;
-        return a.stackTagCompound == null ? b.stackTagCompound == null : a.stackTagCompound.equals(b.stackTagCompound);
+        if (!(a.stackTagCompound == null ? b.stackTagCompound == null : a.stackTagCompound.equals(b.stackTagCompound))) return false;
+        return mcc$sameCaps(a, b);
+    }
+
+    /**
+     * {@link #areCapsCompatible} without making the providers of stacks known to have nothing to save. 1.8.9 did not compare the capabilities and merged two
+     * bags into one: its mods get the later rule, which loses nothing.
+     */
+    public static boolean mcc$sameCaps(ItemStack a, ItemStack b) {
+        return !a.mcc$mayKeepCaps() && !b.mcc$mayKeepCaps() || a.areCapsCompatible(b);
     }
 
     /**
@@ -1115,6 +1264,7 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
         this.itemDamage = parsed.itemDamage;
         this.stackTagCompound = parsed.stackTagCompound;
         this.mcc$deepslate = parsed.mcc$deepslate;
+        this.mcc$capNbt = parsed.mcc$capNbt; // for providers not made yet, as in Forge
     }
 
     /**
@@ -1134,10 +1284,7 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
         if (found != null && found.mcc$stackView != null) this.itemDamage = damage;
         else mcc$setRawDamage(damage);
         // what writeToNBT and the constructor of this class keep beside them
-        this.mcc$capNbt = nbt.hasKey("ForgeCaps", 10) ? nbt.getCompoundTag("ForgeCaps") : null;
-        this.mcc$capabilitiesMade = false;
-        this.mcc$capabilities = null;
-        this.mcc$capMaker = null;
+        mcc$resetCaps(nbt.hasKey("ForgeCaps", 10) ? nbt.getCompoundTag("ForgeCaps") : null);
         this.mcc$deepslate = nbt.getBoolean("mcc$deepslate");
         if (nbt.hasKey("tag", 10)) {
             NBTTagCompound tag = nbt.getCompoundTag("tag");
@@ -1151,9 +1298,10 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
 
     // ------------------------------------------------------------------ more 1.12.2 / Forge stack API
 
-    /** Forge: a stack with capability data (item capabilities keep their data in the stack tag, so the data is not needed). */
+    /** Forge: a stack whose capabilities start with this data ({@code ForgeCaps}). */
     public ItemStack(Item item, int amount, int meta, NBTTagCompound capNBT) {
         this(item, amount, meta);
+        this.mcc$capNbt = capNBT;
     }
 
     private int mcc$animationsToGo;

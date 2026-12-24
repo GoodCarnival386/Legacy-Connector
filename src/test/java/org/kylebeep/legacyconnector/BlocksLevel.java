@@ -12,6 +12,8 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
     /** The mixin that gives levels and entities their view slot is not applied in a unit test. */
     private Object view;
     private Map<BlockPos, BlockState> blocks;
+    /** What was put into the world, in order. */
+    public java.util.List<net.minecraft.world.entity.Entity> added;
 
     private BlocksLevel() {
         super(null, null, null, null, null, null, null, false, 0, null, false, null);
@@ -21,6 +23,7 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
         var level = Allocated.of(BlocksLevel.class);
         level.blocks = new HashMap<>(blocks);
         Allocated.set(level, net.minecraft.world.level.Level.class, "threadSafeRandom", net.minecraft.util.RandomSource.create(1)); // asked for by every sound
+        level.added = new java.util.ArrayList<>();
         return level;
     }
 
@@ -80,6 +83,11 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
     @Override
     public BlockState getBlockState(BlockPos pos) {
         return blocks.getOrDefault(pos, Blocks.AIR.defaultBlockState());
+    }
+
+    @Override
+    public boolean addFreshEntity(net.minecraft.world.entity.Entity entity) {
+        return added.add(entity);
     }
 
     @Override

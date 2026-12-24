@@ -22,13 +22,20 @@ public final class MethodWraps1201 {
      * The {@code Operation} of a mod's {@code @WrapMethod} of {@code levelEvent}: the handler has the numbers of its version ({@code era}) and hands those on.
      */
     public static Operation<Object> levelEvent(Operation<Object> original, int era) {
-        return args -> {
-            Object[] now = args.clone();
-            int type = args.length - 3, data = args.length - 1;
-            now[type] = LevelEvents1201.gameType(null, (Integer) args[type], (Integer) args[data], era);
-            now[data] = LevelEvents1201.gameData(null, (Integer) args[type], (Integer) args[data], era);
-            return original.call(now);
-        };
+        return args -> original.call(gameEvent(args, args.length - 3, era));
+    }
+
+    /** The {@code Operation} of a {@code levelEvent} call or packet a mod wraps ({@code @WrapOperation}); argument {@code type} is the event's number. */
+    public static Operation<Object> levelEventCall(Operation<Object> original, int type, int era) {
+        return args -> original.call(gameEvent(args, type, era));
+    }
+
+    private static Object[] gameEvent(Object[] args, int type, int era) {
+        Object[] now = args.clone();
+        int data = type + 2;
+        now[type] = LevelEvents1201.gameType(null, (Integer) args[type], (Integer) args[data], era);
+        now[data] = LevelEvents1201.gameData(null, (Integer) args[type], (Integer) args[data], era);
+        return now;
     }
 
     /**

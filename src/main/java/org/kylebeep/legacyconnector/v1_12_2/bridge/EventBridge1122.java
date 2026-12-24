@@ -217,6 +217,15 @@ public final class EventBridge1122 {
             else org.kylebeep.legacyconnector.core.ChatLines.answer(e, given, legacy.getComponent() == null ? null : legacy.getComponent().mcc$modern());
         });
         org.kylebeep.legacyconnector.core.ChatLines.listen();
+        bus.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.NameFormat e) -> {
+            EntityPlayer p;
+            if (!wants(legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.PlayerEvent.NameFormat.class) || (p = player(e.getEntity())) == null) return;
+            String current = org.kylebeep.legacyconnector.core.LegacyText.of(e.getDisplayname());
+            var legacy = new legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.PlayerEvent.NameFormat(p, e.getUsername().getString());
+            legacy.setDisplayname(current);
+            post(legacy);
+            if (legacy.getDisplayname() != null && !legacy.getDisplayname().equals(current)) e.setDisplayname(net.minecraft.network.chat.Component.literal(legacy.getDisplayname()));
+        });
         DimensionHooks1122.register(bus);
         registerLiving(bus);
         ArmorBridge1122.register(bus);

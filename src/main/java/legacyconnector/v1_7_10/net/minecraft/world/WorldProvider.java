@@ -163,7 +163,7 @@ public class WorldProvider {
     }
 
     public int getAverageGroundLevel() {
-        return 64;
+        return terrainType == null ? 64 : terrainType.getMinimumSpawnHeight(worldObj); // 4 in a flat world
     }
 
     public int getActualHeight() {

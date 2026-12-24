@@ -17,6 +17,9 @@ import net.minecraft.world.item.Item;
  * item holding that object changed with it. In 1.21.1 the food is an immutable record held as the {@code FOOD} component of the items' default components,
  * so the write builds a changed copy and puts it into the default components of every item that holds the object (or the copy a former write made of it).
  * Items built after the write still get the object they were given; the writes seen run at common setup, after the items exist.
+ *
+ * <p>Not translated: a mixin into {@code FoodProperties.getSaturationModifier()}. 1.21.1's {@code saturation()} is the product with the nutrition, another
+ * unit, so the hook is reported as lost instead of applied to it.
  */
 public final class LegacyFoodFields {
     private LegacyFoodFields() {}
@@ -55,6 +58,10 @@ public final class LegacyFoodFields {
                 f.usingConvertsTo(), f.effects()));
     }
 
+    /**
+     * {@code food.getSaturationModifier()} and the field: what the food was built with, from the amount 1.21.1 keeps (0 for a food without nutrition, whose
+     * modifier added nothing).
+     */
     public static float saturationModifier(FoodProperties food) {
         FoodProperties f = current(food);
         return f.nutrition() == 0 ? 0.0F : f.saturation() / (f.nutrition() * 2.0F);

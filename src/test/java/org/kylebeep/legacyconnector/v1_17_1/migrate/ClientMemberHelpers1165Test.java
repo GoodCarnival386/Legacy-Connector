@@ -32,5 +32,25 @@ class ClientMemberHelpers1165Test {
         assertEquals("xx_test", manager.getSelected());
         ClientMisc1192.setSelected(manager, manager.getLanguage("en_us"));
         assertEquals("en_us", manager.getSelected());
+        LanguageInfo own = ClientMisc1192.newLanguage("en_us", "here", "mine", false);
+        ClientMisc1192.setSelected(manager, own);
+        org.junit.jupiter.api.Assertions.assertSame(own, ClientMisc1192.getSelected(manager));
+        manager.setSelected("xx_test");
+        assertEquals("English", ClientMisc1192.getSelected(manager).name(), "a code that is not listed is the default language");
+        assertEquals(java.util.Locale.of("en", "us"), org.kylebeep.legacyconnector.v1_16_5.migrate.ClientCalls1165.javaLocale(own));
+    }
+
+    /** {@code LanguageManager.onResourceManagerReload} of 1.19.2: the listed language of the code, else American English. */
+    @Test
+    void aReloadTakesTheListedLanguageOrEnglish() throws Exception {
+        LanguageManager manager = new LanguageManager("en_us", language -> {});
+        LanguageInfo listed = ClientMisc1192.newLanguage("de_de", "mine", "mine", false), unlisted = ClientMisc1192.newLanguage("xx_yy", "Region", "Name", true);
+        for (LanguageInfo own : new LanguageInfo[] {listed, unlisted}) {
+            ClientMisc1192.setSelected(manager, own);
+            org.junit.jupiter.api.Assertions.assertSame(own, ClientMisc1192.getSelected(manager));
+            LanguageInfo english = new LanguageInfo("US", "English", false), german = new LanguageInfo("Deutschland", "Deutsch", false);
+            org.kylebeep.legacyconnector.Allocated.set(manager, LanguageManager.class, "languages", java.util.Map.of("en_us", english, "de_de", german)); // as a reload does
+            org.junit.jupiter.api.Assertions.assertSame(own == listed ? german : english, ClientMisc1192.getSelected(manager));
+        }
     }
 }

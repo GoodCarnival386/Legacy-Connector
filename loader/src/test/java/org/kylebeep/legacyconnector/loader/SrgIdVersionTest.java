@@ -24,7 +24,7 @@ import org.objectweb.asm.Opcodes;
 /** A jar without a usable {@code minecraft} range belongs to the version whose table has all the SRG ids its classes name. */
 class SrgIdVersionTest {
     /** Ids that only 1.17.1, only 1.20.1, and every version from 1.17.1 to 1.20.1 has, taken from the tables themselves. */
-    private static String only1171, other1171, only1201, other1201, shared, upTo1182, from1192, in1182Only;
+    private static String only1171, other1171, only1201, other1201, shared, upTo1182, from1192, in1182Only, only1192, other1192;
     /** Ids of every version, enough for one more to decide. */
     private static List<String> context;
 
@@ -43,6 +43,8 @@ class SrgIdVersionTest {
         upTo1182 = first("1.17.1", in1182.and(in1192.or(in1201).negate()));
         from1192 = first("1.20.1", in1192.and(in1171.or(in1182).negate()));
         in1182Only = first("1.18.2", in1171.or(in1192).or(in1201).negate());
+        only1192 = first("1.19.2", in1171.or(in1182).or(in1201).negate());
+        other1192 = first("1.19.2", in1171.or(in1182).or(in1201).or(only1192::equals).negate());
         context = all("1.17.1", in1182.and(in1192).and(in1201)).limit(40).toList();
     }
 
@@ -145,6 +147,8 @@ class SrgIdVersionTest {
         assertEquals(LegacyVersion.V1_17_1, better(jar("a.jar", null, old, -1, upTo1182), LegacyVersion.V1_16_5, "[1.16.3]", 34), "Forge 37's package");
         assertEquals(LegacyVersion.V1_18_2, better(jar("b.jar", null, upTo1182), LegacyVersion.V1_16_5, "[1.16.3]", 34), "the newest");
         assertEquals(LegacyVersion.V1_17_1, better(jar("c.jar", null, null, 7, upTo1182), LegacyVersion.V1_16_5, null, 34));
+        assertEquals(LegacyVersion.V1_17_1, better(jar("range.jar", null, upTo1182), LegacyVersion.V1_16_5, "[1.17,1.18)", 34), "the declared range before the newest");
+        assertEquals(LegacyVersion.V1_17_1, better(jar("1.18.2/moved-1.17.1-2.0.jar", null, upTo1182), LegacyVersion.V1_16_5, null, 34), "the file name before the folder");
         List<String> ids = new java.util.ArrayList<>(context);
         ids.add(from1192);
         String[] later = ids.toArray(String[]::new);
@@ -179,6 +183,76 @@ class SrgIdVersionTest {
             if (old == null) LoaderFlags.MC1182.clear();
             else LoaderFlags.MC1182.set(old);
         }
+    }
+
+    /** One id only another version has, in a jar large enough for one to count, against what the jar says of itself. */
+    @Test
+    void oneStrayIdDoesNotOutweighTheJarsOwnSigns() throws IOException {
+        List<String> ids = new java.util.ArrayList<>(context);
+        ids.add(upTo1182);
+        String[] stray = ids.toArray(String[]::new);
+        String graphics = "net/minecraft/client/gui/GuiGraphics";
+        assertEquals(LegacyVersion.V1_18_2, better(jar("plain.jar", null, graphics, 9, stray), LegacyVersion.V1_20_1, null, 40), "the class alone does not hold it");
+        assertNull(better(jar("mod-1.20.1-1.0.jar", null, graphics, 15, stray), LegacyVersion.V1_20_1, null, 47), "file name, class and Forge 47");
+        assertNull(better(jar("mod-1.20.1-2.0.jar", null, graphics, 15, stray), LegacyVersion.V1_20_1, null, -1), "the file name");
+        assertNull(better(jar("mod.jar", null, graphics, 15, stray), LegacyVersion.V1_20_1, null, 47), "Forge 47");
+        ids.set(ids.size() - 1, only1201);
+        assertNull(better(jar("mod-1.19.2-1.0.jar", null, ids.toArray(String[]::new)), LegacyVersion.V1_19_2, null, 43), "the file name of the chosen version");
+        ids.add(other1201);
+        assertEquals(LegacyVersion.V1_20_1, better(jar("mod-1.19.2-2.0.jar", null, ids.toArray(String[]::new)), LegacyVersion.V1_19_2, null, 43), "two ids do");
+    }
+
+    @Test
+    void aForgeBoundAloneRulesOlderVersionsOut() throws IOException {
+        for (int forge : new int[] {44, 45}) assertNull(better(jar("later" + forge + ".jar", null, only1171, other1171), LegacyVersion.V1_20_1, null, forge));
+        assertEquals(LegacyVersion.V1_17_1, better(jar("fits.jar", null, only1171, other1171), LegacyVersion.V1_20_1, null, 37));
+    }
+
+    /** {@code versionRange="1.19.2"} is a wish in Maven's syntax (Forge loaded such a jar on any version), {@code [1.19.2]} a pin. */
+    @Test
+    void aVersionWithoutBracketsIsNoPin() throws IOException {
+        for (Object[] c : new Object[][] {{LegacyVersion.V1_19_2, "1.19.2"}, {LegacyVersion.V1_18_2, "1.18.2"}, {LegacyVersion.V1_17_1, "1.17.1"}}) {
+            LegacyVersion chosen = (LegacyVersion) c[0];
+            for (int forge : new int[] {-1, 47}) {
+                assertEquals(LegacyVersion.V1_20_1, better(jar("left.jar", null, only1201, other1201), chosen, (String) c[1], forge), c[1] + " " + forge);
+                assertNull(better(jar("left.jar", null, only1201, other1201), chosen, "[" + c[1] + "]", forge), "pinned " + c[1] + " " + forge);
+            }
+        }
+        assertNull(better(jar("a.jar", null, only1171, other1171), LegacyVersion.V1_19_2, "1.19.2", 43), "Forge 43 refuses a jar on 1.17.1");
+        assertEquals(LegacyVersion.V1_20_1, better(jar("b.jar", null, only1201, other1201), LegacyVersion.V1_18_2, "1.18, 1.18.1,1.18.2", 40));
+        assertEquals(LegacyVersion.V1_20_1, better(jar("c.jar", null, only1201, other1201), LegacyVersion.V1_17_1, "1.17", 37));
+        assertEquals(LegacyVersion.V1_20_1, better(jar("d.jar", null, only1201, other1201), LegacyVersion.V1_19_2, "1.1", -1), "none of these versions");
+        String old = LoaderFlags.MC1182.get();
+        LoaderFlags.MC1182.set("false");
+        try {
+            assertNull(better(jar("e.jar", null, shared, upTo1182), LegacyVersion.V1_20_1, "1.18.2", 40), "switched off: not hosted as another version");
+        } finally {
+            if (old == null) LoaderFlags.MC1182.clear();
+            else LoaderFlags.MC1182.set(old);
+        }
+    }
+
+    /** Forge 47 refused a jar on 1.19.2 and older whatever the Minecraft range allows: a stray older id, or two, does not make it one. */
+    @Test
+    void aForgeBoundRulesAVersionOutWithARangeToo() throws IOException {
+        String[] many = java.util.stream.Stream.concat(context.stream(), java.util.stream.Stream.of(only1192)).toArray(String[]::new);
+        for (String range : new String[] {"[1.19.2,)", "[1.18,)", "[1.17.1,1.21)"}) {
+            assertNull(better(jar("one.jar", null, many), LegacyVersion.V1_20_1, range, 47), range);
+            assertNull(better(jar("two.jar", null, only1192, other1192), LegacyVersion.V1_20_1, range, 47), range);
+            assertEquals(LegacyVersion.V1_19_2, better(jar("two.jar", null, only1192, other1192), LegacyVersion.V1_20_1, range, 43), range);
+        }
+    }
+
+    /** Forge 47 also rules out the version a left-over "1.19.2" chose: with one id it lacks, or none; not for a jar of 1.19.4, which no version here is. */
+    @Test
+    void aForgeBoundRulesTheChosenVersionOut() throws IOException {
+        String[] many = java.util.stream.Stream.concat(context.stream(), java.util.stream.Stream.of(only1201)).toArray(String[]::new), same = context.toArray(String[]::new);
+        assertEquals(LegacyVersion.V1_20_1, better(jar("one.jar", null, many), LegacyVersion.V1_19_2, "1.19.2", 47));
+        assertEquals(LegacyVersion.V1_20_1, better(jar("mymod-1.20.1.jar", null, same), LegacyVersion.V1_19_2, "1.19.2", 47));
+        assertEquals(LegacyVersion.V1_20_1, better(jar("mymod.jar", null, same), LegacyVersion.V1_19_2, "1.19.2", 47));
+        assertNull(better(jar("one.jar", null, many), LegacyVersion.V1_19_2, "1.19.2", 43), "one id does not outweigh the version it names");
+        assertNull(better(jar("mymod.jar", null, same), LegacyVersion.V1_19_2, "1.19.2", 43));
+        assertNull(better(jar("mymod.jar", null, same), LegacyVersion.V1_19_2, "[1.19.4]", 45));
     }
 
     /** Ids of 1.20.1 answer for a jar whose metadata alone says nothing or another version. */

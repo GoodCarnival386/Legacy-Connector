@@ -371,6 +371,16 @@ public abstract class Entity implements ICommandSender {
         return mcc$ownTag != null && tag.mcc$modern() == mcc$ownTag;
     }
 
+    /** Whether a class of the game leaves its keys out of {@code tag}: the modern entity a view stands for has written them; a mod's own mob has no other place for them. */
+    protected final boolean mcc$keepsOwn(NBTTagCompound tag) {
+        return mcc$ownTag(tag) && !mcc$hosted();
+    }
+
+    /** The same for reading. A mod's own mob saved before the layer wrote these keys keeps what its constructor chose; {@code key} tells such a save. */
+    protected final boolean mcc$keepsOwn(NBTTagCompound tag, String key) {
+        return mcc$ownTag(tag) && (!mcc$hosted() || !tag.hasKey(key));
+    }
+
     private void mcc$callWrite(NBTTagCompound tag) {
         var before = mcc$ownTag;
         mcc$ownTag = tag.mcc$modern();
@@ -473,12 +483,15 @@ public abstract class Entity implements ICommandSender {
         return mcc$extended == null ? null : mcc$extended.get(identifier);
     }
 
+    /** What a property could not read, saved again as it was. */
+    private org.kylebeep.legacyconnector.core.UnreadData mcc$unread = new org.kylebeep.legacyconnector.core.UnreadData();
+
     /** Saves every extended property into its own compound under {@code tag} (legacy layout). */
     public final void mcc$saveExtended(NBTTagCompound tag) {
         if (mcc$extended == null) return;
         mcc$extended.forEach((id, p) -> {
             try {
-                p.saveNBTData(tag);
+                mcc$unread.writeShared(id, tag.mcc$modern(), t -> p.saveNBTData(t == tag.mcc$modern() ? tag : new NBTTagCompound(t)));
             } catch (RuntimeException | LinkageError e) {
                 org.slf4j.LoggerFactory.getLogger("LegacyConnector/Entities").warn("Extended properties {} failed to save: {}", id, e.toString());
             }
@@ -488,11 +501,8 @@ public abstract class Entity implements ICommandSender {
     public final void mcc$loadExtended(NBTTagCompound tag) {
         if (mcc$extended == null) return;
         mcc$extended.forEach((id, p) -> {
-            try {
-                p.loadNBTData(tag);
-            } catch (RuntimeException | LinkageError e) {
-                org.slf4j.LoggerFactory.getLogger("LegacyConnector/Entities").warn("Extended properties {} failed to load: {}", id, e.toString());
-            }
+            Throwable e = mcc$unread.readShared(id, tag.mcc$modern(), t -> p.loadNBTData(t == tag.mcc$modern() ? tag : new NBTTagCompound(t)), t -> p.saveNBTData(new NBTTagCompound(t)));
+            if (e != null) org.slf4j.LoggerFactory.getLogger("LegacyConnector/Entities").warn("Extended properties {} failed to load: {}", id, e.toString());
         });
     }
 
@@ -502,6 +512,7 @@ public abstract class Entity implements ICommandSender {
      */
     public final void mcc$takeOverExtended(Entity old) {
         mcc$extended = old.mcc$extended;
+        mcc$unread = old.mcc$unread;
         mcc$initExtended();
     }
 

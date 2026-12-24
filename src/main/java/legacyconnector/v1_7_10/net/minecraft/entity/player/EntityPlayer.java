@@ -157,10 +157,18 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
         return out;
     }
 
-    /** The name as chat shows it: with the team's colours, a click on it starts a message to the player (the modern game's own, which says the same). */
+    /**
+     * The name as chat shows it, one text: with the team's prefix and suffix, a click on it starts a message to the player. What the modern game gives a
+     * name besides stays with it: the tooltip, and the parts newer Forge versions let mods put around it.
+     */
     @Override
     public legacyconnector.v1_7_10.net.minecraft.util.IChatComponent getFormattedCommandSenderName() {
-        return legacyconnector.v1_7_10.net.minecraft.util.IChatComponent.mcc$fromModern(mcc$player().getDisplayName());
+        String name = legacyconnector.v1_7_10.net.minecraft.scoreboard.ScorePlayerTeam.formatPlayerName(getTeam(), getDisplayName());
+        var out = new legacyconnector.v1_7_10.net.minecraft.util.ChatComponentText(org.kylebeep.legacyconnector.core.PlayerNames.around(mcc$player(), name));
+        out.setChatStyle(legacyconnector.v1_7_10.net.minecraft.util.ChatStyle.mcc$of(mcc$player().getDisplayName().getStyle()));
+        out.getChatStyle().setChatClickEvent(new legacyconnector.v1_7_10.net.minecraft.event.ClickEvent(
+                legacyconnector.v1_7_10.net.minecraft.event.ClickEvent.Action.SUGGEST_COMMAND, "/msg " + getCommandSenderName() + " "));
+        return out;
     }
 
     public Player mcc$player() {
@@ -314,17 +322,31 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
     /** A name a pre-1.7 mod assigned to {@code player.username} (custom and fake players name themselves that way); null leaves the profile's. */
     public String mcc$username;
 
+    /** The name NameFormat handlers left, without the team's parts. */
     public String getDisplayName() {
-        return mcc$player().getDisplayName().getString();
+        if (mcc$ownName()) {
+            if (mcc$displayname == null) refreshDisplayName();
+            return mcc$displayname;
+        }
+        return org.kylebeep.legacyconnector.core.LegacyText.of(org.kylebeep.legacyconnector.core.PlayerNames.shown(mcc$player()));
     }
 
-    /** Forge: recomputes the name shown above the head and in chat (the modern player's display name is built on demand, so it is always current). */
+    private String mcc$displayname;
+
+    /** Whether a mod's player is named otherwise than its profile (its own getCommandSenderName): the modern player knows nothing of that name. */
+    private boolean mcc$ownName() {
+        return !java.util.Objects.equals(getCommandSenderName(), getGameProfile().getName());
+    }
+
+    /** Forge: asks the NameFormat handlers again. */
     public void refreshDisplayName() {
-        if (mcc$player() instanceof net.minecraft.world.entity.player.Player p) p.refreshDisplayName();
+        if (mcc$ownName()) mcc$displayname = legacyconnector.v1_7_10.net.minecraftforge.event.ForgeEventFactory.getPlayerDisplayName(this, getCommandSenderName());
+        else mcc$player().refreshDisplayName();
     }
 
     public void addChatComponentMessage(IChatComponent message) {
-        mcc$player().sendSystemMessage(message.mcc$toModern());
+        mcc$player().sendSystemMessage(mcc$player().level().isClientSide
+                ? legacyconnector.v1_7_10.net.minecraft.util.ChatComponentStyle.mcc$line(message) : message.mcc$toModern()); // the client printed it itself
     }
 
     public ItemStack getCurrentEquippedItem() {
@@ -1264,5 +1286,77 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
     /** 1.0 and 1.1 {@code dropPlayerItemWithRandomChoice}, which returned nothing. */
     public void mcc125$dropItem(ItemStack stack, boolean randomly) {
         dropPlayerItemWithRandomChoice(stack, randomly);
+    }
+
+    /** 1.7.10's player keys, for a mod that saves a player itself; the layer's own save leaves them to the modern player. */
+    @Override
+    public void writeEntityToNBT(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
+        super.writeEntityToNBT(tag);
+        if (mcc$player() == null || mcc$ownTag(tag)) return;
+        var inv = inventory;
+        tag.setTag("Inventory", inv.writeToNBT(new legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagList()));
+        tag.setInteger("SelectedItemSlot", InventoryPlayer.mcc$get$currentItem(inv));
+        tag.setBoolean("Sleeping", mcc$get$sleeping(this));
+        tag.setShort("SleepTimer", (short) mcc$get$sleepTimer(this));
+        tag.setFloat("XpP", mcc$get$experience(this));
+        tag.setInteger("XpLevel", mcc$get$experienceLevel(this));
+        tag.setInteger("XpTotal", mcc$get$experienceTotal(this));
+        tag.setInteger("Score", getScore());
+        // the modern player has one spawn point, in one dimension
+        if (getBedLocation(0) != null) {
+            var home = getBedLocation(0);
+            tag.setInteger("SpawnX", home.posX);
+            tag.setInteger("SpawnY", home.posY);
+            tag.setInteger("SpawnZ", home.posZ);
+            tag.setBoolean("SpawnForced", isSpawnForced(0));
+        }
+        var spawns = new legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagList();
+        int away = mcc$spawnDimension();
+        if (away != 0 && getBedLocation(away) != null) {
+            var home = getBedLocation(away);
+            var spawn = new legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound();
+            spawn.setInteger("Dim", away);
+            spawn.setInteger("SpawnX", home.posX);
+            spawn.setInteger("SpawnY", home.posY);
+            spawn.setInteger("SpawnZ", home.posZ);
+            spawn.setBoolean("SpawnForced", isSpawnForced(away));
+            spawns.appendTag(spawn);
+        }
+        tag.setTag("Spawns", spawns);
+        getFoodStats().writeNBT(tag);
+        capabilities.writeCapabilitiesToNBT(tag);
+        tag.setTag("EnderItems", getInventoryEnderChest().saveInventoryToNBT());
+    }
+
+    @Override
+    public void readEntityFromNBT(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
+        super.readEntityFromNBT(tag);
+        if (mcc$player() == null || mcc$ownTag(tag)) return;
+        var inv = inventory;
+        inv.readFromNBT(tag.getTagList("Inventory", 10));
+        InventoryPlayer.mcc$set$currentItem(inv, tag.getInteger("SelectedItemSlot"));
+        mcc$set$experience(this, tag.getFloat("XpP"));
+        mcc$set$experienceLevel(this, tag.getInteger("XpLevel"));
+        mcc$set$experienceTotal(this, tag.getInteger("XpTotal"));
+        setScore(tag.getInteger("Score"));
+        if (tag.getBoolean("Sleeping")) wakeUpPlayer(true, true, false); // whoever was asleep wakes, there as here
+        // the modern player keeps one spawn point: the last set here, so the overworld's comes after the others
+        var spawns = tag.getTagList("Spawns", 10);
+        for (int i = 0; i < spawns.tagCount(); i++) {
+            var spawn = spawns.getCompoundTagAt(i);
+            setSpawnChunk(new legacyconnector.v1_7_10.net.minecraft.util.ChunkCoordinates(spawn.getInteger("SpawnX"), spawn.getInteger("SpawnY"), spawn.getInteger("SpawnZ")), spawn.getBoolean("SpawnForced"), spawn.getInteger("Dim"));
+        }
+        if (tag.hasKey("SpawnX", 99) && tag.hasKey("SpawnY", 99) && tag.hasKey("SpawnZ", 99)) {
+            setSpawnChunk(new legacyconnector.v1_7_10.net.minecraft.util.ChunkCoordinates(tag.getInteger("SpawnX"), tag.getInteger("SpawnY"), tag.getInteger("SpawnZ")), tag.getBoolean("SpawnForced"), 0);
+        }
+        getFoodStats().readNBT(tag);
+        capabilities.readCapabilitiesFromNBT(tag);
+        if (tag.hasKey("EnderItems", 9)) getInventoryEnderChest().loadInventoryFromNBT(tag.getTagList("EnderItems", 10));
+    }
+
+    private int mcc$spawnDimension() {
+        if (!(mcc$player() instanceof net.minecraft.server.level.ServerPlayer sp) || sp.getRespawnPosition() == null) return 0;
+        var home = sp.server.getLevel(sp.getRespawnDimension());
+        return home == null ? 0 : legacyconnector.v1_7_10.net.minecraft.world.WorldProvider.dimensionId(home.dimension());
     }
 }

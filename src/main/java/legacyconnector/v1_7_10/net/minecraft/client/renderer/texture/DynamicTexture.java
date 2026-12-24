@@ -40,8 +40,8 @@ public class DynamicTexture extends AbstractTexture {
     }
 
     /**
-     * Frees the texture's GL object (it is created again by the next use). Always through the render queue: the modern texture of one made off
-     * the render thread sets itself up from there, and closing it before that crashed the game's start.
+     * Frees the texture's GL object (it is created again by the next use). Always through the render queue: whatever was queued for the texture before
+     * still finds it.
      */
     @Override
     public synchronized void deleteGlTexture() {
@@ -92,7 +92,7 @@ public class DynamicTexture extends AbstractTexture {
     }
 
     /** The modern texture: keeps a linear magnification filter the legacy code set, which the modern renderer's draws reset. */
-    public static final class Modern extends net.minecraft.client.renderer.texture.DynamicTexture {
+    public static final class Modern extends org.kylebeep.legacyconnector.core.client.PatientDynamicTexture {
         public volatile boolean mcc$linear;
 
         Modern(NativeImage image) {

@@ -1823,10 +1823,10 @@ public class World implements IBlockAccess {
     }
 
     public Block getTopBlock(int x, int z) {
-        // a column without a block has no top block (below it the running world answers its emulated bedrock floor)
-        if (modernSurface(x, z, Heightmap.Types.MOTION_BLOCKING) <= lvl().getMinBuildHeight()) return legacyconnector.v1_7_10.net.minecraft.init.Blocks.air;
-        int y = getHeightValue(x, z);
-        return getBlock(x, y - 1, z);
+        // 1.7.10 went up from y 63 to the first block with air above it: the ground under a tree, and air where the ground is lower
+        int y = 63;
+        while (!isAirBlock(x, y + 1, z)) y++;
+        return getBlock(x, y, z);
     }
 
     /**
@@ -2987,7 +2987,7 @@ public class World implements IBlockAccess {
 
     public void playAuxSFXAtEntity(EntityPlayer player, int type, int x, int y, int z, int data) {
         if (type == 1003 && playToggleSound(x, y, z)) return;
-        int[] modern = org.kylebeep.legacyconnector.v1_7_10.bridge.LevelEvents1710.toModern(lvl(), type, data);
+        int[] modern = org.kylebeep.legacyconnector.v1_7_10.bridge.LevelEvents1710.toModern(lvl(), pos(x, y, z), type, data);
         if (modern == null) return;
         lvl().levelEvent(player == null ? null : player.mcc$player(), modern[0], pos(x, y, z), modern[1]);
     }

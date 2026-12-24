@@ -226,7 +226,8 @@ final class ForgeEvents {
             public void onChat(legacyconnector.v1_7_10.net.minecraftforge.event.ServerChatEvent e) {
                 // handlers chain: each gets the text the previous one returned (ForgeHooks.onServerChat), null cancels
                 String prefix = "<" + e.username + "> ";
-                String current = e.line != null && e.line.startsWith(prefix) ? e.line.substring(prefix.length()) : e.message;
+                String line = e.mcc$line(false);
+                String current = line != null && line.startsWith(prefix) ? line.substring(prefix.length()) : e.message;
                 String result = handler.onServerChat(e.player, current);
                 if (result == null) e.setCanceled(true);
                 else if (!result.equals(current)) e.mcc$line(prefix + result);

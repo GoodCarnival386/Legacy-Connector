@@ -180,6 +180,7 @@ public final class PlayerGuis1122 {
             }
             default -> null;
         };
+        rollLoot(object, player);
         if (menu != null) {
             net.minecraft.world.MenuProvider provider = new SimpleMenuProvider(menu, title);
             // a mod's own slots in 1.12.2's enchanting container are there for a portable table as for the placed one (#717)
@@ -203,6 +204,12 @@ public final class PlayerGuis1122 {
         }
         if (WARNED.add(id)) LOG.warn("displayGui with the GUI id {} ({}) has no modern counterpart; mods open their own GUIs with openGui", id,
                 object.getClass().getName());
+    }
+
+    /** The original's createContainer rolled the loot for the player who opens it; the first look into a slot has no player. */
+    static void rollLoot(IInteractionObject object, EntityPlayer player) {
+        if (object instanceof legacyconnector.v1_12_2.net.minecraft.entity.item.EntityMinecartContainer cart) cart.addLoot(player);
+        else if (object instanceof legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityLockableLoot tile) tile.fillWithLoot(player);
     }
 
     /** Where an interaction object is (a tile entity's position; a block's interface object keeps it private: the player's position). */

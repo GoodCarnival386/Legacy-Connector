@@ -885,3 +885,6 @@ net/minecraft/data/worldgen/BastionPieces	START	Lnet/minecraft/world/level/level
 net/minecraft/data/worldgen/PillagerOutpostPools	START	Lnet/minecraft/world/level/levelgen/structure/pools/StructureTemplatePool;	-	none-name	org/kylebeep/legacyconnector/v1_16_5/world/Processors1165.outpostStart
 net/minecraft/world/level/block/BeehiveBlock	SPAWN_DIRECTIONS	[Lnet/minecraft/core/Direction;	-	none	org/kylebeep/legacyconnector/v1_17_1/migrate/Misc1171.beehiveDirections
 net/minecraft/world/level/levelgen/feature/Feature	DECORATED	Lnet/minecraft/world/level/levelgen/feature/Feature;	-	none	org/kylebeep/legacyconnector/v1_17_1/world/DecoratedFeature1171.decoratedFeature
+# loggers of 1.17 (log4j; slf4j since 1.18.2)
+net/minecraft/server/packs/FilePackResources	LOGGER	Lorg/apache/logging/log4j/Logger;	-	none	org/kylebeep/legacyconnector/v1_16_5/migrate/PackFiles1165.filePackLogger
+net/minecraft/client/multiplayer/resolver/ServerAddressResolver	LOGGER	Lorg/apache/logging/log4j/Logger;	-	none	org/kylebeep/legacyconnector/v1_16_5/migrate/PackFiles1165.addressLogger

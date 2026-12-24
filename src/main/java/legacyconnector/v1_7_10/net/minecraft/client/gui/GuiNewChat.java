@@ -128,11 +128,8 @@ public class GuiNewChat extends Gui {
         else gui.getChat().addMessage(text, mcc$signature(id), net.minecraft.client.GuiMessageTag.system());
     }
 
-    /** The message as 1.7.10's window took it: each of its pieces with its own style, what a click on it does and its tooltip included. */
     static Component mcc$line(IChatComponent message) {
-        var out = Component.empty();
-        for (IChatComponent piece : message) out.append(Component.literal(piece.getUnformattedTextForChat()).withStyle(piece.getChatStyle().mcc$modern()));
-        return out;
+        return legacyconnector.v1_7_10.net.minecraft.util.ChatComponentStyle.mcc$line(message);
     }
 
     /** 1.6.4: prints the translated, formatted message for a language key. */
