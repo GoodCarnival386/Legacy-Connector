@@ -37,6 +37,16 @@ class OldScreenLookMixinTest {
         assertEquals(List.of("getHeight"), method(n, "legacyconnector$oldHeight").stream().filter("getHeight"::equals).toList());
     }
 
+    @Test
+    void rowsEndAtTheScrollBarAndTwoListsHaveTheirOldRows(@TempDir Path list, @TempDir Path keys, @TempDir Path options) throws Exception {
+        ClassNode n = applied(list, "AbstractSelectionListLookLegacy1201Mixin", "net.minecraft.client.gui.components.AbstractSelectionList");
+        assertTrue(index(method(n, "getEntryAtPosition"), "legacyconnector$leftOfTheBar") >= 0, method(n, "getEntryAtPosition").toString());
+        assertTrue(index(method(applied(keys, "ListRowWidth1201Mixin", "net.minecraft.client.gui.screens.options.controls.KeyBindsList"), "getRowWidth"),
+                "legacyconnector$oldRowWidth") >= 0);
+        assertTrue(index(method(applied(options, "ListRowWidth1201Mixin", "net.minecraft.client.gui.components.OptionsList"), "getRowWidth"),
+                "legacyconnector$oldRowWidth") >= 0);
+    }
+
     private static int index(List<String> calls, String part) {
         for (int i = 0; i < calls.size(); i++) if (calls.get(i).contains(part)) return i;
         return -1;

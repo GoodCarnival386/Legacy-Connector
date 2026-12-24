@@ -627,7 +627,9 @@ event in creative, the mount's hearts instead of the food, the jump bar instead 
 `0xD0101010` over it, without one the dirt tile at a quarter of its brightness. 1.21.1 draws a blur and a see-through texture, and its panorama without a
 world. A screen whose mod class right below the game's comes from an old jar gets the old background (`ScreenMenuBackground1201Mixin`,
 `LegacyScreenBackground1201`); the game's screens, native mods' screens and screens that draw their own background or none are not changed. The background
-event and hooks on `renderMenuBackground` still run. Lists have their dirt behind, above and below the rows (`LegacyListDirt1201`). 1.21.1's
+event and hooks on `renderMenuBackground` still run. Lists have their dirt behind, above and below the rows (`LegacyListDirt1201`), the scroll bar where
+it was, and rows take the mouse only left of it. A mod's list on the game's key list has 252 wide rows again (340 today), one on the options list 400
+(310 today). 1.21.1's
 `block/dirt` stands for the old `options_background.png`: ten of its 256 pixels are another brown than up to 1.19.2.
 1.13.2 screens and lists keep 1.21.1's look: they were not compared with the original.
 

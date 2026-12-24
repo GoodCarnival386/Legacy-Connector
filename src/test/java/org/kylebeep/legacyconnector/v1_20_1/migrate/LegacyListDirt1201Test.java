@@ -39,11 +39,20 @@ class LegacyListDirt1201Test {
 
     @Test
     void theScrollBarStandsFromTheMiddleOfTheWidth() {
-        assertEquals(284, LegacyListDirt1201.scrollbar(320, false));
-        assertEquals(316, LegacyListDirt1201.scrollbar(320, true));
-        assertEquals(true, LegacyListDirt1201.plainScrollbar(net.minecraft.client.gui.components.OptionsList.class));
-        assertEquals(true, LegacyListDirt1201.plainScrollbar(Rows.class));
-        assertEquals(false, LegacyListDirt1201.plainScrollbar(Keys.class), "the key list placed its bar itself");
+        assertEquals(284, LegacyListDirt1201.scrollbar(320, 0));
+        assertEquals(316, LegacyListDirt1201.scrollbar(320, 32));
+        assertEquals(32, LegacyListDirt1201.scrollbarShift(net.minecraft.client.gui.components.OptionsList.class));
+        assertEquals(0, LegacyListDirt1201.scrollbarShift(Rows.class));
+        assertEquals(15, LegacyListDirt1201.scrollbarShift(Keys.class));
+        assertEquals(30, LegacyListDirt1201.scrollbarShift(net.minecraft.client.gui.screens.multiplayer.ServerSelectionList.class));
+        assertEquals(20, LegacyListDirt1201.scrollbarShift(net.minecraft.client.gui.screens.worldselection.WorldSelectionList.class));
+        assertEquals(-1, LegacyListDirt1201.scrollbarShift(net.minecraft.client.gui.screens.packs.TransferableSelectionList.class), "it still places its bar itself");
+    }
+
+    @Test
+    void theLanguageListIsStillCalledSo() throws Exception {
+        assertEquals(20, LegacyListDirt1201.scrollbarShift(Class.forName("net.minecraft.client.gui.screens.options.LanguageSelectScreen$LanguageSelectionList",
+                false, getClass().getClassLoader())));
     }
 
     private abstract static class Rows extends net.minecraft.client.gui.components.ObjectSelectionList<Rows.Row> {

@@ -1,10 +1,10 @@
 package org.kylebeep.legacyconnector.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractSelectionList;
-import net.minecraft.client.gui.components.OptionsList;
 import org.kylebeep.legacyconnector.v1_15_2.migrate.Gui1152;
 import org.kylebeep.legacyconnector.v1_15_2.migrate.LegacyListBackground1152;
 import org.kylebeep.legacyconnector.v1_15_2.migrate.LegacyListHoles1152;
@@ -13,6 +13,7 @@ import org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyListBackground1201;
 import org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyListDirt1201;
 import org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyListLook;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -59,13 +60,16 @@ public abstract class AbstractSelectionListLookLegacy1201Mixin implements Legacy
         legacyconnector$era = era;
     }
 
+    @Shadow
+    protected abstract int getScrollbarPosition();
+
     @Unique
     private AbstractSelectionList<?> legacyconnector$self() {
         return (AbstractSelectionList<?>) (Object) this;
     }
 
-    @Unique
-    private int legacyconnector$look() {
+    @Override
+    public int legacyconnector$look() {
         return legacyconnector$era != LegacyListDirt1201.NONE ? legacyconnector$era : LegacyListDirt1201.era(getClass());
     }
 
@@ -89,6 +93,12 @@ public abstract class AbstractSelectionListLookLegacy1201Mixin implements Legacy
             target = "Lnet/minecraft/client/gui/components/AbstractSelectionList;width:I"))
     private int legacyconnector$rowMiddle(int width) {
         return legacyconnector$width >= 0 ? legacyconnector$width : width;
+    }
+
+    /** A row took the mouse only left of the scroll bar ({@code getEntryAtPosition} of 1.14.4 to 1.20.1): rows can reach under it. */
+    @ModifyReturnValue(method = "getEntryAtPosition", at = @At("RETURN"))
+    private AbstractSelectionList.Entry<?> legacyconnector$leftOfTheBar(AbstractSelectionList.Entry<?> entry, double mouseX, double mouseY) {
+        return entry != null && legacyconnector$look() != LegacyListDirt1201.NONE && mouseX >= getScrollbarPosition() ? null : entry;
     }
 
     @Inject(method = "<init>", at = @At("RETURN"))
@@ -148,8 +158,9 @@ public abstract class AbstractSelectionListLookLegacy1201Mixin implements Legacy
 
     @Inject(method = "getDefaultScrollbarPosition", at = @At("HEAD"), cancellable = true)
     private void legacyconnector$scrollbar(CallbackInfoReturnable<Integer> cir) {
-        if (legacyconnector$look() != LegacyListDirt1201.NONE && LegacyListDirt1201.plainScrollbar(getClass()))
-            cir.setReturnValue(LegacyListDirt1201.scrollbar(legacyconnector$oldWidth(), (Object) this instanceof OptionsList));
+        if (legacyconnector$look() == LegacyListDirt1201.NONE) return;
+        int shift = LegacyListDirt1201.scrollbarShift(getClass());
+        if (shift >= 0) cir.setReturnValue(LegacyListDirt1201.scrollbar(legacyconnector$oldWidth(), shift));
     }
 
     @Inject(method = "renderSelection", at = @At("HEAD"), cancellable = true)

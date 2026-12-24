@@ -11,6 +11,9 @@ import net.minecraft.client.gui.components.AbstractSelectionList;
 import net.minecraft.client.gui.components.ContainerObjectSelectionList;
 import net.minecraft.client.gui.components.ObjectSelectionList;
 import net.minecraft.client.gui.components.OptionsList;
+import net.minecraft.client.gui.screens.multiplayer.ServerSelectionList;
+import net.minecraft.client.gui.screens.options.controls.KeyBindsList;
+import net.minecraft.client.gui.screens.worldselection.WorldSelectionList;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
@@ -75,15 +78,31 @@ public final class LegacyListDirt1201 {
         return top;
     }
 
-    /**
-     * Whether the scroll bar's place is the one read for {@link #scrollbar}: the list is an options list or stands on one of the three general list classes.
-     * The game's other lists moved the bar in their own classes, so a mod's list built on one of them keeps today's place.
-     */
-    public static boolean plainScrollbar(Class<?> type) {
-        if (OptionsList.class.isAssignableFrom(type)) return true;
-        Class<?> game = belowTheGame(type).getSuperclass();
-        return game == AbstractSelectionList.class || game == ObjectSelectionList.class || game == ContainerObjectSelectionList.class;
+    /** The game's class a list is or stands on. */
+    private static Class<?> game(Class<?> type) {
+        return type.getName().startsWith("net.minecraft.") ? type : belowTheGame(type).getSuperclass();
     }
+
+    /**
+     * How much further right than {@link #scrollbar} a list of this class had its bar, read in the {@code getScrollbarPosition} of each class (the same
+     * numbers in 1.14.4, 1.15.2, 1.16.5, 1.17.1, 1.18.2, 1.19.2 and 1.20.1); -1 for the game's other lists, which keep today's place. A mod's own class
+     * adds to it by itself.
+     */
+    public static int scrollbarShift(Class<?> type) {
+        Class<?> game = game(type);
+        if (game == AbstractSelectionList.class || game == ObjectSelectionList.class || game == ContainerObjectSelectionList.class) return 0;
+        if (game == OptionsList.class) return 32;
+        if (game == KeyBindsList.class) return 15;
+        if (game == ServerSelectionList.class) return 30;
+        if (game == WorldSelectionList.class || game.getName().equals(LANGUAGES)) return 20;
+        return -1;
+    }
+
+    /** Not public in the game. */
+    private static final String LANGUAGES = "net.minecraft.client.gui.screens.options.LanguageSelectScreen$LanguageSelectionList";
+
+    /** The key list's rows were 220 and 32 wide, an options list's 400, read in {@code getRowWidth} of the same versions; the other lists' are the same today. */
+    public static final int KEY_ROW = 252, OPTION_ROW = 400;
 
     /** What a list of this class looks like: {@link #NONE} for the game's own and native mods' classes. */
     public static int era(Class<?> type) {
@@ -120,9 +139,9 @@ public final class LegacyListDirt1201 {
         return new Tiles(left, bottom, width, height - bottom, 0, bottom);
     }
 
-    /** Where the scroll bar was: from the middle of the width, whatever the list's left edge; an options list had it 32 further. */
-    public static int scrollbar(int width, boolean options) {
-        return width / 2 + 124 + (options ? 32 : 0);
+    /** Where the scroll bar was: from the middle of the width, whatever the list's left edge or its rows; some lists had it further ({@link #scrollbarShift}). */
+    public static int scrollbar(int width, int shift) {
+        return width / 2 + 124 + shift;
     }
 
     static ResourceLocation tile() {
