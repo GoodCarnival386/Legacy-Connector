@@ -6,7 +6,10 @@ import legacyconnector.v1_20_1.net.minecraftforge.event.entity.living.LivingMake
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.Brain;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.EntityEvent;
+import net.neoforged.neoforge.event.entity.living.LivingEvent;
 import org.kylebeep.legacyconnector.core.LegacyMods;
+import org.kylebeep.legacyconnector.v1_20_1.ZombieAid1201;
 
 /** The two methods Forge 1.20.1 gave {@code Brain} ({@code BrainLegacy1201Mixin}); a mod's own brain class may override them. */
 public interface LegacyBrain<E extends LivingEntity> {
@@ -32,10 +35,12 @@ public interface LegacyBrain<E extends LivingEntity> {
      * class does not know the builder, which would make a plain brain of it.
      */
     static Brain<?> onMakeBrain(LivingEntity entity, Brain<?> brain, Dynamic<?> data) {
-        return brain == null || !LegacyMods.hasFamily("1.20.1") ? brain : post(entity, brain, data);
+        if (brain == null || !LegacyMods.hasFamily("1.20.1")
+                || !ZombieAid1201.Listeners.any(NeoForge.EVENT_BUS, LivingMakeBrainEvent.class, LivingEvent.class, EntityEvent.class)) return brain;
+        return post(entity, brain, data);
     }
 
-    /** {@link #onMakeBrain} once a 1.20.1 mod is known to be there. */
+    /** {@link #onMakeBrain} once somebody is known to listen. */
     static Brain<?> post(LivingEntity entity, Brain<?> brain, Dynamic<?> data) {
         BrainBuilder<?> builder = builderOf(brain);
         boolean plain = builder.getClass() == BrainBuilder.class;
