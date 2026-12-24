@@ -171,19 +171,40 @@ public class EntityZombieVillager extends EntityZombie {
     }
 
     @Override
-    protected void writeEntityToNBT(NBTTagCompound tag) {
+    public void writeEntityToNBT(NBTTagCompound tag) {
         super.writeEntityToNBT(tag);
-        if (mcc$self() != null) return;
+        if (mcc$self() != null && mcc$ownTag(tag)) return;
         tag.setInteger("Profession", getProfession());
-        tag.setInteger("ConversionTime", isConverting() ? mcc$conversionTime : -1);
+        var name = getForgeProfession();
+        if (name != null) tag.setString("ProfessionName", name.getRegistryName().toString());
+        int left = mcc$conversionTime;
+        if (mcc$self() != null) {
+            var saved = new net.minecraft.nbt.CompoundTag(); // a private field of the modern class
+            mcc$self().addAdditionalSaveData(saved);
+            left = saved.getInt("ConversionTime");
+        }
+        tag.setInteger("ConversionTime", isConverting() ? left : -1);
+        var starter = mcc$get$converstionStarter(this);
+        if (starter != null) tag.setUniqueId("ConversionPlayer", starter);
     }
 
     @Override
-    protected void readEntityFromNBT(NBTTagCompound tag) {
+    public void readEntityFromNBT(NBTTagCompound tag) {
         super.readEntityFromNBT(tag);
-        if (mcc$self() != null) return;
+        if (mcc$self() != null && mcc$ownTag(tag)) return;
         setProfession(tag.getInteger("Profession"));
+        if (tag.hasKey("ProfessionName")) {
+            var profession = legacyconnector.v1_12_2.net.minecraftforge.fml.common.registry.ForgeRegistries.VILLAGER_PROFESSIONS.getValue(
+                    new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation(tag.getString("ProfessionName")));
+            setForgeProfession(profession instanceof legacyconnector.v1_12_2.net.minecraftforge.fml.common.registry.VillagerRegistry.VillagerProfession known ? known : legacyconnector.v1_12_2.net.minecraftforge.fml.common.registry.VillagerRegistry.getById(0));
+        }
         if (tag.hasKey("ConversionTime", 99) && tag.getInteger("ConversionTime") > -1) {
+            var starter = tag.hasUniqueId("ConversionPlayer") ? tag.getUniqueId("ConversionPlayer") : null;
+            if (mcc$self() != null) {
+                startConverting(starter, tag.getInteger("ConversionTime"));
+                return;
+            }
+            mcc$set$converstionStarter(this, starter);
             mcc$conversionTime = tag.getInteger("ConversionTime");
             dataManager.set(CONVERTING, true);
         }

@@ -288,11 +288,14 @@ public final class ClientEvents1710 {
         if (!wants(ClientChatReceivedEvent.class)) return;
         try {
             var original = legacyconnector.v1_7_10.net.minecraft.util.IChatComponent.mcc$fromModern(e.getMessage());
+            var before = original.mcc$toModern();
             var event = new ClientChatReceivedEvent(original);
             if (MinecraftForge.EVENT_BUS.post(event) || event.message == null) {
                 e.setCanceled(true);
-            } else if (event.message != original) {
-                e.setMessage(event.message.mcc$toModern());
+            } else {
+                // another message, or the same one changed in place (appendText, a new style)
+                var after = event.message.mcc$toModern();
+                if (event.message != original || !after.equals(before)) e.setMessage(after);
             }
         } catch (RuntimeException | LinkageError ex) {
             failed("chat", ex);

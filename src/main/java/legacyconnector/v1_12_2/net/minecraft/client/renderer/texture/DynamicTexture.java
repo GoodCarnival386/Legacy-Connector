@@ -70,9 +70,7 @@ public class DynamicTexture extends AbstractTexture {
             m = modern;
             modern = null;
         }
-        if (m != null) {
-            if (com.mojang.blaze3d.systems.RenderSystem.isOnRenderThread()) m.close();
-            else com.mojang.blaze3d.systems.RenderSystem.recordRenderCall(m::close);
-        }
+        // always through the render queue: a texture made off the render thread sets itself up from there, which must come first
+        if (m != null) com.mojang.blaze3d.systems.RenderSystem.recordRenderCall(m::close);
     }
 }

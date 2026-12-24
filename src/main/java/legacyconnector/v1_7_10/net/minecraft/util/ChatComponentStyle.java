@@ -11,6 +11,7 @@ public abstract class ChatComponentStyle implements IChatComponent {
 
     @Override
     public IChatComponent appendSibling(IChatComponent component) {
+        component.getChatStyle().setParentStyle(getChatStyle());
         siblings.add(component);
         return this;
     }
@@ -28,12 +29,16 @@ public abstract class ChatComponentStyle implements IChatComponent {
     @Override
     public IChatComponent setChatStyle(ChatStyle style) {
         this.style = style;
+        for (IChatComponent sibling : siblings) sibling.getChatStyle().setParentStyle(getChatStyle());
         return this;
     }
 
     @Override
     public ChatStyle getChatStyle() {
-        if (style == null) style = new ChatStyle();
+        if (style == null) {
+            style = new ChatStyle();
+            for (IChatComponent sibling : siblings) sibling.getChatStyle().setParentStyle(style);
+        }
         return style;
     }
 
@@ -55,10 +60,7 @@ public abstract class ChatComponentStyle implements IChatComponent {
 
     @Override
     public Iterator<IChatComponent> iterator() {
-        List<IChatComponent> all = new ArrayList<>();
-        all.add(this);
-        for (IChatComponent s : siblings) s.forEach(all::add);
-        return all.iterator();
+        return com.google.common.collect.Iterators.concat(java.util.Collections.<IChatComponent>singletonList(this).iterator(), createDeepCopyIterator(siblings));
     }
 
     @Override
@@ -70,7 +72,11 @@ public abstract class ChatComponentStyle implements IChatComponent {
 
     @Override
     public final String getFormattedText() {
-        return getUnformattedText();
+        StringBuilder sb = new StringBuilder();
+        for (IChatComponent c : this) {
+            sb.append(c.getChatStyle().getFormattingCode()).append(c.getUnformattedTextForChat()).append(EnumChatFormatting.RESET);
+        }
+        return sb.toString();
     }
 
     /**
@@ -87,12 +93,31 @@ public abstract class ChatComponentStyle implements IChatComponent {
     public MutableComponent mcc$toModern() {
         MutableComponent out = mcc$self();
         if (style != null) out = out.withStyle(style.mcc$modern());
-        for (IChatComponent s : siblings) out.append(s.mcc$toModern());
+        for (IChatComponent s : siblings) out.append(mcc$inside(s));
+        return out;
+    }
+
+    /** The modern form of a sibling or an argument of this one, without the style it takes from this one. */
+    protected final MutableComponent mcc$inside(IChatComponent part) {
+        if (!(part instanceof ChatComponentStyle c) || c.style == null) return part.mcc$toModern();
+        MutableComponent out = c.mcc$self().withStyle(c.style.mcc$ownModern(style));
+        for (IChatComponent s : c.siblings) out.append(c.mcc$inside(s));
         return out;
     }
 
     @Override
+    public boolean equals(Object other) {
+        return this == other || other instanceof ChatComponentStyle that && siblings.equals(that.siblings) && getChatStyle().equals(that.getChatStyle());
+    }
+
+    /** 1.7.10 read the style's field here and failed for a component whose style nobody had asked for yet; that is left out. */
+    @Override
+    public int hashCode() {
+        return 31 * getChatStyle().hashCode() + siblings.hashCode();
+    }
+
+    @Override
     public String toString() {
-        return getClass().getSimpleName() + "{" + getUnformattedText() + "}";
+        return "BaseComponent{style=" + style + ", siblings=" + siblings + '}';
     }
 }

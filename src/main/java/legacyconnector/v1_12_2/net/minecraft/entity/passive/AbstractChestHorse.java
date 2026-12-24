@@ -71,14 +71,36 @@ public abstract class AbstractChestHorse extends AbstractHorse {
     }
 
     @Override
-    protected void writeEntityToNBT(NBTTagCompound tag) {
+    public void writeEntityToNBT(NBTTagCompound tag) {
         super.writeEntityToNBT(tag);
-        if (mcc$chested() == null) tag.setBoolean("ChestedHorse", hasChest());
+        if (mcc$chested() == null || !mcc$ownTag(tag)) tag.setBoolean("ChestedHorse", hasChest());
+        if (mcc$chested() != null && mcc$ownTag(tag) || !hasChest()) return;
+        var items = new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagList();
+        for (int slot = 2; slot < 2 + 3 * getInventoryColumns(); slot++) {
+            var stack = mcc$chestSlot(slot);
+            if (stack.isEmpty()) continue;
+            var item = new NBTTagCompound();
+            item.setByte("Slot", (byte) slot);
+            stack.writeToNBT(item);
+            items.appendTag(item);
+        }
+        tag.setTag("Items", items);
     }
 
     @Override
-    protected void readEntityFromNBT(NBTTagCompound tag) {
+    public void readEntityFromNBT(NBTTagCompound tag) {
         super.readEntityFromNBT(tag);
-        if (mcc$chested() == null) setChested(tag.getBoolean("ChestedHorse"));
+        if (mcc$chested() == null || !mcc$ownTag(tag)) setChested(tag.getBoolean("ChestedHorse"));
+        if (mcc$chested() != null && mcc$ownTag(tag)) return;
+        if (hasChest()) {
+            var items = tag.getTagList("Items", 10);
+            initHorseChest();
+            for (int i = 0; i < items.tagCount(); i++) {
+                var item = items.getCompoundTagAt(i);
+                int slot = item.getByte("Slot") & 255;
+                if (slot >= 2 && slot < 2 + 3 * getInventoryColumns()) mcc$chestSlot(slot, new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(item));
+            }
+        }
+        updateHorseSlots();
     }
 }

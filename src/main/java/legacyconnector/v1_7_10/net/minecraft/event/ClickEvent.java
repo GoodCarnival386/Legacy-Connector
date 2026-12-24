@@ -53,6 +53,21 @@ public class ClickEvent {
         return value;
     }
 
+    @Override
+    public boolean equals(Object other) {
+        return this == other || other != null && getClass() == other.getClass() && action == ((ClickEvent) other).action && java.util.Objects.equals(value, ((ClickEvent) other).value);
+    }
+
+    @Override
+    public String toString() {
+        return "ClickEvent{action=" + action + ", value='" + value + "'}";
+    }
+
+    @Override
+    public int hashCode() {
+        return 31 * action.hashCode() + (value == null ? 0 : value.hashCode());
+    }
+
     public net.minecraft.network.chat.ClickEvent mcc$modern() {
         return switch (action) {
             case OPEN_URL -> new net.minecraft.network.chat.ClickEvent(net.minecraft.network.chat.ClickEvent.Action.OPEN_URL, value);

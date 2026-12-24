@@ -32,7 +32,7 @@ final class ChatListenersClient164 {
 
         @Override
         public String text() {
-            return component.getFormattedText();
+            return legacyconnector.v1_6_4.net.minecraft.util.ChatMessageComponent.mcc$codes(component, true);
         }
 
         @Override

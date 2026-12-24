@@ -205,12 +205,18 @@ public final class EventBridge1122 {
         bus.addListener((net.neoforged.neoforge.event.ServerChatEvent e) -> {
             EntityPlayer p;
             if (!wants(legacyconnector.v1_12_2.net.minecraftforge.event.ServerChatEvent.class) || !((p = player(e.getPlayer())) instanceof legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayerMP mp)) return;
-            var component = new legacyconnector.v1_12_2.net.minecraft.util.text.TextComponentTranslation("chat.type.text", p.getName(), e.getRawText());
-            var legacy = new legacyconnector.v1_12_2.net.minecraftforge.event.ServerChatEvent(mp, e.getRawText(), component);
+            String text = org.kylebeep.legacyconnector.v1_6_4.bridge.ChatListeners164.text(e);
+            var line = org.kylebeep.legacyconnector.core.ChatLines.line(e);
+            var component = line != null ? Texts1122.legacy(line)
+                    : new legacyconnector.v1_12_2.net.minecraft.util.text.TextComponentTranslation("chat.type.text", p.getDisplayName(),
+                            legacyconnector.v1_12_2.net.minecraftforge.common.ForgeHooks.newChatWithLinks(text));
+            var given = component.mcc$modern();
+            var legacy = new legacyconnector.v1_12_2.net.minecraftforge.event.ServerChatEvent(mp, text, component);
             post(legacy);
             if (legacy.isCanceled()) e.setCanceled(true);
-            else if (legacy.getComponent() != component && legacy.getComponent() != null) e.setMessage(legacy.getComponent().mcc$modern());
+            else org.kylebeep.legacyconnector.core.ChatLines.answer(e, given, legacy.getComponent() == null ? null : legacy.getComponent().mcc$modern());
         });
+        org.kylebeep.legacyconnector.core.ChatLines.listen();
         DimensionHooks1122.register(bus);
         registerLiving(bus);
         ArmorBridge1122.register(bus);
@@ -339,7 +345,7 @@ public final class EventBridge1122 {
             var source = legacyconnector.v1_12_2.net.minecraft.util.DamageSource.mcc$of(e.getSource());
             legacyconnector.v1_12_2.net.minecraftforge.event.entity.living.LivingDropsEvent legacy = isPlayer && entity instanceof EntityPlayer p
                     ? new legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.PlayerDropsEvent(p, source, drops, e.isRecentlyHit())
-                    : new legacyconnector.v1_12_2.net.minecraftforge.event.entity.living.LivingDropsEvent(entity, source, drops, 0, e.isRecentlyHit());
+                    : new legacyconnector.v1_12_2.net.minecraftforge.event.entity.living.LivingDropsEvent(entity, source, drops, looting(entity, source), e.isRecentlyHit());
             if (post(legacy)) {
                 e.setCanceled(true);
                 return;
@@ -764,5 +770,12 @@ public final class EventBridge1122 {
         });
         bus.addListener((net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent.Post e) ->
                 Pickups1122.tell(e.getPlayer(), e.getItemEntity(), e.getOriginalStack(), e.getCurrentStack(), EventBridge1122::post));
+    }
+
+    /** The looting level of the kill: a legacy mob asked for it when it dropped its loot (the event is posted once a kill), others are asked for here. */
+    private static int looting(legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase dying, legacyconnector.v1_12_2.net.minecraft.util.DamageSource source) {
+        int asked = dying.mcc$looting;
+        dying.mcc$looting = -1;
+        return asked >= 0 ? asked : legacyconnector.v1_12_2.net.minecraftforge.common.ForgeHooks.getLootingLevel(dying, source.getTrueSource(), source);
     }
 }

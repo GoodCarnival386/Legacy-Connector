@@ -229,7 +229,7 @@ final class ForgeEvents {
                 String current = e.line != null && e.line.startsWith(prefix) ? e.line.substring(prefix.length()) : e.message;
                 String result = handler.onServerChat(e.player, current);
                 if (result == null) e.setCanceled(true);
-                else if (!result.equals(current)) e.line = prefix + result;
+                else if (!result.equals(current)) e.mcc$line(prefix + result);
             }
 
             @SubscribeEvent

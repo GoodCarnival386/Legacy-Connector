@@ -53,6 +53,21 @@ public class HoverEvent {
         return value;
     }
 
+    @Override
+    public boolean equals(Object other) {
+        return this == other || other != null && getClass() == other.getClass() && action == ((HoverEvent) other).action && java.util.Objects.equals(value, ((HoverEvent) other).value);
+    }
+
+    @Override
+    public String toString() {
+        return "HoverEvent{action=" + action + ", value='" + value + "'}";
+    }
+
+    @Override
+    public int hashCode() {
+        return 31 * action.hashCode() + (value == null ? 0 : value.hashCode());
+    }
+
     public net.minecraft.network.chat.HoverEvent mcc$modern() {
         if (action != Action.SHOW_TEXT || value == null) return null;
         return new net.minecraft.network.chat.HoverEvent(net.minecraft.network.chat.HoverEvent.Action.SHOW_TEXT, value.mcc$toModern());
