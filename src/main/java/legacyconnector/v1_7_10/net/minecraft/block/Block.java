@@ -534,8 +534,9 @@ public class Block {
         return this.blockMaterial.blocksMovement() && this.renderAsNormalBlock();
     }
 
+    /** Forge's, by position: no call of the plain one, so a mod that overrides that has said nothing here. */
     public boolean isNormalCube(IBlockAccess world, int x, int y, int z) {
-        return isNormalCube();
+        return this.blockMaterial.isOpaque() && this.renderAsNormalBlock() && !this.canProvidePower();
     }
 
     public boolean isFullBlock() {
@@ -668,12 +669,14 @@ public class Block {
     }
 
     public boolean isSideSolid(IBlockAccess world, int x, int y, int z, ForgeDirection side) {
-        // Forge's special cases: the top of a top slab and of an upside-down stair is solid
-        if (side == ForgeDirection.UP) {
-            if (this instanceof BlockSlab && (world.getBlockMetadata(x, y, z) & 8) != 0) return true;
-            if (this instanceof BlockStairs && (world.getBlockMetadata(x, y, z) & 4) != 0) return true;
-        }
-        return isNormalCube();
+        int meta = world.getBlockMetadata(x, y, z);
+        if (this instanceof BlockSlab) return (meta & 8) == 8 && side == ForgeDirection.UP || isFullBlock();
+        if (this instanceof BlockFarmland) return side != ForgeDirection.DOWN && side != ForgeDirection.UP;
+        if (this instanceof BlockStairs) return (meta & 3) + side.ordinal() == 5 || side == ForgeDirection.UP && (meta & 4) != 0;
+        if (this instanceof BlockSnow) return (meta & 7) == 7;
+        if (this instanceof BlockHopper && side == ForgeDirection.UP) return true;
+        if (this instanceof BlockCompressedPowered) return true;
+        return isNormalCube(world, x, y, z);
     }
 
     public boolean isWood(IBlockAccess world, int x, int y, int z) {

@@ -46,4 +46,17 @@ public final class HostBlocks1710 {
             return y > 0;
         }
     }
+
+    /** Gives power, and is a normal cube by position all the same. */
+    public static class PowerStorage extends Plain {
+        @Override
+        public boolean canProvidePower() {
+            return true;
+        }
+
+        @Override
+        public boolean isNormalCube(IBlockAccess world, int x, int y, int z) {
+            return true;
+        }
+    }
 }

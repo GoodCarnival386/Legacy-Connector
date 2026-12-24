@@ -11,6 +11,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.kylebeep.legacyconnector.GameForTests;
 import org.kylebeep.legacyconnector.core.HostedBeds;
+import org.kylebeep.legacyconnector.core.SolidFaces;
 import testmod1710.HostBlocks1710;
 
 /** Forge's bed methods and positional isNormalCube of a 1.7.10 block, asked through its modern block. */
@@ -49,7 +50,20 @@ class BlockHooks1710Test {
     @Test
     void theModSaysWhereItIsANormalCube() {
         var state = LegacyBlockAdapter.create(new HostBlocks1710.SleepingBag()).block().defaultBlockState();
-        assertTrue(state.isRedstoneConductor(EmptyBlockGetter.INSTANCE, AT));
-        assertFalse(state.isRedstoneConductor(EmptyBlockGetter.INSTANCE, AT.atY(0)));
+        assertTrue(LegacyBlockCore.normalCube(EmptyBlockGetter.INSTANCE, AT, state));
+        assertFalse(LegacyBlockCore.normalCube(EmptyBlockGetter.INSTANCE, AT.atY(0), state));
+        // and so where its sides are solid
+        assertTrue(SolidFaces.isSideSolid(state, EmptyBlockGetter.INSTANCE, AT, Direction.UP));
+        assertFalse(SolidFaces.isSideSolid(state, EmptyBlockGetter.INSTANCE, AT.atY(0), Direction.UP));
+        // redstone went by the answer without a position
+        assertTrue(state.isRedstoneConductor(EmptyBlockGetter.INSTANCE, AT.atY(0)));
+    }
+
+    /** A redstone block of a mod (Forge's positional answer always true): a source, so nothing conducts through it. */
+    @Test
+    void aBlockThatGivesPowerDoesNotConduct() {
+        var state = LegacyBlockAdapter.create(new HostBlocks1710.PowerStorage()).block().defaultBlockState();
+        assertFalse(state.isRedstoneConductor(EmptyBlockGetter.INSTANCE, AT));
+        assertTrue(LegacyBlockCore.normalCube(EmptyBlockGetter.INSTANCE, AT, state));
     }
 }

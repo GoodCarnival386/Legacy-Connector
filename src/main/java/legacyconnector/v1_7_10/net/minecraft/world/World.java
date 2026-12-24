@@ -1648,7 +1648,7 @@ public class World implements IBlockAccess {
         if (under != 0) return under == 1;
         BlockPos p = pos(x, y, z);
         if (!mcc$hasChunkAt(p)) return def;
-        return lvl().getBlockState(p).isRedstoneConductor(lvl(), p);
+        return org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockCore.normalCube(lvl(), p, lvl().getBlockState(p));
     }
 
     public boolean isBlockFullCube(int x, int y, int z) {

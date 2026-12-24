@@ -251,7 +251,9 @@ public final class LegacyBlockCore {
             this.selectedBox = overrides(legacy, "getSelectedBoundingBoxFromPool", World.class, int.class, int.class, int.class);
             this.enchantBonus = overrides(legacy, "getEnchantPowerBonus", World.class, int.class, int.class, int.class);
             this.sideSolid = overrides(legacy, "isSideSolid", legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class, int.class,
-                    legacyconnector.v1_7_10.net.minecraftforge.common.util.ForgeDirection.class);
+                    legacyconnector.v1_7_10.net.minecraftforge.common.util.ForgeDirection.class)
+                    // Block.isSideSolid ends in it
+                    || overrides(legacy, "isNormalCube", legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class, int.class);
             this.torchTop = overrides(legacy, "canPlaceTorchOnTop", World.class, int.class, int.class, int.class);
             this.dynamicLight = overrides(legacy, "getLightValue", legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class, int.class);
             this.dynamicOpacity = overrides(legacy, "getLightOpacity", legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class, int.class);
@@ -481,20 +483,17 @@ public final class LegacyBlockCore {
             p.noOcclusion();
             p.isViewBlocking((s, g, pos) -> false);
             p.isSuffocating((s, g, pos) -> false);
-            p.isRedstoneConductor((s, g, pos) -> false);
         }
-        // Forge's positional isNormalCube, where the mod answers it itself (by metadata or tile entity): what redstone, torches and rails go by
-        if (overrides(legacy, "isNormalCube", legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class, int.class)) {
-            boolean otherwise = legacy.isOpaqueCube();
-            p.isRedstoneConductor((s, g, pos) -> {
-                try {
-                    return legacy.isNormalCube(BlockAccessView.of(g), pos.getX(), pos.getY(), pos.getZ());
-                } catch (RuntimeException | LinkageError e) {
-                    LegacyCall.failed("isNormalCube", legacy, e, null);
-                    return otherwise;
-                }
-            });
-        }
+        // the isNormalCube without a position: what 1.7.10's dust, comparators and Block.shouldCheckWeakPower went by (Forge's positional one: normalCube)
+        boolean otherwise = legacy.isOpaqueCube();
+        p.isRedstoneConductor((s, g, pos) -> {
+            try {
+                return legacy.isNormalCube();
+            } catch (RuntimeException | LinkageError e) {
+                LegacyCall.failed("isNormalCube", legacy, e, null);
+                return otherwise;
+            }
+        });
         // Material.air blocks (Railcraft's hidden residual-heat markers, force fields): not solid, not selectable,
         // not rendered - they are air that carries a tile entity.
         if (material == Material.air) p.air();
@@ -1043,11 +1042,24 @@ public final class LegacyBlockCore {
                 if (!server.isLoaded(at)) continue;
                 BlockState beside = server.getBlockState(at);
                 if (beside.getBlock() instanceof LegacyBlockAdapter neighbour) tileChanged(neighbour, server, at, pos, false);
-                if (!beside.isRedstoneConductor(server, at)) continue;
+                if (!normalCube(server, at, beside)) continue;
                 BlockPos behind = at.relative(d);
                 if (server.isLoaded(behind) && server.getBlockState(behind).getBlock() instanceof LegacyBlockAdapter far) tileChanged(far, server, behind, pos, true);
             }
         }));
+    }
+
+    /** Forge's positional {@code isNormalCube}, by which 1.7.10 answered isBlockNormalCubeDefault and passed a comparator's update on; a modern block conducts or not. */
+    public static boolean normalCube(BlockGetter getter, BlockPos pos, BlockState state) {
+        if (state.getBlock() instanceof LegacyBlockAdapter host) {
+            var block = host.mcc$core().legacy;
+            try {
+                return block.isNormalCube(BlockAccessView.of(getter), pos.getX(), pos.getY(), pos.getZ());
+            } catch (RuntimeException | LinkageError e) {
+                LegacyCall.failed("isNormalCube", block, e, null);
+            }
+        }
+        return state.isRedstoneConductor(getter, pos);
     }
 
     /** {@code through}: the block sits behind a solid one and hears of the change only when its {@code getWeakChanges} says so. */
