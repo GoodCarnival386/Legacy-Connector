@@ -2610,15 +2610,21 @@ public class World implements IBlockAccess {
             var loaded = mcc$loadCold(sl, cx, cz);
             return loaded == null ? null : mcc$view(loaded);
         }
-        net.minecraft.world.level.chunk.ChunkAccess access;
-        try {
-            access = lvl().getChunk(cx, cz, net.minecraft.world.level.chunk.status.ChunkStatus.EMPTY, false);
-        } catch (net.minecraft.ReportedException e) {
-            // a generation region asked for a chunk beyond its radius ("Exception generating new chunk"): not available, as for any unloaded chunk
-            // (OreSpawn's mosquito nests write into the neighbour of a chunk at the edge of the region)
-            access = null;
-        }
+        var access = mcc$chunkAccess(cx, cz);
         return access == null ? null : mcc$view(access);
+    }
+
+    /**
+     * The modern chunk, or null where there is none. A generation region is asked first whether it has it: it answers a request beyond its reach with a
+     * crash report, which reads the machine's hardware (seconds each). A generator that compares its chunk with a fixed place asks that way in every chunk.
+     */
+    private net.minecraft.world.level.chunk.ChunkAccess mcc$chunkAccess(int cx, int cz) {
+        if (lvl() instanceof net.minecraft.server.level.WorldGenRegion region && !org.kylebeep.legacyconnector.core.worldgen.RegionChunks.readable(region, cx, cz)) return null;
+        try {
+            return lvl().getChunk(cx, cz, net.minecraft.world.level.chunk.status.ChunkStatus.EMPTY, false);
+        } catch (net.minecraft.ReportedException e) {
+            return null; // not available, as any unloaded chunk
+        }
     }
 
     /**
@@ -3432,7 +3438,7 @@ public class World implements IBlockAccess {
 
     /** The lowest value of the chunk's height map (where sky light may reach the lowest). */
     public int getChunkHeightMapMinimum(int x, int z) {
-        var chunk = lvl().getChunk(x >> 4, z >> 4, net.minecraft.world.level.chunk.status.ChunkStatus.EMPTY, false);
+        var chunk = mcc$chunkAccess(x >> 4, z >> 4);
         if (chunk == null) return 0;
         int min = Integer.MAX_VALUE;
         for (int cx = 0; cx < 16; cx++) {
@@ -3465,7 +3471,7 @@ public class World implements IBlockAccess {
         var difficulty = lvl().getDifficulty();
         boolean hard = difficulty == net.minecraft.world.Difficulty.HARD;
         float f = 0.0F;
-        var chunk = lvl().getChunk(x >> 4, z >> 4, net.minecraft.world.level.chunk.status.ChunkStatus.EMPTY, false);
+        var chunk = mcc$chunkAccess(x >> 4, z >> 4);
         if (chunk != null) {
             f += clamp01(chunk.getInhabitedTime() / 3600000.0F) * (hard ? 1.0F : 0.75F);
             f += getCurrentMoonPhaseFactor() * 0.25F;
