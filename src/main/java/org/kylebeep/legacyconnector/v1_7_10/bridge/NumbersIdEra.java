@@ -87,7 +87,10 @@ public final class NumbersIdEra implements SavedNumbers.Lane {
         IntPredicate blocked = n -> ownBlocks.containsKey(n) || ownItems.containsKey(n);
         if (older) saved = earlier(saved);
         WorldNumbers.Saved savedBlocks = without(saved.get("block"), blocked), savedItems = without(saved.get("item"), blocked);
-        WorldNumbers blocks = WorldNumbers.build(BLOCKS, blocks(names(ownBlocks), savedItems.numbers().keySet(), started(Kind.BLOCK)), savedBlocks, older, blocked);
+        // a name both tables have is a block and its item, which has a number of its own (bark has the block's)
+        Set<String> asItems = new HashSet<>(savedItems.numbers().keySet());
+        asItems.removeAll(savedBlocks.numbers().keySet());
+        WorldNumbers blocks = WorldNumbers.build(BLOCKS, blocks(names(ownBlocks), asItems, started(Kind.BLOCK)), savedBlocks, older, blocked);
         WorldNumbers items = WorldNumbers.build(ITEMS, items(names(ownItems), names(ownBlocks), blocks.saved().numbers().keySet(), savedItems.numbers().keySet(), started(Kind.ITEM)), savedItems, older, blocked);
         Map<String, WorldNumbers> out = new LinkedHashMap<>();
         out.put("block", blocks);

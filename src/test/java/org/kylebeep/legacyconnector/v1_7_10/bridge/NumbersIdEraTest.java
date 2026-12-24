@@ -271,6 +271,27 @@ class NumbersIdEraTest {
         assertEquals(java.util.List.of(), wrong);
     }
 
+    /** After a start nothing is made yet, and a world's stacks may ask for the block's item before anyone asks for the seeds. */
+    @Test
+    void theBlocksItemIsTheItemWhicheverIsAskedFirst() throws Exception {
+        Block crop = block(Blocks.PITCHER_CROP);
+        for (boolean blockFirst : new boolean[] {true, false}) {
+            for (String map : new String[] {"BY_NAME", "NAMES", "BLOCK_ITEMS", "ITEM_BLOCKS", "LEGACY_OF_MODERN"}) {
+                var f = ItemBridge.class.getDeclaredField(map);
+                f.setAccessible(true);
+                var made = (Map<?, ?>) f.get(null);
+                java.util.List<Object> gone = new java.util.ArrayList<>();
+                made.forEach((k, v) -> {
+                    if (k == crop || v == crop || k == Items.PITCHER_POD || k.equals("minecraft:pitcher_pod") || "minecraft:pitcher_pod".equals(v)) gone.add(k);
+                });
+                gone.forEach(made::remove);
+            }
+            Item first = blockFirst ? ItemBridge.fromBlock(crop) : item(Items.PITCHER_POD);
+            assertSame(first, blockFirst ? item(Items.PITCHER_POD) : ItemBridge.fromBlock(crop), "block first " + blockFirst);
+            assertEquals("minecraft:pitcher_pod", ItemBridge.nameOf(first));
+        }
+    }
+
     /** An item only the modern game has goes with its block though it is called otherwise. */
     @Test
     void theItemOfAModernBlockHasItsNumberWhateverItIsCalled() throws Exception {

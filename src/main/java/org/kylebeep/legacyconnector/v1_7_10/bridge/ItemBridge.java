@@ -2012,6 +2012,12 @@ public final class ItemBridge {
         // 1.7.10 has an ItemBlock for every block but air, including the ones modern Minecraft has no item for
         // (water, lava, fire, portals); mods enumerate them and reject a null item.
         if (probe.modernItem() == Items.AIR && name.equals("minecraft:air")) return null;
+        // a block only the modern game has: its item, whatever that is called (sweet berries), and not a second one beside it
+        if (block.mcc$vanilla.legacyId() < 0 && probe.modernItem() != Items.AIR && legacyOfModern(probe.modernItem()) instanceof ItemBlock own && own.mcc$block() == block) {
+            BLOCK_ITEMS.put(block, own);
+            ITEM_BLOCKS.put(own, block);
+            return own;
+        }
         VanillaInfo info = new VanillaInfo(name, block.mcc$vanilla.legacyId(), block.mcc$vanilla.legacyId() < 0 ? probe.modernItem() : null);
         // the class 1.7.10 gave the block's item: mods cast to it and read or edit its fields (a flower subtype renamed "rose")
         ItemBlock wrapper = vanillaItemBlock(name, info, block);
