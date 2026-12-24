@@ -684,7 +684,7 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
         if (legacy != null && (legacy instanceof legacyconnector.v1_12_2.net.minecraft.entity.passive.AbstractHorse
                 || Hosts1122.overrides(legacy.getClass(), "getControllingPassenger"))) {
             Entity rider = legacy.getControllingPassenger();
-            if (rider != null && rider.mcc$entity instanceof LivingEntity living) return living;
+            if (rider != null && rider.mcc$entity instanceof LivingEntity living && HostForwards1122.steers(legacy, living)) return living;
             return null;
         }
         return super.getControllingPassenger();

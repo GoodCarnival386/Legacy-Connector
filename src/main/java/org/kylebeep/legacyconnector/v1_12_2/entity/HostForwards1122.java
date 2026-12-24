@@ -1,6 +1,7 @@
 package org.kylebeep.legacyconnector.v1_12_2.entity;
 
 import legacyconnector.v1_12_2.net.minecraft.entity.Entity;
+import legacyconnector.v1_12_2.net.minecraft.entity.EntityLiving;
 import org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122;
 
 /**
@@ -258,6 +259,15 @@ public final class HostForwards1122 {
     /** Whether the legacy class answers {@code canPassengerSteer} itself (1.12.2's travel ran on the server whatever it answered). */
     public static boolean ownSteering(Entity legacy) {
         return declares(legacy, "canPassengerSteer");
+    }
+
+    /**
+     * Whether a rider named by {@code getControllingPassenger} moves the mount. 1.12.2 let a player do that only while the mob's {@code canBeSteered} said yes (a mount
+     * that follows food on a stick, a saddle, a tame animal); the mob walked by itself otherwise. The game's own mounts name no controlling rider then.
+     */
+    public static boolean steers(Entity legacy, net.minecraft.world.entity.LivingEntity rider) {
+        if (!(rider instanceof net.minecraft.world.entity.player.Player) || !(legacy instanceof EntityLiving mob) || ownSteering(legacy)) return true;
+        return !Boolean.FALSE.equals(guarded(legacy, "canBeSteered", mob::canBeSteered));
     }
 
     /** {@code canPassengerSteer}: this side moves the entity (its rider steers it here); the modern {@code isControlledByLocalInstance}. */

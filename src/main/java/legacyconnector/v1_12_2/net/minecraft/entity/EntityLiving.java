@@ -398,6 +398,11 @@ public abstract class EntityLiving extends EntityLivingBase {
         return false;
     }
 
+    @Override
+    public boolean canPassengerSteer() {
+        return (mcc$host() == null || canBeSteered()) && super.canPassengerSteer();
+    }
+
     /** 1.12's own keys, for a mod's own tag (see {@link EntityLivingBase#writeEntityToNBT}). */
     @Override
     public void writeEntityToNBT(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound tag) {

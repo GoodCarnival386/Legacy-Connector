@@ -144,7 +144,11 @@ public abstract class PathNavigate {
 
     public void updatePath() {
         var nav = mcc$nav();
-        if (nav != null) nav.recomputePath();
+        if (nav == null) return;
+        long now = world == null ? 0L : world.getTotalWorldTime();
+        tryUpdatePath = now - lastTimeUpdated <= 20L; // the game keeps the same count: at most one search in 20 ticks, the rest wait
+        if (!tryUpdatePath) lastTimeUpdated = now;
+        nav.recomputePath();
     }
 
     public Path getPathToXYZ(double x, double y, double z) {
