@@ -1,6 +1,5 @@
 package org.kylebeep.legacyconnector.v1_20_1;
 
-import legacyconnector.v1_20_1.net.minecraftforge.event.entity.living.LivingAttackEvent;
 import legacyconnector.v1_20_1.net.minecraftforge.event.entity.living.LivingDamageEvent;
 import legacyconnector.v1_20_1.net.minecraftforge.event.entity.living.LivingEvent$LivingTickEvent;
 import legacyconnector.v1_20_1.net.minecraftforge.event.entity.living.LivingHurtEvent;
@@ -23,7 +22,8 @@ import net.neoforged.neoforge.event.tick.EntityTickEvent;
  * Semantic adapters for Forge 1.20.1 events that NeoForge 1.21.1 renamed, split or removed: the old event is posted on the NeoForge bus (where the translated
  * mods listen) from the event that replaces it, and the outcome (cancelled, changed amount, result) is applied to the new event.
  * <ul>
- *   <li>{@code LivingAttackEvent} then {@code LivingHurtEvent} from {@code LivingIncomingDamageEvent} (NeoForge merged both into it);</li>
+ *   <li>{@code LivingAttackEvent} at the start of {@code hurt}, where Forge had it ({@code LivingAttackEvent1201Mixin} and the two for players);</li>
+ *   <li>{@code LivingHurtEvent} from {@code LivingIncomingDamageEvent};</li>
  *   <li>{@code LivingDamageEvent} (1.20.1: after armor) from {@code LivingDamageEvent.Pre};</li>
  *   <li>{@code LivingSetAttackTargetEvent} (removed) from {@code LivingChangeTargetEvent};</li>
  *   <li>{@code LivingTickEvent} from {@code EntityTickEvent.Pre}; {@code ShieldBlockEvent} from {@code LivingShieldBlockEvent};</li>
@@ -140,12 +140,6 @@ final class Forge1201Events {
     }
 
     private static void onIncomingDamage(LivingIncomingDamageEvent e) {
-        LivingAttackEvent attack = new LivingAttackEvent(e.getEntity(), e.getSource(), e.getAmount());
-        NeoForge.EVENT_BUS.post(attack);
-        if (attack.isCanceled()) {
-            e.setCanceled(true);
-            return;
-        }
         LivingHurtEvent hurt = new LivingHurtEvent(e.getEntity(), e.getSource(), e.getAmount());
         NeoForge.EVENT_BUS.post(hurt);
         if (hurt.isCanceled()) e.setCanceled(true);

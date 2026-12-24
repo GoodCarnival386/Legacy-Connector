@@ -60,8 +60,9 @@ final class JsCoremods1201 {
               var lcIdentity = Java.type('java.util.IdentityHashMap');
               var lcInsn = Java.type('org.objectweb.asm.tree.InsnNode');
               var lcCall = Java.type('org.objectweb.asm.tree.MethodInsnNode');
-              function lcLog(text) {
-                try { Java.type('net.neoforged.coremod.api.ASMAPI').log('WARN', text); } catch (e) { print(text); }
+              var lcVar = Java.type('org.objectweb.asm.tree.VarInsnNode');
+              function lcLog(text, level) {
+                try { Java.type('net.neoforged.coremod.api.ASMAPI').log(level || 'WARN', text); } catch (e) { print(text); }
               }
               function lcIsCall(op) { return op >= 182 && op <= 185; }
               function lcReal(insns, i, step) { while (i >= 0 && i < insns.length && insns[i].getOpcode() < 0) i += step; return i; }
@@ -424,6 +425,48 @@ final class JsCoremods1201 {
                   return out;
                 };
               }
+              // WorldLoader.load in 1.19-1.19.2: WorldDataSupplier.get(resources, packs) answered a pair of the world data and the registries the data
+              // packs filled, and the server's resources were loaded with those. 1.21.1 loads the registries itself and get answers a DataLoadOutput; the
+              // same two values are at hand once the dimensions are put in. A patch that hands the pair to a hook of its own right after that call
+              // (DUP, static call; the hook adds to the registries) gets the old call there as an anchor, then a pair of those values in its place.
+              // Any other patch is not touched: false, and nothing is changed for good (first run on a copy).
+              var lcOldWorldData = '(Lnet/minecraft/server/packs/resources/ResourceManager;Lnet/minecraft/world/level/DataPackConfig;)Lcom/mojang/datafixers/util/Pair;';
+              function lcWorldData(target, m, transformer) {
+                if (String(target['class']) !== 'net.minecraft.server.WorldLoader' || String(m.name) !== 'load') return false;
+                var insns = m.instructions.toArray(), output = -1, layers = -1, at = null;
+                for (var i = 0; i < insns.length; i++) {
+                  var n = insns[i], j = lcReal(insns, i + 1, 1);
+                  if (!lcIsCall(n.getOpcode()) || j >= insns.length || insns[j].getOpcode() !== 58) continue;
+                  if (String(n.owner) === 'net/minecraft/server/WorldLoader$WorldDataSupplier' && String(n.name) === 'get') {
+                    if (output >= 0) return false;
+                    output = insns[j]['var'];
+                  } else if (String(n.owner) === 'net/minecraft/core/LayeredRegistryAccess' && String(n.name) === 'replaceFrom') {
+                    if (layers >= 0) return false;
+                    layers = insns[j]['var'];
+                    at = insns[j];
+                  }
+                }
+                if (output < 0 || layers < 0) return false;
+                var anchor = new lcCall(185, 'net/minecraft/server/WorldLoader$WorldDataSupplier', 'get', lcOldWorldData, true), end = new lcInsn(87);
+                m.instructions.insert(at, end);
+                m.instructions.insert(at, anchor);
+                m.instructions.insert(at, new lcVar(25, layers));
+                m.instructions.insert(at, new lcVar(25, output));
+                var before = m.instructions.size();
+                var out = transformer(m);
+                if (out && out !== m || m.instructions.size() !== before + 2) return false;
+                var dup = anchor.getNext(), hook = dup === null ? null : dup.getNext();
+                if (dup === null || dup.getOpcode() !== 89 || hook === null || hook.getOpcode() !== 184 || hook.getNext() !== end) return false;
+                if (String(hook.desc) !== '(Lcom/mojang/datafixers/util/Pair;)V') return false;
+                m.instructions.set(anchor, new lcCall(184, 'org/kylebeep/legacyconnector/v1_19_2/migrate/WorldData1192', 'loaded',
+                    '(Lnet/minecraft/server/WorldLoader$DataLoadOutput;Lnet/minecraft/core/LayeredRegistryAccess;)Lcom/mojang/datafixers/util/Pair;', false));
+                return true;
+              }
+              function lcCopy(method) {
+                var copy = new lcMethodNode(method.access, method.name, method.desc, method.signature, null);
+                method.accept(copy);
+                return copy;
+              }
               function lcGuard(key, target, transformer) {
                 return function (method) {
                   var copy, before, order;
@@ -440,6 +483,14 @@ final class JsCoremods1201 {
                   try {
                     transformer(copy);
                   } catch (e) {
+                    var carried = false;
+                    try { carried = lcWorldData(target, lcCopy(method), transformer); } catch (other) { /* the patch looks for something else too */ }
+                    if (carried) {
+                      lcWorldData(target, method, transformer);
+                      lcLog('Legacy Connector: legacy coremod patch ' + key + ' of ' + target['class'] + '.' + method.name
+                          + ' gets the world data and registries the 1.19.2 method had there', 'INFO');
+                      return method;
+                    }
                     // the patch fails on the 1.21.1 method, mostly because an instruction it anchors on is gone (a call whose signature changed:
                     // findFirstMethodCall returns null and insertBefore(null, ...) throws). The real method is untouched: it stays unpatched, and the
                     // failure is a warning naming the patch instead of a coremod error with a stack trace

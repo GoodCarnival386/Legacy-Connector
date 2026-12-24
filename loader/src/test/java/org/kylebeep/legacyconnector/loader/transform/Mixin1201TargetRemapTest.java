@@ -1491,6 +1491,21 @@ class Mixin1201TargetRemapTest implements Opcodes {
         assertEquals("lc$blockEntityData(" + data + ")V", selector(h));
     }
 
+    /** A hook at the end of the player renderer's setupRotations (a rider lying on a board) stays when 1.20.5 adds the scale behind its parameters. */
+    @Test
+    void aHookOfThePlayersSetupRotationsStays() {
+        ClassNode n = mixin("m/PlayerRotationsMixin", "net/minecraft/client/renderer/entity/player/PlayerRenderer");
+        String args = "(" + NM + "client/player/AbstractClientPlayer;Lcom/mojang/blaze3d/vertex/PoseStack;FFF";
+        MethodNode m = handler(n, "rotations", args + CI + ")V", "setupRotations" + args + ")V");
+        AnnotationNode at = (AnnotationNode) ((List<?>) m.invisibleAnnotations.get(0).values.get(m.invisibleAnnotations.get(0).values.indexOf("at") + 1)).get(0);
+        at.values = new ArrayList<>(List.of("value", "TAIL"));
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.dropped, st.repair.notes.toString());
+        MethodNode hook = n.methods.stream().filter(x -> x.invisibleAnnotations != null && x.desc.startsWith(args + "F")).findFirst().orElseThrow();
+        assertEquals(args + "F" + CI + ")V", hook.desc);
+        assertEquals("setupRotations" + args + "F)V", selector(hook));
+    }
+
     /** An overwrite of a renderer's setupRotations takes the scale 1.20.5 added. */
     @Test
     void anOverwriteOfSetupRotationsStays() {
