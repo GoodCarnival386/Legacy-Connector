@@ -8,6 +8,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.common.NeoForge;
+import org.kylebeep.legacyconnector.v1_20_1.Forge1201Runtime;
 
 /**
  * Forge 1.20.1's damage hooks ({@code ForgeHooks.onLivingAttack/onLivingHurt/onLivingDamage/onShieldBlock}), which mods call when they run their own damage
@@ -21,6 +22,11 @@ public final class DamageHooks1201 {
     /** True when the attack goes on: always for players (Forge posts their attack event from the player's own hurt path), else unless a listener cancels. */
     public static boolean onLivingAttack(LivingEntity entity, DamageSource source, float amount) {
         return entity instanceof Player || !NeoForge.EVENT_BUS.post(new LivingAttackEvent(entity, source, amount)).isCanceled();
+    }
+
+    /** The event the game itself posts at the start of {@code hurt}, players included; false when a listener cancels. Nothing is asked without such a mod. */
+    public static boolean attackGoesOn(LivingEntity entity, DamageSource source, float amount) {
+        return !Forge1201Runtime.active() || !NeoForge.EVENT_BUS.post(new LivingAttackEvent(entity, source, amount)).isCanceled();
     }
 
     /** The hurt amount after the listeners (before armor); 0 when one cancels. */
