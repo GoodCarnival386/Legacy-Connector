@@ -507,7 +507,7 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
     }
 
     public int getItemInUseCount() {
-        return mcc$player().getUseItemRemainingTicks();
+        return org.kylebeep.legacyconnector.client.ItemUseFrame.remaining(mcc$player());
     }
 
     public boolean isUsingItem() {
@@ -515,7 +515,7 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
     }
 
     public int getItemInUseDuration() {
-        return mcc$player().getTicksUsingItem();
+        return org.kylebeep.legacyconnector.client.ItemUseFrame.used(mcc$player());
     }
 
     public void stopUsingItem() {
