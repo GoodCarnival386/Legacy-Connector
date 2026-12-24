@@ -1642,7 +1642,7 @@ public final class ItemBridge {
         if (item == null) return 0;
         if (stack.getItem() instanceof net.minecraft.world.item.PotionItem && !(stack.getItem() instanceof LegacyItemHolder)) {
             // a vanilla potion is its 1.7.10 brewing value (a water bottle 0)
-            int value = Brewing1710.valueOf(stack);
+            int value = Brewing1710.damageOf(stack);
             if (value >= 0) return value;
         }
         if (stack.getItem() instanceof net.minecraft.world.item.MapItem) {

@@ -180,7 +180,7 @@ class ItemData1710Test {
     }
 
     private static PotionContents effects(MobEffectInstance... effects) {
-        return new PotionContents(Optional.of(Potions.WATER), Optional.empty(), List.of(effects));
+        return new PotionContents(Optional.of(Potions.WATER), Optional.of(0xFF385DC6), List.of(effects)); // a water bottle's colour stays
     }
 
     private static ResolvableProfile profile() {

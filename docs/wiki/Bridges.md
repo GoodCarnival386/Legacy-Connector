@@ -1143,7 +1143,7 @@ changed, and taking a key or the tag away brings back what the item has by itsel
 | `pages` (book and quill) | `writable_book_content` |
 | `RepairCost`, `Unbreakable` | `repair_cost`, `unbreakable` |
 | `AttributeModifiers` | `attribute_modifiers`, in every slot, as 1.7.10 knew no slots; a weapon keeps its attack speed, which 1.7.10 has no name for |
-| `CustomPotionEffects` | the custom effects of `potion_contents`; the potion itself is the stack's damage |
+| `CustomPotionEffects` | the custom effects of `potion_contents`. In 1.7.10 they were all the potion did, so the contents name no potion of their own (the game would add its effect); the stack's damage is kept beside them (`legacy_meta`) and gives the liquid's colour, the first effect gives the name (`Brewing1710.customEffects`) |
 | `SkullOwner` (a name or a profile) | `profile` |
 | `Fireworks`, `Explosion` | `fireworks`, `firework_explosion` |
 
