@@ -296,6 +296,8 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
     protected void customServerAiStep() {
         if (legacy instanceof EntityLivingBase l) {
             float before = zza;
+            // the modern step has counted the idle time already; the legacy one does it itself (entityAge)
+            setNoActionTime(getNoActionTime() - 1);
             l.mcc$serverAiStep();
             // the old AI drives the walk by writing moveForward itself (the Travelling Trunk, slimes, mods' own AI)
             if (zza != before) legacyDrivesForward = zza != 0.0F;

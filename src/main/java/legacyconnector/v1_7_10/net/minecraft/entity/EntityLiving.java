@@ -245,7 +245,7 @@ public abstract class EntityLiving extends EntityLivingBase {
 
     /** The new AI: target tasks, tasks, then custom move/look/jump helpers (vanilla ones are ticked by the host). */
     protected void updateAITasks() {
-        ++entityAge;
+        mcc$set$entityAge(this, mcc$get$entityAge(this) + 1);
         senses.clearSensingCache();
         targetTasks.onUpdateTasks();
         tasks.onUpdateTasks();
@@ -260,7 +260,7 @@ public abstract class EntityLiving extends EntityLivingBase {
 
     /** The old AI: idle looking around at nearby players. */
     protected void updateEntityActionState() {
-        ++entityAge;
+        mcc$set$entityAge(this, mcc$get$entityAge(this) + 1);
         mcc$set$moveStrafing(this, 0.0F);
         setMoveForward(0.0F);
         float range = 8.0F;

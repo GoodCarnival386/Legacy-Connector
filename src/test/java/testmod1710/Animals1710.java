@@ -291,4 +291,15 @@ public final class Animals1710 {
             return owner;
         }
     }
+
+    /** A creature without the task AI. */
+    public static class Walker extends legacyconnector.v1_7_10.net.minecraft.entity.EntityCreature {
+        public Walker(World world) {
+            super(world);
+        }
+
+        public void step() {
+            updateEntityActionState();
+        }
+    }
 }

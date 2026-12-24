@@ -292,4 +292,35 @@ class Animals1710Test {
         assertTrue(pet.isOnSameTeam(friend));
         assertFalse(pet.isOnSameTeam(stranger));
     }
+
+    /** entityAge: a player nearby sets it back in each tick, so a squid beside one never comes to rest; without one it rests after five seconds. */
+    @Test
+    void aSquidRestsOnlyWhereNobodyIsNear() throws ReflectiveOperationException {
+        var squid = HostedMob1710.of(Animals1710.Squid.class);
+        var host = HostedMob1710.host(squid);
+        var way = legacyconnector.v1_7_10.net.minecraft.entity.passive.EntitySquid.class.getDeclaredField("randomMotionVecX");
+        way.setAccessible(true);
+        for (int i = 0; i < 150; i++) {
+            host.setNoActionTime(1); // the game: 0 beside a player, and one more in the step
+            host.customServerAiStep();
+            assertEquals(1, squid.getAge());
+        }
+        assertNotEquals(0.0F, way.getFloat(squid));
+        host.setNoActionTime(101);
+        host.customServerAiStep();
+        assertEquals(101, squid.getAge());
+        assertEquals(0.0F, way.getFloat(squid));
+    }
+
+    /** 1.7.10's old AI counts the idle time only in a step without a path, and stops wandering at a hundred. */
+    @Test
+    void aCreatureWithNowhereToGoGrowsIdle() throws ReflectiveOperationException {
+        var walker = HostedMob1710.in(Animals1710.Walker.class, org.kylebeep.legacyconnector.BlocksLevel.of(java.util.Map.of()).withWorldData().withServer());
+        var host = HostedMob1710.host(walker);
+        host.setNoActionTime(200);
+        walker.step();
+        assertEquals(201, walker.getAge());
+        host.customServerAiStep(); // the game has counted this step already
+        assertEquals(201, walker.getAge());
+    }
 }

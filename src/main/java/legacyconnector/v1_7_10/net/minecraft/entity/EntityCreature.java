@@ -60,8 +60,14 @@ public abstract class EntityCreature extends EntityLiving {
         } else if (entityToAttack != null && (getNavigator().noPath() || getRNG().nextInt(20) == 0)) {
             getNavigator().tryMoveToEntityLiving(entityToAttack, mcc$fleeingFactor());
         } else if (entityToAttack == null && (getNavigator().noPath() && getRNG().nextInt(180) == 0 || getRNG().nextInt(120) == 0 || fleeingTick > 0)
-                && entityAge < 100) {
+                && mcc$get$entityAge(this) < 100) {
             updateWanderPath();
+        }
+        // with nowhere to go, and now and then on the way, it idles: only that counts its idle time and looks around
+        if (getNavigator().noPath() || getRNG().nextInt(100) == 0) {
+            super.updateEntityActionState();
+            getNavigator().clearPathEntity();
+            return;
         }
         if (entityToAttack != null) faceEntity(entityToAttack, 30.0F, 30.0F);
         if ((isInWater() || handleLavaMovement()) && getRNG().nextFloat() < 0.8F) mcc$pulseJump();

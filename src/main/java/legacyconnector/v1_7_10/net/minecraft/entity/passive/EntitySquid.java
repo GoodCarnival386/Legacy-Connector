@@ -146,7 +146,8 @@ public class EntitySquid extends EntityWaterMob {
     /** A new way now and then; it rests while no player has been near for five seconds. */
     @Override
     protected void updateEntityActionState() {
-        if (++entityAge > 100) {
+        mcc$set$entityAge(this, mcc$get$entityAge(this) + 1);
+        if (mcc$get$entityAge(this) > 100) {
             randomMotionVecX = randomMotionVecY = randomMotionVecZ = 0.0F;
         } else if (rand.nextInt(50) == 0 || !super.isInWater() || randomMotionVecX == 0.0F && randomMotionVecY == 0.0F && randomMotionVecZ == 0.0F) {
             float f = rand.nextFloat() * (float) Math.PI * 2.0F;

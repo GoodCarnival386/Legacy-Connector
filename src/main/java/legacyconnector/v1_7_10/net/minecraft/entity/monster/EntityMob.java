@@ -143,7 +143,7 @@ public abstract class EntityMob extends EntityCreature implements IMob {
     @Override
     public void onLivingUpdate() {
         updateArmSwingProgress();
-        if (getBrightness(1.0F) > 0.5F) entityAge += 2;
+        if (getBrightness(1.0F) > 0.5F) mcc$set$entityAge(this, mcc$get$entityAge(this) + 2);
         super.onLivingUpdate();
     }
 

@@ -321,7 +321,7 @@ public class EntityWither extends legacyconnector.v1_12_2.net.minecraft.entity.m
 
     @Override
     protected void despawnEntity() {
-        if (mcc$hosted()) idleTime = 0;
+        if (mcc$hosted()) mcc$set$idleTime(this, 0);
         else super.despawnEntity();
     }
 
