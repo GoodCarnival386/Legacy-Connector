@@ -51,6 +51,12 @@ public class GameRules {
         Object server = level == null ? null : level.getServer();
         this.custom = server == null ? java.util.Collections.synchronizedMap(new TreeMap<>())
                 : CUSTOM_BY_SERVER.computeIfAbsent(server, s -> java.util.Collections.synchronizedMap(new TreeMap<>()));
+        if (level == null) {
+            // the rules of no world answer 1.7.10's defaults
+            for (String on : new String[] {"doFireTick", "mobGriefing", "doMobSpawning", "doMobLoot", "doTileDrops", "commandBlockOutput", "naturalRegeneration",
+                    "doDaylightCycle"}) custom.put(on, "true");
+            custom.put("keepInventory", "false");
+        }
         // 1.7.10 coremods added their own rules at the end of the constructor
         org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesWorld.gameRulesCreated(this);
     }

@@ -22,6 +22,34 @@ public class SaveHandler implements ISaveHandler, IPlayerFileData {
     public void checkSessionLock() {
     }
 
+    /**
+     * What is in the folder's level.dat, or else in level.dat_old; null when neither can be read. Always an info of its own: changing it changes no world.
+     * For the folder of the running world it is made of the world as it is now, not as it was last saved.
+     */
+    @Override
+    public WorldInfo loadWorldInfo() {
+        var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        if (server != null && worldDirectory.toPath().toAbsolutePath().normalize()
+                .equals(server.getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT).toAbsolutePath().normalize())) {
+            var overworld = legacyconnector.v1_7_10.net.minecraftforge.common.DimensionManager.getWorld(0);
+            if (overworld != null) return new WorldInfo(overworld.getWorldInfo().getNBTTagCompound());
+        }
+        for (String file : new String[] {"level.dat", "level.dat_old"}) {
+            File level = new File(worldDirectory, file);
+            if (!level.exists()) continue;
+            try {
+                CompoundTag data = net.minecraft.nbt.NbtIo.readCompressed(level.toPath(), net.minecraft.nbt.NbtAccounter.unlimitedHeap()).getCompound("Data");
+                CompoundTag generation = data.getCompound("WorldGenSettings"); // where the seed and the structures switch went after 1.7.10
+                if (!data.contains("RandomSeed") && generation.contains("seed")) data.putLong("RandomSeed", generation.getLong("seed"));
+                if (!data.contains("MapFeatures") && generation.contains("generate_features")) data.putBoolean("MapFeatures", generation.getBoolean("generate_features"));
+                return new WorldInfo(new NBTTagCompound(data));
+            } catch (Exception e) {
+                org.slf4j.LoggerFactory.getLogger("LegacyConnector/SaveHandler").warn("Could not read {}", level.getName(), e);
+            }
+        }
+        return null;
+    }
+
     @Override
     public void flush() {
     }

@@ -7,7 +7,7 @@ public interface ISaveHandler {
 
     void flush();
 
-    /** The saved info of the world (level.dat); null for a world that was never saved. A mod's own handler may hand one to the world it builds. */
+    /** The saved info of the world (level.dat); null for a world that was never saved, and for a mod's own handler that has none. */
     default WorldInfo loadWorldInfo() {
         return null;
     }
