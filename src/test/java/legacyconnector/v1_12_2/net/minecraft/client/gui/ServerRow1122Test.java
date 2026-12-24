@@ -14,9 +14,10 @@ class ServerRow1122Test {
     }
 
     @Test void theVersionIsTheRunningGames() {
-        assertEquals(0, ServerListEntryNormal.mcc$versionDiffers(767, 767));
-        assertEquals(0, ServerListEntryNormal.mcc$versionDiffers(340, 767)); // not asked yet
-        assertTrue(ServerListEntryNormal.mcc$versionDiffers(768, 767) > 0);
-        assertTrue(ServerListEntryNormal.mcc$versionDiffers(47, 767) < 0);
+        assertEquals(0, ServerListEntryNormal.mcc$versionDiffers(767, 767, true));
+        assertEquals(0, ServerListEntryNormal.mcc$versionDiffers(340, 767, false)); // not asked yet
+        assertTrue(ServerListEntryNormal.mcc$versionDiffers(340, 767, true) < 0); // a server that runs 1.12.2
+        assertTrue(ServerListEntryNormal.mcc$versionDiffers(768, 767, true) > 0);
+        assertTrue(ServerListEntryNormal.mcc$versionDiffers(47, 767, true) < 0);
     }
 }

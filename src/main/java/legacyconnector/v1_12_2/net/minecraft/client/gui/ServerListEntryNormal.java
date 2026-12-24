@@ -2,7 +2,8 @@ package legacyconnector.v1_12_2.net.minecraft.client.gui;
 
 /**
  * A saved server in the server list: icon, name, MOTD, player count and connection (pinged when first drawn), double-click joins. "Another version"
- * is one that differs from the running game's, not from 1.12.2; an entry that still says 1.12.2 has not heard from its server.
+ * is one that differs from the running game's, not from 1.12.2, which is what an entry says before its server has answered. Forge's mark of a modded server
+ * beside the row (compatible or not, how many mods) is not drawn.
  */
 public class ServerListEntryNormal implements GuiListExtended.IGuiListEntry {
     /** Asks the servers, five at a time, off the game's thread (finding an address can take seconds). */
@@ -52,7 +53,7 @@ public class ServerListEntryNormal implements GuiListExtended.IGuiListEntry {
             var lines = font.listFormattedStringToWidth(server.serverMOTD, listWidth - 32 - 2);
             for (int i = 0; i < Math.min(lines.size(), 2); i++) font.drawString(lines.get(i), x + 32 + 3, y + 12 + font.FONT_HEIGHT * i, 0x808080);
         }
-        int differs = mcc$versionDiffers(server.version, net.minecraft.SharedConstants.getProtocolVersion());
+        int differs = mcc$versionDiffers(server.version, net.minecraft.SharedConstants.getProtocolVersion(), server.mcc$answered);
         String population = differs != 0 ? legacyconnector.v1_12_2.net.minecraft.util.text.TextFormatting.DARK_RED + server.gameVersion : server.populationInfo;
         int counted = population == null ? 0 : font.getStringWidth(population);
         if (counted > 0) font.drawString(population, x + listWidth - counted - 15 - 2, y + 1, 0x808080);
@@ -110,9 +111,9 @@ public class ServerListEntryNormal implements GuiListExtended.IGuiListEntry {
         return legacyconnector.v1_12_2.net.minecraft.client.resources.I18n.format(key);
     }
 
-    /** Above 0 when the server is of a newer version, below when of an older one; 340 is what an entry has before its server answers. */
-    static int mcc$versionDiffers(int server, int game) {
-        return server == 340 ? 0 : Integer.compare(server, game);
+    /** Above 0 when the server is of a newer version, below when of an older one; 340 is also what an entry has before its server answers. */
+    static int mcc$versionDiffers(int server, int game, boolean answered) {
+        return server == 340 && !answered ? 0 : Integer.compare(server, game);
     }
 
     /** The row of the connection picture: 0 with all bars to 4 with one, 5 crossed out. */
