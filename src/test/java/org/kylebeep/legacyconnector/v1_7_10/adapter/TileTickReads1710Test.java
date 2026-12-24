@@ -100,6 +100,18 @@ class TileTickReads1710Test {
     /** A level as the layer's mixin makes it: it keeps its old view. */
     private static class SlotLevel extends ServerLevel implements LegacySlot {
         Object view;
+        net.minecraft.resources.ResourceKey<Level> name;
+        BlockPos spawn;
+
+        @Override
+        public net.minecraft.resources.ResourceKey<Level> dimension() {
+            return name;
+        }
+
+        @Override
+        public BlockPos getSharedSpawnPos() {
+            return spawn;
+        }
 
         private SlotLevel() {
             super(null, null, null, null, null, null, null, false, 0, null, false, null);
@@ -125,6 +137,11 @@ class TileTickReads1710Test {
         public BlockState getBlockState(BlockPos pos) {
             return net.minecraft.world.level.block.Blocks.STONE.defaultBlockState();
         }
+
+        @Override
+        public int getHeight(net.minecraft.world.level.levelgen.Heightmap.Types type, int x, int z) {
+            return 69;
+        }
     }
 
     @BeforeEach
@@ -134,6 +151,8 @@ class TileTickReads1710Test {
         running(server, true);
         SlotLevel made = Allocated.of(SlotLevel.class);
         level = made;
+        made.name = Level.OVERWORLD;
+        made.spawn = new BlockPos(5000, 70, 5000);
         chunks = Allocated.of(Chunks.class);
         chunks.ready = new HashSet<>(Set.of(ChunkPos.asLong(0, 0)));
         chunks.asked = new HashSet<>();
@@ -282,5 +301,53 @@ class TileTickReads1710Test {
         };
         host.tick();
         assertSame(Blocks.air, world.getBlock(16, 64, 5));
+    }
+
+    // ------------------------------------------------------------------ getHeightValue: 0 for a chunk that is not loaded, and it loads none
+
+    @Test
+    void theHeightOfAnUnloadedChunkIsZero() {
+        assertEquals(70, world.getHeightValue(3, 3));
+        assertEquals(0, world.getHeightValue(500, 5));
+        chunks.asked.add(ChunkPos.asLong(2, 0));
+        assertEquals(0, world.getHeightValue(40, 5), "outside an action nothing is waited for");
+        assertEquals(64, world.getHeightValue(30000000, 5), "past the edge of the world");
+        assertEquals(0, chunks.waits);
+    }
+
+    @Test
+    void anActionReadsTheHeightWhereTheOldGameHadTheChunk() {
+        chunks.asked.add(ChunkPos.asLong(2, 0));
+        World.mcc$loadingReads(() -> {
+            assertEquals(70, world.getHeightValue(40, 5), "round a player");
+            assertEquals(1, chunks.waits);
+            assertEquals(70, world.getHeightValue(5100, 4900), "near the spawn");
+            assertEquals(2, chunks.waits);
+        });
+    }
+
+    @Test
+    void anActionGetsZeroWhereTheOldGameHadNoChunk() {
+        World.mcc$loadingReads(() -> {
+            assertEquals(0, world.getHeightValue(500, 5));
+            assertEquals(0, world.getHeightValue(5200, 5000), "too far from the spawn");
+            assertEquals(0, chunks.waits);
+            world.getBlock(500, 64, 5); // a portal search has read the blocks first
+            assertEquals(70, world.getHeightValue(500, 5));
+        });
+    }
+
+    @Test
+    void onlyTheOverworldKeptItsSpawnLoaded() {
+        ((SlotLevel) level).name = Level.NETHER;
+        World.mcc$loadingReads(() -> assertEquals(0, world.getHeightValue(5000, 5000)));
+        assertEquals(0, chunks.waits);
+    }
+
+    /** The two others loaded the chunk in the old game. */
+    @Test
+    void theTopSolidBlockStillLoadsInAnAction() {
+        World.mcc$loadingReads(() -> assertEquals(70, world.getPrecipitationHeight(500, 5)));
+        assertEquals(1, chunks.waits);
     }
 }

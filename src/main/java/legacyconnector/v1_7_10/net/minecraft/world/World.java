@@ -1884,6 +1884,7 @@ public class World implements IBlockAccess {
             }
             return region.getMinBuildHeight();
         }
+        // (getTopSolidOrLiquidBlock and getPrecipitationHeight; getHeightValue answered 0 before it came here)
         // a server chunk that is not ready: its height is read without waiting for it (sea level), as for blocks (unloaded()), except inside
         // one explicit action (MCC_LOAD_ON_READ: a teleporter, a command, a player's packet), where 1.7.10 loaded the chunk and the player
         // needs the real ground. The modern level answers the bottom of the world for a chunk it has not loaded, so load it first.
@@ -1905,7 +1906,32 @@ public class World implements IBlockAccess {
     }
 
     public int getHeightValue(int x, int z) {
+        if (x < -30000000 || z < -30000000 || x >= 30000000 || z >= 30000000) return 64;
+        if (lvl() instanceof ServerLevel sl && !mcc$chunkReady(sl, x >> 4, z >> 4) && !mcc$loadedBefore(sl, x >> 4, z >> 4)) return 0;
         return surface(x, z, Heightmap.Types.MOTION_BLOCKING);
+    }
+
+    /**
+     * 1.7.10's getHeightValue never loaded a chunk: it asked chunkExists and answered 0. Inside one explicit action (a teleporter, a command, a player's
+     * packet or click) a chunk that is not ready here is loaded for it only where the old game had it loaded at that moment:
+     * <ul>
+     * <li>round a player ({@code PlayerManager.getOrCreateChunkWatcher} called {@code loadChunk} at once) or held by a ticket
+     * ({@code ForgeChunkManager.forceChunk}): the modern game has asked for it and makes it later;</li>
+     * <li>the overworld within 128 blocks of the spawn ({@code MinecraftServer.initialWorldChunkLoad} loaded it, {@code ChunkProviderServer.dropChunk} kept it).</li>
+     * </ul>
+     * Not for a teleporter as such: {@code transferEntityToWorld} called {@code placeInPortal} before {@code spawnEntityInWorld} loaded the arrival chunk. A
+     * chunk its portal search has read blocks of is loaded by that read, here as there.
+     */
+    private static boolean mcc$loadedBefore(ServerLevel sl, int cx, int cz) {
+        if (!mcc$mayLoadChunks(sl) || !mcc$heldLoaded(sl, cx, cz)) return false;
+        return org.kylebeep.legacyconnector.core.worldgen.LegacySearches.mayLoad(sl, cx, cz) && mcc$loadNow(sl, cx, cz) != null;
+    }
+
+    private static boolean mcc$heldLoaded(ServerLevel sl, int cx, int cz) {
+        if (sl.getChunkSource().hasChunk(cx, cz) || org.kylebeep.legacyconnector.core.LegacyChunkLoading.pending(sl, cx, cz)) return true;
+        if (sl.dimension() != Level.OVERWORLD) return false;
+        BlockPos spawn = sl.getSharedSpawnPos();
+        return Math.abs(cx * 16 + 8 - spawn.getX()) <= 128 && Math.abs(cz * 16 + 8 - spawn.getZ()) <= 128;
     }
 
     public int getTopSolidOrLiquidBlock(int x, int z) {
