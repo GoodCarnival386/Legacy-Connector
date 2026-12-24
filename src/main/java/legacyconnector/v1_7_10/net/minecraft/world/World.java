@@ -2987,7 +2987,7 @@ public class World implements IBlockAccess {
 
     public void playAuxSFXAtEntity(EntityPlayer player, int type, int x, int y, int z, int data) {
         if (type == 1003 && playToggleSound(x, y, z)) return;
-        int[] modern = org.kylebeep.legacyconnector.v1_7_10.bridge.LevelEvents1710.toModern(lvl(), type, data);
+        int[] modern = org.kylebeep.legacyconnector.v1_7_10.bridge.LevelEvents1710.toModern(lvl(), pos(x, y, z), type, data);
         if (modern == null) return;
         lvl().levelEvent(player == null ? null : player.mcc$player(), modern[0], pos(x, y, z), modern[1]);
     }

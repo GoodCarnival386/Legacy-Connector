@@ -21,10 +21,11 @@ import org.slf4j.LoggerFactory;
 /**
  * The capabilities of a world. Forge 1.10 to 1.12.2 gathered them while the world was made ({@code World.initCapabilities}: the provider's own and what
  * {@code AttachCapabilitiesEvent} attached) and kept them in {@code data/capabilities.dat} of the dimension, written at every save. That name belongs to
- * 1.20.1's mods here ({@code CapsSave1201}), so these have a file of their own.
+ * 1.20.1's mods here ({@code CapsSave1201}), so these have a file of their own, which starts with what Forge's file held. That file is looked for in the
+ * folder the level's chunks are read from; the {@code DIM<id>} folder of a mod's dimension is not read, neither for its chunks nor for this.
  */
 public final class WorldCapabilities1122 {
-    static final String FILE = "legacyconnector_capabilities_1122";
+    public static final String FILE = "legacyconnector_capabilities_1122";
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/WorldCapabilities");
 
     private WorldCapabilities1122() {}
@@ -72,10 +73,11 @@ public final class WorldCapabilities1122 {
             if (!SavedDataFiles.keepCopy(storage, FILE)) return;
             storage.set(FILE, record = new Record(new CompoundTag()));
         }
-        record.attach(storage, capabilities);
+        record.attach(capabilities);
     }
 
     private static SavedData read(DimensionDataStorage storage) {
+        SavedDataFiles.adoptForgeCapabilities(storage, FILE);
         return storage.get(new SavedData.Factory<SavedData>(() -> new Record(new CompoundTag()), (tag, registries) -> new Record(tag), null), FILE);
     }
 
@@ -92,21 +94,10 @@ public final class WorldCapabilities1122 {
             this.saved = saved.copy();
         }
 
-        void attach(DimensionDataStorage storage, CapabilityDispatcher capabilities) {
+        void attach(CapabilityDispatcher capabilities) {
             live = capabilities;
-            var failed = new boolean[1];
-            capabilities.mcc$forEachSaved((name, provider) -> {
-                var tag = saved.get(name);
-                if (tag == null) return;
-                try {
-                    provider.deserializeNBT(NBTBase.mcc$wrap(tag.copy(), null));
-                } catch (RuntimeException | LinkageError e) {
-                    failed[0] = true;
-                    LOG.error("The world capability {} could not read its saved data", name, e);
-                }
-            });
-            // what such a mod saves next would replace the data it could not read
-            if (failed[0] && !SavedDataFiles.keepCopy(storage, FILE)) live = null;
+            var failed = capabilities.mcc$load((legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound) NBTBase.mcc$wrap(saved.copy(), null));
+            if (failed != null) LOG.error("A world capability could not read its saved data, which stays in the file", failed);
         }
 
         /** Always written, as in Forge: a capability does not tell when it changes. Not touched while no mod attaches any. */
@@ -118,9 +109,9 @@ public final class WorldCapabilities1122 {
         @Override
         public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
             if (live != null) {
-                live.mcc$forEachSaved((name, provider) -> {
+                live.mcc$forEachSaved((name, data) -> {
                     try {
-                        var written = provider.serializeNBT();
+                        var written = data.get();
                         if (written != null) saved.put(name, written.mcc$modern().copy());
                     } catch (RuntimeException | LinkageError e) {
                         if (reported.add(name)) LOG.error("The world capability {} could not be saved; the file keeps its last data", name, e);

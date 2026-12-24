@@ -285,14 +285,55 @@ class WorldCapabilities1122Test {
         assertEquals(7, written("a").getCompound("legacytest:counter").getInt("value"));
         assertEquals(2, written("a").getCompound("legacytest:other").getInt("value"));
 
-        broken[0] = true; // cannot read: the old file stays beside the new one
+        broken[0] = true; // cannot read: what the file holds is saved again, however often
         broken[1] = false;
-        level = level("a");
-        world = load(level);
-        assertEquals(2, world.getCapability(OWN, null).value);
+        for (int start = 0; start < 3; start++) {
+            level = level("a");
+            world = load(level);
+            assertEquals(0, world.getCapability(COUNTER, null).value);
+            assertEquals(2, world.getCapability(OWN, null).value);
+            save(level);
+            assertEquals(7, written("a").getCompound("legacytest:counter").getInt("value"));
+        }
+        assertEquals(1, Files.list(folder("a")).count(), "no copy at every start");
+        broken[0] = false;
+        assertEquals(7, load(level("a")).getCapability(COUNTER, null).value);
+    }
+
+    /** The file as Forge 1.12.2 wrote it: compressed, the data under "data", no DataVersion. */
+    private Path forgeFile(String dimension, int value, boolean versioned) throws Exception {
+        var counter = new CompoundTag();
+        counter.putInt("value", value);
+        var data = new CompoundTag();
+        data.put("legacytest:counter", counter);
+        var root = new CompoundTag();
+        root.put("data", data);
+        if (versioned) root.putInt("DataVersion", 3465);
+        var file = folder(dimension).resolve("capabilities.dat");
+        NbtIo.writeCompressed(root, file);
+        return file;
+    }
+
+    @Test
+    void aWorldOfForgeItselfBringsItsCapabilities() throws Exception {
+        var file = forgeFile("a", 6, false);
+        var before = Files.readAllBytes(file);
+        attach("counter", () -> new Saved(COUNTER));
+        var level = level("a");
+        var world = load(level);
+        assertEquals(6, world.getCapability(COUNTER, null).value);
+        world.getCapability(COUNTER, null).value = 8;
         save(level);
-        var kept = NbtIo.readCompressed(folder("a").resolve(WorldCapabilities1122.FILE + ".dat.damaged-1"), NbtAccounter.unlimitedHeap()).getCompound("data");
-        assertEquals(7, kept.getCompound("legacytest:counter").getInt("value"));
+        assertArrayEquals(before, Files.readAllBytes(file), "Forge's file is left alone");
+        assertEquals(8, load(level("a")).getCapability(COUNTER, null).value, "and read once only");
+    }
+
+    /** The same name with the game's DataVersion belongs to 1.20.1's mods. */
+    @Test
+    void theFileOfNewerModsIsNotTaken() throws Exception {
+        forgeFile("a", 6, true);
+        attach("counter", () -> new Saved(COUNTER));
+        assertEquals(0, load(level("a")).getCapability(COUNTER, null).value);
     }
 
     /** A handler that throws does not stop the world from loading, and does not cost the saved data. */

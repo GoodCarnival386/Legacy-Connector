@@ -136,6 +136,7 @@ public class GuiScreen extends Gui implements GuiYesNoCallback {
      * distance to scroll back to 0 scrolled on forever after one drag).
      */
     public void handleInput() {
+        org.kylebeep.legacyconnector.core.client.MouseQueue.GAME.deliver();
         mcc$input.take();
     }
 
@@ -148,7 +149,12 @@ public class GuiScreen extends Gui implements GuiYesNoCallback {
      */
     public void mcc$tick(java.util.function.Supplier<Object> current) {
         Object before = current.get();
-        handleInput();
+        org.kylebeep.legacyconnector.core.client.MouseQueue.GAME.beginHandling(before);
+        try {
+            handleInput();
+        } finally {
+            org.kylebeep.legacyconnector.core.client.MouseQueue.GAME.endHandling();
+        }
         mcc$input.take(); // an override that does not call this class
         if (current.get() == before) updateScreen();
     }
@@ -161,6 +167,14 @@ public class GuiScreen extends Gui implements GuiYesNoCallback {
     public void handleMouseInput() {
         int x;
         int y;
+        if (!mcc$dispatching && org.kylebeep.legacyconnector.core.client.MouseQueue.GAME.taken() != null) {
+            // a mod passes on an event it took from the queue: the screen has it once, a screen of the game in the game's own way
+            if (org.kylebeep.legacyconnector.core.client.MouseQueue.GAME.taken().seen()) return;
+            if (this instanceof org.kylebeep.legacyconnector.v1_7_10.client.ModernViews1710.View) {
+                org.kylebeep.legacyconnector.core.client.MouseQueue.GAME.deliverTaken();
+                return;
+            }
+        }
         if (mcc$dispatching) {
             x = mcc$eventX;
             y = mcc$eventY;

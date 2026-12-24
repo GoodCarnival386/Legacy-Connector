@@ -75,6 +75,12 @@ public class EntityLlamaSpit extends legacyconnector.v1_12_2.net.minecraft.entit
         if (m != null && m.getOwner() != null) {
             return org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122.wrap(m.getOwner()) instanceof legacyconnector.v1_12_2.net.minecraft.entity.passive.EntityLlama l ? l : null;
         }
+        // 1.12.2 looked for it within 15 blocks on the first tick after loading; here it is found when it is asked for
+        if (e.mcc$owner == null && e.ownerNbt != null && e.ownerNbt.hasUniqueId("OwnerUUID") && e.mcc$entity != null
+                && e.mcc$entity.level() instanceof net.minecraft.server.level.ServerLevel level
+                && org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122.wrap(level.getEntity(e.ownerNbt.getUniqueId("OwnerUUID"))) instanceof legacyconnector.v1_12_2.net.minecraft.entity.passive.EntityLlama llama) {
+            e.mcc$owner = llama;
+        }
         return e.mcc$owner;
     }
 
@@ -88,11 +94,23 @@ public class EntityLlamaSpit extends legacyconnector.v1_12_2.net.minecraft.entit
     protected void entityInit() {
     }
 
-    @Override
-    protected void readEntityFromNBT(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound tag) {
-    }
+    private legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound ownerNbt;
 
     @Override
     protected void writeEntityToNBT(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound tag) {
+        if (mcc$self() != null && mcc$ownTag(tag)) return;
+        var spitter = mcc$get$owner(this);
+        if (spitter == null) return;
+        var id = new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound();
+        id.setUniqueId("OwnerUUID", spitter.getUniqueID());
+        tag.setTag("Owner", id);
+    }
+
+    @Override
+    protected void readEntityFromNBT(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound tag) {
+        if (mcc$self() != null && mcc$ownTag(tag)) return;
+        if (!tag.hasKey("Owner", 10)) return;
+        ownerNbt = tag.getCompoundTag("Owner");
+        if (mcc$self() != null && ownerNbt.hasUniqueId("OwnerUUID")) mcc$reload(saved -> saved.putUUID("Owner", ownerNbt.getUniqueId("OwnerUUID")));
     }
 }

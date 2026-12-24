@@ -53,7 +53,7 @@ public abstract class TileEntityLockableLoot extends TileEntityLockable implemen
         ResourceLocation table = lootTable;
         lootTable = null;
         org.kylebeep.legacyconnector.v1_12_2.bridge.LootFill1122.fill(server, table, lootTableSeed,
-                net.minecraft.world.phys.Vec3.atCenterOf(new net.minecraft.core.BlockPos(pos.getX(), pos.getY(), pos.getZ())), player, getItems());
+                net.minecraft.world.phys.Vec3.atCenterOf(new net.minecraft.core.BlockPos(pos.getX(), pos.getY(), pos.getZ())), player, getItems().subList(0, Math.min(getSizeInventory(), getItems().size())));
         markDirty();
     }
 

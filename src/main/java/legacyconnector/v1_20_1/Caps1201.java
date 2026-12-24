@@ -292,13 +292,10 @@ public final class Caps1201 {
         if (saved.hasWriters()) {
             attached.saved = saved;
             if (savedCaps != null) {
-                try {
-                    saved.deserializeNBT(savedCaps.copy());
-                } catch (RuntimeException | LinkageError e) {
-                    if (!warned) {
-                        warned = true;
-                        org.slf4j.LoggerFactory.getLogger("LegacyConnector/Forge1201").warn("Could not restore the saved capabilities of {}: {}", object, e.toString());
-                    }
+                Throwable failed = saved.mcc$load(savedCaps.copy());
+                if (failed != null && !warned) {
+                    warned = true;
+                    org.slf4j.LoggerFactory.getLogger("LegacyConnector/Forge1201").warn("Could not restore the saved capabilities of {}: {}", object, failed.toString());
                 }
             }
         }

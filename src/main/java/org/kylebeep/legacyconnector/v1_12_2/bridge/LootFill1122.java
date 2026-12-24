@@ -29,11 +29,30 @@ public final class LootFill1122 {
         var items = seed == 0L ? table.getRandomItems(params) : table.getRandomItems(params, seed);
         List<Integer> empty = new ArrayList<>();
         for (int i = 0; i < slots.size(); i++) if (slots.get(i).isEmpty()) empty.add(i);
-        Collections.shuffle(empty, seed == 0L ? new Random() : new Random(seed));
+        var random = seed == 0L ? new Random() : new Random(seed);
+        Collections.shuffle(empty, random);
+        var spread = spread(items, empty.size(), random);
         int next = 0;
-        for (var stack : items) {
+        for (var stack : spread) {
             if (next >= empty.size()) break;
             if (!stack.isEmpty()) slots.set(empty.get(next++), Stacks1122.fromModern(stack));
         }
+    }
+
+    /** 1.12.2's {@code LootTable.shuffleItems}: stacks of more than one are split at random while slots are free, then all are mixed. */
+    static List<net.minecraft.world.item.ItemStack> spread(List<net.minecraft.world.item.ItemStack> rolled, int free, Random random) {
+        List<net.minecraft.world.item.ItemStack> done = new ArrayList<>(), many = new ArrayList<>();
+        for (var stack : rolled) if (!stack.isEmpty()) (stack.getCount() > 1 ? many : done).add(stack);
+        free -= done.size();
+        // as written there: the number of free slots is not counted down, the loop ends when no stack is left to split
+        while (free > 0 && !many.isEmpty()) {
+            var stack = many.remove(random.nextInt(many.size()));
+            var part = stack.split(1 + random.nextInt(stack.getCount() / 2));
+            (stack.getCount() > 1 && random.nextBoolean() ? many : done).add(stack);
+            (part.getCount() > 1 && random.nextBoolean() ? many : done).add(part);
+        }
+        done.addAll(many);
+        Collections.shuffle(done, random);
+        return done;
     }
 }

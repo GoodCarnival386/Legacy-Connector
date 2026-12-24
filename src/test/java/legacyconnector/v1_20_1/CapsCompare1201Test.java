@@ -114,6 +114,19 @@ class CapsCompare1201Test {
         assertEquals(false, Caps1201.sameStack(changed, new ItemStack(Items.STICK)));
     }
 
+    /** Read from a file: only the component is there, and nobody asked it for anything yet. */
+    @Test
+    void aStackThatWasLoadedIsTheSame() {
+        var saved = stick(3);
+        Caps1201.writeBack(saved);
+        var loaded = new ItemStack(Items.STICK);
+        loaded.set(CompatComponents.FORGE_CAPS.get(), saved.get(CompatComponents.FORGE_CAPS.get()).copy());
+        assertEquals(true, Caps1201.sameStack(loaded, stick(3)));
+        var other = new ItemStack(Items.STICK);
+        other.set(CompatComponents.FORGE_CAPS.get(), saved.get(CompatComponents.FORGE_CAPS.get()).copy());
+        assertEquals(false, Caps1201.sameStack(other, stick(4)));
+    }
+
     @Test
     void theOtherDataStillCounts() {
         var named = stick(1);

@@ -31,7 +31,7 @@ final class Shears1710 {
 
     static void beforeBreak(BlockEvent.BreakEvent e) {
         PENDING.remove();
-        if (e.isCanceled() || e.getPlayer() == null || e.getPlayer().isCreative() || !(e.getLevel() instanceof Level level) || level.isClientSide()) return;
+        if (e.isCanceled() || e.getPlayer() == null || !(e.getLevel() instanceof Level level) || level.isClientSide()) return;
         var held = e.getPlayer().getMainHandItem();
         if (!asks(held, e.getState()) || !(BlockBridge.legacyBlock(e.getState()) instanceof IShearable shearable)) return;
         BlockPos p = e.getPos().immutable();
@@ -47,7 +47,12 @@ final class Shears1710 {
                     if (!modern.isEmpty()) drops.add(modern);
                 }
             }
-            PENDING.set(new Sheared(level, p, e.getState(), drops));
+            if (!e.getPlayer().isCreative() && e.getState().canHarvestBlock(level, p, e.getPlayer())) {
+                PENDING.set(new Sheared(level, p, e.getState(), drops));
+                return;
+            }
+            // no drops these could join: Forge 1.7.10 asked neither for the game mode (1.12.2 does) nor whether the shears harvest the block
+            for (var stack : drops) level.addFreshEntity(dropped(level, p, stack));
         } catch (RuntimeException | LinkageError ex) {
             org.slf4j.LoggerFactory.getLogger("LegacyConnector/Shears").warn("Shearing {} failed: {}", e.getState(), ex.toString());
         }
@@ -57,7 +62,16 @@ final class Shears1710 {
         Sheared s = PENDING.get();
         if (s == null || s.level != e.getLevel() || !s.pos.equals(e.getPos()) || s.state.getBlock() != e.getState().getBlock()) return;
         PENDING.remove();
-        for (var stack : s.drops) e.getDrops().add(new ItemEntity(s.level, s.pos.getX() + 0.5D, s.pos.getY() + 0.5D, s.pos.getZ() + 0.5D, stack));
+        for (var stack : s.drops) e.getDrops().add(dropped(s.level, s.pos, stack));
+    }
+
+    /** Somewhere in the block, and not to be picked up at once. */
+    private static ItemEntity dropped(Level level, BlockPos p, net.minecraft.world.item.ItemStack stack) {
+        var random = level.random;
+        var item = new ItemEntity(level, p.getX() + random.nextFloat() * 0.7F + 0.15D, p.getY() + random.nextFloat() * 0.7F + 0.15D,
+                p.getZ() + random.nextFloat() * 0.7F + 0.15D, stack);
+        item.setDefaultPickUpDelay();
+        return item;
     }
 
     /** Whether the tool is shears; a block of the game is left to its loot table when that knows the tool as shears. */
