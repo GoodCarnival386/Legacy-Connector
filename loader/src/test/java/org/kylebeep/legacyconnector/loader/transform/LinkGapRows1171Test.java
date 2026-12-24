@@ -146,7 +146,10 @@ class LinkGapRows1171Test {
         call("net/minecraft/client/gui/screens/inventory/HorseInventoryScreen.<init>(Lnet/minecraft/world/inventory/HorseInventoryMenu;"
                 + "Lnet/minecraft/world/entity/player/Inventory;Lnet/minecraft/world/entity/animal/horse/AbstractHorse;)V", "=args", all);
         call("net/minecraft/client/renderer/GameRenderer.getRendertypeTranslucentNoCrumblingShader()Lnet/minecraft/client/renderer/ShaderInstance;",
-                W + "v1_20_1/migrate/RemovedCoreShadersClient1201.block", all);
+                W + "v1_20_1/migrate/RemovedCoreShadersClient1201.noCrumbling", all);
+        String type = "net/minecraft/client/renderer/RenderType.translucentNoCrumbling()Lnet/minecraft/client/renderer/RenderType;";
+        call(type, W + "v1_20_1/migrate/RemovedCoreShadersClient1201.translucentNoCrumbling", all);
+        call(type, W + "v1_20_1/migrate/RemovedCoreShadersClient1201.translucentNoCrumbling1165", "1.15.2", "1.16.5");
         field("net/minecraft/client/renderer/RenderStateShard.RENDERTYPE_TRANSLUCENT_NO_CRUMBLING_SHADER:Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;",
                 "RemovedCoreShadersClient1201.noCrumblingShard", all);
         field("net/minecraft/network/protocol/common/ServerboundCustomPayloadPacket.BRAND:Lnet/minecraft/resources/ResourceLocation;",

@@ -40,6 +40,8 @@ class ForgeMembers1201Test {
         assertSame(FMLJavaModLoadingContext.get(), ForgeMembers1201.contextExtension(context));
         context.setActiveContainer(Allocated.of(OtherContainer.class));
         assertNull(ForgeMembers1201.contextExtension(context));
+        context.setActiveContainer(null);
+        assertNull(ForgeMembers1201.contextExtension(context), "nothing is loading");
     }
 
     /** Forge's LightUtil for 1.18.2: the switch of diffuseLight(Direction). */

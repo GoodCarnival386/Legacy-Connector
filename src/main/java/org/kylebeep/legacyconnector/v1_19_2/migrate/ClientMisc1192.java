@@ -55,11 +55,34 @@ public final class ClientMisc1192 {
     public static LanguageInfo getSelected(LanguageManager manager) {
         String code = manager.getSelected();
         LanguageInfo info = manager.getLanguage(code);
+        Selected selected = SELECTED.get(manager);
+        if (selected != null && selected.code.equals(code) && selected.listed == info) return selected.info;
         return info != null ? info : new LanguageInfo("US", code, false);
     }
 
-    /** The codes of languages mods made, by identity: two infos with the same names are equal records. */
+    /**
+     * What a mod passed to {@link #setSelected}: 1.19.2 answered that very object until a reload took the listed one of its code (the reload makes new
+     * infos, so {@code listed} is another one then).
+     */
+    private record Selected(String code, LanguageInfo listed, LanguageInfo info) {}
+
+    private static final Map<LanguageManager, Selected> SELECTED = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    private static void select(LanguageManager manager, String code, LanguageInfo info) {
+        manager.setSelected(code);
+        SELECTED.put(manager, new Selected(code, manager.getLanguage(code), info));
+    }
+
+    /**
+     * The codes of languages mods made, by identity: two infos with the same names are equal records. 1.19.2 compared infos by their code; a mod's own
+     * {@code equals}, {@code hashCode} or collection of infos compares names here (no known mod does).
+     */
     private static final Map<LanguageInfo, String> CODES = new com.google.common.collect.MapMaker().weakKeys().makeMap();
+
+    /** The code a mod made this info with, or null. */
+    public static String ownCode(LanguageInfo info) {
+        return info == null ? null : CODES.get(info);
+    }
 
     /** {@code new LanguageInfo(code, region, name, bidirectional)}: the record lost the code, {@link #getCode} and {@link #setSelected} find it here. */
     public static LanguageInfo newLanguage(String code, String region, String name, boolean bidirectional) {
@@ -75,12 +98,12 @@ public final class ClientMisc1192 {
     public static void setSelected(LanguageManager manager, LanguageInfo info) {
         String own = info == null ? null : CODES.get(info);
         if (own != null) {
-            manager.setSelected(own);
+            select(manager, own, info);
             return;
         }
         for (Map.Entry<String, LanguageInfo> e : manager.getLanguages().entrySet()) {
             if (e.getValue().equals(info)) {
-                manager.setSelected(e.getKey());
+                select(manager, e.getKey(), info);
                 return;
             }
         }

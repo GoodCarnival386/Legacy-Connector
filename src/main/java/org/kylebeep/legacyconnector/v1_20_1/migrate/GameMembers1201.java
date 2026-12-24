@@ -100,9 +100,12 @@ public final class GameMembers1201 {
         return TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath("legacyconnector", "no_tool_tag"));
     }
 
-    /** The chest columns 1.21.1's horse screen is told: the horse's own answer, 0 without a chest. */
+    /**
+     * The chest columns 1.21.1's horse screen is told: those of a chested horse with a chest, else 0. The old screens asked {@code hasChest()} themselves
+     * before {@code getInventoryColumns()}, which may be a plain number in a mod's horse.
+     */
     public static int horseColumns(net.minecraft.world.entity.animal.horse.AbstractHorse horse) {
-        return horse.getInventoryColumns();
+        return horse instanceof net.minecraft.world.entity.animal.horse.AbstractChestedHorse chested && chested.hasChest() ? chested.getInventoryColumns() : 0;
     }
 
     /** {@code ServerboundCustomPayloadPacket.BRAND} (and the client bound one): the channel of the brand payload. */

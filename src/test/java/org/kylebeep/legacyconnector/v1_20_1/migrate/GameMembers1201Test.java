@@ -66,4 +66,44 @@ class GameMembers1201Test {
         assertEquals("ja_jp", ClientMisc1192.getCode(other));
         assertEquals(java.util.Locale.of("zh", "tw"), ClientMisc1192.javaLocale(one));
     }
+
+    /** A mod's horse whose columns are a plain number: the old screens asked for the chest first. */
+    private static final class PlainNumber extends net.minecraft.world.entity.animal.horse.Donkey {
+        boolean chest;
+
+        private PlainNumber() {
+            super(null, null);
+        }
+
+        @Override
+        public boolean hasChest() {
+            return chest;
+        }
+
+        @Override
+        public int getInventoryColumns() {
+            return 5;
+        }
+    }
+
+    @Test
+    void aHorseWithoutAChestHasNoColumns() throws ReflectiveOperationException {
+        PlainNumber horse = org.kylebeep.legacyconnector.Allocated.of(PlainNumber.class);
+        assertEquals(0, GameMembers1201.horseColumns(horse));
+        horse.chest = true;
+        assertEquals(5, GameMembers1201.horseColumns(horse));
+        assertEquals(0, GameMembers1201.horseColumns(org.kylebeep.legacyconnector.Allocated.of(net.minecraft.world.entity.animal.horse.Horse.class)));
+    }
+
+    /** RenderType's static initialiser of 1.17.1 to 1.20.1: BLOCK quads, 262144, sorted, no crumbling, no chunk layer. */
+    @Test
+    void translucentWithoutCrumblingIsItsOwnType() {
+        for (var type : new net.minecraft.client.renderer.RenderType[] {RemovedCoreShadersClient1201.translucentNoCrumbling(), RemovedCoreShadersClient1201.translucentNoCrumbling1165()}) {
+            assertEquals(262144, type.bufferSize());
+            assertEquals(com.mojang.blaze3d.vertex.DefaultVertexFormat.BLOCK, type.format());
+            assertFalse(type.affectsCrumbling());
+            assertTrue(type.sortOnUpload());
+            assertEquals(-1, type.getChunkLayerId());
+        }
+    }
 }

@@ -131,6 +131,9 @@ public final class ClientCalls1165 {
      */
     @SuppressWarnings("deprecation")
     public static Locale javaLocale(LanguageInfo info) {
+        if (org.kylebeep.legacyconnector.v1_19_2.migrate.ClientMisc1192.ownCode(info) != null) {
+            return org.kylebeep.legacyconnector.v1_19_2.migrate.ClientMisc1192.javaLocale(info);   // one a mod made
+        }
         LanguageManager languages = Minecraft.getInstance().getLanguageManager();
         for (Map.Entry<String, LanguageInfo> e : languages.getLanguages().entrySet()) {
             if (e.getValue().equals(info)) {

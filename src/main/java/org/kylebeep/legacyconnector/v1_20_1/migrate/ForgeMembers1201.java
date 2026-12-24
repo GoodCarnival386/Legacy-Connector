@@ -37,9 +37,19 @@ public final class ForgeMembers1201 {
     /**
      * {@code ModLoadingContext.get().extension()}: what the active container's language gave as its context, set together with the container
      * ({@code setActiveContainer}). For a Java mod that is its {@code FMLJavaModLoadingContext}, from which mods take their event bus; the game's own
-     * containers have none. A container of another language (Kotlin) answers null here too: its context class belongs to that language's library.
+     * containers have none, nor has a call outside loading. A container of another language (Kotlin) answers null here too: its context class belongs to that language's library.
      */
     public static Object contextExtension(ModLoadingContext context) {
-        return FMLJavaModLoadingContext.activeContainer(context) instanceof FMLModContainer ? FMLJavaModLoadingContext.get() : null;
+        net.neoforged.fml.ModContainer active;
+        if (FMLJavaModLoadingContext.onModLoadingThread(Thread.currentThread())) {
+            active = FMLJavaModLoadingContext.activeContainer(context);
+        } else {
+            try {
+                active = context.getActiveContainer();
+            } catch (RuntimeException e) {
+                active = null;   // NeoForge throws without a container of the game's
+            }
+        }
+        return active instanceof FMLModContainer ? FMLJavaModLoadingContext.get() : null;
     }
 }

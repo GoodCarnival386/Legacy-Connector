@@ -32,5 +32,11 @@ class ClientMemberHelpers1165Test {
         assertEquals("xx_test", manager.getSelected());
         ClientMisc1192.setSelected(manager, manager.getLanguage("en_us"));
         assertEquals("en_us", manager.getSelected());
+        LanguageInfo own = ClientMisc1192.newLanguage("en_us", "here", "mine", false);
+        ClientMisc1192.setSelected(manager, own);
+        org.junit.jupiter.api.Assertions.assertSame(own, ClientMisc1192.getSelected(manager));
+        manager.setSelected("xx_test");
+        assertEquals("xx_test", ClientMisc1192.getSelected(manager).name());
+        assertEquals(java.util.Locale.of("en", "us"), org.kylebeep.legacyconnector.v1_16_5.migrate.ClientCalls1165.javaLocale(own));
     }
 }
