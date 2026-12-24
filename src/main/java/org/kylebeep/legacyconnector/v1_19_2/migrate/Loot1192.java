@@ -79,11 +79,12 @@ public final class Loot1192 {
     }
 
     /**
-     * {@code block.getDrops(state, builder)} and {@code super.getDrops(state, builder)} (the method is protected on 1.21.1: the state calls it; a super call
-     * is marked by the layer, so the mod's override is not entered again).
+     * {@code block.getDrops(state, builder)} and {@code super.getDrops(state, builder)} (the method is protected on 1.21.1). The block that was asked answers,
+     * which need not be the state's: Supplementaries' ceiling banner asks the standing banner with its own state, and the state would have called the ceiling
+     * banner again, without end. A super call is marked by the layer, so the mod's override is not entered again.
      */
     public static List<ItemStack> blockDrops(BlockBehaviour block, BlockState state, LegacyLootContextBuilder1192 builder) {
-        return state.getDrops(builder.params());
+        return ((org.kylebeep.legacyconnector.mixin.BlockDropsInvoker1192) block).legacyconnector$getDrops(state, builder.params());
     }
 
     /** {@code lootTables.getIds()}. */

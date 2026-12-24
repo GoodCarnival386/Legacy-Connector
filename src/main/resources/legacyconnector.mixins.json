@@ -525,6 +525,7 @@
     "LevelDayTime1710Mixin",
     "ServerLevelWakeUp1710Mixin",
     "MultiNoiseBiomeSourceAccessor",
+    "BlockDropsInvoker1192",
     "FlowingFluidSpreadInvoker1192",
     "TreeFeatureDoPlaceInvoker1192",
     "BiomeSourcePossibleBiomesAccessor",
