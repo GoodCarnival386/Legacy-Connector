@@ -82,10 +82,14 @@ public class ParticleManager {
     public void addEffect(Particle effect) {
         // a tile entity or entity renderer that spawns particles while it draws runs a second time in Iris's shadow pass
         if (effect == null || org.kylebeep.legacyconnector.compat.IrisState.compatShadowPass()) return;
+        if (effect.mcc$putBack() && mcc$holds(effect)) return;
         synchronized (queue) {
             queue.add(effect);
         }
     }
+
+    /** 1.8.9's particle lists as handed out since the last update: every read of the field gave the same ones, so what a mod changed in one is seen in the next. */
+    public Object mcc$layers;
 
     /** 1.8.9's view of the emitters. */
     @SuppressWarnings("unchecked")
@@ -128,12 +132,14 @@ public class ParticleManager {
                 particles.add(queue.removeFirst());
             }
         }
+        mcc$layers = null;
     }
 
     public void clearEffects(World worldIn) {
         this.world = worldIn;
         particleEmitters.clear();
         particles.clear();
+        mcc$layers = null;
         synchronized (queue) {
             queue.clear();
         }

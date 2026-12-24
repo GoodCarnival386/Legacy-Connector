@@ -448,6 +448,7 @@ public final class RuntimeApis1122 {
         var access = w.mcc$access();
         if (access == null) return false;
         var modern = bp.mcc$modern();
+        if (org.kylebeep.legacyconnector.core.worldgen.RegionChunks.outOfReach(access, modern.getX(), modern.getZ())) return false; // air: neither water nor a floor
         try {
             if ("IN_WATER".equals(enumName(type))) {
                 return net.minecraft.world.entity.SpawnPlacementTypes.IN_WATER.isSpawnPositionOk(access, modern, net.minecraft.world.entity.EntityType.SQUID)

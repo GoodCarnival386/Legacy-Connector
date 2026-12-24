@@ -173,6 +173,34 @@ public final class HostForwards1122 {
         }
     }
 
+    /** {@code isInLava}: whether the entity is in lava. */
+    public static Boolean inLava(Entity legacy) {
+        return declares(legacy, "isInLava") ? (Boolean) guarded(legacy, "isInLava", legacy::isInLava) : null;
+    }
+
+    /** The shim's classes that light themselves (magma cube, blaze, wither, fireball, orb...): what a mod's subclass inherits. */
+    private static final ClassValue<Boolean> LIT = new ClassValue<>() {
+        @Override
+        protected Boolean computeValue(Class<?> type) {
+            Class<?> c = type;
+            while (c != null && !c.getName().startsWith("legacyconnector.")) c = c.getSuperclass();
+            try {
+                return c != null && c.getMethod("getBrightnessForRender").getDeclaringClass() != Entity.class;
+            } catch (NoSuchMethodException | LinkageError e) {
+                return false;
+            }
+        }
+    };
+
+    /**
+     * {@code getBrightnessForRender} of an entity whose class (the mod's, or the old game's below it) lights itself: the light the old render manager drew it
+     * with, full when it burns. The packing (sky &lt;&lt; 20 | block &lt;&lt; 4) is the modern one. Null: the light where it stands.
+     */
+    public static Integer brightness(Entity legacy) {
+        if (legacy == null || !declares(legacy, "getBrightnessForRender") && !LIT.get(legacy.getClass())) return null;
+        return (Integer) guarded(legacy, "getBrightnessForRender", () -> legacy.isBurning() ? 15728880 : legacy.getBrightnessForRender());
+    }
+
     /** {@code canBeAttackedWithItem}: whether a player's hit reaches the entity (the modern {@code isAttackable}). */
     public static Boolean attackable(Entity legacy) {
         return declares(legacy, "canBeAttackedWithItem") ? (Boolean) guarded(legacy, "canBeAttackedWithItem", legacy::canBeAttackedWithItem) : null;

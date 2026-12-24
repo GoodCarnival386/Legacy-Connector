@@ -616,6 +616,15 @@ public final class ForgeApi1201 {
             onModBus(bus, target);
             return;
         }
+        // a handler of the HUD's events is wrapped (none comes while the HUD is hidden); the bus itself would call it always
+        for (java.lang.reflect.Method m : listenerCandidates(listenerType, target instanceof Class<?>)) {
+            if (m.getParameterCount() == 1 && m.getAnnotation(net.neoforged.bus.api.SubscribeEvent.class) != null
+                    && org.kylebeep.legacyconnector.core.client.HudShown.isHudEvent(m.getParameterTypes()[0])) {
+                registerEachMethod(bus, target);
+                onModBus(bus, target);
+                return;
+            }
+        }
         try {
             bus.register(target);
             org.kylebeep.legacyconnector.v1_20_1.ScreenBackgrounds1201.registered(target);

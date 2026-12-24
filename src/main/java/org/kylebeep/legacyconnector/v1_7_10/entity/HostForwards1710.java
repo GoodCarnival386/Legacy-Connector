@@ -61,6 +61,35 @@ public final class HostForwards1710 {
         return declares(legacy, "handleWaterMovement") ? guarded(legacy, "handleWaterMovement", () -> legacy.mcc$handleWater(splash)) : null;
     }
 
+    /** {@code handleLavaMovement}: whether the entity is in lava. */
+    public static Boolean inLava(Entity legacy) {
+        return declares(legacy, "handleLavaMovement") || legacy != null && legacy.mcc$answers("handleLavaMovement")
+                ? guarded(legacy, "handleLavaMovement", legacy::handleLavaMovement) : null;
+    }
+
+    /** The shim's classes that light themselves (magma cube, blaze, wither, fireball, orb...): what a mod's subclass inherits. */
+    private static final ClassValue<Boolean> LIT = new ClassValue<>() {
+        @Override
+        protected Boolean computeValue(Class<?> type) {
+            Class<?> c = type;
+            while (c != null && !c.getName().startsWith("legacyconnector.")) c = c.getSuperclass();
+            try {
+                return c != null && c.getMethod("getBrightnessForRender", float.class).getDeclaringClass() != Entity.class;
+            } catch (NoSuchMethodException | LinkageError e) {
+                return false;
+            }
+        }
+    };
+
+    /**
+     * {@code getBrightnessForRender} of an entity whose class (the mod's, or the old game's below it) lights itself: the light the old render manager drew it
+     * with, full when it burns. The packing (sky &lt;&lt; 20 | block &lt;&lt; 4) is the modern one. Null: the light where it stands.
+     */
+    public static Integer brightness(Entity legacy, float partial) {
+        if (legacy == null || !declares(legacy, "getBrightnessForRender", float.class) && !LIT.get(legacy.getClass())) return null;
+        return guarded(legacy, "getBrightnessForRender", () -> legacy.isBurning() ? 15728880 : legacy.getBrightnessForRender(partial));
+    }
+
     /** {@code getMaxSafePointTries}: how deep a drop the mob's paths take. */
     public static Integer maxFall(Entity legacy) {
         return declares(legacy, "getMaxSafePointTries") ? guarded(legacy, "getMaxSafePointTries", legacy::getMaxSafePointTries) : null;

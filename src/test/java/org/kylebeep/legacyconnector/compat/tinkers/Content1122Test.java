@@ -157,4 +157,11 @@ class Content1122Test {
         for (var f : Content1122.ITEMS) assertTrue(f.in1710() == null || Content1122.meta(f.in1710()) >= 0, f.field());
         assertEquals(List.of("smeltery.TinkerSmeltery.searedBlock:0", "smeltery.TinkerSmeltery.searedBlock:2"), field("castingBlock").in1710());
     }
+
+    /** The running mod has one of the original's kinds only: the item is still one with kinds, or the others' metadata would mean that one. */
+    @Test
+    void aBlockWithOneKnownKindKeepsItsSubtypes() throws Exception {
+        assertTrue(Content1122.block(Smeltery.class, field("castingBlock"), source(Map.of("seared_table", Items.POLISHED_TUFF)), true));
+        assertTrue(new ItemStack(Smeltery.castingBlock).getItem().getHasSubtypes());
+    }
 }

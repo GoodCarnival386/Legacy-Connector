@@ -172,6 +172,23 @@ public class Particle {
 
     public void setExpired() {
         this.isExpired = true;
+        this.mcc$takenOut = false;
+    }
+
+    /** Expired only because a mod took it out of one of 1.8.9's particle lists: it lives on when it is put into one again. */
+    private boolean mcc$takenOut;
+
+    public final void mcc$takeOut() {
+        setExpired();
+        this.mcc$takenOut = true;
+    }
+
+    /** @return whether it had been taken out of a list */
+    public final boolean mcc$putBack() {
+        if (!mcc$takenOut) return false;
+        mcc$takenOut = false;
+        mcc$revive();
+        return true;
     }
 
     /** Takes a {@link #setExpired} back: 1.8.9's particle lists, where a mod may take one out and put it back in the same go. */

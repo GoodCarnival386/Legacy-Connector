@@ -116,7 +116,8 @@ public class LegacyEntityRenderer extends EntityRenderer<Entity> {
             // own Render (ChromatiCraft's Ball Lightning, an additive glow sprite) never flashed: the overlay tinted its whole sprite red
             int overlay = entity instanceof LivingEntity l && renderer instanceof legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RendererLivingEntity
                     ? LivingEntityRenderer.getOverlayCoords(l, 0.0F) : OverlayTexture.NO_OVERLAY;
-            RenderContext.beginWorld(pose, buffers, light, overlay);
+            Integer own = org.kylebeep.legacyconnector.v1_7_10.entity.HostForwards1710.brightness(legacy, partialTicks);
+            RenderContext.beginWorld(pose, buffers, own == null ? light : own, overlay);
             RenderContext.startCulled(); // a living entity's renderer switches it off
             pose.pushPose();
             // 1.7.10 drew entities inside RenderGlobal.renderEntities' pass 0: MinecraftForgeClient.getRenderPass() answered 0

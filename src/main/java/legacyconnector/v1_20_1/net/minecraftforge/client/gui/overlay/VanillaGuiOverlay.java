@@ -108,6 +108,10 @@ public enum VanillaGuiOverlay {
             if (o.overlay == o.original || o.overlay == null) continue;
             IGuiOverlay replaced = o.overlay;
             event.wrapLayer(o.id, inner -> (graphics, delta) -> {
+                if (!org.kylebeep.legacyconnector.core.client.HudShown.now()) {
+                    inner.render(graphics, delta);
+                    return;
+                }
                 LayeredDraw.Layer outerLayer = currentLayer;
                 DeltaTracker outerDelta = currentDelta;
                 currentLayer = inner;

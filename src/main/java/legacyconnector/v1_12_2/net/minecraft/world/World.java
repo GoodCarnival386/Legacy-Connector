@@ -1477,7 +1477,11 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         if (acc() == null) return false;
         var p = modern(pos);
         // a chunk being generated has no light yet and canSeeSky reads the sky light: the heightmap answers, as 1.12's did (#326)
-        if (acc() instanceof net.minecraft.server.level.WorldGenRegion) return p.getY() >= acc().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, p.getX(), p.getZ());
+        if (acc() instanceof net.minecraft.server.level.WorldGenRegion) {
+            // past the region the terrain is read as it will be, as for blocks; a chunk nobody has sees no sky (1.12.2's EmptyChunk)
+            if (outsideRegion(p) && !shifted()) return p.getY() >= surface(p.getX(), p.getZ(), Heightmap.Types.MOTION_BLOCKING);
+            return !org.kylebeep.legacyconnector.core.worldgen.RegionChunks.outOfReach(acc(), p.getX(), p.getZ()) && p.getY() >= acc().getHeight(Heightmap.Types.MOTION_BLOCKING, p.getX(), p.getZ());
+        }
         return !unloaded(p) && acc().canSeeSky(p);
     }
 
@@ -3513,7 +3517,8 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     /** Whether the block at the position is water (Forge). */
     public boolean isWater(BlockPos pos) {
-        return acc() != null && acc().getFluidState(new net.minecraft.core.BlockPos(pos.getX(), pos.getY(), pos.getZ())).is(net.minecraft.tags.FluidTags.WATER);
+        // as blocks are read: Forge's method asked getBlockState too
+        return acc() != null && mcc$state(modern(pos)).getFluidState().is(net.minecraft.tags.FluidTags.WATER);
     }
 
     /** The scheduled block ticks of a chunk (removed from the schedule when {@code remove}), as legacy tick entries. */

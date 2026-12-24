@@ -187,10 +187,10 @@ public final class HudEvents1710 {
 
     /**
      * Whether a legacy listener receives events of this kind (the bus counts listeners of superclasses, RenderGameOverlayEvent
-     * itself, too): an overlay kind nobody listens to is neither built nor posted, each frame and HUD element.
+     * itself, too): an overlay kind nobody listens to is neither built nor posted, each frame and HUD element. None while the HUD is hidden.
      */
-    private static boolean wants(Class<? extends RenderGameOverlayEvent> kind) {
-        return MinecraftForge.EVENT_BUS.mcc$hasListeners(kind);
+    static boolean wants(Class<? extends RenderGameOverlayEvent> kind) {
+        return org.kylebeep.legacyconnector.core.client.HudShown.now() && MinecraftForge.EVENT_BUS.mcc$hasListeners(kind);
     }
 
     /**
@@ -217,7 +217,7 @@ public final class HudEvents1710 {
     /** GuiIngameForge.renderHelmet for an item of the layer: drawn with blending on, not while the HUD is hidden. */
     static void helmetOverlay(net.minecraft.world.item.ItemStack worn, GuiGraphics graphics, float partial) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.options.hideGui && mc.screen == null) return;
+        if (!org.kylebeep.legacyconnector.core.client.HudShown.now()) return;
         var stack = legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$wrap(worn);
         if (stack == null || stack.getItem() == null) return;
         var legacy = legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft();

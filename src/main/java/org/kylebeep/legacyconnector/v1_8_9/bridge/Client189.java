@@ -193,16 +193,19 @@ public final class Client189 {
 
     /**
      * {@code EffectRenderer.fxLayers}: the particles by layer and, second index, 0 with a translucent and 1 with an opaque one. The layer keeps one queue:
-     * a list here is that part of it, a particle added goes into the queue, one taken out expires (and lives on when it is put back, as in a swap).
+     * a list here is that part of it, a particle added goes into the queue, one taken out expires, and lives on when it is put back into any of them.
+     * The same lists are answered until the particles are updated next.
      */
     @SuppressWarnings("unchecked")
     public static java.util.List<legacyconnector.v1_12_2.net.minecraft.client.particle.Particle>[][] fxLayers(legacyconnector.v1_12_2.net.minecraft.client.particle.ParticleManager manager) {
+        if (manager.mcc$layers != null) return (java.util.List<legacyconnector.v1_12_2.net.minecraft.client.particle.Particle>[][]) manager.mcc$layers;
         java.util.List<legacyconnector.v1_12_2.net.minecraft.client.particle.Particle>[][] layers = new java.util.List[4][2];
         for (int i = 0; i < 4; i++) for (int j = 0; j < 2; j++) layers[i][j] = new ParticleLayer(manager);
         for (legacyconnector.v1_12_2.net.minecraft.client.particle.Particle p : manager.mcc$particles()) {
             int layer = p.getFXLayer();
             if (layer >= 0 && layer < 4) ((ParticleLayer) layers[layer][p.shouldDisableDepth() || (p.mcc$argb() >>> 24) != 255 ? 0 : 1]).particles.add(p);
         }
+        manager.mcc$layers = layers;
         return layers;
     }
 
@@ -235,20 +238,16 @@ public final class Client189 {
             in(particle);
         }
 
-        /** Those this list let expire. */
-        private final java.util.Set<legacyconnector.v1_12_2.net.minecraft.client.particle.Particle> out = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
-
         private void in(legacyconnector.v1_12_2.net.minecraft.client.particle.Particle particle) {
             if (particle == null) return;
-            if (out.remove(particle)) particle.mcc$revive();
+            particle.mcc$putBack();
             if (!manager.mcc$holds(particle)) manager.addEffect(particle);
         }
 
         private void out(legacyconnector.v1_12_2.net.minecraft.client.particle.Particle particle) {
             if (particle == null || !particle.isAlive()) return;
             for (legacyconnector.v1_12_2.net.minecraft.client.particle.Particle p : particles) if (p == particle) return; // it stands in the list a second time, as in the middle of a swap
-            particle.setExpired();
-            out.add(particle);
+            particle.mcc$takeOut();
         }
 
         @Override

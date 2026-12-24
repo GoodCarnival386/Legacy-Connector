@@ -176,7 +176,7 @@ final class Content1122 {
         if (!states.isEmpty()) StatesBridge1122.bindStates(block, states);
         if (!items.isEmpty()) {
             ItemBlock item = new ItemBlock(block);
-            if (items.size() > 1) item.setHasSubtypes(true);
+            if (names.size() > 1) item.setHasSubtypes(true); // of the original's subtypes, though the running mod may have one of them only
             item.setRegistryName(name);
             ItemBridge1122.bindVariants(item, items);
             Registries1122.ITEMS.answer(name, item); // recipe files name it too

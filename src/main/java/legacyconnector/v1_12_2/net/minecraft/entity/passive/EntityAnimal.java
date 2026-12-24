@@ -108,7 +108,7 @@ public abstract class EntityAnimal extends EntityAgeable implements IAnimals {
         boolean ground = spawnableBlock != null && spawnableBlock.mcc$modern instanceof net.minecraft.world.level.block.Block modern
                 && modern != net.minecraft.world.level.block.Blocks.GRASS_BLOCK
                 ? below.is(modern) : below.is(net.minecraft.world.level.block.Blocks.GRASS_BLOCK);
-        return ground && level.getRawBrightness(pos, 0) > 8;
+        return ground && level.getRawBrightness(pos, 0) > 8 && super.getCanSpawnHere();
     }
 
     @Override

@@ -89,4 +89,16 @@ class StructureTag1122Test {
         assertEquals(-32, tile.getPosition().getY());
         assertEquals("lctest:hut", tile.getName());
     }
+
+    @Test void theAuthorIsTheGamesBlocks() {
+        var block = new Placed();
+        block.author = "Steve";
+        var out = new NBTTagCompound();
+        new TileEntityStructure(block).writeToNBT(out);
+        assertEquals("Steve", out.getString("author"));
+        var in = tag();
+        in.setString("author", "Alex");
+        new TileEntityStructure(block).readFromNBT(in);
+        assertEquals("Alex", block.author);
+    }
 }

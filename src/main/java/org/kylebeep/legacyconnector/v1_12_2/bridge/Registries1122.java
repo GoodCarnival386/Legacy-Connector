@@ -192,6 +192,12 @@ public final class Registries1122 {
     public static final Reg<legacyconnector.v1_12_2.net.minecraft.util.SoundEvent> SOUND_EVENTS =
             new Reg<>(legacyconnector.v1_12_2.net.minecraft.util.SoundEvent.class, s -> {});
 
+    static {
+        // in a game a mod's constructor can ask for a sound before the mods' preInit: the name must give the constant, with its original number
+        SOUND_EVENTS.vanilla = Registries1122R::vanillaSoundEvents;
+    }
+
+
     /** ForgeRegistries.DATA_SERIALIZERS: a serializer is numbered when its entry is made (DataSerializerEntry), registering only records it. */
     public static final Reg<legacyconnector.v1_12_2.net.minecraftforge.registries.DataSerializerEntry> DATA_SERIALIZERS =
             new Reg<>(legacyconnector.v1_12_2.net.minecraftforge.registries.DataSerializerEntry.class, e -> {});
@@ -495,6 +501,8 @@ public final class Registries1122 {
                 mcc$added(value);
                 return;
             }
+            // the game's sounds were registered before any mod was made: a sound registered in a mod's constructor comes after them
+            if (type == legacyconnector.v1_12_2.net.minecraft.util.SoundEvent.class) ensureVanilla();
             // A lookup may have exposed a native block before the legacy registration event arrived.
             // Keep the original registration callback and its position in the legacy registry.
             if ("minecraft".equals(name.getNamespace())) vanillaFirst();

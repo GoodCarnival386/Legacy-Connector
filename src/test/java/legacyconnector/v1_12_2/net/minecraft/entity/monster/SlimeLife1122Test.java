@@ -245,4 +245,18 @@ class SlimeLife1122Test {
         for (int i = 0; i < 3000; i++) if (cat.getCanSpawnHere()) came++;
         assertTrue(came > 1800 && came < 2200, "of 3000: " + came);
     }
+
+    /** The game's loot tables ask the size of its own slimes only. */
+    @Test void theGamesLootTablesKnowItsSize() throws Exception {
+        var slime = new Green(air);
+        slime.setSlimeSize(1, true);
+        var host = Allocated.of(org.kylebeep.legacyconnector.v1_12_2.entity.MobHost1122.class);
+        Allocated.set(host, org.kylebeep.legacyconnector.v1_12_2.entity.MobHost1122.class, "legacy", slime);
+        var smallest = net.minecraft.advancements.critereon.MinMaxBounds.Ints.exactly(1);
+        assertTrue(org.kylebeep.legacyconnector.v1_12_2.entity.SlimeSizes1122.matches(smallest, host));
+        slime.setSlimeSize(2, true);
+        assertFalse(org.kylebeep.legacyconnector.v1_12_2.entity.SlimeSizes1122.matches(smallest, host));
+        assertTrue(org.kylebeep.legacyconnector.v1_12_2.entity.SlimeSizes1122.matches(net.minecraft.advancements.critereon.MinMaxBounds.Ints.atLeast(2), host));
+        assertFalse(org.kylebeep.legacyconnector.v1_12_2.entity.SlimeSizes1122.matches(smallest, Allocated.of(net.minecraft.world.entity.monster.Zombie.class)));
+    }
 }

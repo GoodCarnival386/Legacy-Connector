@@ -576,6 +576,13 @@ public class LegacyEntityHost extends net.minecraft.world.entity.Entity implemen
         if (!firstTick) doWaterSplashEffect();
     }
 
+    /** A mod's {@code handleLavaMovement}: whether the entity is in lava (it burns, swims and jumps there by it). */
+    @Override
+    public boolean isInLava() {
+        Boolean lava = HostForwards1710.inLava(legacy);
+        return lava != null ? lava : super.isInLava();
+    }
+
     /** A mod's {@code handleWaterMovement}: whether the entity is in water (a fish or ghost that never is, a boat that floats); it does its own pushing. */
     @Override
     protected boolean updateInWaterStateAndDoFluidPushing() {
