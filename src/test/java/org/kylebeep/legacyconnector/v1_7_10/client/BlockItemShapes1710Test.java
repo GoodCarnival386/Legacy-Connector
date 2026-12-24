@@ -39,6 +39,7 @@ class BlockItemShapes1710Test {
 
     private static final class Shaped extends Block {
         private final int type;
+        final List<Integer> asked = new ArrayList<>();
 
         Shaped(int type) {
             super(Material.rock);
@@ -52,8 +53,25 @@ class BlockItemShapes1710Test {
 
         @Override
         public IIcon getIcon(int side, int meta) {
+            asked.add(meta);
             return ICON;
         }
+    }
+
+    /** Its head is where the metadata points: up, whatever the stack's damage. */
+    @Test
+    void aPistonFacesUp() {
+        Shaped piston = new Shaped(16), cube = new Shaped(0);
+        RenderContext.beginCapture();
+        try {
+            new RenderBlocks().renderBlockAsItem(piston, 0, 1.0F);
+            new RenderBlocks().renderBlockAsItem(cube, 5, 1.0F);
+        } finally {
+            Tessellator.mcc$get$instance().mcc$reset();
+            RenderContext.endCapture();
+        }
+        assertEquals(java.util.Set.of(1), java.util.Set.copyOf(piston.asked));
+        assertEquals(java.util.Set.of(5), java.util.Set.copyOf(cube.asked));
     }
 
     /** The box around every six quads the type draws, x1 y1 z1 x2 y2 z2. */

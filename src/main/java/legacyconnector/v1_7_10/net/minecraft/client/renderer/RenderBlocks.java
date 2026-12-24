@@ -478,6 +478,7 @@ public class RenderBlocks {
             org.kylebeep.legacyconnector.v1_7_10.client.LegacyChestItemRenderer.renderInContext(block, meta, brightness);
             return;
         }
+        meta = mcc$itemMeta(renderType, meta);
         Tessellator t = Tessellator.mcc$get$instance();
         if (!org.kylebeep.legacyconnector.v1_7_10.client.ItemBlockShapes.cube(renderType) && mcc$shapeAsItem(block, renderType, meta, t)) return;
         block.setBlockBoundsForItemRender();
