@@ -1573,3 +1573,23 @@ An add-on made for 1.12.2 can run on the 1.7.10 build of its mod (and the other 
 1.21.1. `legacy/vanilla-lang-keys.tsv` (written by `tools/gen_vanilla_lang_keys.py`) maps each to the modern key with the same text, so names follow the
 player's language; keys without one have a short text of this project. It is asked last: a mod's own text wins. Usage lines of old vanilla commands and
 the Twitch screens are left out.
+
+## Back-port mods with their copies off (1.7.10)
+
+`mods.disableBackportCopies` (Et Futurum Requiem) switches off what the mod copies from Minecraft 1.21.1 (`compat/backport`, tables in
+`legacyconnector/compat/backport/`). What other mods hand to the copies goes to the game's own content:
+
+- **Ores:** a deepslate form in the mod's `DeepslateOreRegistry` is placed when a legacy generator puts that ore over deepslate or below y=0, before
+  the layer's own deepslate form.
+- **Smoker and blast furnace:** entries of the mod's two lists, and other mods' furnace recipes its rule takes (foods; ores, ingots, nuggets), become
+  `minecraft:smoking` and `minecraft:blasting` recipes. Scripts that change the lists later are followed by a reload.
+- **Composter:** the mod's list becomes the data map `neoforge:compostables`. The game's own chances stand unless a script changed them.
+- **Bees:** flowers of the mod's list and of all 1.7.10 mods are in `minecraft:flowers`; crops and stems of 1.7.10 mods grow under the game's bee.
+
+Limits:
+
+- Ores a mod writes straight into chunk storage (`ExtendedBlockStorage`) keep their stone form, as without the back-port mod.
+- An item list entry with more than 100 percent in the composter counts as 100: the game adds one layer at a time.
+- The mod's blast furnace also took clay balls and netherrack (their results are called ingots); the game's does not.
+- A script that removes an entry from the mod's composter list does not take it from the game's.
+- The recipe viewer still shows the mod's dye recipe for shulker boxes with the mod's own plain box; crafting gives the game's.

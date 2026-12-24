@@ -335,6 +335,7 @@ public final class RecipeBridge {
         Map<ResourceLocation, JsonObject> jsons = new java.util.HashMap<>();
         Set<String> used = new HashSet<>();
         int removed = 0;
+        var cooking = org.kylebeep.legacyconnector.compat.backport.BackportCooking.open(); // null without a back-port mod's smoker and blast furnace
         for (Spec spec : RECIPES) {
             try {
                 Object source = switch (spec) {
@@ -371,6 +372,7 @@ public final class RecipeBridge {
                 byte[] bytes = GSON.toJson(json).getBytes(StandardCharsets.UTF_8);
                 out.put("data/" + ns + "/recipe/" + path + ".json", () -> bytes);
                 if (spec instanceof Smelting) keepModernSmelt(out, json);
+                if (cooking != null && spec instanceof Smelting s) cooking.furnace(out, ns, path, s.input, s.output, s.xp, json, RecipeBridge::cooked);
                 ResourceLocation id = ResourceLocation.fromNamespaceAndPath(ns, path);
                 ids.put(source, id);
                 jsons.put(id, json);
@@ -380,6 +382,7 @@ public final class RecipeBridge {
                 dropRecorded(spec, e.toString());
             }
         }
+        if (cooking != null) cooking.listed(out, RecipeBridge::cooked);
         idOf = ids;
         bridgedIds = Set.copyOf(ids.values());
         jsonOf = jsons;
@@ -445,7 +448,8 @@ public final class RecipeBridge {
         try {
             long h = RECIPES.size();
             for (Object o : CraftingManager.getInstance().mcc$snapshot()) h = h * 31 + System.identityHashCode(o);
-            return h * 31 + SmeltingContent.digest(smeltingEntries(FurnaceRecipes.smelting().getSmeltingList()));
+            h = h * 31 + SmeltingContent.digest(smeltingEntries(FurnaceRecipes.smelting().getSmeltingList()));
+            return h * 31 + org.kylebeep.legacyconnector.compat.backport.BackportCooking.digest() + org.kylebeep.legacyconnector.compat.backport.BackportLists.digest();
         } catch (java.util.ConcurrentModificationException e) {
             return generatedState; // being edited: looked at again on the next check
         }
@@ -653,6 +657,10 @@ public final class RecipeBridge {
         cut.add("result", result);
         byte[] bytes = GSON.toJson(cut).getBytes(StandardCharsets.UTF_8);
         out.put("data/legacyconnector/recipe/stonecutting/" + modern.substring(modern.indexOf(':') + 1) + "_for_taken_smelt.json", () -> bytes);
+    }
+
+    private static JsonObject cooked(ItemStack input, ItemStack output, float xp) {
+        return smelting(new Smelting("", input, input, output, xp));
     }
 
     private static JsonObject smelting(Smelting s) {
