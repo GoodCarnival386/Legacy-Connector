@@ -237,8 +237,13 @@ public final class Ids {
                     if (chosen) out.put(o, id);
                     continue;
                 }
+                if (chosen) {
+                    // a block's own item stood elsewhere where another of its items had been asked for first
+                    if (o instanceof ItemBlock ib && start.containsKey(ib.mcc$block()) && s.earlier.blockId(ib.mcc$block()) != id) out.put(o, id);
+                    continue;
+                }
                 // the item of a block the layer numbered goes with the block; some of the old game's things have two places
-                if (chosen || s.registry.idOf(kind, o) < 0 || s.registry.get(kind, id) == o || o instanceof ItemBlock ib && start.containsKey(ib.mcc$block())) continue;
+                if (s.registry.idOf(kind, o) < 0 || s.registry.get(kind, id) == o || o instanceof ItemBlock ib && start.containsKey(ib.mcc$block())) continue;
                 out.put(o, id);
             }
         }
@@ -366,6 +371,12 @@ public final class Ids {
         int id = r.itemId(item);
         if (id >= 0) return id;
         claimEarlier(IdRegistry.Kind.ITEM, item, -1, null);
+        // a world of an earlier build may give a block's number to another of its items; without one an item is never sent there (NumbersIdEra.first)
+        if (current.world != null && wanted > 0 && wanted < blocks.length && r.block(wanted) != null && r.claimBlockItem(wanted, item)) {
+            items[wanted] = item;
+            current.chosen.add(item);
+            return wanted;
+        }
         id = claimItemInternal(item, r.isFreeId(IdRegistry.Kind.ITEM, wanted) ? wanted : -1);
         if (id >= 0) current.chosen.add(item);
         return id;
@@ -384,10 +395,18 @@ public final class Ids {
         return true;
     }
 
-    /** Whether a block of the game has another item of its own: bark is an item of the logs' block. */
+    /**
+     * Whether a block of the old game has another item of its own: bark is an item of the logs' block. A block only the modern game has goes with its one
+     * item, whatever that is called (sweet berries).
+     */
     private static boolean another(ItemBlock item) {
         var block = item.mcc$block().mcc$vanilla;
-        return item.mcc$vanilla != null && block != null && !item.mcc$vanilla.legacyName().equals(block.legacyName());
+        return item.mcc$vanilla != null && block != null && block.legacyId() >= 0 && !item.mcc$vanilla.legacyName().equals(block.legacyName());
+    }
+
+    /** The item the open world has at this number, null for none (a block's own item goes with the block). */
+    private static Object worldsItem(int id) {
+        return current.world == null ? null : NumbersIdEra.at(current.world.items, id, false);
     }
 
     /** The number something without one gets: the open world's, else the one it has in every game ({@link NumbersIdEra#first}). */
@@ -632,7 +651,8 @@ public final class Ids {
         if (own != null) return own;
         if (id > 0 && id < IdRegistry.Kind.ITEM.size && !taken(id)) {
             // a block's item has the block's number
-            Item later = id < IdRegistry.Kind.BLOCK.size && ofWorld(id, true) != null ? ownItem(id) : (Item) ofWorld(id, false);
+            Item later = (Item) ofWorld(id, false);
+            if (later == null && id < IdRegistry.Kind.BLOCK.size && ofWorld(id, true) != null) later = ownItem(id);
             if (later != null) return later;
         }
         if (id < 4096) return null;
@@ -765,7 +785,7 @@ public final class Ids {
             Block b = blocks[blockId];
             Item ib = null;
             try {
-                ib = b == null ? null : ItemBridge.fromBlock(b);
+                ib = b == null ? null : worldsItem(blockId) instanceof Item other ? other : ItemBridge.fromBlock(b);
             } catch (RuntimeException ignored) {
                 // not registered yet
             }

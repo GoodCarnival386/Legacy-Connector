@@ -228,12 +228,73 @@ class NumbersIdEraTest {
 
     /** Builds from before the tables gave the block's number to the first of its items that was asked for. */
     @Test
-    void anEarlierWorldKeepsWhicheverItemHadTheBlocksNumber() {
+    void anEarlierWorldKeepsWhicheverItemHadTheBlocksNumber() throws Exception {
         Item bark = item(Items.ACACIA_WOOD);
         Block log = block(Blocks.ACACIA_LOG);
         Ids.itemId(bark);
         Ids.itemId(ItemBridge.fromBlock(log));
-        assertEquals(Map.of(log, 4095, bark, 4095), new HashMap<>(Ids.earlier("1.6.4", true)));
+        Item logs = ItemBridge.fromBlock(log);
+        assertEquals(Map.of(log, 4095, bark, 4095, logs, 31999), new HashMap<>(Ids.earlier("1.6.4", true)));
+        var tables = lane.build(Map.of(), true);
+        lane.use(tables, true);
+        for (int start = 0; start < 3; start++) {
+            assertSame(bark, Ids.item(4095), "start " + start);
+            assertSame(bark, Ids.itemsList()[4095], "start " + start);
+            assertSame(log, Ids.block(4095), "start " + start);
+            assertSame(logs, Ids.item(31999), "start " + start);
+            assertEquals(31999, Ids.itemId(logs), "start " + start);
+            assertEquals(4095, Ids.itemId(bark), "start " + start);
+            var file = saved(tables);
+            afresh();
+            if (start == 1) Ids.itemsList(); // walked before the world opens
+            if (start == 1) Ids.itemId(logs);
+            lane.use(tables = lane.build(file, false), true);
+        }
+    }
+
+    /** What 1.7.10 had and this version did not is in the world's table like the present game's own: found by its number before anyone asks for it. */
+    @Test
+    void whatCameBetweenThisVersionAnd1710IsInTheTable() throws Exception {
+        var tables = lane.build(Map.of(), false);
+        lane.use(tables, true);
+        Map<Integer, Object> all = new HashMap<>();
+        for (var modern : BuiltInRegistries.BLOCK) all.put(Ids.blockId(block(modern)), block(modern));
+        for (var modern : BuiltInRegistries.ITEM) if (modern != Items.AIR && item(modern) != null) all.put(1_000_000 + Ids.itemId(item(modern)), item(modern));
+        var file = saved(tables);
+        afresh();
+        lane.use(lane.build(file, false), true);
+        java.util.List<String> wrong = new java.util.ArrayList<>();
+        all.forEach((n, o) -> {
+            Object now = n >= 1_000_000 ? Ids.item(n - 1_000_000) : Ids.block(n);
+            if (n != 0 && now != o) wrong.add(n + " " + NumbersIdEra.nameOf(o) + " -> " + (now == null ? null : NumbersIdEra.nameOf(now)));
+        });
+        assertEquals(java.util.List.of(), wrong);
+    }
+
+    /** An item only the modern game has goes with its block though it is called otherwise. */
+    @Test
+    void theItemOfAModernBlockHasItsNumberWhateverItIsCalled() throws Exception {
+        Item berries = item(Items.SWEET_BERRIES);
+        Block bush = block(Blocks.SWEET_BERRY_BUSH);
+        for (boolean open : new boolean[] {false, true}) {
+            for (boolean walked : new boolean[] {false, true}) {
+                afresh();
+                if (open) lane.use(lane.build(Map.of(), false), true);
+                int number = walked ? Ids.blockId(bush) : 0;
+                if (walked) Ids.itemsList();
+                String when = "world " + open + ", walked " + walked;
+                assertEquals(Ids.itemId(berries), Ids.blockId(bush), when);
+                assertSame(berries, Ids.item(Ids.blockId(bush)), when);
+                if (walked) assertEquals(number, Ids.itemId(berries), when);
+            }
+        }
+        var tables = lane.build(Map.of(), false);
+        lane.use(tables, true);
+        int number = Ids.itemId(berries);
+        var file = saved(tables);
+        afresh();
+        lane.use(lane.build(file, false), true);
+        assertSame(berries, Ids.item(number), "after a restart");
     }
 
     /** The error in the log is for a mod's own thing that had to stand elsewhere, not for what goes with a block or has two places. */

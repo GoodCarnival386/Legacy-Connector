@@ -88,7 +88,7 @@ public final class NumbersIdEra implements SavedNumbers.Lane {
         if (older) saved = earlier(saved);
         WorldNumbers.Saved savedBlocks = without(saved.get("block"), blocked), savedItems = without(saved.get("item"), blocked);
         WorldNumbers blocks = WorldNumbers.build(BLOCKS, blocks(names(ownBlocks), savedItems.numbers().keySet(), started(Kind.BLOCK)), savedBlocks, older, blocked);
-        WorldNumbers items = WorldNumbers.build(ITEMS, items(names(ownItems), names(ownBlocks), blocks.saved().numbers().keySet(), started(Kind.ITEM)), savedItems, older, blocked);
+        WorldNumbers items = WorldNumbers.build(ITEMS, items(names(ownItems), names(ownBlocks), blocks.saved().numbers().keySet(), savedItems.numbers().keySet(), started(Kind.ITEM)), savedItems, older, blocked);
         Map<String, WorldNumbers> out = new LinkedHashMap<>();
         out.put("block", blocks);
         out.put("item", items);
@@ -152,21 +152,44 @@ public final class NumbersIdEra implements SavedNumbers.Lane {
     }
 
     private static List<WorldNumbers.Entry> blocks(Set<String> own, Set<String> asItems, Map<String, Integer> started) {
+        Set<String> later = new HashSet<>();
         List<WorldNumbers.Entry> games = new ArrayList<>(), out = new ArrayList<>();
         for (var modern : BuiltInRegistries.BLOCK) {
             var id = BuiltInRegistries.BLOCK.getKey(modern);
             int place = BuiltInRegistries.BLOCK.getId(modern);
-            if (modern instanceof LegacyBlockAdapter || BlockBridge.old(modern)) continue;
+            if (modern instanceof LegacyBlockAdapter) continue;
+            if (BlockBridge.old(modern)) {
+                // the later old versions had it: one block for several of today's (log2), under its old name
+                Block b = BlockBridge.ofCode(-(place + 1));
+                if (b == null || b.mcc$vanilla == null || !later.add(nameOf(b))) continue;
+                int first = b.mcc$vanilla.modern() instanceof net.minecraft.world.level.block.Block m ? BuiltInRegistries.BLOCK.getId(m) : place;
+                add(games, nameOf(b), true, BlockBridge.ofCode(-(first + 1)) == b ? first : place, own, asItems, started, true);
+                continue;
+            }
             add(id.getNamespace().equals("minecraft") ? games : out, id.toString(), true, place, own, asItems, started, true);
         }
         for (var e : BlockBridge.numbered()) if (!e.modern()) add(out, e.name(), false, e.handle(), own, asItems, started, true);
         return sorted(games, out, started);
     }
 
-    private static List<WorldNumbers.Entry> items(Set<String> own, Set<String> ownBlocks, Set<String> blocks, Map<String, Integer> started) {
+    private static List<WorldNumbers.Entry> items(Set<String> own, Set<String> ownBlocks, Set<String> blocks, Set<String> saved, Map<String, Integer> started) {
+        Set<String> later = new HashSet<>();
         List<WorldNumbers.Entry> games = new ArrayList<>(), out = new ArrayList<>();
         for (var modern : BuiltInRegistries.ITEM) {
-            if (modern == Items.AIR || modern instanceof LegacyItemHolder || ItemBridge.old(modern)) continue;
+            if (modern == Items.AIR || modern instanceof LegacyItemHolder) continue;
+            if (ItemBridge.old(modern)) {
+                int place = BuiltInRegistries.ITEM.getId(modern);
+                Item i = ItemBridge.ofCode(-(place + 1));
+                if (i == null || i.mcc$vanilla == null || !later.add(nameOf(i))) continue;
+                // a block's item goes with the block, but for a world that has a number for it
+                if (i instanceof ItemBlock ib && ib.mcc$block() != null && !saved.contains(nameOf(i))) {
+                    String block = nameOf(ib.mcc$block());
+                    if (blocks.contains(block) || ownBlocks.contains(block)) continue;
+                }
+                int first = i.mcc$vanilla.modern() instanceof net.minecraft.world.item.Item m ? BuiltInRegistries.ITEM.getId(m) : place;
+                add(games, nameOf(i), true, ItemBridge.ofCode(-(first + 1)) == i ? first : place, own, Set.of(), started, false);
+                continue;
+            }
             if (modern instanceof net.minecraft.world.item.BlockItem bi && blocks.contains(BuiltInRegistries.BLOCK.getKey(bi.getBlock()).toString())) continue;
             var id = BuiltInRegistries.ITEM.getKey(modern);
             add(id.getNamespace().equals("minecraft") ? games : out, id.toString(), true, BuiltInRegistries.ITEM.getId(modern), own, Set.of(), started, false);
