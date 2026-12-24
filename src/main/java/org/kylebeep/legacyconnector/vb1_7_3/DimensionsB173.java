@@ -219,7 +219,7 @@ public final class DimensionsB173 {
                     new org.kylebeep.legacyconnector.core.network.LegacyPayload("b1.7.3-audio","play",0,AudioB173.encode(request)));
         }catch(RuntimeException|LinkageError error){fail("Portal "+(travel?"travel":"trigger")+" sound failed for "+target,error);}
     }
-    private static void sync(ServerPlayer player){if(player.connection!=null)player.connection.teleport(player.getX(),player.getY(),player.getZ(),player.getYRot(),player.getXRot());}
+    private static void sync(ServerPlayer player){org.kylebeep.legacyconnector.core.LegacyTravel.tellPlace(player);}
     private static void fail(String message,Throwable error){
         failures++;lastFailure=message;
         if(REPORTED.add(message))org.slf4j.LoggerFactory.getLogger("LegacyConnector/B173Dimensions").error(message,error);
