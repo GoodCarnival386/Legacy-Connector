@@ -68,6 +68,13 @@ public class GuiMainMenu extends GuiScreen {
         }
     }
 
+    /** A mod's own title screen that calls super: the buttons, then the dot of a mod with an update. The logo and panorama are the mod's to draw. */
+    @Override
+    public void drawScreen(int mouseX, int mouseY, float partialTicks) {
+        super.drawScreen(mouseX, mouseY, partialTicks);
+        if (modUpdateNotification != null && !mcc$isModern()) modUpdateNotification.drawScreen(mouseX, mouseY, partialTicks);
+    }
+
     @Override
     public boolean doesGuiPauseGame() {
         return false;
