@@ -915,6 +915,8 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
     @Override
     public boolean checkSpawnRules(net.minecraft.world.level.LevelAccessor level, net.minecraft.world.entity.MobSpawnType reason) {
         if (!(legacy instanceof EntityLiving l)) return super.checkSpawnRules(level, reason);
+        // SpawnerAnimals.performWorldGenSpawning looked at the position only, never at getCanSpawnHere: the animals of a new chunk came on any solid ground
+        if (reason == net.minecraft.world.entity.MobSpawnType.CHUNK_GENERATION) return true;
         // During chunk generation `level` is the generation region, not the entity's level.
         boolean region = !(level instanceof ServerLevel);
         if (region) l.mcc$worldOverride = level;

@@ -205,4 +205,51 @@ class SlimeLife1710Test {
         assertTrue(came[0] > 1800 && came[0] < 2200, "of 3000: " + came[0]);
         assertEquals(0, came[1]);
     }
+
+    private static final class Meadow extends World {
+        int light;
+        legacyconnector.v1_7_10.net.minecraft.block.Block ground;
+
+        Meadow() { super((net.minecraft.world.level.LevelAccessor) null); }
+
+        @Override public int getFullBlockLightValue(int x, int y, int z) {
+            assertEquals(64, y, "where its feet are");
+            return light;
+        }
+
+        @Override public legacyconnector.v1_7_10.net.minecraft.block.Block getBlock(int x, int y, int z) {
+            assertEquals(63, y, "the block it stands on");
+            return ground;
+        }
+    }
+
+    private static final class Cow extends legacyconnector.v1_7_10.net.minecraft.entity.passive.EntityAnimal {
+        Cow() { super((World) null); }
+
+        @Override public double mcc$x() { return 0.5; }
+        @Override public double mcc$y() { return 64; }
+        @Override public double mcc$z() { return 0.5; }
+        @Override public legacyconnector.v1_7_10.net.minecraft.entity.EntityAgeable createChild(legacyconnector.v1_7_10.net.minecraft.entity.EntityAgeable mate) { return null; }
+    }
+
+    @Test void anAnimalWantsGrassLightAndRoom() throws Exception {
+        var cow = new Cow();
+        var meadow = Allocated.of(Meadow.class);
+        var open = level(net.minecraft.world.Difficulty.EASY, net.minecraft.world.level.block.Blocks.GRASS_BLOCK);
+        place(cow, open);
+        Allocated.set(cow, Entity.class, "mcc$worldProxy", meadow);
+        for (var ground : List.of(legacyconnector.v1_7_10.net.minecraft.init.Blocks.grass, legacyconnector.v1_7_10.net.minecraft.init.Blocks.stone)) {
+            meadow.ground = ground;
+            meadow.light = 9;
+            assertEquals(ground == legacyconnector.v1_7_10.net.minecraft.init.Blocks.grass, cow.getCanSpawnHere());
+            meadow.light = 8;
+            assertFalse(cow.getCanSpawnHere());
+        }
+        meadow.ground = legacyconnector.v1_7_10.net.minecraft.init.Blocks.grass;
+        meadow.light = 15;
+        cow.mcc$worldOverride = (net.minecraft.world.level.LevelAccessor) java.lang.reflect.Proxy.newProxyInstance(getClass().getClassLoader(),
+                new Class<?>[] {net.minecraft.world.level.LevelAccessor.class}, (p, m, a) -> m.getName().equals("getBlockState")
+                        ? net.minecraft.world.level.block.Blocks.STONE.defaultBlockState() : java.lang.reflect.Proxy.getInvocationHandler(open).invoke(open, m, a));
+        assertFalse(cow.getCanSpawnHere(), "no room");
+    }
 }

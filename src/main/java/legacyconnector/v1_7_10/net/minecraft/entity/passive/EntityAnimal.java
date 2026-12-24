@@ -129,6 +129,15 @@ public abstract class EntityAnimal extends EntityAgeable implements IAnimals {
         }
     }
 
+    /** On grass, in a light above 8 (without the night taken off). */
+    @Override
+    public boolean getCanSpawnHere() {
+        var w = mcc$world();
+        if (mcc$entity == null || w == null) return true;
+        int x = net.minecraft.util.Mth.floor(mcc$x()), y = net.minecraft.util.Mth.floor(mcc$entity.getBoundingBox().minY), z = net.minecraft.util.Mth.floor(mcc$z());
+        return w.getBlock(x, y - 1, z) == legacyconnector.v1_7_10.net.minecraft.init.Blocks.grass && w.getFullBlockLightValue(x, y, z) > 8 && super.getCanSpawnHere();
+    }
+
     @Override
     public float getBlockPathWeight(int x, int y, int z) {
         var w = mcc$world();
