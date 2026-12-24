@@ -353,6 +353,46 @@ public final class Caps1201 {
         }
     }
 
+    /**
+     * Whether two stacks of one item are the same as Forge 1.16.5 to 1.20.1 saw it ({@code isSameItemSameTags}, {@code ItemEntity.areMergable}): the same
+     * data, and attached providers that would save the same now. The {@code forge_caps} component only holds what was last written, so two stacks whose
+     * providers changed since then looked alike, merged, and one's data was gone. Null when neither stack has such data: the game's own answer stands.
+     */
+    public static Boolean sameStack(ItemStack a, ItemStack b) {
+        if (a == b || a.isEmpty() || b.isEmpty() || !org.kylebeep.legacyconnector.core.data.CompatComponents.FORGE_CAPS.isBound()) return null;
+        var type = org.kylebeep.legacyconnector.core.data.CompatComponents.FORGE_CAPS.get();
+        if (!hasSaved(a, type) && !hasSaved(b, type)) return null;
+        return a.getComponentsPatch().forget(t -> t == type).equals(b.getComponentsPatch().forget(t -> t == type)) && capsCompatible(a, b);
+    }
+
+    private static boolean hasSaved(ItemStack stack, net.minecraft.core.component.DataComponentType<?> type) {
+        Attached a = state(stack);
+        return a != null && a.saved != null || stack.has(type);
+    }
+
+    /** Forge's {@code areCapsCompatible} of two stacks. A stack nobody asked for a capability yet gets its providers now: Forge attached them when it was made. */
+    public static boolean capsCompatible(ItemStack a, ItemStack b) {
+        if (a == b) return true;
+        attached(a);
+        attached(b);
+        CapabilityDispatcher first = saved(a), second = saved(b);
+        if (first != null && second != null) {
+            try {
+                return first.areCompatible(second);
+            } catch (RuntimeException | LinkageError e) {
+                if (!warned) {
+                    warned = true;
+                    org.slf4j.LoggerFactory.getLogger("LegacyConnector/Forge1201").warn("Could not compare the capabilities of {}: {}", a, e.toString());
+                }
+                return false; // two stacks too many are better than one item's data lost
+            }
+        }
+        if (first != null || second != null) return false;
+        // data of a mod that is not installed: kept in the component, and kept apart
+        var type = org.kylebeep.legacyconnector.core.data.CompatComponents.FORGE_CAPS.get();
+        return java.util.Objects.equals(a.get(type), b.get(type));
+    }
+
     /** The serializable providers attached to an object, by their ids (what Forge saved as {@code ForgeCaps}), or null. */
     static CapabilityDispatcher saved(Object object) {
         Attached a = state(object);

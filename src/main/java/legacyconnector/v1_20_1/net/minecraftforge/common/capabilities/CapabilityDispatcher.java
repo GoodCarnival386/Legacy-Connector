@@ -69,8 +69,11 @@ public final class CapabilityDispatcher implements ICapabilityProvider, ICapabil
         }
     }
 
+    /** Whether both would save the same (Forge 1.20.1). */
     public boolean areCompatible(CapabilityDispatcher other) {
-        return true;
+        if (other == null) return writers.isEmpty();
+        if (writers.isEmpty()) return other.writers.isEmpty();
+        return serializeNBT().equals(other.serializeNBT());
     }
 
     public void invalidate() {

@@ -16,15 +16,27 @@ public final class TestComponents {
 
     private TestComponents() {}
 
+    private static final DataComponentType<net.minecraft.nbt.CompoundTag> FORGE_CAPS_STAND_IN =
+            DataComponentType.<net.minecraft.nbt.CompoundTag>builder().persistent(net.minecraft.nbt.CompoundTag.CODEC).build();
+
     /** Binds {@link CompatComponents#LEGACY_META} unless something bound it already. */
     public static synchronized void bindLegacyMeta() {
-        if (CompatComponents.LEGACY_META.isBound()) return;
+        bind(CompatComponents.LEGACY_META, LEGACY_META_STAND_IN);
+    }
+
+    /** Binds {@link CompatComponents#FORGE_CAPS} unless something bound it already. */
+    public static synchronized void bindForgeCaps() {
+        bind(CompatComponents.FORGE_CAPS, FORGE_CAPS_STAND_IN);
+    }
+
+    private static void bind(DeferredHolder<?, ?> component, DataComponentType<?> standIn) {
+        if (component.isBound()) return;
         try {
             var field = DeferredHolder.class.getDeclaredField("holder");
             field.setAccessible(true);
-            field.set(CompatComponents.LEGACY_META, Holder.direct(LEGACY_META_STAND_IN));
+            field.set(component, Holder.direct(standIn));
         } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException("cannot bind the legacy-meta component for tests", e);
+            throw new IllegalStateException("cannot bind a component for tests", e);
         }
     }
 }
