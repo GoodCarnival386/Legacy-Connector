@@ -57,12 +57,12 @@ public final class Plants1144 {
 
     /** A read of one of the constants. */
     public static Feature<?> feature(String name) {
-        return MADE.computeIfAbsent(name, n -> n.endsWith("_FLOWER") ? new Flower(n) : new Plant(n)); // one stand-in per constant, whichever type it is read as
+        return MADE.computeIfAbsent(name, n -> org.kylebeep.legacyconnector.v1_20_1.migrate.StandInNames.named(n.endsWith("_FLOWER") ? new Flower(n) : new Plant(n), n.toLowerCase(java.util.Locale.ROOT))); // one stand-in per constant, whichever type it is read as
     }
 
     /** A read of one of the flower constants ({@code DEFAULT_FLOWER}, ...), typed as a flower feature. */
     public static FlowerFeature1144 flower(String name) {
-        return (FlowerFeature1144) MADE.computeIfAbsent(name, Flower::new);
+        return (FlowerFeature1144) feature(name);
     }
 
     static ConfiguredFeature<?, ?> configured(String name, FeatureConfiguration config) {

@@ -37,7 +37,8 @@ public final class Features1165 {
      * 1.16's {@code Feature.NO_SURFACE_ORE}: an ore never exposed to air. 1.18 made that the ore feature with a discard chance of 1 on air exposure;
      * this marker is turned into that when it is configured ({@link #configured}).
      */
-    public static final Feature<OreConfiguration> NO_SURFACE_ORE = new OreFeature(OreConfiguration.CODEC);
+    public static final Feature<OreConfiguration> NO_SURFACE_ORE =
+            org.kylebeep.legacyconnector.v1_20_1.migrate.StandInNames.named(new OreFeature(OreConfiguration.CODEC), "no_surface_ore");
 
     public static Feature<OreConfiguration> noSurfaceOre(String field) {
         return NO_SURFACE_ORE;
