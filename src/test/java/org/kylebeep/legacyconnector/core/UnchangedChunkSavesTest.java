@@ -8,9 +8,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.ProtoChunk;
-import net.neoforged.bus.api.BusBuilder;
 import net.neoforged.neoforge.event.level.ChunkDataEvent;
-import net.neoforged.neoforge.event.level.ChunkEvent;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -48,11 +46,10 @@ class UnchangedChunkSavesTest {
         Field level = LevelChunk.class.getDeclaredField("level");
         level.setAccessible(true);
         level.set(chunk, bare(ServerLevel.class));
-        var bus = BusBuilder.builder().build();
-        bus.post(new ChunkEvent.Unload(chunk));
+        UnchangedChunkSaves.unloading(chunk);
         assertFalse(chunk.isUnsaved(), "no old mod listens");
-        UnchangedChunkSaves.listen(bus);
-        bus.post(new ChunkEvent.Unload(chunk));
+        UnchangedChunkSaves.listen();
+        UnchangedChunkSaves.unloading(chunk);
         assertTrue(chunk.isUnsaved());
     }
 

@@ -3,10 +3,7 @@ package org.kylebeep.legacyconnector.core;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.chunk.LevelChunk;
-import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.level.ChunkEvent;
-import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 
 /**
@@ -15,38 +12,40 @@ import net.neoforged.neoforge.event.tick.LevelTickEvent;
  * at the unload too. Mods that keep data of their own for a chunk and write it in the saving event count on that and never mark the chunk. Today only a
  * changed chunk is saved, and what such a mod had counted since was gone.
  *
- * <p>For all these versions alike, and a little more often than some of them did: every chunk when it is unloaded, those with an entity (a player too) every
- * 600 ticks and when the server stops. Nothing here runs before a mod for one of them listens to a chunk's data.
+ * <p>For all these versions alike, and a little more often than some of them did: every chunk when it is unloaded, and those with an entity (a player too)
+ * every 600 ticks. When the world closes every chunk is unloaded. Nothing here runs before a mod for one of them listens to a chunk's data.
  */
 public final class UnchangedChunkSaves {
     private static final int EVERY = 600;
-    private static IEventBus on;
+    private static volatile boolean listening;
+    private static boolean ticking;
 
     private UnchangedChunkSaves() {}
 
-    public static void listen() {
-        listen(NeoForge.EVENT_BUS);
-    }
-
-    static synchronized void listen(IEventBus bus) {
-        if (on == bus) return;
-        on = bus;
-        // posted before the chunk is saved
-        bus.addListener((ChunkEvent.Unload e) -> {
-            if (e.getLevel() instanceof ServerLevel && e.getChunk() instanceof LevelChunk chunk) chunk.setUnsaved(true);
-        });
-        bus.addListener((LevelTickEvent.Post e) -> {
+    public static synchronized void listen() {
+        listening = true;
+        if (ticking) return;
+        ticking = true;
+        NeoForge.EVENT_BUS.addListener((LevelTickEvent.Post e) -> {
             if (e.getLevel() instanceof ServerLevel level && level.getServer().getTickCount() % EVERY == 0) mark(level);
         });
-        bus.addListener((ServerStoppingEvent e) -> e.getServer().getAllLevels().forEach(UnchangedChunkSaves::mark));
     }
 
-    static synchronized boolean listening() {
-        return on != null;
+    /**
+     * From {@code LevelChunk.setLoaded(false)}, the first step of an unload. The unload event is too late: the game posts it before it saves the chunk, but
+     * C2ME after that.
+     */
+    public static void unloading(LevelChunk chunk) {
+        if (!listening || !(chunk.getLevel() instanceof ServerLevel)) return;
+        chunk.setUnsaved(true);
     }
 
-    static synchronized void forget() {
-        on = null;
+    static boolean listening() {
+        return listening;
+    }
+
+    static void forget() {
+        listening = false;
     }
 
     private static void mark(ServerLevel level) {

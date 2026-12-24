@@ -564,6 +564,7 @@
     "perf.LevelChunkStaticTickerMixin",
     "LevelChunkLegacyTicker1165Mixin",
     "LevelChunkUnload1165Mixin",
+    "LevelChunkUnchangedSaveMixin",
     "LevelBlockEntityJoinsMixin",
     "LevelChunkBlockEntityJoinsMixin",
     "LevelChunkTickerAccess",
