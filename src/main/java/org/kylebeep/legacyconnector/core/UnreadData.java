@@ -9,13 +9,23 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 
 /**
- * Saved data a mod's object failed to read. The old Forge let the exception out: the stack, entity or block entity was not loaded, and its data stayed in
- * the file. Here the owner lives on, and saving it would write the little the object holds over all it had. So the data is kept, and written again, until
- * the object holds something else than right after it had failed.
+ * Saved data a mod's object failed to read. The old versions lost it with the next save: 1.7.10's Entity.readFromNBT caught the exception of an extended
+ * property and saved its defaults later, and both versions dropped an entity or block entity whose loading failed. Here, on purpose, it is kept: written
+ * again until the object holds something else than right after it had failed.
  */
 public final class UnreadData {
-    /** What was to be read, and what the object wrote after it had failed (null when it could not). */
-    private record Failure(Tag saved, Tag now) {}
+    /** What was to be read, and what the object wrote after it had failed: null when it could not, until the first time it can. */
+    private static final class Failure {
+        private Tag saved;
+        private Tag now;
+        /** Whether {@code saved} still is the whole tag it shares with others: which keys are its own shows the first time it can write. */
+        private boolean whole;
+
+        private Failure(Tag saved, Tag now) {
+            this.saved = saved;
+            this.now = now;
+        }
+    }
 
     private Map<Object, Failure> failures;
 
@@ -48,6 +58,7 @@ public final class UnreadData {
         } catch (RuntimeException | LinkageError e) {
             return f.saved.copy();
         }
+        if (f.now == null && now != null) f.now = now.copy();
         if (Objects.equals(now, f.now)) return f.saved.copy();
         failures.remove(key);
         org.slf4j.LoggerFactory.getLogger("LegacyConnector/SavedData").warn("{} could not read its saved data and holds something new now, which replaces it", key);
@@ -63,22 +74,41 @@ public final class UnreadData {
             try {
                 write.accept(now);
             } catch (RuntimeException | LinkageError ignored) {
-                return e; // it cannot save either: which keys are its own is not known
+                failed(key, tag.copy(), null); // it cannot save either: which keys are its own is not known yet
+                failures.get(key).whole = true;
+                return e;
             }
-            CompoundTag saved = now.copy();
-            for (String k : now.getAllKeys()) if (tag.contains(k)) saved.put(k, tag.get(k).copy());
-            failed(key, saved, now.copy());
+            failed(key, own(tag, now), now.copy());
             return e;
         }
         if (failures != null) failures.remove(key);
         return null;
     }
 
+    /** The keys {@code now} has, with what {@code tag} holds there. */
+    private static CompoundTag own(CompoundTag tag, CompoundTag now) {
+        CompoundTag saved = now.copy();
+        for (String k : now.getAllKeys()) if (tag.contains(k)) saved.put(k, tag.get(k).copy());
+        return saved;
+    }
+
+    /** The object {@code key} is loaded again from data that has nothing for it. */
+    public void forget(Object key) {
+        if (failures != null) failures.remove(key);
+    }
+
     /** {@link #write} for such an object, into the shared tag. */
     public void writeShared(Object key, CompoundTag tag, Consumer<CompoundTag> write) {
-        if (failures == null || !failures.containsKey(key)) {
+        Failure f = failures == null ? null : failures.get(key);
+        if (f == null) {
             write.accept(tag);
             return;
+        }
+        if (f.whole) {
+            CompoundTag now = new CompoundTag();
+            write.accept(now);
+            f.saved = own((CompoundTag) f.saved, now);
+            f.whole = false;
         }
         CompoundTag data = (CompoundTag) write(key, () -> {
             CompoundTag own = new CompoundTag();

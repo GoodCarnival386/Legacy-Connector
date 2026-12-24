@@ -52,6 +52,45 @@ class UnreadDataTest {
         assertEquals(IntTag.valueOf(1), unread.write("bag", this::write));
     }
 
+    private Tag cannot() {
+        throw new IllegalStateException("cannot save yet");
+    }
+
+    /** What it writes the first time it can is no news: it may be the little it has held since it failed. */
+    @Test
+    void oneThatCannotSaveAtFirstKeepsItsDataToo() {
+        var unread = new UnreadData();
+        Tag saved = IntTag.valueOf(12);
+        unread.read("bag", saved, () -> read(saved), this::cannot);
+        assertEquals(saved, unread.write("bag", this::cannot));
+        assertEquals(saved, unread.write("bag", this::write));
+        assertEquals(saved, unread.write("bag", this::write));
+        held = 5;
+        assertEquals(IntTag.valueOf(5), unread.write("bag", this::write));
+    }
+
+    @Test
+    void inASharedTagToo() throws Exception {
+        var unread = new UnreadData();
+        CompoundTag tag = TagParser.parseTag("{Mana:12,Health:20f}");
+        assertNotNull(unread.readShared("mana", tag, () -> read(tag.get("Mana")), t -> cannot()));
+        CompoundTag out = TagParser.parseTag("{Health:3f}");
+        unread.writeShared("mana", out, t -> t.put("Mana", write()));
+        assertEquals(TagParser.parseTag("{Mana:12,Health:3f}"), out);
+        held = 7;
+        unread.writeShared("mana", out, t -> t.put("Mana", write()));
+        assertEquals(7, out.getInt("Mana"));
+    }
+
+    @Test
+    void loadedFromDataWithoutItTheOldOneIsForgotten() {
+        var unread = new UnreadData();
+        Tag saved = IntTag.valueOf(12);
+        unread.read("bag", saved, () -> read(saved), this::write);
+        unread.forget("bag");
+        assertEquals(IntTag.valueOf(1), unread.write("bag", this::write));
+    }
+
     /** The old extended properties: several objects, one tag. */
     @Test
     void inASharedTagOnlyItsOwnKeysArePutBack() throws Exception {

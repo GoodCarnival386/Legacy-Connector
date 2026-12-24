@@ -482,10 +482,10 @@ public abstract class Entity implements ICommandSender {
         return mcc$extended == null ? null : mcc$extended.get(identifier);
     }
 
-    /** Saves every extended property into its own compound under {@code tag} (legacy layout). */
     /** What a property could not read, saved again as it was. */
     private org.kylebeep.legacyconnector.core.UnreadData mcc$unread = new org.kylebeep.legacyconnector.core.UnreadData();
 
+    /** Saves every extended property into its own compound under {@code tag} (legacy layout). */
     public final void mcc$saveExtended(NBTTagCompound tag) {
         if (mcc$extended == null) return;
         mcc$extended.forEach((id, p) -> {
