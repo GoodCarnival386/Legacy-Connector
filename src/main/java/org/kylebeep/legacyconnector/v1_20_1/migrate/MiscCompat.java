@@ -1824,7 +1824,7 @@ public final class MiscCompat {
         for (int i = 0; i < args.length; i++) {
             Object a = args[i];
             if (a instanceof net.minecraft.network.chat.Component || a instanceof Number || a instanceof Boolean || a instanceof String) continue;
-            if (out == null) out = args.clone();
+            if (out == null) out = java.util.Arrays.copyOf(args, args.length, Object[].class); // not the array's own type: a String goes in
             out[i] = String.valueOf(a);
         }
         return out == null ? args : out;

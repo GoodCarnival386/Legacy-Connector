@@ -75,6 +75,18 @@ class ChatText1710Test {
         assertEquals("k", assertInstanceOf(ChatComponentTranslation.class, line).getKey());
     }
 
+    /** ChatType makes the arguments of a player's line a Component[], which an old text cannot be put into. */
+    @Test
+    void aModPutsItsTextAmongTheArgumentsOfAPlayersLine() {
+        var said = Component.translatable("chat.type.text", (Object[]) new Component[] {Component.literal("Dev"), Component.literal("home")});
+        var old = assertInstanceOf(ChatComponentTranslation.class, IChatComponent.mcc$fromModern(said));
+        old.getFormatArgs()[1] = red("there").setChatStyle(new ChatStyle().setChatClickEvent(CLICK));
+        assertEquals("<Dev> there", old.getUnformattedText());
+        var copy = new ChatComponentTranslation("%s", (Object[]) new String[] {"a"}).createCopy();
+        ((ChatComponentTranslation) copy).getFormatArgs()[0] = red("b");
+        assertEquals("b", copy.getUnformattedText());
+    }
+
     @Test
     void whatAModSetsWinsOverTheModernStyle() {
         IChatComponent text = IChatComponent.mcc$fromModern(Component.literal("a").withColor(0x123456));

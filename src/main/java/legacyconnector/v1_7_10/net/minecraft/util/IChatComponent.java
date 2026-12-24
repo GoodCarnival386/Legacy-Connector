@@ -33,7 +33,8 @@ public interface IChatComponent extends Iterable<IChatComponent> {
         if (component.getContents() instanceof net.minecraft.network.chat.contents.PlainTextContents text) {
             out = new ChatComponentText(text.text());
         } else if (component.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents line && line.getFallback() == null) {
-            Object[] args = line.getArgs().clone();
+            // an array of any object: the modern game passes a player's line as Component[], which takes no old text (nor what a mod puts in)
+            Object[] args = java.util.Arrays.copyOf(line.getArgs(), line.getArgs().length, Object[].class);
             for (int i = 0; i < args.length; i++) if (args[i] instanceof Component c) args[i] = mcc$fromModern(c);
             out = new ChatComponentTranslation(line.getKey(), args);
         } else {
