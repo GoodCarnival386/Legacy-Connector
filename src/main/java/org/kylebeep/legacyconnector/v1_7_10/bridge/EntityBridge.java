@@ -348,7 +348,30 @@ public final class EntityBridge {
         return place == null ? null : new net.minecraft.core.BlockPos(place.posX, place.posY, place.posZ);
     }
 
+    /** {@code Entity.travelToDimension}: the target world's own teleporter places the traveller, at a nether portal it finds or builds. */
     public static void travelToDimension(Entity entity, int dimension) {
+        if (entity.mcc$entity == null || !(entity.mcc$entity.level() instanceof ServerLevel current)) return;
+        var target = DimensionBridge.level(current.getServer(), dimension);
+        if (target == null || target == current || current.dimension() == net.minecraft.world.level.Level.END || target.dimension() == net.minecraft.world.level.Level.END
+                || !(legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(target) instanceof legacyconnector.v1_7_10.net.minecraft.world.WorldServer world)) {
+            moveToDimension(entity, dimension);
+            return;
+        }
+        var travel = legacyconnector.v1_7_10.net.minecraft.server.MinecraftServer.mcc$wrap(current.getServer()).getConfigurationManager();
+        if (entity.mcc$entity instanceof ServerPlayer player && entity instanceof legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayerMP legacy) {
+            travel.transferPlayerToDimension(legacy, dimension, world.getDefaultTeleporter());
+            // no portal could be built (outside the world's border): not left in the rock
+            if (player.serverLevel() == target && !target.noCollision(player)) {
+                var spot = safeSpot(target, player.blockPosition());
+                player.teleportTo(target, spot.getX() + 0.5D, spot.getY(), spot.getZ() + 0.5D, player.getYRot(), player.getXRot());
+            }
+        } else {
+            travel.transferEntityToWorld(entity, 0, null, world, world.getDefaultTeleporter());
+        }
+    }
+
+    /** The journey without a nether portal: to the End's entrance, else to the same place in the other world, a player out of the rock. */
+    public static void moveToDimension(Entity entity, int dimension) {
         if (entity.mcc$entity == null || !(entity.mcc$entity.level() instanceof ServerLevel current)) return;
         ServerLevel target = DimensionBridge.level(current.getServer(), dimension);
         var m = entity.mcc$entity;
@@ -368,7 +391,6 @@ public final class EntityBridge {
         // by the two worlds' movement factors, as every transfer of 1.7.10
         var at = legacyconnector.v1_7_10.net.minecraft.server.management.ServerConfigurationManager.mcc$arrival(current, target, m.position());
         if (m instanceof ServerPlayer sp) {
-            // 1.7.10's default teleporter found or built a portal at a safe spot; the arrival is kept, out of the rock
             net.minecraft.core.BlockPos safe = safeSpot(target, net.minecraft.core.BlockPos.containing(at));
             org.kylebeep.legacyconnector.core.LegacyTravel.move(sp, target, safe.getX() + 0.5D, safe.getY(), safe.getZ() + 0.5D);
         } else {

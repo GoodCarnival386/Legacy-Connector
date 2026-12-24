@@ -79,4 +79,11 @@ public class BlockPortal extends legacyconnector.v1_7_10.net.minecraft.block.Blo
     public boolean func_150000_e(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z) {
         return tryToCreatePortal(world, x, y, z);
     }
+
+    @Override
+    public void onEntityCollidedWithBlock(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z,
+            legacyconnector.v1_7_10.net.minecraft.entity.Entity entity) {
+        if (legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$ridingEntity(entity) == null
+                && legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$riddenByEntity(entity) == null) entity.setInPortal();
+    }
 }

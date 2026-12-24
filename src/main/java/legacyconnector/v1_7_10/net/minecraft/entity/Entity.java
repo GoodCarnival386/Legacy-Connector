@@ -1646,10 +1646,19 @@ public abstract class Entity implements ICommandSender {
         }
     }
 
+    /** Stands in a nether portal: the game's own waiting time and journey (a mod's portal block calls this). */
     public void setInPortal() {
-        // only the class swap replays it: the game's portal call, with the arguments of the dispatch that reached the mod's override
+        // the class swap replays the game's portal call, with the arguments of the dispatch that reached the mod's override
         var pending = org.kylebeep.legacyconnector.core.swap.PlayerSwapRuntime.pending(mcc$entity, org.kylebeep.legacyconnector.core.swap.SwapSlot.PORTAL);
-        if (pending == null || !(pending[2] instanceof net.minecraft.world.level.block.Portal portal) || !(pending[3] instanceof net.minecraft.core.BlockPos pos)) return;
+        var m = mcc$entity;
+        if (m != null && !m.level().isClientSide() && !m.isOnPortalCooldown() && (m.portalProcess == null || !m.portalProcess.isInsidePortalThisTick())) {
+            teleportDirection = legacyconnector.v1_7_10.net.minecraft.util.Direction.getMovementDirection(mcc$get$prevPosX(this) - mcc$get$posX(this),
+                    mcc$get$prevPosZ(this) - mcc$get$posZ(this));
+        }
+        if (pending == null || !(pending[2] instanceof net.minecraft.world.level.block.Portal portal) || !(pending[3] instanceof net.minecraft.core.BlockPos pos)) {
+            if (m != null) m.setAsInsidePortal((net.minecraft.world.level.block.Portal) net.minecraft.world.level.block.Blocks.NETHER_PORTAL, m.blockPosition());
+            return;
+        }
         try (var scope = org.kylebeep.legacyconnector.core.swap.SwapGuard.forward(mcc$entity, org.kylebeep.legacyconnector.core.swap.SwapSlot.PORTAL)) {
             mcc$entity.setAsInsidePortal(portal, pos);
         }
