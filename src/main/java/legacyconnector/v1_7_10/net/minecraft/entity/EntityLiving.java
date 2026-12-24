@@ -422,8 +422,12 @@ public abstract class EntityLiving extends EntityLivingBase {
     /** 1.7.10's own keys, for a mod's own tag (see {@link EntityLivingBase#writeEntityToNBT}). */
     @Override
     public void writeEntityToNBT(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
-        if (mcc$ownTag(tag)) return;
         super.writeEntityToNBT(tag);
+    }
+
+    @Override
+    void mcc$oldKeys(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
+        super.mcc$oldKeys(tag);
         Mob m = mcc$mob();
         tag.setBoolean("CanPickUpLoot", canPickUpLoot());
         tag.setBoolean("PersistenceRequired", m != null && m.persistenceRequired);
@@ -478,17 +482,24 @@ public abstract class EntityLiving extends EntityLivingBase {
             if (!tag.mcc$modern().contains("leash") && tag.getBoolean("Leashed")) mcc$readLeash(tag);
             return;
         }
+        tag = mcc$present(tag);
         super.readEntityFromNBT(tag);
         setCanPickUpLoot(tag.getBoolean("CanPickUpLoot"));
         if (m != null) m.persistenceRequired = tag.getBoolean("PersistenceRequired");
-        if (tag.hasKey("CustomName", 8) && !tag.getString("CustomName").isEmpty()) setCustomNameTag(mcc$savedName(tag));
+        if (mcc$entity != null && org.kylebeep.legacyconnector.core.SavedName.isOld(tag.mcc$modern())) {
+            var name = org.kylebeep.legacyconnector.core.SavedName.name(tag.mcc$modern(), mcc$entity.registryAccess());
+            if (name != null) mcc$entity.setCustomName(name);
+        } else if (tag.hasKey("CustomName", 8) && !tag.getString("CustomName").isEmpty()) {
+            setCustomNameTag(mcc$savedName(tag));
+        }
         setAlwaysRenderNameTag(tag.getBoolean("CustomNameVisible"));
         var modern = tag.mcc$modern();
-        if (tag.hasKey("Equipment", 9)) {
-            mcc$readEquipment(tag);
-        } else if (m != null) {
+        boolean old = tag.hasKey("Equipment", 9);
+        if (old) mcc$readEquipment(tag);
+        if (m != null) {
             // the present game's lists: main hand and off hand, feet to head
             for (int slot = 0; slot < 5; slot++) {
+                if (old && !org.kylebeep.legacyconnector.core.OldKeys.kept(modern.getList("Equipment", 10).getCompound(slot))) continue;
                 var list = modern.getList(slot == 0 ? "HandItems" : "ArmorItems", 10);
                 var item = list.getCompound(slot == 0 ? 0 : slot - 1);
                 var stack = org.kylebeep.legacyconnector.core.SavedLiving.stack(m, item);
@@ -515,7 +526,10 @@ public abstract class EntityLiving extends EntityLivingBase {
 
     private void mcc$readEquipment(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
         var list = tag.getTagList("Equipment", 10);
-        for (int slot = 0; slot < 5; slot++) mcc$putLoaded(slot, legacyconnector.v1_7_10.net.minecraft.item.ItemStack.loadItemStackFromNBT(list.getCompoundTagAt(slot)));
+        for (int slot = 0; slot < 5; slot++) {
+            var item = list.getCompoundTagAt(slot);
+            if (!org.kylebeep.legacyconnector.core.OldKeys.kept(item.mcc$modern())) mcc$putLoaded(slot, legacyconnector.v1_7_10.net.minecraft.item.ItemStack.loadItemStackFromNBT(item));
+        }
     }
 
     private void mcc$readChances(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
@@ -533,13 +547,13 @@ public abstract class EntityLiving extends EntityLivingBase {
     }
 
     /**
-     * The name, which the present game saves as a JSON text. A name of 1.7.10 may look like one ("[Guard]"), so its own keys decide first. The attributes
-     * say nothing: loading adds the present list to an old tag. A tag with neither (a command) has a text where it is an object or in quotes.
+     * The name, which the present game saves as a JSON text, always with HurtByTimestamp, which 1.7.10 did not know. A name of 1.7.10 may look like one
+     * ("[Guard]"), so its own keys decide next. The attributes say nothing: loading adds the present list to an old tag. A tag with neither (a command) has a text where it is an object or in quotes.
      */
     private String mcc$savedName(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
         String name = tag.getString("CustomName");
-        if (mcc$entity == null || tag.hasKey("HealF") || tag.hasKey("Equipment")) return name;
-        if (!tag.hasKey("HurtByTimestamp") && !name.startsWith("{") && !name.startsWith("\"")) return name;
+        if (mcc$entity == null || org.kylebeep.legacyconnector.core.SavedName.isOld(tag.mcc$modern())) return name;
+        if (!tag.hasKey("HurtByTimestamp") && (tag.hasKey("HealF") || tag.hasKey("Equipment") || !name.startsWith("{") && !name.startsWith("\""))) return name;
         try {
             var text = Component.Serializer.fromJson(name, mcc$entity.registryAccess());
             return text == null ? name : text.getString();

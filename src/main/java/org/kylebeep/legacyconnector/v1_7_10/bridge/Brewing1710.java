@@ -37,6 +37,8 @@ import org.slf4j.LoggerFactory;
 public final class Brewing1710 {
     private static final String TAG = "legacyconnector:potion";
     private static final int SPLASH = 16384;
+    /** Set by every ingredient that gives an effect; gunpowder takes it away again when it makes the potion a splash potion ({@code +14&13-13}). */
+    private static final int DRINKABLE = 8192;
     /** Brewed 1.7.10 values of the vanilla potions (without the splash bit). */
     private static final Map<Integer, Holder<Potion>> VANILLA = new HashMap<>();
     private static final Map<Holder<Potion>, Integer> VALUE = new HashMap<>();
@@ -104,12 +106,12 @@ public final class Brewing1710 {
         PotionContents contents = stack.get(DataComponents.POTION_CONTENTS);
         if (contents == null || contents.potion().isEmpty() || !contents.customEffects().isEmpty()) return -1;
         Integer value = VALUE.get(contents.potion().get());
-        return value == null ? -1 : value | (splash ? SPLASH : 0);
+        return value == null ? -1 : splash ? value & ~DRINKABLE | SPLASH : value;
     }
 
     /** Effects of a 1.7.10 value as comparable text (id, amplifier, duration), or null for none. */
     private static String signature(int value) {
-        List<?> effects = PotionHelper.getPotionEffects(value, (value & SPLASH) != 0);
+        List<?> effects = PotionHelper.getPotionEffects(value, false);
         if (effects == null || effects.isEmpty()) return null;
         List<String> parts = new ArrayList<>();
         for (Object o : effects) {
@@ -125,7 +127,8 @@ public final class Brewing1710 {
         boolean splash = (value & SPLASH) != 0;
         int plain = value & ~SPLASH;
         ItemStack stack = new ItemStack(splash ? Items.SPLASH_POTION : Items.POTION);
-        Holder<Potion> vanilla = VANILLA.get(plain);
+        // no splash water in 1.7.10: a splash potion without any other bit was brewed from the mundane one
+        Holder<Potion> vanilla = value == SPLASH ? Potions.MUNDANE : VANILLA.get(plain);
         // only needed when the value is not a vanilla potion itself (it reads every potion's requirements)
         String signature = vanilla == null ? signature(plain) : null;
         if (vanilla == null) {
@@ -146,7 +149,7 @@ public final class Brewing1710 {
         }
         List<MobEffectInstance> effects = new ArrayList<>();
         Component name = null;
-        for (Object o : PotionHelper.getPotionEffects(value, splash)) {
+        for (Object o : PotionHelper.getPotionEffects(value, false)) {
             PotionEffect e = (PotionEffect) o;
             Holder<MobEffect> effect = PotionBridge.effectOrNull(e.getPotionID());
             if (effect == null) continue;

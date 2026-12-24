@@ -222,4 +222,19 @@ public class EntityPlayerMP extends EntityPlayer implements legacyconnector.v1_7
     public long getLastActiveTime() {
         return mcc$serverPlayer().getLastActionTime();
     }
+
+    /** The server player's own key beside those of every player; the layer's own save leaves it to the modern player, its load applies it itself. */
+    @Override
+    public void writeEntityToNBT(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
+        super.writeEntityToNBT(tag);
+        if (mcc$ownTag(tag) || !(mcc$entity instanceof ServerPlayer sp)) return;
+        tag.setInteger("playerGameType", sp.gameMode.getGameModeForPlayer().getId());
+    }
+
+    @Override
+    public void readEntityFromNBT(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
+        super.readEntityFromNBT(tag);
+        if (mcc$ownTag(tag)) return;
+        org.kylebeep.legacyconnector.core.LegacyPlayerGameType.apply(mcc$entity, tag.mcc$modern());
+    }
 }

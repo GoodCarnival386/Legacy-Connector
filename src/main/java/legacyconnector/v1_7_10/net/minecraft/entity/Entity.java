@@ -415,6 +415,7 @@ public abstract class Entity implements ICommandSender {
             } catch (RuntimeException e) {
                 // already plain text
             }
+            org.kylebeep.legacyconnector.core.SavedName.plain(plain); // "[Guard]" is no text to read once more
             mcc$callRead(new NBTTagCompound(plain));
             return;
         }
@@ -482,10 +483,10 @@ public abstract class Entity implements ICommandSender {
         return mcc$extended == null ? null : mcc$extended.get(identifier);
     }
 
-    /** Saves every extended property into its own compound under {@code tag} (legacy layout). */
     /** What a property could not read, saved again as it was. */
     private org.kylebeep.legacyconnector.core.UnreadData mcc$unread = new org.kylebeep.legacyconnector.core.UnreadData();
 
+    /** Saves every extended property into its own compound under {@code tag} (legacy layout). */
     public final void mcc$saveExtended(NBTTagCompound tag) {
         if (mcc$extended == null) return;
         mcc$extended.forEach((id, p) -> {
@@ -500,7 +501,7 @@ public abstract class Entity implements ICommandSender {
     public final void mcc$loadExtended(NBTTagCompound tag) {
         if (mcc$extended == null) return;
         mcc$extended.forEach((id, p) -> {
-            Throwable e = mcc$unread.readShared(id, tag.mcc$modern(), () -> p.loadNBTData(tag), t -> p.saveNBTData(new NBTTagCompound(t)));
+            Throwable e = mcc$unread.readShared(id, tag.mcc$modern(), t -> p.loadNBTData(t == tag.mcc$modern() ? tag : new NBTTagCompound(t)), t -> p.saveNBTData(new NBTTagCompound(t)));
             if (e != null) org.slf4j.LoggerFactory.getLogger("LegacyConnector/Entities").warn("Extended properties {} failed to load: {}", id, e.toString());
         });
     }
@@ -2161,14 +2162,56 @@ public abstract class Entity implements ICommandSender {
         return mcc$customData;
     }
 
-    public void writeToNBT(NBTTagCompound tag) {
-        if (mcc$entity != null) mcc$entity.saveWithoutId(tag.mcc$modern());
-        if (!mcc$hosted()) mcc$callWrite(tag); // a host's save already includes the legacy data
+    /** Keys both games write with another meaning: the frame's turn is an eighth now and was a quarter. The name is {@code SavedName}'s. */
+    private static final java.util.Set<String> MCC$OTHER_MEANING = java.util.Set.of("ItemRotation");
+
+    /** What only this game's living entities wrote, beside the present game's save, for a mod that reads the tag ({@code OldKeys}). */
+    void mcc$addOldKeys(NBTTagCompound tag) {
     }
 
-    public void readFromNBT(NBTTagCompound tag) {
+    public static net.minecraft.nbt.CompoundTag mcc$present(net.minecraft.nbt.CompoundTag tag) {
+        return org.kylebeep.legacyconnector.core.OldKeys.present(tag, name -> {
+            var attribute = SharedMonsterAttributes.mcc$modern(new legacyconnector.v1_7_10.net.minecraft.entity.ai.attributes.RangedAttribute(name, 0.0D, 0.0D, Double.MAX_VALUE));
+            return attribute == null ? null : attribute.unwrapKey().orElseThrow().location().toString();
+        });
+    }
+
+    /** The tag without what {@link #mcc$addOldKeys} added and nobody changed; the same one when there is nothing of it. */
+    static NBTTagCompound mcc$present(NBTTagCompound tag) {
+        var out = mcc$present(tag.mcc$modern());
+        return out == tag.mcc$modern() ? tag : new NBTTagCompound(out);
+    }
+
+    public void writeToNBT(NBTTagCompound tag) {
+        org.kylebeep.legacyconnector.core.OldKeys.forget(tag.mcc$modern());
+        org.kylebeep.legacyconnector.core.SavedName.forget(tag.mcc$modern());
+        if (mcc$entity == null || mcc$hosted()) { // a host's save already includes the legacy data
+            if (mcc$entity == null) {
+                mcc$callWrite(tag);
+                return;
+            }
+            mcc$entity.saveWithoutId(tag.mcc$modern());
+            org.kylebeep.legacyconnector.core.SavedName.old(tag.mcc$modern(), mcc$entity.registryAccess());
+            mcc$addOldKeys(tag);
+            return;
+        }
+        // one of the game's own: what it saved stays, 1.7.10's other keys come beside it (a view's fields are not what the entity holds)
+        var saved = new net.minecraft.nbt.CompoundTag();
+        mcc$entity.saveWithoutId(saved);
+        for (String key : saved.getAllKeys()) tag.mcc$modern().put(key, saved.get(key));
+        mcc$callWrite(tag);
+        for (String key : saved.getAllKeys()) if (!MCC$OTHER_MEANING.contains(key)) tag.mcc$modern().put(key, saved.get(key));
+        org.kylebeep.legacyconnector.core.SavedName.old(tag.mcc$modern(), mcc$entity.registryAccess());
+        mcc$addOldKeys(tag);
+    }
+
+    public void readFromNBT(NBTTagCompound saved) {
+        NBTTagCompound tag = mcc$present(saved);
         if (mcc$entity != null) {
-            mcc$entity.load(tag.mcc$modern());
+            var present = org.kylebeep.legacyconnector.core.SavedName.present(tag.mcc$modern(), mcc$entity.registryAccess());
+            mcc$entity.load(mcc$hosted() ? present : org.kylebeep.legacyconnector.core.OldStackTags.present(mcc$entity, present,
+                    old -> legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$toModern(legacyconnector.v1_7_10.net.minecraft.item.ItemStack.loadItemStackFromNBT(new NBTTagCompound(old))),
+                    old -> org.kylebeep.legacyconnector.v1_7_10.bridge.MerchantBridge.offers(new legacyconnector.v1_7_10.net.minecraft.village.MerchantRecipeList(new NBTTagCompound(old)))));
             // EntityPlayerMP.readEntityFromNBT also applied the stored game mode, which 1.21.1's load leaves out
             org.kylebeep.legacyconnector.core.LegacyPlayerGameType.apply(mcc$entity, tag.mcc$modern());
         }

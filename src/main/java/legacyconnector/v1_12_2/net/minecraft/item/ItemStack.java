@@ -87,7 +87,16 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
 
     public ItemStack(NBTTagCompound tag) {
         this((Item) null);
-        if (tag != null && tag.hasKey("id")) {
+        var present = tag == null ? null : org.kylebeep.legacyconnector.core.OldStackTags.present(tag.mcc$modern(), org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122::registries);
+        if (present != null) { // the present game's shape: a mod reads the save of one of the game's entities or chests
+            ItemStack read = org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.fromModern(present);
+            if (read.isEmpty()) return;
+            this.item = read.item;
+            this.stackSize = read.getCount();
+            this.itemDamage = read.getMetadata();
+            this.stackTagCompound = read.getTagCompound();
+            this.mcc$deepslate = read.mcc$deepslate;
+        } else if (tag != null && tag.hasKey("id")) {
             var found = org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.ITEMS.getValue(
                     new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation(tag.getString("id")));
             if (found != null) {
