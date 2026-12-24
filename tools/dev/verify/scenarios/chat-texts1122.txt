@@ -13,7 +13,7 @@ js mc.executeBlocking(function(){mc.player.connection.sendChat('plain words');})
 wait 20
 js mc.executeBlocking(function(){var C=Java.type('net.minecraft.client.gui.screens.ChatScreen');mc.setScreen(new C(''));}); 'chat open'
 wait 10
-shot chat-texts1122
+shot chat-texts1122 chat
 expect ^UNDER .*plain words.* click none$ :: (function(){var out='UNDER nothing';mc.executeBlocking(function(){var G=Java.type('legacyconnector.v1_12_2.net.minecraft.client.Minecraft').getMinecraft().ingameGUI.getChatGUI(),w=mc.getWindow();for(var y=0;y<w.getHeight();y+=4)for(var x=0;x<w.getWidth();x+=8){var c=G.getChatComponent(x,y);if(c==null)continue;var t=String(c.mcc$modern().getString());if(t.indexOf('plain words')>=0){var e=c.mcc$modern().getStyle().getClickEvent();out='UNDER '+t+' click '+(e==null?'none':e.getValue());return;}}});return out;})()
 js mc.executeBlocking(function(){mc.setScreen(null);}); 'closed'
 wait 5

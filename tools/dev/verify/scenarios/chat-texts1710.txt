@@ -16,7 +16,7 @@ wait 40
 expect \|run_command /jmc wpshare[^|]*\|hover\} :: (function(){var out=[];mc.executeBlocking(function(){mc.gui.getChat().allMessages.forEach(function(m){m.content().toFlatList(Java.type('net.minecraft.network.chat.Style').EMPTY).forEach(function(p){var s=p.getStyle(),c=s.getClickEvent(),h=s.getHoverEvent();out.push('{'+p.getString()+'|'+(s.getColor()==null?'-':s.getColor().serialize())+'|'+(c==null?'-':c.getAction().getSerializedName()+' '+c.getValue())+'|'+(h==null?'-':'hover')+'}');});});});return 'CHAT '+out.join(' ');})()
 js mc.executeBlocking(function(){var C=Java.type('net.minecraft.client.gui.screens.ChatScreen');mc.setScreen(new C(''));}); 'chat open'
 wait 10
-shot chat-texts1710
+shot chat-texts1710 chat
 expect ^UNDER .*Link.* click https://example.org/a$ :: (function(){var out='UNDER nothing';mc.executeBlocking(function(){var G=Java.type('legacyconnector.v1_7_10.net.minecraft.client.Minecraft').getMinecraft().ingameGUI.getChatGUI(),w=mc.getWindow();for(var y=0;y<w.getHeight();y+=4)for(var x=0;x<w.getWidth();x+=8){var c=G.getChatComponent(x,y);if(c==null)continue;var t=String(c.mcc$toModern().getString());if(t.indexOf('Link')>=0){var e=c.mcc$toModern().getStyle().getClickEvent();out='UNDER '+t+' click '+(e==null?'none':e.getValue());return;}}});return out;})()
 js mc.executeBlocking(function(){mc.setScreen(null);}); 'closed'
 wait 5
