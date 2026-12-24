@@ -451,6 +451,22 @@ public final class Hosts1122 {
         return OVERRIDES.computeIfAbsent(cls, c -> new ConcurrentHashMap<>()).computeIfAbsent(key, k -> scanOverrides(cls, name, params));
     }
 
+    /** The classes whose methods the modern base of a host does already; what the old game's classes below them declare is behaviour of that mob. */
+    private static final Set<Class<?>> COMMON_BASES = Set.of(Entity.class, legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase.class,
+            legacyconnector.v1_12_2.net.minecraft.entity.EntityLiving.class, legacyconnector.v1_12_2.net.minecraft.entity.EntityCreature.class,
+            legacyconnector.v1_12_2.net.minecraft.entity.EntityAgeable.class);
+    private static final org.kylebeep.legacyconnector.core.perf.OverrideCache ASKED_CACHE = new org.kylebeep.legacyconnector.core.perf.OverrideCache();
+    private static final org.kylebeep.legacyconnector.core.perf.OverrideCache.Scan ASKED_SCAN = (cls, name, params) ->
+            scanOverrides(cls, name, params) || org.kylebeep.legacyconnector.v1_12_2.adapter.LegacyOverrideLookup1122.declaredBelow(cls, COMMON_BASES, name, params);
+
+    /**
+     * Whether the mob answers this itself: a mod's class declares the method, or the old game's class it extends does (a spider's
+     * {@code isOnLadder}, a cave spider's bite, an enderman's {@code setAttackTarget}), which the host's modern base knows nothing of.
+     */
+    public static boolean answers(Class<?> cls, String name, Class<?>... params) {
+        return ASKED_CACHE.get(cls, name, params, ASKED_SCAN);
+    }
+
     private static final org.kylebeep.legacyconnector.core.perf.OverrideCache OVERRIDE_CACHE = new org.kylebeep.legacyconnector.core.perf.OverrideCache();
     private static final org.kylebeep.legacyconnector.core.perf.OverrideCache.Scan LEGACY_SCAN = Hosts1122::scanOverrides;
 

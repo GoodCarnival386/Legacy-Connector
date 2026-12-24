@@ -656,4 +656,12 @@ public class ForgeEventFactory {
     public static void onPotionBrewed(legacyconnector.v1_12_2.net.minecraft.util.NonNullList<ItemStack> stacks) {
         mcc$bus().post(new legacyconnector.v1_12_2.net.minecraftforge.event.brewing.PotionBrewEvent.Post(stacks));
     }
+
+    public static legacyconnector.v1_12_2.net.minecraftforge.event.entity.living.ZombieEvent.SummonAidEvent fireZombieSummonAid(
+            legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityZombie zombie, World world, int x, int y, int z,
+            legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase attacker, double summonChance) {
+        var event = new legacyconnector.v1_12_2.net.minecraftforge.event.entity.living.ZombieEvent.SummonAidEvent(zombie, world, x, y, z, attacker, summonChance);
+        legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(event);
+        return event;
+    }
 }

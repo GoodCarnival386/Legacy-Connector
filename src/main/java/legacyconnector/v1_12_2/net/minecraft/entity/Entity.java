@@ -2036,8 +2036,12 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     }
 
     public float getBrightness() {
-        if (mcc$entity == null) return 1.0F;
-        return mcc$entity.level().getMaxLocalRawBrightness(mcc$entity.blockPosition()) / 15.0F;
+        World world = mcc$get$world(this);
+        if (mcc$entity == null || world == null) return 1.0F;
+        int x = net.minecraft.util.Mth.floor(mcc$get$posX(this)), z = net.minecraft.util.Mth.floor(mcc$get$posZ(this));
+        if (!world.isBlockLoaded(new BlockPos(x, 0, z))) return 0.0F;
+        // at the eyes, by the dimension's curve (level 12 is 0.5)
+        return world.getLightBrightness(new BlockPos(x, net.minecraft.util.Mth.floor(mcc$get$posY(this) + getEyeHeight()), z));
     }
 
     public void setWorld(World world) {
