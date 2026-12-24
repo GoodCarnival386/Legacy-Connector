@@ -1700,7 +1700,7 @@ public final class Forge1201Transformer {
             Mc1201Migration.Counts changed = Mc1201Migration.apply(node, hierarchy, tables());
             mc.add(changed);
             // level events: numbers and data are those of the mod's version in its code, 1.21.1's outside it
-            viaCalls += LevelEvents1201Pass.apply(node, hierarchy, !source.equals(VER.id()));
+            viaCalls += LevelEvents1201Pass.apply(node, hierarchy, source.equals(VER.id()) ? 0 : ForwardStage.chainFrom(source).contains(ForwardStage.A0_1152) ? 2 : 1);
             // NeoForge: a block whose light depends on the position must say so, or a chunk being lit never asks it (after the renames: 1.16.5 getLightValue)
             viaCalls += DynamicLight1201Pass.apply(node);
             // lambda bridges and markers that one erased or renamed type made identical (IForgeRegistryEntry -> Object): the JVM refuses duplicates
@@ -3686,7 +3686,7 @@ public final class Forge1201Transformer {
 
     /** A config the mod's own table lists twice (a build script that added it once per run) is kept once: Forge read each name once, NeoForge fails on the second. */
     static String withoutRepeatedMixins(String toml) {
-        Matcher m = Pattern.compile("(?m)^[ \\t]*\\[\\[mixins\\]\\][^\\[]*").matcher(toml);
+        Matcher m = Pattern.compile("(?ms)^[ \\t]*\\[\\[mixins\\]\\].*?(?=^[ \\t]*\\[|\\z)").matcher(toml); // to the next table header: a bracket may stand in a value or comment
         Set<String> seen = new HashSet<>();
         StringBuilder out = new StringBuilder();
         while (m.find()) {
