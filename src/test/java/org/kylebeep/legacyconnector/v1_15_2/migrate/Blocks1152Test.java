@@ -170,4 +170,22 @@ class Blocks1152Test {
             assertEquals(s == stone, Blocks1152.superSuffocating(s.getBlock(), s, LEVEL, BlockPos.ZERO));
         }
     }
+
+    /** 1.15.2 copied the material: a copied lamp conducts redstone (its glass is a solid one), a copied glass does not, whatever the sound. */
+    @Test
+    void aCopyKeepsTheMaterial() {
+        BlockState lamp = new Block(Blocks1152.copy(Blocks.REDSTONE_LAMP)).defaultBlockState();
+        lamp.initCache();
+        assertTrue(lamp.isRedstoneConductor(LEVEL, BlockPos.ZERO));
+        assertSame(LegacyMaterial1192.GLASS, Blocks1152.getMaterial(new Block(Blocks1152.copy(Blocks.BEACON)), lamp));
+        Block machine = new Block(Blocks1152.of(LegacyMaterial1192.METAL).sound(net.minecraft.world.level.block.SoundType.GLASS));
+        Block copied = new Block(Blocks1152.copy(machine));
+        BlockState state = copied.defaultBlockState();
+        state.initCache();
+        assertSame(LegacyMaterial1192.METAL, Blocks1152.getMaterial(copied, state));
+        assertTrue(state.isRedstoneConductor(LEVEL, BlockPos.ZERO));
+        Block pane = new Block(Blocks1152.copy(new Block(Blocks1152.of(LegacyMaterial1192.GLASS).sound(net.minecraft.world.level.block.SoundType.STONE))));
+        pane.defaultBlockState().initCache();
+        assertFalse(pane.defaultBlockState().isRedstoneConductor(LEVEL, BlockPos.ZERO));
+    }
 }

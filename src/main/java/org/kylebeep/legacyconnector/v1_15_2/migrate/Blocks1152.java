@@ -200,11 +200,11 @@ public final class Blocks1152 {
     }
 
     /**
-     * {@code Properties.copy(block)}: 1.15.2 copied the number {@code Block.lightEmission}. 1.21.1 copies the block's function of the state, and the one of a
+     * {@code Properties.copy(block)}: 1.15.2 copied the material and the number {@code Block.lightEmission}. 1.21.1 copies the block's function of the state, and the one of a
      * furnace, lamp or redstone ore fails on a block without a lit state.
      */
     public static BlockBehaviour.Properties copy(BlockBehaviour source) {
-        BlockBehaviour.Properties p = answers(org.kylebeep.legacyconnector.v1_20_1.migrate.MiscCompat.copyProperties(source));
+        BlockBehaviour.Properties p = answers(Materials1192.copied(org.kylebeep.legacyconnector.v1_20_1.migrate.MiscCompat.copyProperties(source), source));
         return source instanceof Block block ? p.lightLevel(new OneLight(blockLight(block))) : p;
     }
 

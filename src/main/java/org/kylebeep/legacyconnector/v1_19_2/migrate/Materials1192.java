@@ -72,6 +72,12 @@ public final class Materials1192 {
         return p;
     }
 
+    /** 1.15.2's {@code Properties.copy}: the new properties have the material of the block they were copied from (what it moved into them is copied already). */
+    public static BlockBehaviour.Properties copied(BlockBehaviour.Properties p, BlockBehaviour source) {
+        BY_PROPERTIES.put(p, material(source));
+        return p;
+    }
+
     /** 1.19.2's NoteBlockInstrument.byState chose these from the material of the block below; 1.20 made them block properties. */
     static NoteBlockInstrument instrument(LegacyMaterial1192 m) {
         if (m == LegacyMaterial1192.STONE) return NoteBlockInstrument.BASEDRUM;
@@ -229,6 +235,8 @@ public final class Materials1192 {
         if (b instanceof PumpkinBlock || b instanceof CarvedPumpkinBlock || b == Blocks.MELON) return LegacyMaterial1192.VEGETABLE;
         if (b instanceof TurtleEggBlock || b instanceof SnifferEggBlock || b instanceof DragonEggBlock) return LegacyMaterial1192.EGG;
         if (b instanceof BarrierBlock) return LegacyMaterial1192.BARRIER;
+        if (b == Blocks.REDSTONE_LAMP) return LegacyMaterial1192.BUILDABLE_GLASS;
+        if (b == Blocks.BEACON) return LegacyMaterial1192.GLASS;
         return bySound(s);
     }
 
