@@ -146,6 +146,10 @@ class BackportCopiesTest {
     void itemsTooAndStacksSavedInOtherModsMachines() {
         Item dye = GameRegistry.findItem("etfuturum", "dye");
         assertSame(Items.BROWN_DYE, ItemBridge.toModern(dye, 1, 2).getItem());
+        // the mod makes them from wool of the same damage (0 is white)
+        Item banner = GameRegistry.findItem("etfuturum", "banner");
+        assertSame(Items.WHITE_BANNER, ItemBridge.toModern(banner, 1, 0).getItem());
+        assertSame(Items.BLACK_BANNER, ItemBridge.toModern(banner, 1, 15).getItem());
         assertSame(Items.TOTEM_OF_UNDYING, ItemBridge.toModern(GameRegistry.findItem("etfuturum", "totem_of_undying"), 1, 0).getItem());
         NBTTagCompound saved = new NBTTagCompound();
         saved.setString("mcc:legacy", "etfuturum:concrete");
