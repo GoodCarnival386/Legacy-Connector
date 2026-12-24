@@ -155,6 +155,7 @@ public final class Platform1122 implements LegacyPlatform {
     public void construct(LegacyModRecord mod) throws Exception {
         ClassLoader loader = Thread.currentThread().getContextClassLoader();
         org.kylebeep.legacyconnector.v1_12_2.bridge.CoreModPlugins1122.runAll(loader);
+        org.kylebeep.legacyconnector.v1_12_2.bridge.Vanilla1122.loadEffectsAndEnchantments();
         // FML sends the construction boundary once before constructing individual mods. Legacy
         // lifecycle mixins inspect its class loader and complete annotation index at this point.
         if (Loader.instance().getLoaderState() != LoaderState.CONSTRUCTING) {

@@ -58,6 +58,21 @@ public final class VanillaEnchantment1122 extends Enchantment {
             Map.entry("mending", new Spec(Rarity.RARE, EnumEnchantmentType.BREAKABLE, 1, 25, 25, 50, true, false)),
             Map.entry("vanishing_curse", new Spec(Rarity.VERY_RARE, EnumEnchantmentType.ALL, 1, 25, 0, 25, true, true)));
 
+    /** 1.12.2's own names ({@code getName} puts "enchantment." in front): mods look enchantments up by them and translate them. */
+    static final Map<String, String> NAMES = Map.ofEntries(
+            Map.entry("protection", "protect.all"), Map.entry("fire_protection", "protect.fire"),
+            Map.entry("feather_falling", "protect.fall"), Map.entry("blast_protection", "protect.explosion"),
+            Map.entry("projectile_protection", "protect.projectile"), Map.entry("respiration", "oxygen"),
+            Map.entry("aqua_affinity", "waterWorker"), Map.entry("thorns", "thorns"), Map.entry("depth_strider", "waterWalker"),
+            Map.entry("frost_walker", "frostWalker"), Map.entry("binding_curse", "binding_curse"), Map.entry("sharpness", "damage.all"),
+            Map.entry("smite", "damage.undead"), Map.entry("bane_of_arthropods", "damage.arthropods"),
+            Map.entry("knockback", "knockback"), Map.entry("fire_aspect", "fire"), Map.entry("looting", "lootBonus"),
+            Map.entry("sweeping", "sweeping"), Map.entry("efficiency", "digging"), Map.entry("silk_touch", "untouching"),
+            Map.entry("unbreaking", "durability"), Map.entry("fortune", "lootBonusDigger"), Map.entry("power", "arrowDamage"),
+            Map.entry("punch", "arrowKnockback"), Map.entry("flame", "arrowFire"), Map.entry("infinity", "arrowInfinite"),
+            Map.entry("luck_of_the_sea", "lootBonusFishing"), Map.entry("lure", "fishingSpeed"), Map.entry("mending", "mending"),
+            Map.entry("vanishing_curse", "vanishing_curse"));
+
     private final String path;
     private final Spec spec;
 
@@ -70,6 +85,7 @@ public final class VanillaEnchantment1122 extends Enchantment {
         super(spec.rarity(), spec.type(), slots(path, spec.type()));
         this.path = path;
         this.spec = spec;
+        setName(NAMES.getOrDefault(path, path));
     }
 
     /** Where 1.12.2 looks for the enchantment ({@code getEntityEquipment}): without slots every level asked of an entity is 0. */
