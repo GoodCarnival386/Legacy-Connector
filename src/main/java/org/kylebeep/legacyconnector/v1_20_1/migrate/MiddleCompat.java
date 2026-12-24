@@ -44,10 +44,6 @@ public final class MiddleCompat {
         stack.set(DataComponents.REPAIR_COST, cost);
     }
 
-    /** {@code ItemStack.hurtEnemy(LivingEntity, Player)} returned nothing in 1.20.1. */
-    public static void hurtEnemy(ItemStack stack, LivingEntity target, Player attacker) {
-        stack.hurtEnemy(target, attacker);
-    }
 
     /** {@code new ItemStack(ItemLike, int, CompoundTag capabilities)}: the capability tag has no meaning any more. */
     public static ItemStack newStack(net.minecraft.world.level.ItemLike item, int count, CompoundTag capNbt) {
