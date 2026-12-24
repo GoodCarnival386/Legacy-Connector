@@ -89,6 +89,20 @@ class WorldNumbersTest {
         assertEquals(35000, again.saved().numbers().get("m:far"));
     }
 
+    /** An older world's low number that the other table (blocks for items) uses: a new one is written, the old one is still read. One that had none has none. */
+    @Test
+    void anOldNumberTheOtherTableUsesIsStillRead() {
+        Entry slab = new Entry("minecraft:new_slab", true, 9, 500, Place.LOW), none = new Entry("minecraft:none", true, 10, -1, Place.LOW),
+                air = new Entry("minecraft:zero", true, 11, 0, Place.LOW);
+        WorldNumbers w = WorldNumbers.build(SPACE, List.of(slab, none, air), Saved.NONE, true, n -> n == 500);
+        assertNotEquals(500, w.modern(9));
+        assertEquals(-10, w.at(w.modern(9)));
+        assertEquals(-10, w.at(500));
+        assertEquals(0, w.at(0));
+        assertEquals(Map.of("minecraft:new_slab", 500), w.saved().also());
+        assertEquals(-10, build(List.of(slab), w.saved(), false).at(500), "and after the next start");
+    }
+
     @Test
     void theOldGamesNumbersAreUsedUpFirstAnd65535Never() {
         List<Entry> many = new ArrayList<>();

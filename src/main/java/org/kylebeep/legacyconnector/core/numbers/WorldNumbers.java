@@ -160,7 +160,8 @@ public final class WorldNumbers {
                 taken.set(n);
             }
             numbers.put(e.getKey(), n);
-            if (older && entry.modern && entry.place == Place.LOW && entry.before < END && !taken.get(entry.before)) {
+            // its old number was refused only because the other table uses it: what the world has saved with it is still found
+            if (older && entry.modern && entry.place == Place.LOW && entry.before > 0 && entry.before < END && !taken.get(entry.before)) {
                 taken.set(entry.before);
                 also.put(e.getKey(), entry.before);
             }
