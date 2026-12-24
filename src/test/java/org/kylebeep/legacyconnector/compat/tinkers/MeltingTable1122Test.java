@@ -131,6 +131,8 @@ class MeltingTable1122Test {
         String suffix;
         String[] needed;
         boolean integrated, preInit;
+        /** Who the original's registry notes as the owner of the material. */
+        Object owner;
 
         public Integration(Material material, Fluid fluid, String suffix, String... needed) {
             this.material = material;
@@ -143,6 +145,7 @@ class MeltingTable1122Test {
         public void preInit() {
             if (preInit) return;
             preInit = true;
+            owner = org.kylebeep.legacyconnector.v1_12_2.LegacyModContainer1122.active();
             if (fluid != null) fluid = FluidRegistry.getFluid(fluid.getName());
         }
 
@@ -226,6 +229,28 @@ class MeltingTable1122Test {
         assertEquals("144 table_twin", Registry.getMelting(new ItemStack(Items.NETHERBRICK)));
         assertSame(registered, Registry.TABLE.stream().filter(r -> r.input.of.equals("ingotTableTwin")).findFirst().orElseThrow().fluid);
         assertSame(registered, OredictCasting1122.recorded().get("TableTwin"));
+    }
+
+    /** Tools in saved worlds hold the id of their material: one its add-on only queued is named as before, whoever registers it. */
+    @Test
+    void aQueuedMaterialKeepsItsIdWhenTheTableIsFilled() throws Exception {
+        var queued = new Integration(new Material(), null, "TableOwned");
+        String before = FoundryTinkers1122.namespace(queued.owner);
+        Registry.QUEUE.add(queued);
+        MeltingTable1122.fill(API);
+        assertEquals("tconstruct", ((legacyconnector.v1_12_2.net.minecraftforge.fml.common.ModContainer) queued.owner).getModId(), "registered as Tinkers");
+        assertEquals("legacyconnector", before);
+        assertEquals(before, FoundryTinkers1122.namespace(queued.owner));
+        Object own = new org.kylebeep.legacyconnector.v1_12_2.LegacyModContainer1122(
+                new org.kylebeep.legacyconnector.core.LegacyModRecord("1.12.2", "plustic", "x.Y", null, null, metadata("plustic")));
+        assertEquals("plustic", FoundryTinkers1122.namespace(own), "one its add-on registered itself is that add-on's");
+    }
+
+    private static com.google.gson.JsonObject metadata(String id) {
+        var out = new com.google.gson.JsonObject();
+        for (String key : new String[] {"modernId", "name"}) out.addProperty(key, id);
+        out.addProperty("version", "");
+        return out;
     }
 
     @Test

@@ -105,7 +105,7 @@ public final class MeltingTable1122 {
                 Tinkers1122On1710.asOriginal(() -> api.integration().getMethod("preInit").invoke(queued));
                 Tinkers1122On1710.asOriginal(() -> api.integration().getMethod("integrate").invoke(queued));
             } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
-                LOG.debug("A material integration failed", e);
+                LOG.warn("A material integration of a Tinkers' Construct 1.12.2 add-on failed: its metal does not melt", e);
             }
         }
         own("crafted items", () -> api.smeltery().getMethod("registerRecipeOredictMelting").invoke(null));
