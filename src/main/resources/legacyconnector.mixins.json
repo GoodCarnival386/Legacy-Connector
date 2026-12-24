@@ -908,6 +908,7 @@
     "ClientPickBlockHookMixin",
     "MouseTurnHookMixin",
     "PlayerBlockReachHookMixin",
+    "ScreenEffectLegacyWaterMixin",
     "ScreenEffectOverlayHookMixin",
     "EffectScreenHidden1165Mixin",
     "LivingRenderPoseHookMixin1710",
