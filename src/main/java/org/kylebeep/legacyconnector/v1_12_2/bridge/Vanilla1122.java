@@ -346,6 +346,7 @@ public final class Vanilla1122 {
                 case "shears" -> new legacyconnector.v1_12_2.net.minecraft.item.ItemShears();
                 case "fishing_rod" -> new legacyconnector.v1_12_2.net.minecraft.item.ItemFishingRod();
                 case "carrot_on_a_stick" -> new legacyconnector.v1_12_2.net.minecraft.item.ItemCarrotOnAStick();
+                case "saddle" -> new legacyconnector.v1_12_2.net.minecraft.item.ItemSaddle();
                 case "flint_and_steel" -> new legacyconnector.v1_12_2.net.minecraft.item.ItemFlintAndSteel();
                 case "lead" -> new legacyconnector.v1_12_2.net.minecraft.item.ItemLead();
                 case "name_tag" -> new legacyconnector.v1_12_2.net.minecraft.item.ItemNameTag();

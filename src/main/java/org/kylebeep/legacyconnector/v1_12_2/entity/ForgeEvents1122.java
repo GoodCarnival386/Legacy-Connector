@@ -128,6 +128,7 @@ public final class ForgeEvents1122 {
                         net.minecraft.world.entity.LivingEntity.getSlotForHand(context.getHand()));
             }
         });
+        game.addListener(net.neoforged.bus.api.EventPriority.LOWEST, AnimalItems1122::rightClick);
         game.addListener((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickItem e) -> {
             if (!(e.getItemStack().getItem() instanceof net.minecraft.world.item.BucketItem)) return;
             EntityPlayer p = player(e.getEntity());

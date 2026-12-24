@@ -19,6 +19,7 @@ public class EntityMooshroom extends EntityCow implements legacyconnector.v1_12_
     public EntityMooshroom(World world) {
         super(world);
         setSize(0.9F, 1.4F);
+        spawnableBlock = legacyconnector.v1_12_2.net.minecraft.init.Blocks.MYCELIUM;
     }
 
     protected EntityMooshroom(net.minecraft.world.entity.LivingEntity modern) {
@@ -67,5 +68,21 @@ public class EntityMooshroom extends EntityCow implements legacyconnector.v1_12_
     @Override
     protected ResourceLocation getLootTable() {
         return new ResourceLocation("minecraft", "entities/mushroom_cow");
+    }
+
+    /** A bowl of stew; a bucket gets milk like from any cow. */
+    @Override
+    protected boolean processInteract(EntityPlayer player, legacyconnector.v1_12_2.net.minecraft.util.EnumHand hand) {
+        if (!mcc$hosted()) return super.processInteract(player, hand);
+        var stack = player.getHeldItem(hand);
+        if (stack.getItem() == legacyconnector.v1_12_2.net.minecraft.init.Items.BOWL && getGrowingAge() >= 0 && !player.isCreative()) {
+            stack.shrink(1);
+            if (stack.isEmpty()) player.setHeldItem(hand, new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(legacyconnector.v1_12_2.net.minecraft.init.Items.MUSHROOM_STEW));
+            else if (!EntityPlayer.mcc$get$inventory(player).addItemStackToInventory(new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(legacyconnector.v1_12_2.net.minecraft.init.Items.MUSHROOM_STEW))) {
+                player.dropItem(new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(legacyconnector.v1_12_2.net.minecraft.init.Items.MUSHROOM_STEW), false);
+            }
+            return true;
+        }
+        return super.processInteract(player, hand);
     }
 }

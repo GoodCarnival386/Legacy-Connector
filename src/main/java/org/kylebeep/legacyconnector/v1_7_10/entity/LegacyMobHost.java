@@ -995,7 +995,9 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
     @Override
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
         if (legacy == null || hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
-        return org.kylebeep.legacyconnector.v1_6_4.bridge.SingleWorldUse.run(legacy, level(), () -> legacy.interactFirst(wrap(player))) ? InteractionResult.sidedSuccess(level().isClientSide()) : InteractionResult.PASS;
+        // the animal first, then the game's own saddle or dye in the hand: the modern items do not know a mod's pig and sheep
+        return org.kylebeep.legacyconnector.v1_6_4.bridge.SingleWorldUse.run(legacy, level(), () -> legacy.interactFirst(wrap(player))
+                || legacy instanceof EntityLivingBase l && AnimalItems1710.interact(player.getItemInHand(hand), wrap(player), l)) ? InteractionResult.sidedSuccess(level().isClientSide()) : InteractionResult.PASS;
     }
 
     @Override

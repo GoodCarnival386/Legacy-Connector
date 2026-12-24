@@ -676,13 +676,46 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
     /** 1.12 mounts name their steering rider through {@code getControllingPassenger} (horses: the first passenger; mods: any); modern steering follows it. */
     @Override
     public LivingEntity getControllingPassenger() {
-        if (legacy != null && (legacy instanceof legacyconnector.v1_12_2.net.minecraft.entity.passive.AbstractHorse
-                || Hosts1122.overrides(legacy.getClass(), "getControllingPassenger"))) {
+        if (legacy != null && Hosts1122.answers(legacy.getClass(), "getControllingPassenger")) {
             Entity rider = legacy.getControllingPassenger();
             if (rider != null && rider.mcc$entity instanceof LivingEntity living) return living;
             return null;
         }
         return super.getControllingPassenger();
+    }
+
+    /**
+     * 1.12 ran {@code travel} on the server too while a player steered the mount: there the class turns it to its rider, counts a boost and ends a jump.
+     * The game leaves it out for a mount its player moves.
+     */
+    @Override
+    protected void tickRidden(Player rider, net.minecraft.world.phys.Vec3 input) {
+        super.tickRidden(rider, input);
+        if (!level().isClientSide() && !isControlledByLocalInstance() && legacy != null
+                && Hosts1122.answers(legacy.getClass(), "travel", float.class, float.class, float.class)) travel(input);
+    }
+
+    /** 1.12 {@code getVerticalFaceSpeed}: how fast the mob nods (a sitting wolf slower). */
+    @Override
+    public int getMaxHeadXRot() {
+        if (legacy instanceof EntityLiving l && Hosts1122.answers(legacy.getClass(), "getVerticalFaceSpeed")) return l.getVerticalFaceSpeed();
+        return super.getMaxHeadXRot();
+    }
+
+    private boolean inTeam;
+
+    /** 1.12 {@code getTeam}: a tamed animal is of its owner's team. */
+    @Override
+    public net.minecraft.world.scores.PlayerTeam getTeam() {
+        if (legacy == null || inTeam || !Hosts1122.answers(legacy.getClass(), "getTeam")) return super.getTeam();
+        inTeam = true;
+        try {
+            var team = legacy.getTeam();
+            if (team == null) return null;
+            return team instanceof legacyconnector.v1_12_2.net.minecraft.scoreboard.ScorePlayerTeam t ? t.mcc$modern() : super.getTeam();
+        } finally {
+            inTeam = false;
+        }
     }
 
     // IJumpingMount (1.12): the rider's jump key charges the mount's jump power; the modern client shows the jump bar for canJump()
@@ -1072,7 +1105,7 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
     /** 1.12 {@code makeFlySound}: asked in the air each time the mob moved past the distance {@code playFlySound} answered last. */
     @Override
     protected boolean isFlapping() {
-        if (legacy == null || !Hosts1122.overrides(legacy.getClass(), "makeFlySound")) return super.isFlapping();
+        if (legacy == null || !Hosts1122.answers(legacy.getClass(), "makeFlySound")) return super.isFlapping();
         return moveDist > nextFlap && legacy.mcc$makeFlySound();
     }
 
@@ -1263,6 +1296,8 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
                     && legacyconnector.v1_12_2.net.minecraft.item.ItemShears.mcc$shear(player.isCreative() ? p.getHeldItem(HookState1122.hand(hand)).copy() : p.getHeldItem(HookState1122.hand(hand)), l)) {
                 return InteractionResult.SUCCESS;
             }
+            // nor do its saddle and dyes know a mod's pig and sheep
+            if (AnimalItems1122.interact(player.getItemInHand(hand), p, l, HookState1122.hand(hand))) return InteractionResult.sidedSuccess(level().isClientSide());
             return InteractionResult.PASS;
         } finally {
             LiveStacks1122.flushAll();
@@ -1627,7 +1662,7 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
     /** 1.12 {@code getMaxSpawnedInChunk}: the biggest spawn pack. */
     @Override
     public int getMaxSpawnClusterSize() {
-        if (legacy instanceof legacyconnector.v1_12_2.net.minecraft.entity.EntityLiving l && Hosts1122.overrides(legacy.getClass(), "getMaxSpawnedInChunk")) return l.getMaxSpawnedInChunk();
+        if (legacy instanceof legacyconnector.v1_12_2.net.minecraft.entity.EntityLiving l && Hosts1122.answers(legacy.getClass(), "getMaxSpawnedInChunk")) return l.getMaxSpawnedInChunk();
         return super.getMaxSpawnClusterSize();
     }
 
