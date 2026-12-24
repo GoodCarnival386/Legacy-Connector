@@ -100,7 +100,7 @@ public final class DataConverter1201 {
             Map.entry("minecraft:blocks/sign", "minecraft:blocks/oak_sign"), Map.entry("minecraft:play_one_minute", "minecraft:play_time"));
     /** Attribute ids whose identifiers changed after Forge 1.20.1 / Minecraft 1.20.1. */
     private static final Map<String, String> ATTRIBUTE_IDS = Map.ofEntries(
-            Map.entry("forge:step_height_addition", "minecraft:generic.step_height"),
+            Map.entry("forge:step_height_addition", "legacyconnector:step_height_addition"),
             Map.entry("forge:entity_gravity", "minecraft:generic.gravity"),
             Map.entry("forge:swim_speed", "neoforge:swim_speed"),
             Map.entry("forge:block_reach", "minecraft:player.block_interaction_range"),

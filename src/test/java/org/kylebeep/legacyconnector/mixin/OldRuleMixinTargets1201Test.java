@@ -1,6 +1,7 @@
 package org.kylebeep.legacyconnector.mixin;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
 import org.junit.jupiter.api.Test;
@@ -25,7 +26,7 @@ class OldRuleMixinTargets1201Test {
     /** How often the method's code has an instruction of this text ({@code name + desc} of a call, {@code name} of a field, a type test's class). */
     private static int count(String owner, String method, String wanted) throws IOException {
         int found = 0;
-        for (var m : game("net/minecraft/world/entity/" + owner).methods) {
+        for (var m : game("net/minecraft/world/" + (owner.startsWith("pathfinder/") ? "level/" : "entity/") + owner).methods) {
             if (!m.name.equals(method)) continue;
             for (AbstractInsnNode i : m.instructions) {
                 String text = i instanceof MethodInsnNode c ? c.name + c.desc : i instanceof FieldInsnNode f ? f.name
@@ -81,5 +82,15 @@ class OldRuleMixinTargets1201Test {
                 "animal/horse/SkeletonHorse", "animal/horse/ZombieHorse", "monster/Phantom", "monster/Slime", "monster/Zombie", "monster/ZombifiedPiglin", "monster/piglin/Piglin"}) {
             assertEquals(1, game("net/minecraft/world/entity/" + c).methods.stream().filter(m -> m.name.equals("getDefaultDimensions")).count(), c);
         }
+    }
+
+    @Test
+    void whatClimbsAsksTheStepHeightWhereForgeAskedIt() throws IOException {
+        String step = "maxUpStep()F";
+        assertTrue(count("Entity", "collide", step) > 0);
+        assertEquals(1, count("ai/control/MoveControl", "tick", step));
+        assertEquals(1, count("pathfinder/WalkNodeEvaluator", "getNeighbors", step));
+        assertEquals(1, count("pathfinder/WalkNodeEvaluator", "getMobJumpHeight", step));
+        assertEquals(1, count("pathfinder/AmphibiousNodeEvaluator", "getNeighbors", step));
     }
 }

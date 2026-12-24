@@ -1059,9 +1059,9 @@ M	net/minecraft/world/level/block/DecoratedPotBlock	appendHoverText	(Lnet/minecr
 # 1.16-1.19 LevelLightEngine.onBlockEmissionIncrease(pos, emission): AE2 and BYG cancel it at HEAD when the emission is 0. The 1.20 light engine
 # rewrite removed the method; both 1.21.1 light paths already skip zero emission (javap of the 1.21.1 classes).
 covered	net/minecraft/world/level/lighting/LevelLightEngine	onBlockEmissionIncrease	*	net/minecraft/world/level/lighting/BlockLightEngine.checkNode(J)V	checkNode enqueues an increase only for emission > 0, and propagateLightSources walks ChunkAccess.findBlockLightSources, which passes only states with getLightEmission != 0
-# Forge 1.19.2/1.20.1 IForgeEntity.getStepHeight(): an attribute mod overwrites it so that a player's step is the attribute alone. A scaling mod multiplies the answer by
-# its own scale and other mods call their own code there: those stay reported, only an overwrite made of game calls is this one.
-covered	net/neoforged/neoforge/common/extensions/IEntityExtension	getStepHeight	()F	net/minecraft/world/entity/LivingEntity.maxUpStep()F	maxUpStep answers the STEP_HEIGHT attribute, which the STEP_HEIGHT_ADDITION modifiers of old mods are mapped onto (EntityCompat.stepHeightAddition)	uses=STEP_HEIGHT_ADDITION|stepHeightAddition,gameOnly
+# Forge 1.18.2-1.20.1 IForgeEntity.getStepHeight(): the layer's ForgeStepHeight1201 is that method, on every entity, and what the game climbs asks it. An attribute mod overwrites it
+# so that a player's step is the attribute alone, a scaling mod multiplies the answer
+C	net/neoforged/neoforge/common/extensions/IEntityExtension	getStepHeight	org/kylebeep/legacyconnector/v1_20_1/migrate/ForgeStepHeight1201	-	getStepHeight	overwrite
 # 1.16-1.20.4 ItemRenderer.getArmorFoilBuffer(buffer, type, noEntity, withGlint) drew armorGlint only for noEntity = true, which no vanilla caller passed
 # (armour and elytra pass false: armorEntityGlint, where the same mods' other hook applies).
 covered	net/minecraft/client/renderer/RenderType	armorGlint	*	net/minecraft/client/renderer/entity/ItemRenderer.getArmorFoilBuffer(Lnet/minecraft/client/renderer/MultiBufferSource;Lnet/minecraft/client/renderer/RenderType;Z)Lcom/mojang/blaze3d/vertex/VertexConsumer;	1.21.1 has no armorGlint type and getArmorFoilBuffer draws every glint with armorEntityGlint, the type the old armour and elytra layers used	in=getArmorFoilBuffer

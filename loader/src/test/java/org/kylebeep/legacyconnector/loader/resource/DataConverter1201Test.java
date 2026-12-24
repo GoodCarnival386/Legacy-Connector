@@ -729,7 +729,7 @@ class DataConverter1201Test {
                  "swim":{"attribute":"forge:swim_speed"},"legacy":"minecraft:grass"}
                 """, "data/alienevo/palladium/powers/example.json");
         same("""
-                {"attribute":"minecraft:generic.step_height","other":{"attribute":"minecraft:generic.gravity"},
+                {"attribute":"legacyconnector:step_height_addition","other":{"attribute":"minecraft:generic.gravity"},
                  "swim":{"attribute":"neoforge:swim_speed"},"legacy":"minecraft:short_grass"}
                 """, r);
     }

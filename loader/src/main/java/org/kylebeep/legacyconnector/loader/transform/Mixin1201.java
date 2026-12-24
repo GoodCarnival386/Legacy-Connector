@@ -4835,7 +4835,17 @@ final class Mixin1201 {
         java.util.Map<AnnotationNode, MethodNode> handlerOf = new java.util.HashMap<>();
         List<AnnotationNode> injectors = new ArrayList<>();
         if (!copy) for (FieldNode f : node.fields) if (hasMemberAnnotation(f.visibleAnnotations) || hasMemberAnnotation(f.invisibleAnnotations)) return null;
+        boolean overwrites = false;
         for (MethodNode m : node.methods) {
+            // the row's "overwrite": the new owner's method is the old one, name, descriptor and meaning, so a body that replaces it goes along
+            String[] whole = copy || find(m.visibleAnnotations, OVERWRITE) == null && find(m.invisibleAnnotations, OVERWRITE) == null ? null
+                    : rows.stream().filter(r -> r.length > 4 && List.of(r[4].split(",")).contains("overwrite") && r[0].equals(srgName(m.name, srg))).findFirst().orElse(null);
+            if (whole != null) {
+                if (newOwner != null && !newOwner.equals(whole[1])) return null;
+                newOwner = whole[1];
+                overwrites = true;
+                continue;
+            }
             if (!copy && (hasMemberAnnotation(m.visibleAnnotations) || hasMemberAnnotation(m.invisibleAnnotations))) return null;
             for (List<AnnotationNode> list : java.util.Arrays.asList(m.visibleAnnotations, m.invisibleAnnotations)) {
                 if (list == null) continue;
@@ -4876,7 +4886,7 @@ final class Mixin1201 {
                 }
             }
         }
-        if (injectors.isEmpty()) return null;
+        if (injectors.isEmpty() && !overwrites) return null;
         List<org.objectweb.asm.tree.TypeInsnNode> selfCasts = selfCasts(node, target);
         if (!selfCasts.isEmpty() && receiver == null && h != null && !h.isSubclassOf(newOwner, target)) {
             return target + " moved to " + newOwner + "; a handler takes the mixin for a " + target.substring(target.lastIndexOf('/') + 1)
