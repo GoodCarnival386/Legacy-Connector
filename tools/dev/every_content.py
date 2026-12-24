@@ -177,6 +177,31 @@ def with_requirements(mod, mods, extra):
     return jars, missing
 
 
+def failed_mods(text):
+    """The ids the layer's own summary names as not loaded."""
+    m = re.findall(r"legacy mod\(s\) failed to load and are disabled: (.+?)\.(?: ===| See |$)", text, re.M)
+    return sorted({i.lower() for line in m for i in re.findall(r"([^\s,(]+) \([^)]*\)", line)})
+
+
+def undeclared(text, jars, mods):
+    """The pack's jars that hold a class the client did not find: a library a mod needs without declaring it. Asked only when a mod or its coremod failed,
+    since mods also look for classes of mods they merely support."""
+    # a mixin whose target is absent ("Error loading class") is a mod's optional support for another one
+    lines = "\n".join(l for l in text.splitlines() if "Error loading class" not in l)
+    wanted = {c.replace(".", "/") + ".class" for c in re.findall(r"(?:NoClassDefFoundError|ClassNotFoundException): ([\w$./]+)", lines)}
+    out = []
+    for m in mods:
+        if m not in jars and m["version"] == jars[0]["version"] and wanted:
+            with zipfile.ZipFile(m["path"]) as z:
+                if wanted & set(z.namelist()):
+                    out.append(m)
+    return out
+
+
+def not_loaded(mod, text):
+    return sorted({i.lower() for i in mod["ids"]} & set(failed_mods(text)))
+
+
 def read_text(log):
     return log.read_text("utf-8", "replace") if log.is_file() else ""
 
@@ -244,13 +269,25 @@ def run(mod, jars, native, out):
         crashed_on.append(last[-1][1])
         env["JVM_EXTRA"] = f"{options} -Dlegacyconnector.shotUsesFrom={int(last[-1][0]) + 1}".strip()
     shutil.rmtree(pack, ignore_errors=True)
+    failed = not_loaded(mod, read_text(folder / "latest.log"))
     result = {"name": mod["name"], "ids": mod["ids"], "version": mod["version"], "with": [m["name"] for m in jars[1:]], "exit": code, "stopped_while_using": crashed_on,
               "seconds": round(time.time() - began), "crashes": len(list((folder / "crash-reports").glob("*.txt"))),
               "shots": len(list((folder / "shots").glob("*.png"))), **read_log(folder / "latest.log")}
     if len(crashed_on) and part:
         result["done"] = read_log(folder / f"latest-{part}.log")["done"]
+    result["not_loaded"] = failed
+    if failed:
+        result["done"] = False
     (folder / "result.json").write_text(json.dumps(result, indent=1), "utf-8")
     return result
+
+
+def finished(result):
+    """False without a result, and for a mod that did not load: the next run tries it again."""
+    if not result.is_file():
+        return False
+    r = json.loads(result.read_text("utf-8"))
+    return not (r["not_loaded"] if "not_loaded" in r else r["ids"] and not r["stacks"])
 
 
 COLUMNS = ("version", "done", "exit", "crashes", "stacks_shown", "blocks", "armor_and_tools", "screens", "machines", "uses", "item_problems", "block_problems", "screen_problems", "errors",
@@ -264,6 +301,9 @@ def report(out):
         print("\t".join([r["name"][:44]] + ["/".join(map(str, r[c])) if isinstance(r.get(c), list) else str(r.get(c)) for c in COLUMNS]))
     print(f"{len(results)} mod(s), {sum(r['done'] for r in results)} went through everything, "
           + ", ".join(f"{sum(r.get(c) or 0 for r in results)} {c}" for c in ("stacks_shown", "blocks", "armor_and_tools", "screens", "uses", "item_problems", "block_problems", "screen_problems", "crashes")))
+    for r in results:
+        if r.get("not_loaded") or r["ids"] and not r["stacks"]:
+            print(f"NOT LOADED OR EMPTY, nothing tested: {r['name']} {r.get('not_loaded', '')}")
     machines = [r["machines"] for r in results if r["machines"]]
     print("machine categories: %d tested, %d made their output, %d worked by a player, %d did not, %d made something else, %d only name a supply"
           % tuple(sum(m[i] for m in machines) for i in range(6)))
@@ -298,15 +338,25 @@ def main():
                   + (f" not in the pack: {sorted(missing)}" if missing - set(library) else "") + "".join(f" + {library[i].name}" for i in sorted(missing & set(library))))
             continue
         claims.mkdir(parents=True, exist_ok=True)
-        if (out / mod["name"] / "result.json").is_file() and not args.again:
+        if finished(out / mod["name"] / "result.json") and not args.again:
             continue
         try:
             (claims / mod["name"]).mkdir()
         except FileExistsError:
             continue  # another copy of this script runs it
         try:
-            r = run(mod, jars, native + [library[i] for i in sorted(missing & set(library))], out)
-            print(f"{r['name']}: {'done' if r['done'] else 'NOT DONE'} exit {r['exit']} {r['seconds']} s, {r['stacks_shown']} of {r['stacks']} stacks, {r['blocks']} blocks, "
+            for _ in range(4):
+                r = run(mod, jars, native + [library[i] for i in sorted(missing & set(library))], out)
+                text = read_text(out / mod["name"] / "latest.log")
+                more = undeclared(text, jars, mods) if r["not_loaded"] or re.search(r"coremod plugin .* failed", text) else []
+                if not more:
+                    break
+                print(f"{mod['name']}: needs {[m['name'] for m in more]} without declaring it, again with it", flush=True)
+                for m in more:
+                    with_it, lacks = with_requirements(m, mods, set())
+                    jars += [j for j in with_it if j not in jars]
+                    missing |= lacks
+            print(f"{r['name']}: {'NOT LOADED' if r['not_loaded'] else 'done' if r['done'] else 'NOT DONE'} exit {r['exit']} {r['seconds']} s, {r['stacks_shown']} of {r['stacks']} stacks, {r['blocks']} blocks, "
                   f"{r['screens']} screens, machines {r['machines']}, problems {r['item_problems']}+{r['block_problems']}+{r['screen_problems']}, crashes {r['crashes']}", flush=True)
         finally:
             (claims / mod["name"]).rmdir()
