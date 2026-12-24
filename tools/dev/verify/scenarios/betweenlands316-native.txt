@@ -150,6 +150,14 @@ wait 20
 shot betweenlands316-native-plants
 expect ^WATER :: (function(){var P=Java.type('net.minecraft.core.BlockPos'),r='WATER';for(var z=6;z<=8;z++){r+=' |';for(var x=0;x<=5;x++){var p=new P(x,149,z),s=mc.level.getBlockState(p),f=s.getFluidState();r+=' '+(f.isEmpty()?'-':f.getHeight(mc.level,p).toFixed(2))+(String(s).indexOf('weeds')>=0?'w':'');}}log.info(r);return r;})()
 cmd /fill -6 149 5 6 151 9 minecraft:air
+# the Beam Origin's mirror world, written out on every draw and drawn from the GPU: one moment, the same picture but for rounding
+cmd /setblock 0 149 7 thebetweenlands:mud_tower_beam_origin
+cmd /tp @s 0.5 149 4.0 0 10
+wait 100
+expect ^mirror: PICTURE (same|differs: off to on \d+ pixels by at most [0-3],) :: (function(){if(typeof mirror316=='undefined'){mirror316='not run';mc.executeBlocking(function(){mirror316=Java.type('org.kylebeep.legacyconnector.client.renderoracle.StillFrames').storedDraws('mirror');});}return mirror316;})()
+expect [1-9]\d* draws :: Java.type('org.kylebeep.legacyconnector.v1_7_10.client.DisplayLists').bakeStats()
+shot betweenlands316-native-mirror
+cmd /setblock 0 149 7 minecraft:air
 # the beam behind an energy barrier in every graphics mode: with and without the relays, the pixels inside the barrier have to differ
 js mc.options.hideGui=true; 'hidden'
 cmd /tp @s 0.5 149 -1.5 0 5
