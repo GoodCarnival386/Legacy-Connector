@@ -74,4 +74,25 @@ class OldText1201Test {
         assertNull(RoundCompat.fromJsonLenient("null"));
         assertTrue(new LegacyComponentSerializer.StyleAdapter().deserialize(com.google.gson.JsonParser.parseString("{\"color\":\"none\",\"bold\":true}"), null, null).isBold());
     }
+
+    @Test
+    void theOldTextCodecs() {
+        var ops = com.mojang.serialization.JsonOps.INSTANCE;
+        String text = "{\"text\":\"a\",\"color\":\"none\",\"bold\":true}";
+        var tree = MiddleCompat.componentCodec().parse(ops, com.google.gson.JsonParser.parseString(text)).getOrThrow();
+        assertNull(tree.getStyle().getColor());
+        assertTrue(tree.getStyle().isBold());
+        var flat = MiddleCompat.flatComponentCodec().parse(ops, new com.google.gson.JsonPrimitive(text)).getOrThrow();
+        assertNull(flat.getStyle().getColor());
+        // no text at all is still an error, and what is written stays the game's own form
+        assertTrue(MiddleCompat.componentCodec().parse(ops, com.google.gson.JsonParser.parseString("{\"color\":\"none\"}")).isError());
+        assertTrue(MiddleCompat.flatComponentCodec().parse(ops, new com.google.gson.JsonPrimitive("{")).isError());
+        assertEquals(net.minecraft.network.chat.ComponentSerialization.CODEC.encodeStart(ops, tree).getOrThrow(),
+                MiddleCompat.componentCodec().encodeStart(ops, tree).getOrThrow());
+    }
+
+    @Test
+    void aBadFontIdIsStillRefused() {
+        org.junit.jupiter.api.Assertions.assertThrows(com.google.gson.JsonParseException.class, () -> style("\"font\":\"Not An Id\""));
+    }
 }
