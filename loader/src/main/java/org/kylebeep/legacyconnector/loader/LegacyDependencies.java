@@ -215,6 +215,8 @@ public final class LegacyDependencies {
             hint = "Provided on 1.21.1 by " + p.modernMod() + " (install " + p.modernMod() + ")";
         } else if (nativeLibrary(p) != null) {
             hint = "Install the NeoForge 1.21.1 build of " + nativeLibrary(p).name();
+        } else if (BackportMods.hint(p.dep().id()) != null) {
+            hint = BackportMods.hint(p.dep().id());
         } else if (!mc.isEmpty()) {
             hint = "Put its jar for Minecraft " + mc + " into mods/" + mc + "/";
         } else {

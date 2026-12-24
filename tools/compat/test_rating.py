@@ -275,6 +275,17 @@ class Kinds(unittest.TestCase):
         probe.annotate_engine(recs)
         self.assertEqual([bool(r.get("engine")) for r in recs], [True, False, True, False])
 
+    def test_a_backport_is_not_needed_only_in_a_compared_version(self):
+        recs = [self.rec(mc="1.7.10", result="obsolete", mods=[{"id": "backtonew", "name": "Back To New", "version": "r1.0.0"}]),
+                self.rec(mc="1.7.10", mods=[{"id": "backtonew", "name": "Back To New", "version": "99"}]),
+                self.rec(mc="1.20.1", mods=[{"id": "copperandtuffbackport", "name": "x", "version": "1.3.0"}]),
+                self.rec(mc="1.7.10", mods=[{"id": "backtonew", "version": "r1.0.0"}, {"id": "other", "version": "1"}])]
+        probe.annotate_engine(recs)
+        self.assertEqual([bool(r.get("engine")) for r in recs], [True, False, False, False])
+        self.assertEqual(probe.kind(recs[0]), "engine")
+        self.assertIn("mods.loadBackports", probe.note_links(recs[0], ""))
+        self.assertIsNone(engine_mods.find("1.7.10", mod_names=["Back To New"]), "a name does not say which version it is")
+
     def test_an_unresolved_engine_mod_counts_as_engine_in_the_summary(self):
         recs = [self.rec(mc="1.20.1", result="unresolved", missing=["net.minecraft.X"], mods=[{"id": "modernfix", "name": "ModernFix", "version": "5"}]),
                 self.rec(mc="1.20.1", result="unresolved", missing=["net.minecraft.X"], mods=[{"id": "somemod", "name": "Some", "version": "1"}]),

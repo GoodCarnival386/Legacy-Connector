@@ -4,7 +4,7 @@
   "use strict";
   var REPO = "KyleBeep/Legacy-Connector";
   var LABEL = { works: "Works", partial: "Partly working", loads: "Starts and loads", fails: "Does not start", crashes_play: "Crashes while playing", crashes: "Crashes the game", crashes_start: "Crashes on startup", untested: "Not tested",
-                 native: "Use the native 1.21.1 version", engine: "Engine mod: not needed" };
+                 native: "Use the native 1.21.1 version", engine: "Not needed on 1.21.1" };
   var TIER = ["community", "maintainer", "client", "corpus", "probe"];
   // "perfect" and "playable" (older data: the maintainer's survival verdicts) are shown as "works": see foldStatus
   // A crash is shown by when it happens: the data keep status "crashes" and say it in `crash` ("startup": before the main menu, "gameplay": creating or
@@ -17,7 +17,7 @@
   // the filter "crashes" (also in links from before the split) means every crash
   function inStatus(status, filter) { return filter === "all" || status === filter || (filter === "crashes" && status.indexOf("crashes") === 0); }
   // Two statuses are not ratings: they are in no percentage and in no version card's "N mods". "native": a native NeoForge 1.21.1 version of the mod exists (1.20.1 jars).
-  // "engine": a renderer/performance/patch mod the layer never hosts by design (loader/.../engine-mods.tsv, every version). Both stay searchable.
+  // "engine": a renderer/performance/patch mod the layer never hosts by design (loader/.../engine-mods.tsv, every version), or a back-port of features 1.21.1 has (backport-mods.tsv). Both stay searchable.
   var EXTRA = ["native", "engine"];
   var HOSTED_OK = ["works", "partial"]; // a better-sourced result that says the mod really runs when hosted outranks "engine"/"native"
   function counted(s) { return EXTRA.indexOf(s) < 0; }
@@ -41,9 +41,9 @@
   // not slices of the pie: in no percentage (shown under it, still filterable)
   var UNCOUNTED = [
     { key: "native", label: "Use the native 1.21.1 version", color: "var(--native)", hint: "a NeoForge 1.21.1 version of this mod exists (Modrinth)" },
-    { key: "engine", label: "Engine mod: not needed", color: "var(--engine)", hint: "performance, renderer and patch mods the layer never hosts by design" }
+    { key: "engine", label: "Not needed on 1.21.1", color: "var(--engine)", hint: "performance, renderer and patch mods the layer never hosts by design, and back-ports of features 1.21.1 has itself" }
   ];
-  var RESLABEL = { links: "Ready", soft: "Optional parts off", native: "Native 1.21.1", engine: "Engine mod", stubs: "Placeholder", gap_shim: "Game features", gap_mod: "Other mod", gap_lib: "Old code", gap_version: "Other version", unresolved: "Missing", obsolete: "Not needed" };
+  var RESLABEL = { links: "Ready", soft: "Optional parts off", native: "Native 1.21.1", engine: "Not needed", stubs: "Placeholder", gap_shim: "Game features", gap_mod: "Other mod", gap_lib: "Old code", gap_version: "Other version", unresolved: "Missing", obsolete: "Not needed" };
   // everything except "not needed" is a mod the layer has to handle; only "links" counts as ready
   function missingCount(c) { return (c.gap_shim || 0) + (c.gap_mod || 0) + (c.gap_lib || 0) + (c.gap_version || 0) + (c.unresolved || 0); }
   var PAGE_MODS = 80, PAGE_PROBE = 100, HISTORY_SHOWN = 8;
@@ -393,7 +393,7 @@
      ["crashes_start", "The game crashes or hangs before the main menu, so you cannot play at all with this mod installed."],
      ["crashes", "The game crashes or hangs, but the report does not say when."],
      ["native", "A native NeoForge 1.21.1 version of this mod exists (looked up on Modrinth), so install that instead of the old jar. Not rated and in no percentage."],
-     ["engine", "A renderer, performance or patch mod (OptiFine, FastCraft, Embeddium, FoamFix, mixin loaders...) that only made sense on its own Minecraft version. The layer never hosts it; use its modern replacement. Not rated and in no percentage."]].forEach(function (t) {
+     ["engine", "A renderer, performance or patch mod (OptiFine, FastCraft, Embeddium, FoamFix, mixin loaders...) that only made sense on its own Minecraft version. The layer never hosts it; use its modern replacement. Also a mod that only brings features of newer versions which 1.21.1 has itself: not loaded by default. Not rated and in no percentage."]].forEach(function (t) {
       var row = el("div", "tier");
       row.appendChild(el("span", "badge " + t[0], LABEL[t[0]]));
       row.appendChild(el("span", null, t[1]));
@@ -434,7 +434,7 @@
 
   var WHO = { community: "Player report", maintainer: "Maintainer", client: "In-game test", corpus: "Startup test", probe: "Automated check" };
   var STATUS_HINT = { works: "works in testing", partial: "some features broken", loads: "starts cleanly, play test pending", fails: "disabled at startup", crashes_play: "crashes in a world", crashes: "crashes, not known when", crashes_start: "crashes before the main menu",
-                      native: "a native NeoForge 1.21.1 version exists; not rated", engine: "never hosted by design; not rated" };
+                      native: "a native NeoForge 1.21.1 version exists; not rated", engine: "engine mod or back-port of 1.21.1 features, not loaded; not rated" };
   function isGood(s) { return s === "works"; }
   function runs(s) { return isGood(s) || s === "partial" || s === "loads"; }
 
@@ -575,7 +575,7 @@
     box.appendChild(allBtn);
     versions.forEach(function (v) {
       box.appendChild(card(v, v, VERSION_STAGE[v] || "", byMc[v] || 0, (totalByMc[v] ? Math.round(100 * (runByMc[v] || 0) / totalByMc[v]) + "% translate without missing parts" : (nativeByMc[v] || engineByMc[v] ? "no rated mods" : "no reports yet")) + (goodByMc[v] ? " · " + goodByMc[v] + " confirmed working" : "") +
-        (nativeByMc[v] ? " · " + nativeByMc[v] + " have a native 1.21.1 version" : "") + (engineByMc[v] ? " · " + engineByMc[v] + " engine mods not needed" : ""), statBar(statByMc[v] || {})));
+        (nativeByMc[v] ? " · " + nativeByMc[v] + " have a native 1.21.1 version" : "") + (engineByMc[v] ? " · " + engineByMc[v] + " mods not needed" : ""), statBar(statByMc[v] || {})));
     });
   }
 
@@ -652,7 +652,7 @@
       return;
     }
     host.appendChild(p([b("Alpha, on by default. "), "Forge 1.20.1 support is remapped in place onto NeoForge 1.21.1 (there is no old game to emulate) and is on by default (it only does something when a Forge 1.20.1 jar is installed); ", code("experimental.forge1201=false"), " in the Legacy Connector config turns it off. Early alpha: a first set of mods works (Terramity and Another Furniture run), most mods below do not link yet: the Minecraft 1.20.1 to 1.21.1 migration covers the common cases, not all of them."]));
-    host.appendChild(p([b("What the automated result means here. "), b("Ready to test"), " means every reference of the translated jar resolves against Minecraft 1.21.1, NeoForge and the other jars of the run, including the layer's Forge facades. It is a link check only. A server start that registers a mod's content is a higher rating (", b("Starts, untested"), " and up, from the in-game test). The check now tells which unresolved references can matter: a jar whose unresolved references all sit in code nothing runs at startup (optional integrations whose mod is not installed, classes no entry point reaches; the layer's stand-ins only throw if that code is used) is rated “Starts and loads” with a note naming the integrations that are off. A jar with an unresolved reference in code that does run is “Does not start” (on this version that means unresolved references, not a measured failed start). Mods with a native NeoForge 1.21.1 version and engine/performance mods are not rated at all and are left out of every percentage."]));
+    host.appendChild(p([b("What the automated result means here. "), b("Ready to test"), " means every reference of the translated jar resolves against Minecraft 1.21.1, NeoForge and the other jars of the run, including the layer's Forge facades. It is a link check only. A server start that registers a mod's content is a higher rating (", b("Starts, untested"), " and up, from the in-game test). The check now tells which unresolved references can matter: a jar whose unresolved references all sit in code nothing runs at startup (optional integrations whose mod is not installed, classes no entry point reaches; the layer's stand-ins only throw if that code is used) is rated “Starts and loads” with a note naming the integrations that are off. A jar with an unresolved reference in code that does run is “Does not start” (on this version that means unresolved references, not a measured failed start). Mods with a native NeoForge 1.21.1 version, engine/performance mods and back-ports of features 1.21.1 has are not rated at all and are left out of every percentage."]));
     host.appendChild(p([b("Libraries. "), "Architectury, Curios, Patchouli, GeckoLib, Cloth Config, Resourceful Lib/Config, Puzzles Lib, Citadel, Jade and a few more use the ", b("native NeoForge 1.21.1 build"), " (same mod id): install it in the mods folder and the 1.20.1 jar is skipped (shown as “Use the native 1.21.1 version”, in no percentage). Without the 1.21.1 build the pack's 1.20.1 jar is translated as a fallback; with neither, the log names the build to install. Rewrites exist for Architectury, Curios and Patchouli; GeckoLib content mods are not fully supported yet."]));
   }
 
@@ -780,7 +780,7 @@
       var ready = (c.links || 0) + (c.soft || 0);
       var big = el("div", "big", pct(ready, applicable(c)));
       card.appendChild(big);
-      var sub = el("div", "sub", ready + " of " + applicable(c) + " applicable mods ready to test · " + t + " checked" + ((c.native || c.engine) ? " (not counted: " + [c.native ? c.native + " native 1.21.1" : "", c.engine ? c.engine + " engine mods" : ""].filter(Boolean).join(", ") + ")" : ""));
+      var sub = el("div", "sub", ready + " of " + applicable(c) + " applicable mods ready to test · " + t + " checked" + ((c.native || c.engine) ? " (not counted: " + [c.native ? c.native + " native 1.21.1" : "", c.engine ? c.engine + " not needed" : ""].filter(Boolean).join(", ") + ")" : ""));
       card.appendChild(sub);
       var foot = el("div", "foot");
       foot.appendChild(stackBar(c));

@@ -360,6 +360,8 @@ public final class LegacyConnector {
         modBus.addListener(LegacyNetwork::onRegisterPayloads);
         modBus.addListener(org.kylebeep.legacyconnector.core.numbers.NumbersSync::onRegisterPayloads);
         modBus.addListener(org.kylebeep.legacyconnector.core.numbers.NumbersSync::onConfigurationTasks);
+        modBus.addListener(org.kylebeep.legacyconnector.compat.backport.BackportHandshake::onRegisterPayloads);
+        modBus.addListener(org.kylebeep.legacyconnector.compat.backport.BackportHandshake::onConfigurationTasks);
         org.kylebeep.legacyconnector.core.network.LightRecheck.install();
         // per-mod work that hooks the game itself (compat/mods)
         org.kylebeep.legacyconnector.compat.mods.ModHooks.install();
@@ -438,6 +440,7 @@ public final class LegacyConnector {
         org.kylebeep.legacyconnector.core.WorldStateReset.register(game);
         org.kylebeep.legacyconnector.core.DimensionWeather.register(game);
         org.kylebeep.legacyconnector.core.pack.LegacyRecipeSync.register(game);
+        org.kylebeep.legacyconnector.core.recipe.SameGridRecipes.register(game);
         EventBridge1710.register(game);
         org.kylebeep.legacyconnector.v1_7_10.bridge.ForgeEvents1710.register(game);
         org.kylebeep.legacyconnector.v1_7_10.bridge.DimensionPhysics1710.register(game);

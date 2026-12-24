@@ -997,6 +997,13 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     public static final ThreadLocal<Boolean> mcc$inChunkLoad = new ThreadLocal<>();
 
     public boolean setBlockState(BlockPos pos, IBlockState state, int flags) {
+        if (org.kylebeep.legacyconnector.api.internal.LegacyPlacements.any1122() && !isOutsideBuildHeight(pos)) {
+            // an addon's replacement of this block's placement (LegacyBlocks.onLegacyPlace); null placed nothing
+            BlockState asked = StatesBridge1122.toModern(state);
+            BlockState placed = org.kylebeep.legacyconnector.api.internal.LegacyPlacements.placed1122(acc(), modern(pos), asked);
+            if (placed == null) return false;
+            if (placed != asked) return mcc$setModernState(pos, placed, mcc$inChunkLoad.get() != null ? (flags & ~1) | 16 : flags);
+        }
         return mcc$writeState(pos, state, flags, false);
     }
 
