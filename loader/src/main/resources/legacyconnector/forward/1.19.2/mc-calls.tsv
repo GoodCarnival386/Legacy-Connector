@@ -2165,5 +2165,5 @@ net/minecraft/client/renderer/entity/HumanoidMobRenderer	getTextureLocation	(Lne
 # Screen.getTooltipFromItem(stack): a super call gets the game's lines (the row without a suffix asks the screen's own method)
 net/minecraft/client/gui/screens/Screen	getTooltipFromItem	(Lnet/minecraft/world/item/ItemStack;)Ljava/util/List;@special	org/kylebeep/legacyconnector/v1_19_2/migrate/Gui1192	getTooltipFromItem	(Lnet/minecraft/client/gui/screens/Screen;Lnet/minecraft/world/item/ItemStack;)Ljava/util/List;
 # Slot.initialize(stack) (1.19 to 1.19.2)
-net/minecraft/world/inventory/Slot	initialize	(Lnet/minecraft/world/item/ItemStack;)V	org/kylebeep/legacyconnector/v1_19_2/migrate/SlotInitialize1192	initialize	(Lnet/minecraft/world/inventory/Slot;Lnet/minecraft/world/item/ItemStack;)V
-net/minecraft/world/inventory/Slot	initialize	(Lnet/minecraft/world/item/ItemStack;)V@special	org/kylebeep/legacyconnector/v1_19_2/migrate/SlotInitialize1192	initializeDefault	(Lnet/minecraft/world/inventory/Slot;Lnet/minecraft/world/item/ItemStack;)V
+net/minecraft/world/inventory/Slot	initialize	(Lnet/minecraft/world/item/ItemStack;)V	org/kylebeep/legacyconnector/v1_19_2/migrate/SlotInitialize1192	initialize	(Lnet/minecraft/world/inventory/Slot;Lnet/minecraft/world/item/ItemStack;)V	first
+net/minecraft/world/inventory/Slot	initialize	(Lnet/minecraft/world/item/ItemStack;)V@special	org/kylebeep/legacyconnector/v1_19_2/migrate/SlotInitialize1192	initializeDefault	(Lnet/minecraft/world/inventory/Slot;Lnet/minecraft/world/item/ItemStack;)V	first
