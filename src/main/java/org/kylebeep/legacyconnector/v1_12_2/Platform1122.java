@@ -599,11 +599,8 @@ public final class Platform1122 implements LegacyPlatform {
         org.kylebeep.legacyconnector.v1_12_2.entity.Effects1122.flush();
         post(new legacyconnector.v1_12_2.net.minecraftforge.event.RegistryEvent.Register<>(org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.POTIONS));
         post(new legacyconnector.v1_12_2.net.minecraftforge.event.RegistryEvent.Register<>(org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.ENCHANTMENTS));
-        injectObjectHolders(); // Forge posted the recipes event last, in init: recipe code reads the potion, sound and enchantment holders
-        post(new legacyconnector.v1_12_2.net.minecraftforge.event.RegistryEvent.Register<>(org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.RECIPES));
         // vanilla potion types are registry entries before any mod code runs (JSON recipe ingredients and constants name them)
         org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122R.registerVanillaPotionTypes();
-        org.kylebeep.legacyconnector.v1_12_2.bridge.JsonRecipes1122.load(); // Forge then loaded each mod's assets/<mod>/recipes JSON
         post(new legacyconnector.v1_12_2.net.minecraftforge.event.RegistryEvent.Register<>(org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.DATA_SERIALIZERS));
         injectObjectHolders();
         // registries typed by classes only the synthesizer has; the events go out once the type is known
@@ -613,6 +610,13 @@ public final class Platform1122 implements LegacyPlatform {
             post(new legacyconnector.v1_12_2.net.minecraftforge.client.event.ModelRegistryEvent());
             org.kylebeep.legacyconnector.v1_12_2.client.Client1122.earlyStitchPre();
         }
+        // Forge's Loader.initializeMods came to the recipes after every other registry and the models: the game's own are in the registry, then
+        // CraftingHelper.loadRecipes read each mod's assets/<mod>/recipes JSON, and only then the recipe event went out. Its handlers find all of
+        // them, and replace or remove what is in their way.
+        injectObjectHolders(); // recipe code reads the potion, sound and enchantment holders
+        org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.RECIPES.mcc$fill();
+        org.kylebeep.legacyconnector.v1_12_2.bridge.JsonRecipes1122.load();
+        post(new legacyconnector.v1_12_2.net.minecraftforge.event.RegistryEvent.Register<>(org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.RECIPES));
         MISSING_HOLDERS.clear();
         injectObjectHolders();
         if (!MISSING_HOLDERS.isEmpty()) LOG.warn("Object holders with nothing registered under their name: {}", MISSING_HOLDERS);
@@ -830,7 +834,7 @@ public final class Platform1122 implements LegacyPlatform {
         LOG.info("1.12.2 content registered: {} blocks, {} items, {} recipes, {} fluids, {} ore dictionary names",
                 org.kylebeep.legacyconnector.v1_12_2.bridge.ItemBridge1122.modItems().stream().filter(i -> i instanceof legacyconnector.v1_12_2.net.minecraft.item.ItemBlock).count(),
                 org.kylebeep.legacyconnector.v1_12_2.bridge.ItemBridge1122.modItems().size(),
-                org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.RECIPES.getValues().size(),
+                org.kylebeep.legacyconnector.v1_12_2.bridge.GameRecipes1122.registeredByMods(),
                 legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidRegistry.getRegisteredFluids().size(),
                 legacyconnector.v1_12_2.net.minecraftforge.oredict.OreDictionary.getOreNames().length);
         org.kylebeep.legacyconnector.v1_12_2.bridge.CreativeTabBridge1122.registerTabs();

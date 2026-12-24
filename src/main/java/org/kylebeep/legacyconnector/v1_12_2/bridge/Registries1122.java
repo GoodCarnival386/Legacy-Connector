@@ -41,6 +41,8 @@ public final class Registries1122 {
             new Reg<>(legacyconnector.v1_12_2.net.minecraftforge.fml.common.registry.EntityEntry.class, e -> org.kylebeep.legacyconnector.v1_12_2.entity.Hosts1122.register(e));
 
     static {
+        RECIPES.vanilla = GameRecipes1122::fill;
+        RECIPES.hidden = GameRecipes1122::gone;
         RECIPES.trailing = ModernRecipes1122::iterated;
         ENTITIES.vanilla = Registries1122::vanillaEntities;
         // the vanilla biomes register themselves when the constants class loads: a mod walking Biome.REGISTRY (BiomeDictionary spawn setups) must see them
@@ -336,8 +338,27 @@ public final class Registries1122 {
         /** An entry that only a walk of the registry sees, after the registered ones; null from the supplier for none. */
         java.util.function.Supplier<V> trailing;
 
+        /** Entries that a walk and a lookup by name leave out for now; null for none. */
+        java.util.function.Predicate<V> hidden;
+
+        /** Puts the vanilla entries in now, so what mods register comes after them. */
+        public synchronized void mcc$fill() {
+            ensureVanilla();
+        }
+
+        /** What stands under the name now, hidden or not, without a look at the game; null for nothing. */
+        synchronized V registered(ResourceLocation key) {
+            return byName.get(key);
+        }
+
+        /** What was registered so far; the vanilla entries only if they are in already. */
+        synchronized java.util.List<V> recorded() {
+            return vanilla == null ? getValues() : new ArrayList<>(byName.values());
+        }
+
         private java.util.Iterator<V> walk() {
             java.util.List<V> values = getValues();
+            if (hidden != null) values = values.stream().filter(v -> !hidden.test(v)).toList();
             V last = trailing == null ? null : trailing.get();
             if (last == null) return values.iterator();
             return java.util.stream.Stream.concat(values.stream(), java.util.stream.Stream.of(last)).iterator();
@@ -503,6 +524,8 @@ public final class Registries1122 {
             }
             // the game's sounds were registered before any mod was made: a sound registered in a mod's constructor comes after them
             if (type == legacyconnector.v1_12_2.net.minecraft.util.SoundEvent.class) ensureVanilla();
+            // as its recipes: a mod's recipe under one of their names takes its place
+            if (this == RECIPES && "minecraft".equals(name.getNamespace())) ensureVanilla();
             // A lookup may have exposed a native block before the legacy registration event arrived.
             // Keep the original registration callback and its position in the legacy registry.
             if ("minecraft".equals(name.getNamespace())) vanillaFirst();
@@ -585,10 +608,10 @@ public final class Registries1122 {
         /**
          * Whether {@code value} replaces {@code first} under {@code name}: Forge's registries allowed overrides (RegistryBuilder's default;
          * GameData built only the villager professions with disableOverrides()). A mod's object never replaces the game's own (the
-         * vanilla-name rule above), and the same object again is a no-op.
+         * vanilla-name rule above), except a recipe (GameRecipes1122 writes it in the game's place), and the same object again is a no-op.
          */
         private boolean overrides(V first, V value, ResourceLocation name) {
-            if (first == value || "minecraft".equals(name.getNamespace())) return false;
+            if (first == value || "minecraft".equals(name.getNamespace()) && this != RECIPES) return false;
             // a vanilla stand-in or a modern item's view: nothing of a mod's to rebind
             if (first instanceof Vanilla1122.VanillaBlock || first instanceof Item i && i.mcc$vanillaModern != null) return false;
             if (!allowOverrides) return false;
@@ -673,6 +696,7 @@ public final class Registries1122 {
             ensureVanilla();
             Vanilla1122.ensureLoaded();
             V v = byName.get(key);
+            if (v != null && hidden != null && hidden.test(v)) v = null;
             if (v == null) v = answers.get(key);
             if (v == null && key != null && "minecraft".equals(key.getNamespace()) && type == legacyconnector.v1_12_2.net.minecraft.world.biome.Biome.class) {
                 // the constant's own name, which earlier builds of the layer answered as the registry name (a config file written then)
