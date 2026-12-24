@@ -1268,12 +1268,14 @@ public abstract class EntityLivingBase extends Entity {
 
     public void setHealth(float health) {
         var l = mcc$living();
-        if (l != null) l.setHealth(health);
+        if (l instanceof org.kylebeep.legacyconnector.v1_12_2.entity.LivingHost1122 h) h.mcc$superSetHealth(health);
+        else if (l != null) l.setHealth(health);
     }
 
     public void heal(float amount) {
         var l = mcc$living();
-        if (l != null) l.heal(amount);
+        if (l instanceof org.kylebeep.legacyconnector.v1_12_2.entity.LivingHost1122 h) h.mcc$superHeal(amount);
+        else if (l != null) l.heal(amount);
     }
 
     public float getAbsorptionAmount() {

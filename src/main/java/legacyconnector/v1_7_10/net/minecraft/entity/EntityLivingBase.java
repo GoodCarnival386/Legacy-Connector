@@ -434,7 +434,8 @@ public abstract class EntityLivingBase extends Entity {
 
 
     public void setHealth(float health) {
-        if (mcc$entity != null) mcc$living().setHealth(health);
+        if (mcc$entity instanceof org.kylebeep.legacyconnector.v1_7_10.entity.LegacyLivingHost h) h.mcc$superSetHealth(health);
+        else if (mcc$entity != null) mcc$living().setHealth(health);
     }
 
     /**
@@ -462,7 +463,8 @@ public abstract class EntityLivingBase extends Entity {
     }
 
     public void heal(float amount) {
-        if (mcc$entity != null) mcc$living().heal(amount);
+        if (mcc$entity instanceof org.kylebeep.legacyconnector.v1_7_10.entity.LegacyLivingHost h) h.mcc$superHeal(amount);
+        else if (mcc$entity != null) mcc$living().heal(amount);
     }
 
     public float getAbsorptionAmount() {

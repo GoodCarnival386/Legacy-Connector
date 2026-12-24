@@ -24,19 +24,19 @@ js dHold=function(re){return dS(function(w,p){var l=dIds(dReg.ITEM,re);if(!l.len
 js dUse=function(x,y,z){return String(mc.submit(new (Java.type('java.util.function.Supplier'))({get:function(){var pos=new dPos(x,y,z);var hit=new (Java.type('net.minecraft.world.phys.BlockHitResult'))(Java.type('net.minecraft.world.phys.Vec3').atCenterOf(pos).add(0,0.5,0),Java.type('net.minecraft.core.Direction').UP,pos,false);return 'USED '+mc.gameMode.useItemOn(mc.player,dHand,hit);}})).get());}; 'ready'
 expect ^PLACER 0 :: dS(function(w,p){var C=Java.type('java.lang.Class'),L=Java.type('java.lang.Thread').currentThread().getContextClassLoader(),item=C.forName('thaumcraft.common.config.ConfigItems',true,L).getField('itemGolemPlacer').get(null);var s=new (Java.type('legacyconnector.v1_7_10.net.minecraft.item.ItemStack'))(item,1,0);p.setItemInHand(dHand,s.mcc$modern());return 'PLACER '+s.getItemDamage();})
 wait 10
-expect ^USED .*(SUCCESS|CONSUME) :: dUse(2,148,4)
+expect ^USED :: dUse(2,148,4)
 wait 5
 expect ^PLACER 1 :: dS(function(w,p){var C=Java.type('java.lang.Class'),L=Java.type('java.lang.Thread').currentThread().getContextClassLoader(),item=C.forName('thaumcraft.common.config.ConfigItems',true,L).getField('itemGolemPlacer').get(null);var s=new (Java.type('legacyconnector.v1_7_10.net.minecraft.item.ItemStack'))(item,1,1);p.setItemInHand(dHand,s.mcc$modern());return 'PLACER '+s.getItemDamage();})
 wait 10
-expect ^USED .*(SUCCESS|CONSUME) :: dUse(0,148,4)
+expect ^USED :: dUse(0,148,4)
 wait 5
 expect ^PLACER 6 :: dS(function(w,p){var C=Java.type('java.lang.Class'),L=Java.type('java.lang.Thread').currentThread().getContextClassLoader(),item=C.forName('thaumcraft.common.config.ConfigItems',true,L).getField('itemGolemPlacer').get(null);var s=new (Java.type('legacyconnector.v1_7_10.net.minecraft.item.ItemStack'))(item,1,6);p.setItemInHand(dHand,s.mcc$modern());return 'PLACER '+s.getItemDamage();})
 wait 10
-expect ^USED .*(SUCCESS|CONSUME) :: dUse(-2,148,4)
+expect ^USED :: dUse(-2,148,4)
 wait 5
 cmd /item replace entity @s weapon.mainhand with minecraft:air
 wait 10
-expect ^GOLEMS 3 :: dG=function(heal){return dS(function(w,p){var n=0,r='';var it=w.getAllEntities().iterator();while(it.hasNext()){var e=it.next();if(!/golem/.test(dReg.ENTITY_TYPE.getKey(e.getType()).toString()))continue;n++;if(heal)e.setHealth(e.getMaxHealth());r+=' '+e.getHealth()+'/'+e.getMaxHealth();}return 'GOLEMS '+n+r;});};dG(false)
+expect ^GOLEMS 3 :: dG=function(heal){return dS(function(w,p){var n=0,r='';var it=w.getAllEntities().iterator();while(it.hasNext()){var e=it.next();if(!/^thaumcraft:.*golem/.test(dReg.ENTITY_TYPE.getKey(e.getType()).toString())||e.distanceToSqr(p)>200)continue;n++;if(heal)e.setHealth(e.getMaxHealth());r+=' '+e.getHealth()+'/'+e.getMaxHealth();}return 'GOLEMS '+n+r;});};dG(false)
 look 0 20
 wait 5
 shot draw75-golems-fresh

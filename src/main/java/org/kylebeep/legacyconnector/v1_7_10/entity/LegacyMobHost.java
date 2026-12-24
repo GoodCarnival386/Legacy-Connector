@@ -684,6 +684,7 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
     // hooks asked every tick: one parameter array each (no varargs array per call)
     private static final Class<?>[] COLLIDE_PARAMS = {Entity.class};
     private static final Class<?>[] INT_PARAM = {int.class};
+    private static final Class<?>[] FLOAT_PARAM = {float.class};
     private static final Class<?>[] POTION_PARAMS = {legacyconnector.v1_7_10.net.minecraft.potion.PotionEffect.class};
 
     @Override
@@ -726,6 +727,34 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
     @Override
     public float mcc$superMagicAbsorb(DamageSource source, float amount) {
         return super.getDamageAfterMagicAbsorb(source, amount);
+    }
+
+    /**
+     * Both were virtual: healing by an effect or a command, damage and loading all went through a mob's own {@code heal} and {@code setHealth} (a boss
+     * that cannot be healed while it appears or limits what one hit takes, a mob that shows its damage from a value it keeps there).
+     */
+    @Override
+    public void setHealth(float health) {
+        EntityLivingBase l = living();
+        if (l != null && LegacyHosts.overrides(legacy.getClass(), "setHealth", FLOAT_PARAM)) l.setHealth(health);
+        else super.setHealth(health);
+    }
+
+    @Override
+    public void mcc$superSetHealth(float health) {
+        super.setHealth(health);
+    }
+
+    @Override
+    public void heal(float amount) {
+        EntityLivingBase l = living();
+        if (l != null && LegacyHosts.overrides(legacy.getClass(), "heal", FLOAT_PARAM)) l.heal(amount);
+        else super.heal(amount);
+    }
+
+    @Override
+    public void mcc$superHeal(float amount) {
+        super.heal(amount);
     }
 
     @Override
