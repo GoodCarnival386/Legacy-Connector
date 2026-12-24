@@ -122,7 +122,7 @@ Don't want a bridge? Turn it off in `config/legacyconnector.properties` with `br
 
 ## Installation
 
-1. Install **NeoForge 21.1.x** for Minecraft 1.21.1 (Java 21) and put Legacy Connector into `mods/`, together with the mod it requires, [TerraBlender](https://modrinth.com/mod/terrablender) (NeoForge; the CurseForge and Modrinth apps install it for you). Optionally add [Pehkui](https://modrinth.com/mod/pehkui) for legacy mods that resize entities (for example shrink and grow powers).
+1. Install **NeoForge 21.1.x** for Minecraft 1.21.1 (Java 21) and put Legacy Connector into `mods/`, together with the mod it requires, [TerraBlender](https://modrinth.com/mod/terrablender) (NeoForge; the CurseForge and Modrinth apps install it for you).
 2. Put the legacy mods, and the libraries they need (CodeChickenLib, CoFH Core, ...), into the folder of their Minecraft version:
 
    ```
