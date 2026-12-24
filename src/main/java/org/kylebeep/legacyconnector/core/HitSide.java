@@ -23,6 +23,12 @@ public enum HitSide {
         }
     }
 
+    /** Whether a mod's own call asks this side alone for the hit. */
+    public boolean alone(Object source) {
+        Call only = ONLY.get();
+        return only != null && only.source == source && only.side == this;
+    }
+
     /** Whether this side is asked for the hit: both are in the game's own call, also in one an effect makes with a damage source of its own. */
     public boolean asked(Object source) {
         Call only = ONLY.get();

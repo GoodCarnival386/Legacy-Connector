@@ -22,6 +22,7 @@ import net.minecraft.world.level.levelgen.placement.InSquarePlacement;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 import net.minecraft.world.level.levelgen.placement.PlacementModifier;
 import net.minecraft.world.level.levelgen.placement.RarityFilter;
+import net.minecraft.world.level.levelgen.placement.SurfaceWaterDepthFilter;
 import net.minecraft.world.level.levelgen.structure.templatesystem.TagMatchTest;
 import org.kylebeep.legacyconnector.v1_16_5.world.TreeGround1165;
 import org.slf4j.Logger;
@@ -215,7 +216,10 @@ public final class VanillaFeatures1171 {
         if (holder.isEmpty()) return null;
         PlacedFeature placed = holder.get().value();
         // the biome check asks for the placed feature a biome lists: it comes last again where the mod gives a biome its feature (Features1171.placed)
-        PlacementModifier[] placement = placed.placement().stream().filter(m -> !(m instanceof BiomeFilter)).toArray(PlacementModifier[]::new);
+        // the swamp's trees stood in water one block deep (1.16.5's maxWaterDepth, 1.17.1's water depth threshold), today's in two
+        boolean swamp = old.equals("swamp_tree") || old.equals("trees_swamp");
+        PlacementModifier[] placement = placed.placement().stream().filter(m -> !(m instanceof BiomeFilter))
+                .map(m -> swamp && m instanceof SurfaceWaterDepthFilter ? SurfaceWaterDepthFilter.forMaxDepth(1) : m).toArray(PlacementModifier[]::new);
         return Features1171.decorated(placed.feature().value(), ConfiguredDecorator1171.of(placement));
     }
 

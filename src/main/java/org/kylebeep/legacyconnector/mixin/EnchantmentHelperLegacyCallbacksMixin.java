@@ -66,7 +66,12 @@ public abstract class EnchantmentHelperLegacyCallbacksMixin {
     /** The hurt entity's enchantments first, then the attacker's, as in every old version. */
     @Inject(method = "doPostAttackEffectsWithItemSource", at = @At("TAIL"), require = 0)
     private static void legacyconnector$enchantmentsAfterHit(ServerLevel level, Entity target, DamageSource source, ItemStack weapon, CallbackInfo ci) {
-        if (EnchantmentCalls.takeSwept(target) || !(source.getEntity() instanceof LivingEntity attacker)) return;
+        if (EnchantmentCalls.takeSwept(target)) return;
+        if (!(source.getEntity() instanceof LivingEntity attacker)) {
+            // 1.20.1's game made its two calls for a living attacker only, but a mod's own doPostHurtEffects took any entity, or none
+            if (HitSide.VICTIM.alone(source)) LegacyEnchantmentViews.ownAfterHit(target, source.getEntity(), true, false);
+            return;
+        }
         boolean askHurt = HitSide.VICTIM.asked(source), askAttacker = HitSide.ATTACKER.asked(source);
         if (LegacyMods.hasFamily("1.12.2")) {
             Enchantments1122.afterHit(target, attacker, askHurt, askAttacker);

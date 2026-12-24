@@ -104,5 +104,11 @@ class EnchantmentCombat1201Test {
             side.only(source, () -> assertTrue(HitSide.VICTIM.asked(attacker) && HitSide.ATTACKER.asked(attacker), "another hit inside it"));
         }
         assertTrue(HitSide.VICTIM.asked(source) && HitSide.ATTACKER.asked(source));
+        // a mod's own doPostHurtEffects takes any attacker, or none
+        LOG.clear();
+        LegacyEnchantmentViews.ownAfterHit(hurt, null, true, true);
+        assertEquals(List.of("hurt 1", "hurt 2"), LOG);
+        assertTrue(!HitSide.VICTIM.alone(source));
+        HitSide.VICTIM.only(source, () -> assertTrue(HitSide.VICTIM.alone(source) && !HitSide.ATTACKER.alone(source) && !HitSide.VICTIM.alone(attacker)));
     }
 }
