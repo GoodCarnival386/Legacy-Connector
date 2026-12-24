@@ -136,6 +136,10 @@ run_suite() {
   local fresh envs
   fresh="$(tr -d '\r' < "$file" | sed -n 's/^# fresh-world:[[:space:]]*//p' | head -1)"
   envs="$(tr -d '\r' < "$file" | sed -nE 's/^# env:[[:space:]]*(LC_[A-Z_]+=[A-Za-z0-9._-]+)[[:space:]]*$/\1/p')"
+  # `# property: legacyconnector.<name>=<value>` sets one switch of the layer (loadBackports for a suite about a mod that is left out by default)
+  local prop
+  prop="$(tr -d '\r' < "$file" | sed -nE 's/^# property:[[:space:]]*(legacyconnector\.[A-Za-z0-9._]+=[A-Za-z0-9._,-]+)[[:space:]]*$/\1/p' | head -1)"
+  [ -n "$prop" ] && envs="${envs:+$envs$'\n'}JAVA_TOOL_OPTIONS=-D$prop"
   rm -rf "$D/fingerprint"
   # such a suite tests a first launch: nothing left from an earlier run (only Mojang's downloaded files are kept), no shared cache
   if [ "$launches" -gt 1 ] || [ "$place" = root ]; then

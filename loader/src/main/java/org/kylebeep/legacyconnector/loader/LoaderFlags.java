@@ -47,6 +47,8 @@ public enum LoaderFlags {
     RENDER_LOCK("legacyconnector.renderLock", Type.FLAG, "unset", Category.WORKAROUND, "true: legacy renderers take the capture lock (the loader sets it when a jar has a render library with static state)."),
     /** Comma list of library bridges to force on (replacement mod does not have to be present). */
     BRIDGES("legacyconnector.bridges", Type.STRING, "", Category.COMPAT, "Comma list of library bridges to force on (replacement mod does not have to be present)."),
+    /** true or a comma list of legacy mod ids: loads these back-ports of features 1.21.1 has, wins over the config key mods.loadBackports. */
+    LOAD_BACKPORTS("legacyconnector.loadBackports", Type.STRING, "unset", Category.COMPAT, "true or a comma list of legacy mod ids: loads these back-ports of features 1.21.1 has, wins over the config key mods.loadBackports."),
     /** true or false: 1.20.1 hosting on or off, wins over the config key. */
     FORGE1201("legacyconnector.forge1201", Type.STRING, "unset", Category.COMPAT, "true or false: 1.20.1 hosting on or off, wins over the config key."),
     /** false: references to missing 1.21.1 symbols fail at link time instead of becoming stand-ins (wins over the config key). */

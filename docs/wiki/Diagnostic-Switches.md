@@ -13,7 +13,7 @@ How they behave:
 
 <!-- switches:begin (generated from Flags, CompatFlags and LoaderFlags; run SwitchRegistryTest with SWITCH_DOCS_UPDATE=1 to rewrite) -->
 
-229 switches. "Read by" says which half of the layer reads (or, for internal ones, sets) the property.
+230 switches. "Read by" says which half of the layer reads (or, for internal ones, sets) the property.
 
 ### Debug (40)
 
@@ -161,7 +161,7 @@ How they behave:
 | `legacyconnector.translationThreads` | int | `0` | loader | Threads translating jars at once (0 = automatic: the cores but two, one per 768 MB of heap, at most 10; the largest jars start first). |
 | `legacyconnector.worldgen.lanes1122` | int | `0` | runtime | Instances of a 1.12.2 mod dimension's chunk generator that build terrain (generateChunk) in parallel: 0 = half the cores (at most 8), 1 = one instance for everything, as before. A dimension uses them only when a check in moments without chunk generation builds 64 test chunks the same on one instance and on several at once (a generator that keeps chunk state on shared objects, such as biomes, stays on one); until then one instance builds everything. The answer is kept in .legacyconnector/terrain-lanes. Population stays on the dimension's first instance, in order. |
 
-### Compat (37)
+### Compat (38)
 
 | Switch | Type | Default | Read by | What it does |
 |---|---|---|---|---|
@@ -177,6 +177,7 @@ How they behave:
 | `legacyconnector.inPlaceGuard.buildMin` | int | `24` | runtime | Build writes (a block into air, water or a plant, a block removed, a block entity) a generator call needs to count as having built something. |
 | `legacyconnector.inPlaceGuard.refusedMin` | int | `4` | runtime | Refused writes that make the guard undo a whole generator call that crossed a modern structure. |
 | `legacyconnector.keepLegacyOreBackgrounds` | flag | `false` | runtime | Keeps the legacy ore textures as they are instead of replacing their host rock pixels with the modern stone. |
+| `legacyconnector.loadBackports` | string | `unset` | loader | true or a comma list of legacy mod ids: loads these back-ports of features 1.21.1 has, wins over the config key mods.loadBackports. |
 | `legacyconnector.locatable.buildMin` | int | `24` | runtime | Blocks a legacy generator run must build to be recorded as a locatable structure. |
 | `legacyconnector.locatable.madeMin` | int | `8` | runtime | Non-natural blocks a legacy generator run must place to be recorded as a locatable structure. |
 | `legacyconnector.mc10` | string | `unset` | loader | true or false: 1.0 hosting on or off, wins over the config key. |

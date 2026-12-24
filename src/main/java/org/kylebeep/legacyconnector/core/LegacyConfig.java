@@ -271,6 +271,9 @@ public final class LegacyConfig {
             # Pack maker switches, read by the loader at startup.
             # Legacy mods to leave out entirely (their legacy ids, comma separated; the whole jar is skipped when all its mods are listed).
             # mods.skip = examplemod, othermod
+            # Mods that only bring features of newer Minecraft versions to an old one are not loaded when Minecraft 1.21.1 has all of those features
+            # (the game's own versions are used). true loads them all, a comma separated list of legacy ids only those.
+            mods.loadBackports = false
             # Treat a dependency on one legacy id as satisfied by another (ordering and the generated mod metadata), e.g. when a mod was
             # renamed or a library is provided under another id. One line per id.
             # mods.alias.oldid = newid

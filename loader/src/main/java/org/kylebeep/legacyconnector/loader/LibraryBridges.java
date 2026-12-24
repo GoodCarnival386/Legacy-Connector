@@ -245,6 +245,7 @@ public final class LibraryBridges {
                 aliases.put(key.substring("mods.alias.".length()).trim().toLowerCase(Locale.ROOT), config.getProperty(key).trim());
             }
         }
+        BackportMods.configure(config);
         userSkips = Set.copyOf(skips);
         userAliases = java.util.Map.copyOf(aliases);
     }
@@ -373,11 +374,15 @@ public final class LibraryBridges {
         return reason;
     }
 
-    /** Why a legacy jar is obsolete on 1.21.1 (all its mods are on the list) or switched off by the pack maker, or null. */
+    /**
+     * Why a legacy jar is obsolete on 1.21.1 (all its mods are on the engine list, or on the list of back-ports of what the game has now,
+     * {@link BackportMods}) or switched off by the pack maker, or null.
+     */
     public static String obsoleteReason(LegacyJar jar) {
         if (HOSTED_ENGINE_LIBRARIES.contains(jar)) return null;
         if (userSkipped(jar)) return "switched off with mods.skip in config/legacyconnector.properties";
-        return engineReason(jar);
+        String engine = engineReason(jar);
+        return engine != null ? engine : BackportMods.reason(jar);
     }
 
     /**

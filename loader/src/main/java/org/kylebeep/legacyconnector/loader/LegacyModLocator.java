@@ -780,6 +780,12 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             for (LegacyJar j : LibraryBridges.hostEngineLibraries(legacy)) {
                 LOG.info("Legacy Connector: {} {}", j.fileName(), j.notes.get(j.notes.size() - 1));
             }
+            for (LegacyJar j : legacy) {
+                String unchecked = BackportMods.uncheckedNote(j);
+                if (unchecked == null) continue;
+                j.notes.add(unchecked);
+                LOG.info("Legacy Connector: {}: {}", j.fileName(), unchecked);
+            }
             // a skipped engine mod's settings that its installed native replacement reads under another name (Oculus' shader pack choice to Iris)
             for (String line : LibraryBridges.carryEngineConfigs(legacy, gameDir.resolve("config"))) LOG.info("Legacy Connector: {}", line);
             LegacyApiLibraries1122.clearInPlace();
@@ -889,7 +895,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             // (Forestry's BuildCraft pipe code is @Optional.Method(modid = "BuildCraftAPI|transport")).
             java.util.Map<String, String> apis = new java.util.LinkedHashMap<>();
             java.util.Set<String> apiPackages = new java.util.LinkedHashSet<>();
-            for (LegacyJar j : legacy) for (String[] api : clientOnlyHere(j) ? java.util.List.<String[]>of() : j.apis) {
+            for (LegacyJar j : legacy) for (String[] api : clientOnlyHere(j) || BackportMods.reason(j) != null ? java.util.List.<String[]>of() : j.apis) {
                 apis.putIfAbsent(api[0], api[1] == null ? "" : api[1]);
                 apiPackages.add(api[3]);
             }
@@ -934,6 +940,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                 }
                 StringBuilder lines = new StringBuilder();
                 List<LegacyDependencies.Problem> problems = new ArrayList<>(LegacyDependencies.check(checked, have, bridges, "CLIENT".equals(side())));
+                problems.addAll(BackportMods.requirements(checked, legacy, "CLIENT".equals(side())));
                 List<Path> allJars = new ArrayList<>(legacy.stream().map(LegacyJar::existing).toList());
                 allJars.addAll(nativeJars(modsDir));
                 // a bridge counts for the versions it serves; one that offers a part of an API is asked for the classes a mod needs
