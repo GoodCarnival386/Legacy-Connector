@@ -45,6 +45,13 @@ class SavedNumbersTest {
             if (tell) told.add(tables == null ? "start" : tables.get("item").moved().keySet().toString());
         }
 
+        Map<String, Map<String, Integer>> growing = Map.of();
+
+        @Override
+        public Map<String, Map<String, Integer>> growing() {
+            return growing;
+        }
+
         int number(int i) {
             return now == null ? 4096 + i : now.get("item").own(4096 + i);
         }
@@ -107,6 +114,24 @@ class SavedNumbersTest {
         SavedNumbers.onServerStopped();
         assertEquals(List.of("[]", "start", "[new:n, a:x]", "start"), lane.told);
         assertEquals(4096, lane.number(0));
+    }
+
+    /** A list that grows while the world is open is in the file as it is at that moment, and in what a client gets. */
+    @Test
+    void whatWasAskedForMeanwhileIsSaved() throws Exception {
+        lane.with("a:x", "b:y");
+        lane.growing = Map.of("shown", Map.of("a:x", 4096));
+        CompoundTag first = save("one", false);
+        assertEquals(java.util.Set.of("a:x"), shown(first.getCompound(SavedNumbers.KEY)));
+        lane.growing = Map.of("shown", Map.of("a:x", 4096, "b:y", 4097));
+        assertEquals(java.util.Set.of("a:x", "b:y"), shown(save("one", true).getCompound(SavedNumbers.KEY)));
+        assertEquals(java.util.Set.of("a:x"), shown(first.getCompound(SavedNumbers.KEY)), "what another thread may still be writing stays as it was");
+        assertEquals(java.util.Set.of("a:x", "b:y"), shown(SavedNumbers.toSend()));
+        assertTrue(first.getCompound(SavedNumbers.KEY).getCompound("1.7.10").contains("item"));
+    }
+
+    private static java.util.Set<String> shown(CompoundTag tables) {
+        return tables.getCompound("1.7.10").getCompound("shown").getCompound("numbers").getAllKeys();
     }
 
     @Test

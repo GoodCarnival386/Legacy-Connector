@@ -49,6 +49,20 @@ class WorldNumbersTest {
         assertEquals(4099, w.at(4096), "4096 is a:x's, whose start number is 4098");
     }
 
+    /** What the versions before 1.7 did not know: the number they were told at first, else the highest free one, never one a mod's config claims. */
+    @Test
+    void theHighestFreeNumberDown() {
+        var space = new WorldNumbers.Space(1, 11, 11, n -> false);
+        var entries = List.of(new Entry("m:a", true, 1, 9, Place.DOWN), new Entry("m:b", true, 2, 9, Place.DOWN), new Entry("m:c", true, 3, 8, Place.DOWN),
+                new Entry("m:d", true, 4, -1, Place.DOWN));
+        WorldNumbers w = WorldNumbers.build(space, entries, Saved.NONE, false, n -> n == 8);
+        assertEquals(Map.of("m:a", 9, "m:b", 10, "m:c", 7, "m:d", 6), w.saved().numbers());
+        var more = List.of(new Entry("m:a", true, 1, 2, Place.DOWN), new Entry("m:b", true, 2, 2, Place.DOWN), new Entry("m:c", true, 3, 3, Place.DOWN));
+        WorldNumbers full = WorldNumbers.build(new WorldNumbers.Space(1, 4, 4, n -> false), more, Saved.NONE, false, n -> n == 3);
+        assertEquals(java.util.Set.of(1, 2), new HashSet<>(full.saved().numbers().values()), "the rest has none");
+        assertEquals(2, full.saved().numbers().size());
+    }
+
     @Test
     void theNumberOfWhatIsGoneIsNobodyElses() {
         Saved saved = build(List.of(own("a:x", 4096), own("b:y", 4097)), Saved.NONE, false).saved();
