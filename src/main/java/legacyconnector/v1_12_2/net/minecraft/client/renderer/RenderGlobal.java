@@ -272,6 +272,7 @@ public class RenderGlobal implements legacyconnector.v1_12_2.net.minecraft.clien
     }
 
     public void notifyLightSet(BlockPos pos) {
+        if (World.mcc$dispatching()) return;
         notifyBlockUpdate(null, pos, null, null, 0);
     }
 

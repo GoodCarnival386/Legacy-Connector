@@ -3377,6 +3377,13 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         }
     }
 
+    /** The world worked out the light of these blocks anew; the game redraws them itself. */
+    public void mcc$lightSet(Iterable<BlockPos> positions) {
+        mcc$dispatch(l -> {
+            for (BlockPos pos : positions) l.notifyLightSet(pos);
+        });
+    }
+
     /** Whether this thread is telling listeners of an event a world already plays (see {@link #mcc$dispatch}). */
     public static boolean mcc$dispatching() {
         return MCC_DISPATCH.get()[0] > 0;
@@ -3385,6 +3392,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     public void addEventListener(IWorldEventListener listener) {
         if (listener == null) return;
         mcc$anyListener = true;
+        org.kylebeep.legacyconnector.v1_12_2.client.LightSets1122.listening = true;
         synchronized (eventListeners) {
             eventListeners.add(listener);
         }
