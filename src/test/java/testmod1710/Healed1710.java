@@ -3,6 +3,7 @@ package testmod1710;
 import java.util.ArrayList;
 import java.util.List;
 import legacyconnector.v1_7_10.net.minecraft.entity.EntityCreature;
+import legacyconnector.v1_7_10.net.minecraft.world.World;
 
 /** A mod's mobs that watch their health: one with its own heal and setHealth, one without. */
 public final class Healed1710 {
@@ -12,7 +13,7 @@ public final class Healed1710 {
         public List<String> asked = new ArrayList<>();
 
         public Golem() {
-            super(null);
+            super((World) null);
         }
 
         @Override
@@ -30,7 +31,7 @@ public final class Healed1710 {
 
     public static class Plain extends EntityCreature {
         public Plain() {
-            super(null);
+            super((World) null);
         }
     }
 }
