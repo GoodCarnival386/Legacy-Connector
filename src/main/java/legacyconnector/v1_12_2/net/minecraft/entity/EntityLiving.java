@@ -487,16 +487,11 @@ public abstract class EntityLiving extends EntityLivingBase {
     private void mcc$readSlots(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound tag, String items, String chances, EntityEquipmentSlot... slots) {
         if (tag.hasKey(items, 9)) {
             var list = tag.getTagList(items, 10);
-            for (int i = 0; i < slots.length; i++) {
-                var item = list.getCompoundTagAt(i);
-                var stack = mcc$living() == null ? null : org.kylebeep.legacyconnector.core.SavedLiving.stack(mcc$living(), item.mcc$modern());
-                if (stack != null) mcc$living().setItemSlot(mcc$slot(slots[i]), stack);
-                else setItemStackToSlot(slots[i], new ItemStack(item));
-            }
+            for (int i = 0; i < slots.length; i++) mcc$putLoaded(slots[i], list.getCompoundTagAt(i));
         }
         if (tag.hasKey(chances, 9)) {
             var list = tag.getTagList(chances, 5);
-            for (int i = 0; i < Math.min(slots.length, list.tagCount()); i++) setDropChance(slots[i], list.getFloatAt(i));
+            for (int i = 0; i < Math.min(slots.length, list.tagCount()); i++) mcc$putChance(slots[i], list.getFloatAt(i));
         }
     }
 
@@ -506,6 +501,10 @@ public abstract class EntityLiving extends EntityLivingBase {
     }
 
     public void setDropChance(EntityEquipmentSlot slot, float chance) {
+        mcc$putChance(slot, chance);
+    }
+
+    private void mcc$putChance(EntityEquipmentSlot slot, float chance) {
         if (slot.getSlotType() == EntityEquipmentSlot.Type.HAND) inventoryHandsDropChances[slot.getIndex()] = chance;
         else inventoryArmorDropChances[slot.getIndex()] = chance;
         Mob m = mcc$mob();

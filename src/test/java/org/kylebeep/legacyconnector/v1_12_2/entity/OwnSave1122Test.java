@@ -203,4 +203,39 @@ class OwnSave1122Test {
         back.pig.writeLeashData(saved, back.pig.getLeashData());
         assertEquals(net.minecraft.nbt.NbtUtils.writeBlockPos(new BlockPos(4, 70, -9)), saved.get("leash"));
     }
+
+    /** The original fills its lists; a mod's setters (a sound, a refusal) are not asked. */
+    @Test
+    void loadingDoesNotAskAModsSetters() throws Exception {
+        var asked = new java.util.ArrayList<String>();
+        class Picky extends EntityCreature {
+            Picky() throws ReflectiveOperationException {
+                super(new Viewed(BlocksLevel.of(Map.of())));
+            }
+
+            @Override
+            public void setItemStackToSlot(legacyconnector.v1_12_2.net.minecraft.inventory.EntityEquipmentSlot slot, ItemStack stack) {
+                asked.add("item " + slot);
+            }
+
+            @Override
+            public void setDropChance(legacyconnector.v1_12_2.net.minecraft.inventory.EntityEquipmentSlot slot, float chance) {
+                asked.add("chance " + slot);
+            }
+        }
+        var tag = new NBTTagCompound();
+        full().writeEntityToNBT(tag);
+        var whole = new Picky();
+        whole.readFromNBT(tag);
+        assertSame(Items.IRON_SWORD, whole.getItemStackFromSlot(HAND).getItem());
+        var part = new Picky();
+        part.readEntityFromNBT(tag);
+        assertSame(Items.IRON_SWORD, part.getItemStackFromSlot(HAND).getItem());
+        var saved = new CompoundTag();
+        full().pig.addAdditionalSaveData(saved);
+        var present = new Picky();
+        present.readEntityFromNBT(new NBTTagCompound(saved));
+        assertSame(Items.IRON_SWORD, present.getItemStackFromSlot(HAND).getItem());
+        assertEquals(java.util.List.of(), asked);
+    }
 }

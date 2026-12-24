@@ -467,12 +467,12 @@ public abstract class EntityLiving extends EntityLivingBase {
         Mob m = mcc$mob();
         if (mcc$ownTag(tag)) {
             // the host has read it, except what only 1.7.10 wrote: a mod's own tag, given to readFromNBT or a command
+            super.readEntityFromNBT(tag);
             if (m == null) return;
             if (tag.hasKey("CustomName", 8) && !tag.getString("CustomName").isEmpty()) {
                 String name = mcc$savedName(tag); // the host does not understand a plain name with a space
                 if (m.getCustomName() == null || !m.getCustomName().getString().equals(name)) setCustomNameTag(name);
             }
-            if (tag.hasKey("HealF", 99)) setHealth(tag.getFloat("HealF"));
             if (tag.hasKey("Equipment", 9)) mcc$readEquipment(tag);
             if (tag.hasKey("DropChances", 9)) mcc$readChances(tag);
             if (!tag.mcc$modern().contains("leash") && tag.getBoolean("Leashed")) mcc$readLeash(tag);
@@ -492,7 +492,7 @@ public abstract class EntityLiving extends EntityLivingBase {
                 var list = modern.getList(slot == 0 ? "HandItems" : "ArmorItems", 10);
                 var item = list.getCompound(slot == 0 ? 0 : slot - 1);
                 var stack = org.kylebeep.legacyconnector.core.SavedLiving.stack(m, item);
-                if (stack != null || !list.isEmpty()) m.setItemSlot(mcc$slot(slot), stack == null ? net.minecraft.world.item.ItemStack.EMPTY : stack);
+                if (stack != null || !list.isEmpty()) org.kylebeep.legacyconnector.core.SavedLiving.put(m, mcc$slot(slot), stack == null ? net.minecraft.world.item.ItemStack.EMPTY : stack);
             }
         }
         if (tag.hasKey("DropChances", 9)) {
@@ -500,7 +500,7 @@ public abstract class EntityLiving extends EntityLivingBase {
         } else {
             for (int slot = 0; slot < 5; slot++) {
                 var list = modern.getList(slot == 0 ? "HandDropChances" : "ArmorDropChances", 5);
-                if (!list.isEmpty()) setEquipmentDropChance(slot, list.getFloat(slot == 0 ? 0 : slot - 1));
+                if (!list.isEmpty()) mcc$putChance(slot, list.getFloat(slot == 0 ? 0 : slot - 1));
             }
         }
         if (m == null) return;
@@ -515,12 +515,12 @@ public abstract class EntityLiving extends EntityLivingBase {
 
     private void mcc$readEquipment(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
         var list = tag.getTagList("Equipment", 10);
-        for (int slot = 0; slot < 5; slot++) setCurrentItemOrArmor(slot, legacyconnector.v1_7_10.net.minecraft.item.ItemStack.loadItemStackFromNBT(list.getCompoundTagAt(slot)));
+        for (int slot = 0; slot < 5; slot++) mcc$putLoaded(slot, legacyconnector.v1_7_10.net.minecraft.item.ItemStack.loadItemStackFromNBT(list.getCompoundTagAt(slot)));
     }
 
     private void mcc$readChances(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
         var list = tag.getTagList("DropChances", 5);
-        for (int slot = 0; slot < Math.min(5, list.tagCount()); slot++) setEquipmentDropChance(slot, list.getFloatAt(slot));
+        for (int slot = 0; slot < Math.min(5, list.tagCount()); slot++) mcc$putChance(slot, list.getFloatAt(slot));
     }
 
     private void mcc$readLeash(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
@@ -532,10 +532,14 @@ public abstract class EntityLiving extends EntityLivingBase {
         org.kylebeep.legacyconnector.core.SavedLiving.leash(mcc$mob(), holder, knot);
     }
 
-    /** The name, which the present game saves as a JSON text. */
+    /**
+     * The name, which the present game saves as a JSON text. A name of 1.7.10 may look like one ("[Guard]"), so its own keys decide first. The attributes
+     * say nothing: loading adds the present list to an old tag. A tag with neither (a command) has a text where it is an object or in quotes.
+     */
     private String mcc$savedName(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
         String name = tag.getString("CustomName");
-        if (mcc$entity == null || !tag.mcc$modern().contains("attributes")) return name;
+        if (mcc$entity == null || tag.hasKey("HealF") || tag.hasKey("Equipment")) return name;
+        if (!tag.hasKey("HurtByTimestamp") && !name.startsWith("{") && !name.startsWith("\"")) return name;
         try {
             var text = Component.Serializer.fromJson(name, mcc$entity.registryAccess());
             return text == null ? name : text.getString();
@@ -573,6 +577,10 @@ public abstract class EntityLiving extends EntityLivingBase {
     }
 
     public void setEquipmentDropChance(int slot, float chance) {
+        mcc$putChance(slot, chance);
+    }
+
+    private void mcc$putChance(int slot, float chance) {
         if (slot >= 0 && slot < equipmentDropChances.length) equipmentDropChances[slot] = chance;
         Mob m = mcc$mob();
         if (m != null) m.setDropChance(mcc$slot(slot), chance);

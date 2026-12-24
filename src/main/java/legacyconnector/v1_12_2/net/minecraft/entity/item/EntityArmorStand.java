@@ -216,12 +216,7 @@ public class EntityArmorStand extends legacyconnector.v1_12_2.net.minecraft.enti
     private void mcc$items(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound tag, String key, legacyconnector.v1_12_2.net.minecraft.inventory.EntityEquipmentSlot[] slots) {
         if (!tag.hasKey(key, 9)) return;
         var list = tag.getTagList(key, 10);
-        for (int i = 0; i < slots.length; i++) {
-            var item = list.getCompoundTagAt(i);
-            var stack = mcc$living() == null ? null : org.kylebeep.legacyconnector.core.SavedLiving.stack(mcc$living(), item.mcc$modern());
-            if (stack != null) mcc$living().setItemSlot(mcc$slot(slots[i]), stack);
-            else setItemStackToSlot(slots[i], new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(item));
-        }
+        for (int i = 0; i < slots.length; i++) mcc$putLoaded(slots[i], list.getCompoundTagAt(i));
     }
 
     public boolean isSmall() {

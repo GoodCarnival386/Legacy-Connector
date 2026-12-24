@@ -194,4 +194,72 @@ class OwnSave1710Test {
         same(back);
         assertEquals(mob.pig.getCustomName(), back.pig.getCustomName(), "with its colour");
     }
+
+    /** The original fills its arrays; a mod's setters (a sound, a refusal) are not asked. */
+    @Test
+    void loadingDoesNotAskAModsSetters() throws Exception {
+        var asked = new java.util.ArrayList<String>();
+        class Picky extends EntityCreature {
+            Picky() throws ReflectiveOperationException {
+                super(new Viewed(BlocksLevel.of(Map.of())));
+            }
+
+            @Override
+            public void setCurrentItemOrArmor(int slot, ItemStack stack) {
+                asked.add("item " + slot);
+            }
+
+            @Override
+            public void setEquipmentDropChance(int slot, float chance) {
+                asked.add("chance " + slot);
+            }
+        }
+        var tag = new NBTTagCompound();
+        full().writeEntityToNBT(tag);
+        var whole = new Picky();
+        whole.readFromNBT(tag);
+        assertSame(Items.iron_sword, whole.getEquipmentInSlot(0).getItem());
+        var part = new Picky();
+        part.readEntityFromNBT(tag);
+        assertSame(Items.iron_sword, part.getEquipmentInSlot(0).getItem());
+        var saved = new CompoundTag();
+        full().pig.addAdditionalSaveData(saved);
+        var present = new Picky();
+        present.readEntityFromNBT(new NBTTagCompound(saved));
+        assertSame(Items.iron_sword, present.getEquipmentInSlot(0).getItem());
+        assertEquals(java.util.List.of(), asked);
+    }
+
+    /** A mod's class right under EntityLivingBase, which is what read HealF. */
+    @Test
+    void healthOfALivingEntityThatIsNoMob() throws Exception {
+        class Living extends legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase {
+            Living(Pig pig) {
+                super(pig);
+            }
+        }
+        var pig = new Viewed(BlocksLevel.of(Map.of()));
+        new Living(pig).readFromNBT(new NBTTagCompound(net.minecraft.nbt.TagParser.parseTag("{HealF:7.5f,Health:8s}")));
+        assertEquals(7.5F, pig.getHealth());
+    }
+
+    private static String named(String text) throws Exception {
+        var tag = net.minecraft.nbt.TagParser.parseTag(text);
+        var back = Mob.make();
+        // in the game the present attributes are added to an old tag before anyone reads it
+        if (tag.contains("Attributes")) tag = org.kylebeep.legacyconnector.v1_20_1.migrate.OldEntityTags.present(tag);
+        back.readFromNBT(new NBTTagCompound(tag));
+        return back.pig.getCustomName().getString();
+    }
+
+    @Test
+    void anOldNameThatLooksLikeATextStays() throws Exception {
+        String old = "HealF:10f,Attributes:[{Name:\"generic.maxHealth\",Base:20d}]";
+        assertEquals("[Guard]", named("{CustomName:\"[Guard]\"," + old + "}"));
+        assertEquals("[Guard]", named("{CustomName:\"[Guard]\"}"));
+        assertEquals("\"Bob\"", named("{CustomName:'\"Bob\"'," + old + "}"));
+        assertEquals("12", named("{CustomName:\"12\"}"));
+        assertEquals("Boss", named("{CustomName:'{\"text\":\"Boss\"}'}"), "a command of the present game");
+        assertEquals("Boss", named("{CustomName:'\"Boss\"'}"));
+    }
 }
