@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import legacyconnector.v1_12_2.net.minecraft.util.DamageSource;
 import org.junit.jupiter.api.Test;
+import org.kylebeep.legacyconnector.GameForTests;
 
 /** 1.12.2's own numbers of vanilla enchantments, which mods read (#717: Sharpness answered a highest level of 1, so its upgrade recipe was missing). */
 class VanillaEnchantment1122Test {
@@ -20,6 +21,32 @@ class VanillaEnchantment1122Test {
         assertEquals(30, fire.getMinEnchantability(2));
         assertEquals(71, fire.getMaxEnchantability(2));
         assertEquals(30, VanillaEnchantment1122.SPECS.size());
+    }
+
+    /** They answered the modern key ("enchantment.minecraft.sharpness"): a mod that looks an enchantment up by 1.12.2's name found none. */
+    @Test
+    void namesOfTheGame() {
+        assertEquals("enchantment.damage.all", new VanillaEnchantment1122("SHARPNESS").getName());
+        assertEquals("enchantment.protect.explosion", new VanillaEnchantment1122("BLAST_PROTECTION").getName());
+        assertEquals("enchantment.lootBonusDigger", new VanillaEnchantment1122("FORTUNE").getName());
+        assertEquals("enchantment.sweeping", new VanillaEnchantment1122("SWEEPING").getName());
+        assertEquals(VanillaEnchantment1122.SPECS.keySet(), VanillaEnchantment1122.NAMES.keySet());
+    }
+
+    /** Reading only the registry field, as mods do, and every name has its text in the modern language file. */
+    @Test
+    void theRegistriesHoldThem() {
+        GameForTests.boot();
+        Vanilla1122.loadEffectsAndEnchantments();
+        var names = new java.util.HashSet<String>();
+        for (var e : legacyconnector.v1_12_2.net.minecraft.enchantment.Enchantment.REGISTRY) {
+            if (!(e instanceof VanillaEnchantment1122)) continue;
+            names.add(e.getName());
+            assertTrue(org.kylebeep.legacyconnector.core.VanillaLangKeys.modern(e.getName()) != null, e.getName());
+        }
+        assertEquals(30, names.size());
+        assertTrue(names.contains("enchantment.damage.all"));
+        assertTrue(legacyconnector.v1_12_2.net.minecraft.potion.Potion.REGISTRY.getKeys().size() >= 27);
     }
 
     @Test
