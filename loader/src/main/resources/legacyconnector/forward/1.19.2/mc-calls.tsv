@@ -2169,3 +2169,5 @@ net/minecraft/world/inventory/Slot	initialize	(Lnet/minecraft/world/item/ItemSta
 net/minecraft/world/inventory/Slot	initialize	(Lnet/minecraft/world/item/ItemStack;)V@special	org/kylebeep/legacyconnector/v1_19_2/migrate/SlotInitialize1192	initializeDefault	(Lnet/minecraft/world/inventory/Slot;Lnet/minecraft/world/item/ItemStack;)V
 # the constructor with a client token: authlib 2.1 (1.16.5) to 3.11 (1.19.2)
 com/mojang/authlib/yggdrasil/YggdrasilAuthenticationService	<init>	(Ljava/net/Proxy;Ljava/lang/String;)V	org/kylebeep/legacyconnector/v1_16_5/migrate/OtherMc1165	newAuthenticationService	-
+# a language made by a mod carries its code (the record has none since 1.19.4)
+net/minecraft/client/resources/language/LanguageInfo	<init>	(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Z)V	org/kylebeep/legacyconnector/v1_19_2/migrate/ClientMisc1192	newLanguage	(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Z)Lnet/minecraft/client/resources/language/LanguageInfo;

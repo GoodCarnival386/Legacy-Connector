@@ -619,3 +619,17 @@ net/minecraft/world/level/storage/loot/functions/ExplorationMapFunction	DEFAULT_
 # Forge's lastBrightnessX/Y of 1.17 to 1.20.1: a plain field nothing in the game wrote (ForgeMembers1201); 1.16's own rows are in forward/1.16.5
 com/mojang/blaze3d/platform/GlStateManager	lastBrightnessX	F	-	none	org/kylebeep/legacyconnector/v1_20_1/migrate/ForgeMembers1201.lastBrightnessX
 com/mojang/blaze3d/platform/GlStateManager	lastBrightnessY	F	-	none	org/kylebeep/legacyconnector/v1_20_1/migrate/ForgeMembers1201.lastBrightnessY
+# the gifts of the heroes of the village
+net/minecraft/world/level/storage/loot/BuiltInLootTables	ARMORER_GIFT	Lnet/minecraft/resources/ResourceLocation;	-	Lnet/minecraft/resources/ResourceKey;	location
+net/minecraft/world/level/storage/loot/BuiltInLootTables	BUTCHER_GIFT	Lnet/minecraft/resources/ResourceLocation;	-	Lnet/minecraft/resources/ResourceKey;	location
+net/minecraft/world/level/storage/loot/BuiltInLootTables	CARTOGRAPHER_GIFT	Lnet/minecraft/resources/ResourceLocation;	-	Lnet/minecraft/resources/ResourceKey;	location
+net/minecraft/world/level/storage/loot/BuiltInLootTables	CLERIC_GIFT	Lnet/minecraft/resources/ResourceLocation;	-	Lnet/minecraft/resources/ResourceKey;	location
+net/minecraft/world/level/storage/loot/BuiltInLootTables	FARMER_GIFT	Lnet/minecraft/resources/ResourceLocation;	-	Lnet/minecraft/resources/ResourceKey;	location
+net/minecraft/world/level/storage/loot/BuiltInLootTables	FISHERMAN_GIFT	Lnet/minecraft/resources/ResourceLocation;	-	Lnet/minecraft/resources/ResourceKey;	location
+net/minecraft/world/level/storage/loot/BuiltInLootTables	FLETCHER_GIFT	Lnet/minecraft/resources/ResourceLocation;	-	Lnet/minecraft/resources/ResourceKey;	location
+net/minecraft/world/level/storage/loot/BuiltInLootTables	LEATHERWORKER_GIFT	Lnet/minecraft/resources/ResourceLocation;	-	Lnet/minecraft/resources/ResourceKey;	location
+net/minecraft/world/level/storage/loot/BuiltInLootTables	LIBRARIAN_GIFT	Lnet/minecraft/resources/ResourceLocation;	-	Lnet/minecraft/resources/ResourceKey;	location
+net/minecraft/world/level/storage/loot/BuiltInLootTables	MASON_GIFT	Lnet/minecraft/resources/ResourceLocation;	-	Lnet/minecraft/resources/ResourceKey;	location
+net/minecraft/world/level/storage/loot/BuiltInLootTables	SHEPHERD_GIFT	Lnet/minecraft/resources/ResourceLocation;	-	Lnet/minecraft/resources/ResourceKey;	location
+net/minecraft/world/level/storage/loot/BuiltInLootTables	TOOLSMITH_GIFT	Lnet/minecraft/resources/ResourceLocation;	-	Lnet/minecraft/resources/ResourceKey;	location
+net/minecraft/world/level/storage/loot/BuiltInLootTables	WEAPONSMITH_GIFT	Lnet/minecraft/resources/ResourceLocation;	-	Lnet/minecraft/resources/ResourceKey;	location

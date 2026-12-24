@@ -58,11 +58,26 @@ public final class ClientMisc1192 {
         return info != null ? info : new LanguageInfo("US", code, false);
     }
 
+    /** The codes of languages mods made, by identity: two infos with the same names are equal records. */
+    private static final Map<LanguageInfo, String> CODES = new com.google.common.collect.MapMaker().weakKeys().makeMap();
+
+    /** {@code new LanguageInfo(code, region, name, bidirectional)}: the record lost the code, {@link #getCode} and {@link #setSelected} find it here. */
+    public static LanguageInfo newLanguage(String code, String region, String name, boolean bidirectional) {
+        LanguageInfo info = new LanguageInfo(region, name, bidirectional);
+        if (code != null) CODES.put(info, code);
+        return info;
+    }
+
     /**
-     * {@code LanguageManager.setSelected(LanguageInfo)}: takes the code since 1.19.4, the key the info is listed under. An info that is not listed (null for
-     * an unknown code) leaves the language as it is; 1.19.2 stored it and the next {@code getSelected()} answered it.
+     * {@code LanguageManager.setSelected(LanguageInfo)}: takes the code since 1.19.4, the one a mod made the info with or the key it is listed under. An info
+     * with neither (null for an unknown code) leaves the language as it is; 1.19.2 stored it and the next {@code getSelected()} answered it.
      */
     public static void setSelected(LanguageManager manager, LanguageInfo info) {
+        String own = info == null ? null : CODES.get(info);
+        if (own != null) {
+            manager.setSelected(own);
+            return;
+        }
         for (Map.Entry<String, LanguageInfo> e : manager.getLanguages().entrySet()) {
             if (e.getValue().equals(info)) {
                 manager.setSelected(e.getKey());
@@ -91,8 +106,10 @@ public final class ClientMisc1192 {
         return out;
     }
 
-    /** {@code LanguageInfo.getCode()}: the info no longer carries its code; it is the key it is listed under. */
+    /** {@code LanguageInfo.getCode()}: the info no longer carries its code; it is the key it is listed under, or the one a mod made it with. */
     public static String getCode(LanguageInfo info) {
+        String own = CODES.get(info);
+        if (own != null) return own;
         var mc = net.minecraft.client.Minecraft.getInstance();
         LanguageManager manager = mc == null ? null : mc.getLanguageManager();
         if (manager != null) {

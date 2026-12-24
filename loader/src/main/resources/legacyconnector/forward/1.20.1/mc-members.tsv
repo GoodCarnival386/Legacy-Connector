@@ -167,3 +167,5 @@ net/minecraft/client/Minecraft	chunkPath	:Z	sectionPath
 net/minecraft/client/Minecraft	chunkVisibility	:Z	sectionVisibility
 # the vertical wheel since 1.20.2 added horizontal scrolling
 net/minecraft/client/MouseHandler	accumulatedScroll	:D	accumulatedScrollY
+# horse armour goes in the body slot since 1.20.5
+net/minecraft/world/entity/animal/horse/AbstractHorse	isArmor	(Lnet/minecraft/world/item/ItemStack;)Z	isBodyArmorItem	hand
