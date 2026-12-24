@@ -106,6 +106,11 @@ R	net/minecraft/network/play/server/SPacketSpawnMob	getZ	()I	static	org/kylebeep
 R	net/minecraft/network/play/server/SPacketSpawnPlayer	getX	()I	static	org/kylebeep/legacyconnector/v1_8_9/bridge/Packets189	playerX	(Lnet/minecraft/network/play/server/SPacketSpawnPlayer;)I
 R	net/minecraft/network/play/server/SPacketSpawnPlayer	getY	()I	static	org/kylebeep/legacyconnector/v1_8_9/bridge/Packets189	playerY	(Lnet/minecraft/network/play/server/SPacketSpawnPlayer;)I
 R	net/minecraft/network/play/server/SPacketSpawnPlayer	getZ	()I	static	org/kylebeep/legacyconnector/v1_8_9/bridge/Packets189	playerZ	(Lnet/minecraft/network/play/server/SPacketSpawnPlayer;)I
+R	net/minecraft/network/play/server/SPacketSpawnObject	getX	()I	static	org/kylebeep/legacyconnector/v1_8_9/bridge/Packets189	objectX	(Lnet/minecraft/network/play/server/SPacketSpawnObject;)I
+R	net/minecraft/network/play/server/SPacketSpawnObject	getY	()I	static	org/kylebeep/legacyconnector/v1_8_9/bridge/Packets189	objectY	(Lnet/minecraft/network/play/server/SPacketSpawnObject;)I
+R	net/minecraft/network/play/server/SPacketSpawnObject	getZ	()I	static	org/kylebeep/legacyconnector/v1_8_9/bridge/Packets189	objectZ	(Lnet/minecraft/network/play/server/SPacketSpawnObject;)I
+R	net/minecraft/network/play/server/SPacketEntityEquipment	getEquipmentSlot	()I	static	org/kylebeep/legacyconnector/v1_8_9/bridge/Packets189	equipmentSlot	(Lnet/minecraft/network/play/server/SPacketEntityEquipment;)I
+R	net/minecraft/network/play/client/CPacketUpdateSign	getLines	()[Lnet/minecraft/util/text/ITextComponent;	static	org/kylebeep/legacyconnector/v1_8_9/bridge/Packets189	signLines	(Lnet/minecraft/network/play/client/CPacketUpdateSign;)[Lnet/minecraft/util/text/ITextComponent;
 R	net/minecraft/network/play/server/SPacketKeepAlive	getId	()I	static	org/kylebeep/legacyconnector/v1_8_9/bridge/Packets189	keepAliveId	(Lnet/minecraft/network/play/server/SPacketKeepAlive;)I
 R	net/minecraft/network/play/client/CPacketKeepAlive	getKey	()I	static	org/kylebeep/legacyconnector/v1_8_9/bridge/Packets189	keepAliveKey	(Lnet/minecraft/network/play/client/CPacketKeepAlive;)I
 R	net/minecraft/network/play/server/SPacketSpawnMob	getDataManagerEntries	()Ljava/util/List;	static	org/kylebeep/legacyconnector/v1_8_9/bridge/Packets189	watched	(Lnet/minecraft/network/play/server/SPacketSpawnMob;)Ljava/util/List;

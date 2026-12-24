@@ -42,6 +42,11 @@ class CommonMembers189RowsTest {
         String teleport = "network/play/server/SPacketEntityTeleport";
         assertEquals("184 " + BRIDGE + "Packets189.teleportX(L" + NM + teleport + ";)I", after(call(teleport, "getX", "()I")));
         assertEquals("182 " + NM + teleport + ".getX()D", after(call(teleport, "getX", "()D")));
+        String object = "network/play/server/SPacketSpawnObject", worn = "network/play/server/SPacketEntityEquipment", sign = "network/play/client/CPacketUpdateSign";
+        assertEquals("184 " + BRIDGE + "Packets189.objectX(L" + NM + object + ";)I", after(call(object, "getX", "()I")));
+        assertEquals("184 " + BRIDGE + "Packets189.equipmentSlot(L" + NM + worn + ";)I", after(call(worn, "getEquipmentSlot", "()I")));
+        String lines = "[L" + NM + "util/text/ITextComponent;";
+        assertEquals("184 " + BRIDGE + "Packets189.signLines(L" + NM + sign + ";)" + lines, after(call(sign, "getLines", "()" + lines)));
         assertEquals("184 " + BRIDGE + "Packets189.keepAliveKey(L" + NM + "network/play/client/CPacketKeepAlive;)I",
                 after(call("network/play/client/CPacketKeepAlive", "getKey", "()I")));
     }

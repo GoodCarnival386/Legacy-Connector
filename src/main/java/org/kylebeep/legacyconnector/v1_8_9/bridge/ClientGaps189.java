@@ -29,7 +29,11 @@ public final class ClientGaps189 {
         return manager.mcc$emitters();
     }
 
-    /** 1.8's flag takes the value; 1.12.2 has {@code clearNeedsUpdate} for no, and its parameter says whether the update is urgent. */
+    /**
+     * 1.8's flag takes the value; 1.12.2 has {@code clearNeedsUpdate} for no, and its parameter says whether the update is urgent. Not covered: a mod's
+     * RenderChunk with a {@code setNeedsUpdate} of its own is given 1.12.2's meaning, and its {@code super.setNeedsUpdate(false)} marks the chunk (no known
+     * mod does either).
+     */
     public static void setNeedsUpdate(RenderChunk chunk, boolean value) {
         if (value) chunk.setNeedsUpdate(false);
         else chunk.clearNeedsUpdate();

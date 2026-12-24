@@ -102,10 +102,19 @@ class CommonMembers189Test {
         List<ItemStack> stacks = new ArrayList<>();
         stacks.add(new ItemStack(Items.APPLE));
         stacks.add(null);
-        ItemStack[] back = Packets189.itemStacks(new SPacketWindowItems(1, stacks));
+        var window = new SPacketWindowItems(1, stacks);
+        ItemStack[] back = Packets189.itemStacks(window);
         assertEquals(2, back.length);
         assertSame(Items.APPLE, back[0].getItem());
         assertNull(back[1]);
+        back[1] = new ItemStack(Items.BREAD);
+        back[0] = null;
+        assertSame(back, Packets189.itemStacks(window), "the packet's own array");
+        assertTrue(window.getItemStacks().get(0).isEmpty());
+        assertSame(Items.BREAD, window.getItemStacks().get(1).getItem());
+        var worn = new legacyconnector.v1_12_2.net.minecraft.network.play.server.SPacketEntityEquipment(7,
+                legacyconnector.v1_12_2.net.minecraft.inventory.EntityEquipmentSlot.HEAD, new ItemStack(Items.APPLE));
+        assertEquals(4, Packets189.equipmentSlot(worn));
     }
 
     @Test
