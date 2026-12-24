@@ -22,12 +22,16 @@ import org.kylebeep.legacyconnector.loader.mapping.SrgMojangTable;
  * first, and many jars declare nothing usable ({@code loaderVersion="[20,)"}, no {@code minecraft} dependency) or a left-over of another version; the
  * inspector asks this class last, and it changes their answer only when
  * <ul>
- *   <li>the chosen version's table lacks two ids or more that the jar uses (one alone may be a name in a string, see {@link Mc1192Jars}) and another
- *       version's table has them all, or</li>
- *   <li>the tables of both have them all, the metadata allows both, and the folder ({@code mods/1.17.1/}) or else the file name names the other one.</li>
+ *   <li>the chosen version's table lacks ids the jar uses and another version's table has them all: two ids, or one of at least
+ *       {@link Mc1182Jars#SOLE_ID_CONTEXT} (one alone may be a name in a string), or</li>
+ *   <li>the tables of both have them all, the metadata and the classes allow both, and the file name or else the folder ({@code mods/1.17.1/}) names the
+ *       other one, or</li>
+ *   <li>no table has them all (code for several versions) and no range is declared: the file name, or else the folder, names a version that has nine
+ *       tenths of them.</li>
  * </ul>
- * Several versions that fit equally well: the folder, then the file name, then the newest. A jar whose ids fit no single version (a jar with code for many
- * versions, or one of a version between these) keeps the detectors' answer.
+ * Several versions that have all ids: the ones the declared range allows, then the ones the classes allow (what a version added or removed, the markers of
+ * the detectors), then the file name, the folder, the data pack format, a release without patch number in the file name, the newest. The file name goes
+ * before the folder because {@code legacy.autoSortMods} moved the jar there by an earlier guess of this layer.
  */
 final class SrgIdVersion {
     private SrgIdVersion() {}
@@ -73,26 +77,98 @@ final class SrgIdVersion {
         if (chosen != LegacyVersion.V1_16_5 && !VERSIONS.contains(chosen)) return null;   // 1.15.2 and older jars: func_ ids, their own detectors
         boolean wide = mc == null || mc.isBlank() || mc.strip().equals("*") || mc.contains("${");
         if (!wide && chosen != LegacyVersion.V1_16_5 && namesOnly(mc, chosen)) return null;
-        Set<String> ids = ids(zip);
-        if (ids == null || ids.isEmpty()) return null;
+        Set<String> ids = new TreeSet<>();
+        boolean older = ids(zip, ids);
+        if (ids.isEmpty()) return null;
         List<LegacyVersion> fit = new ArrayList<>();
-        for (LegacyVersion v : VERSIONS) if (enabled(v) && missing(v, ids).isEmpty()) fit.add(v);
-        if (fit.isEmpty()) return null;
-        LegacyVersion folder = folder(path), name = name(path);
-        if (!fit.contains(chosen)) {
-            LegacyVersion v = fit.contains(folder) ? folder : fit.contains(name) ? name : fit.get(0);
-            List<String> without = chosen == LegacyVersion.V1_16_5 ? List.copyOf(ids) : missing(chosen, ids);
-            if (without.size() < 2) return null;   // none: the chosen version is switched off here but fits
-            String lacks = chosen == LegacyVersion.V1_16_5 ? "names of the form " + without.get(0) : without.get(0) + ", " + without.get(1);
-            return new Found(v, "classes use only SRG ids " + v.id() + " has (" + ids.size() + ") and " + chosen.id() + " lacks " + lacks);
+        if (!older) for (LegacyVersion v : VERSIONS) if (missing(v, ids, 1).isEmpty()) fit.add(v);
+        LegacyVersion name = name(path, false), folder = folder(path);
+        if (fit.isEmpty()) {
+            if (!wide) return null;
+            LegacyVersion v = name != null ? name : folder;
+            if (v == null || v == chosen || !enabled(v) || forgeMajor > newestForge(v)) return null;
+            int few = ids.size() / 10;
+            if (missing(v, ids, few + 1).size() > few) return null;
+            return new Found(v, (v == name ? "the file name names it" : "the file is in mods/" + v.id() + "/") + " and it has most of the " + ids.size() + " SRG ids, code for several versions");
         }
-        for (LegacyVersion v : new LegacyVersion[] {folder, name}) {
+        if (!fit.contains(chosen)) {
+            List<String> without = chosen == LegacyVersion.V1_16_5 ? List.copyOf(ids) : missing(chosen, ids, 2);
+            if (chosen != LegacyVersion.V1_16_5 && without.size() < 2 && ids.size() < Mc1182Jars.SOLE_ID_CONTEXT) return null;
+            // a range or a Forge bound for later versions than these (1.19.3, 1.19.4): not one the layer takes, and no older one either
+            if (!wide && VERSIONS.stream().noneMatch(v -> allows(mc, v))) fit.removeIf(v -> forgeMajor > newestForge(v) || startsAfter(mc, v));
+            else if (!wide && fit.stream().anyMatch(v -> allows(mc, v))) fit.removeIf(v -> !allows(mc, v));
+            if (fit.isEmpty()) return null;
+            String more = "";
+            LegacyVersion v = fit.get(0);
+            if (fit.size() > 1) {
+                List<LegacyVersion> code = byClasses(zip, fit);
+                int pack = packFormat(zip);
+                LegacyVersion packed = code.stream().filter(o -> packFormats(o).contains(pack)).findFirst().orElse(null), bare = name(path, true);
+                if (code.size() == 1) more = ", its other classes are that version's too";
+                else if (code.contains(name)) more = ", the file name names it";
+                else if (code.contains(folder)) more = ", the file is in its folder";
+                else if (packed != null) more = ", pack.mcmeta pack_format " + pack;
+                else if (code.contains(bare)) more = ", the file name names it";
+                else more = ", the newest that does";
+                v = code.size() == 1 ? code.get(0) : code.contains(name) ? name : code.contains(folder) ? folder : packed != null ? packed : code.contains(bare) ? bare : code.get(0);
+            }
+            if (!enabled(v)) return null;   // that version is switched off: not hosted as another one
+            String lacks = chosen == LegacyVersion.V1_16_5 ? "names of the form " + without.get(0) : String.join(", ", without);
+            return new Found(v, v.id() + " has all SRG ids of its classes (" + ids.size() + ") and " + chosen.id() + " lacks " + lacks + more);
+        }
+        for (LegacyVersion v : new LegacyVersion[] {name, folder}) {
             if (v == null) continue;
             if (v == chosen) return null;
-            if (!fit.contains(v) || forgeMajor > newestForge(v) || !wide && !allows(mc, v)) continue;
-            return new Found(v, (v == folder ? "the file is in mods/" + v.id() + "/" : "the file name names it") + " and its " + ids.size() + " SRG ids fit");
+            if (!fit.contains(v) || !enabled(v) || forgeMajor > newestForge(v) || !wide && !allows(mc, v) || !byClasses(zip, List.of(chosen, v)).contains(v)) continue;
+            return new Found(v, (v == name ? "the file name names it" : "the file is in mods/" + v.id() + "/") + " and its " + ids.size() + " SRG ids fit");
         }
         return null;
+    }
+
+    /** Those of {@code fit} the classes allow by the detectors' markers: API a version removed or added. All of them when the markers contradict each other. */
+    private static List<LegacyVersion> byClasses(ZipFile zip, List<LegacyVersion> fit) throws IOException {
+        int oldest = 0, newest = 4;   // 0: 1.17.1, 1: 1.18.2, 2: 1.19.2, 3: 1.20.1
+        if (Mc1171Jars.newerApi(zip) != null) oldest = 1;
+        if (Mc1182Jars.newerApi(zip) != null) oldest = 2;
+        if (Mc1192Jars.usesLaterApi(zip)) oldest = 3;
+        if (Mc1171Jars.classEvidence(zip) != null) newest = 0;
+        else if (Mc1182Jars.classEvidence(zip) != null) newest = 1;
+        else if (Mc1192Jars.classEvidence(zip) != null) newest = 2;
+        List<LegacyVersion> out = new ArrayList<>();
+        for (LegacyVersion v : fit) {
+            int at = VERSIONS.size() - 1 - VERSIONS.indexOf(v);
+            if (at >= oldest && at <= newest) out.add(v);
+        }
+        return out.isEmpty() ? fit : out;
+    }
+
+    /** {@code pack_format} of the jar's {@code pack.mcmeta}, or -1. */
+    private static int packFormat(ZipFile zip) throws IOException {
+        ZipEntry pack = zip.getEntry("pack.mcmeta");
+        if (pack == null) return -1;
+        try (InputStream in = zip.getInputStream(pack)) {
+            Matcher m = Pattern.compile("\"pack_format\"\\s*:\\s*(\\d{1,4})").matcher(new String(in.readAllBytes(), StandardCharsets.UTF_8));
+            return m.find() ? Integer.parseInt(m.group(1)) : -1;
+        }
+    }
+
+    /** The resource and data pack formats of a version. */
+    private static Set<Integer> packFormats(LegacyVersion v) {
+        return switch (v) {
+            case V1_17_1 -> Set.of(7);
+            case V1_18_2 -> Set.of(8, 9);
+            case V1_19_2 -> Set.of(9, 10);
+            default -> Set.of(15);
+        };
+    }
+
+    /** The first version the range names is a later one than every release of {@code v}. */
+    private static boolean startsAfter(String mc, LegacyVersion v) {
+        Matcher m = Pattern.compile("1\\.(\\d{1,3})(?:\\.(\\d{1,3}))?").matcher(mc);
+        if (!m.find()) return false;
+        int minor = Integer.parseInt(m.group(1)), patch = m.group(2) == null ? 0 : Integer.parseInt(m.group(2));
+        int[] last = releases(v)[0];
+        return minor > last[1] || minor == last[1] && patch > last[2];
     }
 
     private static boolean allows(String mc, LegacyVersion v) {
@@ -106,13 +182,14 @@ final class SrgIdVersion {
         return true;
     }
 
-    /** Up to two ids of the jar the version's table lacks. A build without that table lacks all of them: it cannot be chosen. */
-    private static List<String> missing(LegacyVersion v, Set<String> ids) {
+    /** Up to {@code max} ids of the jar the version's table lacks. A build without that table lacks all of them: it cannot be chosen. */
+    private static List<String> missing(LegacyVersion v, Set<String> ids, int max) {
+        Set<String> table = SrgMojangTable.ids(v.id());
         List<String> out = new ArrayList<>();
         for (String id : ids) {
-            if (v == LegacyVersion.V1_20_1 ? SrgMojangTable.load().containsKey(id) : SrgMojangTable.has(v.id(), id)) continue;
+            if (table.contains(id)) continue;
             out.add(id);
-            if (out.size() == 2) break;
+            if (out.size() == max) break;
         }
         return out;
     }
@@ -127,14 +204,14 @@ final class SrgIdVersion {
     /** A full release number ({@code 1.17.1}, {@code 1.19.2}) or one marked as Minecraft's ({@code mc1.17}, {@code 1.17.x}); "1.18" alone may be the mod's own version. */
     private static final Pattern NAMED = Pattern.compile("(?i)(?:(?<=mc)|(?<![0-9.a-z]))1\\.(1[6-9]|2[0-9])(?:\\.([0-9]+|x))?(?![0-9])");
 
-    /** The version of the list the file name names; null when it names none, or several, or another one. */
-    static LegacyVersion name(Path path) {
+    /** The version of the list the file name names; null when it names none, or several, or another one. {@code bare}: "1.18" alone counts too. */
+    static LegacyVersion name(Path path, boolean bare) {
         if (path == null || path.getFileName() == null) return null;
         String file = path.getFileName().toString();
         Set<LegacyVersion> named = new LinkedHashSet<>();
         for (Matcher m = NAMED.matcher(file); m.find(); ) {
             boolean marked = m.start() >= 2 && file.substring(m.start() - 2, m.start()).equalsIgnoreCase("mc");
-            if (m.group(2) == null && !marked) continue;
+            if (m.group(2) == null && !marked && !bare) continue;
             int patch = m.group(2) == null || m.group(2).equalsIgnoreCase("x") ? 0 : m.group(2).length() > 3 ? 999 : Integer.parseInt(m.group(2));
             LegacyVersion hit = null;
             for (LegacyVersion v : VERSIONS) for (int[] r : releases(v)) if (r[1] == Integer.parseInt(m.group(1)) && r[2] == patch) hit = v;
@@ -145,9 +222,9 @@ final class SrgIdVersion {
 
     private static final Pattern ID = Pattern.compile("(?<![A-Za-z0-9_$])(?:[mf]_\\d+_|func_\\d+_[A-Za-z]+_?|field_\\d+_[A-Za-z]+_?)(?![A-Za-z0-9_$])");
 
-    /** The distinct {@code m_}/{@code f_} ids in the jar's classes; null when it also carries {@code func_}/{@code field_} ids (code for 1.16.5 and older). */
-    private static Set<String> ids(ZipFile zip) throws IOException {
-        Set<String> out = new TreeSet<>();
+    /** Adds the distinct {@code m_}/{@code f_} ids in the jar's classes; true when it also carries {@code func_}/{@code field_} ids (code for 1.16.5 and older). */
+    private static boolean ids(ZipFile zip, Set<String> out) throws IOException {
+        boolean older = false;
         for (Enumeration<? extends ZipEntry> en = zip.entries(); en.hasMoreElements(); ) {
             ZipEntry e = en.nextElement();
             if (e.isDirectory() || !e.getName().endsWith(".class") || e.getName().startsWith("META-INF/")) continue;
@@ -156,10 +233,10 @@ final class SrgIdVersion {
                 bytes = new String(in.readAllBytes(), StandardCharsets.ISO_8859_1);
             }
             for (Matcher m = ID.matcher(bytes); m.find(); ) {
-                if (m.group().startsWith("fu") || m.group().startsWith("fi")) return null;
-                out.add(m.group());
+                if (m.group().startsWith("fu") || m.group().startsWith("fi")) older = true;
+                else out.add(m.group());
             }
         }
-        return out;
+        return older;
     }
 }
