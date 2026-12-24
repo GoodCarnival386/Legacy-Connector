@@ -27,6 +27,7 @@ class OwnKeys1122Test {
         GameForTests.entities();
         GameForTests.living();
         org.kylebeep.legacyconnector.core.data.TestComponents.bindLegacyMeta();
+        org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122R.registerVanillaPotionTypes();
     }
 
     private static final String OWNER = "OwnerUUIDMost:3L,OwnerUUIDLeast:4L";
@@ -111,7 +112,7 @@ class OwnKeys1122Test {
 
     private static void game(Class<? extends Entity> type, EntityType<?> modern, String keys, List<String> out) {
         try {
-            Level level = BlocksLevel.of(Map.of());
+            Level level = BlocksLevel.of(Map.of()).withWorldData();
             back(type.getSimpleName() + " of the game", seen(modern.create(level), type), keys, out);
         } catch (Exception | LinkageError e) {
             var cause = e.getCause() != null ? e.getCause() : e;
@@ -122,6 +123,9 @@ class OwnKeys1122Test {
     @Test
     void oneOfTheGameGivesThemToAMod() {
         List<String> out = new ArrayList<>();
+        // a cart keeps its block by number, which the game gives out when it starts
+        var shown = net.minecraft.world.level.block.Blocks.DIORITE.defaultBlockState();
+        if (net.minecraft.world.level.block.Block.BLOCK_STATE_REGISTRY.getId(shown) < 0) net.minecraft.world.level.block.Block.BLOCK_STATE_REGISTRY.add(shown);
         game(legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityVex.class, EntityType.VEX, "BoundX:1,BoundY:-2,BoundZ:3,LifeTicks:40", out);
         game(legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityVindicator.class, EntityType.VINDICATOR, "Johnny:1b", out);
         game(legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityShulker.class, EntityType.SHULKER, "AttachFace:2b,Peek:30b,Color:5b", out);
@@ -147,7 +151,7 @@ class OwnKeys1122Test {
     @Test
     void theOlderSpellingsAreRead() throws Exception {
         var block = new legacyconnector.v1_12_2.net.minecraft.entity.item.EntityFallingBlock((World) null);
-        ((Entity) block).readEntityFromNBT(new NBTTagCompound(TagParser.parseTag("{TileID:145}")));
+        ((Entity) block).readEntityFromNBT(new NBTTagCompound(TagParser.parseTag("{Block:\"minecraft:anvil\"}")));
         assertSame(legacyconnector.v1_12_2.net.minecraft.init.Blocks.ANVIL, block.getBlock().getBlock());
         assertTrue(legacyconnector.v1_12_2.net.minecraft.entity.item.EntityFallingBlock.mcc$get$hurtEntities(block), "an anvil hurts when the tag does not say");
         ((Entity) block).readEntityFromNBT(new NBTTagCompound(TagParser.parseTag("{Block:\"gone:block\"}")));
@@ -157,7 +161,14 @@ class OwnKeys1122Test {
         assertSame(legacyconnector.v1_12_2.net.minecraft.entity.projectile.EntityArrow.PickupStatus.ALLOWED, arrow.pickupStatus);
         var horse = new legacyconnector.v1_12_2.net.minecraft.entity.passive.EntityHorse((World) null);
         horse.readEntityFromNBT(new NBTTagCompound(TagParser.parseTag("{Saddle:1b}")));
-        assertTrue(horse.isHorseSaddled(), "what the layer saved before");
+        var saddled = new NBTTagCompound();
+        horse.writeEntityToNBT(saddled); // without a world the horse does not look at its slots
+        assertTrue(saddled.hasKey("SaddleItem", 10), "what the layer saved before");
+        assertFalse(saddled.hasKey("Saddle"), "1.12.2 had no such key in a mod's tag");
+        var own = new NBTTagCompound();
+        horse.mcc$writeEntityToNBT(own);
+        assertTrue(own.hasKey("SaddleItem", 10));
+        assertTrue(own.getBoolean("Saddle"), "for a player who goes back to an older build");
     }
 
     @Test

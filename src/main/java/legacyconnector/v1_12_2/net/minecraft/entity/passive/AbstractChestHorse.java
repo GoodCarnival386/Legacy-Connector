@@ -52,7 +52,9 @@ public abstract class AbstractChestHorse extends AbstractHorse {
 
     public void setChested(boolean chested) {
         var h = mcc$chested();
-        if (h != null) h.setChest(chested);
+        // the game makes room for the chest's items when the chest is put on, not when they are: without it a mod's items for the horse were dropped
+        if (h != null && chested) h.getSlot(499).set(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.CHEST));
+        else if (h != null) h.setChest(false);
         else dataManager.set(DATA_ID_CHEST, chested);
     }
 
