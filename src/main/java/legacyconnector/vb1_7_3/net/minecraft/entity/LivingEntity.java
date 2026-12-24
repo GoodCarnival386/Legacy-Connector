@@ -79,7 +79,8 @@ public abstract class LivingEntity extends Entity {
         return other!=null && other.mcc$modern!=null && mcc$modern instanceof net.minecraft.world.entity.LivingEntity nativeLiving && nativeLiving.hasLineOfSight(other.mcc$modern);
     }
     public boolean canSpawn(){return mcc$modern instanceof org.kylebeep.legacyconnector.vb1_7_3.B173LivingHost host?host.baseCanSpawn():mcc$modern instanceof org.kylebeep.legacyconnector.vb1_7_3.LegacyB173Cow cow&&cow.baseCanSpawn();}
-    protected boolean canDespawn(){return !isPersistent;}
+    /** Always, as in Beta: {@link #isPersistent} there only says that the entity is in a chunk. */
+    protected boolean canDespawn(){return true;}
     public final boolean mcc$canDespawn(){return canDespawn();}
     protected void tryDespawn(){
         if(world==null)return;

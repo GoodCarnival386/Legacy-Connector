@@ -427,7 +427,7 @@ public abstract class Entity {
      * Beta's flag byte (data slot 0): 0 burning, 1 sneaking, 2 riding. Beta's server wrote bits 0 and 2 anew every tick from
      * {@code fireTicks} and {@code vehicle} and sent them to the clients. Here the native entity carries both to the client, so these two are
      * answered from the entity itself instead of from a data slot that would be sent a second time; the other bits are what
-     * {@link #setFlag} stored.
+     * {@link #setFlag} stored, which {@code AnimalRenderStateB173} sends to the clients.
      */
     protected boolean getFlag(int flag) {
         boolean stored = (mcc$flags & 1 << flag) != 0;
@@ -437,6 +437,12 @@ public abstract class Entity {
             case 2 -> vehicle != null || mcc$modern != null && mcc$modern.isPassenger();
             default -> stored;
         };
+    }
+    public final byte mcc$flags() {
+        return mcc$flags;
+    }
+    public final void mcc$flags(byte flags) {
+        mcc$flags = flags;
     }
     protected void setFlag(int flag, boolean on) {
         mcc$flags = (byte) (on ? mcc$flags | 1 << flag : mcc$flags & ~(1 << flag));

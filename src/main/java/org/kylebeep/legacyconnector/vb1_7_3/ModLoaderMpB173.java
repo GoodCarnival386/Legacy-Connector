@@ -45,7 +45,7 @@ public final class ModLoaderMpB173 {
         var bus = net.neoforged.neoforge.common.NeoForge.EVENT_BUS;
         bus.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent event) -> {
             if (event.getEntity() instanceof ServerPlayer player && remote(player))
-                run("a player joining", player, () -> ModLoaderMp.HandleAllLogins((ServerPlayerEntity) EntityViewsB173.wrap(player)));
+                run("a player joining", "a player joining", player, () -> ModLoaderMp.HandleAllLogins((ServerPlayerEntity) EntityViewsB173.wrap(player)));
         });
         bus.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Post event) -> {
             // the hook of a mod's server build, which the layer loads on a dedicated server only
@@ -141,25 +141,30 @@ public final class ModLoaderMpB173 {
                 return;
             }
             var player = context.player();
-            run("packet type " + packet.packetType + " of mod id " + packet.modId, player, () -> {
+            run("packet of mod id " + packet.modId, "packet type " + packet.packetType + " of mod id " + packet.modId, player, () -> {
                 if (player instanceof ServerPlayer) ModLoaderMp.HandleAllPackets(packet, (ServerPlayerEntity) EntityViewsB173.wrap(player));
                 else ModLoaderMp.HandleAllPackets(packet);
             });
         });
     }
 
-    private static void run(String what, Player player, Runnable action) {
-        scoped(what, World.mcc$wrap(player.level()), player, action);
+    private static void run(String key, String what, Player player, Runnable action) {
+        scoped(key, what, World.mcc$wrap(player.level()), player, action);
     }
 
     private static void scoped(String what, World world, Player player, Runnable action) {
+        scoped(what, what, world, player, action);
+    }
+
+    /** {@code key}: what a failure is reported once for. Nothing a client chooses freely goes into it, or it could fill the log and the set. */
+    private static void scoped(String key, String what, World world, Player player, Runnable action) {
         try (var views = EntityViewsB173.callbackScope()) {
             var view = player == null ? null : (PlayerViewB173) EntityViewsB173.wrap(player);
             try (var minecraft = Minecraft.mcc$context(world, view)) {
                 action.run();
                 if (view != null) view.writeBack();
             } catch (RuntimeException | LinkageError error) {
-                if (REPORTED.add(what)) LOG.warn("A ModLoaderMP hook failed on {} (logged once)", what, error);
+                if (REPORTED.add(key)) LOG.warn("A ModLoaderMP hook failed on {} (logged once)", what, error);
             }
         } finally {
             EntityViewsB173.flush();
@@ -183,7 +188,7 @@ public final class ModLoaderMpB173 {
             @Override public String getName() { return name; }
         };
         String typed = command;
-        scoped("command " + typed.split(" ")[0], World.mcc$wrap(source.getLevel()), player, () -> {
+        scoped("command", "command " + typed.split(" ")[0], World.mcc$wrap(source.getLevel()), player, () -> {
             if (help) ModLoaderMp.getCommandInfo(output);
             else if (ModLoaderMp.handleCommand(typed, name, output, ServerCommandHandler.mcc$instance())) event.setCanceled(true);
         });
