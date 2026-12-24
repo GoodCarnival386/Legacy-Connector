@@ -62,6 +62,7 @@ public abstract class EntityAnimal extends EntityAgeable implements IAnimals {
             return;
         }
         inLove = 600;
+        entityToAttack = null;
         if (mcc$world() != null) mcc$world().setEntityState(this, (byte) 18);
     }
 
@@ -91,30 +92,31 @@ public abstract class EntityAnimal extends EntityAgeable implements IAnimals {
         }
     }
 
-    /** 1.7.10 EntityAnimal.interact: feeding the breeding item puts an adult in love and speeds up a baby. */
+    /** Feeding the breeding item puts an adult in love; a young one takes none (that came with 1.8). */
     @Override
     protected boolean interact(EntityPlayer player) {
         var held = player == null ? null : player.inventory.getCurrentItem();
-        if (mcc$hosted() && held != null && isBreedingItem(held)) {
-            if (getGrowingAge() == 0 && inLove <= 0) {
-                consumeBreedingItem(player, held);
-                func_146082_f(player);
-                return true;
-            }
-            if (isChild()) {
-                consumeBreedingItem(player, held);
-                addGrowth((int) (-(getGrowingAge() / 20) * 0.1F));
-                return true;
-            }
+        if (mcc$hosted() && held != null && isBreedingItem(held) && getGrowingAge() == 0 && inLove <= 0) {
+            mcc$useOne(player, held);
+            func_146082_f(player);
+            return true;
         }
         return super.interact(player);
     }
 
-    private static void consumeBreedingItem(EntityPlayer player, ItemStack held) {
-        if (legacyconnector.v1_7_10.net.minecraft.entity.player.PlayerCapabilities.mcc$get$isCreativeMode(player.capabilities)) return;
-        int left = legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$get$stackSize(held) - 1;
-        legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$set$stackSize(held, left);
-        if (left <= 0) player.inventory.setInventorySlotContents(legacyconnector.v1_7_10.net.minecraft.entity.player.InventoryPlayer.mcc$get$currentItem(player.inventory), null);
+    /** Hurt, it runs (with the old AI for three seconds, three times as fast) and forgets its target and its love. */
+    @Override
+    public boolean attackEntityFrom(legacyconnector.v1_7_10.net.minecraft.util.DamageSource source, float amount) {
+        if (!mcc$hosted()) return super.attackEntityFrom(source, amount);
+        if (isEntityInvulnerable()) return false;
+        fleeingTick = 60;
+        if (!isAIEnabled() && !legacyconnector.v1_6_4.net.minecraft.util.Ids.before16(getClass())) {
+            var speed = getEntityAttribute(legacyconnector.v1_7_10.net.minecraft.entity.SharedMonsterAttributes.movementSpeed);
+            if (speed.getModifier(field_110179_h) == null) speed.applyModifier(field_110181_i);
+        }
+        entityToAttack = null;
+        inLove = 0;
+        return super.attackEntityFrom(source, amount);
     }
 
     @Override
@@ -161,9 +163,7 @@ public abstract class EntityAnimal extends EntityAgeable implements IAnimals {
     }
 
     public void setInLove(legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer player) {
-        if (mcc$entity instanceof net.minecraft.world.entity.animal.Animal animal) {
-            animal.setInLove(player == null ? null : (net.minecraft.world.entity.player.Player) player.mcc$entity);
-        }
+        func_146082_f(player);
     }
 
     /** 1.0 and 1.1 {@code getDelay} of an animal: below zero a baby, above zero the wait until it breeds again (1.2: {@code getGrowingAge}). */

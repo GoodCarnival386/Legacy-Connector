@@ -694,7 +694,7 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
     @Override
     protected void doPush(net.minecraft.world.entity.Entity other) {
         EntityLivingBase l = living();
-        if (l != null && LegacyHosts.overrides(legacy.getClass(), "collideWithEntity", COLLIDE_PARAMS)) l.mcc$collideWithEntity(EntityBridge.wrap(other));
+        if (l != null && (LegacyHosts.overrides(legacy.getClass(), "collideWithEntity", COLLIDE_PARAMS) || legacy.mcc$answers("collideWithEntity"))) l.mcc$collideWithEntity(EntityBridge.wrap(other));
         else super.doPush(other);
     }
 
@@ -736,7 +736,7 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
     @Override
     protected int decreaseAirSupply(int air) {
         EntityLivingBase l = living();
-        if (l != null && LegacyHosts.overrides(legacy.getClass(), "decreaseAirSupply", INT_PARAM)) return l.mcc$decreaseAirSupply(air);
+        if (l != null && (LegacyHosts.overrides(legacy.getClass(), "decreaseAirSupply", INT_PARAM) || legacy.mcc$answers("decreaseAirSupply"))) return l.mcc$decreaseAirSupply(air);
         return super.decreaseAirSupply(air);
     }
 

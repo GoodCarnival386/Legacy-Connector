@@ -107,7 +107,7 @@ public final class HostForwards1710 {
 
     /** {@code allowLeashing}: whether a lead can be put on the mob. */
     public static Boolean leashable(Entity legacy) {
-        return legacy instanceof EntityLiving living && declares(legacy, "allowLeashing") ? guarded(legacy, "allowLeashing", living::allowLeashing) : null;
+        return legacy instanceof EntityLiving living ? guarded(legacy, "allowLeashing", living::allowLeashing) : null;
     }
 
     /** Whether the mod's class has a {@code collideWithNearbyEntities} of its own. */
@@ -126,7 +126,7 @@ public final class HostForwards1710 {
 
     /** {@code setRevengeTarget}: true when the mod's method took the attacker (null: forgotten). */
     public static boolean revenge(Entity legacy, net.minecraft.world.entity.LivingEntity attacker) {
-        if (!(legacy instanceof EntityLivingBase living) || !declares(legacy, "setRevengeTarget", LIVING)) return false;
+        if (!(legacy instanceof EntityLivingBase living) || !declares(legacy, "setRevengeTarget", LIVING) && !legacy.mcc$answers("setRevengeTarget")) return false;
         var view = attacker == null ? null : EntityBridge.wrap(attacker) instanceof EntityLivingBase l ? l : null;
         if (attacker != null && view == null) return false;
         return guarded(legacy, "setRevengeTarget", () -> {

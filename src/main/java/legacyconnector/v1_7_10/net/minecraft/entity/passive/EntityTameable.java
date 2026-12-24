@@ -158,6 +158,7 @@ public abstract class EntityTameable extends EntityAnimal implements IEntityOwna
             func_152115_b(owner);
             setTamed(true);
         }
+        if (aiSit != null) aiSit.setSitting(tag.getBoolean("Sitting"));
         setSitting(tag.getBoolean("Sitting"));
     }
 

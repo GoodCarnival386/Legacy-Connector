@@ -1,6 +1,11 @@
 package legacyconnector.v1_7_10.net.minecraft.entity.passive;
 
 import legacyconnector.v1_7_10.net.minecraft.entity.EntityAgeable;
+import legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer;
+import legacyconnector.v1_7_10.net.minecraft.entity.player.InventoryPlayer;
+import legacyconnector.v1_7_10.net.minecraft.entity.player.PlayerCapabilities;
+import legacyconnector.v1_7_10.net.minecraft.init.Items;
+import legacyconnector.v1_7_10.net.minecraft.item.ItemStack;
 import legacyconnector.v1_7_10.net.minecraft.world.World;
 
 /** 1.7.10 mooshroom: a cow that can be sheared and milked for soup. */
@@ -47,5 +52,22 @@ public class EntityMooshroom extends EntityCow implements legacyconnector.v1_7_1
             drops.add(new legacyconnector.v1_7_10.net.minecraft.item.ItemStack(legacyconnector.v1_7_10.net.minecraft.init.Blocks.red_mushroom));
         }
         return drops;
+    }
+
+    /** A bowl is filled with mushroom stew; a grown one or one that bred. */
+    @Override
+    protected boolean interact(EntityPlayer player) {
+        ItemStack held = mcc$hosted() ? player.inventory.getCurrentItem() : null;
+        if (held != null && held.getItem() == Items.bowl && getGrowingAge() >= 0) {
+            if (ItemStack.mcc$get$stackSize(held) == 1) {
+                mcc$setHeld(player, new ItemStack(Items.mushroom_stew));
+                return true;
+            }
+            if (player.inventory.addItemStackToInventory(new ItemStack(Items.mushroom_stew)) && !PlayerCapabilities.mcc$get$isCreativeMode(player.capabilities)) {
+                player.inventory.decrStackSize(InventoryPlayer.mcc$get$currentItem(player.inventory), 1);
+                return true;
+            }
+        }
+        return super.interact(player);
     }
 }

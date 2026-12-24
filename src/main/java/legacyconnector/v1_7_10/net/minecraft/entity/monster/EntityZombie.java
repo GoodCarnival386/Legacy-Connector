@@ -36,7 +36,7 @@ public class EntityZombie extends EntityMob {
     public EntityZombie(World world) {
         super(world);
         // 1.7.10's constructor: a mod's zombie (Thaumcraft's brainy zombies) adds to this task list instead of building it
-        getNavigator().setBreakDoors(true);
+        mcc$breakDoors();
         // 1.6.4 and older: every zombie breaks doors, and the tasks behind that stand one place further up
         boolean older = Ids.idEraClass(getClass());
         int shift = older ? 1 : 0;

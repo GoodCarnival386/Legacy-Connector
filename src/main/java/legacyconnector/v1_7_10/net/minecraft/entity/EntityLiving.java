@@ -188,11 +188,8 @@ public abstract class EntityLiving extends EntityLivingBase {
             java.util.Map.entry("EntityGiantZombie", "giant"),
             java.util.Map.entry("EntityGhast", "ghast"), java.util.Map.entry("EntitySlime", "slime"),
             java.util.Map.entry("EntityMagmaCube", "magma_cube"), java.util.Map.entry("EntityWitch", "witch"),
-            java.util.Map.entry("EntitySilverfish", "silverfish"), java.util.Map.entry("EntitySnowman", "snow_golem"),
-            java.util.Map.entry("EntityIronGolem", "iron_golem"), java.util.Map.entry("EntityCow", "cow"),
-            java.util.Map.entry("EntityMooshroom", "mooshroom"), java.util.Map.entry("EntityPig", "pig"), java.util.Map.entry("EntitySheep", "sheep"),
-            java.util.Map.entry("EntityChicken", "chicken"), java.util.Map.entry("EntitySquid", "squid"), java.util.Map.entry("EntityHorse", "horse"),
-            java.util.Map.entry("EntityOcelot", "ocelot"), java.util.Map.entry("EntityBat", "bat"), java.util.Map.entry("EntityVillager", "villager"));
+            java.util.Map.entry("EntitySilverfish", "silverfish"),
+            java.util.Map.entry("EntityHorse", "horse"), java.util.Map.entry("EntityBat", "bat"));
 
     /**
      * A mod's mob that extends a vanilla mob and keeps its drops (no getDropItem or dropFewItems of its own): 1.7.10 dropped what the
@@ -392,6 +389,16 @@ public abstract class EntityLiving extends EntityLivingBase {
             legacyconnector.v1_7_10.net.minecraft.enchantment.EnchantmentHelper.addRandomEnchantment(rand, stack, (int) (5.0F + difficulty * rand.nextInt(18)));
             setCurrentItemOrArmor(slot, stack);
         }
+    }
+
+    /** For a constructor: a mod's own mob keeps out of the water; a mob of the game keeps its modern way finding. */
+    protected final void mcc$avoidWater() {
+        if (mcc$host() != null) getNavigator().setAvoidsWater(true);
+    }
+
+    /** For a constructor, likewise: closed doors are in its way no longer. */
+    protected final void mcc$breakDoors() {
+        if (mcc$host() != null) getNavigator().setBreakDoors(true);
     }
 
     /** 31 October: a mob without a helmet wears a pumpkin one time in four, one in ten of them lit, and never drops it. */
@@ -624,6 +631,7 @@ public abstract class EntityLiving extends EntityLivingBase {
     }
 
     public boolean allowLeashing() {
+        if (mcc$hosted()) return !getLeashed() && !(this instanceof legacyconnector.v1_7_10.net.minecraft.entity.monster.IMob);
         Mob m = mcc$mob();
         return m != null && m.canBeLeashed();
     }
