@@ -9,4 +9,9 @@ public final class DeepGenerationPolicy {
                 && org.kylebeep.legacyconnector.compat.mods.dimdoors.DeepGatewayGeneration.permitsShiftedPass(generator)
                 && org.kylebeep.legacyconnector.compat.mods.reccomplex.DeepPopulationSanity.permitsShiftedPass(generator);
     }
+
+    /** Whether a mod's ores move down as one piece instead of being spread over several heights ({@code OreSpread}); the config can name more. */
+    public static boolean movesOresAsOnePiece(String modId) {
+        return org.kylebeep.legacyconnector.compat.mods.customoregen.ConfiguredVeins.madeBy(modId);
+    }
 }

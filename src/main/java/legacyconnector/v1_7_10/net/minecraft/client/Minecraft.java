@@ -52,9 +52,15 @@ public class Minecraft {
     public legacyconnector.v1_7_10.net.minecraft.util.Timer timer = legacyconnector.v1_7_10.net.minecraft.util.Timer.INSTANCE;
     public legacyconnector.v1_7_10.net.minecraft.util.Timer field_71428_T = legacyconnector.v1_7_10.net.minecraft.util.Timer.INSTANCE;
     /** The game directory (mods build paths from it). */
-    public final java.io.File mcDataDir = net.neoforged.fml.loading.FMLPaths.GAMEDIR.get().toFile();
+    public final java.io.File mcDataDir = mcc$gameDir();
     /** Forge 1.5.2 and 1.6.4 name of the game directory: a static field read by reflection (CodeChickenLib) and {@link #getMinecraftDir()}. */
-    public static final java.io.File minecraftDir = net.neoforged.fml.loading.FMLPaths.GAMEDIR.get().toFile();
+    public static final java.io.File minecraftDir = mcc$gameDir();
+
+    /** The working folder where no game was started (unit tests): this class must load there too, whatever ran first. */
+    private static java.io.File mcc$gameDir() {
+        java.nio.file.Path dir = net.neoforged.fml.loading.FMLPaths.GAMEDIR.get();
+        return (dir == null ? java.nio.file.Path.of("") : dir).toFile();
+    }
 
     public static java.io.File getMinecraftDir() {
         return minecraftDir;

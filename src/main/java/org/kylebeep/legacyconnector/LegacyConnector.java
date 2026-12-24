@@ -251,6 +251,7 @@ public final class LegacyConnector {
         LegacyMods.registerPlatform(new org.kylebeep.legacyconnector.vb1_7_3.PlatformB173());
         org.kylebeep.legacyconnector.vb1_7_3.GameHookNetworkB173.install();
         org.kylebeep.legacyconnector.v1_12_2.bridge.ChunkCapabilities1122.register(modBus);
+        org.kylebeep.legacyconnector.core.worldgen.PopulationOrder.register(modBus);
         org.kylebeep.legacyconnector.vb1_7_3.PlayerApiLifecycleB173.install(modBus);
         org.kylebeep.legacyconnector.vb1_7_3.PlayerInventoryNetworkB173.install();
 
@@ -294,6 +295,7 @@ public final class LegacyConnector {
         org.kylebeep.legacyconnector.v1_17_1.world.structure.Structures1171.registerTypes(modBus);   // the feature grid placement (1.16 features that pick their own chunk)
         CHUNK_GENERATORS.register(modBus);
         BIOME_SOURCES.register(modBus);
+        org.kylebeep.legacyconnector.core.SizeAttributes.register(modBus);
         PLACEMENT_MODIFIERS.register(modBus);
         DENSITY_FUNCTION_TYPES.register(modBus);
         BLOCK_STATE_PROVIDER_TYPES.register(modBus);
@@ -395,6 +397,8 @@ public final class LegacyConnector {
             // Forge 1.7.10's ore recipes: vanilla recipes also take legacy mods' dyeRed, stickWood, ... items (before the removals, which win)
             org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaOreRecipes1710.generate(out);
             org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaOreRecipes1710.generate1122(out);
+            // recipes 1.12.2 mods took out of the registry, or put in the place of the game's
+            org.kylebeep.legacyconnector.v1_12_2.bridge.GameRecipes1122.generate(out);
             org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaRecipes1710.generateRemovals(out);
             org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaSmeltingRemovals.generate(out);
         });

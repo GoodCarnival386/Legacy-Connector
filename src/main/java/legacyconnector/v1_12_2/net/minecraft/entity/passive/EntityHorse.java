@@ -93,13 +93,27 @@ public class EntityHorse extends AbstractHorse {
     @Override
     public void writeEntityToNBT(NBTTagCompound tag) {
         super.writeEntityToNBT(tag);
-        if (mcc$hosted() || mcc$self() == null) tag.setInteger("Variant", getHorseVariant());
+        if (mcc$self() != null && !mcc$hosted() && mcc$ownTag(tag)) return;
+        tag.setInteger("Variant", getHorseVariant());
+        var armor = mcc$chestSlot(1);
+        if (!armor.isEmpty()) tag.setTag("ArmorItem", armor.writeToNBT(new NBTTagCompound()));
+    }
+
+    @Override
+    public boolean isArmor(legacyconnector.v1_12_2.net.minecraft.item.ItemStack stack) {
+        return HorseArmorType.isHorseArmor(stack);
     }
 
     @Override
     public void readEntityFromNBT(NBTTagCompound tag) {
         super.readEntityFromNBT(tag);
-        if (mcc$hosted() || mcc$self() == null) setHorseVariant(tag.getInteger("Variant"));
+        if (mcc$self() != null && !mcc$hosted() && mcc$ownTag(tag)) return;
+        setHorseVariant(tag.getInteger("Variant"));
+        if (tag.hasKey("ArmorItem", 10)) {
+            var armor = new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(tag.getCompoundTag("ArmorItem"));
+            if (!armor.isEmpty() && isArmor(armor)) mcc$chestSlot(1, armor);
+        }
+        updateHorseSlots();
     }
 
     /** Puts a stack in the armor slot (the horse's second inventory slot); a vanilla horse wears it as its body armor. */

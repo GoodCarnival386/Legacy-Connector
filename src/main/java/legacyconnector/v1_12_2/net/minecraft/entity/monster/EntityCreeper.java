@@ -238,20 +238,20 @@ public class EntityCreeper extends EntityMob {
     @Override
     public void writeEntityToNBT(NBTTagCompound tag) {
         super.writeEntityToNBT(tag);
-        if (mcc$self() != null) return;
+        if (mcc$self() != null && mcc$ownTag(tag)) return;
         if (getPowered()) tag.setBoolean("powered", true);
-        tag.setShort("Fuse", (short) fuseTimeLocal);
-        tag.setByte("ExplosionRadius", (byte) explosionRadiusLocal);
+        tag.setShort("Fuse", (short) mcc$get$fuseTime(this));
+        tag.setByte("ExplosionRadius", (byte) mcc$get$explosionRadius(this));
         tag.setBoolean("ignited", hasIgnited());
     }
 
     @Override
     public void readEntityFromNBT(NBTTagCompound tag) {
         super.readEntityFromNBT(tag);
-        if (mcc$self() != null) return;
+        if (mcc$self() != null && mcc$ownTag(tag)) return;
         dataManager.set(POWERED, tag.getBoolean("powered"));
-        if (tag.hasKey("Fuse", 99)) fuseTimeLocal = tag.getShort("Fuse");
-        if (tag.hasKey("ExplosionRadius", 99)) explosionRadiusLocal = tag.getByte("ExplosionRadius");
+        if (tag.hasKey("Fuse", 99)) mcc$set$fuseTime(this, tag.getShort("Fuse"));
+        if (tag.hasKey("ExplosionRadius", 99)) mcc$set$explosionRadius(this, tag.getByte("ExplosionRadius"));
         if (tag.getBoolean("ignited")) ignite();
     }
 

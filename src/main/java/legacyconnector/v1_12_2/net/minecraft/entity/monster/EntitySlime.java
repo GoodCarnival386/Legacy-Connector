@@ -380,17 +380,17 @@ public class EntitySlime extends legacyconnector.v1_12_2.net.minecraft.entity.En
     @Override
     public void writeEntityToNBT(NBTTagCompound tag) {
         super.writeEntityToNBT(tag);
-        if (mcc$self() != null) return;
+        if (mcc$self() != null && mcc$ownTag(tag)) return;
         tag.setInteger("Size", getSlimeSize() - 1);
-        tag.setBoolean("wasOnGround", mcc$wasOnGround);
+        tag.setBoolean("wasOnGround", mcc$get$wasOnGround(this));
     }
 
     @Override
     public void readEntityFromNBT(NBTTagCompound tag) {
         super.readEntityFromNBT(tag);
-        if (mcc$self() != null) return;
+        if (mcc$self() != null && mcc$ownTag(tag)) return;
         setSlimeSize(Math.max(tag.getInteger("Size"), 0) + 1, false);
-        mcc$wasOnGround = tag.getBoolean("wasOnGround");
+        mcc$set$wasOnGround(this, tag.getBoolean("wasOnGround"));
     }
 
     @Override

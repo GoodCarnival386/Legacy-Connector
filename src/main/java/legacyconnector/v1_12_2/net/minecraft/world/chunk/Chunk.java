@@ -146,12 +146,29 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
      * of any kind bounds it from above, so mostly one block is read.
      */
     private int mcc$lightHeight(net.minecraft.world.level.chunk.ChunkAccess chunk, int bx, int bz) {
-        int min = chunk.getMinBuildHeight();
-        int y = chunk instanceof net.minecraft.world.level.chunk.LevelChunk
-                ? chunk.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, bx & 15, bz & 15) + 1 : mcc$aboveFilled(chunk);
-        var p = new net.minecraft.core.BlockPos.MutableBlockPos(chunk.getPos().getMinBlockX() + (bx & 15), 0, chunk.getPos().getMinBlockZ() + (bz & 15));
-        while (y > min && !World.mcc$dimsLight(world, chunk, chunk.getBlockState(p.setY(y - 1)), p)) y--;
-        return y;
+        return mcc$lightHeight(world, chunk, bx, bz);
+    }
+
+    /** The same for any chunk. Its sections are read directly: a chunk still being generated is walked from its highest filled section down. */
+    public static int mcc$lightHeight(World world, net.minecraft.world.level.chunk.ChunkAccess chunk, int bx, int bz) {
+        if (chunk instanceof net.minecraft.world.level.chunk.ImposterProtoChunk full) chunk = full.getWrapped();
+        int min = chunk.getMinBuildHeight(), x = bx & 15, z = bz & 15;
+        int y = (chunk instanceof net.minecraft.world.level.chunk.LevelChunk
+                ? chunk.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, x, z) + 1 : mcc$aboveFilled(chunk)) - 1;
+        net.minecraft.core.BlockPos.MutableBlockPos p = null;
+        var sections = chunk.getSections(); // not getSection: a chunk that stands for another one may answer its own, empty sections there
+        while (y >= min) {
+            var section = sections[chunk.getSectionIndex(y)];
+            int bottom = y & ~15;
+            for (; y >= bottom && !section.hasOnlyAir(); y--) {
+                var state = section.getBlockState(x, y & 15, z);
+                if (state.isAir()) continue;
+                if (p == null) p = new net.minecraft.core.BlockPos.MutableBlockPos(chunk.getPos().getMinBlockX() + x, 0, chunk.getPos().getMinBlockZ() + z);
+                if (World.mcc$dimsLight(world, chunk, state, p.setY(y))) return y + 1;
+            }
+            y = bottom - 1;
+        }
+        return min;
     }
 
     /** The first y above the highest section holding blocks: a chunk still being generated may have no height maps, and making them writes into it. */
@@ -494,11 +511,13 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
         byte[] out = new byte[256];
         java.util.Arrays.fill(out, (byte) -1);
         if (access != null) {
+            var server = access instanceof net.minecraft.world.level.chunk.LevelChunk chunk && chunk.getLevel() instanceof net.minecraft.server.level.ServerLevel sl ? sl : null;
             for (int i = 0; i < 16; i++) {
                 for (int j = 0; j < 16; j++) {
                     int y = Math.max(access.getMinBuildHeight(), Math.min(access.getMaxBuildHeight() - 1, mcc$lightHeight(access, i, j)));
                     var holder = access.getNoiseBiome(((x << 4) + i) >> 2, y >> 2, ((z << 4) + j) >> 2);
-                    var legacy = org.kylebeep.legacyconnector.v1_12_2.bridge.BiomeBridge1122.legacy(holder);
+                    var legacy = server == null ? null : org.kylebeep.legacyconnector.v1_12_2.dimension.LegacyBiomeSource1122.exact(server, holder, (x << 4) + i, (z << 4) + j);
+                    if (legacy == null) legacy = org.kylebeep.legacyconnector.v1_12_2.bridge.BiomeBridge1122.legacy(holder);
                     out[j << 4 | i] = (byte) (legacy == null ? -1 : legacyconnector.v1_12_2.net.minecraft.world.biome.Biome.getIdForBiome(legacy));
                 }
             }

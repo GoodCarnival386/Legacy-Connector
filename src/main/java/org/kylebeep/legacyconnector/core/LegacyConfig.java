@@ -57,6 +57,9 @@ public final class LegacyConfig {
             # How many heights a vein can land at (2-9): 2 = its own height or the bottom of the world, more = evenly spaced heights between (each
             # one is another run of the mod's generator per chunk, which costs generation time; see World-Generation.md).
             deepLayer.spreadSteps = 5
+            # Comma separated mod ids (or generator class prefixes) whose ores are not spread: all of them move down by 64, whole. For a mod whose
+            # veins are far longer than ten blocks or whose heights you set yourself (Custom Ore Generation always moves this way).
+            deepLayer.unspreadMods =
 
             # What legacy world generators build in place (shrines, towers, huts) is recorded as a modern structure where it is
             # built, so /locate structure <mod>:legacy/<name> finds the ones in chunks that have generated.
@@ -882,6 +885,11 @@ public final class LegacyConfig {
     /** {@code deepLayer.spread} (on): see {@code OreSpread}. */
     public static boolean deepSpread() {
         return bool("deepLayer.spread", true);
+    }
+
+    /** {@code deepLayer.unspreadMods}: mod ids or generator class prefixes whose ores all move down by the world's floor, whole. */
+    public static boolean deepUnspread(String modId, String generatorClass) {
+        return org.kylebeep.legacyconnector.compat.DeepGenerationPolicy.movesOresAsOnePiece(modId) || listed("deepLayer.unspreadMods", modId, generatorClass);
     }
 
     public static boolean deepLayerAllows(String generatorClass) {

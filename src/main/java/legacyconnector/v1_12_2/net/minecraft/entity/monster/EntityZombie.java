@@ -324,7 +324,7 @@ public class EntityZombie extends EntityMob {
     @Override
     public void writeEntityToNBT(NBTTagCompound tag) {
         super.writeEntityToNBT(tag);
-        if (mcc$zombie() != null) return;
+        if (mcc$zombie() != null && mcc$ownTag(tag)) return;
         if (isChild()) tag.setBoolean("IsBaby", true);
         tag.setBoolean("CanBreakDoors", isBreakDoorsTaskSet());
     }
@@ -332,7 +332,7 @@ public class EntityZombie extends EntityMob {
     @Override
     public void readEntityFromNBT(NBTTagCompound tag) {
         super.readEntityFromNBT(tag);
-        if (mcc$zombie() != null) return;
+        if (mcc$zombie() != null && mcc$ownTag(tag)) return;
         if (tag.getBoolean("IsBaby")) setChild(true);
         setBreakDoorsAItask(tag.getBoolean("CanBreakDoors"));
     }

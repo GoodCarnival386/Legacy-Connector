@@ -177,8 +177,7 @@ public final class Redirects1112 {
             if (recipe != null && old != null && old.getRegistryName() != null) {
                 IForgeRegistry registry = GameRegistry.findRegistry((Class) IRecipe.class);
                 ResourceLocation name = old.getRegistryName();
-                // The registry puts a mod's later recipe in the place of the first (indexes a mod kept stay right). A vanilla name it refuses: free it first
-                if (recipe != old && "minecraft".equals(name.getResourceDomain()) && registry instanceof legacyconnector.v1_12_2.net.minecraftforge.registries.IForgeRegistryModifiable<?> m) m.remove(name);
+                // the registry puts the later recipe in the place of the first (indexes a mod kept stay right), the game's own included
                 recipe.setRegistryName(name);
                 registry.register(recipe);
             } else if (recipe != null) {

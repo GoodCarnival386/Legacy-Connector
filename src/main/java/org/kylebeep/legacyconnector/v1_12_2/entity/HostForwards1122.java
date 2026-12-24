@@ -37,6 +37,14 @@ public final class HostForwards1122 {
         }) != null;
     }
 
+    /** {@code onInsideBlock}, asked for each block the entity stands in, after the block's own answer. */
+    public static void insideBlock(Entity legacy, net.minecraft.world.level.block.state.BlockState state) {
+        if (declares(legacy, "onInsideBlock", legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState.class)) run(legacy, "onInsideBlock", () -> {
+            legacy.mcc$onInsideBlock(org.kylebeep.legacyconnector.v1_12_2.bridge.StatesBridge1122.toLegacy(state));
+            return Boolean.TRUE;
+        });
+    }
+
     /** {@code applyOrientationToEntity}: true when the vehicle took the rider's turn (a boat's own keeps the rider within 105 degrees of the bow). */
     public static boolean riderTurned(Entity legacy, net.minecraft.world.entity.Entity passenger) {
         Entity rider = legacy == null ? null : EntityBridge1122.wrap(passenger);

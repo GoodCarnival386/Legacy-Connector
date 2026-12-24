@@ -166,7 +166,7 @@ public class LegacyContainerScreen1122 extends AbstractContainerScreen<LegacyMen
     @Override
     protected void renderSlot(GuiGraphics graphics, net.minecraft.world.inventory.Slot slot) {
         if (!customSlotDraw || slotDrawFailed || failed || drawingSlot != null || !(slot instanceof LegacySlot1122 ls)) {
-            super.renderSlot(graphics, slot);
+            renderWithBackground(graphics, slot);
             return;
         }
         drawingSlot = slot;
@@ -187,6 +187,30 @@ public class LegacyContainerScreen1122 extends AbstractContainerScreen<LegacyMen
         }
     }
 
+    /**
+     * The game's drawing of a slot, and before it what Forge's drawSlot drew into an empty one: the slot's background sprite with the slot's own texture
+     * bound. The game does the same for its blocks atlas ({@code getNoItemIcon}).
+     */
+    private void renderWithBackground(GuiGraphics graphics, net.minecraft.world.inventory.Slot slot) {
+        if (legacy != null && slot instanceof LegacySlot1122 ls && slot.isActive() && slot.getItem().isEmpty() && !quickCraftSlots.contains(slot)) {
+            var sheet = ls.mcc$ownSheet();
+            var sprite = sheet == null ? null : ls.legacy().getBackgroundSprite();
+            if (sprite != null) {
+                graphics.pose().pushPose();
+                graphics.pose().translate(0.0F, 0.0F, 100.0F);
+                RenderContext.beginGui(graphics);
+                try {
+                    legacy.mc.getTextureManager().bindTexture(sheet);
+                    legacy.drawTexturedModalRect(slot.x, slot.y, sprite, 16, 16);
+                } finally {
+                    RenderContext.end();
+                    graphics.pose().popPose();
+                }
+            }
+        }
+        super.renderSlot(graphics, slot);
+    }
+
     /** The base drawSlot, called from a GUI's override: the modern drawing of that slot (or of another slot the GUI passes). */
     private void renderModernSlot(legacyconnector.v1_12_2.net.minecraft.inventory.Slot legacySlot) {
         net.minecraft.world.inventory.Slot target = drawingSlot;
@@ -199,7 +223,7 @@ public class LegacyContainerScreen1122 extends AbstractContainerScreen<LegacyMen
         // a GUI may move the slot for this one draw (drawn scaled about its own corner, at 0,0): draw it where the slot is now
         if (target instanceof LegacySlot1122 ls) ls.syncPosition();
         try {
-            super.renderSlot(slotGraphics, target);
+            renderWithBackground(slotGraphics, target);
         } finally {
             drawingSlot = saved;
         }

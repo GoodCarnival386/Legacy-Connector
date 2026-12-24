@@ -55,6 +55,11 @@ public class BiomeProvider {
         biomesToSpawnIn.addAll(allowedBiomes);
     }
 
+    /** Whether this provider only repeats what its world's modern generator says. */
+    public boolean mcc$asksItsWorld() {
+        return world != null;
+    }
+
     /** The provider of a world (its biomes come from the modern generator). */
     public static BiomeProvider mcc$of(legacyconnector.v1_12_2.net.minecraft.world.World world) {
         return new BiomeProvider(world);

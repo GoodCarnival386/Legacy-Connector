@@ -105,18 +105,31 @@ public class EntityPigZombie extends EntityZombie {
     @Override
     public void writeEntityToNBT(NBTTagCompound tag) {
         super.writeEntityToNBT(tag);
-        if (mcc$self() != null) return;
-        tag.setShort("Anger", (short) angerLevel);
-        tag.setString("HurtBy", angerTargetUUID == null ? "" : angerTargetUUID.toString());
+        if (mcc$self() != null && mcc$ownTag(tag)) return;
+        var m = mcc$self();
+        var by = m != null ? m.getPersistentAngerTarget() : angerTargetUUID;
+        tag.setShort("Anger", (short) (m != null ? m.getRemainingPersistentAngerTime() : angerLevel));
+        tag.setString("HurtBy", by == null ? "" : by.toString());
     }
 
     @Override
     public void readEntityFromNBT(NBTTagCompound tag) {
         super.readEntityFromNBT(tag);
-        if (mcc$self() != null) return;
+        if (mcc$self() != null && mcc$ownTag(tag)) return;
         angerLevel = tag.getShort("Anger");
         String s = tag.getString("HurtBy");
-        angerTargetUUID = s.isEmpty() ? null : java.util.UUID.fromString(s);
+        var m = mcc$self();
+        if (m != null) m.setRemainingPersistentAngerTime(angerLevel);
+        if (s.isEmpty()) return;
+        angerTargetUUID = java.util.UUID.fromString(s);
+        if (m != null) m.setPersistentAngerTarget(angerTargetUUID);
+        var world = mcc$get$world(this);
+        var player = world == null ? null : world.getPlayerEntityByUUID(angerTargetUUID);
+        setRevengeTarget(player);
+        if (player != null) {
+            mcc$set$attackingPlayer(this, player);
+            mcc$set$recentlyHit(this, getRevengeTimer());
+        }
     }
 
     @Override
