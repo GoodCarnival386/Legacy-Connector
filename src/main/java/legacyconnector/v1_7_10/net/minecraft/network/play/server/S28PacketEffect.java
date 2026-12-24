@@ -79,7 +79,8 @@ public class S28PacketEffect extends Packet {
             }
             return;
         }
-        int[] modern = org.kylebeep.legacyconnector.v1_7_10.bridge.LevelEvents1710.toModern(player.serverLevel(), soundType, soundData);
+        int[] modern = org.kylebeep.legacyconnector.v1_7_10.bridge.LevelEvents1710.toModern(player.serverLevel(),
+                new net.minecraft.core.BlockPos(xPos, yPos, zPos), soundType, soundData);
         if (modern == null) return;
         player.connection.send(new net.minecraft.network.protocol.game.ClientboundLevelEventPacket(modern[0],
                 new net.minecraft.core.BlockPos(xPos, yPos, zPos), modern[1], false));
