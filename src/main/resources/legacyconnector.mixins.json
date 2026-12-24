@@ -87,6 +87,7 @@
     "ChestedHorseLegacySlots1201Mixin",
     "ServerPlayerHorseMenuLegacy1201Mixin",
     "LivingEntityDepthStriderLegacy1201Mixin",
+    "BrainLegacy1201Mixin", "LivingMakeBrainLegacy1201Mixin",
     "ServerPlayerEndPlatformLegacy1201Mixin",
     "ChunkMapTrackingLegacy1201Mixin",
     "EndPortalBlockEndPlatformLegacy1201Mixin",
