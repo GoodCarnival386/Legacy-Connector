@@ -258,17 +258,62 @@ class NumbersIdEraTest {
         var tables = lane.build(Map.of(), false);
         lane.use(tables, true);
         Map<Integer, Object> all = new HashMap<>();
-        for (var modern : BuiltInRegistries.BLOCK) all.put(Ids.blockId(block(modern)), block(modern));
-        for (var modern : BuiltInRegistries.ITEM) if (modern != Items.AIR && item(modern) != null) all.put(1_000_000 + Ids.itemId(item(modern)), item(modern));
+        Map<Object, Object> today = new java.util.IdentityHashMap<>();
+        for (var modern : BuiltInRegistries.BLOCK) {
+            all.put(Ids.blockId(block(modern)), block(modern));
+            today.putIfAbsent(block(modern), modern);
+        }
+        for (var modern : BuiltInRegistries.ITEM) {
+            if (modern == Items.AIR || item(modern) == null) continue;
+            all.put(1_000_000 + Ids.itemId(item(modern)), item(modern));
+            today.putIfAbsent(item(modern), BuiltInRegistries.ITEM.getKey(modern) + " " + modern.getClass().getName());
+        }
         var file = saved(tables);
         afresh();
         lane.use(lane.build(file, false), true);
         java.util.List<String> wrong = new java.util.ArrayList<>();
         all.forEach((n, o) -> {
             Object now = n >= 1_000_000 ? Ids.item(n - 1_000_000) : Ids.block(n);
-            if (n != 0 && now != o) wrong.add(n + " " + NumbersIdEra.nameOf(o) + " -> " + (now == null ? null : NumbersIdEra.nameOf(now)));
+            if (n != 0 && now != o) wrong.add(n + " " + NumbersIdEra.nameOf(o) + " (" + today.get(o) + ") -> " + (now == null ? null : NumbersIdEra.nameOf(now)));
         });
         assertEquals(java.util.List.of(), wrong);
+    }
+
+    /** The old game's stone_stairs were the cobblestone ones, today's are others: a name both have is not one thing. */
+    @Test
+    void aBlockOfTodayWithANameOfTheOldGameHasItsOwnNumber() throws Exception {
+        Block cobblestone = block(Blocks.COBBLESTONE_STAIRS), stone = block(Blocks.STONE_STAIRS);
+        assertNotSame(cobblestone, stone);
+        assertEquals(NumbersIdEra.nameOf(cobblestone), NumbersIdEra.nameOf(stone));
+        var tables = lane.build(Map.of(), false);
+        lane.use(tables, true);
+        int number = Ids.blockId(stone);
+        assertEquals(67, Ids.blockId(cobblestone));
+        assertNotEquals(67, number);
+        var file = saved(tables);
+        afresh();
+        lane.use(lane.build(file, false), true);
+        assertSame(stone, Ids.block(number), "before anyone asks for it");
+        assertSame(cobblestone, Ids.block(67));
+        assertSame(item(Items.STONE_STAIRS), Ids.item(number));
+        assertEquals(number, Ids.itemId(item(Items.STONE_STAIRS)));
+    }
+
+    /** A config claims the number the world had given a block whose item has another one: the block gets a new number, not none. */
+    @Test
+    void aBlockWhoseNumberAConfigClaimsNowGetsAnother() throws Exception {
+        Block log = block(Blocks.ACACIA_LOG);
+        Item logs = ItemBridge.fromBlock(log);
+        var mods = new TestBlock();
+        Ids.claimBlock(mods, 4000);
+        var tables = lane.build(Map.of("block", one("minecraft:log2", 4000), "item", one("minecraft:log2", 9001)), false);
+        Integer number = tables.get("block").saved().numbers().get("minecraft:log2");
+        assertNotNull(number, "the block is in the world's table");
+        assertNotEquals(4000, number);
+        lane.use(tables, true);
+        assertSame(mods, Ids.block(4000));
+        assertSame(log, Ids.block(number));
+        assertEquals(9001, Ids.itemId(logs));
     }
 
     /** After a start nothing is made yet, and a world's stacks may ask for the block's item before anyone asks for the seeds. */

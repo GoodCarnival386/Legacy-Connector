@@ -89,9 +89,10 @@ public final class NumbersIdEra implements SavedNumbers.Lane {
         WorldNumbers.Saved savedBlocks = without(saved.get("block"), blocked), savedItems = without(saved.get("item"), blocked);
         // a name both tables have is a block and its item, which has a number of its own (bark has the block's)
         Set<String> asItems = new HashSet<>(savedItems.numbers().keySet());
-        asItems.removeAll(savedBlocks.numbers().keySet());
-        WorldNumbers blocks = WorldNumbers.build(BLOCKS, blocks(names(ownBlocks), asItems, started(Kind.BLOCK)), savedBlocks, older, blocked);
-        WorldNumbers items = WorldNumbers.build(ITEMS, items(names(ownItems), names(ownBlocks), blocks.saved().numbers().keySet(), savedItems.numbers().keySet(), started(Kind.ITEM)), savedItems, older, blocked);
+        // (as it was saved: a block whose number a config claims now is still a block and gets another)
+        if (saved.get("block") != null) asItems.removeAll(saved.get("block").numbers().keySet());
+        WorldNumbers blocks = WorldNumbers.build(BLOCKS, blocks(ownBlocks, asItems, started(Kind.BLOCK)), savedBlocks, older, blocked);
+        WorldNumbers items = WorldNumbers.build(ITEMS, items(ownItems, names(ownBlocks), blocks.saved().numbers().keySet(), savedItems.numbers().keySet(), started(Kind.ITEM)), savedItems, older, blocked);
         Map<String, WorldNumbers> out = new LinkedHashMap<>();
         out.put("block", blocks);
         out.put("item", items);
@@ -154,7 +155,8 @@ public final class NumbersIdEra implements SavedNumbers.Lane {
         return out;
     }
 
-    private static List<WorldNumbers.Entry> blocks(Set<String> own, Set<String> asItems, Map<String, Integer> started) {
+    private static List<WorldNumbers.Entry> blocks(Map<Integer, Object> numbered, Set<String> asItems, Map<String, Integer> started) {
+        Set<String> own = names(numbered);
         Set<String> later = new HashSet<>();
         List<WorldNumbers.Entry> games = new ArrayList<>(), out = new ArrayList<>();
         for (var modern : BuiltInRegistries.BLOCK) {
@@ -169,13 +171,14 @@ public final class NumbersIdEra implements SavedNumbers.Lane {
                 add(games, nameOf(b), true, BlockBridge.ofCode(-(first + 1)) == b ? first : place, own, asItems, started, true);
                 continue;
             }
-            add(id.getNamespace().equals("minecraft") ? games : out, id.toString(), true, place, own, asItems, started, true);
+            add(id.getNamespace().equals("minecraft") ? games : out, id.toString(), true, place, taken(own, id.toString(), numbered, BlockBridge.ofCode(-(place + 1))), asItems, started, true);
         }
         for (var e : BlockBridge.numbered()) if (!e.modern()) add(out, e.name(), false, e.handle(), own, asItems, started, true);
         return sorted(games, out, started);
     }
 
-    private static List<WorldNumbers.Entry> items(Set<String> own, Set<String> ownBlocks, Set<String> blocks, Set<String> saved, Map<String, Integer> started) {
+    private static List<WorldNumbers.Entry> items(Map<Integer, Object> numbered, Set<String> ownBlocks, Set<String> blocks, Set<String> saved, Map<String, Integer> started) {
+        Set<String> own = names(numbered);
         Set<String> later = new HashSet<>();
         List<WorldNumbers.Entry> games = new ArrayList<>(), out = new ArrayList<>();
         for (var modern : BuiltInRegistries.ITEM) {
@@ -195,7 +198,8 @@ public final class NumbersIdEra implements SavedNumbers.Lane {
             }
             if (modern instanceof net.minecraft.world.item.BlockItem bi && blocks.contains(BuiltInRegistries.BLOCK.getKey(bi.getBlock()).toString())) continue;
             var id = BuiltInRegistries.ITEM.getKey(modern);
-            add(id.getNamespace().equals("minecraft") ? games : out, id.toString(), true, BuiltInRegistries.ITEM.getId(modern), own, Set.of(), started, false);
+            int place = BuiltInRegistries.ITEM.getId(modern);
+            add(id.getNamespace().equals("minecraft") ? games : out, id.toString(), true, place, taken(own, id.toString(), numbered, ItemBridge.ofCode(-(place + 1))), Set.of(), started, false);
         }
         for (var e : ItemBridge.numbered()) {
             if (e.modern()) continue;
@@ -206,6 +210,16 @@ public final class NumbersIdEra implements SavedNumbers.Lane {
             add(out, e.name(), false, e.handle(), own, Set.of(), started, false);
         }
         return sorted(games, out, started);
+    }
+
+    /**
+     * The names a thing of the modern game must not have: none when only its name is one of the old game's own. The old game's stone_stairs were
+     * the cobblestone ones, today's are others and have no number yet.
+     */
+    private static Set<String> taken(Set<String> own, String name, Map<Integer, Object> numbered, Object o) {
+        if (!own.contains(name)) return own;
+        for (Object n : numbered.values()) if (n == o) return own;
+        return Set.of();
     }
 
     private static void add(List<WorldNumbers.Entry> to, String name, boolean modern, int handle, Set<String> own, Set<String> not, Map<String, Integer> started, boolean block) {
