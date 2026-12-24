@@ -144,7 +144,9 @@ org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyWarningScreen	renderTitle(Lne
 org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyWarningScreen	stopShowing:Lorg/kylebeep/legacyconnector/v1_20_1/migrate/LegacyCheckbox;
 org/kylebeep/legacyconnector/v1_18_2/client/StandardChatListener1182	<init>(Lnet/minecraft/client/Minecraft;)V
 org/kylebeep/legacyconnector/v1_18_2/client/StandardChatListener1182	handle(Lorg/kylebeep/legacyconnector/v1_18_2/migrate/LegacyChatType1182;Lnet/minecraft/network/chat/Component;Ljava/util/UUID;)V
-org/kylebeep/legacyconnector/v1_18_2/client/StandardChatListener1182	around(Lorg/kylebeep/legacyconnector/v1_18_2/migrate/LegacyChatType1182;Lnet/minecraft/network/chat/Component;Ljava/util/UUID;Ljava/lang/Runnable;)V
+org/kylebeep/legacyconnector/v1_18_2/client/StandardChatListener1182	around(Lorg/kylebeep/legacyconnector/v1_18_2/migrate/LegacyChatType1182;Lnet/minecraft/network/chat/Component;Ljava/util/UUID;Ljava/util/function/Consumer;)V
+org/kylebeep/legacyconnector/v1_18_2/client/StandardChatListener1182	adding(Lnet/minecraft/network/chat/Component;)Z
+org/kylebeep/legacyconnector/v1_18_2/client/StandardChatListener1182	adding:Ljava/util/function/Consumer;
 org/kylebeep/legacyconnector/v1_18_2/client/StandardChatListener1182	instance:Lorg/kylebeep/legacyconnector/v1_18_2/client/StandardChatListener1182;
 org/kylebeep/legacyconnector/v1_18_2/client/StandardChatListener1182	minecraft:Lnet/minecraft/client/Minecraft;
-org/kylebeep/legacyconnector/v1_18_2/client/StandardChatListener1182	pending:Ljava/lang/Runnable;
+org/kylebeep/legacyconnector/v1_18_2/client/StandardChatListener1182	pending:Ljava/util/function/Consumer;

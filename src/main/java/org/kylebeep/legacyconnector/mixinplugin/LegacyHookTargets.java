@@ -17,6 +17,8 @@ public final class LegacyHookTargets {
     /** The classes whose put-backs ask {@link #hooked}: only their mixins are read. */
     static final Set<String> WATCHED = Set.of(
             "net/minecraft/world/entity/animal/Sheep",
+            // 1.20.1's getBlockPathType(mob, pos) is asked for the start of a path only when hooked (PathHooks1201)
+            "net/minecraft/world/level/pathfinder/WalkNodeEvaluator",
             // the item tooltip of 1.16.5-1.19.4 screens and 1.16.5's stronghold places are asked only when hooked (ItemTooltip1165, Strongholds1165),
             // so are the calls 1.18.2/1.19.2's tooltip method made for its box and images (Tooltip1192)
             "net/minecraft/client/gui/screens/Screen",

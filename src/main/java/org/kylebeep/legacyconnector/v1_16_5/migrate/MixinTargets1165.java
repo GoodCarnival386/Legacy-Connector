@@ -146,6 +146,21 @@ public final class MixinTargets1165 {
         return 0;
     }
 
+    /**
+     * Whether the game up to 1.20.1 drew the dirt on this screen: {@code Screen.renderBackground} did without a level (over one it filled a gradient), and
+     * the screens that called {@code renderDirtBackground} themselves did always (the classes of 1.16.5 to 1.20.1 that call it; 1.21.1's {@code PopupScreen} draws another
+     * background).
+     */
+    public static boolean dirtDrawn(Object screen) {
+        return net.minecraft.client.Minecraft.getInstance().level == null || dirtOverALevel(screen);
+    }
+
+    static boolean dirtOverALevel(Object screen) {
+        return screen instanceof net.minecraft.client.gui.screens.ReceivingLevelScreen || screen instanceof net.minecraft.client.gui.screens.GenericMessageScreen
+                || screen instanceof net.minecraft.client.gui.screens.packs.PackSelectionScreen
+                || screen instanceof net.minecraft.client.gui.screens.telemetry.TelemetryInfoScreen;
+    }
+
     /** 1.16 asked {@code Feature.isDirt}, {@code Block.isExceptionForConnection} and {@code BlockEntityType.isValid} with the block; since 1.17 with its state. */
     public static net.minecraft.world.level.block.Block blockOf(net.minecraft.world.level.block.state.BlockState state) {
         return state.getBlock();

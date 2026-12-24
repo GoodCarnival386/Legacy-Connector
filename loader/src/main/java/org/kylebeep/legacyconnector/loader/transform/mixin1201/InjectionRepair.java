@@ -968,7 +968,7 @@ public final class InjectionRepair {
         List<String> owners = m.group(1) != null ? List.of(m.group(1).substring(1, m.group(1).length() - 1)) : hosts;
         for (String owner : owners) {
             TargetRemap.Scoped s = TargetRemap.scoped(owner, m.group(2), desc, target);
-            if (s == null || s.head() || !TargetRemap.holds(s, counts.source, false)) continue;
+            if (s == null || s.head() || TargetRemap.injectOnly(s) || !TargetRemap.holds(s, counts.source, false)) continue;
             int open = s.atNew().indexOf('('), oldOpen = target.indexOf('('), colon = target.indexOf(':');
             // a field read that is a getter's call now (Options.renderDebug): the handler takes the same value
             boolean read = "FIELD".equals(string(at, "value")) && oldOpen < 0 && colon > 0;
@@ -1057,7 +1057,7 @@ public final class InjectionRepair {
             String desc = known != null ? known : rows.size() == 1 ? rows.get(0).oldDesc() : null;
             if (desc == null) continue;
             TargetRemap.Scoped s = TargetRemap.scoped(owner, m.group(2), desc, target, oldOrdinal);
-            if (s == null || !s.atNew().equals(target) || !TargetRemap.holds(s, counts.source, false)) continue;
+            if (s == null || !s.atNew().equals(target) || TargetRemap.injectOnly(s) || !TargetRemap.holds(s, counts.source, false)) continue;
             if (s.newName().equals(m.group(2)) && s.newDesc().equals(desc)) continue;
             // a handler that takes nothing but the call's operands does not see what became of the method's parameters
             int operands = target.indexOf('(') < 0 ? 0 : Type.getArgumentTypes(target.substring(target.indexOf('('))).length;
@@ -1282,7 +1282,7 @@ public final class InjectionRepair {
             for (String owner : owners) {
                 TargetRemap.Scoped s = null;
                 for (TargetRemap.Scoped r : TargetRemap.scopedAll(owner, m.group(2), desc, target)) {
-                    if (!r.newName().equals(m.group(2)) && r.atNew().equals(target) && TargetRemap.emulated(owner, r.newName()).contains(r.newDesc())) {
+                    if (!r.newName().equals(m.group(2)) && !TargetRemap.injectOnly(r) && r.atNew().equals(target) && TargetRemap.emulated(owner, r.newName()).contains(r.newDesc())) {
                         s = r;
                         break;
                     }
@@ -2541,7 +2541,8 @@ public final class InjectionRepair {
             // the shape an M row gives the 1.21.1 parameters of: a wrapper of the new shape runs the handler with the old ones (TargetRemap.wrapMethod)
             String shape = wrappedShape(handler);
             TargetRemap.Entry re = shape == null ? null : TargetRemap.method(owner, name, shape, idx.allSupers(owner));
-            if (re != null && lk.declared().contains(re.newDesc()) && TargetRemap.wrapsMethod(re, shape)) return Outcome.remap(prefix + name + re.newDesc(), re);
+            if (re != null && lk.declared().contains(re.newDesc()) && TargetRemap.wrapsMethod(re, shape))
+                return Outcome.remap(prefix + TargetRemap.renamed(owner, name, idx.allSupers(owner)) + re.newDesc(), re);
             return Outcome.dead("the parameters or the value of " + name + " changed in 1.21.1 and the method wrapper " + handler.name + " takes the old ones");
         }
         // a static target needs a static handler; an instance target takes either
@@ -2553,6 +2554,13 @@ public final class InjectionRepair {
             String same = desc != null ? desc : lk.declared().size() == 1 ? lk.declared().get(0) : null;
             TargetRemap.Entry re = same == null || !lk.declared().contains(same) ? null : TargetRemap.method(owner, name, same, idx.allSupers(owner));
             if (re != null && re.adapt() && re.newDesc().equals(same)) return Outcome.remap(prefix + TargetRemap.renamed(owner, name, idx.allSupers(owner)) + same, re);
+        }
+        // the same for a method wrapper whose row only narrows when the handler runs (Screen.renderDirtBackground over a world)
+        if (WRAP_METHOD.equals(injector)) {
+            String shape = wrappedShape(handler);
+            TargetRemap.Entry re = shape == null || !lk.declared().contains(shape) ? null : TargetRemap.method(owner, name, shape, idx.allSupers(owner));
+            if (re != null && re.adapt() && re.newDesc().equals(shape) && TargetRemap.wrapsMethod(re, shape))
+                return Outcome.remap(prefix + TargetRemap.renamed(owner, name, idx.allSupers(owner)) + shape, re);
         }
         if (desc != null && lk.declared().contains(desc)) return Outcome.EXACT;
         boolean inject = INJECT.equals(injector);

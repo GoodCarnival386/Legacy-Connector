@@ -836,7 +836,7 @@ class Mixin1201RepairTest implements Opcodes {
         boolean guarded = false;
         for (org.objectweb.asm.tree.AbstractInsnNode in : w.instructions) {
             if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi) calls.add(mi.name);
-            if (in.getOpcode() == IFNE) guarded = true;
+            if (in.getOpcode() == IFEQ) guarded = true;
         }
         assertTrue(guarded, "the handler call is guarded");
         assertEquals("isPlayer", calls.get(0));

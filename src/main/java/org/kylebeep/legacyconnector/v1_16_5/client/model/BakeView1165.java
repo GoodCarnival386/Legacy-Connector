@@ -25,6 +25,15 @@ public final class BakeView1165 {
         }
     }
 
+    /** Makes {@code answered} the models of the bake that runs here: its entries replace the bakery's when a hook answered another map. */
+    public static void take(Map<ModelResourceLocation, BakedModel> answered) {
+        Map<ModelResourceLocation, BakedModel> models = BAKING.get();
+        if (models == null || answered == null || answered == models) return;
+        Map<ModelResourceLocation, BakedModel> copy = new java.util.LinkedHashMap<>(answered); // may be a view of the bakery's
+        models.clear();
+        models.putAll(copy);
+    }
+
     /** The bake's missing model while its event runs here, else null. */
     public static BakedModel missing() {
         Map<ModelResourceLocation, BakedModel> models = BAKING.get();

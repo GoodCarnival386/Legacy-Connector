@@ -7,11 +7,17 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import java.util.function.Supplier;
 import net.minecraft.client.color.block.BlockColors;
+import net.minecraft.client.resources.model.AtlasSet;
 import net.minecraft.client.resources.model.ModelBakery;
+import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.client.resources.model.ModelManager;
+import net.minecraft.client.resources.model.ModelResourceLocation;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.PreparableReloadListener;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.profiling.ProfilerFiller;
+import org.kylebeep.legacyconnector.v1_16_5.client.model.BakeView1165;
+import org.kylebeep.legacyconnector.v1_20_1.migrate.BakeTextures;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -22,6 +28,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * The two reload steps of 1.18.2's and 1.19.2's model manager, for legacy hooks in them: {@code prepare(resources, profiler)} made the bakery, and
  * {@code apply(bakery, resources, profiler)} read the baked models before Forge's bake event saw them. Without a hook both only pass through. The profiler
  * ticks around them are 1.21.1's own.
+ *
+ * <p>Deviation: {@code apply} ran on the game's thread after the new atlases were uploaded and installed. 1.21.1 posts the bake event on the reload's worker
+ * thread, before either, and the hooks must run before that event; so they run on the worker too. Sprites are answered from the stitched atlases of this
+ * reload ({@link BakeTextures}) and the manager's models from this bake ({@link BakeView1165}), as for the event itself. A hook that needs the game's
+ * thread or the uploaded texture there does not get it.</p>
  */
 @Mixin(value = ModelManager.class, priority = 100)
 public abstract class ModelManagerStepsLegacy1192Mixin {
@@ -56,12 +67,17 @@ public abstract class ModelManagerStepsLegacy1192Mixin {
     @Inject(method = "loadModels", at = @At(value = "INVOKE",
             target = "Lnet/neoforged/neoforge/client/ClientHooks;onModifyBakingResult(Ljava/util/Map;Ljava/util/Map;Lnet/minecraft/client/resources/model/ModelBakery;)V"),
             require = 0)
-    private void lc$applyStep(ProfilerFiller profiler, Map<?, ?> atlases, ModelBakery bakery, CallbackInfoReturnable<?> cir) {
-        lc$legacyApply(bakery, this.lc$resources, profiler);
+    private void lc$applyStep(ProfilerFiller profiler, Map<ResourceLocation, AtlasSet.StitchResult> atlases, ModelBakery bakery, CallbackInfoReturnable<?> cir) {
+        Map<ModelResourceLocation, BakedModel> models = bakery.getBakedTopLevelModels();
+        BakeTextures.with(material -> BakeTextures.stitched(atlases, material), () -> {
+            BakeView1165.during(models, () -> lc$legacyApply(bakery, this.lc$resources, profiler));
+            return null;
+        });
     }
 
-    /** The place of 1.19.2's {@code apply} where it read the baked models. */
+    /** The place of 1.19.2's {@code apply} where it took the baked models: what a hook answers there is what the rest of the reload reads from the bakery. */
     private void lc$legacyApply(ModelBakery bakery, ResourceManager resources, ProfilerFiller profiler) {
-        bakery.getBakedTopLevelModels();
+        Map<ModelResourceLocation, BakedModel> models = bakery.getBakedTopLevelModels();
+        BakeView1165.take(models);
     }
 }
