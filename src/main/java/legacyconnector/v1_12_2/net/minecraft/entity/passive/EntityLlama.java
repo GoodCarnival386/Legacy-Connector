@@ -72,7 +72,7 @@ public class EntityLlama extends AbstractChestHorse {
     }
 
     @Override
-    protected void writeEntityToNBT(NBTTagCompound tag) {
+    public void writeEntityToNBT(NBTTagCompound tag) {
         super.writeEntityToNBT(tag);
         if (mcc$hosted() || mcc$self() == null) {
             tag.setInteger("Variant", getVariant());
@@ -81,7 +81,7 @@ public class EntityLlama extends AbstractChestHorse {
     }
 
     @Override
-    protected void readEntityFromNBT(NBTTagCompound tag) {
+    public void readEntityFromNBT(NBTTagCompound tag) {
         super.readEntityFromNBT(tag);
         if (mcc$hosted() || mcc$self() == null) {
             setStrength(tag.getInteger("Strength"));

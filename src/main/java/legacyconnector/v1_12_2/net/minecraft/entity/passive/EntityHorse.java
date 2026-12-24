@@ -91,13 +91,13 @@ public class EntityHorse extends AbstractHorse {
     }
 
     @Override
-    protected void writeEntityToNBT(NBTTagCompound tag) {
+    public void writeEntityToNBT(NBTTagCompound tag) {
         super.writeEntityToNBT(tag);
         if (mcc$hosted() || mcc$self() == null) tag.setInteger("Variant", getHorseVariant());
     }
 
     @Override
-    protected void readEntityFromNBT(NBTTagCompound tag) {
+    public void readEntityFromNBT(NBTTagCompound tag) {
         super.readEntityFromNBT(tag);
         if (mcc$hosted() || mcc$self() == null) setHorseVariant(tag.getInteger("Variant"));
     }

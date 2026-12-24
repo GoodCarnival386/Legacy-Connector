@@ -73,14 +73,14 @@ public class EntityChicken extends EntityAnimal {
     }
 
     @Override
-    protected void readEntityFromNBT(NBTTagCompound tag) {
+    public void readEntityFromNBT(NBTTagCompound tag) {
         super.readEntityFromNBT(tag);
         chickenJockey = tag.getBoolean("IsChickenJockey");
         if (tag.hasKey("EggLayTime")) timeUntilNextEgg = tag.getInteger("EggLayTime");
     }
 
     @Override
-    protected void writeEntityToNBT(NBTTagCompound tag) {
+    public void writeEntityToNBT(NBTTagCompound tag) {
         super.writeEntityToNBT(tag);
         tag.setBoolean("IsChickenJockey", chickenJockey);
         tag.setInteger("EggLayTime", timeUntilNextEgg);

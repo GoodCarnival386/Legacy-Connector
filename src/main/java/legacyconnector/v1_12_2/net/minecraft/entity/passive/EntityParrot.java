@@ -104,13 +104,13 @@ public class EntityParrot extends EntityShoulderRiding {
     }
 
     @Override
-    protected void writeEntityToNBT(NBTTagCompound tag) {
+    public void writeEntityToNBT(NBTTagCompound tag) {
         super.writeEntityToNBT(tag);
         if (mcc$hosted() || mcc$self() == null) tag.setInteger("Variant", getVariant());
     }
 
     @Override
-    protected void readEntityFromNBT(NBTTagCompound tag) {
+    public void readEntityFromNBT(NBTTagCompound tag) {
         super.readEntityFromNBT(tag);
         if (mcc$hosted() || mcc$self() == null) setVariant(tag.getInteger("Variant"));
     }
