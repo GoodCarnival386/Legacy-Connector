@@ -176,8 +176,8 @@ public final class LegacyConnector {
             DeferredRegister.create(Registries.LOOT_FUNCTION_TYPE, MOD_ID);
 
     static {
-        LOOT_FUNCTIONS.register("copy_nbt", () -> org.kylebeep.legacyconnector.v1_20_1.migrate.OldTagLoot1201.COPY_TYPE);
-        LOOT_FUNCTIONS.register("set_nbt", () -> org.kylebeep.legacyconnector.v1_20_1.migrate.OldTagLoot1201.SET_TYPE);
+        LOOT_FUNCTIONS.register("copy_nbt", () -> org.kylebeep.legacyconnector.v1_20_1.migrate.OldTagLoot1201.Types.COPY);
+        LOOT_FUNCTIONS.register("set_nbt", () -> org.kylebeep.legacyconnector.v1_20_1.migrate.OldTagLoot1201.Types.SET);
     }
 
     static {

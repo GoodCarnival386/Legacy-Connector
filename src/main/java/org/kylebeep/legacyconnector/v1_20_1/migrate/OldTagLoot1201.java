@@ -31,8 +31,13 @@ import net.minecraft.world.level.storage.loot.providers.nbt.NbtProviders;
 public final class OldTagLoot1201 {
     private OldTagLoot1201() {}
 
-    public static final LootItemFunctionType<CopyNbt> COPY_TYPE = new LootItemFunctionType<>(CopyNbt.CODEC);
-    public static final LootItemFunctionType<SetNbt> SET_TYPE = new LootItemFunctionType<>(SetNbt.CODEC);
+    /** Built when they are registered: translated code calls this class, so its static initialiser makes nothing of the game's. */
+    public static final class Types {
+        private Types() {}
+
+        public static final LootItemFunctionType<CopyNbt> COPY = new LootItemFunctionType<>(CopyNbt.CODEC);
+        public static final LootItemFunctionType<SetNbt> SET = new LootItemFunctionType<>(SetNbt.CODEC);
+    }
 
     /** {@code SetNbtFunction.setTag(tag)} (1.18.2 to 1.20.1; {@code setNBT} before): the builder a mod's code takes. */
     public static LootItemConditionalFunction.Builder<?> setTag(CompoundTag tag) {
@@ -84,7 +89,7 @@ public final class OldTagLoot1201 {
 
         @Override
         public LootItemFunctionType<CopyNbt> getType() {
-            return COPY_TYPE;
+            return Types.COPY;
         }
 
         @Override
@@ -115,7 +120,7 @@ public final class OldTagLoot1201 {
 
         @Override
         public LootItemFunctionType<SetNbt> getType() {
-            return SET_TYPE;
+            return Types.SET;
         }
 
         @Override
