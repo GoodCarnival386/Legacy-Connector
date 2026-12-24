@@ -78,6 +78,13 @@ class FoodMeat1201Test {
         assertEquals(16, fast.eatDurationTicks());
     }
 
+    /** {@code getSaturationModifier()}: the number the food was built with, not the amount 1.21.1 keeps. */
+    @Test
+    void theSaturationModifierIsReadBack() {
+        assertEquals(0.8F, LegacyFoodFields.saturationModifier(FoodMeat1201.build(food())), 1.0E-6F);
+        assertEquals(0.0F, LegacyFoodFields.saturationModifier(new FoodProperties.Builder().nutrition(0).saturationModifier(0.5F).build()));
+    }
+
     @Test
     void theOldConstructorKeepsTheFlag() {
         assertTrue(FoodMeat1201.marked(RecordFactories1201.food(3, 0.3F, true, false, false, List.of())));

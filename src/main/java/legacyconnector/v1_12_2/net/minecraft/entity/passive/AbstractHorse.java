@@ -624,7 +624,7 @@ public abstract class AbstractHorse extends EntityAnimal implements legacyconnec
     }
 
     @Override
-    protected void writeEntityToNBT(NBTTagCompound tag) {
+    public void writeEntityToNBT(NBTTagCompound tag) {
         super.writeEntityToNBT(tag);
         if (mcc$horse() != null) return;
         tag.setBoolean("EatingHaystack", isEatingHaystack());
@@ -636,7 +636,7 @@ public abstract class AbstractHorse extends EntityAnimal implements legacyconnec
     }
 
     @Override
-    protected void readEntityFromNBT(NBTTagCompound tag) {
+    public void readEntityFromNBT(NBTTagCompound tag) {
         super.readEntityFromNBT(tag);
         if (mcc$horse() != null) return;
         setEatingHaystack(tag.getBoolean("EatingHaystack"));

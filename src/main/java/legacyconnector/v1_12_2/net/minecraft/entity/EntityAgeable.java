@@ -88,7 +88,7 @@ public abstract class EntityAgeable extends EntityCreature {
     }
 
     @Override
-    protected void writeEntityToNBT(NBTTagCompound tag) {
+    public void writeEntityToNBT(NBTTagCompound tag) {
         super.writeEntityToNBT(tag);
         if (mcc$ageable() != null) return;
         tag.setInteger("Age", getGrowingAge());
@@ -96,7 +96,7 @@ public abstract class EntityAgeable extends EntityCreature {
     }
 
     @Override
-    protected void readEntityFromNBT(NBTTagCompound tag) {
+    public void readEntityFromNBT(NBTTagCompound tag) {
         super.readEntityFromNBT(tag);
         if (mcc$ageable() != null) return;
         setGrowingAge(tag.getInteger("Age"));

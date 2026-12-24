@@ -111,7 +111,21 @@ public final class Entities1192 {
 
     /** {@code spawner.setEntityId(type)}: 1.21.1 asks for a level, random and position, used only when there is no next spawn entry yet. */
     public static void setEntityId(net.minecraft.world.level.BaseSpawner spawner, EntityType<?> type) {
-        spawner.setEntityId(type, null, net.minecraft.util.RandomSource.create(), BlockPos.ZERO);
+        spawner.setEntityId(type, noLevel(), newRandom(), noPosition());
+    }
+
+    /** What {@code super.setEntityId(type)} of a mod's spawner has no value for (as in {@link #setEntityId}). */
+    @javax.annotation.Nullable
+    public static net.minecraft.world.level.Level noLevel() {
+        return null;
+    }
+
+    public static net.minecraft.util.RandomSource newRandom() {
+        return net.minecraft.util.RandomSource.create();
+    }
+
+    public static BlockPos noPosition() {
+        return BlockPos.ZERO;
     }
 
     /** Forge's {@code player.getReachDistance()}: the block interaction range attribute. */

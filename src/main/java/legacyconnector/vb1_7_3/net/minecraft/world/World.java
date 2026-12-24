@@ -830,16 +830,34 @@ public class World implements BlockView {
 
     /** Beta's {@code getTopSolidOrLiquidBlock}: the y above the highest solid or liquid block of the column, -1 for none. */
     public int getTopSolidBlockY(int x, int z) {
-        for (int y = Math.min(255, Math.max(0, getTopY(x, z))); y >= 0; y--) {
+        // not from getTopY: glass and fences are solid and take no light
+        int from = missingTerrain(x, z) != null ? 127 : mcc$level == null ? 64 : mcc$access().getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
+        for (int y = Math.min(255, Math.max(0, from)); y >= 0; y--) {
             var material = getMaterial(x, y, z);
             if (material != null && (material.isSolid() || material.isFluid())) return y + 1;
         }
         return -1;
     }
 
+    /**
+     * MCP {@code getHeightValue}, Beta's height map: the y above the topmost block that takes light away, 0 for none and for a chunk that is not loaded.
+     * Grass, flowers, torches, snow layers, glass and fences do not count.
+     */
     public int getTopY(int x, int z) {
         if(missingTerrain(x,z)!=null){for(int y=127;y>=0;y--)if(Block.BLOCKS_LIGHT_OPACITY[BlocksB173.legacyId(state(x,y,z))]>0)return y+1;return 0;}
-        requireRegionChunk(x>>4,z>>4);return mcc$level == null ? 64 : mcc$access().getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
+        requireRegionChunk(x>>4,z>>4);return mcc$level == null ? 64 : mcc$lightTop(mcc$access(), x, z, mcc$access().getHeight(Heightmap.Types.WORLD_SURFACE, x, z));
+    }
+
+    /** From above the column's top block of any kind down to the first y above one that takes light. */
+    public static int mcc$lightTop(net.minecraft.world.level.BlockGetter blocks, int x, int z, int from) {
+        var p = new BlockPos.MutableBlockPos();
+        for (int y = from; y > blocks.getMinBuildHeight(); y--) {
+            var state = blocks.getBlockState(p.set(x, y - 1, z));
+            if (state.isAir()) continue;
+            int id = BlocksB173.legacyId(state); // 0 and 1 are also what a block Beta did not have answers
+            if (id > 1 ? Block.BLOCKS_LIGHT_OPACITY[id] != 0 : state.getLightBlock(blocks, p) != 0) return y;
+        }
+        return 0;
     }
 
     /** Drops a stack at the block, as {@code Block.dropStack} spawned an item entity. */

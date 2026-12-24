@@ -72,13 +72,13 @@ public class EntityChicken extends EntityAnimal {
     }
 
     @Override
-    protected void readEntityFromNBT(NBTTagCompound tag) {
+    public void readEntityFromNBT(NBTTagCompound tag) {
         super.readEntityFromNBT(tag);
         mcc$jockey = tag.getBoolean("IsChickenJockey");
     }
 
     @Override
-    protected void writeEntityToNBT(NBTTagCompound tag) {
+    public void writeEntityToNBT(NBTTagCompound tag) {
         super.writeEntityToNBT(tag);
         tag.setBoolean("IsChickenJockey", mcc$jockey);
     }

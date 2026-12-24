@@ -74,7 +74,8 @@ public final class BlockAccessView implements IBlockAccess {
     /** Isolated so the dedicated server never loads client classes. */
     private static final class ClientAccess {
         static net.minecraft.world.level.LevelReader level() {
-            return net.neoforged.fml.loading.FMLEnvironment.dist.isClient() ? net.minecraft.client.Minecraft.getInstance().level : null;
+            return net.neoforged.fml.loading.FMLEnvironment.dist.isClient() && net.minecraft.client.Minecraft.getInstance() != null
+                    ? net.minecraft.client.Minecraft.getInstance().level : null;
         }
     }
 
@@ -118,25 +119,26 @@ public final class BlockAccessView implements IBlockAccess {
         var state = getter.getBlockState(pos);
         if (!(state.getBlock() instanceof org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyEntityHost host) || !state.hasBlockEntity()) return null;
         BlockPos key = pos.immutable();
+        var world = ClientAccess.level() instanceof net.minecraft.world.level.LevelAccessor level ? World.mcc$wrap(level) : null;
         var known = DETACHED.get(key);
-        if (known != null && known.getKey() == state) return known.getValue();
+        if (known != null && known.getKey() == state && known.getValue().worldObj == world) return known.getValue();
+        TileEntity te = detached(host, key, state, world);
+        if (te == null) return null;
+        if (DETACHED.size() > 512) DETACHED.clear();
+        DETACHED.put(key, java.util.Map.entry(state, te));
+        return te;
+    }
+
+    /** A tile entity of the block made in {@code world}, which its new holder does not know: without it the holder makes none. */
+    public static TileEntity detached(org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyEntityHost host, BlockPos pos,
+            net.minecraft.world.level.block.state.BlockState state, World world) {
         TileEntity te;
         try {
-            var be = host.newBlockEntity(key, state);
-            te = be instanceof LegacyBlockEntity l ? l.legacy() : null;
+            te = host.newBlockEntity(pos, state) instanceof LegacyBlockEntity l ? l.legacy(world) : null;
         } catch (RuntimeException | LinkageError e) {
             return null;
         }
-        if (te == null) return null;
-        if (te.worldObj == null) {
-            var level = ClientAccess.level();
-            if (level instanceof net.minecraft.world.level.LevelAccessor la) te.worldObj = World.mcc$wrap(la);
-            te.xCoord = key.getX();
-            te.yCoord = key.getY();
-            te.zCoord = key.getZ();
-        }
-        if (DETACHED.size() > 512) DETACHED.clear();
-        DETACHED.put(key, java.util.Map.entry(state, te));
+        if (te != null && te.worldObj == null) te.worldObj = world;
         return te;
     }
 

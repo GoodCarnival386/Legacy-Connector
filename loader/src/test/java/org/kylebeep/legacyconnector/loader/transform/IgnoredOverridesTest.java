@@ -68,6 +68,20 @@ class IgnoredOverridesTest {
         assertTrue(migrated("1.19.2", BLOCK, "getOffsetType", "()Lnet/minecraft/world/level/block/state/BlockBehaviour$OffsetType;", false).interfaces.isEmpty());
     }
 
+    /** Until 1.17.1 every goal was asked and ticked every tick. */
+    @Test
+    void aGoalThatCountedEveryTick() {
+        String goal = "net/minecraft/world/entity/ai/goal/Goal";
+        for (int i = 0; i < ALL.length; i++) {
+            ClassNode n = migrated(ALL[i], goal, "canUse", "()Z", false);
+            assertEquals(i < 4 ? 1 : 0, n.methods.stream().filter(m -> m.name.equals("requiresUpdateEveryTick")).count(), ALL[i]);
+            assertEquals(i < 4 ? List.of("org/kylebeep/legacyconnector/v1_17_1/migrate/Goals1171$EveryTick") : List.of(), n.interfaces, ALL[i]);
+        }
+        // the game's own goal answers for itself
+        assertEquals(0, migrated("1.16.5", "net/minecraft/world/entity/ai/goal/MeleeAttackGoal", "canUse", "()Z", false).methods.stream()
+                .filter(m -> m.name.equals("requiresUpdateEveryTick")).count());
+    }
+
     /** The first {@code versions} source versions mark the class, and no super call names a method the game class lacks. */
     private static void marked(String owner, String name, String desc, String marker, int versions) {
         for (int i = 0; i < versions; i++) {

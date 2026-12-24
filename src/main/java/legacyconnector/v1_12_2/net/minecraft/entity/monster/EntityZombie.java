@@ -322,7 +322,7 @@ public class EntityZombie extends EntityMob {
     }
 
     @Override
-    protected void writeEntityToNBT(NBTTagCompound tag) {
+    public void writeEntityToNBT(NBTTagCompound tag) {
         super.writeEntityToNBT(tag);
         if (mcc$zombie() != null) return;
         if (isChild()) tag.setBoolean("IsBaby", true);
@@ -330,7 +330,7 @@ public class EntityZombie extends EntityMob {
     }
 
     @Override
-    protected void readEntityFromNBT(NBTTagCompound tag) {
+    public void readEntityFromNBT(NBTTagCompound tag) {
         super.readEntityFromNBT(tag);
         if (mcc$zombie() != null) return;
         if (tag.getBoolean("IsBaby")) setChild(true);

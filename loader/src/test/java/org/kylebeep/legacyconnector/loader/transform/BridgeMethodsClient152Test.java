@@ -7,6 +7,8 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.kylebeep.legacyconnector.loader.LegacyVersion;
 import org.kylebeep.legacyconnector.loader.shim.ClassInfo;
@@ -27,6 +29,31 @@ class BridgeMethodsClient152Test implements Opcodes {
             SLOT = P + "net/minecraft/inventory/Slot", PLAYER = P + "net/minecraft/entity/player/EntityPlayer", CLIENT = P + "net/minecraft/client/entity/AbstractClientPlayer",
             HIT = P + "net/minecraft/util/MovingObjectPosition", STACK = P + "net/minecraft/item/ItemStack", LOCATION = P + "net/minecraft/util/ResourceLocation",
             CACHED = P + "codechicken/nei/recipe/TemplateRecipeHandler$CachedRecipe", HELPERS = "org/kylebeep/legacyconnector/v1_6_4/bridge/Redirects147";
+
+    private final Object[] before = new Object[2];
+
+    /**
+     * NEI's API goes to the shim because a bridge serves it, and which bridges are active is static state of {@link LegacyVersion}: without this the class passed
+     * only in a run where another one had left them set.
+     */
+    @BeforeEach
+    void neiIsBridged() throws Exception {
+        before[0] = roots("bridgedRoots").get(null);
+        before[1] = roots("hostedRoots").get(null);
+        LegacyVersion.setBridgedRoots(List.of("codechicken/nei/"));
+    }
+
+    @AfterEach
+    void bridgesAsBefore() throws Exception {
+        roots("bridgedRoots").set(null, before[0]);
+        roots("hostedRoots").set(null, before[1]);
+    }
+
+    private static java.lang.reflect.Field roots(String name) throws Exception {
+        var field = LegacyVersion.class.getDeclaredField(name);
+        field.setAccessible(true);
+        return field;
+    }
 
     private static int apply(ClassNode n, LegacyVersion version) {
         Map<String, ClassInfo> shim = new HashMap<>();

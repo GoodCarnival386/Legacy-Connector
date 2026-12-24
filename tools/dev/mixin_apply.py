@@ -13,7 +13,7 @@
 
 Needs `./gradlew linkAuditPlatform` once (the class path and the layer's classes). Details: docs/wiki/Development.md, "Applying mixins without the game".
 """
-import argparse, collections, os, re, shutil, subprocess, sys, tempfile
+import argparse, collections, os, re, shutil, subprocess, sys, tempfile, zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 LAYER_MIXIN = re.compile(r"\blegacyconnector[\w.]*\.mixins\.json:")  # as Mixin names a mixin: <config>:<class>
@@ -42,6 +42,20 @@ def parse(path):
     return applied, failed
 
 
+def originals(paths):
+    """The jars that are mods of an older game (Forge's mods.toml or mcmod.info, no neoforge.mods.toml): --native would apply them untranslated."""
+    out = []
+    for path in paths:
+        with zipfile.ZipFile(path) as z: names = set(z.namelist())
+        if "META-INF/neoforge.mods.toml" not in names and names & {"META-INF/mods.toml", "mcmod.info"}: out.append(path)
+    return out
+
+
+def unprepared(result):
+    """The cause when a required config failed in Mixin's prepare step (Mixin then applies none of the configs to any class), or None."""
+    return next((cause for causes in result[1].values() for cause in causes if "FAILED during PREPARE" in cause), None)
+
+
 def compare(before, last):
     """(failures, lost handlers) of the last run that no run before has: [(class, causes)], [(class, handler, calls before, calls now)]."""
     applied, failed = last
@@ -67,6 +81,8 @@ def main():
     a = p.parse_args()
     native, translated = jars(a.native), jars(a.translated)
     if not native: p.error("--native needs at least one jar")
+    old = originals(native)
+    if old: p.error("--native got %d mod(s) of an older game, which only run translated (--translated): %s" % (len(old), ", ".join(os.path.basename(j) for j in old)))
     if not os.path.isfile(a.platform): p.error("no %s: run ./gradlew linkAuditPlatform first, or pass --platform" % a.platform)
     with open(a.platform, encoding="utf-8") as f: platform = [line.strip() for line in f if line.strip()]
     game = next(e for e in platform if re.search(r"neoforge-[^/\\]*-merged\.jar$", e))
@@ -90,6 +106,8 @@ def main():
                                    report, game, layer if with_layer else "-", work, listing], stdout=log, stderr=subprocess.STDOUT).returncode
         if code: sys.exit("%s: java ended with %d, see %s" % (name, code, log.name))
         result = parse(report)
+        cause = unprepared(result)
+        if cause: sys.exit("%s: no result, Mixin applied nothing: %s" % (name, cause))
         print("%-20s %4d jars, %5d classes, %d fail" % (name, len(mods), len(result[0]) + len(result[1]), len(result[1])), flush=True)
         return result
 

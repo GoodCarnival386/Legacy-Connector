@@ -15,7 +15,8 @@ import legacyconnector.v1_12_2.net.minecraft.world.World;
 import net.minecraft.sounds.SoundEvents;
 
 /** 1.12.2 snow golem: throws snowballs, wears a pumpkin. */
-public class EntitySnowman extends EntityGolem implements legacyconnector.v1_12_2.net.minecraft.entity.IRangedAttackMob {
+public class EntitySnowman extends EntityGolem implements legacyconnector.v1_12_2.net.minecraft.entity.IRangedAttackMob,
+        legacyconnector.v1_12_2.net.minecraftforge.common.IShearable {
     public EntitySnowman(World world) {
         super(world);
         setSize(0.7F, 1.9F);
@@ -42,6 +43,18 @@ public class EntitySnowman extends EntityGolem implements legacyconnector.v1_12_
         super.applyEntityAttributes();
         getEntityAttribute(SharedMonsterAttributes.MAX_HEALTH).setBaseValue(4.0D);
         getEntityAttribute(SharedMonsterAttributes.MOVEMENT_SPEED).setBaseValue(0.20000000298023224D);
+    }
+
+    /** Shears take the pumpkin off; it is lost. */
+    @Override
+    public boolean isShearable(legacyconnector.v1_12_2.net.minecraft.item.ItemStack item, legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
+        return isPumpkinEquipped();
+    }
+
+    @Override
+    public java.util.List<legacyconnector.v1_12_2.net.minecraft.item.ItemStack> onSheared(legacyconnector.v1_12_2.net.minecraft.item.ItemStack item, legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, int fortune) {
+        setPumpkinEquipped(false);
+        return com.google.common.collect.Lists.newArrayList();
     }
 
     public boolean isPumpkinEquipped() {

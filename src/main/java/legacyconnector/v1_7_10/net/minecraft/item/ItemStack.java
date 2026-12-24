@@ -916,6 +916,27 @@ public final class ItemStack {
                 || org.kylebeep.legacyconnector.core.flatten.RecipeCallers.matching();
     }
 
+    /**
+     * {@code made}, a stack a mod built from the item and damage of {@code from} to move part of it: a deepslate ore stays one. The loader puts the
+     * call behind such constructors ({@code StackCopies}); everything else of {@code from} (its tag) is left out, as the constructor did.
+     */
+    public static ItemStack mcc$sameForm(ItemStack made, ItemStack from) {
+        if (made == null || from == null || made.mcc$stack.isEmpty() || from.mcc$stack.isEmpty()) return made;
+        var item = from.mcc$stack.getItem();
+        if (made.mcc$stack.getItem() == item || !mcc$deepslateOre(item) || made.mcc$item != from.mcc$item || made.getItemDamage() != from.getItemDamage()) return made;
+        var meta = org.kylebeep.legacyconnector.core.data.CompatComponents.legacyMeta();
+        var stack = new net.minecraft.world.item.ItemStack(item, made.mcc$count());
+        Integer stored = from.mcc$stack.get(meta);
+        if (stored != null) stack.set(meta, stored);
+        made.mcc$stack = stack;
+        return made;
+    }
+
+    /** {@code isItemEqual} asked by code that then adds one stack's size to the other's: a deepslate ore must not be counted onto the stone one. */
+    public boolean mcc$mergesWith(ItemStack other) {
+        return isItemEqual(other) && mcc$sameVariant(this, other);
+    }
+
     private static boolean mcc$deepslateOre(net.minecraft.world.item.Item item) {
         return item instanceof org.kylebeep.legacyconnector.v1_7_10.adapter.TwinOreItem1710
                 || org.kylebeep.legacyconnector.core.flatten.VanillaFlattening.stoneOreItem(item) != null;
@@ -957,8 +978,17 @@ public final class ItemStack {
         return out;
     }
 
+    /** The stack as chat names it: "[name]" in the colour of its rarity, with its tooltip. */
     public legacyconnector.v1_7_10.net.minecraft.util.IChatComponent func_151000_E() {
-        return new legacyconnector.v1_7_10.net.minecraft.util.ChatComponentText(getDisplayName());
+        var out = new legacyconnector.v1_7_10.net.minecraft.util.ChatComponentText("[").appendText(getDisplayName()).appendText("]");
+        if (mcc$item != null) {
+            NBTTagCompound tag = new NBTTagCompound();
+            writeToNBT(tag);
+            out.getChatStyle().setChatHoverEvent(new legacyconnector.v1_7_10.net.minecraft.event.HoverEvent(
+                    legacyconnector.v1_7_10.net.minecraft.event.HoverEvent.Action.SHOW_ITEM, new legacyconnector.v1_7_10.net.minecraft.util.ChatComponentText(tag.toString())));
+            out.getChatStyle().setColor(getRarity().rarityColor);
+        }
+        return out;
     }
 
     public void onBlockDestroyed(legacyconnector.v1_7_10.net.minecraft.world.World world, legacyconnector.v1_7_10.net.minecraft.block.Block block, int x, int y, int z,
