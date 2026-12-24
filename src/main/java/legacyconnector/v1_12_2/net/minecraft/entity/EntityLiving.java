@@ -340,6 +340,13 @@ public abstract class EntityLiving extends EntityLivingBase {
         return angle + f;
     }
 
+    /** The difficulty where the entity is placed: of the region being generated, or of its level. */
+    protected final boolean mcc$peaceful() {
+        if (mcc$entity == null) return false;
+        var level = mcc$worldOverride != null ? mcc$worldOverride : mcc$entity.level();
+        return level.getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL;
+    }
+
     /** Whether the mob may spawn where it stands (no collisions; mods add light and block checks). */
     public boolean getCanSpawnHere() {
         Mob m = mcc$mob();

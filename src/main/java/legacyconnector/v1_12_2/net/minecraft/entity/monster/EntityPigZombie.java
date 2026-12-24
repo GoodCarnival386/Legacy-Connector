@@ -61,6 +61,12 @@ public class EntityPigZombie extends EntityZombie {
         getEntityAttribute(SharedMonsterAttributes.ATTACK_DAMAGE).setBaseValue(5.0D);
     }
 
+    /** The light, the ground and the biome do not matter to it. */
+    @Override
+    public boolean getCanSpawnHere() {
+        return !mcc$peaceful();
+    }
+
     @Override
     protected boolean shouldBurnInDay() {
         return false;

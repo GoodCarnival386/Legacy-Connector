@@ -31,6 +31,12 @@ public class EntityOcelot extends EntityTameable {
 
     private static final DataParameter<Integer> OCELOT_VARIANT = EntityDataManager.createKey(EntityOcelot.class, DataSerializers.VARINT);
 
+    /** Two times in three; the light, the ground and the biome do not matter to it. */
+    @Override
+    public boolean getCanSpawnHere() {
+        return rand.nextInt(3) != 0;
+    }
+
     @Override
     protected void entityInit() {
         super.entityInit();
