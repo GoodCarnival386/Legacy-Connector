@@ -20,7 +20,8 @@ import org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122;
  * behaviour. Exact vanilla classes a mod constructs ({@code new EntityItem(world, x, y, z, stack)}) are views of a new modern entity
  * of that type.</p>
  */
-public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.command.ICommandSender, ICapabilityProvider {
+public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.command.ICommandSender,
+        legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.ICapabilitySerializable<NBTTagCompound> {
     /** Vanilla's shared data keys (ids 0-5); their values are the modern entity's, see {@link org.kylebeep.legacyconnector.v1_12_2.entity.VanillaDataKey1122}. */
     public static final legacyconnector.v1_12_2.net.minecraft.network.datasync.DataParameter<Byte> FLAGS = org.kylebeep.legacyconnector.v1_12_2.entity.VanillaDataKey1122.of(0,
             legacyconnector.v1_12_2.net.minecraft.network.datasync.DataSerializers.BYTE, Entity.class, (byte) 0, e -> {
@@ -1123,6 +1124,68 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     protected void writeEntityToNBT(NBTTagCompound tag) {
     }
 
+    /** The tag of the layer's own save or load of this entity in progress: the modern entity writes and reads what the game's classes did. */
+    private net.minecraft.nbt.CompoundTag mcc$ownTag;
+
+    /** Whether {@code tag} is that one; any other is a mod's, which called this entity's {@code writeEntityToNBT} or {@code readEntityFromNBT} itself. */
+    protected final boolean mcc$ownTag(NBTTagCompound tag) {
+        return mcc$ownTag != null && tag.mcc$modern() == mcc$ownTag;
+    }
+
+    /** The modern entity's save, for a mod's tag: many keys kept 1.12.2's name and meaning. */
+    protected final net.minecraft.nbt.CompoundTag mcc$saved() {
+        var saved = new net.minecraft.nbt.CompoundTag();
+        mcc$entity.saveWithoutId(saved);
+        return saved;
+    }
+
+    /** Loads the modern entity from its own save with a change in it. */
+    protected final void mcc$reload(java.util.function.Consumer<net.minecraft.nbt.CompoundTag> change) {
+        var saved = mcc$saved();
+        change.accept(saved);
+        mcc$entity.load(saved);
+    }
+
+    /** Copies keys the modern save has under the same name into a mod's tag. */
+    protected final void mcc$writeKept(NBTTagCompound tag, String... keys) {
+        var saved = mcc$saved();
+        for (String key : keys) {
+            var value = saved.get(key);
+            if (value != null) tag.mcc$modern().put(key, value.copy());
+        }
+    }
+
+    /** Reads them back; one the tag has not is read as absent, as the old game did. */
+    protected final void mcc$readKept(NBTTagCompound tag, String... keys) {
+        mcc$reload(saved -> {
+            for (String key : keys) {
+                var value = tag.mcc$modern().get(key);
+                if (value == null) saved.remove(key);
+                else saved.put(key, value.copy());
+            }
+        });
+    }
+
+    private void mcc$callWrite(NBTTagCompound tag) {
+        var before = mcc$ownTag;
+        mcc$ownTag = tag.mcc$modern();
+        try {
+            writeEntityToNBT(tag);
+        } finally {
+            mcc$ownTag = before;
+        }
+    }
+
+    private void mcc$callRead(NBTTagCompound tag) {
+        var before = mcc$ownTag;
+        mcc$ownTag = tag.mcc$modern();
+        try {
+            readEntityFromNBT(tag);
+        } finally {
+            mcc$ownTag = before;
+        }
+    }
+
     private static final ThreadLocal<java.util.ArrayDeque<EntityNbtContext>> MCC_NBT_CONTEXT = new ThreadLocal<>();
 
     /** A nested legacy API call on this thread, not an ordinary modern entity save/load. */
@@ -1168,7 +1231,7 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         if (mcc$entity != null) mcc$rememberPrev(mcc$entity.getX(), mcc$entity.getY(), mcc$entity.getZ()); // readFromNBT set prevPos too
         // The native host calls back synchronously during load; give the legacy entity the original tag.
         var context = mcc$nbtContext(true, tag);
-        readEntityFromNBT(context == null ? tag : context.readTag);
+        mcc$callRead(context == null ? tag : context.readTag);
     }
 
     public final void mcc$writeEntityToNBT(NBTTagCompound tag) {
@@ -1177,7 +1240,7 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
             context.writeCallback = true;
             mcc$writeLegacyName(tag, context);
         }
-        writeEntityToNBT(tag);
+        mcc$callWrite(tag);
     }
 
     private void mcc$writeLegacyName(NBTTagCompound tag, EntityNbtContext context) {
@@ -1207,7 +1270,7 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         }
         if (!mcc$hosted()) {
             mcc$saveExtended(tag);
-            writeEntityToNBT(tag);
+            mcc$callWrite(tag);
             mcc$writeCaps(tag);
         }
         return tag;
@@ -1241,7 +1304,7 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         if (!mcc$hosted()) {
             // a tag from the entity's own save has them in the persistent data, which load has read already
             if (!tag.mcc$modern().getCompound("NeoForgeData").contains(EntityBridge1122.CAPS_KEY)) mcc$loadExtended(tag);
-            readEntityFromNBT(tag);
+            mcc$callRead(tag);
             mcc$readCaps(tag);
         }
     }
@@ -1260,6 +1323,7 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     }
 
     /** Forge: the entity as NBT (with its id). */
+    @Override
     public NBTTagCompound serializeNBT() {
         NBTTagCompound tag = new NBTTagCompound();
         String id = getEntityString();
@@ -1267,6 +1331,7 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         return writeToNBT(tag);
     }
 
+    @Override
     public void deserializeNBT(NBTTagCompound tag) {
         readFromNBT(tag);
     }
@@ -1481,6 +1546,7 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
      */
     public final void mcc$takeOverExtended(Entity old) {
         mcc$extended = old.mcc$extended;
+        mcc$unread = old.mcc$unread;
         mcc$initExtended();
     }
 
@@ -1493,7 +1559,7 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         if (mcc$extended == null) return;
         mcc$extended.forEach((id, p) -> {
             try {
-                p.saveNBTData(tag);
+                mcc$unread.writeShared(id, tag.mcc$modern(), t -> p.saveNBTData(t == tag.mcc$modern() ? tag : new NBTTagCompound(t)));
             } catch (RuntimeException | LinkageError e) {
                 org.slf4j.LoggerFactory.getLogger("LegacyConnector/Entities").warn("Extended properties {} failed to save: {}", id, e.toString());
             }
@@ -1504,11 +1570,8 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     public final void mcc$loadExtended(NBTTagCompound tag) {
         if (mcc$extended == null) return;
         mcc$extended.forEach((id, p) -> {
-            try {
-                p.loadNBTData(tag);
-            } catch (RuntimeException | LinkageError e) {
-                org.slf4j.LoggerFactory.getLogger("LegacyConnector/Entities").warn("Extended properties {} failed to load: {}", id, e.toString());
-            }
+            Throwable e = mcc$unread.readShared(id, tag.mcc$modern(), () -> p.loadNBTData(tag), t -> p.saveNBTData(new NBTTagCompound(t)));
+            if (e != null) org.slf4j.LoggerFactory.getLogger("LegacyConnector/Entities").warn("Extended properties {} failed to load: {}", id, e.toString());
         });
     }
 
@@ -1532,6 +1595,14 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         return null;
     }
 
+    /** What a capability or property could not read, saved again as it was. */
+    private org.kylebeep.legacyconnector.core.UnreadData mcc$unread = new org.kylebeep.legacyconnector.core.UnreadData();
+
+    private static net.minecraft.nbt.Tag mcc$saved(legacyconnector.v1_12_2.net.minecraftforge.common.util.INBTSerializable<?> s) {
+        var nbt = s.serializeNBT();
+        return nbt == null ? null : nbt.mcc$modern();
+    }
+
     /** Writes the serializable capabilities under "ForgeCaps" (1.12 layout). */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public final void mcc$writeCaps(NBTTagCompound tag) {
@@ -1540,8 +1611,8 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         mcc$caps.forEach((key, p) -> {
             if (!(p instanceof legacyconnector.v1_12_2.net.minecraftforge.common.util.INBTSerializable s)) return;
             try {
-                var nbt = s.serializeNBT();
-                if (nbt != null) caps.setTag(key.toString(), (legacyconnector.v1_12_2.net.minecraft.nbt.NBTBase) nbt);
+                var nbt = mcc$unread.write(key.toString(), () -> mcc$saved(s));
+                if (nbt != null) caps.setTag(key.toString(), legacyconnector.v1_12_2.net.minecraft.nbt.NBTBase.mcc$wrap(nbt, null));
             } catch (RuntimeException | LinkageError e) {
                 org.slf4j.LoggerFactory.getLogger("LegacyConnector/Entities").warn("Capability {} failed to save: {}", key, e.toString());
             }
@@ -1555,11 +1626,9 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         NBTTagCompound caps = tag.getCompoundTag("ForgeCaps");
         mcc$caps.forEach((key, p) -> {
             if (!(p instanceof legacyconnector.v1_12_2.net.minecraftforge.common.util.INBTSerializable s) || !caps.hasKey(key.toString())) return;
-            try {
-                s.deserializeNBT(caps.getTag(key.toString()));
-            } catch (RuntimeException | LinkageError e) {
-                org.slf4j.LoggerFactory.getLogger("LegacyConnector/Entities").warn("Capability {} failed to load: {}", key, e.toString());
-            }
+            var saved = caps.getTag(key.toString());
+            Throwable e = mcc$unread.read(key.toString(), saved.mcc$modern(), () -> s.deserializeNBT(saved), () -> mcc$saved(s));
+            if (e != null) org.slf4j.LoggerFactory.getLogger("LegacyConnector/Entities").warn("Capability {} failed to load: {}", key, e.toString());
         });
     }
 
@@ -2177,6 +2246,7 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
             case 3 -> setSprinting(value);
             case 5 -> setInvisible(value);
             case 6 -> setGlowing(value);
+            case 7 -> org.kylebeep.legacyconnector.v1_12_2.entity.ModernAccess1122.setSharedFlag(mcc$entity, 7, value); // elytra flight
             default -> {
             }
         }
@@ -2488,6 +2558,11 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         return this instanceof EntityLivingBase;
     }
 
+    /** The bridge from the host's own block check. */
+    public final void mcc$onInsideBlock(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state) {
+        onInsideBlock(state);
+    }
+
     /** Called while the entity overlaps a block (vanilla: nothing). */
     protected void onInsideBlock(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state) {
     }
@@ -2756,7 +2831,9 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         }
     }
 
+    /** A rider turned its view ({@code Entity.turn}): the modern vehicle's own for a view, nothing for a mod's vehicle that does not override it. */
     public void applyOrientationToEntity(Entity passenger) {
+        if (mcc$entity != null && !mcc$hosted() && passenger != null && passenger.mcc$entity != null) mcc$entity.onPassengerTurned(passenger.mcc$entity);
     }
 
     /** Forge: whether the rider is drawn sitting. */
@@ -3056,6 +3133,10 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     }
 
     /** For the hosts (HostForwards1122): the protected methods a mod may override. */
+    public final void mcc$doBlockCollisions() {
+        doBlockCollisions();
+    }
+
     public final boolean mcc$canBeRidden(Entity vehicle) {
         return canBeRidden(vehicle);
     }
@@ -3094,6 +3175,10 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
             var state = level.getBlockState(pos);
             try {
                 state.entityInside(level, pos.immutable(), m);
+                if (org.kylebeep.legacyconnector.v1_12_2.bridge.CoremodSitesMore1122.INSIDE_BLOCK.listed()) {
+                    org.kylebeep.legacyconnector.v1_12_2.bridge.CoremodSitesMore1122.insideBlock(m, pos);
+                }
+                onInsideBlock(org.kylebeep.legacyconnector.v1_12_2.bridge.StatesBridge1122.toLegacy(state));
             } catch (RuntimeException e) {
                 // a block reacting to an entity must not stop the legacy update
             }

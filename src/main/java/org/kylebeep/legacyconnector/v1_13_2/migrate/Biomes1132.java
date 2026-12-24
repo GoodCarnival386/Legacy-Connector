@@ -47,6 +47,10 @@ public final class Biomes1132 {
             case "field_201887_G" -> "LIGHT_GEM_CHANCE";
             case "field_201889_I" -> "END_ISLAND";
             case "field_201890_J" -> "CHORUS_PLANT";
+            case "field_203197_y" -> "TOP_SOLID_HEIGHTMAP";
+            case "field_201886_F" -> "DARK_OAK_TREE";
+            case "field_205161_N" -> "ICEBERG";
+            case "field_201891_K" -> "END_GATEWAY";
             default -> throw new IllegalArgumentException("not a 1.13 biome decorator: " + field);
         };
     }

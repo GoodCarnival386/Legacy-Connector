@@ -1038,6 +1038,9 @@ public abstract class EntityLivingBase extends Entity {
         if (h != null) h.mcc$superDropEquipment();
     }
 
+    /** The looting level mods settled on when this one dropped its loot; -1 when nobody asked. */
+    public int mcc$looting = -1;
+
     public final void mcc$dropLoot(boolean recentlyHit, int looting, DamageSource source) {
         dropLoot(recentlyHit, looting, source);
         dropEquipment(recentlyHit, looting);
@@ -1432,6 +1435,55 @@ public abstract class EntityLivingBase extends Entity {
         }
     }
 
+    /** 1.12's own keys, for a mod's own tag; in the layer's save the modern entity wrote its keys, which are read back by it. */
+    @Override
+    public void writeEntityToNBT(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound tag) {
+        if (mcc$ownTag(tag)) return;
+        tag.setFloat("Health", getHealth());
+        tag.setShort("HurtTime", (short) mcc$get$hurtTime(this));
+        tag.setInteger("HurtByTimestamp", mcc$get$revengeTimer(this));
+        tag.setShort("DeathTime", (short) mcc$get$deathTime(this));
+        tag.setFloat("AbsorptionAmount", getAbsorptionAmount());
+        // the original took the equipment's modifiers off for this and put them back; here they are applied unsaved and left out
+        tag.setTag("Attributes", SharedMonsterAttributes.writeBaseAttributeMapToNBT(getAttributeMap()));
+        var effects = getActivePotionEffects();
+        if (!effects.isEmpty()) {
+            var list = new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagList();
+            for (var effect : effects) list.appendTag(effect.writeCustomPotionEffectToNBT(new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound()));
+            tag.setTag("ActiveEffects", list);
+        }
+        tag.setBoolean("FallFlying", isElytraFlying());
+    }
+
+    @Override
+    public void readEntityFromNBT(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound tag) {
+        if (mcc$ownTag(tag)) return;
+        setAbsorptionAmount(tag.getFloat("AbsorptionAmount"));
+        var world = mcc$entity == null ? mcc$get$world(this) : null;
+        boolean server = mcc$entity != null ? !mcc$entity.level().isClientSide() : world != null && !world.isRemote;
+        if (tag.hasKey("Attributes", 9) && server) SharedMonsterAttributes.setAttributeModifiers(getAttributeMap(), tag.getTagList("Attributes", 10));
+        var living = mcc$living();
+        if (living != null) org.kylebeep.legacyconnector.core.SavedLiving.present(living, tag.mcc$modern());
+        if (living != null && tag.hasKey("ActiveEffects", 9)) {
+            var list = tag.getTagList("ActiveEffects", 10);
+            for (int i = 0; i < list.tagCount(); i++) {
+                var effect = PotionEffect.readCustomPotionEffectFromNBT(list.getCompoundTagAt(i));
+                if (effect != null) org.kylebeep.legacyconnector.core.SavedLiving.effect(living, effect.mcc$toModern());
+            }
+        }
+        if (tag.hasKey("Health", 99)) setHealth(tag.getFloat("Health"));
+        mcc$set$hurtTime(this, tag.getShort("HurtTime"));
+        mcc$set$deathTime(this, tag.getShort("DeathTime"));
+        mcc$set$revengeTimer(this, tag.getInteger("HurtByTimestamp"));
+        if (tag.hasKey("Team", 8) && mcc$get$world(this) != null) {
+            String team = tag.getString("Team");
+            if (!mcc$get$world(this).getScoreboard().addPlayerToTeam(getCachedUniqueIdString(), team)) {
+                org.slf4j.LoggerFactory.getLogger("LegacyConnector/Entities").warn("Unable to add mob to team \"{}\" (that team probably doesn't exist)", team);
+            }
+        }
+        if (tag.getBoolean("FallFlying")) setFlag(7, true);
+    }
+
     public int getRevengeTimer() {
         var l = mcc$living();
         return l != null ? l.getLastHurtByMobTimestamp() : 0;
@@ -1664,6 +1716,27 @@ public abstract class EntityLivingBase extends Entity {
     public ItemStack getItemStackFromSlot(EntityEquipmentSlot slot) {
         if (slot == null) return ItemStack.EMPTY;
         return mcc$slotView(mcc$slot(slot));
+    }
+
+    /**
+     * Held or worn items of a loaded tag that the modern host could not read: a mod's own tag, given to {@code readFromNBT} or a command, has them as
+     * 1.12.2 wrote them. The host has read the others.
+     */
+    protected final void mcc$olderSlots(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound tag, String key, EntityEquipmentSlot... slots) {
+        if (!tag.hasKey(key, 9)) return;
+        var list = tag.getTagList(key, 10);
+        for (int i = 0; i < Math.min(slots.length, list.tagCount()); i++) {
+            var item = list.getCompoundTagAt(i);
+            if (org.kylebeep.legacyconnector.core.SavedLiving.older(item.mcc$modern())) mcc$putLoaded(slots[i], item);
+        }
+    }
+
+    /** A loaded stack, of the old shape or the present one: into the slot itself, as the original's reader did, past a mod's {@link #setItemStackToSlot}. */
+    protected final void mcc$putLoaded(EntityEquipmentSlot slot, legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound item) {
+        LivingEntity l = mcc$living();
+        if (l == null) return;
+        var stack = org.kylebeep.legacyconnector.core.SavedLiving.stack(l, item.mcc$modern());
+        org.kylebeep.legacyconnector.core.SavedLiving.put(l, mcc$slot(slot), stack != null ? stack : org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.toModern(new ItemStack(item)));
     }
 
     @Override

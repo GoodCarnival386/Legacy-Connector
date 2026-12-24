@@ -125,26 +125,56 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
             // chunks around every player on every world tick, which generated hundreds of chunks (seconds per tick, thousands of
             // extra loaded chunks) when each of those asks generated.
             var have = sl.getChunkSource().getChunkNow(x, z);
-            if (have != null) return have.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, bx & 15, bz & 15) + 1;
+            if (have != null) return mcc$lightHeight(have, bx, bz);
             long now = sl.getGameTime();
             if (now != standInTick) {
                 standInTick = now;
                 standInGenerations = 0;
             }
             if (standInGenerations++ < STAND_IN_GENERATIONS_PER_TICK)
-                return sl.getChunk(x, z).getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, bx & 15, bz & 15) + 1;
+                return mcc$lightHeight(sl.getChunk(x, z), bx, bz);
         }
-        if (access == null) return primer.findGroundBlockIdx(bx & 15, bz & 15) + 1;
-        int h = access.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, bx & 15, bz & 15) + 1;
-        if (h <= access.getMinBuildHeight() + 1) {
-            // heightmap not primed yet (a chunk still being generated answers the minimum): 1.12 chunks always had a height map, so scan the column
-            var m = new net.minecraft.core.BlockPos.MutableBlockPos();
-            for (int y = access.getMaxBuildHeight() - 1; y >= access.getMinBuildHeight(); y--) {
-                var st = access.getBlockState(m.set(access.getPos().getMinBlockX() + (bx & 15), y, access.getPos().getMinBlockZ() + (bz & 15)));
-                if (st.blocksMotion() || !st.getFluidState().isEmpty()) return y + 1;
+        if (access != null) return mcc$lightHeight(access, bx, bz) - World.mcc$shift();
+        int y = primer.findGroundBlockIdx(bx & 15, bz & 15) + 1;
+        // the height map 1.12 made of a generator's blocks; the empty stand-in keeps its answer
+        while (!unloadedStandIn && y > 0 && primer.getBlockState(bx & 15, y - 1, bz & 15).getLightOpacity() == 0) y--;
+        return y;
+    }
+
+    /**
+     * 1.12's height map of a column, as a modern height: above the topmost block that takes light away ({@link World#mcc$dimsLight}). The top block
+     * of any kind bounds it from above, so mostly one block is read.
+     */
+    private int mcc$lightHeight(net.minecraft.world.level.chunk.ChunkAccess chunk, int bx, int bz) {
+        return mcc$lightHeight(world, chunk, bx, bz);
+    }
+
+    /** The same for any chunk. Its sections are read directly: a chunk still being generated is walked from its highest filled section down. */
+    public static int mcc$lightHeight(World world, net.minecraft.world.level.chunk.ChunkAccess chunk, int bx, int bz) {
+        if (chunk instanceof net.minecraft.world.level.chunk.ImposterProtoChunk full) chunk = full.getWrapped();
+        int min = chunk.getMinBuildHeight(), x = bx & 15, z = bz & 15;
+        int y = (chunk instanceof net.minecraft.world.level.chunk.LevelChunk
+                ? chunk.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, x, z) + 1 : mcc$aboveFilled(chunk)) - 1;
+        net.minecraft.core.BlockPos.MutableBlockPos p = null;
+        var sections = chunk.getSections(); // not getSection: a chunk that stands for another one may answer its own, empty sections there
+        while (y >= min) {
+            var section = sections[chunk.getSectionIndex(y)];
+            int bottom = y & ~15;
+            for (; y >= bottom && !section.hasOnlyAir(); y--) {
+                var state = section.getBlockState(x, y & 15, z);
+                if (state.isAir()) continue;
+                if (p == null) p = new net.minecraft.core.BlockPos.MutableBlockPos(chunk.getPos().getMinBlockX() + x, 0, chunk.getPos().getMinBlockZ() + z);
+                if (World.mcc$dimsLight(world, chunk, state, p.setY(y))) return y + 1;
             }
+            y = bottom - 1;
         }
-        return h;
+        return min;
+    }
+
+    /** The first y above the highest section holding blocks: a chunk still being generated may have no height maps, and making them writes into it. */
+    public static int mcc$aboveFilled(net.minecraft.world.level.chunk.ChunkAccess chunk) {
+        int top = chunk.getHighestFilledSectionIndex();
+        return top < 0 ? chunk.getMinBuildHeight() : chunk.getSectionYFromSectionIndex(top) + 1 << 4;
     }
 
     public int getLowestHeight() {
@@ -380,8 +410,25 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
     }
 
     public BlockPos getPrecipitationHeight(BlockPos pos) {
-        int top = getHeightValue(pos.getX() & 15, pos.getZ() & 15);
-        if (top <= (access == null ? 0 : access.getMinBuildHeight())) top = org.kylebeep.legacyconnector.core.worldgen.WorldFloor.NO_BLOCK;
+        // 1.12.2 went down to the first block that blocks movement or is a liquid; light has no part in it
+        int bx = pos.getX() & 15, bz = pos.getZ() & 15, top = 0;
+        if (access == null) {
+            for (int y = primer.findGroundBlockIdx(bx, bz); y >= 0 && top == 0; y--) {
+                var material = primer.getBlockState(bx, y, bz).getMaterial();
+                if (material.blocksMovement() || material.isLiquid()) top = y + 1;
+            }
+            if (top == 0) top = org.kylebeep.legacyconnector.core.worldgen.WorldFloor.NO_BLOCK;
+        } else {
+            int min = access.getMinBuildHeight();
+            boolean mapped = access instanceof net.minecraft.world.level.chunk.LevelChunk;
+            top = mapped ? access.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, bx, bz) + 1 : mcc$aboveFilled(access);
+            var p = new net.minecraft.core.BlockPos.MutableBlockPos(access.getPos().getMinBlockX() + bx, 0, access.getPos().getMinBlockZ() + bz);
+            for (; !mapped && top > min; top--) {
+                var state = access.getBlockState(p.setY(top - 1));
+                if (state.blocksMotion() || !state.getFluidState().isEmpty()) break;
+            }
+            top = top <= min ? org.kylebeep.legacyconnector.core.worldgen.WorldFloor.NO_BLOCK : top - World.mcc$shift();
+        }
         return new BlockPos(pos.getX(), top, pos.getZ());
     }
 
@@ -441,7 +488,7 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
         if (access != null) {
             for (int i = 0; i < 16; i++) {
                 for (int j = 0; j < 16; j++) {
-                    int y = Math.max(access.getMinBuildHeight(), Math.min(access.getMaxBuildHeight() - 1, getHeightValue(i, j)));
+                    int y = Math.max(access.getMinBuildHeight(), Math.min(access.getMaxBuildHeight() - 1, mcc$lightHeight(access, i, j)));
                     var holder = access.getNoiseBiome(((x << 4) + i) >> 2, y >> 2, ((z << 4) + j) >> 2);
                     var legacy = org.kylebeep.legacyconnector.v1_12_2.bridge.BiomeBridge1122.legacy(holder);
                     out[j << 4 | i] = (byte) (legacy == null ? -1 : legacyconnector.v1_12_2.net.minecraft.world.biome.Biome.getIdForBiome(legacy));

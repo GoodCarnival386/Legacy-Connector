@@ -357,3 +357,5 @@ net/neoforged/neoforge/event/EventHooks.gatherCapabilities(Ljava/lang/Class;Lleg
 net/neoforged/neoforge/event/EventHooks.gatherCapabilities(Ljava/lang/Class;Llegacyconnector/v1_20_1/net/minecraftforge/common/capabilities/ICapabilityProvider;Llegacyconnector/v1_20_1/net/minecraftforge/common/capabilities/ICapabilityProvider;)Llegacyconnector/v1_20_1/net/minecraftforge/common/capabilities/CapabilityDispatcher;	gatherCapabilities
 # the living tick event: NeoForge fires it from the level before tick(), so a mod's copy of the tick sees it passed (not cancelled, not fired twice)
 net/neoforged/neoforge/common/CommonHooks.onLivingTick(Lnet/minecraft/world/entity/LivingEntity;)Z	Tail.onLivingTick
+# the loading context of the active container's language (Forge up to 1.20.1)
+net/neoforged/fml/ModLoadingContext.extension()Ljava/lang/Object;	org/kylebeep/legacyconnector/v1_20_1/migrate/ForgeMembers1201.contextExtension

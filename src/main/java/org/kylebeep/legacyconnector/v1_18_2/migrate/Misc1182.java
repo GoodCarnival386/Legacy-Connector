@@ -117,7 +117,7 @@ public final class Misc1182 {
      */
     public static void updateReference(net.neoforged.neoforge.registries.DeferredHolder<?, ?> holder,
             legacyconnector.v1_20_1.net.minecraftforge.registries.IForgeRegistry<?> registry) {
-        org.kylebeep.legacyconnector.v1_20_1.migrate.ReflectiveAdapters1201.updateReference(holder, registry);
+        org.kylebeep.legacyconnector.v1_20_1.migrate.ReflectiveAdapters1201.updateReference(holder, (Object) registry);
     }
 
     public static net.minecraft.world.item.crafting.Ingredient getIngredient(com.google.gson.JsonElement json) {

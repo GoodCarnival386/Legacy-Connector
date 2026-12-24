@@ -33,6 +33,7 @@ public final class Placements1171 {
         types.register("probability_1171", () -> PROBABILITY);
         types.register("below_sea_level_or_1165", () -> BELOW_SEA_LEVEL_OR);
         types.register("state_conditions_1165", () -> STATE_CONDITIONS);
+        org.kylebeep.legacyconnector.v1_15_2.migrate.Placements1152.register(types);
         types.register(modBus);
     }
 
@@ -135,7 +136,9 @@ public final class Placements1171 {
             int bottom = context.getLevel().getMinBuildHeight();
             int height = context.getHeight(heightmap, pos.getX(), pos.getZ());
             if (height <= bottom) return Stream.of();
-            return Stream.of(new BlockPos(pos.getX(), bottom + random.nextInt((height - bottom) * 2), pos.getZ()));
+            // over the overworld's ground from 0 up, where the world of 1.16 and 1.17 began: counts are chosen for its share of tries that hit the surface
+            int from = org.kylebeep.legacyconnector.v1_15_2.migrate.Placements1152.Headroom.from(height, bottom);
+            return Stream.of(new BlockPos(pos.getX(), from + random.nextInt((height - from) * 2), pos.getZ()));
         }
 
         @Override

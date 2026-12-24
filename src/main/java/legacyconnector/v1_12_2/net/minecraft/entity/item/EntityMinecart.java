@@ -11,7 +11,7 @@ import legacyconnector.v1_12_2.net.minecraft.util.math.MathHelper;
  * cart (hosted) keeps its damage and NBT and runs 1.12.2's (Forge-patched) rail physics: {@link #onUpdate}, {@link #moveAlongTrack},
  * {@link #moveMinecartOnRail}, {@link #applyDrag} and the cart collisions, with the mod's overrides of each.
  */
-public abstract class EntityMinecart extends Entity {
+public abstract class EntityMinecart extends Entity implements legacyconnector.v1_12_2.net.minecraft.world.IWorldNameable {
     private static final class MH {
         static double clamp(double v, double lo, double hi) {
             return MathHelper.clamp(v, lo, hi);
@@ -810,10 +810,22 @@ public abstract class EntityMinecart extends Entity {
 
     @Override
     protected void writeEntityToNBT(NBTTagCompound tag) {
+        if (mcc$cart() != null && mcc$ownTag(tag) || !hasDisplayTile()) return;
+        tag.setBoolean("CustomDisplayTile", true);
+        var state = getDisplayTile();
+        var id = legacyconnector.v1_12_2.net.minecraft.block.Block.REGISTRY.getNameForObject(state.getBlock());
+        tag.setString("DisplayTile", id == null ? "" : id.toString());
+        tag.setInteger("DisplayData", state.getBlock().getMetaFromState(state));
+        tag.setInteger("DisplayOffset", getDisplayTileOffset());
     }
 
     @Override
     protected void readEntityFromNBT(NBTTagCompound tag) {
+        if (mcc$cart() != null && mcc$ownTag(tag) || !tag.getBoolean("CustomDisplayTile")) return;
+        var block = tag.hasKey("DisplayTile", 8) ? legacyconnector.v1_12_2.net.minecraft.block.Block.getBlockFromName(tag.getString("DisplayTile"))
+                : legacyconnector.v1_12_2.net.minecraft.block.Block.getBlockById(tag.getInteger("DisplayTile"));
+        setDisplayTile(block == null ? legacyconnector.v1_12_2.net.minecraft.init.Blocks.AIR.getDefaultState() : block.getStateFromMeta(tag.getInteger("DisplayData")));
+        setDisplayTileOffset(tag.getInteger("DisplayOffset"));
     }
 
     /** The 1.12 cart kinds (Forge's getType). */

@@ -100,4 +100,11 @@ public final class Cures1201 {
     public static boolean cureEffects(LivingEntity entity, ItemStack stack) {
         return !stack.isEmpty() && entity.removeEffectsCuredBy(cure(stack));
     }
+
+    /** {@code MobEffectInstance.writeCurativeItems(tag)}: the items that cure this effect, as a list {@code CurativeItems}. */
+    public static void write(MobEffectInstance instance, net.minecraft.nbt.CompoundTag tag) {
+        net.minecraft.nbt.ListTag list = new net.minecraft.nbt.ListTag();
+        for (ItemStack stack : items(instance)) list.add(ItemStackNbt.save(stack, new net.minecraft.nbt.CompoundTag()));
+        tag.put("CurativeItems", list);
+    }
 }

@@ -356,8 +356,20 @@ public abstract class EntityPlayer extends EntityLivingBase {
         return !stack.isEmpty() && stack.hasDisplayName() && stack.getDisplayName().equals(code.getLock());
     }
 
+    /** The name NameFormat handlers left, without the team's parts, the prefixes and the suffixes. */
     public String getDisplayNameString() {
-        return mcc$player().getDisplayName().getString();
+        if (mcc$ownName()) {
+            if (mcc$displayname == null) refreshDisplayName();
+            return mcc$displayname;
+        }
+        return org.kylebeep.legacyconnector.core.LegacyText.of(org.kylebeep.legacyconnector.core.PlayerNames.shown(mcc$player()));
+    }
+
+    private String mcc$displayname;
+
+    /** Whether a mod's player is named otherwise than its profile (its own getName): the modern player knows nothing of that name. */
+    private boolean mcc$ownName() {
+        return !java.util.Objects.equals(getName(), mcc$player().getGameProfile().getName());
     }
 
     public boolean isUser() {
@@ -422,7 +434,15 @@ public abstract class EntityPlayer extends EntityLivingBase {
 
     @Override
     public legacyconnector.v1_12_2.net.minecraft.util.text.ITextComponent getDisplayName() {
-        return new legacyconnector.v1_12_2.net.minecraft.util.text.TextComponentString(mcc$player().getDisplayName().getString());
+        var out = new legacyconnector.v1_12_2.net.minecraft.util.text.TextComponentString("");
+        for (var prefix : getPrefixes()) out.appendSibling(prefix);
+        out.appendSibling(new legacyconnector.v1_12_2.net.minecraft.util.text.TextComponentString(
+                legacyconnector.v1_12_2.net.minecraft.scoreboard.ScorePlayerTeam.formatPlayerName(getTeam(), getDisplayNameString())));
+        for (var suffix : getSuffixes()) out.appendSibling(suffix);
+        out.getStyle().setClickEvent(new legacyconnector.v1_12_2.net.minecraft.util.text.event.ClickEvent(legacyconnector.v1_12_2.net.minecraft.util.text.event.ClickEvent.Action.SUGGEST_COMMAND, "/msg " + getName() + " "));
+        out.getStyle().setHoverEvent(getHoverEvent());
+        out.getStyle().setInsertion(getName());
+        return out;
     }
 
     @Override
@@ -755,7 +775,8 @@ public abstract class EntityPlayer extends EntityLivingBase {
 
     /** Forge: refreshes the display name (after a NameFormat handler changed). */
     public void refreshDisplayName() {
-        mcc$player().refreshDisplayName();
+        if (mcc$ownName()) mcc$displayname = legacyconnector.v1_12_2.net.minecraftforge.event.ForgeEventFactory.getPlayerDisplayName(this, getName());
+        else mcc$player().refreshDisplayName();
     }
 
     /** The scoreboard of the player's world. */
@@ -1100,27 +1121,23 @@ public abstract class EntityPlayer extends EntityLivingBase {
         }
     }
 
-    private final java.util.List<legacyconnector.v1_12_2.net.minecraft.util.text.ITextComponent> mcc$prefixes = new java.util.ArrayList<>();
-    private final java.util.List<legacyconnector.v1_12_2.net.minecraft.util.text.ITextComponent> mcc$suffixes = new java.util.ArrayList<>();
-
-    /** Forge: a component shown before the player's name in chat and the name tag. */
+    /** Forge: a component shown before the player's name. It goes to the modern player's own prefixes, so the game and mods of every version show it. */
     public void addPrefix(legacyconnector.v1_12_2.net.minecraft.util.text.ITextComponent prefix) {
-        if (prefix != null) mcc$prefixes.add(prefix);
-        refreshDisplayName();
+        if (prefix != null) getPrefixes().add(prefix); // null failed when the name was shown
     }
 
     /** Forge: a component shown after the player's name. */
     public void addSuffix(legacyconnector.v1_12_2.net.minecraft.util.text.ITextComponent suffix) {
-        if (suffix != null) mcc$suffixes.add(suffix);
-        refreshDisplayName();
+        if (suffix != null) getSuffixes().add(suffix);
     }
 
+    /** The modern player's prefixes, live. Each is a copy: one a mod changes after adding it stays as it was. */
     public java.util.Collection<legacyconnector.v1_12_2.net.minecraft.util.text.ITextComponent> getPrefixes() {
-        return mcc$prefixes;
+        return new org.kylebeep.legacyconnector.v1_12_2.bridge.TextList1122(mcc$player().getPrefixes());
     }
 
     public java.util.Collection<legacyconnector.v1_12_2.net.minecraft.util.text.ITextComponent> getSuffixes() {
-        return mcc$suffixes;
+        return new org.kylebeep.legacyconnector.v1_12_2.bridge.TextList1122(mcc$player().getSuffixes());
     }
 
     /** Puts a parrot's saved form on a free shoulder; false while the player rides, flies, swims or has both shoulders taken. */
@@ -1354,5 +1371,87 @@ public abstract class EntityPlayer extends EntityLivingBase {
             e.setPos(player.getX(), player.getY() + 0.7D, player.getZ());
             level.addWithUUID(e);
         });
+    }
+
+    /** 1.12.2's player keys, for a mod that saves a player itself; the layer's own save leaves them to the modern player. */
+    @Override
+    public void writeEntityToNBT(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound tag) {
+        super.writeEntityToNBT(tag);
+        if (mcc$player() == null || mcc$ownTag(tag)) return;
+        tag.setInteger("DataVersion", 1343);
+        var inv = mcc$get$inventory(this);
+        tag.setTag("Inventory", inv.writeToNBT(new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagList()));
+        tag.setInteger("SelectedItemSlot", InventoryPlayer.mcc$get$currentItem(inv));
+        tag.setBoolean("Sleeping", mcc$get$sleeping(this));
+        tag.setShort("SleepTimer", (short) mcc$get$sleepTimer(this));
+        tag.setFloat("XpP", mcc$get$experience(this));
+        tag.setInteger("XpLevel", mcc$get$experienceLevel(this));
+        tag.setInteger("XpTotal", mcc$get$experienceTotal(this));
+        tag.setInteger("XpSeed", mcc$get$xpSeed(this));
+        tag.setInteger("Score", getScore());
+        // the modern player has one spawn point, in one dimension
+        if (getBedLocation(0) != null) {
+            var home = getBedLocation(0);
+            tag.setInteger("SpawnX", home.getX());
+            tag.setInteger("SpawnY", home.getY());
+            tag.setInteger("SpawnZ", home.getZ());
+            tag.setBoolean("SpawnForced", isSpawnForced(0));
+        }
+        var spawns = new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagList();
+        int away = mcc$spawnDimension();
+        if (away != 0 && getBedLocation(away) != null) {
+            var home = getBedLocation(away);
+            var spawn = new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound();
+            spawn.setInteger("Dim", away);
+            spawn.setInteger("SpawnX", home.getX());
+            spawn.setInteger("SpawnY", home.getY());
+            spawn.setInteger("SpawnZ", home.getZ());
+            spawn.setBoolean("SpawnForced", isSpawnForced(away));
+            spawns.appendTag(spawn);
+        }
+        tag.setTag("Spawns", spawns);
+        tag.setBoolean("HasSpawnDimensionSet", hasSpawnDimension());
+        if (hasSpawnDimension()) tag.setInteger("SpawnDimension", getSpawnDimension());
+        getFoodStats().writeNBT(tag);
+        mcc$get$capabilities(this).writeCapabilitiesToNBT(tag);
+        tag.setTag("EnderItems", getInventoryEnderChest().saveInventoryToNBT());
+        if (!getLeftShoulderEntity().isEmpty()) tag.setTag("ShoulderEntityLeft", getLeftShoulderEntity());
+        if (!getRightShoulderEntity().isEmpty()) tag.setTag("ShoulderEntityRight", getRightShoulderEntity());
+    }
+
+    @Override
+    public void readEntityFromNBT(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound tag) {
+        super.readEntityFromNBT(tag);
+        if (mcc$player() == null || mcc$ownTag(tag)) return;
+        var inv = mcc$get$inventory(this);
+        inv.readFromNBT(tag.getTagList("Inventory", 10));
+        InventoryPlayer.mcc$set$currentItem(inv, tag.getInteger("SelectedItemSlot"));
+        mcc$set$experience(this, tag.getFloat("XpP"));
+        mcc$set$experienceLevel(this, tag.getInteger("XpLevel"));
+        mcc$set$experienceTotal(this, tag.getInteger("XpTotal"));
+        int seed = tag.getInteger("XpSeed");
+        mcc$set$xpSeed(this, seed != 0 ? seed : rand.nextInt());
+        setScore(tag.getInteger("Score"));
+        if (tag.getBoolean("Sleeping")) wakeUpPlayer(true, true, false); // whoever was asleep wakes, there as here
+        // the modern player keeps one spawn point: the last set here, so the overworld's comes after the others
+        var spawns = tag.getTagList("Spawns", 10);
+        for (int i = 0; i < spawns.tagCount(); i++) {
+            var spawn = spawns.getCompoundTagAt(i);
+            setSpawnChunk(new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(spawn.getInteger("SpawnX"), spawn.getInteger("SpawnY"), spawn.getInteger("SpawnZ")), spawn.getBoolean("SpawnForced"), spawn.getInteger("Dim"));
+        }
+        if (tag.hasKey("SpawnX", 99) && tag.hasKey("SpawnY", 99) && tag.hasKey("SpawnZ", 99)) {
+            setSpawnChunk(new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(tag.getInteger("SpawnX"), tag.getInteger("SpawnY"), tag.getInteger("SpawnZ")), tag.getBoolean("SpawnForced"), 0);
+        }
+        getFoodStats().readNBT(tag);
+        mcc$get$capabilities(this).readCapabilitiesFromNBT(tag);
+        if (tag.hasKey("EnderItems", 9)) getInventoryEnderChest().loadInventoryFromNBT(tag.getTagList("EnderItems", 10));
+        if (tag.hasKey("ShoulderEntityLeft", 10)) setLeftShoulderEntity(tag.getCompoundTag("ShoulderEntityLeft"));
+        if (tag.hasKey("ShoulderEntityRight", 10)) setRightShoulderEntity(tag.getCompoundTag("ShoulderEntityRight"));
+    }
+
+    private int mcc$spawnDimension() {
+        if (!(mcc$player() instanceof net.minecraft.server.level.ServerPlayer sp) || sp.getRespawnPosition() == null) return 0;
+        var home = sp.server.getLevel(sp.getRespawnDimension());
+        return home == null ? 0 : org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122.dimensionId(home);
     }
 }

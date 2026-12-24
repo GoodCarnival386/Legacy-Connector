@@ -1408,7 +1408,9 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
             if (!far && !org.kylebeep.legacyconnector.core.worldgen.RegionChunks.readable(region, x >> 4, z >> 4)) return region.getSeaLevel();
             boolean noLeaves = type == Heightmap.Types.MOTION_BLOCKING_NO_LEAVES;
             boolean noFluid = type == Heightmap.Types.OCEAN_FLOOR || type == Heightmap.Types.OCEAN_FLOOR_WG;
-            for (int y = region.getMaxBuildHeight() - 1; y >= region.getMinBuildHeight(); y--) {
+            // nothing but air above the chunk's highest filled section (past the region the prediction answers instead of a chunk)
+            int from = far ? region.getMaxBuildHeight() : Chunk.mcc$aboveFilled(region.getChunk(x >> 4, z >> 4));
+            for (int y = from - 1; y >= region.getMinBuildHeight(); y--) {
                 var state = far ? org.kylebeep.legacyconnector.v1_7_10.bridge.GenerationFarReads.state(region, p.set(x, y, z)) : region.getBlockState(p.set(x, y, z));
                 if (state.isAir()) continue;
                 if (noLeaves && state.getBlock() instanceof net.minecraft.world.level.block.LeavesBlock) continue;
@@ -1426,7 +1428,43 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     public int getHeight(int x, int z) {
         if (x < -30000000 || z < -30000000 || x >= 30000000 || z >= 30000000) return seaLevel + 1;
-        return surface(x, z, Heightmap.Types.WORLD_SURFACE);
+        if (acc() instanceof net.minecraft.server.level.WorldGenRegion region && (shifted() || !outsideRegion(new net.minecraft.core.BlockPos(x, 0, z)))
+                && org.kylebeep.legacyconnector.core.worldgen.RegionChunks.readable(region, x >> 4, z >> 4)) {
+            return Chunk.mcc$lightHeight(this, region.getChunk(x >> 4, z >> 4), x, z) - SHIFT.get()[0];
+        }
+        // the chunk's height map of 1.12: above the topmost block that takes light away; grass, flowers, torches, snow layers and glass do not count.
+        // The top block of any kind bounds it from above, so mostly one block is read; the modern maps by motion miss cobwebs and count glass and fences
+        return mcc$walkDown(x, z, surfaceModern(x, z, Heightmap.Types.WORLD_SURFACE), (below, p) -> mcc$dimsLight(this, acc(), below, p)) - SHIFT.get()[0];
+    }
+
+    /**
+     * Whether a block counts in 1.12's height map: its 1.12.2 light opacity there (a mod's block is asked with the world, as a loaded chunk did), or
+     * the modern one of a block 1.12.2 never had.
+     */
+    public static boolean mcc$dimsLight(World world, net.minecraft.world.level.BlockGetter blocks, BlockState state, net.minecraft.core.BlockPos p) {
+        return StatesBridge1122.dimsLight(world, blocks, state, p, mcc$shift());
+    }
+
+    /** How far legacy heights lie above the modern ones while a populator runs a second time for the deep layer, else 0. */
+    public static int mcc$shift() {
+        return SHIFT.get()[0];
+    }
+
+    /** From a modern height of the column down to the first free y above a block that counts; the height itself where the column cannot be read. */
+    private int mcc$walkDown(int x, int z, int y, java.util.function.BiPredicate<BlockState, net.minecraft.core.BlockPos> counts) {
+        var farRegion = acc() instanceof net.minecraft.server.level.WorldGenRegion g && !shifted() && outsideRegion(new net.minecraft.core.BlockPos(x, 0, z)) ? g : null;
+        boolean readable = farRegion != null || (acc() instanceof net.minecraft.server.level.WorldGenRegion region ? org.kylebeep.legacyconnector.core.worldgen.RegionChunks.readable(region, x >> 4, z >> 4)
+                : acc() != null && !unloaded(new net.minecraft.core.BlockPos(x, 0, z)));
+        if (!readable) return y;
+        int min = acc().getMinBuildHeight();
+        net.minecraft.core.BlockPos.MutableBlockPos p = new net.minecraft.core.BlockPos.MutableBlockPos();
+        while (y > min) {
+            p.set(x, y - 1, z);
+            var below = farRegion != null ? org.kylebeep.legacyconnector.v1_7_10.bridge.GenerationFarReads.state(farRegion, p) : acc().getBlockState(p);
+            if (counts.test(below, p)) break;
+            y--;
+        }
+        return y;
     }
 
     public int getChunksLowestHorizon(int x, int z) {
@@ -1441,20 +1479,8 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         // 1.12 went down to the first block that blocks movement and is no leaves: through water and lava, so under the sea the answer is
         // the water just above the floor (mods test that for liquid to keep structures off the sea, Techguns among them)
         int x = pos.getX(), z = pos.getZ();
-        int y = surfaceModern(x, z, Heightmap.Types.OCEAN_FLOOR);
-        var farRegion = acc() instanceof net.minecraft.server.level.WorldGenRegion g && !shifted() && outsideRegion(new net.minecraft.core.BlockPos(x, 0, z)) ? g : null;
-        boolean readable = farRegion != null || (acc() instanceof net.minecraft.server.level.WorldGenRegion region ? org.kylebeep.legacyconnector.core.worldgen.RegionChunks.readable(region, x >> 4, z >> 4)
-                : acc() != null && !unloaded(new net.minecraft.core.BlockPos(x, 0, z)));
-        if (readable) {
-            int min = acc().getMinBuildHeight();
-            net.minecraft.core.BlockPos.MutableBlockPos p = new net.minecraft.core.BlockPos.MutableBlockPos();
-            while (y > min) {
-                p.set(x, y - 1, z);
-                var below = farRegion != null ? org.kylebeep.legacyconnector.v1_7_10.bridge.GenerationFarReads.state(farRegion, p) : acc().getBlockState(p);
-                if (below.blocksMotion() && !(below.getBlock() instanceof net.minecraft.world.level.block.LeavesBlock)) break;
-                y--;
-            }
-        }
+        int y = mcc$walkDown(x, z, surfaceModern(x, z, Heightmap.Types.OCEAN_FLOOR),
+                (below, p) -> below.blocksMotion() && !(below.getBlock() instanceof net.minecraft.world.level.block.LeavesBlock));
         return new BlockPos(x, mcc$topOrNone(y), z);
     }
 

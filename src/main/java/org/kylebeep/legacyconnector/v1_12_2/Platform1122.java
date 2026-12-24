@@ -167,6 +167,7 @@ public final class Platform1122 implements LegacyPlatform {
         mod.platformData = container;
         // the active container is set before the mod class loads: static initializers ask FML which mod they belong to
         LegacyModContainer1122.setActive(container);
+        org.kylebeep.legacyconnector.compat.Compat1122.beforeConstruct(mod.legacyId);
         try {
             // FML's Scala adapter (OpenComputers): an `object` mod is the singleton Foo$.MODULE$, and its handlers live on Foo$
             Class<?> scalaModule;
@@ -575,7 +576,9 @@ public final class Platform1122 implements LegacyPlatform {
 
     @Override
     public void postInit(LegacyModRecord mod) throws Exception {
+        org.kylebeep.legacyconnector.compat.Compat1122.beforePostInit(mod.legacyId);
         dispatch(mod, new FMLPostInitializationEvent());
+        org.kylebeep.legacyconnector.compat.Compat1122.afterPostInit(mod.legacyId);
     }
 
     /** Forge 1.12 posted the registry events after preInit: blocks first, then items (item blocks look their block up). */

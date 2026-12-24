@@ -76,16 +76,19 @@ public class EntityVex extends EntityMob {
     }
 
     public legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos getBoundOrigin() {
+        if (mcc$self() != null && !mcc$hosted()) return mcc$self().getBoundOrigin() == null ? null : legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos.mcc$of(mcc$self().getBoundOrigin());
         return boundOrigin;
     }
 
     public void setBoundOrigin(legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
         boundOrigin = pos;
+        if (mcc$self() != null && !mcc$hosted()) mcc$self().setBoundOrigin(pos == null ? null : pos.mcc$modern());
     }
 
     public void setLimitedLife(int ticks) {
         limitedLifespan = true;
         limitedLifeTicks = ticks;
+        if (mcc$self() != null && !mcc$hosted()) mcc$self().setLimitedLife(ticks);
     }
 
     @Override
@@ -129,5 +132,29 @@ public class EntityVex extends EntityMob {
     @Override
     public int getBrightnessForRender() {
         return 15728880;
+    }
+
+    @Override
+    public void writeEntityToNBT(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound tag) {
+        super.writeEntityToNBT(tag);
+        if (mcc$self() != null && !mcc$hosted() && mcc$ownTag(tag)) return;
+        if (mcc$self() != null && !mcc$hosted()) {
+            mcc$writeKept(tag, "BoundX", "BoundY", "BoundZ", "LifeTicks");
+            return;
+        }
+        if (boundOrigin != null) {
+            tag.setInteger("BoundX", boundOrigin.getX());
+            tag.setInteger("BoundY", boundOrigin.getY());
+            tag.setInteger("BoundZ", boundOrigin.getZ());
+        }
+        if (limitedLifespan) tag.setInteger("LifeTicks", limitedLifeTicks);
+    }
+
+    @Override
+    public void readEntityFromNBT(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound tag) {
+        super.readEntityFromNBT(tag);
+        if (mcc$self() != null && !mcc$hosted() && mcc$ownTag(tag)) return;
+        if (tag.hasKey("BoundX")) setBoundOrigin(new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(tag.getInteger("BoundX"), tag.getInteger("BoundY"), tag.getInteger("BoundZ")));
+        if (tag.hasKey("LifeTicks")) setLimitedLife(tag.getInteger("LifeTicks"));
     }
 }

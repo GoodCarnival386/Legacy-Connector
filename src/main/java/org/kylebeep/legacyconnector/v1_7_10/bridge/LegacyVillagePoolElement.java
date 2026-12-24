@@ -31,6 +31,7 @@ import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
 import net.minecraft.world.level.levelgen.structure.templatesystem.LiquidSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
+import org.kylebeep.legacyconnector.core.worldgen.VillageAdditions;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -53,6 +54,7 @@ public final class LegacyVillagePoolElement extends StructurePoolElement {
             Codec.STRING.fieldOf("village").forGetter(e -> e.village),
             BoundingBox.CODEC.listOf().optionalFieldOf("streets", List.of()).forGetter(e -> e.streets),
             BoundingBox.CODEC.listOf().optionalFieldOf("buildings", List.of()).forGetter(e -> e.buildings),
+            Codec.BOOL.optionalFieldOf("on_ground", false).forGetter(e -> e.onGround),
             projectionCodec()).apply(i, LegacyVillagePoolElement::new));
 
     public static StructurePoolElementType<LegacyVillagePoolElement> TYPE;
@@ -63,6 +65,11 @@ public final class LegacyVillagePoolElement extends StructurePoolElement {
     /** The village this piece was added to: its streets and other pieces, handed to the component as 1.7.10's component list. */
     private final List<BoundingBox> streets;
     private final List<BoundingBox> buildings;
+    /**
+     * Whether the piece's lowest row is the first free block over the ground. False for a piece saved by an older version, which put it on the
+     * top solid block and answered one more to a building that asked for the ground: a building begun in one chunk goes on like that in the next.
+     */
+    private final boolean onGround;
 
     public LegacyVillagePoolElement(String handler, String village, StructureTemplatePool.Projection projection) {
         this(handler, village, List.of(), List.of(), projection);
@@ -70,7 +77,13 @@ public final class LegacyVillagePoolElement extends StructurePoolElement {
 
     public LegacyVillagePoolElement(String handler, String village, List<BoundingBox> streets, List<BoundingBox> buildings,
             StructureTemplatePool.Projection projection) {
+        this(handler, village, streets, buildings, true, projection);
+    }
+
+    LegacyVillagePoolElement(String handler, String village, List<BoundingBox> streets, List<BoundingBox> buildings, boolean onGround,
+            StructureTemplatePool.Projection projection) {
         super(projection);
+        this.onGround = onGround;
         this.handler = handler;
         this.village = village;
         this.streets = List.copyOf(streets);
@@ -80,6 +93,11 @@ public final class LegacyVillagePoolElement extends StructurePoolElement {
     /** This building as added to one village: the same component, knowing the village's streets and pieces. */
     public LegacyVillagePoolElement inVillage(List<BoundingBox> villageStreets, List<BoundingBox> villageBuildings) {
         return new LegacyVillagePoolElement(handler, village, villageStreets, villageBuildings, getProjection());
+    }
+
+    /** What a building whose lowest row is at this height is told when it asks for the average ground. */
+    int average(int lowestRow) {
+        return onGround ? lowestRow : lowestRow + 1;
     }
 
     /** The key a handler is saved under: its class and its component's class (one handler class may build several components). */
@@ -101,26 +119,6 @@ public final class LegacyVillagePoolElement extends StructurePoolElement {
         // saved before the key named the component: the handler class alone
         if (handler.indexOf('/') < 0) for (var h : VillagerBridge.creationHandlers()) if (h.getClass().getName().equals(handler)) return h;
         return null;
-    }
-
-    /** 1.7.10 coordBaseMode for a rotation; any one-to-one mapping works, the geometry is computed per mode. */
-    private static int mode(Rotation rotation) {
-        return switch (rotation) {
-            case NONE -> 0;
-            case CLOCKWISE_90 -> 1;
-            case CLOCKWISE_180 -> 2;
-            case COUNTERCLOCKWISE_90 -> 3;
-        };
-    }
-
-    /** The direction the building's front (the side at the street) faces in a mode. */
-    private static Direction front(int mode) {
-        return switch (mode) {
-            case 0 -> Direction.NORTH;
-            case 1 -> Direction.EAST;
-            case 2 -> Direction.SOUTH;
-            default -> Direction.WEST;
-        };
     }
 
     private StructureVillagePieces.Start start(Random rand) {
@@ -294,13 +292,13 @@ public final class LegacyVillagePoolElement extends StructurePoolElement {
 
     @Override
     public Vec3i getSize(StructureTemplateManager manager, Rotation rotation) {
-        BoundingBox b = shape(mode(rotation));
+        BoundingBox b = shape(VillageAdditions.modeOf(rotation));
         return b == null ? Vec3i.ZERO : new Vec3i(b.getXSpan(), b.getYSpan(), b.getZSpan());
     }
 
     @Override
     public BoundingBox getBoundingBox(StructureTemplateManager manager, BlockPos pos, Rotation rotation) {
-        BoundingBox b = shape(mode(rotation));
+        BoundingBox b = shape(VillageAdditions.modeOf(rotation));
         if (b == null) return new BoundingBox(pos);
         return b.moved(pos.getX(), pos.getY(), pos.getZ());
     }
@@ -308,10 +306,10 @@ public final class LegacyVillagePoolElement extends StructurePoolElement {
     @Override
     public List<StructureTemplate.StructureBlockInfo> getShuffledJigsawBlocks(StructureTemplateManager manager, BlockPos pos, Rotation rotation,
             RandomSource random) {
-        int mode = mode(rotation);
+        int mode = VillageAdditions.modeOf(rotation);
         BoundingBox b = shape(mode);
         if (b == null) return List.of();
-        Direction front = front(mode);
+        Direction front = VillageAdditions.front(mode);
         int midX = (b.minX() + b.maxX()) / 2, midZ = (b.minZ() + b.maxZ()) / 2;
         BlockPos at = switch (front) {
             case NORTH -> new BlockPos(midX, b.minY(), b.minZ());
@@ -334,7 +332,7 @@ public final class LegacyVillagePoolElement extends StructurePoolElement {
             BlockPos offset, BlockPos pivot, Rotation rotation, BoundingBox box, RandomSource random, LiquidSettings liquidSettings, boolean keepJigsaws) {
         org.kylebeep.legacyconnector.core.ServerWork.enter(); // server work on a generation worker (see ServerWork)
         try {
-            int mode = mode(rotation);
+            int mode = VillageAdditions.modeOf(rotation);
             if (shape(mode) == null) return false;
             // planned high enough for 1.7.10's "minY > 10" village test (canVillageGoDeeper) however low the street lies: a street below
             // y -54 (a flat world's surface is -61) put the plan under it and no building was ever made there (#105)
@@ -352,7 +350,7 @@ public final class LegacyVillagePoolElement extends StructurePoolElement {
             int ground = group.parts().get(0).getBoundingBox().minY;
             for (StructureComponent component : group.parts()) {
                 // ground level already found (no 1.7.10 averaging)
-                if (component instanceof StructureVillagePieces.Village v) v.mcc$setGroundLevel(ground);
+                if (component instanceof StructureVillagePieces.Village v) v.mcc$setGroundLevel(ground, average(ground));
                 if (!component.getBoundingBox().intersectsWith(chunk)) continue;
                 try {
                     component.addComponentParts(world, rand, chunk);

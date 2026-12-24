@@ -52,12 +52,13 @@ public class EntitySkeletonHorse extends AbstractHorse {
 
     public boolean isTrap() {
         var h = mcc$self();
-        return h != null && h.isTrap();
+        return h != null ? h.isTrap() : mcc$trap;
     }
 
     public void setTrap(boolean trap) {
         var h = mcc$self();
         if (h != null) h.setTrap(trap);
+        else mcc$trap = trap;
     }
 
     @Override
@@ -83,5 +84,23 @@ public class EntitySkeletonHorse extends AbstractHorse {
     @Override
     protected ResourceLocation getLootTable() {
         return new ResourceLocation("minecraft", "entities/skeleton_horse");
+    }
+
+    private boolean mcc$trap;
+
+    @Override
+    public void writeEntityToNBT(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound tag) {
+        super.writeEntityToNBT(tag);
+        if (mcc$self() != null && mcc$ownTag(tag)) return;
+        tag.setBoolean("SkeletonTrap", isTrap());
+        tag.setInteger("SkeletonTrapTime", mcc$get$skeletonTrapTime(this));
+    }
+
+    @Override
+    public void readEntityFromNBT(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound tag) {
+        super.readEntityFromNBT(tag);
+        if (mcc$self() != null && mcc$ownTag(tag)) return;
+        setTrap(tag.getBoolean("SkeletonTrap"));
+        mcc$set$skeletonTrapTime(this, tag.getInteger("SkeletonTrapTime"));
     }
 }

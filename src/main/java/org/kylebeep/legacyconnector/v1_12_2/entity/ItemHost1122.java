@@ -489,6 +489,24 @@ public class ItemHost1122 extends net.minecraft.world.entity.item.ItemEntity imp
         if (!HostForwards1122.removePassenger(legacy, passenger) || HostForwards1122.leftOver(this, passenger)) super.removePassenger(passenger);
     }
 
+    /** {@code doBlockCollisions}: the blocks the entity stands in; a mod's own method answers in place of the modern one. */
+    @Override
+    protected void checkInsideBlocks() {
+        if (!HostForwards1122.blockCollisions(legacy)) super.checkInsideBlocks();
+    }
+
+    @Override
+    protected void onInsideBlock(net.minecraft.world.level.block.state.BlockState state) {
+        super.onInsideBlock(state);
+        HostForwards1122.insideBlock(legacy, state);
+    }
+
+    /** {@code applyOrientationToEntity}: a rider turned its view. */
+    @Override
+    public void onPassengerTurned(net.minecraft.world.entity.Entity passenger) {
+        if (!HostForwards1122.riderTurned(legacy, passenger)) super.onPassengerTurned(passenger);
+    }
+
     @Override
     public boolean canRiderInteract() {
         Boolean interact = HostForwards1122.riderInteract(legacy);

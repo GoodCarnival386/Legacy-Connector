@@ -439,9 +439,15 @@ public class EntityBoat extends Entity {
         return n == 0 ? 0.0F : sum / n;
     }
 
+    @Override
+    public void applyOrientationToEntity(Entity entityToUpdate) {
+        applyYawToEntity(entityToUpdate);
+    }
+
     /** Turns a passenger the way the boat turns (a rider cannot swing further than 105 degrees from the bow). */
     protected void applyYawToEntity(Entity entityToUpdate) {
         if (entityToUpdate == null) return;
+        entityToUpdate.setRenderYawOffset(mcc$get$rotationYaw(this));
         float yaw = mcc$get$rotationYaw(this);
         float diff = legacyconnector.v1_12_2.net.minecraft.util.math.MathHelper.wrapDegrees(mcc$get$rotationYaw(entityToUpdate) - yaw);
         float clamped = legacyconnector.v1_12_2.net.minecraft.util.math.MathHelper.clamp(diff, -105.0F, 105.0F);

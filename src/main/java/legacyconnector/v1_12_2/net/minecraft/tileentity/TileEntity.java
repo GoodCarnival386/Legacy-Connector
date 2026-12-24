@@ -10,7 +10,7 @@ import legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.ICapabilit
 import org.kylebeep.legacyconnector.util.Declared;
 
 /** A 1.12.2 tile entity, hosted by a modern block entity once it is placed. */
-public abstract class TileEntity implements ICapabilityProvider {
+public abstract class TileEntity implements legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.ICapabilitySerializable<NBTTagCompound> {
     protected World world;
     protected BlockPos pos = BlockPos.ORIGIN;
     protected boolean tileEntityInvalid;
@@ -135,10 +135,12 @@ public abstract class TileEntity implements ICapabilityProvider {
         return false;
     }
 
+    @Override
     public NBTTagCompound serializeNBT() {
         return writeToNBT(new NBTTagCompound());
     }
 
+    @Override
     public void deserializeNBT(NBTTagCompound nbt) {
         readFromNBT(nbt);
     }
@@ -396,6 +398,14 @@ public abstract class TileEntity implements ICapabilityProvider {
         if (tag.hasKey("ForgeCaps", 10)) mcc$readCaps(tag.getCompoundTag("ForgeCaps"));
     }
 
+    /** What a capability or property could not read, saved again as it was. */
+    private final org.kylebeep.legacyconnector.core.UnreadData mcc$unread = new org.kylebeep.legacyconnector.core.UnreadData();
+
+    private static net.minecraft.nbt.Tag mcc$saved(legacyconnector.v1_12_2.net.minecraftforge.common.util.INBTSerializable<?> s) {
+        var nbt = s.serializeNBT();
+        return nbt == null ? null : nbt.mcc$modern();
+    }
+
     /** Writes the serializable attached capabilities under "ForgeCaps" (1.12 layout). */
     @SuppressWarnings({"unchecked", "rawtypes"})
     private void mcc$writeCaps(NBTTagCompound compound) {
@@ -405,8 +415,8 @@ public abstract class TileEntity implements ICapabilityProvider {
         attached.forEach((key, p) -> {
             if (!(p instanceof legacyconnector.v1_12_2.net.minecraftforge.common.util.INBTSerializable s)) return;
             try {
-                var nbt = s.serializeNBT();
-                if (nbt != null) caps.setTag(key.toString(), (legacyconnector.v1_12_2.net.minecraft.nbt.NBTBase) nbt);
+                var nbt = mcc$unread.write(key.toString(), () -> mcc$saved(s));
+                if (nbt != null) caps.setTag(key.toString(), legacyconnector.v1_12_2.net.minecraft.nbt.NBTBase.mcc$wrap(nbt, null));
             } catch (RuntimeException | LinkageError e) {
                 org.slf4j.LoggerFactory.getLogger("LegacyConnector/TileEntities").warn("Saving capability {} of {} failed: {}", key, getClass().getName(), e.toString());
             }
@@ -418,11 +428,9 @@ public abstract class TileEntity implements ICapabilityProvider {
     private void mcc$readCaps(NBTTagCompound caps) {
         mcc$caps().forEach((key, p) -> {
             if (!(p instanceof legacyconnector.v1_12_2.net.minecraftforge.common.util.INBTSerializable s) || !caps.hasKey(key.toString())) return;
-            try {
-                s.deserializeNBT(caps.getTag(key.toString()));
-            } catch (RuntimeException | LinkageError e) {
-                org.slf4j.LoggerFactory.getLogger("LegacyConnector/TileEntities").warn("Loading capability {} of {} failed: {}", key, getClass().getName(), e.toString());
-            }
+            var saved = caps.getTag(key.toString());
+            Throwable e = mcc$unread.read(key.toString(), saved.mcc$modern(), () -> s.deserializeNBT(saved), () -> mcc$saved(s));
+            if (e != null) org.slf4j.LoggerFactory.getLogger("LegacyConnector/TileEntities").warn("Loading capability {} of {} failed: {}", key, getClass().getName(), e.toString());
         });
     }
 

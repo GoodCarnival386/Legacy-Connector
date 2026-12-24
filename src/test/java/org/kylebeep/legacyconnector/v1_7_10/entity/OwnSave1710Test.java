@@ -1,0 +1,265 @@
+package org.kylebeep.legacyconnector.v1_7_10.entity;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import legacyconnector.v1_7_10.net.minecraft.entity.EntityCreature;
+import legacyconnector.v1_7_10.net.minecraft.init.Items;
+import legacyconnector.v1_7_10.net.minecraft.item.ItemStack;
+import legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound;
+import java.util.Map;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.animal.Pig;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.kylebeep.legacyconnector.BlocksLevel;
+import org.kylebeep.legacyconnector.GameForTests;
+
+/** A mob's own writeEntityToNBT and readEntityFromNBT, called by a mod with a tag of its own. */
+class OwnSave1710Test {
+    @BeforeAll
+    static void boot() {
+        GameForTests.boot();
+        GameForTests.living();
+        org.kylebeep.legacyconnector.core.data.TestComponents.bindLegacyMeta();
+    }
+
+    /** The mixin that gives entities their view slot is not applied in a unit test. */
+    private static final class Viewed extends Pig implements org.kylebeep.legacyconnector.core.perf.LegacySlot {
+        private Object view;
+
+        Viewed(net.minecraft.world.level.Level level) {
+            super(EntityType.PIG, level);
+        }
+
+        @Override
+        public Object legacyconnector$slot1710() {
+            return view;
+        }
+
+        @Override
+        public void legacyconnector$setSlot1710(Object value) {
+            view = value;
+        }
+    }
+
+    private static final class Mob extends EntityCreature {
+        final Pig pig;
+
+        Mob(Pig pig) {
+            super(pig);
+            this.pig = pig;
+        }
+
+        static Mob make() throws ReflectiveOperationException {
+            return new Mob(new Viewed(BlocksLevel.of(Map.of())));
+        }
+    }
+
+    private static Mob full() throws ReflectiveOperationException {
+        var mob = Mob.make();
+        mob.pig.getAttribute(Attributes.MAX_HEALTH).setBaseValue(30);
+        mob.pig.setHealth(25);
+        mob.pig.setPersistenceRequired();
+        mob.pig.setCanPickUpLoot(true);
+        mob.pig.getActiveEffectsMap().put(MobEffects.POISON, new MobEffectInstance(MobEffects.POISON, 300, 1));
+        mob.setCurrentItemOrArmor(0, new ItemStack(Items.iron_sword));
+        return mob;
+    }
+
+    private static void same(Mob back) {
+        assertEquals(30, back.pig.getAttribute(Attributes.MAX_HEALTH).getBaseValue());
+        assertEquals(25, back.pig.getHealth());
+        assertTrue(back.pig.persistenceRequired);
+        assertTrue(back.pig.canPickUpLoot());
+        var poison = back.pig.getEffect(MobEffects.POISON);
+        assertNotNull(poison);
+        assertEquals(300, poison.getDuration());
+        assertEquals(1, poison.getAmplifier());
+        assertSame(Items.iron_sword, back.getEquipmentInSlot(0).getItem());
+    }
+
+    @Test
+    void aModsTagHoldsTheOldKeys() throws ReflectiveOperationException {
+        var tag = new NBTTagCompound();
+        full().writeEntityToNBT(tag);
+        assertEquals(25, tag.getFloat("HealF"));
+        assertTrue(tag.getBoolean("PersistenceRequired"));
+        assertTrue(tag.getBoolean("CanPickUpLoot"));
+        assertFalse(tag.getBoolean("Leashed"));
+        assertEquals(1, tag.getTagList("ActiveEffects", 10).tagCount());
+        var attributes = tag.getTagList("Attributes", 10);
+        double health = 0;
+        for (int i = 0; i < attributes.tagCount(); i++) {
+            if (attributes.getCompoundTagAt(i).getString("Name").equals("generic.maxHealth")) health = attributes.getCompoundTagAt(i).getDouble("Base");
+        }
+        assertEquals(30, health);
+        assertEquals(25, tag.getShort("Health"));
+        assertEquals(5, tag.getTagList("Equipment", 10).tagCount());
+        assertEquals(5, tag.getTagList("DropChances", 5).tagCount());
+        var back = Mob.make();
+        back.readEntityFromNBT(tag);
+        same(back);
+    }
+
+    @Test
+    void aTagOfThePresentGameIsReadToo() throws ReflectiveOperationException {
+        var saved = new CompoundTag();
+        full().pig.addAdditionalSaveData(saved);
+        var back = Mob.make();
+        back.readEntityFromNBT(new NBTTagCompound(saved));
+        same(back);
+    }
+
+    @Test
+    void theLayersOwnSaveHoldsNothingTwice() throws ReflectiveOperationException {
+        var mob = full();
+        var tag = new NBTTagCompound();
+        mob.mcc$writeEntityToNBT(tag);
+        assertEquals(new CompoundTag(), tag.mcc$modern());
+        mob.mcc$readEntityFromNBT(tag);
+        same(mob);
+    }
+
+    @Test
+    void aLeadIsLookedForAgain() throws ReflectiveOperationException {
+        var tag = new NBTTagCompound();
+        Mob.make().writeEntityToNBT(tag);
+        tag.setBoolean("Leashed", true);
+        var leash = new NBTTagCompound();
+        leash.setInteger("X", 4);
+        leash.setInteger("Y", 70);
+        leash.setInteger("Z", -9);
+        tag.setTag("Leash", leash);
+        var back = Mob.make();
+        back.readEntityFromNBT(tag);
+        var saved = new CompoundTag();
+        back.pig.writeLeashData(saved, back.pig.getLeashData());
+        assertEquals(net.minecraft.nbt.NbtUtils.writeBlockPos(new BlockPos(4, 70, -9)), saved.get("leash"));
+        var id = new UUID(5, 6);
+        leash = new NBTTagCompound();
+        leash.setLong("UUIDMost", 5);
+        leash.setLong("UUIDLeast", 6);
+        tag.setTag("Leash", leash);
+        back = Mob.make();
+        back.readEntityFromNBT(tag);
+        saved = new CompoundTag();
+        back.pig.writeLeashData(saved, back.pig.getLeashData());
+        assertEquals(id, saved.getCompound("leash").getUUID("UUID"));
+        tag.setBoolean("Leashed", false);
+        back.readEntityFromNBT(tag);
+        assertNull(back.pig.getLeashData());
+    }
+
+    /** A mod loads the whole mob from a tag 1.7.10 would have written: the present game knows none of these keys. */
+    @Test
+    void anOldTagGivesTheMobItsGear() throws Exception {
+        var sword = new ItemStack(Items.iron_sword, 1, 7);
+        var helmet = new ItemStack(Items.iron_helmet, 1, 9);
+        var tag = new NBTTagCompound(net.minecraft.nbt.TagParser.parseTag(
+                "{HealF:7.5f,Health:8s,CustomName:\"Old Guard\",DropChances:[1f,.2f,.3f,.4f,.5f],Leashed:1b,Leash:{X:4,Y:70,Z:-9}}"));
+        var gear = new legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagList();
+        gear.appendTag(sword.writeToNBT(new NBTTagCompound()));
+        for (int i = 0; i < 3; i++) gear.appendTag(new NBTTagCompound());
+        gear.appendTag(helmet.writeToNBT(new NBTTagCompound()));
+        tag.setTag("Equipment", gear);
+        var back = Mob.make();
+        back.readFromNBT(tag);
+        assertSame(Items.iron_sword, back.getEquipmentInSlot(0).getItem());
+        assertEquals(7, back.getEquipmentInSlot(0).getItemDamage());
+        assertNull(back.getEquipmentInSlot(1));
+        assertEquals(9, back.getEquipmentInSlot(4).getItemDamage());
+        assertEquals(7.5F, back.pig.getHealth());
+        assertEquals("Old Guard", back.pig.getCustomName().getString());
+        var saved = new CompoundTag();
+        back.pig.addAdditionalSaveData(saved);
+        assertEquals(1F, saved.getList("HandDropChances", 5).getFloat(0));
+        assertEquals("[0.2f,0.3f,0.4f,0.5f]", saved.get("ArmorDropChances").toString());
+        assertEquals(net.minecraft.nbt.NbtUtils.writeBlockPos(new BlockPos(4, 70, -9)), saved.get("leash"));
+    }
+
+    @Test
+    void theLayersOwnSaveComesBackAsItWas() throws ReflectiveOperationException {
+        var mob = full();
+        mob.pig.setCustomName(net.minecraft.network.chat.Component.literal("Old Guard").withStyle(net.minecraft.ChatFormatting.RED));
+        var tag = new NBTTagCompound();
+        mob.writeToNBT(tag);
+        var back = Mob.make();
+        back.readFromNBT(tag);
+        same(back);
+        assertEquals(mob.pig.getCustomName(), back.pig.getCustomName(), "with its colour");
+    }
+
+    /** The original fills its arrays; a mod's setters (a sound, a refusal) are not asked. */
+    @Test
+    void loadingDoesNotAskAModsSetters() throws Exception {
+        var asked = new java.util.ArrayList<String>();
+        class Picky extends EntityCreature {
+            Picky() throws ReflectiveOperationException {
+                super(new Viewed(BlocksLevel.of(Map.of())));
+            }
+
+            @Override
+            public void setCurrentItemOrArmor(int slot, ItemStack stack) {
+                asked.add("item " + slot);
+            }
+
+            @Override
+            public void setEquipmentDropChance(int slot, float chance) {
+                asked.add("chance " + slot);
+            }
+        }
+        var tag = new NBTTagCompound();
+        full().writeEntityToNBT(tag);
+        var whole = new Picky();
+        whole.readFromNBT(tag);
+        assertSame(Items.iron_sword, whole.getEquipmentInSlot(0).getItem());
+        var part = new Picky();
+        part.readEntityFromNBT(tag);
+        assertSame(Items.iron_sword, part.getEquipmentInSlot(0).getItem());
+        var saved = new CompoundTag();
+        full().pig.addAdditionalSaveData(saved);
+        var present = new Picky();
+        present.readEntityFromNBT(new NBTTagCompound(saved));
+        assertSame(Items.iron_sword, present.getEquipmentInSlot(0).getItem());
+        assertEquals(java.util.List.of(), asked);
+    }
+
+    /** A mod's class right under EntityLivingBase, which is what read HealF. */
+    @Test
+    void healthOfALivingEntityThatIsNoMob() throws Exception {
+        class Living extends legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase {
+            Living(Pig pig) {
+                super(pig);
+            }
+        }
+        var pig = new Viewed(BlocksLevel.of(Map.of()));
+        new Living(pig).readFromNBT(new NBTTagCompound(net.minecraft.nbt.TagParser.parseTag("{HealF:7.5f,Health:8s}")));
+        assertEquals(7.5F, pig.getHealth());
+    }
+
+    private static String named(String text) throws Exception {
+        var tag = net.minecraft.nbt.TagParser.parseTag(text);
+        var back = Mob.make();
+        // in the game the present attributes are added to an old tag before anyone reads it
+        if (tag.contains("Attributes")) tag = org.kylebeep.legacyconnector.v1_20_1.migrate.OldEntityTags.present(tag);
+        back.readFromNBT(new NBTTagCompound(tag));
+        return back.pig.getCustomName().getString();
+    }
+
+    @Test
+    void anOldNameThatLooksLikeATextStays() throws Exception {
+        String old = "HealF:10f,Attributes:[{Name:\"generic.maxHealth\",Base:20d}]";
+        assertEquals("[Guard]", named("{CustomName:\"[Guard]\"," + old + "}"));
+        assertEquals("[Guard]", named("{CustomName:\"[Guard]\"}"));
+        assertEquals("\"Bob\"", named("{CustomName:'\"Bob\"'," + old + "}"));
+        assertEquals("12", named("{CustomName:\"12\"}"));
+        assertEquals("Boss", named("{CustomName:'{\"text\":\"Boss\"}'}"), "a command of the present game");
+        assertEquals("Boss", named("{CustomName:'\"Boss\"'}"));
+    }
+}

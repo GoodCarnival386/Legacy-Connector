@@ -438,6 +438,7 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
             }
             var legacySource = legacySource(source);
             looting = ForgeEvents1122.lootingLevel(l, legacySource, looting);
+            l.mcc$looting = Math.max(0, looting);
             l.mcc$dropLoot(recentlyHit, looting, legacySource);
         } catch (RuntimeException | LinkageError e) {
             Hosts1122.failed(legacy.getClass(), "dropping its loot", e);
@@ -1443,6 +1444,24 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
     @Override
     protected void removePassenger(net.minecraft.world.entity.Entity passenger) {
         if (!HostForwards1122.removePassenger(legacy, passenger) || HostForwards1122.leftOver(this, passenger)) super.removePassenger(passenger);
+    }
+
+    /** {@code doBlockCollisions}: the blocks the entity stands in; a mod's own method answers in place of the modern one. */
+    @Override
+    protected void checkInsideBlocks() {
+        if (!HostForwards1122.blockCollisions(legacy)) super.checkInsideBlocks();
+    }
+
+    @Override
+    protected void onInsideBlock(net.minecraft.world.level.block.state.BlockState state) {
+        super.onInsideBlock(state);
+        HostForwards1122.insideBlock(legacy, state);
+    }
+
+    /** {@code applyOrientationToEntity}: a rider turned its view. */
+    @Override
+    public void onPassengerTurned(net.minecraft.world.entity.Entity passenger) {
+        if (!HostForwards1122.riderTurned(legacy, passenger)) super.onPassengerTurned(passenger);
     }
 
     @Override

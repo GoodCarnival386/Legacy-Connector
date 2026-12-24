@@ -9,15 +9,17 @@ import legacyconnector.v1_12_2.net.minecraft.world.World;
  * 1.12.2 village list of a world: the modern villages, found through their meeting points (bells) in the point-of-interest data. Villages
  * are recreated on each query, so a village's reputation lasts as long as a mod keeps the object.
  */
-public class VillageCollection {
+public class VillageCollection extends legacyconnector.v1_12_2.net.minecraft.world.storage.WorldSavedData {
     private World world;
     /** 1.12's village clock: counted by tick() and saved as "Tick" (mods read it by reflection for villages of their own worlds). */
     private int tickCounter;
 
     public VillageCollection(String name) {
+        super(name);
     }
 
     public VillageCollection(World world) {
+        super(world == null ? "villages" : fileNameForProvider(World.mcc$get$provider(world)));
         this.world = world;
     }
 
@@ -61,10 +63,12 @@ public class VillageCollection {
         return found.map(p -> Village.mcc$at(world, BlockPos.mcc$of(p))).orElse(null);
     }
 
+    @Override
     public void readFromNBT(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound tag) {
         tickCounter = tag.getInteger("Tick");
     }
 
+    @Override
     public legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound writeToNBT(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound tag) {
         tag.setInteger("Tick", tickCounter);
         return tag;
@@ -75,6 +79,7 @@ public class VillageCollection {
     }
 
     /** 1.12 saved the village list as world data; the modern villages save themselves. */
+    @Override
     public void markDirty() {
     }
 }

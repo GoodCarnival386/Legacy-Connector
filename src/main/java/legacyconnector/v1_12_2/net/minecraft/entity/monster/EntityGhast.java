@@ -79,13 +79,13 @@ public class EntityGhast extends legacyconnector.v1_12_2.net.minecraft.entity.En
     }
 
     @Override
-    protected void writeEntityToNBT(NBTTagCompound tag) {
+    public void writeEntityToNBT(NBTTagCompound tag) {
         super.writeEntityToNBT(tag);
         tag.setInteger("ExplosionPower", explosionStrength);
     }
 
     @Override
-    protected void readEntityFromNBT(NBTTagCompound tag) {
+    public void readEntityFromNBT(NBTTagCompound tag) {
         super.readEntityFromNBT(tag);
         if (tag.hasKey("ExplosionPower", 99)) explosionStrength = tag.getInteger("ExplosionPower");
     }
