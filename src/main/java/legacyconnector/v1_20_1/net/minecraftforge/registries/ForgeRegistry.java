@@ -174,6 +174,8 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V>, IFo
             if (old != null) return old;
         }
         Registry<V> r = mcc$registryOrNull();
+        ResourceLocation standIn = org.kylebeep.legacyconnector.v1_20_1.migrate.StandInNames.of(r, value);
+        if (standIn != null) return standIn;
         ResourceLocation id = r == null || value == null ? null : r.getKey(mcc$raw(value));
         // a wrapper of a data-driven (vanilla or native) enchantment is not an entry of the legacy registry: its own id answers
         if (id == null && value instanceof org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyEnchantment e) return e.wrappedId();
@@ -195,6 +197,8 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V>, IFo
             ResourceLocation old = org.kylebeep.legacyconnector.v1_20_1.migrate.EffectParticles1201.oldName(value);
             if (old != null) return Optional.of(ResourceKey.create(getRegistryKey(), old));
         }
+        ResourceLocation standIn = org.kylebeep.legacyconnector.v1_20_1.migrate.StandInNames.of(r, value);
+        if (standIn != null) return Optional.of(ResourceKey.create(getRegistryKey(), standIn));
         if (r != null) return r.getResourceKey(mcc$raw(value));
         // a data-driven world generation registry before any world: a mod's entry registered in code so far (Forge 40 answered from its registry)
         ResourceLocation id = org.kylebeep.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192.keyBeforeWorld(mcc$key(), mcc$raw(value));
@@ -321,8 +325,10 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V>, IFo
     }
 
     public Optional<Holder.Reference<V>> getHolder(V value) {
-        // the game's registry has the layer's particle types under other names than getResourceKey answers
-        if (mcc$particles()) return value == null ? Optional.empty() : mcc$registry().getResourceKey(value).flatMap(key -> mcc$registry().getHolder(key));
+        // the game's registry has the layer's stand-ins under other names than getResourceKey answers
+        Registry<V> r = mcc$registryOrNull();
+        if (r != null && value != null && (mcc$particles() || org.kylebeep.legacyconnector.v1_20_1.migrate.StandInNames.of(r, value) != null))
+            return r.getResourceKey(mcc$raw(value)).flatMap(key -> r.getHolder(key));
         return getResourceKey(value).flatMap(this::getHolder);
     }
 

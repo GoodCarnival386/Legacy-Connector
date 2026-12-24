@@ -37,9 +37,9 @@ public class StructureFeature1182<C extends FeatureConfiguration> extends Featur
      * 1.18.2's vanilla jigsaw features, for mods that configure them with their own pools (a village of the mod's houses). They are structure types
      * of the layer ({@code legacyconnector:village_1182}, ...; {@link Structures1182#install}) with 1.18.2's start height and assembly parameters.
      */
-    public static final StructureFeature1182<JigsawConfiguration1182> VILLAGE = jigsaw(0, true, true);
-    public static final StructureFeature1182<JigsawConfiguration1182> PILLAGER_OUTPOST = jigsaw(0, false, true);
-    public static final StructureFeature1182<JigsawConfiguration1182> BASTION_REMNANT = jigsaw(33, false, false);
+    public static final StructureFeature1182<JigsawConfiguration1182> VILLAGE = org.kylebeep.legacyconnector.v1_20_1.migrate.StandInNames.named(jigsaw(0, true, true), "village");
+    public static final StructureFeature1182<JigsawConfiguration1182> PILLAGER_OUTPOST = org.kylebeep.legacyconnector.v1_20_1.migrate.StandInNames.named(jigsaw(0, false, true), "pillager_outpost");
+    public static final StructureFeature1182<JigsawConfiguration1182> BASTION_REMNANT = org.kylebeep.legacyconnector.v1_20_1.migrate.StandInNames.named(jigsaw(33, false, false), "bastion_remnant");
 
     private static StructureFeature1182<JigsawConfiguration1182> jigsaw(int startY, boolean expansionHack, boolean projectToHeightmap) {
         return new StructureFeature1182<>(JigsawConfiguration1182.CODEC, context -> JigsawPlacement1182.addPieces(context, null,
