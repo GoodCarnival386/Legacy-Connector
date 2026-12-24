@@ -65,6 +65,34 @@ class KeptDrawTest {
     }
 
     @Test
+    void dataThatChangesEveryFrameIsNotCopiedEveryFrame() {
+        for (int frame = 0; frame < 100; frame++) {
+            store.change();
+            for (int n = 0; n < 3; n++) store.get("a");
+        }
+        assertEquals(KeptDraw.MIN_BAKES, made.size());
+        assertEquals(made, released);
+    }
+
+    @Test
+    void dataDrawnOnceBetweenChangesIsNeverCopied() {
+        for (int frame = 0; frame < 100; frame++) {
+            store.change();
+            assertNull(store.get("a"));
+        }
+        assertEquals(List.of(), made);
+    }
+
+    @Test
+    void dataThatStopsChangingIsCopiedAgain() {
+        dataThatChangesEveryFrameIsNotCopiedEveryFrame();
+        store.change();
+        for (int n = 0; n < KeptDraw.RETRY; n++) store.get("a");
+        assertNotNull(store.get("a"));
+        assertEquals(KeptDraw.MIN_BAKES + 1, made.size());
+    }
+
+    @Test
     void whatCannotBeCopiedIsTriedOnce() {
         can = false;
         for (int i = 0; i < 10; i++) assertNull(store.get("a"));

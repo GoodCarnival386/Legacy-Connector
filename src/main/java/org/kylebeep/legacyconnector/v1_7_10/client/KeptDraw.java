@@ -13,6 +13,8 @@ public final class KeptDraw {
     static final int MAX_COPIES = 8;
     /** Copies made before the draw may be given up, and the draws each of them has to be good for. */
     static final int MIN_BAKES = 6, DRAWS_PER_BAKE = 6;
+    /** Draws of data that stays the same after which a draw given up while its data changed all the time gets another chance. */
+    static final int RETRY = 120;
 
     /** Makes and draws the copies; {@link BakedLists} in the game. */
     interface Copies<K, C> {
@@ -29,20 +31,27 @@ public final class KeptDraw {
         private final Copies<K, C> copies;
         private final List<C> kept = new ArrayList<>();
         private int draws, bakes;
-        private boolean off;
+        /** The draws of the data as it is now. */
+        private int sinceChange;
+        private boolean off, changed;
 
         Store(Copies<K, C> copies) {
             this.copies = copies;
         }
 
-        /** The copy for this draw, or null when it has to be written out: the first draw, and for good once copies turn out useless. */
+        /** The copy for this draw, or null when it has to be written out: the first draw of the data, and once copies turn out useless. */
         C get(K state) {
-            if (off) return null;
+            sinceChange++;
+            if (off) {
+                if (!changed || sinceChange < RETRY) return null;
+                off = changed = false;
+                draws = bakes = 0;
+            }
             draws++;
             for (C c : kept) {
                 if (copies.matches(c, state)) return c;
             }
-            if (draws < 2) return null;
+            if (sinceChange < 2) return null;
             if (bakes >= MIN_BAKES && bakes * DRAWS_PER_BAKE > draws) {
                 giveUp();
                 return null;
@@ -57,7 +66,15 @@ public final class KeptDraw {
 
         private void giveUp() {
             off = true;
+            changed = false;
             release();
+        }
+
+        /** The data is another: its copies go, what they cost so far still counts (a buffer filled anew every frame must not be copied every frame). */
+        void change() {
+            release();
+            sinceChange = 0;
+            changed = true;
         }
 
         void release() {
@@ -66,19 +83,22 @@ public final class KeptDraw {
         }
     }
 
-    private final Store<RenderContext.BakeState, DisplayLists.Entry> store;
+    private LegacyVertices.Snapshot draw;
+    private final Store<RenderContext.BakeState, DisplayLists.Entry> store =
+            new Store<>(BakedLists.keeping(new Runnable[] {() -> LegacyVertices.emit(draw)}));
 
-    public KeptDraw(LegacyVertices.Snapshot draw) {
-        store = new Store<>(BakedLists.keeping(new Runnable[] {() -> LegacyVertices.emit(draw)}));
-    }
-
-    /** Draws it from its copy for the current state; false when nothing was drawn and the caller has to write it out. */
-    public boolean draw() {
+    /** Draws {@code data} from its copy for the current state; false when nothing was drawn and the caller has to write it out. */
+    public boolean draw(LegacyVertices.Snapshot data) {
+        if (data != draw) {
+            if (draw != null) store.change();
+            draw = data;
+        }
         return BakedLists.drawKept(store);
     }
 
-    /** The data changed or the buffer is gone. */
+    /** The data is no longer needed: it changes, or the buffer is gone. */
     public void release() {
-        store.release();
+        store.change();
+        draw = null;
     }
 }

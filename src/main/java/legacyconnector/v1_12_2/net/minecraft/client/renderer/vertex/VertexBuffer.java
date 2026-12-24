@@ -47,8 +47,8 @@ public class VertexBuffer {
             if (!DisplayLists.record(() -> LegacyVertices.emit(draw))) LegacyVertices.emit(draw);
             return;
         }
-        if (kept == null) kept = new KeptDraw(draw);
-        if (!kept.draw()) LegacyVertices.emit(draw);
+        if (kept == null) kept = new KeptDraw();
+        if (!kept.draw(draw)) LegacyVertices.emit(draw);
     }
 
     /** The buffer's data as a draw of this mode, decoded once per {@link #bufferData}. */
@@ -68,11 +68,11 @@ public class VertexBuffer {
         data = null;
         decoded = null;
         mcc$release();
+        kept = null;
         count = 0;
     }
 
     private void mcc$release() {
         if (kept != null) kept.release();
-        kept = null;
     }
 }
