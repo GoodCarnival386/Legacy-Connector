@@ -61,6 +61,21 @@ class OwnSave1710Test {
         }
     }
 
+    /** The name is plain text for the old mods and JSON in the present game's save. */
+    @Test
+    void aNameStaysAsItWas() throws Exception {
+        for (String name : new String[] {"Bob", "Bob the 2nd", "\u00a7cRed"}) {
+            var mob = Mob.make();
+            mob.setCustomNameTag(name);
+            var tag = new NBTTagCompound();
+            mob.writeToNBT(tag);
+            assertEquals(name, tag.getString("CustomName"), "what a mod reads");
+            var back = Mob.make();
+            back.readFromNBT(tag);
+            assertEquals(name, back.getCustomNameTag());
+        }
+    }
+
     private static Mob full() throws ReflectiveOperationException {
         var mob = Mob.make();
         mob.pig.getAttribute(Attributes.MAX_HEALTH).setBaseValue(30);

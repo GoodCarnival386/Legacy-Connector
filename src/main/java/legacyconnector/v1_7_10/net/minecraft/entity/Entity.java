@@ -2150,6 +2150,9 @@ public abstract class Entity implements ICommandSender {
         return mcc$customData;
     }
 
+    /** Keys both games write with another meaning: the name is JSON text now and was plain, the frame's turn is an eighth now and was a quarter. */
+    private static final java.util.Set<String> MCC$OTHER_MEANING = java.util.Set.of("CustomName", "ItemRotation");
+
     public void writeToNBT(NBTTagCompound tag) {
         if (mcc$entity == null || mcc$hosted()) { // a host's save already includes the legacy data
             if (mcc$entity != null) mcc$entity.saveWithoutId(tag.mcc$modern());
@@ -2161,7 +2164,7 @@ public abstract class Entity implements ICommandSender {
         mcc$entity.saveWithoutId(saved);
         for (String key : saved.getAllKeys()) tag.mcc$modern().put(key, saved.get(key));
         mcc$callWrite(tag);
-        for (String key : saved.getAllKeys()) tag.mcc$modern().put(key, saved.get(key));
+        for (String key : saved.getAllKeys()) if (!MCC$OTHER_MEANING.contains(key)) tag.mcc$modern().put(key, saved.get(key));
     }
 
     public void readFromNBT(NBTTagCompound tag) {

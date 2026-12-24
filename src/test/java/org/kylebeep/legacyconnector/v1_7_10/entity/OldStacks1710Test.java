@@ -3,7 +3,9 @@ package org.kylebeep.legacyconnector.v1_7_10.entity;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.Map;
+import legacyconnector.v1_7_10.net.minecraft.entity.item.EntityItemFrame;
 import legacyconnector.v1_7_10.net.minecraft.entity.item.EntityMinecartContainer;
+import legacyconnector.v1_7_10.net.minecraft.entity.projectile.EntityPotion;
 import legacyconnector.v1_7_10.net.minecraft.init.Items;
 import legacyconnector.v1_7_10.net.minecraft.item.ItemStack;
 import legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound;
@@ -137,6 +139,69 @@ class OldStacks1710Test {
         back.readFromNBT(tag);
         isFull(back);
         assertTrue(tag.getTagList("Items", 10).getCompoundTagAt(0).hasKey("Count"), "the mod's tag is not changed");
+    }
+
+    private static final class Framed extends net.minecraft.world.entity.decoration.ItemFrame implements org.kylebeep.legacyconnector.core.perf.LegacySlot {
+        private Object view;
+
+        Framed(net.minecraft.world.level.Level level) {
+            super(level, net.minecraft.core.BlockPos.ZERO, net.minecraft.core.Direction.NORTH);
+        }
+
+        @Override
+        public Object legacyconnector$slot1710() {
+            return view;
+        }
+
+        @Override
+        public void legacyconnector$setSlot1710(Object value) {
+            view = value;
+        }
+    }
+
+    private static Framed frame() throws ReflectiveOperationException {
+        return new Framed(BlocksLevel.of(Map.of()));
+    }
+
+    /** 1.7.10 counted quarters, the present game eighths, both under "ItemRotation". */
+    @Test
+    void aTurnedFrameKeepsItsQuarter() throws Exception {
+        for (int quarter = 0; quarter < 4; quarter++) {
+            var frame = frame();
+            frame.setItem(modernSword(7), false);
+            frame.setRotation(quarter * 2);
+            var tag = new NBTTagCompound();
+            new EntityItemFrame(frame).writeToNBT(tag);
+            assertEquals(quarter, tag.getByte("ItemRotation"), "what a mod reads");
+            var back = frame();
+            new EntityItemFrame(back).readFromNBT(tag);
+            assertEquals(quarter * 2, back.getRotation());
+            assertEquals(7, back.getItem().getDamageValue());
+
+            var old = new NBTTagCompound();
+            old.setTag("Item", old(new ItemStack(Items.iron_sword, 1, 7), -1));
+            old.setByte("ItemRotation", (byte) quarter);
+            var made = frame();
+            new EntityItemFrame(made).readFromNBT(old);
+            assertEquals(quarter * 2, made.getRotation(), "from a tag of the old version");
+            assertEquals(7, made.getItem().getDamageValue());
+        }
+    }
+
+    /** 1.7.10 saved the bottle under "Potion", before that its number under "potionValue". */
+    @Test
+    void aThrownPotionKeepsItsKind() {
+        var tag = new NBTTagCompound();
+        new EntityPotion((legacyconnector.v1_7_10.net.minecraft.world.World) null, 0, 0, 0, 16388).writeEntityToNBT(tag);
+        assertEquals(16388, tag.getCompoundTag("Potion").getShort("Damage"));
+        var back = new EntityPotion(null);
+        back.readEntityFromNBT(tag);
+        assertEquals(16388, back.getPotionDamage());
+        tag = new NBTTagCompound();
+        tag.setInteger("potionValue", 16385);
+        back = new EntityPotion(null);
+        back.readEntityFromNBT(tag);
+        assertEquals(16385, back.getPotionDamage());
     }
 
     private static CompoundTag present(net.minecraft.world.entity.Entity entity, NBTTagCompound tag) {
