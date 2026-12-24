@@ -204,6 +204,35 @@ class SelfCallCollisionsTest {
         assertEquals(4, r.kept().size());
     }
 
+    /** Plain has the method without the interface, Sub adds the interface and declares nothing: Plain's method is what a call on the interface runs. */
+    @Test
+    void aClassThatFillsItFromOutsideTheFamilyJoinsIt() {
+        Map<String, byte[]> classes = routingNodes();
+        ClassNode plain = cls("mod/Plain", "java/lang/Object");
+        plain.methods.add(method("getBlockPos", POS_DESC, new InsnNode(Opcodes.ACONST_NULL), new InsnNode(Opcodes.ARETURN)));
+        ClassNode sub = cls("mod/Sub", "mod/Plain"), second = cls("mod/SecondPlain", "mod/Plain");
+        sub.interfaces.add("mod/Node");
+        second.methods.add(method("getBlockPos", POS_DESC, new InsnNode(Opcodes.ACONST_NULL), new InsnNode(Opcodes.ARETURN)));
+        for (ClassNode n : List.of(plain, sub, second)) classes.put(n.name, bytes(n));
+
+        SelfCallCollisions.Result r = SelfCallCollisions.apply(classes, POS, Forge1201Transformer::srgSideType);
+
+        assertTrue(r.kept().isEmpty());
+        for (String name : List.of("mod/Node", "mod/NodeTile", "mod/Plain", "mod/SecondPlain")) {
+            assertEquals(List.of("getBlockPos$mod"), node(classes.get(name)).methods.stream().map(m -> m.name).toList(), name);
+        }
+    }
+
+    /** A class below that declares nothing owes the method to a library's interface: it could not answer there under the new name. */
+    @Test
+    void aSubclassWithALibraryInterfaceKeepsTheFamily() {
+        Map<String, byte[]> classes = routingNodes();
+        ClassNode sub = cls("mod/LibraryTile", "mod/NodeTile");
+        sub.interfaces.add("library/Positioned");
+        classes.put(sub.name, bytes(sub));
+        assertTrue(SelfCallCollisions.apply(classes, POS, Forge1201Transformer::srgSideType).renamed().isEmpty());
+    }
+
     @Test
     void aFamilyALambdaImplementsKeepsItsName() {
         Map<String, byte[]> classes = routingNodes();

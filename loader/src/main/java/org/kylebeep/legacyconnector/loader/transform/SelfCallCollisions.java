@@ -132,11 +132,15 @@ public final class SelfCallCollisions {
             // an abstract declaration an interface leaves to the game class (a mod built with Mojang's names: the Mojang rename makes the game method its
             // implementation again) is not a second method of the mod's: kept, as every member of a family with one
             boolean outside = false;
+            Set<String> asked = family;
             if (family.stream().anyMatch(c -> index.isAbstract(c, name, desc))) {
-                family = index.wholeFamily(family, name, desc);
-                outside = !index.filledByTheJar(family, name, desc);
+                Set<String> filled = index.filledFamily(family, name, desc);
+                outside = filled == null;
+                family = outside ? index.wholeFamily(family, name, desc) : filled;
+                // a class that only inherits the method may owe it to a type outside too
+                asked = index.under(family);
             }
-            for (String member : family) {
+            for (String member : asked) {
                 for (String a : index.outsideAncestors(member)) {
                     if (gameType.test(a) || a.equals("java/lang/Object")) continue;
                     if (!jdkDeclares(a, name, desc, true)) continue;
@@ -426,44 +430,67 @@ public final class SelfCallCollisions {
             return out;
         }
 
-        /** Whether every class of the jar under {@code family} has the method from a class or interface of the jar, none from the game or a lambda. */
-        boolean filledByTheJar(Set<String> family, String name, String desc) {
+        /** The classes and interfaces of {@code family} and all the jar has below them. */
+        Set<String> under(Set<String> family) {
             Set<String> types = new LinkedHashSet<>();
             Deque<String> down = new ArrayDeque<>(family);
             while (!down.isEmpty()) {
                 String c = down.pop();
                 if (types.add(c)) down.addAll(subs.getOrDefault(c, List.of()));
             }
-            for (String c : types) {
-                ClassNode n = nodes.get(c);
-                if ((n.access & (org.objectweb.asm.Opcodes.ACC_ABSTRACT | org.objectweb.asm.Opcodes.ACC_INTERFACE)) == 0 && !filled(c, name, desc)) return false;
+            return types;
+        }
+
+        /**
+         * {@link #wholeFamily} with every class that fills the method for one of them: a class above that has it without the interface is in no family of
+         * the interface's, and brings its own. Null when a class of the jar under them has the method from the game, or a lambda implements it.
+         */
+        Set<String> filledFamily(Set<String> start, String name, String desc) {
+            Set<String> family = wholeFamily(start, name, desc);
+            for (boolean grown = true; grown; ) {
+                Set<String> fillers = new LinkedHashSet<>(family);
+                for (String c : under(family)) {
+                    if ((nodes.get(c).access & (org.objectweb.asm.Opcodes.ACC_ABSTRACT | org.objectweb.asm.Opcodes.ACC_INTERFACE)) != 0) continue;
+                    String filler = filler(c, name, desc);
+                    if (filler == null) return null;
+                    fillers.add(filler);
+                }
+                grown = fillers.size() > family.size();
+                if (grown) family = wholeFamily(fillers, name, desc);
             }
+            return lambdaOf(under(family), name) ? null : family;
+        }
+
+        private boolean lambdaOf(Set<String> types, String name) {
             for (ClassNode n : nodes.values()) {
                 for (MethodNode m : n.methods) {
                     if (m.instructions == null) continue;
                     for (AbstractInsnNode insn = m.instructions.getFirst(); insn != null; insn = insn.getNext()) {
                         if (insn instanceof InvokeDynamicInsnNode indy && indy.name.equals(name)
-                                && types.contains(Type.getReturnType(indy.desc).getInternalName())) return false;
+                                && types.contains(Type.getReturnType(indy.desc).getInternalName())) return true;
                     }
                 }
             }
-            return true;
+            return false;
         }
 
-        private boolean filled(String cls, String name, String desc) {
+        /** The class or interface of the jar whose method {@code cls} runs, or null. */
+        private String filler(String cls, String name, String desc) {
             String c = cls;
-            for (; c != null && nodes.containsKey(c); c = nodes.get(c).superName) if (declares(c, name, desc)) return !isAbstract(c, name, desc);
+            for (; c != null && nodes.containsKey(c); c = nodes.get(c).superName) {
+                if (declares(c, name, desc)) return isAbstract(c, name, desc) || isStatic(c, name, desc) ? null : c;
+            }
             // a default method counts only where no class outside the jar comes first
-            if (c != null && !c.equals("java/lang/Object")) return false;
+            if (c != null && !c.equals("java/lang/Object")) return null;
             Deque<String> todo = new ArrayDeque<>(List.of(cls));
             Set<String> seen = new HashSet<>();
             while (!todo.isEmpty()) {
                 String i = todo.pop();
                 if (!seen.add(i) || !nodes.containsKey(i)) continue;
-                if (declares(i, name, desc) && !isAbstract(i, name, desc)) return true;
+                if (declares(i, name, desc) && !isAbstract(i, name, desc) && !isStatic(i, name, desc)) return i;
                 todo.addAll(supers(nodes.get(i)));
             }
-            return false;
+            return null;
         }
 
         /** The supertypes outside the jar that {@code cls} reaches (through jar classes). */
