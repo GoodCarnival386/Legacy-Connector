@@ -45,6 +45,7 @@
     "SodiumSectionRevisitMixin",
     "SodiumDistanceRangeMixin",
     "SodiumExpFogMixin",
+    "SodiumQuadTintMixin",
     "SodiumReplacedPolygonsMixin",
     "IrisExpFogMixin",
     "IrisSecondViewCameraMixin",
