@@ -615,7 +615,7 @@
     "BlockItemPlaceHookMixin",
     "SaplingGrowthHookMixin",
     "MushroomGrowthHookMixin",
-    "ArrowKnockbackLegacy1201Mixin", "BowShotKnockbackLegacy1201Mixin", "MobArrowKnockbackLegacy1201Mixin", "ButtonPressDurationLegacy1192Mixin",
+    "ArrowKnockbackLegacy1201Mixin", "BowShotKnockbackLegacy1201Mixin", "ShotFromCrossbowLegacy1201Mixin", "MobArrowKnockbackLegacy1201Mixin", "ButtonPressDurationLegacy1192Mixin",
     "OldProjectile1152Mixin",
     "OldWallNbt1152Mixin",
     "LivingEntityHurtEvents1201Mixin", "PlayerHurtEvents1201Mixin"
