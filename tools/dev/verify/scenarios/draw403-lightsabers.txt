@@ -1,7 +1,7 @@
 # KyleBeep/Legacy-Connector#403, Advanced Lightsabers 1.2.2 (1.7.10), at night: disassembly station glow, Fortify, the walk with a double saber, the white blade core.
-# judge: -station: small lights on the station shine at full brightness although it stands in the dark; -fortify: a round shield of lines before the player, amber
-#   to pale (colour 54+146a, 84-84a, 181+19a; a = a quarter of the amplifier), fading out along each line, not an even opaque disc, and the player and the
-#   ground beside it keep their normal shading; -walk1/2: both hands on the grip of the double saber while the legs walk; -core: white core in a coloured glow.
+# judge: -station: small lights on the station shine at full brightness although it stands in the dark; -fortify: 360 lines that start in one point before the player and fade
+#   outwards: a round glow, brightest in the middle (colour 54+146a, 84-84a, 181+19a; a = a quarter of the amplifier: blue without one, violet here), not an
+#   even opaque disc, and the player and the ground beside it keep their normal shading; -walk1/2: both hands on the grip of the double saber while the legs walk; -core: white core in a coloured glow.
 #   SEARCH_EXTRA=<test jars> VERIFY_CLIENT_DIR=<scratch dir> tools/dev/verify-client.sh draw403-lightsabers
 failures: all
 mods: 1.7.10 AdvancedLightsabers-1.7.10
