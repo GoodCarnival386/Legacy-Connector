@@ -217,6 +217,12 @@ public final class GeneratedPack implements PackResources {
         com.google.gson.JsonArray sources = atlas.has("sources") ? atlas.getAsJsonArray("sources") : new com.google.gson.JsonArray();
         com.google.gson.JsonArray merged = new com.google.gson.JsonArray();
         for (String folder : new String[] {"blocks", "items"}) {
+            if (org.kylebeep.legacyconnector.core.client.SuffixedSprites.registered()) {
+                com.google.gson.JsonObject suffixed = new com.google.gson.JsonObject();
+                suffixed.addProperty("type", org.kylebeep.legacyconnector.core.client.SuffixedSprites.ID.toString());
+                suffixed.addProperty("source", folder);
+                merged.add(suffixed);
+            }
             com.google.gson.JsonObject dir = new com.google.gson.JsonObject();
             dir.addProperty("type", "directory");
             dir.addProperty("source", folder);
