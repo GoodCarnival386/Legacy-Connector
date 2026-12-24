@@ -13,7 +13,7 @@ How they behave:
 
 <!-- switches:begin (generated from Flags, CompatFlags and LoaderFlags; run SwitchRegistryTest with SWITCH_DOCS_UPDATE=1 to rewrite) -->
 
-229 switches. "Read by" says which half of the layer reads (or, for internal ones, sets) the property.
+230 switches. "Read by" says which half of the layer reads (or, for internal ones, sets) the property.
 
 ### Debug (40)
 
@@ -60,7 +60,7 @@ How they behave:
 | `legacyconnector.traceMessages` | flag | `false` | runtime | Logs the first 400 legacy network messages as they arrive. |
 | `legacyconnector.worldLastDepth` | toggle | `true` | runtime | Client: false draws RenderWorldLastEvent handlers of 1.7.10 to 1.14.4 mods against the depth with the translucent blocks in it, not the depth before that layer. |
 
-### Test (78)
+### Test (79)
 
 | Switch | Type | Default | Read by | What it does |
 |---|---|---|---|---|
