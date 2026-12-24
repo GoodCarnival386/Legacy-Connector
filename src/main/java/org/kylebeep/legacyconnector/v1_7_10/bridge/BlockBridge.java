@@ -45,7 +45,7 @@ public final class BlockBridge {
      * its block's id), so mods look an item up by Block.getIdFromBlock (Thaumcraft's Thaumometer shows a scanned node that way): a block id inside
      * the vanilla item ids 256-422 and the records 2256-2267 resolved to that vanilla item (an aura node scanned as a golden sword).
      */
-    private static final int FIRST_MOD_ID = 423;
+    static final int FIRST_MOD_ID = 423;
     /** Ids of modern-only blocks that cannot share their item's id: this plus the modern block registry id (see ItemBridge.modernOnlyBlockId). */
     /**
      * Above every modern-only item id (ItemBridge's 20000 + item registry id): ATM10 has more than 20,000 items, and with a base of
@@ -577,6 +577,7 @@ public final class BlockBridge {
             nextId = 2268;
             numeric = nextId++;
         }
+        for (var world = Numbers1710.now; world != null && world.blocks().at(numeric) != 0; ) numeric = nextId++; // only when registered into an open world
         BY_ID.put(numeric, block);
         IDS.put(block, numeric);
         block.mcc$registeredIdPlusOne = numeric + 1;
@@ -1215,7 +1216,7 @@ public final class BlockBridge {
         if (block == null) return -1;
         // registered ids live on the block too (written with IDS, never removed): no lock for the common case
         int registered = block.mcc$registeredIdPlusOne;
-        if (registered != 0) return registered - 1;
+        if (registered != 0) return worldId(registered - 1);
         if (block.mcc$vanilla == null && RegistryNamespaced.replacedBy(block) instanceof Block original && original != block) return idOf(original);
         // A modern-only block (beehive, bee nest, other modern mods' blocks) gets an id that byId resolves back (its item's
         // where possible, as 1.7.10 ItemBlocks shared their block's id); -1 made Thaumcraft's scans look up a null item.
@@ -1231,15 +1232,72 @@ public final class BlockBridge {
 
     /** The legacy id registered for a block, or -1 (no modern-only id: ItemBridge.idOf uses it and must not recurse). */
     static int registeredIdOf(Block block) {
-        return block == null ? -1 : block.mcc$registeredIdPlusOne - 1;
+        return block == null ? -1 : worldId(block.mcc$registeredIdPlusOne - 1);
+    }
+
+    /** The open world's number of a block that has {@code start} while no world is open. */
+    private static int worldId(int start) {
+        var world = Numbers1710.now;
+        return world == null || start < FIRST_MOD_ID ? start : world.blocks().own(start);
+    }
+
+    /** All that has a number of its own, for {@link Numbers1710}: mods' blocks as they were registered, and the modern ones that have no item. */
+    static java.util.List<org.kylebeep.legacyconnector.core.numbers.WorldNumbers.Entry> numbered() {
+        ensureVanilla();
+        java.util.List<org.kylebeep.legacyconnector.core.numbers.WorldNumbers.Entry> out = new ArrayList<>();
+        synchronized (BlockBridge.class) {
+            BY_ID.keySet().stream().filter(id -> id >= FIRST_MOD_ID).sorted().forEach(id -> out.add(new org.kylebeep.legacyconnector.core.numbers.WorldNumbers.Entry(
+                    String.valueOf(NAMES.get(BY_ID.get(id))), false, id, id, org.kylebeep.legacyconnector.core.numbers.WorldNumbers.Place.LOW)));
+        }
+        for (var modern : BuiltInRegistries.BLOCK) {
+            if (modern instanceof LegacyBlockAdapter || old(modern) || ItemBridge.sharesNumber(modern)) continue;
+            var id = BuiltInRegistries.BLOCK.getKey(modern);
+            int place = BuiltInRegistries.BLOCK.getId(modern);
+            boolean low = id.getNamespace().equals("minecraft");
+            out.add(new org.kylebeep.legacyconnector.core.numbers.WorldNumbers.Entry(id.toString(), true, place, MODERN_BLOCK_ID_BASE + place,
+                    low ? org.kylebeep.legacyconnector.core.numbers.WorldNumbers.Place.LOW : org.kylebeep.legacyconnector.core.numbers.WorldNumbers.Place.BEYOND));
+        }
+        return out;
+    }
+
+    /** The block a {@link org.kylebeep.legacyconnector.core.numbers.WorldNumbers#at} answer means. */
+    static Block ofCode(int code) {
+        if (code < 0) return rawLegacyBlock(BuiltInRegistries.BLOCK.byId(-code - 1).defaultBlockState());
+        synchronized (BlockBridge.class) {
+            return code == 0 ? null : BY_ID.get(code - 1);
+        }
+    }
+
+    /** Whether a 1.7.10 block of the game has the name. */
+    static synchronized boolean oldName(String name) {
+        ensureVanilla();
+        Block b = BY_NAME.get(name);
+        return b != null && b.mcc$vanilla != null && b.mcc$vanilla.legacyId() >= 0;
+    }
+
+    /** Whether a modern block reads as one 1.7.10 had. */
+    static boolean old(net.minecraft.world.level.block.Block modern) {
+        Block b = rawLegacyBlock(modern.defaultBlockState());
+        return b == null || b.mcc$vanilla == null || b.mcc$vanilla.legacyId() >= 0;
+    }
+
+    /** The number of a modern block that has none through an item. */
+    static int modernNumber(int place) {
+        var world = Numbers1710.now;
+        int n = world == null ? -1 : world.blocks().modern(place);
+        return n >= 0 ? n : world != null && world.blocks().at(MODERN_BLOCK_ID_BASE + place) != 0 ? -1 : MODERN_BLOCK_ID_BASE + place;
     }
 
     /** The block registered under a numeric id, without resolving item ids (ItemBridge.byId uses it: the two must not call each other). */
     public static Block registeredById(int id) {
         Block b;
+        var world = Numbers1710.now;
+        int at = world == null || id < FIRST_MOD_ID ? 0 : world.blocks().at(id);
+        if (at < 0) return rawLegacyBlock(BuiltInRegistries.BLOCK.byId(-at - 1).defaultBlockState());
         synchronized (BlockBridge.class) {
             ensureVanilla();
-            b = BY_ID.get(id);
+            // nobody has the number in this world: neither has who had it at the start
+            b = at > 0 ? BY_ID.get(at - 1) : world != null && id >= FIRST_MOD_ID && world.blocks().knows(id) ? null : BY_ID.get(id);
         }
         return b != null ? b : modernById(id);
     }
@@ -1258,7 +1316,8 @@ public final class BlockBridge {
         if (b != null) return b;
         // 1.7.10 ItemBlocks share their block's id, so mods probe Block.blockRegistry with item ids
         // (ForgeMultipart's IMC check); item ids here are separate, so resolve them through the item.
-        return id >= 4096 ? ItemBridge.blockOf(ItemBridge.byId(id)) : null;
+        // Below 4096 are only the items of modern blocks, which share their number.
+        return id >= 4096 || id < 0 || ItemBridge.modernHas(id) ? ItemBridge.blockOf(ItemBridge.byId(id)) : null;
     }
 
     /** The generated Blocks class creates every vanilla wrapper; make sure it ran before any lookup. */

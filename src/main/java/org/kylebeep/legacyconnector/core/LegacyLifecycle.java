@@ -327,6 +327,7 @@ public final class LegacyLifecycle {
 
     public static void onLoadComplete(FMLLoadCompleteEvent event) {
         loadingDone = true;
+        for (LegacyPlatform p : LegacyMods.platforms()) p.loaded();
         int real = FAILED.size() - CLIENT_ONLY.size();
         if (real > 0) {
             LOG.error("=== {} ===", failureSummary());

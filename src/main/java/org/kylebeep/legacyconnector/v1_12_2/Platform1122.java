@@ -107,6 +107,25 @@ public final class Platform1122 implements LegacyPlatform {
     }
 
     @Override
+    public void loaded() {
+        savedNumbers().getFirst().loaded();
+    }
+
+    @Override
+    public java.util.List<org.kylebeep.legacyconnector.v1_12_2.bridge.Numbers1122> savedNumbers() {
+        return java.util.List.of(new org.kylebeep.legacyconnector.v1_12_2.bridge.Numbers1122(event -> {
+            for (LegacyModRecord mod : LegacyMods.ordered()) {
+                if (!"1.12.2".equals(mod.version) || mod.instance == null || !(mod.platformData instanceof LegacyModContainer1122)) continue;
+                try {
+                    dispatch(mod, event);
+                } catch (Exception | LinkageError e) {
+                    LOG.error("{} failed handling the new numbers of blocks and items", mod.legacyId, e);
+                }
+            }
+        }));
+    }
+
+    @Override
     public org.kylebeep.legacyconnector.core.MissingContent.Lane missingContent() {
         return new org.kylebeep.legacyconnector.v1_12_2.bridge.MissingContent1122(event -> {
             for (LegacyModRecord mod : LegacyMods.ordered()) {
