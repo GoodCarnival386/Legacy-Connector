@@ -151,6 +151,8 @@ public final class ItemBridge1122 {
         Map<Integer, net.minecraft.world.item.Item> v = VARIANTS.get(item);
         if (v == null) return item.mcc$vanillaModern == null ? null : Vanilla1122.modernVariant(item, meta);
         net.minecraft.world.item.Item i = v.get(meta);
+        // the running mod has no such item: another one of it would be a different material
+        if (i == null && item.getHasSubtypes() && BOUND.contains(item)) return null;
         return i != null ? i : v.values().iterator().next();
     }
 
@@ -278,10 +280,13 @@ public final class ItemBridge1122 {
     /**
      * A legacy item that stands for the content of a mod of another version or a modern one: each metadata is one of that mod's items, and those items read back as this one with the metadata. It is no registered item of its own.
      */
+    private static final java.util.Set<Item> BOUND = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+
     public static synchronized void bindVariants(Item item, Map<Integer, net.minecraft.world.item.Item> variants) {
         Map<Integer, net.minecraft.world.item.Item> v = new LinkedHashMap<>(variants);
         item.mcc$modern = v.values().iterator().next();
         VARIANTS.put(item, v);
+        BOUND.add(item);
         if (item instanceof ItemBlock ib) BLOCK_ITEMS.put(ib.getBlock(), item);
         v.forEach((meta, modern) -> Vanilla1122.aliasVariant(item, meta, modern));
     }

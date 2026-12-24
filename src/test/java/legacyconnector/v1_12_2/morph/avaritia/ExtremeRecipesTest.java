@@ -93,6 +93,7 @@ class ExtremeRecipesTest {
         ItemStack back = org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.fromModern(new net.minecraft.world.item.ItemStack(items.get(5)));
         assertSame(resource, back.getItem());
         assertEquals(5, back.getMetadata());
+        assertTrue(org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.toModern(new ItemStack(resource, 1, 6)).isEmpty(), "the running mod has no such material: not another one");
     }
 
     @Test
