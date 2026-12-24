@@ -27,7 +27,7 @@ public abstract class ChatComponentReplacedMixin {
     @Inject(method = "addMessage(Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/MessageSignature;Lnet/minecraft/client/GuiMessageTag;)V",
             at = @At("HEAD"), cancellable = true, require = 0)
     private void legacyconnector$add(Component message, MessageSignature signature, GuiMessageTag tag, CallbackInfo ci) {
-        if (Chat1122.add(message)) ci.cancel();
+        if (Chat1122.add(message, signature, tag)) ci.cancel();
     }
 
     @Inject(method = "clearMessages", at = @At("HEAD"), cancellable = true, require = 0)

@@ -59,6 +59,7 @@ public class GuiNewChat extends Gui {
     }
 
     public void printChatMessageWithOptionalDeletion(ITextComponent chatComponent, int chatLineId) {
+        if (chatLineId == 0 && chatComponent != null && org.kylebeep.legacyconnector.v1_12_2.client.Chat1122.passOn(chatComponent)) return;
         if (chatComponent == null || net.minecraft.client.Minecraft.getInstance().gui == null) return; // before the HUD exists
         setChatLine(chatComponent, chatLineId, net.minecraft.client.Minecraft.getInstance().gui.getGuiTicks(), false);
     }
@@ -100,6 +101,7 @@ public class GuiNewChat extends Gui {
     }
 
     public void deleteChatLine(int id) {
+        org.kylebeep.legacyconnector.v1_12_2.client.Chat1122.settle();
         var sig = SIGNATURES.get(id);
         if (sig != null) chat().deleteMessage(sig);
     }
@@ -202,6 +204,7 @@ public class GuiNewChat extends Gui {
     public java.util.List<ChatLine> chatLines;
 
     public static java.util.List<ChatLine> mcc$get$chatLines(GuiNewChat chat) {
+        org.kylebeep.legacyconnector.v1_12_2.client.Chat1122.settle();
         java.util.List<ChatLine> out = new java.util.ArrayList<>();
         Object messages = org.kylebeep.legacyconnector.v1_12_2.client.Fields1122.get(chatClass(), chat(), "allMessages");
         if (messages instanceof java.util.List<?> list) {
@@ -215,6 +218,7 @@ public class GuiNewChat extends Gui {
     }
 
     public static java.util.List<ChatLine> mcc$get$drawnChatLines(GuiNewChat chat) {
+        org.kylebeep.legacyconnector.v1_12_2.client.Chat1122.settle();
         java.util.List<ChatLine> out = new java.util.ArrayList<>();
         Object lines = org.kylebeep.legacyconnector.v1_12_2.client.Fields1122.get(chatClass(), chat(), "trimmedMessages");
         if (lines instanceof java.util.List<?> list) {
@@ -229,6 +233,7 @@ public class GuiNewChat extends Gui {
     }
 
     public static boolean mcc$get$isScrolled(GuiNewChat chat) {
+        org.kylebeep.legacyconnector.v1_12_2.client.Chat1122.settle();
         return org.kylebeep.legacyconnector.v1_12_2.client.Fields1122.getBoolean(chatClass(), chat(), "newMessageSinceScroll");
     }
 
@@ -237,6 +242,7 @@ public class GuiNewChat extends Gui {
     }
 
     public static int mcc$get$scrollPos(GuiNewChat chat) {
+        org.kylebeep.legacyconnector.v1_12_2.client.Chat1122.settle();
         return org.kylebeep.legacyconnector.v1_12_2.client.Fields1122.getInt(chatClass(), chat(), "chatScrollbarPos");
     }
 
