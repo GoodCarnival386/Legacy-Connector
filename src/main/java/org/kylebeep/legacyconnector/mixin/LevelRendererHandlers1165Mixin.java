@@ -39,6 +39,7 @@ public abstract class LevelRendererHandlers1165Mixin {
         PoseStack pose = new PoseStack();
         pose.mulPose(frustumMatrix);
         handler.render(ticks, partialTick, pose, level, Minecraft.getInstance());
+        Sky1165.drawn(handler);
         ci.cancel();
     }
 
@@ -49,6 +50,7 @@ public abstract class LevelRendererHandlers1165Mixin {
         ICloudRenderHandler1165 handler = Sky1165.getCloudRenderHandler(level.effects());
         if (handler == null) return;
         handler.render(ticks, partialTick, pose, level, Minecraft.getInstance(), camX, camY, camZ);
+        Sky1165.drawn(handler);
         ci.cancel();
     }
 
@@ -58,6 +60,7 @@ public abstract class LevelRendererHandlers1165Mixin {
         IWeatherRenderHandler1165 handler = Sky1165.getWeatherRenderHandler(level.effects());
         if (handler == null) return;
         handler.render(ticks, partialTick, level, Minecraft.getInstance(), lightTexture, camX, camY, camZ);
+        Sky1165.drawn(handler);
         ci.cancel();
     }
 
