@@ -472,6 +472,7 @@ public final class Platform1710 implements LegacyPlatform {
         org.kylebeep.legacyconnector.v1_7_10.bridge.FluidBridge.register();
         org.kylebeep.legacyconnector.core.registry.LegacyRegistrar.dumpLegacyKeys();
         TileEntityBridge.registerType(adapters);
+        org.kylebeep.legacyconnector.v1_7_10.adapter.AirWithMetadata.register();
         org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesMobs.afterPostInit(); // coremod hooks that add eggs or change effect amounts
         org.kylebeep.legacyconnector.v1_7_10.entity.LegacyHosts.registerMapped();
         CreativeTabBridge.registerTabs();

@@ -1,0 +1,8 @@
+# #106 Starminer 0.9.7 (1.7.10): "Those planets generated scattered across the world in normal gameplay. They don't generate at all": the mod places one star in every 16 x 16 chunks,
+# so 256 chunks of a normal overworld hold at least one gravity core
+mods: 1.7.10 Anti-Gravity-Mod
+world: minecraft:normal
+cmd /forceload add 0 0 255 255
+expect within 240 ^STARS [1-9] :: (function(){var r="STARS";server.executeBlocking(function(){try{var L="legacyconnector.v1_7_10.net.minecraft.",M=Java.type("jp.mc.ancientred.starminer.basics.SMModContainer"),D=Java.type("jp.mc.ancientred.starminer.basics.block.DirectionConst"),WW=Java.type(L+"world.World"),BP=Java.type("net.minecraft.core.BlockPos");var l=WW.mcc$wrap(server.overworld()).loadedTileEntityList,n=0,T=Java.type("jp.mc.ancientred.starminer.basics.tileentity.TileEntityGravityGenerator").class,a=[];for(var i=0;i<l.size();i++){var t=l.get(i);if(T.isInstance(t)){n++;a.push(t.xCoord+","+t.yCoord+","+t.zCoord);}}r="STARS "+n+" "+a.join(" ");}catch(e){r="STARS "+e;}});return r;})()
+wait 100
+expect ^STARS [1-9] :: (function(){var r="STARS";server.executeBlocking(function(){try{var L="legacyconnector.v1_7_10.net.minecraft.",M=Java.type("jp.mc.ancientred.starminer.basics.SMModContainer"),D=Java.type("jp.mc.ancientred.starminer.basics.block.DirectionConst"),WW=Java.type(L+"world.World"),BP=Java.type("net.minecraft.core.BlockPos");var l=WW.mcc$wrap(server.overworld()).loadedTileEntityList,n=0,T=Java.type("jp.mc.ancientred.starminer.basics.tileentity.TileEntityGravityGenerator").class,a=[];for(var i=0;i<l.size();i++){var t=l.get(i);if(T.isInstance(t)){n++;a.push(t.xCoord+","+t.yCoord+","+t.zCoord);}}r="STARS "+n+" "+a.join(" ");}catch(e){r="STARS "+e;}});return r;})()
