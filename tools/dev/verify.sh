@@ -129,7 +129,7 @@ run_suite() {
   mkdir -p "$D/mods" "$D/logs"
   cp -f "$chosen" "$D/logs/verify-jars.txt"
   # `# launches: N` starts the same folder N times; `# place: root` puts the jars directly into mods/, so the layer's sorting is tested
-  local launches place k logs=() lm
+  local launches place k logs=() glogs=() lm
   launches="$(tr -d '\r' < "$file" | sed -n 's/^# launches:[[:space:]]*//p' | head -1)"; launches="${launches:-1}"
   place="$(tr -d '\r' < "$file" | sed -n 's/^# place:[[:space:]]*//p' | head -1)"
   # `# fresh-world: yes` gives every launch a new world (their fingerprints are compared: world_compare.py), `# env: LC_NAME=value` switches a diagnostic on
@@ -205,6 +205,7 @@ run_suite() {
     starts=$((starts+1)); k=$((k-1)); continue
   fi
 
+  glogs+=("$glog")
   # latest.log rotates at midnight; the per-launch capture retains every startup and self-test line.
   "$PY" tools/dev/verify/verify.py parse "$glog" "$D/crash-reports" "$D/logs/legacyconnector-degraded.txt" \
     "$D/logs/verify-jars.txt" "$D/logs/legacyconnector-report.txt" "$D/logs/fabric-taken-out.json" > "build/devtools/verify-$s-metrics.json"
@@ -219,6 +220,8 @@ run_suite() {
   if [ ${#logs[@]} -gt 0 ]; then
     "$PY" tools/dev/verify/verify.py launches "$D/logs/verify-jars.txt" "$D/mods" "$place" "${logs[@]}" > "build/devtools/verify-$s-metrics.json"
   fi
+  # the suite file's own checks (# expect:, # expect-log:, ...) count like a regression; ci_suite.py judges them itself and turns this off
+  [ "${VERIFY_OWN_CHECKS:-1}" = 1 ] && "$PY" tools/dev/verify/verify.py own-checks "$SUITES_DIR/$s.txt" "build/devtools/verify-$s-metrics.json" ${glogs[@]+"${glogs[@]}"} "$D/logs/legacyconnector-report.txt"
   note=""; [ -n "$timedout" ] && note="$timedout"
   "$PY" - "$s" "build/devtools/verify-$s-metrics.json" "$note" > "$RESULTS.$s.tmp" <<'PYEOF'
 import json, sys
