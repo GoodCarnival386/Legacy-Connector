@@ -12,8 +12,14 @@ public class ServerChatEvent extends Event {
     public final String username;
     public final EntityPlayerMP player;
     public ChatComponentTranslation component;
-    /** 1.4.7 and 1.5: the line broadcast to everyone, "&lt;name&gt; message"; a handler may rewrite it. */
+    /** 1.4.7 and 1.5: the line broadcast to everyone, "&lt;name&gt; message"; rewritten through {@link #mcc$line}. */
     public String line;
+
+    /** The line as those versions rewrote it: from now on the line of the other versions' mods too; null drops it. */
+    public void mcc$line(String text) {
+        line = text;
+        component = text == null ? null : new ChatComponentTranslation("%s", text);
+    }
 
     public ServerChatEvent(EntityPlayerMP player, String message, ChatComponentTranslation component) {
         this.message = message;

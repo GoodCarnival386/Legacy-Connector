@@ -4,8 +4,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 
 /**
- * A modern component read from JSON ({@code IChatComponent.Serializer}); its text is resolved when asked for, not when parsed, so a
- * {@code {"translate": key}} read while a mod loads (before the language is loaded) still shows the translation later.
+ * Contents 1.7.10 had no class for (a key's name, a score, a translation with a fallback), without style and siblings
+ * ({@code IChatComponent.mcc$fromModern}); the text is resolved when asked for.
  */
 public class ChatComponentModern extends ChatComponentStyle {
     private final Component modern;
@@ -29,6 +29,6 @@ public class ChatComponentModern extends ChatComponentStyle {
 
     @Override
     protected MutableComponent mcc$self() {
-        return modern.copy().withStyle(modern.getStyle());
+        return modern.copy();
     }
 }

@@ -157,6 +157,12 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
         return out;
     }
 
+    /** The name as chat shows it: with the team's colours, a click on it starts a message to the player (the modern game's own, which says the same). */
+    @Override
+    public legacyconnector.v1_7_10.net.minecraft.util.IChatComponent getFormattedCommandSenderName() {
+        return legacyconnector.v1_7_10.net.minecraft.util.IChatComponent.mcc$fromModern(mcc$player().getDisplayName());
+    }
+
     public Player mcc$player() {
         return (Player) mcc$entity;
     }

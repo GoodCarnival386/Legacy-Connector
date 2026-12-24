@@ -27,11 +27,21 @@ public interface IChatComponent extends Iterable<IChatComponent> {
     MutableComponent mcc$toModern();
 
     static IChatComponent mcc$fromModern(Component component) {
-        // translatable and keybind contents resolve when read (the language may not be loaded yet); plain text stays text
-        if (component.getContents() instanceof net.minecraft.network.chat.contents.PlainTextContents && component.getSiblings().isEmpty()) {
-            return new ChatComponentText(component.getString());
+        // a text or translation as 1.7.10's own class (a translation resolves when read: the language may not be loaded yet), anything else (a key's name,
+        // a score) inside a wrapper; the style and the siblings of all of them are the component's
+        IChatComponent out;
+        if (component.getContents() instanceof net.minecraft.network.chat.contents.PlainTextContents text) {
+            out = new ChatComponentText(text.text());
+        } else if (component.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents line && line.getFallback() == null) {
+            Object[] args = line.getArgs().clone();
+            for (int i = 0; i < args.length; i++) if (args[i] instanceof Component c) args[i] = mcc$fromModern(c);
+            out = new ChatComponentTranslation(line.getKey(), args);
+        } else {
+            out = new ChatComponentModern(MutableComponent.create(component.getContents()));
         }
-        return new ChatComponentModern(component);
+        out.setChatStyle(ChatStyle.mcc$of(component.getStyle()));
+        for (Component sibling : component.getSiblings()) out.appendSibling(mcc$fromModern(sibling));
+        return out;
     }
 
     /**
@@ -42,7 +52,7 @@ public interface IChatComponent extends Iterable<IChatComponent> {
         @Override
         public IChatComponent deserialize(com.google.gson.JsonElement json, java.lang.reflect.Type type, com.google.gson.JsonDeserializationContext context) {
             if (json == null || json.isJsonNull()) return null;
-            Component c = Component.Serializer.fromJson(json, net.minecraft.core.RegistryAccess.EMPTY);
+            Component c = Component.Serializer.fromJson(json, org.kylebeep.legacyconnector.v1_20_1.migrate.MigrateContext.registries());
             return mcc$fromModern(c == null ? Component.empty() : c);
         }
 
@@ -52,12 +62,12 @@ public interface IChatComponent extends Iterable<IChatComponent> {
         }
 
         public static IChatComponent jsonToComponent(String json) {
-            Component c = Component.Serializer.fromJson(json, net.minecraft.core.RegistryAccess.EMPTY);
+            Component c = Component.Serializer.fromJson(json, org.kylebeep.legacyconnector.v1_20_1.migrate.MigrateContext.registries());
             return mcc$fromModern(c == null ? Component.empty() : c);
         }
 
         public static String componentToJson(IChatComponent component) {
-            return Component.Serializer.toJson(component.mcc$toModern(), net.minecraft.core.RegistryAccess.EMPTY);
+            return Component.Serializer.toJson(component.mcc$toModern(), org.kylebeep.legacyconnector.v1_20_1.migrate.MigrateContext.registries());
         }
     }
 }

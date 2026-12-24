@@ -65,16 +65,22 @@ public class GuiNewChat extends Gui {
     }
 
     /**
-     * The text component under the mouse ({@code mouseX}/{@code mouseY} in window pixels, y from the bottom as {@code Mouse.getY} gives it),
-     * with its style and so its click and hover events, or null when the pointer is not over chat text. Mods use it to make links in chat
+     * The piece of text under the mouse ({@code mouseX}/{@code mouseY} in window pixels, y from the bottom as {@code Mouse.getY} gives it): its words
+     * on that line behind the codes of its style, as 1.7.10 kept them, with its click and hover events; null when the pointer is not over chat text.
+     * Neighbouring pieces that look and act the same are one piece here. Mods use it to make links in chat
      * clickable or to show a hand cursor over them.
      */
     public IChatComponent getChatComponent(int mouseX, int mouseY) {
         var mc = net.minecraft.client.Minecraft.getInstance();
         if (mc.gui == null) return null;
         double scale = Math.max(1.0D, mc.getWindow().getGuiScale());
-        var style = mc.gui.getChat().getClickedComponentStyleAt(mouseX / scale, mc.getWindow().getGuiScaledHeight() - mouseY / scale);
-        return style == null ? null : IChatComponent.mcc$fromModern(Component.empty().withStyle(style));
+        return mcc$piece(org.kylebeep.legacyconnector.core.client.ChatPieces.under(mouseX / scale, mc.getWindow().getGuiScaledHeight() - mouseY / scale));
+    }
+
+    static IChatComponent mcc$piece(Component piece) {
+        if (piece == null) return null;
+        var style = legacyconnector.v1_7_10.net.minecraft.util.ChatStyle.mcc$of(piece.getStyle());
+        return new legacyconnector.v1_7_10.net.minecraft.util.ChatComponentText(style.getFormattingCode() + piece.getString()).setChatStyle(style);
     }
 
     public void printChatMessage(IChatComponent message) {
@@ -89,9 +95,16 @@ public class GuiNewChat extends Gui {
             org.slf4j.LoggerFactory.getLogger("LegacyConnector/Chat").info("[chat] {}", message.getUnformattedText());
             return;
         }
-        Component text = Component.literal(message.getFormattedText());
+        Component text = mcc$line(message);
         if (id == 0) gui.getChat().addMessage(text);
         else gui.getChat().addMessage(text, mcc$signature(id), net.minecraft.client.GuiMessageTag.system());
+    }
+
+    /** The message as 1.7.10's window took it: each of its pieces with its own style, what a click on it does and its tooltip included. */
+    static Component mcc$line(IChatComponent message) {
+        var out = Component.empty();
+        for (IChatComponent piece : message) out.append(Component.literal(piece.getUnformattedTextForChat()).withStyle(piece.getChatStyle().mcc$modern()));
+        return out;
     }
 
     /** 1.6.4: prints the translated, formatted message for a language key. */

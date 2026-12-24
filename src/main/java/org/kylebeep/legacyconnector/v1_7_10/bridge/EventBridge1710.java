@@ -555,11 +555,19 @@ public final class EventBridge1710 {
         });
         gameBus.addListener((net.neoforged.neoforge.event.ServerChatEvent e) -> {
             if (!wants(forge(), legacyconnector.v1_7_10.net.minecraftforge.event.ServerChatEvent.class)) return;
-            var legacy = new legacyconnector.v1_7_10.net.minecraftforge.event.ServerChatEvent(
-                    (legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayerMP) EntityBridge.wrap(e.getPlayer()),
-                    org.kylebeep.legacyconnector.v1_6_4.bridge.ChatListeners164.text(e), null);
+            var player = (legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayerMP) EntityBridge.wrap(e.getPlayer());
+            String text = org.kylebeep.legacyconnector.v1_6_4.bridge.ChatListeners164.text(e);
+            var line = org.kylebeep.legacyconnector.core.ChatLines.line(e);
+            var component = line != null
+                    ? new legacyconnector.v1_7_10.net.minecraft.util.ChatComponentTranslation("%s", legacyconnector.v1_7_10.net.minecraft.util.IChatComponent.mcc$fromModern(line))
+                    : new legacyconnector.v1_7_10.net.minecraft.util.ChatComponentTranslation("chat.type.text", player.getFormattedCommandSenderName(),
+                            legacyconnector.v1_7_10.net.minecraftforge.common.ForgeHooks.newChatWithLinks(text));
+            var given = component.mcc$toModern();
+            var legacy = new legacyconnector.v1_7_10.net.minecraftforge.event.ServerChatEvent(player, text, component);
             if (forge().post(legacy)) e.setCanceled(true);
+            else org.kylebeep.legacyconnector.core.ChatLines.answer(e, given, legacy.component == null ? null : legacy.component.mcc$toModern());
         });
+        org.kylebeep.legacyconnector.core.ChatLines.listen();
         gameBus.addListener((net.neoforged.neoforge.event.entity.item.ItemTossEvent e) -> {
             if (!wants(forge(), legacyconnector.v1_7_10.net.minecraftforge.event.entity.item.ItemTossEvent.class)) return;
             var legacy = new legacyconnector.v1_7_10.net.minecraftforge.event.entity.item.ItemTossEvent((EntityItem) EntityBridge.wrap(e.getEntity()), player(e.getPlayer()));
