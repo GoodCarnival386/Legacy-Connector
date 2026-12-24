@@ -157,4 +157,16 @@ class LinkGapRows1171Test {
         field("net/minecraft/server/packs/FilePackResources.LOGGER:" + log, W + "v1_16_5/migrate/PackFiles1165.filePackLogger", "1.16.5", "1.17.1");
         field("net/minecraft/client/multiplayer/resolver/ServerAddressResolver.LOGGER:" + log, W + "v1_16_5/migrate/PackFiles1165.addressLogger", "1.17.1");
     }
+
+    /** A copied block kept its material until 1.19.2; 1.20.1 has none. */
+    @Test
+    void copiedPropertiesKeepTheMaterial() {
+        String key = "net/minecraft/world/level/block/state/BlockBehaviour$Properties.ofFullCopy(Lnet/minecraft/world/level/block/state/BlockBehaviour;)Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;";
+        String fabric = "net/fabricmc/fabric/api/object/builder/v1/block/FabricBlockSettings.copy" + key.substring(key.indexOf('('));
+        for (String v : new String[] {"1.16.5", "1.17.1", "1.18.2", "1.19.2"}) assertEquals("copy", Mc1201Tables.forSource(v).calls.get(key).helperName(), v);
+        assertEquals("copyProperties", Mc1201Tables.forSource("1.20.1").calls.get(key).helperName());
+        assertEquals("org/kylebeep/legacyconnector/v1_15_2/migrate/Blocks1152", Mc1201Tables.forSource("1.15.2").calls.get(key).helper());
+        for (String v : new String[] {"fabric-1.18.2", "fabric-1.19.2"}) assertEquals("copy", Mc1201Tables.forSource(v).calls.get(fabric).helperName(), v);
+        assertEquals("copyProperties", Mc1201Tables.forSource("fabric-1.20.1").calls.get(fabric).helperName());
+    }
 }

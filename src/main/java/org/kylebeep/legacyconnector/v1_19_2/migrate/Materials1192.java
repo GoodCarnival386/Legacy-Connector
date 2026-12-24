@@ -72,6 +72,14 @@ public final class Materials1192 {
         return p;
     }
 
+    /**
+     * {@code BlockBehaviour.Properties.copy(block)} of 1.16.5 to 1.19.2: what 1.20.1's copy takes, and the source's material (its first line reads
+     * {@code block.material} and {@code block.properties.material}), which the sound and class of the new block need not give away.
+     */
+    public static BlockBehaviour.Properties copy(BlockBehaviour source) {
+        return copied(org.kylebeep.legacyconnector.v1_20_1.migrate.MiscCompat.copyProperties(source), source);
+    }
+
     /** 1.15.2's {@code Properties.copy}: the new properties have the material of the block they were copied from (what it moved into them is copied already). */
     public static BlockBehaviour.Properties copied(BlockBehaviour.Properties p, BlockBehaviour source) {
         BY_PROPERTIES.put(p, material(source));
@@ -202,6 +210,8 @@ public final class Materials1192 {
     static LegacyMaterial1192 classify(Block b) {
         BlockState s = b.defaultBlockState();
         if (s.isAir()) return LegacyMaterial1192.AIR;
+        LegacyMaterial1192 family = family(b);
+        if (family != null) return family;
         if (b instanceof LiquidBlock) {
             FluidState f = s.getFluidState();
             return f.getType().isSame(Fluids.LAVA) ? LegacyMaterial1192.LAVA : LegacyMaterial1192.WATER;
@@ -238,6 +248,41 @@ public final class Materials1192 {
         if (b == Blocks.REDSTONE_LAMP) return LegacyMaterial1192.BUILDABLE_GLASS;
         if (b == Blocks.BEACON) return LegacyMaterial1192.GLASS;
         return bySound(s);
+    }
+
+    /**
+     * Blocks whose sound, push reaction or super class suggest another material than 1.19.2 gave them, or null: every block of the game was compared with
+     * the material its line in 1.19.2's {@code Blocks} names (1.15.2's are the same where it had the block).
+     */
+    private static LegacyMaterial1192 family(Block b) {
+        if (b instanceof LightBlock) return LegacyMaterial1192.AIR;
+        if (b instanceof StructureVoidBlock) return LegacyMaterial1192.STRUCTURAL_AIR;
+        if (b instanceof EndPortalFrameBlock || b instanceof SpawnerBlock || b instanceof PointedDripstoneBlock) return LegacyMaterial1192.STONE;
+        if (b instanceof PressurePlateBlock && b.defaultBlockState().getSoundType() == SoundType.STONE) return LegacyMaterial1192.STONE;
+        if (b instanceof AbstractCauldronBlock || b instanceof BrewingStandBlock || b instanceof BellBlock || b instanceof CommandBlock || b instanceof StructureBlock
+                || b instanceof JigsawBlock || b == Blocks.LAPIS_BLOCK || b == Blocks.ANCIENT_DEBRIS) {
+            return LegacyMaterial1192.METAL;
+        }
+        if (b instanceof GrindstoneBlock || b == Blocks.LODESTONE) return LegacyMaterial1192.HEAVY_METAL;
+        if (b instanceof net.minecraft.world.level.block.piston.PistonHeadBlock) return LegacyMaterial1192.PISTON;
+        if (b instanceof ConduitBlock) return LegacyMaterial1192.GLASS;
+        if (b instanceof CandleCakeBlock) return LegacyMaterial1192.CAKE;
+        if (b instanceof InfestedBlock || b == Blocks.HONEYCOMB_BLOCK) return LegacyMaterial1192.CLAY;
+        if (b instanceof DirtPathBlock || b == Blocks.PODZOL || b == Blocks.SOUL_SOIL || b == Blocks.MUDDY_MANGROVE_ROOTS) return LegacyMaterial1192.DIRT;
+        if (b instanceof SoulSandBlock) return LegacyMaterial1192.SAND;
+        if (b == Blocks.NETHER_WART_BLOCK || b == Blocks.WARPED_WART_BLOCK || b == Blocks.SHROOMLIGHT) return LegacyMaterial1192.GRASS;
+        if (b instanceof AmethystClusterBlock) return LegacyMaterial1192.AMETHYST;
+        if (b instanceof SculkVeinBlock) return LegacyMaterial1192.SCULK;
+        if (b instanceof ButtonBlock || b instanceof RedstoneTorchBlock || b instanceof TripWireHookBlock || b instanceof EndRodBlock) return LegacyMaterial1192.DECORATION;
+        if (b instanceof CoralPlantBlock || b instanceof CoralFanBlock || b instanceof CoralWallFanBlock || b instanceof SeaPickleBlock) return LegacyMaterial1192.WATER_PLANT;
+        if (b instanceof DeadBushBlock) return LegacyMaterial1192.REPLACEABLE_PLANT;
+        if (b instanceof RootsBlock || b instanceof NetherSproutsBlock) return LegacyMaterial1192.REPLACEABLE_FIREPROOF_PLANT;
+        if (b instanceof ChorusPlantBlock || b instanceof ChorusFlowerBlock || b instanceof CocoaBlock || b instanceof SugarCaneBlock || b instanceof SporeBlossomBlock
+                || b instanceof BigDripleafBlock || b instanceof BigDripleafStemBlock || b instanceof SmallDripleafBlock || b == Blocks.MOSS_CARPET
+                || b instanceof GrowingPlantBlock && !(b instanceof KelpBlock || b instanceof KelpPlantBlock)) {
+            return LegacyMaterial1192.PLANT;
+        }
+        return null;
     }
 
     private static LegacyMaterial1192 bySound(BlockState s) {

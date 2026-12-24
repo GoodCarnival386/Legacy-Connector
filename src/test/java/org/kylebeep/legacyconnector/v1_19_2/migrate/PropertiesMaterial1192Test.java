@@ -12,6 +12,7 @@ class PropertiesMaterial1192Test {
     @BeforeAll
     static void boot() throws Exception {
         Worldgen1192Test.bootstrap();
+        ((net.minecraft.core.MappedRegistry<net.minecraft.world.level.block.Block>) net.minecraft.core.registries.BuiltInRegistries.BLOCK).unfreeze();   // the test makes blocks
     }
 
     @Test
@@ -24,5 +25,56 @@ class PropertiesMaterial1192Test {
     void propertiesMadeFromAMaterialAnswerIt() {
         BlockBehaviour.Properties p = Materials1192.of(LegacyMaterial1192.GLASS);
         assertSame(LegacyMaterial1192.GLASS, Materials1192.propertiesMaterial(p));
+    }
+
+    /** 1.19.2's {@code Properties.copy} took the source's material, whatever the new block sounds like. */
+    @Test
+    void aCopyKeepsTheMaterial() {
+        net.minecraft.world.level.block.Block machine = new net.minecraft.world.level.block.Block(Materials1192.of(LegacyMaterial1192.METAL).sound(net.minecraft.world.level.block.SoundType.GLASS));
+        BlockBehaviour.Properties copy = Materials1192.copy(machine);
+        assertSame(LegacyMaterial1192.METAL, Materials1192.propertiesMaterial(copy));
+        assertSame(LegacyMaterial1192.METAL, Materials1192.getMaterial(new net.minecraft.world.level.block.Block(copy.sound(net.minecraft.world.level.block.SoundType.WOOD)).defaultBlockState()));
+        assertSame(LegacyMaterial1192.STONE, Materials1192.propertiesMaterial(Materials1192.copy(Blocks.END_PORTAL_FRAME)));
+    }
+
+    private static void expect(LegacyMaterial1192 material, String blocks) {
+        for (String id : blocks.split(" "))
+            assertSame(material, Materials1192.classify(net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.withDefaultNamespace(id))), id);
+    }
+
+    /** Read from the lines of 1.19.2's {@code Blocks}: the blocks the guess by class, sound and push reaction had wrong. */
+    @Test
+    void blocksWhoseSoundSaysAnotherMaterial() {
+        expect(LegacyMaterial1192.DIRT, "podzol muddy_mangrove_roots soul_soil dirt_path");
+        expect(LegacyMaterial1192.METAL, "lapis_block brewing_stand cauldron water_cauldron lava_cauldron powder_snow_cauldron command_block"
+                + " repeating_command_block chain_command_block bell structure_block jigsaw ancient_debris");
+        expect(LegacyMaterial1192.REPLACEABLE_PLANT, "dead_bush");
+        expect(LegacyMaterial1192.PISTON, "piston_head");
+        expect(LegacyMaterial1192.STONE, "spawner stone_pressure_plate end_portal_frame polished_blackstone_pressure_plate pointed_dripstone");
+        expect(LegacyMaterial1192.DECORATION, "redstone_torch redstone_wall_torch tripwire_hook oak_button spruce_button birch_button jungle_button"
+                + " acacia_button dark_oak_button mangrove_button end_rod crimson_button warped_button");
+        expect(LegacyMaterial1192.PLANT, "sugar_cane cocoa chorus_plant chorus_flower weeping_vines weeping_vines_plant twisting_vines"
+                + " twisting_vines_plant spore_blossom moss_carpet big_dripleaf big_dripleaf_stem small_dripleaf");
+        expect(LegacyMaterial1192.SAND, "soul_sand");
+        expect(LegacyMaterial1192.CLAY, "infested_stone infested_cobblestone infested_stone_bricks infested_mossy_stone_bricks"
+                + " infested_cracked_stone_bricks infested_chiseled_stone_bricks honeycomb_block infested_deepslate");
+        expect(LegacyMaterial1192.AIR, "light");
+        expect(LegacyMaterial1192.GRASS, "nether_wart_block warped_wart_block shroomlight");
+        expect(LegacyMaterial1192.STRUCTURAL_AIR, "structure_void");
+        expect(LegacyMaterial1192.WATER_PLANT, "tube_coral brain_coral bubble_coral fire_coral horn_coral tube_coral_fan brain_coral_fan"
+                + " bubble_coral_fan fire_coral_fan horn_coral_fan tube_coral_wall_fan brain_coral_wall_fan bubble_coral_wall_fan fire_coral_wall_fan"
+                + " horn_coral_wall_fan sea_pickle");
+        expect(LegacyMaterial1192.GLASS, "conduit");
+        expect(LegacyMaterial1192.HEAVY_METAL, "grindstone lodestone");
+        expect(LegacyMaterial1192.REPLACEABLE_FIREPROOF_PLANT, "warped_roots nether_sprouts crimson_roots");
+        expect(LegacyMaterial1192.CAKE, "candle_cake white_candle_cake orange_candle_cake magenta_candle_cake light_blue_candle_cake yellow_candle_cake"
+                + " lime_candle_cake pink_candle_cake gray_candle_cake light_gray_candle_cake cyan_candle_cake purple_candle_cake blue_candle_cake"
+                + " brown_candle_cake green_candle_cake red_candle_cake black_candle_cake");
+        expect(LegacyMaterial1192.AMETHYST, "large_amethyst_bud medium_amethyst_bud small_amethyst_bud");
+        expect(LegacyMaterial1192.SCULK, "sculk_vein");
+        expect(LegacyMaterial1192.STONE, "stone dead_tube_coral dead_fire_coral_fan deepslate");
+        expect(LegacyMaterial1192.WATER_PLANT, "kelp kelp_plant");
+        expect(LegacyMaterial1192.WOOD, "oak_pressure_plate");
+        expect(LegacyMaterial1192.AMETHYST, "amethyst_cluster amethyst_block");
     }
 }
