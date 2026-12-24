@@ -70,9 +70,21 @@ public class ItemFood extends Item {
         return potionEffectProbability;
     }
 
-    /** After eating (the modern food component gave hunger, saturation and the potion effect): mods add their own effects. */
+    /**
+     * Gives the food's potion effect; an override that does not call super takes it away. The modern food component gives it (and says so in tooltips of
+     * other mods) only while no class overrides this: see {@link #mcc$componentEffect}.
+     */
     protected void onFoodEaten(ItemStack stack, legacyconnector.v1_12_2.net.minecraft.world.World world,
             legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player) {
+        if (!world.isRemote && potionId != null && world.rand.nextFloat() < potionEffectProbability) {
+            player.addPotionEffect(new legacyconnector.v1_12_2.net.minecraft.potion.PotionEffect(potionId));
+        }
+    }
+
+    /** The effect the modern food component gives; null when a mod's own {@link #onFoodEaten} runs after the eating and decides. */
+    public final legacyconnector.v1_12_2.net.minecraft.potion.PotionEffect mcc$componentEffect() {
+        return org.kylebeep.legacyconnector.v1_12_2.adapter.LegacyOverrideLookup1122.overridesBeforeConnectorBase(getClass(), "onFoodEaten", ItemStack.class,
+                legacyconnector.v1_12_2.net.minecraft.world.World.class, legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer.class) ? null : potionId;
     }
 
     public void mcc$onFoodEaten(ItemStack stack, legacyconnector.v1_12_2.net.minecraft.world.World world,
@@ -129,7 +141,6 @@ public class ItemFood extends Item {
             player.getFoodStats().addStats(this, stack);
             modern.level().playSound(null, modern.getX(), modern.getY(), modern.getZ(), net.minecraft.sounds.SoundEvents.PLAYER_BURP,
                     net.minecraft.sounds.SoundSource.PLAYERS, 0.5F, modern.getRandom().nextFloat() * 0.1F + 0.9F);
-            if (!modern.level().isClientSide && potionId != null && modern.getRandom().nextFloat() < potionEffectProbability) player.addPotionEffect(potionId);
             onFoodEaten(stack, world, player);
             player.addStat(legacyconnector.v1_12_2.net.minecraft.stats.StatList.getObjectUseStats(this));
             if (modern instanceof net.minecraft.server.level.ServerPlayer sp) {
