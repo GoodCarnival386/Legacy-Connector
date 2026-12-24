@@ -103,6 +103,8 @@ public final class GameMembers1201 {
     /**
      * The chest columns 1.21.1's horse screen is told: those of a chested horse with a chest, else 0. The old screens asked {@code hasChest()} themselves
      * before {@code getInventoryColumns()}, which may be a plain number in a mod's horse.
+     * Only the screen a mod opens itself asks here: {@code ServerPlayer.openHorseInventory} takes the plain number, so such a horse still shows chest slots
+     * without a chest when it is opened the game's way (no local mod has one).
      */
     public static int horseColumns(net.minecraft.world.entity.animal.horse.AbstractHorse horse) {
         return horse instanceof net.minecraft.world.entity.animal.horse.AbstractChestedHorse chested && chested.hasChest() ? chested.getInventoryColumns() : 0;
