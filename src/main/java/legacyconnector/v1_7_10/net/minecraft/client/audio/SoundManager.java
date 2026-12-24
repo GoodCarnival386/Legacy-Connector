@@ -47,6 +47,7 @@ public class SoundManager {
         return manager.sndHandler == null ? new java.util.HashMap<>() : manager.sndHandler.mcc$delayedSounds();
     }
 
+    /** The engine keeps its own list: another one in its place is ignored, changes in the live one count. */
     public static void mcc$set$delayedSounds(SoundManager manager, java.util.Map value) {
     }
 

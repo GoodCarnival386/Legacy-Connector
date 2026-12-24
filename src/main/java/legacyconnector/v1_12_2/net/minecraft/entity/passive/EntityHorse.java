@@ -184,6 +184,7 @@ public class EntityHorse extends AbstractHorse {
             return mcc$self() == null ? 0 : super.getHorseVariant();
         }
 
+        /** Only a horse has a coat; donkeys, mules and the undead ones have no such field any more, and the value is dropped. */
         @Override
         public void setHorseVariant(int variant) {
             if (mcc$self() != null) super.setHorseVariant(variant);

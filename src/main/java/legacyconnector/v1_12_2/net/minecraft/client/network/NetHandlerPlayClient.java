@@ -219,6 +219,7 @@ public class NetHandlerPlayClient implements legacyconnector.v1_12_2.net.minecra
         return mc.player != null && !(mc.screen instanceof net.minecraft.client.gui.screens.ReceivingLevelScreen);
     }
 
+    /** Kept for a mod's own handler; the game's connection goes on answering what the game shows. */
     public static void mcc$set$doneLoadingTerrain(NetHandlerPlayClient h, boolean value) {
         h.mcc$ownDoneLoadingTerrain = value;
     }

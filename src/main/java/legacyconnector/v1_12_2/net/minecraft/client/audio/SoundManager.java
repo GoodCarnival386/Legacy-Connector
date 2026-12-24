@@ -66,6 +66,7 @@ public class SoundManager {
         return org.kylebeep.legacyconnector.v1_12_2.client.LegacySounds1122.playing();
     }
 
+    /** This and the setters below do nothing: the modern sound engine has these lists itself, and a mod cannot put others in their place. */
     public static void mcc$set$invPlayingSounds(SoundManager m, java.util.Map<ISound, String> value) {
     }
 

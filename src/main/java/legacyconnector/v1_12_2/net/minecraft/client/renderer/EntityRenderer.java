@@ -58,6 +58,7 @@ public class EntityRenderer implements legacyconnector.v1_12_2.net.minecraft.cli
         return r == instance ? net.minecraft.client.Minecraft.getInstance().options.getEffectiveRenderDistance() * 16 : r.mcc$farPlaneDistance;
     }
 
+    /** Without effect on the game's own renderer. */
     public static void mcc$set$farPlaneDistance(EntityRenderer r, float value) {
         r.mcc$farPlaneDistance = value;
     }

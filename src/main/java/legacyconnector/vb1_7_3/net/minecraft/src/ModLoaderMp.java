@@ -28,6 +28,7 @@ public final class ModLoaderMp {
 
     private ModLoaderMp() {}
 
+    /** Both started ModLoaderMP's own set-up; the layer does that itself, so a mod's call has nothing to do. */
     public static void InitModLoaderMp() {}
 
     public static void Init() {}

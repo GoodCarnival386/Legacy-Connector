@@ -13,7 +13,8 @@ import org.kylebeep.legacyconnector.v1_12_2.entity.Host1122;
 
 /**
  * 1.12.2 painting renderer. A painting of the world is drawn by the modern renderer; a mod's own one, or one made only to be drawn (a tile
- * entity renderer keeps an EntityPainting it made before a world was open and sets its art per tile), shows the art of that name.
+ * entity renderer keeps an EntityPainting it made before a world was open and sets its art per tile), shows the art of that name, in one light for
+ * the whole picture (1.12.2 took the light of each block behind it).
  */
 public class RenderPainting extends Render<EntityPainting> {
     /** 1.12's sheet of all paintings; the game has one file per painting now, the layer composes the sheet. */

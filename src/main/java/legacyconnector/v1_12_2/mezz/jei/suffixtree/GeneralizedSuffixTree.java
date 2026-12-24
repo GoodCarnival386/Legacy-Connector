@@ -36,6 +36,7 @@ public class GeneralizedSuffixTree implements ISearchTree {
         return highestIndex;
     }
 
+    /** Only freed memory. */
     public void trimToSize() {
     }
 }

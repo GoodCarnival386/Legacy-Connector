@@ -78,7 +78,7 @@ public class ItemRenderer {
         if (hand != null) net.minecraft.client.Minecraft.getInstance().gameRenderer.itemInHandRenderer.itemUsed(hand.mcc$modern());
     }
 
-    /** The modern hand renderer ticks itself. */
+    /** Empty: the modern hand renderer ticks itself, and a mod that calls this as well does not speed the hand up. */
     public void updateEquippedItem() {
     }
 
