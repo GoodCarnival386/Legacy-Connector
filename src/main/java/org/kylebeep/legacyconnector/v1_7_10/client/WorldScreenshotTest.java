@@ -62,7 +62,7 @@ public final class WorldScreenshotTest {
     private static final List<Map.Entry<BlockPos, net.minecraft.world.level.block.Block>> placed = new ArrayList<>();
     private static net.minecraft.world.phys.Vec3 cameraTarget;
 
-    private interface Action {
+    interface Action {
         /** @return true when finished (called once per client tick). */
         boolean tick(Minecraft mc);
     }
@@ -326,7 +326,7 @@ public final class WorldScreenshotTest {
         };
     }
 
-    private static Action wait(int n) {
+    static Action wait(int n) {
         int[] left = {n};
         return mc -> --left[0] <= 0;
     }
@@ -363,7 +363,7 @@ public final class WorldScreenshotTest {
      * Waits for the world around the camera: {@code fixed} ticks with the fixed pace; with the ready pace at least {@code min} ticks (the round
      * trip of a command that was just sent), then until {@link #worldDrawn} holds on three ticks in a row, at most {@code max} ticks (logged).
      */
-    private static Action settle(int fixed, int min, int max) {
+    static Action settle(int fixed, int min, int max) {
         if (!READY) return wait(fixed);
         int[] t = {0, 0};
         return mc -> {
@@ -413,7 +413,7 @@ public final class WorldScreenshotTest {
         return dx * dx + dz * dz;
     }
 
-    private static Action command(String c) {
+    static Action command(String c) {
         return mc -> {
             mc.player.connection.sendCommand(c);
             return true;
@@ -430,7 +430,7 @@ public final class WorldScreenshotTest {
         };
     }
 
-    private static Action hideGui(boolean hide) {
+    static Action hideGui(boolean hide) {
         return mc -> {
             mc.options.hideGui = hide;
             return true;
@@ -444,7 +444,7 @@ public final class WorldScreenshotTest {
         };
     }
 
-    private static Action shot(String name) {
+    static Action shot(String name) {
         int[] t = {0};
         // the chat is cleared, then a frame or two is drawn without it (fixed pace: 4 ticks after 8)
         int clearAt = READY ? 1 : 8;
@@ -483,7 +483,7 @@ public final class WorldScreenshotTest {
         }
     }
 
-    private static Action run(java.util.function.Consumer<Minecraft> r) {
+    static Action run(java.util.function.Consumer<Minecraft> r) {
         return mc -> {
             r.accept(mc);
             return true;
@@ -607,6 +607,18 @@ public final class WorldScreenshotTest {
         }
         if ("gui".equals(Flags.SHOT_SCENARIO.get())) {
             queueGuiScenario();
+            return;
+        }
+        if ("every".equals(Flags.SHOT_SCENARIO.get())) {
+            // everything the mods of shotMods add, without a cap (EveryContentTest)
+            add(waitForWorld(), wait(40), command("gamemode creative"), command("time set noon"), command("gamerule doDaylightCycle false"),
+                    command("gamerule doMobSpawning false"), command("gamerule doWeatherCycle false"), command("gamerule doFireTick false"), waitForTerrain(60));
+            add(EveryContentTest::tick);
+            add(run(mc -> {
+                flushShots();
+                LOG.info("Screenshot test finished");
+                mc.stop();
+            }));
             return;
         }
         if ("machines".equals(Flags.SHOT_SCENARIO.get())) {
@@ -1116,22 +1128,27 @@ public final class WorldScreenshotTest {
 
     /** A stone platform in front of the player with the blocks in rows of six, two blocks apart. */
     /** Item shots show the items in an opened double chest (54 slots), high above the showcases. */
-    private static final int CHEST_SLOTS = 54, CHEST_X = 0, CHEST_Y = 230, CHEST_Z = 0;
+    static final int CHEST_SLOTS = 54, CHEST_X = 0, CHEST_Y = 230, CHEST_Z = 0;
 
     /**
      * A double chest facing north at ({@code CHEST_X}, {@code CHEST_Y}, {@code CHEST_Z}) and the block east of it (facing north, the "left" half
      * connects east), filled with one of each item: the first 27 in the east half (type=right, the upper rows of the chest screen), the rest in the west half.
      */
     private static void fillDoubleChest(Minecraft mc, List<ResourceLocation> ids) {
-        var conn = mc.player.connection;
-        int x = CHEST_X, y = CHEST_Y, z = CHEST_Z;
-        conn.sendCommand("fill " + (x - 3) + " " + y + " " + (z - 4) + " " + (x + 4) + " " + (y + 3) + " " + (z + 2) + " minecraft:air");
-        conn.sendCommand("fill " + (x - 3) + " " + (y - 1) + " " + (z - 4) + " " + (x + 4) + " " + (y - 1) + " " + (z + 2) + " minecraft:smooth_stone");
-        conn.sendCommand("setblock " + x + " " + y + " " + z + " minecraft:chest[facing=north,type=left]");
-        conn.sendCommand("setblock " + (x + 1) + " " + y + " " + z + " minecraft:chest[facing=north,type=right]");
         LOG.info("Chest items: {}", ids);
         // the creative tab's stack of each item, as for the armor stands (a bare one of an item built from stack data shows nothing or a missing model)
         Map<net.minecraft.world.item.Item, net.minecraft.world.item.ItemStack> listed = tabStacks(mc);
+        List<net.minecraft.world.item.ItemStack> stacks = new ArrayList<>();
+        for (ResourceLocation id : ids) {
+            var item = BuiltInRegistries.ITEM.get(id);
+            stacks.add(listed.getOrDefault(item, new net.minecraft.world.item.ItemStack(item)));
+        }
+        fillDoubleChestWith(mc, stacks);
+    }
+
+    /** A double chest with these client-side stacks, one per slot. */
+    static void fillDoubleChestWith(Minecraft mc, List<net.minecraft.world.item.ItemStack> stacks) {
+        int x = CHEST_X, y = CHEST_Y, z = CHEST_Z;
         net.minecraft.core.RegistryAccess clientRegs = mc.level.registryAccess();
         var server = mc.getSingleplayerServer();
         var dimension = mc.player.level().dimension();
@@ -1139,9 +1156,16 @@ public final class WorldScreenshotTest {
         server.execute(() -> {
             var level = server.getLevel(dimension);
             if (level == null) return;
-            for (int i = 0; i < ids.size(); i++) {
-                var item = BuiltInRegistries.ITEM.get(ids.get(i));
-                var stack = listed.containsKey(item) ? toServer(clientRegs, server, listed.get(item)) : new net.minecraft.world.item.ItemStack(item);
+            // the chest and its contents in one step: sent as commands, the chest often came after the items
+            var commands = server.createCommandSourceStack().withLevel(level).withSuppressedOutput();
+            for (String command : List.of("fill " + (x - 3) + " " + y + " " + (z - 4) + " " + (x + 4) + " " + (y + 3) + " " + (z + 2) + " minecraft:air",
+                    "fill " + (x - 3) + " " + (y - 1) + " " + (z - 4) + " " + (x + 4) + " " + (y - 1) + " " + (z + 2) + " minecraft:smooth_stone",
+                    "setblock " + x + " " + y + " " + z + " minecraft:chest[facing=north,type=left]",
+                    "setblock " + (x + 1) + " " + y + " " + z + " minecraft:chest[facing=north,type=right]")) {
+                server.getCommands().performPrefixedCommand(commands, command);
+            }
+            for (int i = 0; i < stacks.size(); i++) {
+                var stack = toServer(clientRegs, server, stacks.get(i));
                 if (level.getBlockEntity(new BlockPos(x + 1 - i / 27, y, z)) instanceof net.minecraft.world.Container chest) chest.setItem(i % 27, stack);
             }
         });
@@ -1151,7 +1175,7 @@ public final class WorldScreenshotTest {
      * Armor stand shots: a row of stands wearing a mod's armor and holding its tools, weapons and shields, seen from the front with the GUI hidden. The
      * chest shots only show inventory icons; this shows the armor layers and the third-person (held) item models. East of the item chest.
      */
-    private static final int STANDS_X = 40, STANDS_Y = 230, STANDS_Z = 0;
+    static final int STANDS_X = 40, STANDS_Y = 230, STANDS_Z = 0;
 
     /** Where an item goes on a stand; {@code NONE} items are not shown. */
     enum StandSlot { HEAD, CHEST, LEGS, FEET, MAIN_HAND, OFF_HAND, NONE }
@@ -1188,8 +1212,12 @@ public final class WorldScreenshotTest {
 
     /** Where a stand shows {@code item}: its armor slot, a hand for tools, weapons and shields (block items and anything else: NONE). */
     private static StandSlot standSlot(net.minecraft.world.item.Item item) {
+        return standSlot(new net.minecraft.world.item.ItemStack(item));
+    }
+
+    static StandSlot standSlot(net.minecraft.world.item.ItemStack stack) {
+        var item = stack.getItem();
         try {
-            var stack = new net.minecraft.world.item.ItemStack(item);
             net.minecraft.world.entity.EquipmentSlot slot = stack.getEquipmentSlot();
             if (slot == null) {
                 var equipable = net.minecraft.world.item.Equipable.get(stack);
@@ -1231,35 +1259,46 @@ public final class WorldScreenshotTest {
             double eyeX = STANDS_X + 0.5 + (stands.size() - 1) * 0.75;
             // 7 blocks back: beyond the reach in which the crosshair targets a stand (Jade and the like draw its name over the shot)
             add(command("gamemode creative"), command("clear @s"), command("tp @s " + eyeX + " " + STANDS_Y + " " + (STANDS_Z - 7) + ".5 0 10"), wait(20),
-                    run(mc -> dressStands(mc, mod, stands)), wait(20), run(mc -> equipStands(mc, stands)), wait(10), hideGui(true), settle(10, 2, 200),
+                    run(mc -> {
+                        LOG.info("Armor stands of {}: {}", mod, stands.stream().map(s -> s.stream().map(it -> it == null ? "-" : BuiltInRegistries.ITEM.getKey(it).getPath()).toList()).toList());
+                        dressStands(mc, stands.size());
+                    }), wait(20), run(mc -> {
+                        // the stack a creative tab lists for each item, not a bare one
+                        var listed = tabStacks(mc);
+                        List<List<net.minecraft.world.item.ItemStack>> stacks = new ArrayList<>();
+                        for (var stand : stands) {
+                            List<net.minecraft.world.item.ItemStack> row = new ArrayList<>();
+                            for (var item : stand) row.add(item == null ? null : listed.getOrDefault(item, new net.minecraft.world.item.ItemStack(item)));
+                            stacks.add(row);
+                        }
+                        equipStands(mc, stacks);
+                    }), wait(10), hideGui(true), settle(10, 2, 200),
                     shot("stands_" + mod), hideGui(false));
         }
         LOG.info("Armor stand shots: {} of {} mod(s) have armor, tools or weapons to show", shots, byMod.size());
     }
 
-    /** A floor and one stand per entry of {@code stands} (see {@link #planStands}), 1.5 blocks apart, facing the camera; earlier stands are removed. */
-    private static void dressStands(Minecraft mc, String mod, List<List<net.minecraft.world.item.Item>> stands) {
+    /** A floor and {@code count} stands (see {@link #planStands}), 1.5 blocks apart, facing the camera; earlier stands are removed. */
+    static void dressStands(Minecraft mc, int count) {
         var conn = mc.player.connection;
         int x = STANDS_X, y = STANDS_Y, z = STANDS_Z;
         conn.sendCommand("kill @e[type=minecraft:armor_stand,x=" + (x - 3) + ",y=" + (y - 1) + ",z=" + (z - 3) + ",dx=16,dy=5,dz=6]");
         conn.sendCommand("fill " + (x - 3) + " " + y + " " + (z - 6) + " " + (x + 12) + " " + (y + 3) + " " + (z + 3) + " minecraft:air");
         conn.sendCommand("fill " + (x - 3) + " " + (y - 1) + " " + (z - 6) + " " + (x + 12) + " " + (y - 1) + " " + (z + 3) + " minecraft:smooth_stone");
-        for (int i = 0; i < stands.size(); i++) {
+        for (int i = 0; i < count; i++) {
             String command = "summon minecraft:armor_stand " + (x + 0.5 + i * 1.5) + " " + y + " " + (z + 0.5)
                     + " {ShowArms:1b,NoBasePlate:1b,NoGravity:1b,Invulnerable:1b,Rotation:[180f,0f],Pose:{RightArm:[-30f,0f,0f],LeftArm:[-30f,0f,0f]}}";
             conn.sendCommand(command);
         }
-        LOG.info("Armor stands of {}: {}", mod, stands.stream().map(s -> s.stream().map(it -> it == null ? "-" : BuiltInRegistries.ITEM.getKey(it).getPath()).toList()).toList());
     }
 
     /**
-     * Puts the items on the stands {@link #dressStands} summoned, on the server thread: the stack a creative tab lists for each item, not a bare one. Items
+     * Puts the items on the stands {@link #dressStands} summoned, on the server thread: stacks as a creative tab lists them, not bare ones. Items
      * built from data on the stack (a tool of materials, a filled tank) render as nothing or a missing model without it, as no player ever holds them.
      */
-    private static void equipStands(Minecraft mc, List<List<net.minecraft.world.item.Item>> stands) {
+    static void equipStands(Minecraft mc, List<List<net.minecraft.world.item.ItemStack>> stands) {
         var server = mc.getSingleplayerServer();
         if (server == null || mc.player == null) return;
-        Map<net.minecraft.world.item.Item, net.minecraft.world.item.ItemStack> listed = tabStacks(mc);
         net.minecraft.core.RegistryAccess clientRegs = mc.level.registryAccess();
         var slots = new net.minecraft.world.entity.EquipmentSlot[] {net.minecraft.world.entity.EquipmentSlot.HEAD, net.minecraft.world.entity.EquipmentSlot.CHEST,
                 net.minecraft.world.entity.EquipmentSlot.LEGS, net.minecraft.world.entity.EquipmentSlot.FEET, net.minecraft.world.entity.EquipmentSlot.MAINHAND,
@@ -1272,12 +1311,9 @@ public final class WorldScreenshotTest {
             List<net.minecraft.world.entity.decoration.ArmorStand> found = new ArrayList<>(level.getEntitiesOfClass(net.minecraft.world.entity.decoration.ArmorStand.class, box));
             found.sort(java.util.Comparator.comparingDouble(net.minecraft.world.entity.Entity::getX));
             for (int i = 0; i < Math.min(found.size(), stands.size()); i++) {
-                List<net.minecraft.world.item.Item> s = stands.get(i);
+                var s = stands.get(i);
                 for (int k = 0; k < slots.length; k++) {
-                    var item = s.get(k);
-                    if (item == null) continue;
-                    var listedStack = listed.get(item);
-                    found.get(i).setItemSlot(slots[k], listedStack != null ? toServer(clientRegs, server, listedStack) : new net.minecraft.world.item.ItemStack(item));
+                    if (s.get(k) != null) found.get(i).setItemSlot(slots[k], toServer(clientRegs, server, s.get(k)));
                 }
             }
         });
@@ -1289,7 +1325,7 @@ public final class WorldScreenshotTest {
      * encodes it with the client's registries and decodes it with the server's. Put into a server container directly, a client holder made the
      * next container packet fail ("Can't find id for ... minecraft:banner_pattern / minecraft:cross") and dropped the player. Same round trip here.
      */
-    private static net.minecraft.world.item.ItemStack toServer(net.minecraft.core.RegistryAccess clientRegs, net.minecraft.server.MinecraftServer server,
+    static net.minecraft.world.item.ItemStack toServer(net.minecraft.core.RegistryAccess clientRegs, net.minecraft.server.MinecraftServer server,
             net.minecraft.world.item.ItemStack stack) {
         var one = stack.copyWithCount(1);
         try {
@@ -1314,7 +1350,7 @@ public final class WorldScreenshotTest {
     }
 
     /** Opens the double chest of {@link #fillDoubleChest} as a player's right click on its front does. */
-    private static void openDoubleChest(Minecraft mc) {
+    static void openDoubleChest(Minecraft mc) {
         if (mc.player == null || mc.gameMode == null) return;
         BlockPos pos = new BlockPos(CHEST_X, CHEST_Y, CHEST_Z);
         var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(pos).add(0, 0, -0.5), net.minecraft.core.Direction.NORTH, pos, false);
@@ -1434,7 +1470,7 @@ public final class WorldScreenshotTest {
 
     private static int warned;
 
-    private static void shotNow(Minecraft mc, String name) {
+    static void shotNow(Minecraft mc, String name) {
         mc.gui.getChat().clearMessages(false);
         try (NativeImage image = Screenshot.takeScreenshot(mc.getMainRenderTarget())) {
             image.writeToFile(new File(dir, name + ".png"));
@@ -1461,7 +1497,8 @@ public final class WorldScreenshotTest {
             mc.stop();
             return;
         }
-        if (++ticks > WATCHDOG_TICKS && !Flags.SHOT_SCENARIO.get("").startsWith("control") && !"machines".equals(Flags.SHOT_SCENARIO.get(""))) {
+        if (++ticks > WATCHDOG_TICKS && !Flags.SHOT_SCENARIO.get("").startsWith("control") && !"machines".equals(Flags.SHOT_SCENARIO.get(""))
+                && !"every".equals(Flags.SHOT_SCENARIO.get(""))) {
             LOG.error("Screenshot test timed out");
             mc.stop();
             return;

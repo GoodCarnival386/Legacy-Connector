@@ -63,6 +63,9 @@ public class FeatureDecorator1171<DC extends DecoratorConfiguration1171> {
     public static final FeatureDecorator1171<ChanceDecoratorConfiguration1171> WATER_LAKE = new FeatureDecorator1171<>("water_lake");
     /** 1.13 to 1.16's lava lakes: chance, square, height and the sea level rule in one (1.17 left {@link #LAVA_LAKE} the rule alone). */
     public static final FeatureDecorator1171<ChanceDecoratorConfiguration1171> LAVA_LAKE_1165 = new FeatureDecorator1171<>("lava_lake_1165");
+    /** 1.16's, which took the ground's height themselves, and the gateway one chunk in 700 and the square (1.17 left both to other decorators). */
+    public static final FeatureDecorator1171<NoneDecoratorConfiguration1171> DARK_OAK_TREE_1165 = new FeatureDecorator1171<>("dark_oak_tree_1165");
+    public static final FeatureDecorator1171<NoneDecoratorConfiguration1171> END_GATEWAY_1165 = new FeatureDecorator1171<>("end_gateway_1165");
     /** 1.16's ranges biased to the bottom (1.17 made them height providers of the plain range). */
     public static final FeatureDecorator1171<RangeDecoratorConfiguration1171> RANGE_BIASED = new FeatureDecorator1171<>("range_biased");
     public static final FeatureDecorator1171<RangeDecoratorConfiguration1171> RANGE_VERY_BIASED = new FeatureDecorator1171<>("range_very_biased");
@@ -127,13 +130,24 @@ public class FeatureDecorator1171<DC extends DecoratorConfiguration1171> {
                 return List.of(CountPlacement.of(count(c)));
             case "count_multilayer":
                 return List.of(CountOnEveryLayerPlacement.of(count(c)));
-            case "fire": {
-                // 1.16: nextInt(nextInt(count) + 1) + 1 positions, each anywhere in the chunk at y 4 to 123
-                IntProvider count = count(c);
-                int most = Math.max(1, count.getMaxValue());
-                return List.of(CountPlacement.of(net.minecraft.util.valueproviders.BiasedToBottomInt.of(1, most)), InSquarePlacement.spread(),
+            case "fire":
+                // 1.16: each anywhere in the chunk at y 4 to 123
+                return List.of(CountPlacement.of(fires(count(c))), InSquarePlacement.spread(),
                         HeightRangePlacement.uniform(VerticalAnchor.absolute(4), VerticalAnchor.absolute(123)));
-            }
+            case "dark_oak_tree":
+                return List.of(org.kylebeep.legacyconnector.v1_15_2.migrate.Placements1152.DarkOakSpots.INSTANCE);
+            case "dark_oak_tree_1165":
+                return List.of(org.kylebeep.legacyconnector.v1_15_2.migrate.Placements1152.DarkOakSpots.INSTANCE,
+                        HeightmapPlacement.onHeightmap(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING));
+            case "iceberg":
+                // nextInt(8) + 4 along both axes, at the height so far
+                return List.of(RandomOffsetPlacement.of(net.minecraft.util.valueproviders.UniformInt.of(4, 11), ConstantInt.of(0)));
+            case "end_gateway":
+                return List.of(RandomOffsetPlacement.vertical(net.minecraft.util.valueproviders.UniformInt.of(3, 9)));
+            case "end_gateway_1165":
+                return List.of(RarityFilter.onAverageOnceEvery(700), InSquarePlacement.spread(),
+                        HeightmapPlacement.onHeightmap(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING),
+                        RandomOffsetPlacement.vertical(net.minecraft.util.valueproviders.UniformInt.of(3, 9)));
             case "glowstone":
                 // 1.16: nextInt(nextInt(count) + 1) positions, each anywhere in the chunk at y 4 to 123
                 return List.of(CountPlacement.of(net.minecraft.util.valueproviders.BiasedToBottomInt.of(0, Math.max(1, count(c).getMaxValue()) - 1)),
@@ -215,7 +229,7 @@ public class FeatureDecorator1171<DC extends DecoratorConfiguration1171> {
             case "depth_average": {
                 // 1.16: y = nextInt(spread) + nextInt(spread) - spread + baseline, a triangle around the baseline (absolute heights, as in 1.16)
                 var d = (org.kylebeep.legacyconnector.v1_16_5.migrate.DepthAverageConfiguration1165) c;
-                return List.of(HeightRangePlacement.triangle(VerticalAnchor.absolute(d.baseline - d.spread), VerticalAnchor.absolute(d.baseline + d.spread)));
+                return List.of(HeightRangePlacement.triangle(VerticalAnchor.absolute(d.baseline - d.spread), VerticalAnchor.absolute(d.baseline + Math.max(d.spread, 2 - d.spread) - 2)));
             }
             case "water_lake": {
                 // 1.16: one in chance, anywhere in the column's height
@@ -241,12 +255,40 @@ public class FeatureDecorator1171<DC extends DecoratorConfiguration1171> {
         throw new IllegalArgumentException("A 1.17 count decorator takes a CountConfiguration, not " + config);
     }
 
-    /** As 1.18's {@code PlacementUtils.countExtra}: {@code count} with weight 1/chance - 1, {@code count + extra} with weight 1. */
+    /** {@code count}, and {@code extraCount} more with {@code extraChance}, to a millionth (1.18's {@code PlacementUtils.countExtra} takes only 1/n). */
+    public static IntProvider extra(FrequencyWithExtraChanceDecoratorConfiguration1171 c) {
+        int all = 1_000_000, more = Math.clamp(Math.round(c.extraChance * all), 0, all);
+        var counts = SimpleWeightedRandomList.<IntProvider>builder();
+        if (more < all) counts.add(ConstantInt.of(c.count), all - more);
+        if (more > 0) counts.add(ConstantInt.of(c.count + c.extraCount), more);
+        return new WeightedListInt(counts.build());
+    }
+
     private static PlacementModifier countExtra(FrequencyWithExtraChanceDecoratorConfiguration1171 c) {
-        float weights = 1.0F / c.extraChance;
-        int base = Math.max(1, Math.round(weights) - 1);
-        return CountPlacement.of(new WeightedListInt(SimpleWeightedRandomList.<IntProvider>builder()
-                .add(ConstantInt.of(c.count), base).add(ConstantInt.of(c.count + c.extraCount), 1).build()));
+        return CountPlacement.of(extra(c));
+    }
+
+    /**
+     * How many fires 1.13 to 1.16's {@code for (i = 0; i < nextInt(nextInt(count) + 1) + 1; i++)} made: the bound is drawn anew every turn (and so is a
+     * count that is itself a range), which ends the loop earlier than one draw would.
+     */
+    public static IntProvider fires(IntProvider count) {
+        int least = Math.max(1, count.getMinValue()), most = Math.max(least, count.getMaxValue());
+        var counts = SimpleWeightedRandomList.<IntProvider>builder();
+        double reached = 1;
+        for (int i = 0; i < most; i++) {
+            // the chance that turn i + 1 comes too: nextInt(b) >= i + 1, b being 1 to n alike
+            double goesOn = 0;
+            for (int n = least; n <= most; n++) {
+                double some = 0;
+                for (int b = i + 2; b <= n; b++) some += (double) (b - i - 1) / b;
+                goesOn += some / n / (most - least + 1);
+            }
+            int weight = (int) Math.round(reached * (1 - goesOn) * 1_000_000);
+            if (weight > 0) counts.add(ConstantInt.of(i + 1), weight);
+            reached *= goesOn;
+        }
+        return new WeightedListInt(counts.build());
     }
 
     private static List<PlacementModifier> unsupported(String what) {

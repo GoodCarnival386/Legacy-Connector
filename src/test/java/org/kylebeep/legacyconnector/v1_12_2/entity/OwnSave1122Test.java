@@ -155,4 +155,87 @@ class OwnSave1122Test {
         back.readEntityFromNBT(tag);
         assertNull(back.pig.getLeashData());
     }
+
+    private static final legacyconnector.v1_12_2.net.minecraft.inventory.EntityEquipmentSlot HAND = legacyconnector.v1_12_2.net.minecraft.inventory.EntityEquipmentSlot.MAINHAND;
+    private static final legacyconnector.v1_12_2.net.minecraft.inventory.EntityEquipmentSlot OFF = legacyconnector.v1_12_2.net.minecraft.inventory.EntityEquipmentSlot.OFFHAND;
+    private static final legacyconnector.v1_12_2.net.minecraft.inventory.EntityEquipmentSlot HEAD = legacyconnector.v1_12_2.net.minecraft.inventory.EntityEquipmentSlot.HEAD;
+
+    private static NBTTagCompound parsed(String text) throws Exception {
+        return new NBTTagCompound(net.minecraft.nbt.TagParser.parseTag(text));
+    }
+
+    /** What the mob holds, as 1.12.2 writes it. */
+    private static CompoundTag held(Mob mob, legacyconnector.v1_12_2.net.minecraft.inventory.EntityEquipmentSlot slot) {
+        return mob.getItemStackFromSlot(slot).writeToNBT(new NBTTagCompound()).mcc$modern();
+    }
+
+    /** A mod loads the whole mob from a tag 1.12.2 would have written: count, damage and enchantments are in the old shape. */
+    @Test
+    void itemsOfAnOldTagKeepCountDamageAndEnchantments() throws Exception {
+        String sword = "{id:\"minecraft:iron_sword\",Count:1b,Damage:7s,tag:{ench:[{id:16s,lvl:3s}]}}", apples = "{id:\"minecraft:apple\",Count:5b,Damage:0s}";
+        var expected = Mob.make();
+        expected.setItemStackToSlot(HAND, new ItemStack(parsed(sword)));
+        expected.setItemStackToSlot(OFF, new ItemStack(parsed(apples)));
+        var back = Mob.make();
+        back.readFromNBT(parsed("{HandItems:[" + sword + "," + apples + "],ArmorItems:[{},{},{},{id:\"minecraft:iron_helmet\",Count:1b,Damage:9s}]}"));
+        assertEquals(7, back.getItemStackFromSlot(HAND).getItemDamage());
+        assertTrue(held(back, HAND).toString().contains("ench"), () -> "" + held(back, HAND));
+        assertEquals(held(expected, HAND), held(back, HAND));
+        assertEquals(5, back.getItemStackFromSlot(OFF).getCount());
+        assertEquals(9, back.getItemStackFromSlot(HEAD).getItemDamage());
+    }
+
+    /** The present game's shape, also its short form without a count, is the host's: nothing of it is taken away. */
+    @Test
+    void itemsOfThePresentShapeAreLeftAlone() throws Exception {
+        var back = Mob.make();
+        back.readFromNBT(parsed("{HandItems:[{id:\"minecraft:iron_sword\",count:1,components:{\"minecraft:damage\":7}},{id:\"minecraft:apple\"}],ArmorItems:[{},{},{},{}]}"));
+        assertEquals(7, back.getItemStackFromSlot(HAND).getItemDamage());
+        assertEquals(1, back.getItemStackFromSlot(OFF).getCount());
+        assertTrue(back.getItemStackFromSlot(HEAD).isEmpty());
+    }
+
+    @Test
+    void theLeadOfAnOldTagIsLookedForAgain() throws Exception {
+        var back = Mob.make();
+        back.readFromNBT(parsed("{Leashed:1b,Leash:{X:4,Y:70,Z:-9}}"));
+        var saved = new CompoundTag();
+        back.pig.writeLeashData(saved, back.pig.getLeashData());
+        assertEquals(net.minecraft.nbt.NbtUtils.writeBlockPos(new BlockPos(4, 70, -9)), saved.get("leash"));
+    }
+
+    /** The original fills its lists; a mod's setters (a sound, a refusal) are not asked. */
+    @Test
+    void loadingDoesNotAskAModsSetters() throws Exception {
+        var asked = new java.util.ArrayList<String>();
+        class Picky extends EntityCreature {
+            Picky() throws ReflectiveOperationException {
+                super(new Viewed(BlocksLevel.of(Map.of())));
+            }
+
+            @Override
+            public void setItemStackToSlot(legacyconnector.v1_12_2.net.minecraft.inventory.EntityEquipmentSlot slot, ItemStack stack) {
+                asked.add("item " + slot);
+            }
+
+            @Override
+            public void setDropChance(legacyconnector.v1_12_2.net.minecraft.inventory.EntityEquipmentSlot slot, float chance) {
+                asked.add("chance " + slot);
+            }
+        }
+        var tag = new NBTTagCompound();
+        full().writeEntityToNBT(tag);
+        var whole = new Picky();
+        whole.readFromNBT(tag);
+        assertSame(Items.IRON_SWORD, whole.getItemStackFromSlot(HAND).getItem());
+        var part = new Picky();
+        part.readEntityFromNBT(tag);
+        assertSame(Items.IRON_SWORD, part.getItemStackFromSlot(HAND).getItem());
+        var saved = new CompoundTag();
+        full().pig.addAdditionalSaveData(saved);
+        var present = new Picky();
+        present.readEntityFromNBT(new NBTTagCompound(saved));
+        assertSame(Items.IRON_SWORD, present.getItemStackFromSlot(HAND).getItem());
+        assertEquals(java.util.List.of(), asked);
+    }
 }

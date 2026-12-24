@@ -25,17 +25,40 @@ public class ChatComponentTranslation extends ChatComponentStyle {
         return this;
     }
 
-    /**
-     * The pieces of the translated line (the words between the arguments, the arguments), then the siblings, never this component itself. The modern
-     * game takes the line apart, as it is the one that has the languages; each piece carries its complete style.
-     */
+    private static final java.util.regex.Pattern MCC_VARIABLE = java.util.regex.Pattern.compile("%(?:(\\d+)\\$)?([A-Za-z%]|$)");
+
+    /** The words between the arguments and the arguments, in the order of the line. A line that fits its arguments badly stands as it is (1.7.10 threw). */
+    private java.util.List<IChatComponent> mcc$pieces() {
+        java.util.List<IChatComponent> out = new java.util.ArrayList<>();
+        String line = StatCollector.translateToLocal(key);
+        var variable = MCC_VARIABLE.matcher(line);
+        int next = 0, at = 0;
+        while (variable.find(at)) {
+            if (variable.start() > at) out.add(mcc$piece(line.substring(at, variable.start())));
+            at = variable.end();
+            if (variable.group().equals("%%")) {
+                out.add(mcc$piece("%"));
+                continue;
+            }
+            String number = variable.group(1);
+            int index = number == null ? next++ : number.length() > 9 ? -1 : Integer.parseInt(number) - 1;
+            if (!"s".equals(variable.group(2)) || index < 0 || index >= formatArgs.length) return java.util.List.of(mcc$piece(line));
+            out.add(formatArgs[index] instanceof IChatComponent c ? c : mcc$piece(String.valueOf(formatArgs[index])));
+        }
+        if (at < line.length()) out.add(mcc$piece(line.substring(at)));
+        return out;
+    }
+
+    private IChatComponent mcc$piece(String words) {
+        IChatComponent piece = new ChatComponentText(words);
+        piece.getChatStyle().setParentStyle(getChatStyle());
+        return piece;
+    }
+
+    /** The pieces of the translated line and their siblings, then the siblings, never this component itself: all of them copies with their complete style. */
     @Override
     public java.util.Iterator<IChatComponent> iterator() {
-        java.util.List<IChatComponent> pieces = new java.util.ArrayList<>();
-        for (Component piece : mcc$self().withStyle(getChatStyle().mcc$modern()).toFlatList(net.minecraft.network.chat.Style.EMPTY)) {
-            pieces.add(new ChatComponentText(piece.getString()).setChatStyle(ChatStyle.mcc$of(piece.getStyle())));
-        }
-        return com.google.common.collect.Iterators.concat(pieces.iterator(), createDeepCopyIterator(siblings));
+        return com.google.common.collect.Iterators.concat(createDeepCopyIterator(mcc$pieces()), createDeepCopyIterator(siblings));
     }
 
     @Override
@@ -64,7 +87,10 @@ public class ChatComponentTranslation extends ChatComponentStyle {
 
     @Override
     public String getUnformattedTextForChat() {
-        return mcc$self().getString();
+        // of an argument only its own words, not its siblings'
+        StringBuilder out = new StringBuilder();
+        for (IChatComponent piece : mcc$pieces()) out.append(piece.getUnformattedTextForChat());
+        return out.toString();
     }
 
     @Override
@@ -81,7 +107,9 @@ public class ChatComponentTranslation extends ChatComponentStyle {
     protected MutableComponent mcc$self() {
         Object[] args = new Object[formatArgs.length];
         for (int i = 0; i < args.length; i++) {
-            args[i] = formatArgs[i] instanceof IChatComponent c ? mcc$inside(c) : formatArgs[i];
+            Object arg = formatArgs[i];
+            // 1.7.10 sent anything else as its text; the modern game refuses a message with an argument it does not know
+            args[i] = arg instanceof IChatComponent c ? c.mcc$toModern() : arg instanceof String || arg instanceof Number || arg instanceof Boolean ? arg : String.valueOf(arg);
         }
         return Component.translatable(key, args);
     }

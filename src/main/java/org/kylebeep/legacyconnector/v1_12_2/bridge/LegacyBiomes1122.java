@@ -278,12 +278,20 @@ public final class LegacyBiomes1122 {
             long a = rand.nextLong() / 2L * 2L + 1L;
             long b = rand.nextLong() / 2L * 2L + 1L;
             rand.setSeed((long) chunkX * a + (long) chunkZ * b ^ level.getSeed());
-            legacy.decorate(world, rand, new BlockPos(chunkX << 4, 0, chunkZ << 4));
+            decorateLocked(legacy, world, rand, new BlockPos(chunkX << 4, 0, chunkZ << 4));
         } finally {
             legacyconnector.v1_12_2.net.minecraft.world.chunk.Chunk.mcc$endPopulating();
             WorldBridge1122.mcc$releaseRegion();
         }
         return true;
+    }
+
+    /**
+     * The biome's decoration under its mod's lock, as the mod's world generators run. A biome has one decorator object, which keeps the chunk it decorates in its
+     * fields and refuses a second chunk while it runs: with several generation workers (C2ME) the second chunk was left bare or got the first one's position.
+     */
+    static void decorateLocked(Biome legacy, legacyconnector.v1_12_2.net.minecraft.world.World world, java.util.Random rand, BlockPos pos) {
+        org.kylebeep.legacyconnector.core.LegacyModLocks.generation(org.kylebeep.legacyconnector.core.LegacyModLocks.of(legacy), () -> legacy.decorate(world, rand, pos));
     }
 
     /** The legacy biome's topBlock/fillerBlock replace the vanilla grass/dirt in its columns (what genTerrainBlocks did). */

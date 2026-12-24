@@ -55,7 +55,7 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
         // The modern player takes the camera height from its dimensions. 1.7.10's field counts from the player's default (0.12 standing, set by
         // mods as default + change, Fisk's Heroes: (scale - 1) * 1.62 + getDefaultEyeHeight()); the modern height above the feet is 1.62 + that change.
         if (p.mcc$entity != null && !Float.isNaN(v)) {
-            org.kylebeep.legacyconnector.v1_7_10.entity.EntitySizes1710.setEyeHeight(p.mcc$entity, 1.62F + (v - p.getDefaultEyeHeight()));
+            org.kylebeep.legacyconnector.core.LegacyEntitySizes.setEyeHeight(p.mcc$entity, 1.62F + (v - p.getDefaultEyeHeight()), true);
         }
     }
 
@@ -72,26 +72,21 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
     public Object mcc$hookBases;
 
     /**
-     * How far the modern player's standing eye was moved for a mod's {@link #eyeHeight} (0 when no mod set one, or when the size bridge is not
-     * linked and the modern eye stays where it was).
+     * How far the modern player's standing eye was moved for a mod's {@link #eyeHeight} (0 when no mod set one).
      */
     public float mcc$appliedEyeChange() {
-        if (Float.isNaN(mcc$eyeHeightOverride) || mcc$entity == null
-                || !org.kylebeep.legacyconnector.v1_7_10.entity.EntitySizes1710.appliesEyeHeight()) return 0.0F;
+        if (Float.isNaN(mcc$eyeHeightOverride) || mcc$entity == null) return 0.0F;
         return mcc$eyeHeightOverride - getDefaultEyeHeight();
     }
 
     /**
      * The eye above {@code posY}. A mod's {@link #eyeHeight} counts from 1.7.10's default (0.12); {@code posY} here is the feet (the client's own
      * player, whose posY is at eye level, answers in {@code EntityPlayerSP}), so the eye is the modern eye height plus the mod's change: the raw
-     * field put projectiles fired from {@code posY + getEyeHeight()} at the feet. With the size bridge linked the modern eye height already holds it.
+     * field put projectiles fired from {@code posY + getEyeHeight()} at the feet. The modern eye height already holds that change.
      */
     @Override
     public float getEyeHeight() {
-        if (Float.isNaN(mcc$eyeHeightOverride)) return super.getEyeHeight();
-        if (mcc$entity == null) return mcc$eyeHeightOverride;
-        float modern = super.getEyeHeight();
-        return org.kylebeep.legacyconnector.v1_7_10.entity.EntitySizes1710.appliesEyeHeight() ? modern : modern + (mcc$eyeHeightOverride - getDefaultEyeHeight());
+        return Float.isNaN(mcc$eyeHeightOverride) || mcc$entity != null ? super.getEyeHeight() : mcc$eyeHeightOverride;
     }
     /** The outcome of trying to sleep in a bed. */
     public enum EnumStatus {
@@ -157,10 +152,18 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
         return out;
     }
 
-    /** The name as chat shows it: with the team's colours, a click on it starts a message to the player (the modern game's own, which says the same). */
+    /**
+     * The name as chat shows it, one text: with the team's prefix and suffix, a click on it starts a message to the player. What the modern game gives a
+     * name besides stays with it: the tooltip, and the parts newer Forge versions let mods put around it.
+     */
     @Override
     public legacyconnector.v1_7_10.net.minecraft.util.IChatComponent getFormattedCommandSenderName() {
-        return legacyconnector.v1_7_10.net.minecraft.util.IChatComponent.mcc$fromModern(mcc$player().getDisplayName());
+        String name = legacyconnector.v1_7_10.net.minecraft.scoreboard.ScorePlayerTeam.formatPlayerName(getTeam(), getDisplayName());
+        var out = new legacyconnector.v1_7_10.net.minecraft.util.ChatComponentText(org.kylebeep.legacyconnector.core.PlayerNames.around(mcc$player(), name));
+        out.setChatStyle(legacyconnector.v1_7_10.net.minecraft.util.ChatStyle.mcc$of(mcc$player().getDisplayName().getStyle()));
+        out.getChatStyle().setChatClickEvent(new legacyconnector.v1_7_10.net.minecraft.event.ClickEvent(
+                legacyconnector.v1_7_10.net.minecraft.event.ClickEvent.Action.SUGGEST_COMMAND, "/msg " + getCommandSenderName() + " "));
+        return out;
     }
 
     public Player mcc$player() {
@@ -314,17 +317,31 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
     /** A name a pre-1.7 mod assigned to {@code player.username} (custom and fake players name themselves that way); null leaves the profile's. */
     public String mcc$username;
 
+    /** The name NameFormat handlers left, without the team's parts. */
     public String getDisplayName() {
-        return mcc$player().getDisplayName().getString();
+        if (mcc$ownName()) {
+            if (mcc$displayname == null) refreshDisplayName();
+            return mcc$displayname;
+        }
+        return org.kylebeep.legacyconnector.core.LegacyText.of(org.kylebeep.legacyconnector.core.PlayerNames.shown(mcc$player()));
     }
 
-    /** Forge: recomputes the name shown above the head and in chat (the modern player's display name is built on demand, so it is always current). */
+    private String mcc$displayname;
+
+    /** Whether a mod's player is named otherwise than its profile (its own getCommandSenderName): the modern player knows nothing of that name. */
+    private boolean mcc$ownName() {
+        return !java.util.Objects.equals(getCommandSenderName(), getGameProfile().getName());
+    }
+
+    /** Forge: asks the NameFormat handlers again. */
     public void refreshDisplayName() {
-        if (mcc$player() instanceof net.minecraft.world.entity.player.Player p) p.refreshDisplayName();
+        if (mcc$ownName()) mcc$displayname = legacyconnector.v1_7_10.net.minecraftforge.event.ForgeEventFactory.getPlayerDisplayName(this, getCommandSenderName());
+        else mcc$player().refreshDisplayName();
     }
 
     public void addChatComponentMessage(IChatComponent message) {
-        mcc$player().sendSystemMessage(message.mcc$toModern());
+        mcc$player().sendSystemMessage(mcc$player().level().isClientSide
+                ? legacyconnector.v1_7_10.net.minecraft.util.ChatComponentStyle.mcc$line(message) : message.mcc$toModern()); // the client printed it itself
     }
 
     public ItemStack getCurrentEquippedItem() {
@@ -494,7 +511,7 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
     }
 
     public int getItemInUseCount() {
-        return mcc$player().getUseItemRemainingTicks();
+        return org.kylebeep.legacyconnector.client.ItemUseFrame.remaining(mcc$player());
     }
 
     public boolean isUsingItem() {
@@ -502,7 +519,7 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
     }
 
     public int getItemInUseDuration() {
-        return mcc$player().getTicksUsingItem();
+        return org.kylebeep.legacyconnector.client.ItemUseFrame.used(mcc$player());
     }
 
     public void stopUsingItem() {

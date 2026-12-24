@@ -488,11 +488,14 @@ public abstract class Entity implements ICommandSender {
     }
 
     /** Saves every extended property into its own compound under {@code tag} (legacy layout). */
+    /** What a property could not read, saved again as it was. */
+    private org.kylebeep.legacyconnector.core.UnreadData mcc$unread = new org.kylebeep.legacyconnector.core.UnreadData();
+
     public final void mcc$saveExtended(NBTTagCompound tag) {
         if (mcc$extended == null) return;
         mcc$extended.forEach((id, p) -> {
             try {
-                p.saveNBTData(tag);
+                mcc$unread.writeShared(id, tag.mcc$modern(), t -> p.saveNBTData(t == tag.mcc$modern() ? tag : new NBTTagCompound(t)));
             } catch (RuntimeException | LinkageError e) {
                 org.slf4j.LoggerFactory.getLogger("LegacyConnector/Entities").warn("Extended properties {} failed to save: {}", id, e.toString());
             }
@@ -502,11 +505,8 @@ public abstract class Entity implements ICommandSender {
     public final void mcc$loadExtended(NBTTagCompound tag) {
         if (mcc$extended == null) return;
         mcc$extended.forEach((id, p) -> {
-            try {
-                p.loadNBTData(tag);
-            } catch (RuntimeException | LinkageError e) {
-                org.slf4j.LoggerFactory.getLogger("LegacyConnector/Entities").warn("Extended properties {} failed to load: {}", id, e.toString());
-            }
+            Throwable e = mcc$unread.readShared(id, tag.mcc$modern(), () -> p.loadNBTData(tag), t -> p.saveNBTData(new NBTTagCompound(t)));
+            if (e != null) org.slf4j.LoggerFactory.getLogger("LegacyConnector/Entities").warn("Extended properties {} failed to load: {}", id, e.toString());
         });
     }
 
@@ -516,6 +516,7 @@ public abstract class Entity implements ICommandSender {
      */
     public final void mcc$takeOverExtended(Entity old) {
         mcc$extended = old.mcc$extended;
+        mcc$unread = old.mcc$unread;
         mcc$initExtended();
     }
 
@@ -1126,7 +1127,7 @@ public abstract class Entity implements ICommandSender {
             // the modern entity takes its size from its dimensions: a hosted legacy entity resizes its host, any other one gets a size override
             var host = e.mcc$host();
             if (host != null) host.mcc$setSize(v, m.getBbHeight());
-            else org.kylebeep.legacyconnector.v1_7_10.entity.EntitySizes1710.setWidth(m, v);
+            else org.kylebeep.legacyconnector.core.LegacyEntitySizes.setWidth(m, v, true);
         } else {
             e.mcc$local_width = v;
         }
@@ -1144,7 +1145,7 @@ public abstract class Entity implements ICommandSender {
             // the modern entity takes its size from its dimensions: a hosted legacy entity resizes its host, any other one gets a size override
             var host = e.mcc$host();
             if (host != null) host.mcc$setSize(m.getBbWidth(), v);
-            else org.kylebeep.legacyconnector.v1_7_10.entity.EntitySizes1710.setHeight(m, v);
+            else org.kylebeep.legacyconnector.core.LegacyEntitySizes.setHeight(m, v, true);
         } else {
             e.mcc$local_height = v;
         }
@@ -2053,7 +2054,7 @@ public abstract class Entity implements ICommandSender {
             }
         } else {
             // players, vanilla mobs and other modern entities: the modern entity takes its size from its type and pose, so the size is an override
-            org.kylebeep.legacyconnector.v1_7_10.entity.EntitySizes1710.setSize(mcc$entity, width, height);
+            org.kylebeep.legacyconnector.core.LegacyEntitySizes.setSize(mcc$entity, width, height, true);
         }
         // 1.7.10 picked the tracker's position rounding from the width (HBM's TrackerUtil reads it)
         float f = width % 2.0F;

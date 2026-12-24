@@ -1647,7 +1647,19 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
     public void getDrops(legacyconnector.v1_12_2.net.minecraft.util.NonNullList<legacyconnector.v1_12_2.net.minecraft.item.ItemStack> drops,
             legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos,
             legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, int fortune) {
-        drops.addAll(mcc$defaultDrops(state, fortune));
+        java.util.List<legacyconnector.v1_12_2.net.minecraft.item.ItemStack> own = mcc$defaultDrops(state, fortune);
+        if (mcc$modern instanceof net.minecraft.world.level.block.Block ore && world instanceof legacyconnector.v1_12_2.net.minecraft.world.World w && pos != null)
+            mcc$ofDeepslate(own, ore, w.mcc$stateAtLegacy(pos));
+        drops.addAll(own);
+    }
+
+    /** An ore that drops itself, asked at a position where its deepslate form stands: the drop is that form, which legacy code reads as the ore. */
+    static void mcc$ofDeepslate(java.util.List<legacyconnector.v1_12_2.net.minecraft.item.ItemStack> drops, net.minecraft.world.level.block.Block ore,
+            net.minecraft.world.level.block.state.BlockState there) {
+        if (there == null || org.kylebeep.legacyconnector.core.flatten.VanillaFlattening.stoneOreItem(there.getBlock().asItem()) != ore.asItem()
+                || ore.asItem() == net.minecraft.world.item.Items.AIR) return;
+        var self = org.kylebeep.legacyconnector.v1_12_2.bridge.Vanilla1122.legacyOf(ore.asItem());
+        for (var drop : drops) if (self != null && drop.getItem() == self) drop.mcc$deepslate = true;
     }
 
     /** Forge's older form: the drops as a new list. */

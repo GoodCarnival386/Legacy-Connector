@@ -67,4 +67,21 @@ class ChatLinesTest {
         ChatLines.answer(event, line(NAME, "hi"), null);
         assertTrue(event.isCanceled());
     }
+
+    /** Sent as chat with a type of its own: old clients' mods tell a player's words from the system's. */
+    @Test
+    void aRewrittenLineArrivesAsChat() {
+        Component line = Component.literal("[Admin] Steve: hi").withStyle(ChatFormatting.RED);
+        var buffer = new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(),
+                net.minecraft.core.RegistryAccess.fromRegistryOfRegistries(net.minecraft.core.registries.BuiltInRegistries.REGISTRY));
+        var type = new net.minecraft.network.chat.ChatType.Bound(ChatLines.bound(NAME).chatType(), NAME, java.util.Optional.empty());
+        net.minecraft.network.chat.ChatType.DIRECT_STREAM_CODEC.encode(buffer, type.chatType().value());
+        var read = new net.minecraft.network.chat.ChatType.Bound(net.minecraft.core.Holder.direct(net.minecraft.network.chat.ChatType.DIRECT_STREAM_CODEC.decode(buffer)), NAME, java.util.Optional.empty());
+        assertTrue(ChatLines.isLine(read), "also after the network");
+        Component shown = read.decorate(line);
+        assertEquals(line.getString(), shown.getString());
+        assertEquals(line, ChatLines.received(read, shown));
+        assertFalse(ChatLines.isLine(null));
+        assertSame(line, ChatLines.received(null, line));
+    }
 }

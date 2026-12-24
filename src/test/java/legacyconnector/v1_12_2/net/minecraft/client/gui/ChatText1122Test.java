@@ -62,4 +62,25 @@ class ChatText1122Test {
         assertEquals("/help", hit.getStyle().getClickEvent().getValue());
         assertNull(GuiNewChat.mcc$piece(ChatPieces.at(line, 48, c -> 6 * c.getString().length())));
     }
+
+    @Test
+    void aTranslationKeepsWhatIsShownWithoutIt() {
+        Component modern = Component.translatableWithFallback("mcc.no.such.key", "Welcome %s!", "Bob");
+        ITextComponent text = Texts1122.legacy(modern);
+        assertEquals("Welcome Bob!", text.getUnformattedText());
+        assertEquals("Welcome Bob! (1)", text.createCopy().appendText(" (1)").mcc$modern().getString());
+        assertEquals("<Bob> x", Texts1122.legacy(Component.translatableWithFallback("chat.type.text", "no", "Bob", "x")).getUnformattedText());
+    }
+
+    @Test
+    void anyArgumentCanBeSent() {
+        var text = new legacyconnector.v1_12_2.net.minecraft.util.text.TextComponentTranslation("k", null, TextFormatting.RED, 3);
+        assertArrayEquals(new Object[] {"null", String.valueOf(TextFormatting.RED), 3}, ((net.minecraft.network.chat.contents.TranslatableContents) text.mcc$modern().getContents()).getArgs());
+    }
+
+    @Test
+    void anItemThatIsNoneSaysSo() {
+        var event = new legacyconnector.v1_12_2.net.minecraft.util.text.event.HoverEvent(legacyconnector.v1_12_2.net.minecraft.util.text.event.HoverEvent.Action.SHOW_ITEM, new TextComponentString("{}"));
+        assertEquals("Invalid Item!", event.mcc$modern().getValue(net.minecraft.network.chat.HoverEvent.Action.SHOW_TEXT).getString());
+    }
 }

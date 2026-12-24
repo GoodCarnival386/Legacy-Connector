@@ -137,4 +137,127 @@ class ChatText1710Test {
                 Component.empty().append(Component.literal("a").withStyle(ChatFormatting.RED)).append("b")), true));
         assertEquals("<x> hi", ChatMessageComponent.mcc$codes(new ChatComponentText("<x> hi"), true));
     }
+
+    @org.junit.jupiter.api.BeforeAll
+    static void boot() {
+        org.kylebeep.legacyconnector.GameForTests.boot();
+    }
+
+    @Test
+    void aStyleThatServedInAnotherMessageBringsNothingAlong() {
+        ChatStyle a = new ChatStyle().setBold(true), b = new ChatStyle().setColor(EnumChatFormatting.GREEN);
+        new ChatComponentText("1").setChatStyle(a).appendSibling(new ChatComponentText("x").setChatStyle(b));
+        IChatComponent second = new ChatComponentText("2").setChatStyle(b);
+        assertEquals(Component.literal("2").withStyle(ChatFormatting.GREEN), second.mcc$toModern(), "sent: only what the style says itself");
+        assertTrue(GuiNewChat.mcc$line(second).toFlatList(Style.EMPTY).get(0).getStyle().isBold(), "printed by the client: what it inherits too");
+        second.appendSibling(new ChatComponentText("y\u00a7rz").setChatStyle(a)); // each is the other's parent now
+        assertEquals("2yz", second.mcc$toModern().getString());
+    }
+
+    @Test
+    void noTextIsTheWordNull() {
+        IChatComponent none = new ChatComponentText(null);
+        assertEquals("null", GuiNewChat.mcc$line(none).getString());
+        assertEquals("null", none.mcc$toModern().getString());
+    }
+
+    @Test
+    void aResetCodeEndsTheStyleToo() {
+        IChatComponent text = new ChatComponentText("A \u00a7bB\u00a7r C");
+        text.getChatStyle().setColor(EnumChatFormatting.GOLD).setBold(true).setChatClickEvent(CLICK);
+        for (Component line : new Component[] {text.mcc$toModern(), GuiNewChat.mcc$line(text)}) {
+            var pieces = line.toFlatList(Style.EMPTY);
+            assertEquals(List.of("A \u00a7bB", " C"), pieces.stream().map(Component::getString).toList());
+            Style behind = pieces.get(1).getStyle();
+            assertEquals(ChatFormatting.WHITE.getColor(), behind.getColor().getValue());
+            assertFalse(behind.isBold());
+            assertEquals("/help", behind.getClickEvent().getValue());
+        }
+        assertEquals(Component.literal("a\u00a7rb"), new ChatComponentText("a\u00a7rb").mcc$toModern(), "a plain text stays one piece");
+    }
+
+    @Test
+    void aTranslationIsWalkedPieceByPiece() {
+        IChatComponent words = new ChatComponentText("").appendText("hi");
+        IChatComponent line = new ChatComponentTranslation("chat.type.text", new ChatComponentText("Bob"), words);
+        assertEquals("<\u00a7rBob\u00a7r> \u00a7r\u00a7rhi\u00a7r", line.getFormattedText(), "the empty piece too");
+        assertEquals("<Bob> ", line.getUnformattedTextForChat(), "of an argument its own words");
+        assertEquals("<Bob> hi", line.getUnformattedText());
+        assertEquals("<a> null", new ChatComponentTranslation("chat.type.text", 'a', null).getUnformattedText());
+        assertEquals("%s %s", new ChatComponentTranslation("%s %s", "one").getUnformattedText(), "too few arguments");
+    }
+
+    @Test
+    void anyArgumentCanBeSent() {
+        var id = new java.util.UUID(1, 2);
+        var sent = (net.minecraft.network.chat.contents.TranslatableContents) new ChatComponentTranslation("k", null, EnumChatFormatting.RED, id, 'c', 3, true, "s").mcc$toModern().getContents();
+        assertArrayEquals(new Object[] {"null", String.valueOf(EnumChatFormatting.RED), id.toString(), "c", 3, true, "s"}, sent.getArgs());
+    }
+
+    @Test
+    void contentsOfTheModernGameAreComparedToo() {
+        IChatComponent jump = IChatComponent.mcc$fromModern(Component.keybind("key.jump"));
+        assertNotEquals(jump, IChatComponent.mcc$fromModern(Component.keybind("key.attack")));
+        assertEquals(jump, IChatComponent.mcc$fromModern(Component.keybind("key.jump")));
+        assertEquals(jump.hashCode(), jump.createCopy().hashCode());
+    }
+
+    @Test
+    void aFormatGivenAsTheColour() {
+        IChatComponent red = red("a");
+        red.appendSibling(new ChatComponentText("b").setChatStyle(new ChatStyle().setColor(EnumChatFormatting.RESET)));
+        red.appendSibling(new ChatComponentText("c").setChatStyle(new ChatStyle().setColor(EnumChatFormatting.BOLD)));
+        red.getChatStyle().setItalic(true);
+        var pieces = red.mcc$toModern().toFlatList(Style.EMPTY);
+        assertEquals(ChatFormatting.WHITE.getColor(), pieces.get(1).getStyle().getColor().getValue());
+        assertTrue(pieces.get(1).getStyle().isItalic(), "its code stood before the formats'");
+        assertTrue(pieces.get(2).getStyle().isBold());
+        assertEquals(ChatFormatting.WHITE.getColor(), pieces.get(2).getStyle().getColor().getValue());
+    }
+
+    @Test
+    void aFileOpensOnlyFromTheClientsOwnLines() {
+        IChatComponent text = new ChatComponentText("shot.png");
+        text.getChatStyle().setChatClickEvent(new ClickEvent(ClickEvent.Action.OPEN_FILE, "shot.png"));
+        assertNull(text.mcc$toModern().getStyle().getClickEvent());
+        assertEquals("shot.png", GuiNewChat.mcc$line(text).toFlatList(Style.EMPTY).get(0).getStyle().getClickEvent().getValue());
+    }
+
+    @Test
+    void anItemsLinkHasItsTooltip() {
+        org.kylebeep.legacyconnector.core.data.TestComponents.bindLegacyMeta();
+        var stack = new legacyconnector.v1_7_10.net.minecraft.item.ItemStack(legacyconnector.v1_7_10.net.minecraft.init.Items.golden_apple, 3, 0);
+        IChatComponent link = stack.func_151000_E();
+        assertEquals("[" + stack.getDisplayName() + "]", link.getUnformattedText());
+        assertEquals(stack.getRarity().rarityColor, link.getChatStyle().getColor());
+        var sent = link.mcc$toModern().getStyle().getHoverEvent();
+        var shown = sent.getValue(net.minecraft.network.chat.HoverEvent.Action.SHOW_ITEM).getItemStack();
+        assertTrue(shown.is(net.minecraft.world.item.Items.GOLDEN_APPLE));
+        assertEquals(3, shown.getCount());
+        var back = ChatStyle.mcc$of(Style.EMPTY.withHoverEvent(sent)).getChatHoverEvent();
+        assertEquals(link.getChatStyle().getChatHoverEvent(), back, "read again it is the same text");
+        assertEquals(sent, back.mcc$modern());
+        var pieces = new ArrayList<IChatComponent>();
+        new ChatComponentTranslation("chat.type.text", "Bob", link).forEach(pieces::add);
+        assertEquals(link.getChatStyle().getChatHoverEvent(), pieces.get(pieces.size() - 1).getChatStyle().getChatHoverEvent());
+        var bad = new legacyconnector.v1_7_10.net.minecraft.event.HoverEvent(legacyconnector.v1_7_10.net.minecraft.event.HoverEvent.Action.SHOW_ITEM, new ChatComponentText("{nothing"));
+        assertEquals("Invalid Item!", bad.mcc$modern().getValue(net.minecraft.network.chat.HoverEvent.Action.SHOW_TEXT).getString());
+    }
+
+    @Test
+    void anAchievementsNameHasItsTooltip() {
+        var name = legacyconnector.v1_7_10.net.minecraft.stats.AchievementList.diamonds.getStatName();
+        assertEquals(EnumChatFormatting.GREEN, name.getChatStyle().getColor());
+        assertEquals("achievement.diamonds", name.getChatStyle().getChatHoverEvent().getValue().getUnformattedText());
+        String tip = name.mcc$toModern().getStyle().getHoverEvent().getValue(net.minecraft.network.chat.HoverEvent.Action.SHOW_TEXT).getString();
+        assertEquals(// sent as keys: the client reads them in its own language, old keys too
+                List.of("achievement.diamonds", "Achievement", "achievement.diamonds.desc"), List.of(tip.split("\n")));
+        assertEquals("[" + name.getUnformattedText() + "]", legacyconnector.v1_7_10.net.minecraft.stats.AchievementList.diamonds.func_150955_j().getUnformattedText());
+    }
+
+    @Test
+    void aLinksPartsAreCountedWithTheEmptyOnes() {
+        var chat = legacyconnector.v1_7_10.net.minecraftforge.common.ForgeHooks.newChatWithLinks("http://a.bc");
+        assertEquals(List.of("", "http://a.bc", ""), chat.getSiblings().stream().map(IChatComponent::getUnformattedText).toList());
+    }
 }

@@ -664,4 +664,11 @@ public class ForgeEventFactory {
         legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(event);
         return event;
     }
+
+    /** Posts {@code PlayerEvent.NameFormat}: the name handlers want shown for the player. */
+    public static String getPlayerDisplayName(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player, String username) {
+        var event = new legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.PlayerEvent.NameFormat(player, username);
+        legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(event);
+        return event.getDisplayname();
+    }
 }

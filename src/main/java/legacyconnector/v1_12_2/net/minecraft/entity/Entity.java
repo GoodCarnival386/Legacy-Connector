@@ -1546,6 +1546,7 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
      */
     public final void mcc$takeOverExtended(Entity old) {
         mcc$extended = old.mcc$extended;
+        mcc$unread = old.mcc$unread;
         mcc$initExtended();
     }
 
@@ -1558,7 +1559,7 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         if (mcc$extended == null) return;
         mcc$extended.forEach((id, p) -> {
             try {
-                p.saveNBTData(tag);
+                mcc$unread.writeShared(id, tag.mcc$modern(), t -> p.saveNBTData(t == tag.mcc$modern() ? tag : new NBTTagCompound(t)));
             } catch (RuntimeException | LinkageError e) {
                 org.slf4j.LoggerFactory.getLogger("LegacyConnector/Entities").warn("Extended properties {} failed to save: {}", id, e.toString());
             }
@@ -1569,11 +1570,8 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     public final void mcc$loadExtended(NBTTagCompound tag) {
         if (mcc$extended == null) return;
         mcc$extended.forEach((id, p) -> {
-            try {
-                p.loadNBTData(tag);
-            } catch (RuntimeException | LinkageError e) {
-                org.slf4j.LoggerFactory.getLogger("LegacyConnector/Entities").warn("Extended properties {} failed to load: {}", id, e.toString());
-            }
+            Throwable e = mcc$unread.readShared(id, tag.mcc$modern(), () -> p.loadNBTData(tag), t -> p.saveNBTData(new NBTTagCompound(t)));
+            if (e != null) org.slf4j.LoggerFactory.getLogger("LegacyConnector/Entities").warn("Extended properties {} failed to load: {}", id, e.toString());
         });
     }
 
@@ -1597,6 +1595,14 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         return null;
     }
 
+    /** What a capability or property could not read, saved again as it was. */
+    private org.kylebeep.legacyconnector.core.UnreadData mcc$unread = new org.kylebeep.legacyconnector.core.UnreadData();
+
+    private static net.minecraft.nbt.Tag mcc$saved(legacyconnector.v1_12_2.net.minecraftforge.common.util.INBTSerializable<?> s) {
+        var nbt = s.serializeNBT();
+        return nbt == null ? null : nbt.mcc$modern();
+    }
+
     /** Writes the serializable capabilities under "ForgeCaps" (1.12 layout). */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public final void mcc$writeCaps(NBTTagCompound tag) {
@@ -1605,8 +1611,8 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         mcc$caps.forEach((key, p) -> {
             if (!(p instanceof legacyconnector.v1_12_2.net.minecraftforge.common.util.INBTSerializable s)) return;
             try {
-                var nbt = s.serializeNBT();
-                if (nbt != null) caps.setTag(key.toString(), (legacyconnector.v1_12_2.net.minecraft.nbt.NBTBase) nbt);
+                var nbt = mcc$unread.write(key.toString(), () -> mcc$saved(s));
+                if (nbt != null) caps.setTag(key.toString(), legacyconnector.v1_12_2.net.minecraft.nbt.NBTBase.mcc$wrap(nbt, null));
             } catch (RuntimeException | LinkageError e) {
                 org.slf4j.LoggerFactory.getLogger("LegacyConnector/Entities").warn("Capability {} failed to save: {}", key, e.toString());
             }
@@ -1620,11 +1626,9 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         NBTTagCompound caps = tag.getCompoundTag("ForgeCaps");
         mcc$caps.forEach((key, p) -> {
             if (!(p instanceof legacyconnector.v1_12_2.net.minecraftforge.common.util.INBTSerializable s) || !caps.hasKey(key.toString())) return;
-            try {
-                s.deserializeNBT(caps.getTag(key.toString()));
-            } catch (RuntimeException | LinkageError e) {
-                org.slf4j.LoggerFactory.getLogger("LegacyConnector/Entities").warn("Capability {} failed to load: {}", key, e.toString());
-            }
+            var saved = caps.getTag(key.toString());
+            Throwable e = mcc$unread.read(key.toString(), saved.mcc$modern(), () -> s.deserializeNBT(saved), () -> mcc$saved(s));
+            if (e != null) org.slf4j.LoggerFactory.getLogger("LegacyConnector/Entities").warn("Capability {} failed to load: {}", key, e.toString());
         });
     }
 

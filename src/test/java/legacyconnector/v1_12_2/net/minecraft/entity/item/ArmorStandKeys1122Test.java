@@ -144,4 +144,41 @@ class ArmorStandKeys1122Test {
         ownStand(second).readEntityFromNBT(new NBTTagCompound(modern));
         assertTrue(net.minecraft.world.item.ItemStack.matches(worn(), second.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD)));
     }
+
+    private static net.minecraft.nbt.CompoundTag parsed(String text) throws Exception {
+        return net.minecraft.nbt.TagParser.parseTag(text);
+    }
+
+    private static final String OLD_ITEMS = "HandItems:[{id:\"minecraft:apple\",Count:5b,Damage:0s},{}],ArmorItems:[{},{},{},{id:\"minecraft:iron_helmet\",Count:1b,Damage:7s}]";
+
+    /** What the host does with a tag a mod gives to readFromNBT: its own part first, then the stand's. */
+    private static EntityArmorStand loaded(net.minecraft.world.entity.Mob host, String text) throws Exception {
+        var tag = parsed(text);
+        host.readAdditionalSaveData(tag);
+        var stand = ownStand(host);
+        stand.mcc$readEntityFromNBT(new NBTTagCompound(tag));
+        return stand;
+    }
+
+    @Test
+    void itemsOfAnOldTagKeepCountAndDamage() throws Exception {
+        var host = host();
+        loaded(host, "{" + OLD_ITEMS + "}");
+        assertEquals(5, host.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND).getCount());
+        assertTrue(net.minecraft.world.item.ItemStack.matches(worn(), host.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD)));
+        var game = new AStand(BlocksLevel.of(Map.of()));
+        new EntityArmorStand(game) {}.readFromNBT(new NBTTagCompound(parsed("{" + OLD_ITEMS + "}")));
+        assertEquals(5, game.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND).getCount());
+        assertTrue(net.minecraft.world.item.ItemStack.matches(worn(), game.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD)));
+    }
+
+    /** 1.12.2 reads every key by itself; none of them at all is a world from before the layer wrote them. */
+    @Test
+    void someOfTheKeysAreEnough() throws Exception {
+        var stand = loaded(host(), "{ShowArms:1b,Small:1b}");
+        assertTrue(stand.getShowArms());
+        assertTrue(stand.isSmall());
+        assertFalse(stand.hasNoBasePlate());
+        assertEquals(new Rotations(10, 20, 30), loaded(host(), "{Pose:{Head:[10f,20f,30f]}}").getHeadRotation());
+    }
 }

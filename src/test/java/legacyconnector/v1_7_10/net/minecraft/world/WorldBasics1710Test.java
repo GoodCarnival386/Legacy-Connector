@@ -129,4 +129,25 @@ class WorldBasics1710Test {
             assertSame(Blocks.stone, world.getBlock(0, 34, 0), "the ceiling stays");
         }
     }
+
+    /** 1.7.10 took a wall's block away when nothing was below it, down to the world's floor, which was y 0 there. */
+    @Test
+    void aDungeonBelowZeroLosesTheWallsNothingCarries() {
+        for (int floor : new int[] {-64, 0}) {
+            var world = new BlockWorld1710() {
+                @Override
+                public int mcc$buildBottom() {
+                    return floor;
+                }
+            };
+            var first = new Random(5);
+            int rx = first.nextInt(2) + 2;
+            world.blocks.put(List.of(rx + 1, -20, 0), Blocks.air);
+            world.blocks.put(List.of(rx + 1, -19, 0), Blocks.air);
+            world.blocks.put(List.of(-rx - 1, -22, 0), Blocks.air);
+            world.tiles.put(List.of(0, -20, 0), new TileEntityMobSpawner());
+            assertTrue(new WorldGenDungeons().generate(world, new Random(5), 0, -20, 0));
+            assertEquals(floor < 0, world.isAirBlock(-rx - 1, -21, 0));
+        }
+    }
 }

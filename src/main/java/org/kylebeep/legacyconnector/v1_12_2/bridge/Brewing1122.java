@@ -70,8 +70,8 @@ public final class Brewing1122 {
             try {
                 if (recipe instanceof BrewingRecipe simple && simple.getInput().getMetadata() != 32767 && simple.getIngredient().getMetadata() != 32767) {
                     // stack to stack: a plain modern recipe (recipe viewers show it); potion inputs match on their components
-                    var input = Stacks1122.toModern(simple.getInput());
-                    var ingredient = Stacks1122.toModern(simple.getIngredient());
+                    var input = org.kylebeep.legacyconnector.core.LegacyStackData.withoutCaps(Stacks1122.toModern(simple.getInput()));
+                    var ingredient = org.kylebeep.legacyconnector.core.LegacyStackData.withoutCaps(Stacks1122.toModern(simple.getIngredient()));
                     var output = Stacks1122.toModern(simple.getOutput());
                     if (!input.isEmpty() && !ingredient.isEmpty() && !output.isEmpty()) {
                         builder.addRecipe(net.neoforged.neoforge.common.crafting.DataComponentIngredient.of(false, input),

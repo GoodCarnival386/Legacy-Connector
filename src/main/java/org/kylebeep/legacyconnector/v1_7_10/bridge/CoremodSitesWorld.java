@@ -992,7 +992,7 @@ public final class CoremodSitesWorld {
             java.util.Map.entry("net/minecraft/entity/monster/EntityEnderman.<clinit>()V#head", "endermen pick up what the enderman_holdable tag holds"),
             java.util.Map.entry("net/minecraft/init/Bootstrap$11.func_82487_b(Lnet/minecraft/dispenser/IBlockSource;Lnet/minecraft/item/ItemStack;)Lnet/minecraft/item/ItemStack;#replace:equals(Ljava/lang/Object;)Z", "1.21's dispenser behaviours"),
             java.util.Map.entry("net/minecraft/inventory/ContainerEnchantment.<init>(Lnet/minecraft/entity/player/InventoryPlayer;Lnet/minecraft/world/World;III)V#tail", "the enchanting slot holds a single item, as 1.21's enchanting table does"),
-            java.util.Map.entry("net/minecraft/nbt/NBTTagByteArray.toString()Ljava/lang/String;#head", "1.21 writes byte arrays as SNBT"),
+            java.util.Map.entry("net/minecraft/nbt/NBTTagByteArray.toString()Ljava/lang/String;#head", "a byte array prints only its size, as 1.7.10 wrote it"),
             java.util.Map.entry("net/minecraft/util/EntityDamageSource.func_151519_b(Lnet/minecraft/entity/EntityLivingBase;)Lnet/minecraft/util/IChatComponent;#after:aload 0", "1.21's death messages name the weapon"),
             java.util.Map.entry("net/minecraft/stats/StatList.<clinit>()V#tail", "an optional switch that leaves statistics out for speed; 1.21 keeps its statistics registry"),
             java.util.Map.entry("net/minecraft/stats/StatList.func_151176_b(Lnet/minecraft/entity/EntityList$EntityEggInfo;)Lnet/minecraft/stats/StatBase;#after:aload 0", "an optional switch that leaves statistics out for speed; 1.21 keeps its statistics registry"),
