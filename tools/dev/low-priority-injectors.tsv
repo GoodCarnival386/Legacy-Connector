@@ -35,6 +35,7 @@ ServerPlayerFudgeSpawnLegacy1201Mixin	hook-point	fudgeSpawnLocation
 SignRendererMaterialLegacy1192Mixin	hook-point	lc$signMaterial
 SmithingMenuSelectedRecipeLegacyMixin	order	innermost: applied first, so another mod's wrap of the same call stays around the layer's, which sees the recipe the field chose
 SpriteLoaderLegacy1201Mixin	hook-point	loadSprite
+VideoSettingsLegacy1182Mixin	hook-point	mouseReleased
 WalkNodeCacheLegacy1201Mixin	hook-point	getBlockPathType
 WorldListEntryLoadWorldLegacy1201Mixin	hook-point	loadWorld
 WorldOpenFlowsLoadLegacy1201Mixin	hook-point	doLoadLevel

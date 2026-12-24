@@ -651,7 +651,7 @@
     "RenderTypeChunkLayers1201Mixin",
     "BufferUploaderLegacy1182Mixin",
     "HumanoidArmorLayerLegacy1182Mixin",
-    "SkinScreenInitLegacy1182Mixin",
+    "SkinScreenInitLegacy1182Mixin", "VideoSettingsLegacy1182Mixin",
     "ModelBakerImplAccessor",
     "DebugScreenOverlayDrawPathMixin",
     "AbstractContainerScreenSlotDecorationsMixin",

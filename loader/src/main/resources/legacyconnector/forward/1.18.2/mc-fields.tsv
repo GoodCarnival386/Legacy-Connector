@@ -104,7 +104,7 @@ net/minecraft/client/renderer/DimensionSpecialEffects	EFFECTS	Lit/unimi/dsi/fast
 net/minecraft/core/Direction	BY_NAME	Ljava/util/Map;	-	none	org/kylebeep/legacyconnector/v1_18_2/migrate/Misc1182.directionsByName
 # PowderSnowCauldronBlock.LEVEL: the field LayeredCauldronBlock declares, named through its 1.17-1.19 subclass (1.20 made powder snow a LayeredCauldronBlock)
 net/minecraft/world/level/block/PowderSnowCauldronBlock	LEVEL	Lnet/minecraft/world/level/block/state/properties/IntegerProperty;	net/minecraft/world/level/block/LayeredCauldronBlock.LEVEL	-	-
-# VideoSettingsScreen.OPTIONS (1.21.1 builds the list at init): an empty list of the mod's own (ClientMembers1182.videoOptions)
+# VideoSettingsScreen.OPTIONS (1.21.1 builds the list at init): an array of the layer, whose replaced entries the screen shows (VideoOptions1182)
 net/minecraft/client/gui/screens/options/VideoSettingsScreen	OPTIONS	[Lorg/kylebeep/legacyconnector/v1_16_5/client/Option1165;	-	none	org/kylebeep/legacyconnector/v1_18_2/client/ClientMembers1182.videoOptions
 # ArgumentTypes.BY_CLASS (private in 1.18.2, read through an access transformer or mixin): built from 1.21.1's argument type registry
 org/kylebeep/legacyconnector/v1_18_2/migrate/Arguments1182	BY_CLASS	Ljava/util/Map;	-	none	org/kylebeep/legacyconnector/v1_18_2/migrate/Arguments1182.byClass

@@ -1132,4 +1132,23 @@ class MovedHooks1182Test implements Opcodes {
         assertTrue(n.methods.stream().anyMatch(s -> s.name.equals("doLoadLevel") && s.desc.equals("(" + args + ")V")));
         assertEquals("private", org.kylebeep.legacyconnector.loader.transform.mixin1201.TargetRemap.emulatedAccess("net/minecraft/client/Minecraft", "doLoadLevel", "(" + args + ")V"));
     }
+
+    /** TipTheScales 1.18.2: the display is resized when the GUI scale's slider is let go, and the screen's own resizing does nothing. */
+    @Test
+    void theVideoScreensOwnResizingIsHookedWhereItWas() {
+        String screen = "net/minecraft/client/gui/screens/options/VideoSettingsScreen", client = "Lnet/minecraft/client/Minecraft;";
+        ClassNode n = mixin(screen);
+        handler(n, "(DDI" + CIR + ")V", INJECT, "mouseReleased", at("HEAD", null));
+        assertTrue(selector(moved(n)).startsWith("mouseReleased"));
+        for (String method : List.of("mouseClicked", "mouseReleased")) {
+            n = mixin(screen);
+            handler(n, "(" + client + ")V", REDIRECT, method, at("INVOKE", client + "resizeDisplay()V"));
+            MethodNode m = moved(n);
+            assertTrue(selector(m).startsWith(method.equals("mouseClicked") ? "lc$clickResize" : "mouseReleased"), selector(m));
+            assertEquals(client + "resizeDisplay()V", value(where(m), "target"));
+        }
+        n = mixin(screen);
+        handler(n, "(" + CI + ")V", INJECT, "init", at("HEAD", null));
+        assertTrue(selector(moved(n)).startsWith("init"));
+    }
 }

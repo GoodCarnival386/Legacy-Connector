@@ -1229,6 +1229,10 @@ S	net/minecraft/client/gui/screens/inventory/AbstractContainerScreen	renderSlot	
 # Options.renderDebug where the crosshair is drawn: the debug overlay is asked (F3 is open and the GUI not hidden, which the old condition asked next)
 S	net/minecraft/client/gui/Gui	renderCrosshair	(Lnet/minecraft/client/gui/GuiGraphics;)V	renderCrosshair	(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/client/DeltaTracker;)V	Lnet/minecraft/client/Options;renderDebug:Z	Lnet/minecraft/client/gui/components/DebugScreenOverlay;showDebugScreen()Z
 S	net/minecraft/client/gui/Gui	renderCrosshair	(Lcom/mojang/blaze3d/vertex/PoseStack;)V	renderCrosshair	(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/client/DeltaTracker;)V	Lnet/minecraft/client/Options;renderDebug:Z	Lnet/minecraft/client/gui/components/DebugScreenOverlay;showDebugScreen()Z
+# 1.16 to 1.18.2 VideoSettingsScreen resized the display itself after a click or a release that changed the GUI scale (VideoSettingsLegacy1182Mixin)
+E	net/minecraft/client/gui/screens/options/VideoSettingsScreen	mouseReleased	(DDI)Z	public
+E	net/minecraft/client/gui/screens/options/VideoSettingsScreen	lc$clickResize	()V	layer
+S	net/minecraft/client/gui/screens/options/VideoSettingsScreen	mouseClicked	(DDI)Z	lc$clickResize	()V	Lnet/minecraft/client/Minecraft;resizeDisplay(	Lnet/minecraft/client/Minecraft;resizeDisplay()V							nolocals
 # VideoSettingsScreen.init filled the list; 1.21.1 fills it in addOptions
 S	net/minecraft/client/gui/screens/options/VideoSettingsScreen	init	()V	addOptions	()V	Lnet/minecraft/client/gui/components/OptionsList;addBig(	Lnet/minecraft/client/gui/components/OptionsList;addBig(Lnet/minecraft/client/OptionInstance;)V
 # 1.19.2 ServerLevel.playSeededSound took the sound, 1.21.1 its holder
