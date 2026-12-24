@@ -106,11 +106,10 @@ public final class LevelEvents1710 {
         return song < 0 ? new int[] {1011, 0} : new int[] {1010, song};
     }
 
-    /** The blocks whose numbers a thread asked for last, the same one once in a row. */
+    /** The blocks whose numbers a thread asked for last, each once, the newest first. */
     private static final class Asked {
         final legacyconnector.v1_7_10.net.minecraft.block.Block[] blocks = new legacyconnector.v1_7_10.net.minecraft.block.Block[8];
         final int[] ids = new int[8];
-        int last;
     }
 
     private static final ThreadLocal<Asked> ASKED = ThreadLocal.withInitial(Asked::new);
@@ -118,16 +117,20 @@ public final class LevelEvents1710 {
 
     /**
      * Notes the block whose number a mod asks for ({@code Block.getIdFromBlock}), from the first one on that is above those of 1.7.10. Between the question
-     * and the effect the mod takes the block away, and what stands beside it may ask for others: the last eight are kept.
+     * and the effect the mod takes the block away, and what stands beside it may ask for others, again and again: the last eight different ones are kept.
      */
     public static int asked(legacyconnector.v1_7_10.net.minecraft.block.Block block, int id) {
         if (id >= 4096) anyAsked = true;
         else if (!anyAsked) return id;
         Asked asked = ASKED.get();
-        if (asked.blocks[asked.last] == block && asked.ids[asked.last] == id) return id;
-        asked.last = asked.last + 1 & 7;
-        asked.blocks[asked.last] = block;
-        asked.ids[asked.last] = id;
+        int at = 0;
+        while (at < 7 && (asked.blocks[at] != block || asked.ids[at] != id)) at++;
+        for (; at > 0; at--) {
+            asked.blocks[at] = asked.blocks[at - 1];
+            asked.ids[at] = asked.ids[at - 1];
+        }
+        asked.blocks[0] = block;
+        asked.ids[0] = id;
         return id;
     }
 
@@ -149,8 +152,7 @@ public final class LevelEvents1710 {
             }
             if (anyAsked) {
                 Asked asked = ASKED.get();
-                for (int i = 0; i < 8; i++) {
-                    int at = asked.last - i & 7;
+                for (int at = 0; at < 8; at++) {
                     if (asked.blocks[at] != null && means(data, asked.ids[at])) return BlockBridge.toModern(asked.blocks[at], data - asked.ids[at] >> 12);
                 }
             }

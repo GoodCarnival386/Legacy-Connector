@@ -38,15 +38,16 @@ class OwnVillages1710Test {
     @Test
     void aGeneratorFoundLaterTakesNoOthersKey() {
         MapGenStructure first = new OwnVillages1710(), second = new OwnVillages1710();
+        int before = MapGenStructures1710.sources().size(); // other tests' generators
         try {
             MapGenStructures1710.trackForTest(first);
-            var one = MapGenStructures1710.sources().iterator().next();
+            var one = List.copyOf(MapGenStructures1710.sources()).get(before);
             MapGenStructures1710.trackForTest(second);
             var both = List.copyOf(MapGenStructures1710.sources());
-            assertEquals(2, both.size());
-            assertSame(one, both.get(0));
-            assertNotEquals(one.key(), both.get(1).key());
-            assertNotEquals(one.id(), both.get(1).id());
+            assertEquals(before + 2, both.size());
+            assertSame(one, both.get(before));
+            assertNotEquals(one.key(), both.get(before + 1).key());
+            assertNotEquals(one.id(), both.get(before + 1).id());
         } finally {
             MapGenStructures1710.forgetForTest(first);
             MapGenStructures1710.forgetForTest(second);
