@@ -2910,6 +2910,8 @@ public final class Assets1122 implements GeneratedPack.Contributor {
     private static final class Chain {
         final java.util.Set<String> textures = new java.util.LinkedHashSet<>();
         boolean blocked;
+        /** Blocked only as a composite of the layer's own whose children have no render type yet: its textures are its children's. */
+        boolean composite;
     }
 
     /** The render type the legacy block asks for in this state ({@code minecraft:cutout}, ...), or null for the solid layer without transparent texels. */
@@ -2946,7 +2948,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             for (String model : modelsOf(e)) {
                 Chain chain = new Chain();
                 chainOf(model, out, chain, 0);
-                if (chain.blocked) continue;
+                if (chain.blocked && !chain.composite) continue;
                 for (String texture : chain.textures) if (hasTransparentTexels(texture)) return "minecraft:cutout";
             }
         }
@@ -3251,6 +3253,18 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         JsonObject json = modelJson(model, out);
         if (json == null) return;
         if (json.has("loader") || json.has("render_type")) chain.blocked = true;
+        if (depth == 0 && compositeChildren(json) instanceof JsonObject children && !json.has("render_type")) {
+            for (var c : children.entrySet()) {
+                String ref = childModel(c.getValue());
+                if (ref == null || c.getValue().getAsJsonObject().has("render_type")) continue;
+                Chain child = new Chain();
+                chainOf(ref, out, child, 1);
+                if (child.blocked) continue;
+                chain.composite = true;
+                chain.textures.addAll(child.textures);
+            }
+            return;
+        }
         if (json.has("textures") && json.get("textures").isJsonObject()) {
             for (var t : json.getAsJsonObject("textures").entrySet()) {
                 if (t.getValue().isJsonPrimitive() && !t.getValue().getAsString().startsWith("#")) chain.textures.add(t.getValue().getAsString());
@@ -3265,6 +3279,40 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             int pc = parent.indexOf(':');
             String pns = pc < 0 ? (modelExists(ns, Ids.normalizePath(parent)) ? ns : "minecraft") : Ids.namespace(parent.substring(0, pc));
             chainOf(pns + ":" + Ids.normalizePath(pc < 0 ? parent : parent.substring(pc + 1)), out, chain, depth + 1);
+        }
+    }
+
+    /** The children of a composite model file, or null for any other file. */
+    private static JsonObject compositeChildren(JsonObject json) {
+        return json.has("loader") && json.get("loader").isJsonPrimitive() && json.get("loader").getAsString().equals("neoforge:composite")
+                && json.has("children") && json.get("children").isJsonObject() ? json.getAsJsonObject("children") : null;
+    }
+
+    /** The model a composite's child draws ("model" of the variant loader, else its "parent"), or null. */
+    private static String childModel(JsonElement child) {
+        if (!child.isJsonObject()) return null;
+        JsonElement ref = child.getAsJsonObject().get(child.getAsJsonObject().has("model") ? "model" : "parent");
+        return ref != null && ref.isJsonPrimitive() ? ref.getAsString() : null;
+    }
+
+    /**
+     * Gives a composite's children the render type: a composite draws each child in the child's own layers and never looks at its own (Rustic's
+     * leaves with an apple in them were solid, and hid the apple). A child with a render type, or whose model has one, keeps it.
+     */
+    private static void layerChildren(JsonObject children, String renderType, ResourceLocation blockId, Map<String, Supplier<byte[]>> out) {
+        for (var c : children.entrySet()) {
+            String ref = childModel(c.getValue());
+            JsonObject child = ref == null ? null : c.getValue().getAsJsonObject();
+            if (child == null || child.has("render_type")) continue;
+            Chain chain = new Chain();
+            chainOf(ref, out, chain, 0);
+            if (!chain.blocked) {
+                child.addProperty("render_type", renderType);
+                continue;
+            }
+            JsonObject variant = new JsonObject();
+            variant.addProperty("model", ref);
+            child.add(child.has("model") ? "model" : "parent", withRenderType(variant, renderType, blockId, out).getAsJsonObject().get("model"));
         }
     }
 
@@ -3329,6 +3377,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
                         String copyFile = "assets/" + model.substring(0, colon) + "/models/" + path + ".json";
                         if (!out.containsKey(copyFile)) {
                             json.addProperty("render_type", renderType);
+                            if (compositeChildren(json) instanceof JsonObject children) layerChildren(children, renderType, blockId, out);
                             byte[] bytes = GSON.toJson(json).getBytes(StandardCharsets.UTF_8);
                             out.put(copyFile, () -> bytes);
                         }

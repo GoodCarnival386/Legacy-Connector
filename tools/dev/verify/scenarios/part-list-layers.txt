@@ -1,0 +1,30 @@
+# Forge 1.12.2 blockstate files: a part ("submodel") that is a list of models to pick from. Block and part are one model then, and each keeps the block's
+# see-through layer: drawn solid, Rustic's leaves are dark cubes that hide the apple inside.
+# judge: -bush: three ripe bushes with red berries and one without, all with holes in the leaves alike; -apples: four leaves, all see-through alike, an
+#   apple inside three of them.
+#   SEARCH_EXTRA=<test jars> VERIFY_CLIENT_DIR=<scratch dir> tools/dev/verify-client.sh part-list-layers
+failures: all
+mods: 1.12.2 rustic-1.2.0
+mods: 1.12.2 Patchouli-1.0-23.6
+mods: 1.12.2 Baubles-1.12-1.5.2
+cmd /gamemode creative @s
+cmd /gamerule doMobSpawning false
+cmd /gamerule doDaylightCycle false
+cmd /gamerule doWeatherCycle false
+cmd /gamerule randomTickSpeed 0
+cmd /gamerule sendCommandFeedback false
+cmd /time set 6000
+cmd /weather clear
+cmd /fill -14 148 -6 14 148 25 minecraft:grass_block
+cmd /fill -14 149 -6 14 156 25 minecraft:air
+cmd /tp @s 0.5 149 0.5 0 0
+wait 60
+js mc.options.hideGui=true; place=function(id,n,x0,z){var o=[];server.executeBlocking(function(){var B=Java.type('net.minecraft.core.registries.BuiltInRegistries').BLOCK,b=B.get(Java.type('net.minecraft.resources.ResourceLocation').parse(id)),s=b.getStateDefinition().getPossibleStates(),P=Java.type('net.minecraft.core.BlockPos'),l=server.overworld();for(var i=0;i<n&&i<s.size();i++){var p=new P(x0+2*i,149,z);l.setBlock(p,s.get(i),18);o.push(String(l.getBlockState(p)));}});return id+' '+o.length+' '+o.join(' ');}; 'ready'
+expect ^rustic:wildberry_bush [2-9] :: place('rustic:wildberry_bush',4,-3,4)
+wait 60
+shot part-list-layers-bush
+cmd /fill -14 149 -6 14 156 25 minecraft:air
+expect ^rustic:leaves_apple [2-9] :: place('rustic:leaves_apple',4,-3,4)
+expect ^LAYERS( [0-9]=CUTOUT[A-Z_]*){4}$ :: (function(){var B=Java.type('net.minecraft.core.registries.BuiltInRegistries').BLOCK,s=B.get(Java.type('net.minecraft.resources.ResourceLocation').parse('rustic:leaves_apple')).getStateDefinition().getPossibleStates(),o=[];for(var i=0;i<4;i++){var t=mc.getBlockRenderer().getBlockModel(s.get(i)).getRenderTypes(s.get(i),Java.type('net.minecraft.util.RandomSource').create(1),Java.type('net.neoforged.neoforge.client.model.data.ModelData').EMPTY).asList(),n=[];for(var k=0;k<t.size();k++)n.push((''+t.get(k)).replace(/^RenderType.([a-z_]+).*$/,'$1').toUpperCase());o.push(i+'='+n.join('+'));}return 'LAYERS '+o.join(' ');})()
+wait 60
+shot part-list-layers-apples
