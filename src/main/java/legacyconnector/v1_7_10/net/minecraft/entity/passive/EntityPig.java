@@ -48,10 +48,15 @@ public class EntityPig extends EntityAnimal {
     }
 
     public boolean getSaddled() {
+        if (mcc$entity instanceof net.minecraft.world.entity.animal.Pig p && !mcc$hosted()) return p.isSaddled();
         return (dataWatcher.getWatchableObjectByte(16) & 1) != 0;
     }
 
     public void setSaddled(boolean saddled) {
+        if (mcc$entity instanceof net.minecraft.world.entity.animal.Pig p && !mcc$hosted()) {
+            if (saddled != p.isSaddled()) org.kylebeep.legacyconnector.v1_7_10.entity.ModernAccess.setSaddled(p, saddled);
+            return;
+        }
         dataWatcher.updateObject(16, (byte) (saddled ? 1 : 0));
     }
 
@@ -59,5 +64,19 @@ public class EntityPig extends EntityAnimal {
     @Override
     public boolean isAIEnabled() {
         return true;
+    }
+
+    @Override
+    public void writeEntityToNBT(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
+        super.writeEntityToNBT(tag);
+        if (mcc$keepsOwn(tag)) return;
+        tag.setBoolean("Saddle", getSaddled());
+    }
+
+    @Override
+    public void readEntityFromNBT(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
+        super.readEntityFromNBT(tag);
+        if (mcc$keepsOwn(tag, "Saddle")) return;
+        setSaddled(tag.getBoolean("Saddle"));
     }
 }

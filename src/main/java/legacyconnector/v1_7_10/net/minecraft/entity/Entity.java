@@ -371,6 +371,16 @@ public abstract class Entity implements ICommandSender {
         return mcc$ownTag != null && tag.mcc$modern() == mcc$ownTag;
     }
 
+    /** Whether a class of the game leaves its keys out of {@code tag}: the modern entity a view stands for has written them; a mod's own mob has no other place for them. */
+    protected final boolean mcc$keepsOwn(NBTTagCompound tag) {
+        return mcc$ownTag(tag) && !mcc$hosted();
+    }
+
+    /** The same for reading. A mod's own mob saved before the layer wrote these keys keeps what its constructor chose; {@code key} tells such a save. */
+    protected final boolean mcc$keepsOwn(NBTTagCompound tag, String key) {
+        return mcc$ownTag(tag) && (!mcc$hosted() || !tag.hasKey(key));
+    }
+
     private void mcc$callWrite(NBTTagCompound tag) {
         var before = mcc$ownTag;
         mcc$ownTag = tag.mcc$modern();
