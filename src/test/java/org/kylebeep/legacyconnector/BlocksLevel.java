@@ -51,6 +51,7 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
     public BlocksLevel withServer() throws ReflectiveOperationException {
         server = Allocated.of(net.minecraft.server.dedicated.DedicatedServer.class);
         Allocated.set(server, net.minecraft.server.MinecraftServer.class, "serverThread", Thread.currentThread());
+        Allocated.set(server, net.minecraft.server.MinecraftServer.class, "potionBrewing", net.minecraft.world.item.alchemy.PotionBrewing.EMPTY);
         var source = Allocated.of(Chunks.class);
         source.chunk = Allocated.of(OfBlocks.class);
         source.chunk.in = this;

@@ -568,16 +568,16 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
 
     /**
      * Shows a chest-style window over {@code inventory} (what a vanilla chest or a mod's storage calls on a player).
-     * The window is the modern generic chest menu, so only sizes that are a multiple of nine up to 54 can be shown.
+     * As in {@code ContainerChest} it has as many full rows of nine as the inventory (40 slots are four rows); the modern chest menu has six at most.
      */
     public void displayGUIChest(legacyconnector.v1_7_10.net.minecraft.inventory.IInventory inventory) {
         if (!(mcc$player() instanceof net.minecraft.server.level.ServerPlayer sp) || inventory == null) return;
         int size = inventory.getSizeInventory();
-        if (size < 9 || size > 54 || size % 9 != 0) {
+        if (size < 9) {
             org.slf4j.LoggerFactory.getLogger("LegacyConnector/Gui").warn("displayGUIChest: cannot show an inventory of {} slots", size);
             return;
         }
-        int rows = size / 9;
+        int rows = Math.min(6, size / 9);
         var view = org.kylebeep.legacyconnector.v1_7_10.gui.LegacyInventoryContainer.of(inventory);
         var type = switch (rows) {
             case 1 -> net.minecraft.world.inventory.MenuType.GENERIC_9x1;

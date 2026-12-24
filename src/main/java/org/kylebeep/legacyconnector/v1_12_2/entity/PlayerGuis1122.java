@@ -8,7 +8,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.inventory.ContainerLevelAccess;
-import net.minecraft.world.inventory.MenuType;
 import org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122;
 import org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122;
 import org.slf4j.Logger;
@@ -51,40 +50,32 @@ public final class PlayerGuis1122 {
         return custom ? Component.literal(name) : Component.translatable(name);
     }
 
-    /** {@code EntityPlayer.displayGUIChest}: a chest-like menu over the inventory (rows of nine; five slots are a hopper, nine a dispenser grid). */
+    /** {@code EntityPlayer.displayGUIChest}: the window over the inventory ({@link Windows1122}), unless it is locked for the player. */
     public static void displayGUIChest(EntityPlayer player, IInventory inventory) {
         ServerPlayer sp = server(player);
-        if (sp == null || inventory == null) return;
+        if (sp == null || inventory == null || Windows1122.refused(sp, player, inventory) || Windows1122.locked(sp, player, inventory)) return;
         if (inventory instanceof IInteractionObject io) {
             displayGui(player, io);
             return;
         }
-        openInventory(sp, inventory);
+        openInventory(sp, player, inventory, "minecraft:container");
     }
 
-    private static void openInventory(ServerPlayer sp, IInventory inventory) {
+    private static void openInventory(ServerPlayer sp, EntityPlayer player, IInventory inventory, String id) {
+        // the game's own chest, furnace, hopper: its own window (it rolls its loot and gives its experience itself)
+        if (inventory instanceof legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntity tile
+                && tile.mcc$host instanceof net.minecraft.world.level.block.entity.BaseContainerBlockEntity own) {
+            sp.openMenu(own);
+            return;
+        }
+        Windows1122.loot(player, inventory);
         net.minecraft.world.Container modern = modernContainer(inventory);
-        int size = modern.getContainerSize();
         // 1.12's displayGUIChest sent the inventory's getDisplayName (which a tile entity or a mod's inventory may override)
-        Component title = displayName(inventory);
-        sp.openMenu(new SimpleMenuProvider((id, inv, p) -> {
-            if (size == 5) return new net.minecraft.world.inventory.HopperMenu(id, inv, modern);
-            if (size == 9 && "container.dispenser".equals(inventory.getName())) return new net.minecraft.world.inventory.DispenserMenu(id, inv, modern);
-            int rows = Math.max(1, Math.min(6, size / 9));
-            MenuType<?> type = switch (rows) {
-                case 1 -> MenuType.GENERIC_9x1;
-                case 2 -> MenuType.GENERIC_9x2;
-                case 3 -> MenuType.GENERIC_9x3;
-                case 4 -> MenuType.GENERIC_9x4;
-                case 5 -> MenuType.GENERIC_9x5;
-                default -> MenuType.GENERIC_9x6;
-            };
-            return new net.minecraft.world.inventory.ChestMenu(type, id, inv, size < rows * 9 ? padded(modern, rows * 9) : modern, rows);
-        }, title));
+        sp.openMenu(new SimpleMenuProvider(Windows1122.window(id, inventory, modern, player), displayName(inventory)));
     }
 
     /** A container of {@code size} slots over a smaller one (the extra slots hold nothing and take nothing). */
-    private static net.minecraft.world.Container padded(net.minecraft.world.Container inner, int size) {
+    static net.minecraft.world.Container padded(net.minecraft.world.Container inner, int size) {
         return new net.minecraft.world.Container() {
             public int getContainerSize() {
                 return size;
@@ -138,12 +129,12 @@ public final class PlayerGuis1122 {
 
     /**
      * {@code EntityPlayer.displayGui}: the vanilla GUI its id names. The workbench, anvil and enchanting table become their modern menus
-     * (valid wherever the player is, as a portable crafting table's interface was); other ids show a chest-like menu when the object is an
-     * inventory and are logged otherwise.
+     * (valid wherever the player is, as a portable crafting table's interface was); an inventory gets its window by the id ({@link Windows1122}), other
+     * objects are logged.
      */
     public static void displayGui(EntityPlayer player, IInteractionObject object) {
         ServerPlayer sp = server(player);
-        if (sp == null || object == null) return;
+        if (sp == null || object == null || Windows1122.refused(sp, player, object)) return;
         String id = object.getGuiID() == null ? "" : object.getGuiID();
         Component title = object.getDisplayName() != null ? object.getDisplayName().mcc$modern() : title(object.getName(), object.hasCustomName());
         // The vanilla menus run their crafting, repair and enchanting, and hand the grid back when closed, only through a real level access
@@ -189,17 +180,9 @@ public final class PlayerGuis1122 {
             sp.openMenu(provider);
             return;
         }
-        if (object instanceof IInventory inventory) {
-            var modern = modernContainer(inventory);
-            if (modern.getContainerSize() % 9 == 0 || modern.getContainerSize() == 5) {
-                displayGUIChestPlain(sp, inventory, modern, title);
-                return;
-            }
-            // a mod's cart may have any number of slots; its rows are filled up with slots that take nothing
-            if (inventory instanceof legacyconnector.v1_12_2.net.minecraft.entity.item.EntityMinecartContainer) {
-                openInventory(sp, inventory);
-                return;
-            }
+        if (object instanceof IInventory inventory && !id.equals("minecraft:beacon")) {
+            openInventory(sp, player, inventory, id);
+            return;
         }
         if (WARNED.add(id)) LOG.warn("displayGui with the GUI id {} ({}) has no modern counterpart; mods open their own GUIs with openGui", id,
                 object.getClass().getName());
@@ -228,19 +211,6 @@ public final class PlayerGuis1122 {
         } catch (RuntimeException | LinkageError e) {
             return true;
         }
-    }
-
-    private static void displayGUIChestPlain(ServerPlayer sp, IInventory inventory, net.minecraft.world.Container modern, Component title) {
-        int size = modern.getContainerSize();
-        sp.openMenu(new SimpleMenuProvider((w, inv, p) -> size == 5 ? new net.minecraft.world.inventory.HopperMenu(w, inv, modern)
-                : new net.minecraft.world.inventory.ChestMenu(switch (Math.max(1, Math.min(6, size / 9))) {
-                    case 1 -> MenuType.GENERIC_9x1;
-                    case 2 -> MenuType.GENERIC_9x2;
-                    case 3 -> MenuType.GENERIC_9x3;
-                    case 4 -> MenuType.GENERIC_9x4;
-                    case 5 -> MenuType.GENERIC_9x5;
-                    default -> MenuType.GENERIC_9x6;
-                }, w, inv, modern, Math.max(1, Math.min(6, size / 9))), title));
     }
 
     /**
