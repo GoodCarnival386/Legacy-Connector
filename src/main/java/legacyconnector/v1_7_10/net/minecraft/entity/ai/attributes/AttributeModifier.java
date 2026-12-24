@@ -9,6 +9,14 @@ public class AttributeModifier {
     private final String name;
     private final UUID id;
     private boolean isSaved = true;
+    /** The id of the game's own modifier this one was read from; put back under another one the game could not take it off again. */
+    private ResourceLocation mcc$origin;
+
+    public AttributeModifier mcc$readFrom(ResourceLocation origin) {
+        this.mcc$origin = origin;
+        return this;
+    }
+
 
     public AttributeModifier(String name, double amount, int operation) {
         this(UUID.randomUUID(), name, amount, operation);
@@ -74,7 +82,7 @@ public class AttributeModifier {
             case 2 -> net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL;
             default -> net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE;
         };
-        return new net.minecraft.world.entity.ai.attributes.AttributeModifier(mcc$id(id), amount, op);
+        return new net.minecraft.world.entity.ai.attributes.AttributeModifier(mcc$origin != null ? mcc$origin : mcc$id(id), amount, op);
     }
 
     public static AttributeModifier mcc$wrap(net.minecraft.world.entity.ai.attributes.AttributeModifier m) {

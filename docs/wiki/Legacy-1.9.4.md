@@ -14,7 +14,9 @@ same layer (the code shape is the same; the layer is named after 1.9.4).
 Recognition (`Mc194Jars`): the folder `mods/1.9.4/` (it beats a declared newer version: many 1.9.4 builds also list 1.10.2), or a declared version
 (`mcmod.info` `mcversion`, `@Mod(acceptedMinecraftVersions)`) that names 1.9 and nothing newer. A jar that names 1.10 or later is left to the newer version's
 recogniser (1.10.2: the 1.10.2 layer, 1.11: `Mc1112Jars`; the newest declared version wins, it needs the fewest stages). There is deliberately no class
-evidence: 1.9, 1.10 and 1.11 jars share almost all of their code shape, a heuristic would claim the wrong ones.
+evidence: 1.9, 1.10 and 1.11 jars share almost all of their code shape, a heuristic would claim the wrong ones. A jar that declares nothing and lies in no version folder is
+told by the SRG ids of the game members it uses (`SrgIdVersion1122`): it is 1.9.4 when it uses one that 1.9.4's name table has and those of 1.10.2, 1.11.2 and 1.12.2 lack,
+and none that only later tables have.
 
 ## The stage chain
 

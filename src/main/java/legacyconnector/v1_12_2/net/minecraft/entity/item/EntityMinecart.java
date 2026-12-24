@@ -11,7 +11,7 @@ import legacyconnector.v1_12_2.net.minecraft.util.math.MathHelper;
  * cart (hosted) keeps its damage and NBT and runs 1.12.2's (Forge-patched) rail physics: {@link #onUpdate}, {@link #moveAlongTrack},
  * {@link #moveMinecartOnRail}, {@link #applyDrag} and the cart collisions, with the mod's overrides of each.
  */
-public abstract class EntityMinecart extends Entity {
+public abstract class EntityMinecart extends Entity implements legacyconnector.v1_12_2.net.minecraft.world.IWorldNameable {
     private static final class MH {
         static double clamp(double v, double lo, double hi) {
             return MathHelper.clamp(v, lo, hi);

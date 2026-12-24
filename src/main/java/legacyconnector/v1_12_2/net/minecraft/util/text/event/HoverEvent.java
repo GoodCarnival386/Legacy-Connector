@@ -46,6 +46,7 @@ public class HoverEvent {
                 var tag = net.minecraft.nbt.TagParser.parseTag(text);
                 var legacy = new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound(tag));
                 var stack = org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.toModern(legacy);
+                if (stack.isEmpty()) throw new IllegalArgumentException("no item"); // a message with an empty one could not be sent
                 return new net.minecraft.network.chat.HoverEvent(net.minecraft.network.chat.HoverEvent.Action.SHOW_ITEM,
                         new net.minecraft.network.chat.HoverEvent.ItemStackInfo(stack));
             }
@@ -64,6 +65,8 @@ public class HoverEvent {
             }
         } catch (Exception | LinkageError e) {
             // shown as text below
+            if (action == Action.SHOW_ITEM) return new net.minecraft.network.chat.HoverEvent(net.minecraft.network.chat.HoverEvent.Action.SHOW_TEXT,
+                    net.minecraft.network.chat.Component.literal("Invalid Item!").withStyle(net.minecraft.ChatFormatting.RED));
         }
         return new net.minecraft.network.chat.HoverEvent(net.minecraft.network.chat.HoverEvent.Action.SHOW_TEXT,
                 value == null ? net.minecraft.network.chat.Component.empty() : value.mcc$modern());

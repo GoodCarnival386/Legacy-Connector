@@ -20,7 +20,8 @@ import org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122;
  * behaviour. Exact vanilla classes a mod constructs ({@code new EntityItem(world, x, y, z, stack)}) are views of a new modern entity
  * of that type.</p>
  */
-public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.command.ICommandSender, ICapabilityProvider {
+public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.command.ICommandSender,
+        legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.ICapabilitySerializable<NBTTagCompound> {
     /** Vanilla's shared data keys (ids 0-5); their values are the modern entity's, see {@link org.kylebeep.legacyconnector.v1_12_2.entity.VanillaDataKey1122}. */
     public static final legacyconnector.v1_12_2.net.minecraft.network.datasync.DataParameter<Byte> FLAGS = org.kylebeep.legacyconnector.v1_12_2.entity.VanillaDataKey1122.of(0,
             legacyconnector.v1_12_2.net.minecraft.network.datasync.DataSerializers.BYTE, Entity.class, (byte) 0, e -> {
@@ -1123,6 +1124,34 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     protected void writeEntityToNBT(NBTTagCompound tag) {
     }
 
+    /** The tag of the layer's own save or load of this entity in progress: the modern entity writes and reads what the game's classes did. */
+    private net.minecraft.nbt.CompoundTag mcc$ownTag;
+
+    /** Whether {@code tag} is that one; any other is a mod's, which called this entity's {@code writeEntityToNBT} or {@code readEntityFromNBT} itself. */
+    protected final boolean mcc$ownTag(NBTTagCompound tag) {
+        return mcc$ownTag != null && tag.mcc$modern() == mcc$ownTag;
+    }
+
+    private void mcc$callWrite(NBTTagCompound tag) {
+        var before = mcc$ownTag;
+        mcc$ownTag = tag.mcc$modern();
+        try {
+            writeEntityToNBT(tag);
+        } finally {
+            mcc$ownTag = before;
+        }
+    }
+
+    private void mcc$callRead(NBTTagCompound tag) {
+        var before = mcc$ownTag;
+        mcc$ownTag = tag.mcc$modern();
+        try {
+            readEntityFromNBT(tag);
+        } finally {
+            mcc$ownTag = before;
+        }
+    }
+
     private static final ThreadLocal<java.util.ArrayDeque<EntityNbtContext>> MCC_NBT_CONTEXT = new ThreadLocal<>();
 
     /** A nested legacy API call on this thread, not an ordinary modern entity save/load. */
@@ -1168,7 +1197,7 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         if (mcc$entity != null) mcc$rememberPrev(mcc$entity.getX(), mcc$entity.getY(), mcc$entity.getZ()); // readFromNBT set prevPos too
         // The native host calls back synchronously during load; give the legacy entity the original tag.
         var context = mcc$nbtContext(true, tag);
-        readEntityFromNBT(context == null ? tag : context.readTag);
+        mcc$callRead(context == null ? tag : context.readTag);
     }
 
     public final void mcc$writeEntityToNBT(NBTTagCompound tag) {
@@ -1177,7 +1206,7 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
             context.writeCallback = true;
             mcc$writeLegacyName(tag, context);
         }
-        writeEntityToNBT(tag);
+        mcc$callWrite(tag);
     }
 
     private void mcc$writeLegacyName(NBTTagCompound tag, EntityNbtContext context) {
@@ -1207,7 +1236,7 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         }
         if (!mcc$hosted()) {
             mcc$saveExtended(tag);
-            writeEntityToNBT(tag);
+            mcc$callWrite(tag);
             mcc$writeCaps(tag);
         }
         return tag;
@@ -1241,7 +1270,7 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         if (!mcc$hosted()) {
             // a tag from the entity's own save has them in the persistent data, which load has read already
             if (!tag.mcc$modern().getCompound("NeoForgeData").contains(EntityBridge1122.CAPS_KEY)) mcc$loadExtended(tag);
-            readEntityFromNBT(tag);
+            mcc$callRead(tag);
             mcc$readCaps(tag);
         }
     }
@@ -1260,6 +1289,7 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     }
 
     /** Forge: the entity as NBT (with its id). */
+    @Override
     public NBTTagCompound serializeNBT() {
         NBTTagCompound tag = new NBTTagCompound();
         String id = getEntityString();
@@ -1267,6 +1297,7 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         return writeToNBT(tag);
     }
 
+    @Override
     public void deserializeNBT(NBTTagCompound tag) {
         readFromNBT(tag);
     }
@@ -2177,6 +2208,7 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
             case 3 -> setSprinting(value);
             case 5 -> setInvisible(value);
             case 6 -> setGlowing(value);
+            case 7 -> org.kylebeep.legacyconnector.v1_12_2.entity.ModernAccess1122.setSharedFlag(mcc$entity, 7, value); // elytra flight
             default -> {
             }
         }
@@ -2756,7 +2788,9 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         }
     }
 
+    /** A rider turned its view ({@code Entity.turn}): the modern vehicle's own for a view, nothing for a mod's vehicle that does not override it. */
     public void applyOrientationToEntity(Entity passenger) {
+        if (mcc$entity != null && !mcc$hosted() && passenger != null && passenger.mcc$entity != null) mcc$entity.onPassengerTurned(passenger.mcc$entity);
     }
 
     /** Forge: whether the rider is drawn sitting. */
@@ -3056,6 +3090,10 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     }
 
     /** For the hosts (HostForwards1122): the protected methods a mod may override. */
+    public final void mcc$doBlockCollisions() {
+        doBlockCollisions();
+    }
+
     public final boolean mcc$canBeRidden(Entity vehicle) {
         return canBeRidden(vehicle);
     }

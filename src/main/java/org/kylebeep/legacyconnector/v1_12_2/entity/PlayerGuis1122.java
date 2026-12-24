@@ -59,6 +59,10 @@ public final class PlayerGuis1122 {
             displayGui(player, io);
             return;
         }
+        openInventory(sp, inventory);
+    }
+
+    private static void openInventory(ServerPlayer sp, IInventory inventory) {
         net.minecraft.world.Container modern = modernContainer(inventory);
         int size = modern.getContainerSize();
         // 1.12's displayGUIChest sent the inventory's getDisplayName (which a tile entity or a mod's inventory may override)
@@ -189,6 +193,11 @@ public final class PlayerGuis1122 {
             var modern = modernContainer(inventory);
             if (modern.getContainerSize() % 9 == 0 || modern.getContainerSize() == 5) {
                 displayGUIChestPlain(sp, inventory, modern, title);
+                return;
+            }
+            // a mod's cart may have any number of slots; its rows are filled up with slots that take nothing
+            if (inventory instanceof legacyconnector.v1_12_2.net.minecraft.entity.item.EntityMinecartContainer) {
+                openInventory(sp, inventory);
                 return;
             }
         }

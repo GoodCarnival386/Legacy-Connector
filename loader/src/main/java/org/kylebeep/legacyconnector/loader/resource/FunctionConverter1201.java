@@ -112,6 +112,7 @@ public final class FunctionConverter1201 {
             String converted = null;
             try {
                 JsonObject components = ItemComponents1201.toComponents(id, Snbt1201.parseCompound(command.substring(open, close + 1)));
+                if (components != null && !m.group(1).startsWith("clear")) ItemComponents1201.mark(components); // "clear" tests stacks, it makes none
                 if (components != null) converted = id + componentList(components);
             } catch (RuntimeException e) {
                 converted = null;

@@ -362,7 +362,7 @@ public class ForgeHooks {
             int start = matcher.start();
             int end = matcher.end();
             String part = string.substring(lastEnd, start);
-            if (!part.isEmpty()) chat.appendText(part);
+            chat.appendText(part); // also an empty one: mods count the parts
             lastEnd = end;
             String url = string.substring(start, end);
             legacyconnector.v1_7_10.net.minecraft.util.IChatComponent link = new legacyconnector.v1_7_10.net.minecraft.util.ChatComponentText(url);
@@ -377,7 +377,7 @@ public class ForgeHooks {
             chat.appendSibling(link);
         }
         String rest = string.substring(lastEnd);
-        if (!rest.isEmpty()) chat.appendText(rest);
+        chat.appendText(rest);
         return chat;
     }
 

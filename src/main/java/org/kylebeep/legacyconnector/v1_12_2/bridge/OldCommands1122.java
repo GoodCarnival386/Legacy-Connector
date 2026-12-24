@@ -14,8 +14,6 @@ import legacyconnector.v1_12_2.net.minecraft.potion.Potion;
 import legacyconnector.v1_12_2.net.minecraft.potion.PotionEffect;
 import legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation;
 import legacyconnector.v1_12_2.net.minecraft.util.datafix.fixes.EntityId;
-import legacyconnector.v1_12_2.net.minecraft.util.text.ITextComponent;
-import legacyconnector.v1_12_2.net.minecraft.util.text.TextComponentString;
 import net.minecraft.commands.arguments.blocks.BlockStateParser;
 import net.minecraft.commands.arguments.item.ItemInput;
 import net.minecraft.core.Direction;
@@ -54,15 +52,7 @@ public final class OldCommands1122 {
         String translated = translate("/" + line), name = translated.split(" ", 2)[0];
         return NativeCommands.run(NativeCommands.source(server, level, at, entity == null ? null : entity.mcc$modern(),
                 NativeCommands.permission(p -> p <= atLeast || sender.canUseCommand(p, name)), sender.getName(), sender.sendCommandFeedback(),
-                message -> sender.sendMessage(text(message))), translated);
-    }
-
-    private static ITextComponent text(Component message) {
-        try {
-            return ITextComponent.Serializer.jsonToComponent(Component.Serializer.toJson(message, MigrateContext.registries()));
-        } catch (RuntimeException e) {
-            return new TextComponentString(message.getString());
-        }
+                message -> sender.sendMessage(Texts1122.legacy(message))), translated);
     }
 
     public static String translate(String line) {

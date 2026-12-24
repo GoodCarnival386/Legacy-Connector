@@ -77,7 +77,32 @@ public class EntityItemFrame extends EntityHanging {
             return;
         }
         mcc$item = stack == null ? ItemStack.EMPTY : stack.copy();
-        if (!mcc$item.isEmpty()) mcc$item.setCount(1);
+        if (!mcc$item.isEmpty()) {
+            mcc$item.setCount(1);
+            playSound(legacyconnector.v1_12_2.net.minecraft.init.SoundEvents.ENTITY_ITEMFRAME_ADD_ITEM, 1.0F, 1.0F);
+        }
+        mcc$updateComparators();
+    }
+
+    private void mcc$updateComparators() {
+        var world = mcc$get$world(this);
+        if (world != null && getHangingPosition() != null) world.updateComparatorOutputLevel(getHangingPosition(), legacyconnector.v1_12_2.net.minecraft.init.Blocks.AIR);
+    }
+
+    /** A click puts the held item in, or turns the one shown. */
+    @Override
+    public boolean processInitialInteract(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player, legacyconnector.v1_12_2.net.minecraft.util.EnumHand hand) {
+        ItemStack held = player.getHeldItem(hand);
+        if (mcc$get$world(this).isRemote) return true;
+        if (!getDisplayedItem().isEmpty()) {
+            playSound(legacyconnector.v1_12_2.net.minecraft.init.SoundEvents.ENTITY_ITEMFRAME_ROTATE_ITEM, 1.0F, 1.0F);
+            setItemRotation(getRotation() + 1);
+        } else if (!held.isEmpty()) {
+            setDisplayedItem(held);
+            if (!legacyconnector.v1_12_2.net.minecraft.entity.player.PlayerCapabilities.mcc$get$isCreativeMode(
+                    legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer.mcc$get$capabilities(player))) held.shrink(1);
+        }
+        return true;
     }
 
     public int getRotation() {
@@ -88,7 +113,10 @@ public class EntityItemFrame extends EntityHanging {
     public void setItemRotation(int rotation) {
         var f = mcc$frame();
         if (f != null) f.setRotation(rotation);
-        else mcc$rotation = rotation % 8;
+        else {
+            mcc$rotation = rotation % 8;
+            mcc$updateComparators();
+        }
     }
 
     @Override
