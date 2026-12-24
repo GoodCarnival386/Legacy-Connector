@@ -1,17 +1,15 @@
 package org.kylebeep.legacyconnector.v1_7_10.client;
 
-import legacyconnector.v1_7_10.net.minecraft.client.gui.GuiMainMenu;
 import legacyconnector.v1_7_10.net.minecraft.client.gui.GuiScreen;
 import legacyconnector.v1_7_10.net.minecraftforge.client.event.GuiOpenEvent;
 import legacyconnector.v1_7_10.net.minecraftforge.client.event.GuiScreenEvent;
 import legacyconnector.v1_7_10.net.minecraftforge.common.MinecraftForge;
-import net.minecraft.client.gui.screens.TitleScreen;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
 /**
- * Feeds screen events to the legacy Forge bus: GuiOpenEvent for the title screen (seen as a {@link GuiMainMenu}), the sound options and
- * legacy screens, and the init/draw events of legacy screens. Screens a replacing mod returns are hosted by {@link LegacyScreen}.
+ * Feeds screen events to the legacy Forge bus: GuiOpenEvent for every screen but those that wait for the game (a modern one as the 1.7.10 screen it was,
+ * {@link ModernViews1710#opening}), and the init/draw events of legacy screens. Screens a replacing mod returns are hosted by {@link LegacyScreen}.
  */
 public final class ScreenEvents1710 {
     private ScreenEvents1710() {}
@@ -56,6 +54,7 @@ public final class ScreenEvents1710 {
         NeoForge.EVENT_BUS.addListener((ScreenEvent.Render.Pre e) -> {
             if (wants(GuiScreenEvent.DrawScreenEvent.Pre.class) && draw(e, true)) e.setCanceled(true); // the screen is not drawn
         });
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, ModernViews1710::drawDressed);
         NeoForge.EVENT_BUS.addListener((ScreenEvent.Render.Post e) -> {
             try {
                 if (wants(GuiScreenEvent.DrawScreenEvent.Post.class)) draw(e, false);
@@ -97,22 +96,24 @@ public final class ScreenEvents1710 {
         return MinecraftForge.EVENT_BUS.mcc$hasListeners(type);
     }
 
-    private static void onOpening(ScreenEvent.Opening e) {
-        if (!wants(GuiOpenEvent.class)) return;
-        GuiScreen original;
-        if (e.getNewScreen() instanceof TitleScreen) original = new GuiMainMenu();
-        // IC2 puts a chooser for its own volume sliders in front of the sound options
-        else if (e.getNewScreen() instanceof net.minecraft.client.gui.screens.options.SoundOptionsScreen) {
-            // a view of the real screen: a mod that shows it later gets that screen, going back where it did
-            original = new ModernViews1710.Sounds(e.getNewScreen());
-        }
-        else if (e.getNewScreen() instanceof LegacyScreen ls) original = ls.legacy();
-        else return;
+    /** Screens that wait for the game and close themselves when it is ready: with another in their place nothing would. A mod's own picture for them is not shown. */
+    private static boolean waits(net.minecraft.client.gui.screens.Screen screen) {
+        return screen instanceof net.minecraft.client.gui.screens.ReceivingLevelScreen || screen instanceof net.minecraft.client.gui.screens.ConnectScreen
+                || screen instanceof net.minecraft.client.gui.screens.LevelLoadingScreen || screen instanceof net.minecraft.client.gui.screens.ProgressScreen
+                || screen instanceof net.minecraft.client.gui.screens.GenericMessageScreen;
+    }
+
+    /** Forge asked for every screen, whoever opened it; a handler can keep it closed or put another in its place. */
+    static void onOpening(ScreenEvent.Opening e) {
+        if (!wants(GuiOpenEvent.class) || waits(e.getNewScreen())) return;
+        GuiScreen original = hosted(e.getNewScreen());
+        if (original == null) original = ModernViews1710.opening(e.getNewScreen());
         GuiOpenEvent legacy = new GuiOpenEvent(original);
         if (MinecraftForge.EVENT_BUS.post(legacy)) {
             e.setCanceled(true);
-        } else if (legacy.gui != original && !ScreenGuard.broken(legacy.gui)) {
-            e.setNewScreen(legacy.gui == null ? null : new LegacyScreen(legacy.gui));
+        } else if (legacy.gui != original && !ScreenGuard.broken(legacy.gui)
+                && (legacy.gui == null || !ModernViews1710.dresses(legacy.gui, original, e.getNewScreen()))) {
+            e.setNewScreen(legacy.gui == null ? null : ClientGui.inPlaceOf(e.getNewScreen(), legacy.gui));
         }
     }
 }
