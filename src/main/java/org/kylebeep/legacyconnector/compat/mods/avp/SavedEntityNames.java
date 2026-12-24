@@ -24,18 +24,25 @@ public final class SavedEntityNames {
 
     private SavedEntityNames() {}
 
-    /** Before the mod reads the file (a static initializer of its main class does). {@code vanilla}: whether the game of 1.12.2 had a mob of this path. */
+    /** Before the mod reads the file (a static initializer of its main class does). {@code vanilla}: whether the game of 1.12.2 or of today has a mob of this path. */
     public static void repair(Path configDir, Predicate<String> vanilla) {
         Path file = configDir.resolve("avp").resolve("config.json");
         if (!Files.isRegularFile(file)) return;
         try {
             String text = Files.readString(file), fixed = repaired(text, vanilla);
             if (fixed == null) return;
+            keepOld(file);
             Files.writeString(file, fixed);
             LOG.info("config/avp/config.json named the mod's mobs as an older version of the layer registered them (minecraft:...): they are avp:... again");
         } catch (IOException | RuntimeException e) {
             LOG.warn("Could not check the mob names in {}: {}", file, e.toString());
         }
+    }
+
+    /** Keeps the file as it was before the layer's first change beside it. */
+    static void keepOld(Path file) throws IOException {
+        Path old = file.resolveSibling("config.json.before-repair");
+        if (!Files.exists(old)) Files.copy(file, old);
     }
 
     /** The file's text with the mod's mobs under its own id, or null when there is nothing to change. */

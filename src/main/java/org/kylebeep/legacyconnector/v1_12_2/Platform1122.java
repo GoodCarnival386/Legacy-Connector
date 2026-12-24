@@ -557,6 +557,7 @@ public final class Platform1122 implements LegacyPlatform {
 
     @Override
     public void postInit(LegacyModRecord mod) throws Exception {
+        org.kylebeep.legacyconnector.compat.Compat1122.beforePostInit(mod.legacyId);
         dispatch(mod, new FMLPostInitializationEvent());
     }
 

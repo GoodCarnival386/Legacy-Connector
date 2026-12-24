@@ -152,6 +152,18 @@ public final class Registries1122 {
         return ENTITY_NAMES.containsKey(path);
     }
 
+    /** Whether minecraft:path is a mob of 1.12.2 or of today's game: the entity registry legacy code sees holds both. */
+    public static boolean isGameEntity(String path) {
+        var id = net.minecraft.resources.ResourceLocation.tryParse("minecraft:" + path);
+        return isVanillaEntity(path) || id != null && net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.containsKey(id);
+    }
+
+    /** Whether this name is a mob of today that has no class of its own in the shim ({@code EntityEntry.mcc$hasStandInClass}). */
+    public static boolean hasStandInClass(String name) {
+        var entry = ENTITIES.getValue(new ResourceLocation(name));
+        return entry != null && entry.mcc$hasStandInClass();
+    }
+
     /** Vanilla entity types as legacy entries (Bountiful lists them by name), under their 1.12 ids. */
     private static void vanillaEntities(Reg<legacyconnector.v1_12_2.net.minecraftforge.fml.common.registry.EntityEntry> reg) {
         Map<String, String> legacyName = new java.util.HashMap<>();

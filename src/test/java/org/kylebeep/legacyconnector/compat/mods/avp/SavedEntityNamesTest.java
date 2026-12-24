@@ -2,6 +2,7 @@ package org.kylebeep.legacyconnector.compat.mods.avp;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonParser;
 import java.nio.file.Files;
@@ -25,19 +26,20 @@ class SavedEntityNamesTest {
         Files.writeString(file, """
                 {"general":{"x":null},"biomes":{"list":["minecraft:plains"]},
                  "embryos":{"embryoEntries":[{"gestationPeriod":5,"impregnator":"minecraft:facehugger","hosts":["minecraft:cow"],"adult":"minecraft:drone"}]},
-                 "parasites":{"denyList":["minecraft:drone","minecraft:facehugger","minecraft:villager_golem","minecraft:zombie_pigman","minecraft:snowman","other:mob"]}}""");
-        SavedEntityNames.repair(config, Registries1122::isVanillaEntity);
+                 "parasites":{"denyList":["minecraft:drone","minecraft:facehugger","minecraft:villager_golem","minecraft:zombie_pigman","minecraft:snowman","minecraft:warden","minecraft:iron_golem","other:mob"]}}""");
+        SavedEntityNames.repair(config, Registries1122::isGameEntity);
         assertEquals(JsonParser.parseString("""
                 {"general":{"x":null},"biomes":{"list":["minecraft:plains"]},
                  "embryos":{"embryoEntries":[{"gestationPeriod":5,"impregnator":"avp:facehugger","hosts":["minecraft:cow"],"adult":"avp:drone"}]},
-                 "parasites":{"denyList":["avp:drone","avp:facehugger","minecraft:villager_golem","minecraft:zombie_pigman","minecraft:snowman","other:mob"]}}"""),
+                 "parasites":{"denyList":["avp:drone","avp:facehugger","minecraft:villager_golem","minecraft:zombie_pigman","minecraft:snowman","minecraft:warden","minecraft:iron_golem","other:mob"]}}"""),
                 JsonParser.parseString(Files.readString(file)));
+        assertTrue(Files.readString(file.resolveSibling("config.json.before-repair")).contains("minecraft:facehugger"));
     }
 
     @Test
     void aListOfTheModsOwnNamesIsNotTouched() {
-        assertNull(SavedEntityNames.repaired("{\"parasites\":{\"denyList\":[\"avp:drone\",\"minecraft:bat\"]}}", Registries1122::isVanillaEntity));
-        assertNull(SavedEntityNames.repaired("{\"parasites\":{\"denyList\":[]}}", Registries1122::isVanillaEntity));
-        assertNull(SavedEntityNames.repaired("", Registries1122::isVanillaEntity));
+        assertNull(SavedEntityNames.repaired("{\"parasites\":{\"denyList\":[\"avp:drone\",\"minecraft:bat\"]}}", Registries1122::isGameEntity));
+        assertNull(SavedEntityNames.repaired("{\"parasites\":{\"denyList\":[]}}", Registries1122::isGameEntity));
+        assertNull(SavedEntityNames.repaired("", Registries1122::isGameEntity));
     }
 }

@@ -21,7 +21,13 @@ public final class Compat1122 {
     /** Before the mod's class loads: static initializers read config files. */
     public static void beforeConstruct(String modId) {
         if (modId.equals("avp")) org.kylebeep.legacyconnector.compat.mods.avp.SavedEntityNames.repair(net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get(),
-                org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122::isVanillaEntity);
+                org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122::isGameEntity);
+    }
+
+    /** Before the mod's postInit: every mob is registered. */
+    public static void beforePostInit(String modId) {
+        if (modId.equals("avp")) org.kylebeep.legacyconnector.compat.mods.avp.SavedHosts.repair(net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get(),
+                org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122::hasStandInClass);
     }
 
     public static void beforePreInit() {
