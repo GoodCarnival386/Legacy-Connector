@@ -191,3 +191,7 @@ shot betweenlands316-rift-wide-off
 js sky316(true)
 wait 10
 shot betweenlands316-rift-wide-on
+# the camera of the picture taken in 1.12.2 itself: the fog fades out softly below the hole, without a ring
+cmd /tp @s ~ 200 ~ 0 -60
+wait 10
+shot betweenlands316-rift-same-view
