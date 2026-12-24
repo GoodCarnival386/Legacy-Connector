@@ -275,14 +275,6 @@ public class ChunkProviderServer implements IChunkProvider {
     @Override
     public boolean isChunkGeneratedAt(int x, int z) {
         if (chunkExists(x, z)) return true;
-        if (access() instanceof net.minecraft.server.level.ServerLevel sl) {
-            try {
-                var tag = sl.getChunkSource().chunkMap.read(new net.minecraft.world.level.ChunkPos(x, z)).getNow(java.util.Optional.empty());
-                return tag.isPresent();
-            } catch (RuntimeException e) {
-                return false;
-            }
-        }
-        return false;
+        return access() instanceof net.minecraft.server.level.ServerLevel sl && org.kylebeep.legacyconnector.core.SavedChunks.has(sl, x, z);
     }
 }

@@ -325,6 +325,7 @@ public final class LegacyConnector {
         // legacy chunk loader tickets (ForgeChunkManager, all versions) are forced chunks of NeoForge's own manager
         modBus.addListener(org.kylebeep.legacyconnector.core.LegacyChunkLoading::register);
         org.kylebeep.legacyconnector.core.LegacyChunkLoading.init();
+        org.kylebeep.legacyconnector.core.SavedChunks.init();
         // Optional: Create's contraption movement checks follow the legacy piston rules (also used by Create Aeronautics).
         org.kylebeep.legacyconnector.core.NativeMods.startOptional("create", () -> org.kylebeep.legacyconnector.compat.create.CreateCompat.init());
         // Optional: the chunks of Sable / Create Aeronautics ships join the legacy lists of loaded chunks and tile entities.
