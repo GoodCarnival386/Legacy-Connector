@@ -27,8 +27,7 @@ class CitadelDisplay1201Test {
 
     @BeforeAll
     static void boot() {
-        net.minecraft.SharedConstants.tryDetectVersion();
-        net.minecraft.server.Bootstrap.bootStrap();
+        org.kylebeep.legacyconnector.GameForTests.boot();
     }
 
     private static ItemStack stack(CompoundTag tag) {

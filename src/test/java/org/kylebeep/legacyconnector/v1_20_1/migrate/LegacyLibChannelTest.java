@@ -20,6 +20,11 @@ class LegacyLibChannelTest {
         }
     }
 
+    @org.junit.jupiter.api.BeforeAll
+    static void boot() {
+        org.kylebeep.legacyconnector.GameForTests.boot(); // the channel's registries are the game's, whichever test runs first
+    }
+
     private static ResourceLocation register(String path, AtomicInteger written) {
         ResourceLocation id = ResourceLocation.fromNamespaceAndPath("lib_channel_test", path);
         LegacyLibChannel.registerServerbound(id, Note.class, (n, buf) -> {
