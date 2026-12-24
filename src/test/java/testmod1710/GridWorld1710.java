@@ -65,6 +65,13 @@ public class GridWorld1710 extends World {
     @Override public boolean isBlockIndirectlyGettingPowered(int x, int y, int z) { return powered; }
     @Override public void addBlockEvent(int x, int y, int z, Block block, int id, int param) { log.add("event " + id + " " + param); }
     public boolean raining;
+    public boolean day;
+    public boolean storm;
+    @Override public boolean isDaytime() { return day; }
+    @Override public boolean isRaining() { return storm; }
+    @Override public legacyconnector.v1_7_10.net.minecraft.world.biome.BiomeGenBase getBiomeGenForCoords(int x, int z) {
+        return legacyconnector.v1_7_10.net.minecraft.world.biome.BiomeGenBase.plains;
+    }
     public long time;
     /** The columns from this x on are roofed. */
     public int roofedFrom = Integer.MAX_VALUE;
