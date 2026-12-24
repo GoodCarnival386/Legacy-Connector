@@ -23,6 +23,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import legacyconnector.v1_12_2.net.minecraftforge.event.terraingen.InitMapGenEvent.EventType;
 import org.kylebeep.legacyconnector.core.LegacyLifecycle;
 import org.kylebeep.legacyconnector.core.LegacyModLocks;
 import org.kylebeep.legacyconnector.core.worldgen.LegacyStructureRegistry;
@@ -40,11 +41,13 @@ import org.kylebeep.legacyconnector.v1_12_2.LegacyModContainer1122;
  * does every call made outside a world-generation region (a mod dimension, the deep pass, superflat).
  */
 public final class MapGenStructures1122 {
-    private record Tracked(MapGenStructure generator, String namespace) {}
+    /** {@code ofTheGame}: the game's world generator placed it, no call of the mod does. */
+    private record Tracked(MapGenStructure generator, String namespace, boolean ofTheGame) {}
 
     private static final List<Tracked> TRACKED = new ArrayList<>();
     private static final Map<MapGenStructure, Source> BY_GENERATOR = new IdentityHashMap<>();
     private static boolean providing;
+    private static boolean asked;
 
     private MapGenStructures1122() {}
 
@@ -60,16 +63,60 @@ public final class MapGenStructures1122 {
             // the layer's namespace
         }
         synchronized (MapGenStructures1122.class) {
-            TRACKED.add(new Tracked(generator, sanitize(ns)));
-            if (!providing) {
-                providing = true;
-                LegacyStructureRegistry.ensureRegistered();
-                LegacyStructureRegistry.addProvider(MapGenStructures1122::sources);
+            TRACKED.add(new Tracked(generator, sanitize(ns), false));
+            provide();
+        }
+    }
+
+    /** Before the first mod's preInit: the structure types can only be registered while mods load, the generators below are asked for later. */
+    public static synchronized void provide() {
+        if (providing || !LegacyLifecycle.isRegistrationOpen() || !LegacyStructureRegistry.enabled()) return;
+        providing = true;
+        LegacyStructureRegistry.ensureRegistered();
+        LegacyStructureRegistry.addProvider(MapGenStructures1122::sources);
+    }
+
+    /**
+     * The structure generators mods put in the place of the game's ({@code InitMapGenEvent}). The old overworld's chunk generator asked for each when it
+     * was made, once for a world; here they are asked for once, when the mods are loaded, and generate beside the modern game's own structures, which
+     * stay as they are (the original left its own out). Caves and ravines belong to the terrain, which is the modern game's.
+     */
+    static List<MapGenStructure> replacements() {
+        List<MapGenStructure> out = new ArrayList<>();
+        ask(out, legacyconnector.v1_12_2.net.minecraft.world.gen.structure.MapGenStronghold::new, EventType.STRONGHOLD);
+        ask(out, legacyconnector.v1_12_2.net.minecraft.world.gen.structure.MapGenVillage::new, EventType.VILLAGE);
+        ask(out, legacyconnector.v1_12_2.net.minecraft.world.gen.structure.MapGenMineshaft::new, EventType.MINESHAFT);
+        ask(out, legacyconnector.v1_12_2.net.minecraft.world.gen.structure.MapGenScatteredFeature::new, EventType.SCATTERED_FEATURE);
+        ask(out, legacyconnector.v1_12_2.net.minecraft.world.gen.structure.StructureOceanMonument::new, EventType.OCEAN_MONUMENT);
+        ask(out, legacyconnector.v1_12_2.net.minecraft.world.gen.structure.WoodlandMansion::new, EventType.WOODLAND_MANSION);
+        return out;
+    }
+
+    private static void ask(List<MapGenStructure> out, java.util.function.Supplier<MapGenStructure> original, EventType type) {
+        try {
+            var own = original.get();
+            Object now = legacyconnector.v1_12_2.net.minecraftforge.event.terraingen.TerrainGen.getModdedMapGen(own, type);
+            if (now == own || !(now instanceof MapGenStructure g) || g.getClass().getName().startsWith("legacyconnector.")) return;
+            if (ownPlacement(g.getClass())) {
+                org.slf4j.LoggerFactory.getLogger("LegacyConnector/Structures").info("{} generates in place of the old game's {} its own way: not hosted",
+                        g.getClass().getName(), type);
+                return;
             }
+            out.add(g);
+        } catch (RuntimeException | LinkageError e) {
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Structures").warn("Asking mods for their {} generator failed: {}", type, e.toString());
         }
     }
 
     private static synchronized Collection<? extends LegacyStructureSource> sources() {
+        if (!asked && !LegacyLifecycle.isRegistrationOpen()) {
+            asked = true;
+            for (MapGenStructure g : replacements()) {
+                TRACKED.removeIf(t -> t.generator == g); // made while the mod loaded, but the game was to place it
+                BY_GENERATOR.remove(g);
+                TRACKED.add(new Tracked(g, sanitize(LegacyStructureRegistry.namespaceOf(g.getClass())), true));
+            }
+        }
         List<Source> out = new ArrayList<>();
         Set<String> keys = new java.util.HashSet<>();
         Set<ResourceLocation> ids = new java.util.HashSet<>();
@@ -93,7 +140,7 @@ public final class MapGenStructures1122 {
             ResourceLocation id = ResourceLocation.tryBuild(t.namespace, path);
             if (id == null) continue;
             for (int n = 2; !ids.add(id); n++) id = ResourceLocation.fromNamespaceAndPath(t.namespace, path + "_" + n);
-            Source s = new Source(g, key, id);
+            Source s = new Source(g, key, id, t.ofTheGame);
             BY_GENERATOR.put(g, s);
             out.add(s);
         }
@@ -151,12 +198,19 @@ public final class MapGenStructures1122 {
         final String key;
         final ResourceLocation id;
         final ReentrantLock lock;
+        final boolean ofTheGame;
 
-        Source(MapGenStructure generator, String key, ResourceLocation id) {
+        Source(MapGenStructure generator, String key, ResourceLocation id, boolean ofTheGame) {
             this.generator = generator;
             this.key = key;
             this.id = id;
+            this.ofTheGame = ofTheGame;
             this.lock = LegacyModLocks.of(generator);
+        }
+
+        @Override
+        public boolean ofTheGame() {
+            return ofTheGame;
         }
 
         @Override
