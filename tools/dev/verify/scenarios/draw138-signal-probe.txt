@@ -35,4 +35,4 @@ js dCam("FIRST_PERSON")
 inv
 wait 10
 shot draw138-slot
-key 256
+js mc.setScreen(null); 'closed'

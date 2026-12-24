@@ -51,7 +51,7 @@ shot draw84-book-hand
 expect ^OPEN true$ :: mc.executeBlocking(function(){var C=Java.type('java.lang.Class'),L=Java.type('java.lang.Thread').currentThread().getContextClassLoader();Java.type('legacyconnector.v1_7_10.net.minecraft.client.Minecraft').getMinecraft().displayGuiScreen(C.forName('thaumcraft.client.gui.GuiResearchBrowser',true,L).getConstructor().newInstance());});'OPEN '+(mc.screen!=null)
 wait 20
 shot draw84-book
-key 256
+js mc.setScreen(null); 'closed'
 wait 5
 expect ^HELD thaumcraft: :: dHold(/^thaumcraft:.*thaumometer$/)
 wait 20
@@ -59,7 +59,7 @@ shot draw84-meter-hand
 expect ^OPEN true$ :: mc.executeBlocking(function(){var C=Java.type('java.lang.Class'),L=Java.type('java.lang.Thread').currentThread().getContextClassLoader();Java.type('legacyconnector.v1_7_10.net.minecraft.client.Minecraft').getMinecraft().displayGuiScreen(C.forName('thaumcraft.client.gui.GuiResearchBrowser',true,L).getConstructor().newInstance());});'OPEN '+(mc.screen!=null)
 wait 20
 shot draw84-meter
-key 256
+js mc.setScreen(null); 'closed'
 wait 5
 expect ^HELD thaumcraft: :: dHold(/^thaumcraft:.*sword.*$/)
 wait 20
@@ -67,5 +67,5 @@ shot draw84-sword-hand
 expect ^OPEN true$ :: mc.executeBlocking(function(){var C=Java.type('java.lang.Class'),L=Java.type('java.lang.Thread').currentThread().getContextClassLoader();Java.type('legacyconnector.v1_7_10.net.minecraft.client.Minecraft').getMinecraft().displayGuiScreen(C.forName('thaumcraft.client.gui.GuiResearchBrowser',true,L).getConstructor().newInstance());});'OPEN '+(mc.screen!=null)
 wait 20
 shot draw84-sword
-key 256
+js mc.setScreen(null); 'closed'
 wait 5

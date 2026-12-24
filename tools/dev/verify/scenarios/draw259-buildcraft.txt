@@ -26,10 +26,13 @@ expect ^LISTED [1-9][0-9]* :: dTab(/^buildcraft[a-z]*:.*(filter|lens|engine|gate
 expect ^CHECKED [1-9][0-9]* missing 0 :: dMiss()
 expect ^FILLED [1-9] :: dFill()
 wait 10
+cmd /gamemode survival @s
+wait 5
 inv
 wait 20
 shot draw259-items
-key 256
+js mc.setScreen(null); 'closed'
+cmd /gamemode creative @s
 expect ^ENGINES [3-9] :: dS(function(w,p){var b=dReg.BLOCK.get(dRL.parse('buildcraftcore:engine')),n=0,ps=b.getStateDefinition().getProperty('meta');for(var i=0;i<4;i++){var st=b.defaultBlockState();if(ps!=null)st=st.setValue(ps,Java.type('java.lang.Integer').valueOf(i));if(w.setBlock(new dPos(-3+i*2,149,5),st,3))n++;}return 'ENGINES '+n;})
 wait 20
 cmd /tp @s 0.5 150 1.5 0 20

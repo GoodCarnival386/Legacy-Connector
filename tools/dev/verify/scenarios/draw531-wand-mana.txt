@@ -32,4 +32,4 @@ shot draw531-wand-hotbar
 inv
 wait 10
 shot draw531-wand-inventory
-key 256
+js mc.setScreen(null); 'closed'

@@ -33,13 +33,17 @@ expect ^TABS [2-9] :: mc.executeBlocking(function(){var g=mc.screen.legacy(),f=n
 js mc.executeBlocking(function(){mc.screen.mouseClicked(dB.x+6,dB.y+6,0);mc.screen.mouseReleased(dB.x+6,dB.y+6,0);}); 'clicked'
 wait 30
 shot draw348-book-other
-key 256
+js mc.setScreen(null); 'closed'
 wait 10
 expect ^LISTED [1-9][0-9]+ :: dTab(/^thaumcraft:/)
-expect ^CHECKED [1-9][0-9]* missing 0 :: dMiss()
+# the three effect blocks draw nothing in 1.12.2 either: their model (thaumcraft:empty) is a box of no size with the texture "missingtexture"
+expect ^CHECKED [1-9][0-9]* missing 3 own renderer 0 thaumcraft:effect_shock [^:]*thaumcraft:effect_sap [^:]*thaumcraft:effect_glimmer [^:]*$ :: dMiss()
 expect ^FILLED 36 :: dFill()
 wait 10
+cmd /gamemode survival @s
+wait 5
 inv
 wait 20
 shot draw348-items
-key 256
+js mc.setScreen(null); 'closed'
+cmd /gamemode creative @s

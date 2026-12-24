@@ -24,17 +24,23 @@ expect ^LISTED [1-9][0-9]+ :: dTab(/^roundabout:/)
 expect ^CHECKED [1-9][0-9]* missing 0 :: dMiss()
 expect ^FILLED [1-9] :: dFill()
 wait 10
+cmd /gamemode survival @s
+wait 5
 inv
 wait 20
 shot draw562-items1
-key 256
+js mc.setScreen(null); 'closed'
+cmd /gamemode creative @s
 expect ^REST [0-9] :: (dList.splice(0,36),'REST '+dList.length)
 js dFill()
 wait 10
+cmd /gamemode survival @s
+wait 5
 inv
 wait 20
 shot draw562-items2
-key 256
+js mc.setScreen(null); 'closed'
+cmd /gamemode creative @s
 cmd /setblock 0 149 2 minecraft:furnace
 cmd /setblock 2 149 2 minecraft:smoker
 cmd /setblock -2 149 2 minecraft:blast_furnace
@@ -45,12 +51,12 @@ useat 0 149 2
 wait 10
 shot draw562-furnace
 expect FurnaceScreen :: String(mc.screen==null?'none':mc.screen.getClass().getSimpleName())
-key 256
+js mc.setScreen(null); 'closed'
 useat 2 149 2
 wait 10
 expect SmokerScreen :: String(mc.screen==null?'none':mc.screen.getClass().getSimpleName())
-key 256
+js mc.setScreen(null); 'closed'
 useat -2 149 2
 wait 10
 expect BlastFurnaceScreen :: String(mc.screen==null?'none':mc.screen.getClass().getSimpleName())
-key 256
+js mc.setScreen(null); 'closed'

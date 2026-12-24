@@ -37,4 +37,4 @@ wait 5
 shot draw87-last
 expect ^PAGE 3 to 2 of [3-9] turned$ :: dClick('<')
 expect ^PAGE 2 to 1 of [3-9] turned$ :: dClick('<')
-key 256
+js mc.setScreen(null); 'closed'

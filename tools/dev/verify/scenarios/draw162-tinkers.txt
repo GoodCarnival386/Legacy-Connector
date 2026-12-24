@@ -24,19 +24,25 @@ expect ^LISTED [1-9][0-9]+ :: dTab(/^tconstruct:(pattern|cast|cast_custom|clay_c
 expect ^CHECKED [1-9][0-9]* missing 0 :: dMiss()
 expect ^FILLED [1-9] :: dFill()
 wait 10
+cmd /gamemode survival @s
+wait 5
 inv
 wait 20
 shot draw162-patterns
-key 256
+js mc.setScreen(null); 'closed'
+cmd /gamemode creative @s
 wait 5
 expect ^LISTED [1-9][0-9]* :: dTab(/^tconstruct:(shortbow|longbow|crossbow|battlesign|arrow|bolt)$/)
 expect ^CHECKED [1-9][0-9]* missing 0 :: dMiss()
 expect ^FILLED [1-9] :: dFill()
 wait 10
+cmd /gamemode survival @s
+wait 5
 inv
 wait 20
 shot draw162-weapons
-key 256
+js mc.setScreen(null); 'closed'
+cmd /gamemode creative @s
 wait 5
 expect ^LISTED [1-9][0-9]+ :: dTab(/^tconstruct:/)
 expect ^CHECKED [1-9][0-9]* missing 0 :: dMiss()
