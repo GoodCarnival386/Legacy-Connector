@@ -35,9 +35,9 @@ class LevelEvents1201Test {
     @Test
     void everyOtherNumberComesBackAsItWas() {
         for (int type = 1000; type < 3100; type++) {
-            for (int era = 0; era < 3; era++) {
+            for (int era = 0; era < 4; era++) {
                 assertEquals(type, LevelEvents1201.modType(LevelEvents1201.gameType(type, true, era), era), "event " + type);
-                if (type != 1010 && type != 2006) assertEquals(5, LevelEvents1201.gameData(null, type, 5, era));
+                if (type != 1010 && type != 2006 && !(type == 1009 && era >= 2)) assertEquals(5, LevelEvents1201.gameData(null, type, 5, era));
             }
         }
     }
@@ -69,8 +69,8 @@ class LevelEvents1201Test {
         } finally {
             old = false;
         }
-        assertEquals(LevelEvents1201.MOVED + 2005, LevelEvents1201.gameType(2005, true, 2));
-        assertEquals(2005, LevelEvents1201.gameType(2005, true, 1));
+        assertEquals(LevelEvents1201.MOVED + 2005, LevelEvents1201.gameType(2005, true, 3));
+        assertEquals(2005, LevelEvents1201.gameType(2005, true, 2));
     }
 
     /** 1.20.1's client did nothing for the doors' numbers; the older ones' come back as sounds. */
@@ -86,10 +86,18 @@ class LevelEvents1201Test {
 
     @Test
     void theOldFireballAlwaysSounds() {
-        assertEquals(1, LevelEvents1201.gameData(null, 2006, 0, 2), "1.15.2's own sent 0 and was heard");
-        assertEquals(0, LevelEvents1201.gameData(null, 2006, 0, 1));
-        assertEquals(0, LevelEvents1201.modData(null, 2006, 1, 2));
-        assertEquals(-1, LevelEvents1201.gameData(null, 2006, LevelEvents1201.modData(null, 2006, -1, 2), 2), "a silent one of 1.21.1 stays silent");
+        assertEquals(1, LevelEvents1201.gameData(null, 2006, 0, 3), "1.15.2's own sent 0 and was heard");
+        assertEquals(0, LevelEvents1201.gameData(null, 2006, 0, 2));
+        assertEquals(0, LevelEvents1201.modData(null, 2006, 1, 3));
+        assertEquals(-1, LevelEvents1201.gameData(null, 2006, LevelEvents1201.modData(null, 2006, -1, 3), 3), "a silent one of 1.21.1 stays silent");
+    }
+
+    /** Up to 1.16.5 the client never read the data of 1009; since 1.17.1 only 0 is that sound. */
+    @Test
+    void aFireIsPutOutWhateverTheData() {
+        for (int era = 2; era < 4; era++) for (int data : new int[] {-1, 0, 1, 7}) assertEquals(0, LevelEvents1201.gameData(null, 1009, data, era));
+        assertEquals(-1, LevelEvents1201.gameData(null, 1009, -1, 1));
+        assertEquals(1, LevelEvents1201.gameData(null, 1009, LevelEvents1201.modData(null, 1009, 1, 2), 2), "the game's own is handed on as it was");
     }
 
     private static boolean old;
