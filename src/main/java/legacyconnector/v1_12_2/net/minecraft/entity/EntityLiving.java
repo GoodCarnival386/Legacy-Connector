@@ -347,11 +347,13 @@ public abstract class EntityLiving extends EntityLivingBase {
         var region = mcc$worldOverride;
         if (region != null) {
             var pos = m.blockPosition().below();
-            return region.getBlockState(pos).isValidSpawn(region, pos, m.getType());
+            var ground = region.getBlockState(pos);
+            return ground.isValidSpawn(region, pos, m.getType()) && !org.kylebeep.legacyconnector.v1_12_2.entity.ForgeEvents1122.refusesSpawn(ground, m);
         }
         var level = m.level();
         var below = m.blockPosition().below();
-        return level.getBlockState(below).isValidSpawn(level, below, m.getType());
+        var ground = level.getBlockState(below);
+        return ground.isValidSpawn(level, below, m.getType()) && !org.kylebeep.legacyconnector.v1_12_2.entity.ForgeEvents1122.refusesSpawn(ground, m);
     }
 
     /** Whether the spawn spot is free of blocks, liquids and other entities. */

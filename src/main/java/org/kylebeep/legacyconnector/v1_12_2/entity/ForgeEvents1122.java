@@ -260,15 +260,27 @@ public final class ForgeEvents1122 {
 
     /**
      * {@code Block.canEntitySpawn(state, entity)}: {@code EntityLiving.getCanSpawnHere} asked the block under a mob that was about to spawn. Not when a chunk is
-     * generated: the old game did not ask then. A mod's CheckSpawn handler comes later and may still allow the spawn.
+     * generated: the old game did not ask then. A mod's CheckSpawn handler comes later and may still allow the spawn. A 1.12.2 mod's own mob asks through
+     * the shim's getCanSpawnHere, if its class gets there.
      */
     static void groundRefuses(net.neoforged.neoforge.event.entity.living.MobSpawnEvent.PositionCheck e) {
-        if (e.getSpawnType() == net.minecraft.world.entity.MobSpawnType.CHUNK_GENERATION) return;
+        if (e.getSpawnType() == net.minecraft.world.entity.MobSpawnType.CHUNK_GENERATION || e.getEntity() instanceof MobHost1122 || !asksTheGround(e.getEntity().getClass())) return;
         var ground = e.getLevel().getBlockState(net.minecraft.core.BlockPos.containing(e.getX(), e.getY(), e.getZ()).below());
         if (refusesSpawn(ground, e.getEntity())) e.setResult(net.neoforged.neoforge.event.entity.living.MobSpawnEvent.PositionCheck.Result.FAIL);
     }
 
-    static boolean refusesSpawn(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.entity.Entity mob) {
+    /** The game's kinds whose 1.12.2 getCanSpawnHere went past EntityLiving's (EntityOcelot, EntityWaterMob, EntityMagmaCube, EntityPigZombie), and their modern relatives. */
+    static boolean asksTheGround(Class<?> mob) {
+        for (Class<?> never : new Class<?>[] {net.minecraft.world.entity.animal.Ocelot.class, net.minecraft.world.entity.animal.Cat.class,
+                net.minecraft.world.entity.animal.WaterAnimal.class, net.minecraft.world.entity.monster.MagmaCube.class,
+                net.minecraft.world.entity.monster.ZombifiedPiglin.class}) {
+            if (never.isAssignableFrom(mob)) return false;
+        }
+        return true;
+    }
+
+    /** Whether the mod's block under a mob keeps it from spawning; false for any other block. */
+    public static boolean refusesSpawn(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.entity.Entity mob) {
         if (!(state.getBlock() instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122Block host)) return false;
         var block = host.mcc$core().legacy();
         if (!org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122Block.overrides(block, "canEntitySpawn", SPAWN_PARAMS)) return false;

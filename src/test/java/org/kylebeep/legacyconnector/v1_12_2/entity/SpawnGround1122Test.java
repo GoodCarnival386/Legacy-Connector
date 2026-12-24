@@ -35,4 +35,15 @@ class SpawnGround1122Test {
         assertFalse(ForgeEvents1122.refusesSpawn(hosted(new Block(Material.ROCK), "rock"), null));
         assertFalse(ForgeEvents1122.refusesSpawn(Blocks.STONE.defaultBlockState(), null));
     }
+
+    @Test
+    void someKindsNeverAskedTheGround() {
+        assertTrue(ForgeEvents1122.asksTheGround(net.minecraft.world.entity.monster.Zombie.class));
+        assertTrue(ForgeEvents1122.asksTheGround(net.minecraft.world.entity.monster.Slime.class));
+        assertTrue(ForgeEvents1122.asksTheGround(net.minecraft.world.entity.monster.Guardian.class));
+        assertFalse(ForgeEvents1122.asksTheGround(net.minecraft.world.entity.monster.ZombifiedPiglin.class));
+        assertFalse(ForgeEvents1122.asksTheGround(net.minecraft.world.entity.monster.MagmaCube.class));
+        assertFalse(ForgeEvents1122.asksTheGround(net.minecraft.world.entity.animal.Squid.class));
+        assertFalse(ForgeEvents1122.asksTheGround(net.minecraft.world.entity.animal.Ocelot.class));
+    }
 }
