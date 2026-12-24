@@ -363,6 +363,7 @@ public final class FoundryTinkers1122 {
 
     private static void melting(FoundryOut w, Class<?> registry, OreNames ores, String library) throws ReflectiveOperationException {
         for (Object recipe : (Collection<?>) registry.getMethod("getAllMeltingRecipies").invoke(null)) {
+            if (OredictCasting1122.own(recipe)) continue; // the native mod's own, or written by integrations()
             FluidStack output = field(recipe, "output") instanceof FluidStack s ? s : null;
             String fluidId = output == null ? null : fluidId(output.getFluid());
             Object input = field(recipe, "input");

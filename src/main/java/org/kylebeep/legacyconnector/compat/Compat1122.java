@@ -26,6 +26,7 @@ public final class Compat1122 {
 
     /** Before the mod's postInit: every mob is registered. */
     public static void beforePostInit(String modId) {
+        org.kylebeep.legacyconnector.compat.tinkers.MeltingTable1122.beforePostInit(modId);
         if (modId.equals("avp")) org.kylebeep.legacyconnector.compat.mods.avp.SavedHosts.repair(net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get(),
                 org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122::hasStandInClass);
     }
@@ -53,6 +54,7 @@ public final class Compat1122 {
 
     /** After every legacy postInit, before the 1.12.2 fluids get modern fluids. */
     public static void beforeFluids() {
+        org.kylebeep.legacyconnector.compat.tinkers.MeltingTable1122.afterPostInits();
         org.kylebeep.legacyconnector.compat.tinkers.Tinkers1122On1710.bindFluidHolders();
     }
 

@@ -513,6 +513,7 @@ public final class Tinkers1122On1710 {
     private static int melting(Class<?> registry) throws ReflectiveOperationException {
         int count = 0;
         for (Object recipe : (Collection<?>) registry.getMethod("getAllMeltingRecipies").invoke(null)) {
+            if (OredictCasting1122.own(recipe)) continue; // 1.7.10's own, or sent by materials() and oreShapes()
             var out = stack1710(field(recipe, "output"));
             Object input = field(recipe, "input");
             if (out == null || input == null) continue;
