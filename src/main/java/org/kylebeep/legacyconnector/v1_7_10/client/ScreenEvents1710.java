@@ -54,6 +54,7 @@ public final class ScreenEvents1710 {
         NeoForge.EVENT_BUS.addListener((ScreenEvent.Render.Pre e) -> {
             if (wants(GuiScreenEvent.DrawScreenEvent.Pre.class) && draw(e, true)) e.setCanceled(true); // the screen is not drawn
         });
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, ModernViews1710::drawDressed);
         NeoForge.EVENT_BUS.addListener((ScreenEvent.Render.Post e) -> {
             try {
                 if (wants(GuiScreenEvent.DrawScreenEvent.Post.class)) draw(e, false);
