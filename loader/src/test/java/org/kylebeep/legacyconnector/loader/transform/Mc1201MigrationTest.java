@@ -637,6 +637,21 @@ class Mc1201MigrationTest implements Opcodes {
         assertTrue(out.isInterface());
     }
 
+    /** Create 1.19.2's deployer: FML removes a client-only eye height on a dedicated server, so the method that asks it goes with it. */
+    @Test
+    void aClientOnlyPoseEyeHeightLeavesNoCallerOnAServer() {
+        String pose = "(Lnet/minecraft/world/entity/Pose;)", onlyIn = "Lnet/neoforged/api/distmarker/OnlyIn;";
+        ClassNode node = cls("test/ClientEyes", "net/minecraft/world/entity/player/Player");
+        MethodNode old = method(node, ACC_PUBLIC, "getEyeHeight", pose + "F");
+        old.instructions.add(new InsnNode(FCONST_0));
+        old.instructions.add(new InsnNode(FRETURN));
+        old.visitAnnotation(onlyIn, true).visitEnum("value", "Lnet/neoforged/api/distmarker/Dist;", "CLIENT");
+        apply(node);
+        MethodNode dimensions = findDeclared(node, "getDefaultDimensions", pose + "Lnet/minecraft/world/entity/EntityDimensions;");
+        assertNotNull(find(dimensions, node.name, "mcc$legacyPoseEyeHeight"));
+        assertTrue(dimensions.visibleAnnotations != null && dimensions.visibleAnnotations.stream().anyMatch(a -> a.desc.equals(onlyIn)));
+    }
+
     @Test
     void migratesFinalPoseEyeHeightThroughTheDimensionsOverride() {
         String base = "net/minecraft/world/entity/ambient/AmbientCreature";

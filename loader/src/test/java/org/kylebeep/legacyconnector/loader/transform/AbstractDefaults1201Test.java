@@ -69,6 +69,32 @@ class AbstractDefaults1201Test implements Opcodes {
     }
 
     /**
+     * Hex Casting 1.19.2's wall scroll: its own entity data calls super.defineSynchedData, which 1.20.1's HangingEntity had (empty) and 1.21.1's has not. A class
+     * whose mod ancestor has the method keeps its super call.
+     */
+    @Test
+    void aSuperCallOfAMethodTheGameNoLongerImplementsAsksTheDefault() {
+        String hanging = "net/minecraft/world/entity/decoration/HangingEntity", name = "defineSynchedData";
+        String desc = "(Lnet/minecraft/network/syncher/SynchedEntityData$Builder;)V";
+        ClassNode scroll = cls("test/WallScroll", hanging, 0), child = cls("test/ChildScroll", scroll.name, 0);
+        for (ClassNode c : List.of(scroll, child)) {
+            MethodNode m = new MethodNode(ACC_PROTECTED, name, desc, null, null);
+            m.visitVarInsn(ALOAD, 0);
+            m.visitVarInsn(ALOAD, 1);
+            m.visitMethodInsn(INVOKESPECIAL, c.superName, name, desc, false);
+            m.visitInsn(RETURN);
+            c.methods.add(m);
+        }
+        migrate(scroll, child);
+        MethodInsnNode call = onlyCall(find(scroll, name, desc));
+        assertEquals(INVOKESTATIC, call.getOpcode());
+        assertEquals(GAPS + ".defineSynchedData(Ljava/lang/Object;Lnet/minecraft/network/syncher/SynchedEntityData$Builder;)V", call.owner + "." + call.name + call.desc);
+        call = onlyCall(find(child, name, desc));
+        assertEquals(INVOKESPECIAL, call.getOpcode());
+        assertEquals(scroll.name, call.owner);
+    }
+
+    /**
      * An item that is also a Container (its own inventory) inherits two defaults of getMaxStackSize(ItemStack) in 1.21.1 (Container's is new, the item
      * extension's was the only one in 1.20.1): the class gets the item's answer. A plain Container and an item whose ancestor answers it get nothing.
      */

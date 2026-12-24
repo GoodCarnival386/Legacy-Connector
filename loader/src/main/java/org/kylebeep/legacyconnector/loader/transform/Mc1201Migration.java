@@ -144,6 +144,7 @@ public final class Mc1201Migration {
         c.calls += ProtectedCalls1201.apply(node, h);
         c.current = null;
         addBridges(node, h, t, c);
+        superCallsToDefaults(node, h, t, c);
         addDefaults(node, h, t, c);
         // an interface default that mixins of Forge custom ingredients override: a plain Ingredient asks its custom part first (IngredientMixins1201)
         c.calls += IngredientMixins1201.dispatch(node, h);
@@ -973,6 +974,8 @@ public final class Mc1201Migration {
             dimensions.instructions.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, node.superName, dimensionsName, dimensionsDesc, false));
             dimensions.instructions.add(new InsnNode(Opcodes.ARETURN));
             dimensions.maxLocals = 2;
+            // Create's deployer has its eye height for the client only: FML removes the method on a dedicated server, where the game's own height counts
+            if (clientOnly(eyeHeight)) dimensions.visibleAnnotations = new java.util.ArrayList<>(eyeHeight.visibleAnnotations);
             node.methods.add(dimensions);
         }
         for (AbstractInsnNode insn : dimensions.instructions.toArray()) {
@@ -2592,6 +2595,31 @@ public final class Mc1201Migration {
             if (h.finalAbove(node.name, d.name() + d.desc())) continue;   // whatever was found above: the JVM would refuse the class
             node.methods.add(defaultMethod(d));
             c.bridges++;
+        }
+    }
+
+    /**
+     * A super call of a method that has a row in {@code mc-defaults.tsv}: 1.20.1's class implemented it, 1.21.1's has only an abstract declaration above
+     * ({@code super.defineSynchedData(builder)} of a hanging entity: Hex Casting's wall scroll could not be made, AbstractMethodError). The row's helper answers, as
+     * for a class that never wrote the method.
+     */
+    static void superCallsToDefaults(ClassNode node, Mc1201Hierarchy h, Mc1201Tables t, Counts c) {
+        if ((node.access & Opcodes.ACC_INTERFACE) != 0) return;
+        for (Mc1201Tables.Default d : t.defaults) {
+            if (d.requires() != null || d.also() != null || !Boolean.FALSE.equals(h.isInterface(d.owner())) || !h.isSubclassOf(node.name, d.owner())) continue;
+            if (!Boolean.FALSE.equals(h.implementedBelowInClasses(node.name, d.owner(), d.name() + d.desc())) || bridgedAbove(node, h, t, d)) continue;
+            for (MethodNode m : node.methods) {
+                for (AbstractInsnNode in : m.instructions.toArray()) {
+                    if (!(in instanceof MethodInsnNode call) || call.getOpcode() != Opcodes.INVOKESPECIAL || !call.name.equals(d.name())
+                            || !call.desc.equals(d.desc()) || call.owner.equals(node.name)) continue;
+                    for (AbstractInsnNode helper : defaultMethod(d).instructions.toArray()) {
+                        if (helper instanceof MethodInsnNode to) {
+                            m.instructions.set(call, new MethodInsnNode(Opcodes.INVOKESTATIC, to.owner, to.name, to.desc, false));
+                            c.calls++;
+                        }
+                    }
+                }
+            }
         }
     }
 
