@@ -144,12 +144,12 @@ public final class Structures1182 {
 
     /** 1.18.2 code's {@code registry.getKey(value)}: the view of a structure has the structure's id. */
     public static net.minecraft.resources.ResourceLocation registryKey(net.minecraft.core.Registry<Object> registry, Object value) {
-        return registry.getKey(value instanceof StructureView1182 view ? view.structure() : value);
+        return org.kylebeep.legacyconnector.v1_20_1.migrate.EffectParticles1201.registryKey(registry, value instanceof StructureView1182 view ? view.structure() : value);
     }
 
     /** 1.18.2 code's {@code registry.getResourceKey(value)}, likewise. */
     public static java.util.Optional<net.minecraft.resources.ResourceKey<Object>> registryResourceKey(net.minecraft.core.Registry<Object> registry, Object value) {
-        return registry.getResourceKey(value instanceof StructureView1182 view ? view.structure() : value);
+        return org.kylebeep.legacyconnector.v1_20_1.migrate.EffectParticles1201.registryResourceKey(registry, value instanceof StructureView1182 view ? view.structure() : value);
     }
 
     /**

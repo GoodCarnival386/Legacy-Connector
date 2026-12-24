@@ -81,12 +81,26 @@ class WorldNumbersTest {
         assertEquals(20005, w.modern(5));
         assertEquals(35000, w.modern(15000), "above 32767 too");
         assertEquals(4097, w.modern(45535), "65535 is no number");
-        assertEquals(423, w.modern(9), "a block's item below 4096");
-        assertEquals(-10, w.at(423));
-        assertEquals(-10, w.at(20009), "and still found by its old one");
+        assertEquals(20009, w.modern(9), "a block's item too, which has one below 4096 in a new world");
+        assertEquals(-10, w.at(20009));
+        assertEquals(0, w.at(423));
         WorldNumbers again = build(List.of(slab, own("a:x", 4096)), w.saved(), false);
         assertEquals(-10, again.at(20009));
         assertEquals(35000, again.saved().numbers().get("m:far"));
+    }
+
+    /** An older world's low number that the other table (blocks for items) uses: a new one is written, the old one is still read. One that had none has none. */
+    @Test
+    void anOldNumberTheOtherTableUsesIsStillRead() {
+        Entry slab = new Entry("minecraft:new_slab", true, 9, 500, Place.LOW), none = new Entry("minecraft:none", true, 10, -1, Place.LOW),
+                air = new Entry("minecraft:zero", true, 11, 0, Place.LOW);
+        WorldNumbers w = WorldNumbers.build(SPACE, List.of(slab, none, air), Saved.NONE, true, n -> n == 500);
+        assertNotEquals(500, w.modern(9));
+        assertEquals(-10, w.at(w.modern(9)));
+        assertEquals(-10, w.at(500));
+        assertEquals(0, w.at(0));
+        assertEquals(Map.of("minecraft:new_slab", 500), w.saved().also());
+        assertEquals(-10, build(List.of(slab), w.saved(), false).at(500), "and after the next start");
     }
 
     @Test

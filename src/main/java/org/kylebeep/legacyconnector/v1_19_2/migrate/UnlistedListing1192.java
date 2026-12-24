@@ -124,7 +124,7 @@ public final class UnlistedListing1192 {
         return new Files(Set.copyOf(states), Set.copyOf(models));
     }
 
-    private static boolean serves(List<PackResources> packs, ResourceLocation file) {
+    public static boolean serves(List<PackResources> packs, ResourceLocation file) {
         for (PackResources pack : packs) {
             try {
                 if (pack.getNamespaces(PackType.CLIENT_RESOURCES).contains(file.getNamespace()) && pack.getResource(PackType.CLIENT_RESOURCES, file) != null) {
@@ -146,7 +146,7 @@ public final class UnlistedListing1192 {
     }
 
     /** Every lower-case string under {@code key} (at any depth) as a model id. */
-    static void collect(JsonElement json, String key, Deque<ResourceLocation> out) {
+    public static void collect(JsonElement json, String key, Deque<ResourceLocation> out) {
         if (json == null) return;
         if (json.isJsonArray()) {
             for (JsonElement e : json.getAsJsonArray()) collect(e, key, out);

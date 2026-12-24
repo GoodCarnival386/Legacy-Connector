@@ -101,6 +101,32 @@ public final class LegacyCallers {
         });
     }
 
+    private static final java.util.Map<String, Boolean> IN_PLACE = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * True when the mod that owns a registry namespace is a translated one hosted on Minecraft's own classes (1.13.2 to 1.20.1: {@code legacyVersion} of
+     * its provenance file is 1.20.1), not a native one and not one hosted on a shim. Kept only once the mods are loaded.
+     */
+    public static boolean hostedInPlace(String namespace) {
+        Boolean known = IN_PLACE.get(namespace);
+        if (known != null) return known;
+        var mods = net.neoforged.fml.ModList.get();
+        if (mods == null) return false;
+        boolean in = false;
+        var file = mods.getModFileById(namespace);
+        var path = file == null ? null : file.getFile().findResource("META-INF/legacyconnector/provenance.json");
+        if (path != null && java.nio.file.Files.isRegularFile(path)) {
+            try (var reader = java.nio.file.Files.newBufferedReader(path)) {
+                var o = com.google.gson.JsonParser.parseReader(reader).getAsJsonObject();
+                in = o.has("legacyVersion") && o.get("legacyVersion").getAsString().equals("1.20.1");
+            } catch (java.io.IOException | RuntimeException e) {
+                in = false;
+            }
+        }
+        IN_PLACE.put(namespace, in);
+        return in;
+    }
+
     private static final java.util.Map<Module, String> WRITTEN_FOR = new java.util.concurrent.ConcurrentHashMap<>();
 
     /**

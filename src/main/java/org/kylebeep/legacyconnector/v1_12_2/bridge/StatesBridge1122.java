@@ -42,6 +42,46 @@ public final class StatesBridge1122 {
     static void forgetLegacy() {
         LEGACY_CHANGES.incrementAndGet(); // before the clear: an answer still being made is dropped by its own thread
         TO_LEGACY.clear();
+        DIMS_LIGHT.clear();
+    }
+
+    /**
+     * Whether a state takes light away in 1.12.2 (its light opacity is not 0), for the states whose answer never changes: the game's own blocks.
+     * {@link #ASK} for all others. Kept by state, not by position, so no block written to a world can make an answer wrong.
+     */
+    private static final Map<BlockState, Object> DIMS_LIGHT = new ConcurrentHashMap<>();
+    private static final Object ASK = new Object();
+
+    /**
+     * Whether a block counts in 1.12's height map: its 1.12.2 light opacity there (a mod's block is asked with the world, as a loaded chunk did), or
+     * the modern one of a block 1.12.2 never had. {@code shift}: how far legacy heights lie above the modern position.
+     */
+    public static boolean dimsLight(legacyconnector.v1_12_2.net.minecraft.world.World world, net.minecraft.world.level.BlockGetter blocks, BlockState state,
+            net.minecraft.core.BlockPos p, int shift) {
+        if (state.isAir()) return false;
+        // read-as pairings and replaced blocks are looked at every time: both may come later than the first question
+        boolean own = org.kylebeep.legacyconnector.api.internal.BlockReadAs.as1122(state) == state && VanillaSwap1122.swapOf(state.getBlock()) == null
+                && !(state.getBlock() instanceof Legacy1122Block);
+        Object known = own ? DIMS_LIGHT.get(state) : ASK;
+        if (known instanceof Boolean b) return b;
+        int changes = LEGACY_CHANGES.get();
+        IBlockState legacy = toLegacy(state);
+        boolean modern = legacy == null || legacy.getBlock().mcc$vanilla == null && legacy.getBlock() instanceof Vanilla1122.VanillaBlock;
+        boolean dims = (modern ? state.getLightBlock(blocks, p) : world == null ? legacy.getLightOpacity()
+                : legacy.getLightOpacity(world, new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(p.getX(), p.getY() - shift, p.getZ()))) != 0;
+        if (known == null) {
+            boolean fixed = modern ? state.getBlock().getClass().getName().startsWith("net.minecraft.") && !state.getBlock().hasDynamicShape()
+                    : gamesOwn(legacy.getBlock()) && legacy.getBlock().mcc$vanilla.integer(VanillaTable1122.meta(legacy.getBlock(), legacy), "opacity") != null;
+            Object answer = fixed ? (Object) dims : ASK;
+            DIMS_LIGHT.put(state, answer);
+            if (LEGACY_CHANGES.get() != changes) DIMS_LIGHT.remove(state, answer); // looked up while a block was replaced
+        }
+        return dims;
+    }
+
+    /** A block of the shim's own classes with 1.12.2's values: a mod's setLightOpacity does not change what it answers. */
+    private static boolean gamesOwn(Block block) {
+        return block.mcc$vanilla != null && (block.getClass().getName().startsWith("legacyconnector.v1_12_2.net.minecraft.") || block instanceof Vanilla1122.VanillaBlock);
     }
 
     /** Counts {@link #forgetLegacy} calls. */

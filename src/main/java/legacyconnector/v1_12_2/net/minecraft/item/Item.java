@@ -218,6 +218,9 @@ public class Item extends IForgeRegistryEntry.Impl<Item> {
         return new ItemStack(getContainerItem());
     }
 
+    /** By subtype: whether the capability providers of its stacks save anything (see {@code ItemStack.mcc$learnCaps}). */
+    final java.util.concurrent.ConcurrentHashMap<Integer, Integer> mcc$capKinds = new java.util.concurrent.ConcurrentHashMap<>(2);
+
     /** Forge: the capabilities a new stack of this item carries (fluid handlers of tanks and buckets, energy, ...); none by default. */
     public legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.ICapabilityProvider initCapabilities(ItemStack stack,
             legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound nbt) {

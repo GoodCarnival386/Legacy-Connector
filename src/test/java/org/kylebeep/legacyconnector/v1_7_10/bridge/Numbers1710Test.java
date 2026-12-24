@@ -166,4 +166,24 @@ class Numbers1710Test {
         assertFalse(baked.containsKey(before) && ((List<?>) baked.get(before)).contains(id));
         assertTrue(java.util.Arrays.stream(OreDictionary.getOreIDs(new ItemStack(elytra))).anyMatch(i -> i == id));
     }
+
+    /** Builds from before the tables answered the numbers of the start in every world: such a world goes on with them, the modern blocks too. */
+    @Test
+    void aWorldOfAnEarlierBuildKeepsTheNumbersItHad() {
+        Map<Object, Integer> before = new java.util.IdentityHashMap<>();
+        for (var modern : BuiltInRegistries.BLOCK) {
+            Block b = BlockBridge.legacyBlock(modern.defaultBlockState());
+            if (b != null) before.put(b, Block.getIdFromBlock(b));
+        }
+        for (var modern : BuiltInRegistries.ITEM) {
+            if (modern != net.minecraft.world.item.Items.AIR) before.put(wrapper(modern), Item.getIdFromItem(wrapper(modern)));
+        }
+        lane.use(lane.build(Map.of(), true), true);
+        java.util.List<String> wrong = new java.util.ArrayList<>();
+        before.forEach((o, n) -> {
+            int now = o instanceof Block b ? Block.getIdFromBlock(b) : Item.getIdFromItem((Item) o);
+            if (now != n) wrong.add(o + " " + n + " " + now);
+        });
+        assertEquals(java.util.List.of(), wrong);
+    }
 }

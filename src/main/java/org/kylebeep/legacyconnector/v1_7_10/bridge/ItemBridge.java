@@ -1869,8 +1869,23 @@ public final class ItemBridge {
         }
         if (item == null) return null;
         ItemStack stack = new ItemStack(item, nbt.getByte("Count"), Math.max(0, nbt.getShort("Damage")));
+        var was = sameLook(item, stack, nbt);
+        if (was != null) stack = ItemStack.mcc$wrap(new net.minecraft.world.item.ItemStack(was, nbt.getByte("Count")));
         if (nbt.hasKey("tag", 10)) stack.setTagCompound((NBTTagCompound) nbt.getCompoundTag("tag").copy());
         return stack;
+    }
+
+    /**
+     * The item a stack was saved as, when old mods see it as another one: a deepslate ore as the stone one, today's stone stairs as the old game's, which
+     * were the cobblestone ones. By name and damage alone it came back as that other. Null when it is the same, or a mod changed what the tag says.
+     */
+    private static net.minecraft.world.item.Item sameLook(Item item, ItemStack stack, NBTTagCompound nbt) {
+        if (nbt.getByte("Count") <= 0 || !nbt.hasKey("mcc:item")) return null;
+        ResourceLocation id = ResourceLocation.tryParse(nbt.getString("mcc:item"));
+        if (id == null || !BuiltInRegistries.ITEM.containsKey(id)) return null;
+        var was = org.kylebeep.legacyconnector.core.host.HostRegistries.get(BuiltInRegistries.ITEM, id);
+        if (was == Items.AIR || was == ItemStack.mcc$toModern(stack).getItem() || legacyOfModern(was) != item) return null;
+        return legacyDamage(item, new net.minecraft.world.item.ItemStack(was)) == nbt.getShort("Damage") ? was : null;
     }
 
     // ------------------------------------------------------------------ lookups
@@ -2012,6 +2027,12 @@ public final class ItemBridge {
         // 1.7.10 has an ItemBlock for every block but air, including the ones modern Minecraft has no item for
         // (water, lava, fire, portals); mods enumerate them and reject a null item.
         if (probe.modernItem() == Items.AIR && name.equals("minecraft:air")) return null;
+        // a block only the modern game has: its item, whatever that is called (sweet berries), and not a second one beside it
+        if (block.mcc$vanilla.legacyId() < 0 && probe.modernItem() != Items.AIR && legacyOfModern(probe.modernItem()) instanceof ItemBlock own && own.mcc$block() == block) {
+            BLOCK_ITEMS.put(block, own);
+            ITEM_BLOCKS.put(own, block);
+            return own;
+        }
         VanillaInfo info = new VanillaInfo(name, block.mcc$vanilla.legacyId(), block.mcc$vanilla.legacyId() < 0 ? probe.modernItem() : null);
         // the class 1.7.10 gave the block's item: mods cast to it and read or edit its fields (a flower subtype renamed "rose")
         ItemBlock wrapper = vanillaItemBlock(name, info, block);

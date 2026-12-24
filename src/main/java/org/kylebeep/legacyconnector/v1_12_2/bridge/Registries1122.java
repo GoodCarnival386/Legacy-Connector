@@ -147,6 +147,23 @@ public final class Registries1122 {
         return ENTITY_NAMES.getOrDefault(path, path);
     }
 
+    /** Whether 1.12.2 itself had an entity of this path ("zombie_pigman", "villager_golem"). */
+    public static boolean isVanillaEntity(String path) {
+        return ENTITY_NAMES.containsKey(path);
+    }
+
+    /** Whether minecraft:path is a mob of 1.12.2 or of today's game: the entity registry legacy code sees holds both. */
+    public static boolean isGameEntity(String path) {
+        var id = net.minecraft.resources.ResourceLocation.tryParse("minecraft:" + path);
+        return isVanillaEntity(path) || id != null && net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.containsKey(id);
+    }
+
+    /** Whether this name is a mob of today that has no class of its own in the shim ({@code EntityEntry.mcc$hasStandInClass}). */
+    public static boolean hasStandInClass(String name) {
+        var entry = ENTITIES.getValue(new ResourceLocation(name));
+        return entry != null && entry.mcc$hasStandInClass();
+    }
+
     /** Vanilla entity types as legacy entries (Bountiful lists them by name), under their 1.12 ids. */
     private static void vanillaEntities(Reg<legacyconnector.v1_12_2.net.minecraftforge.fml.common.registry.EntityEntry> reg) {
         Map<String, String> legacyName = new java.util.HashMap<>();
@@ -304,18 +321,35 @@ public final class Registries1122 {
     }
 
     /** The open world's tables, null for the numbers of the start. Replaced as a whole: chunk threads read numbers while a world opens. */
-    private static volatile Map<Reg<?>, org.kylebeep.legacyconnector.core.numbers.WorldNumbers> world = Map.of();
+    private static volatile Map<Reg<?>, World> world = Map.of();
+
+    /** {@code earlier}: the numbers a build from before the tables gave ({@link Reg#mcc$earlier}), of a world that was played with one. They go first. */
+    private record World(org.kylebeep.legacyconnector.core.numbers.WorldNumbers table, Map<ResourceLocation, Integer> earlier, ResourceLocation[] earlierAt) {
+        static World of(org.kylebeep.legacyconnector.core.numbers.WorldNumbers table, org.kylebeep.legacyconnector.core.numbers.WorldNumbers earlier) {
+            Map<ResourceLocation, Integer> numbers = new java.util.HashMap<>();
+            if (earlier != null) earlier.saved().numbers().forEach((name, n) -> {
+                if (n >= 0 && n < 1 << 20) numbers.put(new ResourceLocation(name), n);
+            });
+            var at = new ResourceLocation[numbers.isEmpty() ? 0 : java.util.Collections.max(numbers.values()) + 1];
+            numbers.forEach((name, n) -> at[n] = name);
+            return new World(table, numbers, at);
+        }
+
+        ResourceLocation earlierAt(int id) {
+            return id < earlierAt.length ? earlierAt[id] : null;
+        }
+    }
 
     static void useNumbers(Map<String, org.kylebeep.legacyconnector.core.numbers.WorldNumbers> tables) {
         if (tables == null) {
             world = Map.of();
             return;
         }
-        var now = new IdentityHashMap<Reg<?>, org.kylebeep.legacyconnector.core.numbers.WorldNumbers>();
-        now.put(BLOCKS, tables.get("block"));
-        now.put(ITEMS, tables.get("item"));
-        now.put(POTIONS, tables.get("potion"));
-        now.put(ENCHANTMENTS, tables.get("enchantment"));
+        var now = new IdentityHashMap<Reg<?>, World>();
+        now.put(BLOCKS, World.of(tables.get("block"), tables.get(Numbers1122.EARLIER_BLOCKS)));
+        now.put(ITEMS, World.of(tables.get("item"), tables.get(Numbers1122.EARLIER_ITEMS)));
+        now.put(POTIONS, World.of(tables.get("potion"), null));
+        now.put(ENCHANTMENTS, World.of(tables.get("enchantment"), null));
         world = now;
     }
 
@@ -455,6 +489,38 @@ public final class Registries1122 {
             }
         }
 
+        private Map<String, Integer> earlier;
+
+        /**
+         * The numbers builds from before the tables gave: the places in this registry, the game's own things included, as it stands when the first
+         * such world is opened. What joined later, when it was first asked for in play, came behind and depended on the play; it moves none of these.
+         */
+        synchronized Map<String, Integer> mcc$earlier() {
+            if (earlier != null) return earlier;
+            ensureVanilla();
+            Map<String, Integer> out = new LinkedHashMap<>();
+            int n = 0;
+            for (ResourceLocation name : byName.keySet()) out.put(name.toString(), n++);
+            return earlier = java.util.Collections.unmodifiableMap(out);
+        }
+
+        /** Test hook: the next question takes the registry as it stands then. */
+        synchronized void mcc$forgetEarlier() {
+            earlier = null;
+        }
+
+        /** The number of a name while no world is open, -1 for none. */
+        synchronized int mcc$startNumber(ResourceLocation name) {
+            Integer n = gameNumber(name);
+            V value = byName.get(name);
+            if (n != null || value == null) return n == null ? -1 : n;
+            int place = modernPlace(value);
+            if (place >= 0) return Numbers1122.MODERN + place;
+            countOwn();
+            n = ownOf.get(name);
+            return n == null ? -1 : n;
+        }
+
         private Integer gameNumber(ResourceLocation name) {
             return "minecraft".equals(name.getNamespace()) ? game.get(name.getPath()) : null;
         }
@@ -541,6 +607,9 @@ public final class Registries1122 {
 
         @Override
         public int getID(V value) {
+            // a stand-in joins the registry when it is first asked for: builds from before the tables numbered in that order (mcc$earlier). Not under this
+            // registry's lock, adopting takes Vanilla1122's, which registering holds before this one
+            if (type == Item.class && value instanceof Item item && !containsValue(value)) Vanilla1122.adoptStandIn(item);
             return game == null ? numberOf(value) : gameNumberOf(value);
         }
 
@@ -548,47 +617,52 @@ public final class Registries1122 {
             numbering();
             Integer id = idOf.get(value);
             var now = world.get(this);
-            return id == null ? -1 : now == null ? id : now.own(id);
+            return id == null ? -1 : now == null ? id : now.table.own(id);
         }
 
         /** A stand-in for a modern item or block has its number whether it is in the registry or not ({@link Vanilla1122#standIn}). */
         private synchronized int gameNumberOf(V value) {
             var now = world.get(this);
             ResourceLocation name = byValue.get(value);
-            Integer number = name == null ? null : gameNumber(name);
+            Integer number = name == null ? null : now != null && now.earlier.containsKey(name) ? now.earlier.get(name) : gameNumber(name);
             int place = value == null ? -1 : modernPlace(value);
             if (number != null) {
                 // the modern game uses some of the old names for other things (its pumpkin has no face): the number is the one's that holds the name here
                 V holder = byName.get(name);
                 if (place < 0 || holder == null || holder == value || modernOf(holder) == modernOf(value)) return number;
             }
-            if (place >= 0) return now == null ? Numbers1122.MODERN + place : now.modern(place);
+            if (place >= 0) return now == null ? Numbers1122.MODERN + place : now.table.modern(place);
             if (name == null) return -1;
             countOwn();
             number = ownOf.get(name);
-            return number == null ? -1 : now == null ? number : now.own(number);
+            return number == null ? -1 : now == null ? number : now.table.own(number);
         }
 
         /** Not under this registry's lock where a stand-in may have to be made: that takes the lock of Vanilla1122, which registering holds before this one. */
         private V gameValue(int id) {
             if (id < 0) return null;
-            if (id < gameNames.length && gameNames[id] != null) {
+            var now = world.get(this);
+            ResourceLocation name = now == null ? null : now.earlierAt(id);
+            if (name == null && id < gameNames.length && gameNames[id] != null) {
+                name = gameNames[id];
+                if (now != null && now.earlier.containsKey(name)) return null; // it has another number in this world, and nobody has this one
+            }
+            if (name != null) {
                 synchronized (this) {
-                    V known = byName.get(gameNames[id]);
+                    V known = byName.get(name);
                     if (known != null) return known;
                 }
-                return find(gameNames[id]);
+                return find(name);
             }
-            var now = world.get(this);
-            int code = now == null ? 0 : now.at(id);
+            int code = now == null ? 0 : now.table.at(id);
             if (code < 0) return modernAt(-code - 1);
             // nobody has the number in this world: neither has who had it at the start
-            int own = code > 0 ? code - 1 : now != null && (now.knows(id) || id >= Numbers1122.MODERN) ? -1 : id;
+            int own = code > 0 ? code - 1 : now != null && (now.table.knows(id) || id >= Numbers1122.MODERN) ? -1 : id;
             if (own < 0) return null;
             synchronized (this) {
                 countOwn();
                 int at = own - firstOwn;
-                if (at >= 0 && at < ownAt.size()) return byName.get(ownAt.get(at));
+                if (at >= 0 && at < ownAt.size()) return now != null && now.earlier.containsKey(ownAt.get(at)) ? null : byName.get(ownAt.get(at));
             }
             return now == null && own >= Numbers1122.MODERN ? modernAt(own - Numbers1122.MODERN) : null;
         }
@@ -608,7 +682,7 @@ public final class Registries1122 {
         private synchronized V numberedValue(int id) {
             numbering();
             var now = world.get(this);
-            if (now != null) id = now.at(id) > 0 ? now.at(id) - 1 : now.knows(id) ? -1 : id;
+            if (now != null) id = now.table.at(id) > 0 ? now.table.at(id) - 1 : now.table.knows(id) ? -1 : id;
             return id >= 0 && id < byId.size() ? byId.get(id) : null;
         }
 

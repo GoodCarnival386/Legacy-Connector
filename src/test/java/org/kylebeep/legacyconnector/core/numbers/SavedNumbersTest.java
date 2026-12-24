@@ -21,6 +21,7 @@ class SavedNumbersTest {
         List<WorldNumbers.Entry> entries = new ArrayList<>();
         Map<String, WorldNumbers> now;
         final List<String> told = new ArrayList<>();
+        final List<Boolean> olders = new ArrayList<>();
 
         FakeLane with(String... names) {
             entries = new ArrayList<>();
@@ -35,6 +36,7 @@ class SavedNumbersTest {
 
         @Override
         public Map<String, WorldNumbers> build(Map<String, WorldNumbers.Saved> saved, boolean older) {
+            olders.add(older);
             var space = new WorldNumbers.Space(423, 4096, 32000, n -> false);
             return Map.of("item", WorldNumbers.build(space, entries, saved.getOrDefault("item", WorldNumbers.Saved.NONE), older, n -> false));
         }
@@ -45,11 +47,16 @@ class SavedNumbersTest {
             if (tell) told.add(tables == null ? "start" : tables.get("item").moved().keySet().toString());
         }
 
-        Map<String, Map<String, Integer>> growing = Map.of();
+        Map<String, Map<String, Integer>> growing = Map.of(), askedMeanwhile;
 
         @Override
         public Map<String, Map<String, Integer>> growing() {
-            return growing;
+            var now = growing;
+            if (askedMeanwhile != null) {
+                growing = askedMeanwhile;
+                askedMeanwhile = null;
+            }
+            return now;
         }
 
         int number(int i) {
@@ -243,5 +250,76 @@ class SavedNumbersTest {
         }
         assertEquals(table, got);
         assertThrows(java.io.IOException.class, () -> joiner.add(pieces.get(1)));
+    }
+
+    private static CompoundTag playedWith(String... mods) {
+        CompoundTag root = written(true), fml = new CompoundTag();
+        var list = new net.minecraft.nbt.ListTag();
+        for (String mod : mods) {
+            CompoundTag t = new CompoundTag();
+            t.putString("ModId", mod);
+            t.putString("ModVersion", "1");
+            list.add(t);
+        }
+        fml.put("LoadingModList", list);
+        root.put("fml", fml);
+        return root;
+    }
+
+    /** Only a world that an earlier build of the layer has run has numbers of that build. */
+    @Test
+    void onlyAWorldPlayedWithAnEarlierBuildIsOlder() throws Exception {
+        String layer = org.kylebeep.legacyconnector.LegacyConnector.MOD_ID;
+        SavedNumbers.mods = () -> Map.of(layer, "2", "a", "1");
+        lane.with("a:x");
+        SavedNumbers.onLevelRead(playedWith(layer, "a", "gone"), file("one"));
+        save("one", true);
+        assertEquals(List.of(true), lane.olders);
+        SavedNumbers.onServerStopped();
+        lane.olders.clear();
+        open("one");
+        assertEquals(List.of(false), lane.olders, "from then on the saved table counts");
+        SavedNumbers.onServerStopped();
+        lane.olders.clear();
+        SavedNumbers.onLevelRead(playedWith("a"), file("two"));
+        save("two", true);
+        assertEquals(List.of(false), lane.olders, "never had old mods");
+    }
+
+    @Test
+    void oldModsThatComeLaterFindTheKindOfTheWorld() throws Exception {
+        String layer = org.kylebeep.legacyconnector.LegacyConnector.MOD_ID;
+        SavedNumbers.mods = () -> Map.of(layer, "2");
+        lane.with("a:x");
+        SavedNumbers.lanes = List::of;
+        CompoundTag begun = save("new", false); // by this build, without old mods
+        SavedNumbers.onServerStopped();
+        begun.put("fml", playedWith(layer).get("fml"));
+        NbtIo.writeCompressed(begun, file("new"));
+        SavedNumbers.onLevelRead(playedWith(layer), file("old"));
+        save("old", true);
+        SavedNumbers.onServerStopped();
+        SavedNumbers.lanes = () -> List.of(lane);
+        open("new");
+        assertEquals(List.of(false), lane.olders);
+        SavedNumbers.onServerStopped();
+        lane.olders.clear();
+        CompoundTag old = NbtIo.readCompressed(file("old"), net.minecraft.nbt.NbtAccounter.unlimitedHeap());
+        old.put("fml", playedWith(layer).get("fml")); // the game writes it each time
+        SavedNumbers.onLevelRead(old, file("old"));
+        assertEquals(List.of(true), lane.olders);
+    }
+
+    /** A number asked for while the file is being put together is not taken for written. */
+    @Test
+    void whatIsAskedForDuringTheWriteIsWrittenOnceMore() throws Exception {
+        lane.with("a:x");
+        save("one", false);
+        lane.growing = Map.of("shown", Map.of("a:x", 4096));
+        lane.askedMeanwhile = Map.of("shown", Map.of("a:x", 4096, "b:y", 4097));
+        save("one", true);
+        assertTrue(SavedNumbers.unwritten());
+        save("one", true);
+        assertFalse(SavedNumbers.unwritten());
     }
 }

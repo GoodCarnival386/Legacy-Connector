@@ -107,7 +107,12 @@ public final class Platform1122 implements LegacyPlatform {
     }
 
     @Override
-    public java.util.List<? extends org.kylebeep.legacyconnector.core.numbers.SavedNumbers.Lane> savedNumbers() {
+    public void loaded() {
+        savedNumbers().getFirst().loaded();
+    }
+
+    @Override
+    public java.util.List<org.kylebeep.legacyconnector.v1_12_2.bridge.Numbers1122> savedNumbers() {
         return java.util.List.of(new org.kylebeep.legacyconnector.v1_12_2.bridge.Numbers1122(event -> {
             for (LegacyModRecord mod : LegacyMods.ordered()) {
                 if (!"1.12.2".equals(mod.version) || mod.instance == null || !(mod.platformData instanceof LegacyModContainer1122)) continue;
@@ -162,6 +167,7 @@ public final class Platform1122 implements LegacyPlatform {
         mod.platformData = container;
         // the active container is set before the mod class loads: static initializers ask FML which mod they belong to
         LegacyModContainer1122.setActive(container);
+        org.kylebeep.legacyconnector.compat.Compat1122.beforeConstruct(mod.legacyId);
         try {
             // FML's Scala adapter (OpenComputers): an `object` mod is the singleton Foo$.MODULE$, and its handlers live on Foo$
             Class<?> scalaModule;
@@ -435,6 +441,7 @@ public final class Platform1122 implements LegacyPlatform {
     @Override
     public void beforePreInit() {
         Loader.mcc$buildPackageOwners();
+        org.kylebeep.legacyconnector.v1_12_2.bridge.MapGenStructures1122.provide();
         injectLibraryCapabilities(Thread.currentThread().getContextClassLoader());
         // Forge populated the vanilla registries before mods indexed them during preInit.
         // the 1.12 sound registry in its original order (numeric ids), before any mod registers its own
@@ -570,7 +577,9 @@ public final class Platform1122 implements LegacyPlatform {
 
     @Override
     public void postInit(LegacyModRecord mod) throws Exception {
+        org.kylebeep.legacyconnector.compat.Compat1122.beforePostInit(mod.legacyId);
         dispatch(mod, new FMLPostInitializationEvent());
+        org.kylebeep.legacyconnector.compat.Compat1122.afterPostInit(mod.legacyId);
     }
 
     /** Forge 1.12 posted the registry events after preInit: blocks first, then items (item blocks look their block up). */

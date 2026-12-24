@@ -85,14 +85,38 @@ public final class NumbersIdEra implements SavedNumbers.Lane {
         Map<Integer, Object> ownBlocks = Ids.numbered(version, Kind.BLOCK, false), ownItems = Ids.numbered(version, Kind.ITEM, false);
         // a number below 4096 is a block's and its item's
         IntPredicate blocked = n -> ownBlocks.containsKey(n) || ownItems.containsKey(n);
+        if (older) saved = earlier(saved);
         WorldNumbers.Saved savedBlocks = without(saved.get("block"), blocked), savedItems = without(saved.get("item"), blocked);
-        WorldNumbers blocks = WorldNumbers.build(BLOCKS, blocks(names(ownBlocks), savedItems.numbers().keySet(), started(Kind.BLOCK)), savedBlocks, older, blocked);
-        WorldNumbers items = WorldNumbers.build(ITEMS, items(names(ownItems), names(ownBlocks), blocks.saved().numbers().keySet(), started(Kind.ITEM)), savedItems, older, blocked);
+        // a name both tables have is a block and its item, which has a number of its own (bark has the block's)
+        Set<String> asItems = new HashSet<>(savedItems.numbers().keySet());
+        // (as it was saved: a block whose number a config claims now is still a block and gets another)
+        if (saved.get("block") != null) asItems.removeAll(saved.get("block").numbers().keySet());
+        WorldNumbers blocks = WorldNumbers.build(BLOCKS, blocks(ownBlocks, asItems, started(Kind.BLOCK)), savedBlocks, older, blocked);
+        WorldNumbers items = WorldNumbers.build(ITEMS, items(ownItems, names(ownBlocks), blocks.saved().numbers().keySet(), savedItems.numbers().keySet(), started(Kind.ITEM)), savedItems, older, blocked);
         Map<String, WorldNumbers> out = new LinkedHashMap<>();
         out.put("block", blocks);
         out.put("item", items);
         out.put(BLOCKS_SHOWN, WorldNumbers.build(BLOCKS, List.of(), of(saved.get(BLOCKS_SHOWN), blocks), older, n -> false));
         out.put(ITEMS_SHOWN, WorldNumbers.build(ITEMS, List.of(), of(saved.get(ITEMS_SHOWN), items), older, n -> false));
+        return out;
+    }
+
+    /**
+     * A world played with a build from before the tables: what mods asked for while they loaded has the number that build gave it ({@link Ids#earlier}).
+     * What they asked for later had one nothing recorded: it depended on the play, or on the order of the furnace list, which is another at every start.
+     */
+    private Map<String, WorldNumbers.Saved> earlier(Map<String, WorldNumbers.Saved> saved) {
+        Map<String, Integer> blocks = new LinkedHashMap<>(), items = new LinkedHashMap<>();
+        Ids.earlier(version, true).forEach((o, n) -> {
+            if (nameOf(o) != null) (o instanceof Block ? blocks : items).put(nameOf(o), n);
+        });
+        List<String> elsewhere = new ArrayList<>();
+        Ids.earlier(version, false).forEach((o, n) -> elsewhere.add(nameOf(o) + " (" + n + ")"));
+        if (!elsewhere.isEmpty()) org.slf4j.LoggerFactory.getLogger("LegacyConnector/Numbers").error("In this world mods' own blocks and items had other numbers than their configs"
+                + " say, because the layer had given those away: {}. They have the configs' numbers now, so what was saved by the old ones may be something else", elsewhere);
+        Map<String, WorldNumbers.Saved> out = new LinkedHashMap<>(saved);
+        for (String name : new String[] {"block", BLOCKS_SHOWN}) out.putIfAbsent(name, new WorldNumbers.Saved(blocks, Map.of()));
+        for (String name : new String[] {"item", ITEMS_SHOWN}) out.putIfAbsent(name, new WorldNumbers.Saved(items, Map.of()));
         return out;
     }
 
@@ -131,25 +155,51 @@ public final class NumbersIdEra implements SavedNumbers.Lane {
         return out;
     }
 
-    private static List<WorldNumbers.Entry> blocks(Set<String> own, Set<String> asItems, Map<String, Integer> started) {
+    private static List<WorldNumbers.Entry> blocks(Map<Integer, Object> numbered, Set<String> asItems, Map<String, Integer> started) {
+        Set<String> own = names(numbered);
+        Set<String> later = new HashSet<>();
         List<WorldNumbers.Entry> games = new ArrayList<>(), out = new ArrayList<>();
         for (var modern : BuiltInRegistries.BLOCK) {
             var id = BuiltInRegistries.BLOCK.getKey(modern);
             int place = BuiltInRegistries.BLOCK.getId(modern);
-            if (modern instanceof LegacyBlockAdapter || BlockBridge.old(modern)) continue;
-            add(id.getNamespace().equals("minecraft") ? games : out, id.toString(), true, place, own, asItems, started, true);
+            if (modern instanceof LegacyBlockAdapter) continue;
+            if (BlockBridge.old(modern)) {
+                // the later old versions had it: one block for several of today's (log2), under its old name
+                Block b = BlockBridge.ofCode(-(place + 1));
+                if (b == null || b.mcc$vanilla == null || !later.add(nameOf(b))) continue;
+                int first = b.mcc$vanilla.modern() instanceof net.minecraft.world.level.block.Block m ? BuiltInRegistries.BLOCK.getId(m) : place;
+                add(games, nameOf(b), true, BlockBridge.ofCode(-(first + 1)) == b ? first : place, own, asItems, started, true);
+                continue;
+            }
+            add(id.getNamespace().equals("minecraft") ? games : out, id.toString(), true, place, taken(own, id.toString(), numbered, () -> BlockBridge.ofCode(-(place + 1))), asItems, started, true);
         }
         for (var e : BlockBridge.numbered()) if (!e.modern()) add(out, e.name(), false, e.handle(), own, asItems, started, true);
         return sorted(games, out, started);
     }
 
-    private static List<WorldNumbers.Entry> items(Set<String> own, Set<String> ownBlocks, Set<String> blocks, Map<String, Integer> started) {
+    private static List<WorldNumbers.Entry> items(Map<Integer, Object> numbered, Set<String> ownBlocks, Set<String> blocks, Set<String> saved, Map<String, Integer> started) {
+        Set<String> own = names(numbered);
+        Set<String> later = new HashSet<>();
         List<WorldNumbers.Entry> games = new ArrayList<>(), out = new ArrayList<>();
         for (var modern : BuiltInRegistries.ITEM) {
-            if (modern == Items.AIR || modern instanceof LegacyItemHolder || ItemBridge.old(modern)) continue;
+            if (modern == Items.AIR || modern instanceof LegacyItemHolder) continue;
+            if (ItemBridge.old(modern)) {
+                int place = BuiltInRegistries.ITEM.getId(modern);
+                Item i = ItemBridge.ofCode(-(place + 1));
+                if (i == null || i.mcc$vanilla == null || !later.add(nameOf(i))) continue;
+                // a block's item goes with the block, but for a world that has a number for it
+                if (i instanceof ItemBlock ib && ib.mcc$block() != null && !saved.contains(nameOf(i))) {
+                    String block = nameOf(ib.mcc$block());
+                    if (blocks.contains(block) || ownBlocks.contains(block)) continue;
+                }
+                int first = i.mcc$vanilla.modern() instanceof net.minecraft.world.item.Item m ? BuiltInRegistries.ITEM.getId(m) : place;
+                add(games, nameOf(i), true, ItemBridge.ofCode(-(first + 1)) == i ? first : place, own, Set.of(), started, false);
+                continue;
+            }
             if (modern instanceof net.minecraft.world.item.BlockItem bi && blocks.contains(BuiltInRegistries.BLOCK.getKey(bi.getBlock()).toString())) continue;
             var id = BuiltInRegistries.ITEM.getKey(modern);
-            add(id.getNamespace().equals("minecraft") ? games : out, id.toString(), true, BuiltInRegistries.ITEM.getId(modern), own, Set.of(), started, false);
+            int place = BuiltInRegistries.ITEM.getId(modern);
+            add(id.getNamespace().equals("minecraft") ? games : out, id.toString(), true, place, taken(own, id.toString(), numbered, () -> ItemBridge.ofCode(-(place + 1))), Set.of(), started, false);
         }
         for (var e : ItemBridge.numbered()) {
             if (e.modern()) continue;
@@ -160,6 +210,17 @@ public final class NumbersIdEra implements SavedNumbers.Lane {
             add(out, e.name(), false, e.handle(), own, Set.of(), started, false);
         }
         return sorted(games, out, started);
+    }
+
+    /**
+     * The names a thing of the modern game must not have: none when only its name is one of the old game's own. The old game's stone_stairs were
+     * the cobblestone ones, today's are others and have no number yet.
+     */
+    private static Set<String> taken(Set<String> own, String name, Map<Integer, Object> numbered, java.util.function.Supplier<Object> thing) {
+        if (!own.contains(name)) return own; // the old view of it is only made for a name both have
+        Object o = thing.get();
+        for (Object n : numbered.values()) if (n == o) return own;
+        return Set.of();
     }
 
     private static void add(List<WorldNumbers.Entry> to, String name, boolean modern, int handle, Set<String> own, Set<String> not, Map<String, Integer> started, boolean block) {
