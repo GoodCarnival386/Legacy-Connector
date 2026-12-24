@@ -1718,6 +1718,19 @@ public abstract class EntityLivingBase extends Entity {
         return mcc$slotView(mcc$slot(slot));
     }
 
+    /**
+     * Held or worn items of a loaded tag that the modern host could not read: a mod's own tag, given to {@code readFromNBT} or a command, has them as
+     * 1.12.2 wrote them. The host has read the others.
+     */
+    protected final void mcc$olderSlots(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound tag, String key, EntityEquipmentSlot... slots) {
+        if (!tag.hasKey(key, 9)) return;
+        var list = tag.getTagList(key, 10);
+        for (int i = 0; i < Math.min(slots.length, list.tagCount()); i++) {
+            var item = list.getCompoundTagAt(i);
+            if (org.kylebeep.legacyconnector.core.SavedLiving.older(item.mcc$modern())) setItemStackToSlot(slots[i], new ItemStack(item));
+        }
+    }
+
     @Override
     public void setItemStackToSlot(EntityEquipmentSlot slot, ItemStack stack) {
         if (slot != null) mcc$slotPut(mcc$slot(slot), stack);

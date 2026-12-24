@@ -142,13 +142,17 @@ public class EntityArmorStand extends legacyconnector.v1_12_2.net.minecraft.enti
     @Override
     public void readEntityFromNBT(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound tag) {
         super.readEntityFromNBT(tag);
+        if (mcc$ownTag(tag) && (mcc$stand() != null || mcc$itemsKept(tag))) {
+            mcc$olderSlots(tag, "ArmorItems", MCC$ARMOR);
+            mcc$olderSlots(tag, "HandItems", MCC$HANDS);
+        }
         if (mcc$stand() != null && mcc$ownTag(tag)) return;
         if (!mcc$itemsKept(tag)) {
             mcc$items(tag, "ArmorItems", MCC$ARMOR);
             mcc$items(tag, "HandItems", MCC$HANDS);
         }
-        // a world saved before the layer wrote these keys: the stand stays as the mod's constructor made it (every save since has DisabledSlots)
-        if (mcc$ownTag(tag) && !tag.hasKey("DisabledSlots")) return;
+        // a world saved before the layer wrote these keys has none of them: the stand stays as the mod's constructor made it
+        if (mcc$ownTag(tag) && java.util.Arrays.stream(MCC$KEYS).noneMatch(tag::hasKey)) return;
         setInvisible(tag.getBoolean("Invisible"));
         setSmall(tag.getBoolean("Small"));
         setShowArms(tag.getBoolean("ShowArms"));
@@ -163,6 +167,7 @@ public class EntityArmorStand extends legacyconnector.v1_12_2.net.minecraft.enti
         }
     }
 
+    private static final String[] MCC$KEYS = {"Invisible", "Small", "ShowArms", "DisabledSlots", "NoBasePlate", "Marker", "Pose"};
     private static final String[] MCC$PARTS = {"Head", "Body", "LeftArm", "RightArm", "LeftLeg", "RightLeg"};
     private static final Rotations[] MCC$DEFAULTS = {new Rotations(0.0F, 0.0F, 0.0F), new Rotations(0.0F, 0.0F, 0.0F), new Rotations(-10.0F, 0.0F, -10.0F),
             new Rotations(-15.0F, 0.0F, 10.0F), new Rotations(-1.0F, 0.0F, -1.0F), new Rotations(1.0F, 0.0F, 1.0F)};

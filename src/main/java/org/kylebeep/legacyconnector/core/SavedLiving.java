@@ -36,6 +36,14 @@ public final class SavedLiving {
     }
 
     /**
+     * Whether only an old version's reader can read this stack: {@code Count}, {@code Damage} and {@code tag}. The present game takes such an entry for one
+     * undamaged item. An id alone is the present game's short form, and an empty entry is written alike.
+     */
+    public static boolean older(CompoundTag tag) {
+        return !tag.contains("count") && !tag.contains("components") && (tag.contains("Count") || tag.contains("Damage") || tag.contains("tag"));
+    }
+
+    /**
      * The id of the present game's own modifier an old one was read from (an effect's, a spawn bonus), or null for a mod's. Its name is that id then and
      * its UUID made from it; under another id the game could not take it off again.
      */

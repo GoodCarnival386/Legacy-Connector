@@ -155,4 +155,43 @@ class OwnSave1710Test {
         back.readEntityFromNBT(tag);
         assertNull(back.pig.getLeashData());
     }
+
+    /** A mod loads the whole mob from a tag 1.7.10 would have written: the present game knows none of these keys. */
+    @Test
+    void anOldTagGivesTheMobItsGear() throws Exception {
+        var sword = new ItemStack(Items.iron_sword, 1, 7);
+        var helmet = new ItemStack(Items.iron_helmet, 1, 9);
+        var tag = new NBTTagCompound(net.minecraft.nbt.TagParser.parseTag(
+                "{HealF:7.5f,Health:8s,CustomName:\"Old Guard\",DropChances:[1f,.2f,.3f,.4f,.5f],Leashed:1b,Leash:{X:4,Y:70,Z:-9}}"));
+        var gear = new legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagList();
+        gear.appendTag(sword.writeToNBT(new NBTTagCompound()));
+        for (int i = 0; i < 3; i++) gear.appendTag(new NBTTagCompound());
+        gear.appendTag(helmet.writeToNBT(new NBTTagCompound()));
+        tag.setTag("Equipment", gear);
+        var back = Mob.make();
+        back.readFromNBT(tag);
+        assertSame(Items.iron_sword, back.getEquipmentInSlot(0).getItem());
+        assertEquals(7, back.getEquipmentInSlot(0).getItemDamage());
+        assertNull(back.getEquipmentInSlot(1));
+        assertEquals(9, back.getEquipmentInSlot(4).getItemDamage());
+        assertEquals(7.5F, back.pig.getHealth());
+        assertEquals("Old Guard", back.pig.getCustomName().getString());
+        var saved = new CompoundTag();
+        back.pig.addAdditionalSaveData(saved);
+        assertEquals(1F, saved.getList("HandDropChances", 5).getFloat(0));
+        assertEquals("[0.2f,0.3f,0.4f,0.5f]", saved.get("ArmorDropChances").toString());
+        assertEquals(net.minecraft.nbt.NbtUtils.writeBlockPos(new BlockPos(4, 70, -9)), saved.get("leash"));
+    }
+
+    @Test
+    void theLayersOwnSaveComesBackAsItWas() throws ReflectiveOperationException {
+        var mob = full();
+        mob.pig.setCustomName(net.minecraft.network.chat.Component.literal("Old Guard").withStyle(net.minecraft.ChatFormatting.RED));
+        var tag = new NBTTagCompound();
+        mob.writeToNBT(tag);
+        var back = Mob.make();
+        back.readFromNBT(tag);
+        same(back);
+        assertEquals(mob.pig.getCustomName(), back.pig.getCustomName(), "with its colour");
+    }
 }
