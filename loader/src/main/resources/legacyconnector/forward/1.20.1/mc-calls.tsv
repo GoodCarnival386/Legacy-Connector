@@ -922,6 +922,10 @@ net/minecraft/client/gui/components/AbstractSelectionList	$set$x0	(I)V	ClientCom
 net/minecraft/client/gui/components/AbstractSelectionList	$set$x1	(I)V	ClientCompat	setListX1
 net/minecraft/client/gui/components/AbstractSelectionList	$set$y0	(I)V	ClientCompat	setListY0
 net/minecraft/client/gui/components/AbstractSelectionList	$set$y1	(I)V	ClientCompat	setListY1
+net/minecraft/client/gui/components/AbstractSelectionList	$get$width	()I	ClientCompat	listWidth
+net/minecraft/client/gui/components/AbstractSelectionList	$get$height	()I	ClientCompat	listScreenHeight
+net/minecraft/client/gui/components/AbstractSelectionList	$set$width	(I)V	ClientCompat	setListWidth
+net/minecraft/client/gui/components/AbstractSelectionList	$set$height	(I)V	ClientCompat	setListScreenHeight
 net/minecraft/advancements/CriterionTrigger	getId	()Lnet/minecraft/resources/ResourceLocation;	Round5Compat	triggerId
 net/minecraft/world/item/CreativeModeTab$Builder	backgroundSuffix	(Ljava/lang/String;)Lnet/minecraft/world/item/CreativeModeTab$Builder;	Round5Compat	tabBackgroundSuffix
 net/minecraft/world/entity/EntityType	<init>	(Lnet/minecraft/world/entity/EntityType$EntityFactory;Lnet/minecraft/world/entity/MobCategory;ZZZZLcom/google/common/collect/ImmutableSet;Lnet/minecraft/world/entity/EntityDimensions;IILnet/minecraft/world/flag/FeatureFlagSet;)V	=args	0,1,2,3,4,5,6,7,Round5Compat.spawnScale@7,8,9,10	(Lnet/minecraft/world/entity/EntityType$EntityFactory;Lnet/minecraft/world/entity/MobCategory;ZZZZLcom/google/common/collect/ImmutableSet;Lnet/minecraft/world/entity/EntityDimensions;FIILnet/minecraft/world/flag/FeatureFlagSet;)V

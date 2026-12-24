@@ -1,5 +1,6 @@
 package org.kylebeep.legacyconnector.mixinplugin.late;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.kylebeep.legacyconnector.mixinplugin.late.PutBackHooks1165MixinTest.applied;
 import static org.kylebeep.legacyconnector.mixinplugin.late.PutBackHooks1165MixinTest.calls;
@@ -26,6 +27,14 @@ class OldScreenLookMixinTest {
         assertTrue(calls.contains("post"), "the background event still comes: " + calls);
         MethodNode part = n.methods.stream().filter(m -> m.name.equals("renderMenuBackground") && m.desc.endsWith("IIII)V")).findFirst().orElseThrow();
         assertTrue(index(calls(part), "legacyconnector$legacyBackground") < calls(part).indexOf("renderMenuBackgroundTexture"), calls(part).toString());
+    }
+
+    @Test
+    void aListsRowsStandFromTheWidthItWasBuiltWith(@TempDir Path dir) throws Exception {
+        ClassNode n = applied(dir, "AbstractSelectionListLookLegacy1201Mixin", "net.minecraft.client.gui.components.AbstractSelectionList");
+        for (String m : List.of("getRowLeft", "getEntryAtPosition"))
+            assertEquals(1, method(n, m).stream().filter(c -> c.contains("legacyconnector$rowMiddle")).count(), m + " " + method(n, m));
+        assertEquals(List.of("getHeight"), method(n, "legacyconnector$oldHeight").stream().filter("getHeight"::equals).toList());
     }
 
     private static int index(List<String> calls, String part) {

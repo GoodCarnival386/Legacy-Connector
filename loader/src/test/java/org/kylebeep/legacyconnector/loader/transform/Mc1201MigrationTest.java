@@ -1802,6 +1802,29 @@ class Mc1201MigrationTest implements Opcodes {
         }
     }
 
+    /** A list's width and height were what it was built with (the screen's height); 1.21.1's widget fields of the same names are its own size. */
+    @Test
+    void aListsOwnWidthAndHeightAreThoseItWasBuiltWith() {
+        ClassNode list = cls("test/MyList", "net/minecraft/client/gui/components/ObjectSelectionList");
+        MethodNode m = method(list, ACC_PUBLIC, "sizes", "()V");
+        for (String field : new String[] {"width", "height"}) {
+            m.instructions.add(new VarInsnNode(ALOAD, 0));
+            m.instructions.add(new VarInsnNode(ALOAD, 0));
+            m.instructions.add(new org.objectweb.asm.tree.FieldInsnNode(org.objectweb.asm.Opcodes.GETFIELD, "test/MyList", field, "I"));
+            m.instructions.add(new org.objectweb.asm.tree.FieldInsnNode(org.objectweb.asm.Opcodes.PUTFIELD, "test/MyList", field, "I"));
+        }
+        m.instructions.add(new InsnNode(RETURN));
+        m.maxStack = 2;
+        m.maxLocals = 1;
+        apply(list);
+        List<String> calls = new ArrayList<>();
+        for (var in : m.instructions) {
+            assertFalse(in instanceof org.objectweb.asm.tree.FieldInsnNode, "a field of the widget is still used");
+            if (in instanceof MethodInsnNode c) calls.add(c.name);
+        }
+        assertEquals(List.of("listWidth", "setListWidth", "listScreenHeight", "setListScreenHeight"), calls);
+    }
+
     @Test
     void unrelatedNonWidgetNarrationMethodsAreNotRenamed() {
         ClassNode other = cls("test/OtherNarratable", "java/lang/Object");

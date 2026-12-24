@@ -16,6 +16,12 @@ public interface LegacyListLook {
     /** The width it was built with, else the one it has. */
     int legacyconnector$oldWidth();
 
+    /** The height it was built with (the screen's), else the one it has. */
+    int legacyconnector$oldHeight();
+
+    /** Whether old code gave the list its size, so width and height are those of {@link #legacyconnector$size}. */
+    boolean legacyconnector$hasOldSize();
+
     /** The list is one of the game's own classes that the layer built for an old mod: drawn as in that mod's version ({@link LegacyListDirt1201#era(String)}). */
     void legacyconnector$era(int era);
 }

@@ -1,5 +1,6 @@
 package org.kylebeep.legacyconnector.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractSelectionList;
@@ -71,6 +72,23 @@ public abstract class AbstractSelectionListLookLegacy1201Mixin implements Legacy
     @Override
     public int legacyconnector$oldWidth() {
         return legacyconnector$width >= 0 ? legacyconnector$width : legacyconnector$self().getWidth();
+    }
+
+    @Override
+    public int legacyconnector$oldHeight() {
+        return legacyconnector$height >= 0 ? legacyconnector$height : legacyconnector$self().getHeight();
+    }
+
+    @Override
+    public boolean legacyconnector$hasOldSize() {
+        return legacyconnector$width >= 0;
+    }
+
+    /** The rows stood, and were found under the mouse, from the middle of the width the list was built with, whatever its right edge (1.14.4 to 1.20.1). */
+    @ModifyExpressionValue(method = {"getRowLeft", "getEntryAtPosition"}, at = @At(value = "FIELD",
+            target = "Lnet/minecraft/client/gui/components/AbstractSelectionList;width:I"))
+    private int legacyconnector$rowMiddle(int width) {
+        return legacyconnector$width >= 0 ? legacyconnector$width : width;
     }
 
     @Inject(method = "<init>", at = @At("RETURN"))
