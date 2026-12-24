@@ -123,6 +123,9 @@ class OwnKeys1122Test {
     @Test
     void oneOfTheGameGivesThemToAMod() {
         List<String> out = new ArrayList<>();
+        // a cart keeps its block by number, which the game gives out when it starts
+        var shown = net.minecraft.world.level.block.Blocks.DIORITE.defaultBlockState();
+        if (net.minecraft.world.level.block.Block.BLOCK_STATE_REGISTRY.getId(shown) < 0) net.minecraft.world.level.block.Block.BLOCK_STATE_REGISTRY.add(shown);
         game(legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityVex.class, EntityType.VEX, "BoundX:1,BoundY:-2,BoundZ:3,LifeTicks:40", out);
         game(legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityVindicator.class, EntityType.VINDICATOR, "Johnny:1b", out);
         game(legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityShulker.class, EntityType.SHULKER, "AttachFace:2b,Peek:30b,Color:5b", out);
@@ -158,7 +161,9 @@ class OwnKeys1122Test {
         assertSame(legacyconnector.v1_12_2.net.minecraft.entity.projectile.EntityArrow.PickupStatus.ALLOWED, arrow.pickupStatus);
         var horse = new legacyconnector.v1_12_2.net.minecraft.entity.passive.EntityHorse((World) null);
         horse.readEntityFromNBT(new NBTTagCompound(TagParser.parseTag("{Saddle:1b}")));
-        assertTrue(horse.isHorseSaddled(), "what the layer saved before");
+        var saddled = new NBTTagCompound();
+        horse.writeEntityToNBT(saddled); // without a world the horse does not look at its slots
+        assertTrue(saddled.hasKey("SaddleItem", 10), "what the layer saved before");
     }
 
     @Test
