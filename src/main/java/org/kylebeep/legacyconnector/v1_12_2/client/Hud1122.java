@@ -21,9 +21,11 @@ public final class Hud1122 {
     private static final Map<String, Optional<Method>> METHODS = new ConcurrentHashMap<>();
     /** HUDs of mods that threw while drawing: the game's HUD is shown again instead of them. */
     private static final Set<GuiIngame> FAILED = Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));
-    /** A mod's HUD is drawing: a game HUD drawn now is the one that mod asked for with {@code super.renderGameOverlay}. */
-    private static boolean replacing;
+    /** The layers of the frame while a mod's HUD is drawing: a game HUD drawn now is the one that mod asked for with {@code super.renderGameOverlay}. */
+    private static Runnable gameLayers;
     private static boolean gameHudDrawn;
+    private static boolean leftOut;
+    private static boolean own;
 
     private Hud1122() {}
 
@@ -73,41 +75,79 @@ public final class Hud1122 {
         return Optional.empty();
     }
 
-    /** The whole HUD of the game, with its layers and their events ({@code GuiIngame.renderGameOverlay}). */
+    /**
+     * The whole HUD of the game ({@code GuiIngame.renderGameOverlay}). Within a mod's HUD that is what its {@code super.renderGameOverlay} drew: the
+     * layers, with 1.12.2's own events around them. The modern events around the HUD are the frame's and come once, however often a HUD asks.
+     */
     public static void drawAll() {
         GuiGraphics gui = RenderContext.gui();
         Minecraft mc = Minecraft.getInstance();
         if (gui == null || mc.gui == null || mc.player == null || mc.level == null) return;
+        if (gameLayers == null) {
+            mc.gui.render(gui, mc.getTimer());
+            return;
+        }
         gameHudDrawn = true;
-        mc.gui.render(gui, mc.getTimer());
+        mc.gui.leftHeight = 39;
+        mc.gui.rightHeight = 39;
+        float partial = mc.getTimer().getGameTimeDeltaPartialTick(false);
+        if (ClientEvents1122.hudStart(gui, partial)) return;
+        gameLayers.run();
+        ClientEvents1122.hudEnd(gui, partial);
+        // each layer lies above the one before; what the mod draws next was simply painted over them
+        gui.flush();
+        com.mojang.blaze3d.systems.RenderSystem.clear(256, Minecraft.ON_OSX);
     }
 
     /**
-     * Draws the HUD a mod put into {@code Minecraft.ingameGUI} when it has a {@code renderGameOverlay} of its own. Returns whether the game's HUD
-     * is to be left out: the mod's took its place (and drew the game's within it, if it called super).
-     *
-     * @param afterwards what still follows a HUD that did not draw the game's (the end of the render tick is posted with the game's HUD)
+     * Draws the layers of a frame. A HUD a mod put into {@code Minecraft.ingameGUI} with a {@code renderGameOverlay} of its own is drawn in place of
+     * the game's part of them, as 1.12.2's {@code EntityRenderer} did; when it does not call super, the layers of modern mods still follow, with the
+     * events around each of the game's layers (1.12.2 had no such mods; its own element events came from the game's HUD, and stay away with it).
      */
-    static boolean drawReplaced(GuiIngame hud, GuiGraphics graphics, float partial, Runnable afterwards) {
-        if (replacing || !replaces(hud)) return false;
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.options.hideGui && mc.screen == null) return false; // 1.12.2 did not draw the HUD then either
-        mc.gui.leftHeight = 39; // the modern HUD starts each frame so; the rows of hearts and food count up from it
-        mc.gui.rightHeight = 39;
-        replacing = true;
+    public static void drawLayers(GuiGraphics graphics, float partial, Runnable layers) {
+        own = false;
+        GuiIngame hud = gameLayers != null ? null : legacyconnector.v1_12_2.net.minecraft.client.Minecraft.getMinecraft().ingameGUI;
+        if (!replaces(hud)) {
+            layers.run();
+            return;
+        }
+        gameLayers = layers;
         gameHudDrawn = false;
+        boolean failed = false;
         RenderContext.beginGui(graphics);
         try {
             hud.renderGameOverlay(partial);
         } catch (RuntimeException | LinkageError e) {
+            failed = true;
             FAILED.add(hud);
             RenderErrors1122.report("drawing the HUD " + hud.getClass().getName() + " (the game's HUD is shown instead from now on)", e);
         } finally {
             RenderContext.end();
-            replacing = false;
+            gameLayers = null;
         }
-        if (!gameHudDrawn) afterwards.run();
-        return true;
+        own = gameHudDrawn || !failed;
+        if (gameHudDrawn) return;
+        leftOut = !failed;
+        try {
+            layers.run();
+        } finally {
+            leftOut = false;
+        }
+    }
+
+    /** Whether the game's own layer {@code name} is not drawn now, because a mod's HUD took its place. */
+    public static boolean leavesOut(net.minecraft.resources.ResourceLocation name) {
+        return leftOut && name.getNamespace().equals("minecraft");
+    }
+
+    /** Whether the HUD of this frame was a mod's: 1.12.2's events around the HUD came from within it, or not at all. */
+    static boolean wasOwn() {
+        return own;
+    }
+
+    /** Whether the HUD in use is a mod's ({@link #drawLayers} draws it). */
+    static boolean inUse() {
+        return replaces(legacyconnector.v1_12_2.net.minecraft.client.Minecraft.getMinecraft().ingameGUI);
     }
 
     static boolean replaces(GuiIngame hud) {
@@ -119,12 +159,8 @@ public final class Hud1122 {
         @Override
         protected Boolean computeValue(Class<?> type) {
             for (Class<?> c = type; c != null && !c.getName().startsWith("legacyconnector."); c = c.getSuperclass()) {
-                try {
-                    c.getDeclaredMethod("renderGameOverlay", float.class);
-                    return true;
-                } catch (NoSuchMethodException e) {
-                    // the next class up
-                }
+                // only that method is looked at: another one may name a class of a mod that is not there
+                if (org.kylebeep.legacyconnector.util.OwnMethods.declares(c, "renderGameOverlay", float.class)) return true;
             }
             return false;
         }

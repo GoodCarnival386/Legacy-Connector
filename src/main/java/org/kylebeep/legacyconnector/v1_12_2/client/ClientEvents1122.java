@@ -257,32 +257,29 @@ public final class ClientEvents1122 {
     private static void onHudPre(net.neoforged.neoforge.client.event.RenderGuiEvent.Pre e) {
         GuiIngameForge.left_height = 39;
         GuiIngameForge.right_height = 39;
-        float frame = e.getPartialTick().getGameTimeDeltaPartialTick(false);
-        if (Hud1122.drawReplaced(legacyMc().ingameGUI, e.getGuiGraphics(), frame, () -> endFrame(e.getGuiGraphics(), frame))) {
-            e.setCanceled(true); // a mod's HUD in ingameGUI took the place of the game's
-            frameEnded = true;
-            return;
-        }
-        if (!wantsHud(RenderGameOverlayEvent.Pre.class)) return;
-        RenderContext.beginGui(e.getGuiGraphics());
+        if (Hud1122.inUse()) return; // 1.12.2's event came from the game's HUD: only when the mod's draws that ({@link Hud1122#drawAll})
+        if (hudStart(e.getGuiGraphics(), e.getPartialTick().getGameTimeDeltaPartialTick(false))) e.setCanceled(true);
+    }
+
+    /** What GuiIngameForge.renderGameOverlay began with; true when a handler leaves the HUD out. */
+    static boolean hudStart(GuiGraphics graphics, float partial) {
+        GuiIngameForge.left_height = 39;
+        GuiIngameForge.right_height = 39;
+        if (!wantsHud(RenderGameOverlayEvent.Pre.class)) return false;
+        RenderContext.beginGui(graphics);
         try {
-            if (post(new RenderGameOverlayEvent.Pre(root(e.getPartialTick().getGameTimeDeltaPartialTick(false)), ElementType.ALL), "HUD")) e.setCanceled(true);
+            return post(new RenderGameOverlayEvent.Pre(root(partial), ElementType.ALL), "HUD");
         } finally {
             RenderContext.end();
         }
     }
 
-    /** The end of this frame's render tick was posted already, by a mod's HUD that took the game's place. */
-    private static boolean frameEnded;
-
     /** 1.12.2 ended the render tick whether or not a handler left the HUD out; without the HUD nothing else posts it. */
     private static void onHudLeftOut(net.neoforged.neoforge.client.event.RenderGuiEvent.Pre e) {
-        boolean ended = frameEnded;
-        frameEnded = false;
-        if (e.isCanceled() && !ended) endFrame(e.getGuiGraphics(), e.getPartialTick().getGameTimeDeltaPartialTick(false));
+        if (e.isCanceled()) endFrame(e.getGuiGraphics(), e.getPartialTick().getGameTimeDeltaPartialTick(false));
     }
 
-    /** The end of the render tick after a mod's HUD without the game's in it, which would have posted it ({@link #onHudPost}). */
+    /** The end of the render tick; with a screen open it comes in that screen's drawing instead (ScreenEvents1122). */
     private static void endFrame(GuiGraphics graphics, float partial) {
         if (Minecraft.getInstance().screen != null) return;
         RenderContext.beginGui(graphics);
@@ -294,12 +291,25 @@ public final class ClientEvents1122 {
     }
 
     private static void onHudPost(net.neoforged.neoforge.client.event.RenderGuiEvent.Post e) {
-        GuiGraphics graphics = e.getGuiGraphics();
+        float partial = e.getPartialTick().getGameTimeDeltaPartialTick(false);
+        if (!Hud1122.wasOwn()) hudEnd(e.getGuiGraphics(), partial);
+        raised(e.getGuiGraphics(), () -> endFrame(e.getGuiGraphics(), partial));
+    }
+
+    private static void raised(GuiGraphics graphics, Runnable drawing) {
         var pose = graphics.pose();
         pose.pushPose();
         pose.translate(0, 0, LEGACY_OVERLAY_Z);
         try {
-            float partial = e.getPartialTick().getGameTimeDeltaPartialTick(false);
+            drawing.run();
+        } finally {
+            pose.popPose();
+        }
+    }
+
+    /** What GuiIngameForge.renderGameOverlay ended with: the HUD text and its events. */
+    static void hudEnd(GuiGraphics graphics, float partial) {
+        raised(graphics, () -> {
             // 1.12 posted the HUD text every frame and drew what handlers added (on top of the debug screen's lines when it was open)
             if (wants(RenderGameOverlayEvent.Text.class) && !Minecraft.getInstance().getDebugOverlay().showDebugScreen()) {
                 ArrayList<String> left = new ArrayList<>();
@@ -313,29 +323,17 @@ public final class ClientEvents1122 {
                 }
                 if (!cancelled) drawText(graphics, left, right);
             }
-            if (wantsHud(RenderGameOverlayEvent.Post.class)) {
-                RenderContext.beginGui(graphics);
-                try {
-                    // GuiIngameForge.renderHUDText ended with post(TEXT) after the text lines; HUD overlays that draw below the hotbar
-                    // (the spell name under a wand) listen for exactly that element
-                    post(new RenderGameOverlayEvent.Post(root(partial), ElementType.TEXT), "HUD");
-                    post(new RenderGameOverlayEvent.Post(root(partial), ElementType.ALL), "HUD");
-                } finally {
-                    RenderContext.end();
-                }
+            if (!wantsHud(RenderGameOverlayEvent.Post.class)) return;
+            RenderContext.beginGui(graphics);
+            try {
+                // GuiIngameForge.renderHUDText ended with post(TEXT) after the text lines; HUD overlays that draw below the hotbar
+                // (the spell name under a wand) listen for exactly that element
+                post(new RenderGameOverlayEvent.Post(root(partial), ElementType.TEXT), "HUD");
+                post(new RenderGameOverlayEvent.Post(root(partial), ElementType.ALL), "HUD");
+            } finally {
+                RenderContext.end();
             }
-            // with a screen open the render tick ends in that screen's drawing instead (ScreenEvents1122)
-            if (Minecraft.getInstance().screen == null) {
-                RenderContext.beginGui(graphics);
-                try {
-                    org.kylebeep.legacyconnector.v1_12_2.bridge.EventBridge1122.renderTickEnd(partial);
-                } finally {
-                    RenderContext.end();
-                }
-            }
-        } finally {
-            pose.popPose();
-        }
+        });
     }
 
     private static void drawText(GuiGraphics graphics, List<String> left, List<String> right) {
@@ -395,6 +393,7 @@ public final class ClientEvents1122 {
     }
 
     private static void onLayerPre(net.neoforged.neoforge.client.event.RenderGuiLayerEvent.Pre e) {
+        if (Hud1122.leavesOut(e.getName())) return;
         ElementType type = LAYERS.get(e.getName());
         // an element a mod's HUD draws itself, with its events
         if ((type == null || !switchedOff(type)) && HudElements1122.replaces(legacyMc().ingameGUI, e.getName(), e.getGuiGraphics(), hudShown() && (type == null || drawnForMode(type)))) {
@@ -429,6 +428,7 @@ public final class ClientEvents1122 {
     }
 
     private static void onLayerPost(net.neoforged.neoforge.client.event.RenderGuiLayerEvent.Post e) {
+        if (Hud1122.leavesOut(e.getName())) return;
         ElementType type = LAYERS.get(e.getName());
         if (type == null) return;
         countRow(type);
