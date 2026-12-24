@@ -66,4 +66,29 @@ class ParticleLayers189Test {
         layer.remove(2);
         assertEquals(1, all.stream().filter(p -> !p.isAlive()).count());
     }
+
+    /** The field held the same lists at every read: a particle taken out of one read and put into another lives on. */
+    @Test void aParticleMovesBetweenTwoReads() throws Exception {
+        var manager = Allocated.of(ParticleManager.class);
+        for (String queue : new String[] {"particles", "queue"}) Allocated.set(manager, ParticleManager.class, queue, new java.util.ArrayDeque<Particle>());
+        Allocated.set(manager, ParticleManager.class, "particleEmitters", new java.util.LinkedList<>());
+        Spark one = spark(1), two = spark(2);
+        Client189.fxLayers(manager)[0][0].add(one);
+        Client189.fxLayers(manager)[0][0].add(two);
+        assertEquals(java.util.List.of(one, two), Client189.fxLayers(manager)[0][0]);
+        assertTrue(Client189.fxLayers(manager)[0][0].remove(one));
+        assertFalse(one.isAlive());
+        Client189.fxLayers(manager)[1][0].add(one);
+        assertTrue(one.isAlive());
+        Client189.fxLayers(manager)[1][0].remove(one);
+        manager.addEffect(one);
+        assertTrue(one.isAlive(), "added again as a new one");
+        // one that ended by itself stays ended
+        two.setExpired();
+        manager.addEffect(two);
+        assertFalse(two.isAlive());
+        var before = Client189.fxLayers(manager);
+        manager.updateEffects();
+        org.junit.jupiter.api.Assertions.assertNotSame(before, Client189.fxLayers(manager), "read afresh after the particles moved on");
+    }
 }

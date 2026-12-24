@@ -124,4 +124,10 @@ public class EntityVex extends EntityMob {
     protected ResourceLocation getLootTable() {
         return new ResourceLocation("minecraft", "entities/vex");
     }
+
+    /** It glows. */
+    @Override
+    public int getBrightnessForRender() {
+        return 15728880;
+    }
 }

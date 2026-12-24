@@ -117,6 +117,19 @@ A mod's slime (1.7.10, 1.12.2 and the versions hosted on them) moves, squishes, 
 `getSlimeParticle` is asked. The hosts look for overrides in a mod's classes only; `Entity.mcc$answers` names the methods the shim class itself has something
 to do in. The game's own slimes, seen through these classes, keep the game's behaviour. Checked by unit tests, not in a game client.
 
+- **Loot.** 1.12.2's classes name the game's own loot tables, which in 1.21.1 ask the size of the game's `Slime` class; `SlimePredicateHostMixin` answers for a
+  mod's slime too.
+- **Up to 1.10.2** `setSlimeSize(int)` healed the slime: the call becomes `setSlimeSize(size, true)`. 1.8.9's one sound name (`getJumpSound`) answers for the hop
+  and the landing. 1.8.9's `makesSoundOnLand` has no counterpart in 1.12.2 and is not asked.
+
+## Light, lava and spawn rules of hosted entities
+
+- **Light.** An entity is drawn with its own `getBrightnessForRender` when the mod's class or the old game's class below it has one (withers, blazes, magma cubes,
+  vexes, fireballs, eyes of ender: full light; experience orbs: half of full light more), and with full light while it burns.
+- **Lava.** A mod's `handleLavaMovement` (1.7.10) or `isInLava` (1.12.2) decides whether the entity burns, swims and jumps there. 1.7.10's magma cube is never "in lava".
+- **Animals** of 1.7.10 spawn on grass in a light above 8, and in 1.12.2 also only where `EntityCreature` allows it. The creatures of a new chunk are not asked in
+  1.7.10 (`SpawnerAnimals.performWorldGenSpawning` did not ask either).
+
 ## Mobs of 1.6.4 and older mods
 
 - **Spawn weights.** 1.7 multiplied the overworld's monster weights by ten (zombie 10 to 100). A monster a 1.0 to 1.6.4 mod adds with its own number gets the same factor

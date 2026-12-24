@@ -30,7 +30,7 @@ class MethodShapes1102Test implements Opcodes {
     private static final String BLOCK = S + "block/Block", ITEM = S + "item/Item", ITEM_BLOCK = S + "item/ItemBlock", MULTI = S + "item/ItemMultiTexture", STACK = S + "item/ItemStack", ENTITY = S + "entity/Entity",
             PLAYER = S + "entity/player/EntityPlayer", FAKE = P + "net/minecraftforge/common/util/FakePlayer", DROP = S + "entity/item/EntityItem", HAND = S + "util/EnumHand", RESULT = S + "util/EnumActionResult",
             VEC = S + "util/math/Vec3d", LIST = S + "util/NonNullList", CONTAINER = S + "inventory/Container", FACTORY = P + "net/minecraftforge/event/ForgeEventFactory", FURNACE = S + "tileentity/TileEntityFurnace",
-            KEY = S + "client/settings/KeyBinding", ELYTRA = S + "client/renderer/entity/layers/LayerElytra", RENDER_PLAYER = S + "client/renderer/entity/RenderPlayer", HELPER = P + "net/minecraftforge/client/model/ModelProcessingHelper";
+            KEY = S + "client/settings/KeyBinding", ELYTRA = S + "client/renderer/entity/layers/LayerElytra", RENDER_PLAYER = S + "client/renderer/entity/RenderPlayer", HELPER = P + "net/minecraftforge/client/model/ModelProcessingHelper", SLIME = S + "entity/monster/EntitySlime";
     private static final String R1102 = "org/kylebeep/legacyconnector/v1_10_2/bridge/Redirects1102.", R194 = "org/kylebeep/legacyconnector/v1_9_4/bridge/Redirects194.";
     private static final List<LegacyVersion> TO_1102 = List.of(LegacyVersion.V1_10_2, LegacyVersion.V1_9_4, LegacyVersion.V1_8_9);
 
@@ -43,6 +43,8 @@ class MethodShapes1102Test implements Opcodes {
         shim.put(MULTI, new ClassInfo(MULTI, ITEM_BLOCK, List.of(), ACC_PUBLIC));
         shim.put(MULTI + "$Mapper", new ClassInfo(MULTI + "$Mapper", "java/lang/Object", List.of(), ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT));
         shim.put(PLAYER, new ClassInfo(PLAYER, ENTITY, List.of(), ACC_PUBLIC));
+        shim.put(S + "util/SoundEvent", new ClassInfo(S + "util/SoundEvent", "java/lang/Object", List.of(), ACC_PUBLIC));
+        shim.put(SLIME, new ClassInfo(SLIME, ENTITY, List.of(), ACC_PUBLIC));
         shim.put(FAKE, new ClassInfo(FAKE, PLAYER, List.of(), ACC_PUBLIC));
         shim.put(DROP, new ClassInfo(DROP, ENTITY, List.of(), ACC_PUBLIC));
         return new Hierarchy(new ShimIndex(shim), null, Map.of(), LegacyVersion.V1_12_2);
@@ -187,5 +189,31 @@ class MethodShapes1102Test implements Opcodes {
         ShimIndex shim = new ShimIndex(Map.of(HELPER, new ClassInfo(HELPER, "java/lang/Object", List.of(), ACC_PUBLIC)));
         LegacyRemapper r = new LegacyRemapper(LegacyVersion.V1_12_2, McpMappings.forVersion(LegacyVersion.V1_12_2), shim, new SynthDemand());
         assertEquals(HELPER, r.map(Type.getObjectType("net/minecraftforge/client/model/ModelProcessingHelper").getInternalName()));
+    }
+
+    /** Up to 1.10.2 a slime that got its size was healed; the flag of 1.11 has to say so, in a call and for a mod's own method. */
+    @Test
+    void aSlimeThatGetsItsSizeIsHealed() {
+        for (LegacyVersion v : TO_1102) {
+            ClassNode n = thing(SLIME, "run", "(I)V", new VarInsnNode(ALOAD, 0), new VarInsnNode(ILOAD, 1), new MethodInsnNode(INVOKEVIRTUAL, "mod/Thing", "setSlimeSize", "(I)V", false), new InsnNode(RETURN));
+            passes(n, v);
+            MethodInsnNode call = null;
+            for (AbstractInsnNode i : n.methods.stream().filter(m -> m.name.equals("run")).findFirst().orElseThrow().instructions) if (i instanceof MethodInsnNode c) call = c;
+            assertEquals("(IZ)V", call.desc, v.id());
+            assertEquals(ICONST_1, call.getPrevious().getOpcode(), v.id());
+            ClassNode own = thing(SLIME, "setSlimeSize", "(I)V", new InsnNode(RETURN));
+            passes(own, v);
+            assertTrue(body(own, "setSlimeSize", "(IZ)V").contains("mod/Thing.setSlimeSize(I)V"), v.id());
+        }
+    }
+
+    /** 1.8.9 had one sound for hopping and landing, by name. */
+    @Test
+    void aSlimesOneSoundIsBoth() {
+        ClassNode n = thing(SLIME, "getJumpSound", "()Ljava/lang/String;", new InsnNode(ACONST_NULL), new InsnNode(ARETURN));
+        passes(n, LegacyVersion.V1_8_9);
+        String sound = "()L" + S + "util/SoundEvent;";
+        assertTrue(body(n, "getJumpSound", sound).contains("mod/Thing.getJumpSound()Ljava/lang/String;"));
+        assertTrue(body(n, "getSquishSound", sound).contains("mod/Thing.getJumpSound()Ljava/lang/String;"));
     }
 }

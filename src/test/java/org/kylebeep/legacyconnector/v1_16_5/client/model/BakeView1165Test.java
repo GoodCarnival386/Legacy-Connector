@@ -70,7 +70,19 @@ class BakeView1165Test {
                 chair = ModelResourceLocation.standalone(ResourceLocation.fromNamespaceAndPath("mod", "block/chair"));
         Map<ModelResourceLocation, BakedModel> models = new HashMap<>(Map.of(ModelBakery.MISSING_MODEL_VARIANT, model(), stone, model(), chair, model()));
         Map<ModelResourceLocation, BakedModel> before = Map.copyOf(models);
+        // a mod asked for the item's model by name, which the game bakes for the item as well: two records with one old name
+        ModelResourceLocation item = ModelResourceLocation.inventory(ResourceLocation.fromNamespaceAndPath("mod", "cup")),
+                asked = ModelResourceLocation.standalone(ResourceLocation.fromNamespaceAndPath("mod", "item/cup"));
+        var event = new net.neoforged.neoforge.client.event.ModelEvent.RegisterAdditional(new java.util.HashSet<>());
+        ModelLocationCompat.registerAdditional(event, ModelLocationCompat.legacy(item));
+        models.put(item, model());
+        models.put(asked, model());
+        before = Map.copyOf(models);
         BakedModel own = model();
+        check(models, before, stone, own);
+    }
+
+    private static void check(Map<ModelResourceLocation, BakedModel> models, Map<ModelResourceLocation, BakedModel> before, ModelResourceLocation stone, BakedModel own) {
         BakeView1165.during(models, () -> {
             for (Map<ResourceLocation, BakedModel> answer : java.util.List.of(new LegacyModelMap(models), new HashMap<>(new LegacyModelMap(models)))) {
                 BakeView1165.take(answer);

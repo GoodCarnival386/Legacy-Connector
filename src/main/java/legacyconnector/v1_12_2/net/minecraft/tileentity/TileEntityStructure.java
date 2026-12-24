@@ -234,7 +234,7 @@ public class TileEntityStructure extends TileEntity {
         super.writeToNBT(compound);
         compound.setString("name", getName());
         compound.setString("mode", getMode().toString());
-        compound.setString("author", author);
+        compound.setString("author", mcc$structure != null ? mcc$structure.author : author);
         compound.setString("metadata", getMetadata());
         compound.setInteger("posX", getPosition().getX());
         compound.setInteger("posY", getPosition().getY());
@@ -258,6 +258,7 @@ public class TileEntityStructure extends TileEntity {
         super.readFromNBT(compound);
         setName(compound.getString("name"));
         author = compound.getString("author");
+        if (mcc$structure != null) mcc$structure.author = author;
         setPowered(compound.getBoolean("powered"));
         setMetadata(compound.getString("metadata"));
         setPosition(new BlockPos(limit(compound.getInteger("posX"), -32), limit(compound.getInteger("posY"), -32), limit(compound.getInteger("posZ"), -32)));

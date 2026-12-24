@@ -1704,7 +1704,7 @@ public final class Forge1201Transformer {
             Mc1201Migration.Counts changed = Mc1201Migration.apply(node, hierarchy, tables());
             mc.add(changed);
             // level events: numbers and data are those of the mod's version in its code, 1.21.1's outside it
-            viaCalls += LevelEvents1201Pass.apply(node, hierarchy, source.equals(VER.id()) ? 0 : ForwardStage.chainFrom(source).contains(ForwardStage.A0_1152) ? 2 : 1);
+            viaCalls += LevelEvents1201Pass.apply(node, hierarchy, LevelEvents1201Pass.era(source));
             // NeoForge: a block whose light depends on the position must say so, or a chunk being lit never asks it (after the renames: 1.16.5 getLightValue)
             viaCalls += DynamicLight1201Pass.apply(node);
             // lambda bridges and markers that one erased or renamed type made identical (IForgeRegistryEntry -> Object): the JVM refuses duplicates
@@ -1839,6 +1839,7 @@ public final class Forge1201Transformer {
             mixinResigned += ShadowFieldValues1201.apply(node);
             // --- ATM8 client gaps: a captured target parameter that holds other values since the source version (mixin-handler-args.tsv)
             mixinResigned += HandlerArgs.apply(node, source);
+            mixinResigned += LevelEventHooks1201.apply(node, LevelEvents1201Pass.era(source), result.notes);
             // the mod's mixin config plugin runs in Mixin's own bootstrap: its failures are contained (MixinPluginGuard1201)
             int pluginGuarded = MixinPluginGuard1201.apply(node);
             if (pluginGuarded > 0) result.notes.add("Mixin config plugin " + node.name + ": " + pluginGuarded + " callback(s) guarded (a failure is logged and answers 'no mixin applies', it no longer stops the game)");

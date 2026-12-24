@@ -221,11 +221,11 @@ public final class ClientEvents1122 {
 
     /** 1.12's renderGameOverlay (and its events) was skipped while the HUD is hidden (F1). */
     private static boolean hudShown() {
-        return !Minecraft.getInstance().options.hideGui || Minecraft.getInstance().screen != null;
+        return org.kylebeep.legacyconnector.core.client.HudShown.now();
     }
 
     /** Whether a mod listens to this phase of the HUD's events: most listen to one, and each of the game's layers asks for both. */
-    private static boolean wantsHud(Class<? extends RenderGameOverlayEvent> phase) {
+    static boolean wantsHud(Class<? extends RenderGameOverlayEvent> phase) {
         return hudShown() && wants(phase);
     }
 
@@ -235,7 +235,7 @@ public final class ClientEvents1122 {
 
     /** GuiIngameForge.renderHelmet for an item of the layer: drawn with blending on, not while the HUD is hidden. */
     static void helmetOverlay(net.minecraft.world.item.ItemStack worn, GuiGraphics graphics, float partial) {
-        if (Minecraft.getInstance().options.hideGui && Minecraft.getInstance().screen == null) return;
+        if (!hudShown()) return;
         var stack = org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.fromModern(worn);
         if (stack == null || stack.isEmpty()) return;
         RenderContext.beginGui(graphics);
@@ -311,7 +311,7 @@ public final class ClientEvents1122 {
     static void hudEnd(GuiGraphics graphics, float partial) {
         raised(graphics, () -> {
             // 1.12 posted the HUD text every frame and drew what handlers added (on top of the debug screen's lines when it was open)
-            if (wants(RenderGameOverlayEvent.Text.class) && !Minecraft.getInstance().getDebugOverlay().showDebugScreen()) {
+            if (wantsHud(RenderGameOverlayEvent.Text.class) && !Minecraft.getInstance().getDebugOverlay().showDebugScreen()) {
                 ArrayList<String> left = new ArrayList<>();
                 ArrayList<String> right = new ArrayList<>();
                 RenderContext.beginGui(graphics);

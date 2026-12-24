@@ -497,6 +497,13 @@ public class EntityHost1122 extends net.minecraft.world.entity.Entity implements
         return super.isInvulnerableTo(source) || HostForwards1122.invulnerable(legacy, source);
     }
 
+    /** A mod's {@code isInLava}: whether the entity is in lava (it burns, swims and jumps there by it). */
+    @Override
+    public boolean isInLava() {
+        Boolean lava = HostForwards1122.inLava(legacy);
+        return lava != null ? lava : super.isInLava();
+    }
+
     @Override
     public boolean isAttackable() {
         Boolean answer = HostForwards1122.attackable(legacy);

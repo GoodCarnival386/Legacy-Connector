@@ -18,19 +18,17 @@ class VanillaSoundStage1122Test {
         net.minecraft.server.Bootstrap.bootStrap();
     }
 
+    /** Without a stage of its own: whoever asks first, another test of this process or a mod's constructor, finds the game's numbers. */
     @Test void originalSoundIdsPopulate() {
-        // the game's sounds come first in a game; another test of this process may have registered some of its own before
-        int first = Registries1122.SOUND_EVENTS.getKeys().size();
-        Registries1122R.initializeVanillaSoundEvents();
+        var registry = Registries1122.SOUND_EVENTS;
         var oldName = new ResourceLocation("minecraft:entity.armorstand.break");
         var renamedModern = net.minecraft.resources.ResourceLocation.withDefaultNamespace("entity.armor_stand.break");
-        var registry = Registries1122.SOUND_EVENTS;
         assertSame(SoundEvents.ENTITY_ARMORSTAND_BREAK, registry.getValue(oldName));
         assertEquals(oldName, SoundEvents.ENTITY_ARMORSTAND_BREAK.getRegistryName());
         assertSame(net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.get(renamedModern), SoundEvents.ENTITY_ARMORSTAND_BREAK.mcc$modern);
-        assertEquals(first, registry.getID(SoundEvents.AMBIENT_CAVE));
-        assertEquals(first + 9, registry.getID(SoundEvents.BLOCK_BREWING_STAND_BREW));
-        int expectedId = first;
+        assertEquals(0, registry.getID(SoundEvents.AMBIENT_CAVE));
+        assertEquals(9, registry.getID(SoundEvents.BLOCK_BREWING_STAND_BREW));
+        int expectedId = 0;
         for (String legacyName : VanillaSoundIds1122.IDS.values()) {
             var registered = registry.getValue(new ResourceLocation("minecraft", legacyName));
             assertNotNull(registered, legacyName);
@@ -38,7 +36,29 @@ class VanillaSoundStage1122Test {
             assertSame(registered, registry.getValue(expectedId), legacyName);
             expectedId++;
         }
-        assertEquals(first + 549, expectedId);
+        assertEquals(549, expectedId);
+        Registries1122R.initializeVanillaSoundEvents();
+        assertEquals(0, registry.getID(SoundEvents.AMBIENT_CAVE));
+    }
+
+    private static Registries1122.Reg<legacyconnector.v1_12_2.net.minecraft.util.SoundEvent> untouched() {
+        var registry = new Registries1122.Reg<>(legacyconnector.v1_12_2.net.minecraft.util.SoundEvent.class, s -> {});
+        registry.vanilla = Registries1122R::vanillaSoundEvents;
+        return registry;
+    }
+
+    /** A mod's constructor runs before preInit: a sound it looks up is the constant itself, and one it registers comes after the game's. */
+    @Test void aModThatIsFirstFindsTheGamesSounds() {
+        var asked = untouched();
+        assertSame(SoundEvents.ENTITY_SLIME_JUMP, asked.find(new ResourceLocation("minecraft:entity.slime.jump")));
+        assertEquals(List.copyOf(VanillaSoundIds1122.IDS.values()).indexOf("entity.slime.jump"), asked.getID(SoundEvents.ENTITY_SLIME_JUMP));
+
+        var registered = untouched();
+        var own = new legacyconnector.v1_12_2.net.minecraft.util.SoundEvent(new ResourceLocation("lctest:hum"));
+        own.setRegistryName(new ResourceLocation("lctest:hum"));
+        registered.register(own);
+        assertEquals(549, registered.getID(own));
+        assertEquals(0, registered.getID(SoundEvents.AMBIENT_CAVE));
     }
 
     @Test void everyOldSoundNamePlaysAGameSound() {

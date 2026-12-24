@@ -404,4 +404,14 @@ class GenerationReadsTest {
         assertEquals("c", reads.biome(16, 0));
         assertNull(reads.biome(0, 0));
     }
+
+    /** A neighbour that has not come far enough, and a place past the region: no sky and no light, and no crash report on the way. */
+    @Test
+    void aChunkThatIsNotThereHasNoSkyAndNoLight() {
+        ready(holders.get(CX + 1, CZ), null);
+        for (int cx : new int[] {CX + 1, CX + 9}) {
+            assertFalse(world.canBlockSeeTheSky(cx * 16 + 3, 300, CZ * 16 + 3));
+            assertEquals(0, world.getFullBlockLightValue(cx * 16 + 3, 300, CZ * 16 + 3));
+        }
+    }
 }

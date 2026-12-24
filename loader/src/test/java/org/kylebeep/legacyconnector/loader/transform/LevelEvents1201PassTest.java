@@ -60,16 +60,17 @@ class LevelEvents1201PassTest {
     }
 
     @Test
-    void aCallOnAnyLevelGoesThroughTheRuntime() throws Exception {
-        for (int era = 0; era < 3; era++) {
+    void aCallOnAnyLevelStaysAndGetsTheGamesNumbers() throws Exception {
+        for (int era = 0; era < 4; era++) {
             ClassNode node = node("mod/Eye", "java/lang/Object");
             MethodNode m = handOn("send", Opcodes.INVOKEVIRTUAL, LEVEL);
             node.methods.add(m);
             assertEquals(1, apply(node, era));
-            MethodInsnNode call = (MethodInsnNode) Arrays.stream(m.instructions.toArray()).filter(i -> i instanceof MethodInsnNode).findFirst().orElseThrow();
-            assertEquals(Opcodes.INVOKESTATIC, call.getOpcode());
-            assertEquals("(Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/world/entity/player/Player;ILnet/minecraft/core/BlockPos;II)V", call.desc);
-            assertEquals(Opcodes.ICONST_0 + era, call.getPrevious().getOpcode());
+            assertEquals(List.of("gameType", "gameData", "levelEvent"), calls(m));
+            // another mod's mixin into this class names this call
+            MethodInsnNode call = (MethodInsnNode) m.instructions.getLast().getPrevious();
+            assertEquals(Opcodes.INVOKEVIRTUAL + LEVEL + DESC, call.getOpcode() + call.owner + call.desc);
+            assertEquals(Opcodes.ICONST_0 + era, call.getPrevious().getPrevious().getOpcode());
             verify(node, m);
         }
     }
@@ -80,8 +81,13 @@ class LevelEvents1201PassTest {
         MethodNode m = handOn("levelEvent", Opcodes.INVOKEVIRTUAL, LEVEL);
         node.methods.add(m);
         assertEquals(2, apply(node, 0));
-        assertEquals(List.of("modData", "modType", "levelEvent"), calls(m));
+        assertEquals(List.of("modData", "modType", "gameType", "gameData", "levelEvent"), calls(m));
         verify(node, m);
+    }
+
+    @Test
+    void theModsVersionDecides() {
+        assertEquals(List.of(0, 1, 1, 1, 2, 3, 3, 3), java.util.stream.Stream.of("1.20.1", "1.19.2", "1.18.2", "1.17.1", "1.16.5", "1.15.2", "1.14.4", "1.13.2").map(LevelEvents1201Pass::era).toList());
     }
 
     @Test
