@@ -16,6 +16,8 @@ import legacyconnector.v1_7_10.org.lwjgl.opengl.GL11;
  */
 public class RenderIronGolem extends RenderLiving {
     private static final ResourceLocation ironGolemTextures = new ResourceLocation("textures/entity/iron_golem/iron_golem.png");
+    /** The layer's earlier name of the field above. */
+    private static final ResourceLocation TEXTURE = ironGolemTextures;
     private final ModelIronGolem ironGolemModel;
 
     public RenderIronGolem() {
