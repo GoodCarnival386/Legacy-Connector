@@ -20,23 +20,6 @@ public final class Round16Compat {
 
     static final ResourceLocation UNKNOWN_RECIPE_ID = ResourceLocation.withDefaultNamespace("legacy_unknown_recipe");
 
-    // ------------------------------------------------------------------ entity size
-
-    /** {@code Entity.getStandingEyeHeight(pose, dimensions)} (call): 1.21.1 keeps the eye height in the dimensions. */
-    public static float standingEyeHeight(Entity entity, net.minecraft.world.entity.Pose pose, net.minecraft.world.entity.EntityDimensions dimensions) {
-        return dimensions.eyeHeight();
-    }
-
-    /** The dimensions a living entity has before the mod's eye height override is applied (the type's own, as {@code LivingEntity.getDefaultDimensions}). */
-    public static net.minecraft.world.entity.EntityDimensions baseDimensions(Object entity) {
-        return ((Entity) entity).getType().getDimensions();
-    }
-
-    /** The result of a bridged {@code getStandingEyeHeight(pose, dimensions)} override as the dimensions 1.21.1 asks for: the type's size with the mod's eye height. */
-    public static net.minecraft.world.entity.EntityDimensions withEyeHeight(float eyeHeight, Object entity) {
-        return baseDimensions(entity).withEyeHeight(eyeHeight);
-    }
-
     // ------------------------------------------------------------------ portals
 
     /** {@code Entity.isInsidePortal} (field read, 1.20.1): the entity stands in a portal this tick. */

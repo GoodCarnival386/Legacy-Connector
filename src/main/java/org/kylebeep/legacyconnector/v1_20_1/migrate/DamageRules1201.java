@@ -113,7 +113,7 @@ public final class DamageRules1201 {
         return minor(version) < 17;
     }
 
-    private static int minor(String version) {
+    static int minor(String version) {
         if (version == null || !version.startsWith("1.")) return 0;
         int end = version.indexOf('.', 2);
         try {

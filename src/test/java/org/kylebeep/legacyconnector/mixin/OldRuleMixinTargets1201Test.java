@@ -61,4 +61,25 @@ class OldRuleMixinTargets1201Test {
         assertEquals(2, count("LivingEntity", "travel", "net.minecraft.world.entity.animal.FlyingAnimal"));
         assertEquals(1, count("LivingEntity", "isBlocking", "canPerformAction(Lnet/neoforged/neoforge/common/ItemAbility;)Z"));
     }
+
+    @Test
+    void eyesSeatsAndSizesAreFilledInWhereTheyAreRead() throws IOException {
+        String size = "getDimensions(Lnet/minecraft/world/entity/Pose;)Lnet/minecraft/world/entity/EntityDimensions;";
+        String event = "(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/entity/Pose;Lnet/minecraft/world/entity/EntityDimensions;)Lnet/neoforged/neoforge/event/entity/EntityEvent$Size;";
+        assertEquals(1, count("Entity", "<init>", "getEntitySizeForge" + event));
+        assertEquals(1, count("Entity", "refreshDimensions", size));
+        assertEquals(1, count("Entity", "fixupDimensions", size));
+        assertEquals(1, count("Entity", "getEyeHeight", size));
+        String vec = "Lnet/minecraft/world/phys/Vec3;", entity = "Lnet/minecraft/world/entity/Entity;";
+        assertEquals(1, count("Entity", "getPassengerAttachmentPoint", "getDefaultPassengerAttachmentPoint(" + entity + entity + "Lnet/minecraft/world/entity/EntityAttachments;)" + vec));
+        assertEquals(1, count("Entity", "positionRider", "getVehicleAttachmentPoint(" + entity + ")" + vec));
+        // the classes with an answer of their own that the two shared mixins name
+        for (String c : new String[] {"vehicle/Boat", "vehicle/AbstractMinecart", "animal/horse/Llama", "animal/camel/Camel", "monster/Slime", "monster/Strider"}) {
+            assertEquals(1, game("net/minecraft/world/entity/" + c).methods.stream().filter(m -> m.name.equals("getPassengerAttachmentPoint")).count(), c);
+        }
+        for (String c : new String[] {"animal/Chicken", "animal/Cow", "animal/Fox", "animal/Panda", "animal/Turtle", "animal/horse/AbstractChestedHorse", "animal/horse/Horse", "animal/horse/Llama",
+                "animal/horse/SkeletonHorse", "animal/horse/ZombieHorse", "monster/Phantom", "monster/Slime", "monster/Zombie", "monster/ZombifiedPiglin", "monster/piglin/Piglin"}) {
+            assertEquals(1, game("net/minecraft/world/entity/" + c).methods.stream().filter(m -> m.name.equals("getDefaultDimensions")).count(), c);
+        }
+    }
 }

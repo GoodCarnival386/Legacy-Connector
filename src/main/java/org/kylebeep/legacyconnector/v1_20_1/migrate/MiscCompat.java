@@ -1730,16 +1730,6 @@ public final class MiscCompat {
         return entity.canChangeDimensions(entity.level(), entity.level());
     }
 
-    /** {@code Entity.getMyRidingOffset()}: a mod entity's override (it feeds the vehicle attachment point), else none (the attachment points replaced it). */
-    public static double myRidingOffset(Entity entity) {
-        return entity instanceof LegacyMyRidingOffsetSource source ? source.getMyRidingOffset() : 0.0D;
-    }
-
-    /** {@code super.getMyRidingOffset()} in a mod override. */
-    public static double superMyRidingOffset(Entity entity) {
-        return 0.0D;
-    }
-
     /** {@code EnchantmentHelper.enchantItem(random, stack, level, allowTreasure)}: the enchantments come from the server's registry now. */
     public static ItemStack enchantItem(net.minecraft.util.RandomSource random, ItemStack stack, int level, boolean allowTreasure) {
         net.minecraft.server.MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();

@@ -302,12 +302,6 @@ public final class MiddleCompat {
         return entity.getInBlockState();
     }
 
-    /** {@code Entity.getMyRidingOffset()}: the vehicle attachment points replaced the offsets; players sat 0.35 lower. */
-    public static double getMyRidingOffset(Entity entity) {
-        return entity instanceof Player ? -0.35D : 0.0D;
-    }
-
-
     /** {@code LivingEntity.removeEffectNoUpdate(MobEffect)}. */
     public static net.minecraft.world.effect.MobEffectInstance removeEffectNoUpdate(LivingEntity entity, net.minecraft.world.effect.MobEffect effect) {
         return entity.removeEffectNoUpdate(HolderCompat.holder(effect));

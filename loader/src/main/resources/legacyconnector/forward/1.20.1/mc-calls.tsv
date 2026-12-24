@@ -221,7 +221,7 @@ net/minecraft/client/renderer/LevelRenderer	$get$renderChunksInFrustum	()Lit/uni
 net/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSection	getCompiledChunk	()Lnet/minecraft/client/renderer/chunk/SectionRenderDispatcher$CompiledSection;	=	getCompiled
 net/minecraft/world/entity/LivingEntity	dropExperience	()V	EntityCompat	dropExperience
 net/minecraft/world/entity/LivingEntity	getExperienceReward	()I	EntityCompat	xpReward
-net/minecraft/world/entity/Entity	getPassengersRidingOffset	()D	EntityCompat	passengersRidingOffset
+net/minecraft/world/entity/Entity	getPassengersRidingOffset	()D	OldBody1201	passengersRidingOffset
 net/minecraft/world/entity/projectile/AbstractArrow	setKnockback	(I)V	EntityCompat	arrowSetKnockback
 net/minecraft/world/entity/projectile/AbstractArrow	getKnockback	()I	EntityCompat	arrowGetKnockback
 net/minecraft/world/entity/projectile/AbstractArrow	<init>	(Lnet/minecraft/world/entity/EntityType;DDDLnet/minecraft/world/level/Level;)V	=args	0,1,2,3,4,EntityCompat.noStack@0,EntityCompat.nullStack@0	(Lnet/minecraft/world/entity/EntityType;DDDLnet/minecraft/world/level/Level;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)V
@@ -362,7 +362,7 @@ net/minecraft/world/level/block/Block	getCloneItemStack	(Lnet/minecraft/world/le
 net/minecraft/world/level/block/Block	getCloneItemStack	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/phys/HitResult;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/player/Player;)Lnet/minecraft/world/item/ItemStack;@special	=	-	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/phys/HitResult;Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/player/Player;)Lnet/minecraft/world/item/ItemStack;
 net/minecraft/world/level/block/state/BlockState	getCloneItemStack	(Lnet/minecraft/world/phys/HitResult;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/player/Player;)Lnet/minecraft/world/item/ItemStack;	=	-	(Lnet/minecraft/world/phys/HitResult;Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/player/Player;)Lnet/minecraft/world/item/ItemStack;
 net/minecraft/world/entity/Entity	canChangeDimensions	()Z	MiscCompat	canChangeDimensions	-
-net/minecraft/world/entity/Entity	getMyRidingOffset	()D	MiscCompat	myRidingOffset	-
+net/minecraft/world/entity/Entity	getMyRidingOffset	()D	OldBody1201	myRidingOffset
 net/minecraft/world/item/DiggerItem	<init>	(FFLnet/minecraft/world/item/Tier;Lnet/minecraft/tags/TagKey;Lnet/minecraft/world/item/Item$Properties;)V	=args	2,3,MiscCompat.diggerProps@2+0+1+4	(Lnet/minecraft/world/item/Tier;Lnet/minecraft/tags/TagKey;Lnet/minecraft/world/item/Item$Properties;)V
 net/minecraft/client/gui/components/ObjectSelectionList	<init>	(Lnet/minecraft/client/Minecraft;IIIII)V	=args	0,1,Round12ClientCompat.listHeight@3+4,3,5	(Lnet/minecraft/client/Minecraft;IIII)V
 net/minecraft/client/gui/components/ContainerObjectSelectionList	<init>	(Lnet/minecraft/client/Minecraft;IIIII)V	=args	0,1,Round12ClientCompat.listHeight@3+4,3,5	(Lnet/minecraft/client/Minecraft;IIII)V
@@ -1473,7 +1473,8 @@ net/minecraft/world/level/block/DispenserBlock	getDispenseMethod	(Lnet/minecraft
 net/minecraft/commands/CommandBuildContext	holderLookup	(Lnet/minecraft/resources/ResourceKey;)Lnet/minecraft/core/HolderLookup;	=	lookupOrThrow	(Lnet/minecraft/resources/ResourceKey;)Lnet/minecraft/core/HolderLookup$RegistryLookup;
 net/minecraft/world/entity/vehicle/AbstractMinecart	createMinecart	(Lnet/minecraft/world/level/Level;DDDLnet/minecraft/world/entity/vehicle/AbstractMinecart$Type;)Lnet/minecraft/world/entity/vehicle/AbstractMinecart;	Round15CommonCompat	createMinecart	-
 # --- failure classes (hard ATM 9 jars): eye height, portal members, chunk holder, throwable gravity, single-item recipe factory (Round16Compat)
-net/minecraft/world/entity/Entity	getStandingEyeHeight	(Lnet/minecraft/world/entity/Pose;Lnet/minecraft/world/entity/EntityDimensions;)F	Round16Compat	standingEyeHeight
+net/minecraft/world/entity/Entity	getStandingEyeHeight	(Lnet/minecraft/world/entity/Pose;Lnet/minecraft/world/entity/EntityDimensions;)F@special	OldBody1201	superStandingEyeHeight
+net/minecraft/world/entity/Entity	getStandingEyeHeight	(Lnet/minecraft/world/entity/Pose;Lnet/minecraft/world/entity/EntityDimensions;)F	OldBody1201	standingEyeHeight
 net/minecraft/world/entity/Entity	handleInsidePortal	(Lnet/minecraft/core/BlockPos;)V	Round16Compat	handleInsidePortal
 net/minecraft/world/entity/Entity	handleInsidePortal	(Lnet/minecraft/core/BlockPos;)V@special	Round16Compat	superHandleInsidePortal	(Ljava/lang/Object;Lnet/minecraft/core/BlockPos;)V
 net/minecraft/world/entity/Entity	handleNetherPortal	()V	=	handlePortal
@@ -1583,7 +1584,7 @@ net/minecraft/server/packs/metadata/pack/PackMetadataSection	getPackFormat	(Lnet
 # gap1201_derive round (2 jars each): Minecraft.isConnectedToRealms() is ServerData.isRealm(); SmallFireball(Level,x,y,z,dx,dy,dz) took the movement as three doubles
 net/minecraft/client/Minecraft	isConnectedToRealms	()Z	ApiCompatClient	isConnectedToRealms	-
 net/minecraft/world/entity/projectile/SmallFireball	<init>	(Lnet/minecraft/world/level/Level;DDDDDD)V	=args	0,1,2,3,RoundCompat.vec3@4+5+6	(Lnet/minecraft/world/level/Level;DDDLnet/minecraft/world/phys/Vec3;)V
-net/minecraft/world/entity/Entity	getEyeHeightAccess	(Lnet/minecraft/world/entity/Pose;Lnet/minecraft/world/entity/EntityDimensions;)F	Round16Compat	standingEyeHeight
+net/minecraft/world/entity/Entity	getEyeHeightAccess	(Lnet/minecraft/world/entity/Pose;Lnet/minecraft/world/entity/EntityDimensions;)F	OldBody1201	eyeHeight
 # Forge 1.20.1 let mods add entity data serializers to the vanilla id map; NeoForge 1.21.1 throws for any caller but EntityDataSerializers itself
 net/minecraft/network/syncher/EntityDataSerializers	registerSerializer	(Lnet/minecraft/network/syncher/EntityDataSerializer;)V	MiscCompat	registerEntityDataSerializer	-
 # 1.20.1 block/fluid states held their values in an ImmutableMap; 1.21.1 takes a Reference2ObjectArrayMap (custom state classes, StateDefinition factories)
@@ -1704,8 +1705,8 @@ net/minecraft/client/particle/ParticleEngine	register	(Lnet/minecraft/core/parti
 net/minecraft/client/particle/ParticleEngine	register	(Lnet/minecraft/core/particles/ParticleType;Lnet/minecraft/client/particle/ParticleEngine$SpriteParticleRegistration;)V	ClientCompat	registerParticle	-
 # --- audit package 'item and entity hooks': super calls of the bridged hooks must not dispatch back into the override
 net/minecraft/world/entity/LivingEntity	getMobType	()Lorg/kylebeep/legacyconnector/v1_20_1/migrate/LegacyMobType;@special	MiscCompat	superMobType	-
-net/minecraft/world/entity/Entity	getMyRidingOffset	()D@special	MiscCompat	superMyRidingOffset	-
-net/minecraft/world/entity/Entity	getPassengersRidingOffset	()D@special	EntityCompat	superPassengersRidingOffset
+net/minecraft/world/entity/Entity	getMyRidingOffset	()D@special	OldBody1201	superMyRidingOffset
+net/minecraft/world/entity/Entity	getPassengersRidingOffset	()D@special	OldBody1201	superPassengersRidingOffset
 net/minecraft/world/entity/Mob	canBeLeashed	(Lnet/minecraft/world/entity/player/Player;)Z	OverrideHooks1201	canBeLeashed
 net/minecraft/world/entity/Mob	canBeLeashed	(Lnet/minecraft/world/entity/player/Player;)Z@special	OverrideHooks1201	superCanBeLeashed
 net/neoforged/neoforge/event/EventHooks	canEntityDespawn	(Lnet/minecraft/world/entity/Mob;Lnet/minecraft/world/level/ServerLevelAccessor;)Llegacyconnector/v1_20_1/net/minecraftforge/eventbus/api/Event$Result;	RoundCompat	canEntityDespawn	-
@@ -2008,7 +2009,9 @@ net/minecraft/network/chat/Component	translatableWithFallback	(Ljava/lang/String
 # the chest vehicle save methods are ContainerEntity's: a mod boat implementing it directly (not through ChestBoat) reaches these
 net/minecraft/world/entity/vehicle/ContainerEntity	addChestVehicleSaveData	(Lnet/minecraft/nbt/CompoundTag;)V	Members1201Compat	addChestVehicleSaveData	(Lnet/minecraft/world/entity/vehicle/ContainerEntity;Lnet/minecraft/nbt/CompoundTag;)V
 net/minecraft/world/entity/vehicle/ContainerEntity	readChestVehicleSaveData	(Lnet/minecraft/nbt/CompoundTag;)V	Members1201Compat	readChestVehicleSaveData	(Lnet/minecraft/world/entity/vehicle/ContainerEntity;Lnet/minecraft/nbt/CompoundTag;)V
-net/minecraft/world/entity/Entity	getEyeHeight	(Lnet/minecraft/world/entity/Pose;Lnet/minecraft/world/entity/EntityDimensions;)F	Members1201Compat	eyeHeightFor	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/entity/Pose;Lnet/minecraft/world/entity/EntityDimensions;)F
+net/minecraft/world/entity/Entity	getEyeHeight	(Lnet/minecraft/world/entity/Pose;Lnet/minecraft/world/entity/EntityDimensions;)F@special	OldBody1201	superEyeHeight
+net/minecraft/world/entity/Entity	getEyeHeight	(Lnet/minecraft/world/entity/Pose;Lnet/minecraft/world/entity/EntityDimensions;)F	OldBody1201	eyeHeight
+net/minecraft/world/entity/LivingEntity	getScale	()F	OldBody1201	scale
 net/minecraft/world/entity/projectile/AbstractArrow	$get$knockback	()I	EntityCompat	arrowGetKnockback	-
 net/minecraft/world/entity/projectile/AbstractArrow	$set$knockback	(I)V	EntityCompat	arrowSetKnockback	-
 net/minecraft/world/entity/ExperienceOrb	repairPlayerItems	(Lnet/minecraft/world/entity/player/Player;I)I	Members1201Compat	xpOrbRepair	(Lnet/minecraft/world/entity/ExperienceOrb;Lnet/minecraft/world/entity/player/Player;I)I
