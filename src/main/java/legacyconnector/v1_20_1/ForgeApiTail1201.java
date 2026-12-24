@@ -511,9 +511,13 @@ public final class ForgeApiTail1201 {
         org.kylebeep.legacyconnector.v1_20_1.PlayerItemEvents1201.firePickup(player, item, copy);
     }
 
-    /** Forge's sleeping time check: an event could allow or deny; without one sleeping is possible at night. 1.21.1 has no such event, so the vanilla rule decides. */
+    /** Forge's sleeping time check: a handler of the event allows or denies; when none answers, sleeping is possible by night. */
     public static boolean fireSleepingTimeCheck(net.minecraft.world.entity.player.Player player, java.util.Optional<net.minecraft.core.BlockPos> sleepingLocation) {
-        return !player.level().isDay();
+        var event = new legacyconnector.v1_20_1.net.minecraftforge.event.entity.player.SleepingTimeCheckEvent(player, sleepingLocation);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(event);
+        var result = event.getResult();
+        return result == legacyconnector.v1_20_1.net.minecraftforge.eventbus.api.Event$Result.DEFAULT ? !player.level().isDay()
+                : result == legacyconnector.v1_20_1.net.minecraftforge.eventbus.api.Event$Result.ALLOW;
     }
 
     /** Forge's sleep-in-bed event: a problem that stops the sleep, or null. NeoForge's {@code CanPlayerSleepEvent} answers it. */

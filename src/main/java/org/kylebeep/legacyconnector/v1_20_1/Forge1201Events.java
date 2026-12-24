@@ -67,6 +67,9 @@ final class Forge1201Events {
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (net.neoforged.neoforge.event.entity.living.MobDespawnEvent e) -> NativeResults1201.apply(e));
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (net.neoforged.neoforge.event.entity.living.MobEffectEvent.Applicable e) -> NativeResults1201.apply(e));
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (net.neoforged.neoforge.event.entity.player.PlayerSpawnPhantomsEvent e) -> NativeResults1201.apply(e));
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (net.neoforged.neoforge.event.entity.player.CriticalHitEvent e) -> NativeResults1201.apply(e));
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (net.neoforged.neoforge.event.entity.EntityMobGriefingEvent e) -> NativeResults1201.apply(e));
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, Forge1201Events::onGrowFeature);
     }
 
     private static final ThreadLocal<Boolean> IN_SET_TARGET = new ThreadLocal<>();
@@ -188,10 +191,52 @@ final class Forge1201Events {
         else if (result == Event$Result.DENY) e.setResult(net.neoforged.neoforge.event.entity.living.MobDespawnEvent.Result.DENY);
     }
 
+    /** Forge's {@code SaplingGrowTreeEvent} from {@code BlockGrowFeatureEvent}, posted at the same places: DENY stops the growth, another feature takes its place. */
+    static void onGrowFeature(net.neoforged.neoforge.event.level.BlockGrowFeatureEvent e) {
+        var feature = e.getFeature();
+        var old = new legacyconnector.v1_20_1.net.minecraftforge.event.level.SaplingGrowTreeEvent(e.getLevel(), e.getRandom(), e.getPos(), feature);
+        NeoForge.EVENT_BUS.post(old);
+        if (old.getFeature() != feature) e.setFeature(old.getFeature());
+        if (legacyconnector.v1_20_1.ForgeApi1201.eventGetResult(old) == Event$Result.DENY) e.setCanceled(true);
+    }
+
+    /**
+     * Lying down. Forge asked {@code PlayerSleepInBedEvent} before the game's rules, and {@code SleepingTimeCheckEvent} in place of the rule "not by day",
+     * which stands after the dimension, the distance and the blocked bed and before the monsters. NeoForge asks once, after all of them.
+     */
     private static void onCanSleep(CanPlayerSleepEvent e) {
         PlayerSleepInBedEvent old = new PlayerSleepInBedEvent(e.getEntity(), e.getPos());
         NeoForge.EVENT_BUS.post(old);
-        if (old.getResultStatus() != null) e.setProblem(old.getResultStatus());
+        if (old.getResultStatus() != null) {
+            e.setProblem(old.getResultStatus());
+            return;
+        }
+        var problem = e.getProblem();
+        if (!reachesTimeRule(problem)) return;
+        var time = new legacyconnector.v1_20_1.net.minecraftforge.event.entity.player.SleepingTimeCheckEvent(e.getEntity(), java.util.Optional.of(e.getPos()));
+        NeoForge.EVENT_BUS.post(time);
+        e.setProblem(afterTimeRule(problem, time.getResult(), () -> !e.getEntity().isCreative() && monstersNear(e.getEntity(), e.getPos())));
+    }
+
+    /** Whether the game got as far as the time of day with this answer. */
+    static boolean reachesTimeRule(net.minecraft.world.entity.player.Player.BedSleepingProblem problem) {
+        return problem == null || problem == net.minecraft.world.entity.player.Player.BedSleepingProblem.NOT_POSSIBLE_NOW
+                || problem == net.minecraft.world.entity.player.Player.BedSleepingProblem.NOT_SAFE;
+    }
+
+    /** The game's answer with a mod's say in the time: DENY is "not now", ALLOW lifts "not now" and leaves the monsters. */
+    static net.minecraft.world.entity.player.Player.BedSleepingProblem afterTimeRule(net.minecraft.world.entity.player.Player.BedSleepingProblem problem,
+            Event$Result time, java.util.function.BooleanSupplier monsters) {
+        if (time == Event$Result.DENY) return net.minecraft.world.entity.player.Player.BedSleepingProblem.NOT_POSSIBLE_NOW;
+        if (time != Event$Result.ALLOW || problem != net.minecraft.world.entity.player.Player.BedSleepingProblem.NOT_POSSIBLE_NOW) return problem;
+        return monsters.getAsBoolean() ? net.minecraft.world.entity.player.Player.BedSleepingProblem.NOT_SAFE : null;
+    }
+
+    /** The game's own look for monsters ({@code ServerPlayer.startSleepInBed}, 1.16.5 to 1.21.1). */
+    private static boolean monstersNear(net.minecraft.server.level.ServerPlayer player, net.minecraft.core.BlockPos bed) {
+        var at = net.minecraft.world.phys.Vec3.atBottomCenterOf(bed);
+        var around = new net.minecraft.world.phys.AABB(at.x() - 8, at.y() - 5, at.z() - 8, at.x() + 8, at.y() + 5, at.z() + 8);
+        return !player.level().getEntitiesOfClass(net.minecraft.world.entity.monster.Monster.class, around, m -> m.isPreventingPlayerRest(player)).isEmpty();
     }
 
     private static void onSleepingTime(net.neoforged.neoforge.event.entity.player.CanContinueSleepingEvent e) {

@@ -302,8 +302,10 @@ public final class ApiCompat {
         return player.hasCorrectToolForDrops(state);
     }
 
+    /** {@code ForgeHooks.getCriticalHit}: the event of a critical hit, null when the hit is none (NeoForge returns the event in any case). */
     public static net.neoforged.neoforge.event.entity.player.CriticalHitEvent getCriticalHit(Player player, Entity target, boolean vanillaCritical, float damageModifier) {
-        return CommonHooks.fireCriticalHit(player, target, vanillaCritical, damageModifier);
+        var event = CommonHooks.fireCriticalHit(player, target, vanillaCritical, damageModifier);
+        return event.isCriticalHit() ? event : null;
     }
 
     public static PlayerInteractEvent.LeftClickBlock onLeftClickBlock(Player player, BlockPos pos, net.minecraft.core.Direction face) {
