@@ -49,7 +49,9 @@ public final class HostForwards1710 {
 
     /** {@code canRenderOnFire}: whether flames are drawn on the entity. */
     public static Boolean rendersOnFire(Entity legacy) {
-        return declares(legacy, "canRenderOnFire") ? guarded(legacy, "canRenderOnFire", legacy::canRenderOnFire) : null;
+        if (declares(legacy, "canRenderOnFire")) return guarded(legacy, "canRenderOnFire", legacy::canRenderOnFire);
+        // 1.7.10 drew the flames by isBurning(), which a blaze answers by its attack and not by a fire it cannot catch
+        return legacy != null && legacy.mcc$answers("isBurning") ? guarded(legacy, "isBurning", legacy::isBurning) : null;
     }
 
     /** Forge's {@code canRiderInteract}: a rider may hit and use things around it. */
@@ -100,7 +102,7 @@ public final class HostForwards1710 {
 
     /** {@code getMaxSafePointTries}: how deep a drop the mob's paths take. */
     public static Integer maxFall(Entity legacy) {
-        return declares(legacy, "getMaxSafePointTries") ? guarded(legacy, "getMaxSafePointTries", legacy::getMaxSafePointTries) : null;
+        return declares(legacy, "getMaxSafePointTries") || legacy != null && legacy.mcc$answers("getMaxSafePointTries") ? guarded(legacy, "getMaxSafePointTries", legacy::getMaxSafePointTries) : null;
     }
 
     /** {@code allowLeashing}: whether a lead can be put on the mob. */

@@ -138,4 +138,31 @@ public abstract class EntityMob extends EntityCreature implements IMob {
     protected boolean func_146066_aG() {
         return true;
     }
+
+    /** Swings its arm on, and grows old twice as fast again in the light, so that it despawns there sooner. */
+    @Override
+    public void onLivingUpdate() {
+        updateArmSwingProgress();
+        if (getBrightness(1.0F) > 0.5F) entityAge += 2;
+        super.onLivingUpdate();
+    }
+
+    /** By day under the open sky the mob catches fire at times; a helmet keeps it from that and wears out if it can. */
+    protected final void mcc$burnInDaylight() {
+        World world = mcc$world();
+        if (!world.isDaytime() || world.isRemote) return;
+        float light = getBrightness(1.0F);
+        if (light <= 0.5F || rand.nextFloat() * 30.0F >= (light - 0.4F) * 2.0F || !world.canBlockSeeTheSky(net.minecraft.util.Mth.floor(mcc$get$posX(this)),
+                net.minecraft.util.Mth.floor(mcc$get$posY(this)), net.minecraft.util.Mth.floor(mcc$get$posZ(this)))) return;
+        var helmet = getEquipmentInSlot(4);
+        if (helmet == null) {
+            setFire(8);
+        } else if (helmet.isItemStackDamageable()) {
+            helmet.setItemDamage(helmet.getItemDamageForDisplay() + rand.nextInt(2));
+            if (helmet.getItemDamageForDisplay() >= helmet.getMaxDamage()) {
+                renderBrokenItemStack(helmet);
+                setCurrentItemOrArmor(4, null);
+            }
+        }
+    }
 }

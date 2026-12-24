@@ -2265,8 +2265,13 @@ public abstract class Entity implements ICommandSender {
     }
 
     public float getBrightness(float partial) {
-        if (mcc$entity == null) return 1.0F;
-        return mcc$entity.level().getLightEngine().getRawBrightness(mcc$entity.blockPosition(), 0) / 15.0F;
+        World world = mcc$world();
+        if (mcc$entity == null || world == null) return 1.0F;
+        int x = net.minecraft.util.Mth.floor(mcc$get$posX(this)), z = net.minecraft.util.Mth.floor(mcc$get$posZ(this));
+        if (!world.blockExists(x, 0, z)) return 0.0F;
+        // two thirds up its body, by the dimension's curve (level 12 is 0.5) and with the night's darkness
+        AxisAlignedBB box = mcc$get$boundingBox(this);
+        return world.getLightBrightness(x, net.minecraft.util.Mth.floor(mcc$get$posY(this) - mcc$yShift() + (box.maxY - box.minY) * 0.66D), z);
     }
 
     public double getYOffset() {

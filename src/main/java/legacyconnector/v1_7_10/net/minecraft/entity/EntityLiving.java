@@ -185,11 +185,8 @@ public abstract class EntityLiving extends EntityLivingBase {
 
     /** Loot tables of the 1.7.10 vanilla mob classes, by the shim class's simple name. */
     private static final java.util.Map<String, String> MCC_VANILLA_LOOT = java.util.Map.ofEntries(
-            java.util.Map.entry("EntityZombie", "zombie"), java.util.Map.entry("EntityPigZombie", "zombified_piglin"),
-            java.util.Map.entry("EntityGiantZombie", "giant"), java.util.Map.entry("EntitySkeleton", "skeleton"),
-            java.util.Map.entry("EntitySpider", "spider"), java.util.Map.entry("EntityCaveSpider", "cave_spider"),
-            java.util.Map.entry("EntityCreeper", "creeper"), java.util.Map.entry("EntityEnderman", "enderman"),
-            java.util.Map.entry("EntityBlaze", "blaze"), java.util.Map.entry("EntityGhast", "ghast"), java.util.Map.entry("EntitySlime", "slime"),
+            java.util.Map.entry("EntityGiantZombie", "giant"),
+            java.util.Map.entry("EntityGhast", "ghast"), java.util.Map.entry("EntitySlime", "slime"),
             java.util.Map.entry("EntityMagmaCube", "magma_cube"), java.util.Map.entry("EntityWitch", "witch"),
             java.util.Map.entry("EntitySilverfish", "silverfish"), java.util.Map.entry("EntitySnowman", "snow_golem"),
             java.util.Map.entry("EntityIronGolem", "iron_golem"), java.util.Map.entry("EntityCow", "cow"),
@@ -396,6 +393,42 @@ public abstract class EntityLiving extends EntityLivingBase {
             setCurrentItemOrArmor(slot, stack);
         }
     }
+
+    /** 31 October: a mob without a helmet wears a pumpkin one time in four, one in ten of them lit, and never drops it. */
+    protected final void mcc$wearPumpkin() {
+        if (getEquipmentInSlot(4) != null) return;
+        var date = mcc$world().getCurrentDate();
+        if (date.get(java.util.Calendar.MONTH) + 1 != 10 || date.get(java.util.Calendar.DAY_OF_MONTH) != 31 || rand.nextFloat() >= 0.25F) return;
+        setCurrentItemOrArmor(4, new legacyconnector.v1_7_10.net.minecraft.item.ItemStack(rand.nextFloat() < 0.1F
+                ? legacyconnector.v1_7_10.net.minecraft.init.Blocks.lit_pumpkin : legacyconnector.v1_7_10.net.minecraft.init.Blocks.pumpkin));
+        setEquipmentDropChance(4, 0.0F);
+    }
+
+    /** {@code mob.onSpawnWithEgg(null)} for a mob of the game made by another one: the modern mob's own spawn setup, which gives it its gear. */
+    protected static void mcc$setUp(EntityLiving mob, net.minecraft.world.entity.MobSpawnType reason) {
+        World world = mob.mcc$world();
+        if (mob.mcc$entity instanceof Mob modern && !mob.mcc$hosted() && world != null && world.mcc$level() instanceof net.minecraft.world.level.ServerLevelAccessor level) {
+            modern.finalizeSpawn(level, level.getCurrentDifficultyAt(modern.blockPosition()), reason, null);
+        } else {
+            mob.onSpawnWithEgg(null);
+        }
+    }
+
+    /**
+     * Sets a new mob on this one and spawns it. 1.7.10 spawned it at once; while this mob is not in the level itself its rider comes with it (the modern
+     * spawner adds the riders, and refuses the whole mob when one of them is in the level already).
+     */
+    protected final void mcc$addRider(EntityLiving rider) {
+        rider.mountEntity(this);
+        if (mcc$entity != null && mcc$entity.isAddedToLevel()) mcc$world().spawnEntityInWorld(rider);
+    }
+
+    /** The chance a mob spawned by a mod of 1.5.2 or older picks up loot: 1.4.7's and 1.5.2's {@code pickUpLootProability}, by difficulty. */
+    protected final float mcc$oldPickUpChance() {
+        return MCC_OLD_PICK_UP[World.mcc$get$difficultySetting(mcc$world()).getDifficultyId()];
+    }
+
+    private static final float[] MCC_OLD_PICK_UP = {0.0F, 0.1F, 0.15F, 0.45F};
 
     /** The local difficulty where a mod's own mob stands, 0 without a world; a view of a vanilla mob was equipped by the modern game. */
     protected final float mcc$localDifficulty() {

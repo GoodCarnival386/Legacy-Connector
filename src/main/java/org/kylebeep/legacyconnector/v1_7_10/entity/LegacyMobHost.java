@@ -402,6 +402,11 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
     }
 
     @Override
+    public void mcc$superSwing() {
+        updateSwingTime();
+    }
+
+    @Override
     public int mcc$superArmorValue() {
         return super.getArmorValue();
     }
@@ -632,7 +637,7 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
 
     @Override
     public void rideTick() {
-        if (legacy != null && LegacyHosts.overrides(legacy.getClass(), "updateRidden")) legacy.updateRidden();
+        if (legacy != null && (LegacyHosts.overrides(legacy.getClass(), "updateRidden") || legacy.mcc$answers("updateRidden"))) legacy.updateRidden();
         else super.rideTick();
     }
 
@@ -762,7 +767,7 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
     @Override
     public boolean canBeAffected(net.minecraft.world.effect.MobEffectInstance effect) {
         EntityLivingBase l = living();
-        if (l != null && LegacyHosts.overrides(legacy.getClass(), "isPotionApplicable", POTION_PARAMS)) {
+        if (l != null && (LegacyHosts.overrides(legacy.getClass(), "isPotionApplicable", POTION_PARAMS) || legacy.mcc$answers("isPotionApplicable"))) {
             var wrapped = legacyconnector.v1_7_10.net.minecraft.potion.PotionEffect.mcc$wrap(effect);
             if (wrapped != null) return l.isPotionApplicable(wrapped);
         }

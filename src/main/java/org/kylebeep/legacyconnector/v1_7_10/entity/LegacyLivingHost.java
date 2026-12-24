@@ -19,6 +19,9 @@ public interface LegacyLivingHost extends LegacyHost {
     /** The armour attribute value (LivingEntity.getArmorValue), what the legacy base getTotalArmorValue reads. */
     int mcc$superArmorValue();
 
+    /** One tick of the arm's swing (LivingEntity.updateSwingTime), which only the modern game's own monsters and players call. */
+    default void mcc$superSwing() {}
+
     /** Vanilla movement for one tick (LivingEntity.travel). */
     void mcc$superTravel(float strafe, float forward);
 

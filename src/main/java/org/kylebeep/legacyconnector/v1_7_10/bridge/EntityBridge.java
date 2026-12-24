@@ -321,6 +321,10 @@ public final class EntityBridge {
         }
         org.kylebeep.legacyconnector.core.worldgen.GenerationTraders.deferTrades(target, entity.mcc$entity);
         boolean added = event || !(target instanceof ServerLevel server) ? target.addFreshEntity(entity.mcc$entity) : addWithoutEvent(server, entity.mcc$entity);
+        if (added && target instanceof ServerLevel server) {
+            // riders the mob got while it was not in the level yet (EntityLiving.mcc$addRider) come with it, as with the game's own spawning
+            for (var rider : java.util.List.copyOf(entity.mcc$entity.getPassengers())) if (!rider.isAddedToLevel() && !rider.isRemoved()) server.addFreshEntityWithPassengers(rider);
+        }
         if (added && target instanceof net.minecraft.world.level.WorldGenLevel region && !(target instanceof ServerLevel)) {
             DeferredGenWrites.entityAdded(region, entity.mcc$entity);
         }

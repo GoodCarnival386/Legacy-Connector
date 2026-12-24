@@ -1078,6 +1078,7 @@ public abstract class EntityLivingBase extends Entity {
     }
 
     protected void updateArmSwingProgress() {
+        if (mcc$host() instanceof org.kylebeep.legacyconnector.v1_7_10.entity.LegacyLivingHost h) h.mcc$superSwing();
     }
 
     // ------------------------------------------------------------------ collisions, pickups, teams
