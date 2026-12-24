@@ -166,6 +166,12 @@ public final class BackportIds {
         return e != null ? e : live(blocks, name);
     }
 
+    /** Whether the table has a block row for this name, whatever is switched on. */
+    static boolean known(String name) {
+        load();
+        return blocks.containsKey(name) || blocks.containsKey(BackportSwitches.lower(name));
+    }
+
     static Map<String, Entry> allBlocks() {
         load();
         return blocks;
