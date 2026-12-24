@@ -7,6 +7,8 @@ failures: all
 mods: 1.7.10 OreSpawn-1.7.10v20.3
 cmd /gamemode creative @s
 cmd /gamerule doMobSpawning false
+# the test world is peaceful, which removes every hostile mob in the tick after it is put there
+cmd /difficulty normal
 cmd /gamerule doDaylightCycle false
 cmd /gamerule doWeatherCycle false
 cmd /gamerule sendCommandFeedback false
@@ -32,6 +34,7 @@ cmd /tp @s 0.5 148.2 0.5 0 0
 cmd /effect give @s minecraft:night_vision 600 0 true
 key 290
 wait 60
+expect ^ALIVE [1-9] :: dS(function(w,p){var n=0;var it=w.getAllEntities().iterator();while(it.hasNext()){var e=it.next();if(e instanceof Java.type('net.minecraft.world.entity.LivingEntity')&&e!=p&&e.isAlive())n++;}return 'ALIVE '+n;})
 shot draw516-near1
 wait 15
 shot draw516-near2

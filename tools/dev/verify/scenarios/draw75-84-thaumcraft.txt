@@ -7,6 +7,8 @@ failures: all
 mods: 1.7.10 Thaumcraft-1.7.10
 cmd /gamemode creative @s
 cmd /gamerule doMobSpawning false
+# the test world is peaceful, which removes every hostile mob in the tick after it is put there
+cmd /difficulty normal
 cmd /gamerule doDaylightCycle false
 cmd /gamerule doWeatherCycle false
 cmd /gamerule sendCommandFeedback false

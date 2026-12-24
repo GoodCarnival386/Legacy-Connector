@@ -6,6 +6,8 @@ failures: all
 mods: 1.7.10 The Mists of RioV
 cmd /gamemode creative @s
 cmd /gamerule doMobSpawning false
+# the test world is peaceful, which removes every hostile mob in the tick after it is put there
+cmd /difficulty normal
 cmd /gamerule doDaylightCycle false
 cmd /gamerule doWeatherCycle false
 cmd /gamerule sendCommandFeedback false
@@ -21,7 +23,7 @@ js dHold=function(re){return dS(function(w,p){var l=dIds(dReg.ITEM,re);if(!l.len
 js dMobs=function(re,n){return dS(function(w,p){var l=dIds(dReg.ENTITY_TYPE,re),ok=0;for(var i=0;i<l.length&&i<n;i++){var e=dReg.ENTITY_TYPE.get(dRL.parse(l[i])).create(w);if(e==null)continue;e.moveTo(-4.5+i*3,149,8.5,180,0);try{e.setNoAi(true);}catch(x){}try{e.setPersistenceRequired();}catch(x){}try{e.finalizeSpawn(w,w.getCurrentDifficultyAt(e.blockPosition()),Java.type('net.minecraft.world.entity.MobSpawnType').COMMAND,null);}catch(x){}if(w.addFreshEntity(e))ok++;}return 'MOBS '+ok+' '+l.slice(0,n).join(' ');});}; 'ready'
 js dCam=function(n){mc.options.setCameraType(Java.type('net.minecraft.client.CameraType')[n]);return n;}; 'ready'
 js dCam('THIRD_PERSON_FRONT')
-expect ^HELD riov: :: dHold(/^riov:.*bowofwurtun$/)
+expect ^HELD riov: :: dHold(/^riov:bow_?of_?wur.?tun$/)
 cmd /give @s minecraft:arrow 64
 wait 20
 shot draw491-wurtun
@@ -29,7 +31,7 @@ holduse 25
 wait 12
 shot draw491-wurtun-draw
 wait 25
-expect ^HELD riov: :: dHold(/^riov:.*vravinitebow$/)
+expect ^HELD riov: :: dHold(/^riov:vravinite_?bow$/)
 cmd /give @s minecraft:arrow 64
 wait 20
 shot draw491-vravinite
@@ -38,12 +40,14 @@ wait 12
 shot draw491-vravinite-draw
 wait 25
 js dCam('FIRST_PERSON')
-expect ^ARMED :: dS(function(w,p){var e=dReg.ENTITY_TYPE.get(dRL.parse('minecraft:zombie')).create(w);e.moveTo(0.5,149,4.5,180,0);e.setNoAi(true);e.setItemInHand(dHand,dReg.ITEM.get(dRL.parse(dIds(dReg.ITEM,/^riov:.*bowofwurtun$/)[0])).getDefaultInstance());w.addFreshEntity(e);return 'ARMED '+e.getMainHandItem();})
+expect ^ARMED :: dS(function(w,p){var e=dReg.ENTITY_TYPE.get(dRL.parse('minecraft:zombie')).create(w);e.moveTo(0.5,149,4.5,180,0);e.setNoAi(true);e.setItemInHand(dHand,dReg.ITEM.get(dRL.parse(dIds(dReg.ITEM,/^riov:bow_?of_?wur.?tun$/)[0])).getDefaultInstance());w.addFreshEntity(e);return 'ARMED '+e.getMainHandItem();})
 cmd /time set 18000
 cmd /effect give @s minecraft:night_vision 600 0 true
 wait 20
+expect ^ALIVE [1-9] :: dS(function(w,p){var n=0;var it=w.getAllEntities().iterator();while(it.hasNext()){var e=it.next();if(e instanceof Java.type('net.minecraft.world.entity.LivingEntity')&&e!=p&&e.isAlive())n++;}return 'ALIVE '+n;})
 shot draw491-mob
 cmd /kill @e[type=!player]
 expect ^MOBS [1-9] :: dMobs(/^riov:.*(elf|orc|adventurer|tef)/,4)
 wait 20
+expect ^ALIVE [1-9] :: dS(function(w,p){var n=0;var it=w.getAllEntities().iterator();while(it.hasNext()){var e=it.next();if(e instanceof Java.type('net.minecraft.world.entity.LivingEntity')&&e!=p&&e.isAlive())n++;}return 'ALIVE '+n;})
 shot draw491-riov
