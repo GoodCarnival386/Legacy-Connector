@@ -31,6 +31,7 @@ class HostHookForwards1710Test {
     private static LegacyMobHost host(Object legacy) throws ReflectiveOperationException {
         var host = (LegacyMobHost) unsafe.allocateInstance(LegacyMobHost.class);
         unsafe.putObject(host, unsafe.objectFieldOffset(LegacyMobHost.class.getDeclaredField("legacy")), legacy);
+        unsafe.putObject(host, unsafe.objectFieldOffset(LegacyMobHost.class.getDeclaredField("hooks")), new LegacyHookState());
         return host;
     }
 
@@ -44,12 +45,71 @@ class HostHookForwards1710Test {
         assertEquals(77, host.getMaxFallDistance());
         assertEquals("entity.generic.explode", host.getSwimSplashSound().getLocation().getPath());
         assertEquals("entity.generic.explode", host.getSwimHighSpeedSplashSound().getLocation().getPath());
-        assertEquals(false, HostForwards1710.inWater(ghost));
+        assertEquals(false, HostForwards1710.inWater(ghost, () -> {}));
         host.pushEntities();
         assertEquals(1, ghost.pushes);
         host.setLastHurtByMob(null);
         assertEquals(1, ghost.attackers);
         assertNull(host.getLastHurtByMob());
+    }
+
+    /** The old game went by the inWater field: a method that writes it and answers the value from before decides by what it wrote. */
+    @Test
+    void theFieldDecidesWhetherTheMobIsInWater() throws ReflectiveOperationException {
+        var pirate = (HostHooks1710.Pirate) unsafe.allocateInstance(HostHooks1710.Pirate.class);
+        host(pirate);
+        pirate.wet = true;
+        assertEquals(true, HostForwards1710.inWater(pirate, () -> {}));
+        pirate.wet = false;
+        assertEquals(false, HostForwards1710.inWater(pirate, () -> {}));
+        // neither written nor asked of the game: as before
+        var silent = (HostHooks1710.SaysWet) unsafe.allocateInstance(HostHooks1710.SaysWet.class);
+        assertEquals(false, HostForwards1710.inWater(silent, () -> {}));
+    }
+
+    @Test
+    void theGamesOwnMethodSplashesOnce() {
+        int[] splashes = {0};
+        var call = new org.kylebeep.legacyconnector.core.WaterCall(false, () -> splashes[0]++);
+        call.enter();
+        call.enter();
+        assertTrue(call.inWater);
+        assertEquals(1, splashes[0]);
+    }
+
+    /** A move of a mob that is not in water asks the mod's method, and never looks for water past it (there is no level here to look in). */
+    @Test
+    void aMoveAsksTheModForWater() throws ReflectiveOperationException {
+        var ghost = (HostHooks1710.Ghost) unsafe.allocateInstance(HostHooks1710.Ghost.class);
+        var host = host(ghost);
+        host.checkFallDamage(-0.5D, false, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), net.minecraft.core.BlockPos.ZERO);
+        assertEquals(1, ghost.waterAsked);
+        assertFalse(host.isInWater());
+        assertEquals(0.5F, host.fallDistance);
+    }
+
+    /** 1.7.10 pushed on the server only; the modern game asks both sides. */
+    @Test
+    void aClientDoesNotRunTheModsPushing() throws ReflectiveOperationException {
+        var ghost = (HostHooks1710.Ghost) unsafe.allocateInstance(HostHooks1710.Ghost.class);
+        var host = host(ghost);
+        var level = unsafe.allocateInstance(net.minecraft.server.level.ServerLevel.class);
+        unsafe.putBoolean(level, unsafe.objectFieldOffset(net.minecraft.world.level.Level.class.getDeclaredField("isClientSide")), true);
+        unsafe.putObject(host, unsafe.objectFieldOffset(net.minecraft.world.entity.Entity.class.getDeclaredField("level")), level);
+        host.pushEntities();
+        assertEquals(0, ghost.pushes);
+    }
+
+    /** Legacy code that sets the attacker runs the mod's method once; the storing through super does not come back to it. */
+    @Test
+    void theModsRevengeRunsOnce() throws ReflectiveOperationException {
+        var keeper = (HostHooks1710.Grudge) unsafe.allocateInstance(HostHooks1710.Grudge.class);
+        var host = host(keeper);
+        keeper.mcc$entity = host;
+        keeper.setRevengeTarget(null);
+        assertEquals(1, keeper.attackers);
+        host.setLastHurtByMob(null);
+        assertEquals(2, keeper.attackers);
     }
 
     @Test
@@ -60,7 +120,7 @@ class HostHookForwards1710Test {
         assertNull(HostForwards1710.leashable(plain));
         assertNull(HostForwards1710.maxFall(plain));
         assertNull(HostForwards1710.splashSound(plain));
-        assertNull(HostForwards1710.inWater(plain));
+        assertNull(HostForwards1710.inWater(plain, () -> {}));
         assertFalse(HostForwards1710.pushesEntities(plain));
         assertFalse(HostForwards1710.revenge(plain, null));
         assertNotNull(host(plain).getSwimSplashSound());
@@ -75,11 +135,11 @@ class HostHookForwards1710Test {
         assertFalse(new LegacyDamageSource1710(mob, new HostHooks1710.Fair()).scalesWithDifficulty());
         assertFalse(fall.scalesWithDifficulty());
         assertTrue(new LegacyDamageSource1710(fall, new HostHooks1710.Unfair()).scalesWithDifficulty());
-    }
-}
         // a mod's own explosion that never asked for it, and one that did
         var plain = new legacyconnector.v1_7_10.net.minecraft.util.DamageSource("spell").setExplosion();
         assertFalse(new LegacyDamageSource1710(mob, plain).scalesWithDifficulty());
         assertTrue(new LegacyDamageSource1710(mob, plain.setDifficultyScaled()).scalesWithDifficulty());
         // an entity's source goes by the entity that hits
         assertFalse(new legacyconnector.v1_7_10.net.minecraft.util.EntityDamageSource("spell", null).setDifficultyScaled().isDifficultyScaled());
+    }
+}

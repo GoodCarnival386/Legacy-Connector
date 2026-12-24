@@ -1093,13 +1093,41 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
     /** 1.7.10 {@code updateFallState}, called by moveEntity on every move. */
     @Override
     protected void checkFallDamage(double y, boolean onGround, net.minecraft.world.level.block.state.BlockState state, net.minecraft.core.BlockPos pos) {
-        if (legacy == null || hooks.inFallState || !LegacyHookState.customFallState(legacy)) super.checkFallDamage(y, onGround, state, pos);
+        if (legacy == null || hooks.inFallState || !LegacyHookState.customFallState(legacy)) superCheckFallDamage(y, onGround, state, pos);
         else hooks.fallState(legacy, y, onGround, state, pos);
+    }
+
+    /** Set for the one question {@code LivingEntity.checkFallDamage} opens with, whether it still has to look for water. */
+    private boolean waterLooked;
+
+    /** The old {@code updateFallState} asked {@code handleWaterMovement} of a mob that is not in water; the modern one looks for water itself, past the mod's method. */
+    private void superCheckFallDamage(double y, boolean onGround, net.minecraft.world.level.block.state.BlockState state, net.minecraft.core.BlockPos pos) {
+        if (!super.isInWater()) {
+            Boolean water = HostForwards1710.inWater(legacy, this::splash);
+            if (water != null) {
+                wasTouchingWater = water;
+                waterLooked = true;
+            }
+        }
+        try {
+            super.checkFallDamage(y, onGround, state, pos);
+        } finally {
+            waterLooked = false;
+        }
+    }
+
+    @Override
+    public boolean isInWater() {
+        if (waterLooked) {
+            waterLooked = false;
+            return true;
+        }
+        return super.isInWater();
     }
 
     @Override
     public void mcc$superFallState(double y, boolean onGround) {
-        hooks.superFallState(y, onGround, (yy, g, s, p) -> super.checkFallDamage(yy, g, s, p), this);
+        hooks.superFallState(y, onGround, this::superCheckFallDamage, this);
     }
 
     /** 1.7.10 {@code getCollisionBorderSize}: the margin added around the box when projectiles and the crosshair test it. */
@@ -1213,9 +1241,15 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
         if (!HostForwards1710.revenge(legacy, attacker)) super.setLastHurtByMob(attacker);
     }
 
-    /** A mod's {@code collideWithNearbyEntities} runs in place of the modern pushing (most switch it off). */
+    @Override
+    public void mcc$superLastHurtByMob(LivingEntity attacker) {
+        super.setLastHurtByMob(attacker);
+    }
+
+    /** A mod's {@code collideWithNearbyEntities} runs in place of the modern pushing (most switch it off); 1.7.10 called it on the server only. */
     @Override
     protected void pushEntities() {
+        if (level() != null && level().isClientSide() && HostForwards1710.pushesItself(legacy)) return;
         if (!HostForwards1710.pushesEntities(legacy)) super.pushEntities();
     }
 
@@ -1226,26 +1260,30 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
         return leash != null ? leash : super.canBeLeashed();
     }
 
-    /** What the mod's {@code handleWaterMovement} answered, while the game looks at the fluids around the entity; null: not overridden. */
-    private Boolean inWaterAnswer;
+    /** Set while the game looks at the fluids around an entity whose {@code handleWaterMovement} the mod has: water's push and splash are then the mod's. */
+    private boolean waterAnswered;
+
+    private void splash() {
+        if (!firstTick) doWaterSplashEffect();
+    }
 
     /** A mod's {@code handleWaterMovement}: whether the entity is in water (a fish or ghost that never is, a boat that floats); it does its own pushing. */
     @Override
     protected boolean updateInWaterStateAndDoFluidPushing() {
-        Boolean water = HostForwards1710.inWater(legacy);
+        Boolean water = HostForwards1710.inWater(legacy, this::splash);
         if (water == null) return super.updateInWaterStateAndDoFluidPushing();
         float fall = fallDistance;
         int fire = getRemainingFireTicks();
-        inWaterAnswer = water;
+        waterAnswered = true;
         try {
             super.updateInWaterStateAndDoFluidPushing();
         } finally {
-            inWaterAnswer = null;
+            waterAnswered = false;
         }
-        if (!water && wasTouchingWater) {
+        if (wasTouchingWater) {
             fallDistance = fall;
             setRemainingFireTicks(fire);
-            forgeFluidTypeHeight.removeDouble(net.neoforged.neoforge.common.NeoForgeMod.WATER_TYPE.value());
+            if (!water) forgeFluidTypeHeight.removeDouble(net.neoforged.neoforge.common.NeoForgeMod.WATER_TYPE.value());
         }
         wasTouchingWater = water;
         return water || isInFluidType();
@@ -1253,11 +1291,11 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
 
     @Override
     public boolean isPushedByFluid(net.neoforged.neoforge.fluids.FluidType type) {
-        return (inWaterAnswer == null || type != net.neoforged.neoforge.common.NeoForgeMod.WATER_TYPE.value()) && super.isPushedByFluid(type);
+        return (!waterAnswered || type != net.neoforged.neoforge.common.NeoForgeMod.WATER_TYPE.value()) && super.isPushedByFluid(type);
     }
 
     @Override
     protected void doWaterSplashEffect() {
-        if (!Boolean.FALSE.equals(inWaterAnswer)) super.doWaterSplashEffect();
+        if (!waterAnswered) super.doWaterSplashEffect();
     }
 }

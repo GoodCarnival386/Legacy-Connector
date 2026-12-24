@@ -1149,14 +1149,16 @@ public abstract class Entity implements ICommandSender {
     }
 
     public static boolean mcc$get$inWater(Entity e) {
+        if (e.mcc$waterCall != null) return e.mcc$waterCall.inWater;
         var m = e.mcc$entity;
         return m != null ? m.isInWater() : e.mcc$local_inWater;
     }
 
     public static void mcc$set$inWater(Entity e, boolean v) {
+        if (e.mcc$waterCall != null) e.mcc$waterCall.inWater = v;
         var m = e.mcc$entity;
         if (m != null) {
-            // read-only in modern Minecraft;
+            // outside the water call read-only in modern Minecraft;
         } else {
             e.mcc$local_inWater = v;
         }
@@ -1805,13 +1807,34 @@ public abstract class Entity implements ICommandSender {
         return mcc$entity != null && mcc$entity.isInWater();
     }
 
+    /** Set while the game asks {@link #handleWaterMovement} ({@link org.kylebeep.legacyconnector.core.WaterCall}). */
+    private org.kylebeep.legacyconnector.core.WaterCall mcc$waterCall;
+
+    /** {@code handleWaterMovement} as the game called it: whether the entity is in water afterwards by its {@code inWater} field, not by the method's answer. */
+    public boolean mcc$handleWater(Runnable splash) {
+        var outer = mcc$waterCall;
+        var call = new org.kylebeep.legacyconnector.core.WaterCall(mcc$get$inWater(this), splash);
+        mcc$waterCall = call;
+        try {
+            handleWaterMovement();
+            return call.inWater;
+        } finally {
+            mcc$waterCall = outer;
+        }
+    }
+
     /**
      * Pushes the entity along flowing water and returns whether it is in water; in water it stops burning and its fall resets.
      * Legacy entities whose onUpdate does not chain to the base tick (TNT, projectiles) call this themselves.
      */
     public boolean handleWaterMovement() {
         if (mcc$entity == null) return false;
-        if (!mcc$entity.updateFluidHeightAndDoFluidPushing(net.minecraft.tags.FluidTags.WATER, 0.014D)) return false;
+        var call = mcc$waterCall;
+        if (!mcc$entity.updateFluidHeightAndDoFluidPushing(net.minecraft.tags.FluidTags.WATER, 0.014D)) {
+            if (call != null) call.inWater = false;
+            return false;
+        }
+        if (call != null) call.enter();
         mcc$entity.resetFallDistance();
         mcc$entity.clearFire();
         return true;

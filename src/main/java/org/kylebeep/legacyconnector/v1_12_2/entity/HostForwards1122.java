@@ -293,9 +293,9 @@ public final class HostForwards1122 {
         return guarded(legacy, "getSplashSound", legacy::mcc$splashSound) instanceof legacyconnector.v1_12_2.net.minecraft.util.SoundEvent s ? Sounds1122.modern(s) : null;
     }
 
-    /** {@code handleWaterMovement}: whether the entity is in water. */
-    public static Boolean inWater(Entity legacy) {
-        return declares(legacy, "handleWaterMovement") ? (Boolean) guarded(legacy, "handleWaterMovement", legacy::handleWaterMovement) : null;
+    /** {@code handleWaterMovement}: whether the entity is in water after it; the splash runs when the game's own method finds the entity falling in. */
+    public static Boolean inWater(Entity legacy, Runnable splash) {
+        return declares(legacy, "handleWaterMovement") ? (Boolean) guarded(legacy, "handleWaterMovement", () -> legacy.mcc$handleWater(splash)) : null;
     }
 
     /** {@code getMaxFallHeight}: how deep a drop the mob's paths take. */

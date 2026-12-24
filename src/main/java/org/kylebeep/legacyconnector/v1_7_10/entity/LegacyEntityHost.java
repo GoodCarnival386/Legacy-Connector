@@ -569,26 +569,30 @@ public class LegacyEntityHost extends net.minecraft.world.entity.Entity implemen
         return own != null ? own : super.getSwimHighSpeedSplashSound();
     }
 
-    /** What the mod's {@code handleWaterMovement} answered, while the game looks at the fluids around the entity; null: not overridden. */
-    private Boolean inWaterAnswer;
+    /** Set while the game looks at the fluids around an entity whose {@code handleWaterMovement} the mod has: water's push and splash are then the mod's. */
+    private boolean waterAnswered;
+
+    private void splash() {
+        if (!firstTick) doWaterSplashEffect();
+    }
 
     /** A mod's {@code handleWaterMovement}: whether the entity is in water (a fish or ghost that never is, a boat that floats); it does its own pushing. */
     @Override
     protected boolean updateInWaterStateAndDoFluidPushing() {
-        Boolean water = HostForwards1710.inWater(legacy);
+        Boolean water = HostForwards1710.inWater(legacy, this::splash);
         if (water == null) return super.updateInWaterStateAndDoFluidPushing();
         float fall = fallDistance;
         int fire = getRemainingFireTicks();
-        inWaterAnswer = water;
+        waterAnswered = true;
         try {
             super.updateInWaterStateAndDoFluidPushing();
         } finally {
-            inWaterAnswer = null;
+            waterAnswered = false;
         }
-        if (!water && wasTouchingWater) {
+        if (wasTouchingWater) {
             fallDistance = fall;
             setRemainingFireTicks(fire);
-            forgeFluidTypeHeight.removeDouble(net.neoforged.neoforge.common.NeoForgeMod.WATER_TYPE.value());
+            if (!water) forgeFluidTypeHeight.removeDouble(net.neoforged.neoforge.common.NeoForgeMod.WATER_TYPE.value());
         }
         wasTouchingWater = water;
         return water || isInFluidType();
@@ -596,11 +600,11 @@ public class LegacyEntityHost extends net.minecraft.world.entity.Entity implemen
 
     @Override
     public boolean isPushedByFluid(net.neoforged.neoforge.fluids.FluidType type) {
-        return (inWaterAnswer == null || type != net.neoforged.neoforge.common.NeoForgeMod.WATER_TYPE.value()) && super.isPushedByFluid(type);
+        return (!waterAnswered || type != net.neoforged.neoforge.common.NeoForgeMod.WATER_TYPE.value()) && super.isPushedByFluid(type);
     }
 
     @Override
     protected void doWaterSplashEffect() {
-        if (!Boolean.FALSE.equals(inWaterAnswer)) super.doWaterSplashEffect();
+        if (!waterAnswered) super.doWaterSplashEffect();
     }
 }

@@ -989,12 +989,14 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     }
 
     public static boolean mcc$get$inWater(Entity e) {
+        if (e.mcc$waterCall != null) return e.mcc$waterCall.inWater;
         var m = e.mcc$entity;
         // a mod's own water fluid counts, as 1.12 went by the material (see FluidBridge1122.inWater)
         return m != null ? org.kylebeep.legacyconnector.v1_12_2.bridge.FluidBridge1122.inWater(m) : e.mcc$local_inWater;
     }
 
     public static void mcc$set$inWater(Entity e, boolean v) {
+        if (e.mcc$waterCall != null) e.mcc$waterCall.inWater = v;
         e.mcc$local_inWater = v;
     }
 
@@ -2242,12 +2244,34 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         return pass == 0;
     }
 
+    /** Set while the game asks {@link #handleWaterMovement} ({@link org.kylebeep.legacyconnector.core.WaterCall}). */
+    private org.kylebeep.legacyconnector.core.WaterCall mcc$waterCall;
+
+    /** {@code handleWaterMovement} as the game called it: whether the entity is in water afterwards by its {@code inWater} field, not by the method's answer. */
+    public boolean mcc$handleWater(Runnable splash) {
+        var outer = mcc$waterCall;
+        var call = new org.kylebeep.legacyconnector.core.WaterCall(mcc$get$inWater(this), splash);
+        mcc$waterCall = call;
+        try {
+            handleWaterMovement();
+            return call.inWater;
+        } finally {
+            mcc$waterCall = outer;
+        }
+    }
+
     /** Pushes the entity along flowing water and returns whether it is in water (it stops burning; its fall resets). */
     public boolean handleWaterMovement() {
         if (mcc$entity == null) return false;
-        // 1.12 went by the water material: a mod's own water fluid counts (its pushing is the fluid type's, done by the game)
-        if (!mcc$entity.updateFluidHeightAndDoFluidPushing(net.minecraft.tags.FluidTags.WATER, 0.014D)
-                && !org.kylebeep.legacyconnector.v1_12_2.bridge.FluidBridge1122.inWater(mcc$entity)) return false;
+        var call = mcc$waterCall;
+        // 1.12 went by the water material: a mod's own water fluid counts (its pushing is the fluid type's, done by the game); nobody in a boat is in water
+        if (mcc$entity.getVehicle() instanceof net.minecraft.world.entity.vehicle.Boat
+                || !mcc$entity.updateFluidHeightAndDoFluidPushing(net.minecraft.tags.FluidTags.WATER, 0.014D)
+                && !org.kylebeep.legacyconnector.v1_12_2.bridge.FluidBridge1122.inWater(mcc$entity)) {
+            if (call != null) call.inWater = false;
+            return false;
+        }
+        if (call != null) call.enter();
         mcc$entity.resetFallDistance();
         mcc$entity.clearFire();
         return true;

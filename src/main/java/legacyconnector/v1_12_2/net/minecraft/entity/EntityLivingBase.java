@@ -1433,8 +1433,15 @@ public abstract class EntityLivingBase extends Entity {
     }
 
     public void setRevengeTarget(EntityLivingBase target) {
+        mcc$base$setRevengeTarget(target);
+    }
+
+    /** What {@link #setRevengeTarget} and a write of the field store, without asking a mod's override (the host would, once more). */
+    private void mcc$base$setRevengeTarget(EntityLivingBase target) {
         var l = mcc$living();
-        if (l != null) l.setLastHurtByMob(target == null ? null : target.mcc$living());
+        var attacker = target == null ? null : target.mcc$living();
+        if (l instanceof org.kylebeep.legacyconnector.v1_12_2.entity.LivingHost1122 host) host.mcc$superLastHurtByMob(attacker);
+        else if (l != null) l.setLastHurtByMob(attacker);
     }
 
     public EntityLivingBase getLastAttackedEntity() {
@@ -1983,7 +1990,7 @@ public abstract class EntityLivingBase extends Entity {
     }
 
     public static void mcc$set$revengeTarget(EntityLivingBase e, EntityLivingBase v) {
-        e.setRevengeTarget(v);
+        e.mcc$base$setRevengeTarget(v);
     }
 
     /** Ticks since the last attack (the modern attack strength ticker for players; kept locally for other entities). */

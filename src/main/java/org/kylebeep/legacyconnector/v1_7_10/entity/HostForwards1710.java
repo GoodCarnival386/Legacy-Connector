@@ -56,9 +56,9 @@ public final class HostForwards1710 {
         return name == null ? null : SoundBridge.sound(name);
     }
 
-    /** {@code handleWaterMovement}: whether the entity is in water. */
-    public static Boolean inWater(Entity legacy) {
-        return declares(legacy, "handleWaterMovement") ? guarded(legacy, "handleWaterMovement", legacy::handleWaterMovement) : null;
+    /** {@code handleWaterMovement}: whether the entity is in water after it; the splash runs when the game's own method finds the entity falling in. */
+    public static Boolean inWater(Entity legacy, Runnable splash) {
+        return declares(legacy, "handleWaterMovement") ? guarded(legacy, "handleWaterMovement", () -> legacy.mcc$handleWater(splash)) : null;
     }
 
     /** {@code getMaxSafePointTries}: how deep a drop the mob's paths take. */
@@ -71,9 +71,14 @@ public final class HostForwards1710 {
         return legacy instanceof EntityLiving living && declares(legacy, "allowLeashing") ? guarded(legacy, "allowLeashing", living::allowLeashing) : null;
     }
 
+    /** Whether the mod's class has a {@code collideWithNearbyEntities} of its own. */
+    public static boolean pushesItself(Entity legacy) {
+        return legacy instanceof EntityLivingBase && declares(legacy, "collideWithNearbyEntities");
+    }
+
     /** {@code collideWithNearbyEntities}: true when the mod's method ran in place of the modern pushing. */
     public static boolean pushesEntities(Entity legacy) {
-        if (!(legacy instanceof EntityLivingBase living) || !declares(legacy, "collideWithNearbyEntities")) return false;
+        if (!(legacy instanceof EntityLivingBase living) || !pushesItself(legacy)) return false;
         return guarded(legacy, "collideWithNearbyEntities", () -> {
             living.mcc$collideWithNearbyEntities();
             return Boolean.TRUE;

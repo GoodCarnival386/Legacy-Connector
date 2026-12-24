@@ -59,7 +59,7 @@ declares it; otherwise the modern answer stays. `HostForwards1710` and `HostForw
 | `canRenderOnFire` | flames drawn on the entity |
 | `canRiderInteract` (1.7.10) | whether a rider may hit and use things |
 | `getSplashSound` | the sound of falling into water |
-| `handleWaterMovement` | whether the entity is in water; the mod does its own pushing then |
+| `handleWaterMovement` | whether the entity is in water: by the `inWater` field after the call, as the old game, not by the answer; the mod does its own pushing then |
 | `getMaxSafePointTries` / `getMaxFallHeight` | how deep a drop a mob's path takes |
 | `allowLeashing`, `collideWithNearbyEntities` (1.7.10) | leads, and pushing the entities around |
 | `setRevengeTarget` | who hurt the mob; the mod's call of `super` stores the attacker |

@@ -885,7 +885,10 @@ public abstract class EntityLivingBase extends Entity {
     // ------------------------------------------------------------------ combat
 
     public void setRevengeTarget(EntityLivingBase target) {
-        if (mcc$entity instanceof LivingEntity l) l.setLastHurtByMob(target == null ? null : target.mcc$living());
+        var attacker = target == null ? null : target.mcc$living();
+        // the host would ask this entity's own method once more
+        if (mcc$entity instanceof org.kylebeep.legacyconnector.v1_7_10.entity.LegacyLivingHost host) host.mcc$superLastHurtByMob(attacker);
+        else if (mcc$entity instanceof LivingEntity l) l.setLastHurtByMob(attacker);
     }
 
     public int getRevengeTimer() {
