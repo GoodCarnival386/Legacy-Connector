@@ -24,7 +24,7 @@ public final class DimensionPhysics1122 {
     private static final ClassValue<Methods> METHODS = new ClassValue<>() {
         @Override
         protected Methods computeValue(Class<?> type) {
-            return new Methods(find(type, "getGravity"), find(type, "getFallDamageModifier"), find(type, "getSoundVolReductionAmount"));
+            return new Methods(Declared.openMethod(type, "getGravity"), Declared.openMethod(type, "getFallDamageModifier"), Declared.openMethod(type, "getSoundVolReductionAmount"));
         }
     };
 
@@ -107,16 +107,6 @@ public final class DimensionPhysics1122 {
             Object value = m.invoke(provider);
             return value instanceof Number n ? n.floatValue() : null;
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
-            return null;
-        }
-    }
-
-    private static Method find(Class<?> type, String name) {
-        try {
-            Method m = Declared.publicMethod(type, name);
-            m.setAccessible(true);
-            return m;
-        } catch (ReflectiveOperationException | RuntimeException e) {
             return null;
         }
     }

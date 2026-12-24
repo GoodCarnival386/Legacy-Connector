@@ -1428,6 +1428,10 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     public int getHeight(int x, int z) {
         if (x < -30000000 || z < -30000000 || x >= 30000000 || z >= 30000000) return seaLevel + 1;
+        if (acc() instanceof net.minecraft.server.level.WorldGenRegion region && (shifted() || !outsideRegion(new net.minecraft.core.BlockPos(x, 0, z)))
+                && org.kylebeep.legacyconnector.core.worldgen.RegionChunks.readable(region, x >> 4, z >> 4)) {
+            return Chunk.mcc$lightHeight(this, region.getChunk(x >> 4, z >> 4), x, z) - SHIFT.get()[0];
+        }
         // the chunk's height map of 1.12: above the topmost block that takes light away; grass, flowers, torches, snow layers and glass do not count.
         // The top block of any kind bounds it from above, so mostly one block is read; the modern maps by motion miss cobwebs and count glass and fences
         return mcc$walkDown(x, z, surfaceModern(x, z, Heightmap.Types.WORLD_SURFACE), (below, p) -> mcc$dimsLight(this, acc(), below, p)) - SHIFT.get()[0];
@@ -1438,13 +1442,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
      * the modern one of a block 1.12.2 never had.
      */
     public static boolean mcc$dimsLight(World world, net.minecraft.world.level.BlockGetter blocks, BlockState state, net.minecraft.core.BlockPos p) {
-        if (state.isAir()) return false;
-        IBlockState legacy = StatesBridge1122.toLegacy(state);
-        if (legacy == null || legacy.getBlock().mcc$vanilla == null && legacy.getBlock() instanceof org.kylebeep.legacyconnector.v1_12_2.bridge.Vanilla1122.VanillaBlock) {
-            return state.getLightBlock(blocks, p) != 0;
-        }
-        return (world == null ? legacy.getLightOpacity()
-                : legacy.getLightOpacity(world, new BlockPos(p.getX(), p.getY() - mcc$shift(), p.getZ()))) != 0;
+        return StatesBridge1122.dimsLight(world, blocks, state, p, mcc$shift());
     }
 
     /** How far legacy heights lie above the modern ones while a populator runs a second time for the deep layer, else 0. */
