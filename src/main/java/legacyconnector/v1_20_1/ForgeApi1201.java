@@ -2011,11 +2011,13 @@ public final class ForgeApi1201 {
     }
 
     public static net.neoforged.neoforge.fluids.capability.templates.FluidTank tankRead(net.neoforged.neoforge.fluids.capability.templates.FluidTank tank, net.minecraft.nbt.CompoundTag tag) {
-        return tank.readFromNBT(registries(), tag);
+        // Forge's own tank read the stack from the tag itself; NeoForge's looks under "Fluid" (what earlier builds of the layer saved)
+        boolean nested = tag != null && tag.contains("Fluid", 10) && !tag.contains("FluidName", 8);
+        return nested || !org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyFluidTag.plainTank(tank) ? tank.readFromNBT(registries(), tag) : superTankRead(tank, tag);
     }
 
     public static net.minecraft.nbt.CompoundTag tankWrite(net.neoforged.neoforge.fluids.capability.templates.FluidTank tank, net.minecraft.nbt.CompoundTag tag) {
-        return tank.writeToNBT(registries(), tag);
+        return org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyFluidTag.plainTank(tank) ? superTankWrite(tank, tag) : tank.writeToNBT(registries(), tag);
     }
 
     /** {@code super.readFromNBT(tag)} of a mod's FluidTank subclass: Forge's base read the stack from the tag itself (1.20.1 keys), never virtually. */
@@ -2029,28 +2031,14 @@ public final class ForgeApi1201 {
         return fluidWriteToNBT(tank.getFluid(), tag);
     }
 
+    /** Forge's {@code FluidStack.writeToNBT(tag)}, see {@code LegacyFluidTag}. */
     public static net.minecraft.nbt.CompoundTag fluidWriteToNBT(net.neoforged.neoforge.fluids.FluidStack stack, net.minecraft.nbt.CompoundTag tag) {
-        if (stack.isEmpty()) return tag; // 1.21.1 refuses to encode an empty stack; 1.20.1 wrote an empty tag
-        net.minecraft.nbt.Tag saved = stack.save(registries(), tag);
-        // CoFH (and other Forge callers) pass a tag to fill and ignore the return value.
-        // NeoForge's codec returns a new tag, so preserve the old in-place contract.
-        if (saved instanceof net.minecraft.nbt.CompoundTag compound && compound != tag) tag.merge(compound);
-        return tag;
+        return org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyFluidTag.write(stack, tag, registries());
     }
 
+    /** Forge's {@code FluidStack.loadFluidStackFromNBT(tag)}, see {@code LegacyFluidTag}. */
     public static net.neoforged.neoforge.fluids.FluidStack fluidLoad(net.minecraft.nbt.CompoundTag tag) {
-        // 1.20.1 loadFluidStackFromNBT answered EMPTY, silently, for a tag without a fluid (a tank's own tag with only capacity/slot keys: CoFH Core's FluidStorageCoFH.read);
-        // 1.21.1 logs "Tried to load invalid fluid" on every such read, per tank per packet
-        if (tag == null || !tag.contains("id")) {
-            if (tag != null && tag.contains("FluidName", 8)) { // a 1.20.1 world's own format: FluidName + Amount
-                net.minecraft.resources.ResourceLocation id = net.minecraft.resources.ResourceLocation.tryParse(tag.getString("FluidName"));
-                var fluid = id == null ? null : net.minecraft.core.registries.BuiltInRegistries.FLUID.getOptional(id).orElse(null);
-                if (fluid == null || fluid == net.minecraft.world.level.material.Fluids.EMPTY) return net.neoforged.neoforge.fluids.FluidStack.EMPTY;
-                return new net.neoforged.neoforge.fluids.FluidStack(fluid, tag.getInt("Amount"));
-            }
-            return net.neoforged.neoforge.fluids.FluidStack.EMPTY;
-        }
-        return net.neoforged.neoforge.fluids.FluidStack.parseOptional(registries(), tag);
+        return org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyFluidTag.read(tag, registries());
     }
 
     /** {@code stack.writeToPacket(buf)}: mods also write into a plain buffer of their own (Ender IO's synced slots), which gets the current registries. */
