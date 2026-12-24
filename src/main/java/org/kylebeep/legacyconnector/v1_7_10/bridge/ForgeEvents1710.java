@@ -132,7 +132,7 @@ public final class ForgeEvents1710 {
             if (!wants(legacyconnector.v1_7_10.net.minecraftforge.event.entity.player.PlayerEvent.NameFormat.class)) return;
             EntityPlayer p = player(e.getEntity());
             if (p == null) return;
-            String current = e.getDisplayname().getString();
+            String current = org.kylebeep.legacyconnector.core.LegacyText.of(e.getDisplayname());
             var legacy = new legacyconnector.v1_7_10.net.minecraftforge.event.entity.player.PlayerEvent.NameFormat(p, e.getUsername().getString());
             legacy.displayname = current;
             forge().post(legacy);

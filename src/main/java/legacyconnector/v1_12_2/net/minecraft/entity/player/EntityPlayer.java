@@ -356,8 +356,20 @@ public abstract class EntityPlayer extends EntityLivingBase {
         return !stack.isEmpty() && stack.hasDisplayName() && stack.getDisplayName().equals(code.getLock());
     }
 
+    /** The name NameFormat handlers left, without the team's parts, the prefixes and the suffixes. */
     public String getDisplayNameString() {
-        return mcc$player().getDisplayName().getString();
+        if (mcc$ownName()) {
+            if (mcc$displayname == null) refreshDisplayName();
+            return mcc$displayname;
+        }
+        return org.kylebeep.legacyconnector.core.LegacyText.of(org.kylebeep.legacyconnector.core.PlayerNames.shown(mcc$player()));
+    }
+
+    private String mcc$displayname;
+
+    /** Whether a mod's player is named otherwise than its profile (its own getName): the modern player knows nothing of that name. */
+    private boolean mcc$ownName() {
+        return !java.util.Objects.equals(getName(), mcc$player().getGameProfile().getName());
     }
 
     public boolean isUser() {
@@ -422,7 +434,15 @@ public abstract class EntityPlayer extends EntityLivingBase {
 
     @Override
     public legacyconnector.v1_12_2.net.minecraft.util.text.ITextComponent getDisplayName() {
-        return org.kylebeep.legacyconnector.v1_12_2.bridge.Texts1122.legacy(mcc$player().getDisplayName());
+        var out = new legacyconnector.v1_12_2.net.minecraft.util.text.TextComponentString("");
+        for (var prefix : getPrefixes()) out.appendSibling(prefix);
+        out.appendSibling(new legacyconnector.v1_12_2.net.minecraft.util.text.TextComponentString(
+                legacyconnector.v1_12_2.net.minecraft.scoreboard.ScorePlayerTeam.formatPlayerName(getTeam(), getDisplayNameString())));
+        for (var suffix : getSuffixes()) out.appendSibling(suffix);
+        out.getStyle().setClickEvent(new legacyconnector.v1_12_2.net.minecraft.util.text.event.ClickEvent(legacyconnector.v1_12_2.net.minecraft.util.text.event.ClickEvent.Action.SUGGEST_COMMAND, "/msg " + getName() + " "));
+        out.getStyle().setHoverEvent(getHoverEvent());
+        out.getStyle().setInsertion(getName());
+        return out;
     }
 
     @Override
@@ -755,7 +775,8 @@ public abstract class EntityPlayer extends EntityLivingBase {
 
     /** Forge: refreshes the display name (after a NameFormat handler changed). */
     public void refreshDisplayName() {
-        mcc$player().refreshDisplayName();
+        if (mcc$ownName()) mcc$displayname = legacyconnector.v1_12_2.net.minecraftforge.event.ForgeEventFactory.getPlayerDisplayName(this, getName());
+        else mcc$player().refreshDisplayName();
     }
 
     /** The scoreboard of the player's world. */
@@ -1100,27 +1121,23 @@ public abstract class EntityPlayer extends EntityLivingBase {
         }
     }
 
-    private final java.util.List<legacyconnector.v1_12_2.net.minecraft.util.text.ITextComponent> mcc$prefixes = new java.util.ArrayList<>();
-    private final java.util.List<legacyconnector.v1_12_2.net.minecraft.util.text.ITextComponent> mcc$suffixes = new java.util.ArrayList<>();
-
-    /** Forge: a component shown before the player's name in chat and the name tag. */
+    /** Forge: a component shown before the player's name. It goes to the modern player's own prefixes, so the game and mods of every version show it. */
     public void addPrefix(legacyconnector.v1_12_2.net.minecraft.util.text.ITextComponent prefix) {
-        if (prefix != null) mcc$prefixes.add(prefix);
-        refreshDisplayName();
+        if (prefix != null) getPrefixes().add(prefix); // null failed when the name was shown
     }
 
     /** Forge: a component shown after the player's name. */
     public void addSuffix(legacyconnector.v1_12_2.net.minecraft.util.text.ITextComponent suffix) {
-        if (suffix != null) mcc$suffixes.add(suffix);
-        refreshDisplayName();
+        if (suffix != null) getSuffixes().add(suffix);
     }
 
+    /** The modern player's prefixes, live. Each is a copy: one a mod changes after adding it stays as it was. */
     public java.util.Collection<legacyconnector.v1_12_2.net.minecraft.util.text.ITextComponent> getPrefixes() {
-        return mcc$prefixes;
+        return new org.kylebeep.legacyconnector.v1_12_2.bridge.TextList1122(mcc$player().getPrefixes());
     }
 
     public java.util.Collection<legacyconnector.v1_12_2.net.minecraft.util.text.ITextComponent> getSuffixes() {
-        return mcc$suffixes;
+        return new org.kylebeep.legacyconnector.v1_12_2.bridge.TextList1122(mcc$player().getSuffixes());
     }
 
     /** Puts a parrot's saved form on a free shoulder; false while the player rides, flies, swims or has both shoulders taken. */

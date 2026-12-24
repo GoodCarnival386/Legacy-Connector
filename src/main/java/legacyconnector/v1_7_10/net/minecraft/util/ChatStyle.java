@@ -2,7 +2,7 @@ package legacyconnector.v1_7_10.net.minecraft.util;
 
 import net.minecraft.network.chat.Style;
 
-/** Style subset: color and decorations. Click events (url, command) and text hover events are translated. */
+/** 1.7.10's text style: colour, formats, what a click does and what the pointer shows; unset values come from the parent style. */
 public class ChatStyle {
     private EnumChatFormatting color;
     private Boolean bold;
@@ -37,11 +37,7 @@ public class ChatStyle {
             if (action != null) s.clickEvent = new legacyconnector.v1_7_10.net.minecraft.event.ClickEvent(action, click.getValue());
         }
         var hover = modern.getHoverEvent();
-        var text = hover == null ? null : hover.getValue(net.minecraft.network.chat.HoverEvent.Action.SHOW_TEXT);
-        if (text != null) {
-            s.hoverEvent = new legacyconnector.v1_7_10.net.minecraft.event.HoverEvent(legacyconnector.v1_7_10.net.minecraft.event.HoverEvent.Action.SHOW_TEXT,
-                    IChatComponent.mcc$fromModern(text));
-        }
+        if (hover != null) s.hoverEvent = legacyconnector.v1_7_10.net.minecraft.event.HoverEvent.mcc$of(hover);
         return s;
     }
 
@@ -256,18 +252,49 @@ public class ChatStyle {
         }
     }
 
+    /** With all it inherits: what a line printed on the client shows. */
     public Style mcc$modern() {
         return mcc$over(parentStyle == null ? Style.EMPTY : parentStyle.mcc$modern());
     }
 
-    /** What this style says itself, for a text that stands inside the one it inherits from: the modern one inherits there too. */
-    Style mcc$ownModern(ChatStyle parent) {
-        return parentStyle == parent ? mcc$over(Style.EMPTY) : mcc$modern();
+    /**
+     * What this style says itself, as 1.7.10 wrote it into a packet: a text inside another inherits there again, and a style that has served in another
+     * message brings nothing of it along. A click only the client's own lines may have (a file) is left out, 1.7.10's reader dropped it too.
+     */
+    Style mcc$ownModern() {
+        Style s = mcc$over(Style.EMPTY);
+        return s.getClickEvent() == null || s.getClickEvent().getAction().isAllowedFromServer() ? s : s.withClickEvent(null);
+    }
+
+    /** Whether a text of this style may look other than plain. Styles two messages share can be each other's parents: looked up a limited number of steps. */
+    boolean mcc$shows() {
+        ChatStyle s = this;
+        for (int i = 0; s != null && i < 64; i++, s = s.parentStyle) {
+            if (s.color != null || Boolean.TRUE.equals(s.bold) || Boolean.TRUE.equals(s.italic) || Boolean.TRUE.equals(s.underlined)
+                    || Boolean.TRUE.equals(s.strikethrough) || Boolean.TRUE.equals(s.obfuscated) || s.rest != null && s.rest.getColor() != null) return true;
+        }
+        return false;
+    }
+
+    /** A format as this style itself says it: null when it leaves it to its parent. */
+    public Boolean mcc$said(EnumChatFormatting format) {
+        return switch (format) {
+            case BOLD -> bold;
+            case ITALIC -> italic;
+            case UNDERLINE -> underlined;
+            case STRIKETHROUGH -> strikethrough;
+            case OBFUSCATED -> obfuscated;
+            default -> null;
+        };
     }
 
     private Style mcc$over(Style s) {
         if (rest != null) s = rest.applyTo(s);
-        if (color != null && color.mcc$modern() != null) s = s.withColor(color.mcc$modern());
+        if (color != null) {
+            // whatever was given as the colour was written as a code in front of the text, in place of the parent's: a reset or a format leaves it white
+            s = s.withColor(color.isColor() ? color.mcc$modern() : net.minecraft.ChatFormatting.WHITE);
+            if (color.isFancyStyling()) s = s.applyFormat(color.mcc$modern());
+        }
         if (bold != null) s = s.withBold(bold);
         if (italic != null) s = s.withItalic(italic);
         if (underlined != null) s = s.withUnderlined(underlined);
