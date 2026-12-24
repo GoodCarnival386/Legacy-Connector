@@ -37,7 +37,9 @@ import org.slf4j.LoggerFactory;
 public final class Brewing1710 {
     private static final String TAG = "legacyconnector:potion";
     private static final int SPLASH = 16384;
-    /** Brewed 1.7.10 values of the vanilla potions (without the splash bit). */
+    /** The bit gunpowder asks for and takes away ({@code PotionHelper.gunpowderEffect}); the creative list has no splash potion with it either. */
+    private static final int DRINK = 8192;
+    /** Brewed 1.7.10 values of the vanilla potions one drinks. */
     private static final Map<Integer, Holder<Potion>> VANILLA = new HashMap<>();
     private static final Map<Holder<Potion>, Integer> VALUE = new HashMap<>();
     private static boolean listening;
@@ -104,7 +106,7 @@ public final class Brewing1710 {
         PotionContents contents = stack.get(DataComponents.POTION_CONTENTS);
         if (contents == null || contents.potion().isEmpty() || !contents.customEffects().isEmpty()) return -1;
         Integer value = VALUE.get(contents.potion().get());
-        return value == null ? -1 : value | (splash ? SPLASH : 0);
+        return value == null ? -1 : splash ? value & ~DRINK | SPLASH : value;
     }
 
     /** Effects of a 1.7.10 value as comparable text (id, amplifier, duration), or null for none. */
@@ -125,7 +127,9 @@ public final class Brewing1710 {
         boolean splash = (value & SPLASH) != 0;
         int plain = value & ~SPLASH;
         ItemStack stack = new ItemStack(splash ? Items.SPLASH_POTION : Items.POTION);
-        Holder<Potion> vanilla = VANILLA.get(plain);
+        // the splash bit alone is the mundane potion: 1.7.10 had no splash bottle of water
+        Holder<Potion> vanilla = splash && plain == 0 ? null : VANILLA.get(plain);
+        if (vanilla == null && splash) vanilla = VANILLA.get(plain | DRINK);
         // only needed when the value is not a vanilla potion itself (it reads every potion's requirements)
         String signature = vanilla == null ? signature(plain) : null;
         if (vanilla == null) {

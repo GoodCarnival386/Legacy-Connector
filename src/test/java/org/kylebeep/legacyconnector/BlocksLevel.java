@@ -20,6 +20,7 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
     public static BlocksLevel of(Map<BlockPos, BlockState> blocks) throws ReflectiveOperationException {
         var level = Allocated.of(BlocksLevel.class);
         level.blocks = new HashMap<>(blocks);
+        Allocated.set(level, net.minecraft.world.level.Level.class, "threadSafeRandom", net.minecraft.util.RandomSource.create(1)); // asked for by every sound
         return level;
     }
 
