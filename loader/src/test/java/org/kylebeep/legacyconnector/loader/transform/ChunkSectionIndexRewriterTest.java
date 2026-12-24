@@ -87,4 +87,33 @@ class ChunkSectionIndexRewriterTest implements Opcodes {
             if (i.getOpcode() == CHECKCAST && EBS.equals(((org.objectweb.asm.tree.TypeInsnNode) i).desc)) casts++;
         assertEquals(2, casts);
     }
+
+    /** 1.12.2: {@code chunk.getBlockStorageArray()[i] = section} tells the chunk; 1.7.10 and other arrays keep the plain store. */
+    @Test
+    void aStoredSectionReachesTheChunk() {
+        for (LegacyVersion version : new LegacyVersion[] {LegacyVersion.V1_12_2, LegacyVersion.V1_7_10}) {
+            MethodNode m = new MethodNode(ACC_PUBLIC, "m", "(L" + CHUNK + ";IL" + EBS + ";[Ljava/lang/Object;)V", null, null);
+            m.maxStack = 4;
+            m.maxLocals = 5;
+            m.instructions.add(new VarInsnNode(ALOAD, 1));
+            m.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, CHUNK, "getBlockStorageArray", "()[L" + EBS + ";", false));
+            m.instructions.add(new VarInsnNode(ILOAD, 2));
+            m.instructions.add(new VarInsnNode(ALOAD, 3));
+            m.instructions.add(new InsnNode(AASTORE));
+            m.instructions.add(new VarInsnNode(ALOAD, 4));
+            m.instructions.add(new VarInsnNode(ILOAD, 2));
+            m.instructions.add(new VarInsnNode(ALOAD, 3));
+            m.instructions.add(new InsnNode(AASTORE));
+            m.instructions.add(new InsnNode(RETURN));
+            boolean old = version == LegacyVersion.V1_12_2;
+            assertEquals(old ? 1 : 0, ChunkSectionIndexRewriter.apply(cls(m), version));
+            int plain = 0, told = 0;
+            for (AbstractInsnNode i = m.instructions.getFirst(); i != null; i = i.getNext()) {
+                if (i.getOpcode() == AASTORE) plain++;
+                if (i instanceof MethodInsnNode mi && mi.name.equals("store") && mi.desc.equals("([Ljava/lang/Object;ILjava/lang/Object;)V")) told++;
+            }
+            assertEquals(old ? 1 : 2, plain);
+            assertEquals(old ? 1 : 0, told);
+        }
+    }
 }
