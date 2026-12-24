@@ -2,15 +2,38 @@ package legacyconnector.v1_7_10.net.minecraft.client.renderer;
 
 /** The world renderer; mods only ask it to redraw blocks after their tile entities changed. */
 public class RenderGlobal implements legacyconnector.v1_7_10.net.minecraft.world.IWorldAccess {
+    /** The sky's stars, the plane above and the plane below ({@link org.kylebeep.legacyconnector.client.LegacySkyParts}), compiled as 1.7.10's constructor did. */
+    private int starGLCallList;
+    private int glSkyList;
+    private int glSkyList2;
+
     public RenderGlobal() {
+        starGLCallList = GLAllocation.generateDisplayLists(3);
+        glSkyList = starGLCallList + 1;
+        glSkyList2 = starGLCallList + 2;
+        mcc$compile(starGLCallList, org.kylebeep.legacyconnector.client.LegacySkyParts::stars);
+        mcc$compile(glSkyList, v -> org.kylebeep.legacyconnector.client.LegacySkyParts.plane(16.0F, false, v));
+        mcc$compile(glSkyList2, v -> org.kylebeep.legacyconnector.client.LegacySkyParts.plane(-16.0F, true, v));
+    }
+
+    /** With a tessellator of its own: the shared one may be drawing. */
+    private static void mcc$compile(int list, java.util.function.Consumer<org.kylebeep.legacyconnector.client.LegacySkyParts.Vertices> part) {
+        Tessellator tessellator = new Tessellator();
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glNewList(list, 4864);
+        tessellator.startDrawingQuads();
+        part.accept(tessellator::addVertex);
+        tessellator.draw();
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glEndList();
     }
 
     /** 1.6.4 shape {@code new RenderGlobal(mc)}: the modern renderer is the game's own. */
     public RenderGlobal(legacyconnector.v1_7_10.net.minecraft.client.Minecraft mc) {
+        this();
     }
 
     /** 1.5.2 shape {@code new RenderGlobal(mc, textureManager)}. */
     public RenderGlobal(legacyconnector.v1_7_10.net.minecraft.client.Minecraft mc, legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.TextureManager textures) {
+        this();
     }
 
     /**
