@@ -26,9 +26,12 @@ public final class LegacyWaterOverlay {
     /** ItemRenderer.renderWaterOverlayTexture (1.12.2), renderWarpedTextureOverlay (1.7.10): the alpha of the colour. */
     private static final float ALPHA = 0.5F;
 
-    /** After the game's own water, before the fire; never for a spectator. */
-    public static void draw(Player player, PoseStack pose) {
-        if (player.isEyeInFluid(net.minecraft.tags.FluidTags.WATER) || !insideLegacyWater(player)) return;
+    /** Never for a spectator. {@code afterFire}: 1.7.10 drew the fire first and the water over it, 1.12.2 the water first. */
+    public static void draw(Player player, PoseStack pose, boolean afterFire) {
+        if (player.isSpectator() || player.isEyeInFluid(net.minecraft.tags.FluidTags.WATER)) return;
+        var block = player.level().getBlockState(eyes(player)).getBlock();
+        if (afterFire ? !(block instanceof LegacyBlockAdapter) : !(block instanceof Legacy1122Block)) return;
+        if (!insideLegacyWater(player, block)) return;
         if (net.neoforged.neoforge.client.ClientHooks.renderWaterOverlay(player, pose)) return;
         var level = player.level();
         float light = LightTexture.getBrightness(level.dimensionType(), level.getMaxLocalRawBrightness(eyes(player)));
@@ -54,8 +57,7 @@ public final class LegacyWaterOverlay {
     }
 
     /** The old game's own question (Entity.isInsideOfMaterial), asked only when the block at the eyes is a legacy one. */
-    private static boolean insideLegacyWater(Player player) {
-        var block = player.level().getBlockState(eyes(player)).getBlock();
+    private static boolean insideLegacyWater(Player player, net.minecraft.world.level.block.Block block) {
         try {
             if (block instanceof Legacy1122Block) {
                 var view = org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122.wrap(player);

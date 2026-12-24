@@ -202,13 +202,6 @@ final class LegacyFixedFunction {
     }
 
     /**
-     * A sky renderer's textured geometry (position / texture / colour). It keeps its sky type unless it has projective texture coordinates
-     * ({@code tex}) or GL_FOG is on with fog parameters the legacy code set itself (glFog start, end or density): GL 1.x fogged it then
-     * (The Betweenlands' rift projection and overlay, drawn with the fog it set for them), or the legacy alpha test is not the shader's own
-     * cutoff ({@link #skyCutoffSame}). Drawn by the fixed-function program with the
-     * legacy alpha test and that fog (none otherwise, as the sky's textured types).
-     */
-    /**
      * Whether the sky's textured types cut faint pixels as the legacy alpha test did. Their shader drops all below 0.1 alpha; a sky renderer
      * turns the test off for what fades out softly (The Betweenlands' fog domes, black at 0.25 and 0.15, ended in a hard ring).
      */
@@ -216,6 +209,13 @@ final class LegacyFixedFunction {
         return FixedFunctionPrograms.sameAlphaTest(Kind.TEX.cutoff, func, ref);
     }
 
+    /**
+     * A sky renderer's textured geometry (position / texture / colour). It keeps its sky type unless it has projective texture coordinates
+     * ({@code tex}) or GL_FOG is on with fog parameters the legacy code set itself (glFog start, end or density): GL 1.x fogged it then
+     * (The Betweenlands' rift projection and overlay, drawn with the fog it set for them), or the legacy alpha test is not the shader's own
+     * cutoff ({@link #skyCutoffSame}). Drawn by the fixed-function program with the
+     * legacy alpha test and that fog (none otherwise, as the sky's textured types).
+     */
     static RenderType applySky(RenderType type, boolean alphaTest, int alphaFunc, float alphaRef, boolean fog, TexProj tex) {
         return applySky(type, alphaTest, alphaFunc, alphaRef, fog, tex, null);
     }

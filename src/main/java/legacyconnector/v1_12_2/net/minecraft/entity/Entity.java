@@ -2354,6 +2354,7 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
 
     public boolean isInsideOfMaterial(legacyconnector.v1_12_2.net.minecraft.block.material.Material material) {
         if (mcc$entity == null || material == null) return false;
+        if (mcc$entity.getVehicle() instanceof net.minecraft.world.entity.vehicle.Boat) return false; // as 1.12.2: the first thing it asks
         World world = mcc$get$world(this);
         double eyes = mcc$get$posY(this) + getEyeHeight();
         var state = world == null ? null : world.getBlockState(new BlockPos(mcc$get$posX(this), eyes, mcc$get$posZ(this)));
