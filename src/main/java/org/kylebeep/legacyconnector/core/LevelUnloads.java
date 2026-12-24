@@ -139,9 +139,15 @@ public final class LevelUnloads {
     }
 
     private static boolean occupied(ServerLevel level) {
-        if (!level.players().isEmpty()) return true;
-        for (var player : level.getServer().getPlayerList().getPlayers()) if (player.serverLevel() == level) return true;
-        return false;
+        return !inside(level).isEmpty();
+    }
+
+    /** The players in the level, those on their way in or out included. */
+    public static Set<java.util.UUID> inside(ServerLevel level) {
+        Set<java.util.UUID> inside = new java.util.HashSet<>();
+        for (var player : level.players()) inside.add(player.getUUID());
+        for (var player : level.getServer().getPlayerList().getPlayers()) if (player.serverLevel() == level) inside.add(player.getUUID());
+        return inside;
     }
 
     /** Chunks kept loaded by the game's command or by any mod, modern or legacy. */

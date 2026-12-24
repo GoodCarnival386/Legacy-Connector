@@ -254,7 +254,7 @@ it next (a portal, a command, a modern mod) gets it made again, with everything 
   default). The overworld and the dimensions of the data pack (a mod's fixed ones) stay loaded.
 - Only a mod's request unloads one. The layer itself never does, and Forge 1.12.2's own unloading of empty dimensions is left out.
 - Never with a player inside. Chunk loading tickets of any mod and the game's `/forceload` also hold a request back; in 1.7.10 Forge did not look at
-  either, which left players in a world the server no longer had. A 1.7.10 request waits; a 1.12.2 request is dropped, as in Forge, which asked
+  either, which left players in a world the server no longer had. A 1.7.10 request waits, until a player enters after it: then the world is in use again and the request is dropped; a 1.12.2 request is dropped, as in Forge, which asked
   `canUnloadWorld` when the request came and again when its turn came. `dimensionUnloadQueueDelay` of 1.12.2's `forge.cfg` is read.
 - A level that cannot be saved stays loaded.
 
