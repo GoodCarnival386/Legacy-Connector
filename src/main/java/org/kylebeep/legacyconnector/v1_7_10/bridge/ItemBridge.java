@@ -1811,6 +1811,8 @@ public final class ItemBridge {
     }
 
     public static ItemStack readLegacyNBT(NBTTagCompound nbt) {
+        ItemStack copy = org.kylebeep.legacyconnector.compat.backport.BackportItems.legacy(nbt, org.kylebeep.legacyconnector.v1_20_1.migrate.MigrateContext::registries);
+        if (copy != null) return copy;
         Item item = null;
         if (nbt.hasKey("mcc:legacy")) item = byName(nbt.getString("mcc:legacy"));
         // "minecraft:air": a stack of size 0 written before its item was kept (see writeLegacyNBT); the numeric id still names it

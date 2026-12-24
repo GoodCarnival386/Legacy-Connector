@@ -110,7 +110,21 @@ public final class BackportSwitches {
         return r.value().equals(STANDS) ? value : Boolean.parseBoolean(r.value());
     }
 
+    /** The numbers of the mod's enchantments, which its config file sets, and the game's enchantment of each. */
+    private static final Map<String, String> ENCHANTMENTS = Map.of("frostwalkerid", "frost_walker", "mendingid", "mending", "swiftsneakid", "swift_sneak");
+    private static final Map<Integer, String> NUMBERS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** The game's enchantment under the number a switched-off copy had, or null. */
+    public static net.minecraft.resources.ResourceLocation enchantment(int number) {
+        String path = NUMBERS.isEmpty() || !any() ? null : NUMBERS.get(number);
+        return path == null ? null : net.minecraft.resources.ResourceLocation.withDefaultNamespace(path);
+    }
+
     public static int answer(java.io.File file, String name, int value) {
+        if (file != null && file.getParentFile() != null && lower(file.getName()).equals("enchantspotions.cfg") && any(file.getParentFile().getName())) {
+            String path = ENCHANTMENTS.get(lower(name));
+            if (path != null) NUMBERS.put(value, path);
+        }
         Row r = row(file, name);
         return r == null ? value : Integer.parseInt(r.value());
     }

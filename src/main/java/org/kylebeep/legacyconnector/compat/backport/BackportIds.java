@@ -172,6 +172,12 @@ public final class BackportIds {
         return blocks.containsKey(name) || blocks.containsKey(BackportSwitches.lower(name));
     }
 
+    /** Whether the table has an item for this name, a block's included. */
+    static boolean knownItem(String name) {
+        load();
+        return items.containsKey(name) || items.containsKey(BackportSwitches.lower(name)) || known(name);
+    }
+
     static Map<String, Entry> allBlocks() {
         load();
         return blocks;

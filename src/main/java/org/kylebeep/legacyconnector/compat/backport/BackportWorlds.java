@@ -48,6 +48,8 @@ public final class BackportWorlds {
 
     private static final Named NONE = new Named("", -1, false);
     private static volatile Map<String, Named> learned = Map.of();
+    /** The same for items: {@code meta} is the damage the id stands for. */
+    private static volatile Map<String, Named> learnedItems = Map.of();
     private static final Map<String, Named> RESOLVED = new ConcurrentHashMap<>();
     private static final Set<String> LOGGED = ConcurrentHashMap.newKeySet();
 
@@ -57,16 +59,21 @@ public final class BackportWorlds {
 
     /** The world's saved names ({@code legacyconnector_names}), before anything is asked about them. */
     public static void opened(CompoundTag saved) {
-        Map<String, Named> next = new HashMap<>();
+        Map<String, Named> next = new HashMap<>(), nextItems = new HashMap<>();
         ListTag own = saved.getList(KEY, Tag.TAG_COMPOUND);
-        for (int i = 0; i < own.size(); i++) learn(next, own.getCompound(i), true);
+        for (int i = 0; i < own.size(); i++) {
+            if (own.getCompound(i).getBoolean("Item")) learnItem(nextItems, own.getCompound(i));
+            else learn(next, own.getCompound(i), true);
+        }
         CompoundTag kinds = saved.getCompound("names").getCompound("1.7.10");
         ListTag blocks = kinds.getList("block", Tag.TAG_COMPOUND), items = kinds.getList("item", Tag.TAG_COMPOUND);
         for (int i = 0; i < blocks.size(); i++) learn(next, blocks.getCompound(i), false);
         // a subtype with an item of its own has a block of its own under the item's id, which the list of blocks leaves out
         for (int i = 0; i < items.size(); i++) if (items.getCompound(i).getInt("M") != 0) learn(next, items.getCompound(i), true);
+        for (int i = 0; i < items.size(); i++) learnItem(nextItems, items.getCompound(i));
         RESOLVED.clear();
         LOGGED.clear();
+        learnedItems = nextItems;
         learned = next;
     }
 
@@ -75,14 +82,38 @@ public final class BackportWorlds {
         if (BackportIds.known(name)) into.putIfAbsent(id, new Named(name, subtype && e.contains("M") ? e.getInt("M") & 15 : -1, false));
     }
 
+    private static void learnItem(Map<String, Named> into, CompoundTag e) {
+        String id = e.getString("K"), name = e.contains("N") ? e.getString("N") : id;
+        if (BackportIds.knownItem(name)) into.putIfAbsent(id, new Named(name, e.getInt("M"), false));
+    }
+
+    /** Whether this world was saved with copies and some are switched off now. */
+    static boolean active() {
+        return !(learned.isEmpty() && learnedItems.isEmpty()) && BackportSwitches.any();
+    }
+
+    /** The mod's item of a saved id, or null. */
+    static Named savedItem(String id) {
+        Named n = learnedItems.get(id);
+        return n != null ? n : resolve(id); // the item of a block whose id the list of items leaves out
+    }
+
     public static void saved(CompoundTag out) {
-        if (learned.isEmpty()) return;
+        if (learned.isEmpty() && learnedItems.isEmpty()) return;
         ListTag list = new ListTag();
         learned.forEach((id, n) -> {
             CompoundTag e = new CompoundTag();
             e.putString("K", id);
             e.putString("N", n.name());
             if (n.meta() >= 0) e.putInt("M", n.meta());
+            list.add(e);
+        });
+        learnedItems.forEach((id, n) -> {
+            CompoundTag e = new CompoundTag();
+            e.putString("K", id);
+            e.putString("N", n.name());
+            e.putInt("M", n.meta());
+            e.putBoolean("Item", true);
             list.add(e);
         });
         out.put(KEY, list);
@@ -150,7 +181,10 @@ public final class BackportWorlds {
 
     /** Rewrites a chunk's tag as it comes from the disk. */
     public static void chunk(CompoundTag tag, HolderLookup.Provider registries) {
-        if (learned.isEmpty() || !BackportSwitches.any()) return;
+        if (!active()) return;
+        boolean held = BackportItems.walk(tag.get("block_entities"), registries) | BackportItems.walk(tag.get("entities"), registries)
+                | BackportItems.walk(tag.get("neoforge:attachments"), registries);
+        if (held) tag.putBoolean("shouldSave", true);
         Map<Integer, Section> hits = new LinkedHashMap<>();
         ListTag sections = tag.getList("sections", Tag.TAG_COMPOUND);
         for (int i = 0; i < sections.size(); i++) {

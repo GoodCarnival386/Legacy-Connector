@@ -62,7 +62,7 @@ final class BackportTiles {
         return out;
     }
 
-    private static ListTag items(ListTag old, HolderLookup.Provider registries) {
+    static ListTag items(ListTag old, HolderLookup.Provider registries) {
         ListTag out = new ListTag();
         for (int i = 0; i < old.size(); i++) {
             CompoundTag made = item(old.getCompound(i), registries);
@@ -75,7 +75,9 @@ final class BackportTiles {
 
     /** A stack as legacy code saved it, in the game's form; null for none. */
     static CompoundTag item(CompoundTag old, HolderLookup.Provider registries) {
-        ItemStack stack = ItemStack.loadItemStackFromNBT(new NBTTagCompound(old));
+        NBTTagCompound view = new NBTTagCompound(old);
+        ItemStack stack = BackportItems.legacy(view, () -> registries);
+        if (stack == null) stack = ItemStack.loadItemStackFromNBT(view);
         var modern = ItemStack.mcc$toModern(stack);
         return modern.isEmpty() ? null : (CompoundTag) modern.save(registries);
     }
@@ -125,8 +127,8 @@ final class BackportTiles {
         return out;
     }
 
-    private static void hive(CompoundTag out, CompoundTag old, HolderLookup.Provider registries) {
-        ListTag bees = new ListTag(), before = old.getList("Bees", Tag.TAG_COMPOUND);
+    static ListTag bees(ListTag before, HolderLookup.Provider registries) {
+        ListTag bees = new ListTag();
         for (int i = 0; i < before.size(); i++) {
             CompoundTag bee = new CompoundTag(), was = before.getCompound(i);
             bee.put("entity_data", bee(was.getCompound("EntityData"), registries));
@@ -134,7 +136,11 @@ final class BackportTiles {
             bee.putInt("min_ticks_in_hive", was.getInt("MinOccupationTicks"));
             bees.add(bee);
         }
-        out.put("bees", bees);
+        return bees;
+    }
+
+    private static void hive(CompoundTag out, CompoundTag old, HolderLookup.Provider registries) {
+        out.put("bees", bees(old.getList("Bees", Tag.TAG_COMPOUND), registries));
         if (old.contains("FlowerPos")) out.put("flower_pos", NbtUtils.writeBlockPos(position(old.getCompound("FlowerPos"))));
     }
 
