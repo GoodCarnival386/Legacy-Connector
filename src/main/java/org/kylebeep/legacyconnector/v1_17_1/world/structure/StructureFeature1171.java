@@ -82,7 +82,8 @@ public abstract class StructureFeature1171<C extends FeatureConfiguration> exten
         // 1.16's name map held the vanilla features under their lower-case names (Structure.NAME_STRUCTURE_BIMAP): mods and data name them so
         for (StructureFeature1171<?> view : List.of(PILLAGER_OUTPOST, MINESHAFT, WOODLAND_MANSION, JUNGLE_TEMPLE, DESERT_PYRAMID, IGLOO, RUINED_PORTAL,
                 SHIPWRECK, SWAMP_HUT, STRONGHOLD, OCEAN_MONUMENT, OCEAN_RUIN, NETHER_BRIDGE, END_CITY, BURIED_TREASURE, VILLAGE, NETHER_FOSSIL, BASTION_REMNANT)) {
-            STRUCTURES_REGISTRY.put(((VanillaStructureFeature1171) view).viewName(), view);
+            String name = ((VanillaStructureFeature1171) view).viewName();
+            STRUCTURES_REGISTRY.put(name, org.kylebeep.legacyconnector.v1_20_1.migrate.StandInNames.named(view, name));
         }
         NOISE_AFFECTING_FEATURES.add(PILLAGER_OUTPOST);
         NOISE_AFFECTING_FEATURES.add(VILLAGE);
