@@ -264,16 +264,14 @@ public final class Round6Compat {
     }
 
     /** The {@code getTag()} a mod's tier class has (Forge added it to the interface, so mods override it); null when it has none. */
-    private static final ClassValue<java.util.Optional<java.lang.reflect.Method>> TIER_TAG = new ClassValue<>() {
+    private static final ClassValue<java.util.Optional<java.lang.invoke.MethodHandle>> TIER_TAG = new ClassValue<>() {
         @Override
-        protected java.util.Optional<java.lang.reflect.Method> computeValue(Class<?> type) {
-            try {
-                java.lang.reflect.Method m = type.getMethod("getTag");
-                m.setAccessible(true);
-                return java.util.Optional.of(m);
-            } catch (ReflectiveOperationException | RuntimeException e) {
-                return java.util.Optional.empty();
+        protected java.util.Optional<java.lang.invoke.MethodHandle> computeValue(Class<?> type) {
+            for (Class<?> answer : new Class<?>[] {net.minecraft.tags.TagKey.class, org.kylebeep.legacyconnector.v1_17_1.migrate.Tag1171.class}) {
+                org.kylebeep.legacyconnector.util.OwnMethods.Found found = org.kylebeep.legacyconnector.util.OwnMethods.find(type, "getTag", java.lang.invoke.MethodType.methodType(answer));
+                if (found != null) return java.util.Optional.of(found.handle());
             }
+            return java.util.Optional.empty();
         }
     };
 
@@ -290,17 +288,8 @@ public final class Round6Compat {
             };
         }
         if (tier == null) return null;
-        java.lang.reflect.Method own = TIER_TAG.get(tier.getClass()).orElse(null);
-        if (own == null) return null;
-        try {
-            return own.invoke(tier);
-        } catch (java.lang.reflect.InvocationTargetException e) {
-            if (e.getCause() instanceof RuntimeException r) throw r;
-            if (e.getCause() instanceof Error r) throw r;
-            throw new IllegalStateException(e.getCause());
-        } catch (IllegalAccessException e) {
-            return null;
-        }
+        java.lang.invoke.MethodHandle own = TIER_TAG.get(tier.getClass()).orElse(null);
+        return own == null ? null : org.kylebeep.legacyconnector.util.OwnMethods.invoke(own, tier);
     }
 
     /** {@code ArmorTrim.innerTexture(material)} for a 1.20.1 armor material. */

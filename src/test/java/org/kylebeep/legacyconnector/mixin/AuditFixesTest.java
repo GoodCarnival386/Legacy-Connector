@@ -55,12 +55,13 @@ class AuditFixesTest {
     /** {@code Class.getMethod} links every public signature of a mod's class: one name missing in the pack failed the lookup of another method. */
     @Test
     void modClassesAreAskedForOneMethodOnly() throws IOException {
-        for (String c : List.of("org/kylebeep/legacyconnector/v1_20_1/migrate/AccessorCasts", "org/kylebeep/legacyconnector/v1_20_1/migrate/AbstractGaps1201",
-                "legacyconnector/v1_20_1/net/minecraftforge/common/crafting/AbstractIngredient$Bridge")) {
-            List<String> calls = calls(c, null);
-            assertTrue(calls.stream().noneMatch(x -> x.startsWith("java/lang/Class.getMethod(")), c);
-            assertTrue(calls.stream().anyMatch(x -> x.startsWith("org/kylebeep/legacyconnector/util/Declared.publicMethod(")), c);
+        String own = "org/kylebeep/legacyconnector/", crafting = "legacyconnector/v1_20_1/net/minecraftforge/common/crafting/";
+        for (String c : List.of(own + "v1_20_1/migrate/AccessorCasts", own + "v1_20_1/migrate/AbstractGaps1201", crafting + "AbstractIngredient$Bridge", crafting + "CraftingHelper",
+                own + "v1_18_2/migrate/WorldMembers1182$1", own + "v1_18_2/migrate/WorldMembers1182$2", own + "v1_16_5/migrate/BlockItem1165", own + "v1_15_2/migrate/Leftovers1152",
+                own + "v1_20_1/migrate/Round6Compat$1", own + "v1_20_1/migrate/Round17Compat$1")) {
+            for (String x : calls(c, null)) assertTrue(!x.startsWith("java/lang/Class.getMethod("), c);
         }
+        assertTrue(calls(own + "v1_20_1/migrate/AccessorCasts", null).stream().noneMatch(x -> x.startsWith("java/lang/Class.getDeclaredField(")));
     }
 
     /** What the hooked fluid answers for one form of a question it answers for the others too. */

@@ -102,15 +102,10 @@ public final class WorldMembers1182 {
     }
 
     /** A mod mob class's own 1.18.2 {@code canBeControlledByRider()} override, if it has one (public, so by its name; 1.21.1's classes have none). */
-    private static final ClassValue<java.util.Optional<java.lang.reflect.Method>> RIDER_CONTROL = new ClassValue<>() {
+    private static final ClassValue<java.util.Optional<java.lang.invoke.MethodHandle>> RIDER_CONTROL = new ClassValue<>() {
         @Override
-        protected java.util.Optional<java.lang.reflect.Method> computeValue(Class<?> type) {
-            try {
-                java.lang.reflect.Method m = type.getMethod("canBeControlledByRider");
-                return m.getReturnType() == boolean.class ? java.util.Optional.of(m) : java.util.Optional.empty();
-            } catch (NoSuchMethodException | SecurityException e) {
-                return java.util.Optional.empty();
-            }
+        protected java.util.Optional<java.lang.invoke.MethodHandle> computeValue(Class<?> type) {
+            return java.util.Optional.ofNullable(org.kylebeep.legacyconnector.util.OwnMethods.find(type, "canBeControlledByRider", java.lang.invoke.MethodType.methodType(boolean.class))).map(org.kylebeep.legacyconnector.util.OwnMethods.Found::handle);
         }
     };
 
@@ -118,11 +113,11 @@ public final class WorldMembers1182 {
     private static final ClassValue<Boolean> OWN_CONTROLLER = new ClassValue<>() {
         @Override
         protected Boolean computeValue(Class<?> type) {
-            try {
-                return !type.getMethod("getControllingPassenger").getDeclaringClass().getName().startsWith("net.minecraft.");
-            } catch (NoSuchMethodException | SecurityException e) {
-                return false;
+            for (Class<?> answer : new Class<?>[] {net.minecraft.world.entity.LivingEntity.class, net.minecraft.world.entity.Entity.class}) {
+                org.kylebeep.legacyconnector.util.OwnMethods.Found found = org.kylebeep.legacyconnector.util.OwnMethods.find(type, "getControllingPassenger", java.lang.invoke.MethodType.methodType(answer));
+                if (found != null && !found.declaredBy().getName().startsWith("net.minecraft.")) return true;
             }
+            return false;
         }
     };
 
@@ -131,19 +126,8 @@ public final class WorldMembers1182 {
      * wrote one (Productive Bees' bumble bee), else what 1.18.2's own classes answered ({@link #vanillaRiderControl}).
      */
     public static boolean canBeControlledByRider(net.minecraft.world.entity.Mob mob) {
-        java.util.Optional<java.lang.reflect.Method> own = RIDER_CONTROL.get(mob.getClass());
-        if (own.isPresent()) {
-            try {
-                return (boolean) own.get().invoke(mob);
-            } catch (java.lang.reflect.InvocationTargetException e) {
-                if (e.getCause() instanceof RuntimeException r) throw r;
-                if (e.getCause() instanceof Error r) throw r;
-                throw new IllegalStateException(e.getCause());
-            } catch (IllegalAccessException e) {
-                throw new IllegalStateException(e);
-            }
-        }
-        return vanillaRiderControl(mob);
+        java.lang.invoke.MethodHandle own = RIDER_CONTROL.get(mob.getClass()).orElse(null);
+        return own != null ? (boolean) org.kylebeep.legacyconnector.util.OwnMethods.invoke(own, mob) : vanillaRiderControl(mob);
     }
 
     /** {@code super.canBeControlledByRider()} from a mod's override: what the nearest 1.18.2 class above it answered. */
