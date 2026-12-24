@@ -58,11 +58,6 @@ public final class ItemTags1710 {
             return stack.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY).customEffects();
         }
 
-        private static void set(ItemStack stack, List<MobEffectInstance> effects) {
-            PotionContents old = stack.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY);
-            set(stack, DataComponents.POTION_CONTENTS, new PotionContents(old.potion(), old.customColor(), effects));
-        }
-
         @Override
         protected Tag read(ItemStack stack) {
             // the effects of some damage values are custom ones to the game
@@ -90,16 +85,14 @@ public final class ItemTags1710 {
                 var effect = PotionBridge.effectOrNull(c.getByte("Id") & 0xFF);
                 if (effect != null) effects.add(new MobEffectInstance(effect, c.getInt("Duration"), c.getByte("Amplifier"), c.getBoolean("Ambient"), true));
             }
-            set(stack, effects);
+            Brewing1710.customEffects(stack, effects);
             return true;
         }
 
         @Override
         protected void clear(ItemStack stack) {
             if (effects(stack).isEmpty()) return;
-            set(stack, List.of());
-            int value = Brewing1710.valueOf(stack);
-            if (value >= 0) set(stack, DataComponents.POTION_CONTENTS, Brewing1710.stackOf(value).get(DataComponents.POTION_CONTENTS));
+            Brewing1710.withoutCustomEffects(stack);
         }
 
         /** All of the custom effects; the potion they are on is the damage's to say. */
