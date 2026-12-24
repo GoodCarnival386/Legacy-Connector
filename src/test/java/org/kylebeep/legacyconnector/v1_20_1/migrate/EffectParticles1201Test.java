@@ -53,6 +53,17 @@ class EffectParticles1201Test {
         assertSame(witch, registry.getValue(registry.getKey(witch)));
     }
 
+    /** The same for the barrier of mods up to 1.17.1, which keeps the name the layer gave it. */
+    @Test
+    void theBarriersNameInForgesRegistry() {
+        EffectParticles1201.register(BusBuilder.builder().build());
+        org.kylebeep.legacyconnector.v1_17_1.world.BarrierParticle1171.register(BusBuilder.builder().build());
+        var barrier = org.kylebeep.legacyconnector.v1_17_1.world.BarrierParticle1171.barrier();
+        var registry = legacyconnector.v1_20_1.net.minecraftforge.registries.ForgeRegistries.PARTICLE_TYPES;
+        assertEquals("legacyconnector:barrier", registry.getKey(barrier).toString());
+        assertEquals("minecraft:smoke", registry.getKey(net.minecraft.core.particles.ParticleTypes.SMOKE).toString());
+    }
+
     /** Each has the sprites of the game's own effect. */
     @Test
     void theSprites() throws Exception {

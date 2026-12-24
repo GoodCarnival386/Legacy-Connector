@@ -59,7 +59,9 @@ public final class EffectParticles1201 {
     public static ResourceLocation oldName(Object type) {
         if (!registered || !(type instanceof SimpleParticleType)) return null;
         if (type == Types.ENTITY) return ENTITY_NAME;
-        return type == Types.AMBIENT || type == Types.AMBIENT_1165 ? AMBIENT_NAME : null;
+        if (type == Types.AMBIENT || type == Types.AMBIENT_1165) return AMBIENT_NAME;
+        // up to 1.17.1's barrier: under the layer's name, which worlds may hold by now (a mod's own ids made of it), but before the registry event too
+        return type == org.kylebeep.legacyconnector.v1_17_1.world.BarrierParticle1171.TYPE ? org.kylebeep.legacyconnector.v1_17_1.world.BarrierParticle1171.ID : null;
     }
 
     /**
