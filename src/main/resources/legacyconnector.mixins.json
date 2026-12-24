@@ -613,9 +613,11 @@
     "MushroomGrowthHookMixin",
     "ArrowKnockbackLegacy1201Mixin", "BowShotKnockbackLegacy1201Mixin", "MobArrowKnockbackLegacy1201Mixin", "ButtonPressDurationLegacy1192Mixin",
     "OldProjectile1152Mixin",
-    "OldWallNbt1152Mixin"
+    "OldWallNbt1152Mixin",
+    "LivingAttackEvent1201Mixin", "PlayerAttackEvent1201Mixin"
   ],
   "client": [
+    "ClientPlayerAttackEvent1201Mixin",
     "DebugRenderer1122Mixin",
     "BlockModelNormals1201Mixin",
     "FaceBakeryNormals1201Mixin",
