@@ -1603,19 +1603,21 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         }
     }
 
-    /** Whether the block may be placed (replaceable target, no entity in the way unless skipped). */
+    /**
+     * Whether the block may be placed, in 1.12.2's order: Forge's place event unless a player places it, nobody in the way of the block's own box (the placer
+     * counts) unless skipped, an anvil on redstone parts and the like, and else what the block there and the new one say themselves.
+     */
     public boolean mayPlace(Block block, BlockPos pos, boolean skipCollisionCheck, EnumFacing sidePlacedOn, Entity placer) {
         if (acc() == null) return false;
-        var p = modern(pos);
-        BlockState here = mcc$state(p);
-        BlockState placing = modernBlock(block).defaultBlockState();
-        if (!skipCollisionCheck) {
-            var shape = placing.getCollisionShape(acc(), p);
-            if (!shape.isEmpty() && !acc().isUnobstructed(placer == null ? null : placer.mcc$modern(), shape.move(p.getX(), p.getY(), p.getZ()))) return false;
-        }
-        IBlockState legacyHere = StatesBridge1122.toLegacy(here);
-        if (legacyHere != null && legacyHere.getMaterial() != null && legacyHere.getMaterial().isReplaceable()) return true;
-        return here.canBeReplaced();
+        IBlockState here = getBlockState(pos);
+        IBlockState placing = block.getDefaultState();
+        AxisAlignedBB box = skipCollisionCheck ? null : placing.getCollisionBoundingBox(this, pos);
+        if (!(placer instanceof EntityPlayer) && legacyconnector.v1_12_2.net.minecraftforge.event.ForgeEventFactory.onBlockPlace(placer,
+                new legacyconnector.v1_12_2.net.minecraftforge.common.util.BlockSnapshot(this, pos, placing), sidePlacedOn).isCanceled()) return false;
+        if (box != Block.NULL_AABB && !checkNoEntityCollision(box.offset(pos))) return false;
+        if (here.getMaterial() == legacyconnector.v1_12_2.net.minecraft.block.material.Material.CIRCUITS
+                && block == legacyconnector.v1_12_2.net.minecraft.init.Blocks.ANVIL) return true;
+        return here.getBlock().isReplaceable(this, pos) && block.canPlaceBlockOnSide(this, pos, sidePlacedOn);
     }
 
     public boolean extinguishFire(EntityPlayer player, BlockPos pos, EnumFacing side) {

@@ -2944,6 +2944,8 @@ public class World implements IBlockAccess {
             }
         }
         if (box != null && !checkNoEntityCollision(box, placer)) return false;
+        if (existing.getMaterial() == legacyconnector.v1_7_10.net.minecraft.block.material.Material.circuits
+                && block == legacyconnector.v1_7_10.net.minecraft.init.Blocks.anvil) return true;
         return existing.isReplaceable(this, x, y, z) && block.canReplace(this, x, y, z, side, stack);
     }
 
