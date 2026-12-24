@@ -30,6 +30,8 @@ public class LevelEventHooks1201Test implements Opcodes {
     /** What the last handler was given. */
     public static final List<Object> SEEN = new ArrayList<>();
 
+    private static final List<String> NOTES = new ArrayList<>();
+
     public static void seen(int value) {
         SEEN.add(value);
     }
@@ -63,7 +65,8 @@ public class LevelEventHooks1201Test implements Opcodes {
         mixin.values = new ArrayList<>(List.of("value", new ArrayList<Object>(List.of(Type.getObjectType(target)))));
         node.invisibleAnnotations = new ArrayList<>(List.of(mixin));
         node.methods.add(m);
-        assertEquals(changed, LevelEventHooks1201.apply(node, era, new ArrayList<>()));
+        NOTES.clear();
+        assertEquals(changed, LevelEventHooks1201.apply(node, era, NOTES));
         node.invisibleAnnotations = null;
         m.visibleAnnotations = null;
         m.invisibleParameterAnnotations = null;
@@ -108,6 +111,54 @@ public class LevelEventHooks1201Test implements Opcodes {
         local.values = new ArrayList<>(List.of("argsOnly", true, "ordinal", 0));
         m.invisibleParameterAnnotations = new List[] {null, List.of(local)};
         assertEquals(List.of(1010), run(SERVER, m, 1, 1, null, 1011));
+    }
+
+    @SuppressWarnings("unchecked")
+    private static MethodNode local(String type, String[] methods, Object... values) {
+        MethodNode m = handler(INJECT, "(" + INFO + type + ")V", methods);
+        AnnotationNode local = new AnnotationNode("Lcom/llamalad7/mixinextras/sugar/Local;");
+        local.values = new ArrayList<>(List.of(values));
+        m.invisibleParameterAnnotations = new List[] {null, List.of(local)};
+        return m;
+    }
+
+    /** By the variable's index (the levels' method has the player before the number), or by the ordinal among all variables. */
+    @Test
+    void theOtherWaysToNameTheNumber() throws Exception {
+        String[] event = {"levelEvent"};
+        assertEquals(List.of(1010), run(SERVER, local("I", event, "argsOnly", true, "index", 2), 1, 1, null, 1011));
+        assertEquals(List.of(1010), run(RENDERER, local("I", event, "index", 1), 1, 1, null, 1011));
+        assertEquals(List.of(1010), run(SERVER, local("I", event, "ordinal", 0), 1, 1, null, 1011));
+        assertEquals(List.of(1011), run(RENDERER, local("I", event, "index", 5), 1, 0, null, 1011));
+        assertEquals(List.of(), NOTES, "a variable of the body");
+    }
+
+    /** What keeps the game's value is reported. */
+    @Test
+    void aNumberThatStaysTheGamesIsReported() throws Exception {
+        String ref = "Lcom/llamalad7/mixinextras/sugar/ref/LocalIntRef;";
+        run(SERVER, local(ref, new String[] {"levelEvent"}, "argsOnly", true, "ordinal", 0), 1, 0, null, null);
+        assertEquals(1, NOTES.size());
+        assertEquals(List.of(1011), run(SERVER, local("I", new String[] {"levelEvent"}, "name", "type"), 1, 0, null, 1011));
+        assertEquals(1, NOTES.size());
+        assertEquals(List.of(1011), run(SERVER, local("I", new String[] {"levelEvent", "tickChunk"}, "ordinal", 0), 1, 0, null, 1011));
+        assertEquals(1, NOTES.size());
+        assertEquals(List.of(0), run(SERVER, local("I", new String[] {"levelEvent"}, "ordinal", 1), 1, 0, null, 0));
+        assertEquals(1, NOTES.size());
+    }
+
+    /** The operation of a wrapped call has the receiver first; the packet's has the number first and a flag last. */
+    @Test
+    void theOperationOfAWrappedCallGetsTheGamesNumbers() {
+        List<Object[]> called = new ArrayList<>();
+        Operation<Object> game = args -> {
+            called.add(args);
+            return null;
+        };
+        MethodWraps1201.levelEventCall(game, 2, 1).call("level", null, 1005, null, 0);
+        assertArrayEquals(new Object[] {"level", null, MOVED + 1005, null, 0}, called.get(0));
+        MethodWraps1201.levelEventCall(game, 0, 1).call(1005, null, 0, false);
+        assertArrayEquals(new Object[] {MOVED + 1005, null, 0, false}, called.get(1));
     }
 
     /** What a method wrapper hands on is the game's again, changed or not. */

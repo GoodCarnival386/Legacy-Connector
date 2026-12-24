@@ -597,16 +597,24 @@ public final class InjectionRepair {
             TargetRemap.Entry re = remaps.get(it.a);
             if (re != null && !dead.contains(it.a) && (it.methods.size() != 1
                     || !TargetRemap.wrap(node, handler, it.a, re))) {
-                // the selector moved but no wrapper fits the handler (parameters after the callback the row does not carry): say so, never drop silently
-                String reason = "the handler " + handler.name + " cannot be wrapped for " + re.newDesc() + " (its parameters after the callback do not fit the change)";
-                counts.repaired--;
-                counts.dropped++;
-                counts.notes.add("Mixin " + id + ": injection dropped: " + reason);
-                counts.droppedTargets.add("method\t" + (kept.isEmpty() ? String.valueOf(it.methods.get(0)) : String.valueOf(kept.get(0))) + "\t" + reason + "\t" + it.a.desc.substring(it.a.desc.lastIndexOf('/') + 1));
-                dead.add(it.a);
+                // the selector moved but no wrapper fits the handler (parameters after the callback the row does not carry, or an annotation that names
+                // other methods too, which keep the handler): say so, never drop silently
+                String reason = "the handler " + handler.name + " cannot be wrapped for " + re.newDesc()
+                        + (it.methods.size() != 1 ? " (its annotation names several methods)" : " (its parameters after the callback do not fit the change)");
+                List<Object> rest = new ArrayList<>(kept);
+                for (int i = 0; i < it.outcomes.size(); i++) {
+                    Outcome o = it.outcomes.get(i);
+                    if (o.kind != Kind.REMAP || !rest.remove(o.selector)) continue;
+                    counts.repaired--;
+                    counts.dropped++;
+                    counts.notes.add("Mixin " + id + ": injection into " + o.selector + " dropped: " + reason);
+                    counts.droppedTargets.add("method\t" + o.selector + "\t" + reason + "\t" + it.a.desc.substring(it.a.desc.lastIndexOf('/') + 1));
+                }
+                if (rest.isEmpty()) dead.add(it.a);
+                else setList(it.a, "method", rest);
             }
             List<TargetRemap.Entry> extraHeads = EXTRA_HEADS.remove(it.a);
-            if (extraHeads != null && re != null && !dead.contains(it.a)) wrapExtraHeads(node, handler, it.a, re, extraHeads, id, counts);
+            if (extraHeads != null && re != null && it.methods.size() == 1 && !dead.contains(it.a)) wrapExtraHeads(node, handler, it.a, re, extraHeads, id, counts);
         }
         if (resign && changed && HandlerResigner.resign(handler, handlerInserts)) counts.handlersChanged++;
         // the mirror case: a static handler of a target 1.21.1 made an instance method (DamageSource.playerAttack is DamageSources.playerAttack):
@@ -2717,6 +2725,11 @@ public final class InjectionRepair {
                     && (re.returnConverted() ? !voidCb && Type.getReturnType(re.newDesc()).getSort() == Type.VOID
                             : callbackFits(voidCb, re.newDesc()) || voidCb && (re.voidCancel() != null || re.cancelHook() != null) && re.oldReturn().isEmpty())
                     && captured.size() <= re.argMap().size()) {
+                // one annotation for several methods stays on the handler: one that takes nothing of the target needs no wrapper, only the selector
+                List<Object> named = stringList(a, "method");
+                if (named != null && named.size() > 1 && captured.isEmpty() && !localsCapture && re.flags().isEmpty() && re.oldReturn().isEmpty() && heads.isEmpty()
+                        && callbackFits(voidCb, re.newDesc()) && TargetRemap.sugarOnly(handler, cb, ha.length))
+                    return Outcome.repair(prefix + TargetRemap.renamed(owner, name, idx.allSupers(owner)) + re.newDesc(), List.of());
                 if (heads.size() > 1 && re == heads.get(0)) EXTRA_HEADS.put(a, heads.subList(1, heads.size()));
                 return Outcome.remap(prefix + (re.newName() != null ? re.newName() : TargetRemap.renamed(owner, name, idx.allSupers(owner))) + re.newDesc(), re);
             }
