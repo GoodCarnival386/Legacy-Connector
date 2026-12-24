@@ -23,7 +23,7 @@ import org.kylebeep.legacyconnector.loader.mapping.SrgMojangTable;
  * inspector asks this class last, and it changes their answer only when
  * <ul>
  *   <li>the chosen version's table lacks ids the jar uses and another version's table has them all: two ids, or one of at least
- *       {@link Mc1182Jars#SOLE_ID_CONTEXT} (one alone may be a name in a string), or</li>
+ *       {@link Mc1182Jars#SOLE_ID_CONTEXT} (one alone may be a name in a string) unless the file name names the chosen version, or</li>
  *   <li>the tables of both have them all, the metadata and the classes allow both, and the file name or else the folder ({@code mods/1.17.1/}) names the
  *       other one, or</li>
  *   <li>no table has them all (code for several versions) and no range is declared: the file name, or else the folder, names a version that has nine
@@ -94,6 +94,10 @@ final class SrgIdVersion {
         if (!fit.contains(chosen)) {
             List<String> without = chosen == LegacyVersion.V1_16_5 ? List.copyOf(ids) : missing(chosen, ids, 2);
             if (chosen != LegacyVersion.V1_16_5 && without.size() < 2 && ids.size() < Mc1182Jars.SOLE_ID_CONTEXT) return null;
+            // one id may stand in a string: it does not outweigh a file name that agrees with the detectors
+            if (chosen != LegacyVersion.V1_16_5 && without.size() < 2 && name == chosen) return null;
+            // a Forge bound above every release of a version rules it out, with or without a range
+            if (wide) fit.removeIf(v -> forgeMajor > newestForge(v));
             // a range or a Forge bound for later versions than these (1.19.3, 1.19.4): not one the layer takes, and no older one either
             if (!wide && VERSIONS.stream().noneMatch(v -> allows(mc, v))) fit.removeIf(v -> forgeMajor > newestForge(v) || startsAfter(mc, v));
             else if (!wide && fit.stream().anyMatch(v -> allows(mc, v))) fit.removeIf(v -> !allows(mc, v));
@@ -173,6 +177,9 @@ final class SrgIdVersion {
 
     private static boolean allows(String mc, LegacyVersion v) {
         for (int[] r : releases(v)) if (LegacyJarInspector.rangeContains(mc, r)) return true;
+        if (mc.indexOf('[') >= 0 || mc.indexOf('(') >= 0) return false;
+        // a version without brackets ("1.19.2", "1.18,1.18.2") names it, as the detectors read it
+        for (String part : mc.split(",")) for (int[] r : releases(v)) if (part.strip().equals("1." + r[1] + "." + r[2]) || r[2] == 0 && part.strip().equals("1." + r[1])) return true;
         return false;
     }
 

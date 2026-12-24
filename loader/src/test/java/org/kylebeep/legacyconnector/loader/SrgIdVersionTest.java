@@ -183,6 +183,46 @@ class SrgIdVersionTest {
         }
     }
 
+    /** One id only another version has, in a jar large enough for one to count, against what the jar says of itself. */
+    @Test
+    void oneStrayIdDoesNotOutweighTheJarsOwnSigns() throws IOException {
+        List<String> ids = new java.util.ArrayList<>(context);
+        ids.add(upTo1182);
+        String[] stray = ids.toArray(String[]::new);
+        String graphics = "net/minecraft/client/gui/GuiGraphics";
+        assertEquals(LegacyVersion.V1_18_2, better(jar("plain.jar", null, graphics, 9, stray), LegacyVersion.V1_20_1, null, 40), "the class alone does not hold it");
+        assertNull(better(jar("mod-1.20.1-1.0.jar", null, graphics, 15, stray), LegacyVersion.V1_20_1, null, 47), "file name, class and Forge 47");
+        assertNull(better(jar("mod-1.20.1-2.0.jar", null, graphics, 15, stray), LegacyVersion.V1_20_1, null, -1), "the file name");
+        assertNull(better(jar("mod.jar", null, graphics, 15, stray), LegacyVersion.V1_20_1, null, 47), "Forge 47");
+        ids.set(ids.size() - 1, only1201);
+        assertNull(better(jar("mod-1.19.2-1.0.jar", null, ids.toArray(String[]::new)), LegacyVersion.V1_19_2, null, 43), "the file name of the chosen version");
+        ids.add(other1201);
+        assertEquals(LegacyVersion.V1_20_1, better(jar("mod-1.19.2-2.0.jar", null, ids.toArray(String[]::new)), LegacyVersion.V1_19_2, null, 43), "two ids do");
+    }
+
+    @Test
+    void aForgeBoundAloneRulesOlderVersionsOut() throws IOException {
+        for (int forge : new int[] {44, 45}) assertNull(better(jar("later" + forge + ".jar", null, only1171, other1171), LegacyVersion.V1_20_1, null, forge));
+        assertEquals(LegacyVersion.V1_17_1, better(jar("fits.jar", null, only1171, other1171), LegacyVersion.V1_20_1, null, 37));
+    }
+
+    /** {@code versionRange="1.19.2"} pins the version as {@code [1.19.2]} does. */
+    @Test
+    void aVersionWithoutBracketsIsAPin() throws IOException {
+        assertNull(better(jar("a.jar", null, only1171, other1171), LegacyVersion.V1_19_2, "1.19.2", 43));
+        assertNull(better(jar("b.jar", null, only1201, other1201), LegacyVersion.V1_18_2, "1.18, 1.18.1,1.18.2", 40));
+        assertNull(better(jar("c.jar", null, only1201, other1201), LegacyVersion.V1_17_1, "1.17", 37));
+        assertEquals(LegacyVersion.V1_20_1, better(jar("d.jar", null, only1201, other1201), LegacyVersion.V1_19_2, "1.1", -1), "none of these versions");
+        String old = LoaderFlags.MC1182.get();
+        LoaderFlags.MC1182.set("false");
+        try {
+            assertNull(better(jar("e.jar", null, shared, upTo1182), LegacyVersion.V1_20_1, "1.18.2", 40), "switched off: not hosted as another version");
+        } finally {
+            if (old == null) LoaderFlags.MC1182.clear();
+            else LoaderFlags.MC1182.set(old);
+        }
+    }
+
     /** Ids of 1.20.1 answer for a jar whose metadata alone says nothing or another version. */
     @Test
     void aJarOf1201WithLeftOverMetadataIsTaken() throws IOException {
