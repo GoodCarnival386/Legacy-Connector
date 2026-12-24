@@ -7,7 +7,33 @@ package legacyconnector.v1_7_10.net.minecraft.client.settings;
 public class GameSettings {
     public int mipmapLevels = 4;
     public int anisotropicFiltering = 1;
-    public boolean fancyGraphics = true;
+    /** Phantom: whether the graphics are fancy, see {@link #mcc$get$fancyGraphics}. */
+    @Deprecated
+    public boolean fancyGraphics;
+
+    private static final org.kylebeep.legacyconnector.v1_7_10.client.WrittenOption<Boolean> mcc$fancy = new org.kylebeep.legacyconnector.v1_7_10.client.WrittenOption<>();
+
+    private static boolean mcc$modernFancy() {
+        if (net.neoforged.fml.loading.FMLEnvironment.dist == null || !net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) return true;
+        try {
+            return modern().graphicsMode().get() != net.minecraft.client.GraphicsStatus.FAST;
+        } catch (RuntimeException | LinkageError e) {
+            return true;
+        }
+    }
+
+    /** The player's graphics option (Fabulous is fancy), or what a mod wrote since the player last changed it. */
+    public static boolean mcc$get$fancyGraphics(GameSettings s) {
+        return mcc$fancy.read(mcc$modernFancy());
+    }
+
+    /**
+     * Legacy code reads the value back; the player's option stays. In 1.7.10 the write was the option itself: a renderer that sets it to true and never
+     * puts it back (Blood Magic's calcinator) left the whole game on fancy, which here would undo a Fast the player chose for the modern game.
+     */
+    public static void mcc$set$fancyGraphics(GameSettings s, boolean v) {
+        mcc$fancy.write(v, mcc$modernFancy());
+    }
     /** 0 off, 1 minimum, 2 maximum (an int in 1.7.10). */
     public int ambientOcclusion = 2;
     /**
@@ -43,7 +69,7 @@ public class GameSettings {
     public static int mcc$get$renderDistanceChunks(GameSettings s) {
         if (!net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) return 8;
         try {
-            return modern().getEffectiveRenderDistance();
+            return mcc$legacyDistance(modern().renderDistance().get(), modern().getEffectiveRenderDistance());
         } catch (RuntimeException | LinkageError e) {
             return 8;
         }
@@ -63,8 +89,23 @@ public class GameSettings {
      * player's larger setting stays. Any other value is set, within the modern slider's range.
      */
     static void setRenderDistance(net.minecraft.client.OptionInstance<Integer> option, int chunks) {
-        if (keepsLargerDistance(option.get(), chunks)) return;
+        if (keepsLargerDistance(option.get(), chunks)) {
+            mcc$guarded.write(chunks, option.get());
+            return;
+        }
         option.set(Math.max(2, Math.min(32, chunks)));
+        mcc$guarded.write(option.get(), option.get());
+    }
+
+    private static final org.kylebeep.legacyconnector.v1_7_10.client.WrittenOption<Integer> mcc$guarded = new org.kylebeep.legacyconnector.v1_7_10.client.WrittenOption<>();
+
+    /**
+     * The distance legacy code reads: after its crash guard the 16 it wrote, until the player changes the option. A guard that found the larger
+     * distance again ran on every tick, with the options saved and a log line each time (LOTR).
+     */
+    static int mcc$legacyDistance(int option, int effective) {
+        int seen = mcc$guarded.read(option);
+        return seen == option ? effective : Math.min(seen, effective);
     }
 
     /** Whether a legacy write of {@code chunks} is 1.7.10's crash guard on a {@code current} distance the modern game can draw. */
@@ -224,7 +265,36 @@ public class GameSettings {
     public boolean clouds = true;
     public String language = "en_US";
     public boolean advancedItemTooltips = false;
-    public int guiScale = 0;
+    /** Phantom: the GUI scale, 0 for automatic, see {@link #mcc$set$guiScale}. */
+    @Deprecated
+    public int guiScale;
+
+    public static int mcc$get$guiScale(GameSettings s) {
+        return org.kylebeep.legacyconnector.v1_12_2.client.LegacyGuiScale.read(GameSettings::mcc$modernGuiScale);
+    }
+
+    /** The modern option: also above 1.7.10's largest, 3 (the scale loops mods copied from ScaledResolution take any number). */
+    public static int mcc$modernGuiScale() {
+        if (net.neoforged.fml.loading.FMLEnvironment.dist == null || !net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) return 0;
+        try {
+            return modern().guiScale().get();
+        } catch (RuntimeException | LinkageError e) {
+            return 0;
+        }
+    }
+
+    /**
+     * A screen that makes itself fit writes the scale and builds a new ScaledResolution at once (Draconic Evolution's manual), so legacy code sees the
+     * value right away. The modern option resizes the window and starts the open screen again on every change, so it gets the last value on the next
+     * task of the render thread, as with 1.12.2's field.
+     */
+    public static void mcc$set$guiScale(GameSettings s, int v) {
+        if (net.neoforged.fml.loading.FMLEnvironment.dist == null || !net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) return;
+        try {
+            org.kylebeep.legacyconnector.v1_12_2.client.LegacyGuiScale.writeDeferred(v, GameSettings::mcc$modernGuiScale, scale -> modern().guiScale().set(scale));
+        } catch (RuntimeException | LinkageError ignored) {
+        }
+    }
     public boolean anaglyph = false;
 
     public KeyBinding keyBindForward = vanilla("key.forward", m -> m.keyUp);

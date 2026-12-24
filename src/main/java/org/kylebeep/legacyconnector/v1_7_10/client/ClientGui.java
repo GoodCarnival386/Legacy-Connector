@@ -84,12 +84,9 @@ public final class ClientGui {
             mc.setScreen(null);
             return;
         }
-        if (screen instanceof ModernViews1710.View view) {
-            mc.setScreen(view.modern());
-            return;
-        }
-        if (screen instanceof LegacyConfigScreens.ModernParent parent) {
-            mc.setScreen(parent.modern());
+        net.minecraft.client.gui.screens.Screen modern = ModernViews1710.modernOf(screen);
+        if (modern != null) {
+            mc.setScreen(modern);
             return;
         }
         net.minecraft.client.gui.screens.Screen vanilla = vanillaEquivalent(mc, screen);
@@ -172,13 +169,30 @@ public final class ClientGui {
         if (!(screen instanceof legacyconnector.v1_7_10.net.minecraft.client.gui.MccParented parented)) return mc.screen;
         GuiScreen given = parented.mcc$parent();
         if (given == null) return null;
-        if (given instanceof ModernViews1710.View view) return view.modern();
-        if (given instanceof LegacyConfigScreens.ModernParent modern) return modern.modern();
+        net.minecraft.client.gui.screens.Screen modern = ModernViews1710.modernOf(given);
+        if (modern != null) return modern;
         if (mc.screen instanceof LegacyScreen open && open.legacy() == given) return mc.screen;
         // a container needs its menu to be shown again, which is gone once another screen opened
         if (given instanceof GuiContainer) return mc.screen;
         net.minecraft.client.gui.screens.Screen vanilla = vanillaEquivalent(mc, given);
         return vanilla != null ? vanilla : new LegacyScreen(given);
+    }
+
+    /** The modern screen for one a mod's GuiOpenEvent handler put in the place of {@code meant}, which is about to open. */
+    static net.minecraft.client.gui.screens.Screen inPlaceOf(net.minecraft.client.gui.screens.Screen meant, GuiScreen screen) {
+        Minecraft mc = Minecraft.getInstance();
+        net.minecraft.client.gui.screens.Screen modern = ModernViews1710.modernOf(screen);
+        if (modern == null) modern = vanillaEquivalent(mc, screen);
+        if (modern != null) return modern;
+        if (!(screen instanceof GuiContainer gc) || gc.inventorySlots == null || mc.player == null) return new LegacyScreen(screen);
+        // 1.7.10: GuiContainer.initGui makes its container the player's open one, and that gets the window id of the screen it stands in for
+        int id = meant instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> s
+                && !(meant instanceof net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen) ? s.getMenu().containerId : gc.inventorySlots.windowId;
+        var inv = mc.player.getInventory();
+        LegacyMenu menu = new LegacyMenu(GuiBridge.menuType(), id, inv, gc.inventorySlots, gc);
+        assigned = null;
+        mc.player.containerMenu = menu;
+        return new LegacyContainerScreen(menu, inv, net.minecraft.network.chat.Component.empty());
     }
 
     /** The container of a container screen the client opened by itself and no server menu has claimed, or null. */
