@@ -21,6 +21,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class WorldCarverReplaceableMixin {
     @Inject(method = "canReplaceBlock", at = @At("HEAD"), cancellable = true)
     private void legacyconnector$legacyReplaceable(CarverConfiguration config, BlockState state, CallbackInfoReturnable<Boolean> cir) {
+        if (org.kylebeep.legacyconnector.v1_7_10.bridge.MapGens1710.placed(state.getBlock())) { // put into the rock where 1.7.10 had dug already
+            cir.setReturnValue(true);
+            return;
+        }
         WorldCarver<?> carver = (WorldCarver<?>) (Object) this;
         Set<Block> blocks = Carvers1182.replaceableOf(carver);
         if (blocks == null) return;

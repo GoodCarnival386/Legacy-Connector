@@ -298,7 +298,9 @@ quickly for chunks that never generated; it can name a start
 the mod's own call then does not place (a dimension or config check of the mod's world generator). What stays on the 1.7.10 path: generators
 constructed after loading (mod dimensions' chunk providers), generators that override `generate`/`generateStructuresInChunk`
 (CustomOreGen, HBM), the layer's vanilla stand-ins, mod dimensions, the deep pass (skipped for modern ones) and levels without the
-set (superflat). `-Dlegacyconnector.modernStructures=false` turns it off. Not ported: Forge `InitMapGenEvent` replacements of
+set (superflat). `-Dlegacyconnector.modernStructures=false` turns it off. In the vanilla dimensions a 1.7.10
+mod's generator from `InitMapGenEvent` (`CAVE`, `RAVINE`, `NETHER_CAVE`) runs after the surface (`MapGens1710`; Nuclear Tech Mod makes its oil there), unless it is a
+kind of the game's own cave generator, for which the modern caves stand. Not ported: Forge `InitMapGenEvent` replacements of
 vanilla's village/temple generators (the modern overworld has its own), `hasStructureAt` for modern ones (always false).
 
 ### Legacy generators that build in place
