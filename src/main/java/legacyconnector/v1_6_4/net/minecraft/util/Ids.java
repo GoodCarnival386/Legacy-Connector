@@ -296,7 +296,8 @@ public final class Ids {
                 if (o instanceof Block block) choose(block, n);
             });
             numbers.forEach((o, n) -> {
-                if (o instanceof Item item && !(item instanceof ItemBlock ib && ib.mcc$block() != null && claimBlocksItem(item, ib))) choose(item, n);
+                // a second item of a block (bark, of the block of the logs) has a number of its own, not the block's
+                if (o instanceof Item item && !(item instanceof ItemBlock ib && ib.mcc$block() != null && reg().blockId(ib.mcc$block()) == n && claimBlocksItem(item, ib))) choose(item, n);
             });
         } finally {
             phaseVersion = previous;
@@ -371,14 +372,15 @@ public final class Ids {
 
     /** The number something without one gets: the open world's, else the one it has in every game ({@link NumbersIdEra#first}). */
     private static int wanted(Object o) {
-        String version = versionOfCaller();
-        World world = worlds.get(version);
-        if (world != null) {
-            String name = NumbersIdEra.nameOf(o);
-            Integer n = name == null ? null : (o instanceof Block ? world.blocks : world.items).saved().numbers().get(name);
-            if (n != null) return n;
-        }
-        return NumbersIdEra.first(o);
+        Integer n = ofWorld(o);
+        return n != null ? n : NumbersIdEra.first(o);
+    }
+
+    /** The number the open world has for it, null for none (an item with its block's number has none of its own). */
+    private static Integer ofWorld(Object o) {
+        World world = worlds.get(versionOfCaller());
+        String name = world == null ? null : NumbersIdEra.nameOf(o);
+        return name == null ? null : (o instanceof Block ? world.blocks : world.items).saved().numbers().get(name);
     }
 
     /** What the open world gave the number to and no mod asked for yet: it joins the lists. Outside this class's lock, the bridges have their own. */
@@ -642,7 +644,8 @@ public final class Ids {
             int id = reg().itemId(item);
             if (id >= 0) return id;
         }
-        if (item instanceof ItemBlock ib && ib.mcc$block() != null) {
+        Integer own = ofWorld(item);
+        if (own == null && item instanceof ItemBlock ib && ib.mcc$block() != null) {
             int blockId = blockId(ib.mcc$block());
             if (blockId > 0 && claimBlocksItem(item, ib)) return blockId;
         }

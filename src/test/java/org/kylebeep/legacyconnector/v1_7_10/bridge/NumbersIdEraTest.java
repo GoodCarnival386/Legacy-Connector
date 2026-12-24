@@ -194,6 +194,27 @@ class NumbersIdEraTest {
         assertEquals(31999, Ids.itemId(trident));
     }
 
+    /** Bark is a second item of the logs' block: the block's number belongs to the block's own item, whichever joins first. */
+    @Test
+    void aSecondItemOfABlockKeepsItsOwnNumber() throws Exception {
+        Item bark = item(Items.ACACIA_WOOD);
+        Block log = block(Blocks.ACACIA_LOG);
+        assertSame(log, ((legacyconnector.v1_7_10.net.minecraft.item.ItemBlock) bark).mcc$block());
+        Item logs = ItemBridge.fromBlock(log);
+        assertNotSame(logs, bark);
+        var tables = lane.build(Map.of("block", one("minecraft:log2", 4000), "item", one("minecraft:acacia_wood", 9000)), false);
+        lane.use(tables, true);
+        assertEquals(9000, Ids.itemId(bark), "asked for in play");
+        assertEquals(4000, Ids.blockId(log));
+        assertSame(logs, Ids.item(4000));
+        var file = saved(tables);
+        afresh();
+        lane.use(lane.build(file, false), true);
+        assertSame(logs, Ids.item(4000), "as the world opens");
+        assertSame(bark, Ids.item(9000));
+        assertEquals(4000, Ids.itemId(logs));
+    }
+
     @Test
     void aNewWorldHasNothingOfTheEarlierOrder() {
         int calcite = Ids.blockId(block(Blocks.CALCITE));
