@@ -25,7 +25,7 @@ public final class SavedName {
     }
 
     /** The name in {@code tag} is a plain one a mod wrote, not the present game's text. */
-    static void plain(CompoundTag tag) {
+    public static void plain(CompoundTag tag) {
         tag.putString(PRESENT, "");
     }
 

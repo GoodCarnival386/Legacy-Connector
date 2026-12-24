@@ -926,6 +926,7 @@ public abstract class EntityLivingBase extends Entity {
             mcc$readOldAttributes(tag);
             mcc$readOldEffects(tag, living);
             if (tag.hasKey("HealF", 99)) setHealth(tag.getFloat("HealF"));
+            if (tag.hasKey("AttackTime", 99)) attackTime = tag.getShort("AttackTime");
             return;
         }
         tag = mcc$present(tag);

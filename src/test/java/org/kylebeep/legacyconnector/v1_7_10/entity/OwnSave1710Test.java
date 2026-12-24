@@ -76,6 +76,13 @@ class OwnSave1710Test {
             var own = Mob.make();
             own.readEntityFromNBT(tag);
             assertEquals(name, own.getCustomNameTag(), "read by the mod itself");
+            // a mod's own mob: its host reads the save and hands it on
+            var save = new CompoundTag();
+            mob.pig.saveWithoutId(save);
+            var hosted = Mob.make();
+            hosted.pig.load(save);
+            hosted.mcc$readEntityFromNBT(new NBTTagCompound(save));
+            assertEquals(name, hosted.getCustomNameTag(), "a mod's own mob");
         }
     }
 
@@ -136,7 +143,6 @@ class OwnSave1710Test {
         tag.setFloat("HealF", 7);
         tag.setString("CustomName", "[Guard]");
         new ItemStack(Items.diamond).writeToNBT(tag.getTagList("Equipment", 10).getCompoundTagAt(0));
-        tag.removeTag("ActiveEffects");
         var changed = Mob.make();
         changed.readFromNBT(tag);
         assertEquals(7F, changed.pig.getHealth());
@@ -150,6 +156,83 @@ class OwnSave1710Test {
         again.readFromNBT(tag);
         assertEquals(3F, again.pig.getHealth());
         assertNull(again.pig.getCustomName());
+    }
+
+    private interface Change {
+        void on(NBTTagCompound tag);
+    }
+
+    private interface Look {
+        void at(Mob mob, String how) throws Exception;
+    }
+
+    /** Both ways a mod reads the tag back. */
+    private static void after(Mob from, Change change, Look look) throws Exception {
+        for (boolean own : new boolean[] {false, true}) {
+            var tag = new NBTTagCompound();
+            from.writeToNBT(tag);
+            change.on(tag);
+            assertTrue(org.kylebeep.legacyconnector.core.OldKeys.changed(tag.mcc$modern()));
+            var back = Mob.make();
+            if (own) back.readEntityFromNBT(tag);
+            else back.readFromNBT(tag);
+            look.at(back, own ? "readEntityFromNBT" : "readFromNBT");
+        }
+    }
+
+    /** 1.7.10 read its own keys only, so what a mod takes out of them is gone. */
+    @Test
+    void whatAModTakesAwayIsGone() throws Exception {
+        after(full(), tag -> tag.removeTag("Equipment"), (mob, how) -> assertTrue(mob.pig.getMainHandItem().isEmpty(), how));
+        after(full(), tag -> tag.removeTag("ActiveEffects"), (mob, how) -> assertTrue(mob.pig.getActiveEffectsMap().isEmpty(), how));
+        after(full(), tag -> tag.removeTag("Attributes"),
+                (mob, how) -> assertEquals(Mob.make().pig.getAttribute(Attributes.MAX_HEALTH).getBaseValue(), mob.pig.getAttribute(Attributes.MAX_HEALTH).getBaseValue(), how));
+        var two = full();
+        two.pig.getActiveEffectsMap().put(MobEffects.MOVEMENT_SPEED, new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 200, 0));
+        after(two, tag -> {
+            var list = tag.getTagList("ActiveEffects", 10);
+            var left = new legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagList();
+            left.appendTag(list.getCompoundTagAt(0));
+            tag.setTag("ActiveEffects", left);
+        }, (mob, how) -> assertEquals(1, mob.pig.getActiveEffectsMap().size(), how));
+        var led = full();
+        org.kylebeep.legacyconnector.core.SavedLiving.leash(led.pig, null, new BlockPos(1, 2, 3));
+        after(led, tag -> {
+            assertTrue(tag.getBoolean("Leashed"));
+            tag.setBoolean("Leashed", false);
+        }, (mob, how) -> assertNull(mob.pig.getLeashData(), how));
+    }
+
+    /** Effects given to a mob without any, more health than it could have, the time to its next attack. */
+    @Test
+    void whatAModAddsIsThere() throws Exception {
+        var mob = full();
+        mob.pig.getActiveEffectsMap().clear();
+        var effects = new NBTTagCompound();
+        full().writeToNBT(effects);
+        after(mob, tag -> tag.setTag("ActiveEffects", effects.getTag("ActiveEffects")), (back, how) -> assertNotNull(back.pig.getEffect(MobEffects.POISON), how));
+        after(full(), tag -> {
+            var list = tag.getTagList("Attributes", 10);
+            for (int i = 0; i < list.tagCount(); i++) if (list.getCompoundTagAt(i).getString("Name").equals("generic.maxHealth")) list.getCompoundTagAt(i).setDouble("Base", 80);
+            tag.setFloat("HealF", 60);
+        }, (back, how) -> assertEquals(60F, back.pig.getHealth(), how));
+        after(full(), tag -> tag.setShort("AttackTime", (short) 13), (back, how) -> assertEquals(13, back.attackTime, how));
+    }
+
+    /** A mod that changes one slot leaves the others, and the off hand, as the present game saved them. */
+    @Test
+    void oneChangedSlotLeavesTheOthersAlone() throws Exception {
+        var rare = net.minecraft.core.component.DataComponents.RARITY;
+        var mob = full();
+        var helmet = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_HELMET);
+        helmet.set(rare, net.minecraft.world.item.Rarity.EPIC);
+        mob.pig.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, helmet);
+        mob.pig.setItemSlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.SHIELD));
+        after(mob, tag -> new ItemStack(Items.diamond).writeToNBT(tag.getTagList("Equipment", 10).getCompoundTagAt(0)), (back, how) -> {
+            assertSame(net.minecraft.world.item.Items.DIAMOND, back.pig.getMainHandItem().getItem(), how);
+            assertEquals(net.minecraft.world.item.Rarity.EPIC, back.pig.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).get(rare), how);
+            if (how.equals("readFromNBT")) assertSame(net.minecraft.world.item.Items.SHIELD, back.pig.getOffhandItem().getItem(), how);
+        });
     }
 
     private static Mob full() throws ReflectiveOperationException {

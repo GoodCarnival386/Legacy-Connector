@@ -405,6 +405,7 @@ public abstract class Entity implements ICommandSender {
             } catch (RuntimeException e) {
                 // already plain text
             }
+            org.kylebeep.legacyconnector.core.SavedName.plain(plain); // "[Guard]" is no text to read once more
             mcc$callRead(new NBTTagCompound(plain));
             return;
         }
@@ -2157,9 +2158,16 @@ public abstract class Entity implements ICommandSender {
     void mcc$addOldKeys(NBTTagCompound tag) {
     }
 
+    public static net.minecraft.nbt.CompoundTag mcc$present(net.minecraft.nbt.CompoundTag tag) {
+        return org.kylebeep.legacyconnector.core.OldKeys.present(tag, name -> {
+            var attribute = SharedMonsterAttributes.mcc$modern(new legacyconnector.v1_7_10.net.minecraft.entity.ai.attributes.RangedAttribute(name, 0.0D, 0.0D, Double.MAX_VALUE));
+            return attribute == null ? null : attribute.unwrapKey().orElseThrow().location().toString();
+        });
+    }
+
     /** The tag without what {@link #mcc$addOldKeys} added and nobody changed; the same one when there is nothing of it. */
     static NBTTagCompound mcc$present(NBTTagCompound tag) {
-        var out = org.kylebeep.legacyconnector.core.OldKeys.present(tag.mcc$modern());
+        var out = mcc$present(tag.mcc$modern());
         return out == tag.mcc$modern() ? tag : new NBTTagCompound(out);
     }
 
