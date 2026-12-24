@@ -9,6 +9,7 @@
     "BlockStateMaterialAccess1192", "BlockStateSolidLegacy1192Mixin", "FlowingFluidMaterial1192Mixin", "SpawnUtilGolemMaterial1192Mixin",
     "FolderSourceLegacy1192Mixin",
     "JukeboxOtherItemStop1201Mixin", "AbstractContainerMenuSlotInitialize1192Mixin", "ItemStackVerifyTagLegacy1201Mixin",
+    "BlockItemPlacedDataLegacy1201Mixin", "ContainerBlockEntityPlacedLegacy1201Mixin",
     "PressurePlateEntityListLegacy1192Mixin",
     "SculkSensorLegacy1182Mixin", "SculkSensorUserLegacy1182Mixin", "SculkListenerLegacy1182Mixin", "CatTypesLegacy1182Mixin", "CatVariantKeyAccessor",
     "EntityStepSoundLegacy1192Mixin",

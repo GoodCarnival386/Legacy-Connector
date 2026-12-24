@@ -249,6 +249,10 @@ final class ItemTagKeys {
         return !Objects.equals(was.get(key), now.get(key));
     }
 
+    static ResourceLocation blockEntityId(net.minecraft.world.level.block.Block block) {
+        return BlockEntityKey.blockEntityId(block);
+    }
+
     static boolean isBanner(ItemStack stack) {
         return BlockEntityKey.isBanner(stack);
     }
@@ -689,6 +693,36 @@ final class ItemTagKeys {
             };
         }
 
+        private static final Map<net.minecraft.world.level.block.Block, ResourceLocation> IDS = new java.util.concurrent.ConcurrentHashMap<>();
+
+        /**
+         * The block entity type to name in the component. 1.21.1 only demands that there is one: placing merges the data into whatever block entity the block
+         * made ({@code CustomData.loadInto}). A block whose states have different block entities, or none in its default state, therefore gets the one
+         * of its default state, else the first type that takes any of its states; the same one every time, so equal stacks stay equal.
+         */
+        private static ResourceLocation blockEntityId(net.minecraft.world.level.block.Block block) {
+            ResourceLocation known = IDS.get(block);
+            if (known != null) return known;
+            ResourceLocation id = null;
+            if (block instanceof net.minecraft.world.level.block.EntityBlock maker) {
+                try {
+                    var entity = maker.newBlockEntity(BlockPos.ZERO, block.defaultBlockState());
+                    if (entity != null) id = BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(entity.getType());
+                } catch (RuntimeException e) {
+                    // a block entity that cannot be made without its world: the types tell
+                }
+            }
+            if (id == null) {
+                for (var type : BuiltInRegistries.BLOCK_ENTITY_TYPE) {
+                    if (block.getStateDefinition().getPossibleStates().stream().noneMatch(type::isValid)) continue;
+                    id = BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(type);
+                    break;
+                }
+            }
+            if (id != null) IDS.put(block, id);
+            return id;
+        }
+
         private static final List<String> PARTS = List.of("Items", "Lock", "Patterns", "Base", "sherds", "Bees");
 
         private static Tag readPart(ItemStack stack, String part) {
@@ -816,10 +850,8 @@ final class ItemTagKeys {
                 return null;
             }
             // the component needs the block entity's id, which the old tag often left out
-            if (!be.contains("id", Tag.TAG_STRING) && stack.getItem() instanceof net.minecraft.world.item.BlockItem item
-                    && item.getBlock() instanceof net.minecraft.world.level.block.EntityBlock block) {
-                var entity = block.newBlockEntity(BlockPos.ZERO, item.getBlock().defaultBlockState());
-                ResourceLocation id = entity == null ? null : BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(entity.getType());
+            if (!be.contains("id", Tag.TAG_STRING) && stack.getItem() instanceof net.minecraft.world.item.BlockItem item) {
+                ResourceLocation id = blockEntityId(item.getBlock());
                 if (id != null) be.putString("id", id.toString());
             }
             if (!be.contains("id", Tag.TAG_STRING)) {

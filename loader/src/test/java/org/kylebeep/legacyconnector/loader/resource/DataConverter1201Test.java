@@ -500,7 +500,7 @@ class DataConverter1201Test {
                 {"type":"minecraft:block","pools":[{"rolls":1,"entries":[
                   {"type":"minecraft:item","name":"m:b","conditions":[{"condition":"minecraft:match_tool","predicate":{"predicates":{"minecraft:enchantments":[{"enchantments":"minecraft:silk_touch","levels":{"min":1}}]}}}],
                    "functions":[{"function":"minecraft:enchanted_count_increase","count":{"min":0,"max":1},"enchantment":"minecraft:looting"},{"function":"minecraft:set_potion","id":"minecraft:water"},
-                                {"function":"minecraft:copy_custom_data","source":"block_entity","ops":[]},{"function":"minecraft:enchant_with_levels","levels":30,"options":"#minecraft:non_treasure"}]},
+                                {"function":"legacyconnector:copy_nbt","source":"block_entity","ops":[]},{"function":"minecraft:enchant_with_levels","levels":30,"options":"#minecraft:non_treasure"}]},
                   {"type":"minecraft:loot_table","value":"m:other","conditions":[{"condition":"minecraft:random_chance_with_enchanted_bonus","unenchanted_chance":0.1,
                       "enchanted_chance":{"type":"minecraft:linear","base":0.15000000000000002,"per_level_above_first":0.05},"enchantment":"minecraft:looting"},
                                                                            {"condition":"neoforge:can_item_perform_ability","ability":"shears_dig"}]}]}]}""", r);
@@ -1110,8 +1110,46 @@ class DataConverter1201Test {
         JsonArray items = r.getAsJsonObject().getAsJsonObject("criteria").getAsJsonObject("c").getAsJsonObject("conditions").getAsJsonArray("items");
         same("{\"items\":[\"minecraft:potion\"],\"predicates\":{\"minecraft:potion_contents\":\"minecraft:healing\"}}", items.get(0));
         same("{\"items\":[\"minecraft:diamond_sword\"],\"predicates\":{\"minecraft:enchantments\":[{\"enchantments\":\"minecraft:sharpness\",\"levels\":{\"min\":5,\"max\":5}}],\"minecraft:custom_data\":\"{mod:1}\"}}", items.get(1));
-        // a name has no sub-predicate: the old behaviour (a custom data test of the NBT) stays
-        assertTrue(items.get(2).getAsJsonObject().getAsJsonObject("predicates").has("minecraft:custom_data"));
+        // a name has no sub-predicate and is no custom data: the layer compares the old tag, as 1.20.1 did
+        assertEquals("{display:{Name:\"\\\"X\\\"\"}}", items.get(2).getAsJsonObject().getAsJsonObject("predicates").get("legacyconnector:old_tag").getAsString());
+    }
+
+    private static JsonArray lootFunctions(String functions) {
+        return one("data/m/loot_tables/blocks/o.json", "{\"pools\":[{\"rolls\":1,\"entries\":[{\"type\":\"minecraft:alternatives\",\"children\":[{\"type\":\"minecraft:item\",\"name\":\"m:b\",\"functions\":"
+                + functions + "}]}]}]}", "data/m/loot_table/blocks/o.json").getAsJsonObject().getAsJsonArray("pools").get(0).getAsJsonObject().getAsJsonArray("entries").get(0)
+                .getAsJsonObject().getAsJsonArray("children").get(0).getAsJsonObject().getAsJsonArray("functions");
+    }
+
+    /** RFTools Power, Iron Furnaces, Botania: the contents of a machine go into the dropped stack's BlockEntityTag. */
+    @Test
+    void copyNbtInsideAlternativesKeepsItsOperationsAndWritesTheOldTag() {
+        String ops = "\"ops\":[{\"source\":\"Items\",\"target\":\"BlockEntityTag.Items\",\"op\":\"replace\"},{\"source\":\"Log\",\"target\":\"Log\",\"op\":\"append\"},"
+                + "{\"source\":\"Info\",\"target\":\"{}\",\"op\":\"merge\"}]";
+        same("[{\"function\":\"legacyconnector:copy_nbt\",\"source\":\"block_entity\"," + ops + "},{\"function\":\"legacyconnector:copy_nbt\",\"source\":\"attacker\"," + ops + "}]",
+                lootFunctions("[{\"function\":\"copy_nbt\",\"source\":\"block_entity\"," + ops + "},{\"function\":\"minecraft:copy_nbt\",\"source\":\"killer\"," + ops + "}]"));
+    }
+
+    @Test
+    void setNbtWithAPlacedBlocksDataIsLeftForTheOldTag() {
+        String set = "[{\"function\":\"minecraft:set_nbt\",\"tag\":\"{BlockEntityTag:{EntityID:\\\"m:bane\\\"},display:{Name:'\\\"X\\\"'},own:1}\",\"conditions\":[{\"condition\":\"minecraft:killed_by_player\"}]}]";
+        same(set.replace("minecraft:set_nbt", "legacyconnector:set_nbt"), lootFunctions(set));
+        same("[{\"function\":\"minecraft:set_custom_data\",\"tag\":\"{own:1}\"}]", lootFunctions("[{\"function\":\"minecraft:set_nbt\",\"tag\":\"{own:1}\"}]"));
+    }
+
+    @Test
+    void recipeResultWithAPlacedBlocksDataIsMarkedForTheRuntime() {
+        JsonObject result = one("data/m/recipes/t.json", "{\"type\":\"minecraft:crafting_shapeless\",\"ingredients\":[{\"item\":\"m:a\"}],"
+                + "\"result\":{\"item\":\"m:trampoline\",\"nbt\":\"{BlockEntityTag:{Color:15}}\"}}", "data/m/recipe/t.json").getAsJsonObject().getAsJsonObject("result");
+        assertEquals("{BlockEntityTag:{Color:15},\"legacyconnector:old_tag\":1b}", result.getAsJsonObject("components").get("minecraft:custom_data").getAsString());
+    }
+
+    @Test
+    void itemPredicateOnAPlacedBlocksDataComparesTheOldTag() {
+        JsonElement r = one("data/m/advancements/t.json", "{\"criteria\":{\"c\":{\"trigger\":\"minecraft:inventory_changed\",\"conditions\":{\"items\":["
+                + "{\"item\":\"m:trophy\",\"nbt\":\"{BlockEntityTag:{EntityID:\\\"m:bane\\\"}}\"},{\"item\":\"m:own\",\"nbt\":\"{own:1}\"}]}}}}", "data/m/advancement/t.json");
+        JsonArray items = r.getAsJsonObject().getAsJsonObject("criteria").getAsJsonObject("c").getAsJsonObject("conditions").getAsJsonArray("items");
+        assertEquals("{BlockEntityTag:{EntityID:\"m:bane\"}}", items.get(0).getAsJsonObject().getAsJsonObject("predicates").get("legacyconnector:old_tag").getAsString());
+        assertTrue(items.get(1).getAsJsonObject().getAsJsonObject("predicates").has("minecraft:custom_data"));
     }
 
     @Test
