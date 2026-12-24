@@ -38,7 +38,8 @@ def load_backports(path=BACKPORTS):
             continue
         c = line.split("\t")
         rows.append({"id": c[0].strip().lower(), "versions": set(c[1].strip().split(",")), "names": [n for n in c[2].split("|") if n.strip()],
-                     "checked": set(c[3].strip().lower().split(",")), "replacement": "", "reason": "Minecraft 1.21.1 has its features (" + c[4].strip() + ")"})
+                     "checked": set(c[3].strip().lower().split(",")), "replacement": "", "reason": "Minecraft 1.21.1 has its features (" + c[4].strip() + ")",
+                     "own": c[5].strip() if len(c) > 5 else ""})
     return rows
 
 
@@ -97,7 +98,8 @@ def find(mc, mod_ids=(), mod_names=(), rows=None, mod_versions=()):
 def describe(row):
     """One sentence for a site entry's notes."""
     if "checked" in row:
-        return "Not needed: " + row["reason"] + ". Not loaded by default; mods.loadBackports loads it."
+        own = " Its own content that goes with it: " + row["own"] + "." if row.get("own") else ""
+        return "Not needed: " + row["reason"] + "." + own + " Not loaded by default; mods.loadBackports loads it."
     text = "Engine mod: not needed. " + row["reason"][0].upper() + row["reason"][1:].rstrip(".") + "."
     if row["replacement"]:
         text += " Modern replacement: " + row["replacement"] + "."

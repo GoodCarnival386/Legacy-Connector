@@ -27,8 +27,9 @@ public final class BackportMods {
     public static final String KEY = "mods.loadBackports";
     private static final String CONFIG = "config/legacyconnector.properties";
 
-    /** One row: {@code checked} are the mod versions (lower case) compared with Minecraft 1.21.1, {@code content} says what the mod brings. */
-    public record Row(String id, Set<String> versions, List<String> names, Set<String> checked, String content) {}
+    /** One row: {@code checked} are the mod versions (lower case) compared with Minecraft 1.21.1, {@code content} says what the mod
+     * brings, {@code own} what of it the game does not have (empty: nothing). */
+    public record Row(String id, Set<String> versions, List<String> names, Set<String> checked, String content, String own) {}
 
     private static final Map<String, Row> ROWS = load();
     private static volatile boolean loadAll;
@@ -46,7 +47,7 @@ public final class BackportMods {
                 if (c.length < 5) throw new IllegalStateException("backport-mods.tsv: " + line);
                 String id = lower(c[0]);
                 out.put(id, new Row(id, Set.of(c[1].trim().split(",")), c[2].isBlank() ? List.of() : List.of(c[2].split("\\|")),
-                        Set.of(lower(c[3]).split(",")), c[4].trim()));
+                        Set.of(lower(c[3]).split(",")), c[4].trim(), c.length > 5 ? c[5].trim() : ""));
             }
         } catch (IOException e) {
             throw new java.io.UncheckedIOException(e);
@@ -82,8 +83,23 @@ public final class BackportMods {
         return mc != null && r.versions().contains(mc.id()) ? r : null;
     }
 
-    private static boolean compared(LegacyModDecl mod, Row row) {
-        return mod.version != null && row.checked().contains(lower(mod.version));
+    private static boolean compared(LegacyModDecl mod, Row row, LegacyJar jar) {
+        String version = version(mod, jar);
+        return version != null && row.checked().contains(lower(version));
+    }
+
+    /** The version the mod declares; Forge's {@code ${file.jarVersion}} is the {@code Implementation-Version} of the jar's manifest. */
+    private static String version(LegacyModDecl mod, LegacyJar jar) {
+        if (!"${file.jarVersion}".equals(mod.version)) return mod.version;
+        try (ZipFile zip = new ZipFile(jar.existing().toFile())) {
+            ZipEntry manifest = zip.getEntry("META-INF/MANIFEST.MF");
+            if (manifest == null) return null;
+            try (var in = zip.getInputStream(manifest)) {
+                return new java.util.jar.Manifest(in).getMainAttributes().getValue("Implementation-Version");
+            }
+        } catch (IOException unreadable) {
+            return null; // not known, so not compared: it loads
+        }
     }
 
     /** Why the jar is not loaded: every mod in it is a compared back-port and the pack did not ask for one of them; else null. */
@@ -91,10 +107,11 @@ public final class BackportMods {
         Row first = null;
         for (LegacyModDecl mod : jar.mods) {
             Row r = row(mod, jar);
-            if (r == null || !compared(mod, r) || wanted(mod.legacyId)) return null;
+            if (r == null || !compared(mod, r, jar) || wanted(mod.legacyId)) return null;
             if (first == null) first = r;
         }
-        return first == null ? null : "back-port of features Minecraft 1.21.1 has (" + first.content() + "); " + KEY + " = " + first.id() + " in " + CONFIG
+        return first == null ? null : "back-port of features Minecraft 1.21.1 has (" + first.content() + ")"
+                + (first.own().isEmpty() ? "" : "; its own content that goes with it: " + first.own()) + "; " + KEY + " = " + first.id() + " in " + CONFIG
                 + " loads it";
     }
 
@@ -102,8 +119,8 @@ public final class BackportMods {
     static String uncheckedNote(LegacyJar jar) {
         for (LegacyModDecl mod : jar.mods) {
             Row r = row(mod, jar);
-            if (r != null && !compared(mod, r) && !wanted(mod.legacyId)) {
-                return "back-port mod (" + r.content() + ") whose version " + mod.version + " has not been compared with Minecraft 1.21.1: it loads, and its"
+            if (r != null && !compared(mod, r, jar) && !wanted(mod.legacyId)) {
+                return "back-port mod (" + r.content() + ") whose version " + version(mod, jar) + " has not been compared with Minecraft 1.21.1: it loads, and its"
                         + " content may double the game's; mods.skip = " + r.id() + " in " + CONFIG + " leaves it out";
             }
         }

@@ -5,24 +5,26 @@
 # The answer belongs to the versions that were compared with the game, so they are listed; another version of the mod loads, with a line in the report.
 # Read by the loader (BackportMods) and by tools/compat/engine_mods.py for the compatibility site.
 # id (lower case legacy mod id) TAB Minecraft versions TAB display names ("|"-separated, optional) TAB compared mod versions, as the jar declares them
-# (comma separated) TAB what it brings (shown in the report and on the site)
-etfuturum	1.7.10	Et Futurum Requiem	2.4.0-beta-1,2.4.0-beta-2,2.4.0-rc-1,2.4.0-rc-2,2.4.0,2.4.2,2.4.3,2.4.4,2.4.5,2.4.6,2.5.0,2.5.1,2.6.0_beta-1,2.6.0_beta-2,2.6.0_rc-1,2.6.0_rc-2,2.6.0,2.6.1-rc-1-master.6+8b18d88c8d,2.6.2,2.6.2.3-GTNH,2.6.2.4-GTNH,2.6.2.5-GTNH,2.6.2.6-GTNH,2.6.2.7-GTNH,2.6.2.8-GTNH,2.6.2.9-GTNH,2.6.2.10-GTNH-pre,2.6.2.11-GTNH-pre,2.6.2.12-GTNH-pre,2.6.2.13-GTNH-pre,2.6.2.14-GTNH-pre,2.6.2.15-GTNH-pre,2.6.2.16-GTNH-pre,2.6.2.17-GTNH-daily,2.6.2.18-GTNH-daily,2.6.2.19-GTNH-daily,2.6.2.21-GTNH-daily,2.6.2.22-GTNH,2.6.2.23-GTNH,2.6.2.24-GTNH,2.6.2.25-GTNH,2.6.2.26-GTNH-pre,2.6.2.28-GTNH,2.6.2.29-GTNH-pre,2.6.2.30-GTNH-pre,2.6.3,2.6.3-GTNH,2.6.4-GTNH,2.6.5-GTNH-pre,2.6.6-GTNH,2.6.7-GTNH,2.6.8-GTNH-pre,2.6.9-GTNH,2.6.10-GTNH-pre,2.6.11-GTNH,2.6.12-GTNH,2.6.13-GTNH-pre,2.6.14-GTNH-pre,2.6.15-GTNH,2.6.16-GTNH,2.6.17-GTNH-pre,2.6.18-GTNH,2.6.19-GTNH-pre,2.6.20-GTNH,2.6.21-GTNH-pre,2.6.22-GTNH,2.6.23-GTNH-pre,2.6.24-GTNH,2.6.25-GTNH-pre,2.6.26-GTNH-pre,2.6.27-GTNH,2.6.28-GTNH-pre,2.6.29-GTNH,2.6.30-GTNH-pre,2.6.31-GTNH,2.6.32-GTNH,2.6.33-GTNH,2.6.34-GTNH,2.6.35-GTNH,2.6.36-GTNH,2.6.37-GTNH,2.6.38-GTNH,2.6.39-GTNH,2.6.40-GTNH,2.6.41-GTNH,2.6.42-GTNH,2.6.43-GTNH,2.6.44-GTNH,2.6.45-GTNH,2.6.46-GTNH,2.6.47-GTNH,2.6.48-GTNH,2.6.49-GTNH,2.6.50-GTNH,2.6.51-GTNH,2.6.52-GTNH,2.6.53-GTNH,2.6.54-GTNH,2.6.55-GTNH,2.6.56-GTNH,2.6.57-GTNH,2.6.58-GTNH,2.6.59-GTNH,2.6.60-GTNH,2.6.61-GTNH,2.6.62-GTNH,2.6.63-GTNH,2.6.64-GTNH,2.6.65-GTNH,2.6.66-GTNH,2.6.67-GTNH,2.6.68-GTNH,2.7.0-GTNH,2.7.1-GTNH,2.7.2-GTNH,2.7.3-GTNH,2.7.4-GTNH,2.7.5-GTNH,2.7.6-GTNH,2.7.7-GTNH,2.7.8-GTNH,2.7.9-GTNH,2.7.10-GTNH,2.7.11-GTNH,2.7.12-GTNH	blocks, items, mobs and rules of Minecraft 1.8 to 1.20
+# (comma separated) TAB what it brings TAB content of its own that is lost with it (optional; both are shown in the report and on the site)
 backtonew	1.7.10	Back To New	r1.0.0	blocks and items of Minecraft 1.8 to 1.20
 crafter	1.7.10,1.12.2,1.16.5,1.18.2,1.19.2,1.20.1		1.0.0,1.0.0.1,1.0.1.6,1.0.1.8	the crafter
 legacyarmortrims	1.8.9	Legacy Armor Trims	1.0.2	armor trims
 futuremc	1.12.2	Future MC	0.2.6	blocks, items and mobs of Minecraft 1.13 to 1.16
+cavesnotcliffs	1.12.2	Caves Not Cliffs	2.0.8	the Caves & Cliffs update (Minecraft 1.17)	slab, stairs and wall of calcite
 crossbow	1.12.2		1.2.0	the crossbow
 jac	1.12.2	Just A Campfire	1.0	the campfire
 simplebackport	1.12.2	Simple Backport	release-3.1-b10	netherite and chains
 mace_backport	1.12.2,1.14.4,1.15.2,1.16.5,1.17.1,1.18.2,1.19.2,1.20.1		1.0.3.0,2.0.3.0,3.1.3.0,5.1.1.1,8.1.7.2,8.1.8.0	the mace
 tuff	1.14.4,1.15.2	TuffBlocks	1.2-1.14.4,1.2-1.15.2	the tuff blocks
 armor_trims	1.16.5,1.18.2,1.19.2	Armor Trims Backport	2.0.1	armor trims
+cavesandcliffs	1.16.5	Caves and Cliffs Backport	1.16.5-7.2.0	the Caves & Cliffs update (Minecraft 1.17)	vertical slabs for Quark, rails under water
 futurecherry	1.16.5	Future Cherry	0.0.3	the cherry wood set
 paintings_backport	1.16.5,1.18.2,1.19.2,1.20.1	1.21 Paintings backport	1.0.0	the paintings of Minecraft 1.21
 paintingsmod	1.18.2,1.19.2,1.20.1	1.21 Paintings for 1.20.1	1.0.0,1.0.5	the paintings of Minecraft 1.21
 tricky_trials_music_backport	1.17.1,1.18.2	Tricky Trials Music Backport	1.0.0	the music discs of Minecraft 1.21
-tricky_trials_update_music_discs	1.20.1	Tricky Trials Update Music Discs	1.0.0	the music discs of Minecraft 1.21
+tricky_trials_update_music_discs	1.20.1	Tricky Trials Update Music Discs	1.0.0	the music discs of Minecraft 1.21	a trader that sells the discs
 discbackport	1.20.1	21discbackport	1.0.0	the music discs of Minecraft 1.21
+bamboo	1.17.1,1.18.2,1.19.2	Bamboo 1.20 backport	1.1	the bamboo wood set (Minecraft 1.20)	a spawn egg
 wildbackport	1.18.2	TheWildBackport	1.2.3,1.2.4	the Wild Update (Minecraft 1.19)
 copperandtuffbackport	1.18.2,1.19.2		1.0,1.2	the copper and tuff blocks of Minecraft 1.21
 new_120_content	1.19.2	Trails&Tails Update Backport	2.0	the Trails & Tales update (Minecraft 1.20)
