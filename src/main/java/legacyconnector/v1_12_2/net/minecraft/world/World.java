@@ -3516,8 +3516,29 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     /** The world's villages (the modern villages found through their meeting points). */
     public legacyconnector.v1_12_2.net.minecraft.village.VillageCollection getVillageCollection() {
-        if (mcc$villages == null) mcc$villages = new legacyconnector.v1_12_2.net.minecraft.village.VillageCollection(this);
+        if (mcc$villages == null) mcc$villages = mcc$loadVillages();
         return mcc$villages;
+    }
+
+    /** The world's villages as saved with it, or new ones that will be; clients and generation views keep theirs in memory. */
+    private legacyconnector.v1_12_2.net.minecraft.village.VillageCollection mcc$loadVillages() {
+        if (level instanceof ServerLevel s && s.getServer().isSameThread()) {
+            var storage = getPerWorldStorage();
+            String name = legacyconnector.v1_12_2.net.minecraft.village.VillageCollection.fileNameForProvider(mcc$get$provider(this));
+            if (storage.getOrLoadData(legacyconnector.v1_12_2.net.minecraft.village.VillageCollection.class, name) instanceof legacyconnector.v1_12_2.net.minecraft.village.VillageCollection saved) {
+                saved.setWorldsForAll(this);
+                return saved;
+            }
+            var villages = new legacyconnector.v1_12_2.net.minecraft.village.VillageCollection(this);
+            storage.setData(name, villages);
+            return villages;
+        }
+        return new legacyconnector.v1_12_2.net.minecraft.village.VillageCollection(this);
+    }
+
+    /** One tick of the world's villages, once something asked for them. */
+    public void mcc$tickVillages() {
+        if (mcc$villages != null) mcc$villages.tick();
     }
 
     public static legacyconnector.v1_12_2.net.minecraft.village.VillageCollection mcc$get$villageCollection(World w) {

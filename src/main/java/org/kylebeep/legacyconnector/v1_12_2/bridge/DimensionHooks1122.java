@@ -26,13 +26,24 @@ public final class DimensionHooks1122 {
         bus.addListener(LegacySpawn1122::onCreateSpawn);
         org.kylebeep.legacyconnector.v1_12_2.compat.StructureMarkers1122.register(bus);
         bus.addListener((LevelTickEvent.Post e) -> {
-            if (!(e.getLevel() instanceof ServerLevel level) || (level.getGameTime() % 20L) != 0L) return;
+            if (!(e.getLevel() instanceof ServerLevel level)) return;
+            villages(level);
+            if ((level.getGameTime() % 20L) != 0L) return;
             try {
                 if (WorldBridge1122.wrap(level) instanceof WorldServer ws) ws.mcc$removeStalePortals(level.getGameTime());
             } catch (Throwable t) {
                 if (failures++ < 3) LOG.warn("A teleporter's removeStalePortalLocations failed", t);
             }
         });
+    }
+
+    private static void villages(ServerLevel level) {
+        if (!(WorldBridge1122.wrap(level) instanceof WorldServer world)) return;
+        try {
+            world.mcc$tickVillages();
+        } catch (Throwable t) {
+            if (failures++ < 3) LOG.warn("The villages of {} failed to tick", level.dimension().location(), t);
+        }
     }
 
     private static void onRespawnPosition(PlayerRespawnPositionEvent e) {

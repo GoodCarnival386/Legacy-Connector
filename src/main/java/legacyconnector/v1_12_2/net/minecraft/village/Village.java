@@ -9,7 +9,8 @@ import legacyconnector.v1_12_2.net.minecraft.world.World;
 
 /**
  * 1.12.2 village, mapped onto the modern village structure of points of interest: its center is a meeting point (village bell), its
- * doors are the beds (homes) around it, its villagers and iron golems the ones within its radius. Player reputation is kept here.
+ * doors are the beds (homes) around it, its villagers and iron golems the ones within its radius. Player reputation and the time villagers last
+ * stopped breeding are kept here and saved with the world.
  */
 public class Village {
     @Deprecated
@@ -19,8 +20,9 @@ public class Village {
     private int villageRadius = 32;
     @Deprecated
     public int numIronGolems;
-    private final Map<String, Integer> playerReputation = new HashMap<>();
+    private final Map<java.util.UUID, Integer> playerReputation = new HashMap<>();
     private int tickCounter;
+    private int noBreedTicks;
 
     public Village() {
     }
@@ -208,38 +210,82 @@ public class Village {
         }
     }
 
+    /** The player's id by the server's name list, or the id an offline player of that name has. */
+    private java.util.UUID findUUID(String name) {
+        var server = mcc$world == null ? null : mcc$world.getMinecraftServer();
+        var profile = server == null ? null : server.getPlayerProfileCache().getGameProfileForUsername(name);
+        return profile == null ? legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer.getOfflineUUID(name) : profile.getId();
+    }
+
     public int getPlayerReputation(String name) {
-        Integer r = playerReputation.get(name);
-        return r == null ? 0 : r;
+        return getPlayerReputation(findUUID(name));
     }
 
     public int getPlayerReputation(java.util.UUID id) {
-        return getPlayerReputation(id == null ? "" : id.toString());
+        Integer r = playerReputation.get(id);
+        return r == null ? 0 : r;
     }
 
     public int modifyPlayerReputation(String name, int amount) {
-        int r = net.minecraft.util.Mth.clamp(getPlayerReputation(name) + amount, -30, 10);
-        playerReputation.put(name, r);
-        return r;
+        return modifyPlayerReputation(findUUID(name), amount);
     }
 
     public int modifyPlayerReputation(java.util.UUID id, int amount) {
-        return modifyPlayerReputation(id == null ? "" : id.toString(), amount);
+        int r = net.minecraft.util.Mth.clamp(getPlayerReputation(id) + amount, -30, 10);
+        playerReputation.put(id, r);
+        return r;
     }
 
     public boolean isPlayerReputationTooLow(String name) {
-        return getPlayerReputation(name) <= -15;
+        return isPlayerReputationTooLow(findUUID(name));
     }
 
     public void setDefaultPlayerReputation(int reputation) {
-        for (String name : playerReputation.keySet()) modifyPlayerReputation(name, reputation);
+        for (java.util.UUID id : playerReputation.keySet()) modifyPlayerReputation(id, reputation);
     }
 
+    /** Villagers breed, except in the 3600 ticks after {@link #endMatingSeason} (a villager was killed by a monster). */
     public boolean isMatingSeason() {
-        return false;
+        return noBreedTicks == 0 || tickCounter - noBreedTicks >= 3600;
     }
 
     public void endMatingSeason() {
+        noBreedTicks = tickCounter;
+    }
+
+    /** Whether the village holds something the world's points of interest do not know. */
+    boolean mcc$hasState() {
+        return noBreedTicks != 0 || !playerReputation.isEmpty();
+    }
+
+    /** 1.12.2's keys, without the counts and doors, which are taken from the world each time. */
+    public void writeVillageDataToNBT(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound compound) {
+        compound.setInteger("Radius", villageRadius);
+        compound.setInteger("Tick", tickCounter);
+        compound.setInteger("MTick", noBreedTicks);
+        compound.setInteger("CX", center.getX());
+        compound.setInteger("CY", center.getY());
+        compound.setInteger("CZ", center.getZ());
+        var players = new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagList();
+        playerReputation.forEach((id, reputation) -> {
+            var player = new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound();
+            player.setString("UUID", id.toString());
+            player.setInteger("S", reputation);
+            players.appendTag(player);
+        });
+        compound.setTag("Players", players);
+    }
+
+    public void readVillageDataFromNBT(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound compound) {
+        villageRadius = compound.getInteger("Radius");
+        tickCounter = compound.getInteger("Tick");
+        noBreedTicks = compound.getInteger("MTick");
+        center = new BlockPos(compound.getInteger("CX"), compound.getInteger("CY"), compound.getInteger("CZ"));
+        var players = compound.getTagList("Players", 10);
+        for (int i = 0; i < players.tagCount(); ++i) {
+            var player = players.getCompoundTagAt(i);
+            playerReputation.put(player.hasKey("UUID") ? java.util.UUID.fromString(player.getString("UUID")) : findUUID(player.getString("Name")), player.getInteger("S"));
+        }
     }
 
     public boolean isAnnihilated() {
