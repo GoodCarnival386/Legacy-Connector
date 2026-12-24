@@ -20,7 +20,7 @@ import java.util.stream.Stream;
  * which runs them as 1.21.1's placed feature does. A biome gets it as a placed feature with the modifiers ({@link Features1171#placed}).
  */
 public final class DecoratedFeature1171 extends Feature<DecoratedFeature1171.Config> {
-    public static final DecoratedFeature1171 INSTANCE = new DecoratedFeature1171();
+    public static final DecoratedFeature1171 INSTANCE = org.kylebeep.legacyconnector.v1_20_1.migrate.StandInNames.named(new DecoratedFeature1171(), "decorated");
 
     public record Config(Holder<ConfiguredFeature<?, ?>> feature, List<PlacementModifier> placement) implements FeatureConfiguration {
         public static final Codec<Config> CODEC = RecordCodecBuilder.create(i -> i.group(
@@ -84,7 +84,7 @@ public final class DecoratedFeature1171 extends Feature<DecoratedFeature1171.Con
     }
 
     private static final class Flower extends Feature<Config> implements Features1171.SelfConfigured {
-        static final Flower INSTANCE = new Flower();
+        static final Flower INSTANCE = org.kylebeep.legacyconnector.v1_20_1.migrate.StandInNames.named(new Flower(), "decorated_flower");
 
         private Flower() {
             super(Config.CODEC);
