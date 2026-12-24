@@ -88,7 +88,7 @@ public abstract class EntityMinecartContainer extends EntityMinecart implements 
         if (mcc$entity == null || !(mcc$entity.level() instanceof net.minecraft.server.level.ServerLevel level)) return;
         var table = mcc$table;
         mcc$table = null;
-        org.kylebeep.legacyconnector.v1_12_2.bridge.LootFill1122.fill(level, table, mcc$seed, mcc$entity.position(), player, mcc$items());
+        org.kylebeep.legacyconnector.v1_12_2.bridge.LootFill1122.fill(level, table, mcc$seed, mcc$entity.position(), player, mcc$items().subList(0, Math.min(getSizeInventory(), mcc$items().size())));
     }
 
     @Override
