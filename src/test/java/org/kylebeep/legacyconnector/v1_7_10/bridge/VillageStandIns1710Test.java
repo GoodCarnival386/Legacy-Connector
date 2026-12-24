@@ -74,4 +74,24 @@ class VillageStandIns1710Test {
             check(15, behind, 3);
         }
     }
+
+    /** A mod's building beside the end of the street: the ring, seven blocks along each path, goes around it as well. */
+    @Test
+    void theRingGoesAroundTheOtherAddedBuildings() throws Exception {
+        BoundingBox street = new BoundingBox(0, 64, 0, 30, 66, 2);
+        BoundingBox house = new BoundingBox(5, 64, 3, 13, 70, 9), keep = new BoundingBox(23, 64, 3, 38, 89, 18), post = new BoundingBox(2, 64, -2, 3, 65, -1);
+        var m = Class.forName("org.kylebeep.legacyconnector.core.worldgen.VillageAdditions").getDeclaredMethod("neighbours", List.class, List.class, BoundingBox.class);
+        m.setAccessible(true);
+        @SuppressWarnings("unchecked")
+        List<BoundingBox> known = (List<BoundingBox>) m.invoke(null, List.of(house), List.of(post, keep), post);
+        assertEquals(List.of(house, keep), known, "the wall's post knows the buildings added after it, not itself");
+        var element = new LegacyVillagePoolElement("none", "plains", List.of(street), known, StructureTemplatePool.Projection.RIGID);
+        var standIns = LegacyVillagePoolElement.class.getDeclaredMethod("standIns", StructureVillagePieces.Start.class, int.class);
+        standIns.setAccessible(true);
+        int high = Integer.MIN_VALUE;
+        for (Object c : (List<?>) standIns.invoke(element, new StructureVillagePieces.Start(null, 0, new Random(0), 0, 0, new ArrayList<>(), 0), 0)) {
+            if (c instanceof StructureVillagePieces.Path p) high = Math.max(high, p.getBoundingBox().maxX + 7);
+        }
+        assertTrue(high > keep.maxX(), "the ring ends at " + high + ", inside the keep that ends at " + keep.maxX());
+    }
 }
