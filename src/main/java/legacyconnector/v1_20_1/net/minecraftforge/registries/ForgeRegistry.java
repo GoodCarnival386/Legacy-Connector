@@ -25,7 +25,10 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V>, IFo
         Registry<V> r = mcc$registryOrNull();
         // a data-driven world generation registry before any world: the number among mods' entries so far (-1 for the game's)
         if (r == null) return org.kylebeep.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192.idBeforeWorld(mcc$key(), mcc$raw(value));
-        return r.getId(mcc$raw(value));
+        int id = r.getId(mcc$raw(value));
+        if (id != -1) return id;
+        V none = org.kylebeep.legacyconnector.v1_20_1.migrate.RoundCompat.defaultEntry(r); // an unknown or null value: the number of the default entry, as Forge 40 and 47
+        return none == null ? -1 : r.getId(none);
     }
 
     public int getID(ResourceLocation key) {
@@ -89,8 +92,8 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V>, IFo
         Registry<V> r = mcc$registryOrNull();
         if (r == null || value == null) return false;
         V raw = mcc$raw(value);
-        ResourceLocation id = r.getKey(raw);
-        return id != null && r.containsKey(id) && (mcc$view() == null || mcc$legacy(raw) != null);
+        // getKey answers the default's id for a stranger (items, blocks, fluids, entity types); Forge asked the names it had
+        return r.getResourceKey(raw).isPresent() && (mcc$view() == null || mcc$legacy(raw) != null);
     }
 
     public boolean isEmpty() {
@@ -133,7 +136,7 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V>, IFo
         return getValue(k);
     }
 
-    /** Forge 36-47's {@code getRaw(id)}: the entry of a numeric id, null when there is none. */
+    /** Forge 36-47's {@code getRaw(id)}: the entry of a numeric id; for an unknown one the default entry, null in a registry without one. */
     public V getRaw(int id) {
         Registry<V> r = mcc$registryOrNull();
         V v = r == null ? null : mcc$byId(r, id);

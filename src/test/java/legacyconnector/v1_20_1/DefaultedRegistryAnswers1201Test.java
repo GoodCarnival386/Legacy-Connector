@@ -38,6 +38,7 @@ class DefaultedRegistryAnswers1201Test {
         assertEquals(EMPTY, potions.getKey(new Potion()));
         assertSame(water, potions.get(UNKNOWN));
         assertSame(water, potions.get(EMPTY));
+        assertSame(water, potions.get((ResourceLocation) null));
         assertSame(water, potions.byId(-1));
         assertEquals(BuiltInRegistries.POTION.getId(water), potions.getId(new Potion()));
         assertEquals(ResourceLocation.withDefaultNamespace("luck"), potions.getKey(luck));
@@ -56,5 +57,19 @@ class DefaultedRegistryAnswers1201Test {
         assertSame(Items.AIR, ForgeRegistries.ITEMS.getValue(UNKNOWN));
         assertNull(ForgeRegistries.MOB_EFFECTS.getKey(null), "a registry that never had a default");
         assertNull(ForgeRegistries.MOB_EFFECTS.getValue(UNKNOWN));
+    }
+
+    @Test
+    void anUnknownValueHasTheNumberOfTheDefaultAndIsNotContained() {
+        var potions = (legacyconnector.v1_20_1.net.minecraftforge.registries.ForgeRegistry<Potion>) ForgeRegistries.POTIONS;
+        int water = BuiltInRegistries.POTION.getId(Potions.WATER.value());
+        assertEquals(water, potions.getID((Potion) null));
+        assertEquals(water, potions.getID(new Potion()));
+        assertEquals(-1, ((legacyconnector.v1_20_1.net.minecraftforge.registries.ForgeRegistry<net.minecraft.world.effect.MobEffect>) ForgeRegistries.MOB_EFFECTS).getID((net.minecraft.world.effect.MobEffect) null));
+        assertEquals(false, potions.containsValue(new Potion()));
+        assertEquals(true, potions.containsValue(Potions.LUCK.value()));
+        assertEquals(false, ForgeRegistries.MEMORY_MODULE_TYPES.containsValue(new net.minecraft.world.entity.ai.memory.MemoryModuleType<>(java.util.Optional.empty())),
+                "its registry answers the id of the default for it");
+        assertEquals(true, ForgeRegistries.ITEMS.containsValue(Items.STICK));
     }
 }

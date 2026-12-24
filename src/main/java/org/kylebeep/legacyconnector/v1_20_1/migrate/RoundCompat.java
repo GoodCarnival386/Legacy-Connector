@@ -124,7 +124,7 @@ public final class RoundCompat {
                             case "getKey" -> value == null ? def : value;
                             case "getId" -> value instanceof Integer i && i == -1 ? numberOfDefault(real) : value;
                             case "byId" -> value == null ? defaultEntry(real) : value;
-                            case "get" -> value == null && args[0] instanceof net.minecraft.resources.ResourceLocation ? defaultEntry(real) : value;
+                            case "get" -> value == null && method.getParameterTypes()[0] == net.minecraft.resources.ResourceLocation.class ? defaultEntry(real) : value;
                             default -> value;
                         };
                     } catch (java.lang.reflect.InvocationTargetException e) {
