@@ -236,7 +236,7 @@ public class EntityCreeper extends EntityMob {
     }
 
     @Override
-    protected void writeEntityToNBT(NBTTagCompound tag) {
+    public void writeEntityToNBT(NBTTagCompound tag) {
         super.writeEntityToNBT(tag);
         if (mcc$self() != null) return;
         if (getPowered()) tag.setBoolean("powered", true);
@@ -246,7 +246,7 @@ public class EntityCreeper extends EntityMob {
     }
 
     @Override
-    protected void readEntityFromNBT(NBTTagCompound tag) {
+    public void readEntityFromNBT(NBTTagCompound tag) {
         super.readEntityFromNBT(tag);
         if (mcc$self() != null) return;
         dataManager.set(POWERED, tag.getBoolean("powered"));

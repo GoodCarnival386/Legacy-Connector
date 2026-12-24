@@ -5,7 +5,7 @@ import legacyconnector.v1_7_10.net.minecraft.client.entity.EntityClientPlayerMP;
 import legacyconnector.v1_7_10.net.minecraft.client.gui.GuiScreen;
 import legacyconnector.v1_7_10.net.minecraft.client.multiplayer.WorldClient;
 
-public class FMLClientHandler {
+public class FMLClientHandler implements legacyconnector.v1_7_10.cpw.mods.fml.common.IFMLSidedHandler {
     private static final FMLClientHandler INSTANCE = new FMLClientHandler();
 
     public static FMLClientHandler instance() {
@@ -37,6 +37,7 @@ public class FMLClientHandler {
         return Minecraft.mcc$get$theWorld(getClient());
     }
 
+    @Override
     public void showGuiScreen(Object screen) {
         if (screen instanceof GuiScreen s || screen == null) getClient().displayGuiScreen((GuiScreen) screen);
     }
@@ -156,6 +157,7 @@ public class FMLClientHandler {
     }
 
     /** The integrated server (single player and LAN), or null when connected to a remote server. */
+    @Override
     public legacyconnector.v1_7_10.net.minecraft.server.MinecraftServer getServer() {
         var server = net.minecraft.client.Minecraft.getInstance().getSingleplayerServer();
         return server == null ? null : legacyconnector.v1_7_10.net.minecraft.server.MinecraftServer.mcc$wrap(server);

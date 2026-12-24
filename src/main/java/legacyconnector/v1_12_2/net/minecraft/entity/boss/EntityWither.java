@@ -127,13 +127,13 @@ public class EntityWither extends legacyconnector.v1_12_2.net.minecraft.entity.m
     }
 
     @Override
-    protected void writeEntityToNBT(NBTTagCompound tag) {
+    public void writeEntityToNBT(NBTTagCompound tag) {
         super.writeEntityToNBT(tag);
         if (mcc$hosted() || mcc$self() == null) tag.setInteger("Invul", getInvulTime());
     }
 
     @Override
-    protected void readEntityFromNBT(NBTTagCompound tag) {
+    public void readEntityFromNBT(NBTTagCompound tag) {
         super.readEntityFromNBT(tag);
         if (mcc$hosted() || mcc$self() == null) setInvulTime(tag.getInteger("Invul"));
     }

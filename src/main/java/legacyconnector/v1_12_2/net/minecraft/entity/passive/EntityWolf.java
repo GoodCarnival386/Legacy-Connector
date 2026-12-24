@@ -207,13 +207,13 @@ public class EntityWolf extends EntityTameable {
     }
 
     @Override
-    protected void writeEntityToNBT(NBTTagCompound tag) {
+    public void writeEntityToNBT(NBTTagCompound tag) {
         super.writeEntityToNBT(tag);
         if (mcc$self() == null) tag.setByte("CollarColor", (byte) getCollarColor().getDyeDamage());
     }
 
     @Override
-    protected void readEntityFromNBT(NBTTagCompound tag) {
+    public void readEntityFromNBT(NBTTagCompound tag) {
         super.readEntityFromNBT(tag);
         if (mcc$self() == null && tag.hasKey("CollarColor", 99)) setCollarColor(legacyconnector.v1_12_2.net.minecraft.item.EnumDyeColor.byDyeDamage(tag.getByte("CollarColor")));
     }

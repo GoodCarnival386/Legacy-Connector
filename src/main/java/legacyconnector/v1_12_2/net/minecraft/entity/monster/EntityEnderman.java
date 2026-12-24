@@ -156,7 +156,7 @@ public class EntityEnderman extends EntityMob {
     }
 
     @Override
-    protected void writeEntityToNBT(NBTTagCompound tag) {
+    public void writeEntityToNBT(NBTTagCompound tag) {
         super.writeEntityToNBT(tag);
         if (mcc$self() != null || mcc$held == null) return;
         var id = legacyconnector.v1_12_2.net.minecraft.block.Block.REGISTRY.getNameForObject(mcc$held.getBlock());
@@ -165,7 +165,7 @@ public class EntityEnderman extends EntityMob {
     }
 
     @Override
-    protected void readEntityFromNBT(NBTTagCompound tag) {
+    public void readEntityFromNBT(NBTTagCompound tag) {
         super.readEntityFromNBT(tag);
         if (mcc$self() != null) return;
         var block = tag.hasKey("carried", 8) ? legacyconnector.v1_12_2.net.minecraft.block.Block.getBlockFromName(tag.getString("carried")) : null;

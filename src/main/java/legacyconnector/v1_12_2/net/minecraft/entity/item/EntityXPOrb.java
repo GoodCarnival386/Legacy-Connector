@@ -1,7 +1,13 @@
 package legacyconnector.v1_12_2.net.minecraft.entity.item;
 
 import legacyconnector.v1_12_2.net.minecraft.entity.Entity;
+import legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer;
+import legacyconnector.v1_12_2.net.minecraft.enchantment.EnchantmentHelper;
+import legacyconnector.v1_12_2.net.minecraft.init.Enchantments;
+import legacyconnector.v1_12_2.net.minecraft.item.ItemStack;
 import legacyconnector.v1_12_2.net.minecraft.world.World;
+import legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge;
+import legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.PlayerPickupXpEvent;
 import net.minecraft.world.entity.ExperienceOrb;
 
 /** An experience orb: a view of a modern experience orb (an exact EntityXPOrb a mod constructs is a new modern orb). */
@@ -96,6 +102,29 @@ public class EntityXPOrb extends Entity {
     @Override
     public boolean canBeAttackedWithItem() {
         return false;
+    }
+
+    /** A touching player takes the orb: the modern orb's own for a view (its delay, Mending and the event included), 1.12's for a mod's orb. */
+    @Override
+    public void onCollideWithPlayer(EntityPlayer player) {
+        var orb = mcc$orb();
+        if (orb != null) {
+            if (player != null && player.mcc$player() != null) orb.playerTouch(player.mcc$player());
+            return;
+        }
+        if (mcc$get$world(this).isRemote || mcc$get$delayBeforeCanPickup(this) != 0 || EntityPlayer.mcc$get$xpCooldown(player) != 0) return;
+        if (MinecraftForge.EVENT_BUS.post(new PlayerPickupXpEvent(player, this))) return;
+        EntityPlayer.mcc$set$xpCooldown(player, 2);
+        player.onItemPickup(this, 1);
+        ItemStack mending = EnchantmentHelper.getEnchantedItem(Enchantments.MENDING, player);
+        if (!mending.isEmpty() && mending.isItemDamaged()) {
+            double points = mcc$get$xpValue(this) * mending.getItem().getXpRepairRatio(mending), whole = Math.floor(points);
+            int repaired = Math.min((int) whole + (Math.random() < points - whole ? 1 : 0), mending.getItemDamage());
+            mcc$set$xpValue(this, mcc$get$xpValue(this) - repaired / 2);
+            mending.setItemDamage(mending.getItemDamage() - repaired);
+        }
+        if (mcc$get$xpValue(this) > 0) player.addExperience(mcc$get$xpValue(this));
+        setDead();
     }
 
     /** Half of full block light more than where it is. */

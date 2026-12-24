@@ -128,7 +128,7 @@ public abstract class AbstractSkeleton extends EntityMob implements legacyconnec
     }
 
     @Override
-    protected void readEntityFromNBT(NBTTagCompound tag) {
+    public void readEntityFromNBT(NBTTagCompound tag) {
         super.readEntityFromNBT(tag);
         setCombatTask();
     }

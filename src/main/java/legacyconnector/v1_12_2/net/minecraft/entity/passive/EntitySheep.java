@@ -157,7 +157,7 @@ public class EntitySheep extends EntityAnimal implements legacyconnector.v1_12_2
     }
 
     @Override
-    protected void writeEntityToNBT(NBTTagCompound tag) {
+    public void writeEntityToNBT(NBTTagCompound tag) {
         super.writeEntityToNBT(tag);
         if (mcc$self() != null) return;
         tag.setBoolean("Sheared", getSheared());
@@ -165,7 +165,7 @@ public class EntitySheep extends EntityAnimal implements legacyconnector.v1_12_2
     }
 
     @Override
-    protected void readEntityFromNBT(NBTTagCompound tag) {
+    public void readEntityFromNBT(NBTTagCompound tag) {
         super.readEntityFromNBT(tag);
         if (mcc$self() != null) return;
         setSheared(tag.getBoolean("Sheared"));

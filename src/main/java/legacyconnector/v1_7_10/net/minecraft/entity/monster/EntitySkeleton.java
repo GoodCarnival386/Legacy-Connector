@@ -53,14 +53,14 @@ public class EntitySkeleton extends EntityMob implements legacyconnector.v1_7_10
     }
 
     @Override
-    protected void readEntityFromNBT(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
+    public void readEntityFromNBT(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
         super.readEntityFromNBT(tag);
         if (tag.hasKey("SkeletonType")) setSkeletonType(tag.getByte("SkeletonType"));
         setCombatTask();
     }
 
     @Override
-    protected void writeEntityToNBT(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
+    public void writeEntityToNBT(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
         super.writeEntityToNBT(tag);
         tag.setByte("SkeletonType", (byte) getSkeletonType());
     }
