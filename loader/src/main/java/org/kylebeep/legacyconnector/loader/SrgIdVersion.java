@@ -22,7 +22,8 @@ import org.kylebeep.legacyconnector.loader.mapping.SrgMojangTable;
  * first, and many jars declare nothing usable ({@code loaderVersion="[20,)"}, no {@code minecraft} dependency) or a left-over of another version; the
  * inspector asks this class last, and it changes their answer only when
  * <ul>
- *   <li>the chosen version's table lacks an id the jar uses and another version's table has them all, or</li>
+ *   <li>the chosen version's table lacks two ids or more that the jar uses (one alone may be a name in a string, see {@link Mc1192Jars}) and another
+ *       version's table has them all, or</li>
  *   <li>the tables of both have them all, the metadata allows both, and the folder ({@code mods/1.17.1/}) or else the file name names the other one.</li>
  * </ul>
  * Several versions that fit equally well: the folder, then the file name, then the newest. A jar whose ids fit no single version (a jar with code for many
@@ -75,13 +76,14 @@ final class SrgIdVersion {
         Set<String> ids = ids(zip);
         if (ids == null || ids.isEmpty()) return null;
         List<LegacyVersion> fit = new ArrayList<>();
-        for (LegacyVersion v : VERSIONS) if (enabled(v) && missing(v, ids) == null) fit.add(v);
+        for (LegacyVersion v : VERSIONS) if (enabled(v) && missing(v, ids).isEmpty()) fit.add(v);
         if (fit.isEmpty()) return null;
         LegacyVersion folder = folder(path), name = name(path);
         if (!fit.contains(chosen)) {
             LegacyVersion v = fit.contains(folder) ? folder : fit.contains(name) ? name : fit.get(0);
-            String lacks = chosen == LegacyVersion.V1_16_5 ? "names of the form " + ids.iterator().next() : missing(chosen, ids);
-            if (lacks == null) return null;   // the chosen version is switched off here but fits: nothing to correct
+            List<String> without = chosen == LegacyVersion.V1_16_5 ? List.copyOf(ids) : missing(chosen, ids);
+            if (without.size() < 2) return null;   // none: the chosen version is switched off here but fits
+            String lacks = chosen == LegacyVersion.V1_16_5 ? "names of the form " + without.get(0) : without.get(0) + ", " + without.get(1);
             return new Found(v, "classes use only SRG ids " + v.id() + " has (" + ids.size() + ") and " + chosen.id() + " lacks " + lacks);
         }
         for (LegacyVersion v : new LegacyVersion[] {folder, name}) {
@@ -104,10 +106,15 @@ final class SrgIdVersion {
         return true;
     }
 
-    /** An id of the jar the version's table lacks, or null. A build without that table answers "all of them": it cannot be chosen. */
-    private static String missing(LegacyVersion v, Set<String> ids) {
-        for (String id : ids) if (!(v == LegacyVersion.V1_20_1 ? SrgMojangTable.load().containsKey(id) : SrgMojangTable.has(v.id(), id))) return id;
-        return null;
+    /** Up to two ids of the jar the version's table lacks. A build without that table lacks all of them: it cannot be chosen. */
+    private static List<String> missing(LegacyVersion v, Set<String> ids) {
+        List<String> out = new ArrayList<>();
+        for (String id : ids) {
+            if (v == LegacyVersion.V1_20_1 ? SrgMojangTable.load().containsKey(id) : SrgMojangTable.has(v.id(), id)) continue;
+            out.add(id);
+            if (out.size() == 2) break;
+        }
+        return out;
     }
 
     private static LegacyVersion folder(Path path) {
