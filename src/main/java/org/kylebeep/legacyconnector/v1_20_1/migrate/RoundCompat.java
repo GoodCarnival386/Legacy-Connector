@@ -761,7 +761,9 @@ public final class RoundCompat {
     }
 
     public static net.minecraft.network.chat.MutableComponent fromJsonLenient(String json) {
-        return net.minecraft.network.chat.Component.Serializer.fromJsonLenient(json, MigrateContext.provider());
+        com.google.gson.stream.JsonReader reader = new com.google.gson.stream.JsonReader(new java.io.StringReader(json));
+        reader.setLenient(true);
+        return MiscCompat.fromJson(com.google.gson.internal.Streams.parse(reader));
     }
 
     public static String toStableJson(net.minecraft.network.chat.Component component) {
