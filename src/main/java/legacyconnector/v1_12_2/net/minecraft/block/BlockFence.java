@@ -131,6 +131,15 @@ public class BlockFence extends Block {
         return face != EnumFacing.UP && face != EnumFacing.DOWN ? BlockFaceShape.MIDDLE_POLE : BlockFaceShape.CENTER;
     }
 
+    /** A click ties the mobs the player leads to the fence; the client answers yes for a lead or an empty hand. */
+    @Override
+    public boolean onBlockActivated(World worldIn, BlockPos pos, IBlockState state, legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer playerIn,
+            legacyconnector.v1_12_2.net.minecraft.util.EnumHand hand, EnumFacing facing, float hitX, float hitY, float hitZ) {
+        if (!worldIn.isRemote) return legacyconnector.v1_12_2.net.minecraft.item.ItemLead.attachToFence(playerIn, worldIn, pos);
+        legacyconnector.v1_12_2.net.minecraft.item.ItemStack held = playerIn.getHeldItem(hand);
+        return held.getItem() == legacyconnector.v1_12_2.net.minecraft.init.Items.LEAD || held.isEmpty();
+    }
+
     /** 1.8: a one-material fence. */
     public BlockFence(Material materialIn) {
         this(materialIn, materialIn.getMaterialMapColor());

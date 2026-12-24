@@ -428,6 +428,7 @@
     "EnchantLevelHookMixin",
     "FortuneLootHookMixin",
     "FenceConnectHookMixin",
+    "LegacyFenceJoinMixin",
     "WallConnectHookMixin",
     "SilkToolHookMixin",
     "BurningTimeHookMixin",

@@ -115,6 +115,13 @@ public class BlockFence extends Block {
         return AxisAlignedBB.getBoundingBox(x + minX, y, z + minZ, x + maxX, y + 1.5D, z + maxZ);
     }
 
+    /** A click ties the mobs the player leads to the fence, whatever is held; the client always answers yes (1.6.4 on: older versions have no leads). */
+    @Override
+    public boolean onBlockActivated(World world, int x, int y, int z, legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer player, int side, float hitX, float hitY, float hitZ) {
+        if (legacyconnector.v1_6_4.net.minecraft.util.Ids.before16(getClass())) return false;
+        return world.isRemote || legacyconnector.v1_7_10.net.minecraft.item.ItemLead.func_150909_a(player, world, x, y, z);
+    }
+
     public static boolean func_149825_a(Block block) {
         return block instanceof BlockFence;
     }
