@@ -1688,6 +1688,8 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
             Biome generated = mcc$generatorBiome(pos.getX(), pos.getY(), pos.getZ());
             if (generated != null) return generated;
         }
+        Biome exact = mcc$exactBiome(p);
+        if (exact != null) return exact;
         try {
             if (acc() instanceof net.minecraft.server.level.WorldGenRegion) {
                 return org.kylebeep.legacyconnector.v1_12_2.bridge.BiomeBridge1122.legacy(acc().getNoiseBiome(p.getX() >> 2, p.getY() >> 2, p.getZ() >> 2));
@@ -1696,6 +1698,19 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         } catch (RuntimeException e) {
             Biome generated = mcc$generatorBiome(pos.getX(), pos.getY(), pos.getZ());
             return generated != null ? generated : legacyconnector.v1_12_2.net.minecraft.init.Biomes.PLAINS;
+        }
+    }
+
+    /** The biome of a column of a chunk that is here ({@code LegacyBiomeSource1122.exact}), or null when the modern chunk says it. */
+    private Biome mcc$exactBiome(net.minecraft.core.BlockPos p) {
+        var level = acc() instanceof net.minecraft.server.level.WorldGenRegion r ? r.getLevel() : acc() instanceof ServerLevel sl ? sl : null;
+        if (level == null) return null;
+        try {
+            int qx = p.getX() >> 2, qy = p.getY() >> 2, qz = p.getZ() >> 2;
+            var cell = acc() instanceof ServerLevel sl ? sl.getChunk(p.getX() >> 4, p.getZ() >> 4).getNoiseBiome(qx, qy, qz) : acc().getNoiseBiome(qx, qy, qz);
+            return org.kylebeep.legacyconnector.v1_12_2.dimension.LegacyBiomeSource1122.exact(level, cell, p.getX(), p.getZ());
+        } catch (RuntimeException e) {
+            return null;
         }
     }
 
@@ -1714,6 +1729,9 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     public Biome mcc$generatorBiome(int x, int y, int z) {
         try {
             if (level instanceof ServerLevel sl) {
+                var source = org.kylebeep.legacyconnector.v1_12_2.dimension.LegacyBiomeSource1122.of(sl);
+                Biome exact = source == null ? null : source.exactLegacy(x, z);
+                if (exact != null) return exact;
                 // the generator's multi-noise sampler is costly and legacy generators ask per block or per vein point (CustomOreGen was a third
                 // of its generation time here): the answer is per 4x4x4 cell, kept per thread and level
                 var cells = GENERATOR_BIOMES.get();
