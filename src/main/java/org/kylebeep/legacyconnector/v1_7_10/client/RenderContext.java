@@ -2760,6 +2760,11 @@ public final class RenderContext {
                 s.fog, s.cull, s.startCulled, s.cullFace, s.frontFace, s.flat, LegacyFog.worldFog());
     }
 
+    /** Whether a legacy clip plane is on. */
+    static boolean clipped() {
+        return st().clip != null;
+    }
+
     /** The caller's current pose (positions of a baked list are placed with it). */
     static PoseStack.Pose callerPose() {
         PoseStack p = pose(st());
