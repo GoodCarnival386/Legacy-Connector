@@ -28,6 +28,7 @@ public final class McpMappings {
     public static synchronized void releaseCaches() {
         CACHE.clear();
         OWN.clear();
+        IDS.clear();
     }
 
     private final Map<String, String> methods;
@@ -77,6 +78,17 @@ public final class McpMappings {
                 fields.putAll(readCsv(base + "fields.csv"));
             }
             return new McpMappings(methods, fields);
+        });
+    }
+
+    private static final Map<LegacyVersion, java.util.Set<String>> IDS = new EnumMap<>(LegacyVersion.class);
+
+    /** The SRG ids in a version's own export, without those of the versions chained to it; empty when the build has no table for it. */
+    public static synchronized java.util.Set<String> ids(LegacyVersion version) {
+        return IDS.computeIfAbsent(version, v -> {
+            java.util.Set<String> ids = new java.util.HashSet<>(readCsv("/legacyconnector/mappings/" + v.id() + "/methods.csv").keySet());
+            ids.addAll(readCsv("/legacyconnector/mappings/" + v.id() + "/fields.csv").keySet());
+            return ids;
         });
     }
 

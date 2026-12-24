@@ -78,7 +78,7 @@ public abstract class EntityAnimal extends EntityAgeable implements IAnimals {
     }
 
     @Override
-    protected void writeEntityToNBT(NBTTagCompound tag) {
+    public void writeEntityToNBT(NBTTagCompound tag) {
         super.writeEntityToNBT(tag);
         if (mcc$animal() != null) return;
         tag.setInteger("InLove", mcc$inLove);
@@ -91,7 +91,7 @@ public abstract class EntityAnimal extends EntityAgeable implements IAnimals {
     }
 
     @Override
-    protected void readEntityFromNBT(NBTTagCompound tag) {
+    public void readEntityFromNBT(NBTTagCompound tag) {
         super.readEntityFromNBT(tag);
         if (mcc$animal() != null) return;
         mcc$inLove = tag.getInteger("InLove");

@@ -482,7 +482,7 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
         dropSource = source;
         dropRecentlyHit = recentlyHit;
         try {
-            l.mcc$dropLoot(recentlyHit, 0);
+            l.mcc$dropLoot(recentlyHit, org.kylebeep.legacyconnector.v1_7_10.bridge.Drops1710.looting(source));
         } finally {
             dropLevel = null;
             dropSource = null;
@@ -1230,6 +1230,12 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
     public boolean displayFireAnimation() {
         Boolean flames = HostForwards1710.rendersOnFire(legacy);
         return flames != null ? flames : super.displayFireAnimation();
+    }
+
+    /** {@code doBlockCollisions}: the blocks the entity stands in; a mod's own method answers in place of the modern one. */
+    @Override
+    protected void checkInsideBlocks() {
+        if (!HostForwards1710.blockCollisions(legacy)) super.checkInsideBlocks();
     }
 
     /** Forge's {@code canRiderInteract}: a rider may hit and use things around it. */

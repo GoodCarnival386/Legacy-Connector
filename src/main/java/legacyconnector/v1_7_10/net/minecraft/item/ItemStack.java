@@ -957,8 +957,17 @@ public final class ItemStack {
         return out;
     }
 
+    /** The stack as chat names it: "[name]" in the colour of its rarity, with its tooltip. */
     public legacyconnector.v1_7_10.net.minecraft.util.IChatComponent func_151000_E() {
-        return new legacyconnector.v1_7_10.net.minecraft.util.ChatComponentText(getDisplayName());
+        var out = new legacyconnector.v1_7_10.net.minecraft.util.ChatComponentText("[").appendText(getDisplayName()).appendText("]");
+        if (mcc$item != null) {
+            NBTTagCompound tag = new NBTTagCompound();
+            writeToNBT(tag);
+            out.getChatStyle().setChatHoverEvent(new legacyconnector.v1_7_10.net.minecraft.event.HoverEvent(
+                    legacyconnector.v1_7_10.net.minecraft.event.HoverEvent.Action.SHOW_ITEM, new legacyconnector.v1_7_10.net.minecraft.util.ChatComponentText(tag.toString())));
+            out.getChatStyle().setColor(getRarity().rarityColor);
+        }
+        return out;
     }
 
     public void onBlockDestroyed(legacyconnector.v1_7_10.net.minecraft.world.World world, legacyconnector.v1_7_10.net.minecraft.block.Block block, int x, int y, int z,

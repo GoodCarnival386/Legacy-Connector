@@ -644,7 +644,8 @@ public final class ItemBridge1122 {
             if (food.mcc$alwaysEdible()) b.alwaysEdible();
             if (food instanceof legacyconnector.v1_12_2.net.minecraft.item.ItemSoup) b.usingConvertsTo(net.minecraft.world.item.Items.BOWL);
             try {
-                var effect = food.mcc$potionEffect() == null ? null : food.mcc$potionEffect().mcc$toModern();
+                var given = food.mcc$componentEffect();
+                var effect = given == null ? null : given.mcc$toModern();
                 if (effect != null) b.effect(() -> new net.minecraft.world.effect.MobEffectInstance(effect), food.mcc$potionEffectProbability());
             } catch (RuntimeException | LinkageError e) {
                 LOG.warn("Could not read the food effect of {}: {}", item.getRegistryName(), e.toString());

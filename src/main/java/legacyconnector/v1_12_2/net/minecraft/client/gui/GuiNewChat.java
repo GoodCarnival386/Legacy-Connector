@@ -134,7 +134,7 @@ public class GuiNewChat extends Gui {
     }
 
     /**
-     * The chat component under the mouse, in the window's pixels from the bottom left (1.12's {@code Mouse.getX()/getY()}), or null: only
+     * The piece of text under the mouse, its words on that line behind the codes of its style as 1.12 kept them; the mouse in the window's pixels from the bottom left (1.12's {@code Mouse.getX()/getY()}), or null: only
      * while the chat is open, as in 1.12.
      */
     public ITextComponent getChatComponent(int mouseX, int mouseY) {
@@ -143,9 +143,13 @@ public class GuiNewChat extends Gui {
         if (window.getWidth() <= 0 || window.getHeight() <= 0) return null;
         double x = mouseX * (double) window.getGuiScaledWidth() / window.getWidth();
         double y = (window.getHeight() - 1 - mouseY) * (double) window.getGuiScaledHeight() / window.getHeight();
-        var style = org.kylebeep.legacyconnector.v1_12_2.client.Chat1122.gamePart(() -> chat().getClickedComponentStyleAt(x, y));
-        if (style == null || style.isEmpty()) return null;
-        return org.kylebeep.legacyconnector.v1_12_2.client.Fields1122.legacy(net.minecraft.network.chat.Component.literal("").withStyle(style));
+        return mcc$piece(org.kylebeep.legacyconnector.v1_12_2.client.Chat1122.gamePart(() -> org.kylebeep.legacyconnector.core.client.ChatPieces.under(x, y)));
+    }
+
+    static ITextComponent mcc$piece(net.minecraft.network.chat.Component piece) {
+        if (piece == null) return null;
+        var style = org.kylebeep.legacyconnector.v1_12_2.bridge.Texts1122.legacy(piece).getStyle();
+        return new legacyconnector.v1_12_2.net.minecraft.util.text.TextComponentString(style.getFormattingCode() + piece.getString()).setStyle(style);
     }
 
     public int getChatWidth() {
