@@ -339,6 +339,38 @@ class BackportWorldsTest {
     }
 
     @Test
+    void aSubtypeBlockWithANameOfItsOwnIsConverted() {
+        CompoundTag saved = names("leaves", "anvil"), member = new CompoundTag();
+        member.putString("K", "etfuturum:mangrove_leaves"); // no item has this id
+        member.putString("N", "etfuturum:leaves");
+        member.putInt("M", 4);
+        saved.getCompound("names").getCompound("1.7.10").getList("block", Tag.TAG_COMPOUND).add(member);
+        BackportWorlds.opened(saved);
+        CompoundTag chunk = chunk(Map.of("0,0,0", "etfuturum:mangrove_leaves:12", "1,0,0", "etfuturum:mangrove_leaves"));
+        BackportWorlds.chunk(chunk, registries);
+        assertSame(Blocks.MANGROVE_LEAVES, read(chunk).get(0, 0, 0).getBlock());
+        assertSame(Blocks.MANGROVE_LEAVES, read(chunk).get(1, 0, 0).getBlock());
+    }
+
+    @Test
+    void aWorldWhoseListLacksASubtypeBlockIsReadThroughTheLearnedNames() throws Exception {
+        var set = org.kylebeep.legacyconnector.core.LearnedNames.class.getDeclaredMethod("useForTests", Map.class);
+        var reset = org.kylebeep.legacyconnector.core.LearnedNames.class.getDeclaredMethod("resetForTests");
+        set.setAccessible(true);
+        reset.setAccessible(true);
+        set.invoke(null, Map.of("etfuturum\tleaves_5", "leaves_cherry_leaves", "etfuturum\tanvil_4", "anvil_very_damaged", "other\tleaves_4", "mangrove_leaves"));
+        try {
+            BackportWorlds.opened(names("leaves", "anvil"));
+            CompoundTag chunk = chunk(Map.of("0,0,0", "etfuturum:leaves_cherry_leaves:13", "1,0,0", "etfuturum:anvil_very_damaged:6"));
+            BackportWorlds.chunk(chunk, registries);
+            assertSame(Blocks.CHERRY_LEAVES, read(chunk).get(0, 0, 0).getBlock());
+            assertSame(Blocks.CHIPPED_ANVIL, read(chunk).get(1, 0, 0).getBlock());
+        } finally {
+            reset.invoke(null);
+        }
+    }
+
+    @Test
     void aPlainShulkerBoxIsTheGamesAndAMetalOneStays() {
         BackportWorlds.opened(names("shulker_box"));
         CompoundTag chunk = chunk(Map.of("1,1,1", "etfuturum:shulker_box", "2,1,1", "etfuturum:shulker_box", "3,1,1", "etfuturum:shulker_box"));

@@ -30,6 +30,7 @@ import net.minecraft.world.level.block.WallBannerBlock;
 import net.minecraft.world.level.block.WallBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import org.kylebeep.legacyconnector.core.LearnedNames;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -68,7 +69,7 @@ public final class BackportWorlds {
         }
         CompoundTag kinds = saved.getCompound("names").getCompound("1.7.10");
         ListTag blocks = kinds.getList("block", Tag.TAG_COMPOUND), items = kinds.getList("item", Tag.TAG_COMPOUND);
-        for (int i = 0; i < blocks.size(); i++) learn(next, blocks.getCompound(i), false);
+        for (int i = 0; i < blocks.size(); i++) learn(next, blocks.getCompound(i), true);
         // a subtype with an item of its own has a block of its own under the item's id, which the list of blocks leaves out
         for (int i = 0; i < items.size(); i++) if (items.getCompound(i).getInt("M") != 0) learn(next, items.getCompound(i), true);
         for (int i = 0; i < items.size(); i++) learnItem(nextItems, items.getCompound(i));
@@ -142,6 +143,17 @@ public final class BackportWorlds {
     private static Named find(String id) {
         Named n = learned.get(id);
         if (n != null) return n;
+        n = numbered(id);
+        if (n == null && id.indexOf(':') > 0) {
+            // a subtype under a name of its own that is no item's: worlds saved before the list of blocks had those. The names are kept beside the config
+            String[] p = id.split(":", 2);
+            String path = LearnedNames.numbered(p[0], p[1]);
+            if (path != null) n = numbered(p[0] + ":" + path);
+        }
+        return n == null ? NONE : n;
+    }
+
+    private static Named numbered(String id) {
         int meta = -1, cut = id.lastIndexOf('_');
         if (cut > 0 && id.substring(cut + 1).matches("1?[0-9]") && Integer.parseInt(id.substring(cut + 1)) < 16) {
             meta = Integer.parseInt(id.substring(cut + 1));
@@ -149,8 +161,8 @@ public final class BackportWorlds {
         }
         boolean deep = id.endsWith("_deepslate");
         if (deep) id = id.substring(0, id.length() - "_deepslate".length());
-        n = meta < 0 && !deep ? null : learned.get(id);
-        return n == null ? NONE : new Named(n.name(), meta >= 0 ? meta : n.meta(), deep);
+        Named n = meta < 0 && !deep ? null : learned.get(id);
+        return n == null ? null : new Named(n.name(), meta >= 0 ? meta : n.meta(), deep);
     }
 
     /** What a palette entry of a copy becomes, or null when it stays. */
@@ -176,6 +188,13 @@ public final class BackportWorlds {
     private static boolean box(String id) {
         Named n = resolve(id);
         return n != null && n.name().equals(BackportBoxes.NAME) && BackportBoxes.on();
+    }
+
+    /** A copy that is not registered and that nothing here could name: it loads as air, which nobody should have to find out from a hole in a wall. */
+    private static void gone(String id) {
+        ResourceLocation key = ResourceLocation.tryParse(id);
+        if (key == null || !BackportSwitches.any(key.getNamespace()) || BuiltInRegistries.BLOCK.containsKey(BuiltInRegistries.BLOCK.resolve(key)) || !LOGGED.add("gone " + id)) return;
+        LOG.error("{} of this world is not known to this version of its mod nor to the list of its copies: it loads as air. Set mods.disableBackportCopies to false to keep it", id);
     }
 
     private static final class Section {
@@ -231,7 +250,10 @@ public final class BackportWorlds {
         for (int i = 0; i < palette.size(); i++) {
             BlockState s = convert(palette.getCompound(i));
             if (s == null && box(palette.getCompound(i).getString("Name"))) s = net.minecraft.world.level.block.Blocks.SHULKER_BOX.defaultBlockState(); // rewrite asks each one's tile
-            if (s == null) continue;
+            if (s == null) {
+                gone(palette.getCompound(i).getString("Name"));
+                continue;
+            }
             if (to == null) to = new BlockState[palette.size()];
             to[i] = s;
         }
