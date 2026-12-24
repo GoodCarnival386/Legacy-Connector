@@ -14,6 +14,7 @@ import org.kylebeep.legacyconnector.GameForTests;
 import testmod1122.OwnVillages1122;
 
 /** Forge asked for each structure generator of the overworld ({@code InitMapGenEvent}); what a mod gives is hosted, a broken handler costs only its own. */
+@org.junit.jupiter.api.extension.ExtendWith(org.kylebeep.legacyconnector.NumberTablesReset.class)
 class OwnVillages1122Test {
     @BeforeAll
     static void boot() {

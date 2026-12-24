@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** When the numbers are read, written, sent and given back. */
+@org.junit.jupiter.api.extension.ExtendWith(org.kylebeep.legacyconnector.NumberTablesReset.class)
 class SavedNumbersTest {
     private static final class FakeLane implements SavedNumbers.Lane {
         List<WorldNumbers.Entry> entries = new ArrayList<>();

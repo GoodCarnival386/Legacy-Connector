@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.kylebeep.legacyconnector.GameForTests;
 
 /** A splash potion has the number 1.7.10 gave it: gunpowder takes bit 13 away when it sets bit 14. */
+@org.junit.jupiter.api.extension.ExtendWith(org.kylebeep.legacyconnector.NumberTablesReset.class)
 class SplashNumbers1710Test {
     @BeforeAll
     static void boot() {

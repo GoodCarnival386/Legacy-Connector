@@ -31,6 +31,7 @@ import org.kylebeep.legacyconnector.core.data.TestComponents;
 import org.kylebeep.legacyconnector.core.flags.Flags;
 
 /** A chunk saved with the copies of a back-port mod, as the layer writes it, opened with the copies off. */
+@org.junit.jupiter.api.extension.ExtendWith(org.kylebeep.legacyconnector.NumberTablesReset.class)
 class BackportWorldsTest {
     private static HolderLookup.Provider registries;
 

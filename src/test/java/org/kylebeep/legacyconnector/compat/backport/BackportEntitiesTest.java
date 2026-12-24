@@ -32,6 +32,7 @@ import org.kylebeep.legacyconnector.core.data.TestComponents;
 import org.kylebeep.legacyconnector.core.flags.Flags;
 
 /** Mobs and stacks saved with the copies of a back-port mod, opened with the copies off. */
+@org.junit.jupiter.api.extension.ExtendWith(org.kylebeep.legacyconnector.NumberTablesReset.class)
 class BackportEntitiesTest {
     private static HolderLookup.Provider registries;
 

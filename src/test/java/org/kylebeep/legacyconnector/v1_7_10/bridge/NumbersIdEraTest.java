@@ -20,6 +20,7 @@ import org.kylebeep.legacyconnector.GameForTests;
 import org.kylebeep.legacyconnector.core.numbers.WorldNumbers;
 
 /** What mods of 1.6.4 and older save by number and did not number themselves: the world keeps it. */
+@org.junit.jupiter.api.extension.ExtendWith(org.kylebeep.legacyconnector.NumberTablesReset.class)
 class NumbersIdEraTest {
     private static final class TestBlock extends Block {
         TestBlock() {

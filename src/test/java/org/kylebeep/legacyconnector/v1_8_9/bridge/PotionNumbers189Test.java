@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import org.kylebeep.legacyconnector.GameForTests;
 
 /** What a 1.8.9 mod reads as a potion's metadata and effects. */
+@org.junit.jupiter.api.extension.ExtendWith(org.kylebeep.legacyconnector.NumberTablesReset.class)
 class PotionNumbers189Test {
     @BeforeAll
     static void boot() {

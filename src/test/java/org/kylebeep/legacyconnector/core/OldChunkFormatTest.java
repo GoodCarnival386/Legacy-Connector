@@ -30,6 +30,7 @@ import org.junit.jupiter.api.io.TempDir;
 import org.kylebeep.legacyconnector.GameForTests;
 
 /** A chunk the present game saved, as an old map mod reads it from the region file. */
+@org.junit.jupiter.api.extension.ExtendWith(org.kylebeep.legacyconnector.NumberTablesReset.class)
 class OldChunkFormatTest {
     private static Block[] WOOL; // the blocks need the game started
 

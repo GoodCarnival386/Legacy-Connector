@@ -15,6 +15,7 @@ import org.kylebeep.legacyconnector.util.OpenItemRegistry;
 import org.kylebeep.legacyconnector.v1_7_10.bridge.ItemBridge;
 
 /** A stack a mod wrote with nothing but its number: the number of a mod for 1.6.4 and older is one of its own version's. */
+@org.junit.jupiter.api.extension.ExtendWith(org.kylebeep.legacyconnector.NumberTablesReset.class)
 class BareNumberStackTest {
     private static final IdRegistry.Resolver NO_OBJECTS = new IdRegistry.Resolver() {
         public Object block(String n) { return null; }

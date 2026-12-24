@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import org.kylebeep.legacyconnector.GameForTests;
 
 /** World effect 2001 packs a block's number and metadata into one: a modern block's number is larger than the place for it. */
+@org.junit.jupiter.api.extension.ExtendWith(org.kylebeep.legacyconnector.NumberTablesReset.class)
 class BrokenBlockEffect1710Test {
     private static final BlockPos POS = new BlockPos(3, 70, 3);
 

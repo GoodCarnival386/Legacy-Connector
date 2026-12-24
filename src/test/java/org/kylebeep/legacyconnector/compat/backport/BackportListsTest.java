@@ -42,6 +42,7 @@ import org.kylebeep.legacyconnector.core.tags.TagFiles;
 import org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter;
 
 /** What other mods put into a back-port mod's lists reaches the game's own blocks and mobs; the message when both sides differ. */
+@org.junit.jupiter.api.extension.ExtendWith(org.kylebeep.legacyconnector.NumberTablesReset.class)
 class BackportListsTest {
     /** Shaped like the mod's own class. */
     public static final class Mapping {

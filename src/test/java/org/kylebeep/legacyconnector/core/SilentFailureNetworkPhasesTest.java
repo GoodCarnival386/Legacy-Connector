@@ -7,6 +7,7 @@ import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 
 /** The network phase check: legacy channels are play-phase payloads; Forge's login wrapper and the back-port switches belong to the configuration phase. */
+@org.junit.jupiter.api.extension.ExtendWith(org.kylebeep.legacyconnector.NumberTablesReset.class)
 class SilentFailureNetworkPhasesTest {
     private static final ResourceLocation WRAPPER = ResourceLocation.fromNamespaceAndPath("legacyconnector", "login_wrapper");
 

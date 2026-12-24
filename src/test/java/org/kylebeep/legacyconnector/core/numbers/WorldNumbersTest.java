@@ -12,6 +12,7 @@ import org.kylebeep.legacyconnector.core.numbers.WorldNumbers.Place;
 import org.kylebeep.legacyconnector.core.numbers.WorldNumbers.Saved;
 
 /** The numbers of one world: who keeps one, who gets a new one and where. */
+@org.junit.jupiter.api.extension.ExtendWith(org.kylebeep.legacyconnector.NumberTablesReset.class)
 class WorldNumbersTest {
     private static final WorldNumbers.Space SPACE = new WorldNumbers.Space(423, 4096, 32000, n -> n >= 2256 && n <= 2267);
 

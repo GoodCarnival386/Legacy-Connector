@@ -19,6 +19,7 @@ import org.kylebeep.legacyconnector.GameForTests;
 import testmod1122.PlainKinds1122;
 
 /** Chunks of a mod's own world are decorated once their neighbours are there. */
+@org.junit.jupiter.api.extension.ExtendWith(org.kylebeep.legacyconnector.NumberTablesReset.class)
 class ChunkPopulate1122Test {
     private final Map<List<Integer>, Chunk> chunks = new HashMap<>();
     private final List<String> log = new ArrayList<>();

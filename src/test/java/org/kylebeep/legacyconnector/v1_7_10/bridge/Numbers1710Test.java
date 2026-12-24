@@ -20,6 +20,7 @@ import org.kylebeep.legacyconnector.GameForTests;
 import org.kylebeep.legacyconnector.core.numbers.WorldNumbers;
 
 /** The 1.7.10 shim's numbers while a world is open. */
+@org.junit.jupiter.api.extension.ExtendWith(org.kylebeep.legacyconnector.NumberTablesReset.class)
 class Numbers1710Test {
     private final List<FMLModIdMappingEvent> events = new ArrayList<>();
     private final Numbers1710 lane = new Numbers1710(events::add);

@@ -14,6 +14,7 @@ import org.kylebeep.legacyconnector.GameForTests;
 import org.kylebeep.legacyconnector.v1_6_4.bridge.EffectNumbers164;
 
 /** Numbers of 1.6.4 and older in effects and particle names, over tables where they differ from 1.7.10's. */
+@org.junit.jupiter.api.extension.ExtendWith(org.kylebeep.legacyconnector.NumberTablesReset.class)
 class EffectNumbers164Test {
     private static final IdRegistry.Resolver NO_OBJECTS = new IdRegistry.Resolver() {
         public Object block(String n) { return null; }

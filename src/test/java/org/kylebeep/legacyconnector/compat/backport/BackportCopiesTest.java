@@ -28,6 +28,7 @@ import org.kylebeep.legacyconnector.v1_7_10.bridge.BlockBridge;
 import org.kylebeep.legacyconnector.v1_7_10.bridge.ItemBridge;
 
 /** The copies of the game's content a back-port mod brings: switched off, and found under their old names as the game's own. */
+@org.junit.jupiter.api.extension.ExtendWith(org.kylebeep.legacyconnector.NumberTablesReset.class)
 class BackportCopiesTest {
     private static final File BLOCKS = new File("config/etfuturum/blocksitems.cfg"), WORLD = new File("config/etfuturum/world.cfg");
 

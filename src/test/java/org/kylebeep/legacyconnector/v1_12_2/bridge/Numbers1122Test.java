@@ -21,6 +21,7 @@ import org.kylebeep.legacyconnector.GameForTests;
 import org.kylebeep.legacyconnector.core.numbers.WorldNumbers;
 
 /** 1.12.2 mods save numbers of blocks and items: the game's own are 1.12.2's, all others stay as the world has them. */
+@org.junit.jupiter.api.extension.ExtendWith(org.kylebeep.legacyconnector.NumberTablesReset.class)
 class Numbers1122Test {
     private static final ResourceLocation ITEMS = new ResourceLocation("minecraft", "items"), BLOCKS = new ResourceLocation("minecraft", "blocks");
     private final List<FMLModIdMappingEvent> told = new ArrayList<>();
