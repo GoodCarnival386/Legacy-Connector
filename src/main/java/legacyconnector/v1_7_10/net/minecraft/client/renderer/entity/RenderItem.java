@@ -90,8 +90,29 @@ public class RenderItem extends Render {
         if (stack == null) return;
         if (inColor) RenderContext.color(1.0F, 1.0F, 1.0F, 1.0F);
         var gui = RenderContext.gui();
-        if (gui != null) gui.renderItem(stack.mcc$displayStack(), x, y);
+        if (gui != null && mcc$isItemless(stack)) mcc$drawFlat(gui, stack, x, y);
+        else if (gui != null) gui.renderItem(stack.mcc$displayStack(), x, y);
         else drawGuiIconInWorld(stack, x, y, depth);
+    }
+
+    /** A block the game has no item for any more (water, lava, fire, a portal): 1.7.10 had one, with an icon (the Infernal Furnace's lava, #152). */
+    static boolean mcc$isItemless(ItemStack stack) {
+        return stack.getItem() instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemBlock && stack.mcc$modern().isEmpty()
+                && org.kylebeep.legacyconnector.v1_7_10.bridge.ItemBridge.toModern(stack.getItem(), 1, stack.getItemDamage()).isEmpty();
+    }
+
+    /** As 1.7.10 drew an item that is no block in 3D: its icon, 16 by 16. */
+    private static void mcc$drawFlat(net.minecraft.client.gui.GuiGraphics gui, ItemStack stack, int x, int y) {
+        var icon = stack.getIconIndex();
+        if (icon == null) return;
+        RenderContext.bindTexture(legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.TextureMap.locationBlocksTexture.mcc$modern());
+        gui.pose().pushPose();
+        try {
+            gui.pose().translate(0.0F, 0.0F, 150.0F); // where the game draws an item
+            new legacyconnector.v1_7_10.net.minecraft.client.gui.Gui().drawTexturedModelRectFromIcon(x, y, icon, 16, 16);
+        } finally {
+            gui.pose().popPose();
+        }
     }
 
     /** Nesting of {@link #drawGuiIconInWorld}: an item renderer drawing its own stack this way must not recurse. */

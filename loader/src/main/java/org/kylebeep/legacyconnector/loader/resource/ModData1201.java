@@ -53,11 +53,27 @@ final class ModData1201 {
         }
     }
 
-    /** Puts the component a mod's own tag key is now into {@code components}; false when the key has none (it stays custom data). */
-    static boolean component(String key, Snbt1201.Tag value, JsonObject components) {
-        Row row = ITEM.get(key);
+    /**
+     * Puts the component the key of {@code itemId}'s (null when not known) {@code tag} is now into {@code components}; false when the key has none (it stays
+     * custom data). A row of one item ({@code item#key}) goes before a row of the key on any item.
+     */
+    static boolean component(String itemId, String key, Snbt1201.Tag value, Snbt1201.Compound tag, JsonObject components) {
+        Row row = ITEM.get(itemId + "#" + key);
+        if (row == null) row = ITEM.get(key);
         if (row == null || !DataConverter1201.nativeBuild.test(row.mod)) return false;
         JsonElement v = json(value);
+        if (row.form.startsWith("field:")) {
+            // several keys are the fields of one component, which cannot be read without the key it is about
+            String[] form = row.form.split(":");
+            if (tag.get(form[2]) == null) return false;
+            if (form[1].endsWith("?")) {
+                form[1] = form[1].substring(0, form[1].length() - 1);
+                v = new JsonPrimitive(value instanceof Snbt1201.Num n && n.value().signum() != 0);
+            }
+            if (!components.has(row.target)) components.add(row.target, new JsonObject());
+            components.getAsJsonObject(row.target).add(form[1], v);
+            return true;
+        }
         if (row.form.equals("lower")) {
             v = new JsonPrimitive(v.getAsString().toLowerCase(Locale.ROOT));
         } else if (row.form.equals("unit")) {
