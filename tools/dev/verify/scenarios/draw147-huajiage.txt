@@ -29,20 +29,20 @@ expect ^FLYING [1-9] :: dS(function(w,p){var n=0,r='';var it=w.getAllEntities().
 cmd /kill @e[type=!player]
 wait 10
 expect ^HELD huajiage: :: dHold(/^huajiage:.*road_?roller$/)
-look 0 -5
+# steeply up: thrown flat it has landed, and gone as the mod wants, before the picture is taken
+look 0 -60
 wait 10
 useitem
-wait 4
-shot draw147-roller
 expect ^FLYING [1-9] :: dS(function(w,p){var n=0,r='';var it=w.getAllEntities().iterator();while(it.hasNext()){var k=dReg.ENTITY_TYPE.getKey(it.next().getType()).toString();if(/^huajiage/.test(k)){n++;r+=' '+k;}}return 'FLYING '+n+r;})
+shot draw147-roller
 cmd /kill @e[type=!player]
 wait 10
 expect ^HELD huajiage: :: dHold(/^huajiage:.*black_?car$/)
-look 0 -5
+# steeply up: thrown flat it has landed, and gone as the mod wants, before the picture is taken
+look 0 -60
 wait 10
 useitem
-wait 4
-shot draw147-car
 expect ^FLYING [1-9] :: dS(function(w,p){var n=0,r='';var it=w.getAllEntities().iterator();while(it.hasNext()){var k=dReg.ENTITY_TYPE.getKey(it.next().getType()).toString();if(/^huajiage/.test(k)){n++;r+=' '+k;}}return 'FLYING '+n+r;})
+shot draw147-car
 cmd /kill @e[type=!player]
 wait 10
