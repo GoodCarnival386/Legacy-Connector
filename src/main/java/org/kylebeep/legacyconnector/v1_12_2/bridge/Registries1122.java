@@ -303,6 +303,27 @@ public final class Registries1122 {
         return view;
     }
 
+    /** The open world's tables, null for the numbers of the start. Replaced as a whole: chunk threads read numbers while a world opens. */
+    private static volatile Map<Reg<?>, org.kylebeep.legacyconnector.core.numbers.WorldNumbers> world = Map.of();
+
+    static void useNumbers(Map<String, org.kylebeep.legacyconnector.core.numbers.WorldNumbers> tables) {
+        if (tables == null) {
+            world = Map.of();
+            return;
+        }
+        var now = new IdentityHashMap<Reg<?>, org.kylebeep.legacyconnector.core.numbers.WorldNumbers>();
+        now.put(BLOCKS, tables.get("block"));
+        now.put(ITEMS, tables.get("item"));
+        now.put(POTIONS, tables.get("potion"));
+        now.put(ENCHANTMENTS, tables.get("enchantment"));
+        world = now;
+    }
+
+    static {
+        BLOCKS.gameNumbers(VanillaNumbers1122.BLOCKS, 256);
+        ITEMS.gameNumbers(VanillaNumbers1122.ITEMS, 4096);
+    }
+
     private Registries1122() {}
 
     /** Registers Forge's legacy-only universal bucket before item registry events, outside registry locks. */
@@ -405,6 +426,95 @@ public final class Registries1122 {
         /** The answer of {@link #getValues()} until the next change (cleared by every write to {@link #byName}). */
         private java.util.List<V> valuesSnapshot;
 
+        /**
+         * Blocks and items: the game's own have the numbers 1.12.2 gave them, mods' the next free ones in the order they are registered (Forge's
+         * {@code ForgeRegistry.add}), and what only the modern game has its place in the modern registry ({@link Numbers1122#MODERN}).
+         */
+        private Map<String, Integer> game;
+        private ResourceLocation[] gameNames;
+        private int firstOwn;
+        private final Map<ResourceLocation, Integer> ownOf = new java.util.HashMap<>();
+        private final java.util.List<ResourceLocation> ownAt = new ArrayList<>();
+        private int counted;
+
+        void gameNumbers(Map<String, Integer> numbers, int first) {
+            gameNames = new ResourceLocation[java.util.Collections.max(numbers.values()) + 1];
+            numbers.forEach((path, n) -> gameNames[n] = new ResourceLocation("minecraft", path));
+            game = numbers;
+            firstOwn = first;
+        }
+
+        /** Gives those registered since the last time their numbers; a name keeps its own when another object takes it. */
+        private void countOwn() {
+            if (counted == byName.size()) return;
+            counted = byName.size();
+            for (var e : byName.entrySet()) {
+                if (ownOf.containsKey(e.getKey()) || gameNumber(e.getKey()) != null || modernPlace(e.getValue()) >= 0) continue;
+                ownOf.put(e.getKey(), firstOwn + ownAt.size());
+                ownAt.add(e.getKey());
+            }
+        }
+
+        private Integer gameNumber(ResourceLocation name) {
+            return "minecraft".equals(name.getNamespace()) ? game.get(name.getPath()) : null;
+        }
+
+        private static Object modernOf(Object value) {
+            return value instanceof Item i ? i.mcc$vanillaModern : value instanceof Block b ? b.mcc$modern : null;
+        }
+
+        /** The place in the modern registry of what only stands for a modern block or item there, else -1. */
+        private int modernPlace(V value) {
+            net.minecraft.resources.ResourceLocation key;
+            int place;
+            if (value instanceof Item i && i.mcc$vanillaModern instanceof net.minecraft.world.item.Item m) {
+                key = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(m);
+                place = net.minecraft.core.registries.BuiltInRegistries.ITEM.getId(m);
+            } else if (value instanceof Block b && b.mcc$modern instanceof net.minecraft.world.level.block.Block m
+                    && !(m instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122Block)) {
+                key = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(m);
+                place = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getId(m);
+            } else {
+                return -1;
+            }
+            ResourceLocation name = value.getRegistryName();
+            // a mod's own thing that a modern one stands in for goes by its own name
+            return name != null && name.getPath().equals(key.getPath()) && name.getNamespace().equals(key.getNamespace()) ? place : -1;
+        }
+
+        @SuppressWarnings("unchecked")
+        private V modernAt(int place) {
+            if (type == Item.class) {
+                var modern = net.minecraft.core.registries.BuiltInRegistries.ITEM.byId(place);
+                return modern == net.minecraft.world.item.Items.AIR || Numbers1122.hosts(modern) ? null : (V) Vanilla1122.itemForModern(modern);
+            }
+            var modern = net.minecraft.core.registries.BuiltInRegistries.BLOCK.byId(place);
+            if (modern instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122Block || modern == net.minecraft.world.level.block.Blocks.AIR) return null;
+            Block known = Vanilla1122.legacyBlockOf(modern); // the object a state in the world has
+            return (V) (known != null ? known : Vanilla1122.standInBlock(modern));
+        }
+
+        /** Mods' own entries with their numbers of the start, for {@link Numbers1122}. */
+        synchronized java.util.List<org.kylebeep.legacyconnector.core.numbers.WorldNumbers.Entry> mcc$ownNumbers() {
+            java.util.List<org.kylebeep.legacyconnector.core.numbers.WorldNumbers.Entry> out = new ArrayList<>();
+            if (game != null) {
+                countOwn();
+                for (int i = 0; i < ownAt.size(); i++) out.add(own(ownAt.get(i), firstOwn + i));
+                return out;
+            }
+            numbering();
+            for (var e : byName.entrySet()) {
+                boolean fixed = "minecraft".equals(e.getKey().getNamespace()) && vanillaIds.containsKey(e.getKey().getPath());
+                if (!fixed) out.add(own(e.getKey(), idOf.get(e.getValue())));
+            }
+            return out;
+        }
+
+        private static org.kylebeep.legacyconnector.core.numbers.WorldNumbers.Entry own(ResourceLocation name, int number) {
+            return new org.kylebeep.legacyconnector.core.numbers.WorldNumbers.Entry(name.toString(), false, number, number,
+                    org.kylebeep.legacyconnector.core.numbers.WorldNumbers.Place.PLAIN);
+        }
+
         private void numbering() {
             ensureVanilla();
             if (byId != null && numbered == byName.size()) return;
@@ -431,19 +541,56 @@ public final class Registries1122 {
 
         @Override
         public int getID(V value) {
-            int id = numberOf(value);
-            // a stand-in for a modern-only item (kelp, smooth stone, a modern mod's item) joins the registry the first time its number is
-            // asked: otherwise it read -1 until a later name lookup registered it, and hash keys built from the old number (CoFH's
-            // ComparableItemStack, Item id << 16) stopped matching (a Thermal furnace lost its recipes after a world reload). Outside this
-            // registry's lock: adopting takes Vanilla1122's lock, which registration paths hold before this one.
-            if (id < 0 && type == Item.class && value instanceof Item item && Vanilla1122.adoptStandIn(item)) id = numberOf(value);
-            return id;
+            return game == null ? numberOf(value) : gameNumberOf(value);
         }
 
         private synchronized int numberOf(V value) {
             numbering();
             Integer id = idOf.get(value);
-            return id == null ? -1 : id;
+            var now = world.get(this);
+            return id == null ? -1 : now == null ? id : now.own(id);
+        }
+
+        /** A stand-in for a modern item or block has its number whether it is in the registry or not ({@link Vanilla1122#standIn}). */
+        private synchronized int gameNumberOf(V value) {
+            var now = world.get(this);
+            ResourceLocation name = byValue.get(value);
+            Integer number = name == null ? null : gameNumber(name);
+            int place = value == null ? -1 : modernPlace(value);
+            if (number != null) {
+                // the modern game uses some of the old names for other things (its pumpkin has no face): the number is the one's that holds the name here
+                V holder = byName.get(name);
+                if (place < 0 || holder == null || holder == value || modernOf(holder) == modernOf(value)) return number;
+            }
+            if (place >= 0) return now == null ? Numbers1122.MODERN + place : now.modern(place);
+            if (name == null) return -1;
+            countOwn();
+            number = ownOf.get(name);
+            return number == null ? -1 : now == null ? number : now.own(number);
+        }
+
+        /** Not under this registry's lock where a stand-in may have to be made: that takes the lock of Vanilla1122, which registering holds before this one. */
+        private V gameValue(int id) {
+            if (id < 0) return null;
+            if (id < gameNames.length && gameNames[id] != null) {
+                synchronized (this) {
+                    V known = byName.get(gameNames[id]);
+                    if (known != null) return known;
+                }
+                return find(gameNames[id]);
+            }
+            var now = world.get(this);
+            int code = now == null ? 0 : now.at(id);
+            if (code < 0) return modernAt(-code - 1);
+            // nobody has the number in this world: neither has who had it at the start
+            int own = code > 0 ? code - 1 : now != null && (now.knows(id) || id >= Numbers1122.MODERN) ? -1 : id;
+            if (own < 0) return null;
+            synchronized (this) {
+                countOwn();
+                int at = own - firstOwn;
+                if (at >= 0 && at < ownAt.size()) return byName.get(ownAt.get(at));
+            }
+            return now == null && own >= Numbers1122.MODERN ? modernAt(own - Numbers1122.MODERN) : null;
         }
 
         @Override
@@ -454,8 +601,14 @@ public final class Registries1122 {
         }
 
         @Override
-        public synchronized V getValue(int id) {
+        public V getValue(int id) {
+            return game != null ? gameValue(id) : numberedValue(id);
+        }
+
+        private synchronized V numberedValue(int id) {
             numbering();
+            var now = world.get(this);
+            if (now != null) id = now.at(id) > 0 ? now.at(id) - 1 : now.knows(id) ? -1 : id;
             return id >= 0 && id < byId.size() ? byId.get(id) : null;
         }
 
@@ -473,6 +626,7 @@ public final class Registries1122 {
             V v = byName.remove(key);
             if (v != null) byValue.remove(v);
             byId = null;
+            counted = -1;
             valuesSnapshot = null;
             return v;
         }
@@ -497,6 +651,7 @@ public final class Registries1122 {
                 byName.put(name, value);
                 byValue.put(value, name);
                 byId = null;
+                counted = -1;
                 valuesSnapshot = null;
                 mcc$added(value);
                 return;
@@ -511,6 +666,7 @@ public final class Registries1122 {
             if (replacesStandIn) {
                 byValue.remove(seen);
                 byId = null;
+                counted = -1;
             } else if (seen != null) {
                 V first = seen;
                 // A mod's block, item or potion under a vanilla name replaced the vanilla entry in 1.12 (Forge's override): the vanilla modern
@@ -520,6 +676,7 @@ public final class Registries1122 {
                     byValue.remove(first);
                     byValue.put(value, name);
                     byId = null;
+                    counted = -1;
                     valuesSnapshot = null;
                     if (first instanceof legacyconnector.v1_12_2.net.minecraftforge.registries.IForgeRegistryEntry.Impl<?> old) replaced(old, value);
                     mcc$added(value);
@@ -547,6 +704,7 @@ public final class Registries1122 {
                 byValue.remove(first);
                 byValue.put(value, name);
                 byId = null;
+                counted = -1;
                 valuesSnapshot = null;
                 if (first instanceof legacyconnector.v1_12_2.net.minecraftforge.registries.IForgeRegistryEntry.Impl<?> old) replaced(old, value);
                 // the modern block, item, effect or entity type made for the first object now runs the later one (no second modern entry

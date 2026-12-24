@@ -80,8 +80,18 @@ public class StatList {
     public static final StatBase[] OBJECT_USE_STATS = new StatBase[32000];
     public static final StatBase[] OBJECT_BREAK_STATS = new StatBase[32000];
 
+    private static Iterable<Item> filled;
+
+    /** The numbers changed: another world was opened, or the open one was left. */
+    public static void mcc$renumber() {
+        if (filled == null) return;
+        for (StatBase[] array : new StatBase[][] {BLOCKS_STATS, CRAFTS_STATS, OBJECT_USE_STATS, OBJECT_BREAK_STATS}) java.util.Arrays.fill(array, null);
+        mcc$fillArrays(filled);
+    }
+
     /** Fills the arrays for the mods' own items and blocks, once all are registered. */
     public static void mcc$fillArrays(Iterable<Item> items) {
+        filled = items;
         for (Item item : items) {
             int id = Item.getIdFromItem(item);
             if (id < 0 || id >= OBJECT_USE_STATS.length) continue;
