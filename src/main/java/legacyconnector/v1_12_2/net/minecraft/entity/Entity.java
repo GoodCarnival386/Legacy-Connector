@@ -1570,7 +1570,7 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     public final void mcc$loadExtended(NBTTagCompound tag) {
         if (mcc$extended == null) return;
         mcc$extended.forEach((id, p) -> {
-            Throwable e = mcc$unread.readShared(id, tag.mcc$modern(), () -> p.loadNBTData(tag), t -> p.saveNBTData(new NBTTagCompound(t)));
+            Throwable e = mcc$unread.readShared(id, tag.mcc$modern(), t -> p.loadNBTData(t == tag.mcc$modern() ? tag : new NBTTagCompound(t)), t -> p.saveNBTData(new NBTTagCompound(t)));
             if (e != null) org.slf4j.LoggerFactory.getLogger("LegacyConnector/Entities").warn("Extended properties {} failed to load: {}", id, e.toString());
         });
     }

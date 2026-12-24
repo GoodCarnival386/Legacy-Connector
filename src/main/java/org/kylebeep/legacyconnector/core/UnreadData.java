@@ -27,6 +27,9 @@ public final class UnreadData {
         }
     }
 
+    /** In a shared tag: by its name, all there was to read for an object that could not save either, so that its keys are not known. */
+    private static final String BESIDE = "LegacyConnectorUnread";
+
     private Map<Object, Failure> failures;
 
     /** Lets the object {@code key} read {@code saved}. Returns its exception, or null. */
@@ -66,15 +69,24 @@ public final class UnreadData {
     }
 
     /** {@link #read} for an object that reads keys of its own from a tag it shares with others: those it writes are its own. */
-    public Throwable readShared(Object key, CompoundTag tag, Runnable read, Consumer<CompoundTag> write) {
+    public Throwable readShared(Object key, CompoundTag tag, Consumer<CompoundTag> read, Consumer<CompoundTag> write) {
+        String name = String.valueOf(key);
+        if (tag.getCompound(BESIDE).contains(name, Tag.TAG_COMPOUND)) {
+            // for this object only: what the others left out since is not theirs again
+            CompoundTag with = tag.getCompound(BESIDE).getCompound(name).copy();
+            for (String k : tag.getAllKeys()) if (!k.equals(BESIDE)) with.put(k, tag.get(k).copy());
+            tag = with;
+        }
         try {
-            read.run();
+            read.accept(tag);
         } catch (RuntimeException | LinkageError e) {
             CompoundTag now = new CompoundTag();
             try {
                 write.accept(now);
             } catch (RuntimeException | LinkageError ignored) {
-                failed(key, tag.copy(), null); // it cannot save either: which keys are its own is not known yet
+                CompoundTag all = tag.copy(); // it cannot save either: which keys are its own is not known yet
+                all.remove(BESIDE);
+                failed(key, all, null);
                 failures.get(key).whole = true;
                 return e;
             }
@@ -106,7 +118,14 @@ public final class UnreadData {
         }
         if (f.whole) {
             CompoundTag now = new CompoundTag();
-            write.accept(now);
+            try {
+                write.accept(now);
+            } catch (RuntimeException | LinkageError e) {
+                CompoundTag beside = tag.getCompound(BESIDE);
+                beside.put(String.valueOf(key), f.saved.copy());
+                tag.put(BESIDE, beside);
+                return;
+            }
             f.saved = own((CompoundTag) f.saved, now);
             f.whole = false;
         }

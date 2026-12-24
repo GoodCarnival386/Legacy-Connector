@@ -73,13 +73,35 @@ class UnreadDataTest {
     void inASharedTagToo() throws Exception {
         var unread = new UnreadData();
         CompoundTag tag = TagParser.parseTag("{Mana:12,Health:20f}");
-        assertNotNull(unread.readShared("mana", tag, () -> read(tag.get("Mana")), t -> cannot()));
+        assertNotNull(unread.readShared("mana", tag, t -> read(t.get("Mana")), t -> cannot()));
         CompoundTag out = TagParser.parseTag("{Health:3f}");
         unread.writeShared("mana", out, t -> t.put("Mana", write()));
         assertEquals(TagParser.parseTag("{Mana:12,Health:3f}"), out);
         held = 7;
         unread.writeShared("mana", out, t -> t.put("Mana", write()));
         assertEquals(7, out.getInt("Mana"));
+    }
+
+    /** Saved and loaded again and again while it can do neither; other objects' keys that are gone since stay gone. */
+    @Test
+    void inASharedTagOneThatNeverSavesKeepsItsDataOverRestarts() throws Exception {
+        CompoundTag tag = TagParser.parseTag("{Mana:12,Name:'old',Health:20f}");
+        for (int start = 0; start < 3; start++) {
+            var unread = new UnreadData();
+            assertNotNull(unread.readShared("mana", tag, t -> read(t.get("Mana")), t -> cannot()));
+            tag = TagParser.parseTag("{Health:3f}");
+            unread.writeShared("mana", tag, t -> cannot());
+            assertNull(tag.get("Mana"));
+            assertNull(tag.get("Name"));
+            assertEquals(3, tag.getFloat("Health"));
+        }
+        broken = false; // the mod was mended
+        var unread = new UnreadData();
+        assertNull(unread.readShared("mana", tag, t -> read(t.get("Mana")), t -> t.put("Mana", write())));
+        assertEquals(12, held);
+        CompoundTag out = TagParser.parseTag("{Health:3f}");
+        unread.writeShared("mana", out, t -> t.put("Mana", write()));
+        assertEquals(TagParser.parseTag("{Mana:12,Health:3f}"), out);
     }
 
     @Test
@@ -96,7 +118,7 @@ class UnreadDataTest {
     void inASharedTagOnlyItsOwnKeysArePutBack() throws Exception {
         var unread = new UnreadData();
         CompoundTag tag = TagParser.parseTag("{Mana:12,Health:20f}");
-        assertNotNull(unread.readShared("mana", tag, () -> read(tag.get("Mana")), t -> t.put("Mana", write())));
+        assertNotNull(unread.readShared("mana", tag, t -> read(t.get("Mana")), t -> t.put("Mana", write())));
         CompoundTag out = TagParser.parseTag("{Health:3f}");
         unread.writeShared("mana", out, t -> t.put("Mana", write()));
         assertEquals(TagParser.parseTag("{Mana:12,Health:3f}"), out);
