@@ -1,6 +1,9 @@
 package org.kylebeep.legacyconnector.v1_15_2.world;
 
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.DimensionSpecialEffects;
+import org.kylebeep.legacyconnector.util.LegacyCallers;
 import org.kylebeep.legacyconnector.v1_15_2.migrate.LegacyDimension1152;
 import org.kylebeep.legacyconnector.v1_16_5.client.ICloudRenderHandler1165;
 import org.kylebeep.legacyconnector.v1_16_5.client.ISkyRenderHandler1165;
@@ -15,11 +18,28 @@ public final class RenderHandlers1152 {
         LegacyRenderHandler1152 sky = dimension.getSkyRenderer();
         Sky1165.setSkyRenderHandler(effects, sky == null ? null : (ISkyRenderHandler1165 & Sky1165.Older) (ticks, partialTicks, pose, level, minecraft) -> {
             if (sky instanceof LegacySkyHandler1152 posed) posed.render(ticks, partialTicks, pose, level, minecraft);
-            else sky.render(ticks, partialTicks, level, minecraft);
+            else if (LegacyCallers.writtenFor(sky.getClass()).startsWith("1.15")) sky.render(ticks, partialTicks, level, minecraft);
+            else turned(pose, () -> sky.render(ticks, partialTicks, level, minecraft));
         });
         LegacyRenderHandler1152 clouds = dimension.getCloudRenderer();
         Sky1165.setCloudRenderHandler(effects, clouds == null ? null
                 : (ICloudRenderHandler1165 & Sky1165.Older) (ticks, partialTicks, pose, level, minecraft, x, y, z) -> clouds.render(ticks, partialTicks, level, minecraft));
+    }
+
+    /**
+     * Draws with the camera's rotation in the game's own matrix, where 1.14's {@code GameRenderer} had set it up before the sky. 1.15 handed it over
+     * ({@link LegacySkyHandler1152}) and 1.21.1 puts it there only after the sky: without it the sky would stand still while the player looks around.
+     */
+    static void turned(PoseStack pose, Runnable draw) {
+        var stack = RenderSystem.getModelViewStack();
+        stack.pushMatrix().mul(pose.last().pose());
+        RenderSystem.applyModelViewMatrix();
+        try {
+            draw.run();
+        } finally {
+            stack.popMatrix();
+            RenderSystem.applyModelViewMatrix();
+        }
     }
 
     /**

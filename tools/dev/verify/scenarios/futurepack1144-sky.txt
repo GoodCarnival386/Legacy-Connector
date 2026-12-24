@@ -15,6 +15,8 @@ expect ^IN futurepack:menelaus OVERRIDES getSkyColor,getStarBrightness$ :: (func
 expect ^SKY red 0\.05 green 0\.025 STARS 1\.5$ :: (function(){var S=Java.type('org.kylebeep.legacyconnector.v1_14_4.client.DimensionSky1144'),l=mc.level,p=mc.player.position();var a=l.getSkyColor(p,1),b=S.own(function(){return l.getSkyColor(p,1);}),s=l.getStarBrightness(1),t=S.own(function(){return l.getStarBrightness(1);});return 'SKY red '+Number((a.x-b.x).toFixed(3))+' green '+Number((a.y-b.y).toFixed(3))+' STARS '+(t>0?Number((s/t).toFixed(3)):'none');})()
 expect ^FOG 0\.090 0\.045 0\.012$ :: (function(){var l=mc.level,c=l.effects().getBrightnessDependentFogColor(l.getSkyColor(mc.player.position(),1),1);return 'FOG '+[c.x,c.y,c.z].map(function(v){return v.toFixed(3);}).join(' ');})()
 expect ^TIME futurepack\.world\.dimensions\.CustomWorldInfo 18000 counts$ :: (function(){var l=server.getLevel(mc.level.dimension()),d=l.getLevelData();return 'TIME '+d.getClass().getName()+' '+l.getDayTime()+' '+(l.getGameTime()>=100?'counts':'stands at '+l.getGameTime());})()
+# its dungeon parts are read by its last fallback (getResourceAsStream("./...")): the "modjar" address before it is refused and logged by the mod
+expect ^DUNGEON futurepack\. :: 'DUNGEON '+Java.type('futurepack.common.dim.structures.ManagerDungeonStructures').get('checkpoint_1',0).getClass().getName()
 expect ^INNERMOST c:ores/iron$ :: (function(){var N=Java.type('org.kylebeep.legacyconnector.v1_17_1.migrate.NamedTag1171'),T=Java.type('org.kylebeep.legacyconnector.v1_15_2.migrate.TagSources1152'),E=Java.type('org.kylebeep.legacyconnector.v1_18_2.migrate.TagEntries1182$TagRefEntry'),R=Java.type('net.minecraft.core.registries.Registries'),L=Java.type('net.minecraft.resources.ResourceLocation'),I=Java.type('net.minecraft.world.item.Items');var out='none';Java.from(T.of(N.of(R.ITEM,L.parse('forge:ores'))).toArray()).forEach(function(e){if(e instanceof E&&N.of(R.ITEM,e.id).contains(I.IRON_ORE)&&(''+e.id).indexOf('iron')>0)out=e.id;});return 'INNERMOST '+out;})()
 look 0 -40
 wait 20
@@ -26,6 +28,10 @@ expect ^COLOUR 1,1,1,1$ :: 'COLOUR '+Java.from(Java.type('com.mojang.blaze3d.sys
 look 0 40
 wait 10
 shot menelaus-day
+# its sun stands overhead: the sky turns with the camera
+look 0 -80
+wait 10
+shot menelaus-sun
 cmd /execute in minecraft:overworld run tp @s 0.5 150 0.5
 wait 60
 expect ^SAME$ :: (function(){var S=Java.type('org.kylebeep.legacyconnector.v1_14_4.client.DimensionSky1144'),l=mc.level;return l.getStarBrightness(1)==S.own(function(){return l.getStarBrightness(1);})?'SAME':'CHANGED';})()
