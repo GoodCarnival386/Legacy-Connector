@@ -656,6 +656,9 @@ public abstract class AbstractHorse extends EntityAnimal implements legacyconnec
         setHorseTamed(tag.getBoolean("Tame"));
         String owner = mcc$ownerId(tag);
         if (!owner.isEmpty()) setOwnerUniqueId(java.util.UUID.fromString(owner));
+        // a horse that has the attribute of the first horse saves ("Speed") runs by a quarter of it
+        var speed = getAttributeMap().getAttributeInstanceByName("Speed");
+        if (speed != null) getEntityAttribute(legacyconnector.v1_12_2.net.minecraft.entity.SharedMonsterAttributes.MOVEMENT_SPEED).setBaseValue(speed.getBaseValue() * 0.25D);
         var saddle = tag.hasKey("SaddleItem", 10) ? new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(tag.getCompoundTag("SaddleItem"))
                 : tag.getBoolean("Saddle") ? new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(legacyconnector.v1_12_2.net.minecraft.init.Items.SADDLE) // the layer's saves had this
                 : legacyconnector.v1_12_2.net.minecraft.item.ItemStack.EMPTY;
