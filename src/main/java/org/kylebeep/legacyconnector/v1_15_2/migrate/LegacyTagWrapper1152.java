@@ -43,9 +43,10 @@ public abstract class LegacyTagWrapper1152<T> implements Tag1171.Named<T> {
         return tag.getValues();
     }
 
-    /** 1.15's {@code getSource()}: the entries the tag was built from; the values stand in for them. */
+    /** 1.15's {@code getSource()}: the entries the tag was built from ({@link TagSources1152}). */
+    @SuppressWarnings("unchecked")
     public Collection<T> getSource() {
-        return tag.getValues();
+        return (Collection<T>) TagSources1152.of(tag);
     }
 
     @Override
@@ -113,7 +114,7 @@ public abstract class LegacyTagWrapper1152<T> implements Tag1171.Named<T> {
 
     /** 1.15's {@code Tag.getSource()} on any tag. */
     public static Collection<?> source(Tag1171<?> tag) {
-        return tag.getValues();
+        return TagSources1152.of(tag);
     }
 
     // 1.15's tag constants (BlockTags.LEAVES, Tags.Items.INGOTS ...) were typed Tag; the 1.17.1 stage's helpers answer them by name (gen_tag_fields_1152.py)

@@ -15,6 +15,8 @@ public enum Flags implements Switch {
     ENTITY_SELF_TEST("legacyconnector.entitySelfTest", Type.FLAG, "false", Category.TEST, "Runs the headless server self tests (blocks, items, entities, dimensions, world generation, placement) after the server starts, and enables the per-level census."),
     /** Which self tests run (comma list of blocks, entities, dimensions, worldgen, villages, terrain, placement); unset runs them all. Blocks covers items and creative tabs. */
     SELF_TEST_PARTS("legacyconnector.selfTestParts", Type.STRING, "unset", Category.TEST, "Which self tests run (comma list of blocks, entities, dimensions, worldgen, villages, terrain, placement); unset runs them all. Blocks covers items and creative tabs."),
+    /** Block ids the block self test leaves out (comma list, e.g. a debug block that fills the heap in a large pack); unset tests them all. */
+    SELF_TEST_SKIP("legacyconnector.selfTestSkip", Type.STRING, "unset", Category.TEST, "Block ids the block self test leaves out (comma list, e.g. a debug block that fills the heap in a large pack); unset tests them all."),
     /** Any value: client smoke test on the title screen (missing textures and models per mod), then quits. */
     VILLAGE_TEST_ALWAYS("legacyconnector.villageTestAlways", Type.FLAG, "false", Category.TEST, "Runs the village self test even when no legacy mod registered a village creation handler (it is skipped then, with an all-zero summary)."),
     CLIENT_SELF_TEST("legacyconnector.clientSelfTest", Type.STRING, "unset", Category.TEST, "Any value: client smoke test on the title screen (missing textures and models per mod), then quits."),

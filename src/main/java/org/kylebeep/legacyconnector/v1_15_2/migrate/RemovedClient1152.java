@@ -179,4 +179,54 @@ public final class RemovedClient1152 {
     public static void addLightning(net.minecraft.client.multiplayer.ClientLevel level, net.minecraft.world.entity.LightningBolt bolt) {
         level.addEntity(bolt);
     }
+
+    // 1.15 kept two flags for each kind of furnace next to the crafting book's; 1.16 keeps the same flags by the kind of recipe book
+
+    public static boolean isFurnaceGuiOpen(net.minecraft.client.ClientRecipeBook book) {
+        return book.isOpen(net.minecraft.world.inventory.RecipeBookType.FURNACE);
+    }
+
+    public static void setFurnaceGuiOpen(net.minecraft.client.ClientRecipeBook book, boolean open) {
+        book.setOpen(net.minecraft.world.inventory.RecipeBookType.FURNACE, open);
+    }
+
+    public static boolean isFurnaceFilteringCraftable(net.minecraft.client.ClientRecipeBook book) {
+        return book.isFiltering(net.minecraft.world.inventory.RecipeBookType.FURNACE);
+    }
+
+    public static void setFurnaceFilteringCraftable(net.minecraft.client.ClientRecipeBook book, boolean filtering) {
+        book.setFiltering(net.minecraft.world.inventory.RecipeBookType.FURNACE, filtering);
+    }
+
+    public static boolean isBlastingFurnaceGuiOpen(net.minecraft.client.ClientRecipeBook book) {
+        return book.isOpen(net.minecraft.world.inventory.RecipeBookType.BLAST_FURNACE);
+    }
+
+    public static void setBlastingFurnaceGuiOpen(net.minecraft.client.ClientRecipeBook book, boolean open) {
+        book.setOpen(net.minecraft.world.inventory.RecipeBookType.BLAST_FURNACE, open);
+    }
+
+    public static boolean isBlastingFurnaceFilteringCraftable(net.minecraft.client.ClientRecipeBook book) {
+        return book.isFiltering(net.minecraft.world.inventory.RecipeBookType.BLAST_FURNACE);
+    }
+
+    public static void setBlastingFurnaceFilteringCraftable(net.minecraft.client.ClientRecipeBook book, boolean filtering) {
+        book.setFiltering(net.minecraft.world.inventory.RecipeBookType.BLAST_FURNACE, filtering);
+    }
+
+    public static boolean isSmokerGuiOpen(net.minecraft.client.ClientRecipeBook book) {
+        return book.isOpen(net.minecraft.world.inventory.RecipeBookType.SMOKER);
+    }
+
+    public static void setSmokerGuiOpen(net.minecraft.client.ClientRecipeBook book, boolean open) {
+        book.setOpen(net.minecraft.world.inventory.RecipeBookType.SMOKER, open);
+    }
+
+    public static boolean isSmokerFilteringCraftable(net.minecraft.client.ClientRecipeBook book) {
+        return book.isFiltering(net.minecraft.world.inventory.RecipeBookType.SMOKER);
+    }
+
+    public static void setSmokerFilteringCraftable(net.minecraft.client.ClientRecipeBook book, boolean filtering) {
+        book.setFiltering(net.minecraft.world.inventory.RecipeBookType.SMOKER, filtering);
+    }
 }

@@ -197,6 +197,47 @@ class RecipeStacksTest {
         assertTrue(ItemStack.isSameItemSameComponents(tagged(everyKind()), ItemStack.CODEC.parse(ops, stacks.get(2)).getOrThrow()));
     }
 
+    /** A fish bucket has empty entity data by default: taking the stack's own out noted its absence, which was written beside the value. */
+    @Test
+    void aFishBucketKeepsItsFish() {
+        var ops = RegistryOps.create(JsonOps.INSTANCE, VanillaRegistries.createLookup());
+        var fish = new net.minecraft.nbt.CompoundTag();
+        fish.putInt("BucketVariantTag", 65536);
+        fish.putFloat("Health", 3F);
+        ItemStack bucket = new ItemStack(Items.TROPICAL_FISH_BUCKET);
+        var type = net.minecraft.core.component.DataComponents.BUCKET_ENTITY_DATA;
+        bucket.set(type, net.minecraft.world.item.component.CustomData.of(fish));
+        JsonObject json = file(RecipeStacks.encode(bucket)).getAsJsonObject();
+        assertEquals(java.util.Set.of("minecraft:bucket_entity_data"), json.getAsJsonObject("components").keySet());
+        assertTrue(ItemStack.isSameItemSameComponents(bucket, ItemStack.CODEC.parse(ops, json).getOrThrow()));
+        assertEquals(fish, bucket.get(type).copyTag(), "the given stack keeps its fish");
+        assertFalse(RecipeStacks.encode(new ItemStack(Items.TROPICAL_FISH_BUCKET)).getAsJsonObject().has("components"));
+        // a stack without the component its item has stays one
+        ItemStack without = new ItemStack(Items.TROPICAL_FISH_BUCKET);
+        without.remove(type);
+        assertTrue(ItemStack.isSameItemSameComponents(without, ItemStack.CODEC.parse(ops, file(RecipeStacks.encode(without))).getOrThrow()));
+    }
+
+    @Test
+    void stacksInsideAContainerKeepTheirTagsAndEnchantments() {
+        HolderLookup.Provider world = VanillaRegistries.createLookup();
+        var ops = RegistryOps.create(JsonOps.INSTANCE, world);
+        ItemStack sword = tagged(everyKind()).transmuteCopy(Items.IRON_SWORD);
+        sword.enchant(world.lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.LOOTING), 3);
+        ItemStack bundle = new ItemStack(Items.BUNDLE);
+        bundle.set(net.minecraft.core.component.DataComponents.BUNDLE_CONTENTS, new net.minecraft.world.item.component.BundleContents(java.util.List.of(tagged(everyKind()), sword)));
+        ItemStack crossbow = new ItemStack(Items.CROSSBOW);
+        crossbow.set(net.minecraft.core.component.DataComponents.CHARGED_PROJECTILES, net.minecraft.world.item.component.ChargedProjectiles.of(tagged(everyKind())));
+        ItemStack box = new ItemStack(Items.SHULKER_BOX);
+        box.set(net.minecraft.core.component.DataComponents.CONTAINER, net.minecraft.world.item.component.ItemContainerContents.fromItems(
+                java.util.List.of(ItemStack.EMPTY, sword, ItemStack.EMPTY, bundle, crossbow, new ItemStack(Items.STICK, 5))));
+        ItemStack kept = box.copy();
+        ItemStack read = ItemStack.CODEC.parse(ops, file(RecipeStacks.encode(box))).getOrThrow();
+        assertTrue(ItemStack.isSameItemSameComponents(box, read));
+        assertTrue(ItemStack.isSameItemSameComponents(kept, box), "the given stack keeps what is inside");
+        assertFalse(RecipeStacks.encode(new ItemStack(Items.SHULKER_BOX)).getAsJsonObject().has("components"));
+    }
+
     @Test
     void eachListedStackKeepsItsOwnEnchantments() {
         HolderLookup.Provider world = VanillaRegistries.createLookup();

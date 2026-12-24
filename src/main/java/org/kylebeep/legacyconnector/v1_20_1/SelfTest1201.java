@@ -83,7 +83,7 @@ public final class SelfTest1201 {
         FakePlayer player = FakePlayerFactory.getMinecraft(level);
         for (Block block : new ArrayList<>(BuiltInRegistries.BLOCK.stream().toList())) {
             ResourceLocation id = BuiltInRegistries.BLOCK.getKey(block);
-            if (!ours(id)) continue;
+            if (!ours(id) || SelfTests.skips(id.toString())) continue;
             BlockPos pos = spot(at, tried++);
             player.moveTo(pos.getX() + 0.5, pos.getY() + 1, pos.getZ() - 1.5, 0.0F, 0.0F);
             String step = "placing";

@@ -600,6 +600,86 @@ public class World implements IBlockAccess {
         return refused != null && !refused.isEmpty();
     }
 
+    /** The walls of what the running generator builds ({@link org.kylebeep.legacyconnector.core.worldgen.StructureWalls}); null outside a shifted deep pass and the normal pass that shares its ores with one. */
+    private static final ThreadLocal<org.kylebeep.legacyconnector.core.worldgen.StructureWalls> WALLS = new ThreadLocal<>();
+
+    /** A wall the normal pass left out as an ore, as the generator wrote it. */
+    private record LeftOut(int x, int y, int z, Block block, int meta, int flags) {}
+
+    /** A block the deep pass placed: what stood there before, and what it wrote. */
+    private record PlacedDeep(BlockState before, BlockState written) {}
+
+    /**
+     * Runs a generator and then settles which of its untagged blocks were walls: the normal pass places those it left out, the deep pass takes back those it
+     * kept (the normal pass builds the structure, at its own height). Before the call's end, so InPlaceStructureGuard and the deferred writes see it as the run's.
+     */
+    public void mcc$building(String owner, Runnable generate) {
+        boolean deep = shiftedPass();
+        if (!(lvl() instanceof net.minecraft.server.level.WorldGenRegion) || !deep && (inDeepPass() || MCC_ORE_SPLIT.get() != 2)) {
+            generate.run();
+            return;
+        }
+        org.kylebeep.legacyconnector.core.worldgen.StructureWalls outer = WALLS.get();
+        var walls = new org.kylebeep.legacyconnector.core.worldgen.StructureWalls(owner);
+        WALLS.set(walls);
+        try {
+            generate.run();
+        } finally {
+            if (outer == null) WALLS.remove();
+            else WALLS.set(outer);
+            mcc$settleWalls(walls, deep);
+        }
+    }
+
+    private void mcc$settleWalls(org.kylebeep.legacyconnector.core.worldgen.StructureWalls walls, boolean deep) {
+        int mode = MCC_ORE_SPLIT.get();
+        // what is placed now is placed as written: no partition, and nothing more to decide on
+        if (!deep) MCC_ORE_SPLIT.set(0);
+        try {
+            walls.decide(k -> mcc$solidFar(BlockPos.of(k)), deep, (p, what, wall) -> {
+                if (what instanceof LeftOut o) {
+                    if (wall && lvl().getBlockState(p).is(net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD)) setBlock(o.x(), o.y(), o.z(), o.block(), o.meta(), o.flags());
+                } else if (what instanceof PlacedDeep d) {
+                    if (!wall) {
+                        if (DEEP_KEPT.get() == null) DEEP_KEPT.set(Boolean.FALSE);
+                    } else if (lvl().getBlockState(p).is(d.written().getBlock())) { // the same kind of block, not the same state: a neighbour written since may have connected to it
+                        lvl().setBlock(p, d.before(), net.minecraft.world.level.block.Block.UPDATE_CLIENTS | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE);
+                    }
+                } else if (what instanceof Runnable queue && !wall) {
+                    queue.run();
+                }
+            });
+        } finally {
+            if (!deep) MCC_ORE_SPLIT.set(mode);
+        }
+    }
+
+    /** Notes air the running generator writes, before it is written: it makes room only where something solid was. */
+    private void mcc$opens(BlockPos p, boolean outside) {
+        var walls = WALLS.get();
+        if (walls == null) return;
+        if (!outside) {
+            walls.air(p, lvl().getBlockState(p));
+        } else if (shiftedPass()) {
+            walls.maybeOpened(p); // written by nobody: asked at the end, if it matters
+        } else if (lvl() instanceof net.minecraft.server.level.WorldGenRegion r) {
+            // the normal pass decides on blocks inside its region only, and the air waits for its chunk from here on
+            int x = p.getX() - r.getCenter().getMinBlockX(), z = p.getZ() - r.getCenter().getMinBlockZ();
+            if (x >= -18 && x < 34 && z >= -18 && z < 34 && mcc$solidFar(p)) walls.opened(p);
+        }
+    }
+
+    /** Notes a block the running generator writes, whether it is kept or not. */
+    private static void mcc$builds(org.kylebeep.legacyconnector.core.worldgen.StructureWalls walls, BlockPos p, BlockState state) {
+        if (state.hasBlockEntity()) walls.opened(p);
+        else if (!state.is(net.neoforged.neoforge.common.Tags.Blocks.ORES)) walls.block(p);
+    }
+
+    private boolean mcc$solidFar(BlockPos p) {
+        BlockState there = mcc$farGenState(p.getX(), p.getY() - deepShift(), p.getZ());
+        return there != null && there.blocksMotion();
+    }
+
     private TileEntity mcc$deepStandIn(BlockPos p) {
         java.util.Map<BlockPos, Object[]> refused = DEEP_REFUSED.get();
         Object[] entry = refused == null ? null : refused.get(p);
@@ -654,19 +734,27 @@ public class World implements IBlockAccess {
     }
 
     /**
+     * Bedrock of the world's floor: the five blocks above the lowest height of the level (overworld noise settings: a gradient up to 5 above the bottom). Bedrock higher up was set by a mod, and what it writes over
+     * it is a building's (HBM's library dungeon sets bedrock and then a spawner in its place, which was refused as an ore of the floor).
+     */
+    private boolean mcc$worldFloor(BlockState there, BlockPos p) {
+        return there.is(Blocks.BEDROCK) && p.getY() < lvl().getMinBuildHeight() + 5;
+    }
+
+    /**
      * Keeps legacy ores as common as in the original mod although the deep pass runs each generator a second time below y=0: an ore
      * write (natural overworld stone replaced by another solid block) in legacy y 0-63, the band both passes cover, is kept by exactly
      * one of them, chosen per legacy position; every other write of the deep pass is refused (no second copy of underground
      * structures). So a chunk gets the 1.7.10 number of ores, the bottom band spread over -64..63.
      */
-    private boolean mcc$splitDrops(int x, int y, int z, BlockPos p, BlockState state) {
+    private boolean mcc$splitDrops(int x, int y, int z, BlockPos p, BlockState state, BlockState current) {
         boolean deep = inDeepPass();
         int mode = MCC_ORE_SPLIT.get();
         if (!deep && mode == 0) return false;
         if (!(lvl() instanceof net.minecraft.server.level.WorldGenRegion)) return deep && !shiftedPass() && p.getY() >= 0;
         boolean shifted = deep ? shiftedPass() : mode == 2;
         if (!deep && !shifted && (y < 0 || y > 63)) return false;
-        BlockState current = lvl().getBlockState(p);
+        if (current == null) current = lvl().getBlockState(p);
         // a block with a tile entity is a structure piece (a controller, chest or spawner set into rock), never an ore: refused as
         // one, its generator found no tile entity where it had just placed the block and gave up the structure
         boolean ore = !state.isAir() && current.is(net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD)
@@ -674,7 +762,7 @@ public class World implements IBlockAccess {
         // A bedrock ore (bedrock replaced by a solid block: HBM's bedrock ore and the depth rock around it, #380) belongs to the floor of
         // the world, which only the deep pass reaches: it is kept there whole and refused by the normal pass (no cell split). It was
         // refused by both, and the generator then failed on the missing tile entity of the refused ore, losing the rest of its chunk.
-        if (!state.isAir() && current.is(Blocks.BEDROCK) && !state.is(Blocks.BEDROCK)) return !deep;
+        if (!state.isAir() && mcc$worldFloor(current, p) && !state.is(Blocks.BEDROCK)) return !deep;
         // shifted mode: the shifted pass keeps the ore writes only, the normal pass everything but them (no cell cut through a vein)
         // (an ore vein is kept by one of the two passes as a whole, see OreSpread)
         if (shifted) {
@@ -1126,6 +1214,15 @@ public class World implements IBlockAccess {
         Runnable write = there != null && (shiftedPass() || state.is(net.neoforged.neoforge.common.Tags.Blocks.ORES)) ? () -> org.kylebeep.legacyconnector.v1_7_10.bridge.DeferredGenWrites.ore(r.getLevel(), p, state, there)
                 : state != null ? () -> org.kylebeep.legacyconnector.v1_7_10.bridge.DeferredGenWrites.block(r.getLevel(), p, state, meta != -2)
                 : () -> org.kylebeep.legacyconnector.v1_7_10.bridge.DeferredGenWrites.meta(r.getLevel(), p, meta);
+        var walls = WALLS.get();
+        if (walls != null && there != null && shiftedPass() && !state.is(net.neoforged.neoforge.common.Tags.Blocks.ORES)) {
+            // a wall of the structure the normal pass builds, or a vein: queued when the run is over, if it is a vein
+            Runnable queue = () -> {
+                org.kylebeep.legacyconnector.core.worldgen.LegacyGeneratorStructures.observeDeferred(r, p, state);
+                write.run();
+            };
+            if (walls.ask(p, queue)) return;
+        }
         // part of what the generator run builds (a locatable legacy structure, LegacyGeneratorStructures)
         org.kylebeep.legacyconnector.core.worldgen.LegacyGeneratorStructures.observeDeferred(r, p, state);
         // held with the generator run until it returns (DeferredGenWrites.beginRun); a call InPlaceStructureGuard undoes drops them
@@ -1246,16 +1343,37 @@ public class World implements IBlockAccess {
             // the deep pass drops what lies above its band (the normal pass built it); a generator asking for the tile entity of
             // the block it just placed there gets a stand-in, as for the deep pass's other refused writes
             if (genDeep) mcc$deepRefused(p, state);
+            if (state.isAir()) mcc$opens(p, true);
+            else if (WALLS.get() != null) mcc$builds(WALLS.get(), p, state);
             org.kylebeep.legacyconnector.core.worldgen.GenAudit.write(genDeep ? org.kylebeep.legacyconnector.core.worldgen.GenAudit.Outcome.DROPPED_DEEP_BAND : org.kylebeep.legacyconnector.core.worldgen.GenAudit.Outcome.DEFERRED);
             deferOutsideRegion(p, state, meta == 0 || !org.kylebeep.legacyconnector.core.LegacyTorchSupport.standing(state) ? -1 : -2);
             return false;
         }
-        if (mcc$splitDrops(x, y, z, p, state)) { // ore split between the normal and the deep pass
+        var walls = WALLS.get();
+        // what stands here, read once for the rule and the partition; a tagged ore is no wall and asks nothing
+        BlockState stood = null;
+        boolean asks = false; // an untagged block in natural stone: a vein or a wall
+        if (walls != null) {
+            if (state.isAir()) {
+                mcc$opens(p, false);
+            } else if (state.hasBlockEntity() || !state.is(net.neoforged.neoforge.common.Tags.Blocks.ORES)) {
+                stood = genLevel.getBlockState(p);
+                // the floor of the world has a rule of its own (a bedrock ore may have a tile entity)
+                if (!state.hasBlockEntity() || !mcc$worldFloor(stood, p)) mcc$builds(walls, p, state);
+                asks = org.kylebeep.legacyconnector.core.worldgen.StructureWalls.veinOrWall(state, stood);
+            }
+            // a deep pass keeps its record: what it wrote stands until it is taken back, whatever was refused there since
+            if (!asks && !genDeep) walls.forget(p);
+        }
+        if (mcc$splitDrops(x, y, z, p, state, stood)) { // ore split between the normal and the deep pass
+            if (asks && !genDeep) walls.ask(p, new LeftOut(x, y, z, block, meta, flags));
             org.kylebeep.legacyconnector.core.worldgen.GenAudit.write(org.kylebeep.legacyconnector.core.worldgen.GenAudit.Outcome.DROPPED_ORE_SPLIT);
             mcc$deepRefused(p, state);
             return false;
         }
-        if (genDeep && DEEP_KEPT.get() != Boolean.TRUE) DEEP_KEPT.set(state.is(net.neoforged.neoforge.common.Tags.Blocks.ORES));
+        asks &= genDeep;
+        // whether an untagged block was an ore is known when the run is over (mcc$settleWalls)
+        if (genDeep && !asks && DEEP_KEPT.get() != Boolean.TRUE) DEEP_KEPT.set(state.is(net.neoforged.neoforge.common.Tags.Blocks.ORES));
         state = deepslateOre(state, p);
         if (!org.kylebeep.legacyconnector.core.worldgen.InPlaceStructureGuard.allowWrite(genLevel, p, state)) {
             org.kylebeep.legacyconnector.core.worldgen.GenAudit.write(org.kylebeep.legacyconnector.core.worldgen.GenAudit.Outcome.DROPPED_STRUCTURE_GUARD);
@@ -1280,6 +1398,7 @@ public class World implements IBlockAccess {
                 BlockState replaced = region.getBlockState(p);
                 boolean placed = region.setBlock(p, state, flags);
                 if (placed) region.getChunk(p).markPosForPostprocessing(p);
+                if (placed && asks && !walls.ask(p, new PlacedDeep(stood, state)) && DEEP_KEPT.get() == null) DEEP_KEPT.set(Boolean.FALSE);
                 if (placed) mcc$fixSnowy(region, p, replaced, state);
                 ensureGeneratedBlockEntity(region, p, state);
                 if (placed) org.kylebeep.legacyconnector.v1_7_10.bridge.DeferredGenWrites.updateRedstoneWhenLoaded(region.getLevel(), p, state);
@@ -1291,6 +1410,7 @@ public class World implements IBlockAccess {
         BlockState before = genLevel instanceof net.minecraft.server.level.WorldGenRegion ? genLevel.getBlockState(p) : null;
         boolean placed = org.kylebeep.legacyconnector.core.NeighbourUpdates.setBlock(genLevel, p, state, flags);
         if (placed) org.kylebeep.legacyconnector.core.ClickAim.wrote(genLevel, p, flags);
+        if (placed && asks && !walls.ask(p, new PlacedDeep(stood, state)) && DEEP_KEPT.get() == null) DEEP_KEPT.set(Boolean.FALSE);
         if (placed && genLevel instanceof net.minecraft.server.level.WorldGenRegion region) {
             mcc$fixSnowy(region, p, before, state);
             mcc$tickGeneratedFluid(region, p, state);
@@ -1572,6 +1692,8 @@ public class World implements IBlockAccess {
             deferOutsideRegion(p, null, meta);
             return false;
         }
+        // a wall left out until the run is over keeps the metadata written to it since (a dungeon mosses its stones afterwards)
+        if (WALLS.get() != null) WALLS.get().change(p, what -> what instanceof LeftOut o ? new LeftOut(x, y, z, o.block(), meta, o.flags()) : what);
         if (mcc$waitsInRegion(p)) {
             return org.kylebeep.legacyconnector.v1_7_10.bridge.DeferredGenWrites.metaInReach(((net.minecraft.server.level.WorldGenRegion) lvl()).getLevel(), p, meta);
         }
@@ -1582,12 +1704,21 @@ public class World implements IBlockAccess {
         next = org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyWaterlogging.inWater(mcc$pairDoorHalves(p, next), lvl(), p);
         if (next == current) return false;
         if (!org.kylebeep.legacyconnector.core.worldgen.InPlaceStructureGuard.allowWrite(lvl(), p, next)) return false;
+        BlockState written = next;
         boolean changed = org.kylebeep.legacyconnector.core.NeighbourUpdates.setBlock(lvl(), p, next, flags);
+        // still the run's own block, now of another kind (each subtype is a block of its own)
+        if (changed && WALLS.get() != null) WALLS.get().change(p, what -> what instanceof PlacedDeep d && current.is(d.written().getBlock()) ? new PlacedDeep(d.before(), written) : what);
         if (changed) org.kylebeep.legacyconnector.core.ClickAim.wrote(lvl(), p, flags);
         return changed;
     }
 
     public boolean setBlockToAir(int x, int y, int z) {
+        if (WALLS.get() != null) {
+            BlockPos at = pos(x, y, z);
+            boolean outside = outsideRegion(at);
+            mcc$opens(at, outside);
+            if (!inDeepPass()) WALLS.get().forget(at);
+        }
         if (outsideRegion(pos(x, y, z))) {
             org.kylebeep.legacyconnector.core.worldgen.GenAudit.write(org.kylebeep.legacyconnector.core.worldgen.GenAudit.Outcome.DROPPED_OUTSIDE_REGION);
             return false;

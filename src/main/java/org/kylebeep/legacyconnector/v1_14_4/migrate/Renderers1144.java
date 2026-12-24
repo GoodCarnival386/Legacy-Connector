@@ -215,6 +215,17 @@ public final class Renderers1144 {
         drawn(buffers -> renderer.render(entity, yaw, partialTicks, at(x, y, z), buffers, Render1144.light()));
     }
 
+    /** The same through 1.14.4's living and mob renderers, which declared the method for their own entities. */
+    public static void render(net.minecraft.client.renderer.entity.LivingEntityRenderer<?, ?> renderer, LivingEntity entity, double x, double y, double z,
+            float yaw, float partialTicks) {
+        render((EntityRenderer<?>) renderer, entity, x, y, z, yaw, partialTicks);
+    }
+
+    public static void render(net.minecraft.client.renderer.entity.MobRenderer<?, ?> renderer, net.minecraft.world.entity.Mob entity, double x, double y,
+            double z, float yaw, float partialTicks) {
+        render((EntityRenderer<?>) renderer, entity, x, y, z, yaw, partialTicks);
+    }
+
     /** {@code dispatcher.xOff/yOff/zOff}: the camera's position while entities are drawn. */
     public static double xOff(Object dispatcher) {
         return Draw1144.cameraX();
