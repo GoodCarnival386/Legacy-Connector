@@ -139,6 +139,15 @@ public class ParticleManager {
         }
     }
 
+    /** Whether the particle is drawn or waits to be. */
+    public boolean mcc$holds(Particle particle) {
+        for (Particle p : particles) if (p == particle) return true;
+        synchronized (queue) {
+            for (Particle p : queue) if (p == particle) return true;
+        }
+        return false;
+    }
+
     public List<Particle> mcc$particles() {
         return new ArrayList<>(particles);
     }

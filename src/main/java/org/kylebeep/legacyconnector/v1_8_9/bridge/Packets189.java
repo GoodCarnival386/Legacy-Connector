@@ -14,7 +14,6 @@ import legacyconnector.v1_12_2.net.minecraft.network.play.server.SPacketSpawnObj
 import legacyconnector.v1_12_2.net.minecraft.network.play.server.SPacketSpawnPlayer;
 import legacyconnector.v1_12_2.net.minecraft.network.play.server.SPacketWindowItems;
 import legacyconnector.v1_12_2.net.minecraft.util.text.ITextComponent;
-import legacyconnector.v1_12_2.net.minecraft.util.text.TextComponentString;
 
 /** Packet getters whose answer had another type in 1.8 ({@code forward/1.8.9/member-manual.tsv}). Positions were whole numbers, 32 to a block. */
 public final class Packets189 {
@@ -78,11 +77,7 @@ public final class Packets189 {
     }
 
     public static ITextComponent[] signLines(CPacketUpdateSign p) {
-        String[] lines = p.getLines();
-        if (lines == null) return null;
-        ITextComponent[] out = new ITextComponent[lines.length];
-        for (int i = 0; i < out.length; i++) out[i] = new TextComponentString(lines[i]);
-        return out;
+        return p.mcc$components();
     }
 
     /** The key was an int until 1.12.1. A key that does not fit (the server's own are times in milliseconds) is cut to its low half, which still tells two apart. */

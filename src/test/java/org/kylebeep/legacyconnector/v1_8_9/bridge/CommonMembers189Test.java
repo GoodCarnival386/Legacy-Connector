@@ -309,4 +309,17 @@ class CommonMembers189Test {
         String line = String.valueOf(lines.get(0));
         assertTrue(line.startsWith("[" + getClass().getName() + ":aPrintedLineNamesItsCaller:") && line.endsWith("]: hello"), line);
     }
+
+    @Test
+    void theLinesOfASignPacketAreItsOwn() {
+        var line = new legacyconnector.v1_12_2.net.minecraft.util.text.TextComponentString("a");
+        var packet = new legacyconnector.v1_12_2.net.minecraft.network.play.client.CPacketUpdateSign(new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(1, 2, 3),
+                new legacyconnector.v1_12_2.net.minecraft.util.text.ITextComponent[] {line, line, line, line});
+        var lines = Packets189.signLines(packet);
+        assertSame(lines, Packets189.signLines(packet));
+        lines[2] = new legacyconnector.v1_12_2.net.minecraft.util.text.TextComponentString("changed");
+        assertEquals("changed", packet.getLines()[2]);
+        var sent = (net.minecraft.network.protocol.game.ServerboundSignUpdatePacket) packet.mcc$modern();
+        assertEquals(java.util.List.of("a", "a", "changed", "a"), java.util.List.of(sent.getLines()));
+    }
 }

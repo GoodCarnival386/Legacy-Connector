@@ -174,6 +174,11 @@ public class Particle {
         this.isExpired = true;
     }
 
+    /** Takes a {@link #setExpired} back: 1.8.9's particle lists, where a mod may take one out and put it back in the same go. */
+    public final void mcc$revive() {
+        this.isExpired = false;
+    }
+
     protected void setSize(float particleWidth, float particleHeight) {
         if (particleWidth != width || particleHeight != height) {
             this.width = particleWidth;

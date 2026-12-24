@@ -193,7 +193,7 @@ public final class Client189 {
 
     /**
      * {@code EffectRenderer.fxLayers}: the particles by layer and, second index, 0 with a translucent and 1 with an opaque one. The layer keeps one queue:
-     * a list here is that part of it, a particle added goes into the queue, one taken out expires.
+     * a list here is that part of it, a particle added goes into the queue, one taken out expires (and lives on when it is put back, as in a swap).
      */
     @SuppressWarnings("unchecked")
     public static java.util.List<legacyconnector.v1_12_2.net.minecraft.client.particle.Particle>[][] fxLayers(legacyconnector.v1_12_2.net.minecraft.client.particle.ParticleManager manager) {
@@ -232,14 +232,30 @@ public final class Client189 {
         public void add(int index, legacyconnector.v1_12_2.net.minecraft.client.particle.Particle particle) {
             particles.add(index, particle);
             modCount++;
-            manager.addEffect(particle);
+            in(particle);
+        }
+
+        /** Those this list let expire. */
+        private final java.util.Set<legacyconnector.v1_12_2.net.minecraft.client.particle.Particle> out = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+
+        private void in(legacyconnector.v1_12_2.net.minecraft.client.particle.Particle particle) {
+            if (particle == null) return;
+            if (out.remove(particle)) particle.mcc$revive();
+            if (!manager.mcc$holds(particle)) manager.addEffect(particle);
+        }
+
+        private void out(legacyconnector.v1_12_2.net.minecraft.client.particle.Particle particle) {
+            if (particle == null || !particle.isAlive()) return;
+            for (legacyconnector.v1_12_2.net.minecraft.client.particle.Particle p : particles) if (p == particle) return; // it stands in the list a second time, as in the middle of a swap
+            particle.setExpired();
+            out.add(particle);
         }
 
         @Override
         public legacyconnector.v1_12_2.net.minecraft.client.particle.Particle remove(int index) {
             legacyconnector.v1_12_2.net.minecraft.client.particle.Particle gone = particles.remove(index);
             modCount++;
-            if (gone != null) gone.setExpired();
+            out(gone);
             return gone;
         }
 
@@ -248,8 +264,8 @@ public final class Client189 {
         public legacyconnector.v1_12_2.net.minecraft.client.particle.Particle set(int index, legacyconnector.v1_12_2.net.minecraft.client.particle.Particle particle) {
             legacyconnector.v1_12_2.net.minecraft.client.particle.Particle gone = particles.set(index, particle);
             if (gone == particle) return gone;
-            if (gone != null) gone.setExpired();
-            if (particle != null) manager.addEffect(particle);
+            out(gone);
+            in(particle);
             return gone;
         }
 
