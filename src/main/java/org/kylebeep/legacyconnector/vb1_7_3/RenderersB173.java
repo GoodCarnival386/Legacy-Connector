@@ -118,6 +118,8 @@ public final class RenderersB173 {
         FAMILIES.put(legacyconnector.vb1_7_3.net.minecraft.entity.mob.ZombieEntity.class,()->new legacyconnector.vb1_7_3.net.minecraft.client.render.entity.UndeadEntityRenderer(new legacyconnector.vb1_7_3.net.minecraft.client.render.entity.model.ZombieEntityModel(),.5F));
         FAMILIES.put(legacyconnector.vb1_7_3.net.minecraft.entity.mob.SkeletonEntity.class,()->new legacyconnector.vb1_7_3.net.minecraft.client.render.entity.UndeadEntityRenderer(new legacyconnector.vb1_7_3.net.minecraft.client.render.entity.model.SkeletonEntityModel(),.5F));
         FAMILIES.put(legacyconnector.vb1_7_3.net.minecraft.entity.passive.SquidEntity.class,()->new legacyconnector.vb1_7_3.net.minecraft.client.render.entity.SquidEntityRenderer(new legacyconnector.vb1_7_3.net.minecraft.client.render.entity.model.SquidEntityModel(),.7F));
+        FAMILIES.put(legacyconnector.vb1_7_3.net.minecraft.entity.mob.SlimeEntity.class,()->new legacyconnector.vb1_7_3.net.minecraft.client.render.entity.SlimeEntityRenderer(new legacyconnector.vb1_7_3.net.minecraft.client.render.entity.model.SlimeEntityModel(16),new legacyconnector.vb1_7_3.net.minecraft.client.render.entity.model.SlimeEntityModel(0),.25F));
+        FAMILIES.put(legacyconnector.vb1_7_3.net.minecraft.entity.mob.GhastEntity.class,()->new legacyconnector.vb1_7_3.net.minecraft.client.render.entity.GhastEntityRenderer());
         FAMILIES.put(legacyconnector.vb1_7_3.net.minecraft.entity.LivingEntity.class,()->new LivingEntityRenderer(new legacyconnector.vb1_7_3.net.minecraft.client.render.entity.model.BipedEntityModel(),.5F));
     }
     /** The base-game class whose renderer a mob without one of its own gets: the nearest ancestor in the table. Players have their own rendering. */

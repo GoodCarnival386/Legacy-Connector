@@ -797,9 +797,9 @@ Separate actual-mod runs pass original Bunny (11 parts) and Hippo (16 parts) con
 draw capture. Broader renderer APIs and mob families remain incomplete.
 
 A mob its mod registered no renderer for is hosted and drawn as Beta's `RenderManager` did: by the renderer of its nearest base-game class
-(`RenderersB173.family`: pig, chicken, cow, sheep, wolf, spider, creeper, zombie, skeleton, squid), at the latest by the plain biped of `EntityLiving`, with the skin
-the mob names. A mob whose own renderer was not admitted, or whose mod failed in `AddRenderer`, does not pass for a biped and stays out. The shim has no slime, ghast or
-giant classes and `SquidEntity` does not swim by itself (its tilt and tentacle angles stay where the mod puts them). `CraftingManager.getRecipeList()` is empty.
+(`RenderersB173.family`: pig, chicken, cow, sheep, wolf, spider, creeper, zombie, skeleton, squid, slime, ghast), at the latest by the plain biped of `EntityLiving`, with the skin
+the mob names. A mob whose own renderer was not admitted, or whose mod failed in `AddRenderer`, does not pass for a biped and stays out. The shim has no giant
+class and `SquidEntity` does not swim by itself (its tilt and tentacle angles stay where the mod puts them). `CraftingManager.getRecipeList()` is empty.
 
 ### Original animal renderers and native tracking
 
