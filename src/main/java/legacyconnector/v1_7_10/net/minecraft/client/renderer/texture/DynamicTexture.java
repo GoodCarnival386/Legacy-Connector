@@ -39,14 +39,17 @@ public class DynamicTexture extends AbstractTexture {
         return modern;
     }
 
-    /** Frees the texture's GL object (it is created again by the next use). */
+    /**
+     * Frees the texture's GL object (it is created again by the next use). Always through the render queue: the modern texture of one made off
+     * the render thread sets itself up from there, and closing it before that crashed the game's start.
+     */
     @Override
     public synchronized void deleteGlTexture() {
         glTextureId = -1;
         if (modern == null) return;
         var old = modern;
         modern = null;
-        net.minecraft.client.Minecraft.getInstance().execute(old::close);
+        com.mojang.blaze3d.systems.RenderSystem.recordRenderCall(old::close);
     }
 
     public void updateDynamicTexture() {
@@ -67,8 +70,9 @@ public class DynamicTexture extends AbstractTexture {
             uploadQueued = true;
             com.mojang.blaze3d.systems.RenderSystem.recordRenderCall(() -> {
                 uploadQueued = false;
-                var m = mcc$modern();
-                if (m.getPixels() != null) m.upload();
+                var m = modern;
+                if (m == null || m.getPixels() == null) return; // deleted meanwhile
+                m.upload();
                 getGlTextureId();
             });
         }
