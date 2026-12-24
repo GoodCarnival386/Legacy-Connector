@@ -100,3 +100,4 @@ org/kylebeep/legacyconnector/v1_18_2/world/structure/MineshaftConfiguration1182	
 org/kylebeep/legacyconnector/v1_18_2/world/structure/ShipwreckConfiguration1182	java/lang/Object
 org/kylebeep/legacyconnector/v1_18_2/world/structure/OceanRuinConfiguration1182	java/lang/Object
 org/kylebeep/legacyconnector/v1_18_2/client/StandardChatListener1182	java/lang/Object
+org/kylebeep/legacyconnector/v1_18_2/client/ExperimentalDialogType1182	java/lang/Enum

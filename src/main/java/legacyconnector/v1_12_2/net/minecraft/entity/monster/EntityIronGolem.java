@@ -134,13 +134,13 @@ public class EntityIronGolem extends EntityGolem {
     }
 
     @Override
-    protected void writeEntityToNBT(NBTTagCompound tag) {
+    public void writeEntityToNBT(NBTTagCompound tag) {
         super.writeEntityToNBT(tag);
         if (mcc$self() == null) tag.setBoolean("PlayerCreated", isPlayerCreated());
     }
 
     @Override
-    protected void readEntityFromNBT(NBTTagCompound tag) {
+    public void readEntityFromNBT(NBTTagCompound tag) {
         super.readEntityFromNBT(tag);
         if (mcc$self() == null) setPlayerCreated(tag.getBoolean("PlayerCreated"));
     }

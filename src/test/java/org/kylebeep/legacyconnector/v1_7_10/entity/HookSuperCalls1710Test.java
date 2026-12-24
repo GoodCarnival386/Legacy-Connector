@@ -63,6 +63,20 @@ class HookSuperCalls1710Test {
         assertEquals(new Vec3(3, 64, 1), legacy.mcc$entity.position());
     }
 
+    /** In place of the modern method: the web is met once, by the mod's super call. */
+    @Test
+    void theBlocksItStandsIn() throws ReflectiveOperationException {
+        var legacy = at(0);
+        var host = legacy.mcc$entity;
+        org.kylebeep.legacyconnector.Allocated.set(host, net.minecraft.world.entity.Entity.class, "level", org.kylebeep.legacyconnector.BlocksLevel.of(
+                Map.of(new net.minecraft.core.BlockPos(0, 64, 0), net.minecraft.world.level.block.Blocks.COBWEB.defaultBlockState())));
+        org.kylebeep.legacyconnector.Allocated.set(host, net.minecraft.world.entity.Entity.class, "bb", new net.minecraft.world.phys.AABB(0.1, 64, 0.1, 0.9, 65, 0.9));
+        host.fallDistance = 5;
+        ((Host) host).inside();
+        assertEquals(Map.of("doBlockCollisions", 1), legacy.asked);
+        assertEquals(0, host.fallDistance, "caught in the web");
+    }
+
     private static SuperCaller1710 at(double x) throws ReflectiveOperationException {
         var unsafeField = sun.misc.Unsafe.class.getDeclaredField("theUnsafe");
         unsafeField.setAccessible(true);
@@ -109,6 +123,10 @@ class HookSuperCalls1710Test {
         @Override
         public boolean isPushable() {
             return true;
+        }
+
+        void inside() {
+            checkInsideBlocks();
         }
 
         void place(net.minecraft.world.entity.Entity rider) {

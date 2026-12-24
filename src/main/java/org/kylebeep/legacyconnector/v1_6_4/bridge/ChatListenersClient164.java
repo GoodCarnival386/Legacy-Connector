@@ -18,7 +18,7 @@ final class ChatListenersClient164 {
     private static void onChat(ClientChatReceivedEvent e) {
         // the line above the hotbar was no chat packet
         if (e instanceof ClientChatReceivedEvent.System system && system.isOverlay()) return;
-        ChatListeners164.Received before = new Message(IChatComponent.mcc$fromModern(e.getMessage()));
+        ChatListeners164.Received before = new Message(IChatComponent.mcc$fromModern(org.kylebeep.legacyconnector.core.ChatLines.received(e.getBoundChatType(), e.getMessage())));
         ChatListeners164.Received after = ChatListeners164.clientMessage(NetHandlerPlayClient.INSTANCE, before);
         if (after == null) e.setCanceled(true);
         else if (after != before) e.setMessage(((Message) after).component().mcc$toModern());
@@ -27,18 +27,17 @@ final class ChatListenersClient164 {
     private record Message(IChatComponent component) implements ChatListeners164.Received {
         @Override
         public String json() {
-            return IChatComponent.Serializer.componentToJson(component);
+            return legacyconnector.v1_6_4.net.minecraft.util.ChatMessageComponent.mcc$of(component).toJson();
         }
 
         @Override
         public String text() {
-            return component.getFormattedText();
+            return legacyconnector.v1_6_4.net.minecraft.util.ChatMessageComponent.mcc$codes(component, true);
         }
 
         @Override
         public ChatListeners164.Received ofJson(String json) {
-            IChatComponent parsed = IChatComponent.Serializer.jsonToComponent(json);
-            return new Message(parsed == null ? new ChatComponentText("") : parsed);
+            return new Message(legacyconnector.v1_6_4.net.minecraft.util.ChatMessageComponent.createFromJson(json).mcc$toLegacy());
         }
 
         @Override

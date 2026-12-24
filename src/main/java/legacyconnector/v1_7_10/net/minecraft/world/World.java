@@ -2888,9 +2888,17 @@ public class World implements IBlockAccess {
         return null;
     }
 
-    /** Boxes of the blocks colliding with {@code box} (entity colliders such as boats are not included). */
+    /** Boxes of the blocks colliding with {@code box}, then of the entities near it that others collide with (boats, a mod's vehicles). */
     public List getCollidingBoundingBoxes(Entity entity, AxisAlignedBB box) {
-        return mcc$blockCollisions(entity, box);
+        List out = mcc$blockCollisions(entity, box);
+        for (Object o : getEntitiesWithinAABBExcludingEntity(entity, box.expand(0.25D, 0.25D, 0.25D))) {
+            Entity other = (Entity) o;
+            AxisAlignedBB hull = other.getBoundingBox();
+            if (hull != null && hull.intersectsWith(box)) out.add(hull);
+            hull = entity == null ? null : entity.getCollisionBox(other); // the original needed an entity here
+            if (hull != null && hull.intersectsWith(box)) out.add(hull);
+        }
+        return out;
     }
 
     private List mcc$blockCollisions(Entity entity, AxisAlignedBB box) {

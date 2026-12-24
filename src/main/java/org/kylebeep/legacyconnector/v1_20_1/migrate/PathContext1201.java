@@ -51,4 +51,14 @@ public final class PathContext1201 {
         BlockPos pos = FRAME.get().pos;
         return pos != null ? pos.immutable() : BlockPos.ZERO;
     }
+
+    /** {@link #level} for a state class's own {@code isPathfindable(level, pos, type)}: the bridge has only the state. */
+    public static BlockGetter levelNow(Object state) {
+        return level((BlockState) state);
+    }
+
+    /** {@link #pos} for a state class's own {@code isPathfindable(level, pos, type)}. */
+    public static BlockPos posNow(Object state) {
+        return pos((BlockState) state);
+    }
 }

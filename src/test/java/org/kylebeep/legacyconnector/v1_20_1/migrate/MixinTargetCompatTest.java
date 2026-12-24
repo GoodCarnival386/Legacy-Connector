@@ -28,7 +28,8 @@ class MixinTargetCompatTest {
                 String method = tokens[p].substring(tokens[p].lastIndexOf('.') + 1, at);
                 String arg = tokens[p].substring(at + 1);
                 String desc = arg.isEmpty() ? "()" + oldArgs[p].getDescriptor()
-                        : arg.equals("this") ? "(Ljava/lang/Object;)" + oldArgs[p].getDescriptor() // the target instance
+                        // the target instance, or a value whose type is a library's
+                        : arg.equals("this") || arg.endsWith(":object") ? "(Ljava/lang/Object;)" + oldArgs[p].getDescriptor()
                         : "(" + newArgsOf(newArgs, arg) + ")" + oldArgs[p].getDescriptor();
                 // a selector keeps an old class the layer replaces by a stand-in; the wrapper then calls the helper with the stand-in
                 String standIn = desc.substring(0, desc.indexOf(')') + 1) + standIn(standIns, oldArgs[p]);

@@ -363,6 +363,44 @@ public abstract class Entity implements ICommandSender {
     protected void writeEntityToNBT(NBTTagCompound tag) {
     }
 
+    /** The tag of the layer's own save or load of this entity in progress: the modern entity writes and reads what the game's classes did. */
+    private net.minecraft.nbt.CompoundTag mcc$ownTag;
+
+    /** Whether {@code tag} is that one; any other is a mod's, which called this entity's {@code writeEntityToNBT} or {@code readEntityFromNBT} itself. */
+    protected final boolean mcc$ownTag(NBTTagCompound tag) {
+        return mcc$ownTag != null && tag.mcc$modern() == mcc$ownTag;
+    }
+
+    /** Whether a class of the game leaves its keys out of {@code tag}: the modern entity a view stands for has written them; a mod's own mob has no other place for them. */
+    protected final boolean mcc$keepsOwn(NBTTagCompound tag) {
+        return mcc$ownTag(tag) && !mcc$hosted();
+    }
+
+    /** The same for reading. A mod's own mob saved before the layer wrote these keys keeps what its constructor chose; {@code key} tells such a save. */
+    protected final boolean mcc$keepsOwn(NBTTagCompound tag, String key) {
+        return mcc$ownTag(tag) && (!mcc$hosted() || !tag.hasKey(key));
+    }
+
+    private void mcc$callWrite(NBTTagCompound tag) {
+        var before = mcc$ownTag;
+        mcc$ownTag = tag.mcc$modern();
+        try {
+            writeEntityToNBT(tag);
+        } finally {
+            mcc$ownTag = before;
+        }
+    }
+
+    private void mcc$callRead(NBTTagCompound tag) {
+        var before = mcc$ownTag;
+        mcc$ownTag = tag.mcc$modern();
+        try {
+            readEntityFromNBT(tag);
+        } finally {
+            mcc$ownTag = before;
+        }
+    }
+
     // Bridges for the host (legacy protected methods, overridden by mods with protected access).
 
     public final void mcc$readEntityFromNBT(NBTTagCompound tag) {
@@ -377,14 +415,14 @@ public abstract class Entity implements ICommandSender {
             } catch (RuntimeException e) {
                 // already plain text
             }
-            readEntityFromNBT(new NBTTagCompound(plain));
+            mcc$callRead(new NBTTagCompound(plain));
             return;
         }
-        readEntityFromNBT(tag);
+        mcc$callRead(tag);
     }
 
     public final void mcc$writeEntityToNBT(NBTTagCompound tag) {
-        writeEntityToNBT(tag);
+        mcc$callWrite(tag);
         // A mod that writes the plain name itself (1.7.10 format) would make the modern loader fail to parse it: write the JSON text
         // component, or nothing for an empty name.
         net.minecraft.nbt.CompoundTag modern = tag.mcc$modern();
@@ -1574,8 +1612,33 @@ public abstract class Entity implements ICommandSender {
         return distanceSq < size * size;
     }
 
-    /** Applies the effects of the blocks the entity overlaps; the modern game does this for every entity itself. */
+    /**
+     * Tells every block the entity's box touches ({@code onEntityCollidedWithBlock}, a modern block's {@code entityInside}). The modern game does this
+     * in its own move; this runs for a mod that calls it or whose override calls super, and the hosts ask an override in the modern method's place.
+     */
     public void doBlockCollisions() {
+        var m = mcc$entity;
+        if (m == null) return;
+        var level = m.level();
+        var box = m.getBoundingBox();
+        var min = net.minecraft.core.BlockPos.containing(box.minX + 0.001D, box.minY + 0.001D, box.minZ + 0.001D);
+        var max = net.minecraft.core.BlockPos.containing(box.maxX - 0.001D, box.maxY - 0.001D, box.maxZ - 0.001D);
+        if (!level.hasChunksAt(min, max)) return;
+        for (var at : net.minecraft.core.BlockPos.betweenClosed(min, max)) {
+            var pos = at.immutable();
+            var state = level.getBlockState(pos);
+            try {
+                state.entityInside(level, pos, m);
+            } catch (Throwable t) {
+                var report = legacyconnector.v1_7_10.net.minecraft.crash.CrashReport.makeCrashReport(t, "Colliding entity with block");
+                var world = mcc$get$worldObj(this);
+                if (world != null) {
+                    legacyconnector.v1_7_10.net.minecraft.crash.CrashReportCategory.addBlockInfo(report.makeCategory("Block being collided with"),
+                            pos.getX(), pos.getY(), pos.getZ(), world.getBlock(pos.getX(), pos.getY(), pos.getZ()), world.getBlockMetadata(pos.getX(), pos.getY(), pos.getZ()));
+                }
+                throw new legacyconnector.v1_7_10.net.minecraft.util.ReportedException(report);
+            }
+        }
     }
 
     public void setInPortal() {
@@ -2099,7 +2162,7 @@ public abstract class Entity implements ICommandSender {
 
     public void writeToNBT(NBTTagCompound tag) {
         if (mcc$entity != null) mcc$entity.saveWithoutId(tag.mcc$modern());
-        if (!mcc$hosted()) writeEntityToNBT(tag); // a host's save already includes the legacy data
+        if (!mcc$hosted()) mcc$callWrite(tag); // a host's save already includes the legacy data
     }
 
     public void readFromNBT(NBTTagCompound tag) {
@@ -2108,7 +2171,7 @@ public abstract class Entity implements ICommandSender {
             // EntityPlayerMP.readEntityFromNBT also applied the stored game mode, which 1.21.1's load leaves out
             org.kylebeep.legacyconnector.core.LegacyPlayerGameType.apply(mcc$entity, tag.mcc$modern());
         }
-        if (!mcc$hosted()) readEntityFromNBT(tag);
+        if (!mcc$hosted()) mcc$callRead(tag);
     }
 
     public boolean writeToNBTOptional(NBTTagCompound tag) {
