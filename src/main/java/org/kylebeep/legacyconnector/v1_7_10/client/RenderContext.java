@@ -1697,6 +1697,20 @@ public final class RenderContext {
         return st().lighting;
     }
 
+    /**
+     * What {@code glIsEnabled} answers for GL_LIGHTING, GL_FOG and GL_ALPHA_TEST: renderers ask, switch it off for an effect and switch it back
+     * on only if it was on. Screens began with lighting and fog off in the old game.
+     */
+    public static boolean fixedFunctionEnabled(int cap) {
+        State s = st();
+        return switch (cap) {
+            case 2896 -> s.lighting && (gui(s) == null || s.guiLighting);
+            case 2912 -> s.fog && gui(s) == null;
+            case 3008 -> s.alphaTest;
+            default -> false;
+        };
+    }
+
     /** Light set through OpenGlHelper.setLightmapTextureCoords / Tessellator.setBrightness (-1 = context light). */
     public static void setForcedLight(int packed) {
         st().forcedLight = packed;
