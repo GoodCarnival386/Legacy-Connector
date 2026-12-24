@@ -13,7 +13,8 @@ class ChunkDataRowsTest {
             String call = "net/neoforged/neoforge/event/level/ChunkDataEvent" + event + ".getData()Lnet/minecraft/nbt/CompoundTag;";
             String helper = "org/kylebeep/legacyconnector/core/ChunkLevelTag.";
             for (String v : new String[] {"1.14.4", "1.15.2"}) assertEquals(helper + "dataTo1152", ForgeApiRewrites1201.table(v).get(call), v + event);
-            for (String v : new String[] {"1.16.5", "1.17.1"}) assertEquals(helper + "data", ForgeApiRewrites1201.table(v).get(call), v + event);
+            assertEquals(helper + "data1165", ForgeApiRewrites1201.table("1.16.5").get(call), event);
+            assertEquals(helper + "data", ForgeApiRewrites1201.table("1.17.1").get(call), event);
             for (String v : new String[] {"1.18.2", "1.19.2"}) assertNull(ForgeApiRewrites1201.table(v).get(call), v + event);
         }
     }

@@ -52,9 +52,15 @@ public final class ChunkLevelTag {
         return root;
     }
 
+    /** The same for a mod for 1.16.5, whose game saved a chunk with an entity in it again though nothing had changed. */
+    public static CompoundTag data1165(ChunkDataEvent event) {
+        if (event instanceof ChunkDataEvent.Save) UnchangedChunkSaves.withEntities();
+        return data(event);
+    }
+
     /** The same for a mod for 1.13 to 1.15.2: Forge gave the saving event the root, but the loading one {@code Level} itself (the root since 1.16). */
     public static CompoundTag dataTo1152(ChunkDataEvent event) {
-        CompoundTag root = data(event);
+        CompoundTag root = data1165(event);
         return event instanceof ChunkDataEvent.Load ? root.getCompound(LEVEL) : root;
     }
 }

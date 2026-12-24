@@ -151,6 +151,7 @@ public final class WorldEvents1122 {
                     legacyconnector.v1_12_2.net.minecraft.world.chunk.Chunk.mcc$of(world(l), e.getChunk()), new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound(data))));
         }));
         // a modern ChunkDataEvent.Save listener makes C2ME turn off optimizations: only hook it once a 1.12.2 mod listens
+        bus().mcc$whenListened(ChunkDataEvent.Save.class, org.kylebeep.legacyconnector.core.UnchangedChunkSaves::withEntitiesAndUnloaded);
         bus().mcc$whenListened(ChunkDataEvent.Save.class, () -> b.addListener((net.neoforged.neoforge.event.level.ChunkDataEvent.Save e) -> {
             if (!listens(ChunkDataEvent.Save.class) || !(e.getLevel() instanceof Level l)) return;
             org.kylebeep.legacyconnector.core.ChunkLevelTag.during(e.getData(), data -> post(new ChunkDataEvent.Save(
