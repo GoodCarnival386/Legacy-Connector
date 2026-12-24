@@ -332,7 +332,16 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
     }
 
     public void destroyCurrentEquippedItem() {
-        mcc$player().getInventory().setItem(mcc$player().getInventory().selected, net.minecraft.world.item.ItemStack.EMPTY);
+        mcc$destroyCurrentEquippedItem(getCurrentEquippedItem());
+    }
+
+    /** {@link #destroyCurrentEquippedItem} of a stack that is known: once used up, the slot reads as empty and cannot name it any more. */
+    public void mcc$destroyCurrentEquippedItem(ItemStack destroyed) {
+        var modern = mcc$player();
+        var original = destroyed == null ? net.minecraft.world.item.ItemStack.EMPTY : destroyed.mcc$asOne();
+        modern.getInventory().setItem(modern.getInventory().selected, net.minecraft.world.item.ItemStack.EMPTY);
+        // the game's own event: EventBridge1710 hands it to 1.7.10 mods, and the mods of the other versions hear it too
+        if (!original.isEmpty()) net.neoforged.neoforge.event.EventHooks.onPlayerDestroyItem(modern, original, net.minecraft.world.InteractionHand.MAIN_HAND);
     }
 
     public ItemStack getCurrentArmor(int slot) {
