@@ -558,7 +558,6 @@ class AbstractDefaults1201Test implements Opcodes {
                 ClassNode c = overriding(version, "test/Own", row[1], row[2], row[3], Type.getArgumentTypes(row[3]).length);
                 MethodNode asked = find(c, row[4], row[5]);
                 org.junit.jupiter.api.Assertions.assertNotNull(asked, what);
-                // up to 1.18.2 by way of the 1.20.1 shape
                 assertTrue(calls(asked).stream().anyMatch(s -> s.startsWith("test/Own." + row[2] + "(")), what + " " + calls(asked));
                 List<String> own = calls(find(c, row[2], row[3]));
                 String last = own.get(own.size() - 1);
