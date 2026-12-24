@@ -103,7 +103,7 @@ class BackportModsTest {
 
     @Test
     void thePackCanLoadAllOrSome() {
-        LegacyJar a = jar(LegacyVersion.V1_7_10, "backtonew", "r1.0.0"), b = jar(LegacyVersion.V1_12_2, "crossbow", "1.2.0");
+        LegacyJar a = jar(LegacyVersion.V1_7_10, "backtonew", "r1.0.0"), b = jar(LegacyVersion.V1_12_2, "cavesnotcliffs", "2.0.8");
         load("true");
         assertNull(LibraryBridges.obsoleteReason(a));
         assertNull(LibraryBridges.obsoleteReason(b));

@@ -2,27 +2,21 @@
 # (mods.loadBackports in config/legacyconnector.properties loads them): the game has the same content, and both side by side double it.
 # A mod is listed only when every feature it back-ports is in Minecraft 1.21.1 as a normal world has it (not behind an experimental feature flag):
 # one that also brings something of 1.21.2 or later stays loaded, because nothing else provides that here.
+# The same holds for a mod with behaviour of its own that the game lacks (a working fletching table, a trader, links to other mods' crops or bolts).
 # The answer belongs to the versions that were compared with the game, so they are listed; another version of the mod loads, with a line in the report.
 # Read by the loader (BackportMods) and by tools/compat/engine_mods.py for the compatibility site.
 # id (lower case legacy mod id) TAB Minecraft versions TAB display names ("|"-separated, optional) TAB compared mod versions, as the jar declares them
 # (comma separated) TAB what it brings TAB content of its own that is lost with it (optional; both are shown in the report and on the site)
 backtonew	1.7.10	Back To New	r1.0.0	blocks and items of Minecraft 1.8 to 1.20
 crafter	1.7.10,1.12.2,1.16.5,1.18.2,1.19.2,1.20.1		1.0.0,1.0.0.1,1.0.1.6,1.0.1.8	the crafter
-legacyarmortrims	1.8.9	Legacy Armor Trims	1.0.2	armor trims
-futuremc	1.12.2	Future MC	0.2.6	blocks, items and mobs of Minecraft 1.13 to 1.16
 cavesnotcliffs	1.12.2	Caves Not Cliffs	2.0.8	the Caves & Cliffs update (Minecraft 1.17)	slab, stairs and wall of calcite
-crossbow	1.12.2		1.2.0	the crossbow
-jac	1.12.2	Just A Campfire	1.0	the campfire
-simplebackport	1.12.2	Simple Backport	release-3.1-b10	netherite and chains
 mace_backport	1.12.2,1.14.4,1.15.2,1.16.5,1.17.1,1.18.2,1.19.2,1.20.1		1.0.3.0,2.0.3.0,3.1.3.0,5.1.1.1,8.1.7.2,8.1.8.0	the mace
 tuff	1.14.4,1.15.2	TuffBlocks	1.2-1.14.4,1.2-1.15.2	the tuff blocks
-armor_trims	1.16.5,1.18.2,1.19.2	Armor Trims Backport	2.0.1	armor trims
-cavesandcliffs	1.16.5	Caves and Cliffs Backport	1.16.5-7.2.0	the Caves & Cliffs update (Minecraft 1.17)	vertical slabs for Quark, rails under water
+cavesandcliffs	1.16.5	Caves and Cliffs Backport	1.16.5-7.2.0	the Caves & Cliffs update (Minecraft 1.17)	vertical slabs for Quark
 futurecherry	1.16.5	Future Cherry	0.0.3	the cherry wood set
 paintings_backport	1.16.5,1.18.2,1.19.2,1.20.1	1.21 Paintings backport	1.0.0	the paintings of Minecraft 1.21
 paintingsmod	1.18.2,1.19.2,1.20.1	1.21 Paintings for 1.20.1	1.0.0,1.0.5	the paintings of Minecraft 1.21
 tricky_trials_music_backport	1.17.1,1.18.2	Tricky Trials Music Backport	1.0.0	the music discs of Minecraft 1.21
-tricky_trials_update_music_discs	1.20.1	Tricky Trials Update Music Discs	1.0.0	the music discs of Minecraft 1.21	a trader that sells the discs
 discbackport	1.20.1	21discbackport	1.0.0	the music discs of Minecraft 1.21
 bamboo	1.17.1,1.18.2,1.19.2	Bamboo 1.20 backport	1.1	the bamboo wood set (Minecraft 1.20)	a spawn egg
 wildbackport	1.18.2	TheWildBackport	1.2.3,1.2.4	the Wild Update (Minecraft 1.19)
