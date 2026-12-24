@@ -29,7 +29,8 @@ import org.objectweb.asm.tree.VarInsnNode;
  *
  * <p>A {@code @Redirect}, {@code @WrapOperation} or {@code @WrapWithCondition} of a {@code levelEvent} call or event packet, wherever it is made, gets the
  * mod's numbers when the handler makes an event itself, directly, in a lambda or in another method of the mixin: that one is translated for the game, and
- * the game's number would be translated a second time. One that makes none sees the numbers as they are sent.
+ * the game's number would be translated a second time. One that makes none sees the numbers as they are sent. A {@code @ModifyArg} or {@code @ModifyArgs} of
+ * such a call is not translated either; the report says so.
  */
 final class LevelEventHooks1201 {
     private static final Set<String> TARGETS = Set.of(LevelEvents1201Pass.RENDERER, "net/minecraft/server/level/ServerLevel", "net/minecraft/client/multiplayer/ClientLevel");
@@ -37,6 +38,7 @@ final class LevelEventHooks1201 {
     private static final String REDIRECT = "Lorg/spongepowered/asm/mixin/injection/Redirect;", WRAP_OPERATION = "Lcom/llamalad7/mixinextras/injector/wrapoperation/WrapOperation;";
     private static final String MODIFY_VALUE = "Lcom/llamalad7/mixinextras/injector/ModifyExpressionValue;";
     private static final Set<String> CONDITIONS = Set.of("Lcom/llamalad7/mixinextras/injector/WrapWithCondition;", "Lcom/llamalad7/mixinextras/injector/v2/WrapWithCondition;");
+    private static final Set<String> MODIFY_ARG = Set.of("Lorg/spongepowered/asm/mixin/injection/ModifyArg;", "Lorg/spongepowered/asm/mixin/injection/ModifyArgs;");
     private static final String LOCAL = "Lcom/llamalad7/mixinextras/sugar/Local;", OPERATION = "Lcom/llamalad7/mixinextras/injector/wrapoperation/Operation;";
     private static final String INT_REF = "Lcom/llamalad7/mixinextras/sugar/ref/LocalIntRef;";
     private static final String WRAPS = "org/kylebeep/legacyconnector/v1_20_1/migrate/MethodWraps1201";
@@ -70,17 +72,22 @@ final class LevelEventHooks1201 {
                 int event = replaces ? eventAt(args, 0, 2) : -1;
                 if (event >= 0) {
                     if (senders == null) senders = senders(node);
-                    int kind = eventTarget(a);
+                    int kind = eventTarget(m, a);
                     if (senders.contains(m.name + m.desc) && kind > 0) {
                         LevelEvents1201Pass.toMod(m, slots[event], slots[event + 2], false, era);
                         for (int i = event + 3; a.desc.equals(WRAP_OPERATION) && i < args.length; i++)
                             if (args[i].getDescriptor().equals(OPERATION)) operation(m, slots[i], "levelEventCall", event, era);
                         changed = true;
+                    } else if (kind == -2) {
+                        if (senders.contains(m.name + m.desc))
+                            notes.add("Mixin " + node.name + "." + m.name + ": the call it stands in for is not named; if that is a level event, its number is translated twice");
                     } else if (kind != 0) {
                         notes.add("Mixin " + node.name + "." + m.name + ": sees the number and data of the level event it wraps as 1.21.1 sends them"
                                 + (kind < 0 ? " (it wraps other calls too)" : ""));
                     }
                 }
+                if (!replaces && MODIFY_ARG.contains(a.desc) && callTargets(m, a).stream().anyMatch(LevelEventHooks1201::isEvent))
+                    notes.add("Mixin " + node.name + "." + m.name + ": the number or data it gives a level event call is 1.21.1's (the argument it changes is not translated)");
                 if (changed) {
                     notes.add("Mixin " + node.name + "." + m.name + ": level events have the numbers of the mod's version there");
                     n++;
@@ -95,7 +102,7 @@ final class LevelEventHooks1201 {
     private static boolean parameters(ClassNode node, MethodNode m, AnnotationNode a, Type[] args, int[] slots, int number, int era, List<String> notes) {
         String name = "Mixin " + node.name + "." + m.name + ": ";
         boolean wrap = a.desc.equals(WRAP);
-        int from = wrap || a.desc.equals(INJECT) ? 0 : replacesCall(a) ? callValues(a, args) : a.desc.equals(MODIFY_VALUE) ? 1 : -1;
+        int from = wrap || a.desc.equals(INJECT) ? 0 : replacesCall(a) ? callValues(m, a, args) : a.desc.equals(MODIFY_VALUE) ? 1 : -1;
         if (from < 0) {
             if (Arrays.stream(args).anyMatch(t -> t.getSort() == Type.INT || t.getDescriptor().equals(INT_REF)))
                 notes.add(name + "a number it takes from levelEvent keeps 1.21.1's value where it is the event's number or data");
@@ -169,43 +176,69 @@ final class LevelEventHooks1201 {
         return a.desc.equals(REDIRECT) || a.desc.equals(WRAP_OPERATION) || CONDITIONS.contains(a.desc);
     }
 
-    /** The {@code target}s of the injector's {@code @At}s. */
-    private static List<String> callTargets(AnnotationNode a) {
+    /**
+     * The calls the injector's {@code @At}s name: their {@code target}, for {@code NEW} also the {@code class} among the {@code args} (read first there), for
+     * an expression the {@code levelEvent} its {@code @Definition}s name (a handler of that shape stands in for no other call of them). Empty when none is said.
+     */
+    private static List<String> callTargets(MethodNode m, AnnotationNode a) {
         List<String> out = new ArrayList<>();
         for (int i = 0; a.values != null && i + 1 < a.values.size(); i += 2) {
             if (!"at".equals(a.values.get(i))) continue;
             Object at = a.values.get(i + 1);
             for (Object one : at instanceof List<?> list ? list : List.of(at)) {
-                String target = "";
-                if (one instanceof AnnotationNode node && node.values != null)
-                    for (int j = 0; j + 1 < node.values.size(); j += 2) if ("target".equals(node.values.get(j))) target = String.valueOf(node.values.get(j + 1));
+                AnnotationNode node = one instanceof AnnotationNode n ? n : new AnnotationNode("");
+                String target = value(node, "target") instanceof String s ? s : "", point = String.valueOf(value(node, "value"));
+                if (value(node, "args") instanceof List<?> args && point.equals("NEW")) for (String key : new String[] {"target=", "class="})
+                    for (Object arg : args) if (String.valueOf(arg).startsWith(key)) target = String.valueOf(arg).substring(key.length());
+                if (point.equals("MIXINEXTRAS:EXPRESSION")) {
+                    List<String> named = definitions(m);
+                    target = named.stream().filter(LevelEventHooks1201::isEvent).findFirst().orElse(named.isEmpty() ? "" : named.get(0));
+                }
                 out.add(target);
             }
         }
         return out;
     }
 
-    /** What a handler stands in for: 1 level events alone, 0 none, -1 some and other calls. */
-    private static int eventTarget(AnnotationNode a) {
-        List<String> targets = callTargets(a);
-        long events = targets.stream().filter(LevelEventHooks1201::isEvent).count();
-        return events == 0 ? 0 : events == targets.size() ? 1 : -1;
+    private static Object value(AnnotationNode a, String name) {
+        for (int i = 0; a.values != null && i + 1 < a.values.size(); i += 2) if (name.equals(a.values.get(i))) return a.values.get(i + 1);
+        return null;
     }
 
-    /** {@code [Lowner;]levelEvent[(desc)]}, or the packet's constructor in any of the spellings Mixin takes. */
+    /** The methods named by the {@code @Definition}s beside an expression. */
+    private static List<String> definitions(MethodNode m) {
+        List<String> out = new ArrayList<>();
+        for (AnnotationNode a : LevelEvents1201Pass.annotations(m)) {
+            if (!a.desc.startsWith("Lcom/llamalad7/mixinextras/expression/Definition")) continue;
+            List<?> all = a.desc.endsWith("Definitions;") && value(a, "value") instanceof List<?> list ? list : List.of(a);
+            for (Object one : all) if (one instanceof AnnotationNode d && value(d, "method") instanceof List<?> methods) for (Object method : methods) out.add(String.valueOf(method));
+        }
+        return out;
+    }
+
+    /** What a handler stands in for: 1 level events alone, 0 none, -1 some and other calls, -2 a call that is not named. */
+    private static int eventTarget(MethodNode m, AnnotationNode a) {
+        List<String> targets = callTargets(m, a);
+        long events = targets.stream().filter(LevelEventHooks1201::isEvent).count();
+        return targets.contains("") ? -2 : events == 0 ? 0 : events == targets.size() ? 1 : -1;
+    }
+
+    /** {@code [Lowner;]levelEvent[(desc)]}, {@code owner.levelEvent[(desc)]}, or the packet's constructor in any of the spellings Mixin takes. */
     private static boolean isEvent(String target) {
         String t = target.replace('.', '/').replace(" ", "");
         int paren = t.indexOf('(');
-        String head = paren >= 0 ? t.substring(0, paren) : t, name = head.substring(head.indexOf(';') + 1);
+        String head = paren >= 0 ? t.substring(0, paren) : t, name = head.substring(Math.max(head.indexOf(';'), head.lastIndexOf('/')) + 1);
         if (name.equals("levelEvent") || name.equals("globalLevelEvent")) return true;
         if (head.isEmpty()) return t.endsWith(")L" + LevelEvents1201Pass.PACKET + ";");
-        return head.equals(LevelEvents1201Pass.PACKET) || head.equals("L" + LevelEvents1201Pass.PACKET + ";") || head.equals("L" + LevelEvents1201Pass.PACKET + ";<init>");
+        if (name.equals("<init>")) head = head.substring(0, head.length() - name.length()); // Lowner;<init> or, dotted, owner.<init>
+        if (head.endsWith("/")) head = head.substring(0, head.length() - 1);
+        return head.equals(LevelEvents1201Pass.PACKET) || head.equals("L" + LevelEvents1201Pass.PACKET + ";");
     }
 
     /** How many parameters of the handler are the replaced call's own (a receiver not counted) and its operation; -1 when the target does not say. */
-    private static int callValues(AnnotationNode a, Type[] args) {
+    private static int callValues(MethodNode m, AnnotationNode a, Type[] args) {
         int most = -1;
-        for (String target : callTargets(a)) {
+        for (String target : callTargets(m, a)) {
             int paren = target.indexOf('('), end = target.indexOf(')');
             if (paren < 0 || end < paren) return -1;
             int values = Type.getArgumentTypes(target.substring(paren, end + 1) + "V").length;
