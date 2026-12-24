@@ -182,7 +182,7 @@ public final class LegacySupport {
         row(Feature.EFFECT_IDS, w(), w(), w(), w(), noop("null"), noop("null"), na("modern effects"));
         all(Feature.BREAKING_TOOL, w());
         row(Feature.ATTACK_SPEED, w(), w(), w(), w(), noop("NaN"), noop("NaN"), na("modern items"));
-        row(Feature.LEGACY_PLACEMENT, w("`World.setBlock`"), w("`World.setBlock`"), w("`World.setBlock`"), w("`World.setBlock`"), noop("false"), noop("false"),
+        row(Feature.LEGACY_PLACEMENT, w("`World.setBlock`"), w("`World.setBlock`"), w("`World.setBlock`"), w("`World.setBlock`"), w("`World.setBlockState`"), noop("false"),
                 na("modern placement"));
         row(Feature.MINECRAFT_CLASSES, w("1.6.4 layer, then 1.7.10 names"), w("1.6.4 layer, then 1.7.10 names"), w("1.6.4 layer, then 1.7.10 names"), w(), w(), w(), w("Forge facades, else the modern class"));
         row(Feature.TRANSLATIONS, w(), w(), w(), w(), w(), w(), na("the mods' own lang files"));

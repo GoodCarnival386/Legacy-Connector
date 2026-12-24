@@ -310,8 +310,8 @@ Helpers for addon code that runs inside legacy mods' code paths (hooks called fr
 - `LegacyEffects.byLegacyId(id, version)`: the modern effect behind a legacy potion id.
 - `LegacyItems.breakingTool(player)`: the tool the current block break started with (the hand is empty when the break used it up).
 - `LegacyItems.attackSpeed(legacyItem)`: the attack speed the layer gives a legacy weapon, NaN for none.
-- `LegacyBlocks.onLegacyPlace(block, version, placement)`: what 1.7.10 code's `World.setBlock` places instead of a block (another state,
-  or nothing when the handler did what the block stood for). Only that call; modern placement is untouched.
+- `LegacyBlocks.onLegacyPlace(block, version, placement)`: what legacy code's `World.setBlock` (1.12.2: `World.setBlockState`) places instead of a block (another state,
+  or nothing). Only that call; modern placement is untouched. While a new chunk generates the level is a `WorldGenRegion`, so an addon can keep an ore out of new chunks only.
 - `LegacyApi.minecraftClass(version, name)`: a legacy Minecraft or Forge class as the layer hosts it (`net.minecraft.init.Blocks`, ...), for use
   with `LegacyAccess`, so an addon never needs the layer's own classes.
 - `LegacyTranslations.get(lang, key)` / `put(lang, key, value)`: the translations the layer serves for legacy mods (registered from code,
@@ -410,7 +410,7 @@ to rewrite this block).
 | `LegacyEffects.byLegacyId` (API 0.5) | yes | yes | yes | yes | no-op (null) | no-op (null) | n.a. (modern effects) | yes | yes | yes | no-op (null) | no-op (null) | no-op (null) | no-op (null) | yes | yes |
 | `LegacyItems.breakingTool` (API 0.5) | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
 | `LegacyItems.attackSpeed` (API 0.5) | yes | yes | yes | yes | no-op (NaN) | no-op (NaN) | n.a. (modern items) | yes | yes | yes | no-op (NaN) | no-op (NaN) | no-op (NaN) | no-op (NaN) | yes | yes |
-| `LegacyBlocks.onLegacyPlace` (API 0.5) | yes (`World.setBlock`) | yes (`World.setBlock`) | yes (`World.setBlock`) | yes (`World.setBlock`) | no-op (false) | no-op (false) | n.a. (modern placement) | yes (`World.setBlock`) | yes (`World.setBlock`) | yes (`World.setBlock`) | no-op (false) | no-op (false) | no-op (false) | no-op (false) | yes (`World.setBlock`) | yes (`World.setBlock`) |
+| `LegacyBlocks.onLegacyPlace` (API 0.5) | yes (`World.setBlock`) | yes (`World.setBlock`) | yes (`World.setBlock`) | yes (`World.setBlock`) | yes (`World.setBlockState`) | no-op (false) | n.a. (modern placement) | yes (`World.setBlock`) | yes (`World.setBlock`) | yes (`World.setBlock`) | yes (`World.setBlockState`) | yes (`World.setBlockState`) | yes (`World.setBlockState`) | yes (`World.setBlockState`) | yes (`World.setBlock`) | yes (`World.setBlock`) |
 | `LegacyTranslations.get` / `put` (API 0.5) | yes | yes | yes | yes | yes | yes | n.a. (the mods' own lang files) | yes | yes | yes | yes | yes | yes | yes | yes | yes |
 | `LegacyRecipes.whileListingHandlers` (API 0.5) | yes (NEI handlers) | yes (NEI handlers) | yes (NEI handlers) | yes (NEI handlers) | yes (NEI/JEI handlers bridged) | n.a. (no NEI) | n.a. (native JEI/EMI plugins) | yes (NEI handlers) | yes (NEI handlers) | yes (NEI handlers) | yes (NEI/JEI handlers bridged) | yes (NEI/JEI handlers bridged) | yes (NEI/JEI handlers bridged) | yes (NEI/JEI handlers bridged) | yes (NEI handlers) | yes (NEI handlers) |
 | `LegacyApi.minecraftClass` (API 0.5) | yes (1.6.4 layer, then 1.7.10 names) | yes (1.6.4 layer, then 1.7.10 names) | yes (1.6.4 layer, then 1.7.10 names) | yes | yes | yes | yes (Forge facades, else the modern class) | yes (1.6.4 layer, then 1.7.10 names) | yes (1.6.4 layer, then 1.7.10 names) | yes | yes | yes | yes | yes | yes (1.6.4 layer, then 1.7.10 names) | yes (1.6.4 layer, then 1.7.10 names) |
