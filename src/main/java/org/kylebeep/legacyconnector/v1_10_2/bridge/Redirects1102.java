@@ -508,7 +508,7 @@ public final class Redirects1102 {
 
     /**
      * {@code player.interact(entity, stack, hand)}: the click was made with the stack passed, 1.12's {@code interactOn} takes the held one. A stack that is not
-     * the held one is in the hand for the call; what the entity put there instead (a filled bucket) stays. Unlike 1.10.2, listeners see the passed stack as the held one,
+     * the held one is in the hand for the call; what the entity put there instead (a filled bucket) stays, what it gave to the inventory goes beside the held stack ({@code LentHand}). Unlike 1.10.2, listeners see the passed stack as the held one,
      * and in creative its count is restored too. The game's stacks are compared, not the legacy objects: one stack may have several of those (an item hook's and the slot's),
      * and the hosted mob that is clicked writes the slots back, after which the hand answers a new one. The passed object stands for the stack in the hand
      * during the call, so it holds what the click left of it.
@@ -528,13 +528,15 @@ public final class Redirects1102 {
         var slot = side == net.minecraft.world.InteractionHand.OFF_HAND ? net.minecraft.world.entity.EquipmentSlot.OFFHAND : net.minecraft.world.entity.EquipmentSlot.MAINHAND;
         Runnable back = org.kylebeep.legacyconnector.v1_12_2.entity.LiveStacks1122.lend(modern, slot,
                 new org.kylebeep.legacyconnector.v1_12_2.entity.LiveStacks1122.Equipment(modern, slot), used, passed);
+        var loan = org.kylebeep.legacyconnector.v1_12_2.entity.LentHand.of(modern, side, held, passed);
         try {
             return p.interactOn(entity, hand);
         } finally {
+            loan.close();
             org.kylebeep.legacyconnector.v1_12_2.entity.LiveStacks1122.flushAll();
             var after = modern.getItemInHand(side);
             if (after == passed || after.isEmpty()) {
-                modern.setItemInHand(side, held);
+                modern.setItemInHand(side, loan.held());
                 back.run();
             }
         }

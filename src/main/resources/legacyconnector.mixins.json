@@ -505,6 +505,7 @@
     "SlimeChunkHookMixin",
     "LivingEntitySlipperinessHookMixin",
     "InventoryDropAllHookMixin",
+    "InventoryLentHandMixin",
     "TrunkPlacerGroundHookMixin",
     "BlockStateCollisionHookMixin",
     "LivingEntityCoremodSitesMixin",

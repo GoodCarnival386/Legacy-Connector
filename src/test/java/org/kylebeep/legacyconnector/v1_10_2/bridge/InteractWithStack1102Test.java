@@ -128,6 +128,60 @@ class InteractWithStack1102Test {
         assertSame(given, inHand());
     }
 
+    private boolean give(int apples) {
+        return legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer.mcc$get$inventory(player).addItemStackToInventory(apples(apples));
+    }
+
+    private int inventoryApples() {
+        int n = 0;
+        for (int i = 1; i < game.getInventory().items.size(); i++) if (game.getInventory().items.get(i).is(Items.APPLE)) n += game.getInventory().items.get(i).getCount();
+        return n;
+    }
+
+    /** The stack passed was used up and the reward goes to the inventory: the held stack is still in its slot, as it was in 1.10.2. */
+    @Test
+    void aRewardGoesBesideTheHeldStack() {
+        player.click = () -> {
+            inHand().shrink(1);
+            assertTrue(give(5));
+        };
+        click(new ItemStack(Item.getByNameOrId("minecraft:bucket"), 1));
+        assertSame(held, inHand());
+        assertEquals(4, held.getCount());
+        assertEquals(5, inventoryApples());
+    }
+
+    @Test
+    void aRewardForAnEmptyHandGoesBesideTheHeldStack() {
+        player.click = () -> assertTrue(give(5));
+        click(null);
+        assertSame(held, inHand());
+        assertEquals(5, inventoryApples());
+    }
+
+    /** One like the stack passed is the player's, not the caller's. */
+    @Test
+    void aRewardLikeThePassedStackIsNoPartOfIt() {
+        ItemStack passed = apples(2);
+        player.click = () -> assertTrue(give(5));
+        click(passed);
+        assertSame(held, inHand());
+        assertEquals(2, passed.getCount());
+        assertEquals(5, inventoryApples());
+    }
+
+    /** An empty hand is the first free slot: the reward is held after the click. */
+    @Test
+    void aRewardFillsAHandThatWasEmpty() {
+        game.getInventory().items.set(0, net.minecraft.world.item.ItemStack.EMPTY);
+        ItemStack passed = new ItemStack(Item.getByNameOrId("minecraft:bucket"), 2);
+        player.click = () -> assertTrue(give(5));
+        click(passed);
+        assertSame(Items.APPLE, inHand().getItem());
+        assertEquals(5, inHand().getCount());
+        assertEquals(2, passed.getCount());
+    }
+
     @Test
     void noStackIsAnEmptyHand() {
         player.click = () -> assertTrue(inHand().isEmpty());
