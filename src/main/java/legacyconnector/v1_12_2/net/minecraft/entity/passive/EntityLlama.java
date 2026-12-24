@@ -286,6 +286,24 @@ public class EntityLlama extends AbstractChestHorse implements legacyconnector.v
         return ate;
     }
 
+    /** It lands more softly than a horse. */
+    @Override
+    public void fall(float distance, float damageMultiplier) {
+        if (!mcc$hosted()) {
+            super.fall(distance, damageMultiplier);
+            return;
+        }
+        int damage = legacyconnector.v1_12_2.net.minecraft.util.math.MathHelper.ceil((distance * 0.5F - 3.0F) * damageMultiplier);
+        if (damage <= 0) return;
+        if (distance >= 6.0F) mcc$hurtByFall(damage);
+        mcc$landingSound();
+    }
+
+    @Override
+    protected int getInventorySize() {
+        return hasChest() ? 2 + 3 * getInventoryColumns() : super.getInventorySize();
+    }
+
     /** It does not rear. */
     @Override
     public void makeMad() {

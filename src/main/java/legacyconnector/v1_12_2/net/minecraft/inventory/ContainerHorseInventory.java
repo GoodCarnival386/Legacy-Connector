@@ -79,16 +79,6 @@ public class ContainerHorseInventory extends Container {
             } else if (getSlot(0).isItemValid(itemstack1)) {
                 if (!mergeItemStack(itemstack1, 0, 1, false)) return ItemStack.EMPTY;
             } else if (own <= 2 || !mergeItemStack(itemstack1, 2, own, false)) {
-                int start = own;
-                int hotbarStart = start + 27;
-                int end = hotbarStart + 9;
-                if (index >= hotbarStart && index < end) {
-                    if (!mergeItemStack(itemstack1, start, hotbarStart, false)) return ItemStack.EMPTY;
-                } else if (index >= start && index < hotbarStart) {
-                    if (!mergeItemStack(itemstack1, hotbarStart, end, false)) return ItemStack.EMPTY;
-                } else if (!mergeItemStack(itemstack1, start, hotbarStart, false)) {
-                    return ItemStack.EMPTY;
-                }
                 return ItemStack.EMPTY;
             }
             if (itemstack1.isEmpty()) slot.putStack(ItemStack.EMPTY);

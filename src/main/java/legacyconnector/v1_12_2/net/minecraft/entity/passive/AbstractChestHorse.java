@@ -40,6 +40,7 @@ public abstract class AbstractChestHorse extends AbstractHorse {
     @Override
     protected void applyEntityAttributes() {
         super.applyEntityAttributes();
+        getEntityAttribute(SharedMonsterAttributes.MAX_HEALTH).setBaseValue(getModifiedMaxHealth());
         getEntityAttribute(SharedMonsterAttributes.MOVEMENT_SPEED).setBaseValue(0.17499999701976776D);
         getEntityAttribute(JUMP_STRENGTH).setBaseValue(0.5D);
     }
@@ -59,10 +60,83 @@ public abstract class AbstractChestHorse extends AbstractHorse {
         return 5;
     }
 
-    /** Saddle and decor, plus three rows of {@link #getInventoryColumns} with a chest. */
+    /** Saddle and decor, plus 15 with a chest (a llama counts its columns). */
     @Override
     protected int getInventorySize() {
-        return hasChest() ? 2 + 3 * getInventoryColumns() : super.getInventorySize();
+        return hasChest() ? 17 : super.getInventorySize();
+    }
+
+    @Override
+    public double getMountedYOffset() {
+        return super.getMountedYOffset() - 0.25D;
+    }
+
+    @Override
+    protected SoundEvent getAngrySound() {
+        super.getAngrySound();
+        return legacy(SoundEvents.DONKEY_ANGRY);
+    }
+
+    @Override
+    public void onDeath(DamageSource cause) {
+        super.onDeath(cause);
+        if (!mcc$hosted() || !hasChest()) return;
+        if (!mcc$get$world(this).isRemote) dropItem(legacyconnector.v1_12_2.net.minecraft.item.Item.getItemFromBlock(legacyconnector.v1_12_2.net.minecraft.init.Blocks.CHEST), 1);
+        setChested(false);
+    }
+
+    /** 499 is the chest itself. */
+    @Override
+    public boolean replaceItemInInventory(int slot, legacyconnector.v1_12_2.net.minecraft.item.ItemStack stack) {
+        if (mcc$hosted() && slot == 499) {
+            boolean chest = !stack.isEmpty() && stack.getItem().mcc$modern == net.minecraft.world.item.Items.CHEST;
+            if (hasChest() ? stack.isEmpty() : chest) {
+                setChested(chest);
+                initHorseChest();
+                return true;
+            }
+        }
+        return super.replaceItemInInventory(slot, stack);
+    }
+
+    /** Feeding, a chest, the inventory, or up on its back. */
+    @Override
+    public boolean processInteract(EntityPlayer player, legacyconnector.v1_12_2.net.minecraft.util.EnumHand hand) {
+        var stack = player.getHeldItem(hand);
+        if (!mcc$hosted() || mcc$spawnEgg(stack)) return super.processInteract(player, hand);
+        if (!isChild()) {
+            if (isTame() && player.isSneaking()) {
+                openGUI(player);
+                return true;
+            }
+            if (isBeingRidden()) return super.processInteract(player, hand);
+        }
+        if (!stack.isEmpty()) {
+            boolean used = handleEating(player, stack);
+            if (!used && !isTame()) {
+                if (stack.interactWithEntity(player, this, hand)) return true;
+                makeMad();
+                return true;
+            }
+            if (!used && !hasChest() && stack.getItem().mcc$modern == net.minecraft.world.item.Items.CHEST) {
+                setChested(true);
+                playChestEquipSound();
+                used = true;
+                initHorseChest();
+            }
+            if (!used && !isChild() && !isHorseSaddled() && stack.getItem() == legacyconnector.v1_12_2.net.minecraft.init.Items.SADDLE) {
+                openGUI(player);
+                return true;
+            }
+            if (used) {
+                if (!player.isCreative()) stack.shrink(1);
+                return true;
+            }
+        }
+        if (isChild()) return super.processInteract(player, hand);
+        if (stack.interactWithEntity(player, this, hand)) return true;
+        mountTo(player);
+        return true;
     }
 
     protected void playChestEquipSound() {
