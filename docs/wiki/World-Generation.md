@@ -307,6 +307,8 @@ mod, so it needs no call, and it generates with the surface structures. The mode
 left its own out; a piece that would build into one of them is left out in that chunk. The event is asked once, after loading, not for each
 world. A generator that only narrows the game's own one (it calls `super.canSpawnStructureAtCoords`) starts nothing: the layer's
 stand-ins of the game's generators have no starts. Replaced caves and ravines are not used in the overworld.
+The Nether and the End are not asked: a mod's generator in the place of the fortresses (`NETHER_BRIDGE`), the Nether's caves or the end cities
+(`END_CITY`, 1.9 and later) does not generate. No listener in 7,154 scanned mod files replaces a fortress or an end city.
 
 ### Legacy generators that build in place
 

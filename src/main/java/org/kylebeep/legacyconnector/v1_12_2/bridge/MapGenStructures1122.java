@@ -108,7 +108,16 @@ public final class MapGenStructures1122 {
         }
     }
 
-    private static synchronized Collection<? extends LegacyStructureSource> sources() {
+    static synchronized void trackForTest(MapGenStructure generator) {
+        TRACKED.add(new Tracked(generator, "test", false));
+    }
+
+    static synchronized void forgetForTest(MapGenStructure generator) {
+        TRACKED.removeIf(t -> t.generator == generator);
+        BY_GENERATOR.remove(generator);
+    }
+
+    static synchronized Collection<? extends LegacyStructureSource> sources() {
         if (!asked && !LegacyLifecycle.isRegistrationOpen()) {
             asked = true;
             for (MapGenStructure g : replacements()) {
@@ -120,6 +129,10 @@ public final class MapGenStructures1122 {
         List<Source> out = new ArrayList<>();
         Set<String> keys = new java.util.HashSet<>();
         Set<ResourceLocation> ids = new java.util.HashSet<>();
+        for (Source known : BY_GENERATOR.values()) { // a generator found later takes none of theirs
+            keys.add(known.key);
+            ids.add(known.id);
+        }
         for (Tracked t : TRACKED) {
             MapGenStructure g = t.generator;
             if (BY_GENERATOR.containsKey(g)) {
