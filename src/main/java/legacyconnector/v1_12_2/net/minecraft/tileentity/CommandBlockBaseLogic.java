@@ -65,8 +65,10 @@ public abstract class CommandBlockBaseLogic implements legacyconnector.v1_12_2.n
         p_189510_1_.setString("Command", getCommand());
         p_189510_1_.setInteger("SuccessCount", getSuccessCount());
         p_189510_1_.setString("CustomName", getName());
-        p_189510_1_.setBoolean("TrackOutput", trackOutput);
-        if (lastOutput != null && trackOutput) p_189510_1_.setString("LastOutput", ITextComponent.Serializer.componentToJson(lastOutput));
+        p_189510_1_.setBoolean("TrackOutput", shouldTrackOutput());
+        var said = mcc$modern == null ? lastOutput : mcc$modern.getLastOutput().getString().isEmpty() ? null
+                : org.kylebeep.legacyconnector.v1_12_2.bridge.Texts1122.legacy(mcc$modern.getLastOutput());
+        if (said != null && shouldTrackOutput()) p_189510_1_.setString("LastOutput", ITextComponent.Serializer.componentToJson(said));
         boolean keep = mcc$get$updateLastExecution(this);
         p_189510_1_.setBoolean("UpdateLastExecution", keep);
         if (keep && lastExecution > 0L) p_189510_1_.setLong("LastExecution", lastExecution);
@@ -77,8 +79,8 @@ public abstract class CommandBlockBaseLogic implements legacyconnector.v1_12_2.n
         setCommand(nbt.getString("Command"));
         setSuccessCount(nbt.getInteger("SuccessCount"));
         if (nbt.hasKey("CustomName", 8)) customName = nbt.getString("CustomName");
-        if (nbt.hasKey("TrackOutput", 1)) trackOutput = nbt.getBoolean("TrackOutput");
-        if (nbt.hasKey("LastOutput", 8) && trackOutput) {
+        if (nbt.hasKey("TrackOutput", 1)) setTrackOutput(nbt.getBoolean("TrackOutput"));
+        if (nbt.hasKey("LastOutput", 8) && shouldTrackOutput()) {
             try {
                 lastOutput = ITextComponent.Serializer.jsonToComponent(nbt.getString("LastOutput"));
             } catch (RuntimeException e) {
@@ -87,6 +89,7 @@ public abstract class CommandBlockBaseLogic implements legacyconnector.v1_12_2.n
         } else {
             lastOutput = null;
         }
+        if (mcc$modern != null) mcc$modern.setLastOutput(lastOutput == null ? null : lastOutput.mcc$modern());
         if (nbt.hasKey("UpdateLastExecution")) mcc$set$updateLastExecution(this, nbt.getBoolean("UpdateLastExecution"));
         lastExecution = mcc$get$updateLastExecution(this) && nbt.hasKey("LastExecution") ? nbt.getLong("LastExecution") : -1L;
     }
@@ -125,6 +128,7 @@ public abstract class CommandBlockBaseLogic implements legacyconnector.v1_12_2.n
                     if (success) ++successCount;
                 });
         successCount = 0;
+        lastOutput = null;
         try {
             server.getServer().getCommands().performPrefixedCommand(source, command);
         } catch (RuntimeException e) {
@@ -148,14 +152,16 @@ public abstract class CommandBlockBaseLogic implements legacyconnector.v1_12_2.n
 
     public void setLastOutput(ITextComponent lastOutputMessage) {
         lastOutput = lastOutputMessage;
+        if (mcc$modern != null) mcc$modern.setLastOutput(lastOutputMessage == null ? null : lastOutputMessage.mcc$modern());
     }
 
     public boolean shouldTrackOutput() {
-        return trackOutput;
+        return mcc$modern != null ? mcc$modern.isTrackOutput() : trackOutput;
     }
 
     public void setTrackOutput(boolean shouldTrackOutput) {
         trackOutput = shouldTrackOutput;
+        if (mcc$modern != null) mcc$modern.setTrackOutput(shouldTrackOutput);
     }
 
     public abstract void updateCommand();
@@ -164,7 +170,7 @@ public abstract class CommandBlockBaseLogic implements legacyconnector.v1_12_2.n
     @Override
     public void sendMessage(ITextComponent component) {
         World world = getEntityWorld();
-        if (!trackOutput || world == null || world.isRemote) return;
+        if (!shouldTrackOutput() || world == null || world.isRemote) return;
         lastOutput = new TextComponentString("[" + new java.text.SimpleDateFormat("HH:mm:ss").format(new java.util.Date()) + "] ").appendSibling(component);
         if (mcc$modern != null) mcc$modern.setLastOutput(lastOutput.mcc$modern());
         updateCommand();
