@@ -15,6 +15,7 @@ class DeepslateOreDrops1710Test {
     @BeforeAll
     static void game() {
         GameForTests.boot();
+        org.kylebeep.legacyconnector.core.data.TestComponents.bindLegacyMeta();
     }
 
     @Test
@@ -32,6 +33,20 @@ class DeepslateOreDrops1710Test {
         var shown = org.kylebeep.legacyconnector.core.OldOreDrops.asBefore(Blocks.DEEPSLATE_IRON_ORE.defaultBlockState(), new net.minecraft.world.item.ItemStack(Items.RAW_IRON));
         var legacy = legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$wrap(shown);
         assertSame(legacyconnector.v1_7_10.net.minecraft.item.Item.getItemFromBlock(legacyconnector.v1_7_10.net.minecraft.init.Blocks.iron_ore), legacy.getItem());
-        assertSame(Items.DEEPSLATE_IRON_ORE, legacy.mcc$stack.getItem());
+        assertSame(Items.DEEPSLATE_IRON_ORE, legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$toModern(legacy).getItem());
+    }
+
+    /** What StackCopies makes of {@code new ItemStack(from.itemID, 3, from.getItemDamage())} and of a slot that is added to. */
+    @Test
+    void aStackMovedByHandKeepsItsRockAndDoesNotJoinTheStoneOre() {
+        var from = legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$wrap(new net.minecraft.world.item.ItemStack(Items.DEEPSLATE_IRON_ORE, 5));
+        var stone = new legacyconnector.v1_7_10.net.minecraft.item.ItemStack(from.getItem(), 3, from.getItemDamage());
+        assertSame(Items.IRON_ORE, legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$toModern(stone).getItem());
+        assertTrue(stone.isItemEqual(from));
+        assertFalse(stone.mcc$mergesWith(from));
+        var made = legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$sameForm(new legacyconnector.v1_7_10.net.minecraft.item.ItemStack(from.getItem(), 3, from.getItemDamage()), from);
+        assertSame(Items.DEEPSLATE_IRON_ORE, legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$toModern(made).getItem());
+        assertSame(3, made.mcc$count());
+        assertTrue(made.mcc$mergesWith(from));
     }
 }
