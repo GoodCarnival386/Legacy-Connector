@@ -3066,3 +3066,7 @@ net/minecraft/world/item/DiggerItem	$get$blocks	()Lnet/minecraft/tags/TagKey;	or
 net/minecraft/world/entity/AreaEffectCloud	$get$potion	()Lnet/minecraft/world/item/alchemy/Potion;	org/kylebeep/legacyconnector/v1_20_1/migrate/GapCompat	cloudGetPotion	(Lnet/minecraft/world/entity/AreaEffectCloud;)Lnet/minecraft/world/item/alchemy/Potion;
 # IForgeMobEffectInstance.writeCurativeItems(tag) (Forge up to 1.20.1)
 net/minecraft/world/effect/MobEffectInstance	writeCurativeItems	(Lnet/minecraft/nbt/CompoundTag;)V	Cures1201	write	(Lnet/minecraft/world/effect/MobEffectInstance;Lnet/minecraft/nbt/CompoundTag;)V
+# the same program as the BLOCK format one (RemovedCoreShadersClient1201)
+net/minecraft/client/renderer/GameRenderer	getRendertypeTranslucentNoCrumblingShader	()Lnet/minecraft/client/renderer/ShaderInstance;	RemovedCoreShadersClient1201	block	()Lnet/minecraft/client/renderer/ShaderInstance;
+# the screen asked the horse for its chest columns itself
+net/minecraft/client/gui/screens/inventory/HorseInventoryScreen	<init>	(Lnet/minecraft/world/inventory/HorseInventoryMenu;Lnet/minecraft/world/entity/player/Inventory;Lnet/minecraft/world/entity/animal/horse/AbstractHorse;)V	=args	0,1,2,GameMembers1201.horseColumns@2	(Lnet/minecraft/world/inventory/HorseInventoryMenu;Lnet/minecraft/world/entity/player/Inventory;Lnet/minecraft/world/entity/animal/horse/AbstractHorse;I)V

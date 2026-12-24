@@ -478,8 +478,8 @@ net/minecraft/client/gui/screens/worldselection/CreateWorldScreen	LIGHT_DIRT_BAC
 net/minecraft/client/gui/screens/worldselection/CreateWorldScreen	HEADER_SEPERATOR	Lnet/minecraft/resources/ResourceLocation;	-	none	MenuBackgrounds1201.headerSeparator
 net/minecraft/client/gui/screens/worldselection/CreateWorldScreen	FOOTER_SEPERATOR	Lnet/minecraft/resources/ResourceLocation;	-	none	MenuBackgrounds1201.footerSeparator
 net/minecraft/client/gui/screens/TitleScreen	PANORAMA_OVERLAY	Lnet/minecraft/resources/ResourceLocation;	-	none	Round15ClientCompat.panoramaOverlay
-net/minecraft/client/renderer/RenderStateShard	RENDERTYPE_TRANSLUCENT_NO_CRUMBLING_SHADER	Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;	RENDERTYPE_TRANSLUCENT_SHADER	-	-
-net/minecraft/client/renderer/RenderStateShard$ShaderStateShard	RENDERTYPE_TRANSLUCENT_NO_CRUMBLING_SHADER	Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;	RENDERTYPE_TRANSLUCENT_SHADER	-	-
+net/minecraft/client/renderer/RenderStateShard	RENDERTYPE_TRANSLUCENT_NO_CRUMBLING_SHADER	Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;	-	none	RemovedCoreShadersClient1201.noCrumblingShard
+net/minecraft/client/renderer/RenderStateShard$ShaderStateShard	RENDERTYPE_TRANSLUCENT_NO_CRUMBLING_SHADER	Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;	-	none	RemovedCoreShadersClient1201.noCrumblingShard
 # --- round 15 common: advancement predicates' ANY constants (Round15CommonCompat)
 net/minecraft/advancements/critereon/MobEffectsPredicate	ANY	Lnet/minecraft/advancements/critereon/MobEffectsPredicate;	-	none	Round15CommonCompat.mobEffectsAny
 net/minecraft/advancements/critereon/DamageSourcePredicate	ANY	Lnet/minecraft/advancements/critereon/DamageSourcePredicate;	-	none	Round15CommonCompat.damageSourceAny
@@ -633,3 +633,6 @@ net/minecraft/world/level/storage/loot/BuiltInLootTables	MASON_GIFT	Lnet/minecra
 net/minecraft/world/level/storage/loot/BuiltInLootTables	SHEPHERD_GIFT	Lnet/minecraft/resources/ResourceLocation;	-	Lnet/minecraft/resources/ResourceKey;	location
 net/minecraft/world/level/storage/loot/BuiltInLootTables	TOOLSMITH_GIFT	Lnet/minecraft/resources/ResourceLocation;	-	Lnet/minecraft/resources/ResourceKey;	location
 net/minecraft/world/level/storage/loot/BuiltInLootTables	WEAPONSMITH_GIFT	Lnet/minecraft/resources/ResourceLocation;	-	Lnet/minecraft/resources/ResourceKey;	location
+# the brand channel
+net/minecraft/network/protocol/common/ServerboundCustomPayloadPacket	BRAND	Lnet/minecraft/resources/ResourceLocation;	-	none	GameMembers1201.brandChannel
+net/minecraft/network/protocol/common/ClientboundCustomPayloadPacket	BRAND	Lnet/minecraft/resources/ResourceLocation;	-	none	GameMembers1201.brandChannel

@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import java.io.IOException;
 import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.client.event.RegisterShadersEvent;
@@ -52,5 +53,16 @@ public final class RemovedCoreShadersClient1201 {
      */
     public static ShaderInstance newEntity() {
         return LayerPrograms1201.pick(newEntity, GameRenderer::getRendertypeEntityTranslucentShader);
+    }
+
+    private static RenderStateShard.ShaderStateShard noCrumbling;
+
+    /**
+     * {@code RenderStateShard.RENDERTYPE_TRANSLUCENT_NO_CRUMBLING_SHADER} (1.17-1.20.4). Its program had the {@code BLOCK} format, the blending, the
+     * sources and the uniforms of {@link #block()}: texture by vertex colour, without the light map, fog and chunk offset of the translucent program.
+     */
+    public static synchronized RenderStateShard.ShaderStateShard noCrumblingShard() {
+        if (noCrumbling == null) noCrumbling = new RenderStateShard.ShaderStateShard(RemovedCoreShadersClient1201::block);
+        return noCrumbling;
     }
 }

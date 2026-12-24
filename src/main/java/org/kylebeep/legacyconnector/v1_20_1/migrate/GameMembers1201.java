@@ -99,4 +99,14 @@ public final class GameMembers1201 {
         }
         return TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath("legacyconnector", "no_tool_tag"));
     }
+
+    /** The chest columns 1.21.1's horse screen is told: the horse's own answer, 0 without a chest. */
+    public static int horseColumns(net.minecraft.world.entity.animal.horse.AbstractHorse horse) {
+        return horse.getInventoryColumns();
+    }
+
+    /** {@code ServerboundCustomPayloadPacket.BRAND} (and the client bound one): the channel of the brand payload. */
+    public static net.minecraft.resources.ResourceLocation brandChannel() {
+        return net.minecraft.network.protocol.common.custom.BrandPayload.TYPE.id();
+    }
 }

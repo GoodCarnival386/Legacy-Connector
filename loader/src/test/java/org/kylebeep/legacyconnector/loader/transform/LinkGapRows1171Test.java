@@ -139,4 +139,22 @@ class LinkGapRows1171Test {
         call("net/minecraft/world/level/levelgen/feature/FeaturePlaceContext.<init>(Lnet/minecraft/world/level/WorldGenLevel;Lnet/minecraft/world/level/chunk/ChunkGenerator;"
                 + "Ljava/util/Random;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/levelgen/feature/configurations/FeatureConfiguration;)V", "=args", "1.17.1");
     }
+
+    @Test
+    void screensShadersAndLoggers() {
+        String[] all = {"1.17.1", "1.18.2", "1.19.2", "1.20.1"};
+        call("net/minecraft/client/gui/screens/inventory/HorseInventoryScreen.<init>(Lnet/minecraft/world/inventory/HorseInventoryMenu;"
+                + "Lnet/minecraft/world/entity/player/Inventory;Lnet/minecraft/world/entity/animal/horse/AbstractHorse;)V", "=args", all);
+        call("net/minecraft/client/renderer/GameRenderer.getRendertypeTranslucentNoCrumblingShader()Lnet/minecraft/client/renderer/ShaderInstance;",
+                W + "v1_20_1/migrate/RemovedCoreShadersClient1201.block", all);
+        field("net/minecraft/client/renderer/RenderStateShard.RENDERTYPE_TRANSLUCENT_NO_CRUMBLING_SHADER:Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;",
+                "RemovedCoreShadersClient1201.noCrumblingShard", all);
+        field("net/minecraft/network/protocol/common/ServerboundCustomPayloadPacket.BRAND:Lnet/minecraft/resources/ResourceLocation;",
+                "GameMembers1201.brandChannel", all);
+        call("net/neoforged/neoforge/client/ClientHooks.shouldRender(Lnet/minecraft/world/effect/MobEffectInstance;)Z",
+                W + "v1_18_2/client/EffectRenderer1182.listed", "1.17.1", "1.18.2");
+        String log = "Lorg/apache/logging/log4j/Logger;";
+        field("net/minecraft/server/packs/FilePackResources.LOGGER:" + log, W + "v1_16_5/migrate/PackFiles1165.filePackLogger", "1.16.5", "1.17.1");
+        field("net/minecraft/client/multiplayer/resolver/ServerAddressResolver.LOGGER:" + log, W + "v1_16_5/migrate/PackFiles1165.addressLogger", "1.17.1");
+    }
 }

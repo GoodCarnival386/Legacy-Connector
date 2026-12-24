@@ -79,8 +79,6 @@ net/minecraft/stats/Stats	PLAY_ONE_MINUTE	Lnet/minecraft/resources/ResourceLocat
 com/mojang/blaze3d/platform/GlStateManager	FOG	Lorg/kylebeep/legacyconnector/v1_16_5/migrate/FogState1165;	-	none	org/kylebeep/legacyconnector/v1_16_5/migrate/GlFixed1165.fog
 com/mojang/blaze3d/platform/GlStateManager	lastBrightnessX	F	-	none	org/kylebeep/legacyconnector/v1_16_5/migrate/GlFixed1165.lastBrightnessX
 com/mojang/blaze3d/platform/GlStateManager	lastBrightnessY	F	-	none	org/kylebeep/legacyconnector/v1_16_5/migrate/GlFixed1165.lastBrightnessY
-# 1.16 FilePackResources.LOGGER (a zip pack mixin logs through it): log4j there, slf4j and package-private in 1.21.1
-net/minecraft/server/packs/FilePackResources	LOGGER	Lorg/apache/logging/log4j/Logger;	-	none	org/kylebeep/legacyconnector/v1_16_5/migrate/PackFiles1165.filePackLogger
 # 1.16 bastion gilded blackstone rules (1.21.1 keeps them private) and the bastion and outpost start pools (1.21.1: keys of data pools; Processors1165)
 # 1.16 Feature.NO_SURFACE_ORE: a marker the layer configures as the game's ore discarding on air exposure (Features1165)
 net/minecraft/world/level/levelgen/feature/Feature	NO_SURFACE_ORE	Lnet/minecraft/world/level/levelgen/feature/Feature;	-	none-name	org/kylebeep/legacyconnector/v1_16_5/world/Features1165.noSurfaceOre

@@ -960,3 +960,5 @@ net/minecraft/network/protocol/game/ServerboundUseItemPacket	<init>	(Lnet/minecr
 # a plain field in 1.17 and 1.18
 net/minecraft/client/Options	$get$darkMojangStudiosBackground	()Z	org/kylebeep/legacyconnector/v1_18_2/client/Options1182	darkMojangStudiosBackground	(Lnet/minecraft/client/Options;)Z
 net/minecraft/client/Options	$set$darkMojangStudiosBackground	(Z)V	org/kylebeep/legacyconnector/v1_18_2/client/Options1182	setDarkMojangStudiosBackground	(Lnet/minecraft/client/Options;Z)V
+# Forge up to 40: asked of the effect renderer
+net/neoforged/neoforge/client/ClientHooks	shouldRender	(Lnet/minecraft/world/effect/MobEffectInstance;)Z	org/kylebeep/legacyconnector/v1_18_2/client/EffectRenderer1182	listed	(Lnet/minecraft/world/effect/MobEffectInstance;)Z

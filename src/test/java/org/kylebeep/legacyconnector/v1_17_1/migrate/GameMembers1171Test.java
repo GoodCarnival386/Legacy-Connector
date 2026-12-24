@@ -112,4 +112,22 @@ class GameMembers1171Test {
         assertSame(CycleOptions1182.toggleCrouch(), CycleOptions1182.toggleCrouch());
         assertEquals("options.fullscreen", ((net.minecraft.network.chat.contents.TranslatableContents) CycleOptions1182.useFullscreen().getCaption().getContents()).getKey());
     }
+
+    @Test
+    void tagHelpersAreFoundByTheirRegistry() {
+        assertSame(StaticTagHelper1171.BLOCKS, StaticTagHelper1171.All.get(ResourceLocation.parse("minecraft:block")));
+        assertEquals("tags/entity_types", StaticTagHelper1171.ENTITY_TYPES.getDirectory());
+        assertEquals("tags/enchantments", StaticTagHelper1171.All.get(ResourceLocation.parse("minecraft:enchantment")).getDirectory());
+        assertEquals(null, StaticTagHelper1171.All.get(ResourceLocation.parse("minecraft:sound_event")));
+    }
+
+    @Test
+    void theBrandChannelKeepsItsName() {
+        assertEquals("minecraft:brand", org.kylebeep.legacyconnector.v1_20_1.migrate.GameMembers1201.brandChannel().toString());
+    }
+
+    @Test
+    void anEffectsOwnRendererDecidesWhetherItIsListed() {
+        assertTrue(org.kylebeep.legacyconnector.v1_18_2.client.EffectRenderer1182.listed(new MobEffectInstance(MobEffects.POISON, 100)));
+    }
 }
