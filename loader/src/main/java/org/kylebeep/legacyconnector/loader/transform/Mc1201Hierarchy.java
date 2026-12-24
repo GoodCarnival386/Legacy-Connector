@@ -764,6 +764,14 @@ public final class Mc1201Hierarchy {
      * abstract: AbstractMethodError on the first tick). Null when the superclass chain is not fully known.
      */
     public Boolean implementedBelowInClasses(String name, String owner, String key) {
+        return implementedBelowInClasses(name, owner, key, true);
+    }
+
+    /** The methods the migration added from {@code mc-defaults.tsv} so far. */
+    final java.util.Set<MethodNode> layerDefaults = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+
+    /** @param defaults whether a method of {@link #layerDefaults} counts */
+    Boolean implementedBelowInClasses(String name, String owner, String key, boolean defaults) {
         List<String> chain = chain(name);
         if (chain == null) return null;
         for (int k = 1; k < chain.size(); k++) {
@@ -771,7 +779,7 @@ public final class Mc1201Hierarchy {
             if (c.equals(owner) || c.equals("java/lang/Object")) return false;
             ClassNode n = mod.get(c);
             if (n != null) {
-                for (MethodNode m : n.methods) if ((m.name + m.desc).equals(key) && (m.access & Opcodes.ACC_ABSTRACT) == 0) return true;
+                for (MethodNode m : n.methods) if ((m.name + m.desc).equals(key) && (m.access & Opcodes.ACC_ABSTRACT) == 0 && (defaults || !layerDefaults.contains(m))) return true;
             } else if (peers.containsKey(c) && !mc().containsKey(c)) {
                 Integer access = peers.get(c).methods.get(key);
                 if (access != null && (access & Opcodes.ACC_ABSTRACT) == 0) return true;

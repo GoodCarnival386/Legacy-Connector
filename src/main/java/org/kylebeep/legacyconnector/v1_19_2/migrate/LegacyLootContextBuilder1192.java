@@ -124,7 +124,10 @@ public class LegacyLootContextBuilder1192 {
     }
 
     public <T> T getParameter(LootContextParam<T> param) {
-        return params.getParameter(param);
+        // 1.18.2 and 1.19.2 threw this type and text for a missing one, 1.21.1 throws NoSuchElementException
+        T value = params.getOptionalParameter(param);
+        if (value == null) throw new IllegalArgumentException("No parameter " + param);
+        return value;
     }
 
     @Nullable

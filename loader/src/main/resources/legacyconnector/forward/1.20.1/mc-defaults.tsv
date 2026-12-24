@@ -1,7 +1,8 @@
 # Methods 1.21.1 declares abstract (or no longer implements in the game class a mod extends) that a 1.20.1 class never wrote (Mc1201Migration.addDefaults).
 # owner TAB name TAB descriptor TAB static helper (receiver as Object, then the parameters) TAB requires (name+desc the class must have, or -)
 #   [TAB also: a class the class must also extend, whose chain must not implement the method either (two inherited defaults; see the end)]
-#   [TAB super helper: answers a class's own super call when the first helper looks for the class's old form, which is what made the call]
+#   [TAB super helper: answers a class's own super call when the first helper looks for the class's old form, which is what made the call, or is no old body;
+#   none: such a call stays as it is]
 # Applied to concrete classes only, when no ancestor below the owner implements the method. A class that has the method's 1.20.1 form gets an
 # mc-bridges.tsv bridge instead (getMapData(String), setRecipeUsed(Recipe), ...): never list the same method in both files.
 # --- fake levels (structure previews, ponder scenes, multiblock renderers): what a 1.20.1 world was like

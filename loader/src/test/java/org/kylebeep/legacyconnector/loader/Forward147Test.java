@@ -115,4 +115,11 @@ class Forward147Test {
         assertEquals("mod_Example", inspected.mods.get(0).legacyId);
         assertTrue(inspected.mods.get(0).modLoader);
     }
+
+    /** A mod built for 1.4.5 registers its tick handler with FML's older Side class: it is the one 1.4.7 has in relauncher. */
+    @Test
+    void theOlderSideClassIsTheOneOf147() {
+        assertEquals("cpw/mods/fml/relauncher/Side",
+                org.kylebeep.legacyconnector.loader.mapping.ForwardRenames.forVersion(org.kylebeep.legacyconnector.loader.LegacyVersion.V1_4_7).get("cpw/mods/fml/common/Side"));
+    }
 }

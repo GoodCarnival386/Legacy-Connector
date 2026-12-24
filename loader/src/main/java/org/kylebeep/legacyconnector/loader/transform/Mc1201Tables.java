@@ -44,7 +44,7 @@ public final class Mc1201Tables {
      * mod ancestor must declare for the default to apply (the helper calls it), or null.
      */
     /** {@code also}: a second type the class must extend, whose own chain must not implement the method either (null: none); see mc-defaults.tsv. */
-    /** {@code superHelper}: the helper of a super call, when {@code helper} first looks for the class's own old form, which made that call (null: the same). */
+    /** {@code superHelper}: the helper of a super call, when {@code helper} first looks for the class's own old form, which made that call (null: the same; {@code none}: such a call stays). */
     record Default(String owner, String name, String desc, String helper, String requires, String also, String superHelper) {}
 
     final Map<String, String> classes = new HashMap<>();

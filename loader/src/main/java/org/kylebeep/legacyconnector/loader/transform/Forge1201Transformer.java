@@ -3785,6 +3785,10 @@ public final class Forge1201Transformer {
             Matcher m = AT_LINE.matcher(line);
             if (m.matches() && srg.containsKey(m.group(2))) line = m.group(1) + srg.get(m.group(2)) + m.group(3);
             if (olderSource()) line = renamedAtMember(line);
+            else {
+                Matcher member = AT_RENAMABLE.matcher(line);
+                if (member.matches()) line = redescribedAtMember(member, member.group(2).replace('.', '/'), member.group(4), member.group(5));
+            }
             String redirected = getterRedirectedField(line);
             if (redirected != null) {
                 // the line would make the field non-private, and NeoForge's field-to-getter coremod then refuses the whole class (Biome fails to load and the
@@ -3843,8 +3847,7 @@ public final class Forge1201Transformer {
      * An access transformer line of an older source (1.18.2, 1.19.2) in 1.21.1 names: the class and member renames of the forward stages, as the jar's
      * bytecode gets them. Without them a line opening 1.18.2's {@code WorldGenRegion.structureFeatureManager} (1.19: {@code structureManager}) named
      * nothing, was dropped, and the mod's direct read of the field, private again, had to be removed (ATM7 run 103). A method keeps its descriptor,
-     * unless an in-place call row ({@code mc-calls.tsv}, helper {@code =}) renamed it with a new one: the line opens the method the mod's calls now go to
-     * (1.16's {@code Screen.addButton(AbstractWidget)} is {@code addRenderableWidget(GuiEventListener)}; Pixelmon's title screen buttons).
+     * unless an in-place call row says otherwise ({@link #redescribedAtMember}).
      */
     String renamedAtMember(String line) {
         Matcher m = AT_RENAMABLE.matcher(line);
@@ -3853,14 +3856,28 @@ public final class Forge1201Transformer {
         String name = m.group(4);
         String desc = m.group(5);
         String renamed = tables().renamedMember(owner, name, desc == null ? ":*" : desc);
-        if (desc != null && renamed.equals(name)) {
+        return redescribedAtMember(m, owner, renamed, desc);
+    }
+
+    /**
+     * The line for a method whose calls an in-place row ({@code mc-calls.tsv}, helper {@code =...}) sends to a method of another name or descriptor: it opens
+     * the one the mod's calls now go to (1.16's {@code Screen.addButton(AbstractWidget)} is {@code addRenderableWidget(GuiEventListener)}: Pixelmon's title
+     * screen buttons; {@code CropBlock.getGrowthSpeed(Block, ...)} takes the state: The Undergarden's stem threw IllegalAccessError on its first random tick).
+     */
+    private String redescribedAtMember(Matcher line, String owner, String name, String desc) {
+        McMembers1201.Members host = desc == null ? null : McMembers1201.get(owner);
+        // a method the host still has is opened as written; a row may lead to a row of a later stage
+        for (int i = 0; desc != null && i < 4 && (host == null || !host.methods().contains(name + desc)); i++) {
             Mc1201Tables.Call call = tables().calls.get(owner + "." + name + desc);
-            if (call != null && "=".equals(call.helper()) && call.helperName() != null && !call.helperName().equals("-")) {
-                renamed = call.helperName();
-                if (call.helperDesc() != null) desc = call.helperDesc();
-            }
+            if (call == null) call = tables().calls.get(owner + "." + name + desc + "@virtual");
+            if (call == null || !call.helper().startsWith("=")) break;
+            // only a plain "=" row names the new method; the others ("=args", "=swap") keep the name
+            boolean renames = call.helper().equals("=") && call.helperName() != null && !call.helperName().equals("-");
+            if (!renames && call.helperDesc() == null) break;
+            if (renames) name = call.helperName();
+            if (call.helperDesc() != null) desc = call.helperDesc();
         }
-        return m.group(1) + owner.replace('/', '.') + m.group(3) + renamed + (desc == null ? "" : desc) + m.group(6);
+        return line.group(1) + owner.replace('/', '.') + line.group(3) + name + (desc == null ? "" : desc) + line.group(6);
     }
 
     private static final org.slf4j.Logger AT_LOG = org.slf4j.LoggerFactory.getLogger("Legacy Connector");
