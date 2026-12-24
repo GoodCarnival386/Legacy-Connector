@@ -308,8 +308,17 @@ public final class HostForwards1122 {
         return (Boolean) guarded(legacy, "canDropLoot", living::mcc$canDropLoot);
     }
 
-    /** {@code canBeHitWithPotion} of a living entity (the modern {@code isAffectedByPotions}). */
+    /** {@code isPreventingPlayerRest} of a hostile mob: yes unless the mod's class says otherwise, a zombie pigman only while it is angry. */
+    public static boolean keepsAwake(Entity legacy, legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer sleeper) {
+        if (!(legacy instanceof legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityMob mob)) return false;
+        if (mob instanceof legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityPigZombie pigman
+                && !declares(legacy, "isPreventingPlayerRest", legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer.class)) return pigman.isAngry();
+        return !Boolean.FALSE.equals(guarded(legacy, "isPreventingPlayerRest", () -> mob.isPreventingPlayerRest(sleeper)));
+    }
+
+    /** {@code canBeHitWithPotion} of a living entity (the modern {@code isAffectedByPotions}); no armour stand is, a mod's neither. */
     public static Boolean hitByPotions(Entity legacy) {
+        if (legacy instanceof legacyconnector.v1_12_2.net.minecraft.entity.item.EntityArmorStand && !declares(legacy, "canBeHitWithPotion")) return false;
         if (!(legacy instanceof legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase living) || !declares(legacy, "canBeHitWithPotion")) return null;
         return (Boolean) guarded(legacy, "canBeHitWithPotion", living::canBeHitWithPotion);
     }

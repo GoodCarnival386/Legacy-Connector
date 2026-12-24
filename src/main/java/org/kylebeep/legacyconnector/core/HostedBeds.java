@@ -36,6 +36,9 @@ public final class HostedBeds {
     /** 1.12.2's {@code SleepingTimeCheckEvent}; 1.7.10 had none. */
     private static volatile Time time = (player, pos, bed) -> null;
 
+    /** Whether a hosted mob keeps the player awake. The game asks its own Monster class, which no hosted mob has. */
+    private static final java.util.List<java.util.function.BiPredicate<net.minecraft.world.entity.Entity, Player>> KEEP_AWAKE = new java.util.concurrent.CopyOnWriteArrayList<>();
+
     /** The setSpawn argument of a legacy wakeUpPlayer that is running on this thread; none while the game itself wakes somebody. */
     private static final ThreadLocal<Boolean> SETS_SPAWN = new ThreadLocal<>();
 
@@ -50,6 +53,18 @@ public final class HostedBeds {
 
     public static void askTime(Time asked) {
         time = asked;
+    }
+
+    /** A version's hostile mobs, which let nobody near them sleep. */
+    public static void askMobs(java.util.function.BiPredicate<net.minecraft.world.entity.Entity, Player> keepsAwake) {
+        KEEP_AWAKE.add(keepsAwake);
+    }
+
+    static boolean hostedKeepsAwake(net.minecraft.world.entity.Entity mob, Player player) {
+        for (var version : KEEP_AWAKE) {
+            if (version.test(mob, player)) return true;
+        }
+        return false;
     }
 
     /** Runs a legacy {@code wakeUpPlayer(immediately, updateWorld, setSpawn)}: whether the bed becomes the spawn point is the caller's choice. */
@@ -91,6 +106,8 @@ public final class HostedBeds {
             if (Boolean.FALSE.equals(own)) e.setProblem(Player.BedSleepingProblem.NOT_POSSIBLE_NOW);
             else if (Boolean.TRUE.equals(own) && e.getProblem() != null) {
                 e.setProblem(!player.isCreative() && monstersNear(player, e.getPos()) ? Player.BedSleepingProblem.NOT_SAFE : null);
+            } else if (e.getProblem() == null && !player.isCreative() && monstersNear(player, e.getPos())) {
+                e.setProblem(Player.BedSleepingProblem.NOT_SAFE); // the game counted its own monsters only
             }
         }
     }
@@ -112,7 +129,8 @@ public final class HostedBeds {
     /** From the bed's corner, as both old games measured it. */
     private static boolean monstersNear(ServerPlayer player, BlockPos pos) {
         var around = new AABB(pos.getX() - 8, pos.getY() - 5, pos.getZ() - 8, pos.getX() + 8, pos.getY() + 5, pos.getZ() + 8);
-        return !player.level().getEntitiesOfClass(Monster.class, around, m -> m.isPreventingPlayerRest(player)).isEmpty();
+        return !player.level().getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, around,
+                m -> m instanceof Monster monster ? monster.isPreventingPlayerRest(player) : hostedKeepsAwake(m, player)).isEmpty();
     }
 
     static boolean reaches(Vec3 player, BlockPos bed) {

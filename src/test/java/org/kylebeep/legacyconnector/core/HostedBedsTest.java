@@ -28,4 +28,13 @@ class HostedBedsTest {
         HostedBeds.askTime((player, pos, bed) -> false);
         assertFalse(isTime(false));
     }
+
+    @Test
+    void oneVersionsMonsterIsEnough() {
+        assertFalse(HostedBeds.hostedKeepsAwake(null, null));
+        HostedBeds.askMobs((mob, player) -> false);
+        assertFalse(HostedBeds.hostedKeepsAwake(null, null));
+        HostedBeds.askMobs((mob, player) -> mob == null);
+        assertTrue(HostedBeds.hostedKeepsAwake(null, null));
+    }
 }
