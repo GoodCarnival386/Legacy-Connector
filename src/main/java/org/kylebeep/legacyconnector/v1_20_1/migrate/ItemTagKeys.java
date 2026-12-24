@@ -451,7 +451,7 @@ final class ItemTagKeys {
     // ------------------------------------------------------------------ attribute modifiers
 
     /** The attribute names of 1.15.2 and older that are more than the snake case spelling of 1.16. */
-    private static String attributeName(String old) {
+    static String attributeName(String old) {
         StringBuilder out = new StringBuilder();
         for (char c : old.toCharArray()) {
             if (c >= 'A' && c <= 'Z') out.append('_').append((char) (c + 32));

@@ -131,17 +131,14 @@ public final class Round11Compat {
         return BonusLevelTableCondition.bonusLevelFlatChance(e.holder(), chances);
     }
 
-    /** {@code EnchantWithLevelsFunction.enchantWithLevels(levels)} needs the registries in 1.21.1. */
+    /** {@code EnchantWithLevelsFunction.enchantWithLevels(levels)}: without {@code allowTreasure()} what an enchanting table offers. */
     public static EnchantWithLevelsFunction.Builder enchantWithLevels(NumberProvider levels) {
-        return EnchantWithLevelsFunction.enchantWithLevels(MigrateContext.provider(), levels);
+        return new RollTimeEnchantWithLevels1201.Builder(levels);
     }
 
-    /**
-     * {@code EnchantWithLevelsFunction.Builder.allowTreasure()}. APPROXIMATION: 1.21.1 has no treasure switch (the options set decides: none = every enchantment, treasure
-     * ones included), so the builder is returned unchanged; without {@code allowTreasure()} a 1.20.1 function excluded treasure enchantments.
-     */
+    /** {@code EnchantWithLevelsFunction.Builder.allowTreasure()}; a builder 1.21.1's own method made takes treasure already. */
     public static EnchantWithLevelsFunction.Builder allowTreasure(EnchantWithLevelsFunction.Builder b) {
-        return b;
+        return b instanceof RollTimeEnchantWithLevels1201.Builder old ? old.allowTreasure() : b;
     }
 
     // ---- loot: reads of fields whose type changed ---------------------------------------------------------------------------------------------

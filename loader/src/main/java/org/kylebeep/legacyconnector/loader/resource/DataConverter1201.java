@@ -2350,7 +2350,7 @@ public final class DataConverter1201 {
         entityPredicate(o.get("direct_entity"), c);
     }
 
-    private static boolean isString(JsonElement e) {
+    static boolean isString(JsonElement e) {
         return e != null && e.isJsonPrimitive() && e.getAsJsonPrimitive().isString();
     }
 
@@ -2725,38 +2725,26 @@ public final class DataConverter1201 {
                 c.hit("loot_function");
             }
             case "minecraft:set_attributes" -> {
-                if (o.has("modifiers") && o.get("modifiers").isJsonArray()) {
-                    for (JsonElement m : o.getAsJsonArray("modifiers")) {
-                        if (!m.isJsonObject()) continue;
-                        JsonObject mod = m.getAsJsonObject();
-                        mod.remove("uuid");
-                        if (!mod.has("id")) {
-                            String name = mod.has("name") && mod.get("name").isJsonPrimitive() ? mod.get("name").getAsString() : "modifier";
-                            mod.addProperty("id", "legacy:" + name.toLowerCase().replaceAll("[^a-z0-9_./-]", "_"));
-                        }
-                        if (mod.has("operation") && mod.get("operation").isJsonPrimitive()) {
-                            String op = mod.get("operation").getAsString();
-                            mod.addProperty("operation", switch (op) {
-                                case "addition" -> "add_value";
-                                case "multiply_base" -> "add_multiplied_base";
-                                case "multiply_total" -> "add_multiplied_total";
-                                default -> op;
-                            });
-                        }
-                    }
-                    c.hit("loot_function");
-                }
+                // a modifier's UUID ("id") was optional, a new one for each item without it, and the function added to the modifiers an earlier one gave
+                // the stack; 1.21.1 wants a fixed id and starts over: the layer's function does what the old one did (OldAttributesLoot1201)
+                o.addProperty("function", "legacyconnector:old_attributes");
+                c.hit("loot_function");
             }
             case "minecraft:enchant_with_levels" -> {
-                if (o.has("treasure")) {
-                    boolean treasure = o.remove("treasure").getAsBoolean();
-                    if (!treasure && !o.has("options")) o.addProperty("options", "#minecraft:non_treasure");
-                    c.hit("loot_function");
-                }
+                // without treasure (the default) the roll was the enchanting table's: discoverable and no treasure; with it, every discoverable one
+                // (1.20.1 EnchantmentHelper.getAvailableEnchantmentResults). 1.21.1 takes a set, and every enchantment there is without one
+                boolean treasure = o.has("treasure") && o.remove("treasure").getAsBoolean();
+                if (!o.has("options")) o.addProperty("options", treasure ? "#minecraft:on_random_loot" : "#minecraft:in_enchanting_table");
+                c.hit("loot_function");
             }
             case "minecraft:enchant_randomly" -> {
                 if (o.has("enchantments") && !o.has("options")) {
                     o.add("options", o.remove("enchantments"));
+                    c.hit("loot_function");
+                }
+                // no list, or an empty one: any discoverable enchantment (1.21.1: any there is, or none)
+                if (!o.has("options") || o.get("options") instanceof JsonArray list && list.isEmpty()) {
+                    o.addProperty("options", "#minecraft:on_random_loot");
                     c.hit("loot_function");
                 }
                 // 1.20.1 read bare enchantment ids ("sweeping") and the ids that were renamed since; the 1.21.1 holder set wants the registered ids

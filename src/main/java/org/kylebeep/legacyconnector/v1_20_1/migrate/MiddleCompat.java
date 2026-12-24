@@ -798,11 +798,15 @@ public final class MiddleCompat {
         return level.dimensionTypeRegistration().unwrapKey().orElse(null);
     }
 
-    /** {@code ItemStack.addAttributeModifier(Attribute, AttributeModifier, EquipmentSlot)}: edits the attribute modifiers component. */
+    /**
+     * {@code ItemStack.addAttributeModifier(Attribute, AttributeModifier, EquipmentSlot)}: edits the attribute modifiers component. The first modifier a
+     * stack got replaced the item's own ones (1.20.1 {@code getAttributeModifiers} read either the stack's list or the item's).
+     */
     public static void addAttributeModifier(ItemStack stack, Attribute attribute, AttributeModifier modifier, EquipmentSlot slot) {
         net.minecraft.world.entity.EquipmentSlotGroup group = slot == null ? net.minecraft.world.entity.EquipmentSlotGroup.ANY
                 : net.minecraft.world.entity.EquipmentSlotGroup.bySlot(slot);
-        stack.set(DataComponents.ATTRIBUTE_MODIFIERS, stack.getAttributeModifiers().withModifierAdded(HolderCompat.holder(attribute), modifier, group));
+        var had = ItemTagKeys.ownModifiers(stack) ? stack.getAttributeModifiers() : net.minecraft.world.item.component.ItemAttributeModifiers.EMPTY;
+        stack.set(DataComponents.ATTRIBUTE_MODIFIERS, had.withModifierAdded(HolderCompat.holder(attribute), modifier, group));
     }
 
     /** The 1.21.1 primary-item hook for a bridged {@code canApplyAtEnchantingTable} override. */
