@@ -202,6 +202,11 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V>, IFo
     }
 
     public Set<ResourceLocation> getKeys() {
+        if (mcc$particles()) {
+            Set<ResourceLocation> names = new java.util.LinkedHashSet<>();
+            for (V v : getValues()) names.add(getKey(v));
+            return Collections.unmodifiableSet(names);
+        }
         // enchantments: vanilla's and native ones too, as 1.20.1 listed them (LegacyEnchantments.all)
         if (((Object) mcc$key()) == org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyEnchantments.KEY) return org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyEnchantments.allIds();
         Registry<V> r = mcc$registryOrNull();
@@ -214,6 +219,7 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V>, IFo
 
     @SuppressWarnings("unchecked")
     public Collection<V> getValues() {
+        if (mcc$particles()) return (Collection<V>) org.kylebeep.legacyconnector.v1_20_1.migrate.EffectParticles1201.listed();
         // enchantments: vanilla's and native ones too, as 1.20.1 listed them (LegacyEnchantments.all)
         if (((Object) mcc$key()) == org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyEnchantments.KEY) return (Collection<V>) org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyEnchantments.all();
         Registry<V> r = mcc$registryOrNull();
@@ -255,6 +261,10 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V>, IFo
     public Set<Map.Entry<ResourceKey<V>, V>> getEntries() {
         Registry<V> r = mcc$registryOrNull();
         Map<ResourceKey<V>, V> out = new LinkedHashMap<>();
+        if (mcc$particles()) {
+            for (V v : getValues()) out.put(getResourceKey(v).orElseThrow(), v);
+            return Collections.unmodifiableSet(out.entrySet());
+        }
         if (((Object) mcc$key()) == org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyEnchantments.KEY) {
             for (var e : org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyEnchantments.all()) {
                 ResourceLocation id = getKey((V) e);
@@ -281,6 +291,12 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V>, IFo
                         : com.mojang.serialization.DataResult.error(() -> "Unknown enchantment: " + id);
             }, this::getKey);
         }
+        if (mcc$particles()) {
+            return ResourceLocation.CODEC.comapFlatMap(id -> {
+                V v = getValue(id);
+                return v != null ? com.mojang.serialization.DataResult.success(v) : com.mojang.serialization.DataResult.error(() -> "Unknown registry key in " + getRegistryName() + ": " + id);
+            }, this::getKey);
+        }
         Codec<V> codec = mcc$registry().byNameCodec();
         if (mcc$view() == null) return codec;
         return codec.flatXmap(raw -> {
@@ -292,6 +308,11 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V>, IFo
 
     public Optional<Holder.Reference<V>> getHolder(ResourceKey<V> k) {
         Registry<V> r = mcc$registryOrNull();
+        if (mcc$particles() && k != null) {
+            var old = org.kylebeep.legacyconnector.v1_20_1.migrate.EffectParticles1201.byOldName(k.location());
+            if (old != null) k = (ResourceKey<V>) (Object) org.kylebeep.legacyconnector.v1_20_1.migrate.EffectParticles1201.realKey(old);
+            if (k == null) return Optional.empty();
+        }
         return r == null ? Optional.empty() : r.getHolder(k);
     }
 
@@ -300,6 +321,8 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V>, IFo
     }
 
     public Optional<Holder.Reference<V>> getHolder(V value) {
+        // the game's registry has the layer's particle types under other names than getResourceKey answers
+        if (mcc$particles()) return value == null ? Optional.empty() : mcc$registry().getResourceKey(value).flatMap(key -> mcc$registry().getHolder(key));
         return getResourceKey(value).flatMap(this::getHolder);
     }
 
