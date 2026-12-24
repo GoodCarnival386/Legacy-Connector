@@ -1271,9 +1271,15 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     }
 
     public boolean isBlockLoaded(BlockPos pos, boolean allowEmpty) {
-        if (acc() == null || isOutsideBuildHeight(pos)) return false;
-        if (acc() instanceof ServerLevel sl) return sl.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) != null;
-        return org.kylebeep.legacyconnector.core.worldgen.RegionChunks.hasTerrain(acc(), pos.getX() >> 4, pos.getZ() >> 4);
+        if (acc() != null && isOutsideBuildHeight(pos)) return false;
+        return isChunkLoaded(pos.getX() >> 4, pos.getZ() >> 4, allowEmpty);
+    }
+
+    /** Asked for every chunk by the methods around it. Abstract in 1.12.2: a mod's own world (one behind no level of the game) answers itself. */
+    protected boolean isChunkLoaded(int x, int z, boolean allowEmpty) {
+        if (acc() == null) return false;
+        if (acc() instanceof ServerLevel sl) return sl.getChunkSource().getChunkNow(x, z) != null;
+        return org.kylebeep.legacyconnector.core.worldgen.RegionChunks.hasTerrain(acc(), x, z);
     }
 
     public boolean isAreaLoaded(BlockPos center, int radius) {
@@ -1302,12 +1308,10 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     }
 
     public boolean isAreaLoaded(int x1, int y1, int z1, int x2, int y2, int z2, boolean allowEmpty) {
-        if (acc() == null || y2 < acc().getMinBuildHeight() || y1 >= acc().getMaxBuildHeight()) return false;
+        if (y2 < (acc() == null ? 0 : acc().getMinBuildHeight()) || y1 >= (acc() == null ? 256 : acc().getMaxBuildHeight())) return false;
         for (int cx = x1 >> 4; cx <= x2 >> 4; cx++) {
             for (int cz = z1 >> 4; cz <= z2 >> 4; cz++) {
-                boolean has = acc() instanceof ServerLevel sl ? sl.getChunkSource().getChunkNow(cx, cz) != null
-                        : org.kylebeep.legacyconnector.core.worldgen.RegionChunks.hasTerrain(acc(), cx, cz);
-                if (!has) return false;
+                if (!isChunkLoaded(cx, cz, allowEmpty)) return false;
             }
         }
         return true;
