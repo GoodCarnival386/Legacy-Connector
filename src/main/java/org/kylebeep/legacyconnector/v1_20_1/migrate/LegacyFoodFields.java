@@ -55,6 +55,10 @@ public final class LegacyFoodFields {
                 f.usingConvertsTo(), f.effects()));
     }
 
+    /**
+     * {@code food.getSaturationModifier()} and the field: what the food was built with, from the amount 1.21.1 keeps (0 for a food without nutrition, whose
+     * modifier added nothing).
+     */
     public static float saturationModifier(FoodProperties food) {
         FoodProperties f = current(food);
         return f.nutrition() == 0 ? 0.0F : f.saturation() / (f.nutrition() * 2.0F);

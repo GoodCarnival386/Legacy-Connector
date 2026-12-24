@@ -1042,6 +1042,8 @@ net/minecraft/world/food/FoodProperties	$set$fastFood	(Z)V	LegacyFoodFields	setF
 net/minecraft/world/food/FoodProperties	$get$fastFood	()Z	LegacyFoodFields	fastFood	-
 net/minecraft/world/food/FoodProperties	$set$saturationModifier	(F)V	LegacyFoodFields	setSaturationModifier	-
 net/minecraft/world/food/FoodProperties	$get$saturationModifier	()F	LegacyFoodFields	saturationModifier	-
+# 1.20.1's getter answered the modifier (FoodData.eat adds nutrition * modifier * 2); saturation() is that finished amount
+net/minecraft/world/food/FoodProperties	getSaturationModifier	()F	LegacyFoodFields	saturationModifier	-
 net/neoforged/neoforge/client/event/EntityRenderersEvent$AddLayers	getSkins	()Ljava/util/Set;	ClientCompat	getSkins	-
 net/minecraft/client/renderer/entity/EntityRenderDispatcher	getSkinMap	()Ljava/util/Map;	ClientCompat	getSkinMap	-
 # model locations: legacy ResourceLocation subclass <-> 1.21.1 record (ModelLocationCompat)

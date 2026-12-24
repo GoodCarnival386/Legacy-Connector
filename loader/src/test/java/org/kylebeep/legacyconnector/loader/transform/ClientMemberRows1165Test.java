@@ -106,6 +106,16 @@ class ClientMemberRows1165Test implements Opcodes {
         assertEquals("FLOWERING_AZALEA_LEAVES", Mc1201Tables.forSource("1.17.1").members.get(ITEMS + ".AZALEA_LEAVES_FLOWERS:*"));
     }
 
+    /** {@code getSaturationModifier()} kept its number up to 1.20.1; 1.21.1's saturation() is nutrition * modifier * 2. */
+    @Test
+    void theSaturationModifierIsNoAmount() {
+        String food = "net/minecraft/world/food/FoodProperties";
+        for (String source : List.of("1.16.5", "1.18.2", "1.20.1")) {
+            assertEquals(List.of("org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyFoodFields.saturationModifier(L" + food + ";)F"),
+                    migrated(source, food, "getSaturationModifier", "()F"), source);
+        }
+    }
+
     /** The calls of a mod subclass's constructor that hands all its arguments on. */
     private static List<String> superCall(String source, String owner, String desc) throws Exception {
         ClassNode n = new ClassNode();
