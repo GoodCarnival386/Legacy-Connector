@@ -132,6 +132,8 @@ class PlayerKeys1122Test {
         var tag = new NBTTagCompound();
         new EntityPlayerMP(creative).writeEntityToNBT(tag);
         assertEquals(1, tag.getInteger("playerGameType"));
+        assertFalse(tag.getBoolean("HasSpawnDimensionSet"), "nobody set one");
+        assertFalse(tag.hasKey("SpawnDimension"));
         var back = AServerPlayer.of(BlocksLevel.of(Map.of()), GameType.SURVIVAL);
         new EntityPlayerMP(back).readEntityFromNBT(tag);
         assertEquals(GameType.CREATIVE, back.gameMode.getGameModeForPlayer());
