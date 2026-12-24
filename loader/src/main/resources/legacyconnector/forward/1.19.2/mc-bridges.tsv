@@ -178,3 +178,13 @@ net/minecraft/world/inventory/RecipeCraftingHolder	awardUsedRecipes	(Lnet/minecr
 # recipeClicked passed true (the items are missing, only the ghost recipe is shown), handleRecipeClicked false; the game's own method never read it.
 # ServerPlaceRecipeClearLegacy1192Mixin tells the two calls of 1.21.1 apart
 net/minecraft/recipebook/ServerPlaceRecipe	clearGrid	(Z)V	clearGrid	()V	org/kylebeep/legacyconnector/v1_19_2/migrate/LinkGaps1192.clearedForGhost@this	-	-
+# overrides whose parameters changed in 1.19.3 and 1.19.4: a fluid that becomes another block, a diode that ignores or weighs its side inputs, a spawner
+# told its entity, the damage a falling block deals, a text field that draws its own selection or notes its focus
+net/minecraft/world/level/material/FlowingFluid	getNewLiquid	(Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Lnet/minecraft/world/level/material/FluidState;	getNewLiquid	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Lnet/minecraft/world/level/material/FluidState;	-	-	-
+net/minecraft/world/level/block/DiodeBlock	getAlternateSignal	(Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)I	getAlternateSignal	(Lnet/minecraft/world/level/SignalGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)I	org/kylebeep/legacyconnector/v1_19_2/migrate/LinkGaps1192.reader@0,1,2	-	-
+net/minecraft/world/level/BaseSpawner	setEntityId	(Lnet/minecraft/world/entity/EntityType;)V	setEntityId	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;Lnet/minecraft/util/RandomSource;Lnet/minecraft/core/BlockPos;)V	0	-	-
+net/minecraft/world/level/block/Fallable	getFallDamageSource	()Lnet/minecraft/world/damagesource/DamageSource;	getFallDamageSource	(Lnet/minecraft/world/entity/Entity;)Lnet/minecraft/world/damagesource/DamageSource;	-	-	-
+net/minecraft/client/gui/components/EditBox	renderHighlight	(IIII)V	renderHighlight	(Lnet/minecraft/client/gui/GuiGraphics;IIII)V	1,2,3,4	-	-
+net/minecraft/client/gui/components/EditBox	setFocus	(Z)V	setFocused	(Z)V	0	-	-
+# a container screen that draws the dragged item itself (private in the game, opened by mods' access transformers; the game calls it for the carried stack)
+net/minecraft/client/gui/screens/inventory/AbstractContainerScreen	renderFloatingItem	(Lnet/minecraft/world/item/ItemStack;IILjava/lang/String;)V	renderFloatingItem	(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/world/item/ItemStack;IILjava/lang/String;)V	1,2,3,4	-	-

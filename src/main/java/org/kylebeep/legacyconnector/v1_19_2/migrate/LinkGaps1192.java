@@ -833,8 +833,46 @@ public final class LinkGaps1192 {
         return new net.minecraft.world.item.crafting.RecipeHolder(ResourceLocation.fromNamespaceAndPath("legacyconnector", "unlisted_recipe"), recipe);
     }
 
-    /** 1.19.2 {@code Fallable.getFallDamageSource()} (a falling-block source; 1.19.4 passes the falling entity): the source with no entity. */
+    /** Per class: a mod block's own {@code getFallDamageSource()}. */
+    private static final ClassValue<java.util.Optional<java.lang.invoke.MethodHandle>> OWN_FALL_DAMAGE = new ClassValue<>() {
+        @Override
+        protected java.util.Optional<java.lang.invoke.MethodHandle> computeValue(Class<?> type) {
+            var own = org.kylebeep.legacyconnector.v1_20_1.migrate.OwnMethods1201.nearest(type,
+                    org.kylebeep.legacyconnector.v1_20_1.migrate.OwnMethods1201::belowTheGame, "getFallDamageSource",
+                    net.minecraft.world.damagesource.DamageSource.class);
+            return own == null ? java.util.Optional.empty() : java.util.Optional.of(own.handle());
+        }
+    };
+
+    /** 1.19.2 {@code fallable.getFallDamageSource()}: the block's own answer, else the default ({@link #superFallDamageSource}). */
     public static net.minecraft.world.damagesource.DamageSource fallDamageSource(net.minecraft.world.level.block.Fallable fallable) {
+        java.lang.invoke.MethodHandle own = OWN_FALL_DAMAGE.get(fallable.getClass()).orElse(null);
+        if (own == null) return superFallDamageSource(fallable);
+        try {
+            return (net.minecraft.world.damagesource.DamageSource) own.invoke(fallable);
+        } catch (RuntimeException | Error e) {
+            throw e;
+        } catch (Throwable t) {
+            throw new IllegalStateException(t);
+        }
+    }
+
+    /** The reader 1.19.2's {@code DiodeBlock} methods took: the level behind 1.21.1's signal getter. */
+    public static net.minecraft.world.level.LevelReader reader(net.minecraft.world.level.SignalGetter signals) {
+        return (net.minecraft.world.level.LevelReader) signals;
+    }
+
+    public static net.minecraft.world.level.SignalGetter signals(net.minecraft.world.level.LevelReader reader) {
+        return (net.minecraft.world.level.SignalGetter) reader;
+    }
+
+    /** The level {@code FlowingFluid.getNewLiquid} takes since 1.19.3; 1.19.2 passed the ticked level as a reader. */
+    public static net.minecraft.world.level.Level level(net.minecraft.world.level.LevelReader reader) {
+        return (net.minecraft.world.level.Level) reader;
+    }
+
+    /** 1.19.2's default {@code Fallable.getFallDamageSource()} (a falling-block source; 1.19.4 passes the falling entity): the source with no entity. */
+    public static net.minecraft.world.damagesource.DamageSource superFallDamageSource(net.minecraft.world.level.block.Fallable fallable) {
         net.minecraft.server.MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
         return server == null ? null : server.overworld().damageSources().fallingBlock(null);
     }

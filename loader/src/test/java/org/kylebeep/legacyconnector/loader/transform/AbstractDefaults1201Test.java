@@ -532,6 +532,80 @@ class AbstractDefaults1201Test implements Opcodes {
         }
     }
 
+    /** Source versions, the game's class, the old method, the one 1.21.1 asks, and what the override's super call reaches (null: a helper). */
+    private static final String[][] ASKED_IN_ANOTHER_SHAPE = {
+            {"1.16.5 1.18.2 1.19.2 1.20.1", "net/minecraft/world/entity/LivingEntity", "dropExperience", "()V", "dropExperience", "(Lnet/minecraft/world/entity/Entity;)V", "net/minecraft/world/entity/LivingEntity.dropExperience(Lnet/minecraft/world/entity/Entity;)V"},
+            {"1.18.2", "net/minecraft/world/entity/Mob", "enchantSpawnedWeapon", "(F)V", "enchantSpawnedWeapon", "(Lnet/minecraft/world/level/ServerLevelAccessor;Lnet/minecraft/util/RandomSource;Lnet/minecraft/world/DifficultyInstance;)V", null},
+            {"1.19.2 1.20.1", "net/minecraft/world/entity/Mob", "enchantSpawnedWeapon", "(Lnet/minecraft/util/RandomSource;F)V", "enchantSpawnedWeapon", "(Lnet/minecraft/world/level/ServerLevelAccessor;Lnet/minecraft/util/RandomSource;Lnet/minecraft/world/DifficultyInstance;)V", null},
+            {"1.18.2", "net/minecraft/world/entity/Mob", "enchantSpawnedArmor", "(FLnet/minecraft/world/entity/EquipmentSlot;)V", "enchantSpawnedArmor", "(Lnet/minecraft/world/level/ServerLevelAccessor;Lnet/minecraft/util/RandomSource;Lnet/minecraft/world/entity/EquipmentSlot;Lnet/minecraft/world/DifficultyInstance;)V", null},
+            {"1.19.2 1.20.1", "net/minecraft/world/entity/Mob", "enchantSpawnedArmor", "(Lnet/minecraft/util/RandomSource;FLnet/minecraft/world/entity/EquipmentSlot;)V", "enchantSpawnedArmor", "(Lnet/minecraft/world/level/ServerLevelAccessor;Lnet/minecraft/util/RandomSource;Lnet/minecraft/world/entity/EquipmentSlot;Lnet/minecraft/world/DifficultyInstance;)V", null},
+            {"1.20.1", "net/minecraft/world/level/BaseSpawner", "getOrCreateDisplayEntity", "(Lnet/minecraft/world/level/Level;Lnet/minecraft/util/RandomSource;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/entity/Entity;", "getOrCreateDisplayEntity", "(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/entity/Entity;", "net/minecraft/world/level/BaseSpawner.getOrCreateDisplayEntity(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/entity/Entity;"},
+            {"1.18.2 1.19.2", "net/minecraft/world/level/material/FlowingFluid", "getNewLiquid", "(Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Lnet/minecraft/world/level/material/FluidState;", "getNewLiquid", "(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Lnet/minecraft/world/level/material/FluidState;", "net/minecraft/world/level/material/FlowingFluid.getNewLiquid(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Lnet/minecraft/world/level/material/FluidState;"},
+            {"1.18.2 1.19.2", "net/minecraft/world/level/block/DiodeBlock", "getAlternateSignal", "(Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)I", "getAlternateSignal", "(Lnet/minecraft/world/level/SignalGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)I", "net/minecraft/world/level/block/DiodeBlock.getAlternateSignal(Lnet/minecraft/world/level/SignalGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)I"},
+            {"1.18.2 1.19.2", "net/minecraft/world/level/BaseSpawner", "setEntityId", "(Lnet/minecraft/world/entity/EntityType;)V", "setEntityId", "(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;Lnet/minecraft/util/RandomSource;Lnet/minecraft/core/BlockPos;)V", "net/minecraft/world/level/BaseSpawner.setEntityId(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;Lnet/minecraft/util/RandomSource;Lnet/minecraft/core/BlockPos;)V"},
+            {"1.18.2 1.19.2", "net/minecraft/client/gui/components/EditBox", "renderHighlight", "(IIII)V", "renderHighlight", "(Lnet/minecraft/client/gui/GuiGraphics;IIII)V", "net/minecraft/client/gui/components/EditBox.renderHighlight(Lnet/minecraft/client/gui/GuiGraphics;IIII)V"},
+            {"1.16.5 1.18.2 1.19.2", "net/minecraft/client/gui/screens/inventory/AbstractContainerScreen", "renderFloatingItem", "(Lnet/minecraft/world/item/ItemStack;IILjava/lang/String;)V", "renderFloatingItem", "(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/world/item/ItemStack;IILjava/lang/String;)V", "net/minecraft/client/gui/screens/inventory/AbstractContainerScreen.renderFloatingItem(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/world/item/ItemStack;IILjava/lang/String;)V"},
+            {"1.18.2 1.19.2", "net/minecraft/client/gui/components/EditBox", "setFocus", "(Z)V", "setFocused", "(Z)V", "net/minecraft/client/gui/components/EditBox.setFocused(Z)V"},
+            {"1.18.2", "net/minecraft/world/level/block/entity/DispenserBlockEntity", "getRandomSlot", "()I", "getRandomSlot", "(Lnet/minecraft/util/RandomSource;)I", "net/minecraft/world/level/block/entity/DispenserBlockEntity.getRandomSlot(Lnet/minecraft/util/RandomSource;)I"}
+    };
+
+    /** An override of the old shape is asked through the new one, and its super call reaches the game's method, never the override again. */
+    @Test
+    void anOverrideIsAskedThroughTheNewShape() {
+        for (String[] row : ASKED_IN_ANOTHER_SHAPE) {
+            for (String version : row[0].split(" ")) {
+                String what = version + " " + row[1] + "." + row[2] + row[3];
+                ClassNode c = overriding(version, "test/Own", row[1], row[2], row[3], Type.getArgumentTypes(row[3]).length);
+                MethodNode asked = find(c, row[4], row[5]);
+                org.junit.jupiter.api.Assertions.assertNotNull(asked, what);
+                // up to 1.18.2 by way of the 1.20.1 shape
+                assertTrue(calls(asked).stream().anyMatch(s -> s.startsWith("test/Own." + row[2] + "(")), what + " " + calls(asked));
+                List<String> own = calls(find(c, row[2], row[3]));
+                String last = own.get(own.size() - 1);
+                if (row[6] != null) assertEquals(row[6], last, what + " " + own);
+                else assertTrue(last.startsWith("org/kylebeep/legacyconnector/"), what + " " + own);
+            }
+        }
+    }
+
+    /** The damage a mod's falling block deals (a default method of an interface). */
+    @Test
+    void aFallingBlocksOwnDamageIsAsked() {
+        String source = "Lnet/minecraft/world/damagesource/DamageSource;";
+        ClassNode c = cls("test/Spike", "net/minecraft/world/level/block/Block", 0, "net/minecraft/world/level/block/Fallable");
+        method(c, "getFallDamageSource", "()" + source, ARETURN);
+        translate(c, "1.19.2");
+        assertEquals(List.of("test/Spike.getFallDamageSource()" + source),
+                calls(find(c, "getFallDamageSource", "(Lnet/minecraft/world/entity/Entity;)" + source)));
+    }
+
+    /** A container minecart's own loot rule answers under the name 1.19 gave it. */
+    @Test
+    void aContainerMinecartsOwnLootRuleIsAsked() {
+        String cart = "net/minecraft/world/entity/vehicle/AbstractMinecartContainer", player = "(Lnet/minecraft/world/entity/player/Player;)V";
+        ClassNode c = overriding("1.18.2", "test/Cart", cart, "unpackLootTable", player, 1);
+        assertEquals(List.of(cart + ".unpackChestVehicleLootTable" + player), calls(find(c, "unpackChestVehicleLootTable", player)));
+    }
+
+    /** An arrow's own setKnockback: its super call stores the number, a bow's call asks the arrow. */
+    @Test
+    void anArrowsOwnKnockbackIsAsked() {
+        String arrow = "net/minecraft/world/entity/projectile/AbstractArrow", helper = "org/kylebeep/legacyconnector/v1_20_1/migrate/EntityCompat.";
+        ClassNode c = overriding("1.18.2", "test/Arrow", arrow, "setKnockback", "(I)V", 1);
+        List<String> own = calls(find(c, "setKnockback", "(I)V"));   // between the marks every super call of a helper gets (SuperCalls)
+        assertTrue(own.contains(helper + "arrowStoreKnockback(L" + arrow + ";I)V"), own.toString());
+        assertTrue(own.stream().noneMatch(x -> x.contains("arrowSetKnockback")), "that would ask this method again: " + own);
+        ClassNode bow = cls("test/Bow", "java/lang/Object", 0);
+        MethodNode m = new MethodNode(ACC_PUBLIC, "shoot", "(L" + arrow + ";)V", null, null);
+        m.visitVarInsn(ALOAD, 1);
+        m.visitInsn(ICONST_1);
+        m.visitMethodInsn(INVOKEVIRTUAL, arrow, "setKnockback", "(I)V", false);
+        m.visitInsn(RETURN);
+        bow.methods.add(m);
+        translate(bow, "1.18.2");
+        assertEquals(List.of(helper + "arrowSetKnockback(L" + arrow + ";I)V"), calls(m));
+    }
+
     private static void translate(ClassNode c, String version) {
         Mc1201Hierarchy h = new Mc1201Hierarchy();
         h.add(c);
@@ -550,7 +624,7 @@ class AbstractDefaults1201Test implements Opcodes {
         Type[] types = Type.getArgumentTypes(desc);
         for (int i = 1; i <= parameters; i++) m.visitVarInsn(types[i - 1].getOpcode(ILOAD), i);
         m.visitMethodInsn(INVOKESPECIAL, sup, method, desc, false);
-        m.visitInsn(desc.endsWith("V") ? RETURN : ARETURN);
+        m.visitInsn(Type.getReturnType(desc).getOpcode(IRETURN));
         c.methods.add(m);
         translate(c, version);
         return c;
