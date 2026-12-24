@@ -114,6 +114,48 @@ class OwnNavigators1122Test {
         assertEquals(1, tube.followed);
     }
 
+    /** The game's own rule, with a clock and without a search. */
+    private static class Clocked extends GroundPathNavigation {
+        long now;
+        BlockPos target;
+
+        private Clocked(Mob mob) {
+            super(mob, null);
+        }
+
+        @Override
+        public void recomputePath() {
+            if (now - timeLastRecompute <= 20) hasDelayedRecomputation = true;
+            else if (target != null) {
+                timeLastRecompute = now;
+                hasDelayedRecomputation = false;
+            }
+        }
+
+        @Override
+        public void tick() {
+            if (hasDelayedRecomputation) recomputePath();
+        }
+    }
+
+    @Test
+    void aRefreshThatHadToWaitIsDoneLaterAndForgotten() throws Exception {
+        var clocked = Allocated.of(Clocked.class);
+        use(clocked);
+        var tube = tube();
+        clocked.now = 100;
+        tube.updatePath();
+        assertFalse(tube.canUpdatePathOnTimeout());
+        clocked.target = BlockPos.ZERO;
+        tube.updatePath();
+        assertFalse(tube.canUpdatePathOnTimeout(), "the call without a target did not count");
+        tube.updatePath();
+        assertTrue(tube.canUpdatePathOnTimeout());
+        clocked.now = 121;
+        clocked.tick();
+        assertFalse(tube.canUpdatePathOnTimeout());
+    }
+
     @Test
     void aHelperCalledByAModWorksAndNobodyWalksTwice() throws Exception {
         var counted = Allocated.of(Counted.class);

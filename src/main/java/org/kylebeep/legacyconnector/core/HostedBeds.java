@@ -105,8 +105,10 @@ public final class HostedBeds {
             Boolean own = time.allows(player, e.getPos(), e.getState());
             if (Boolean.FALSE.equals(own)) e.setProblem(Player.BedSleepingProblem.NOT_POSSIBLE_NOW);
             else if (Boolean.TRUE.equals(own) && e.getProblem() != null) {
-                e.setProblem(!player.isCreative() && monstersNear(player, e.getPos()) ? Player.BedSleepingProblem.NOT_SAFE : null);
-            } else if (e.getProblem() == null && !player.isCreative() && monstersNear(player, e.getPos())) {
+                // the game stopped at the time and looked for no monsters: its own are counted as it does, around the middle of the bed
+                boolean awake = !player.isCreative() && (monstersNear(player, around(Vec3.atBottomCenterOf(e.getPos())), true) || hostedNear(player, e.getPos()));
+                e.setProblem(awake ? Player.BedSleepingProblem.NOT_SAFE : null);
+            } else if (e.getProblem() == null && !player.isCreative() && hostedNear(player, e.getPos())) {
                 e.setProblem(Player.BedSleepingProblem.NOT_SAFE); // the game counted its own monsters only
             }
         }
@@ -123,14 +125,25 @@ public final class HostedBeds {
         if (!isTime(player, pos, state, level.isDay())) return Player.BedSleepingProblem.NOT_POSSIBLE_NOW;
         var foot = pos.relative(state.getBedDirection(level, pos).getOpposite());
         if (!reaches(player.position(), pos) && !reaches(player.position(), foot)) return Player.BedSleepingProblem.TOO_FAR_AWAY;
-        return monstersNear(player, pos) ? Player.BedSleepingProblem.NOT_SAFE : null;
+        return monstersNear(player, around(Vec3.atLowerCornerOf(pos)), true) || hostedNear(player, pos) ? Player.BedSleepingProblem.NOT_SAFE : null;
     }
 
-    /** From the bed's corner, as both old games measured it. */
-    private static boolean monstersNear(ServerPlayer player, BlockPos pos) {
-        var around = new AABB(pos.getX() - 8, pos.getY() - 5, pos.getZ() - 8, pos.getX() + 8, pos.getY() + 5, pos.getZ() + 8);
-        return !player.level().getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, around,
-                m -> m instanceof Monster monster ? monster.isPreventingPlayerRest(player) : hostedKeepsAwake(m, player)).isEmpty();
+    static AABB around(Vec3 bed) {
+        return new AABB(bed.x - 8, bed.y - 5, bed.z - 8, bed.x + 8, bed.y + 5, bed.z + 8);
+    }
+
+    /** Old mods' hostile mobs, from the bed's corner, as both old games measured it. */
+    private static boolean hostedNear(ServerPlayer player, BlockPos pos) {
+        return monstersNear(player, around(Vec3.atLowerCornerOf(pos)), false);
+    }
+
+    /** Monsters of the game's own class ({@code game}) or else those of old mods. */
+    private static boolean monstersNear(ServerPlayer player, AABB around, boolean game) {
+        return !player.level().getEntitiesOfClass(LivingEntity.class, around, m -> keepsAwake(m, player, game)).isEmpty();
+    }
+
+    static boolean keepsAwake(LivingEntity mob, Player player, boolean game) {
+        return mob instanceof Monster monster ? game && monster.isPreventingPlayerRest(player) : !game && hostedKeepsAwake(mob, player);
     }
 
     static boolean reaches(Vec3 player, BlockPos bed) {

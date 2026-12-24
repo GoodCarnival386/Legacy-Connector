@@ -112,6 +112,7 @@ public abstract class PathNavigate {
         if (path == null) return false;
         try {
             totalTicks++;
+            mcc$readRefresh(nav);
             if (currentPath == null || currentPath.mcc$modern() != path) currentPath = Path.mcc$of(path);
             if (mcc$followed != path) { // 1.12.2 noted the start when the path was set
                 mcc$followed = path;
@@ -138,17 +139,23 @@ public abstract class PathNavigate {
         return entity == null ? 16.0F : (float) entity.getEntityAttribute(legacyconnector.v1_12_2.net.minecraft.entity.SharedMonsterAttributes.FOLLOW_RANGE).getAttributeValue();
     }
 
+    /** Whether a refresh waits for its turn. The game keeps the same note and does the late refresh itself, on a changed block too. */
     public boolean canUpdatePathOnTimeout() {
+        mcc$readRefresh(mcc$nav());
         return tryUpdatePath;
+    }
+
+    private void mcc$readRefresh(net.minecraft.world.entity.ai.navigation.PathNavigation nav) {
+        if (nav == null) return;
+        tryUpdatePath = nav.hasDelayedRecomputation;
+        lastTimeUpdated = nav.timeLastRecompute;
     }
 
     public void updatePath() {
         var nav = mcc$nav();
         if (nav == null) return;
-        long now = world == null ? 0L : world.getTotalWorldTime();
-        tryUpdatePath = now - lastTimeUpdated <= 20L; // the game keeps the same count: at most one search in 20 ticks, the rest wait
-        if (!tryUpdatePath) lastTimeUpdated = now;
-        nav.recomputePath();
+        nav.recomputePath(); // at most one search in 20 ticks, the rest wait: the same rule
+        mcc$readRefresh(nav);
     }
 
     public Path getPathToXYZ(double x, double y, double z) {
