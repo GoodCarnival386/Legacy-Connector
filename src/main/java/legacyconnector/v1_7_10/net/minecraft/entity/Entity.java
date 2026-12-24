@@ -1817,6 +1817,8 @@ public abstract class Entity implements ICommandSender {
     }
 
     public boolean isInWater() {
+        // the field, as in 1.7.10: a handleWaterMovement of a mod asks this while the game asks it
+        if (mcc$waterCall != null) return mcc$waterCall.inWater;
         return mcc$entity != null && mcc$entity.isInWater();
     }
 

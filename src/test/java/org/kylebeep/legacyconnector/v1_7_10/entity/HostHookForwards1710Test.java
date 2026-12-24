@@ -142,4 +142,44 @@ class HostHookForwards1710Test {
         // an entity's source goes by the entity that hits
         assertFalse(new legacyconnector.v1_7_10.net.minecraft.util.EntityDamageSource("spell", null).setDifficultyScaled().isDifficultyScaled());
     }
+
+    /** A mob's arrow and a mod's plain explosion have types of the game's own, which scale by the modern rule; 1.7.10 asked what hit. */
+    @Test
+    void thePlainSourcesOfTheGamesTypesDoNotScale() throws ReflectiveOperationException {
+        GameForTests.entities();
+        var level = org.kylebeep.legacyconnector.Allocated.of(net.minecraft.server.level.ServerLevel.class);
+        var access = new net.minecraft.core.RegistryAccess.ImmutableRegistryAccess(java.util.List.of(types()));
+        org.kylebeep.legacyconnector.Allocated.set(level, net.minecraft.world.level.Level.class, "damageSources", new net.minecraft.world.damagesource.DamageSources(access));
+        var explosion = new legacyconnector.v1_7_10.net.minecraft.util.DamageSource("explosion").setExplosion();
+        var modern = explosion.mcc$modern(level);
+        assertFalse(modern.scalesWithDifficulty());
+        assertTrue(modern.is(DamageTypes.EXPLOSION) || modern.is(DamageTypes.PLAYER_EXPLOSION));
+        assertTrue(explosion.setDifficultyScaled().mcc$modern(level).scalesWithDifficulty());
+        assertEquals(DamageSource.class, new legacyconnector.v1_7_10.net.minecraft.util.DamageSource("cactus").mcc$modern(level).getClass(), "nothing differs: the game's own");
+    }
+
+    private static net.minecraft.core.Registry<net.minecraft.world.damagesource.DamageType> types() {
+        var registry = new net.minecraft.core.MappedRegistry<>(Registries.DAMAGE_TYPE, com.mojang.serialization.Lifecycle.stable());
+        VanillaRegistries.createLookup().lookupOrThrow(Registries.DAMAGE_TYPE).listElements()
+                .forEach(t -> registry.register(t.key(), t.value(), net.minecraft.core.RegistrationInfo.BUILT_IN));
+        return registry.freeze();
+    }
+
+    @Test
+    void theModsJumpIsAskedAndMayUseTheGames() throws ReflectiveOperationException {
+        var leaper = (HostHooks1710.Leaper) unsafe.allocateInstance(HostHooks1710.Leaper.class);
+        var host = host(leaper);
+        host.jumpFromGround();
+        assertEquals(1, leaper.jumps);
+    }
+
+    /** isInWater answered the inWater field, also while the game asked handleWaterMovement. */
+    @Test
+    void isInWaterIsTheField() throws ReflectiveOperationException {
+        var pirate = (HostHooks1710.Pirate) unsafe.allocateInstance(HostHooks1710.Pirate.class);
+        host(pirate);
+        pirate.wet = true;
+        HostForwards1710.inWater(pirate, () -> {});
+        assertEquals(java.util.List.of(true), pirate.asked);
+    }
 }

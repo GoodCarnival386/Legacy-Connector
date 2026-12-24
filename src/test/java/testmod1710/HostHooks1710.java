@@ -68,12 +68,24 @@ public final class HostHooks1710 {
     /** Copies the game's method: writes the inWater field and answers what it held before. */
     public static class Pirate extends Plain {
         public boolean wet;
+        public java.util.List<Boolean> asked;
 
         @Override
         public boolean handleWaterMovement() {
             boolean before = mcc$get$inWater(this);
             mcc$set$inWater(this, wet);
+            asked = java.util.List.of(isInWater());
             return before;
+        }
+    }
+
+    /** Jumps its own way. */
+    public static class Leaper extends Plain {
+        public int jumps;
+
+        @Override
+        public void jump() {
+            jumps++;
         }
     }
 
