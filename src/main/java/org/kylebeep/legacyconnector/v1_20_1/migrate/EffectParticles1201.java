@@ -1,10 +1,15 @@
 package org.kylebeep.legacyconnector.v1_20_1.migrate;
 
+import java.util.Optional;
+import net.minecraft.core.Registry;
 import net.minecraft.core.particles.ColorParticleOption;
 import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleType;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.particles.SimpleParticleType;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.AreaEffectCloud;
 import net.neoforged.bus.api.IEventBus;
@@ -71,6 +76,50 @@ public final class EffectParticles1201 {
     public static SimpleParticleType byOldName(ResourceLocation name) {
         if (!registered || name == null) return null;
         return name.equals(ENTITY_NAME) ? Types.ENTITY : name.equals(AMBIENT_NAME) ? Types.AMBIENT : null;
+    }
+
+    /**
+     * The particle types as the old game listed them: its ambient swirl first, {@code entity_effect} as the simple type, the layer's stand-ins only in these
+     * places. The same before the registry event and after it.
+     */
+    public static java.util.Collection<ParticleType<?>> listed() {
+        java.util.List<ParticleType<?>> out = new java.util.ArrayList<>();
+        if (registered) out.add(Types.AMBIENT);
+        for (ParticleType<?> type : BuiltInRegistries.PARTICLE_TYPE) {
+            if (registered && type == ParticleTypes.ENTITY_EFFECT) out.add(Types.ENTITY);
+            else if (!registered || type != Types.ENTITY && type != Types.AMBIENT && type != Types.AMBIENT_1165) out.add(type);
+        }
+        return java.util.Collections.unmodifiableList(out);
+    }
+
+    /** The name the game's own registry has a type under: the layer's for these types, null before they are registered. */
+    public static ResourceKey<ParticleType<?>> realKey(ParticleType<?> type) {
+        return BuiltInRegistries.PARTICLE_TYPE.getResourceKey(type).orElse(null);
+    }
+
+    // ---- the same questions asked of the game's registry (BuiltInRegistries.PARTICLE_TYPE, Registry.PARTICLE_TYPE up to 1.19.2) by a mod ----
+
+    /** {@code registry.getKey(value)}. */
+    public static ResourceLocation registryKey(Registry<Object> registry, Object value) {
+        ResourceLocation old = (Object) registry == BuiltInRegistries.PARTICLE_TYPE ? oldName(value) : null;
+        return old != null ? old : registry.getKey(value);
+    }
+
+    /** {@code registry.getResourceKey(value)}. */
+    public static Optional<ResourceKey<Object>> registryResourceKey(Registry<Object> registry, Object value) {
+        ResourceLocation old = (Object) registry == BuiltInRegistries.PARTICLE_TYPE ? oldName(value) : null;
+        return old != null ? Optional.of(ResourceKey.create(registry.key(), old)) : registry.getResourceKey(value);
+    }
+
+    /** {@code registry.getOptional(name)}. */
+    public static Optional<Object> registryGetOptional(Registry<Object> registry, ResourceLocation name) {
+        Object old = inRegistry(registry, name);
+        return old != null ? Optional.of(old) : registry.getOptional(name);
+    }
+
+    /** What the old game's particle registry held under one of the two names, null for every other name and registry. */
+    static Object inRegistry(Registry<?> registry, ResourceLocation name) {
+        return (Object) registry == BuiltInRegistries.PARTICLE_TYPE ? byOldName(name) : null;
     }
 
     /** {@code ParticleTypes.ENTITY_EFFECT}; the witch's swirl when the layer's types are switched off. */
