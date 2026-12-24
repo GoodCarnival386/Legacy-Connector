@@ -181,12 +181,21 @@ public class World implements IBlockAccess {
      * touching the live level deadlocks).
      */
     private static final ThreadLocal<LevelAccessor> REGION = new ThreadLocal<>();
+    /** Threads that have a {@link #REGION} right now: while none has, a read skips the thread-local lookup. */
+    private static final java.util.concurrent.atomic.AtomicInteger REGIONS = new java.util.concurrent.atomic.AtomicInteger();
+
+    private static void mcc$setRegion(LevelAccessor before, LevelAccessor now) {
+        if (before == null && now != null) REGIONS.incrementAndGet();
+        if (now == null) REGION.remove();
+        else REGION.set(now);
+        if (before != null && now == null) REGIONS.decrementAndGet();
+    }
 
     /** Routes all legacy worlds of the region's level to the region on this thread; returns the previous value. */
     public static LevelAccessor mcc$enterRegion(LevelAccessor region) {
         org.kylebeep.legacyconnector.core.ServerWork.enter(); // a legacy chunk provider generating on this thread (see ServerWork)
         LevelAccessor previous = REGION.get();
-        REGION.set(region);
+        mcc$setRegion(previous, region);
         return previous;
     }
 
@@ -194,8 +203,7 @@ public class World implements IBlockAccess {
         org.kylebeep.legacyconnector.core.ServerWork.exit();
         // sign text written during the step (structure generators set signText and never mark the sign changed)
         if (previous == null) legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntitySign.mcc$flushGenerated();
-        if (previous == null) REGION.remove();
-        else REGION.set(previous);
+        mcc$setRegion(REGION.get(), previous);
     }
 
     /** True while a generation step runs on this thread ({@link #mcc$enterRegion}). */
@@ -213,7 +221,7 @@ public class World implements IBlockAccess {
         if (reads != null && reads.mine()) return reads.region();
         if (mcc$level == null) return null;
         LevelAccessor own = mcc$level.get();
-        LevelAccessor region = REGION.get();
+        LevelAccessor region = REGIONS.get() == 0 ? null : REGION.get();
         if (region != null && region != own && own instanceof Level full && mcc$fullLevel(region) == full) return region;
         if (own instanceof net.minecraft.server.level.WorldGenRegion gen && mcc$regionOver(gen)) return gen.getLevel();
         return own;
@@ -1159,13 +1167,14 @@ public class World implements IBlockAccess {
 
     /**
      * The state of the plain read, by far the most frequent one: the server thread reads its level, outside any generation step and any save, inside the
-     * world, in a chunk that is loaded. None of the rules of the ordinary path below apply to it, and asking for each of them which level this thread
+     * world (air where the chunk is not loaded, unless this read may load it). None of the rules of the ordinary path below apply to it, and asking for each of them which level this thread
      * works on cost more than the read (a mod's own explosion makes billions of them). Null for every other read, and at the origin, which has a rule
      * of its own ({@link #mcc$bedrockFloor}).
      */
     private BlockState mcc$plainState(int x, int y, int z) {
         if (!(lvl() instanceof ServerLevel level) || MCC_OWN_ACTIVE.get() != 0 || inDeepPass() || x == 0 && y == 0 && z == 0) return null;
-        if (y < level.getMinBuildHeight() || !level.getServer().isSameThread() || !mcc$chunkReady(level, x >> 4, z >> 4)) return null;
+        if (y < level.getMinBuildHeight() || !level.getServer().isSameThread()) return null;
+        if (!mcc$chunkReady(level, x >> 4, z >> 4)) return MCC_LOAD_ON_READ.get() == Boolean.TRUE ? null : Blocks.AIR.defaultBlockState();
         return level.getBlockState(mcc$readPos(x, y, z));
     }
 
