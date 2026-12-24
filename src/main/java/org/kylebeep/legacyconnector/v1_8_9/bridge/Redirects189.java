@@ -945,4 +945,15 @@ public final class Redirects189 {
         IBlockState state = world.getBlockState(pos);
         return state.getMaterial() == block.getDefaultState().getMaterial() ? state.getValue(legacyconnector.v1_12_2.net.minecraft.block.BlockLiquid.LEVEL) : -1;
     }
+
+    /** {@code Block.canBeReplacedByLeaves(world, pos)} of Forge for 1.8: everything that is not a full block. A block whose class has its own answer is asked. */
+    public static boolean canBeReplacedByLeaves(Object block, legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world, BlockPos pos) {
+        if (org.kylebeep.legacyconnector.v1_9_4.bridge.Redirects194.answersLeaves((Block) block)) return ((Block) block).canBeReplacedByLeaves(world.getBlockState(pos), world, pos);
+        return superCanBeReplacedByLeaves(block, world, pos);
+    }
+
+    /** {@code super.canBeReplacedByLeaves(world, pos)} in a 1.8 block. */
+    public static boolean superCanBeReplacedByLeaves(Object block, legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world, BlockPos pos) {
+        return !((Block) block).isFullBlock();
+    }
 }
