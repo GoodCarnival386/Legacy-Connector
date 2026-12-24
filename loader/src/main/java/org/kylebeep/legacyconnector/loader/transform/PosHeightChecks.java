@@ -51,6 +51,7 @@ import org.objectweb.asm.tree.analysis.SourceValue;
  * <li>the position may be the constant {@code BlockPos.ORIGIN} or {@code new BlockPos(0, -1, 0)}: the check means "not set";</li>
  * <li>a search that moves the position until the check ends it, in a method that runs every tick.</li>
  * </ul>
+ * <p>1.12.2 also has the other shape, {@link #floors}: {@code if (world.isOutsideBuildHeight(new BlockPos(x, y, z))) y = 0;}.</p>
  * <p>The stack is empty below the operands' level loads, so the frames stay valid.</p>
  */
 final class PosHeightChecks {
@@ -58,7 +59,7 @@ final class PosHeightChecks {
      * The names of one Minecraft version: position classes, levels, objects that have a level (a context, entity, block entity), the methods the game
      * runs every tick, and the helper.
      */
-    record Names(Set<String> positions, Set<String> getY, Set<String> levels, Set<String> holders, Set<String> ticks, String helper) {}
+    record Names(Set<String> positions, Set<String> getY, Set<String> levels, Set<String> holders, Set<String> ticks, String helper, Set<String> outside) {}
 
     static final String HELPER_1165 = "org/kylebeep/legacyconnector/v1_16_5/migrate/BuildHeight1165";
     static final String HELPER_1122 = "org/kylebeep/legacyconnector/v1_12_2/bridge/BuildHeight1122";
@@ -81,7 +82,7 @@ final class PosHeightChecks {
         levels.removeAll(holders);
         return new Names(Set.of("net/minecraft/core/BlockPos", "net/minecraft/core/BlockPos$MutableBlockPos", "net/minecraft/core/Vec3i"),
                 Set.of("getY"), Set.copyOf(levels), holders,
-                Set.of("tick", "baseTick", "aiStep", "customServerAiStep", "inventoryTick", "onEntityItemUpdate", "onArmorTick"), HELPER_1165);
+                Set.of("tick", "baseTick", "aiStep", "customServerAiStep", "inventoryTick", "onEntityItemUpdate", "onArmorTick"), HELPER_1165, Set.of());
     }
 
     private static Names v1122(String p) {
@@ -91,7 +92,8 @@ final class PosHeightChecks {
                 Set.of(p + "net/minecraft/world/World", p + "net/minecraft/world/WorldServer", p + "net/minecraft/world/IBlockAccess"),
                 Set.of(p + "net/minecraft/tileentity/TileEntity", p + "net/minecraft/entity/Entity", p + "net/minecraft/entity/EntityLivingBase",
                         p + "net/minecraft/entity/player/EntityPlayer", p + "net/minecraft/entity/player/EntityPlayerMP"),
-                Set.of("update", "onUpdate", "onEntityUpdate", "onLivingUpdate", "updateAITasks", "onEntityItemUpdate", "onArmorTick"), HELPER_1122);
+                Set.of("update", "onUpdate", "onEntityUpdate", "onLivingUpdate", "updateAITasks", "onEntityItemUpdate", "onArmorTick"), HELPER_1122,
+                Set.of("isOutsideBuildHeight"));
     }
 
     /** The 1.12.2 family (jars of 1.8.9 to 1.12.2 on its shim); 0 for the others. */
@@ -103,10 +105,53 @@ final class PosHeightChecks {
     static int apply(ClassNode node, Names names) {
         int n = 0;
         for (MethodNode m : node.methods) {
-            if (m.instructions == null || m.instructions.size() == 0 || !hasCheck(m, names) || oldStorage(m)) continue;
+            if (m.instructions == null || m.instructions.size() == 0) continue;
+            n += floors(node, m, names);
+            if (!hasCheck(m, names) || oldStorage(m)) continue;
             n += apply(node, m, names);
         }
         return n;
+    }
+
+    /**
+     * {@code if (world.isOutsideBuildHeight(new BlockPos(x, y, z))) y = 0;}: a height the mod asked the world about and found outside becomes the
+     * lowest one, which was 0. The world answers for its real range, so its real bottom goes there: a quarry whose depth reached past the bottom of
+     * the world stopped at 0, 64 blocks above it, while a smaller depth dug on below 0 (#259).
+     */
+    private static int floors(ClassNode node, MethodNode m, Names names) {
+        List<AbstractInsnNode> zeros = new ArrayList<>();
+        for (AbstractInsnNode in = m.instructions.getFirst(); in != null; in = in.getNext()) {
+            if (!(in instanceof MethodInsnNode c) || c.getOpcode() == Opcodes.INVOKESTATIC || !names.outside.contains(c.name) || !names.levels.contains(c.owner)) continue;
+            AbstractInsnNode jump = next(c), zero = jump == null ? null : nextLine(jump), store = zero == null ? null : next(zero);
+            if (store == null || jump.getOpcode() != Opcodes.IFEQ || zero.getOpcode() != Opcodes.ICONST_0 || store.getOpcode() != Opcodes.ISTORE) continue;
+            // nothing else is in the branch
+            AbstractInsnNode after = store.getNext();
+            while (after != null && after.getOpcode() < 0 && after != ((JumpInsnNode) jump).label) after = after.getNext();
+            if (after == ((JumpInsnNode) jump).label) zeros.add(zero);
+        }
+        if (zeros.isEmpty()) return 0;
+        Method method;
+        try {
+            method = new Method(node, m, names);
+        } catch (AnalyzerException | RuntimeException e) {
+            return 0;
+        }
+        if (method.usesHeightAsKey()) return 0;
+        List<Runnable> edits = new ArrayList<>();
+        for (AbstractInsnNode zero : zeros) {
+            int local = ((VarInsnNode) next(zero)).var, call = method.at(zero) - 1;
+            while (!(method.insns[call] instanceof MethodInsnNode)) call--;
+            if (method.frames[call] == null || !method.heightOfNewPosition(call, local)) continue;
+            InsnList load = method.load(method.stack(call, 1), call, method.at(zero), 0);
+            if (load == null) continue;
+            load.add(new MethodInsnNode(Opcodes.INVOKESTATIC, names.helper, "bottom", "(Ljava/lang/Object;)I", false));
+            edits.add(() -> {
+                m.instructions.insertBefore(zero, load);
+                m.instructions.remove(zero);
+            });
+        }
+        edits.forEach(Runnable::run);
+        return edits.size();
     }
 
     private static boolean isGetY(AbstractInsnNode in, Names names) {
@@ -117,6 +162,16 @@ final class PosHeightChecks {
         AbstractInsnNode n = in.getNext();
         while (n != null && n.getOpcode() < 0) {
             if (n.getType() == AbstractInsnNode.LABEL || n.getType() == AbstractInsnNode.FRAME) return null;
+            n = n.getNext();
+        }
+        return n;
+    }
+
+    /** The next instruction, of the next source line too (a label for its number); null where another path joins (a stack map frame). */
+    private static AbstractInsnNode nextLine(AbstractInsnNode in) {
+        AbstractInsnNode n = in.getNext();
+        while (n != null && n.getOpcode() < 0) {
+            if (n.getType() == AbstractInsnNode.FRAME) return null;
             n = n.getNext();
         }
         return n;
@@ -207,6 +262,16 @@ final class PosHeightChecks {
 
         private SourceValue stack(int i, int fromTop) {
             return frames[i].getStack(frames[i].getStackSize() - 1 - fromTop);
+        }
+
+        /** Whether the argument of the call at {@code k} is a position made for it whose height is just the int local. */
+        boolean heightOfNewPosition(int k, int local) {
+            int made = k - 1;
+            while (made >= 0 && insns[made].getOpcode() < 0) made--;
+            if (made < 0 || !(insns[made] instanceof MethodInsnNode c) || c.getOpcode() != Opcodes.INVOKESPECIAL || !c.desc.equals("(III)V")
+                    || !names.positions.contains(c.owner) || frames[made] == null) return false;
+            Set<AbstractInsnNode> y = stack(made, 1).insns;
+            return y.size() == 1 && y.iterator().next() instanceof VarInsnNode v && v.getOpcode() == Opcodes.ILOAD && v.var == local;
         }
 
         /** Loads the level the position asked at getY() call {@code i} is a place in; null when the method does not show one. */
