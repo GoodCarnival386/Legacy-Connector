@@ -93,7 +93,10 @@ public final class Client1182 {
         layerBus.addListener((ModelEvent.RegisterGeometryLoaders e) -> {
             // not from the early registration before the legacy stitch event (geometryLoadersReady): that runs while the mods load, before client
             // setup, and handlers wait for their own client setup there (Patchouli's book models: the client hung); the model manager's reload posts it
-            if (!EARLY_LOADERS.get()) Buses1182.postEach(modIds, ModelRegistry1182::new, "ModelRegistryEvent");
+            if (!EARLY_LOADERS.get()) {
+                Buses1182.postEach(ModelRegistry1182.due(modIds), ModelRegistry1182::new, "ModelRegistryEvent");
+                org.kylebeep.legacyconnector.v1_18_2.client.model.ModelLoaderRegistry1182.freeze();
+            }
             org.kylebeep.legacyconnector.v1_18_2.client.model.ModelLoaderRegistry1182.register(e);
         });
         layerBus.addListener(org.kylebeep.legacyconnector.v1_18_2.client.model.ModelLoaderRegistry1182::registerListeners);
