@@ -65,6 +65,11 @@ public class GridWorld1710 extends World {
     @Override public boolean isBlockIndirectlyGettingPowered(int x, int y, int z) { return powered; }
     @Override public void addBlockEvent(int x, int y, int z, Block block, int id, int param) { log.add("event " + id + " " + param); }
     public boolean raining;
+    public long time;
+    /** The columns from this x on are roofed. */
+    public int roofedFrom = Integer.MAX_VALUE;
+    @Override public long getTotalWorldTime() { return time; }
+    @Override public boolean canBlockSeeTheSky(int x, int y, int z) { return x < roofedFrom; }
     @Override public void spawnParticle(String name, double x, double y, double z, double vx, double vy, double vz) {
         log.add(String.format(java.util.Locale.ROOT, "%s %.2f %.2f %.2f", name, x, y, z));
     }
