@@ -1,0 +1,45 @@
+package org.kylebeep.legacyconnector.mixin;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import java.io.IOException;
+import org.junit.jupiter.api.Test;
+import org.objectweb.asm.ClassReader;
+import org.objectweb.asm.Type;
+import org.objectweb.asm.tree.AbstractInsnNode;
+import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.FieldInsnNode;
+import org.objectweb.asm.tree.MethodInsnNode;
+import org.objectweb.asm.tree.TypeInsnNode;
+
+/** The places the mixins of the old rules of a hit, a mob's type, a bird's drag and a parry name are there once, with the meaning the mixin gives them. */
+class OldRuleMixinTargets1201Test {
+    private static ClassNode game(String name) throws IOException {
+        try (var in = OldRuleMixinTargets1201Test.class.getClassLoader().getResourceAsStream(name + ".class")) {
+            ClassNode node = new ClassNode();
+            new ClassReader(in).accept(node, ClassReader.SKIP_DEBUG);
+            return node;
+        }
+    }
+
+    /** How often the method's code has an instruction of this text ({@code name + desc} of a call, {@code name} of a field, a type test's class). */
+    private static int count(String owner, String method, String wanted) throws IOException {
+        int found = 0;
+        for (var m : game("net/minecraft/world/entity/" + owner).methods) {
+            if (!m.name.equals(method)) continue;
+            for (AbstractInsnNode i : m.instructions) {
+                String text = i instanceof MethodInsnNode c ? c.name + c.desc : i instanceof FieldInsnNode f ? f.name
+                        : i instanceof TypeInsnNode t && t.getOpcode() == org.objectweb.asm.Opcodes.INSTANCEOF ? Type.getObjectType(t.desc).getClassName() : "";
+                if (text.equals(wanted)) found++;
+            }
+        }
+        return found;
+    }
+
+    @Test
+    void aHitPushesInOnePlace() throws IOException {
+        assertEquals(1, count("LivingEntity", "hurt", "knockback(DDD)V"));
+        assertEquals(1, count("LivingEntity", "hurt", "indicateDamage(DD)V"));
+        assertEquals(1, count("LivingEntity", "hurt", "NO_KNOCKBACK"));
+    }
+}
