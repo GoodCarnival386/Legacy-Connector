@@ -81,7 +81,7 @@ class OwnScreenMethods1192Test {
                 s.asked.add("item " + lines.size() + " at " + x + "," + y);
             }
         }, pose, new ItemStack(Items.STICK), 7, 8);
-        assertEquals(List.of("laid out 1 at 1,2", "image 2 at 3,4", "image 2 at 5,6", "lines of stick", "item 2 at 7,8"), s.asked);
+        assertEquals(List.of("laid out 1 at 1,2", "image 2 at 3,4", "image 2 at 5,6", "lines of minecraft:stick", "item 2 at 7,8"), s.asked);
     }
 
     @Test

@@ -287,7 +287,7 @@ public final class InjectionRepair {
      *   through a {@code @Shadow}, which gets the new descriptor. A shadow that anything else calls keeps its shape, and the redirect with it.</li>
      * </ul>
      */
-    static boolean libraryAddedParameters(ClassNode node, List<String> targets, Counts counts) {
+    public static boolean libraryAddedParameters(ClassNode node, List<String> targets, Counts counts) {
         if (targets.size() != 1) return false;
         String owner = targets.get(0);
         boolean changed = false;

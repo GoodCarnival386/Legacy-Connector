@@ -111,7 +111,7 @@ class FusionQuadTintTest {
         var mod = FusionQuadTint.Tinting.of(with(SpriteHelper12.class));
         assertSame(BaseTextureData.QuadTinting.BIOME_GRASS, mod.of(new BaseTextureSprite()));
         assertNull(mod.of(new Object()), "a sprite of another mod");
-        assertNull(mod.of(null));
+        assertNull(mod.of((Object) null));
     }
 
     @Test

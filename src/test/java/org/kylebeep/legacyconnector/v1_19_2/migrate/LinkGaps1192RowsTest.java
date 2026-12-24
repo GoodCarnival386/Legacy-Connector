@@ -51,6 +51,7 @@ class LinkGaps1192RowsTest {
         // 142: 135 rows of 1.19.2, and 7 of 1.20.1 with a descriptor (2 that both stages share, 5 of 1.20.1 alone)
         // 150: and the 8 Quaternion i/j/k/r field rows of 1.19.2 (gaps1165 top3)
         // 151: and the super call of a falling block's own getFallDamageSource()
-        assertEquals(151, checked);
+        // 152: and the super call of a screen's own renderTooltipInternal
+        assertEquals(152, checked);
     }
 }
