@@ -14,5 +14,5 @@
   {"line": ["1.10.2", "Chameleon"], "file": "Chameleon-1.10.2-2.3.0.jar", "project": "rZrAKGe1", "version": "jNRKbsKj", "size": 96006, "sha1": "fa03dd786c47b820a103912dc905c66c9381a96f", "sha512": "30d099326a1a6e6a03d62311bad9c72d5f71cf200afd4e68226abd10c955ca1af03367c4bc126b90b7057f0a234bcfd15d1fa0b159938bd5f13ea90205ddcaae", "url": "https://cdn.modrinth.com/data/rZrAKGe1/versions/jNRKbsKj/Chameleon-1.10.2-2.3.0.jar"}
  ],
  "missing": [
-  {"line": ["1.10.2", "MCMultiPart"], "file": "MCMultiPart-1.4.0-universal.jar", "why": "not on Modrinth"}
+  {"line": ["1.10.2", "MCMultiPart-1.4.0"], "file": "MCMultiPart-1.4.0-universal.jar", "why": "not on Modrinth"}
  ]}
