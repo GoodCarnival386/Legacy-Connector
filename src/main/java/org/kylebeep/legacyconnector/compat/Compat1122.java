@@ -18,6 +18,23 @@ public final class Compat1122 {
         if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) org.kylebeep.legacyconnector.v1_12_2.compat.fluidlogged.client.FluidloggableModels1122.register();
     }
 
+    /** Before the mod's class loads: static initializers read config files. */
+    public static void beforeConstruct(String modId) {
+        if (modId.equals("avp")) org.kylebeep.legacyconnector.compat.mods.avp.SavedEntityNames.repair(net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get(),
+                org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122::isGameEntity);
+    }
+
+    /** Before the mod's postInit: every mob is registered. */
+    public static void beforePostInit(String modId) {
+        if (modId.equals("avp")) org.kylebeep.legacyconnector.compat.mods.avp.SavedHosts.repair(net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get(),
+                org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122::hasStandInClass);
+    }
+
+    /** After the mod's postInit ran through; not when it failed. */
+    public static void afterPostInit(String modId) {
+        if (modId.equals("avp")) org.kylebeep.legacyconnector.compat.mods.avp.SavedHosts.saved(net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get());
+    }
+
     public static void beforePreInit() {
         FoundryFluids1122.bind();
         org.kylebeep.legacyconnector.compat.tinkers.Tinkers1122On1710.createFluidHolders();

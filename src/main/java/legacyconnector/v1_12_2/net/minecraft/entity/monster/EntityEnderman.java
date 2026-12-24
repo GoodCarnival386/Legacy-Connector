@@ -158,18 +158,20 @@ public class EntityEnderman extends EntityMob {
     @Override
     public void writeEntityToNBT(NBTTagCompound tag) {
         super.writeEntityToNBT(tag);
-        if (mcc$self() != null || mcc$held == null) return;
-        var id = legacyconnector.v1_12_2.net.minecraft.block.Block.REGISTRY.getNameForObject(mcc$held.getBlock());
+        var held = getHeldBlockState();
+        if (mcc$self() != null && mcc$ownTag(tag) || held == null) return;
+        var id = legacyconnector.v1_12_2.net.minecraft.block.Block.REGISTRY.getNameForObject(held.getBlock());
         tag.setString("carried", id == null ? "minecraft:air" : id.toString());
-        tag.setShort("carriedData", (short) mcc$held.getBlock().getMetaFromState(mcc$held));
+        tag.setShort("carriedData", (short) held.getBlock().getMetaFromState(held));
     }
 
     @Override
     public void readEntityFromNBT(NBTTagCompound tag) {
         super.readEntityFromNBT(tag);
-        if (mcc$self() != null) return;
-        var block = tag.hasKey("carried", 8) ? legacyconnector.v1_12_2.net.minecraft.block.Block.getBlockFromName(tag.getString("carried")) : null;
-        mcc$held = block == null ? null : block.getStateFromMeta(tag.getShort("carriedData") & 65535);
+        if (mcc$self() != null && mcc$ownTag(tag)) return;
+        var block = tag.hasKey("carried", 8) ? legacyconnector.v1_12_2.net.minecraft.block.Block.getBlockFromName(tag.getString("carried")) : legacyconnector.v1_12_2.net.minecraft.block.Block.getBlockById(tag.getShort("carried"));
+        var state = block == null ? null : block.getStateFromMeta(tag.getShort("carriedData") & 65535);
+        setHeldBlockState(state == null || state.getMaterial() == legacyconnector.v1_12_2.net.minecraft.block.material.Material.AIR ? null : state);
     }
 
     @Override

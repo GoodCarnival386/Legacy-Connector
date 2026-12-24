@@ -212,6 +212,44 @@ class WaitingWriteMarksTest {
         DeferredGenWrites.overwritten(level, pos);
     }
 
+    /** Each level that was left stayed in memory. A save that comes after the unload must not take the file away either: the writes are gone from memory by then. */
+    @Test
+    void aLevelThatIsUnloadedIsForgottenAndItsFileStays(@org.junit.jupiter.api.io.TempDir java.nio.file.Path saves) throws Exception {
+        var unsafeField = sun.misc.Unsafe.class.getDeclaredField("theUnsafe");
+        unsafeField.setAccessible(true);
+        var level = levelOf((sun.misc.Unsafe) unsafeField.get(null));
+        set(net.minecraft.world.level.Level.class, "dimension", level, net.minecraft.world.level.Level.OVERWORLD);
+        var pos = new net.minecraft.core.BlockPos(65, 64, 82);
+        try (var access = net.minecraft.world.level.storage.LevelStorageSource.createDefault(saves).createAccess("world")) {
+            set(net.minecraft.server.MinecraftServer.class, "storageSource", level.getServer(), access);
+            var file = saves.resolve("world").resolve("data").resolve("legacyconnector_deferred.nbt");
+            DeferredGenWrites.putBack(level, net.minecraft.world.level.ChunkPos.asLong(4, 5), 1, 64, 2, Block.getId(Blocks.FURNACE.defaultBlockState()), 1);
+            DeferredGenWrites.save(level);
+            assertTrue(java.nio.file.Files.exists(file));
+            assertTrue(keeps("SAVED", level));
+
+            DeferredGenWrites.unloaded(level);
+            assertEquals(false, keeps("SAVED", level) || keeps("RESTORED", level));
+            DeferredGenWrites.overwritten(level, pos); // the unload empties the queue
+            DeferredGenWrites.save(level);
+            assertTrue(java.nio.file.Files.exists(file), "a late save knows nothing about the file");
+
+            DeferredGenWrites.unloaded(level);
+            DeferredGenWrites.putBack(level, net.minecraft.world.level.ChunkPos.asLong(4, 5), 1, 64, 2, Block.getId(Blocks.FURNACE.defaultBlockState()), 1);
+            DeferredGenWrites.save(level);
+            assertTrue(keeps("SAVED", level));
+        } finally {
+            DeferredGenWrites.overwritten(level, pos);
+            DeferredGenWrites.unloaded(level);
+        }
+    }
+
+    private static boolean keeps(String field, Object level) throws Exception {
+        var f = DeferredGenWrites.class.getDeclaredField(field);
+        f.setAccessible(true);
+        return f.get(null) instanceof Map<?, ?> m ? m.containsKey(level) : ((java.util.Set<?>) f.get(null)).contains(level);
+    }
+
     private static net.minecraft.server.level.ServerLevel levelOf(sun.misc.Unsafe unsafe) throws Exception {
         var server = (net.minecraft.server.MinecraftServer) unsafe.allocateInstance(net.minecraft.server.dedicated.DedicatedServer.class);
         set(net.minecraft.util.thread.BlockableEventLoop.class, "pendingRunnables", server, new java.util.concurrent.ConcurrentLinkedQueue<Object>());

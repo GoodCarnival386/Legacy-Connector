@@ -66,7 +66,8 @@ public final class CapabilityDispatcher implements INBTSerializable<NBTTagCompou
     public NBTTagCompound serializeNBT() {
         NBTTagCompound nbt = new NBTTagCompound();
         for (int x = 0; x < writers.length; x++) {
-            NBTBase tag = writers[x].serializeNBT();
+            var writer = writers[x];
+            NBTBase tag = mcc$unread == null ? writer.serializeNBT() : NBTBase.mcc$wrap(mcc$unread.write(names[x], () -> mcc$tag(writer.serializeNBT())), null);
             if (tag != null) nbt.setTag(names[x], tag);
         }
         return nbt;
@@ -77,6 +78,34 @@ public final class CapabilityDispatcher implements INBTSerializable<NBTTagCompou
         for (int x = 0; x < writers.length; x++) {
             if (nbt.hasKey(names[x])) writers[x].deserializeNBT(nbt.getTag(names[x]));
         }
+    }
+
+    private org.kylebeep.legacyconnector.core.UnreadData mcc$unread;
+
+    private static net.minecraft.nbt.Tag mcc$tag(NBTBase tag) {
+        return tag == null ? null : tag.mcc$modern();
+    }
+
+    /**
+     * {@link #deserializeNBT} for a stack that is there already: a provider that throws does not stop the others, and what it could not read is saved
+     * again ({@link org.kylebeep.legacyconnector.core.UnreadData}). Returns the first exception, or null.
+     */
+    public Throwable mcc$load(NBTTagCompound nbt) {
+        Throwable first = null;
+        for (int x = 0; x < writers.length; x++) {
+            if (!nbt.hasKey(names[x])) continue;
+            var writer = writers[x];
+            var saved = nbt.getTag(names[x]);
+            if (mcc$unread == null) mcc$unread = new org.kylebeep.legacyconnector.core.UnreadData();
+            Throwable failed = mcc$unread.read(names[x], saved.mcc$modern(), () -> writer.deserializeNBT(saved), () -> mcc$tag(writer.serializeNBT()));
+            if (first == null) first = failed;
+        }
+        return first;
+    }
+
+    /** Whether anything of it is saved. */
+    public boolean mcc$saves() {
+        return writers.length > 0;
     }
 
     public boolean areCompatible(CapabilityDispatcher other) {

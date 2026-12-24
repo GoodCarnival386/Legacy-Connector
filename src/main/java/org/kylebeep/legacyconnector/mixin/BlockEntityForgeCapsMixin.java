@@ -58,14 +58,12 @@ public abstract class BlockEntityForgeCapsMixin implements Caps1201.Holder1201, 
         if ((Object) this instanceof org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyCapsLifecycle1201 l) l.legacyconnector$reviveCaps();
     }
 
-    /** Forge 1.20.1's game objects were capability providers: this one is one again, answering through the layer (see {@link Caps1201#objectGetCapability}). */
+    /**
+     * Forge 1.20.1's game objects were capability providers: this one is one again, answering through the layer (see {@link Caps1201#objectGetCapability}).
+     * The form without a side stays the interface's, which asks this one: a class's own override answers it too.
+     */
     @Override
     public <T> LazyOptional<T> getCapability(Capability<T> cap, Direction side) {
         return Caps1201.objectGetCapability(this, cap, side);
-    }
-
-    @Override
-    public <T> LazyOptional<T> getCapability(Capability<T> cap) {
-        return Caps1201.objectGetCapability(this, cap, null);
     }
 }

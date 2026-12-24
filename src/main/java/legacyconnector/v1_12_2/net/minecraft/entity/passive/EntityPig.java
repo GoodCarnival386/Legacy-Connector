@@ -101,7 +101,7 @@ public class EntityPig extends EntityAnimal {
     public void setSaddled(boolean saddled) {
         var m = mcc$self();
         if (m != null) {
-            if (saddled && !m.isSaddled()) m.equipSaddle(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.SADDLE), null);
+            if (saddled != m.isSaddled()) org.kylebeep.legacyconnector.v1_7_10.entity.ModernAccess.setSaddled(m, saddled);
             return;
         }
         dataManager.set(SADDLED, saddled);
@@ -110,13 +110,13 @@ public class EntityPig extends EntityAnimal {
     @Override
     public void writeEntityToNBT(NBTTagCompound tag) {
         super.writeEntityToNBT(tag);
-        if (mcc$self() == null) tag.setBoolean("Saddle", getSaddled());
+        if (mcc$self() == null || !mcc$ownTag(tag)) tag.setBoolean("Saddle", getSaddled());
     }
 
     @Override
     public void readEntityFromNBT(NBTTagCompound tag) {
         super.readEntityFromNBT(tag);
-        if (mcc$self() == null) setSaddled(tag.getBoolean("Saddle"));
+        if (mcc$self() == null || !mcc$ownTag(tag)) setSaddled(tag.getBoolean("Saddle"));
     }
 
     @Override

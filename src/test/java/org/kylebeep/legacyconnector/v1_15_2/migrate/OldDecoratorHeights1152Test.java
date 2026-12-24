@@ -277,4 +277,97 @@ class OldDecoratorHeights1152Test {
         var read = Placements1152.Headroom.CODEC.codec().parse(JsonOps.INSTANCE, json).getOrThrow();
         assertEquals(96, read.bound(64, 0));
     }
+
+    // --- 1.16.5 and 1.17.1 (their own decorators, read from their bytecode)
+
+    private static final org.kylebeep.legacyconnector.v1_17_1.world.NoneDecoratorConfiguration1171 NONE =
+            org.kylebeep.legacyconnector.v1_17_1.world.NoneDecoratorConfiguration1171.INSTANCE;
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static void same1165(org.kylebeep.legacyconnector.v1_17_1.world.FeatureDecorator1171 decorator, DecoratorConfiguration1171 config, BlockPos at, Old old) {
+        List<PlacementModifier> modifiers = decorator.configured(config).modifiers();
+        int found = 0;
+        for (long n = 0; n < SEEDS; n++) {
+            long seed = n * 0x9E3779B97F4A7C15L;
+            RandomSource random = new LegacyRandomSource(seed);
+            PlacementContext context = Ground.of(63, -64, false);
+            Stream<BlockPos> ours = Stream.of(at);
+            for (PlacementModifier m : modifiers) ours = ours.flatMap(p -> m.getPositions(context, random, p));
+            List<BlockPos> then = new ArrayList<>();
+            old.place(new Random(seed), then);
+            assertEquals(then, ours.toList(), "seed " + seed);
+            found += then.size();
+        }
+        assertTrue(found > 0);
+    }
+
+    private static void darkOaks(Random r, java.util.function.IntBinaryOperator y, List<BlockPos> out) {
+        for (int i = 0; i < 16; i++) {
+            int x = i / 4 * 4 + 1 + r.nextInt(3) + CHUNK.getX(), z = i % 4 * 4 + 1 + r.nextInt(3) + CHUNK.getZ();
+            out.add(new BlockPos(x, y.applyAsInt(x, z), z));
+        }
+    }
+
+    @Test
+    void whatTheOlderVersionsKeptOfTheirOwn() {
+        var at = CHUNK.atY(70);
+        same1165(org.kylebeep.legacyconnector.v1_17_1.world.FeatureDecorator1171.DARK_OAK_TREE, NONE, at, (r, out) -> darkOaks(r, (x, z) -> 70, out));
+        same1165(org.kylebeep.legacyconnector.v1_17_1.world.FeatureDecorator1171.ICEBERG, NONE, at,
+                (r, out) -> out.add(new BlockPos(r.nextInt(8) + 4 + CHUNK.getX(), 70, r.nextInt(8) + 4 + CHUNK.getZ())));
+        same1165(org.kylebeep.legacyconnector.v1_17_1.world.FeatureDecorator1171.END_GATEWAY, NONE, at, (r, out) -> out.add(CHUNK.atY(70 + 3 + r.nextInt(7))));
+        same1165(org.kylebeep.legacyconnector.v1_17_1.world.FeatureDecorator1171.DEPTH_AVERAGE, new org.kylebeep.legacyconnector.v1_16_5.migrate.DepthAverageConfiguration1165(16, 9),
+                CHUNK, (r, out) -> out.add(CHUNK.atY(r.nextInt(9) + r.nextInt(9) - 9 + 16)));
+        same1165(org.kylebeep.legacyconnector.v1_17_1.world.FeatureDecorator1171.HEIGHTMAP_SPREAD_DOUBLE, NONE, CHUNK,
+                (r, out) -> out.add(CHUNK.atY(r.nextInt(land(CHUNK.getX(), CHUNK.getZ()) * 2))));
+    }
+
+    @Test
+    void until116TheGroundWasTheirsToFind() {
+        same1165(org.kylebeep.legacyconnector.v1_17_1.world.FeatureDecorator1171.DARK_OAK_TREE_1165, NONE, CHUNK,
+                (r, out) -> darkOaks(r, OldDecoratorHeights1152Test::land, out));
+        // one chunk in 700: the layer's rarity filter asks a float where the original asked nextInt(700), so the share is compared
+        var gateway = org.kylebeep.legacyconnector.v1_17_1.world.FeatureDecorator1171.END_GATEWAY_1165.configured(NONE).modifiers();
+        RandomSource random = RandomSource.create(1165);
+        PlacementContext context = Ground.of(63, -64, false);
+        int hits = 0, tries = 700_000;
+        for (int i = 0; i < tries; i++) {
+            Stream<BlockPos> ours = Stream.of(CHUNK);
+            for (PlacementModifier m : gateway) ours = ours.flatMap(p -> m.getPositions(context, random, p));
+            for (BlockPos p : ours.toList()) {
+                hits++;
+                int over = p.getY() - land(p.getX(), p.getZ());
+                assertTrue(over >= 3 && over <= 9, p + " is " + over + " above the ground");
+            }
+        }
+        assertEquals(1000, hits, 130);
+    }
+
+    @Test
+    void aFireDrawsItsBoundEveryTurn() {
+        var fires = org.kylebeep.legacyconnector.v1_17_1.world.FeatureDecorator1171.fires(net.minecraft.util.valueproviders.ConstantInt.of(10));
+        RandomSource ours = RandomSource.create(3);
+        Random old = new Random(4);
+        int n = 400_000;
+        int[] a = new int[11], b = new int[11];
+        for (int t = 0; t < n; t++) {
+            a[fires.sample(ours)]++;
+            int i = 0;
+            while (i < old.nextInt(old.nextInt(10) + 1) + 1) i++;
+            b[i]++;
+        }
+        for (int i = 0; i <= 10; i++) assertEquals(b[i], a[i], 5 * Math.sqrt(n) / 2, i + " fires");
+        assertEquals(1, org.kylebeep.legacyconnector.v1_17_1.world.FeatureDecorator1171.fires(net.minecraft.util.valueproviders.ConstantInt.of(1)).sample(ours));
+    }
+
+    @Test
+    void anExtraWithAnyChance() {
+        RandomSource random = RandomSource.create(8);
+        for (float chance : new float[] {0, 0.05F, 0.3F, 0.7F, 1}) {
+            var counts = org.kylebeep.legacyconnector.v1_17_1.world.FeatureDecorator1171.extra(
+                    new org.kylebeep.legacyconnector.v1_17_1.world.FrequencyWithExtraChanceDecoratorConfiguration1171(2, chance, 3));
+            int more = 0;
+            for (int i = 0; i < 100_000; i++) if (counts.sample(random) == 5) more++;
+            assertEquals(chance * 100_000, more, 800, "chance " + chance);
+        }
+    }
 }
