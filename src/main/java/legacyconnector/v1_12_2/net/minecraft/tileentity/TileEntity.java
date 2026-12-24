@@ -115,8 +115,11 @@ public abstract class TileEntity implements legacyconnector.v1_12_2.net.minecraf
         return pass == 0;
     }
 
+    /** Whether the block's model shows no cracks while it is broken: chests, signs and skulls are drawn by their tile entity's renderer. */
     public boolean canRenderBreaking() {
-        return false;
+        Block block = getBlockType();
+        return block instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockChest || block instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockEnderChest
+                || block instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockSign || block instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockSkull;
     }
 
     public boolean hasFastRenderer() {

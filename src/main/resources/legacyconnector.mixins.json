@@ -731,7 +731,7 @@
     "CameraHook1122r8AMixin",
     "GameRendererHook1122r8AMixin",
     "ItemRendererGlintHook1122r8AMixin",
-    "LevelRendererHook1122r8AMixin",
+    "LevelRendererHook1122r8AMixin", "LevelRendererOwnCracks1122Mixin",
     "LevelRendererSectionHook1122r8BMixin",
     "RebuildTaskHook1122r8BMixin",
     "RebuildTaskLegacy1201Mixin",
