@@ -12,6 +12,8 @@ public final class Compat1122 {
         FoundryTinkers1122.register();
         org.kylebeep.legacyconnector.compat.invtweaks.InvTweaksContainers.register(); // members its coremod adds to vanilla containers
         org.kylebeep.legacyconnector.compat.endercore.EnderCoreElytra1122.register();
+        org.kylebeep.legacyconnector.v1_12_2.client.RenderShift1122.generationSpaceDrawing =
+                org.kylebeep.legacyconnector.compat.mods.customoregen.ConfiguredVeins::madeBy;
         // Fluidlogged API bridge: the held-fluid store for blocks without a waterlogged state (doors), both sides; only when the library is bridged
         org.kylebeep.legacyconnector.v1_12_2.compat.fluidlogged.FluidloggedBridge1122.install();
         // Fluidlogged API bridge: waterlogged states of hosted fluidloggable blocks draw their dry models (client only)
