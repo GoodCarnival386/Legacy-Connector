@@ -43,4 +43,9 @@ public interface LegacyPlatform {
     default MissingContent.Lane missingContent() {
         return null;
     }
+
+    /** The version's block and item numbers, which a world keeps; null when it keeps none. */
+    default org.kylebeep.legacyconnector.core.numbers.SavedNumbers.Lane savedNumbers() {
+        return null;
+    }
 }

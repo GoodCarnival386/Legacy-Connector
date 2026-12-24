@@ -358,6 +358,11 @@ public final class Platform1710 implements LegacyPlatform {
     }
 
     @Override
+    public org.kylebeep.legacyconnector.core.numbers.SavedNumbers.Lane savedNumbers() {
+        return new org.kylebeep.legacyconnector.v1_7_10.bridge.Numbers1710(event -> dispatchAll(mod -> event));
+    }
+
+    @Override
     public org.kylebeep.legacyconnector.core.MissingContent.Lane missingContent() {
         return new org.kylebeep.legacyconnector.v1_7_10.bridge.MissingContent1710(event -> dispatchAll(mod -> {
             event.applyModContainer((LegacyModContainer1710) mod.platformData);

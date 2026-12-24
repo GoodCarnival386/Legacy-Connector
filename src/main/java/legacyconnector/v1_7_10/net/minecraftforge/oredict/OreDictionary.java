@@ -193,7 +193,19 @@ public class OreDictionary {
     public static void initVanillaEntries() {
     }
 
+    /** Forge: numbers changed, so the maps that are keyed by them are made again. */
     public static void rebakeMap() {
+        stackToId.clear();
+        itemToIds.clear();
+        byItem.forEach((item, metas) -> {
+            int itemId = Item.getIdFromItem(item);
+            metas.forEach((meta, ids) -> {
+                int key = meta < 0 ? itemId : itemId | (meta + 1) << 16;
+                List<Integer> list = stackToId.computeIfAbsent(key, k -> new ArrayList<>());
+                for (Integer id : ids) if (!list.contains(id)) list.add(id);
+                itemToIds.computeIfAbsent(itemId, k -> new java.util.HashSet<>()).addAll(ids);
+            });
+        });
     }
 
     public static ArrayList<ItemStack> getOres(Integer id) {
