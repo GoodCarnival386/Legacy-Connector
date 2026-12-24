@@ -227,7 +227,8 @@ public class WorldProvider {
 
     /** How many blocks of this dimension one block of the overworld is when travelling through a portal (the nether is 8). */
     public double getMovementFactor() {
-        return dimensionId == -1 ? 8.0D : 1.0D;
+        // the original asks the class; the game's own Nether has the layer's plain provider here
+        return this instanceof WorldProviderHell || getClass() == WorldProvider.class && dimensionId == -1 ? 8.0D : 1.0D;
     }
 
     public long getSeed() {

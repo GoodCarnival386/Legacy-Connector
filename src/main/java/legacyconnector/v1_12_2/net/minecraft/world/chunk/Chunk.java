@@ -630,7 +630,7 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
     }
 
     public legacyconnector.v1_12_2.net.minecraft.world.biome.Biome getBiome(BlockPos pos, legacyconnector.v1_12_2.net.minecraft.world.biome.BiomeProvider provider) {
-        if (world != null && (access != null || world.mcc$level() != null)) return world.getBiome(pos);
+        if (world != null && (access != null || world.mcc$level() != null)) return world.getBiomeForCoordsBody(pos); // not the provider: it may be the one asking
         return provider == null ? legacyconnector.v1_12_2.net.minecraft.init.Biomes.PLAINS : provider.getBiome(pos, legacyconnector.v1_12_2.net.minecraft.init.Biomes.PLAINS);
     }
 

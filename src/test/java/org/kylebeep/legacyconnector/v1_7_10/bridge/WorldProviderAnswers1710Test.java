@@ -43,6 +43,36 @@ class WorldProviderAnswers1710Test {
         assertSame(provider.biome, world.getBiomeGenForCoords(3, 4));
     }
 
+    /** The Lord of the Rings Mod's provider: without end while the chunk's array was filled by asking the provider again. */
+    @Test
+    void aProviderMayReadTheChunksBiomes() throws ReflectiveOperationException {
+        var world = (World) unsafe.allocateInstance(HostHooks1710.DesertWorld.class);
+        var provider = new HostHooks1710.ChunkReadingProvider();
+        put(world, World.class, "mcc$provider", provider);
+        provider.worldObj = world;
+        var chunk = (legacyconnector.v1_7_10.net.minecraft.world.chunk.Chunk) unsafe.allocateInstance(
+                legacyconnector.v1_7_10.net.minecraft.world.chunk.Chunk.class);
+        chunk.worldObj = world;
+        provider.chunk = chunk;
+        assertSame(BiomeGenBase.desert, world.getBiomeGenForCoords(3, 4)); // the array
+        assertSame(BiomeGenBase.desert, world.getBiomeGenForCoords(19, 4)); // the chunk's own question
+        assertSame(BiomeGenBase.desert, world.getBiomeGenForCoords(-3, 4)); // the chunk manager
+    }
+
+    /** By the class, as the original: a mod dimension like the nether scales, one that only took its id does not. */
+    @Test
+    void theNethersClassScalesTravel() throws ReflectiveOperationException {
+        var hell = new legacyconnector.v1_7_10.net.minecraft.world.WorldProviderHell();
+        hell.dimensionId = 42;
+        assertEquals(8.0D, hell.getMovementFactor());
+        var other = new HostHooks1710.SunnyProvider();
+        other.dimensionId = -1;
+        assertEquals(1.0D, other.getMovementFactor());
+        var plain = (WorldProvider) unsafe.allocateInstance(WorldProvider.class);
+        plain.dimensionId = -1;
+        assertEquals(8.0D, plain.getMovementFactor());
+    }
+
     @Test
     void theWorldTypeSaysHowHighTheCloudsAre() throws ReflectiveOperationException {
         var provider = new HostHooks1710.SunnyProvider();

@@ -19,6 +19,7 @@ public final class HostHooks1710 {
 
     /** A burning ghost: flames, no lead, no pushing, dry in water, deep drops, and it forgives. */
     public static class Ghost extends Plain {
+        public int waterAsked;
         public int pushes;
         public int attackers;
 
@@ -39,6 +40,7 @@ public final class HostHooks1710 {
 
         @Override
         public boolean handleWaterMovement() {
+            waterAsked++;
             return false;
         }
 
@@ -60,6 +62,37 @@ public final class HostHooks1710 {
         @Override
         public void setRevengeTarget(EntityLivingBase attacker) {
             attackers++;
+        }
+    }
+
+    /** Copies the game's method: writes the inWater field and answers what it held before. */
+    public static class Pirate extends Plain {
+        public boolean wet;
+
+        @Override
+        public boolean handleWaterMovement() {
+            boolean before = mcc$get$inWater(this);
+            mcc$set$inWater(this, wet);
+            return before;
+        }
+    }
+
+    /** Answers true and leaves the field alone. */
+    public static class SaysWet extends Plain {
+        @Override
+        public boolean handleWaterMovement() {
+            return true;
+        }
+    }
+
+    /** Counts who hurt it, and keeps it. */
+    public static class Grudge extends Plain {
+        public int attackers;
+
+        @Override
+        public void setRevengeTarget(EntityLivingBase attacker) {
+            attackers++;
+            super.setRevengeTarget(attacker);
         }
     }
 
@@ -99,6 +132,30 @@ public final class HostHooks1710 {
         @Override
         public BiomeGenBase getBiomeGenForCoords(int x, int z) {
             return x < 0 ? null : biome;
+        }
+    }
+
+    /** Answers from the chunk's biome array as vanilla's own body did, and from the chunk manager for a column without one. */
+    public static class ChunkReadingProvider extends legacyconnector.v1_7_10.net.minecraft.world.WorldProviderSurface {
+        public legacyconnector.v1_7_10.net.minecraft.world.chunk.Chunk chunk;
+
+        @Override
+        public BiomeGenBase getBiomeGenForCoords(int x, int z) {
+            if (x < 0) return new legacyconnector.v1_7_10.net.minecraft.world.biome.WorldChunkManager.WorldView(worldObj).getBiomeGenAt(x, z);
+            if (x > 15) return chunk.getBiomeGenForWorldCoords(x & 15, z & 15, null);
+            return BiomeGenBase.getBiomeGenArray()[chunk.getBiomeArray()[z << 4 | x] & 255];
+        }
+    }
+
+    /** A world whose own answer is always the desert. */
+    public static class DesertWorld extends legacyconnector.v1_7_10.net.minecraft.world.World {
+        public DesertWorld() {
+            super((net.minecraft.world.level.LevelAccessor) null);
+        }
+
+        @Override
+        public BiomeGenBase getBiomeGenForCoordsBody(int x, int z) {
+            return BiomeGenBase.desert;
         }
     }
 

@@ -22,6 +22,7 @@ public final class HostHooks1122 {
     /** A burning ghost: flames, dry in water, deep drops, and it forgives. */
     public static class Ghost extends legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityZombie {
         public int attackers;
+        public int waterAsked;
 
         public Ghost(World world) {
             super(world);
@@ -34,6 +35,7 @@ public final class HostHooks1122 {
 
         @Override
         public boolean handleWaterMovement() {
+            waterAsked++;
             return false;
         }
 
@@ -45,6 +47,49 @@ public final class HostHooks1122 {
         @Override
         public void setRevengeTarget(EntityLivingBase attacker) {
             attackers++;
+        }
+    }
+
+    /** Copies the game's method: writes the inWater field and answers what it held before. */
+    public static class Pirate extends legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityZombie {
+        public boolean wet;
+
+        public Pirate(World world) {
+            super(world);
+        }
+
+        @Override
+        public boolean handleWaterMovement() {
+            boolean before = mcc$get$inWater(this);
+            mcc$set$inWater(this, wet);
+            return before;
+        }
+    }
+
+    /** Answers true and leaves the field alone. */
+    public static class SaysWet extends legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityZombie {
+        public SaysWet(World world) {
+            super(world);
+        }
+
+        @Override
+        public boolean handleWaterMovement() {
+            return true;
+        }
+    }
+
+    /** Counts who hurt it, and keeps it. */
+    public static class Grudge extends legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityZombie {
+        public int attackers;
+
+        public Grudge(World world) {
+            super(world);
+        }
+
+        @Override
+        public void setRevengeTarget(EntityLivingBase attacker) {
+            attackers++;
+            super.setRevengeTarget(attacker);
         }
     }
 
@@ -94,6 +139,30 @@ public final class HostHooks1122 {
         @Override
         public Biome getBiomeForCoords(BlockPos pos) {
             return biome;
+        }
+    }
+
+    /** Answers with the chunk's biome, as vanilla's own body did. */
+    public static class ChunkReadingProvider extends legacyconnector.v1_12_2.net.minecraft.world.WorldProviderSurface {
+        public legacyconnector.v1_12_2.net.minecraft.world.chunk.Chunk chunk;
+
+        @Override
+        public Biome getBiomeForCoords(BlockPos pos) {
+            return chunk.getBiome(pos, null);
+        }
+    }
+
+    /** A world whose own answer is one biome. */
+    public static class OneBiomeWorld extends legacyconnector.v1_12_2.net.minecraft.world.World {
+        public Biome own;
+
+        public OneBiomeWorld() {
+            super((net.minecraft.world.level.LevelAccessor) null);
+        }
+
+        @Override
+        public Biome getBiomeForCoordsBody(BlockPos pos) {
+            return own;
         }
     }
 

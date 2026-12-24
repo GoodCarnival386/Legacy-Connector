@@ -44,6 +44,24 @@ class WorldProviderAnswers1122Test {
         assertSame(provider.biome, world.getBiome(new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(3, 64, 4)));
     }
 
+    /** Without end while the chunk asked the world, which asks the provider. */
+    @Test
+    void aProviderMayAskTheChunk() throws ReflectiveOperationException {
+        var level = (ServerLevel) unsafe.allocateInstance(ServerLevel.class);
+        var world = (HostHooks1122.OneBiomeWorld) unsafe.allocateInstance(HostHooks1122.OneBiomeWorld.class);
+        put(world, World.class, "mcc$accessRef", new RegionRef(level));
+        put(world, World.class, "level", level);
+        world.own = (Biome) unsafe.allocateInstance(Biome.class);
+        var provider = new HostHooks1122.ChunkReadingProvider();
+        put(world, World.class, "mcc$provider", provider);
+        provider.world = world;
+        var chunk = (legacyconnector.v1_12_2.net.minecraft.world.chunk.Chunk) unsafe.allocateInstance(
+                legacyconnector.v1_12_2.net.minecraft.world.chunk.Chunk.class);
+        put(chunk, legacyconnector.v1_12_2.net.minecraft.world.chunk.Chunk.class, "world", world);
+        provider.chunk = chunk;
+        assertSame(world.own, world.getBiome(new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(3, 64, 4)));
+    }
+
     @Test
     void theWorldTypeSaysHowHighTheCloudsAre() throws ReflectiveOperationException {
         var provider = new HostHooks1122.SunnyProvider();
