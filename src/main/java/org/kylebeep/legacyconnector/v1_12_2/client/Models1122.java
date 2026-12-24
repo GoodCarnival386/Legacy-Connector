@@ -663,6 +663,12 @@ public final class Models1122 {
             };
         }
 
+        /** An item model's quads are drawn in the order the model lists them, as 1.12.2 did. */
+        @Override
+        public List<net.minecraft.client.renderer.RenderType> getRenderTypes(net.minecraft.world.item.ItemStack stack, boolean fabulous) {
+            return org.kylebeep.legacyconnector.client.DrawnInOrder.of(BakedModel.super.getRenderTypes(stack, fabulous));
+        }
+
         /** The legacy perspective handler picks the model and the matrix of a display type (Forge 1.12's handlePerspective). */
         @Override
         public BakedModel applyTransform(net.minecraft.world.item.ItemDisplayContext context, com.mojang.blaze3d.vertex.PoseStack pose, boolean leftHand) {
