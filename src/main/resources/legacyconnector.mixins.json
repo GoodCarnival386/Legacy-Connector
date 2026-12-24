@@ -573,6 +573,8 @@
     "TreeReplace1165Mixin",
     "TreeReplace1122Mixin",
     "TreeLegacyPlace1165Mixin",
+    "TreeGround1165Mixin",
+    "TrunkGround1165Mixin",
     "TrunkReplace1165Mixin",
     "LivingEntityFlyingSpeed1165Mixin",
     "PlayerFlyingSpeed1165Mixin",

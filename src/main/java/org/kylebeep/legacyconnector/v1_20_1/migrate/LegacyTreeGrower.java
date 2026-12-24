@@ -10,6 +10,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
+import org.kylebeep.legacyconnector.v1_16_5.world.TreeGround1165;
 import org.kylebeep.legacyconnector.v1_17_1.migrate.Trees1171;
 import org.kylebeep.legacyconnector.v1_18_2.migrate.Random1182;
 
@@ -34,7 +35,7 @@ public abstract class LegacyTreeGrower {
         if (event.isCanceled() || event.getFeature() == null) return false;
         BlockState air = Blocks.AIR.defaultBlockState();
         level.setBlock(pos, air, 4);
-        if (event.getFeature().value().place(level, generator, random, pos)) {
+        if (TreeGround1165.growing(() -> event.getFeature().value().place(level, generator, random, pos))) {
             if (level.getBlockState(pos) == air) level.sendBlockUpdated(pos, state, air, 2);
             return true;
         }
