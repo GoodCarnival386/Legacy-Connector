@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import net.minecraft.core.particles.SimpleParticleType;
 import net.neoforged.bus.api.BusBuilder;
@@ -25,10 +26,31 @@ class EffectParticles1201Test {
         assertSame(effect, EffectParticles1201.entityEffect(), "every read answers the same instance");
         assertNotSame(effect, ambient);
         assertNotSame(ambient, EffectParticles1201.ambientEntityEffect1165());
-        assertEquals("legacyconnector:ambient_entity_effect_1165", RegistryNames1182.getRegistryName(EffectParticles1201.ambientEntityEffect1165()).toString());
-        assertEquals("legacyconnector:entity_effect", RegistryNames1182.getRegistryName(effect).toString());
-        assertEquals("legacyconnector:ambient_entity_effect", RegistryNames1182.getRegistryName(ambient).toString());
+        assertEquals("minecraft:ambient_entity_effect", RegistryNames1182.getRegistryName(EffectParticles1201.ambientEntityEffect1165()).toString());
+        assertEquals("minecraft:entity_effect", RegistryNames1182.getRegistryName(effect).toString());
+        assertEquals("minecraft:ambient_entity_effect", RegistryNames1182.getRegistryName(ambient).toString());
         assertFalse(effect.getOverrideLimiter() || ambient.getOverrideLimiter());
+    }
+
+    /** A mod that constructs before the registry event asks Forge's registry for the names (Forge 47: {@code getKey}, never null for a particle of the game). */
+    @Test
+    void theirOldNamesInForgesRegistry() {
+        EffectParticles1201.register(BusBuilder.builder().build());
+        var registry = legacyconnector.v1_20_1.net.minecraftforge.registries.ForgeRegistries.PARTICLE_TYPES;
+        var effect = EffectParticles1201.entityEffect();
+        var ambient = EffectParticles1201.ambientEntityEffect();
+        var entityName = net.minecraft.resources.ResourceLocation.withDefaultNamespace("entity_effect");
+        var ambientName = net.minecraft.resources.ResourceLocation.withDefaultNamespace("ambient_entity_effect");
+        assertEquals(entityName, registry.getKey(effect));
+        assertEquals(ambientName, registry.getKey(ambient));
+        assertEquals(ambientName, registry.getKey(EffectParticles1201.ambientEntityEffect1165()));
+        assertEquals(entityName, registry.getResourceKey(effect).orElseThrow().location());
+        assertSame(effect, registry.getValue(entityName));
+        assertSame(ambient, registry.getValue(ambientName));
+        assertTrue(registry.containsKey(entityName) && registry.containsKey(ambientName) && registry.containsValue(effect));
+        var witch = net.minecraft.core.particles.ParticleTypes.WITCH;
+        assertEquals("minecraft:witch", registry.getKey(witch).toString());
+        assertSame(witch, registry.getValue(registry.getKey(witch)));
     }
 
     /** Each has the sprites of the game's own effect. */
