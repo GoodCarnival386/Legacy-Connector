@@ -43,8 +43,7 @@ public abstract class EntityMob extends EntityCreature implements IMob {
     @Override
     public boolean getCanSpawnHere() {
         if (mcc$entity == null) return true;
-        var level = mcc$worldOverride != null ? mcc$worldOverride : mcc$entity.level();
-        return level.getDifficulty() != net.minecraft.world.Difficulty.PEACEFUL && isValidLightLevel() && super.getCanSpawnHere();
+        return !mcc$peaceful() && isValidLightLevel() && super.getCanSpawnHere();
     }
 
     @Override

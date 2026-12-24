@@ -110,6 +110,10 @@ public class FMLClientHandler {
                 : legacyconnector.v1_12_2.net.minecraftforge.fml.relauncher.Side.SERVER;
     }
 
+    public java.io.File getSavesDirectory() {
+        return getSavesDir();
+    }
+
     public java.io.File getSavesDir() {
         return net.neoforged.fml.loading.FMLPaths.GAMEDIR.get().resolve("saves").toFile();
     }
@@ -140,6 +144,30 @@ public class FMLClientHandler {
     /** FML drew its own loading or error screen here; the modern game has its own loading overlay, so nothing is drawn. */
     public boolean handleLoadingScreen(legacyconnector.v1_12_2.net.minecraft.client.gui.ScaledResolution scaledResolution) {
         return false;
+    }
+
+    /**
+     * Draws the dimension's own clouds; true when that was done. Forge's own fast cloud renderer came next there; the modern game draws its
+     * clouds itself, so without a dimension's renderer the caller draws them as 1.12.2 did with Forge's renderer switched off.
+     */
+    public boolean renderClouds(int cloudTicks, float partialTicks) {
+        WorldClient world = getWorldClient();
+        var provider = world == null ? null : legacyconnector.v1_12_2.net.minecraft.world.World.mcc$get$provider(world);
+        var renderer = provider == null ? null : provider.getCloudRenderer();
+        if (renderer == null) return false;
+        renderer.render(partialTicks, world, getClient());
+        return true;
+    }
+
+    /** The mod list, opened from the pause menu's "Mod Options" button. */
+    public void showInGameModOptions(legacyconnector.v1_12_2.net.minecraft.client.gui.GuiIngameMenu guiIngameMenu) {
+        showGuiScreen(new GuiModList(guiIngameMenu));
+    }
+
+    /** Takes FML's mark off a server's description. */
+    public String fixDescription(String description) {
+        String mark = ":NOFML\u00a7r";
+        return description.endsWith(mark) ? description.substring(0, description.length() - mark.length()) + "\u00a7r" : description;
     }
 
     /** Rebuilds the world's chunk meshes (after a mod changed how its blocks render). */
@@ -188,9 +216,44 @@ public class FMLClientHandler {
         org.slf4j.LoggerFactory.getLogger("LegacyConnector/Client").info("1.12.2: {} mod resource pack(s) listed", listed);
     }
 
+    /** The packs of {@link #addModAsResource}: files the game does not serve by itself. */
+    private static final java.util.Set<Object> ADDED = java.util.Collections.synchronizedSet(java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>()));
+
+    /**
+     * Adds the pack of a container a mod made for files of its own (a folder of content packs). Like FML's, it is in the list of the default
+     * packs from now on, and it is the pack of the container's mod id, also when that mod had one.
+     */
+    public void addModAsResource(legacyconnector.v1_12_2.net.minecraftforge.fml.common.ModContainer container) {
+        Class<?> type = container.getCustomResourcePackClass();
+        if (type == null) return;
+        try {
+            var pack = (legacyconnector.v1_12_2.net.minecraft.client.resources.IResourcePack) type
+                    .getConstructor(legacyconnector.v1_12_2.net.minecraftforge.fml.common.ModContainer.class).newInstance(container);
+            legacyconnector.v1_12_2.net.minecraft.client.resources.data.PackMetadataSection meta = pack.getPackMetadata(getClient().metadataSerializer, "pack");
+            if (meta != null && meta.getPackFormat() == 2) pack = new legacyconnector.v1_12_2.net.minecraft.client.resources.LegacyV2Adapter(pack);
+            ADDED.add(pack);
+            var list = resourcePackList != null ? resourcePackList : getClient().mcc$defaultResourcePacks();
+            synchronized (list) {
+                list.add(pack);
+            }
+            resourcePackMap.put(container.getModId(), pack);
+        } catch (NoSuchMethodException e) {
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Client").error("The container {} (type {}) returned an invalid class for its resource pack.",
+                    container.getName(), container.getClass().getName());
+        } catch (Exception e) {
+            throw new RuntimeException("An unexpected exception occurred constructing the custom resource pack for " + container.getName() + " ("
+                    + container.getModId() + ")", e);
+        }
+    }
+
+    /** Whether a mod added this pack through {@link #addModAsResource}. */
+    public static boolean mcc$isAddedPack(Object pack) {
+        return ADDED.contains(pack);
+    }
+
     /** Whether this is the plain pack of a mod's own files, which the game serves already (translated): the layer's lookups in added packs skip it. */
     public static boolean mcc$isModPack(Object pack) {
-        return pack != null && (pack.getClass() == FMLFileResourcePack.class || pack.getClass() == FMLFolderResourcePack.class);
+        return pack != null && !ADDED.contains(pack) && (pack.getClass() == FMLFileResourcePack.class || pack.getClass() == FMLFolderResourcePack.class);
     }
 
     /** The resource pack of a mod's files (its jar or folder), or null for an unknown mod. */

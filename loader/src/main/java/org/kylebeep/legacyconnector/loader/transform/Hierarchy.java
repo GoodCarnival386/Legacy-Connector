@@ -124,7 +124,7 @@ public final class Hierarchy {
     /** Maps an unrelocated legacy name the way {@link LegacyRemapper} does. */
     public String relocate(String legacyName) {
         if (legacyName == null) return null;
-        if (!LegacyVersion.isRelocatedRoot(legacyName)) return legacyName;
+        if (!version.relocatesRoot(legacyName)) return legacyName;
         if (version.forward() != null) {
             String own = version.shimPrefix() + ForwardRenames.map(version, legacyName);
             if (shim.contains(own)) return own;
@@ -423,6 +423,19 @@ public final class Hierarchy {
             todo.addAll(c.interfaces);
         }
         return false;
+    }
+
+    /** Whether a mod class of the set below {@code owner} (this jar's or another's) declares the instance method {@code nameAndDesc} itself. */
+    public boolean overriddenBelow(String owner, String nameAndDesc) {
+        for (ClassInfo c : local.values()) if (overrides(c, owner, nameAndDesc)) return true;
+        for (ClassInfo c : peers.values()) if (!local.containsKey(c.name) && overrides(c, owner, nameAndDesc)) return true;
+        return false;
+    }
+
+    private boolean overrides(ClassInfo c, String owner, String nameAndDesc) {
+        Integer access = c.methods.get(nameAndDesc);
+        return access != null && (access & (org.objectweb.asm.Opcodes.ACC_STATIC | org.objectweb.asm.Opcodes.ACC_PRIVATE)) == 0
+                && !c.name.equals(owner) && isSubclassOf(c.name, owner);
     }
 
     public LegacyVersion version() {

@@ -29,6 +29,50 @@ public class EntityRabbit extends EntityAnimal {
         return mcc$entity instanceof net.minecraft.world.entity.animal.Rabbit m ? m : null;
     }
 
+    /** Phantom: the length of the hop, the ticks until the next one, and the ticks until the rabbit wants another carrot. */
+    @Deprecated
+    public int jumpDuration;
+    private int mcc$local_jumpDuration;
+    @Deprecated
+    public int currentMoveTypeDuration;
+    private int mcc$local_currentMoveTypeDuration;
+    @Deprecated
+    public int carrotTicks;
+    private int mcc$local_carrotTicks;
+
+    public static int mcc$get$jumpDuration(EntityRabbit e) {
+        var m = e.mcc$self();
+        return m != null ? org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.RABBIT_JUMP_DURATION.getInt(m) : e.mcc$local_jumpDuration;
+    }
+
+    public static void mcc$set$jumpDuration(EntityRabbit e, int v) {
+        var m = e.mcc$self();
+        if (m != null) org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.RABBIT_JUMP_DURATION.set(m, v);
+        else e.mcc$local_jumpDuration = v;
+    }
+
+    public static int mcc$get$currentMoveTypeDuration(EntityRabbit e) {
+        var m = e.mcc$self();
+        return m != null ? org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.RABBIT_CURRENT_MOVE_TYPE_DURATION.getInt(m) : e.mcc$local_currentMoveTypeDuration;
+    }
+
+    public static void mcc$set$currentMoveTypeDuration(EntityRabbit e, int v) {
+        var m = e.mcc$self();
+        if (m != null) org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.RABBIT_CURRENT_MOVE_TYPE_DURATION.set(m, v);
+        else e.mcc$local_currentMoveTypeDuration = v;
+    }
+
+    public static int mcc$get$carrotTicks(EntityRabbit e) {
+        var m = e.mcc$self();
+        return m != null ? org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.RABBIT_CARROT_TICKS.getInt(m) : e.mcc$local_carrotTicks;
+    }
+
+    public static void mcc$set$carrotTicks(EntityRabbit e, int v) {
+        var m = e.mcc$self();
+        if (m != null) org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.RABBIT_CARROT_TICKS.set(m, v);
+        else e.mcc$local_carrotTicks = v;
+    }
+
     private static final DataParameter<Integer> RABBIT_TYPE = EntityDataManager.createKey(EntityRabbit.class, DataSerializers.VARINT);
 
     @Override
@@ -73,13 +117,12 @@ public class EntityRabbit extends EntityAnimal {
     }
 
     private int mcc$jumpTicks;
-    private int mcc$jumpDuration;
 
     /** How far through its hop the rabbit is (0 on the ground, 1 at the end of the hop): the modern rabbit's own hop animation. */
     public float getJumpCompletion(float partialTicks) {
         var m = mcc$self();
         if (m != null) return m.getJumpCompletion(partialTicks);
-        return mcc$jumpDuration == 0 ? 0.0F : ((float) mcc$jumpTicks + partialTicks) / (float) mcc$jumpDuration;
+        return mcc$local_jumpDuration == 0 ? 0.0F : ((float) mcc$jumpTicks + partialTicks) / (float) mcc$local_jumpDuration;
     }
 
     /** Starts a hop (1.12: sets jumping and a ten tick hop animation). */
@@ -90,7 +133,7 @@ public class EntityRabbit extends EntityAnimal {
             return;
         }
         setJumping(true);
-        mcc$jumpDuration = 10;
+        mcc$local_jumpDuration = 10;
         mcc$jumpTicks = 0;
     }
 

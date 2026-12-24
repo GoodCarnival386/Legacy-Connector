@@ -19,6 +19,15 @@ public class Potion extends IForgeRegistryEntry.Impl<Potion> {
         return org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.POTIONS.getValue(new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation(location));
     }
 
+    /** Phantom, 1.8, unnamed there: the potions by name; redirected to {@link #mcc$get$field_180150_I}. */
+    @Deprecated
+    public static java.util.Map<legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation, Potion> field_180150_I;
+
+    public static java.util.Map<legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation, Potion> mcc$get$field_180150_I() {
+        mcc$vanilla();
+        return org.kylebeep.legacyconnector.v1_8_9.bridge.RegistryMaps189.byName(REGISTRY);
+    }
+
     public static Potion getPotionById(int id) {
         mcc$vanilla();
         return REGISTRY.getObjectById(id);

@@ -59,7 +59,12 @@ public final class PortalDimensions {
 
     /** Sends the client's own player to a dimension. Client thread. */
     public static void travel(int dimension) {
-        Client.travel(dimension, null);
+        Client.travel(dimension, () -> null);
+    }
+
+    /** Sends the client's own player to a dimension with a teleporter the mod made (Forge 1.2.5's {@code usePortal}); null for none. Client thread. */
+    public static void travel(int dimension, Teleporter teleporter) {
+        Client.travel(dimension, () -> teleporter);
     }
 
     /** A portal block asks every tick the player stands in it. */
@@ -86,10 +91,10 @@ public final class PortalDimensions {
             var player = net.minecraft.client.Minecraft.getInstance().player;
             if (level == null || player == null) return;
             int here = WorldProvider.mcc$internalId(level.dimension());
-            travel(here == dimension ? 0 : dimension, teleporter);
+            travel(here == dimension ? 0 : dimension, () -> teleporter(teleporter));
         }
 
-        static void travel(int dimension, Class<?> teleporter) {
+        static void travel(int dimension, java.util.function.Supplier<Teleporter> teleporter) {
             var game = net.minecraft.client.Minecraft.getInstance();
             if (game.player == null) return;
             var server = game.getSingleplayerServer();
@@ -107,7 +112,7 @@ public final class PortalDimensions {
                     return;
                 }
                 if (target == player.serverLevel()) return;
-                Teleporter portal = teleporter(teleporter);
+                Teleporter portal = teleporter.get();
                 if (portal == null || !(EntityBridge.wrap(player) instanceof EntityPlayerMP legacy)) {
                     EntityBridge.travelToDimension(EntityBridge.wrap(player), dimension);
                     return;

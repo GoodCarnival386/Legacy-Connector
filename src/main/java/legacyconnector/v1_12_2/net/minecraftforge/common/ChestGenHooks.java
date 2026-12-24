@@ -74,6 +74,11 @@ public class ChestGenHooks {
         this.countMax = max;
     }
 
+    /** 1.8: makes a category with these items, or replaces the one of that name. */
+    public static synchronized void init(String category, java.util.List<WeightedRandomChestContent> items, int min, int max) {
+        CHEST_INFO.put(category, new ChestGenHooks(category, items.toArray(new WeightedRandomChestContent[0]), min, max));
+    }
+
     public static synchronized ChestGenHooks getInfo(String category) {
         return CHEST_INFO.computeIfAbsent(category, ChestGenHooks::new);
     }

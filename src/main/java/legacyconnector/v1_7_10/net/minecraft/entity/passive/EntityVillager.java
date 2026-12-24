@@ -51,11 +51,13 @@ public class EntityVillager extends EntityAgeable implements legacyconnector.v1_
     }
 
     public EntityVillager(legacyconnector.v1_7_10.net.minecraft.world.World world) {
-        super(world);
+        this(world, 0);
     }
 
     public EntityVillager(legacyconnector.v1_7_10.net.minecraft.world.World world, int profession) {
         super(world);
+        // a view of a villager that is there already keeps what that one is
+        if (!mcc$existingNativeView()) setProfession(profession);
     }
 
     protected EntityVillager(LivingEntity modern) {
@@ -118,7 +120,9 @@ public class EntityVillager extends EntityAgeable implements legacyconnector.v1_
         var v = villager();
         if (v == null) return;
         var profession = VillagerBridge.professionOf(id);
-        if (profession != null) v.setVillagerData(v.getVillagerData().setProfession(profession));
+        if (profession == null) return;
+        v.setVillagerData(v.getVillagerData().setProfession(profession));
+        org.kylebeep.legacyconnector.core.entity.LegacyProfessions.keep(v);
     }
 
     public MerchantRecipeList getRecipes(EntityPlayer player) {
@@ -168,6 +172,19 @@ public class EntityVillager extends EntityAgeable implements legacyconnector.v1_
     public void verifySellingItem(legacyconnector.v1_7_10.net.minecraft.item.ItemStack stack) {
         var v = villager();
         if (v != null) v.notifyTradeUpdated(stack == null ? net.minecraft.world.item.ItemStack.EMPTY : stack.mcc$modern());
+    }
+
+    /**
+     * A spawned villager gets a random profession, vanilla's five and the registered ones all equally likely (FML). Up to 1.5.2 it was done here, since 1.6.4 in
+     * {@code onSpawnWithEgg}, which calls this: a 1.5.2 villager that overrides this method keeps the profession it chooses.
+     */
+    @Override
+    public void initCreature() {
+        super.initCreature();
+        legacyconnector.v1_7_10.cpw.mods.fml.common.registry.VillagerRegistry.applyRandomTrade(this, mcc$world().rand);
+        // without a job site and without experience the modern villager would lose it again (as VillagerBridge.spawn)
+        var v = villager();
+        if (v != null && v.getVillagerXp() < 1) v.setVillagerXp(1);
     }
 
     /** A child of the same (vanilla) kind. */

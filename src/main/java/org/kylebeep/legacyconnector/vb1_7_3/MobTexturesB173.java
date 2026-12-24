@@ -15,6 +15,7 @@ import org.kylebeep.legacyconnector.core.pack.GeneratedPack;
 public final class MobTexturesB173 implements GeneratedPack.Contributor {
     /** Vanilla Beta's powered-creeper layer, renamed when entity textures were reorganized. */
     private static final Map<String,String> VANILLA=Map.ofEntries(Map.entry("armor/power.png","textures/entity/creeper/creeper_armor.png"),
+            Map.entry("item/sign.png","textures/entity/signs/oak.png"),
             Map.entry("mob/saddle.png","textures/entity/pig/pig_saddle.png"),
             // base-game mob sheets a mod's subclass keeps (same UV layout as the modern models)
             Map.entry("mob/cow.png","textures/entity/cow/cow.png"),Map.entry("mob/pig.png","textures/entity/pig/pig.png"),

@@ -104,20 +104,24 @@ public final class EntityKinds {
             fresh.load(tag);
             copyBaseValues(old, fresh);
             if (full) fresh.setHealth(fresh.getMaxHealth());
-            Entity vehicle = old.getVehicle();
-            if (vehicle != null) {
-                old.stopRiding();
-                fresh.startRiding(vehicle, true);
-            }
-            for (Entity rider : java.util.List.copyOf(old.getPassengers())) {
-                rider.stopRiding();
-                rider.startRiding(fresh, true);
-            }
+            replaceInSaddle(old, fresh);
             return fresh;
         } catch (RuntimeException | LinkageError e) {
             LoggerFactory.getLogger("LegacyConnector/Entities").warn("A {} a legacy mod made could not become a {}", old.getType(), type, e);
             return null;
         }
+    }
+
+    /**
+     * {@code fresh} rides what {@code old} rode and carries its riders. The old one is gone first: leaving a mount that is still there looks for a place to
+     * stand in the level, and that waits for ever for the chunk a generator is making.
+     */
+    static void replaceInSaddle(Entity old, Entity fresh) {
+        Entity vehicle = old.getVehicle();
+        var riders = java.util.List.copyOf(old.getPassengers());
+        old.discard();
+        if (vehicle != null) fresh.startRiding(vehicle, true);
+        for (Entity rider : riders) rider.startRiding(fresh, true);
     }
 
     /** The attribute base values a mod changed; the others stay those of the new type. */

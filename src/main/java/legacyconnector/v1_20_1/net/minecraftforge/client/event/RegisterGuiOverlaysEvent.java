@@ -29,6 +29,7 @@ public class RegisterGuiOverlaysEvent extends Event implements IModBusEvent {
     /** Forge 1.20.1's ForgeGui rendered each overlay in a try/catch ("Error rendering overlay"): one that throws loses that frame, the game goes on. */
     static LayeredDraw.Layer layer(ResourceLocation id, IGuiOverlay overlay) {
         return (graphics, delta) -> {
+            if (!org.kylebeep.legacyconnector.core.client.HudShown.now()) return;
             Minecraft mc = Minecraft.getInstance();
             try {
                 overlay.render(ForgeGui.mcc$instance(), graphics, delta.getGameTimeDeltaPartialTick(false), mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight());

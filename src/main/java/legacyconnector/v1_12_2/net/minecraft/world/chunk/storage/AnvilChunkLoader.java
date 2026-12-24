@@ -16,6 +16,40 @@ public class AnvilChunkLoader implements IChunkLoader {
     /** The data fixer the loader was made with (the game's own loader upgrades chunk data). */
     private final legacyconnector.v1_12_2.net.minecraft.util.datafix.DataFixer fixer;
 
+    /**
+     * Up to 1.11: the positions of the chunks whose data is being written. A mod that copies the world folder waits until the set is empty. The game's own
+     * storage threads write the chunks now and show no such list, so asking for the size waits for them; nothing is left to write then, and the set is empty.
+     */
+    private final java.util.Set<legacyconnector.v1_12_2.net.minecraft.util.math.ChunkPos> pendingAnvilChunksCoordinates = new java.util.AbstractSet<>() {
+        @Override
+        public int size() {
+            mcc$awaitWrites();
+            return 0;
+        }
+
+        @Override
+        public java.util.Iterator<legacyconnector.v1_12_2.net.minecraft.util.math.ChunkPos> iterator() {
+            mcc$awaitWrites();
+            return java.util.Collections.emptyIterator();
+        }
+    };
+
+    /** 1.12: the chunks whose data is not written yet, by position. Empty for the same reason, once the game's storage threads have written theirs. */
+    private final java.util.Map<legacyconnector.v1_12_2.net.minecraft.util.math.ChunkPos, NBTTagCompound> chunksToSave = new java.util.AbstractMap<>() {
+        @Override
+        public java.util.Set<java.util.Map.Entry<legacyconnector.v1_12_2.net.minecraft.util.math.ChunkPos, NBTTagCompound>> entrySet() {
+            mcc$awaitWrites();
+            return new java.util.HashSet<>();
+        }
+    };
+
+    /** Waits until the storage threads of every loaded dimension have written what they were given (a loader knows its folder, not its dimension). */
+    private static void mcc$awaitWrites() {
+        var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        if (server == null) return;
+        for (var level : server.getAllLevels()) level.getChunkSource().chunkMap.flushWorker();
+    }
+
     public AnvilChunkLoader(File chunkSaveLocationIn, legacyconnector.v1_12_2.net.minecraft.util.datafix.DataFixer dataFixerIn) {
         this.chunkSaveLocation = chunkSaveLocationIn;
         this.fixer = dataFixerIn;
@@ -46,6 +80,20 @@ public class AnvilChunkLoader implements IChunkLoader {
     @Override
     public void saveChunk(World worldIn, Chunk chunkIn) {
         if (chunkIn != null) chunkIn.markDirty();
+    }
+
+    /**
+     * Gives a chunk's data to be written into this loader's folder. The original queued it for its storage thread; here it is written before the call
+     * returns, so there is nothing to wait for. A folder of the running world is left to the game ({@link RegionFile#getChunkDataOutputStream}).
+     */
+    protected void addChunkToPending(legacyconnector.v1_12_2.net.minecraft.util.math.ChunkPos pos, NBTTagCompound compound) {
+        try {
+            var out = RegionFileCache.getChunkOutputStream(chunkSaveLocation, pos.x, pos.z);
+            legacyconnector.v1_12_2.net.minecraft.nbt.CompressedStreamTools.write(compound, (java.io.DataOutput) out);
+            out.close(); // stores the chunk: not after a failure, which would leave half a chunk in the file
+        } catch (java.io.IOException | RuntimeException e) {
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/World").error("Failed to save chunk", e);
+        }
     }
 
     @Override

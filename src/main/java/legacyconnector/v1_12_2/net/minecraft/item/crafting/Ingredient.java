@@ -86,6 +86,11 @@ public class Ingredient implements Predicate<ItemStack> {
         return !mcc$exploded().isEmpty();
     }
 
+    /** Whether {@link #apply} has more to say than the listed stacks: a recipe of the data pack then asks this object. */
+    public boolean mcc$ownMatching() {
+        return false;
+    }
+
     public static Ingredient fromItem(Item item) {
         return fromStacks(new ItemStack(item, 1, 32767));
     }

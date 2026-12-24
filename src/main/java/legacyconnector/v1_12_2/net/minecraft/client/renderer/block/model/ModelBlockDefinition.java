@@ -112,6 +112,37 @@ public class ModelBlockDefinition {
         return new ModelBlockDefinition(variants, multipart);
     }
 
+    /** Reads a block state file for a mod's own {@code Gson}; the models of a variant are read by what that has for {@link Variant}. */
+    public static class Deserializer implements JsonDeserializer<ModelBlockDefinition> {
+        @Override
+        public ModelBlockDefinition deserialize(JsonElement json, java.lang.reflect.Type type, com.google.gson.JsonDeserializationContext context)
+                throws JsonParseException {
+            JsonObject object = json.getAsJsonObject();
+            Map<String, VariantList> variants = parseMapVariants(context, object);
+            Multipart multipart = object.has("multipart") ? Multipart.mcc$fromJson(object.getAsJsonArray("multipart")) : null;
+            if (variants.isEmpty() && (multipart == null || multipart.getVariants().isEmpty())) {
+                throw new JsonParseException("Neither 'variants' nor 'multipart' found");
+            }
+            return new ModelBlockDefinition(variants, multipart);
+        }
+
+        protected Map<String, VariantList> parseMapVariants(com.google.gson.JsonDeserializationContext context, JsonObject object) {
+            Map<String, VariantList> out = new LinkedHashMap<>();
+            if (!object.has("variants")) return out;
+            for (Map.Entry<String, JsonElement> e : legacyconnector.v1_12_2.net.minecraft.util.JsonUtils.getJsonObject(object, "variants").entrySet()) {
+                List<Variant> models = new java.util.ArrayList<>();
+                if (e.getValue().isJsonArray()) {
+                    for (JsonElement model : e.getValue().getAsJsonArray()) models.add(context.deserialize(model, Variant.class));
+                    if (models.isEmpty()) throw new JsonParseException("Empty variant array");
+                } else {
+                    models.add(context.deserialize(e.getValue(), Variant.class));
+                }
+                out.put(e.getKey(), new VariantList(models));
+            }
+            return out;
+        }
+    }
+
     public class MissingVariantException extends RuntimeException {
         public MissingVariantException() {
         }

@@ -45,6 +45,12 @@ public class ItemHost1122 extends net.minecraft.world.entity.item.ItemEntity imp
         if (legacy != null) EntityBridge1122.bind(legacy, this);
     }
 
+    /** The counter it burns down from once it is out of the fire; asked before there is a legacy entity too. */
+    @Override
+    protected int getFireImmuneTicks() {
+        return legacy != null ? legacy.getFireImmuneTicks() : super.getFireImmuneTicks();
+    }
+
     @Override
     public Entity mcc$legacy() {
         return legacy;
@@ -500,6 +506,13 @@ public class ItemHost1122 extends net.minecraft.world.entity.item.ItemEntity imp
         return super.isInvulnerableTo(source) || HostForwards1122.invulnerable(legacy, source);
     }
 
+    /** A mod's {@code isInLava}: whether the entity is in lava (it burns, swims and jumps there by it). */
+    @Override
+    public boolean isInLava() {
+        Boolean lava = HostForwards1122.inLava(legacy);
+        return lava != null ? lava : super.isInLava();
+    }
+
     @Override
     public boolean isAttackable() {
         Boolean answer = HostForwards1122.attackable(legacy);
@@ -571,5 +584,59 @@ public class ItemHost1122 extends net.minecraft.world.entity.item.ItemEntity imp
     public void kill() {
         if (legacy != null && Hosts1122.overrides(legacy.getClass(), "onKillCommand")) legacy.onKillCommand();
         else super.kill();
+    }
+
+    // ------------------------------------------------------------------ hooks only a mod's own override answers (HostForwards1122)
+
+    /** {@code getSplashSound}: the sound of falling into water. */
+    @Override
+    protected net.minecraft.sounds.SoundEvent getSwimSplashSound() {
+        var own = HostForwards1122.splashSound(legacy);
+        return own != null ? own : super.getSwimSplashSound();
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getSwimHighSpeedSplashSound() {
+        var own = HostForwards1122.splashSound(legacy);
+        return own != null ? own : super.getSwimHighSpeedSplashSound();
+    }
+
+    /** Set while the game looks at the fluids around an entity whose {@code handleWaterMovement} the mod has: water's push and splash are then the mod's. */
+    private boolean waterAnswered;
+
+    private void splash() {
+        if (!firstTick) doWaterSplashEffect();
+    }
+
+    /** A mod's {@code handleWaterMovement}: whether the entity is in water (a fish or ghost that never is, a boat that floats); it does its own pushing. */
+    @Override
+    protected boolean updateInWaterStateAndDoFluidPushing() {
+        Boolean water = HostForwards1122.inWater(legacy, this::splash);
+        if (water == null) return super.updateInWaterStateAndDoFluidPushing();
+        float fall = fallDistance;
+        int fire = getRemainingFireTicks();
+        waterAnswered = true;
+        try {
+            super.updateInWaterStateAndDoFluidPushing();
+        } finally {
+            waterAnswered = false;
+        }
+        if (wasTouchingWater) {
+            fallDistance = fall;
+            setRemainingFireTicks(fire);
+            if (!water) forgeFluidTypeHeight.removeDouble(net.neoforged.neoforge.common.NeoForgeMod.WATER_TYPE.value());
+        }
+        wasTouchingWater = water;
+        return water || isInFluidType();
+    }
+
+    @Override
+    public boolean isPushedByFluid(net.neoforged.neoforge.fluids.FluidType type) {
+        return (!waterAnswered || type != net.neoforged.neoforge.common.NeoForgeMod.WATER_TYPE.value()) && super.isPushedByFluid(type);
+    }
+
+    @Override
+    protected void doWaterSplashEffect() {
+        if (!waterAnswered) super.doWaterSplashEffect();
     }
 }

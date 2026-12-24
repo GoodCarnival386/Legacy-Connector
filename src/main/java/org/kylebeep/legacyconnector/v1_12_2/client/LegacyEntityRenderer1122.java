@@ -76,21 +76,6 @@ public class LegacyEntityRenderer1122 extends EntityRenderer<Entity> {
         }
     }
 
-    /**
-     * 1.12's RenderManager lit an entity with its own getBrightnessForRender (same packing as the modern light): The Betweenlands' wall faces sit
-     * inside a log, where the world light is 0, and light themselves from the block in front of them.
-     */
-    private static int lightOf(legacyconnector.v1_12_2.net.minecraft.entity.Entity legacy, int light) {
-        try {
-            if (legacy != null && org.kylebeep.legacyconnector.v1_12_2.entity.Hosts1122.overrides(legacy.getClass(), "getBrightnessForRender")) {
-                return legacy.getBrightnessForRender();
-            }
-        } catch (RuntimeException | LinkageError e) {
-            RenderErrors1122.report("asking a legacy entity for its brightness", e);
-        }
-        return light;
-    }
-
     /** Name tags are drawn by the legacy renderer (Render.renderName). */
     @Override
     protected boolean shouldShowName(Entity entity) {
@@ -100,33 +85,17 @@ public class LegacyEntityRenderer1122 extends EntityRenderer<Entity> {
     @Override
     public void render(Entity entity, float yaw, float partialTicks, PoseStack pose, MultiBufferSource buffers, int light) {
         var legacy = entity instanceof Host1122 h ? h.mcc$legacy() : null;
-        drawLegacy(legacy, entity, partialTicks, pose, buffers, lightOf(legacy, light));
+        drawLegacy(legacy, entity, partialTicks, pose, buffers, light);
         super.render(entity, yaw, partialTicks, pose, buffers, light);
     }
-
-    /** Whether an entity class answers its own brightness (the mod's class, not the shim's). */
-    private static final ClassValue<Boolean> OWN_BRIGHTNESS = new ClassValue<>() {
-        @Override
-        protected Boolean computeValue(Class<?> type) {
-            try {
-                return !type.getMethod("getBrightnessForRender").getDeclaringClass().getName().startsWith("legacyconnector.");
-            } catch (NoSuchMethodException | LinkageError e) {
-                return false;
-            }
-        }
-    };
 
     /**
      * 1.12's RenderManager lit an entity with its {@code getBrightnessForRender} (full when burning): glowing entities, and ones inside a
      * wall that sample the light in front of it. The packing (sky << 20 | block << 4) is the modern one.
      */
     private static int ownLight(legacyconnector.v1_12_2.net.minecraft.entity.Entity legacy, int light) {
-        if (!OWN_BRIGHTNESS.get(legacy.getClass())) return light;
-        try {
-            return legacy.isBurning() ? 15728880 : legacy.getBrightnessForRender();
-        } catch (RuntimeException | LinkageError e) {
-            return light;
-        }
+        Integer own = org.kylebeep.legacyconnector.v1_12_2.entity.HostForwards1122.brightness(legacy);
+        return own == null ? light : own;
     }
 
     /** Runs the legacy renderer of {@code legacy} (the view of {@code entity}); false when there is none or it failed (or is disabled). */

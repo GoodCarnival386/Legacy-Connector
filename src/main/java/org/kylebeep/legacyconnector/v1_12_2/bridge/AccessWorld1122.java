@@ -83,6 +83,11 @@ public final class AccessWorld1122 extends World {
     }
 
     @Override
+    public Biome getBiomeForCoordsBody(BlockPos pos) {
+        return view.getBiome(pos);
+    }
+
+    @Override
     public int getStrongPower(BlockPos pos, EnumFacing direction) {
         return view.getStrongPower(pos, direction);
     }

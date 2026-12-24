@@ -54,8 +54,6 @@ legacyconnector/v1_12_2/net/minecraftforge/fml/common/FMLCommonHandler$ClientThr
 legacyconnector/v1_7_10/cpw/mods/fml/client/FMLClientHandler	net/minecraft/client/gui/screens/Screen
 legacyconnector/v1_7_10/cpw/mods/fml/client/FMLClientHandler	net/minecraft/client/gui/screens/TitleScreen
 legacyconnector/v1_7_10/cpw/mods/fml/client/FMLClientHandler	net/minecraft/client/server/IntegratedServer
-legacyconnector/v1_7_10/net/minecraft/client/Minecraft	net/minecraft/client/gui/screens/Screen
-legacyconnector/v1_7_10/net/minecraft/client/Minecraft	net/minecraft/client/server/IntegratedServer
 legacyconnector/v1_7_10/net/minecraft/client/audio/SoundHandler	net/minecraft/client/resources/sounds/AbstractSoundInstance
 legacyconnector/v1_7_10/net/minecraft/client/audio/SoundHandler	net/minecraft/client/resources/sounds/SimpleSoundInstance
 legacyconnector/v1_7_10/net/minecraft/client/audio/SoundHandler	net/minecraft/client/resources/sounds/SoundInstance

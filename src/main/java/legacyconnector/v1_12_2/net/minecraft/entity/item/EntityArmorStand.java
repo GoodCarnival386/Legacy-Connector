@@ -30,6 +30,36 @@ public class EntityArmorStand extends legacyconnector.v1_12_2.net.minecraft.enti
         super(modern);
     }
 
+    /** Phantom: the bits of the slots players cannot use, and the world time of the last punch. */
+    @Deprecated
+    public int disabledSlots;
+    private int mcc$local_disabledSlots;
+    @Deprecated
+    public long punchCooldown;
+    private long mcc$local_punchCooldown;
+
+    public static int mcc$get$disabledSlots(EntityArmorStand e) {
+        var m = e.mcc$entity instanceof net.minecraft.world.entity.decoration.ArmorStand s ? s : null;
+        return m != null ? org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.ARMOR_STAND_DISABLED_SLOTS.getInt(m) : e.mcc$local_disabledSlots;
+    }
+
+    public static void mcc$set$disabledSlots(EntityArmorStand e, int v) {
+        var m = e.mcc$entity instanceof net.minecraft.world.entity.decoration.ArmorStand s ? s : null;
+        if (m != null) org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.ARMOR_STAND_DISABLED_SLOTS.set(m, v);
+        else e.mcc$local_disabledSlots = v;
+    }
+
+    public static long mcc$get$punchCooldown(EntityArmorStand e) {
+        var m = e.mcc$entity instanceof net.minecraft.world.entity.decoration.ArmorStand s ? s : null;
+        return m != null ? org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.ARMOR_STAND_PUNCH_COOLDOWN.getLong(m) : e.mcc$local_punchCooldown;
+    }
+
+    public static void mcc$set$punchCooldown(EntityArmorStand e, long v) {
+        var m = e.mcc$entity instanceof net.minecraft.world.entity.decoration.ArmorStand s ? s : null;
+        if (m != null) org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.ARMOR_STAND_PUNCH_COOLDOWN.set(m, v);
+        else e.mcc$local_punchCooldown = v;
+    }
+
     private net.minecraft.world.entity.decoration.ArmorStand mcc$stand() {
         return !mcc$hosted() && mcc$entity instanceof net.minecraft.world.entity.decoration.ArmorStand a ? a : null;
     }

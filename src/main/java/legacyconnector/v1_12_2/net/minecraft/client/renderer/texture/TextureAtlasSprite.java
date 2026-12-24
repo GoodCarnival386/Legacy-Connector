@@ -1,11 +1,14 @@
 package legacyconnector.v1_12_2.net.minecraft.client.renderer.texture;
 
 import com.google.common.collect.Lists;
+import java.awt.image.BufferedImage;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.function.Function;
 import legacyconnector.v1_12_2.net.minecraft.client.resources.IResourceManager;
+import legacyconnector.v1_12_2.net.minecraft.client.resources.data.AnimationFrame;
+import legacyconnector.v1_12_2.net.minecraft.client.resources.data.AnimationMetadataSection;
 import legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation;
 import org.kylebeep.legacyconnector.v1_12_2.client.Sprites1122;
 
@@ -189,6 +192,49 @@ public class TextureAtlasSprite {
         resetSprite();
         width = sizeInfo.pngWidth;
         height = animated ? width : sizeInfo.pngHeight;
+    }
+
+    /**
+     * 1.8: the sprite from images already read, one per mipmap level (levels may be missing), a strip of square frames when there is an animation.
+     */
+    public void loadSprite(BufferedImage[] images, AnimationMetadataSection meta) throws java.io.IOException {
+        resetSprite();
+        int w = images[0].getWidth(), h = images[0].getHeight();
+        width = w;
+        height = h;
+        int[][] pixels = new int[images.length][];
+        for (int i = 0; i < images.length; i++) {
+            BufferedImage image = images[i];
+            if (image == null) continue;
+            if (i > 0 && (image.getWidth() != w >> i || image.getHeight() != h >> i)) {
+                throw new RuntimeException(String.format("Unable to load miplevel: %d, image is size: %dx%d, expected %dx%d", i, image.getWidth(),
+                        image.getHeight(), w >> i, h >> i));
+            }
+            pixels[i] = new int[image.getWidth() * image.getHeight()];
+            image.getRGB(0, 0, image.getWidth(), image.getHeight(), pixels[i], 0, image.getWidth());
+        }
+        if (meta == null) {
+            if (h != w) throw new RuntimeException("broken aspect ratio and not an animation");
+            framesTextureData.add(pixels);
+            return;
+        }
+        int frames = h / w;
+        height = width;
+        if (meta.getFrameCount() > 0) {
+            for (int frame : meta.getFrameIndexSet()) {
+                if (frame >= frames) throw new RuntimeException("invalid frameindex " + frame);
+                allocateFrameTextureData(frame);
+                framesTextureData.set(frame, getFrameTextureData(pixels, w, w, frame));
+            }
+            animationMetadata = meta;
+            return;
+        }
+        List<AnimationFrame> all = Lists.newArrayList();
+        for (int frame = 0; frame < frames; frame++) {
+            framesTextureData.add(getFrameTextureData(pixels, w, w, frame));
+            all.add(new AnimationFrame(frame, -1));
+        }
+        animationMetadata = new AnimationMetadataSection(all, width, height, meta.getFrameTime(), meta.isInterpolate());
     }
 
     public void generateMipmaps(int level) {

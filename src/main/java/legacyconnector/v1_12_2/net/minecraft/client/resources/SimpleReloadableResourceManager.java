@@ -327,6 +327,10 @@ public class SimpleReloadableResourceManager implements IReloadableResourceManag
                     try (var in = supplier.get()) {
                         out.add(new Resource(location, in.readAllBytes(), null, "vanilla"));
                     }
+                } else if (location.getNamespace().equals("minecraft") && path.equals("textures/painting/paintings_kristoffer_zetterstrand.png")) {
+                    // 1.12's sheet of all paintings, split into a file per painting since: composed, as it is for binding
+                    byte[] sheet = org.kylebeep.legacyconnector.v1_7_10.client.LegacyEntityTextures.paintingsPng(manager);
+                    if (sheet != null) out.add(new Resource(location, sheet, null, "vanilla"));
                 }
             }
         }

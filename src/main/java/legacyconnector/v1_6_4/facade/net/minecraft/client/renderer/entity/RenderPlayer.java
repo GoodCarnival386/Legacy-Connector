@@ -6,7 +6,7 @@ import legacyconnector.v1_7_10.net.minecraft.client.model.ModelBiped;
 /**
  * Facade of the 1.7.10 shim's {@code RenderPlayer} for 1.0 to 1.6.4 mods. See {@code Hierarchy.facadeOf}. Never instantiated.
  *
- * <p>The field accessors the player renderer had once the render hook API of 1.3.2 and 1.4.7 replaced it; the hooks themselves are not run here.
+ * <p>The field accessors the player renderer had once the render hook API of 1.3.2 and 1.4.7 replaced it; the hooks themselves run through {@code RenderPlayerHooks}.
  */
 public final class RenderPlayer {
     private RenderPlayer() {}
@@ -50,5 +50,10 @@ public final class RenderPlayer {
 
     public static void setShadowSizeField(legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderPlayer self, float size) {
         self.mcc$setShadowSize(size);
+    }
+
+    /** 1.0 to 1.2.5 {@code renderRightHand()} (the loader names it {@code mcc125$<Feather name>}): the bare right arm of first person, which later versions draw for a player. */
+    public static void mcc125$renderRightHand(legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderPlayer self) {
+        self.renderFirstPersonArm(legacyconnector.v1_7_10.net.minecraft.client.Minecraft.mcc$get$thePlayer(legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft()));
     }
 }

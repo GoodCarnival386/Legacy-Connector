@@ -7,14 +7,23 @@ import legacyconnector.v1_12_2.net.minecraft.world.World;
 /** 1.12.2's command block tile entity: its {@link CommandBlockBaseLogic}. A command block of the game is seen through a view of it. */
 public class TileEntityCommandBlock extends TileEntity {
     private final CommandBlockBaseLogic commandBlockLogic;
+    private final net.minecraft.world.level.block.entity.CommandBlockEntity mcc$command;
+    private boolean sendToClient;
 
     public TileEntityCommandBlock() {
         this.commandBlockLogic = new Logic(null);
+        this.mcc$command = null;
     }
 
     /** A view of a game command block. */
     public TileEntityCommandBlock(net.minecraft.world.level.block.entity.CommandBlockEntity command) {
         this.commandBlockLogic = new Logic(command.getCommandBlock());
+        this.mcc$command = command;
+    }
+
+    /** The game's command block this views, or null for a mod's own tile entity. */
+    public net.minecraft.world.level.block.entity.CommandBlockEntity mcc$commandBlock() {
+        return mcc$command;
     }
 
     private final class Logic extends CommandBlockBaseLogic {
@@ -49,6 +58,22 @@ public class TileEntityCommandBlock extends TileEntity {
     public void readFromNBT(NBTTagCompound compound) {
         super.readFromNBT(compound);
         commandBlockLogic.readDataFromNBT(compound);
+    }
+
+    /** The data goes to clients only when one opens the screen (a view's data is sent by the game). */
+    @Override
+    public legacyconnector.v1_12_2.net.minecraft.network.play.server.SPacketUpdateTileEntity getUpdatePacket() {
+        if (!isSendToClient() || mcc$command != null) return null;
+        setSendToClient(false);
+        return new legacyconnector.v1_12_2.net.minecraft.network.play.server.SPacketUpdateTileEntity(pos, 2, writeToNBT(new NBTTagCompound()));
+    }
+
+    public boolean isSendToClient() {
+        return sendToClient;
+    }
+
+    public void setSendToClient(boolean send) {
+        sendToClient = send;
     }
 
     @Override

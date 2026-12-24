@@ -39,6 +39,13 @@ A pack may mix 1.7.10 and 1.12.2 mods. A library shipped for both versions (Code
 keeps one copy per version: the 1.12.2 jars' copy of every package that 1.7.10 jars also define is relocated, so each version's
 mods link to their own, and `Loader.isModLoaded` does not report a mod of the other version.
 
+## What a world asks its provider
+
+`World.isDaytime` and the biome of a place (`getBiomeGenForCoords`, `getBiome`) go to the mod's `WorldProvider` when its class answers them, as Forge did; the provider's default is the
+world's own answer. `getCloudHeight` defaults to the world type's. Transfers through a legacy teleporter, and an entity's own `travelToDimension` / `changeDimension`, multiply x and z by the two providers' `getMovementFactor` (8 for the Nether) before
+the teleporter runs, except to and from the End; a 1.7.10 teleporter still gets the unscaled coordinates as its arguments, as then. A 1.12.2 arrival stays 16 blocks inside the target world's border. The game's own portals and `/execute in` do
+not know the factor of a mod dimension.
+
 ## Eyes of ender and `/locate` in mod dimensions
 
 In 1.7.10 an eye of ender asked `World.findClosestStructure("Stronghold", ...)`, which asked the dimension's chunk provider; a mod

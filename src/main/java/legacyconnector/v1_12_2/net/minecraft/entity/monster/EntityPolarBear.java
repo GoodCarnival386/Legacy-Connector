@@ -29,6 +29,51 @@ public class EntityPolarBear extends legacyconnector.v1_12_2.net.minecraft.entit
         return mcc$entity instanceof net.minecraft.world.entity.animal.PolarBear m ? m : null;
     }
 
+    /** Phantom: the standing animation (0 to 6 on the client; the one with the 0 is the tick before) and the ticks until the next warning growl. */
+    @Deprecated
+    public float clientSideStandAnimation0;
+    private float mcc$local_clientSideStandAnimation0;
+    @Deprecated
+    public float clientSideStandAnimation;
+    private float mcc$local_clientSideStandAnimation;
+    @Deprecated
+    public int warningSoundTicks;
+    /** A mod's own bear: the tick the wait is over. */
+    private int mcc$local_warningSoundTicks;
+
+    public static float mcc$get$clientSideStandAnimation0(EntityPolarBear e) {
+        var m = e.mcc$self();
+        return m != null ? org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.POLAR_BEAR_CLIENT_SIDE_STAND_ANIMATION_0.getFloat(m) : e.mcc$local_clientSideStandAnimation0;
+    }
+
+    public static void mcc$set$clientSideStandAnimation0(EntityPolarBear e, float v) {
+        var m = e.mcc$self();
+        if (m != null) org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.POLAR_BEAR_CLIENT_SIDE_STAND_ANIMATION_0.set(m, v);
+        else e.mcc$local_clientSideStandAnimation0 = v;
+    }
+
+    public static float mcc$get$clientSideStandAnimation(EntityPolarBear e) {
+        var m = e.mcc$self();
+        return m != null ? org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.POLAR_BEAR_CLIENT_SIDE_STAND_ANIMATION.getFloat(m) : e.mcc$local_clientSideStandAnimation;
+    }
+
+    public static void mcc$set$clientSideStandAnimation(EntityPolarBear e, float v) {
+        var m = e.mcc$self();
+        if (m != null) org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.POLAR_BEAR_CLIENT_SIDE_STAND_ANIMATION.set(m, v);
+        else e.mcc$local_clientSideStandAnimation = v;
+    }
+
+    public static int mcc$get$warningSoundTicks(EntityPolarBear e) {
+        var m = e.mcc$self();
+        return m != null ? org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.POLAR_BEAR_WARNING_SOUND_TICKS.getInt(m) : Math.max(0, e.mcc$local_warningSoundTicks - mcc$get$ticksExisted(e));
+    }
+
+    public static void mcc$set$warningSoundTicks(EntityPolarBear e, int v) {
+        var m = e.mcc$self();
+        if (m != null) org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.POLAR_BEAR_WARNING_SOUND_TICKS.set(m, v);
+        else e.mcc$local_warningSoundTicks = mcc$get$ticksExisted(e) + v;
+    }
+
     private static final DataParameter<Boolean> IS_STANDING = EntityDataManager.createKey(EntityPolarBear.class, DataSerializers.BOOLEAN);
 
     @Override
@@ -62,13 +107,11 @@ public class EntityPolarBear extends legacyconnector.v1_12_2.net.minecraft.entit
         return m != null ? m.getStandingAnimationScale(partialTicks) : isStanding() ? 1.0F : 0.0F;
     }
 
-    private int mcc$warningSoundTicks;
-
     /** The growl that warns before the bear attacks, at most once every two seconds (the bear's tick counts the delay down). */
     protected void playWarningSound() {
-        if (mcc$warningSoundTicks > 0 && mcc$get$ticksExisted(this) < mcc$warningSoundTicks) return;
+        if (mcc$get$warningSoundTicks(this) > 0) return;
         playSound(legacy(SoundEvents.POLAR_BEAR_WARNING), 1.0F, getSoundPitch());
-        mcc$warningSoundTicks = mcc$get$ticksExisted(this) + 40;
+        mcc$set$warningSoundTicks(this, 40);
     }
 
     @Override

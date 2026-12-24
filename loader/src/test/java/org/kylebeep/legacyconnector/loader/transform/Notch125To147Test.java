@@ -449,4 +449,81 @@ class Notch125To147Test {
         Notch125To147.apply(client(), NotchNames.get("1.4.7"), classes);
         assertEquals(Set.of("PlayerBase"), classes.keySet());
     }
+
+    // "sub" extends "base" in 1.2.5, both are y1 in 1.4.7; "rg".a takes a World there and a class of its own (x9) in 1.4.7; "md".i became a Map
+    private static final String MERGED = String.join("\n",
+            "C\tc\tbase\ty1", "C\tc\tsub\ty1", "C\tc\tddd\tx4", "C\tc\trg\ty2", "C\tc\tmd\ty3",
+            "M\tc\tbase\th\t()Z\ty1\tq\t()Z", "M\tc\trg\ta\t(Lddd;)V\ty2\ta\t(Lx9;)V",
+            "F\tc\tmd\ti\tLjava/util/List;\ty3\tg\tLjava/util/Map;") + "\n";
+
+    private static byte[] user(String name, String superName, java.util.function.Consumer<MethodVisitor> code) {
+        ClassWriter cw = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        cw.visit(Opcodes.V1_6, Opcodes.ACC_PUBLIC, name, null, superName, null);
+        MethodVisitor m = cw.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "go", "()V", null, null);
+        m.visitCode();
+        code.accept(m);
+        m.visitInsn(Opcodes.RETURN);
+        m.visitMaxs(0, 0);
+        m.visitEnd();
+        cw.visitEnd();
+        return cw.toByteArray();
+    }
+
+    private static List<String> merged(Map<String, byte[]> classes, String of) throws IOException {
+        Notch125To147.apply(Notch125To147.parse(new BufferedReader(new StringReader(MERGED)))[0], NotchNames.get("1.4.7"), classes);
+        return members(classes.get(of));
+    }
+
+    @Test
+    void aMemberOfTheBaseClassIsFoundThroughASubclassMergedIntoIt() throws IOException {
+        Map<String, byte[]> classes = new LinkedHashMap<>();
+        classes.put("User", user("User", "java/lang/Object", m -> {
+            m.visitInsn(Opcodes.ACONST_NULL);
+            m.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "sub", "h", "()Z", false);
+            m.visitInsn(Opcodes.POP);
+        }));
+        assertTrue(merged(classes, "User").contains("y1.q()Z"), "base member: " + members(classes.get("User")));
+    }
+
+    @Test
+    void aRetypedArgumentIsFoundThroughAModsSubclass() throws IOException {
+        Map<String, byte[]> classes = new LinkedHashMap<>();
+        classes.put("Fake", user("Fake", "rg", m -> {}));
+        classes.put("User", user("User", "java/lang/Object", m -> {
+            m.visitInsn(Opcodes.ACONST_NULL);
+            m.visitInsn(Opcodes.ACONST_NULL);
+            m.visitTypeInsn(Opcodes.CHECKCAST, "ddd");
+            m.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "Fake", "a", "(Lddd;)V", false);
+        }));
+        assertTrue(merged(classes, "User").contains("Fake.a(Lx9;)V"), members(classes.get("User")).toString());
+        List<String> casts = new ArrayList<>();
+        new ClassReader(classes.get("User")).accept(new ClassVisitor(Opcodes.ASM9) {
+            @Override
+            public MethodVisitor visitMethod(int access, String name, String desc, String sig, String[] ex) {
+                return new MethodVisitor(Opcodes.ASM9) {
+                    @Override
+                    public void visitTypeInsn(int op, String type) {
+                        casts.add(type);
+                    }
+                };
+            }
+        }, 0);
+        assertEquals(List.of("x4", "x9"), casts);
+    }
+
+    @Test
+    void aListThatBecameAMapKeepsItsTypeForTheForwardRule() throws IOException {
+        Map<String, byte[]> classes = new LinkedHashMap<>();
+        classes.put("MazeData", user("MazeData", "md", m -> {}));
+        classes.put("User", user("User", "java/lang/Object", m -> {
+            for (String owner : List.of("md", "MazeData")) {
+                m.visitInsn(Opcodes.ACONST_NULL);
+                m.visitFieldInsn(Opcodes.GETFIELD, owner, "i", "Ljava/util/List;");
+                m.visitInsn(Opcodes.POP);
+            }
+        }));
+        List<String> m = merged(classes, "User");
+        assertTrue(m.contains("y3.g:Ljava/util/List;"), m.toString());
+        assertTrue(m.contains("MazeData.g:Ljava/util/List;"), m.toString());
+    }
 }

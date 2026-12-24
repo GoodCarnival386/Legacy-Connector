@@ -75,6 +75,12 @@ public class RenderPlayer extends RendererLivingEntity {
      * (Thaumcraft's Thaumometer): the modern player renderer's own arm, with the player's skin.
      */
     public void renderFirstPersonArm(EntityPlayer player) {
+        if (org.kylebeep.legacyconnector.v1_6_4.bridge.RenderPlayerHooks.takesHand(this)) org.kylebeep.legacyconnector.v1_6_4.bridge.RenderPlayerHooks.hand(this, player);
+        else mcc$ownHand(player);
+    }
+
+    /** The arm without the player renderer hook API's add-ons. */
+    public void mcc$ownHand(EntityPlayer player) {
         var pose = org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.pose();
         if (pose == null || player == null || !(player.mcc$entity instanceof net.minecraft.client.player.AbstractClientPlayer modern)) return;
         if (modelBipedMain != null && mcc$replaced(modelBipedMain.bipedRightArm)) {
@@ -121,6 +127,13 @@ public class RenderPlayer extends RendererLivingEntity {
      */
     public void doRender(legacyconnector.v1_7_10.net.minecraft.client.entity.AbstractClientPlayer player, double x, double y, double z, float yaw,
             float partialTicks) {
+        if (org.kylebeep.legacyconnector.v1_6_4.bridge.RenderPlayerHooks.takes(this, org.kylebeep.legacyconnector.v1_6_4.bridge.RenderPlayerHooks.Step.DRAW)) org.kylebeep.legacyconnector.v1_6_4.bridge.RenderPlayerHooks.player(this, player, x, y, z, yaw, partialTicks);
+        else mcc$ownPlayer(player, x, y, z, yaw, partialTicks);
+    }
+
+    /** The player's drawing without the player renderer hook API's add-ons (they come back here through {@code super}). */
+    public void mcc$ownPlayer(EntityPlayer entity, double x, double y, double z, float yaw, float partialTicks) {
+        if (!(entity instanceof legacyconnector.v1_7_10.net.minecraft.client.entity.AbstractClientPlayer player)) return;
         // 1.7.10 took the client player's eye-level posY back down to the feet here (0 for other players); mods drawing a
         // player into a GUI translate up by yOffset first (Galacticraft's extended inventory)
         double feet = y - player.yOffset;
@@ -197,6 +210,11 @@ public class RenderPlayer extends RendererLivingEntity {
 
     /** The player's position setup (a subclass moves the model here). */
     protected void renderLivingAt(legacyconnector.v1_7_10.net.minecraft.client.entity.AbstractClientPlayer player, double x, double y, double z) {
+        if (org.kylebeep.legacyconnector.v1_6_4.bridge.RenderPlayerHooks.takes(this, org.kylebeep.legacyconnector.v1_6_4.bridge.RenderPlayerHooks.Step.PLACE)) org.kylebeep.legacyconnector.v1_6_4.bridge.RenderPlayerHooks.place(this, player, x, y, z);
+        else super.renderLivingAt(player, x, y, z);
+    }
+
+    public void mcc$ownPlace(EntityPlayer player, double x, double y, double z) {
         super.renderLivingAt(player, x, y, z);
     }
 
@@ -217,6 +235,11 @@ public class RenderPlayer extends RendererLivingEntity {
             super.renderEquippedItems(player, partialTicks);
             return;
         }
+        if (org.kylebeep.legacyconnector.v1_6_4.bridge.RenderPlayerHooks.active()) org.kylebeep.legacyconnector.v1_6_4.bridge.RenderPlayerHooks.renderSpecials(this, player, partialTicks, () -> mcc$ownSpecials(player, partialTicks));
+        else mcc$ownSpecials(player, partialTicks);
+    }
+
+    private void mcc$ownSpecials(legacyconnector.v1_7_10.net.minecraft.client.entity.AbstractClientPlayer player, float partialTicks) {
         // 1.7.10: the specials events around the specials (the modern specials layer posts them for players the game draws)
         var bus = legacyconnector.v1_7_10.net.minecraftforge.common.MinecraftForge.EVENT_BUS;
         var pre = new legacyconnector.v1_7_10.net.minecraftforge.client.event.RenderPlayerEvent.Specials.Pre(player, this, partialTicks);
@@ -353,6 +376,11 @@ public class RenderPlayer extends RendererLivingEntity {
 
     /** A sleeping player lies along its bed; otherwise the living rotation (body yaw, death roll). */
     protected void rotateCorpse(legacyconnector.v1_7_10.net.minecraft.client.entity.AbstractClientPlayer player, float age, float bodyYaw, float partialTicks) {
+        if (org.kylebeep.legacyconnector.v1_6_4.bridge.RenderPlayerHooks.takes(this, org.kylebeep.legacyconnector.v1_6_4.bridge.RenderPlayerHooks.Step.ROTATE)) org.kylebeep.legacyconnector.v1_6_4.bridge.RenderPlayerHooks.rotate(this, player, age, bodyYaw, partialTicks);
+        else mcc$ownRotate(player, age, bodyYaw, partialTicks);
+    }
+
+    public void mcc$ownRotate(EntityPlayer player, float age, float bodyYaw, float partialTicks) {
         var modern = player.mcc$entity instanceof net.minecraft.world.entity.LivingEntity l ? l : null;
         var bed = modern == null ? null : modern.getBedOrientation();
         if (player.isEntityAlive() && player.isPlayerSleeping() && bed != null) {
@@ -414,5 +442,81 @@ public class RenderPlayer extends RendererLivingEntity {
 
     public void mcc$setShadowSize(float size) {
         shadowSize = size;
+    }
+
+    /**
+     * The game's modern renderer draws the name over a player it draws. This renderer does it, with {@link #renderName}, when it draws the player instead of the
+     * game for the hook API's add-ons, or when a mod's subclass has a {@code renderName} of its own.
+     */
+    @Override
+    protected void passSpecialRender(legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase entity, double x, double y, double z) {
+        super.passSpecialRender(entity, x, y, z);
+        if (!(entity instanceof EntityPlayer player) || mcc$isTagHidden(entity)) return;
+        if (!OWN_NAME.get(getClass()) && !org.kylebeep.legacyconnector.v1_6_4.bridge.RenderPlayerHooks.drawsPlayers(this)) return;
+        if (!mcc$additionsOnly) mcc$ownTag(entity);
+        renderName(player, x, y, z);
+    }
+
+    /** Subclasses with a {@code renderName(player, x, y, z)} of their own. */
+    private static final ClassValue<Boolean> OWN_NAME = new ClassValue<>() {
+        @Override
+        protected Boolean computeValue(Class<?> type) {
+            var found = org.kylebeep.legacyconnector.util.OwnMethods.find(type, "renderName",
+                    java.lang.invoke.MethodType.methodType(void.class, EntityPlayer.class, double.class, double.class, double.class));
+            return found != null && found.declaredBy() != RenderPlayer.class;
+        }
+    };
+
+    /** Until 1.4.7: the name over the player's head (1.5 made it a step of every living entity's renderer). */
+    protected void renderName(EntityPlayer player, double x, double y, double z) {
+        if (org.kylebeep.legacyconnector.v1_6_4.bridge.RenderPlayerHooks.takes(this, org.kylebeep.legacyconnector.v1_6_4.bridge.RenderPlayerHooks.Step.NAME)) org.kylebeep.legacyconnector.v1_6_4.bridge.RenderPlayerHooks.name(this, player, x, y, z);
+        else mcc$ownName(player, x, y, z);
+    }
+
+    /**
+     * 1.4.7's name tag: none with the HUD off, over the camera's own player or an invisible one; in sight for 64 blocks. A sneaking player's is seen for 32, only
+     * faint and not through walls; a sleeping one's lies lower. Nothing while the game draws the player and its tag.
+     */
+    public void mcc$ownName(EntityPlayer player, double x, double y, double z) {
+        if (mcc$additionsOnly || player == null || !legacyconnector.v1_7_10.net.minecraft.client.Minecraft.isGuiEnabled()) return;
+        RenderManager manager = renderManager != null ? renderManager : RenderManager.instance;
+        if (player == manager.livingPlayer || player.isInvisible()) return;
+        double range = player.isSneaking() ? NAME_TAG_RANGE_SNEAK : NAME_TAG_RANGE; // Forge's, which mods change
+        if (manager.livingPlayer != null && player.getDistanceSqToEntity(manager.livingPlayer) >= range * range) return;
+        String name = player.getCommandSenderName();
+        if (!player.isSneaking()) {
+            renderLivingLabel(player, name, x, player.isPlayerSleeping() ? y - 1.5 : y, z, 64);
+            return;
+        }
+        var font = getFontRendererFromRenderManager();
+        int half = font.getStringWidth(name) / 2;
+        float scale = 0.016666668F * 1.6F;
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glPushMatrix();
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glTranslatef((float) x, (float) y + 2.3F, (float) z);
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glNormal3f(0.0F, 1.0F, 0.0F);
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glRotatef(-manager.playerViewY, 0.0F, 1.0F, 0.0F);
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glRotatef(manager.playerViewX, 1.0F, 0.0F, 0.0F);
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glScalef(-scale, -scale, scale);
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glDisable(2896);
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glTranslatef(0.0F, 0.25F / scale, 0.0F);
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glDepthMask(false);
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glEnable(3042);
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glBlendFunc(770, 771);
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glDisable(3553);
+        var plate = legacyconnector.v1_7_10.net.minecraft.client.renderer.Tessellator.mcc$get$instance();
+        plate.startDrawingQuads();
+        plate.setColorRGBA_F(0.0F, 0.0F, 0.0F, 0.25F);
+        plate.addVertex(-half - 1, -1.0, 0.0);
+        plate.addVertex(-half - 1, 8.0, 0.0);
+        plate.addVertex(half + 1, 8.0, 0.0);
+        plate.addVertex(half + 1, -1.0, 0.0);
+        plate.draw();
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glEnable(3553);
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glDepthMask(true);
+        font.drawString(name, -half, 0, 0x20FFFFFF);
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glEnable(2896);
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glDisable(3042);
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glPopMatrix();
     }
 }

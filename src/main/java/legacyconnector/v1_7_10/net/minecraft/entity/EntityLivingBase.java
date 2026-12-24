@@ -855,7 +855,7 @@ public abstract class EntityLivingBase extends Entity {
         }
     }
 
-    /** {@link #jump} for the class swap's dispatch ({@code PlayerSwaps1710}), which sits outside this package. */
+    /** {@link #jump} for the class swap's dispatch ({@code PlayerSwaps1710}) and the hosts, which sit outside this package. */
     public static void mcc$swapJump(EntityLivingBase entity) {
         entity.jump();
     }
@@ -885,7 +885,10 @@ public abstract class EntityLivingBase extends Entity {
     // ------------------------------------------------------------------ combat
 
     public void setRevengeTarget(EntityLivingBase target) {
-        if (mcc$entity instanceof LivingEntity l) l.setLastHurtByMob(target == null ? null : target.mcc$living());
+        var attacker = target == null ? null : target.mcc$living();
+        // the host would ask this entity's own method once more
+        if (mcc$entity instanceof org.kylebeep.legacyconnector.v1_7_10.entity.LegacyLivingHost host) host.mcc$superLastHurtByMob(attacker);
+        else if (mcc$entity instanceof LivingEntity l) l.setLastHurtByMob(attacker);
     }
 
     public int getRevengeTimer() {
@@ -1208,6 +1211,11 @@ public abstract class EntityLivingBase extends Entity {
     /** The client's side of an effect ending: removes the effect with that id from this view. */
     public void removePotionEffectClient(int potionId) {
         removePotionEffect(potionId);
+    }
+
+    /** For the hosts (HostForwards1710): the mod's {@code collideWithNearbyEntities}. */
+    public final void mcc$collideWithNearbyEntities() {
+        collideWithNearbyEntities();
     }
 
     /** Pushes the entities this one overlaps (a 0.2 block margin sideways), as 1.7.10 did every living update. */

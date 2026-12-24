@@ -109,6 +109,37 @@ class NativeSuccessorApis1122Test {
         return jar;
     }
 
+    /** The pack asked for the original script library beside its native build ({@code bridges.crafttweaker1122.enabled = false}). */
+    @Test
+    void aLibraryWhoseBridgeIsSwitchedOffRunsBesideTheNativeBuild(@TempDir Path root) throws IOException {
+        Path mods = mods(root, "bridges.crafttweaker1122.enabled = false\n");
+        var classes = java.util.Map.of("c/C.class", "Lnet/minecraftforge/event/RegistryEvent$Register;", "assets/crafttweaker/lang/en_us.lang", "a=b");
+        LegacyJar library = zip(mods.resolve("scripts.jar"), "crafttweaker", classes);
+        LegacyJar other = zip(mods.resolve("other.jar"), "other", classes);
+        List<LegacyJar> legacy = new ArrayList<>(List.of(library, other));
+
+        NativeSuccessorApis1122.apply(mods, legacy, Set.of("crafttweaker", "other"), List.of());
+
+        assertEquals(List.of(library), legacy);
+        assertFalse(LegacyApiLibraries1122.holdsInPlace("scripts.jar"));
+
+        LegacyApiLibraries1122.clearInPlace();
+        legacy = new ArrayList<>(List.of(library));
+        NativeSuccessorApis1122.apply(mods(Files.createDirectories(root.resolve("default")), null), legacy, Set.of("crafttweaker"), List.of());
+        assertTrue(legacy.isEmpty(), "with the bridge on the jar is only the API library");
+    }
+
+    @Test
+    void aSwitchedOffBridgeDoesNotRunContentTwice(@TempDir Path root) throws IOException {
+        Path mods = mods(root, "bridges.crafttweaker1122.enabled = false\n");
+        LegacyJar withModels = zip(mods.resolve("scripts.jar"), "crafttweaker", java.util.Map.of("c/C.class", "x", "assets/c/models/item/book.json", "{}"));
+        List<LegacyJar> legacy = new ArrayList<>(List.of(withModels));
+
+        NativeSuccessorApis1122.apply(mods, legacy, Set.of("crafttweaker"), List.of());
+
+        assertTrue(legacy.isEmpty());
+    }
+
     /** A block model library (its blockstate loader is set up by its own preInit) next to its 1.21.1 build. */
     @Test
     void aLibraryWithoutContentRunsBesideTheNativeBuild(@TempDir Path root) throws IOException {

@@ -19,6 +19,8 @@ public class Minecraft implements legacyconnector.v1_12_2.net.minecraft.util.ITh
     private static final org.apache.logging.log4j.Logger LOGGER = org.apache.logging.log4j.LogManager.getLogger("Minecraft");
     volatile boolean running = true;
     private boolean hasCrashed;
+    /** The report the game goes down with ({@link #crashed}), null until then. */
+    private legacyconnector.v1_12_2.net.minecraft.crash.CrashReport crashReporter;
     /**
      * Whether this is a client. Client-only mods call {@link #getMinecraft()} on dedicated servers too (CTM's preInit); there the
      * client singletons below stay null, since loading them would load modern client classes.
@@ -27,6 +29,20 @@ public class Minecraft implements legacyconnector.v1_12_2.net.minecraft.util.ITh
     private static final Minecraft INSTANCE = new Minecraft();
 
     public static final boolean IS_RUNNING_ON_MAC = System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT).contains("mac");
+
+    /** The thread the game runs on (sampling profilers ask for it). */
+    private final Thread thread = CLIENT ? org.kylebeep.legacyconnector.v1_12_2.client.Minecraft1122.gameThread() : Thread.currentThread();
+
+    public Minecraft() {
+    }
+
+    /**
+     * 1.12's constructor, which made the object the running game. Here the game runs already, so a mod's own subclass is one more view of it and
+     * {@link #getMinecraft()} keeps answering with the first; the configuration asked for (folders, window, session) is the running game's.
+     */
+    public Minecraft(legacyconnector.v1_12_2.net.minecraft.client.main.GameConfiguration gameConfig) {
+        this();
+    }
 
     @Deprecated
     public EntityPlayerSP player;
@@ -74,6 +90,14 @@ public class Minecraft implements legacyconnector.v1_12_2.net.minecraft.util.ITh
         legacyconnector.v1_12_2.net.minecraft.client.gui.toasts.GuiToast.mcc$install(value);
     }
 
+    /** Phantom: 1.8.9's achievement window ({@code guiAchievement}): the toast stack, which shows it. */
+    @Deprecated
+    public legacyconnector.v1_12_2.net.minecraft.client.gui.toasts.GuiToast guiAchievement;
+
+    public static legacyconnector.v1_12_2.net.minecraft.client.gui.toasts.GuiToast mcc$get$guiAchievement(Minecraft mc) {
+        return mc.getToastGui();
+    }
+
     /** The tutorial (1.12.2's, over the modern one; see {@link legacyconnector.v1_12_2.net.minecraft.client.tutorial.Tutorial}). */
     public legacyconnector.v1_12_2.net.minecraft.client.tutorial.Tutorial getTutorial() {
         return legacyconnector.v1_12_2.net.minecraft.client.tutorial.Tutorial.mcc$instance();
@@ -85,6 +109,43 @@ public class Minecraft implements legacyconnector.v1_12_2.net.minecraft.util.ITh
 
     /** The game directory (mods build paths from it). */
     public final java.io.File gameDir = net.neoforged.fml.loading.FMLPaths.GAMEDIR.get().toFile();
+    /** The launcher's assets directory as far as the layer knows it: the default place, the one {@code Launch.assetsDir} names too. */
+    private final java.io.File fileAssets = new java.io.File(gameDir, "assets");
+    /** 1.8.9's Twitch stream: its library went with 1.9, so this is what 1.8.9 used when the library did not load. */
+    private legacyconnector.v1_12_2.net.minecraft.client.stream.IStream stream =
+            new legacyconnector.v1_12_2.net.minecraft.client.stream.NullStream(new UnsupportedOperationException("the game has no Twitch streaming"));
+
+    public legacyconnector.v1_12_2.net.minecraft.client.stream.IStream getTwitchStream() {
+        return stream;
+    }
+
+    /** Phantom: when F3+C went down, -1 while it is up ({@link #mcc$get$debugCrashKeyPressTime}). */
+    @Deprecated
+    private long debugCrashKeyPressTime;
+
+    public static long mcc$get$debugCrashKeyPressTime(Minecraft m) {
+        if (!client() || mc() == null || mc().keyboardHandler == null) return -1L;
+        return org.kylebeep.legacyconnector.v1_12_2.client.Fields1122.getLong(net.minecraft.client.KeyboardHandler.class, mc().keyboardHandler, "debugCrashKeyTime");
+    }
+
+    public static void mcc$set$debugCrashKeyPressTime(Minecraft m, long value) {
+        if (!client() || mc() == null || mc().keyboardHandler == null) return;
+        org.kylebeep.legacyconnector.v1_12_2.client.Fields1122.set(net.minecraft.client.KeyboardHandler.class, mc().keyboardHandler, "debugCrashKeyTime", value);
+    }
+
+    /** What 1.8.9 told a web page about the session: the player's name and id, and the game version the mod was made for. */
+    public static java.util.Map<String, String> getSessionInfo() {
+        java.util.Map<String, String> info = new java.util.HashMap<>();
+        info.put("X-Minecraft-Username", getMinecraft().getSession().getUsername());
+        info.put("X-Minecraft-UUID", getMinecraft().getSession().getPlayerID());
+        info.put("X-Minecraft-Version", "1.8.9");
+        return info;
+    }
+
+    /** The usage statistics' facts about the machine; nothing is ever sent. */
+    public legacyconnector.v1_12_2.net.minecraft.profiler.PlayerUsageSnooper getPlayerUsageSnooper() {
+        return legacyconnector.v1_12_2.net.minecraft.profiler.PlayerUsageSnooper.mcc$CLIENT;
+    }
 
     private final IReloadableResourceManager resourceManager = new legacyconnector.v1_12_2.net.minecraft.client.resources.SimpleReloadableResourceManager();
 
@@ -176,6 +237,19 @@ public class Minecraft implements legacyconnector.v1_12_2.net.minecraft.util.ITh
         return mc().isPaused();
     }
 
+    /** Phantom: redirected to {@link #mcc$get$isGamePaused}. */
+    @Deprecated
+    private boolean isGamePaused;
+
+    public static boolean mcc$get$isGamePaused(Minecraft m) {
+        return client() && mc().isPaused();
+    }
+
+    /** Holds for the rest of the frame: like 1.12, the game works the flag out again (screen, open to others) at the end of each. */
+    public static void mcc$set$isGamePaused(Minecraft m, boolean value) {
+        if (client()) mc().pause = value;
+    }
+
     public float getRenderPartialTicks() {
         return mc().getTimer().getGameTimeDeltaPartialTick(false);
     }
@@ -222,7 +296,21 @@ public class Minecraft implements legacyconnector.v1_12_2.net.minecraft.util.ITh
     }
 
     public legacyconnector.v1_12_2.net.minecraft.client.audio.SoundHandler getSoundHandler() {
-        return legacyconnector.v1_12_2.net.minecraft.client.audio.SoundHandler.mcc$INSTANCE;
+        var own = mcc$soundHandler;
+        return own != null ? own : legacyconnector.v1_12_2.net.minecraft.client.audio.SoundHandler.mcc$INSTANCE;
+    }
+
+    /** Phantom: the sound handler; one a mod puts here is given out in place of the layer's (both play through the game's engine). */
+    @Deprecated
+    private legacyconnector.v1_12_2.net.minecraft.client.audio.SoundHandler soundHandler;
+    private volatile legacyconnector.v1_12_2.net.minecraft.client.audio.SoundHandler mcc$soundHandler;
+
+    public static legacyconnector.v1_12_2.net.minecraft.client.audio.SoundHandler mcc$get$soundHandler(Minecraft m) {
+        return m.getSoundHandler();
+    }
+
+    public static void mcc$set$soundHandler(Minecraft m, legacyconnector.v1_12_2.net.minecraft.client.audio.SoundHandler value) {
+        m.mcc$soundHandler = value;
     }
 
     /** The entity the camera follows (the local player unless spectating or a mod changed it). */
@@ -234,6 +322,18 @@ public class Minecraft implements legacyconnector.v1_12_2.net.minecraft.util.ITh
     public void setRenderViewEntity(legacyconnector.v1_12_2.net.minecraft.entity.Entity entity) {
         var modern = entity == null ? null : entity.mcc$entity;
         mc().setCameraEntity(modern != null ? modern : ClientAccess.player());
+    }
+
+    /** Phantom: the entity the camera follows; written directly it changes without the entity's screen shader being loaded. */
+    @Deprecated
+    private legacyconnector.v1_12_2.net.minecraft.entity.Entity renderViewEntity;
+
+    public static legacyconnector.v1_12_2.net.minecraft.entity.Entity mcc$get$renderViewEntity(Minecraft m) {
+        return m.getRenderViewEntity();
+    }
+
+    public static void mcc$set$renderViewEntity(Minecraft m, legacyconnector.v1_12_2.net.minecraft.entity.Entity value) {
+        mc().cameraEntity = value == null ? null : value.mcc$entity;
     }
 
     /**
@@ -496,6 +596,23 @@ public class Minecraft implements legacyconnector.v1_12_2.net.minecraft.util.ITh
         return session;
     }
 
+    private final com.mojang.authlib.properties.PropertyMap profileProperties = new com.mojang.authlib.properties.PropertyMap();
+
+    /** The signed-in account's profile properties (its skin); asked of the session service while the map is empty, so a mod that clears it reads them anew. */
+    public com.mojang.authlib.properties.PropertyMap getProfileProperties() {
+        if (profileProperties.isEmpty() && client()) {
+            var profile = getSession().getProfile();
+            var filled = profile == null || profile.getId() == null ? null : getSessionService().fetchProfile(profile.getId(), false);
+            if (filled != null) profileProperties.putAll(filled.profile().getProperties());
+        }
+        return profileProperties;
+    }
+
+    /** Stops the single player server, if one runs, and returns when its world is saved and closed (1.12 did that work on the calling thread). */
+    public static void stopIntegratedServer() {
+        if (client()) org.kylebeep.legacyconnector.v1_12_2.client.Minecraft1122.stopIntegratedServer();
+    }
+
     /** The multiplayer server played on (null in single player). */
     public legacyconnector.v1_12_2.net.minecraft.client.multiplayer.ServerData getCurrentServerData() {
         return client() ? org.kylebeep.legacyconnector.v1_12_2.client.Minecraft1122.currentServerData() : null;
@@ -506,9 +623,10 @@ public class Minecraft implements legacyconnector.v1_12_2.net.minecraft.util.ITh
 
     private boolean connectedToRealms;
 
-    /** Realms is not supported: never connected unless a mod says so. */
+    /** Whether the game plays on a Realm (the game marks the server entry it connected with), or a mod said so. */
     public boolean isConnectedToRealms() {
-        return connectedToRealms;
+        var server = net.minecraft.client.Minecraft.getInstance() == null ? null : net.minecraft.client.Minecraft.getInstance().getCurrentServer();
+        return connectedToRealms || server != null && server.isRealm();
     }
 
     public void setConnectedToRealms(boolean value) {
@@ -622,7 +740,8 @@ public class Minecraft implements legacyconnector.v1_12_2.net.minecraft.util.ITh
 
     private static void mcc$addExtraPack(java.util.List<legacyconnector.v1_12_2.net.minecraft.client.resources.IResourcePack> packs,
                                          legacyconnector.v1_12_2.net.minecraft.client.resources.IResourcePack pack) {
-        if (pack != null && !(pack instanceof legacyconnector.v1_12_2.net.minecraftforge.fml.client.FMLContainerHolder)
+        if (pack != null && (!(pack instanceof legacyconnector.v1_12_2.net.minecraftforge.fml.client.FMLContainerHolder)
+                    || legacyconnector.v1_12_2.net.minecraftforge.fml.client.FMLClientHandler.mcc$isAddedPack(pack))
                 && !(pack instanceof legacyconnector.v1_12_2.net.minecraft.client.resources.DefaultResourcePack)
                 && !(pack instanceof legacyconnector.v1_12_2.net.minecraft.client.resources.ResourcePackRepository.ModernPack) && !packs.contains(pack)) packs.add(pack);
     }
@@ -712,6 +831,8 @@ public class Minecraft implements legacyconnector.v1_12_2.net.minecraft.util.ITh
 
     /** Crashes the game with the report (on the next frame, as 1.12 did). */
     public void crashed(legacyconnector.v1_12_2.net.minecraft.crash.CrashReport report) {
+        hasCrashed = true;
+        crashReporter = report;
         if (client()) org.kylebeep.legacyconnector.v1_12_2.client.Minecraft1122.crash(report);
     }
 
@@ -774,6 +895,27 @@ public class Minecraft implements legacyconnector.v1_12_2.net.minecraft.util.ITh
 
     public static boolean mcc$get$skipRenderWorld(Minecraft m) {
         return false;
+    }
+
+    /**
+     * 1.12 drew the Mojang logo as a frame of its own here while it started. The loading screen is the mod loader's now and the logo's file is gone from
+     * the game, so there is nothing to draw (nor to swap, see {@link #updateDisplay}).
+     */
+    public void drawSplashScreen(legacyconnector.v1_12_2.net.minecraft.client.renderer.texture.TextureManager textureManagerInstance)
+            throws legacyconnector.v1_12_2.org.lwjgl.LWJGLException {
+    }
+
+    /** Draws a piece of the bound 256x256 texture in one colour. */
+    public void draw(int posX, int posY, int texU, int texV, int width, int height, int red, int green, int blue, int alpha) {
+        var tessellator = legacyconnector.v1_12_2.net.minecraft.client.renderer.Tessellator.getInstance();
+        var buffer = tessellator.getBuffer();
+        buffer.begin(7, legacyconnector.v1_12_2.net.minecraft.client.renderer.vertex.DefaultVertexFormats.POSITION_TEX_COLOR);
+        for (int corner = 0; corner < 4; corner++) { // bottom left, bottom right, top right, top left
+            int x = corner == 1 || corner == 2 ? width : 0;
+            int y = corner < 2 ? height : 0;
+            buffer.pos(posX + x, posY + y, 0.0D).tex((texU + x) / 256.0D, (texV + y) / 256.0D).color(red, green, blue, alpha).endVertex();
+        }
+        tessellator.draw();
     }
 
     /** 1.12 swapped the window buffers here (mods drew their own loading progress); the game presents its frames itself. */
@@ -952,6 +1094,32 @@ public class Minecraft implements legacyconnector.v1_12_2.net.minecraft.util.ITh
         }
     }
 
+    /** A right click of the player (the entity or block under the crosshair, else the held item), as the use key does it. */
+    public void rightClickMouse() {
+        mcc$press("startUseItem");
+    }
+
+    /** A middle click of the player: picks the block or entity under the crosshair, as the pick key does it. */
+    public void middleClickMouse() {
+        mcc$press("pickBlock");
+    }
+
+    private static void mcc$press(String modern) {
+        if (!client() || ClientAccess.player() == null) return;
+        try {
+            var click = net.minecraft.client.Minecraft.class.getDeclaredMethod(modern);
+            click.setAccessible(true);
+            click.invoke(mc());
+        } catch (java.lang.reflect.InvocationTargetException e) {
+            // what a mod's handler throws reaches the caller, as from 1.12's own method
+            if (e.getCause() instanceof RuntimeException r) throw r;
+            if (e.getCause() instanceof Error r) throw r;
+            throw new IllegalStateException(e.getCause());
+        } catch (ReflectiveOperationException e) {
+            // no click this time
+        }
+    }
+
     /** Holding left click: keeps breaking the block under the crosshair ({@code leftClick} false stops it). */
     public void sendClickBlockToController(boolean leftClick) {
         if (!client()) return;
@@ -978,9 +1146,9 @@ public class Minecraft implements legacyconnector.v1_12_2.net.minecraft.util.ITh
         org.kylebeep.legacyconnector.v1_12_2.client.Fields1122.set(net.minecraft.client.Minecraft.class, mc(), "missTime", value);
     }
 
-    /** The debug overlay renderer (hitboxes, chunk borders): none of its overlays is shown. */
+    /** The debug overlays (chunk borders, path finding, ...); null on a dedicated server, as the other client singletons. */
     public legacyconnector.v1_12_2.net.minecraft.client.renderer.debug.DebugRenderer debugRenderer =
-            new legacyconnector.v1_12_2.net.minecraft.client.renderer.debug.DebugRenderer();
+            CLIENT ? new legacyconnector.v1_12_2.net.minecraft.client.renderer.debug.DebugRenderer() : null;
 
     /** Phantom: ticks until the next right click may use an item again (the modern client's delay). */
     @Deprecated

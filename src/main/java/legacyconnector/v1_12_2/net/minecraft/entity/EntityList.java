@@ -141,6 +141,8 @@ public class EntityList {
     /** A spawn egg's entity and colours. */
     public static class EntityEggInfo {
         public final ResourceLocation spawnedID;
+        /** 1.8 Forge: the entity's name, whether it was given by name or by id (null when nothing has the id). */
+        public final String name;
         public final int primaryColor;
         public final int secondaryColor;
         /** The statistics of killing this kind of entity and of being killed by it. */
@@ -160,15 +162,45 @@ public class EntityList {
 
         public EntityEggInfo(ResourceLocation id, int primaryColor, int secondaryColor) {
             this.spawnedID = id;
+            this.name = id == null ? null : mcc$eggName(id);
             this.primaryColor = primaryColor;
             this.secondaryColor = secondaryColor;
-            String name = id == null ? "unknown" : id.getPath();
-            var entityName = new legacyconnector.v1_12_2.net.minecraft.util.text.TextComponentTranslation("entity." + name + ".name");
-            this.killEntityStat = new legacyconnector.v1_12_2.net.minecraft.stats.StatBase("stat.killEntity." + name,
+            String path = id == null ? "unknown" : id.getPath();
+            var entityName = new legacyconnector.v1_12_2.net.minecraft.util.text.TextComponentTranslation("entity." + path + ".name");
+            this.killEntityStat = new legacyconnector.v1_12_2.net.minecraft.stats.StatBase("stat.killEntity." + path,
                     new legacyconnector.v1_12_2.net.minecraft.util.text.TextComponentTranslation("stat.entityKill", entityName));
-            this.entityKilledByStat = new legacyconnector.v1_12_2.net.minecraft.stats.StatBase("stat.entityKilledBy." + name,
+            this.entityKilledByStat = new legacyconnector.v1_12_2.net.minecraft.stats.StatBase("stat.entityKilledBy." + path,
                     new legacyconnector.v1_12_2.net.minecraft.util.text.TextComponentTranslation("stat.entityKilledBy", entityName));
         }
+    }
+
+    private static String mcc$eggName(ResourceLocation id) {
+        String old = null;
+        try {
+            Class<? extends Entity> cls = getClass(id);
+            old = cls == null ? null : org.kylebeep.legacyconnector.v1_9_4.bridge.Redirects194.CLASS_TO_NAME.get(cls);
+        } catch (RuntimeException | LinkageError e) {
+            // eggs are made while the registry still fills
+        }
+        return old != null ? old : id.getPath();
+    }
+
+    /** 1.8's {@code idToClassMapping}: the entity classes by numeric id ({@code EntityIds189}); putting a class links it to the id. */
+    @Deprecated
+    public static java.util.Map<Integer, Class<?>> ID_TO_CLASS;
+
+    public static java.util.Map<Integer, Class<?>> mcc$get$ID_TO_CLASS() {
+        return org.kylebeep.legacyconnector.v1_8_9.bridge.EntityIds189.ID_TO_CLASS;
+    }
+
+    /** 1.8: links the class to the numeric id and the name, with the colours of its spawn egg; refuses what is taken, as 1.8 did. */
+    public static void addMapping(Class<? extends Entity> cls, String name, int id, int primary, int secondary) {
+        addMapping(cls, name, id);
+        ((java.util.Map) ENTITY_EGGS).put(id, new EntityEggInfo(id, primary, secondary));
+    }
+
+    public static void addMapping(Class<? extends Entity> cls, String name, int id) {
+        org.kylebeep.legacyconnector.v1_8_9.bridge.EntityIds189.add(cls, name, id);
     }
 
     /** Answers of {@link #getKey(Class)} for the registry state they were computed from (its snapshot list changes with every registration). */

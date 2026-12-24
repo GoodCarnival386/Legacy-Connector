@@ -123,7 +123,7 @@ public final class CoremodHookScan {
 
             @Override
             public String mapFieldName(String owner, String name, String desc) {
-                String s = notch.field(owner, name, supers);
+                String s = notch.field(owner, name, desc, supers);
                 return s != null ? s : name;
             }
 

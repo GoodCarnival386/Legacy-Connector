@@ -97,4 +97,11 @@ public class EntityXPOrb extends Entity {
     public boolean canBeAttackedWithItem() {
         return false;
     }
+
+    /** Half of full block light more than where it is. */
+    @Override
+    public int getBrightnessForRender() {
+        int light = super.getBrightnessForRender();
+        return Math.min((light & 255) + 120, 240) | (light >> 16 & 255) << 16;
+    }
 }

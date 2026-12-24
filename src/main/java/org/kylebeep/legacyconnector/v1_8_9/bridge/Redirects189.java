@@ -132,8 +132,16 @@ public final class Redirects189 {
         }
     }
 
+    /** {@code entity.dataWatcher = watcher}: the entity shows another one's values from then on, both share the watcher as in 1.8. */
+    public static void setDataWatcher(Entity entity, DataWatcher watcher) {
+        if (entity == null) return;
+        entity.mcc$dataWatcher = watcher;
+        if (watcher != null) WATCHERS.put(entity, new java.lang.ref.WeakReference<>(watcher));
+    }
+
     /** {@code PlayerInteractEvent.action}, computed from the 1.12 subclass. */
     public static PlayerInteractEvent.Action interactAction(PlayerInteractEvent event) {
+        if (event.mcc$action() != null) return event.mcc$action();
         if (event instanceof PlayerInteractEvent.RightClickBlock) return PlayerInteractEvent.Action.RIGHT_CLICK_BLOCK;
         if (event instanceof PlayerInteractEvent.LeftClickBlock) return PlayerInteractEvent.Action.LEFT_CLICK_BLOCK;
         if (event instanceof PlayerInteractEvent.LeftClickEmpty) return PlayerInteractEvent.Action.OTHER;
@@ -445,6 +453,13 @@ public final class Redirects189 {
         return new ItemStack(nbt);
     }
 
+    /** {@code stack.readFromNBT(nbt)}: an id that is no string is the item's number. */
+    public static void readFromNBT(ItemStack stack, NBTTagCompound nbt) {
+        if (stack == null || stack == ItemStack.EMPTY) throw new NullPointerException(); // a null stack arrives here as the shared empty one
+        if (nbt.hasKey("id", 8)) stack.readFromNBT(nbt);
+        else stack.mcc$readFromNBT(nbt, legacyconnector.v1_12_2.net.minecraft.item.Item.getItemById(nbt.getShort("id")));
+    }
+
     /** {@code markBlockForUpdate(pos)} of the world; world listeners (the renderer) and the chunk map have the same method. */
     public static void markBlockForUpdate(Object receiver, BlockPos pos) {
         if (receiver instanceof legacyconnector.v1_12_2.net.minecraft.world.IWorldEventListener listener) {
@@ -692,22 +707,24 @@ public final class Redirects189 {
 
     public static legacyconnector.v1_12_2.net.minecraftforge.fml.common.eventhandler.Event.Result useBlock(PlayerInteractEvent event) {
         return event instanceof PlayerInteractEvent.RightClickBlock r ? r.getUseBlock() : event instanceof PlayerInteractEvent.LeftClickBlock l ? l.getUseBlock()
-                : legacyconnector.v1_12_2.net.minecraftforge.fml.common.eventhandler.Event.Result.DEFAULT;
+                : event.mcc$useBlock();
     }
 
     public static void setUseBlock(PlayerInteractEvent event, legacyconnector.v1_12_2.net.minecraftforge.fml.common.eventhandler.Event.Result result) {
         if (event instanceof PlayerInteractEvent.RightClickBlock r) r.setUseBlock(result);
         else if (event instanceof PlayerInteractEvent.LeftClickBlock l) l.setUseBlock(result);
+        else event.mcc$useBlock(result);
     }
 
     public static legacyconnector.v1_12_2.net.minecraftforge.fml.common.eventhandler.Event.Result useItem(PlayerInteractEvent event) {
         return event instanceof PlayerInteractEvent.RightClickBlock r ? r.getUseItem() : event instanceof PlayerInteractEvent.LeftClickBlock l ? l.getUseItem()
-                : legacyconnector.v1_12_2.net.minecraftforge.fml.common.eventhandler.Event.Result.DEFAULT;
+                : event.mcc$useItem();
     }
 
     public static void setUseItem(PlayerInteractEvent event, legacyconnector.v1_12_2.net.minecraftforge.fml.common.eventhandler.Event.Result result) {
         if (event instanceof PlayerInteractEvent.RightClickBlock r) r.setUseItem(result);
         else if (event instanceof PlayerInteractEvent.LeftClickBlock l) l.setUseItem(result);
+        else event.mcc$useItem(result);
     }
 
     /** {@code PlaySoundAtEntityEvent.name}. */
@@ -769,11 +786,6 @@ public final class Redirects189 {
 
     public static void setParticleNoClip(legacyconnector.v1_12_2.net.minecraft.client.particle.Particle particle, boolean noClip) {
         particle.mcc$canCollide(!noClip);
-    }
-
-    /** {@code RenderBiped.modelBipedMain}: the renderer's model. */
-    public static legacyconnector.v1_12_2.net.minecraft.client.model.ModelBiped modelBipedMain(legacyconnector.v1_12_2.net.minecraft.client.renderer.entity.RenderLivingBase<?> renderer) {
-        return renderer.getMainModel() instanceof legacyconnector.v1_12_2.net.minecraft.client.model.ModelBiped biped ? biped : null;
     }
 
     /** {@code Block.getMixedBrightnessForBlock}: sky and block light of the place, with the block's own light. */
@@ -845,5 +857,92 @@ public final class Redirects189 {
     /** {@code toolMaterial.customCraftingMaterial = item}. */
     public static void setCraftingMaterial(Item.ToolMaterial material, Item item) {
         material.setRepairItem(item == null ? ItemStack.EMPTY : new ItemStack(item));
+    }
+
+    // ------------------------------------------------------------------ members 1.9 gave another name, owner or shape (list 2a, first half)
+
+    /** {@code CommandBase.getEntity(sender, argument)}: 1.8 looked the server up itself. */
+    public static Entity getEntity(legacyconnector.v1_12_2.net.minecraft.command.ICommandSender sender, String argument) throws legacyconnector.v1_12_2.net.minecraft.command.CommandException {
+        return getEntity(sender, argument, Entity.class);
+    }
+
+    public static Entity getEntity(legacyconnector.v1_12_2.net.minecraft.command.ICommandSender sender, String argument, Class<? extends Entity> type) throws legacyconnector.v1_12_2.net.minecraft.command.CommandException {
+        return legacyconnector.v1_12_2.net.minecraft.command.CommandBase.getEntity(org.kylebeep.legacyconnector.v1_9_4.bridge.Redirects194.minecraftServer(), sender, argument, type);
+    }
+
+    /** {@code EnchantmentHelper.buildEnchantmentList(random, stack, level)}: null when nothing fits (1.9: an empty list); 1.8 knew no treasure enchantments. */
+    public static java.util.List<legacyconnector.v1_12_2.net.minecraft.enchantment.EnchantmentData> buildEnchantmentList(java.util.Random random, ItemStack stack, int level) {
+        var list = legacyconnector.v1_12_2.net.minecraft.enchantment.EnchantmentHelper.buildEnchantmentList(random, stack, level, false);
+        return list == null || list.isEmpty() ? null : list;
+    }
+
+    /** {@code EnchantmentHelper.getDepthStriderModifier(entity)}: 1.9 asks living entities only; no other has armour. */
+    public static int depthStrider(Entity entity) {
+        return entity instanceof EntityLivingBase living ? legacyconnector.v1_12_2.net.minecraft.enchantment.EnchantmentHelper.getDepthStriderModifier(living) : 0;
+    }
+
+    /**
+     * {@code Entity.serverPosX}: where the server last said the entity is, in 1/32 block. The game keeps it with the entity as a point ({@code VecDeltaCodec});
+     * on a server's own entities that is 0, as 1.8's field was.
+     */
+    public static int serverPosX(Entity entity) {
+        return entity.mcc$entity == null ? (int) (entity.serverPosX >> 7) : serverPos(entity.mcc$entity.getPositionCodec().getBase().x);
+    }
+
+    public static int serverPosY(Entity entity) {
+        return entity.mcc$entity == null ? (int) (entity.serverPosY >> 7) : serverPos(entity.mcc$entity.getPositionCodec().getBase().y);
+    }
+
+    public static int serverPosZ(Entity entity) {
+        return entity.mcc$entity == null ? (int) (entity.serverPosZ >> 7) : serverPos(entity.mcc$entity.getPositionCodec().getBase().z);
+    }
+
+    public static void setServerPosX(Entity entity, int value) {
+        entity.serverPosX = (long) value << 7; // 1/32 to 1/4096
+        if (entity.mcc$entity == null) return;
+        var base = entity.mcc$entity.getPositionCodec().getBase();
+        entity.mcc$entity.syncPacketPositionCodec(value / 32.0D, base.y, base.z);
+    }
+
+    public static void setServerPosY(Entity entity, int value) {
+        entity.serverPosY = (long) value << 7;
+        if (entity.mcc$entity == null) return;
+        var base = entity.mcc$entity.getPositionCodec().getBase();
+        entity.mcc$entity.syncPacketPositionCodec(base.x, value / 32.0D, base.z);
+    }
+
+    public static void setServerPosZ(Entity entity, int value) {
+        entity.serverPosZ = (long) value << 7;
+        if (entity.mcc$entity == null) return;
+        var base = entity.mcc$entity.getPositionCodec().getBase();
+        entity.mcc$entity.syncPacketPositionCodec(base.x, base.y, value / 32.0D);
+    }
+
+    static int serverPos(double coordinate) {
+        return (int) Math.floor(coordinate * 32.0D);
+    }
+
+    /** {@code EntityLiving.getArmorItemForSlot(slot, tier)}: the armour (0 leather to 4 diamond) of a slot from 1, the feet, to 4, the head; null for others. */
+    public static Item armorItemForSlot(int slot, int tier) {
+        return slot < 1 || slot > 4 ? null : legacyconnector.v1_12_2.net.minecraft.entity.EntityLiving.getArmorByChance((EntityEquipmentSlot) slotOfIndex(slot), tier);
+    }
+
+    /** {@code entity.setEquipmentDropChance(slot, chance)}: slot 0 the held item, 1 to 4 the armour from the feet. */
+    public static void setEquipmentDropChance(legacyconnector.v1_12_2.net.minecraft.entity.EntityLiving entity, int slot, float chance) {
+        if (slot < 0 || slot > 4) throw new ArrayIndexOutOfBoundsException(slot); // 1.8 wrote into an array of five
+        entity.setDropChance((EntityEquipmentSlot) slotOfIndex(slot), chance);
+    }
+
+    /** {@code EntityEggInfo.spawnedID}: the entity's number (1.9 to 1.12: its name); 0, which 1.8 gave to none, when the egg's entity has no number. */
+    public static int spawnedId(legacyconnector.v1_12_2.net.minecraft.entity.EntityList.EntityEggInfo egg) {
+        Class<? extends Entity> type = egg.spawnedID == null ? null : legacyconnector.v1_12_2.net.minecraft.entity.EntityList.getClass(egg.spawnedID);
+        return type == null ? 0 : legacyconnector.v1_12_2.net.minecraft.entity.EntityList.getID(type);
+    }
+
+
+    /** {@code BlockLiquid.getLevel(world, pos)}: the level of this liquid there, -1 where another material is. */
+    public static int liquidLevel(legacyconnector.v1_12_2.net.minecraft.block.BlockLiquid block, legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world, BlockPos pos) {
+        IBlockState state = world.getBlockState(pos);
+        return state.getMaterial() == block.getDefaultState().getMaterial() ? state.getValue(legacyconnector.v1_12_2.net.minecraft.block.BlockLiquid.LEVEL) : -1;
     }
 }

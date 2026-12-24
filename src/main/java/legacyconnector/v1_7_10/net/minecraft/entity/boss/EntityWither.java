@@ -218,4 +218,10 @@ public class EntityWither extends EntityMob implements IBossDisplayData, IRanged
         super.readEntityFromNBT(tag);
         setInvulTime(tag.getInteger("Invul"));
     }
+
+    /** It glows. */
+    @Override
+    public int getBrightnessForRender(float partial) {
+        return 15728880;
+    }
 }

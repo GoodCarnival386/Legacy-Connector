@@ -161,7 +161,7 @@ final class Forge1201Client {
 
     private static void onLayerPre(RenderGuiLayerEvent.Pre e) {
         VanillaGuiOverlay overlay = VanillaGuiOverlay.byLayer(e.getName());
-        if (overlay == null) return;
+        if (overlay == null || !org.kylebeep.legacyconnector.core.client.HudShown.now()) return;
         var window = Minecraft.getInstance().getWindow();
         var old = new RenderGuiOverlayEvent.Pre(window, e.getGuiGraphics(), e.getPartialTick().getGameTimeDeltaPartialTick(false), overlay.type());
         if (NeoForge.EVENT_BUS.post(old).isCanceled()) e.setCanceled(true);
@@ -172,7 +172,7 @@ final class Forge1201Client {
 
     private static void onLayerPost(RenderGuiLayerEvent.Post e) {
         VanillaGuiOverlay overlay = VanillaGuiOverlay.byLayer(e.getName());
-        if (overlay == null) return;
+        if (overlay == null || !org.kylebeep.legacyconnector.core.client.HudShown.now()) return;
         NeoForge.EVENT_BUS.post(new RenderGuiOverlayEvent.Post(Minecraft.getInstance().getWindow(), e.getGuiGraphics(), e.getPartialTick().getGameTimeDeltaPartialTick(false), overlay.type()));
         legacyconnector.v1_20_1.net.minecraftforge.client.gui.overlay.ForgeGui.mcc$flush();
         restoreBlendFunc();
