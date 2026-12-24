@@ -83,4 +83,30 @@ public class EntityVindicator extends AbstractIllager {
     protected ResourceLocation getLootTable() {
         return new ResourceLocation("minecraft", "entities/vindication_illager");
     }
+
+    private boolean johnny;
+
+    /** One called Johnny is after everything that lives. */
+    @Override
+    public void setCustomNameTag(String name) {
+        super.setCustomNameTag(name);
+        if (!johnny && "Johnny".equals(name)) johnny = true;
+    }
+
+    @Override
+    public void writeEntityToNBT(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound tag) {
+        super.writeEntityToNBT(tag);
+        if (mcc$self() != null && !mcc$hosted() && mcc$ownTag(tag)) return;
+        if (mcc$self() != null && !mcc$hosted()) mcc$writeKept(tag, "Johnny");
+        else if (johnny) tag.setBoolean("Johnny", true);
+    }
+
+    @Override
+    public void readEntityFromNBT(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound tag) {
+        super.readEntityFromNBT(tag);
+        if (mcc$self() != null && !mcc$hosted() && mcc$ownTag(tag)) return;
+        if (!tag.hasKey("Johnny", 99)) return;
+        johnny = tag.getBoolean("Johnny");
+        if (mcc$self() != null && !mcc$hosted()) mcc$readKept(tag, "Johnny");
+    }
 }
