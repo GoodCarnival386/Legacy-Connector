@@ -78,11 +78,12 @@ public final class Blocks1152 {
 
     /**
      * 1.15's {@code material.isAlwaysDestroyable()} (1.16 moved "needs the right tool" to the block's properties): false for the materials 1.15 built
-     * with {@code requiresTool()} (stone, metal, heavy metal, snow blocks, cobweb).
+     * with {@code notAlwaysDestroyable()} (stone, metal, heavy metal, both snows, cobweb, barrier).
      */
     public static boolean isAlwaysDestroyable(LegacyMaterial1192 material) {
         return material.alwaysDestroyable && material != LegacyMaterial1192.STONE && material != LegacyMaterial1192.METAL && material != LegacyMaterial1192.HEAVY_METAL
-                && material != LegacyMaterial1192.SNOW && material != LegacyMaterial1192.TOP_SNOW && material != LegacyMaterial1192.WEB;
+                && material != LegacyMaterial1192.SNOW && material != LegacyMaterial1192.TOP_SNOW && material != LegacyMaterial1192.WEB
+                && material != LegacyMaterial1192.BARRIER;
     }
 
     /** {@code block.getDestroySpeed(state, level, pos)} (1.16: the state's, which holds the block's own answer). */
