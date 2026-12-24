@@ -57,6 +57,16 @@ class BlockOverrides1152PassTest {
         assertEquals(0, BlockOverrides1152Pass.apply(quiet, h));
     }
 
+    @Test
+    void glowAndPostProcessCount() {
+        String state = "Lnet/minecraft/world/level/block/state/BlockState;";
+        for (String[] c : new String[][] {{"emissiveRendering", "(" + state + ")Z"}, {"hasPostProcess", "(" + state + "Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Z"}}) {
+            ClassNode ore = block("mod/Ore", "net/minecraft/world/level/block/Block", false);
+            ore.methods.add(new MethodNode(Opcodes.ACC_PUBLIC, c[0], c[1], null, null));
+            assertEquals(1, BlockOverrides1152Pass.apply(ore, new Mc1201Hierarchy().add(ore)), c[0]);
+        }
+    }
+
     /** 1.15.2's {@code BlockState.getMaterial()} asked the block as well: an override of {@code getMaterial(BlockState)} alone counts. */
     @Test
     void aMaterialOfTheStateCounts() {

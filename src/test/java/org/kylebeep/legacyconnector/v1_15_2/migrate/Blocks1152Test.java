@@ -188,4 +188,38 @@ class Blocks1152Test {
         pane.defaultBlockState().initCache();
         assertFalse(pane.defaultBlockState().isRedstoneConductor(LEVEL, BlockPos.ZERO));
     }
+
+    /** A block with its own answers, and a slab that asks its full block with its own state. */
+    public static class Glowing extends Block {
+        private final Block parent;
+
+        public Glowing(BlockBehaviour.Properties properties, Block parent) {
+            super(properties);
+            this.parent = parent;
+        }
+
+        public boolean emissiveRendering(BlockState state) {
+            return parent == null || BlockMembers1152.emissiveRendering(parent, state);
+        }
+
+        public boolean hasPostProcess(BlockState state, BlockGetter level, BlockPos pos) {
+            return !Blocks1152.superHasPostProcess(this, state, level, pos);
+        }
+    }
+
+    @Test
+    void glowAndPostProcessAreAskedOfTheBlock() {
+        Glowing full = new Glowing(Blocks1152.of(LegacyMaterial1192.STONE), null), slab = new Glowing(Blocks1152.of(LegacyMaterial1192.STONE), full),
+                dark = new Glowing(Blocks1152.of(LegacyMaterial1192.STONE), Blocks.STONE);
+        for (Glowing g : new Glowing[] {full, slab, dark}) Blocks1152.overrides(g);
+        assertTrue(full.defaultBlockState().emissiveRendering(LEVEL, BlockPos.ZERO));
+        assertTrue(slab.defaultBlockState().emissiveRendering(LEVEL, BlockPos.ZERO));
+        assertFalse(dark.defaultBlockState().emissiveRendering(LEVEL, BlockPos.ZERO));
+        assertTrue(full.defaultBlockState().hasPostProcess(LEVEL, BlockPos.ZERO));
+        // inherited from the game's class, and not copied from its block
+        BlockState magma = new net.minecraft.world.level.block.MagmaBlock(Blocks1152.of(LegacyMaterial1192.STONE)).defaultBlockState();
+        assertTrue(magma.emissiveRendering(LEVEL, BlockPos.ZERO));
+        assertTrue(magma.hasPostProcess(LEVEL, BlockPos.ZERO));
+        assertFalse(new Block(Blocks1152.copy(Blocks.MAGMA_BLOCK)).defaultBlockState().emissiveRendering(LEVEL, BlockPos.ZERO));
+    }
 }

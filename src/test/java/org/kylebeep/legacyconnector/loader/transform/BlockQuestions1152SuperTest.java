@@ -24,6 +24,7 @@ class BlockQuestions1152SuperTest implements Opcodes {
         for (String[] c : new String[][] {{"isSuffocating", at + ")Z", "superSuffocating"}, {"isViewBlocking", at + ")Z", "superViewBlocking"},
                 {"isRedstoneConductor", at + ")Z", "superRedstoneConductor"}, {"isValidSpawn", at + "Lnet/minecraft/world/entity/EntityType;)Z", "superValidSpawn"},
                 {"getDestroySpeed", at + ")F", "superDestroySpeed"}, {"getLightEmission", "(" + state + ")I", "superLightEmission"},
+                {"emissiveRendering", "(" + state + ")Z", "superEmissiveRendering"}, {"hasPostProcess", at + ")Z", "superHasPostProcess"},
                 {"getMaterial", "(" + state + ")Lorg/kylebeep/legacyconnector/v1_19_2/migrate/LegacyMaterial1192;", "superMaterial"}}) {
             ClassNode node = new ClassNode();
             node.version = V17;

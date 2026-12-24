@@ -19,6 +19,7 @@ import net.minecraft.world.level.block.FarmBlock;
 import net.minecraft.world.level.block.IceBlock;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.MagmaBlock;
+import net.minecraft.world.level.block.MushroomBlock;
 import net.minecraft.world.level.block.RedStoneOreBlock;
 import net.minecraft.world.level.block.RedstoneLampBlock;
 import net.minecraft.world.level.block.RedstoneTorchBlock;
@@ -184,6 +185,8 @@ public final class Blocks1152 {
         });
         p.isViewBlocking((state, level, pos) -> classViewBlocking(state.getBlock()) || state.isSuffocating(level, pos));
         p.isValidSpawn((state, level, pos, type) -> superValidSpawn(state.getBlock(), state, level, pos, type));
+        p.emissiveRendering((state, level, pos) -> superEmissiveRendering(state.getBlock(), state));
+        p.hasPostProcess((state, level, pos) -> superHasPostProcess(state.getBlock(), state, level, pos));
         return p;
     }
 
@@ -267,6 +270,31 @@ public final class Blocks1152 {
         return state.isFaceSturdy(level, pos, Direction.UP) && blockLight((Block) block) < 14;
     }
 
+    /** 1.15.2: magma alone is drawn at full brightness (1.14.4's magma answered that light from {@code getLightColor}). */
+    public static boolean superEmissiveRendering(Object block, BlockState state) {
+        return block instanceof MagmaBlock;
+    }
+
+    /** Asked of the block, not the state's: a mod's slab asks its full block with its own state from its own override. */
+    static boolean emissiveRendering(Block block, BlockState state) {
+        MethodHandle own = find(block, "emissiveRendering", boolean.class, BlockState.class);
+        try {
+            if (own != null) return (boolean) own.invoke(state);
+        } catch (Throwable t) {
+            throw Blocks1152.<RuntimeException>sneaky(t);
+        }
+        return block instanceof MagmaBlock;
+    }
+
+    public static boolean hasPostProcess(Block block, BlockState state, BlockGetter level, BlockPos pos) {
+        Boolean own = overridden(block, "hasPostProcess", state, level, pos);
+        return own != null ? own : superHasPostProcess(block, state, level, pos);
+    }
+
+    public static boolean superHasPostProcess(Object block, BlockState state, BlockGetter level, BlockPos pos) {
+        return block instanceof MagmaBlock || block instanceof MushroomBlock;
+    }
+
     public static int getLightEmission(Block block, BlockState state) {
         if (state.getBlock() == block) return state.lightEmission;
         MethodHandle own = find(block, "getLightEmission", int.class, BlockState.class);
@@ -291,8 +319,8 @@ public final class Blocks1152 {
     }
 
     /**
-     * What a 1.15 block answered by overriding a method that 1.16 made a block property: its material, whether it conducts redstone, suffocates, lets mobs spawn, its
-     * light and its hardness. The loader ({@code BlockOverrides1152Pass}) calls this at the end of the constructors of a class declaring such an override;
+     * What a 1.15 block answered by overriding a method that 1.16 made a block property: its material, whether it conducts redstone, suffocates, lets mobs spawn, is
+     * drawn at full brightness, is worked on after its chunk's features (fluids, light), its light and its hardness. The loader ({@code BlockOverrides1152Pass}) calls this at the end of the constructors of a class declaring such an override;
      * the block's states then ask the override. Light and hardness are numbers of the state in 1.21.1, read once here (a hardness depending on the
      * position keeps the answer it gives without a world).
      */
@@ -304,6 +332,8 @@ public final class Blocks1152 {
         MethodHandle light = find(block, "getLightEmission", int.class, BlockState.class);
         MethodHandle hardness = find(block, "getDestroySpeed", float.class, BlockState.class, BlockGetter.class, BlockPos.class);
         MethodHandle spawn = find(block, "isValidSpawn", boolean.class, BlockState.class, BlockGetter.class, BlockPos.class, EntityType.class);
+        MethodHandle glows = find(block, "emissiveRendering", boolean.class, BlockState.class);
+        MethodHandle after = find(block, "hasPostProcess", boolean.class, BlockState.class, BlockGetter.class, BlockPos.class);
         materials(block, Materials1192::setStateMaterial);
         for (BlockState state : block.getStateDefinition().getPossibleStates()) {
             if (conductor != null) state.isRedstoneConductor = (s, level, pos) -> ask(conductor, s, level, pos);
@@ -311,6 +341,14 @@ public final class Blocks1152 {
                 state.isSuffocating = (s, level, pos) -> ask(suffocating, s, level, pos);
                 state.isViewBlocking = state.isSuffocating;
             }
+            if (after != null) state.hasPostProcess = (s, level, pos) -> ask(after, s, level, pos);
+            if (glows != null) state.emissiveRendering = (s, level, pos) -> {
+                try {
+                    return (boolean) glows.invoke(s);
+                } catch (Throwable t) {
+                    throw Blocks1152.<RuntimeException>sneaky(t);
+                }
+            };
             if (view != null) state.isViewBlocking = (s, level, pos) -> ask(view, s, level, pos);
             try {
                 if (light != null) state.lightEmission = (int) light.invoke(state);
