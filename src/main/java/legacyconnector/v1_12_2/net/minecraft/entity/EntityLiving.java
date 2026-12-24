@@ -580,7 +580,12 @@ public abstract class EntityLiving extends EntityLivingBase {
         updateLeashedState();
     }
 
+    /** The lead's holder: what a lead does to a creature is in {@code EntityCreature}. */
     protected void updateLeashedState() {
+        Mob m = mcc$mob();
+        if (!mcc$hosted() || m == null || !m.isLeashed()) return;
+        var holder = m.getLeashHolder();
+        if (!isEntityAlive() || holder == null || !holder.isAlive()) clearLeashed(true, true);
     }
 
     public void clearLeashed(boolean sendPacket, boolean dropLead) {

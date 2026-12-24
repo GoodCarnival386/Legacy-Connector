@@ -171,6 +171,20 @@ public final class Animals1710 {
         }
     }
 
+    /** It counts what its lead tells it. */
+    public static class Kept extends legacyconnector.v1_7_10.net.minecraft.entity.EntityCreature {
+        public java.util.List<Float> distances = new java.util.ArrayList<>();
+
+        public Kept(World world) {
+            super(world);
+        }
+
+        @Override
+        public void func_142017_o(float distance) {
+            distances.add(distance);
+        }
+    }
+
     public static class Villager extends EntityVillager {
         public Villager(World world) {
             super(world);

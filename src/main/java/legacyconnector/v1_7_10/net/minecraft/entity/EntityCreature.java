@@ -161,4 +161,50 @@ public abstract class EntityCreature extends EntityLiving {
         PathfinderMob m = mcc$creature();
         return m != null && m.hasRestriction();
     }
+
+    /** Keeps the creature near the holder of its lead. */
+    private final legacyconnector.v1_7_10.net.minecraft.entity.ai.EntityAIBase aiBase =
+            new legacyconnector.v1_7_10.net.minecraft.entity.ai.EntityAIMoveTowardsRestriction(this, 1.0D);
+    private boolean field_110180_bt;
+
+    /** {@code func_142017_o}: asked each tick on a lead, with the distance to the holder. */
+    protected void func_142017_o(float distance) {
+    }
+
+    /** A mod's own creature on a lead: it stays within 5 blocks of the holder, walks after it from 4 blocks on, is pulled from 6 and breaks free at 10. */
+    @Override
+    protected void updateLeashedState() {
+        super.updateLeashedState();
+        if (!mcc$hosted()) return;
+        Entity holder = getLeashed() ? getLeashedToEntity() : null;
+        if (holder != null && mcc$get$worldObj(holder) == mcc$get$worldObj(this)) {
+            setHomeArea((int) mcc$get$posX(holder), (int) mcc$get$posY(holder), (int) mcc$get$posZ(holder), 5);
+            float distance = getDistanceToEntity(holder);
+            if (this instanceof legacyconnector.v1_7_10.net.minecraft.entity.passive.EntityTameable pet && pet.isSitting()) {
+                if (distance > 10.0F) clearLeashed(true, true);
+                return;
+            }
+            if (!field_110180_bt) {
+                tasks.addTask(2, aiBase);
+                getNavigator().setAvoidsWater(false);
+                field_110180_bt = true;
+            }
+            func_142017_o(distance);
+            if (distance > 4.0F) getNavigator().tryMoveToEntityLiving(holder, 1.0D);
+            if (distance > 6.0F) {
+                double x = (mcc$get$posX(holder) - mcc$get$posX(this)) / distance;
+                double y = (mcc$get$posY(holder) - mcc$get$posY(this)) / distance;
+                double z = (mcc$get$posZ(holder) - mcc$get$posZ(this)) / distance;
+                mcc$set$motionX(this, mcc$get$motionX(this) + x * Math.abs(x) * 0.4D);
+                mcc$set$motionY(this, mcc$get$motionY(this) + y * Math.abs(y) * 0.4D);
+                mcc$set$motionZ(this, mcc$get$motionZ(this) + z * Math.abs(z) * 0.4D);
+            }
+            if (distance > 10.0F) clearLeashed(true, true);
+        } else if (!getLeashed() && field_110180_bt) {
+            field_110180_bt = false;
+            tasks.removeTask(aiBase);
+            getNavigator().setAvoidsWater(true);
+            detachHome();
+        }
+    }
 }

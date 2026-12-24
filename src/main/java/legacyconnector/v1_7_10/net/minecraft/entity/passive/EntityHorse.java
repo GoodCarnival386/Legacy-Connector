@@ -1100,8 +1100,6 @@ public class EntityHorse extends EntityAnimal implements legacyconnector.v1_7_10
         super.onLivingUpdate();
         if (mcc$world().isRemote) return;
         mcc$riderJumps();
-        Entity holder = getLeashed() ? getLeashedToEntity() : null;
-        if (holder != null) func_142017_o(getDistanceToEntity(holder));
         if (rand.nextInt(900) == 0 && mcc$get$deathTime(this) == 0) heal(1.0F);
         if (!isEatingHaystack() && mcc$get$riddenByEntity(this) == null && rand.nextInt(300) == 0
                 && mcc$world().getBlock(MathHelper.floor_double(mcc$get$posX(this)), MathHelper.floor_double(mcc$get$posY(this)) - 1, MathHelper.floor_double(mcc$get$posZ(this))) == Blocks.grass) {

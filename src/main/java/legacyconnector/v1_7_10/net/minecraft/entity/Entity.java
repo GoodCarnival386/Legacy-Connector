@@ -1780,6 +1780,7 @@ public abstract class Entity implements ICommandSender {
 
     public float getEyeHeight() {
         if (mcc$entity == null) return 1.62F;
+        if (mcc$hosted()) return this instanceof EntityLivingBase ? mcc$get$height(this) * 0.85F : 0.0F;
         try (var scope = org.kylebeep.legacyconnector.core.swap.SwapGuard.forward(mcc$entity, org.kylebeep.legacyconnector.core.swap.SwapSlot.EYE_HEIGHT)) {
             return mcc$entity.getEyeHeight();
         }

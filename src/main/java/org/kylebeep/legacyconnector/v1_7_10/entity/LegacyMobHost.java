@@ -238,8 +238,9 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
         ticked.mcc$beginTick();
         try {
             legacy.onUpdate();
-            // 1.7.10 called it from EntityLiving.onUpdate; the lead itself is the modern mob's work
-            if (!level().isClientSide() && legacy instanceof EntityLiving l && LegacyHosts.overrides(l.getClass(), "updateLeashedState")) l.mcc$updateLeashedState();
+            // 1.7.10 called it from EntityLiving.onUpdate; the modern mob only keeps the lead
+            if (!level().isClientSide() && legacy instanceof EntityLiving l) l.mcc$updateLeashedState();
+            mcc$followEyes();
             failedTicks = 0;
             updateBossBar();
         } catch (RuntimeException | LinkageError e) {
@@ -1047,7 +1048,23 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
 
     @Override
     protected EntityDimensions getDefaultDimensions(Pose pose) {
-        return width > 0 ? EntityDimensions.scalable(width, height) : super.getDefaultDimensions(pose);
+        // without a size of its own a mob keeps the one its type was made with, and still has its own eyes
+        var size = width > 0 ? EntityDimensions.scalable(width, height) : super.getDefaultDimensions(pose);
+        return size.withEyeHeight(eyes = legacy == null ? size.height() * 0.85F : legacy.getEyeHeight());
+    }
+
+    /** The eye height the dimensions were last made with. */
+    private float eyes;
+
+    /** The mob's own eye height ({@code getEyeHeight}), looked at again when it changes. */
+    private void mcc$followEyes() {
+        if (legacy.getEyeHeight() != eyes) refreshDimensions();
+    }
+
+    /** What a lead does is in the legacy {@code updateLeashedState}, run by {@link #tick}. */
+    @Override
+    public boolean handleLeashAtDistance(net.minecraft.world.entity.Entity holder, float distance) {
+        return legacy == null && super.handleLeashAtDistance(holder, distance);
     }
 
     // ------------------------------------------------------------------ saving and spawn data

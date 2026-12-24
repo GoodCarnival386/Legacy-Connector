@@ -198,4 +198,9 @@ public class EntityShulker extends EntityGolem implements IMob {
         if (tag.hasKey("APX")) setAttachmentPos(new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(tag.getInteger("APX"), tag.getInteger("APY"), tag.getInteger("APZ")));
         else if (!mcc$view()) dataManager.set(ATTACHED_BLOCK_POS, com.google.common.base.Optional.absent());
     }
+
+    @Override
+    public float getEyeHeight() {
+        return mcc$hosted() ? 0.5F : super.getEyeHeight();
+    }
 }

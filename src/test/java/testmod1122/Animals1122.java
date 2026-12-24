@@ -36,6 +36,32 @@ public final class Animals1122 {
         }
     }
 
+    /** Low eyes, and it counts what its lead tells it. */
+    public static class Kept extends legacyconnector.v1_12_2.net.minecraft.entity.EntityCreature {
+        public float eyes = 0.3F;
+        public java.util.List<Float> distances = new java.util.ArrayList<>();
+
+        public Kept(World world) {
+            super(world);
+        }
+
+        @Override
+        public float getEyeHeight() {
+            return eyes;
+        }
+
+        @Override
+        public void onLeashDistance(float distance) {
+            distances.add(distance);
+        }
+    }
+
+    public static class Villager extends legacyconnector.v1_12_2.net.minecraft.entity.passive.EntityVillager {
+        public Villager(World world) {
+            super(world);
+        }
+    }
+
     public static class Wolf extends legacyconnector.v1_12_2.net.minecraft.entity.passive.EntityWolf {
         public Wolf(World world) {
             super(world);

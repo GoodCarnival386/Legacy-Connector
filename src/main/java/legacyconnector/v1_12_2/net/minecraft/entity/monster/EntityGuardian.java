@@ -259,4 +259,9 @@ public class EntityGuardian extends EntityMob {
     protected ResourceLocation getLootTable() {
         return new ResourceLocation("minecraft", "entities/guardian");
     }
+
+    @Override
+    public float getEyeHeight() {
+        return mcc$hosted() ? mcc$get$height(this) * 0.5F : super.getEyeHeight();
+    }
 }

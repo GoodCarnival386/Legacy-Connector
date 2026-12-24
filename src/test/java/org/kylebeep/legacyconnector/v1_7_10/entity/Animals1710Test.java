@@ -183,6 +183,7 @@ class Animals1710Test {
     @Test
     void sixBlocksDoNotHurtAHorse() throws ReflectiveOperationException {
         var horse = HostedMob1710.of(Animals1710.Horse.class);
+        horse.setPosition(0.5, -1000.0, 0.5); // under the world there is a floor to land on without any chunk
         horse.fall(6.0F);
         assertEquals(0, horse.hits);
         horse.fall(8.0F);

@@ -385,4 +385,9 @@ public class EntityWolf extends EntityTameable {
         if (target instanceof EntityPlayer victim && owner instanceof EntityPlayer attacker && !attacker.canAttackPlayer(victim)) return false;
         return !(target instanceof EntityHorse horse && horse.isTame());
     }
+
+    @Override
+    public float getEyeHeight() {
+        return mcc$hosted() ? mcc$get$height(this) * 0.8F : super.getEyeHeight();
+    }
 }

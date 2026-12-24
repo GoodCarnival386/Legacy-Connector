@@ -291,4 +291,9 @@ public class EntityArmorStand extends legacyconnector.v1_12_2.net.minecraft.enti
         if (a != null && r != null) a.setRightLegPose(r.mcc$modern());
         else if (r != null) rightLeg = r;
     }
+
+    @Override
+    public float getEyeHeight() {
+        return mcc$hosted() ? mcc$get$height(this) * (isChild() ? 0.5F : 0.9F) : super.getEyeHeight();
+    }
 }
