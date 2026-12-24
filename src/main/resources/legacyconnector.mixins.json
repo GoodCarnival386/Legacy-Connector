@@ -8,6 +8,7 @@
     "DustParticleOptionsColorAccess", "DustColorTransitionOptionsColorAccess",
     "BlockStateMaterialAccess1192", "BlockStateSolidLegacy1192Mixin", "FlowingFluidMaterial1192Mixin", "SpawnUtilGolemMaterial1192Mixin",
     "FolderSourceLegacy1192Mixin",
+    "MobCategoryNamesLegacy1201Mixin", "BiomeSpawnersLegacy1201Mixin", "StructureSpawnOverridesLegacy1201Mixin",
     "JukeboxOtherItemStop1201Mixin", "AbstractContainerMenuSlotInitialize1192Mixin", "ItemStackVerifyTagLegacy1201Mixin",
     "PressurePlateEntityListLegacy1192Mixin",
     "SculkSensorLegacy1182Mixin", "SculkSensorUserLegacy1182Mixin", "SculkListenerLegacy1182Mixin", "CatTypesLegacy1182Mixin", "CatVariantKeyAccessor",

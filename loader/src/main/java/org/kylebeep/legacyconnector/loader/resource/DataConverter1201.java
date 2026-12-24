@@ -2893,13 +2893,12 @@ public final class DataConverter1201 {
     /** Number provider types 1.20.1 wrote with their fields under {@code value} (int and float providers; the ids may come without the namespace). */
     private static final Set<String> NESTED_INT_PROVIDERS = Set.of("minecraft:uniform", "minecraft:biased_to_bottom", "minecraft:clamped", "minecraft:clamped_normal",
             "minecraft:trapezoid", "uniform", "biased_to_bottom", "clamped", "clamped_normal", "trapezoid");
-    private static final Set<String> VANILLA_MOB_CATEGORIES = Set.of("monster", "creature", "ambient", "axolotls", "underground_water_creature", "water_creature", "water_ambient", "misc");
 
     /**
      * 1.20.1 wrote an int provider other than a constant as {@code {"type": "minecraft:uniform", "value": {"min_inclusive": 1, "max_inclusive": 3}}} (the
      * dispatch codec nested the fields of a plain codec); 1.20.2 and later put the fields next to the type. Height providers were always flat and have no
-     * {@code value} object, so a {@code uniform} object with one is an int provider. Also: a biome's {@code spawners} of a mod's own mob category (Forge
-     * enum extension, gone here) are read as the monster category.
+     * {@code value} object, so a {@code uniform} object with one is an int provider. A biome's {@code spawners} of a mod's own mob category stay as they
+     * are: the runtime reads them (v1_20_1.migrate.MobCategoryNames1201).
      */
     /**
      * A biome's {@code particle.options}: 1.20.5 gave the particle types typed fields instead of a {@code value} wrapper. Block particles
@@ -3014,17 +3013,6 @@ public final class DataConverter1201 {
             c.hit("root_placer_offset");
         }
         if (o.has("particle") && o.get("particle").isJsonObject()) particleOptions(o.getAsJsonObject("particle"), c);
-        if (o.has("spawners") && o.get("spawners").isJsonObject() && !o.has("type")) {
-            JsonObject spawners = o.getAsJsonObject("spawners");
-            for (String key : new ArrayList<>(spawners.keySet())) {
-                if (VANILLA_MOB_CATEGORIES.contains(key) || !spawners.get(key).isJsonArray()) continue;
-                JsonElement list = spawners.remove(key);
-                JsonElement existing = spawners.get("monster");
-                if (existing != null && existing.isJsonArray() && list.isJsonArray()) existing.getAsJsonArray().addAll(list.getAsJsonArray());
-                else spawners.add("monster", list);
-                c.hit("mob_category");
-            }
-        }
         for (Map.Entry<String, JsonElement> en : new ArrayList<>(o.entrySet())) worldgenShapes(en.getValue(), c);
     }
 
