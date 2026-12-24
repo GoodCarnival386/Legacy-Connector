@@ -144,4 +144,24 @@ class Numbers1710Test {
                 Map.of("block", w.get("block").saved(), "item", w.get("item").saved()), false);
         assertEquals(426, later.get("block").own(425), "425 is an item's");
     }
+
+    /** Another thread may be reading the ore dictionary while a world opens or closes: the map it holds stays whole, a finished one takes its place. */
+    @Test
+    void theOreDictionarysMapIsReplacedNotEmptied() throws ReflectiveOperationException {
+        Item elytra = wrapper(net.minecraft.world.item.Items.ELYTRA);
+        OreDictionary.registerOre("itemNumbersTestWings", new ItemStack(elytra, 1, OreDictionary.WILDCARD_VALUE));
+        int id = OreDictionary.getOreID("itemNumbersTestWings");
+        var field = OreDictionary.class.getDeclaredField("stackToId");
+        field.setAccessible(true);
+        var held = (Map<?, ?>) field.get(null);
+        int before = Item.getIdFromItem(elytra);
+        lane.use(lane.build(Map.of(), false), true);
+        int now = Item.getIdFromItem(elytra);
+        assertNotEquals(before, now);
+        assertTrue(((List<?>) held.get(before)).contains(id), "what a reader holds");
+        var baked = (Map<?, ?>) field.get(null);
+        assertTrue(((List<?>) baked.get(now)).contains(id));
+        assertFalse(baked.containsKey(before) && ((List<?>) baked.get(before)).contains(id));
+        assertTrue(java.util.Arrays.stream(OreDictionary.getOreIDs(new ItemStack(elytra))).anyMatch(i -> i == id));
+    }
 }
