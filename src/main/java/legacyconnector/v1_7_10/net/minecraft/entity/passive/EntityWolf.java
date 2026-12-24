@@ -66,6 +66,11 @@ public class EntityWolf extends EntityTameable {
     }
 
     public void setAngry(boolean angry) {
+        if (mcc$entity instanceof net.minecraft.world.entity.animal.Wolf w && !mcc$hosted()) {
+            if (angry) w.startPersistentAngerTimer();
+            else w.stopBeingAngry();
+            return;
+        }
         byte flags = dataWatcher.getWatchableObjectByte(16);
         dataWatcher.updateObject(16, (byte) (angry ? flags | 2 : flags & -3));
     }
@@ -76,6 +81,10 @@ public class EntityWolf extends EntityTameable {
     }
 
     public void setCollarColor(int color) {
+        if (mcc$entity instanceof net.minecraft.world.entity.animal.Wolf w && !mcc$hosted()) {
+            org.kylebeep.legacyconnector.v1_7_10.entity.ModernAccess.setCollarColor(w, net.minecraft.world.item.DyeColor.byId(color & 15));
+            return;
+        }
         dataWatcher.updateObject(20, (byte) (color & 15));
     }
 
@@ -127,5 +136,21 @@ public class EntityWolf extends EntityTameable {
             return isAngry() && !("1.5.2".equals(legacyconnector.v1_6_4.net.minecraft.util.Ids.versionOf(getClass())) && isTamed());
         }
         return !isTamed() && mcc$get$ticksExisted(this) > 2400;
+    }
+
+    @Override
+    public void writeEntityToNBT(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
+        super.writeEntityToNBT(tag);
+        if (mcc$keepsOwn(tag)) return;
+        tag.setBoolean("Angry", isAngry());
+        tag.setByte("CollarColor", (byte) getCollarColor());
+    }
+
+    @Override
+    public void readEntityFromNBT(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
+        super.readEntityFromNBT(tag);
+        if (mcc$keepsOwn(tag, "Angry")) return;
+        setAngry(tag.getBoolean("Angry"));
+        if (tag.hasKey("CollarColor", 99)) setCollarColor(tag.getByte("CollarColor"));
     }
 }
