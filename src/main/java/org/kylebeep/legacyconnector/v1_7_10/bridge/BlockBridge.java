@@ -1117,7 +1117,7 @@ public final class BlockBridge {
             Class<?>[] p = c.getParameterTypes();
             if (p.length != full.length) continue;
             for (int i = 0; i < p.length; i++) {
-                if (full[i] != null && !box(p[i]).isInstance(full[i])) continue outer;
+                if (full[i] != null && !Declared.boxed(p[i]).isInstance(full[i])) continue outer;
             }
             try {
                 c.setAccessible(true);
@@ -1134,7 +1134,7 @@ public final class BlockBridge {
             Object[] byId = full.clone();
             byId[0] = legacyconnector.v1_6_4.net.minecraft.util.Ids.blockId(block) - 256;
             boolean fits = true;
-            for (int i = 1; i < p.length; i++) fits &= byId[i] == null || box(p[i]).isInstance(byId[i]);
+            for (int i = 1; i < p.length; i++) fits &= byId[i] == null || Declared.boxed(p[i]).isInstance(byId[i]);
             if (!fits) continue;
             try {
                 c.setAccessible(true);
@@ -1148,12 +1148,12 @@ public final class BlockBridge {
         // needs its block declares (int id, Block block, extra args...).
         for (Constructor<?> c : Declared.constructors(cls)) {
             Class<?>[] p = c.getParameterTypes();
-            if (p.length != full.length + 1 || p[0] != int.class || !box(p[1]).isInstance(block)) continue;
+            if (p.length != full.length + 1 || p[0] != int.class || !Declared.boxed(p[1]).isInstance(block)) continue;
             Object[] withId = new Object[p.length];
             withId[0] = legacyconnector.v1_6_4.net.minecraft.util.Ids.blockId(block) - 256;
             System.arraycopy(full, 0, withId, 1, full.length);
             boolean fits = true;
-            for (int i = 2; i < p.length; i++) fits &= withId[i] == null ? !p[i].isPrimitive() : box(p[i]).isInstance(withId[i]);
+            for (int i = 2; i < p.length; i++) fits &= withId[i] == null ? !p[i].isPrimitive() : Declared.boxed(p[i]).isInstance(withId[i]);
             if (!fits) continue;
             try {
                 c.setAccessible(true);
@@ -1165,18 +1165,6 @@ public final class BlockBridge {
         }
         LOG.error("No matching constructor on {} for (Block{} extra args)", cls.getName(), args == null ? "" : ", " + args.length);
         return null;
-    }
-
-    private static Class<?> box(Class<?> c) {
-        if (!c.isPrimitive()) return c;
-        if (c == int.class) return Integer.class;
-        if (c == boolean.class) return Boolean.class;
-        if (c == float.class) return Float.class;
-        if (c == double.class) return Double.class;
-        if (c == long.class) return Long.class;
-        if (c == short.class) return Short.class;
-        if (c == byte.class) return Byte.class;
-        return Character.class;
     }
 
     // ------------------------------------------------------------------ lookups

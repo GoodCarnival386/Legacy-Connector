@@ -64,15 +64,6 @@ public final class OwnMethods1201 {
 
     /** Calls the method on the receiver; what it throws comes through unchanged (a checked exception as the cause of an IllegalStateException). */
     public static Object invoke(MethodHandle method, Object receiver, Object... args) {
-        Object[] all = new Object[args.length + 1];
-        all[0] = receiver;
-        System.arraycopy(args, 0, all, 1, args.length);
-        try {
-            return method.invokeWithArguments(all);
-        } catch (RuntimeException | Error e) {
-            throw e;
-        } catch (Throwable e) {
-            throw new IllegalStateException(e);
-        }
+        return org.kylebeep.legacyconnector.util.OwnMethods.invoke(method, receiver, args);
     }
 }
