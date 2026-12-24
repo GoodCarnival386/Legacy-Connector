@@ -1,6 +1,6 @@
 # TerraFirmaCraft for 1.7.10 keeps data of each chunk (rainfall, protection, how much was sluiced there) and saves it with the chunk. It reads the chunk's
 # position from the Level tag of the saved data; without that every chunk was 0, 0 to it and got the data of that one. Panning and sluicing mostly leave the
-# chunk unmarked: the old game saved a chunk with an entity in it anyway, so the player's own chunk (0, 0) keeps its count too.
+# chunk unmarked: the old game saved every chunk it unloaded, changed or not. Chunk 0, 0 is left unmarked here and has to keep its count too.
 mods: 1.7.10 1.7.10-TerraFirmaCraft-0.79.30.925
 world: minecraft:flat
 wait 100

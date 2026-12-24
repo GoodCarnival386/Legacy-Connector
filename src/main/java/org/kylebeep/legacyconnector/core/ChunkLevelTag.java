@@ -52,9 +52,13 @@ public final class ChunkLevelTag {
         return root;
     }
 
-    /** The same for a mod for 1.16.5, whose game saved a chunk with an entity in it again though nothing had changed. */
+    /**
+     * The same for a mod for 1.16.5, whose game also saved chunks nothing had changed in ({@link UnchangedChunkSaves}). That starts with the first chunk such
+     * a mod reads or writes; for a mod that only listens to the saving event it starts with the first chunk saved, and what it changed before that without
+     * marking the chunk can still be lost.
+     */
     public static CompoundTag data1165(ChunkDataEvent event) {
-        if (event instanceof ChunkDataEvent.Save) UnchangedChunkSaves.withEntities();
+        UnchangedChunkSaves.listen();
         return data(event);
     }
 
