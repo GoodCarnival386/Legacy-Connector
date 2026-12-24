@@ -8,14 +8,13 @@ import java.util.Random;
 import legacyconnector.v1_7_10.net.minecraft.world.World;
 import legacyconnector.v1_7_10.net.minecraft.world.gen.structure.StructureBoundingBox;
 import legacyconnector.v1_7_10.net.minecraft.world.gen.structure.StructureVillagePieces;
-import net.minecraft.SharedConstants;
-import net.minecraft.server.Bootstrap;
 import net.minecraft.world.level.levelgen.Beardifier;
 import net.minecraft.world.level.levelgen.DensityFunction;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.TerrainAdjustment;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.kylebeep.legacyconnector.GameForTests;
 
 /**
  * The height of old village buildings: the lowest row of the box is the first free block over the ground (1.7.10 and 1.12.2 moved every village
@@ -27,8 +26,7 @@ class VillageGround1710Test {
 
     @BeforeAll
     static void game() {
-        SharedConstants.tryDetectVersion();
-        Bootstrap.bootStrap();
+        GameForTests.boot();
     }
 
     /** The top solid block of a column once the piece's terrain adaptation is added to level ground. */
