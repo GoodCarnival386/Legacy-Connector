@@ -20,7 +20,8 @@ import java.util.function.Predicate;
  * modifier is added to an attribute or read ({@code addTransientModifier}, {@code addPermanentModifier}, {@code getAmount}).
  *
  * <p>A subclass named as a type (a field or variable typed by the subclass, a call of its own method on it) is not covered: the value is the
- * 1.21.1 modifier. Mods name these classes only as the modifier (anonymous classes).
+ * 1.21.1 modifier, and a class that does it fails to verify. Most mods name these classes only as the modifier (anonymous classes); a 1.15.2 mod with
+ * its own named modifier class for some fifty abilities does not.
  */
 final class ModifierSubclasses1201 {
     private ModifierSubclasses1201() {

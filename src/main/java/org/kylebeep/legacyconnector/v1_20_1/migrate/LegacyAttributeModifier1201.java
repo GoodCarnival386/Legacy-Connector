@@ -26,6 +26,8 @@ public abstract class LegacyAttributeModifier1201 {
     private final Supplier<String> name;
     private final double amount;
     private final AttributeModifier.Operation operation;
+    /** Up to 1.15: whether the entity's save keeps the modifier ({@code Modifiers1152}). */
+    private boolean serialize = true;
 
     protected LegacyAttributeModifier1201(UUID id, String name, double amount, AttributeModifier.Operation operation) {
         this(id, () -> name, amount, operation);
@@ -66,6 +68,21 @@ public abstract class LegacyAttributeModifier1201 {
 
     public AttributeModifier.Operation operation() {
         return getOperation();
+    }
+
+    /** {@code isSerializable()} of 1.13 to 1.15; a subclass may answer itself. */
+    public boolean isSerializable() {
+        return serialize;
+    }
+
+    /** Behind {@code setSerialize(save)} of 1.13 to 1.15, which returned the modifier itself (the rows' helper does). */
+    public void legacyconnector$setSerialize(boolean save) {
+        serialize = save;
+    }
+
+    /** The mod's object a modifier was made from, or null for a modifier not made from a subclass. */
+    public static LegacyAttributeModifier1201 source(AttributeModifier m) {
+        return m == null ? null : SOURCES.get(m);
     }
 
     /** The 1.21.1 id of the modifier, as for a modifier made with the same UUID. */
