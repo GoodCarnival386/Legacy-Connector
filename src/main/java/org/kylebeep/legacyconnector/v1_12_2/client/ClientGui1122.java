@@ -176,6 +176,7 @@ public final class ClientGui1122 {
             case "GuiMainMenu" -> new net.minecraft.client.gui.screens.TitleScreen();
             case "GuiWorldSelection" -> new net.minecraft.client.gui.screens.worldselection.SelectWorldScreen(parent);
             case "GuiMultiplayer" -> new net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen(parent);
+            case "GuiShareToLan" -> new net.minecraft.client.gui.screens.ShareToLanScreen(parent);
             case "GuiScreenAddServer" -> screen instanceof legacyconnector.v1_12_2.net.minecraft.client.gui.GuiScreenAddServer add ? add.mcc$modern(parent) : null;
             case "GuiScreenResourcePacks" -> screen instanceof legacyconnector.v1_12_2.net.minecraft.client.gui.GuiScreenResourcePacks packs ? packs.mcc$modern(parent) : null;
             case "GuiOptions" -> new net.minecraft.client.gui.screens.options.OptionsScreen(parent, mc.options);
@@ -187,6 +188,9 @@ public final class ClientGui1122 {
             case "ScreenChatOptions" -> new net.minecraft.client.gui.screens.options.ChatOptionsScreen(parent, mc.options);
             // the snooper (usage data) became telemetry
             case "GuiSnooper" -> new net.minecraft.client.gui.screens.telemetry.TelemetryInfoScreen(parent, mc.options);
+            case "GuiDownloadTerrain" -> new net.minecraft.client.gui.screens.ReceivingLevelScreen(
+                    () -> mc.player == null || mc.level == null || mc.level.getChunkSource().hasChunk(mc.player.chunkPosition().x, mc.player.chunkPosition().z),
+                    net.minecraft.client.gui.screens.ReceivingLevelScreen.Reason.OTHER);
             case "GuiIngameMenu" -> new net.minecraft.client.gui.screens.PauseScreen(true);
             case "GuiStats" -> mc.player == null ? null : new net.minecraft.client.gui.screens.achievement.StatsScreen(parent, mc.player.getStats());
             case "GuiModList" -> new net.neoforged.neoforge.client.gui.ModListScreen(parent);
@@ -208,7 +212,9 @@ public final class ClientGui1122 {
             case "GuiScreenAdvancements", "GuiAchievements" -> mc.player == null ? null
                     : new net.minecraft.client.gui.screens.advancements.AdvancementsScreen(mc.player.connection.getAdvancements());
             case "GuiWinGame" -> screen instanceof legacyconnector.v1_12_2.net.minecraft.client.gui.GuiWinGame win ? win.mcc$modern() : null;
-            case "GuiScreenBook" -> screen instanceof legacyconnector.v1_12_2.net.minecraft.client.gui.GuiScreenBook book ? book.mcc$modern() : null;
+            // with a mod's mixin in it the book is drawn and used by 1.12.2's own screen, which the mixin changes
+            case "GuiScreenBook" -> screen instanceof legacyconnector.v1_12_2.net.minecraft.client.gui.GuiScreenBook book
+                    && !org.kylebeep.legacyconnector.v1_12_2.entity.MixedViews1122.isMixed(book.getClass()) ? book.mcc$modern() : null;
             case "GuiChat" -> new net.minecraft.client.gui.screens.ChatScreen(
                     screen instanceof legacyconnector.v1_12_2.net.minecraft.client.gui.GuiChat chat ? chat.mcc$defaultText() : "");
             default -> null;

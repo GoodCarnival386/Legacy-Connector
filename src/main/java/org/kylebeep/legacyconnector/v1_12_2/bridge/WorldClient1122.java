@@ -18,6 +18,11 @@ public final class WorldClient1122 {
         return level instanceof net.minecraft.client.multiplayer.ClientLevel c ? c.getCloudColor(partialTicks) : new net.minecraft.world.phys.Vec3(1.0D, 1.0D, 1.0D);
     }
 
+    /** The render distance set in the options, in chunks. */
+    public static int viewDistance() {
+        return net.minecraft.client.Minecraft.getInstance().options.renderDistance().get();
+    }
+
     /** {@code WorldClient.addEntityToWorld}: the legacy entity's modern entity (hosted if needed) joins the client level under the id. */
     public static void addEntity(legacyconnector.v1_12_2.net.minecraft.world.World world, int id, legacyconnector.v1_12_2.net.minecraft.entity.Entity entity) {
         if (!(world.mcc$level() instanceof net.minecraft.client.multiplayer.ClientLevel client)) return;

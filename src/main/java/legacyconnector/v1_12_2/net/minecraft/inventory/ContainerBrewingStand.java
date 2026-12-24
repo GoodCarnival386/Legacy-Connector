@@ -1,12 +1,16 @@
 package legacyconnector.v1_12_2.net.minecraft.inventory;
 
 import legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer;
+import legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayerMP;
 import legacyconnector.v1_12_2.net.minecraft.entity.player.InventoryPlayer;
-import legacyconnector.v1_12_2.net.minecraft.init.Items;
 import legacyconnector.v1_12_2.net.minecraft.item.ItemStack;
 import legacyconnector.v1_12_2.net.minecraftforge.common.brewing.BrewingRecipeRegistry;
 
-/** The brewing stand's container (1.12.2 {@code ContainerBrewingStand}): three bottles, the ingredient, the fuel, then the player's inventory. */
+/**
+ * The brewing stand GUI's container: three bottles, the ingredient and the fuel over the player's inventory; the stand's two fields (brewing time, fuel)
+ * go to the client as window properties. The game's own open brewing stand is seen as one too
+ * ({@link org.kylebeep.legacyconnector.v1_12_2.gui.ModernBrewingContainer1122}).
+ */
 public class ContainerBrewingStand extends Container {
     private final IInventory tileBrewingStand;
     private final Slot slot;
@@ -26,9 +30,9 @@ public class ContainerBrewingStand extends Container {
         for (int k = 0; k < 9; ++k) addSlotToContainer(new Slot(playerInventory, k, 8 + k * 18, 142));
     }
 
-    /** For a view of a modern menu ({@code ModernBrewingContainer1122}): no slots of its own. */
-    protected ContainerBrewingStand(IInventory view) {
-        this.tileBrewingStand = view;
+    /** The view of an open brewing stand of the game, which adds the game's slots itself. */
+    protected ContainerBrewingStand(IInventory stand) {
+        this.tileBrewingStand = stand;
         this.slot = null;
     }
 
@@ -43,9 +47,9 @@ public class ContainerBrewingStand extends Container {
         super.detectAndSendChanges();
         int brewTime = tileBrewingStand.getField(0);
         int fuel = tileBrewingStand.getField(1);
-        for (IContainerListener listener : listeners) {
-            if (prevBrewTime != brewTime) listener.sendWindowProperty(this, 0, brewTime);
-            if (prevFuel != fuel) listener.sendWindowProperty(this, 1, fuel);
+        for (IContainerListener l : listeners) {
+            if (prevBrewTime != brewTime) l.sendWindowProperty(this, 0, brewTime);
+            if (prevFuel != fuel) l.sendWindowProperty(this, 1, fuel);
         }
         prevBrewTime = brewTime;
         prevFuel = fuel;
@@ -67,16 +71,24 @@ public class ContainerBrewingStand extends Container {
         if (from == null || !from.getHasStack()) return ItemStack.EMPTY;
         ItemStack stack = from.getStack();
         ItemStack before = stack.copy();
-        if (index <= 4) {
-            if (!mergeItemStack(stack, 5, 41, true)) return ItemStack.EMPTY;
-            from.onSlotChange(stack, before);
+        boolean moved;
+        if (index >= 0 && index <= 4) {
+            moved = mergeItemStack(stack, 5, 41, true);
+            if (moved) from.onSlotChange(stack, before);
+        } else if (slot.isItemValid(stack)) {
+            moved = mergeItemStack(stack, 3, 4, false);
+        } else if (Potion.canHoldPotion(before) && before.getCount() == 1) {
+            moved = mergeItemStack(stack, 0, 3, false);
+        } else if (Fuel.isValidBrewingFuel(before)) {
+            moved = mergeItemStack(stack, 4, 5, false);
+        } else if (index >= 5 && index < 32) {
+            moved = mergeItemStack(stack, 32, 41, false);
+        } else if (index >= 32 && index < 41) {
+            moved = mergeItemStack(stack, 5, 32, false);
         } else {
-            boolean moved = slot.isItemValid(stack) && mergeItemStack(stack, 3, 4, false)
-                    || Potion.canHoldPotion(before) && before.getCount() == 1 && mergeItemStack(stack, 0, 3, false)
-                    || Fuel.isValidBrewingFuel(before) && mergeItemStack(stack, 4, 5, false)
-                    || (index < 32 ? mergeItemStack(stack, 32, 41, false) : mergeItemStack(stack, 5, 32, false));
-            if (!moved) return ItemStack.EMPTY;
+            moved = mergeItemStack(stack, 5, 41, false);
         }
+        if (!moved) return ItemStack.EMPTY;
         if (stack.isEmpty()) from.putStack(ItemStack.EMPTY);
         else from.onSlotChanged();
         if (stack.getCount() == before.getCount()) return ItemStack.EMPTY;
@@ -85,8 +97,8 @@ public class ContainerBrewingStand extends Container {
     }
 
     static class Fuel extends Slot {
-        public Fuel(IInventory inventory, int index, int xPosition, int yPosition) {
-            super(inventory, index, xPosition, yPosition);
+        public Fuel(IInventory inventory, int index, int x, int y) {
+            super(inventory, index, x, y);
         }
 
         @Override
@@ -95,7 +107,7 @@ public class ContainerBrewingStand extends Container {
         }
 
         public static boolean isValidBrewingFuel(ItemStack stack) {
-            return stack.getItem() == Items.BLAZE_POWDER;
+            return stack.getItem() == legacyconnector.v1_12_2.net.minecraft.init.Items.BLAZE_POWDER;
         }
 
         @Override
@@ -105,8 +117,8 @@ public class ContainerBrewingStand extends Container {
     }
 
     static class Ingredient extends Slot {
-        public Ingredient(IInventory inventory, int index, int xPosition, int yPosition) {
-            super(inventory, index, xPosition, yPosition);
+        public Ingredient(IInventory inventory, int index, int x, int y) {
+            super(inventory, index, x, y);
         }
 
         @Override
@@ -121,8 +133,8 @@ public class ContainerBrewingStand extends Container {
     }
 
     static class Potion extends Slot {
-        public Potion(IInventory inventory, int index, int xPosition, int yPosition) {
-            super(inventory, index, xPosition, yPosition);
+        public Potion(IInventory inventory, int index, int x, int y) {
+            super(inventory, index, x, y);
         }
 
         @Override
@@ -133,6 +145,21 @@ public class ContainerBrewingStand extends Container {
         @Override
         public int getSlotStackLimit() {
             return 1;
+        }
+
+        /** Tells the mods (through the game's event, which the layer passes on as Forge's) and the brewing advancement. */
+        @Override
+        public ItemStack onTake(EntityPlayer player, ItemStack stack) {
+            if (player instanceof EntityPlayerMP mp) {
+                var type = legacyconnector.v1_12_2.net.minecraft.potion.PotionUtils.getPotionFromItem(stack);
+                if (mp.mcc$player() != null) {
+                    net.neoforged.neoforge.event.EventHooks.onPlayerBrewedPotion(mp.mcc$player(),
+                            org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.toModernLive(stack));
+                }
+                legacyconnector.v1_12_2.net.minecraft.advancements.CriteriaTriggers.BREWED_POTION.trigger(mp, type);
+            }
+            super.onTake(player, stack);
+            return stack;
         }
 
         public static boolean canHoldPotion(ItemStack stack) {

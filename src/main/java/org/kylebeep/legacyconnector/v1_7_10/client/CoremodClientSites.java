@@ -80,7 +80,7 @@ public final class CoremodClientSites {
         var player = e.getPlayer();
         if (drawingArm || e.isCanceled() || handFailures > 5 || player != net.minecraft.client.Minecraft.getInstance().player || e.getArm() != player.getMainArm()
                 || !(CoremodSites.Client.FIRST_PERSON_ARM.active() || CoremodSites.Client.FIRST_PERSON_ARM_DRAWS.active() || CoremodSites.Client.FIRST_PERSON_ARM_END.active()
-                        || CoremodSites.Client.FIRST_PERSON_ARM_START.active()))
+                        || CoremodSites.Client.FIRST_PERSON_ARM_START.active() || org.kylebeep.legacyconnector.v1_6_4.bridge.RenderPlayerHooks.active()))
             return;
         if (!(EntityBridge.wrap(player) instanceof legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer legacy)) return;
         var renderer = legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderManager.instance.mcc$playerRenderer();
@@ -101,8 +101,10 @@ public final class CoremodClientSites {
             e.getPoseStack().last().pose().set(RenderContext.pose().last().pose());
             e.getPoseStack().last().normal().set(RenderContext.pose().last().normal());
             // a hook that put its own parts in the model's arm: the arm is drawn through them (the legacy renderer's 1.7.10 arm)
+            // or an add-on of the old player renderer hook API that draws the arm
             boolean legacyArm = draws && renderer != null && e.getArm() == net.minecraft.world.entity.HumanoidArm.RIGHT
-                    && legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderPlayer.mcc$partsReplaced(renderer.modelBipedMain);
+                    && (legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderPlayer.mcc$partsReplaced(renderer.modelBipedMain)
+                            || org.kylebeep.legacyconnector.v1_6_4.bridge.RenderPlayerHooks.takesHand(renderer));
             if (!CoremodSites.Client.FIRST_PERSON_ARM_END.active() && !legacyArm) {
                 if (!draws) e.setCanceled(true);
                 return;
@@ -115,7 +117,12 @@ public final class CoremodClientSites {
                 renderer.modelBipedMain.setRotationAngles(0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0625F, legacy);
             }
             if (legacyArm) {
-                renderer.renderFirstPersonArm(legacy);
+                drawingArm = true; // the renderer's own arm is the game's when the model has its stock parts, and posts this event again
+                try {
+                    renderer.renderFirstPersonArm(legacy);
+                } finally {
+                    drawingArm = false;
+                }
             } else if (draws && net.minecraft.client.Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(player)
                     instanceof net.minecraft.client.renderer.entity.player.PlayerRenderer arm) {
                 drawingArm = true;

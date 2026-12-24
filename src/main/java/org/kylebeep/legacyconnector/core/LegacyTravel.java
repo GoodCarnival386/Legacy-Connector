@@ -86,6 +86,33 @@ public final class LegacyTravel {
         }
     }
 
+    /**
+     * Where a traveller arrives by the two world providers' {@code getMovementFactor} (the nether's is 8): the old game multiplied x and z before the
+     * teleporter ran. Not to or from the End, whose entrance is its own.
+     */
+    public static net.minecraft.world.phys.Vec3 scaled(Level from, Level target, net.minecraft.world.phys.Vec3 at, double fromFactor, double targetFactor) {
+        double factor = fromFactor / targetFactor;
+        if (from == target || from.dimension() == Level.END || target.dimension() == Level.END) return at;
+        return scaled(at, factor);
+    }
+
+    /** 1.12.2 kept every such arrival, scaled or not, 16 blocks inside the target world's border (1.7.10 had no border). */
+    public static net.minecraft.world.phys.Vec3 inside(net.minecraft.world.level.border.WorldBorder border, net.minecraft.world.phys.Vec3 at) {
+        double x = old(at.x, border.getMinX() + 16.0D, border.getMaxX() - 16.0D), z = old(at.z, border.getMinZ() + 16.0D, border.getMaxZ() - 16.0D);
+        return x == at.x && z == at.z ? at : new net.minecraft.world.phys.Vec3(x, at.y, z);
+    }
+
+    /** The old clamp: the lower bound wins in a border narrower than the margin. */
+    private static double old(double value, double min, double max) {
+        return value < min ? min : value > max ? max : value;
+    }
+
+    static net.minecraft.world.phys.Vec3 scaled(net.minecraft.world.phys.Vec3 at, double factor) {
+        if (factor == 1.0D || !(factor > 0.0D) || Double.isInfinite(factor)) return at;
+        return new net.minecraft.world.phys.Vec3(net.minecraft.util.Mth.clamp(at.x * factor, -29999872.0D, 29999872.0D), at.y,
+                net.minecraft.util.Mth.clamp(at.z * factor, -29999872.0D, 29999872.0D));
+    }
+
     /** The move of a player; one that is refused leaves the player on what it rides. */
     public static ServerPlayer move(ServerPlayer player, ServerLevel target, double x, double y, double z) {
         var vehicle = player.getVehicle();

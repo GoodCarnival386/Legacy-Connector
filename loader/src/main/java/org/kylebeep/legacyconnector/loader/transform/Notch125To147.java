@@ -73,6 +73,8 @@ public final class Notch125To147 {
     public static final class Table {
         final Map<String, String> classes = new HashMap<>();
         final Map<String, String> classesBack = new HashMap<>();
+        /** 1.4.7 class to every class of the table joined to it: 1.3 merged a class and its subclasses (the interaction managers), and the 1.4.7 hierarchy no longer says one extends the other. */
+        final Map<String, List<String>> merged = new HashMap<>();
         /** 1.2.5 class to its 1.2.5 superclass, for the classes mapped to a shim class of its own (BossEntity) whose supertypes 1.4.7's hierarchy does not know */
         final Map<String, String> extraSupers = new HashMap<>();
         /** {@code F|M owner.name desc} (1.2.5) to {owner147, name147, desc147} */
@@ -133,10 +135,25 @@ public final class Notch125To147 {
                 int sp = key.lastIndexOf(' ');
                 String old = byClass.mapDesc(key.substring(sp + 1));
                 String[] to = e.getValue();
+                if (key.charAt(0) == 'F' && !castable(old, to[2])) continue; // List to Map: no cast brings the old value back, a forward rule has to (MapData's markers)
                 // only a change of class types (the same member retyped), keyed by the declaring class: short obfuscated names repeat everywhere
                 if (!old.equals(to[2]) && old.replaceAll("L[^;]*;", "L;").equals(to[2].replaceAll("L[^;]*;", "L;"))) fix.putIfAbsent(to[0] + "." + to[1] + " " + old, to[2]);
             }
             return descFix = fix;
+        }
+
+        /** Whether a field retyped from {@code old} to {@code now} can still be read as the old type: game classes always, JDK types only when one is the other's supertype. */
+        private static boolean castable(String old, String now) {
+            boolean a = old.startsWith("Ljava/"), b = now.startsWith("Ljava/");
+            if (!a && !b) return true;
+            if (a != b) return false;
+            try {
+                Class<?> x = Class.forName(old.substring(1, old.length() - 1).replace('/', '.'), false, null);
+                Class<?> y = Class.forName(now.substring(1, now.length() - 1).replace('/', '.'), false, null);
+                return x.isAssignableFrom(y) || y.isAssignableFrom(x);
+            } catch (ClassNotFoundException e) {
+                return true;
+            }
         }
     }
 
@@ -153,6 +170,7 @@ public final class Notch125To147 {
             Table t = p[1].equals("c") ? client : server;
             if (p[0].equals("C")) {
                 t.classes.put(p[2], p[3]);
+                t.merged.computeIfAbsent(p[3], k -> new ArrayList<>(1)).add(p[2]);
                 t.classesBack.put(p[3], p[2]);
             } else if (p[0].equals("S")) {
                 t.extraSupers.put(p[2], p[3]); // a class the shim names itself: its 1.2.5 superclass
@@ -443,7 +461,7 @@ public final class Notch125To147 {
             org.objectweb.asm.ClassVisitor tail = new BridgeAdder(cw, bridges, adapters);
             LAST_BRIDGES.get()[1] += counts[1];
             counts[1] = 0;
-            ClassRemapper remap = new ClassRemapper(new DescFix(tail, table.descFix(), n147, localAll), resolver);
+            ClassRemapper remap = new ClassRemapper(new DescFix(tail, table.descFix(), table.classes, n147, localAll), resolver);
             new ClassReader(bytes).accept(new CallAdapt(remap, name, resolver, localAll, byClass, adapters, adaptedCalls, unadaptedCalls), 0);
             classes.put(name, cw.toByteArray());
             renamed++;
@@ -472,13 +490,16 @@ public final class Notch125To147 {
     /** Points references at the descriptor a joined member has in 1.4.7 when it differs from the 1.2.5 one in class types only (after the class renaming). */
     private static final class DescFix extends org.objectweb.asm.ClassVisitor {
         final Map<String, String> fix;
+        /** 1.2.5 class names to 1.4.7's. */
+        final Map<String, String> classes;
 
         final NotchNames n147;
         final Map<String, Local> local;
 
-        DescFix(org.objectweb.asm.ClassVisitor next, Map<String, String> fix, NotchNames n147, Map<String, Local> local) {
+        DescFix(org.objectweb.asm.ClassVisitor next, Map<String, String> fix, Map<String, String> classes, NotchNames n147, Map<String, Local> local) {
             super(org.objectweb.asm.Opcodes.ASM9, next);
             this.fix = fix;
+            this.classes = classes;
             this.n147 = n147;
             this.local = local;
         }
@@ -491,7 +512,7 @@ public final class Notch125To147 {
                 if (f != null) return f;
                 Local l = local.get(c);
                 if (l != null) {
-                    c = l.superName();
+                    c = l.superName() == null ? null : classes.getOrDefault(l.superName(), l.superName()); // the jar's view has 1.2.5 names, the fixes 1.4.7 ones
                 } else {
                     String[] up = n147.supertypes(c);
                     c = up == null || up.length == 0 ? null : up[0];
@@ -524,7 +545,18 @@ public final class Notch125To147 {
                             return;
                         }
                     }
-                    super.visitMethodInsn(op, owner, n, fixed(owner, n, d), itf);
+                    String nd = fixed(owner, n, d);
+                    if (!nd.equals(d)) castLast(d, nd);
+                    super.visitMethodInsn(op, owner, n, nd, itf);
+                }
+
+                /** The last argument was retyped (World to WorldClient): the mod pushes the old type, the verifier wants the new one. */
+                private void castLast(String d, String nd) {
+                    org.objectweb.asm.Type[] was = org.objectweb.asm.Type.getArgumentTypes(d), now = org.objectweb.asm.Type.getArgumentTypes(nd);
+                    int last = was.length - 1;
+                    if (last >= 0 && now[last].getSort() == org.objectweb.asm.Type.OBJECT && !was[last].equals(now[last])) {
+                        super.visitTypeInsn(org.objectweb.asm.Opcodes.CHECKCAST, now[last].getInternalName());
+                    }
                 }
             };
         }
@@ -670,6 +702,11 @@ public final class Notch125To147 {
                     enqueue(queue, only147Names, API_GAME_SUPERS.get(cls));
                 } else {
                     String c147 = table.classes.get(cls);
+                    // the reference names a subclass 1.3 merged into its base class: the member may be the base's. An unjoined member of the class itself hides it
+                    if (c147 != null && !(kind.equals("M") && table.members.containsKey("U " + cls + "." + name + " " + desc))) {
+                        List<String> same = table.merged.get(c147);
+                        if (same != null && same.size() > 1) queue.addAll(same);
+                    }
                     String[] up = c147 == null ? null : n147.supertypes(c147);
                     if (up != null) for (String s : up) if (s != null) enqueue(queue, only147Names, s);
                     String extra = table.extraSupers.get(cls);

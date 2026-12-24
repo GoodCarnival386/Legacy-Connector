@@ -180,6 +180,14 @@ public abstract class TileEntity implements ICapabilityProvider {
         return null;
     }
 
+    /**
+     * 1.8.9's {@code getDescriptionPacket}, which could answer any packet (a mod's own channel packet too). The game asks this one: a 1.8 tile entity
+     * overrides it (the 1.8.9 member table gives it this name, so a leftover method of a later mod is not taken for it), for any other it is the update packet.
+     */
+    public legacyconnector.v1_12_2.net.minecraft.network.Packet mcc$getDescriptionPacket() {
+        return getUpdatePacket();
+    }
+
     /** Receives the packet {@link #getUpdatePacket} made, on the client. */
     public void onDataPacket(legacyconnector.v1_12_2.net.minecraft.network.NetworkManager net,
             legacyconnector.v1_12_2.net.minecraft.network.play.server.SPacketUpdateTileEntity pkt) {

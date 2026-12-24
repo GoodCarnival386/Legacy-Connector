@@ -129,6 +129,14 @@ public final class ItemBridge1122 {
         return v != null && v.containsKey(meta);
     }
 
+    /**
+     * Whether the item stands for another mod's items ({@link #bindVariants}) and that mod has none for the metadata. A stack a player has keeps its number then
+     * (the first item carries it), but a recipe must not ask for that first item or make it: it is a different material.
+     */
+    public static synchronized boolean missingSubtype(Item item, int meta) {
+        return BOUND.contains(item) && item.getHasSubtypes() && !hasVariant(item, meta);
+    }
+
     /** The modern items of an item, by subtype (metadata). */
     public static synchronized Map<Integer, net.minecraft.world.item.Item> variants(Item item) {
         Map<Integer, net.minecraft.world.item.Item> v = VARIANTS.get(item);
@@ -275,15 +283,18 @@ public final class ItemBridge1122 {
         return true;
     }
 
+    /** The items of {@link #bindVariants}. */
+    private static final java.util.Set<Item> BOUND = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+
     /**
-     * An item block of a legacy block object that stands for the content of a mod of another version or a modern one: each metadata is one of that mod's
-     * items, and those items read back as this one with the metadata. It is no registered item of its own.
+     * A legacy item that stands for the content of a mod of another version or a modern one: each metadata is one of that mod's items, and those items read back as this one with the metadata. It is no registered item of its own.
      */
-    public static synchronized void bindVariants(ItemBlock item, Map<Integer, net.minecraft.world.item.Item> variants) {
+    public static synchronized void bindVariants(Item item, Map<Integer, net.minecraft.world.item.Item> variants) {
         Map<Integer, net.minecraft.world.item.Item> v = new LinkedHashMap<>(variants);
         item.mcc$modern = v.values().iterator().next();
         VARIANTS.put(item, v);
-        BLOCK_ITEMS.put(item.getBlock(), item);
+        BOUND.add(item);
+        if (item instanceof ItemBlock ib) BLOCK_ITEMS.put(ib.getBlock(), item);
         v.forEach((meta, modern) -> Vanilla1122.aliasVariant(item, meta, modern));
     }
 

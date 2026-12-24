@@ -31,6 +31,9 @@ public interface LegacyLivingHost extends LegacyHost {
     /** Vanilla air loss under water (LivingEntity.decreaseAirSupply). */
     int mcc$superDecreaseAirSupply(int air);
 
+    /** Stores who hurt the entity (LivingEntity.setLastHurtByMob), without asking the mod's setRevengeTarget again. */
+    void mcc$superLastHurtByMob(net.minecraft.world.entity.LivingEntity attacker);
+
     /** Vanilla tick while dead (LivingEntity.tickDeath). */
     void mcc$superTickDeath();
 }

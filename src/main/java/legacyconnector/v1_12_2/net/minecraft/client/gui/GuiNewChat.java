@@ -34,6 +34,14 @@ public class GuiNewChat extends Gui {
         }
     }
 
+    /** Phantom: the client ({@link #mcc$get$mc}). */
+    @Deprecated
+    private Minecraft mc;
+
+    public static Minecraft mcc$get$mc(GuiNewChat chat) {
+        return Minecraft.getMinecraft();
+    }
+
     private static net.minecraft.client.gui.components.ChatComponent chat() {
         return net.minecraft.client.Minecraft.getInstance().gui.getChat();
     }
@@ -51,26 +59,59 @@ public class GuiNewChat extends Gui {
     }
 
     public void printChatMessageWithOptionalDeletion(ITextComponent chatComponent, int chatLineId) {
+        if (chatLineId == 0 && chatComponent != null && org.kylebeep.legacyconnector.v1_12_2.client.Chat1122.passOn(chatComponent)) return;
         if (chatComponent == null || net.minecraft.client.Minecraft.getInstance().gui == null) return; // before the HUD exists
-        if (chatLineId != 0) {
-            deleteChatLine(chatLineId);
-            chat().addMessage(chatComponent.mcc$modern(), signature(chatLineId), net.minecraft.client.GuiMessageTag.system());
-        } else {
-            chat().addMessage(chatComponent.mcc$modern());
+        setChatLine(chatComponent, chatLineId, net.minecraft.client.Minecraft.getInstance().gui.getGuiTicks(), false);
+    }
+
+    /**
+     * Puts a message into the chat as arrived at the given HUD tick (its age, by which it fades), in place of the one with the same id;
+     * {@code displayOnly} only wraps it into the lines shown, for messages the chat has already.
+     */
+    private void setChatLine(ITextComponent chatComponent, int chatLineId, int updateCounter, boolean displayOnly) {
+        if (chatLineId != 0) deleteChatLine(chatLineId);
+        var signature = chatLineId == 0 ? null : signature(chatLineId);
+        if (!displayOnly && updateCounter == net.minecraft.client.Minecraft.getInstance().gui.getGuiTicks()) {
+            org.kylebeep.legacyconnector.v1_12_2.client.Chat1122.gamePart(() -> {
+                if (signature == null) chat().addMessage(chatComponent.mcc$modern());
+                else chat().addMessage(chatComponent.mcc$modern(), signature, net.minecraft.client.GuiMessageTag.system());
+            });
+            return;
+        }
+        var message = new net.minecraft.client.GuiMessage(updateCounter, chatComponent.mcc$modern(), signature, net.minecraft.client.GuiMessageTag.system());
+        mcc$add("addMessageToDisplayQueue", message);
+        if (!displayOnly) mcc$add("addMessageToQueue", message);
+    }
+
+    /** One of the modern chat's two private lists of messages. */
+    private static void mcc$add(String method, net.minecraft.client.GuiMessage message) {
+        try {
+            var m = net.minecraft.client.gui.components.ChatComponent.class.getDeclaredMethod(method, net.minecraft.client.GuiMessage.class);
+            m.setAccessible(true);
+            org.kylebeep.legacyconnector.v1_12_2.client.Chat1122.gamePart(() -> {
+                try {
+                    m.invoke(chat(), message);
+                } catch (ReflectiveOperationException e) {
+                    throw new IllegalStateException("The chat did not take a message", e);
+                }
+            });
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("The chat has no " + method, e);
         }
     }
 
     public void deleteChatLine(int id) {
+        org.kylebeep.legacyconnector.v1_12_2.client.Chat1122.settle();
         var sig = SIGNATURES.get(id);
         if (sig != null) chat().deleteMessage(sig);
     }
 
     public void clearChatMessages(boolean clearSentMsgHistory) {
-        chat().clearMessages(clearSentMsgHistory);
+        org.kylebeep.legacyconnector.v1_12_2.client.Chat1122.gamePart(() -> chat().clearMessages(clearSentMsgHistory));
     }
 
     public void refreshChat() {
-        chat().rescaleChat();
+        org.kylebeep.legacyconnector.v1_12_2.client.Chat1122.gamePart(() -> chat().rescaleChat());
     }
 
     public java.util.List<String> getSentMessages() {
@@ -78,15 +119,15 @@ public class GuiNewChat extends Gui {
     }
 
     public void addToSentMessages(String message) {
-        chat().addRecentChat(message);
+        org.kylebeep.legacyconnector.v1_12_2.client.Chat1122.gamePart(() -> chat().addRecentChat(message));
     }
 
     public void resetScroll() {
-        chat().resetChatScroll();
+        org.kylebeep.legacyconnector.v1_12_2.client.Chat1122.gamePart(() -> chat().resetChatScroll());
     }
 
     public void scroll(int amount) {
-        chat().scrollChat(amount);
+        org.kylebeep.legacyconnector.v1_12_2.client.Chat1122.gamePart(() -> chat().scrollChat(amount));
     }
 
     /** Whether a chat screen is open: the game's own, or a mod's chat screen (a {@link GuiChat} subclass shown as a legacy screen). */
@@ -111,7 +152,7 @@ public class GuiNewChat extends Gui {
         if (window.getWidth() <= 0 || window.getHeight() <= 0) return null;
         double x = mouseX * (double) window.getGuiScaledWidth() / window.getWidth();
         double y = (window.getHeight() - 1 - mouseY) * (double) window.getGuiScaledHeight() / window.getHeight();
-        var style = chat().getClickedComponentStyleAt(x, y);
+        var style = org.kylebeep.legacyconnector.v1_12_2.client.Chat1122.gamePart(() -> chat().getClickedComponentStyleAt(x, y));
         if (style == null || style.isEmpty()) return null;
         return org.kylebeep.legacyconnector.v1_12_2.client.Fields1122.legacy(net.minecraft.network.chat.Component.literal("").withStyle(style));
     }
@@ -124,12 +165,22 @@ public class GuiNewChat extends Gui {
         return chat().getHeight();
     }
 
+    /** The width in pixels for a chat width setting of 0 to 1: 40 to 320. */
+    public static int calculateChatboxWidth(float scale) {
+        return legacyconnector.v1_12_2.net.minecraft.util.math.MathHelper.floor(scale * 280.0F + 40.0F);
+    }
+
+    /** The height in pixels for a chat height setting of 0 to 1: 20 to 180. */
+    public static int calculateChatboxHeight(float scale) {
+        return legacyconnector.v1_12_2.net.minecraft.util.math.MathHelper.floor(scale * 160.0F + 20.0F);
+    }
+
     public float getChatScale() {
         return (float) chat().getScale();
     }
 
     public int getLineCount() {
-        return chat().getLinesPerPage();
+        return org.kylebeep.legacyconnector.v1_12_2.client.Chat1122.gamePart(() -> chat().getLinesPerPage());
     }
 
     // ------------------------------------------------------------------ 1.12 fields over the modern chat
@@ -153,6 +204,7 @@ public class GuiNewChat extends Gui {
     public java.util.List<ChatLine> chatLines;
 
     public static java.util.List<ChatLine> mcc$get$chatLines(GuiNewChat chat) {
+        org.kylebeep.legacyconnector.v1_12_2.client.Chat1122.settle();
         java.util.List<ChatLine> out = new java.util.ArrayList<>();
         Object messages = org.kylebeep.legacyconnector.v1_12_2.client.Fields1122.get(chatClass(), chat(), "allMessages");
         if (messages instanceof java.util.List<?> list) {
@@ -166,6 +218,7 @@ public class GuiNewChat extends Gui {
     }
 
     public static java.util.List<ChatLine> mcc$get$drawnChatLines(GuiNewChat chat) {
+        org.kylebeep.legacyconnector.v1_12_2.client.Chat1122.settle();
         java.util.List<ChatLine> out = new java.util.ArrayList<>();
         Object lines = org.kylebeep.legacyconnector.v1_12_2.client.Fields1122.get(chatClass(), chat(), "trimmedMessages");
         if (lines instanceof java.util.List<?> list) {
@@ -180,6 +233,7 @@ public class GuiNewChat extends Gui {
     }
 
     public static boolean mcc$get$isScrolled(GuiNewChat chat) {
+        org.kylebeep.legacyconnector.v1_12_2.client.Chat1122.settle();
         return org.kylebeep.legacyconnector.v1_12_2.client.Fields1122.getBoolean(chatClass(), chat(), "newMessageSinceScroll");
     }
 
@@ -188,6 +242,7 @@ public class GuiNewChat extends Gui {
     }
 
     public static int mcc$get$scrollPos(GuiNewChat chat) {
+        org.kylebeep.legacyconnector.v1_12_2.client.Chat1122.settle();
         return org.kylebeep.legacyconnector.v1_12_2.client.Fields1122.getInt(chatClass(), chat(), "chatScrollbarPos");
     }
 
@@ -195,12 +250,22 @@ public class GuiNewChat extends Gui {
         org.kylebeep.legacyconnector.v1_12_2.client.Fields1122.set(chatClass(), chat(), "chatScrollbarPos", value);
     }
 
-    /** Draws the chat as the HUD does (mods that move or redraw the chat call this). */
+    /**
+     * Draws the chat (mods that move or redraw it call this). 1.12.2's HUD moved the origin to 48 above the bottom edge first and the chat drew itself
+     * from there; the modern chat finds that place itself, so its own offset is taken back.
+     */
     public void drawChat(int updateCounter) {
         var gui = org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.gui();
         if (gui == null) return;
         var mc = net.minecraft.client.Minecraft.getInstance();
         double scale = mc.getWindow().getGuiScale();
-        chat().render(gui, updateCounter, (int) (mc.mouseHandler.xpos() / scale), (int) (mc.mouseHandler.ypos() / scale), getChatOpen());
+        gui.pose().pushPose();
+        gui.pose().translate(0.0F, 48.0F - gui.guiHeight(), 0.0F);
+        try {
+            boolean open = getChatOpen();
+            org.kylebeep.legacyconnector.v1_12_2.client.Chat1122.gamePart(() -> chat().render(gui, updateCounter, (int) (mc.mouseHandler.xpos() / scale), (int) (mc.mouseHandler.ypos() / scale), open));
+        } finally {
+            gui.pose().popPose();
+        }
     }
 }

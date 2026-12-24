@@ -63,6 +63,13 @@ public final class ForgeEvents1122 {
     }
 
     public static void register(net.neoforged.bus.api.IEventBus game) {
+        org.kylebeep.legacyconnector.core.HostedBeds.install(game);
+        org.kylebeep.legacyconnector.core.HostedBeds.askTime((player, pos, bed) -> {
+            boolean otherVersions = bed.getBlock() instanceof org.kylebeep.legacyconnector.core.HostedBeds.Host
+                    && !(bed.getBlock() instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122Block);
+            return otherVersions || !wants(legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.SleepingTimeCheckEvent.class)
+                    ? null : sleepingTime(player(player), BlockPos.mcc$of(pos));
+        });
         PotionEvents1122.register(game);
         EnteringChunk1122.register(game);
         org.kylebeep.legacyconnector.v1_11_2.bridge.Achievements1112.register(game);
@@ -89,7 +96,8 @@ public final class ForgeEvents1122 {
         });
         game.addListener((net.neoforged.neoforge.event.entity.player.PlayerWakeUpEvent e) -> {
             EntityPlayer p = player(e.getEntity());
-            if (p != null) post(new PlayerWakeUpEvent(p, e.wakeImmediately(), e.updateLevel(), true));
+            if (p != null) post(new PlayerWakeUpEvent(p, e.wakeImmediately(), e.updateLevel(),
+                    org.kylebeep.legacyconnector.core.HostedBeds.setsSpawn(e.wakeImmediately())));
         });
         game.addListener((net.neoforged.neoforge.event.entity.player.PlayerSetSpawnEvent e) -> {
             EntityPlayer p = player(e.getEntity());
@@ -153,9 +161,13 @@ public final class ForgeEvents1122 {
             EntityPlayer p = player(e.getEntity());
             if (p == null) return;
             var event = new ArrowNockEvent(p, Stacks1122.view(e.getBow()), hand(e.getHand()), WorldBridge1122.wrap(e.getLevel()), e.hasAmmo());
-            post(event);
+            boolean cancelled = post(event);
             var action = event.getAction();
-            if (action != null) {
+            if (cancelled) {
+                // cancelled: no bow is drawn. 1.8 put the event's result into the hand, 1.12 left the bow there and answered a failed click
+                e.setAction(event.result != event.getBow() ? net.minecraft.world.InteractionResultHolder.success(Stacks1122.toModernLive(event.result))
+                        : net.minecraft.world.InteractionResultHolder.fail(e.getBow()));
+            } else if (action != null) {
                 var stack = Stacks1122.toModernLive(action.getResult());
                 e.setAction(switch (action.getType()) {
                     case SUCCESS -> net.minecraft.world.InteractionResultHolder.success(stack);
@@ -251,8 +263,52 @@ public final class ForgeEvents1122 {
         return e == null ? null : EntityBridge1122.wrap(e);
     }
 
+    /** Forge's {@code ForgeEventFactory.fireSleepingTimeCheck}, asked when lying down and in every tick of sleep: null leaves it to the time of day. */
+    static Boolean sleepingTime(EntityPlayer player, BlockPos pos) {
+        var event = new legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.SleepingTimeCheckEvent(player, pos);
+        post(event);
+        return event.getResult() == Event.Result.DEFAULT ? null : event.getResult() == Event.Result.ALLOW;
+    }
+
+    private static final Class<?>[] SPAWN_PARAMS = {legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState.class, legacyconnector.v1_12_2.net.minecraft.entity.Entity.class};
+
+    /**
+     * {@code Block.canEntitySpawn(state, entity)}: {@code EntityLiving.getCanSpawnHere} asked the block under a mob that was about to spawn. Not when a chunk is
+     * generated: the old game did not ask then. A mod's CheckSpawn handler comes later and may still allow the spawn. A 1.12.2 mod's own mob asks through
+     * the shim's getCanSpawnHere, if its class gets there.
+     */
+    static void groundRefuses(net.neoforged.neoforge.event.entity.living.MobSpawnEvent.PositionCheck e) {
+        if (e.getSpawnType() == net.minecraft.world.entity.MobSpawnType.CHUNK_GENERATION || e.getEntity() instanceof MobHost1122 || !asksTheGround(e.getEntity().getClass())) return;
+        var ground = e.getLevel().getBlockState(net.minecraft.core.BlockPos.containing(e.getX(), e.getY(), e.getZ()).below());
+        if (refusesSpawn(ground, e.getEntity())) e.setResult(net.neoforged.neoforge.event.entity.living.MobSpawnEvent.PositionCheck.Result.FAIL);
+    }
+
+    /** The game's kinds whose 1.12.2 getCanSpawnHere went past EntityLiving's (EntityOcelot, EntityWaterMob, EntityMagmaCube, EntityPigZombie), and their modern relatives. */
+    static boolean asksTheGround(Class<?> mob) {
+        for (Class<?> never : new Class<?>[] {net.minecraft.world.entity.animal.Ocelot.class, net.minecraft.world.entity.animal.Cat.class,
+                net.minecraft.world.entity.animal.WaterAnimal.class, net.minecraft.world.entity.monster.MagmaCube.class,
+                net.minecraft.world.entity.monster.ZombifiedPiglin.class}) {
+            if (never.isAssignableFrom(mob)) return false;
+        }
+        return true;
+    }
+
+    /** Whether the mod's block under a mob keeps it from spawning; false for any other block. */
+    public static boolean refusesSpawn(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.entity.Entity mob) {
+        if (!(state.getBlock() instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122Block host)) return false;
+        var block = host.mcc$core().legacy();
+        if (!org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122Block.overrides(block, "canEntitySpawn", SPAWN_PARAMS)) return false;
+        try {
+            return !block.canEntitySpawn(org.kylebeep.legacyconnector.v1_12_2.bridge.StatesBridge1122.toLegacy(state), entity(mob));
+        } catch (RuntimeException | LinkageError failed) {
+            Hosts1122.failed(block.getClass(), "canEntitySpawn", failed);
+            return false;
+        }
+    }
+
     /** Entity, spawn, sound, container, dimension, taming, sleeping, minecart and save-file events (only built when a mod listens). */
     private static void registerEntityEvents(net.neoforged.bus.api.IEventBus game) {
+        game.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, ForgeEvents1122::groundRefuses);
         game.addListener((net.neoforged.neoforge.event.entity.living.MobSpawnEvent.PositionCheck e) -> {
             if (!wants(legacyconnector.v1_12_2.net.minecraftforge.event.entity.living.LivingSpawnEvent.CheckSpawn.class)) return;
             if (!(entity(e.getEntity()) instanceof legacyconnector.v1_12_2.net.minecraft.entity.EntityLiving mob)) return;
@@ -417,10 +473,8 @@ public final class ForgeEvents1122 {
                 if (where.getResult() == Event.Result.ALLOW) e.setContinueSleeping(true);
             }
             if (!time) return;
-            var event = new legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.SleepingTimeCheckEvent(p, pos);
-            post(event);
-            if (event.getResult() == Event.Result.ALLOW) e.setContinueSleeping(true);
-            else if (event.getResult() == Event.Result.DENY) e.setContinueSleeping(false);
+            Boolean now = sleepingTime(p, pos);
+            if (now != null) e.setContinueSleeping(now);
         });
         game.addListener((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract e) -> {
             if (!(e.getTarget() instanceof net.minecraft.world.entity.vehicle.AbstractMinecart)

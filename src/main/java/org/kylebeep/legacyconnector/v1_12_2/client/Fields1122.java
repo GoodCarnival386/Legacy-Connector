@@ -1,12 +1,14 @@
 package org.kylebeep.legacyconnector.v1_12_2.client;
 
 import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Reads and writes private fields of the game's client classes that 1.12.2 code had as fields of its own (the HUD's overlay message and
  * health animation, the chat's lines and scroll position). Lookups are cached; a field that is missing reads as null and ignores writes.
+ * A static field is asked for with the target null.
  */
 public final class Fields1122 {
     private static final Map<String, Field> CACHE = new ConcurrentHashMap<>();
@@ -38,7 +40,7 @@ public final class Fields1122 {
     public static Object get(Class<?> owner, Object target, String name) {
         Field f = field(owner, name);
         try {
-            return f == null || target == null ? null : f.get(target);
+            return f == null || target == null && !Modifier.isStatic(f.getModifiers()) ? null : f.get(target);
         } catch (IllegalAccessException e) {
             return null;
         }
@@ -58,7 +60,7 @@ public final class Fields1122 {
 
     public static void set(Class<?> owner, Object target, String name, Object value) {
         Field f = field(owner, name);
-        if (f == null || target == null) return;
+        if (f == null || target == null && !Modifier.isStatic(f.getModifiers())) return;
         try {
             f.set(target, value);
         } catch (IllegalAccessException | IllegalArgumentException e) {

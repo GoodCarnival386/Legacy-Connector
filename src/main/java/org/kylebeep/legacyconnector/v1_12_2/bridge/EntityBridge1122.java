@@ -307,7 +307,7 @@ public final class EntityBridge1122 {
         return place == null ? null : place.mcc$modern();
     }
 
-    /** Entity.changeDimension: the same position in the target level (the End has an entrance); returns the entity there (null when it could not travel). */
+    /** Entity.changeDimension: the position by the two worlds' movement factors (the End has an entrance); returns the entity there (null when it could not travel). */
     public static Entity changeDimension(Entity entity, int dimension) {
         var m = entity.mcc$entity;
         if (m == null || !(m.level() instanceof ServerLevel current)) return null;
@@ -315,7 +315,8 @@ public final class EntityBridge1122 {
         if (target == null) org.kylebeep.legacyconnector.core.LegacyTravel.failed(m, dimension, "there is no such dimension");
         if (target == null || target == current) return target == current ? entity : null;
         var entrance = endEntrance(current, target);
-        var at = entrance == null ? m.position() : entrance.getBottomCenter();
+        var at = entrance == null ? legacyconnector.v1_12_2.net.minecraft.server.management.PlayerList.mcc$arrival(current, target, m.position())
+                : entrance.getBottomCenter();
         if (m instanceof ServerPlayer sp) {
             if (org.kylebeep.legacyconnector.core.LegacyTravel.move(sp, target, at.x, at.y, at.z) != null && entrance != null) {
                 org.kylebeep.legacyconnector.core.LegacyTravel.onEndPlatform(target, sp, entrance);

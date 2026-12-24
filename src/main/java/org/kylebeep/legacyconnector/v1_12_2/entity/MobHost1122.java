@@ -214,6 +214,12 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
         return super.getWalkTargetValue(pos, reader);
     }
 
+    /** The counter it burns down from once it is out of the fire; asked before there is a legacy entity too. */
+    @Override
+    protected int getFireImmuneTicks() {
+        return legacy != null ? legacy.getFireImmuneTicks() : super.getFireImmuneTicks();
+    }
+
     @Override
     public Entity mcc$legacy() {
         return legacy;
@@ -319,7 +325,7 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
     public void mcc$superAiStep() {
         super.aiStep();
         // 1.12 counted the interpolation steps down in onLivingUpdate; the modern entity counts its own
-        if (legacy instanceof EntityLiving l && !HookState1122.customLerp(legacy)) l.newPosRotationIncrements = lerpSteps;
+        if (legacy instanceof EntityLiving l && !HookState1122.customLerp(legacy)) l.mcc$interpolationSteps = lerpSteps;
     }
 
     @Override
@@ -520,7 +526,7 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
     @Override
     public void jumpFromGround() {
         EntityLivingBase l = living();
-        if (l != null && !inJump && Hosts1122.overrides(legacy.getClass(), "jump")) {
+        if (l != null && !inJump && (Hosts1122.overrides(legacy.getClass(), "jump") || legacy.mcc$answers("jump"))) {
             inJump = true;
             try {
                 l.mcc$jump();
@@ -533,6 +539,16 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
     }
 
     private boolean inJump;
+
+    /** 1.12.2's {@code handleJumpWater} and {@code handleJumpLava}: how the mob rises in a liquid. */
+    @Override
+    public void jumpInFluid(net.neoforged.neoforge.fluids.FluidType type) {
+        EntityLivingBase l = living();
+        boolean lava = type == net.neoforged.neoforge.common.NeoForgeMod.LAVA_TYPE.value();
+        String own = lava ? "handleJumpLava" : type == net.neoforged.neoforge.common.NeoForgeMod.WATER_TYPE.value() ? "handleJumpWater" : null;
+        if (l != null && own != null && (Hosts1122.overrides(legacy.getClass(), own) || legacy.mcc$answers(own))) l.mcc$handleJump(lava);
+        else super.jumpInFluid(type);
+    }
 
     /** 1.12 {@code getJumpUpwardsMotion}: how fast the mob leaves the ground, before Jump Boost. */
     @Override
@@ -798,7 +814,7 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
     /** Another entity touches this one: a mod's own {@code applyEntityCollision} (a mob that explodes, shoves or cannot be moved) answers it. */
     @Override
     public void push(net.minecraft.world.entity.Entity other) {
-        if (legacy != null && Hosts1122.overrides(legacy.getClass(), "applyEntityCollision", Entity.class)) {
+        if (legacy != null && (Hosts1122.overrides(legacy.getClass(), "applyEntityCollision", Entity.class) || legacy.mcc$answers("applyEntityCollision"))) {
             var wrapped = EntityBridge1122.wrap(other);
             if (wrapped != null) legacy.applyEntityCollision(wrapped);
         } else {
@@ -953,7 +969,7 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
                     new Throwable("removal trace"));
         }
         if (reason == RemovalReason.KILLED && !inLegacySetDead && !isRemoved() && legacy != null
-                && Hosts1122.overrides(legacy.getClass(), "setDead")) {
+                && (Hosts1122.overrides(legacy.getClass(), "setDead") || legacy.mcc$answers("setDead"))) {
             inLegacySetDead = true;
             try {
                 legacy.setDead();
@@ -1504,8 +1520,36 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
     /** 1.12 {@code updateFallState}, called by move() with the block landed on. */
     @Override
     protected void checkFallDamage(double y, boolean onGround, net.minecraft.world.level.block.state.BlockState state, net.minecraft.core.BlockPos pos) {
-        if (legacy == null || hooks.inFallState || !HookState1122.customFallState(legacy)) super.checkFallDamage(y, onGround, state, pos);
+        if (legacy == null || hooks.inFallState || !HookState1122.customFallState(legacy)) superCheckFallDamage(y, onGround, state, pos);
         else hooks.fallState(legacy, y, onGround, state, pos);
+    }
+
+    /** Set for the one question {@code LivingEntity.checkFallDamage} opens with, whether it still has to look for water. */
+    private boolean waterLooked;
+
+    /** The old {@code updateFallState} asked {@code handleWaterMovement} of a mob that is not in water; the modern one looks for water itself, past the mod's method. */
+    private void superCheckFallDamage(double y, boolean onGround, net.minecraft.world.level.block.state.BlockState state, net.minecraft.core.BlockPos pos) {
+        if (!super.isInWater()) {
+            Boolean water = HostForwards1122.inWater(legacy, this::splash);
+            if (water != null) {
+                wasTouchingWater = water;
+                waterLooked = true;
+            }
+        }
+        try {
+            super.checkFallDamage(y, onGround, state, pos);
+        } finally {
+            waterLooked = false;
+        }
+    }
+
+    @Override
+    public boolean isInWater() {
+        if (waterLooked) {
+            waterLooked = false;
+            return true;
+        }
+        return super.isInWater();
     }
 
     /** 1.12 {@code playStepSound(pos, block)}. */
@@ -1553,5 +1597,71 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
     public int getMaxSpawnClusterSize() {
         if (legacy instanceof legacyconnector.v1_12_2.net.minecraft.entity.EntityLiving l && Hosts1122.overrides(legacy.getClass(), "getMaxSpawnedInChunk")) return l.getMaxSpawnedInChunk();
         return super.getMaxSpawnClusterSize();
+    }
+
+    // ------------------------------------------------------------------ hooks only a mod's own override answers (HostForwards1122)
+
+    /** {@code canRenderOnFire}: whether flames are drawn on the entity. */
+    @Override
+    public boolean displayFireAnimation() {
+        Boolean flames = HostForwards1122.rendersOnFire(legacy);
+        return flames != null ? flames : super.displayFireAnimation();
+    }
+
+    /** {@code getMaxFallHeight}: how deep a drop the mob's paths take. */
+    @Override
+    public int getMaxFallDistance() {
+        Integer height = HostForwards1122.maxFall(legacy);
+        return height != null ? height : super.getMaxFallDistance();
+    }
+
+    /** {@code setRevengeTarget}: a mod refuses, redirects or notes who hurt the mob; its call of super stores the attacker. */
+    @Override
+    public void setLastHurtByMob(LivingEntity attacker) {
+        if (!HostForwards1122.revenge(legacy, attacker)) super.setLastHurtByMob(attacker);
+    }
+
+    @Override
+    public void mcc$superLastHurtByMob(LivingEntity attacker) {
+        super.setLastHurtByMob(attacker);
+    }
+
+    /** Set while the game looks at the fluids around an entity whose {@code handleWaterMovement} the mod has: water's push and splash are then the mod's. */
+    private boolean waterAnswered;
+
+    private void splash() {
+        if (!firstTick) doWaterSplashEffect();
+    }
+
+    /** A mod's {@code handleWaterMovement}: whether the entity is in water (a fish or ghost that never is, a boat that floats); it does its own pushing. */
+    @Override
+    protected boolean updateInWaterStateAndDoFluidPushing() {
+        Boolean water = HostForwards1122.inWater(legacy, this::splash);
+        if (water == null) return super.updateInWaterStateAndDoFluidPushing();
+        float fall = fallDistance;
+        int fire = getRemainingFireTicks();
+        waterAnswered = true;
+        try {
+            super.updateInWaterStateAndDoFluidPushing();
+        } finally {
+            waterAnswered = false;
+        }
+        if (wasTouchingWater) {
+            fallDistance = fall;
+            setRemainingFireTicks(fire);
+            if (!water) forgeFluidTypeHeight.removeDouble(net.neoforged.neoforge.common.NeoForgeMod.WATER_TYPE.value());
+        }
+        wasTouchingWater = water;
+        return water || isInFluidType();
+    }
+
+    @Override
+    public boolean isPushedByFluid(net.neoforged.neoforge.fluids.FluidType type) {
+        return (!waterAnswered || type != net.neoforged.neoforge.common.NeoForgeMod.WATER_TYPE.value()) && super.isPushedByFluid(type);
+    }
+
+    @Override
+    protected void doWaterSplashEffect() {
+        if (!waterAnswered) super.doWaterSplashEffect();
     }
 }

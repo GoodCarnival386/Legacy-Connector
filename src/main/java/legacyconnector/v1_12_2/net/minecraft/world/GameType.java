@@ -34,6 +34,17 @@ public enum GameType {
         return this == SURVIVAL || this == ADVENTURE;
     }
 
+    /** Sets the abilities this game type gives. */
+    public void configurePlayerCapabilities(legacyconnector.v1_12_2.net.minecraft.entity.player.PlayerCapabilities capabilities) {
+        boolean free = this == CREATIVE || this == SPECTATOR;
+        legacyconnector.v1_12_2.net.minecraft.entity.player.PlayerCapabilities.mcc$set$allowFlying(capabilities, free);
+        legacyconnector.v1_12_2.net.minecraft.entity.player.PlayerCapabilities.mcc$set$isCreativeMode(capabilities, this == CREATIVE);
+        legacyconnector.v1_12_2.net.minecraft.entity.player.PlayerCapabilities.mcc$set$disableDamage(capabilities, free);
+        // creative leaves a flying player in the air
+        if (this != CREATIVE) legacyconnector.v1_12_2.net.minecraft.entity.player.PlayerCapabilities.mcc$set$isFlying(capabilities, this == SPECTATOR);
+        legacyconnector.v1_12_2.net.minecraft.entity.player.PlayerCapabilities.mcc$set$allowEdit(capabilities, !hasLimitedInteractions());
+    }
+
     public static GameType getByID(int id) {
         return parseGameTypeWithDefault(id, SURVIVAL);
     }

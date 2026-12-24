@@ -33,6 +33,37 @@ public class EntityPig extends EntityAnimal {
         return mcc$entity instanceof net.minecraft.world.entity.animal.Pig m ? m : null;
     }
 
+    /** Phantom: the ticks since the rider boosted the pig with a carrot on a stick, and how many the boost lasts. */
+    @Deprecated
+    public int boostTime;
+    private int mcc$local_boostTime;
+
+    public static int mcc$get$boostTime(EntityPig e) {
+        var m = e.mcc$self() == null ? null : ((org.kylebeep.legacyconnector.mixin.PigSteeringAccess) e.mcc$self()).legacyconnector$steering();
+        return m != null ? org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.PIG_STEERING_BOOST_TIME.getInt(m) : e.mcc$local_boostTime;
+    }
+
+    public static void mcc$set$boostTime(EntityPig e, int v) {
+        var m = e.mcc$self() == null ? null : ((org.kylebeep.legacyconnector.mixin.PigSteeringAccess) e.mcc$self()).legacyconnector$steering();
+        if (m != null) org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.PIG_STEERING_BOOST_TIME.set(m, v);
+        else e.mcc$local_boostTime = v;
+    }
+
+    @Deprecated
+    public int totalBoostTime;
+    private int mcc$local_totalBoostTime;
+
+    public static int mcc$get$totalBoostTime(EntityPig e) {
+        var m = e.mcc$self() == null ? null : ((org.kylebeep.legacyconnector.mixin.PigSteeringAccess) e.mcc$self()).legacyconnector$steering();
+        return m != null ? m.boostTimeTotal() : e.mcc$local_totalBoostTime;
+    }
+
+    public static void mcc$set$totalBoostTime(EntityPig e, int v) {
+        var m = e.mcc$self() == null ? null : ((org.kylebeep.legacyconnector.mixin.PigSteeringAccess) e.mcc$self()).legacyconnector$steering();
+        if (m != null) org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.setPigBoostTotal(e.mcc$self(), v);
+        else e.mcc$local_totalBoostTime = v;
+    }
+
     private static final DataParameter<Boolean> SADDLED = EntityDataManager.createKey(EntityPig.class, DataSerializers.BOOLEAN);
     private static final DataParameter<Integer> BOOST_TIME = EntityDataManager.createKey(EntityPig.class, DataSerializers.VARINT);
 

@@ -86,6 +86,12 @@ public final class EventBridge1122 {
             playerTick(e.getEntity(), TickEvent.Phase.END);
         });
 
+        // and before both the channels of the other end, from its handshake
+        bus.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, (net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent e) -> {
+            if (e.getEntity() instanceof net.minecraft.server.level.ServerPlayer sp && sp.connection != null) {
+                channelsKnown(sp.connection.getConnection(), Side.SERVER, legacyconnector.v1_12_2.net.minecraft.network.NetHandlerPlayServer.class);
+            }
+        });
         // FML posted the connection event just before the login event
         bus.addListener(net.neoforged.bus.api.EventPriority.HIGH, (net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent e) -> {
             if (!wants(FMLNetworkEvent.ServerConnectionFromClientEvent.class)) return;
@@ -439,6 +445,11 @@ public final class EventBridge1122 {
             if (post(event)) {
                 e.setCanceled(true);
                 e.setCancellationResult(result(event.getCancellationResult()));
+            } else if (event.mcc$useItem() == legacyconnector.v1_12_2.net.minecraftforge.fml.common.eventhandler.Event.Result.DENY && e.getEntity() instanceof net.minecraft.server.level.ServerPlayer server) {
+                // 1.8: a handler denied the item without cancelling; only the server looked at that, and told the client what it holds
+                e.setCanceled(true);
+                e.setCancellationResult(net.minecraft.world.InteractionResult.PASS);
+                server.containerMenu.sendAllDataToRemote();
             }
         });
         // a click at nothing, on the client only as in 1.12 (weapons that act on a swing send their own packet from here)
@@ -624,6 +635,20 @@ public final class EventBridge1122 {
     /** The current frame's END has been posted from the GUI pass. */
     private static boolean frameEndPosted;
 
+    /**
+     * Tells the mods which channels the other end has. The layer's one payload carries them all: an end that takes it runs the layer, and its legacy
+     * mods are taken to be the same as here (their names are not exchanged). An end without the layer has none, and nothing is posted.
+     */
+    private static <S extends legacyconnector.v1_12_2.net.minecraft.network.INetHandler> void channelsKnown(net.minecraft.network.Connection connection, Side side, Class<S> type) {
+        if (connection == null || !wants(FMLNetworkEvent.CustomPacketRegistrationEvent.class)) return;
+        if (!net.neoforged.neoforge.network.registration.NetworkRegistry.hasChannel(connection, net.minecraft.network.ConnectionProtocol.PLAY,
+                org.kylebeep.legacyconnector.core.network.LegacyPayload.TYPE.id())) return;
+        var names = legacyconnector.v1_12_2.net.minecraftforge.fml.common.network.NetworkRegistry.INSTANCE.mcc$channelNames();
+        if (names.isEmpty()) return;
+        var manager = legacyconnector.v1_12_2.net.minecraft.network.NetworkManager.mcc$of(connection);
+        if (type.isInstance(manager.getNetHandler())) post(new FMLNetworkEvent.CustomPacketRegistrationEvent<>(manager, names, "REGISTER", side, type));
+    }
+
     private static final class Client {
         /** The connection ClientConnectedToServerEvent was posted for: once per connection, before its first world or login, whichever comes first. */
         private static volatile Object connectedPostedFor;
@@ -631,6 +656,7 @@ public final class EventBridge1122 {
         private static void connected(net.minecraft.network.Connection connection) {
             if (connection == null || connectedPostedFor == connection) return;
             connectedPostedFor = connection;
+            channelsKnown(connection, Side.CLIENT, legacyconnector.v1_12_2.net.minecraft.network.play.INetHandlerPlayClient.class);
             if (wants(FMLNetworkEvent.ClientConnectedToServerEvent.class))
                 post(new FMLNetworkEvent.ClientConnectedToServerEvent(legacyconnector.v1_12_2.net.minecraft.network.NetworkManager.mcc$of(connection), "MODDED"));
         }

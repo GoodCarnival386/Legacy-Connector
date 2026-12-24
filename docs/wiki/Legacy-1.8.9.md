@@ -106,6 +106,8 @@ A 1.8 call or override whose shape is gone used to link to a stand-in that did n
 - `ItemPotion.getEffects`, `ItemStack.useItemRightClick(world, player)`, `Entity.interactAt`, `onPlayerRightClick`, `renderEntityStatic`, `ToolMaterial.customCraftingMaterial`, inventory listeners
   (`IInvBasic`), 1.8's armour layers with a slot number, `CraftingManager.addShapelessRecipe`.
 - Item colours of 1.8 blocks (`getRenderColor`), 1.8 leaves tinted by the biome, `IWorldAccess` listeners, `RenderGlobal.drawSelectionBoundingBox`, `ModelBiped.aimedBow` and `heldItemRight`.
+- A jar in obfuscated names (`ave.A()`) gets SRG names first, as Forge did when it loaded a class (`transform/ObfuscatedNames`, table
+  `legacy/1.8.9/notch.txt`). The same step serves 1.7.10 and 1.12.2 jars; 1.9.4 to 1.11.2 have no table and the jar gets a note.
 
 Limits: `PathNavigateGround.setAvoidsWater(true)` makes water costly instead of forbidden. A potion made
 after the registry events misses attribute changes added after its constructor.

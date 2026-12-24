@@ -580,6 +580,24 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
     }
 
     /**
+     * Shows a dispenser's or dropper's nine slots (1.7.10 {@code func_146102_a}, 1.6.4 {@code displayGUIDispenser}). A mod's own tile that extends the
+     * dispenser may stand anywhere: the window is over the tile itself, not over the block at its position.
+     */
+    public void func_146102_a(legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityDispenser tile) {
+        if (!(mcc$player() instanceof net.minecraft.server.level.ServerPlayer sp) || tile == null) return;
+        if (tile.getSizeInventory() < 9) {
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Gui").warn("displayGUIDispenser: cannot show an inventory of {} slots", tile.getSizeInventory());
+            return;
+        }
+        var view = org.kylebeep.legacyconnector.v1_7_10.gui.LegacyInventoryContainer.of(tile);
+        String name = tile.getInventoryName();
+        net.minecraft.network.chat.Component title = name == null ? net.minecraft.network.chat.Component.empty()
+                : net.minecraft.network.chat.Component.translatableWithFallback(name, name);
+        sp.openMenu(new net.minecraft.world.SimpleMenuProvider(
+                (windowId, inv, p) -> new net.minecraft.world.inventory.DispenserMenu(windowId, inv, view), title));
+    }
+
+    /**
      * Shows a horse's inventory (1.7.10 {@code displayGUIHorse}). The window is the modern generic chest menu, so the slots are padded
      * to a multiple of nine; the padding takes nothing, slot 0 takes a saddle only and slot 1 horse armor only.
      */
@@ -857,11 +875,13 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
 
     /**
      * Gets out of bed. {@code immediately}: no wake-up delay; {@code updateWorld}: the level re-checks whether everyone sleeps;
-     * {@code setSpawn}: the bed becomes the spawn point (the modern game set it when the player lay down).
+     * {@code setSpawn}: a mod's bed becomes the spawn point (the modern game set its own beds when the player lay down).
      */
     public void wakeUpPlayer(boolean immediately, boolean updateWorld, boolean setSpawn) {
         try (var scope = org.kylebeep.legacyconnector.core.swap.SwapGuard.forward(mcc$player(), org.kylebeep.legacyconnector.core.swap.SwapSlot.WAKE)) {
-            if (mcc$player().isSleeping()) mcc$player().stopSleepInBed(immediately, updateWorld);
+            if (mcc$player().isSleeping()) {
+                org.kylebeep.legacyconnector.core.HostedBeds.waking(setSpawn, () -> mcc$player().stopSleepInBed(immediately, updateWorld));
+            }
         }
     }
 

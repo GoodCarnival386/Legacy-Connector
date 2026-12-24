@@ -118,6 +118,8 @@ public final class RenderersB173 {
         FAMILIES.put(legacyconnector.vb1_7_3.net.minecraft.entity.mob.ZombieEntity.class,()->new legacyconnector.vb1_7_3.net.minecraft.client.render.entity.UndeadEntityRenderer(new legacyconnector.vb1_7_3.net.minecraft.client.render.entity.model.ZombieEntityModel(),.5F));
         FAMILIES.put(legacyconnector.vb1_7_3.net.minecraft.entity.mob.SkeletonEntity.class,()->new legacyconnector.vb1_7_3.net.minecraft.client.render.entity.UndeadEntityRenderer(new legacyconnector.vb1_7_3.net.minecraft.client.render.entity.model.SkeletonEntityModel(),.5F));
         FAMILIES.put(legacyconnector.vb1_7_3.net.minecraft.entity.passive.SquidEntity.class,()->new legacyconnector.vb1_7_3.net.minecraft.client.render.entity.SquidEntityRenderer(new legacyconnector.vb1_7_3.net.minecraft.client.render.entity.model.SquidEntityModel(),.7F));
+        FAMILIES.put(legacyconnector.vb1_7_3.net.minecraft.entity.mob.SlimeEntity.class,()->new legacyconnector.vb1_7_3.net.minecraft.client.render.entity.SlimeEntityRenderer(new legacyconnector.vb1_7_3.net.minecraft.client.render.entity.model.SlimeEntityModel(16),new legacyconnector.vb1_7_3.net.minecraft.client.render.entity.model.SlimeEntityModel(0),.25F));
+        FAMILIES.put(legacyconnector.vb1_7_3.net.minecraft.entity.mob.GhastEntity.class,()->new legacyconnector.vb1_7_3.net.minecraft.client.render.entity.GhastEntityRenderer());
         FAMILIES.put(legacyconnector.vb1_7_3.net.minecraft.entity.LivingEntity.class,()->new LivingEntityRenderer(new legacyconnector.vb1_7_3.net.minecraft.client.render.entity.model.BipedEntityModel(),.5F));
     }
     /** The base-game class whose renderer a mob without one of its own gets: the nearest ancestor in the table. Players have their own rendering. */
@@ -139,6 +141,13 @@ public final class RenderersB173 {
         LegacyModRecord owner=ContentB173.ownerOf(type);if(owner==null)return null;
         if(family==legacyconnector.vb1_7_3.net.minecraft.entity.LivingEntity.class&&(api(type)||rejected(type,REJECTED)||INCOMPLETE.contains(owner)))return null;
         Info info=new Info(owner,type,familyRenderer(family));INHERITED.put(type,info);return info;
+    }
+    private static final Map<Class<?>,EntityRenderer> BASE_GAME=new java.util.concurrent.ConcurrentHashMap<>();
+    /** What {@code RenderManager.getEntityRenderObject} answers: the mods' renderer, else the base game's own; null for neither. */
+    public static EntityRenderer rendererOf(Class<?> type){
+        Info info=info(type);if(info!=null)return info.renderer();
+        Class<?> family=family(type);
+        return family==null?null:BASE_GAME.computeIfAbsent(family,RenderersB173::familyRenderer);
     }
     /** Whether the mod itself registered a renderer for the class or one of its superclasses. */
     static boolean registered(Class<?> type){for(Class<?> c=type;c!=null;c=c.getSuperclass())if(REGISTERED.containsKey(c))return true;return false;}

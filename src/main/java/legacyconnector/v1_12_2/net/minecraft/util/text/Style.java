@@ -281,6 +281,29 @@ public class Style {
         }
     }
 
+    /** A colour by its name; one of the modern game's own (#RRGGBB) as the nearest of the 16. */
+    private static TextFormatting mcc$color(String name) {
+        if (!name.startsWith("#")) return TextFormatting.getValueByName(name);
+        int rgb;
+        try {
+            rgb = Integer.parseInt(name.substring(1), 16);
+        } catch (NumberFormatException e) {
+            return null;
+        }
+        net.minecraft.ChatFormatting nearest = net.minecraft.ChatFormatting.WHITE;
+        int least = Integer.MAX_VALUE;
+        for (var f : net.minecraft.ChatFormatting.values()) {
+            if (f.getColor() == null) continue;
+            int r = (f.getColor() >> 16 & 255) - (rgb >> 16 & 255), g = (f.getColor() >> 8 & 255) - (rgb >> 8 & 255), b = (f.getColor() & 255) - (rgb & 255);
+            int off = r * r + g * g + b * b;
+            if (off < least) {
+                least = off;
+                nearest = f;
+            }
+        }
+        return TextFormatting.getValueByName(nearest.getName());
+    }
+
     /** The style a 1.12 text JSON object describes. */
     public static Style mcc$readJson(com.google.gson.JsonObject o) {
         Style s = new Style();
@@ -289,7 +312,7 @@ public class Style {
         if (o.has("underlined")) s.underlined = o.get("underlined").getAsBoolean();
         if (o.has("strikethrough")) s.strikethrough = o.get("strikethrough").getAsBoolean();
         if (o.has("obfuscated")) s.obfuscated = o.get("obfuscated").getAsBoolean();
-        if (o.has("color")) s.color = TextFormatting.getValueByName(o.get("color").getAsString());
+        if (o.has("color")) s.color = mcc$color(o.get("color").getAsString());
         if (o.has("insertion")) s.insertion = o.get("insertion").getAsString();
         if (o.has("clickEvent") && o.get("clickEvent").isJsonObject()) {
             com.google.gson.JsonObject e = o.getAsJsonObject("clickEvent");
@@ -305,6 +328,7 @@ public class Style {
             var action = e.has("action") ? legacyconnector.v1_12_2.net.minecraft.util.text.event.HoverEvent.Action
                     .getValueByCanonicalName(e.get("action").getAsString()) : null;
             ITextComponent value = e.has("value") ? ITextComponent.Serializer.mcc$fromTree(e.get("value")) : null;
+            if (value == null && action != null && e.has("contents")) value = legacyconnector.v1_12_2.net.minecraft.util.text.event.HoverEvent.mcc$value(action, e);
             if (action != null && value != null && action.shouldAllowInChat()) {
                 s.hoverEvent = new legacyconnector.v1_12_2.net.minecraft.util.text.event.HoverEvent(action, value);
             }

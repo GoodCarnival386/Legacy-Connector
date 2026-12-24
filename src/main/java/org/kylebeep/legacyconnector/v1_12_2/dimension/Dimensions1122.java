@@ -144,6 +144,34 @@ public final class Dimensions1122 {
         return ResourceKey.create(Registries.DIMENSION, id(dimension));
     }
 
+    /**
+     * The dimension type of a legacy dimension as a client finds it (it has the server's types but not its levels): by the names {@link #contribute},
+     * {@link #contributeReplacedEnd} and {@link RuntimeDimensions1122} give them. Null for a dimension the client knows nothing of.
+     */
+    public static net.minecraft.core.Holder<net.minecraft.world.level.dimension.DimensionType> clientType(net.minecraft.core.RegistryAccess registries, int id) {
+        java.util.List<ResourceLocation> names = new java.util.ArrayList<>();
+        if (id == 1 && replacedEnd() != null) names.add(ResourceLocation.parse(REPLACED_END_TYPE));
+        if (id >= -1 && id <= 1) {
+            names.add(ResourceLocation.withDefaultNamespace(id == 0 ? "overworld" : id == 1 ? "the_end" : "the_nether"));
+        } else if (DimensionManager.isDimensionRegistered(id)) {
+            names.add(plain(id));
+            boolean sky = true;
+            try {
+                WorldProvider provider = newProvider(id);
+                sky = provider == null || provider.hasSkyLight();
+            } catch (RuntimeException | LinkageError e) {
+                // a provider that needs its world: an overworld-like sky
+            }
+            names.add(RuntimeDimensions1122.typeId(sky));
+        }
+        var types = registries.registryOrThrow(Registries.DIMENSION_TYPE);
+        for (ResourceLocation name : names) {
+            var known = types.getHolder(ResourceKey.create(Registries.DIMENSION_TYPE, name));
+            if (known.isPresent()) return known.get();
+        }
+        return null;
+    }
+
     /** The level of a legacy dimension; dimension 0 is the overworld of a world created with a mod's world type that brings its own generator. */
     public static net.minecraft.server.level.ServerLevel level(net.minecraft.server.MinecraftServer server, int dimension) {
         if (dimension == 1) return server.getLevel(net.minecraft.world.level.Level.END); // the End of a mod that replaced its provider (replacedEnd)

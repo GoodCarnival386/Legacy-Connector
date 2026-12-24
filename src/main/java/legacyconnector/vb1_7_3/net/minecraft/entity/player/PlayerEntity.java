@@ -116,6 +116,24 @@ public abstract class PlayerEntity extends LivingEntity {
         MenusB173.openChest(this, inventory);
     }
 
+    /**
+     * Beta's {@code displayWorkbenchGUI}, {@code displayGUIDispenser}, {@code displayGUIFurnace} and {@code displayGUIEditSign}. Beta declared
+     * them empty here and opened its own screens in the client's player; the view of a native player opens the game's own menu of that block,
+     * with the pack's recipes and fuels, and a player without a native one opens nothing.
+     */
+    public void openCraftingScreen(int x, int y, int z) {
+        MenusB173.openCrafting(this, x, y, z);
+    }
+    public void openDispenserScreen(legacyconnector.vb1_7_3.net.minecraft.block.entity.DispenserBlockEntity dispenser) {
+        MenusB173.openDispenser(this, dispenser);
+    }
+    public void openFurnaceScreen(legacyconnector.vb1_7_3.net.minecraft.block.entity.FurnaceBlockEntity furnace) {
+        MenusB173.openFurnace(this, furnace);
+    }
+    public void openEditSignScreen(legacyconnector.vb1_7_3.net.minecraft.block.entity.SignBlockEntity sign) {
+        MenusB173.openSign(this, sign);
+    }
+
     /** MCP {@code closeScreen}. */
     protected void closeHandledScreen() {
         MenusB173.close(this);

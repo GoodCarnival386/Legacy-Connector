@@ -1788,4 +1788,26 @@ public final class Item {
     public static String getStatName(legacyconnector.v1_7_10.net.minecraft.item.Item self) {
         return legacyconnector.v1_7_10.net.minecraft.util.StatCollector.translateToLocal(self.getUnlocalizedName() + ".name");
     }
+
+    /** 1.4.7 {@code getIconIndex(stack, pass)}: the tile of one render pass, by default the one of the stack's damage. */
+    public static int getIconIndex(legacyconnector.v1_7_10.net.minecraft.item.Item self, legacyconnector.v1_7_10.net.minecraft.item.ItemStack stack, int pass) {
+        return org.kylebeep.legacyconnector.v1_6_4.bridge.Redirects147.itemIconIndexFromDamagePass(self, stack.getItemDamage(), pass);
+    }
+
+    /**
+     * Forge for 1.2.5 to 1.4.7 {@code getIconIndex(stack, pass, player, usingItem, useRemaining)}: the tile while the player holds or uses the item. A mod item
+     * that has the method answers itself; the others show {@code getIconIndex(stack)}.
+     */
+    public static int getIconIndex(legacyconnector.v1_7_10.net.minecraft.item.Item self, legacyconnector.v1_7_10.net.minecraft.item.ItemStack stack, int pass, legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer player, legacyconnector.v1_7_10.net.minecraft.item.ItemStack usingItem, int useRemaining) {
+        java.lang.reflect.Method own = org.kylebeep.legacyconnector.v1_6_4.bridge.OwnLegacyMethods.find(self, "getIconIndex", legacyconnector.v1_7_10.net.minecraft.item.ItemStack.class, int.class,
+                legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer.class, legacyconnector.v1_7_10.net.minecraft.item.ItemStack.class, int.class);
+        if (own != null) return (Integer) org.kylebeep.legacyconnector.v1_6_4.bridge.OwnLegacyMethods.invoke(own, self, stack, pass, player, usingItem, useRemaining);
+        return mcc$super$getIconIndex(self, stack, pass, player, usingItem, useRemaining);
+    }
+
+    /** {@code super.getIconIndex(stack, pass, player, usingItem, useRemaining)} of an override: Forge's own answer (the plain form would call the override again). */
+    public static int mcc$super$getIconIndex(legacyconnector.v1_7_10.net.minecraft.item.Item self, legacyconnector.v1_7_10.net.minecraft.item.ItemStack stack, int pass,
+            legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer player, legacyconnector.v1_7_10.net.minecraft.item.ItemStack usingItem, int useRemaining) {
+        return org.kylebeep.legacyconnector.v1_6_4.bridge.Redirects147.itemIconIndexOfStack(self, stack);
+    }
 }

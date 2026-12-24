@@ -61,6 +61,11 @@ public final class NativeSuccessorApis1122 {
                         + "1.12.2 jar as the native mod's API library for its 1.12.2 add-ons", jar.path.getFileName(), id, KEY);
                 continue;
             }
+            if (LibraryBridges.switchedOff(jar, config) && !hasContentFiles(jar.path)) {
+                // Without this the original library, asked for with bridges.<name>.enabled = false, was an API library that never ran.
+                LOG.info("Legacy Connector: {} (1.12.2) runs beside the native mod '{}': the config switches its bridge to the native mod off", jar.path.getFileName(), id);
+                continue;
+            }
             if (requiredByAnother(jar, legacy) && registersNothing(jar.path)) {
                 LOG.info("Legacy Connector: {} (1.12.2) runs beside the native mod '{}': it is a library without content of its own that other 1.12.2 mods require", jar.path.getFileName(), id);
                 continue;
@@ -88,6 +93,19 @@ public final class NativeSuccessorApis1122 {
         return false;
     }
 
+    private static boolean contentFile(String name) {
+        return name.startsWith("assets/") && !name.endsWith("/") && (name.contains("/blockstates/") || name.contains("/models/item/"));
+    }
+
+    /** Whether the jar brings a blockstate or item model: blocks and items the native mod has as well. True when it cannot be read. */
+    static boolean hasContentFiles(Path path) {
+        try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(path.toFile())) {
+            return zip.stream().anyMatch(e -> contentFile(e.getName()));
+        } catch (java.io.IOException | RuntimeException e) {
+            return true;
+        }
+    }
+
     private static final byte[][] REGISTERING = {
             "net/minecraftforge/event/RegistryEvent$Register".getBytes(java.nio.charset.StandardCharsets.UTF_8),
             "net/minecraftforge/fml/common/registry/GameRegistry".getBytes(java.nio.charset.StandardCharsets.UTF_8)};
@@ -101,7 +119,7 @@ public final class NativeSuccessorApis1122 {
             boolean classes = false;
             for (var entry : (Iterable<java.util.zip.ZipEntry>) zip.stream().map(e -> (java.util.zip.ZipEntry) e)::iterator) {
                 String name = entry.getName();
-                if (name.startsWith("assets/") && !entry.isDirectory() && (name.contains("/blockstates/") || name.contains("/models/item/"))) return false;
+                if (contentFile(name)) return false;
                 if (!name.endsWith(".class")) continue;
                 classes = true;
                 byte[] bytes;

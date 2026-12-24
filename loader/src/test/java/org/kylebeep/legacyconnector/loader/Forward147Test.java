@@ -116,6 +116,17 @@ class Forward147Test {
         assertTrue(inspected.mods.get(0).modLoader);
     }
 
+    /** Forestry's API of 1.4.7: the interfaces its builds for 1.5.2 renamed or moved. */
+    @Test
+    void theLibraryInterfacesRenamedIn152() {
+        java.util.Map.of("forestry/api/apiculture/IBeeInterface", "forestry/api/apiculture/IBeeRoot", "forestry/api/arboriculture/ITreeInterface", "forestry/api/arboriculture/ITreeRoot",
+                "forestry/api/apiculture/IFlowerProvider", "forestry/api/genetics/IFlowerProvider", "forestry/api/genetics/IApiaristTracker", "forestry/api/apiculture/IApiaristTracker").forEach((from, to) -> {
+            assertEquals(to, ForwardRenames.map(LegacyVersion.V1_4_7, from));
+            assertEquals(from, ForwardRenames.map(LegacyVersion.V1_5_2, from));
+            Forward164Test.assertLibraryClass(to);
+        });
+    }
+
     /** A mod built for 1.4.5 registers its tick handler with FML's older Side class: it is the one 1.4.7 has in relauncher. */
     @Test
     void theOlderSideClassIsTheOneOf147() {

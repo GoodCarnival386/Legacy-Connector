@@ -147,6 +147,8 @@ public final class ClientGui {
                     ? new net.minecraft.client.gui.screens.ChatScreen(chat.mcc$defaultText()) : null;
             case "GuiScreenAddServer" -> screen instanceof legacyconnector.v1_7_10.net.minecraft.client.gui.GuiScreenAddServer add
                     ? add.mcc$modern(parent) : null;
+            // 1.6.4's list of Realms, before 1.7 moved it behind RealmsBridge
+            case "GuiScreenOnlineServers" -> new com.mojang.realmsclient.RealmsMainScreen(parent);
             case "GuiGameOver" -> new net.minecraft.client.gui.screens.DeathScreen(null, mc.level != null && mc.level.getLevelData().isHardcore());
             case "GuiShareToLan" -> new net.minecraft.client.gui.screens.ShareToLanScreen(parent);
             case "GuiSleepMP" -> mc.player == null || !mc.player.isSleeping() ? null : new net.minecraft.client.gui.screens.InBedChatScreen();

@@ -19,6 +19,11 @@ public class ContainerHorseInventory extends Container {
             public boolean isItemValid(ItemStack stack) {
                 return stack.getItem() == legacyconnector.v1_12_2.net.minecraft.init.Items.SADDLE && !getHasStack() && horse.canBeSaddled();
             }
+
+            @Override
+            public boolean isEnabled() {
+                return horse.canBeSaddled();
+            }
         });
         addSlotToContainer(new Slot(horseInventoryIn, 1, 8, 36) {
             @Override
@@ -27,13 +32,19 @@ public class ContainerHorseInventory extends Container {
             }
 
             @Override
+            public boolean isEnabled() {
+                return horse.wearsArmor();
+            }
+
+            @Override
             public int getSlotStackLimit() {
                 return 1;
             }
         });
         if (horse instanceof AbstractChestHorse chested && chested.hasChest()) {
+            int columns = chested.getInventoryColumns();
             for (int j = 0; j < 3; ++j) {
-                for (int k = 0; k < 5; ++k) addSlotToContainer(new Slot(horseInventoryIn, 2 + k + j * 5, 80 + k * 18, 18 + j * 18));
+                for (int k = 0; k < columns; ++k) addSlotToContainer(new Slot(horseInventoryIn, 2 + k + j * columns, 80 + k * 18, 18 + j * 18));
             }
         }
         for (int l = 0; l < 3; ++l) {

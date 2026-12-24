@@ -116,6 +116,10 @@ public abstract class Entity implements ICommandSender {
     @Deprecated
     public float fallDistance;
     private float mcc$local_fallDistance;
+    /** Phantom field: accesses are redirected to {@code mcc$get$fire} (the ticks left to burn; negative counts up while not burning). */
+    @Deprecated
+    public int fire;
+    private int mcc$local_fire;
     /** Phantom field: accesses are redirected to {@code mcc$get$isAirBorne}. */
     @Deprecated
     public boolean isAirBorne;
@@ -295,6 +299,13 @@ public abstract class Entity implements ICommandSender {
         }
     }
 
+    /** Whether this object was made as a view of a modern entity that existed already (a class swap), not as a new entity. */
+    private boolean mcc$existingNativeView;
+
+    protected final boolean mcc$existingNativeView() {
+        return mcc$existingNativeView;
+    }
+
     private void mcc$construct(World world) {
         this.mcc$world = world;
         this.dataWatcher = new DataWatcher(this);
@@ -304,6 +315,7 @@ public abstract class Entity implements ICommandSender {
         var viewed = org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge.takeViewBinding();
         if (viewed != null) {
             this.mcc$entity = viewed;
+            this.mcc$existingNativeView = true;
             try {
                 entityInit();
             } catch (RuntimeException | LinkageError e) {
@@ -834,6 +846,17 @@ public abstract class Entity implements ICommandSender {
         }
     }
 
+    public static int mcc$get$fire(Entity e) {
+        var m = e.mcc$entity;
+        return m != null ? m.getRemainingFireTicks() : e.mcc$local_fire;
+    }
+
+    public static void mcc$set$fire(Entity e, int value) {
+        var m = e.mcc$entity;
+        if (m != null) m.setRemainingFireTicks(value);
+        else e.mcc$local_fire = value;
+    }
+
     public static boolean mcc$get$onGround(Entity e) {
         var m = e.mcc$entity;
         return m != null ? m.onGround() : e.mcc$local_onGround;
@@ -1134,14 +1157,16 @@ public abstract class Entity implements ICommandSender {
     }
 
     public static boolean mcc$get$inWater(Entity e) {
+        if (e.mcc$waterCall != null) return e.mcc$waterCall.inWater;
         var m = e.mcc$entity;
         return m != null ? m.isInWater() : e.mcc$local_inWater;
     }
 
     public static void mcc$set$inWater(Entity e, boolean v) {
+        if (e.mcc$waterCall != null) e.mcc$waterCall.inWater = v;
         var m = e.mcc$entity;
         if (m != null) {
-            // read-only in modern Minecraft;
+            // outside the water call read-only in modern Minecraft;
         } else {
             e.mcc$local_inWater = v;
         }
@@ -1403,6 +1428,11 @@ public abstract class Entity implements ICommandSender {
     /** Lifts the entity out of the blocks it stands in and stops it (a player at a new place). */
     protected void preparePlayerToSpawn() {
         org.kylebeep.legacyconnector.core.SpawnPlacement.liftToFreeSpace(mcc$entity);
+    }
+
+    /** Whether the class of the old game itself does something in this method that the modern base does not: a host asks it then, as it asks a mod's own. */
+    public boolean mcc$answers(String method) {
+        return false;
     }
 
     public void setDead() {
@@ -1787,7 +1817,25 @@ public abstract class Entity implements ICommandSender {
     }
 
     public boolean isInWater() {
+        // the field, as in 1.7.10: a handleWaterMovement of a mod asks this while the game asks it
+        if (mcc$waterCall != null) return mcc$waterCall.inWater;
         return mcc$entity != null && mcc$entity.isInWater();
+    }
+
+    /** Set while the game asks {@link #handleWaterMovement} ({@link org.kylebeep.legacyconnector.core.WaterCall}). */
+    private org.kylebeep.legacyconnector.core.WaterCall mcc$waterCall;
+
+    /** {@code handleWaterMovement} as the game called it: whether the entity is in water afterwards by its {@code inWater} field, not by the method's answer. */
+    public boolean mcc$handleWater(Runnable splash) {
+        var outer = mcc$waterCall;
+        var call = new org.kylebeep.legacyconnector.core.WaterCall(mcc$get$inWater(this), splash);
+        mcc$waterCall = call;
+        try {
+            handleWaterMovement();
+            return call.inWater;
+        } finally {
+            mcc$waterCall = outer;
+        }
     }
 
     /**
@@ -1796,7 +1844,12 @@ public abstract class Entity implements ICommandSender {
      */
     public boolean handleWaterMovement() {
         if (mcc$entity == null) return false;
-        if (!mcc$entity.updateFluidHeightAndDoFluidPushing(net.minecraft.tags.FluidTags.WATER, 0.014D)) return false;
+        var call = mcc$waterCall;
+        if (!mcc$entity.updateFluidHeightAndDoFluidPushing(net.minecraft.tags.FluidTags.WATER, 0.014D)) {
+            if (call != null) call.inWater = false;
+            return false;
+        }
+        if (call != null) call.enter();
         mcc$entity.resetFallDistance();
         mcc$entity.clearFire();
         return true;

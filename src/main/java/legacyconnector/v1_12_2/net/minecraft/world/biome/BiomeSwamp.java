@@ -12,5 +12,10 @@ public class BiomeSwamp extends Biome {
         super(properties);
     }
 
+    @Override
+    public void addDefaultFlowers() {
+        addFlower(mcc$flower(net.minecraft.world.level.block.Blocks.BLUE_ORCHID), 10);
+    }
+
     protected static final legacyconnector.v1_12_2.net.minecraft.world.gen.NoiseGeneratorPerlin GRASS_COLOR_NOISE = Biome.GRASS_COLOR_NOISE;
 }

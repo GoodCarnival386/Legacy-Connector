@@ -72,7 +72,7 @@ library a server does not have, and Sneaky Pipes on the missing BuildCraft.
   `RenderPlayerAPI`/`RenderPlayerBase`; a bundled copy is dropped) and runs the callbacks registered with it (`v1_6_4/bridge/PlayerHooks`, since 2026-12-22, unseen in a client).
   With a place: onUpdate, onLivingUpdate, updateRidden, moveEntity, moveEntityWithHeading, attackEntityFrom, isSneaking, isSprinting, isEntityInsideOpaqueBlock, getEyeHeight, jump,
   isOnLadder, updateEntityActionState, canTriggerWalking, pushOutOfBlocks, getBrightnessForRender (1.0 and 1.1: getEntityBrightnessForRender), and on the server player addExhaustion and
-  addMovementStat, each with its `before` and `after` form; `renderSpecials` of the renderer. An add-on that overrides something else is named in the log line of its registration.
+  addMovementStat, each with its `before` and `after` form; `renderSpecials`, `renderPlayer`, `rotatePlayer`, `renderPlayerSleep`, `renderName` and `drawFirstPersonHand` of the renderer (all but the first draw or move the player itself only once the add-on has given the renderer a model of its own; with the stock model the game draws the player and they add to it; unseen in a client). An add-on that overrides something else is named in the log line of its registration.
   The add-on's own data (`writeEntityToNBT`/`readEntityFromNBT`, Aether's accessories) is kept with the server's player, `getCurrentPlayerStrVsBlock` sets the mining speed, and an
   add-on stays through a change of dimension (`bridge/PlayerHookData`, 2026-12-22).
   Without a place: what the server decides now (heal, death, sleeping), getBrightness, isInWater,

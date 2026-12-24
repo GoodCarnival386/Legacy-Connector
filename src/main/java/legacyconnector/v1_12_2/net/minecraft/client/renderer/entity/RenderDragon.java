@@ -1,5 +1,6 @@
 package legacyconnector.v1_12_2.net.minecraft.client.renderer.entity;
 
+import legacyconnector.v1_12_2.net.minecraft.client.model.ModelDragon;
 import legacyconnector.v1_12_2.net.minecraft.client.renderer.BufferBuilder;
 import legacyconnector.v1_12_2.net.minecraft.client.renderer.GlStateManager;
 import legacyconnector.v1_12_2.net.minecraft.client.renderer.RenderHelper;
@@ -7,18 +8,21 @@ import legacyconnector.v1_12_2.net.minecraft.client.renderer.Tessellator;
 import legacyconnector.v1_12_2.net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import legacyconnector.v1_12_2.net.minecraft.entity.boss.EntityDragon;
 import legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation;
+import legacyconnector.v1_12_2.net.minecraft.util.math.MathHelper;
 import org.kylebeep.legacyconnector.v1_12_2.client.LegacyEntityRenderer1122;
 
 /**
  * 1.12.2 dragon renderer. Mods use its crystal beam (texture and {@link #renderCrystalBeams}) for the beams of their own bosses. The dragon
- * itself is drawn by the modern renderer; the legacy dragon model is not there, so a mod's own subclass of the dragon is not drawn by this class.
+ * itself is drawn by the modern renderer; a mod's own dragon is drawn with the legacy model, without its glowing eyes and death beams (1.12's two layers
+ * are not there).
  */
 public class RenderDragon extends RenderLiving<EntityDragon> {
     public static final ResourceLocation ENDERCRYSTAL_BEAM_TEXTURES = new ResourceLocation("textures/entity/endercrystal/endercrystal_beam.png");
+    private static final ResourceLocation DRAGON_EXPLODING_TEXTURES = new ResourceLocation("textures/entity/enderdragon/dragon_exploding.png");
     private static final ResourceLocation DRAGON_TEXTURES = new ResourceLocation("textures/entity/enderdragon/dragon.png");
 
     public RenderDragon(RenderManager renderManagerIn) {
-        super(renderManagerIn, null, 0.5F);
+        super(renderManagerIn, new ModelDragon(0.0F), 0.5F);
     }
 
     @Override
@@ -27,7 +31,49 @@ public class RenderDragon extends RenderLiving<EntityDragon> {
             LegacyEntityRenderer1122.drawModern(entity.mcc$entity, x, y, z, entityYaw, partialTicks);
             return;
         }
-        if (mainModel != null) super.doRender(entity, x, y, z, entityYaw, partialTicks);
+        super.doRender(entity, x, y, z, entityYaw, partialTicks);
+    }
+
+    @Override
+    protected void applyRotations(EntityDragon entityLiving, float ageInTicks, float rotationYaw, float partialTicks) {
+        float yaw = (float) entityLiving.getMovementOffsets(7, partialTicks)[0];
+        float climb = (float) (entityLiving.getMovementOffsets(5, partialTicks)[1] - entityLiving.getMovementOffsets(10, partialTicks)[1]);
+        GlStateManager.rotate(-yaw, 0.0F, 1.0F, 0.0F);
+        GlStateManager.rotate(climb * 10.0F, 1.0F, 0.0F, 0.0F);
+        GlStateManager.translate(0.0F, 0.0F, 1.0F);
+        int dead = EntityDragon.mcc$get$deathTime(entityLiving);
+        if (dead > 0) {
+            float fallen = Math.min(1.0F, MathHelper.sqrt((dead + partialTicks - 1.0F) / 20.0F * 1.6F));
+            GlStateManager.rotate(fallen * getDeathMaxRotation(entityLiving), 0.0F, 0.0F, 1.0F);
+        }
+    }
+
+    /** A dying dragon is eaten away along its second texture's alpha; a hurt one gets a red coat. */
+    @Override
+    protected void renderModel(EntityDragon dragon, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch, float scaleFactor) {
+        int dying = EntityDragon.mcc$get$deathTicks(dragon);
+        if (dying > 0) {
+            GlStateManager.depthFunc(515);
+            GlStateManager.enableAlpha();
+            GlStateManager.alphaFunc(516, dying / 200.0F);
+            bindTexture(DRAGON_EXPLODING_TEXTURES);
+            mainModel.render(dragon, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch, scaleFactor);
+            GlStateManager.alphaFunc(516, 0.1F);
+            GlStateManager.depthFunc(514);
+        }
+        bindEntityTexture(dragon);
+        mainModel.render(dragon, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch, scaleFactor);
+        if (EntityDragon.mcc$get$hurtTime(dragon) > 0) {
+            GlStateManager.depthFunc(514);
+            GlStateManager.disableTexture2D();
+            GlStateManager.enableBlend();
+            GlStateManager.blendFunc(770, 771);
+            GlStateManager.color(1.0F, 0.0F, 0.0F, 0.5F);
+            mainModel.render(dragon, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch, scaleFactor);
+            GlStateManager.enableTexture2D();
+            GlStateManager.disableBlend();
+        }
+        GlStateManager.depthFunc(515); // 1.12.2 left it at "equal" after a dying dragon that was not hurt
     }
 
     /** The beam from a crystal to what it heals: an eight-sided tube of the bound texture, moving with the ticks. */

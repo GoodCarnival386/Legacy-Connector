@@ -121,6 +121,22 @@ public abstract class EntityPlayer extends EntityLivingBase {
 
     // ------------------------------------------------------------------ phantom fields
 
+    /** Phantom: the tick of the last level up sound. */
+    @Deprecated
+    public int lastXPSound;
+    private int mcc$local_lastXPSound;
+
+    public static int mcc$get$lastXPSound(EntityPlayer e) {
+        var m = e.mcc$entity instanceof Player pl ? pl : null;
+        return m != null ? org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.PLAYER_LAST_LEVEL_UP.getInt(m) : e.mcc$local_lastXPSound;
+    }
+
+    public static void mcc$set$lastXPSound(EntityPlayer e, int v) {
+        var m = e.mcc$entity instanceof Player pl ? pl : null;
+        if (m != null) org.kylebeep.legacyconnector.v1_12_2.entity.VanillaFields1122.PLAYER_LAST_LEVEL_UP.set(m, v);
+        else e.mcc$local_lastXPSound = v;
+    }
+
     /** Phantom field: {@link #mcc$get$xpSeed}. */
     @Deprecated
     protected int xpSeed;
@@ -152,6 +168,45 @@ public abstract class EntityPlayer extends EntityLivingBase {
         } catch (RuntimeException e) {
             return null;
         }
+    }
+
+    /** Phantom field: {@link #mcc$get$itemStackMainHand}. */
+    @Deprecated
+    private legacyconnector.v1_12_2.net.minecraft.item.ItemStack itemStackMainHand;
+    private legacyconnector.v1_12_2.net.minecraft.item.ItemStack mcc$local_itemStackMainHand = legacyconnector.v1_12_2.net.minecraft.item.ItemStack.EMPTY;
+    private static final java.lang.reflect.Field MCC$LAST_MAIN_HAND = mcc$lastMainHandField();
+
+    private static java.lang.reflect.Field mcc$lastMainHandField() {
+        try {
+            return net.neoforged.fml.util.ObfuscationReflectionHelper.findField(Player.class, "lastItemInMainHand");
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    /** The main hand's stack at the last tick: when the held one differs, the player's tick starts the attack cooldown again. */
+    public static legacyconnector.v1_12_2.net.minecraft.item.ItemStack mcc$get$itemStackMainHand(EntityPlayer p) {
+        if (p.mcc$entity instanceof Player m && MCC$LAST_MAIN_HAND != null) {
+            try {
+                return Stacks1122.fromModern((net.minecraft.world.item.ItemStack) MCC$LAST_MAIN_HAND.get(m));
+            } catch (IllegalAccessException e) {
+                // the one kept here
+            }
+        }
+        return p.mcc$local_itemStackMainHand;
+    }
+
+    public static void mcc$set$itemStackMainHand(EntityPlayer p, legacyconnector.v1_12_2.net.minecraft.item.ItemStack stack) {
+        var value = stack == null ? legacyconnector.v1_12_2.net.minecraft.item.ItemStack.EMPTY : stack;
+        if (p.mcc$entity instanceof Player m && MCC$LAST_MAIN_HAND != null) {
+            try {
+                MCC$LAST_MAIN_HAND.set(m, Stacks1122.toModern(value));
+                return;
+            } catch (IllegalAccessException e) {
+                // the one kept here
+            }
+        }
+        p.mcc$local_itemStackMainHand = value;
     }
 
     /** Opens the book in the hand: a written book's screen (the server resolves its text components and tells the client). */
@@ -577,7 +632,7 @@ public abstract class EntityPlayer extends EntityLivingBase {
 
     public void wakeUpPlayer(boolean immediately, boolean updateWorldFlag, boolean setSpawn) {
         try (var scope = org.kylebeep.legacyconnector.core.swap.SwapGuard.forward(mcc$player(), org.kylebeep.legacyconnector.core.swap.SwapSlot.WAKE)) {
-            mcc$player().stopSleepInBed(immediately, updateWorldFlag);
+            org.kylebeep.legacyconnector.core.HostedBeds.waking(setSpawn, () -> mcc$player().stopSleepInBed(immediately, updateWorldFlag));
         }
     }
 
@@ -1081,6 +1136,28 @@ public abstract class EntityPlayer extends EntityLivingBase {
             return true;
         }
         return false;
+    }
+
+    /**
+     * Opens a command block's screen: a server player's client gets the block's data first, a client's own player gets the screen. A tile entity of a mod
+     * that extends this one is no block of the game, whose screen edits only those: its own update packet is still sent (see {@link EntityPlayerMP}).
+     */
+    public void displayGuiCommandBlock(legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityCommandBlock commandBlock) {
+        var p = mcc$player();
+        var be = commandBlock == null ? null : commandBlock.mcc$commandBlock();
+        if (p != null && be != null) p.openCommandBlock(be);
+    }
+
+    /** Opens the screen of a command block minecart, on the client whose player this is; the game's screen edits only the game's own carts. */
+    public void displayGuiEditCommandCart(legacyconnector.v1_12_2.net.minecraft.tileentity.CommandBlockBaseLogic commandBlock) {
+        var p = mcc$player();
+        var logic = commandBlock == null ? null : commandBlock.mcc$modern();
+        if (p != null && logic != null) p.openMinecartCommandBlock(logic);
+    }
+
+    /** Opens the inventory of a horse; only a server player does it ({@link EntityPlayerMP}). */
+    public void openGuiHorseInventory(legacyconnector.v1_12_2.net.minecraft.entity.passive.AbstractHorse horse,
+            legacyconnector.v1_12_2.net.minecraft.inventory.IInventory inventoryIn) {
     }
 
     /** Opens the editor of a structure block (the game's structure block screen; it only exists on the client of that player). */

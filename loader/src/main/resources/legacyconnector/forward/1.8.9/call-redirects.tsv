@@ -38,8 +38,6 @@ virtual	*	windowClick	(IIIIL{S}net/minecraft/entity/player/EntityPlayer;)L{S}net
 virtual	*	renderSkull	(FFFL{S}net/minecraft/util/EnumFacing;FILcom/mojang/authlib/GameProfile;I)V	org/kylebeep/legacyconnector/v1_8_9/bridge/Client189	renderSkull
 virtual	*	colorMultiplier	(L{S}net/minecraft/world/IBlockAccess;L{S}net/minecraft/util/math/BlockPos;)I	org/kylebeep/legacyconnector/v1_8_9/bridge/Redirects189	colorMultiplier
 virtual	*	addCrashSectionCallable	(Ljava/lang/String;Ljava/util/concurrent/Callable;)V	org/kylebeep/legacyconnector/v1_8_9/bridge/Redirects189	addCrashSectionCallable
-static	net/minecraft/client/renderer/RenderGlobal	drawSelectionBoundingBox	(L{S}net/minecraft/util/math/AxisAlignedBB;)V	org/kylebeep/legacyconnector/v1_8_9/bridge/Client189	drawSelectionBoundingBox
-static	net/minecraft/client/renderer/RenderGlobal	drawOutlinedBoundingBox	(L{S}net/minecraft/util/math/AxisAlignedBB;IIII)V	org/kylebeep/legacyconnector/v1_8_9/bridge/Client189	drawOutlinedBoundingBox
 # members 1.9 replaced by a form with a hand, a result or another owner
 virtual	=net/minecraft/item/ItemPotion	getEffects	(L{S}net/minecraft/item/ItemStack;)Ljava/util/List;	org/kylebeep/legacyconnector/v1_8_9/bridge/Redirects189	potionEffectsOf
 virtual	=net/minecraft/item/ItemPotion	getEffects	(I)Ljava/util/List;	org/kylebeep/legacyconnector/v1_8_9/bridge/Redirects189	potionEffectsOfMeta

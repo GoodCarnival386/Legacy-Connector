@@ -14,6 +14,12 @@ public class EntityPigZombie extends EntityZombie {
         this.isImmuneToFire = true;
     }
 
+    /** Anywhere there is room, whatever the light, but in no peaceful world. */
+    @Override
+    public boolean getCanSpawnHere() {
+        return !mcc$peaceful() && mcc$freeSpot();
+    }
+
     /** Anger level of a mod's pigman (ticks it stays angry). */
     private int angerLevel;
 

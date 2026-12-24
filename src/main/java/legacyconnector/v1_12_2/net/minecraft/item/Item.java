@@ -170,6 +170,30 @@ public class Item extends IForgeRegistryEntry.Impl<Item> {
         return tabToDisplayOn;
     }
 
+    private String mcc$brewing18;
+
+    /** 1.8: makes the item a brewing ingredient; the text says which bits of a potion's metadata it sets, clears, flips or needs ("+0-1!4&4"). */
+    public Item setPotionEffect(String potionEffect) {
+        this.mcc$brewing18 = potionEffect;
+        if (potionEffect != null) org.kylebeep.legacyconnector.v1_8_9.bridge.Brewing189.use();
+        return this;
+    }
+
+    /** 1.8: what the item does to a potion's metadata, or null when it is no ingredient. */
+    public String getPotionEffect(ItemStack stack) {
+        return mcc$brewing18;
+    }
+
+    /**
+     * 1.8, client only: the model for the stack in a player's hand or null for the usual one ({@code HeldItemModels189} asks a mod's override).
+     *
+     * @param useRemaining the ticks left of the item's use, 0 when it is not in use
+     */
+    public legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelResourceLocation getModel(ItemStack stack,
+            legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player, int useRemaining) {
+        return null;
+    }
+
     public Item setContainerItem(Item item) {
         this.containerItem = item;
         return this;
@@ -771,7 +795,7 @@ public class Item extends IForgeRegistryEntry.Impl<Item> {
     }
 
     public boolean isPotionIngredient(ItemStack stack) {
-        return false;
+        return getPotionEffect(stack) != null;
     }
 
     // ------------------------------------------------------------------ more Forge item hooks (defaults)
