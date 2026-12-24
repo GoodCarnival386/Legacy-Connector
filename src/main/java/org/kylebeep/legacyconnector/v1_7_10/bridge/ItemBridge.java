@@ -1798,7 +1798,11 @@ public final class ItemBridge {
             if (rl != null && BuiltInRegistries.ITEM.containsKey(rl)) item = legacyOfModern(org.kylebeep.legacyconnector.core.host.HostRegistries.get(BuiltInRegistries.ITEM, rl));
         }
         if (item == null && nbt.getTagId("id") == 8) item = byName(nbt.getString("id"));
-        if (item == null) item = byId(nbt.getShort("id"));
+        if (item == null) {
+            // a tag a mod wrote itself, with only its number: an id-era mod's is one of its own numeric space, as writeLegacyNBT writes it (AE1's cells)
+            int id = nbt.getShort("id");
+            item = legacyconnector.v1_6_4.net.minecraft.util.Ids.modVersionOnStack() != null ? legacyconnector.v1_6_4.net.minecraft.util.Ids.item(id) : byId(id);
+        }
         if (item == null) return null;
         ItemStack stack = new ItemStack(item, nbt.getByte("Count"), Math.max(0, nbt.getShort("Damage")));
         if (nbt.hasKey("tag", 10)) stack.setTagCompound((NBTTagCompound) nbt.getCompoundTag("tag").copy());
