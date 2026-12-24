@@ -263,7 +263,11 @@ def run(mod, jars, native, out):
                 shutil.move(str(game / "logs" / name), str(folder / name.replace(".", suffix + ".")))
         shutil.rmtree(game, ignore_errors=True)
         # a crash while an item is used ends the client: the items after it get another one
-        last = re.findall(r"EVERY USE (\d+) (\S+)", read_text(folder / f"latest{suffix}.log"))
+        text = read_text(folder / f"latest{suffix}.log")
+        last = re.findall(r"EVERY USE (\d+) (\S+)", text)
+        shown = re.findall(r"EVERY ((?:unlisted|bare)_\d+)", text)
+        if not last and shown:
+            last = [("-1", shown[-1])]  # among the blocks no creative tab offers: what is left is to use the items
         if read_log(folder / f"latest{suffix}.log")["done"] or not last:
             break
         crashed_on.append(last[-1][1])
