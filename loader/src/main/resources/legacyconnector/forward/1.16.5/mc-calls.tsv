@@ -109,6 +109,8 @@ net/minecraft/world/item/Item	getToolTypes	(Lnet/minecraft/world/item/ItemStack;
 net/minecraft/world/item/Item	getHarvestLevel	(Lnet/minecraft/world/item/ItemStack;Lorg/kylebeep/legacyconnector/v1_16_5/migrate/ToolType1165;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/level/block/state/BlockState;)I@special	org/kylebeep/legacyconnector/v1_16_5/migrate/Harvest1165	baseHarvestLevel
 net/minecraft/world/item/Item	getHarvestLevel	(Lnet/minecraft/world/item/ItemStack;Lorg/kylebeep/legacyconnector/v1_16_5/migrate/ToolType1165;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/level/block/state/BlockState;)I	org/kylebeep/legacyconnector/v1_16_5/migrate/Harvest1165	getHarvestLevel
 net/minecraft/world/item/ItemStack	getToolTypes	()Ljava/util/Set;	org/kylebeep/legacyconnector/v1_16_5/migrate/Harvest1165	getToolTypes
+# the same through a mod interface that extends IForgeItem
+net/neoforged/neoforge/common/extensions/IItemExtension	getToolTypes	(Lnet/minecraft/world/item/ItemStack;)Ljava/util/Set;	org/kylebeep/legacyconnector/v1_16_5/migrate/ExtensionCalls1165	getToolTypes	(Ljava/lang/Object;Lnet/minecraft/world/item/ItemStack;)Ljava/util/Set;
 net/minecraft/world/item/ItemStack	getHarvestLevel	(Lorg/kylebeep/legacyconnector/v1_16_5/migrate/ToolType1165;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/level/block/state/BlockState;)I	org/kylebeep/legacyconnector/v1_16_5/migrate/Harvest1165	getHarvestLevel
 
 # small 1.17 changes: Mth.sqrt(double) gone, the carried stack moved to the menu, isAir lost its world, Slot.onTake returns nothing,
