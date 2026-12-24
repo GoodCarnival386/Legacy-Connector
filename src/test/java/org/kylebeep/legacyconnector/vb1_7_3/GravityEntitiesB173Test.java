@@ -26,6 +26,7 @@ class GravityEntitiesB173Test {
     @BeforeAll static void boot() {
         GameForTests.boot();
         GameForTests.entities();
+        VanillaB173.init(); // the vanilla id table the runtime fills before the first mod runs
     }
 
     /** One column of sand at y 20 of a real level, which takes entities or refuses them. */

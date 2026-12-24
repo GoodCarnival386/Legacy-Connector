@@ -24,8 +24,9 @@ import org.objectweb.asm.tree.InsnList;
 class ShimOnServerTest {
     private static final String DIST = "net/neoforged/api/distmarker/Dist";
 
-    @BeforeAll static void boot() {
+    @BeforeAll static void boot(@org.junit.jupiter.api.io.TempDir java.nio.file.Path gameDir) {
         GameForTests.boot();
+        if (net.neoforged.fml.loading.FMLPaths.GAMEDIR.get() == null) net.neoforged.fml.loading.FMLPaths.loadAbsolutePaths(gameDir);
     }
 
     /** Client mods ask for it in their first event on a server as well. */

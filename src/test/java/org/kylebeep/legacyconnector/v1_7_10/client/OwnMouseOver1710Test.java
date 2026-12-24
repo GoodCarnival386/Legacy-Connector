@@ -17,6 +17,12 @@ import testmod1710.PickRenderer1710;
 
 /** A mod's {@code EntityRenderer.getMouseOver}: 1.7.10 took what it wrote into {@code Minecraft.objectMouseOver}. That the player then hits it needs a client. */
 class OwnMouseOver1710Test {
+    @org.junit.jupiter.api.BeforeAll
+    static void boot(@org.junit.jupiter.api.io.TempDir java.nio.file.Path gameDir) {
+        org.kylebeep.legacyconnector.GameForTests.boot();
+        if (net.neoforged.fml.loading.FMLPaths.GAMEDIR.get() == null) net.neoforged.fml.loading.FMLPaths.loadAbsolutePaths(gameDir);
+    }
+
     /** Without a target of its own and without {@code super} the player would have none: the caller searches then. */
     @Test
     void anOverrideThatFindsNothingOutLeavesTheSearchToTheGame() {

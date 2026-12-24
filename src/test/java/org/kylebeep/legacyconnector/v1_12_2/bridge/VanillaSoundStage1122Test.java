@@ -19,6 +19,8 @@ class VanillaSoundStage1122Test {
     }
 
     @Test void originalSoundIdsPopulate() {
+        // the game's sounds come first in a game; another test of this process may have registered some of its own before
+        int first = Registries1122.SOUND_EVENTS.getKeys().size();
         Registries1122R.initializeVanillaSoundEvents();
         var oldName = new ResourceLocation("minecraft:entity.armorstand.break");
         var renamedModern = net.minecraft.resources.ResourceLocation.withDefaultNamespace("entity.armor_stand.break");
@@ -26,9 +28,9 @@ class VanillaSoundStage1122Test {
         assertSame(SoundEvents.ENTITY_ARMORSTAND_BREAK, registry.getValue(oldName));
         assertEquals(oldName, SoundEvents.ENTITY_ARMORSTAND_BREAK.getRegistryName());
         assertSame(net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.get(renamedModern), SoundEvents.ENTITY_ARMORSTAND_BREAK.mcc$modern);
-        assertEquals(0, registry.getID(SoundEvents.AMBIENT_CAVE));
-        assertEquals(9, registry.getID(SoundEvents.BLOCK_BREWING_STAND_BREW));
-        int expectedId = 0;
+        assertEquals(first, registry.getID(SoundEvents.AMBIENT_CAVE));
+        assertEquals(first + 9, registry.getID(SoundEvents.BLOCK_BREWING_STAND_BREW));
+        int expectedId = first;
         for (String legacyName : VanillaSoundIds1122.IDS.values()) {
             var registered = registry.getValue(new ResourceLocation("minecraft", legacyName));
             assertNotNull(registered, legacyName);
@@ -36,7 +38,7 @@ class VanillaSoundStage1122Test {
             assertSame(registered, registry.getValue(expectedId), legacyName);
             expectedId++;
         }
-        assertEquals(549, expectedId);
+        assertEquals(first + 549, expectedId);
     }
 
     @Test void everyOldSoundNamePlaysAGameSound() {
