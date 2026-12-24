@@ -1179,6 +1179,9 @@ public final class TargetRemap {
 
     /** An argmap token suffix: the helper answers {@code Object}, cast to the handler's parameter type (one helper for every subtype). */
     static final String CAST = ":cast";
+
+    /** An argmap token suffix: the helper takes {@code Object} (the parameter's type is a library's, which the layer does not compile against). */
+    static final String OBJECT = ":object";
     private static final String FEATURE = "net/minecraft/world/level/levelgen/feature/Feature";
     private static final String FEATURE_PLACE_CONTEXT = "(Lnet/minecraft/world/level/levelgen/feature/FeaturePlaceContext;)Z";
     private static final java.util.regex.Pattern FEATURE_PLACE = java.util.regex.Pattern.compile("^\\(Lnet/minecraft/world/level/WorldGenLevel;"
@@ -1708,11 +1711,11 @@ public final class TargetRemap {
             if (hd == null) return false;
             hd += want.getDescriptor();
         } else {
-            boolean cast = arg.endsWith(CAST);
-            int i = Integer.parseInt(cast ? arg.substring(0, arg.length() - CAST.length()) : arg);
-            if (cast && want.getSort() != Type.OBJECT) return false;
+            boolean cast = arg.endsWith(CAST), any = arg.endsWith(OBJECT);
+            int i = Integer.parseInt(cast || any ? arg.substring(0, arg.indexOf(':')) : arg);
+            if (cast && want.getSort() != Type.OBJECT || any && newArgs[i].getSort() != Type.OBJECT) return false;
             il.add(new VarInsnNode(newArgs[i].getOpcode(Opcodes.ILOAD), slots[i]));
-            hd = "(" + newArgs[i].getDescriptor() + ")" + (cast ? "Ljava/lang/Object;" : want.getDescriptor());
+            hd = "(" + (any ? "Ljava/lang/Object;" : newArgs[i].getDescriptor()) + ")" + (cast ? "Ljava/lang/Object;" : want.getDescriptor());
             if (cast) {
                 il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, cls, helper.substring(dot + 1), hd, false));
                 il.add(new TypeInsnNode(Opcodes.CHECKCAST, want.getInternalName()));

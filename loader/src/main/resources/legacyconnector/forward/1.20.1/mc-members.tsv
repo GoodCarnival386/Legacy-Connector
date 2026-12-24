@@ -167,3 +167,7 @@ net/minecraft/client/Minecraft	chunkPath	:Z	sectionPath
 net/minecraft/client/Minecraft	chunkVisibility	:Z	sectionVisibility
 # the vertical wheel since 1.20.2 added horizontal scrolling
 net/minecraft/client/MouseHandler	accumulatedScroll	:D	accumulatedScrollY
+# Sodium 0.5 to 0.8 (a mod's shadows of its renderer): the level, and the sections waiting for a build by queue
+net/caffeinemc/mods/sodium/client/render/SodiumWorldRenderer	world	:Lnet/minecraft/client/multiplayer/ClientLevel;	level
+net/caffeinemc/mods/sodium/client/render/chunk/RenderSectionManager	world	:Lnet/minecraft/client/multiplayer/ClientLevel;	level
+net/caffeinemc/mods/sodium/client/render/chunk/RenderSectionManager	rebuildLists	:Ljava/util/Map;	taskLists

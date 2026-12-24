@@ -161,7 +161,7 @@ public final class InjectionRepair {
         List<String> hosts = new ArrayList<>();
         for (String t : targets) if (idx.hasClass(t)) hosts.add(t);
         if (hosts.isEmpty()) {
-            return standInSelectors(node, targets, hints, counts) | librarySelectors(node, targets, counts) | standInCalls(node, targets, counts) | libraryCallShapes(node, counts);
+            return standInSelectors(node, targets, hints, counts) | librarySelectors(node, targets, counts) | libraryAddedParameters(node, targets, counts) | standInCalls(node, targets, counts) | libraryCallShapes(node, counts);
         }
         boolean changed = false;
         SharedHooks shared = SharedHooks.of(node);
@@ -275,6 +275,113 @@ public final class InjectionRepair {
             }
         }
         return changed;
+    }
+
+    /**
+     * The hooks {@link #librarySelectors} does not wrap, of a library's method that gained parameters at its end ({@code M} rows whose new descriptor begins
+     * with the old one: Sodium's {@code SodiumWorldRenderer.renderBlockEntities}):
+     * <ul>
+     *   <li>a selector or an {@code @At} spelled with the old descriptor takes the new one. An injector whose handler captures parameters captures the
+     *   first ones, which stayed; {@code @WrapMethod} and {@code @WrapOperation} repeat all of them and are left as they are;</li>
+     *   <li>a {@code @Redirect} of a call of such a method gets the added arguments after the old ones, and hands them on where it calls the method itself
+     *   through a {@code @Shadow}, which gets the new descriptor. A shadow that anything else calls keeps its shape, and the redirect with it.</li>
+     * </ul>
+     */
+    static boolean libraryAddedParameters(ClassNode node, List<String> targets, Counts counts) {
+        if (targets.size() != 1) return false;
+        String owner = targets.get(0);
+        boolean changed = false;
+        for (MethodNode handler : new ArrayList<>(node.methods)) {
+            for (AnnotationNode a : injectorAnnotations(handler)) {
+                if (WRAP_METHOD.equals(a.desc) || WRAP_OPERATION.equals(a.desc) || INJECT.equals(a.desc)) continue;
+                List<Object> methods = stringList(a, "method");
+                if (methods == null) continue;
+                Object v = null;
+                for (int i = 0; i + 1 < a.values.size(); i += 2) if ("at".equals(a.values.get(i))) v = a.values.get(i + 1);
+                AnnotationNode at = v instanceof AnnotationNode one ? one : v instanceof List<?> l && l.size() == 1 && l.get(0) instanceof AnnotationNode one ? one : null;
+                String point = at == null ? null : string(at, "target");
+                Matcher call = point == null ? null : AT_TARGET.matcher(point);
+                String added = call == null || !call.matches() || call.group(3) == null ? null : addedParameters(call.group(1), call.group(2), call.group(3));
+                if (added != null && REDIRECT.equals(a.desc) && !handOn(node, handler, call.group(1), call.group(2), call.group(3), added)) continue;
+                List<Object> now = new ArrayList<>();
+                for (Object o : methods) {
+                    Matcher m = SELECTOR.matcher(String.valueOf(o));
+                    String gained = !m.matches() || m.group(3) == null ? null : addedParameters(owner, m.group(2), m.group(3));
+                    now.add(gained == null ? o : (m.group(1) == null ? "" : m.group(1)) + m.group(2) + gained);
+                }
+                if (added == null && now.equals(methods)) continue;
+                if (added != null) setString(at, "target", "L" + call.group(1) + ";" + call.group(2) + added);
+                setList(a, "method", now);
+                counts.repaired++;
+                counts.notes.add("Mixin " + node.name + "." + handler.name + simple(handler.desc) + ": follows the parameters the library's 1.21.1 build added to "
+                        + (added != null ? call.group(2) : String.valueOf(methods.get(0)).replaceAll("\\(.*", "")));
+                changed = true;
+            }
+        }
+        return changed;
+    }
+
+    /** The new descriptor of a library's method that only gained parameters at its end, by its {@code M} row; null otherwise. */
+    private static String addedParameters(String owner, String name, String old) {
+        if (!old.startsWith("(")) return null;
+        TargetRemap.Entry row = TargetRemap.method(owner, name, old);
+        if (row == null || row.newDesc().equals(old)) return null;
+        int end = old.indexOf(')');
+        return row.newDesc().startsWith(old.substring(0, end)) && row.newDesc().charAt(end) != ')' && row.newDesc().endsWith(old.substring(end)) ? row.newDesc() : null;
+    }
+
+    /** Gives a {@code @Redirect} handler of the call the arguments it gained, and its own calls of the method with them; false: nothing was changed. */
+    private static boolean handOn(ClassNode node, MethodNode handler, String owner, String name, String old, String now) {
+        Type[] had = Type.getArgumentTypes(old), has = Type.getArgumentTypes(now), args = Type.getArgumentTypes(handler.desc);
+        int first = startsWith(args, 0, had) ? 0 : args.length > 0 && args[0].getInternalName().equals(owner) && startsWith(args, 1, had) ? 1 : -1;
+        if (first < 0) return false;
+        MethodNode shadow = null;
+        for (MethodNode m : node.methods) {
+            if (!m.name.equals(name) || !m.desc.equals(old)) continue;
+            for (List<AnnotationNode> l : Arrays.asList(m.visibleAnnotations, m.invisibleAnnotations)) {
+                if (l != null && l.stream().anyMatch(s -> s.desc.equals("Lorg/spongepowered/asm/mixin/Shadow;"))) shadow = m;
+            }
+        }
+        List<MethodInsnNode> calls = new ArrayList<>();
+        if (shadow != null) {
+            for (MethodNode m : node.methods) {
+                for (AbstractInsnNode in : m.instructions) {
+                    if (in instanceof InvokeDynamicInsnNode d) {
+                        for (Object o : d.bsmArgs) if (o instanceof Handle h && h.getOwner().equals(node.name) && h.getName().equals(name) && h.getDesc().equals(old)) return false;
+                    }
+                    if (!(in instanceof MethodInsnNode c) || !c.owner.equals(node.name) || !c.name.equals(name) || !c.desc.equals(old)) continue;
+                    if (m != handler) return false;
+                    calls.add(c);
+                }
+            }
+        }
+        List<ParamAlignment.Insert> inserts = new ArrayList<>();
+        for (int i = had.length; i < has.length; i++) inserts.add(new ParamAlignment.Insert(first + had.length, has[i].getDescriptor()));
+        if (!HandlerResigner.resign(handler, inserts)) return false;
+        int slot = (handler.access & Opcodes.ACC_STATIC) != 0 ? 0 : 1;
+        for (int i = 0; i < first + had.length; i++) slot += args[i].getSize();
+        int width = 0;
+        for (MethodInsnNode c : calls) {
+            int at = slot;
+            for (int i = had.length; i < has.length; at += has[i].getSize(), i++) {
+                handler.instructions.insertBefore(c, new VarInsnNode(has[i].getOpcode(Opcodes.ILOAD), at));
+            }
+            width = at - slot;
+            c.desc = now;
+        }
+        handler.maxStack += width;
+        if (shadow != null && !calls.isEmpty()) {
+            shadow.desc = now;
+            shadow.signature = null;
+            shadow.parameters = null;
+        }
+        return true;
+    }
+
+    private static boolean startsWith(Type[] args, int from, Type[] with) {
+        if (args.length < from + with.length) return false;
+        for (int i = 0; i < with.length; i++) if (!args[from + i].equals(with[i])) return false;
+        return true;
     }
 
     private static final String EMPTY_KEPT = "legacyconnector$emptyKept$";
