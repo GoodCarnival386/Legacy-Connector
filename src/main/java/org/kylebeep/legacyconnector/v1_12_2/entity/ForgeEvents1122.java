@@ -64,6 +64,12 @@ public final class ForgeEvents1122 {
 
     public static void register(net.neoforged.bus.api.IEventBus game) {
         org.kylebeep.legacyconnector.core.HostedBeds.install(game);
+        org.kylebeep.legacyconnector.core.HostedBeds.askTime((player, pos, bed) -> {
+            boolean otherVersions = bed.getBlock() instanceof org.kylebeep.legacyconnector.core.HostedBeds.Host
+                    && !(bed.getBlock() instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122Block);
+            return otherVersions || !wants(legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.SleepingTimeCheckEvent.class)
+                    ? null : sleepingTime(player(player), BlockPos.mcc$of(pos));
+        });
         PotionEvents1122.register(game);
         EnteringChunk1122.register(game);
         org.kylebeep.legacyconnector.v1_11_2.bridge.Achievements1112.register(game);
@@ -90,7 +96,8 @@ public final class ForgeEvents1122 {
         });
         game.addListener((net.neoforged.neoforge.event.entity.player.PlayerWakeUpEvent e) -> {
             EntityPlayer p = player(e.getEntity());
-            if (p != null) post(new PlayerWakeUpEvent(p, e.wakeImmediately(), e.updateLevel(), true));
+            if (p != null) post(new PlayerWakeUpEvent(p, e.wakeImmediately(), e.updateLevel(),
+                    org.kylebeep.legacyconnector.core.HostedBeds.setsSpawn(e.wakeImmediately())));
         });
         game.addListener((net.neoforged.neoforge.event.entity.player.PlayerSetSpawnEvent e) -> {
             EntityPlayer p = player(e.getEntity());
@@ -254,6 +261,13 @@ public final class ForgeEvents1122 {
 
     private static legacyconnector.v1_12_2.net.minecraft.entity.Entity entity(net.minecraft.world.entity.Entity e) {
         return e == null ? null : EntityBridge1122.wrap(e);
+    }
+
+    /** Forge's {@code ForgeEventFactory.fireSleepingTimeCheck}, asked when lying down and in every tick of sleep: null leaves it to the time of day. */
+    static Boolean sleepingTime(EntityPlayer player, BlockPos pos) {
+        var event = new legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.SleepingTimeCheckEvent(player, pos);
+        post(event);
+        return event.getResult() == Event.Result.DEFAULT ? null : event.getResult() == Event.Result.ALLOW;
     }
 
     private static final Class<?>[] SPAWN_PARAMS = {legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState.class, legacyconnector.v1_12_2.net.minecraft.entity.Entity.class};
@@ -459,10 +473,8 @@ public final class ForgeEvents1122 {
                 if (where.getResult() == Event.Result.ALLOW) e.setContinueSleeping(true);
             }
             if (!time) return;
-            var event = new legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.SleepingTimeCheckEvent(p, pos);
-            post(event);
-            if (event.getResult() == Event.Result.ALLOW) e.setContinueSleeping(true);
-            else if (event.getResult() == Event.Result.DENY) e.setContinueSleeping(false);
+            Boolean now = sleepingTime(p, pos);
+            if (now != null) e.setContinueSleeping(now);
         });
         game.addListener((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract e) -> {
             if (!(e.getTarget() instanceof net.minecraft.world.entity.vehicle.AbstractMinecart)

@@ -875,11 +875,13 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
 
     /**
      * Gets out of bed. {@code immediately}: no wake-up delay; {@code updateWorld}: the level re-checks whether everyone sleeps;
-     * {@code setSpawn}: the bed becomes the spawn point (the modern game set it when the player lay down).
+     * {@code setSpawn}: a mod's bed becomes the spawn point (the modern game set its own beds when the player lay down).
      */
     public void wakeUpPlayer(boolean immediately, boolean updateWorld, boolean setSpawn) {
         try (var scope = org.kylebeep.legacyconnector.core.swap.SwapGuard.forward(mcc$player(), org.kylebeep.legacyconnector.core.swap.SwapSlot.WAKE)) {
-            if (mcc$player().isSleeping()) mcc$player().stopSleepInBed(immediately, updateWorld);
+            if (mcc$player().isSleeping()) {
+                org.kylebeep.legacyconnector.core.HostedBeds.waking(setSpawn, () -> mcc$player().stopSleepInBed(immediately, updateWorld));
+            }
         }
     }
 

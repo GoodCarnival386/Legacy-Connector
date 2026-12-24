@@ -1,5 +1,6 @@
 package org.kylebeep.legacyconnector.v1_12_2.entity;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -45,5 +46,33 @@ class SpawnGround1122Test {
         assertFalse(ForgeEvents1122.asksTheGround(net.minecraft.world.entity.monster.MagmaCube.class));
         assertFalse(ForgeEvents1122.asksTheGround(net.minecraft.world.entity.animal.Squid.class));
         assertFalse(ForgeEvents1122.asksTheGround(net.minecraft.world.entity.animal.Ocelot.class));
+    }
+
+    /** Lying down asks what keeps the sleeper asleep: a hammock allows the day, and may refuse the night. */
+    @Test
+    void theModsSayWhenItIsTimeToSleep() {
+        var hammocks = new Hammocks();
+        legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(hammocks);
+        try {
+            for (var answer : legacyconnector.v1_12_2.net.minecraftforge.fml.common.eventhandler.Event.Result.values()) {
+                hammocks.answer = answer;
+                assertEquals(switch (answer) {
+                    case ALLOW -> true;
+                    case DENY -> false;
+                    default -> null;
+                }, ForgeEvents1122.sleepingTime(null, new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(1, 2, 3)));
+            }
+        } finally {
+            legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge.EVENT_BUS.unregister(hammocks);
+        }
+    }
+
+    public static class Hammocks {
+        legacyconnector.v1_12_2.net.minecraftforge.fml.common.eventhandler.Event.Result answer;
+
+        @legacyconnector.v1_12_2.net.minecraftforge.fml.common.eventhandler.SubscribeEvent
+        public void time(legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.SleepingTimeCheckEvent e) {
+            e.setResult(answer);
+        }
     }
 }

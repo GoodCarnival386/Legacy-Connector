@@ -632,7 +632,7 @@ public abstract class EntityPlayer extends EntityLivingBase {
 
     public void wakeUpPlayer(boolean immediately, boolean updateWorldFlag, boolean setSpawn) {
         try (var scope = org.kylebeep.legacyconnector.core.swap.SwapGuard.forward(mcc$player(), org.kylebeep.legacyconnector.core.swap.SwapSlot.WAKE)) {
-            mcc$player().stopSleepInBed(immediately, updateWorldFlag);
+            org.kylebeep.legacyconnector.core.HostedBeds.waking(setSpawn, () -> mcc$player().stopSleepInBed(immediately, updateWorldFlag));
         }
     }
 

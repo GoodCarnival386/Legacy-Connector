@@ -49,6 +49,19 @@ class BedHooks1122Test {
         assertEquals(2.5, spot.z);
     }
 
+    /** A mod that wakes a sleeper says whether the bed becomes the spawn point; the game's own calls did when they did not wake at once. */
+    @Test
+    void theCallerSaysWhetherTheBedBecomesTheSpawnPoint() {
+        assertTrue(HostedBeds.setsSpawn(false));
+        assertFalse(HostedBeds.setsSpawn(true));
+        HostedBeds.waking(false, () -> {
+            assertFalse(HostedBeds.setsSpawn(false));
+            HostedBeds.waking(true, () -> assertTrue(HostedBeds.setsSpawn(true)));
+            assertFalse(HostedBeds.setsSpawn(false));
+        });
+        assertTrue(HostedBeds.setsSpawn(false));
+    }
+
     @Test
     void anotherBlockIsNone() {
         var state = hosted(new Block(Material.ROCK), "rock");
