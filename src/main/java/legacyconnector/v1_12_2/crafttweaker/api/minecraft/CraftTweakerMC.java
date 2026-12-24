@@ -5,17 +5,18 @@ import java.util.List;
 import legacyconnector.v1_12_2.crafttweaker.CraftTweakerAPI;
 import legacyconnector.v1_12_2.crafttweaker.api.item.IIngredient;
 import legacyconnector.v1_12_2.crafttweaker.api.item.IItemStack;
-import legacyconnector.v1_12_2.crafttweaker.api.item.IngredientStack;
 import legacyconnector.v1_12_2.crafttweaker.api.liquid.ILiquidDefinition;
 import legacyconnector.v1_12_2.crafttweaker.api.liquid.ILiquidStack;
 import legacyconnector.v1_12_2.crafttweaker.api.oredict.IOreDictEntry;
 import legacyconnector.v1_12_2.crafttweaker.mc1120.item.MCItemStack;
+import legacyconnector.v1_12_2.crafttweaker.mc1120.item.VanillaIngredient;
 import legacyconnector.v1_12_2.crafttweaker.mc1120.liquid.MCLiquidStack;
 import legacyconnector.v1_12_2.net.minecraft.block.Block;
 import legacyconnector.v1_12_2.net.minecraft.item.Item;
 import legacyconnector.v1_12_2.net.minecraft.item.ItemStack;
 import legacyconnector.v1_12_2.net.minecraft.item.crafting.Ingredient;
 import legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound;
+import legacyconnector.v1_12_2.net.minecraftforge.common.crafting.IngredientNBT;
 import legacyconnector.v1_12_2.net.minecraftforge.fluids.Fluid;
 import legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidStack;
 import legacyconnector.v1_12_2.net.minecraftforge.oredict.OreDictionary;
@@ -78,6 +79,7 @@ public final class CraftTweakerMC {
             IItemStack value = stacks.get(i);
             if (value == null) out[i] = ItemStack.EMPTY;
             else if (value.getInternal() instanceof ItemStack stack && !stack.isEmpty()) out[i] = stack;
+            else CraftTweakerAPI.logError("Invalid item stack: " + value);
         }
         return out;
     }
@@ -117,12 +119,11 @@ public final class CraftTweakerMC {
     public static Ingredient getIngredient(IIngredient value) {
         if (value == null) return Ingredient.EMPTY;
         if (value instanceof IOreDictEntry ore) return new OreIngredient(ore.getName());
-        if (value instanceof IngredientStack amounted && amounted.getInternal() instanceof IIngredient inner) return getIngredient(inner);
-        List<IItemStack> items = value.getItems();
-        if (items == null) items = List.of();
-        ItemStack[] stacks = items.stream().map(CraftTweakerMC::getItemStack).filter(s -> !s.isEmpty()).toArray(ItemStack[]::new);
-        // nothing fits (a liquid, an unknown item): not the empty slot, which would make the recipe cheaper
-        return stacks.length == 0 ? Ingredient.merge(List.of()) : Ingredient.fromStacks(stacks);
+        if (!(value instanceof IItemStack item)) return new VanillaIngredient(value);
+        ItemStack stack = getItemStack(item);
+        // an item no mod has: the original's empty slot would make the recipe cheaper, so this one fits nothing
+        if (stack.isEmpty()) return Ingredient.merge(List.of());
+        return item.hasTag() ? new IngredientNBT(stack) : Ingredient.fromStacks(stack);
     }
 
     /** Whether the script's item is the given stack; the count does not matter. The wildcard damage is the stack's (an ore entry's), not the script's. */

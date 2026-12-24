@@ -25,10 +25,16 @@ public class AvaritiaRecipeManager {
     public static final Map<ResourceLocation, IExtremeRecipe> EXTREME_RECIPES = new Recipes();
 
     private static final RecipeBridge1122.Table TABLE = new RecipeBridge1122.Table("avaritia:shaped_table", "avaritia:shapeless_table", "extreme",
-            Map.of("tier", 4), Recipes::exported);
+            Map.of("tier", 4), Recipes::exported, AvaritiaRecipeManager::read);
 
     static {
         RecipeBridge1122.addTable(TABLE);
+    }
+
+    private static RecipeBridge1122.TableRecipe read(Object registered) {
+        IExtremeRecipe r = (IExtremeRecipe) registered;
+        return r.isShapedRecipe() ? new RecipeBridge1122.TableRecipe(r.getWidth(), r.getHeight(), r.getIngredients(), r.getRecipeOutput())
+                : new RecipeBridge1122.TableRecipe(0, 0, r.getIngredients(), r.getRecipeOutput());
     }
 
     private static final class Recipes extends AbstractMap<ResourceLocation, IExtremeRecipe> {
@@ -37,14 +43,10 @@ public class AvaritiaRecipeManager {
         private Map<ResourceLocation, IExtremeRecipe> current = Map.of();
 
         /** What mods registered, for the data pack. */
-        static Map<ResourceLocation, RecipeBridge1122.TableRecipe> exported() {
-            Map<ResourceLocation, RecipeBridge1122.TableRecipe> out = new LinkedHashMap<>();
+        static Map<ResourceLocation, Object> exported() {
             synchronized (REGISTERED) {
-                REGISTERED.forEach((id, r) -> out.put(id, r.isShapedRecipe()
-                        ? new RecipeBridge1122.TableRecipe(r, r.getWidth(), r.getHeight(), r.getIngredients(), r.getRecipeOutput())
-                        : new RecipeBridge1122.TableRecipe(r, 0, 0, r.getIngredients(), r.getRecipeOutput())));
+                return new LinkedHashMap<>(REGISTERED);
             }
-            return out;
         }
 
         /** The native table's recipes without those made from a registered one, which are listed as what the mod registered. */

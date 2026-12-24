@@ -276,14 +276,13 @@ public final class ItemBridge1122 {
     }
 
     /**
-     * An item block of a legacy block object that stands for the content of a mod of another version or a modern one: each metadata is one of that mod's
-     * items, and those items read back as this one with the metadata. It is no registered item of its own.
+     * A legacy item that stands for the content of a mod of another version or a modern one: each metadata is one of that mod's items, and those items read back as this one with the metadata. It is no registered item of its own.
      */
-    public static synchronized void bindVariants(ItemBlock item, Map<Integer, net.minecraft.world.item.Item> variants) {
+    public static synchronized void bindVariants(Item item, Map<Integer, net.minecraft.world.item.Item> variants) {
         Map<Integer, net.minecraft.world.item.Item> v = new LinkedHashMap<>(variants);
         item.mcc$modern = v.values().iterator().next();
         VARIANTS.put(item, v);
-        BLOCK_ITEMS.put(item.getBlock(), item);
+        if (item instanceof ItemBlock ib) BLOCK_ITEMS.put(ib.getBlock(), item);
         v.forEach((meta, modern) -> Vanilla1122.aliasVariant(item, meta, modern));
     }
 

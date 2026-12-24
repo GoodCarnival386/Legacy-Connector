@@ -217,6 +217,26 @@ class CraftTweakerIngredients1122Test {
         assertEquals("<*>", IngredientAny.INSTANCE.toCommandString());
     }
 
+    /** As a recipe ingredient the script's object is asked: conditions, any item, a tag. */
+    @Test
+    void aRecipeAsksTheScript() {
+        ItemStack five = new ItemStack(gem, 1, 5), six = new ItemStack(gem, 1, 6);
+        var picky = CraftTweakerMC.getIngredient(CraftTweakerMC.getIItemStack(new ItemStack(gem, 1, OreDictionary.WILDCARD_VALUE))
+                .only(item -> item != null && item.getDamage() == 5));
+        assertTrue(picky.apply(five));
+        assertFalse(picky.apply(six));
+        assertFalse(picky.isSimple());
+        assertTrue(CraftTweakerMC.getIngredient(IngredientAny.INSTANCE).apply(six));
+        assertEquals(0, CraftTweakerMC.getIngredient(IngredientAny.INSTANCE).getMatchingStacks().length);
+        var two = CraftTweakerMC.getIngredient(stack(gem, 1, 5).or(stack(gem, 1, 6)));
+        assertTrue(two.apply(five) && two.apply(six));
+        assertEquals(2, two.getMatchingStacks().length);
+        var withTag = CraftTweakerMC.getIngredient(tagged(gem, "power", 1));
+        assertFalse(withTag.apply(new ItemStack(gem, 1, 0)));
+        assertTrue(withTag.apply(CraftTweakerMC.getItemStack(tagged(gem, "power", 1))));
+        assertTrue(CraftTweakerMC.getIngredient(stack(gem, 1, 5)).apply(five));
+    }
+
     @Test
     void liquids() {
         Fluid oil = new Fluid("cttest_oil", null, null).setDensity(800).setTemperature(350).setViscosity(3000).setLuminosity(4).setGaseous(true);

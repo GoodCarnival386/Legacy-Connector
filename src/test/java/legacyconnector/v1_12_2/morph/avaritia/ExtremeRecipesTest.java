@@ -75,6 +75,26 @@ class ExtremeRecipesTest {
         assertFalse(recipes.containsKey(id));
     }
 
+    /** The numbers add-ons for the original write: 4 the neutronium ingot, 5 the catalyst, 6 the infinity ingot. */
+    @Test
+    void theMaterialsAreSubtypesOfOneItem() {
+        var resource = new legacyconnector.v1_12_2.morph.avaritia.item.ItemResource();
+        assertEquals("avaritia:resource", String.valueOf(resource.getRegistryName()));
+        assertTrue(resource.getHasSubtypes());
+        var names = legacyconnector.v1_12_2.morph.avaritia.item.ItemResource.mcc$NATIVE;
+        assertEquals("neutron_ingot", names.get(4));
+        assertEquals("infinity_catalyst", names.get(5));
+        assertEquals("infinity_ingot", names.get(6));
+        var items = new java.util.LinkedHashMap<Integer, net.minecraft.world.item.Item>();
+        items.put(0, net.minecraft.world.item.Items.HOST_ARMOR_TRIM_SMITHING_TEMPLATE); // nothing 1.12.2 has
+        items.put(5, net.minecraft.world.item.Items.RAISER_ARMOR_TRIM_SMITHING_TEMPLATE);
+        org.kylebeep.legacyconnector.v1_12_2.bridge.ItemBridge1122.bindVariants(resource, items);
+        assertSame(items.get(5), org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.toModern(new ItemStack(resource, 1, 5)).getItem());
+        ItemStack back = org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.fromModern(new net.minecraft.world.item.ItemStack(items.get(5)));
+        assertSame(resource, back.getItem());
+        assertEquals(5, back.getMetadata());
+    }
+
     @Test
     void theThreeStorageBlocksAreSubtypes() {
         BlockResource block = new BlockResource();

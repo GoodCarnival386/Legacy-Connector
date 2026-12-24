@@ -52,13 +52,14 @@ public final class RecipeBridge1122 {
      * @param shapelessType the native type with a list of ingredients
      * @param suffix        keeps the files apart from those of ordinary recipes of the same name
      * @param extra         numbers every recipe of the table has
-     * @param recipes       what is registered now, by registry name
+     * @param registered    the recipe objects registered now, by registry name; no code of a mod's runs to list them
+     * @param reader        reads one of them
      */
     public record Table(String shapedType, String shapelessType, String suffix, Map<String, Integer> extra,
-            Supplier<Map<legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation, TableRecipe>> recipes) {}
+            Supplier<Map<legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation, Object>> registered, java.util.function.Function<Object, TableRecipe> reader) {}
 
-    /** A recipe of a {@link Table}: {@code source} is the registered object, {@code width} 0 for a recipe without a shape. */
-    public record TableRecipe(Object source, int width, int height, List<Ingredient> input, ItemStack result) {}
+    /** A recipe of a {@link Table}: {@code width} is 0 for a recipe without a shape. */
+    public record TableRecipe(int width, int height, List<Ingredient> input, ItemStack result) {}
 
     private RecipeBridge1122() {}
 
@@ -72,7 +73,7 @@ public final class RecipeBridge1122 {
 
     /** Whether a recipe of the game was made from one of the table's registered recipes. */
     public static boolean isGenerated(Table table, net.minecraft.resources.ResourceLocation id) {
-        for (var name : table.recipes().get().keySet()) if (id.equals(tableId(table, name))) return true;
+        for (var name : table.registered().get().keySet()) if (id.equals(tableId(table, name))) return true;
         return false;
     }
 
@@ -83,17 +84,26 @@ public final class RecipeBridge1122 {
 
     private static void generateTables(Map<String, Supplier<byte[]>> out) {
         for (Table table : TABLES) {
-            table.recipes().get().forEach((name, recipe) -> {
+            table.registered().get().forEach((name, registered) -> {
                 try {
+                    TableRecipe recipe = table.reader().apply(registered);
                     JsonObject json = tableJson(table, recipe);
                     if (json == null) {
                         dropped(name, "an ingredient cannot be expressed (missing item or empty ore name), or the recipe lists none");
                         return;
                     }
                     var id = tableId(table, name);
+                    for (Ingredient ing : recipe.input()) {
+                        if (ing == null || !ownMatching(ing)) continue;
+                        String how = "an ingredient has its own rule; the native table goes by the items it lists";
+                        LOG.warn("Legacy recipe {}: {}", name, how);
+                        org.kylebeep.legacyconnector.core.problems.LegacyProblems.record(org.kylebeep.legacyconnector.core.problems.LegacyProblems.Kind.WORKAROUND,
+                                Ids.modernModId(name.getNamespace()), name.toString(), how);
+                        break;
+                    }
                     byte[] bytes = GSON.toJson(json).getBytes(StandardCharsets.UTF_8);
                     out.put("data/" + id.getNamespace() + "/recipe/" + id.getPath() + ".json", () -> bytes);
-                } catch (RuntimeException e) {
+                } catch (RuntimeException | LinkageError e) {
                     LOG.warn("Could not translate legacy recipe {}: {}", name, e.toString());
                     dropped(name, e.toString());
                 }
@@ -214,7 +224,7 @@ public final class RecipeBridge1122 {
     private static long state() {
         long h = RECIPES.size() * 31L + SMELTING.size();
         for (IRecipe r : Registries1122.RECIPES.getValues()) h = h * 31 + System.identityHashCode(r);
-        for (Table table : TABLES) for (var e : table.recipes().get().entrySet()) h = (h * 31 + e.getKey().hashCode()) * 31 + System.identityHashCode(e.getValue().source());
+        for (Table table : TABLES) for (var e : table.registered().get().entrySet()) h = (h * 31 + e.getKey().hashCode()) * 31 + System.identityHashCode(e.getValue());
         var listed = legacyconnector.v1_12_2.net.minecraft.item.crafting.FurnaceRecipes.instance().getSmeltingList();
         return h * 31 + SmeltingContent.digest(smeltingEntries(listed));
     }
@@ -279,7 +289,7 @@ public final class RecipeBridge1122 {
                 Ingredient ing = input.get(x + y * width);
                 JsonElement j = owner == null ? ingredient(ing) : ingredient(owner, input, x + y * width);
                 if (j == null) {
-                    if (ing != Ingredient.EMPTY && ing.getMatchingStacks().length > 0) return null; // an ingredient that cannot be expressed
+                    if (ing != null && ing != Ingredient.EMPTY) return null; // it cannot be expressed, or fits nothing: a blank would make the recipe cheaper
                     row.append(' ');
                     continue;
                 }
@@ -370,11 +380,11 @@ public final class RecipeBridge1122 {
     }
 
     /**
-     * Whether a mod's class decides what the ingredient, or a part of it, takes (or a part takes the empty slot, which no data pack ingredient does).
-     * Forge's IngredientNBT too: it wants exactly the stack's tag, and a data pack ingredient can only ask for at least that.
+     * Whether the ingredient's own code decides what it, or a part of it, takes (or a part takes the empty slot, which no data pack ingredient does): a
+     * mod's class with its own apply, or a class of the layer that says so.
      */
     static boolean ownMatching(Ingredient ing) {
-        if (ing instanceof legacyconnector.v1_12_2.net.minecraftforge.common.crafting.IngredientNBT) return true;
+        if (ing.mcc$ownMatching()) return true;
         for (Class<?> c = ing.getClass(); c != null && !c.getName().startsWith("legacyconnector."); c = c.getSuperclass()) {
             if (org.kylebeep.legacyconnector.util.OwnMethods.declaresAny(c, m -> !m.isBridge() && !m.isStatic() && m.name().equals("apply") && m.count() == 1)) return true;
         }

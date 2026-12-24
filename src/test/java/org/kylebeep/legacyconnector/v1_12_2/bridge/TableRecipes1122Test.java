@@ -27,12 +27,65 @@ class TableRecipes1122Test {
         GameForTests.boot();
     }
 
-    private static final Map<ResourceLocation, RecipeBridge1122.TableRecipe> REGISTERED = new LinkedHashMap<>();
-    private static final RecipeBridge1122.Table TABLE = new RecipeBridge1122.Table("tabletest:shaped", "tabletest:shapeless", "big", Map.of("tier", 4), () -> REGISTERED);
+    private static final Map<ResourceLocation, Object> REGISTERED = new LinkedHashMap<>();
+    private static final RecipeBridge1122.Table TABLE = new RecipeBridge1122.Table("tabletest:shaped", "tabletest:shapeless", "big", Map.of("tier", 4), () -> REGISTERED,
+            TableRecipes1122Test::read);
 
     private static RecipeBridge1122.TableRecipe shaped() {
         Ingredient stick = Ingredient.fromItem(Items.STICK), diamond = Ingredient.fromItem(Items.DIAMOND);
-        return new RecipeBridge1122.TableRecipe(new Object(), 4, 2, List.of(stick, Ingredient.EMPTY, stick, diamond, diamond, stick, stick, stick), new ItemStack(Items.DIAMOND, 2));
+        return new RecipeBridge1122.TableRecipe(4, 2, List.of(stick, Ingredient.EMPTY, stick, diamond, diamond, stick, stick, stick), new ItemStack(Items.DIAMOND, 2));
+    }
+
+    private static RecipeBridge1122.TableRecipe read(Object registered) {
+        if (registered instanceof RuntimeException e) throw e;
+        return (RecipeBridge1122.TableRecipe) registered;
+    }
+
+    private static RecipeBridge1122.TableRecipe row(Ingredient... input) {
+        return new RecipeBridge1122.TableRecipe(input.length, 1, List.of(input), new ItemStack(Items.DIAMOND));
+    }
+
+    @Test
+    void anIngredientThatFitsNothingIsNoBlank() {
+        Ingredient stick = Ingredient.fromItem(Items.STICK);
+        assertNull(RecipeBridge1122.tableJson(TABLE, row(stick, Ingredient.merge(List.of()))));
+        assertNull(RecipeBridge1122.tableJson(TABLE, row(stick, new legacyconnector.v1_12_2.crafttweaker.mc1120.item.VanillaIngredient(
+                legacyconnector.v1_12_2.crafttweaker.api.item.IngredientAny.INSTANCE))), "a native table cannot ask for anything at all");
+        assertEquals(JsonParser.parseString("['A ']"), RecipeBridge1122.tableJson(TABLE, row(stick, Ingredient.EMPTY)).get("pattern"));
+    }
+
+    /** A recipe object of a mod that throws when it is read costs that recipe, not the pack. */
+    @Test
+    void aRecipeThatThrowsIsLeftOut() {
+        RecipeBridge1122.addTable(TABLE);
+        REGISTERED.put(new ResourceLocation("tabletest", "broken"), new UnsupportedOperationException("no width"));
+        REGISTERED.put(new ResourceLocation("tabletest", "whole"), shaped());
+        try {
+            Map<String, Supplier<byte[]>> pack = new HashMap<>();
+            RecipeBridge1122.generate(pack);
+            assertTrue(pack.containsKey("data/tabletest/recipe/whole_big_code.json"));
+            assertFalse(pack.containsKey("data/tabletest/recipe/broken_big_code.json"));
+            assertFalse(RecipeBridge1122.changedSinceGenerate());
+        } finally {
+            REGISTERED.clear();
+        }
+    }
+
+    @Test
+    void anIngredientWithItsOwnRuleIsReported() {
+        RecipeBridge1122.addTable(TABLE);
+        var script = legacyconnector.v1_12_2.crafttweaker.api.minecraft.CraftTweakerMC.getIItemStack(new ItemStack(Items.STICK)).only(item -> false);
+        REGISTERED.put(new ResourceLocation("tabletestowned", "picky"), row(legacyconnector.v1_12_2.crafttweaker.api.minecraft.CraftTweakerMC.getIngredient(script)));
+        var kind = org.kylebeep.legacyconnector.core.problems.LegacyProblems.Kind.WORKAROUND;
+        long before = org.kylebeep.legacyconnector.core.problems.LegacyProblems.count("tabletestowned", kind);
+        try {
+            Map<String, Supplier<byte[]>> pack = new HashMap<>();
+            RecipeBridge1122.generate(pack);
+            assertTrue(pack.containsKey("data/tabletestowned/recipe/picky_big_code.json"));
+            assertEquals(before + 1, org.kylebeep.legacyconnector.core.problems.LegacyProblems.count("tabletestowned", kind));
+        } finally {
+            REGISTERED.clear();
+        }
     }
 
     @Test
@@ -48,11 +101,11 @@ class TableRecipes1122Test {
 
     @Test
     void withoutAShapeItIsAList() {
-        var recipe = new RecipeBridge1122.TableRecipe(new Object(), 0, 0, List.of(Ingredient.fromItem(Items.STICK)), new ItemStack(Items.DIAMOND));
+        var recipe = new RecipeBridge1122.TableRecipe(0, 0, List.of(Ingredient.fromItem(Items.STICK)), new ItemStack(Items.DIAMOND));
         var json = RecipeBridge1122.tableJson(TABLE, recipe);
         assertEquals("tabletest:shapeless", json.get("type").getAsString());
         assertEquals(1, json.getAsJsonArray("ingredients").size());
-        assertNull(RecipeBridge1122.tableJson(TABLE, new RecipeBridge1122.TableRecipe(new Object(), 0, 0, List.of(), new ItemStack(Items.DIAMOND))),
+        assertNull(RecipeBridge1122.tableJson(TABLE, new RecipeBridge1122.TableRecipe(0, 0, List.of(), new ItemStack(Items.DIAMOND))),
                 "a recipe that names no ingredients would be free");
     }
 

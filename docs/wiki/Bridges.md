@@ -640,8 +640,11 @@ legacy add-on changes stack count or damage. Ore entries retain their dictionary
 
 Add-ons can also ask an ingredient or stack what CraftTweaker 4 answered: `matches`, `matchesExact`, `contains`, the script form
 (`toCommandString`), alternatives (`a | b`), marks, conditions, `transformNew`, names and lore, enchantments, liquids. A changed stack size, durability or
-hardness reaches the game only while mods load. The members that take script data (`IData`), CraftTweaker's own block, player, world or entity
-types are not there; an add-on built on those needs the original compiler (below).
+hardness reaches the game only while mods load. An ingredient handed to a recipe (`CraftTweakerMC.getIngredient`) asks the script's object, conditions
+included. The members that take script data (`IData`), CraftTweaker's own block, player, world or entity types are not there; an add-on built on
+those needs the original compiler (below). Also missing: `CraftTweakerMC.getIIngredient(Object)`, `getIIngredients(List)`, `getExamples`, `mergeIngredients`,
+`getIItemStackWildcard`, `getIItemStackList`, `getIItemStacks(Collection)`, `getILiquidDefinition(Fluid)`, `getWeightedItemStackList`,
+`getOreDictEntryFromArray`, and `IItemStack.getDefinition`, `removeTag` and `canEditBlocks`: a mod that calls one gets nothing back.
 
 `CraftTweakerAPI.apply(IAction)` delegates to CraftTweaker 21 during a native script run. Calls from a Forge
 lifecycle callback validate and run synchronously, as in 1.12.2. A rejected action logs `describeInvalid()`.
