@@ -1272,6 +1272,14 @@ public final class BlockBridge {
         return out;
     }
 
+    /** The block a {@link org.kylebeep.legacyconnector.core.numbers.WorldNumbers#at} answer means. */
+    static Block ofCode(int code) {
+        if (code < 0) return rawLegacyBlock(BuiltInRegistries.BLOCK.byId(-code - 1).defaultBlockState());
+        synchronized (BlockBridge.class) {
+            return code == 0 ? null : BY_ID.get(code - 1);
+        }
+    }
+
     /** Whether a 1.7.10 block of the game has the name. */
     static synchronized boolean oldName(String name) {
         ensureVanilla();

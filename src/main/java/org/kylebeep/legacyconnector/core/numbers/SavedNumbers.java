@@ -40,6 +40,11 @@ public final class SavedNumbers {
 
         /** Puts the tables into use, all at once; null: the numbers of the start. {@code tell}: the mods are told, as Forge did after each change. */
         void use(Map<String, WorldNumbers> tables, boolean tell);
+
+        /** Tables that grow while the world is open, by name: what they hold now. They are saved with the others and come back in {@link #build}. */
+        default Map<String, Map<String, Integer>> growing() {
+            return Map.of();
+        }
     }
 
     static Supplier<List<Lane>> lanes = SavedNumbers::ofPlatforms;
@@ -55,8 +60,8 @@ public final class SavedNumbers {
     private static List<Lane> ofPlatforms() {
         List<Lane> out = new ArrayList<>();
         for (LegacyPlatform p : LegacyMods.platforms()) {
-            Lane lane = p.savedNumbers();
-            if (lane != null) out.add(lane);
+            List<? extends Lane> lane = p.savedNumbers();
+            out.addAll(lane);
         }
         return out;
     }
@@ -101,7 +106,8 @@ public final class SavedNumbers {
             file = levelDat;
             open(new CompoundTag(), false);
         }
-        if (!current.isEmpty()) root.put(KEY, current); // only written to disk, never changed
+        if (!current.isEmpty()) root.put(KEY, whole()); // only written to disk, never changed
+        written = grown();
         for (String key : UNREAD.getAllKeys()) root.put(key, UNREAD.get(key));
     }
 
@@ -124,7 +130,7 @@ public final class SavedNumbers {
 
     /** What a joining client is sent; empty without old mods. */
     public static synchronized CompoundTag toSend() {
-        return current == null || remote ? new CompoundTag() : current;
+        return current == null || remote ? new CompoundTag() : whole();
     }
 
     public static synchronized void onServersTable(CompoundTag table) {
@@ -152,7 +158,47 @@ public final class SavedNumbers {
 
     /** Modern registry places changed (the client took over the server's registries, or its own again): the same numbers, found by the new places. */
     public static synchronized void onPlacesChanged() {
-        for (Lane lane : lanes.get()) lane.use(current == null ? null : lane.build(read(current.getCompound(lane.version())), false), false);
+        CompoundTag all = current == null ? null : whole();
+        for (Lane lane : lanes.get()) lane.use(all == null ? null : lane.build(read(all.getCompound(lane.version())), false), false);
+    }
+
+    // ------------------------------------------------------------------ what grows
+
+    private static int written;
+
+    /** {@link #current} with what the growing tables hold now; {@link #current} itself is never changed (another thread may be writing it). */
+    private static CompoundTag whole() {
+        CompoundTag out = current;
+        for (Lane lane : lanes.get()) {
+            var growing = lane.growing();
+            if (growing.isEmpty()) continue;
+            if (out == current) out = shallow(current);
+            CompoundTag version = shallow(out.getCompound(lane.version()));
+            growing.forEach((name, numbers) -> {
+                CompoundTag t = new CompoundTag();
+                t.put("numbers", tag(numbers));
+                version.put(name, t);
+            });
+            out.put(lane.version(), version);
+        }
+        return out;
+    }
+
+    private static CompoundTag shallow(CompoundTag tag) {
+        CompoundTag out = new CompoundTag();
+        for (String key : tag.getAllKeys()) out.put(key, tag.get(key));
+        return out;
+    }
+
+    private static int grown() {
+        int n = 0;
+        for (Lane lane : lanes.get()) for (var t : lane.growing().values()) n += t.size();
+        return n;
+    }
+
+    /** Whether the open world's file lacks something a chunk may be saved with soon. */
+    public static synchronized boolean unwritten() {
+        return current != null && !remote && grown() != written;
     }
 
     // ------------------------------------------------------------------ both

@@ -361,6 +361,20 @@ public final class ItemBridge {
         return out;
     }
 
+    /** The item a {@link org.kylebeep.legacyconnector.core.numbers.WorldNumbers#at} answer means. */
+    static Item ofCode(int code) {
+        ensureVanilla();
+        if (code < 0) return legacyOfModern(BuiltInRegistries.ITEM.byId(-code - 1));
+        synchronized (ItemBridge.class) {
+            return code == 0 ? null : BY_ID.get(code - 1);
+        }
+    }
+
+    /** Whether 1.7.10 had this item. */
+    static boolean old(net.minecraft.world.item.Item modern) {
+        return vanillaReverse(modern) != null;
+    }
+
     private static void index(String name, int id, Item item) {
         LEGACY_OF_MODERN.clear(); // a name now taken by another wrapper must not answer from the cache
         cacheGeneration++;

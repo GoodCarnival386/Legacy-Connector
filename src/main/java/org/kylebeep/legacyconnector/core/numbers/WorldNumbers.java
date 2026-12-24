@@ -29,7 +29,9 @@ public final class WorldNumbers {
         /** From 4096 on. */
         PLAIN,
         /** From {@link #BEYOND} on. */
-        BEYOND
+        BEYOND,
+        /** Anywhere in {@code [lowFirst, limit)}, searched from the end; none when all are taken. Never one that is {@code blocked}. */
+        DOWN
     }
 
     /**
@@ -113,19 +115,24 @@ public final class WorldNumbers {
             Entry entry = e.getValue();
             int n = entry.before;
             // an old mod's keeps the number of the start, so in a new world nothing moves; a modern one only what an older world was saved with
-            boolean keeps = entry.modern ? older && entry.place == Place.PLAIN || entry.place == Place.BEYOND : true;
+            boolean keeps = entry.modern ? older && entry.place == Place.PLAIN || entry.place == Place.BEYOND || entry.place == Place.DOWN : true;
             if (keeps && n >= BEYOND && takenBeyond.add(n)) top = Math.max(top, n + 1);
-            else if (keeps && n > 0 && n < END && !taken.get(n) && (n >= space.lowEnd || !blocked.test(n))) taken.set(n);
+            else if (keeps && n > 0 && n < END && !taken.get(n) && (n >= space.lowEnd && entry.place != Place.DOWN || !blocked.test(n))) taken.set(n);
             else {
                 later.add(e);
                 continue;
             }
             numbers.put(e.getKey(), n);
         }
-        int low = space.lowFirst, plain = space.lowEnd;
+        int low = space.lowFirst, plain = space.lowEnd, down = space.limit - 1;
         for (var e : later) {
             Entry entry = e.getValue();
             int n = -1;
+            if (entry.place == Place.DOWN) {
+                while (down >= space.lowFirst && (taken.get(down) || blocked.test(down))) down--;
+                if (down < space.lowFirst) continue;
+                n = down;
+            }
             if (entry.place == Place.LOW) {
                 while (low < space.lowEnd && !lowFree.test(low)) low++;
                 if (low < space.lowEnd) n = low;
@@ -147,6 +154,7 @@ public final class WorldNumbers {
             }
         }
         byName.forEach((name, e) -> {
+            if (!numbers.containsKey(name)) return;
             int n = numbers.get(name);
             int code = e.modern ? -(e.handle + 1) : e.handle + 1;
             (e.modern ? w.modern : w.own)[e.handle] = n;

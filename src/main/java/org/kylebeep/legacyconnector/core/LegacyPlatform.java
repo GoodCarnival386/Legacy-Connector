@@ -45,7 +45,7 @@ public interface LegacyPlatform {
     }
 
     /** The version's block and item numbers, which a world keeps; null when it keeps none. */
-    default org.kylebeep.legacyconnector.core.numbers.SavedNumbers.Lane savedNumbers() {
-        return null;
+    default java.util.List<? extends org.kylebeep.legacyconnector.core.numbers.SavedNumbers.Lane> savedNumbers() {
+        return java.util.List.of();
     }
 }

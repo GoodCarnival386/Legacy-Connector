@@ -105,6 +105,8 @@ class Numbers1710Test {
             for (var modern : BuiltInRegistries.ITEM) {
                 if (modern == net.minecraft.world.item.Items.AIR) continue;
                 Item item = wrapper(modern);
+                // another test put its item into the registry past the layer, which numbers what a mod registers
+                if (modern instanceof org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyItemHolder && ItemBridge.nameOf(item) == null) continue;
                 int id = Item.getIdFromItem(item);
                 assertNotEquals(65535, id);
                 assertSame(item, Item.getItemById(id), modern + " " + id);

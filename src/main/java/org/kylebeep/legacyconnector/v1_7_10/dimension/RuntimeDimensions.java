@@ -160,6 +160,15 @@ public final class RuntimeDimensions {
         return level;
     }
 
+    /** The open world's folder. */
+    public static LevelStorageSource.LevelStorageAccess storage(MinecraftServer server) {
+        try {
+            return (LevelStorageSource.LevelStorageAccess) field(server, "storageSource");
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     private static Object field(MinecraftServer server, String name) throws ReflectiveOperationException {
         var f = MinecraftServer.class.getDeclaredField(name);
         f.setAccessible(true);
