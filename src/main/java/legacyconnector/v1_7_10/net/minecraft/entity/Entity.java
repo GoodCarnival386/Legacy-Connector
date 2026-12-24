@@ -1430,6 +1430,11 @@ public abstract class Entity implements ICommandSender {
         org.kylebeep.legacyconnector.core.SpawnPlacement.liftToFreeSpace(mcc$entity);
     }
 
+    /** Whether the class of the old game itself does something in this method that the modern base does not: a host asks it then, as it asks a mod's own. */
+    public boolean mcc$answers(String method) {
+        return false;
+    }
+
     public void setDead() {
         if (mcc$entity != null) mcc$entity.discard();
         else mcc$set$isDead(this, true);

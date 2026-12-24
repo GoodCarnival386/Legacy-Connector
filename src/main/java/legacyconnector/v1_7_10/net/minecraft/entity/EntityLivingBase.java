@@ -855,7 +855,7 @@ public abstract class EntityLivingBase extends Entity {
         }
     }
 
-    /** {@link #jump} for the class swap's dispatch ({@code PlayerSwaps1710}), which sits outside this package. */
+    /** {@link #jump} for the class swap's dispatch ({@code PlayerSwaps1710}) and the hosts, which sit outside this package. */
     public static void mcc$swapJump(EntityLivingBase entity) {
         entity.jump();
     }

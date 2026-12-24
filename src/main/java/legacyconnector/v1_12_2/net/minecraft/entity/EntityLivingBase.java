@@ -1162,6 +1162,11 @@ public abstract class EntityLivingBase extends Entity {
         mcc$set$motionY(this, mcc$get$motionY(this) + 0.03999999910593033D);
     }
 
+    public final void mcc$handleJump(boolean lava) {
+        if (lava) handleJumpLava();
+        else handleJumpWater();
+    }
+
     protected float getWaterSlowDown() {
         return 0.8F;
     }

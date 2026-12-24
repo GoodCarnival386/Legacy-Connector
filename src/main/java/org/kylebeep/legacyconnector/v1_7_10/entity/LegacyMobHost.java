@@ -528,8 +528,17 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
         super.calculateEntityAnimation(flying);
     }
 
+    /** The game's own jump: what {@code super.jump()} of a mod's class does. */
     public void mcc$jump() {
-        jumpFromGround();
+        super.jumpFromGround();
+    }
+
+    /** 1.7.10's {@code onLivingUpdate} called {@code jump()}: a mod's mob may jump its own way (higher, or not at all). */
+    @Override
+    public void jumpFromGround() {
+        EntityLivingBase l = living();
+        if (l != null && (LegacyHosts.overrides(legacy.getClass(), "jump") || legacy.mcc$answers("jump"))) EntityLivingBase.mcc$swapJump(l);
+        else super.jumpFromGround();
     }
 
     @Override

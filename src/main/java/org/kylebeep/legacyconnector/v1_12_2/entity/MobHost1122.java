@@ -526,7 +526,7 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
     @Override
     public void jumpFromGround() {
         EntityLivingBase l = living();
-        if (l != null && !inJump && Hosts1122.overrides(legacy.getClass(), "jump")) {
+        if (l != null && !inJump && (Hosts1122.overrides(legacy.getClass(), "jump") || legacy.mcc$answers("jump"))) {
             inJump = true;
             try {
                 l.mcc$jump();
@@ -539,6 +539,16 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
     }
 
     private boolean inJump;
+
+    /** 1.12.2's {@code handleJumpWater} and {@code handleJumpLava}: how the mob rises in a liquid. */
+    @Override
+    public void jumpInFluid(net.neoforged.neoforge.fluids.FluidType type) {
+        EntityLivingBase l = living();
+        boolean lava = type == net.neoforged.neoforge.common.NeoForgeMod.LAVA_TYPE.value();
+        String own = lava ? "handleJumpLava" : type == net.neoforged.neoforge.common.NeoForgeMod.WATER_TYPE.value() ? "handleJumpWater" : null;
+        if (l != null && own != null && (Hosts1122.overrides(legacy.getClass(), own) || legacy.mcc$answers(own))) l.mcc$handleJump(lava);
+        else super.jumpInFluid(type);
+    }
 
     /** 1.12 {@code getJumpUpwardsMotion}: how fast the mob leaves the ground, before Jump Boost. */
     @Override
@@ -804,7 +814,7 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
     /** Another entity touches this one: a mod's own {@code applyEntityCollision} (a mob that explodes, shoves or cannot be moved) answers it. */
     @Override
     public void push(net.minecraft.world.entity.Entity other) {
-        if (legacy != null && Hosts1122.overrides(legacy.getClass(), "applyEntityCollision", Entity.class)) {
+        if (legacy != null && (Hosts1122.overrides(legacy.getClass(), "applyEntityCollision", Entity.class) || legacy.mcc$answers("applyEntityCollision"))) {
             var wrapped = EntityBridge1122.wrap(other);
             if (wrapped != null) legacy.applyEntityCollision(wrapped);
         } else {
@@ -959,7 +969,7 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
                     new Throwable("removal trace"));
         }
         if (reason == RemovalReason.KILLED && !inLegacySetDead && !isRemoved() && legacy != null
-                && Hosts1122.overrides(legacy.getClass(), "setDead")) {
+                && (Hosts1122.overrides(legacy.getClass(), "setDead") || legacy.mcc$answers("setDead"))) {
             inLegacySetDead = true;
             try {
                 legacy.setDead();

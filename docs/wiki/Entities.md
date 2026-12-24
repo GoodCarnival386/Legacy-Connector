@@ -110,6 +110,13 @@ that call runs before the health is taken. For players the hook is Forge's `ISpe
 menu when (and only when) a mod's mixin gives the container slots or synchronised values of its own (a hook on its constructor, `broadcastData` or
 `updateProgressBar`; `EnchantingTable1122`). Hooks on the offers alone keep the modern menu.
 
+## Mods' slimes and magma cubes
+
+A mod's slime (1.7.10, 1.12.2 and the versions hosted on them) moves, squishes, hurts the players it touches and falls apart as in its own version: the shim's
+`EntitySlime` and `EntityMagmaCube` hold the old game's code, so a mod's `createInstance`, `canDamagePlayer`, `getJumpDelay`, `getAttackStrength` or
+`getSlimeParticle` is asked. The hosts look for overrides in a mod's classes only; `Entity.mcc$answers` names the methods the shim class itself has something
+to do in. The game's own slimes, seen through these classes, keep the game's behaviour. Checked by unit tests, not in a game client.
+
 ## Mobs of 1.6.4 and older mods
 
 - **Spawn weights.** 1.7 multiplied the overworld's monster weights by ten (zombie 10 to 100). A monster a 1.0 to 1.6.4 mod adds with its own number gets the same factor
