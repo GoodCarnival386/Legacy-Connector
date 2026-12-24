@@ -904,6 +904,10 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
     /** What a player who breaks the block gets: the silk touch stack or the drops (the modern block handles harvesting itself). */
     public void harvestBlock(legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state,
             legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntity te, legacyconnector.v1_12_2.net.minecraft.item.ItemStack stack) {
+        if (this instanceof BlockContainer container && container.mcc$namesDrop(te)) {
+            container.mcc$harvestNamed(world, player, pos, state, te, stack);
+            return;
+        }
         harvesters.set(player);
         try {
             if (mcc$modern instanceof net.minecraft.world.level.block.Block
