@@ -135,5 +135,8 @@ net/minecraft/client/renderer/BlockEntityWithoutLevelRenderer	instance	Lnet/mine
 net/minecraft/world/level/levelgen/carver/CarverConfiguration	NONE	Lorg/kylebeep/legacyconnector/v1_16_5/world/NoneCarverConfiguration1165;	-	none	org/kylebeep/legacyconnector/v1_16_5/world/FeatureConfigs1165.noCarverConfiguration
 # 1.17 reduced the lava lake decorator to its sea level rule: until 1.16 it also chose the chunk, the square and the height
 org/kylebeep/legacyconnector/v1_17_1/world/FeatureDecorator1171	LAVA_LAKE	Lorg/kylebeep/legacyconnector/v1_17_1/world/FeatureDecorator1171;	org/kylebeep/legacyconnector/v1_17_1/world/FeatureDecorator1171.LAVA_LAKE_1165	-	-
+# and the dark oak's and the gateway's to the spots in the chunk and the height above the ground: until 1.16 they found the ground themselves
+org/kylebeep/legacyconnector/v1_17_1/world/FeatureDecorator1171	DARK_OAK_TREE	Lorg/kylebeep/legacyconnector/v1_17_1/world/FeatureDecorator1171;	org/kylebeep/legacyconnector/v1_17_1/world/FeatureDecorator1171.DARK_OAK_TREE_1165	-	-
+org/kylebeep/legacyconnector/v1_17_1/world/FeatureDecorator1171	END_GATEWAY	Lorg/kylebeep/legacyconnector/v1_17_1/world/FeatureDecorator1171;	org/kylebeep/legacyconnector/v1_17_1/world/FeatureDecorator1171.END_GATEWAY_1165	-	-
 # 1.17 dropped the outline texturing with the texture environments
 net/minecraft/client/renderer/RenderStateShard	OUTLINE_TEXTURING	Lnet/minecraft/client/renderer/RenderStateShard$TexturingStateShard;	-	none	org/kylebeep/legacyconnector/v1_16_5/client/OutlineTexturing1165.outlineTexturing

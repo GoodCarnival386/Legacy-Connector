@@ -162,12 +162,7 @@ public class LegacyDecorator1152 extends FeatureDecorator1171<DecoratorConfigura
             case "COUNT_TOP_SOLID" -> out.addAll(surface(ConstantInt.of(count(c)), Heightmap.Types.OCEAN_FLOOR_WG));
             case "COUNT_EXTRA_HEIGHTMAP" -> {
                 // count, and extraCount more with extraChance
-                IntProvider n = ConstantInt.of(count(c));
-                if (c instanceof FrequencyWithExtraChanceDecoratorConfiguration1171 f && f.extraChance > 0 && f.extraCount > 0) {
-                    int all = 1_000_000, weight = Math.clamp(Math.round(f.extraChance * all), 1, all - 1);
-                    n = new net.minecraft.util.valueproviders.WeightedListInt(net.minecraft.util.random.SimpleWeightedRandomList.<IntProvider>builder()
-                            .add(ConstantInt.of(f.count), all - weight).add(ConstantInt.of(f.count + f.extraCount), weight).build());
-                }
+                IntProvider n = c instanceof FrequencyWithExtraChanceDecoratorConfiguration1171 f ? extra(f) : ConstantInt.of(count(c));
                 out.addAll(surface(n, Heightmap.Types.MOTION_BLOCKING));
             }
             case "COUNT_CHANCE_HEIGHTMAP", "COUNT_CHANCE_HEIGHTMAP_DOUBLE" -> {
@@ -217,9 +212,9 @@ public class LegacyDecorator1152 extends FeatureDecorator1171<DecoratorConfigura
                 out.add(HeightRangePlacement.triangle(VerticalAnchor.absolute(d.baseline - d.spread), VerticalAnchor.absolute(d.baseline + Math.max(d.spread, 2 - d.spread) - 2)));
             }
             case "HELL_FIRE", "LIGHT_GEM_CHANCE" -> {
-                // 1.15: nextInt(nextInt(count) + 1) positions (fire: one more) anywhere in the chunk, y 4 to 123
-                int least = kind.equals("HELL_FIRE") ? 1 : 0;
-                out.add(CountPlacement.of(net.minecraft.util.valueproviders.BiasedToBottomInt.of(least, least + Math.max(1, count(c)) - 1)));
+                // 1.15: nextInt(nextInt(count) + 1) positions (fire: see there) anywhere in the chunk, y 4 to 123
+                out.add(CountPlacement.of(kind.equals("HELL_FIRE") ? fires(ConstantInt.of(count(c)))
+                        : net.minecraft.util.valueproviders.BiasedToBottomInt.of(0, Math.max(1, count(c)) - 1)));
                 out.add(InSquarePlacement.spread());
                 out.add(HeightRangePlacement.uniform(VerticalAnchor.absolute(4), VerticalAnchor.absolute(123)));
             }
