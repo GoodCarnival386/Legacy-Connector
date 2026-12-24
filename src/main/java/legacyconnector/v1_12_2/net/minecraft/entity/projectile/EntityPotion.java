@@ -136,4 +136,22 @@ public class EntityPotion extends EntityThrowable {
     public void setPotionDamage(int damage) {
         setItem(org.kylebeep.legacyconnector.v1_8_9.bridge.Redirects189.splashPotion(damage));
     }
+
+    @Override
+    protected void writeEntityToNBT(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound tag) {
+        super.writeEntityToNBT(tag);
+        if (!mcc$hosted() && mcc$entity instanceof net.minecraft.world.entity.projectile.ThrownPotion && mcc$ownTag(tag)) return;
+        var stack = getPotion();
+        if (!stack.isEmpty()) tag.setTag("Potion", stack.writeToNBT(new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound()));
+    }
+
+    @Override
+    protected void readEntityFromNBT(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound tag) {
+        super.readEntityFromNBT(tag);
+        if (!mcc$hosted() && mcc$entity instanceof net.minecraft.world.entity.projectile.ThrownPotion && mcc$ownTag(tag)) return;
+        var stack = new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(tag.getCompoundTag("Potion"));
+        if (!stack.isEmpty()) setItem(stack);
+        // the layer's saves from before had no potion: such a bottle flies on empty
+        else if (tag.hasKey("Potion") || !mcc$ownTag(tag)) setDead();
+    }
 }

@@ -110,4 +110,18 @@ public class EntitySnowman extends EntityGolem implements legacyconnector.v1_12_
     protected ResourceLocation getLootTable() {
         return new ResourceLocation("minecraft", "entities/snowman");
     }
+
+    @Override
+    public void writeEntityToNBT(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound tag) {
+        super.writeEntityToNBT(tag);
+        if (mcc$self() != null && !mcc$hosted() && mcc$ownTag(tag)) return;
+        tag.setBoolean("Pumpkin", isPumpkinEquipped());
+    }
+
+    @Override
+    public void readEntityFromNBT(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound tag) {
+        super.readEntityFromNBT(tag);
+        if (mcc$self() != null && !mcc$hosted() && mcc$ownTag(tag)) return;
+        if (tag.hasKey("Pumpkin")) setPumpkinEquipped(tag.getBoolean("Pumpkin"));
+    }
 }

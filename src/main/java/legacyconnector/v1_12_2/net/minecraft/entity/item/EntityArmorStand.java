@@ -79,6 +79,127 @@ public class EntityArmorStand extends legacyconnector.v1_12_2.net.minecraft.enti
         return b != null && (b & mask) != 0;
     }
 
+    private void mcc$flag(int mask, boolean on) {
+        var a = mcc$stand();
+        if (a != null) {
+            byte flags = a.getEntityData().get(net.minecraft.world.entity.decoration.ArmorStand.DATA_CLIENT_FLAGS);
+            a.getEntityData().set(net.minecraft.world.entity.decoration.ArmorStand.DATA_CLIENT_FLAGS, (byte) (on ? flags | mask : flags & ~mask));
+            return;
+        }
+        Byte b = dataManager.get(STATUS);
+        byte flags = b == null ? 0 : b;
+        dataManager.set(STATUS, (byte) (on ? flags | mask : flags & ~mask));
+        if (mask != 1 && mask != 16) return;
+        if (hasMarker()) setSize(0.0F, 0.0F);
+        else if (isSmall()) setSize(0.25F, 0.9875F);
+        else setSize(0.5F, 1.975F);
+    }
+
+    private void setSmall(boolean small) {
+        mcc$flag(1, small);
+    }
+
+    private void setShowArms(boolean arms) {
+        mcc$flag(4, arms);
+    }
+
+    private void setNoBasePlate(boolean without) {
+        mcc$flag(8, without);
+    }
+
+    private void setMarker(boolean marker) {
+        mcc$flag(16, marker);
+    }
+
+    private static final legacyconnector.v1_12_2.net.minecraft.inventory.EntityEquipmentSlot[] MCC$ARMOR = {legacyconnector.v1_12_2.net.minecraft.inventory.EntityEquipmentSlot.FEET,
+            legacyconnector.v1_12_2.net.minecraft.inventory.EntityEquipmentSlot.LEGS, legacyconnector.v1_12_2.net.minecraft.inventory.EntityEquipmentSlot.CHEST,
+            legacyconnector.v1_12_2.net.minecraft.inventory.EntityEquipmentSlot.HEAD};
+    private static final legacyconnector.v1_12_2.net.minecraft.inventory.EntityEquipmentSlot[] MCC$HANDS = {legacyconnector.v1_12_2.net.minecraft.inventory.EntityEquipmentSlot.MAINHAND,
+            legacyconnector.v1_12_2.net.minecraft.inventory.EntityEquipmentSlot.OFFHAND};
+
+    @Override
+    public void writeEntityToNBT(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound tag) {
+        super.writeEntityToNBT(tag);
+        if (mcc$stand() != null && mcc$ownTag(tag)) return;
+        tag.setTag("ArmorItems", mcc$items(MCC$ARMOR));
+        tag.setTag("HandItems", mcc$items(MCC$HANDS));
+        tag.setBoolean("Invisible", isInvisible());
+        tag.setBoolean("Small", isSmall());
+        tag.setBoolean("ShowArms", getShowArms());
+        tag.setInteger("DisabledSlots", mcc$get$disabledSlots(this));
+        tag.setBoolean("NoBasePlate", hasNoBasePlate());
+        if (hasMarker()) tag.setBoolean("Marker", true);
+        var pose = new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound();
+        for (int i = 0; i < MCC$PARTS.length; i++) {
+            var turned = mcc$part(i);
+            if (!MCC$DEFAULTS[i].equals(turned)) pose.setTag(MCC$PARTS[i], turned.writeToNBT());
+        }
+        tag.setTag("Pose", pose);
+    }
+
+    @Override
+    public void readEntityFromNBT(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound tag) {
+        super.readEntityFromNBT(tag);
+        if (mcc$stand() != null && mcc$ownTag(tag)) return;
+        mcc$items(tag, "ArmorItems", MCC$ARMOR);
+        mcc$items(tag, "HandItems", MCC$HANDS);
+        setInvisible(tag.getBoolean("Invisible"));
+        setSmall(tag.getBoolean("Small"));
+        setShowArms(tag.getBoolean("ShowArms"));
+        mcc$set$disabledSlots(this, tag.getInteger("DisabledSlots"));
+        setNoBasePlate(tag.getBoolean("NoBasePlate"));
+        setMarker(tag.getBoolean("Marker"));
+        mcc$set$noClip(this, hasNoGravity());
+        var pose = tag.getCompoundTag("Pose");
+        for (int i = 0; i < MCC$PARTS.length; i++) {
+            var list = pose.getTagList(MCC$PARTS[i], 5);
+            mcc$part(i, list.tagCount() == 0 ? MCC$DEFAULTS[i] : new Rotations(list));
+        }
+    }
+
+    private static final String[] MCC$PARTS = {"Head", "Body", "LeftArm", "RightArm", "LeftLeg", "RightLeg"};
+    private static final Rotations[] MCC$DEFAULTS = {new Rotations(0.0F, 0.0F, 0.0F), new Rotations(0.0F, 0.0F, 0.0F), new Rotations(-10.0F, 0.0F, -10.0F),
+            new Rotations(-15.0F, 0.0F, 10.0F), new Rotations(-1.0F, 0.0F, -1.0F), new Rotations(1.0F, 0.0F, 1.0F)};
+
+    private Rotations mcc$part(int i) {
+        return switch (i) {
+            case 0 -> getHeadRotation();
+            case 1 -> getBodyRotation();
+            case 2 -> getLeftArmRotation();
+            case 3 -> getRightArmRotation();
+            case 4 -> getLeftLegRotation();
+            default -> getRightLegRotation();
+        };
+    }
+
+    private void mcc$part(int i, Rotations r) {
+        switch (i) {
+            case 0 -> setHeadRotation(r);
+            case 1 -> setBodyRotation(r);
+            case 2 -> setLeftArmRotation(r);
+            case 3 -> setRightArmRotation(r);
+            case 4 -> setLeftLegRotation(r);
+            default -> setRightLegRotation(r);
+        }
+    }
+
+    private legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagList mcc$items(legacyconnector.v1_12_2.net.minecraft.inventory.EntityEquipmentSlot[] slots) {
+        var list = new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagList();
+        for (var slot : slots) {
+            var item = new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound();
+            var stack = getItemStackFromSlot(slot);
+            if (!stack.isEmpty()) stack.writeToNBT(item);
+            list.appendTag(item);
+        }
+        return list;
+    }
+
+    private void mcc$items(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound tag, String key, legacyconnector.v1_12_2.net.minecraft.inventory.EntityEquipmentSlot[] slots) {
+        if (!tag.hasKey(key, 9)) return;
+        var list = tag.getTagList(key, 10);
+        for (int i = 0; i < slots.length; i++) setItemStackToSlot(slots[i], new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(list.getCompoundTagAt(i)));
+    }
+
     public boolean isSmall() {
         var a = mcc$stand();
         return a != null ? a.isSmall() : mcc$flag(1);

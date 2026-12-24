@@ -1355,4 +1355,86 @@ public abstract class EntityPlayer extends EntityLivingBase {
             level.addWithUUID(e);
         });
     }
+
+    /** 1.12.2's player keys, for a mod that saves a player itself; the layer's own save leaves them to the modern player. */
+    @Override
+    public void writeEntityToNBT(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound tag) {
+        super.writeEntityToNBT(tag);
+        if (mcc$player() == null || mcc$ownTag(tag)) return;
+        tag.setInteger("DataVersion", 1343);
+        var inv = mcc$get$inventory(this);
+        tag.setTag("Inventory", inv.writeToNBT(new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagList()));
+        tag.setInteger("SelectedItemSlot", InventoryPlayer.mcc$get$currentItem(inv));
+        tag.setBoolean("Sleeping", mcc$get$sleeping(this));
+        tag.setShort("SleepTimer", (short) mcc$get$sleepTimer(this));
+        tag.setFloat("XpP", mcc$get$experience(this));
+        tag.setInteger("XpLevel", mcc$get$experienceLevel(this));
+        tag.setInteger("XpTotal", mcc$get$experienceTotal(this));
+        tag.setInteger("XpSeed", mcc$get$xpSeed(this));
+        tag.setInteger("Score", getScore());
+        // the modern player has one spawn point, in one dimension
+        if (getBedLocation(0) != null) {
+            var home = getBedLocation(0);
+            tag.setInteger("SpawnX", home.getX());
+            tag.setInteger("SpawnY", home.getY());
+            tag.setInteger("SpawnZ", home.getZ());
+            tag.setBoolean("SpawnForced", isSpawnForced(0));
+        }
+        var spawns = new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagList();
+        int away = mcc$spawnDimension();
+        if (away != 0 && getBedLocation(away) != null) {
+            var home = getBedLocation(away);
+            var spawn = new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound();
+            spawn.setInteger("Dim", away);
+            spawn.setInteger("SpawnX", home.getX());
+            spawn.setInteger("SpawnY", home.getY());
+            spawn.setInteger("SpawnZ", home.getZ());
+            spawn.setBoolean("SpawnForced", isSpawnForced(away));
+            spawns.appendTag(spawn);
+        }
+        tag.setTag("Spawns", spawns);
+        tag.setBoolean("HasSpawnDimensionSet", hasSpawnDimension());
+        if (hasSpawnDimension()) tag.setInteger("SpawnDimension", getSpawnDimension());
+        getFoodStats().writeNBT(tag);
+        mcc$get$capabilities(this).writeCapabilitiesToNBT(tag);
+        tag.setTag("EnderItems", getInventoryEnderChest().saveInventoryToNBT());
+        if (!getLeftShoulderEntity().isEmpty()) tag.setTag("ShoulderEntityLeft", getLeftShoulderEntity());
+        if (!getRightShoulderEntity().isEmpty()) tag.setTag("ShoulderEntityRight", getRightShoulderEntity());
+    }
+
+    @Override
+    public void readEntityFromNBT(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound tag) {
+        super.readEntityFromNBT(tag);
+        if (mcc$player() == null || mcc$ownTag(tag)) return;
+        var inv = mcc$get$inventory(this);
+        inv.readFromNBT(tag.getTagList("Inventory", 10));
+        InventoryPlayer.mcc$set$currentItem(inv, tag.getInteger("SelectedItemSlot"));
+        mcc$set$experience(this, tag.getFloat("XpP"));
+        mcc$set$experienceLevel(this, tag.getInteger("XpLevel"));
+        mcc$set$experienceTotal(this, tag.getInteger("XpTotal"));
+        int seed = tag.getInteger("XpSeed");
+        mcc$set$xpSeed(this, seed != 0 ? seed : rand.nextInt());
+        setScore(tag.getInteger("Score"));
+        if (tag.getBoolean("Sleeping")) wakeUpPlayer(true, true, false); // whoever was asleep wakes, there as here
+        // the modern player keeps one spawn point: the last set here, so the overworld's comes after the others
+        var spawns = tag.getTagList("Spawns", 10);
+        for (int i = 0; i < spawns.tagCount(); i++) {
+            var spawn = spawns.getCompoundTagAt(i);
+            setSpawnChunk(new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(spawn.getInteger("SpawnX"), spawn.getInteger("SpawnY"), spawn.getInteger("SpawnZ")), spawn.getBoolean("SpawnForced"), spawn.getInteger("Dim"));
+        }
+        if (tag.hasKey("SpawnX", 99) && tag.hasKey("SpawnY", 99) && tag.hasKey("SpawnZ", 99)) {
+            setSpawnChunk(new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(tag.getInteger("SpawnX"), tag.getInteger("SpawnY"), tag.getInteger("SpawnZ")), tag.getBoolean("SpawnForced"), 0);
+        }
+        getFoodStats().readNBT(tag);
+        mcc$get$capabilities(this).readCapabilitiesFromNBT(tag);
+        if (tag.hasKey("EnderItems", 9)) getInventoryEnderChest().loadInventoryFromNBT(tag.getTagList("EnderItems", 10));
+        if (tag.hasKey("ShoulderEntityLeft", 10)) setLeftShoulderEntity(tag.getCompoundTag("ShoulderEntityLeft"));
+        if (tag.hasKey("ShoulderEntityRight", 10)) setRightShoulderEntity(tag.getCompoundTag("ShoulderEntityRight"));
+    }
+
+    private int mcc$spawnDimension() {
+        if (!(mcc$player() instanceof net.minecraft.server.level.ServerPlayer sp) || sp.getRespawnPosition() == null) return 0;
+        var home = sp.server.getLevel(sp.getRespawnDimension());
+        return home == null ? 0 : org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122.dimensionId(home);
+    }
 }

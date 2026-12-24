@@ -159,7 +159,7 @@ public class EntitySheep extends EntityAnimal implements legacyconnector.v1_12_2
     @Override
     public void writeEntityToNBT(NBTTagCompound tag) {
         super.writeEntityToNBT(tag);
-        if (mcc$self() != null) return;
+        if (mcc$self() != null && mcc$ownTag(tag)) return;
         tag.setBoolean("Sheared", getSheared());
         tag.setByte("Color", (byte) getFleeceColor().getMetadata());
     }
@@ -167,7 +167,7 @@ public class EntitySheep extends EntityAnimal implements legacyconnector.v1_12_2
     @Override
     public void readEntityFromNBT(NBTTagCompound tag) {
         super.readEntityFromNBT(tag);
-        if (mcc$self() != null) return;
+        if (mcc$self() != null && mcc$ownTag(tag)) return;
         setSheared(tag.getBoolean("Sheared"));
         setFleeceColor(legacyconnector.v1_12_2.net.minecraft.item.EnumDyeColor.byMetadata(tag.getByte("Color")));
     }
