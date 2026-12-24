@@ -8,7 +8,7 @@ import net.minecraft.world.entity.ai.Brain;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.EntityEvent;
 import net.neoforged.neoforge.event.entity.living.LivingEvent;
-import org.kylebeep.legacyconnector.core.LegacyMods;
+import org.kylebeep.legacyconnector.v1_20_1.Forge1201Runtime;
 import org.kylebeep.legacyconnector.v1_20_1.ZombieAid1201;
 
 /** The two methods Forge 1.20.1 gave {@code Brain} ({@code BrainLegacy1201Mixin}); a mod's own brain class may override them. */
@@ -35,7 +35,7 @@ public interface LegacyBrain<E extends LivingEntity> {
      * class does not know the builder, which would make a plain brain of it.
      */
     static Brain<?> onMakeBrain(LivingEntity entity, Brain<?> brain, Dynamic<?> data) {
-        if (brain == null || !LegacyMods.hasFamily("1.20.1")
+        if (brain == null || Forge1201Runtime.modIds().isEmpty()
                 || !ZombieAid1201.Listeners.any(NeoForge.EVENT_BUS, LivingMakeBrainEvent.class, LivingEvent.class, EntityEvent.class)) return brain;
         return post(entity, brain, data);
     }

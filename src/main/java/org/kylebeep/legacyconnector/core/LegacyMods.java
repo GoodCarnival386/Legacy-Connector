@@ -441,7 +441,10 @@ public final class LegacyMods {
                 || org.kylebeep.legacyconnector.core.LegacyLifecycle.isPartlyLoaded(record);
     }
 
-    /** True when at least one loaded legacy mod runs on the platform family of {@code version} (see {@link #family}). */
+    /**
+     * True when at least one loaded legacy mod runs on the platform family of {@code version} (see {@link #family}). Only the shims' mods are listed here: mods
+     * translated in place (1.13 to 1.20.1) are {@code Forge1201Runtime.modIds()}, and asking for one of their versions is always false.
+     */
     public static boolean hasFamily(String version) {
         java.util.Set<String> known = families;
         if (known == null) known = families();
