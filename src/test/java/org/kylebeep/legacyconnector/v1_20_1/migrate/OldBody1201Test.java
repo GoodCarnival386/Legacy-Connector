@@ -144,6 +144,21 @@ class OldBody1201Test {
         assertSame(size, OldBody1201.withEyes(ghoul, Pose.STANDING, size)); // this class is no legacy mod's
     }
 
+    /** What the loader makes of an override of {@code getEyeHeight(pose)}. */
+    static class Deployer extends Ghoul {
+        public float mcc$legacyPoseEyeHeight(Pose pose) { return 0; }
+    }
+
+    @Test
+    void anOverrideOfThePosesEyeHeightAnswersOnlyThatQuestion() throws Exception {
+        Deployer deployer = Allocated.of(Deployer.class);
+        deployer.scale = 1;
+        deployer.eyes = -1;
+        EntityDimensions answered = EntityDimensions.scalable(1, 3).withEyeHeight(0);
+        assertSame(answered, OldBody1201.eyesOfPose(deployer, Pose.STANDING, answered));
+        assertEquals(1.74F, OldBody1201.withEyes(deployer, Pose.STANDING, answered, "1.16.5").eyeHeight());
+    }
+
     static class Imp extends Endermite {
         Imp() {
             super(null, null);

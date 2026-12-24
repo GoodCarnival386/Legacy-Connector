@@ -38,7 +38,7 @@ public abstract class EntityOldBody1201Mixin {
     @WrapOperation(method = "getEyeHeight(Lnet/minecraft/world/entity/Pose;)F", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/entity/Entity;getDimensions(Lnet/minecraft/world/entity/Pose;)Lnet/minecraft/world/entity/EntityDimensions;"))
     private EntityDimensions legacyconnector$eyesOfPose(Entity self, Pose pose, Operation<EntityDimensions> original) {
-        return OldBody1201.withEyes(self, pose, original.call(self, pose));
+        return OldBody1201.eyesOfPose(self, pose, original.call(self, pose));
     }
 
     @WrapOperation(method = "getPassengerAttachmentPoint", at = @At(value = "INVOKE",

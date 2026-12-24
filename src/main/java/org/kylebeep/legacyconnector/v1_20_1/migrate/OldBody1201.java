@@ -106,26 +106,28 @@ public final class OldBody1201 {
     static EntityDimensions withEyes(Entity entity, Pose pose, EntityDimensions dimensions, String version) {
         // 0.2 asleep, before any class was asked: 1.21.1's sleeping dimensions say so
         if (entity instanceof LivingEntity && pose == Pose.SLEEPING) return dimensions;
-        // an override of getEyeHeight(pose, dimensions), the method that asked: its answer is in the dimensions (Mc1201Migration.migratePoseEyeHeight)
-        if (OWN_POSE_EYES.get(entity.getClass())) return dimensions;
         // the scale attribute is 1.21.1's: the old method sees the size without it, and its answer grows with the entity
         float scale = entity instanceof LivingEntity living ? living.getScale() : 1.0F;
         float eyes = scale == 1.0F ? standingEyes(entity, pose, dimensions, version) : standingEyes(entity, pose, dimensions.scale(1.0F / scale), version) * scale;
         return eyes == dimensions.eyeHeight() ? dimensions : dimensions.withEyeHeight(eyes);
     }
 
+    /**
+     * The dimensions {@code getEyeHeight(pose)} reads. An override of that method answers this question alone, as up to 1.20.1, where the eye height an entity
+     * keeps came from {@code getEyeHeight(pose, dimensions)}; its answer is in the dimensions (Mc1201Migration.migratePoseEyeHeight).
+     */
+    public static EntityDimensions eyesOfPose(Entity entity, Pose pose, EntityDimensions dimensions) {
+        return ownPoseEyes(entity.getClass()) ? dimensions : withEyes(entity, pose, dimensions);
+    }
+
+    static boolean ownPoseEyes(Class<?> type) {
+        return OWN_POSE_EYES.get(type);
+    }
+
     private static final ClassValue<Boolean> OWN_POSE_EYES = new ClassValue<>() {
         @Override
         protected Boolean computeValue(Class<?> type) {
-            for (Class<?> c = type; c != null && !c.getName().startsWith("net.minecraft."); c = c.getSuperclass()) {
-                try {
-                    c.getDeclaredMethod("mcc$legacyPoseEyeHeight", Pose.class, EntityDimensions.class);
-                    return true;
-                } catch (NoSuchMethodException e) {
-                    // the next class
-                }
-            }
-            return false;
+            return OwnMethods1201.nearest(type, OwnMethods1201::belowTheGame, "mcc$legacyPoseEyeHeight", float.class, Pose.class) != null;
         }
     };
 
@@ -147,7 +149,6 @@ public final class OldBody1201 {
     /** {@code entity.getEyeHeight(pose, dimensions)} (a call). */
     public static float eyeHeight(Entity entity, Pose pose, EntityDimensions dimensions) {
         if (entity instanceof LivingEntity && pose == Pose.SLEEPING) return 0.2F;
-        if (OWN_POSE_EYES.get(entity.getClass())) return dimensions.eyeHeight();
         return standingEyeHeight(entity, pose, dimensions);
     }
 

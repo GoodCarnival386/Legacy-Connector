@@ -83,12 +83,7 @@ public final class WeaponWear1201 {
     /** The class whose {@code hurtEnemy} an item of this class runs. */
     static Class<?> declaring(Class<?> type) {
         for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
-            try {
-                c.getDeclaredMethod("hurtEnemy", ItemStack.class, LivingEntity.class, LivingEntity.class);
-                return c;
-            } catch (NoSuchMethodException | LinkageError e) {
-                // not here; or a class with a client's type in a signature, on a server: its parents may still tell
-            }
+            if (OwnMethods1201.declared(c, "hurtEnemy", boolean.class, ItemStack.class, LivingEntity.class, LivingEntity.class) != null) return c;
         }
         return null;
     }
