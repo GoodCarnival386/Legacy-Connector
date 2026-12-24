@@ -2150,13 +2150,18 @@ public abstract class Entity implements ICommandSender {
         return mcc$customData;
     }
 
-    /** Keys both games write with another meaning: the name is JSON text now and was plain, the frame's turn is an eighth now and was a quarter. */
-    private static final java.util.Set<String> MCC$OTHER_MEANING = java.util.Set.of("CustomName", "ItemRotation");
+    /** Keys both games write with another meaning: the frame's turn is an eighth now and was a quarter. The name is {@code SavedName}'s. */
+    private static final java.util.Set<String> MCC$OTHER_MEANING = java.util.Set.of("ItemRotation");
 
     public void writeToNBT(NBTTagCompound tag) {
+        org.kylebeep.legacyconnector.core.SavedName.forget(tag.mcc$modern());
         if (mcc$entity == null || mcc$hosted()) { // a host's save already includes the legacy data
-            if (mcc$entity != null) mcc$entity.saveWithoutId(tag.mcc$modern());
-            else mcc$callWrite(tag);
+            if (mcc$entity == null) {
+                mcc$callWrite(tag);
+                return;
+            }
+            mcc$entity.saveWithoutId(tag.mcc$modern());
+            org.kylebeep.legacyconnector.core.SavedName.old(tag.mcc$modern(), mcc$entity.registryAccess());
             return;
         }
         // one of the game's own: what it saved stays, 1.7.10's other keys come beside it (a view's fields are not what the entity holds)
@@ -2165,11 +2170,13 @@ public abstract class Entity implements ICommandSender {
         for (String key : saved.getAllKeys()) tag.mcc$modern().put(key, saved.get(key));
         mcc$callWrite(tag);
         for (String key : saved.getAllKeys()) if (!MCC$OTHER_MEANING.contains(key)) tag.mcc$modern().put(key, saved.get(key));
+        org.kylebeep.legacyconnector.core.SavedName.old(tag.mcc$modern(), mcc$entity.registryAccess());
     }
 
     public void readFromNBT(NBTTagCompound tag) {
         if (mcc$entity != null) {
-            mcc$entity.load(mcc$hosted() ? tag.mcc$modern() : org.kylebeep.legacyconnector.core.OldStackTags.present(mcc$entity, tag.mcc$modern(),
+            var present = org.kylebeep.legacyconnector.core.SavedName.present(tag.mcc$modern(), mcc$entity.registryAccess());
+            mcc$entity.load(mcc$hosted() ? present : org.kylebeep.legacyconnector.core.OldStackTags.present(mcc$entity, present,
                     old -> legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$toModern(legacyconnector.v1_7_10.net.minecraft.item.ItemStack.loadItemStackFromNBT(new NBTTagCompound(old))),
                     old -> org.kylebeep.legacyconnector.v1_7_10.bridge.MerchantBridge.offers(new legacyconnector.v1_7_10.net.minecraft.village.MerchantRecipeList(new NBTTagCompound(old)))));
             // EntityPlayerMP.readEntityFromNBT also applied the stored game mode, which 1.21.1's load leaves out

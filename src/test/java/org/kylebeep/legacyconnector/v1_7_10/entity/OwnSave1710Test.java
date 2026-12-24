@@ -64,7 +64,7 @@ class OwnSave1710Test {
     /** The name is plain text for the old mods and JSON in the present game's save. */
     @Test
     void aNameStaysAsItWas() throws Exception {
-        for (String name : new String[] {"Bob", "Bob the 2nd", "\u00a7cRed"}) {
+        for (String name : new String[] {"Bob", "Bob the 2nd", "\u00a7cRed", "[Guard]", "\"Q\""}) {
             var mob = Mob.make();
             mob.setCustomNameTag(name);
             var tag = new NBTTagCompound();
@@ -73,7 +73,29 @@ class OwnSave1710Test {
             var back = Mob.make();
             back.readFromNBT(tag);
             assertEquals(name, back.getCustomNameTag());
+            var own = Mob.make();
+            own.readEntityFromNBT(tag);
+            assertEquals(name, own.getCustomNameTag(), "read by the mod itself");
         }
+    }
+
+    /** A mod that writes another name into the tag means it; one that saves again into the same tag gets the name of then. */
+    @Test
+    void aNameAModChangesInTheTagCounts() throws Exception {
+        var mob = Mob.make();
+        mob.pig.setCustomName(net.minecraft.network.chat.Component.literal("Old Guard").withStyle(net.minecraft.ChatFormatting.RED));
+        var tag = new NBTTagCompound();
+        mob.writeToNBT(tag);
+        assertEquals("Old Guard", tag.getString("CustomName"));
+        tag.setString("CustomName", "New Guard");
+        var back = Mob.make();
+        back.readFromNBT(tag);
+        assertEquals(net.minecraft.network.chat.Component.literal("New Guard"), back.pig.getCustomName());
+        mob.pig.setCustomName(null);
+        mob.writeToNBT(tag);
+        var third = Mob.make();
+        third.readFromNBT(tag);
+        assertNull(third.pig.getCustomName());
     }
 
     private static Mob full() throws ReflectiveOperationException {

@@ -481,7 +481,12 @@ public abstract class EntityLiving extends EntityLivingBase {
         super.readEntityFromNBT(tag);
         setCanPickUpLoot(tag.getBoolean("CanPickUpLoot"));
         if (m != null) m.persistenceRequired = tag.getBoolean("PersistenceRequired");
-        if (tag.hasKey("CustomName", 8) && !tag.getString("CustomName").isEmpty()) setCustomNameTag(mcc$savedName(tag));
+        if (mcc$entity != null && org.kylebeep.legacyconnector.core.SavedName.isOld(tag.mcc$modern())) {
+            var name = org.kylebeep.legacyconnector.core.SavedName.name(tag.mcc$modern(), mcc$entity.registryAccess());
+            if (name != null) mcc$entity.setCustomName(name);
+        } else if (tag.hasKey("CustomName", 8) && !tag.getString("CustomName").isEmpty()) {
+            setCustomNameTag(mcc$savedName(tag));
+        }
         setAlwaysRenderNameTag(tag.getBoolean("CustomNameVisible"));
         var modern = tag.mcc$modern();
         if (tag.hasKey("Equipment", 9)) {
@@ -538,7 +543,7 @@ public abstract class EntityLiving extends EntityLivingBase {
      */
     private String mcc$savedName(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
         String name = tag.getString("CustomName");
-        if (mcc$entity == null || tag.hasKey("HealF") || tag.hasKey("Equipment")) return name;
+        if (mcc$entity == null || org.kylebeep.legacyconnector.core.SavedName.isOld(tag.mcc$modern()) || tag.hasKey("HealF") || tag.hasKey("Equipment")) return name;
         if (!tag.hasKey("HurtByTimestamp") && !name.startsWith("{") && !name.startsWith("\"")) return name;
         try {
             var text = Component.Serializer.fromJson(name, mcc$entity.registryAccess());

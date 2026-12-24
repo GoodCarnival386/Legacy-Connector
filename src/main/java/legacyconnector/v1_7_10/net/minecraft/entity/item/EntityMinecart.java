@@ -1167,7 +1167,8 @@ public abstract class EntityMinecart extends Entity {
             setDisplayTileOffset(tag.getInteger("DisplayOffset"));
         }
         // the present game's save has the name as JSON, which the game's own cart has read already
-        if (tag.hasKey("CustomName") && !(mcc$cart() != null && mcc$ownTag(tag) && (tag.getString("CustomName").startsWith("{") || tag.getString("CustomName").startsWith("\"")))) {
+        if (tag.hasKey("CustomName") && !(mcc$cart() != null && mcc$ownTag(tag) && (org.kylebeep.legacyconnector.core.SavedName.isOld(tag.mcc$modern())
+                || tag.getString("CustomName").startsWith("{") || tag.getString("CustomName").startsWith("\"")))) {
             setMinecartName(tag.getString("CustomName"));
         }
         if (minecartType == 2) {

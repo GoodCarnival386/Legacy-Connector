@@ -33,7 +33,9 @@ public final class SpawnerEntities1710 {
         CompoundTag out = properties == null ? new CompoundTag() : properties.copy();
         out.putString("id", EntityType.getKey(kind(type, out)).toString());
         if (!EntityType.getKey(type).getNamespace().equals("minecraft")) return out;
-        if (out.contains("CustomName", Tag.TAG_STRING)) {
+        if (org.kylebeep.legacyconnector.core.SavedName.isOld(out)) {
+            out = org.kylebeep.legacyconnector.core.SavedName.present(out, RegistryAccess.EMPTY);
+        } else if (out.contains("CustomName", Tag.TAG_STRING)) {
             String name = out.getString("CustomName");
             if (name.isEmpty()) out.remove("CustomName");
             else out.putString("CustomName", Component.Serializer.toJson(Component.literal(name), RegistryAccess.EMPTY));
