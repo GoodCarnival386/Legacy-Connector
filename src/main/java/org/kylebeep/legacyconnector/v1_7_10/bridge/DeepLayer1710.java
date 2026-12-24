@@ -249,7 +249,7 @@ public final class DeepLayer1710 {
         World.mcc$takeDeepStructure();
         World.mcc$takeDeepKept();
         try {
-            LegacyModLocks.generation(g.lock, () -> world.mcc$reading(() -> g.generator.generate(random, chunkX, chunkZ, world, WorldGenBridge.providerFor(world), world.getChunkProvider())));
+            LegacyModLocks.generation(g.lock, () -> world.mcc$reading(() -> world.mcc$building(g.className(), () -> g.generator.generate(random, chunkX, chunkZ, world, WorldGenBridge.providerFor(world), world.getChunkProvider()))));
         } catch (RuntimeException | LinkageError ex) {
             if (FAILED.add(g.className())) {
                 org.kylebeep.legacyconnector.core.SafeLog.warn(LOG, "Legacy world generator {} failed in the deep layer (it keeps running above y=0): {}", g.className(), ex.toString());
