@@ -1132,6 +1132,40 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         return mcc$ownTag != null && tag.mcc$modern() == mcc$ownTag;
     }
 
+    /** The modern entity's save, for a mod's tag: many keys kept 1.12.2's name and meaning. */
+    protected final net.minecraft.nbt.CompoundTag mcc$saved() {
+        var saved = new net.minecraft.nbt.CompoundTag();
+        mcc$entity.saveWithoutId(saved);
+        return saved;
+    }
+
+    /** Loads the modern entity from its own save with a change in it. */
+    protected final void mcc$reload(java.util.function.Consumer<net.minecraft.nbt.CompoundTag> change) {
+        var saved = mcc$saved();
+        change.accept(saved);
+        mcc$entity.load(saved);
+    }
+
+    /** Copies keys the modern save has under the same name into a mod's tag. */
+    protected final void mcc$writeKept(NBTTagCompound tag, String... keys) {
+        var saved = mcc$saved();
+        for (String key : keys) {
+            var value = saved.get(key);
+            if (value != null) tag.mcc$modern().put(key, value.copy());
+        }
+    }
+
+    /** Reads them back; one the tag has not is read as absent, as the old game did. */
+    protected final void mcc$readKept(NBTTagCompound tag, String... keys) {
+        mcc$reload(saved -> {
+            for (String key : keys) {
+                var value = tag.mcc$modern().get(key);
+                if (value == null) saved.remove(key);
+                else saved.put(key, value.copy());
+            }
+        });
+    }
+
     private void mcc$callWrite(NBTTagCompound tag) {
         var before = mcc$ownTag;
         mcc$ownTag = tag.mcc$modern();
@@ -2520,6 +2554,11 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         return this instanceof EntityLivingBase;
     }
 
+    /** The bridge from the host's own block check. */
+    public final void mcc$onInsideBlock(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state) {
+        onInsideBlock(state);
+    }
+
     /** Called while the entity overlaps a block (vanilla: nothing). */
     protected void onInsideBlock(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state) {
     }
@@ -3132,6 +3171,10 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
             var state = level.getBlockState(pos);
             try {
                 state.entityInside(level, pos.immutable(), m);
+                if (org.kylebeep.legacyconnector.v1_12_2.bridge.CoremodSitesMore1122.INSIDE_BLOCK.listed()) {
+                    org.kylebeep.legacyconnector.v1_12_2.bridge.CoremodSitesMore1122.insideBlock(m, pos);
+                }
+                onInsideBlock(org.kylebeep.legacyconnector.v1_12_2.bridge.StatesBridge1122.toLegacy(state));
             } catch (RuntimeException e) {
                 // a block reacting to an entity must not stop the legacy update
             }
