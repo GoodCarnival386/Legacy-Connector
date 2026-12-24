@@ -45,8 +45,8 @@ public final class SavedChunks {
 
     private final File folder;
     private final Map<Long, Region> regions = new HashMap<>();
-    /** Chunks unloaded since the level was loaded: the game may not have written them yet. */
-    private final LongOpenHashSet unloaded = new LongOpenHashSet();
+    /** Chunks that were finished since the level was loaded: the game may not have written them yet, also while they are being unloaded. */
+    private final LongOpenHashSet seen = new LongOpenHashSet();
 
     SavedChunks(File folder) {
         this.folder = folder;
@@ -59,25 +59,25 @@ public final class SavedChunks {
         }
     }
 
-    /** From here on, finished chunks that leave their level are remembered. */
+    /** From here on, every chunk that is finished, new or read from its save, is remembered. */
     public static void init() {
-        NeoForge.EVENT_BUS.addListener((ChunkEvent.Unload e) -> {
-            if (e.getLevel() instanceof ServerLevel level) of(level).unloaded(e.getChunk().getPos().x, e.getChunk().getPos().z);
+        NeoForge.EVENT_BUS.addListener((ChunkEvent.Load e) -> {
+            if (e.getLevel() instanceof ServerLevel level) of(level).finished(e.getChunk().getPos().x, e.getChunk().getPos().z);
         });
     }
 
-    /** Whether the chunk was finished before and is now saved, or about to be. Loaded chunks are the caller's to look for. */
+    /** Whether the chunk was finished before: in this session, or in the save. */
     public static boolean has(ServerLevel level, int x, int z) {
         return of(level).has(x, z, level.getServer().getTickCount());
     }
 
-    synchronized void unloaded(int x, int z) {
-        unloaded.add(ChunkPos.asLong(x, z));
+    synchronized void finished(int x, int z) {
+        seen.add(ChunkPos.asLong(x, z));
     }
 
     /** @param now the table is read again when this differs from the last time */
     synchronized boolean has(int x, int z, long now) {
-        if (unloaded.contains(ChunkPos.asLong(x, z))) return true;
+        if (seen.contains(ChunkPos.asLong(x, z))) return true;
         Region region = regions.get(ChunkPos.asLong(x >> 5, z >> 5));
         if (region == null) {
             if (regions.size() >= 256) regions.clear(); // as many as the original kept open
@@ -115,18 +115,22 @@ public final class SavedChunks {
     }
 
     /**
-     * A chunk that says nothing of its state (older than 1.18) counts as made. Null when it could not be read: the game writes the chunk, then the
+     * A chunk that says nothing of its state (older than 1.18) counts as made. So does one that was finished in a world from before 1.18 and waits for
+     * its part below 0: the game's ChunkHeightAndBiomeFix calls it empty and notes the target "heightmaps", now "spawn" (RemapChunkStatusFix). Null when it could not be read: the game writes the chunk, then the
      * table, then gives the old place away, so another chunk may stand there when the save came between the two reads here.
      */
     private static Boolean finished(File file, int x, int z) {
         try (DataInputStream in = LiveRegions.read(file, x & 31, z & 31)) {
             if (in == null) return null;
-            var fields = new CollectFields(new FieldSelector(StringTag.TYPE, "Status"), new FieldSelector(IntTag.TYPE, "xPos"), new FieldSelector(IntTag.TYPE, "zPos"));
+            var fields = new CollectFields(new FieldSelector(StringTag.TYPE, "Status"), new FieldSelector(IntTag.TYPE, "xPos"), new FieldSelector(IntTag.TYPE, "zPos"),
+                    new FieldSelector("below_zero_retrogen", StringTag.TYPE, "target_status"));
             NbtIo.parse(in, fields, NbtAccounter.unlimitedHeap());
             if (!(fields.getResult() instanceof CompoundTag tag)) return null;
             if (tag.contains("xPos") && tag.contains("zPos") && (tag.getInt("xPos") != x || tag.getInt("zPos") != z)) return null;
             String state = tag.getString("Status");
-            return state.isEmpty() || state.equals("minecraft:full") || state.equals("full");
+            if (state.isEmpty() || state.equals("minecraft:full") || state.equals("full")) return true;
+            String target = tag.getCompound("below_zero_retrogen").getString("target_status");
+            return target.equals("minecraft:spawn") || target.equals("spawn") || target.equals("minecraft:heightmaps") || target.equals("heightmaps");
         } catch (IOException | RuntimeException e) {
             return null;
         }

@@ -21,6 +21,7 @@ class SavedChunksTest {
     @TempDir
     Path folder;
     private File file;
+    private String target;
     private SavedChunks chunks;
 
     @BeforeEach
@@ -41,6 +42,11 @@ class SavedChunksTest {
         for (int i = 0; i < 24; i++) sections.add(new CompoundTag());
         tag.put("sections", sections);
         if (status != null) tag.putString("Status", status);
+        if (target != null) {
+            var below = new CompoundTag();
+            below.putString("target_status", target);
+            tag.put("below_zero_retrogen", below);
+        }
         tag.putInt("xPos", saysX);
         tag.putInt("zPos", z);
         var packed = new ByteArrayOutputStream();
@@ -85,6 +91,19 @@ class SavedChunksTest {
     }
 
     @Test
+    void aFinishedChunkOfAnOlderWorldThatWaitsForItsPartBelowZeroWasMade() throws Exception {
+        target = "minecraft:spawn";
+        save(0, 0, 2, 100, "minecraft:empty");
+        target = "heightmaps"; // saved by 1.18 or 1.19
+        save(1, 0, 3, 100, "empty");
+        target = "minecraft:noise";
+        save(2, 0, 4, 100, "minecraft:empty");
+        assertTrue(chunks.has(0, 0, 0));
+        assertTrue(chunks.has(1, 0, 0));
+        assertFalse(chunks.has(2, 0, 0), "it was not finished in the old world either");
+    }
+
+    @Test
     void theStateIsReadOnceForEachSave() throws Exception {
         save(0, 0, 2, 100, "minecraft:noise");
         assertFalse(chunks.has(0, 0, 0));
@@ -104,9 +123,9 @@ class SavedChunksTest {
     }
 
     @Test
-    void anUnloadedChunkCountsBeforeItIsWritten() {
+    void aFinishedChunkCountsBeforeItIsWritten() {
         assertFalse(chunks.has(-7, 9, 0));
-        chunks.unloaded(-7, 9);
+        chunks.finished(-7, 9);
         assertTrue(chunks.has(-7, 9, 0));
     }
 
