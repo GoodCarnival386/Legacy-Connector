@@ -294,7 +294,10 @@ public final class HostForwards1122 {
      * and carts against pushable entities); the modern {@code canCollideWith}.
      */
     public static boolean collidesWith(Entity legacy, net.minecraft.world.entity.Entity other) {
-        if (other == null || !declares(legacy, "getCollisionBox", Entity.class)) return false;
+        // the layer's own boats and carts answer as the game's did; the rest of its classes have no such box
+        boolean vehicle = legacy instanceof legacyconnector.v1_12_2.net.minecraft.entity.item.EntityMinecart
+                || legacy instanceof legacyconnector.v1_12_2.net.minecraft.entity.item.EntityBoat;
+        if (other == null || !vehicle && !declares(legacy, "getCollisionBox", Entity.class)) return false;
         Entity view = EntityBridge1122.wrap(other);
         return view != null && guarded(legacy, "getCollisionBox", () -> legacy.getCollisionBox(view)) != null;
     }
