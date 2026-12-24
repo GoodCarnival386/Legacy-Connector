@@ -1038,6 +1038,9 @@ public abstract class EntityLivingBase extends Entity {
         if (h != null) h.mcc$superDropEquipment();
     }
 
+    /** The looting level mods settled on when this one dropped its loot; -1 when nobody asked. */
+    public int mcc$looting = -1;
+
     public final void mcc$dropLoot(boolean recentlyHit, int looting, DamageSource source) {
         dropLoot(recentlyHit, looting, source);
         dropEquipment(recentlyHit, looting);

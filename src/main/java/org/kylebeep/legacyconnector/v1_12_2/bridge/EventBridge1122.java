@@ -345,7 +345,7 @@ public final class EventBridge1122 {
             var source = legacyconnector.v1_12_2.net.minecraft.util.DamageSource.mcc$of(e.getSource());
             legacyconnector.v1_12_2.net.minecraftforge.event.entity.living.LivingDropsEvent legacy = isPlayer && entity instanceof EntityPlayer p
                     ? new legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.PlayerDropsEvent(p, source, drops, e.isRecentlyHit())
-                    : new legacyconnector.v1_12_2.net.minecraftforge.event.entity.living.LivingDropsEvent(entity, source, drops, 0, e.isRecentlyHit());
+                    : new legacyconnector.v1_12_2.net.minecraftforge.event.entity.living.LivingDropsEvent(entity, source, drops, looting(entity, source), e.isRecentlyHit());
             if (post(legacy)) {
                 e.setCanceled(true);
                 return;
@@ -770,5 +770,12 @@ public final class EventBridge1122 {
         });
         bus.addListener((net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent.Post e) ->
                 Pickups1122.tell(e.getPlayer(), e.getItemEntity(), e.getOriginalStack(), e.getCurrentStack(), EventBridge1122::post));
+    }
+
+    /** The looting level of the kill: a legacy mob asked for it when it dropped its loot (the event is posted once a kill), others are asked for here. */
+    private static int looting(legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase dying, legacyconnector.v1_12_2.net.minecraft.util.DamageSource source) {
+        int asked = dying.mcc$looting;
+        dying.mcc$looting = -1;
+        return asked >= 0 ? asked : legacyconnector.v1_12_2.net.minecraftforge.common.ForgeHooks.getLootingLevel(dying, source.getTrueSource(), source);
     }
 }

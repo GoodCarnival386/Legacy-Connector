@@ -438,6 +438,7 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
             }
             var legacySource = legacySource(source);
             looting = ForgeEvents1122.lootingLevel(l, legacySource, looting);
+            l.mcc$looting = Math.max(0, looting);
             l.mcc$dropLoot(recentlyHit, looting, legacySource);
         } catch (RuntimeException | LinkageError e) {
             Hosts1122.failed(legacy.getClass(), "dropping its loot", e);
