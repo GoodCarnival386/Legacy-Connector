@@ -1718,6 +1718,27 @@ public abstract class EntityLivingBase extends Entity {
         return mcc$slotView(mcc$slot(slot));
     }
 
+    /**
+     * Held or worn items of a loaded tag that the modern host could not read: a mod's own tag, given to {@code readFromNBT} or a command, has them as
+     * 1.12.2 wrote them. The host has read the others.
+     */
+    protected final void mcc$olderSlots(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound tag, String key, EntityEquipmentSlot... slots) {
+        if (!tag.hasKey(key, 9)) return;
+        var list = tag.getTagList(key, 10);
+        for (int i = 0; i < Math.min(slots.length, list.tagCount()); i++) {
+            var item = list.getCompoundTagAt(i);
+            if (org.kylebeep.legacyconnector.core.SavedLiving.older(item.mcc$modern())) mcc$putLoaded(slots[i], item);
+        }
+    }
+
+    /** A loaded stack, of the old shape or the present one: into the slot itself, as the original's reader did, past a mod's {@link #setItemStackToSlot}. */
+    protected final void mcc$putLoaded(EntityEquipmentSlot slot, legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound item) {
+        LivingEntity l = mcc$living();
+        if (l == null) return;
+        var stack = org.kylebeep.legacyconnector.core.SavedLiving.stack(l, item.mcc$modern());
+        org.kylebeep.legacyconnector.core.SavedLiving.put(l, mcc$slot(slot), stack != null ? stack : org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.toModern(new ItemStack(item)));
+    }
+
     @Override
     public void setItemStackToSlot(EntityEquipmentSlot slot, ItemStack stack) {
         if (slot != null) mcc$slotPut(mcc$slot(slot), stack);
