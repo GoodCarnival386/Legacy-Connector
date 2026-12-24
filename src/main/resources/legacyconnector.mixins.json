@@ -539,6 +539,7 @@
     "ItemStackWaitingEnchantmentsMixin",
     "BlockLootSupplierMixin",
     "BlockWithoutLootTable1132Mixin",
+    "OldLadderBlocks1152Mixin", "EntityLadderSteps1144Mixin",
     "EntityFireImmunity1132Mixin", "PlayerOldFields1132Mixin", "EnderDragonParts1132Mixin",
     "JigsawStructureLegacyVillageMixin",
     "PlaceCommandLegacyStructureMixin", "StructureTemplateSpawnersMixin", "SpawnerOldDataMixin", "EntityOldTagsMixin", "ChunkMapStructureSpacing1165Mixin", "ChunkGeneratorStructureStateAccess", "ChunkStatusTasksLegacyGuardMixin",
@@ -619,10 +620,15 @@
     "ArrowKnockbackLegacy1201Mixin", "BowShotKnockbackLegacy1201Mixin", "ShotFromCrossbowLegacy1201Mixin", "MobArrowKnockbackLegacy1201Mixin", "ButtonPressDurationLegacy1192Mixin",
     "OldProjectile1152Mixin",
     "OldWallNbt1152Mixin",
-    "LivingEntityHurtEvents1201Mixin", "PlayerHurtEvents1201Mixin"
+    "LivingEntityHurtEvents1201Mixin", "PlayerHurtEvents1201Mixin",
+    "LivingAttackEvent1201Mixin", "PlayerAttackEvent1201Mixin"
   ],
   "client": [
+    "ClientPlayerAttackEvent1201Mixin",
     "DebugRenderer1122Mixin",
+    "BlockModelNormals1201Mixin",
+    "FaceBakeryNormals1201Mixin",
+    "ExtraFaceDataNormals1201Mixin",
     "LayerDefinitionsLaterNamesMixin",
     "PageButtonDrawLegacy1201Mixin",
     "SignRendererMaterialLegacy1192Mixin",

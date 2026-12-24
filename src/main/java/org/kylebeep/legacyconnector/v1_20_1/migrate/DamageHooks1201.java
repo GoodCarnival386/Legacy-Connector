@@ -9,12 +9,13 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.damagesource.DamageContainer;
+import org.kylebeep.legacyconnector.v1_20_1.Forge1201Runtime;
 
 /**
  * Forge 1.20.1's damage hooks ({@code ForgeHooks.onLivingAttack/onLivingHurt/onLivingDamage/onShieldBlock}), which mods call when they run their own damage
  * code. NeoForge 21 replaced them with the {@code DamageContainer} pipeline. These keep 1.20.1's contract: they post the same 1.20.1 event a mod's
- * listeners know and answer as Forge did. For the game's own damage the attack and shield events come from {@code Forge1201Events}, the hurt and damage
- * events from {@link #hurt} and {@link #damage} inside {@code actuallyHurt}.
+ * listeners know and answer as Forge did. For the game's own damage the attack event comes from {@link #attackGoesOn} at the start of {@code hurt}, the
+ * hurt and damage events from {@link #hurt} and {@link #damage} inside {@code actuallyHurt}, the shield event from {@code Forge1201Events}.
  */
 public final class DamageHooks1201 {
     private DamageHooks1201() {
@@ -43,6 +44,11 @@ public final class DamageHooks1201 {
         float amount = onLivingDamage(entity, source, before);
         if (amount != before) container.setNewDamage(amount);
         return amount;
+    }
+
+    /** The event the game itself posts at the start of {@code hurt}, players included; false when a listener cancels. Nothing is asked without such a mod. */
+    public static boolean attackGoesOn(LivingEntity entity, DamageSource source, float amount) {
+        return !Forge1201Runtime.active() || !NeoForge.EVENT_BUS.post(new LivingAttackEvent(entity, source, amount)).isCanceled();
     }
 
     /** The hurt amount after the listeners (before armor); 0 when one cancels. */

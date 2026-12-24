@@ -1,6 +1,5 @@
 package org.kylebeep.legacyconnector.v1_20_1;
 
-import legacyconnector.v1_20_1.net.minecraftforge.event.entity.living.LivingAttackEvent;
 import legacyconnector.v1_20_1.net.minecraftforge.event.entity.living.LivingEvent$LivingTickEvent;
 import legacyconnector.v1_20_1.net.minecraftforge.event.entity.living.LootingLevelEvent;
 import legacyconnector.v1_20_1.net.minecraftforge.event.entity.living.ShieldBlockEvent;
@@ -9,7 +8,6 @@ import legacyconnector.v1_20_1.net.minecraftforge.eventbus.api.Event$Result;
 import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingShieldBlockEvent;
 import net.neoforged.neoforge.event.entity.player.CanPlayerSleepEvent;
 import net.neoforged.neoforge.event.level.block.CreateFluidSourceEvent;
@@ -20,8 +18,9 @@ import net.neoforged.neoforge.event.tick.EntityTickEvent;
  * Semantic adapters for Forge 1.20.1 events that NeoForge 1.21.1 renamed, split or removed: the old event is posted on the NeoForge bus (where the translated
  * mods listen) from the event that replaces it, and the outcome (cancelled, changed amount, result) is applied to the new event.
  * <ul>
- *   <li>{@code LivingAttackEvent} then {@code LivingHurtEvent} from {@code LivingIncomingDamageEvent} (NeoForge merged both into it);</li>
- *   <li>{@code LivingDamageEvent} (1.20.1: after armor) from {@code LivingDamageEvent.Pre};</li>
+ *   <li>{@code LivingAttackEvent} at the start of {@code hurt}, where Forge had it ({@code LivingAttackEvent1201Mixin} and the two for players);</li>
+ *   <li>{@code LivingHurtEvent} at the start of {@code actuallyHurt}, before armor ({@code LivingEntityHurtEvents1201Mixin} and the one for players);</li>
+ *   <li>{@code LivingDamageEvent} in the same method, after armor and absorption (the same mixins);</li>
  *   <li>{@code LivingSetAttackTargetEvent} (removed) from {@code LivingChangeTargetEvent};</li>
  *   <li>{@code LivingTickEvent} from {@code EntityTickEvent.Pre}; {@code ShieldBlockEvent} from {@code LivingShieldBlockEvent};</li>
  *   <li>{@code EntityItemPickupEvent}, {@code PlayerEvent.ItemPickupEvent} and {@code BonemealEvent}: {@link PlayerItemEvents1201}; {@code PlayerSleepInBedEvent} from {@code CanPlayerSleepEvent};</li>
@@ -39,7 +38,6 @@ final class Forge1201Events {
         // Legacy slot-only and stack-sensitive attribute overrides replace the prototype's modifiers before other event listeners run.
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, org.kylebeep.legacyconnector.v1_20_1.migrate.OverrideHooks1201::onItemAttributes);
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, org.kylebeep.legacyconnector.v1_20_1.migrate.AttributeSlots1201::postForge);
-        NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, Forge1201Events::onIncomingDamage);
         Looting.register();
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, org.kylebeep.legacyconnector.v1_20_1.migrate.EntityTickSwitch1201::onTick);
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, Forge1201Events::onEntityTick);
@@ -137,12 +135,6 @@ final class Forge1201Events {
                 e.setEnchantmentLevel(ask(e.getEntity(), e.getDamageSource(), e.getEnchantmentLevel()));
             }
         }
-    }
-
-    private static void onIncomingDamage(LivingIncomingDamageEvent e) {
-        LivingAttackEvent attack = new LivingAttackEvent(e.getEntity(), e.getSource(), e.getAmount());
-        NeoForge.EVENT_BUS.post(attack);
-        if (attack.isCanceled()) e.setCanceled(true);
     }
 
     private static void onEntityTick(EntityTickEvent.Pre e) {
