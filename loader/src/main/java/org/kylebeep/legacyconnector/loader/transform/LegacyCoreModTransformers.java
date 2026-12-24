@@ -1397,7 +1397,7 @@ public final class LegacyCoreModTransformers {
         private org.objectweb.asm.tree.ClassNode unrelocated(byte[] bytes) {
             org.objectweb.asm.tree.ClassNode raw = new org.objectweb.asm.tree.ClassNode();
             new ClassReader(bytes).accept(raw, 0);
-            neutralizeBridgeCalls(raw);
+            neutralizeBridgeCalls(raw, prefixes);
             org.objectweb.asm.tree.ClassNode node = new org.objectweb.asm.tree.ClassNode();
             raw.accept(new ClassRemapper(node, unrelocate()));
             return node;
@@ -1407,12 +1407,15 @@ public final class LegacyCoreModTransformers {
          * A shim class served here has lost its relocation, but the runtime's bridges (which the shim calls into the running game with) keep theirs, so a call whose
          * descriptor names shim types can never link. A coremod's class loader has no running game anyway: such a call pops its operands and answers the type's
          * default (null, 0, false), the way the game answers before it is set up.
+         * A constructor call stays: without it the new object is never initialised and the JVM refuses the whole class ({@code World} with its first
+         * {@code new GenerationReads(...)}, so that CoFH's coremod could not write its world proxies). It fails only if it is ever run here.
          */
-        private void neutralizeBridgeCalls(org.objectweb.asm.tree.ClassNode node) {
+        static void neutralizeBridgeCalls(org.objectweb.asm.tree.ClassNode node, List<String> prefixes) {
             for (org.objectweb.asm.tree.MethodNode m : node.methods) {
                 for (org.objectweb.asm.tree.AbstractInsnNode insn = m.instructions.getFirst(); insn != null; ) {
                     org.objectweb.asm.tree.AbstractInsnNode next = insn.getNext();
-                    if (insn instanceof org.objectweb.asm.tree.MethodInsnNode call && call.owner.startsWith("org/kylebeep/legacyconnector/") && namesShimType(call.desc)) {
+                    if (insn instanceof org.objectweb.asm.tree.MethodInsnNode call && !call.name.equals("<init>") && call.owner.startsWith("org/kylebeep/legacyconnector/")
+                            && namesShimType(call.desc, prefixes)) {
                         org.objectweb.asm.tree.InsnList code = new org.objectweb.asm.tree.InsnList();
                         org.objectweb.asm.Type[] args = org.objectweb.asm.Type.getArgumentTypes(call.desc);
                         for (int i = args.length - 1; i >= 0; i--) code.add(new org.objectweb.asm.tree.InsnNode(args[i].getSize() == 2 ? org.objectweb.asm.Opcodes.POP2 : org.objectweb.asm.Opcodes.POP));
@@ -1433,7 +1436,7 @@ public final class LegacyCoreModTransformers {
             }
         }
 
-        private boolean namesShimType(String desc) {
+        private static boolean namesShimType(String desc, List<String> prefixes) {
             for (String prefix : prefixes) if (desc.contains(prefix)) return true;
             return false;
         }
