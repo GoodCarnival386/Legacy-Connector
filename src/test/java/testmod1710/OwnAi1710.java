@@ -14,7 +14,7 @@ public class OwnAi1710 {
         @Override public boolean isAIEnabled() { return true; }
 
         @Override
-        protected void updateAITasks() {
+        public void updateAITasks() {
             if (!helpers) return;
             if (jumps) getJumpHelper().setJumping();
             getNavigator().onUpdateNavigation();

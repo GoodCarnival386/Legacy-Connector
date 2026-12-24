@@ -14,7 +14,7 @@ public class OwnNavigators1122 {
 
         public Walker(World world) { super(world); }
         @Override public PathNavigate getNavigator() { return own; }
-        @Override protected void updateAITasks() { own.onUpdateNavigation(); getJumpHelper().doJump(); steps++; }
+        @Override public void updateAITasks() { own.onUpdateNavigation(); getJumpHelper().doJump(); steps++; }
     }
 
     /** Decides itself when it may walk and when a point is reached, on the field as mods do. */
@@ -23,11 +23,11 @@ public class OwnNavigators1122 {
         public int followed;
 
         public Tube(EntityLiving entity, World world) { super(entity, world); }
-        @Override protected boolean canNavigate() { return inTube; }
-        @Override protected legacyconnector.v1_12_2.net.minecraft.util.math.Vec3d getEntityPosition() { return legacyconnector.v1_12_2.net.minecraft.util.math.Vec3d.ZERO; }
+        @Override public boolean canNavigate() { return inTube; }
+        @Override public legacyconnector.v1_12_2.net.minecraft.util.math.Vec3d getEntityPosition() { return legacyconnector.v1_12_2.net.minecraft.util.math.Vec3d.ZERO; }
 
         @Override
-        protected void pathFollow() {
+        public void pathFollow() {
             followed++;
             if (broken) throw new IllegalStateException("no tube");
             currentPath.incrementPathIndex();

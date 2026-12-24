@@ -58,7 +58,7 @@ class CartData1122Test {
         }
 
         @Override
-        protected void entityInit() {
+        public void entityInit() {
             super.entityInit();
             getDataManager().register(OWN, 5);
         }

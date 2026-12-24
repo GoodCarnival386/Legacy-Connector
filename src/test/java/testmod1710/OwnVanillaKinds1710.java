@@ -26,7 +26,7 @@ public final class OwnVanillaKinds1710 {
 
     public static class Ice extends BlockIce {
         public List<ItemStack> dropped = new ArrayList<>();
-        @Override protected void dropBlockAsItem(World world, int x, int y, int z, ItemStack stack) { dropped.add(stack); }
+        @Override public void dropBlockAsItem(World world, int x, int y, int z, ItemStack stack) { dropped.add(stack); }
     }
 
     public static class Pane extends BlockGlass {

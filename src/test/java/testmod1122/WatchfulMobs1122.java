@@ -42,6 +42,6 @@ public final class WatchfulMobs1122 {
     /** A world of a mod's own, behind which no level of the game stands: one chunk exists. */
     public static class OwnWorld extends World {
         protected OwnWorld() { super((net.minecraft.world.level.LevelAccessor) null); }
-        @Override protected boolean isChunkLoaded(int x, int z, boolean allowEmpty) { return x == 1 && z == -1; }
+        @Override public boolean isChunkLoaded(int x, int z, boolean allowEmpty) { return x == 1 && z == -1; }
     }
 }

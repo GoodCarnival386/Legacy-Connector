@@ -15,8 +15,8 @@ public final class NamedSign1122 {
 
     public static class Renderer extends TileEntitySpecialRenderer<Tile> {
         public final List<String> log = new ArrayList<>();
-        @Override protected void setLightmapDisabled(boolean disabled) { log.add("dark " + disabled); }
-        @Override protected void drawNameplate(Tile te, String text, double x, double y, double z, int maxDistance) { log.add(text + " " + maxDistance); }
+        @Override public void setLightmapDisabled(boolean disabled) { log.add("dark " + disabled); }
+        @Override public void drawNameplate(Tile te, String text, double x, double y, double z, int maxDistance) { log.add(text + " " + maxDistance); }
     }
 
     private NamedSign1122() { }

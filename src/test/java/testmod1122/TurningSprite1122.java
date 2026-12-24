@@ -31,7 +31,7 @@ public class TurningSprite1122 extends TextureAtlasSprite {
     }
 
     @Override
-    protected void mcc$upload(int[][] levels) {
+    public void mcc$upload(int[][] levels) {
         sent.add(levels[0].clone());
     }
 }

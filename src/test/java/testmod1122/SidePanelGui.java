@@ -9,10 +9,10 @@ public class SidePanelGui extends GuiContainer {
     }
 
     @Override
-    protected void drawGuiContainerBackgroundLayer(float partialTicks, int mouseX, int mouseY) {}
+    public void drawGuiContainerBackgroundLayer(float partialTicks, int mouseX, int mouseY) {}
 
     @Override
-    protected boolean hasClickedOutside(int mouseX, int mouseY, int left, int top) {
+    public boolean hasClickedOutside(int mouseX, int mouseY, int left, int top) {
         return super.hasClickedOutside(mouseX, mouseY, left, top) && !(mouseX >= left - 20 && mouseX < left && mouseY >= top);
     }
 }
