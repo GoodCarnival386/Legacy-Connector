@@ -26,6 +26,13 @@ shot draw163-hand
 cmd /setblock 0 151 4 minecraft:stone
 expect ^SIDES [1-6]$ :: mc.submit(new (Java.type('java.util.function.Supplier'))({get:function(){var D=Java.type('net.minecraft.core.Direction').values(),n=0,pos=new dPos(0,151,4),V=Java.type('net.minecraft.world.phys.Vec3');for(var i=0;i<D.length;i++){var s=D[i],at=V.atCenterOf(pos).add(s.getStepX()*0.5,s.getStepY()*0.5,s.getStepZ()*0.5);var r=mc.gameMode.useItemOn(mc.player,dHand,new (Java.type('net.minecraft.world.phys.BlockHitResult'))(at,s,pos,false));if(/SUCCESS|CONSUME/.test(String(r)))n++;}return 'SIDES '+n;}})).get()
 wait 20
+# the tile's facing is the side it is fastened to; the drawn model has to touch that side of its block space
+js dFacing=function(l){var D=Java.type('net.minecraft.core.Direction').values(),o=[];for(var i=0;i<D.length;i++){var b=l.getBlockEntity(new dPos(0,151,4).relative(D[i]));try{o.push(b==null?'none':String(b.legacy().getFacing().getName()));}catch(e){o.push('error');}}return o.join(' ');}; 'ready'
+expect ^SERVER up down south north east west$ :: dS(function(w,p){return 'SERVER '+dFacing(w);})
+expect ^CLIENT up down south north east west$ :: (function(){var r='CLIENT '+dFacing(mc.level);log.info(r);return r;})()
+js dTouch=function(){var D=Java.type('net.minecraft.core.Direction').values(),RS=Java.type('net.minecraft.util.RandomSource'),F=Java.type('java.lang.Float'),n=0,o=[];for(var i=0;i<D.length;i++){var s=D[i],p=new dPos(0,151,4).relative(s),st=mc.level.getBlockState(p),m=mc.getBlockRenderer().getBlockModel(st),md=m.getModelData(mc.level,p,st,mc.level.getModelData(p)),lo=[9,9,9],hi=[-9,-9,-9];[null].concat(Java.from(D)).forEach(function(d){Java.from(m.getQuads(st,d,RS.create(1),md,null).toArray()).forEach(function(q){var v=q.getVertices(),w=v.length/4;for(var k=0;k<4;k++)for(var a=0;a<3;a++){var f=F.intBitsToFloat(v[k*w+a]);lo[a]=Math.min(lo[a],f);hi[a]=Math.max(hi[a],f);}});});var a=s.getAxis().ordinal(),up=s.getAxisDirection().getStep()>0,ok=up?Math.abs(lo[a])<0.02:Math.abs(hi[a]-1)<0.02;if(ok)n++;o.push(s.getName()+' '+lo.map(function(x){return x.toFixed(2);}).join('/')+' to '+hi.map(function(x){return x.toFixed(2);}).join('/'));}var r='TOUCH '+n+' of 6 '+o.join(', ');log.info(r);return r;}; 'ready'
+expect ^TOUCH 6 of 6 :: dTouch()
+wait 20
 look 0 -15
 wait 5
 shot draw163-sides
