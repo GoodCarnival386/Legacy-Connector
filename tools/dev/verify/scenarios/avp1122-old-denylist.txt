@@ -6,6 +6,8 @@ mods: 1.12.2 aliensvspredator-7.0.0.81
 mods: 1.12.2 mdxlib-4.0.0.35
 data: avp-config-before-1201
 cmd /gamerule doMobSpawning false
+# the test world is peaceful, where a summoned monster is gone at once
+cmd /difficulty normal
 cmd /fill -4 148 -4 4 148 4 minecraft:grass_block
 cmd /fill -4 149 -4 4 152 4 minecraft:glass outline
 cmd /fill -4 152 -4 4 152 4 minecraft:glass
@@ -16,7 +18,9 @@ cmd /summon avp:drone 0 149 0
 cmd /summon avp:facehugger 2 149 2
 cmd /summon avp:facehugger -2 149 2
 cmd /summon avp:facehugger 2 149 -2
-wait 100
+wait 10
+expect ^PEN huggers=3 drones=1 riding=0$ :: (function(){var r="PEN";server.executeBlocking(function(){try{var it=server.overworld().getAllEntities().iterator(),h=0,d=0,on=0;while(it.hasNext()){var e=it.next(),t=""+Java.type("net.minecraft.core.registries.BuiltInRegistries").ENTITY_TYPE.getKey(e.getType());if(t=="avp:facehugger"){h++;if(e.getVehicle()!=null)on++;}if(t=="avp:drone")d++;}r="PEN huggers="+h+" drones="+d+" riding="+on;}catch(e){r="PEN "+e;}});return r;})()
+wait 90
 shot avp1122-pen
 wait 1100
 # a minute together in the pen: none sits on another
