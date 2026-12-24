@@ -25,7 +25,8 @@ they are changed like any mod's recipes:
   game's recipes under their 1.12.2 names, and the recipe files of all mods are loaded already, as in Forge for 1.12.2. A recipe registered
   under a `minecraft:` name takes the place of the game's (a data pack addresses it at the modern recipe's id), and a removed one is disabled
   as described below. Mods that look for the game's recipes standing in the way of theirs therefore find them (`GameRecipes1122`; names in
-  `game-recipes.tsv`). Book cloning, map extending, fireworks, shulker box colouring and banner patterns have no entry of their own in it.
+  `game-recipes.tsv`). The firework entry stands for the three firework recipes of today; banner
+  patterns are in it too, but the crafting table no longer makes them (the loom does).
 - **Vanilla crafting recipes a legacy mod removes (1.7.10 and older):** `CraftingManager.getRecipeList()` holds the vanilla crafting
   recipes as views. A mod that removes one (TConstruct 1.6.4 takes out the sticky piston recipe and adds its own) takes it out of the
   game: the generated pack overrides that recipe's file with `{"neoforge:conditions":[{"type":"neoforge:false"}]}`, and a removal
