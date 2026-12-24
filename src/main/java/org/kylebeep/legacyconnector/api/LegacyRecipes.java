@@ -46,7 +46,8 @@ public final class LegacyRecipes {
     }
 
     /**
-     * Crafting recipes that go last among those with the same grid: the grid then makes the other recipe's item (vanilla's, or a modern mod's), and when
+     * Crafting recipes that go behind vanilla's with the same grid (a legacy mod's recipe keeps its place towards other mods' recipes; a modern mod's goes
+     * last of all): the grid then makes the other recipe's item, and when
      * no other recipe makes the first one's item it is crafted from the other item, in the ratio of the two recipes. {@code recipes} is asked with the
      * recipe's id on every data pack load, for the recipes of every mod (Forge 1.20.1 mods too). A recipe that shares its grid with none stays as it
      * is. Does nothing while the player has {@code recipes.sameGrid = false}. API 0.5.

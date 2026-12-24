@@ -144,7 +144,7 @@ Use REGISTERED only when the legacy mod must see your data before its own loadCo
 | `LegacyOreDictionary` | read-only ore dictionary view (0.4): `names(version)`, `stacks(oreName, version)`, `namesOf(ItemStack)`, `iconOf(ItemStack)` |
 | `LegacyToolMaterials` | `of(version)` -> `Material(name, harvestLevel, uses, efficiency, damage, enchantability, repairItem)` (0.4) |
 | `LegacyImc` | `send(targetLegacyModId, key, String | CompoundTag | ItemStack)` -> boolean (0.4); handed to `onLegacyInterMod` |
-| `LegacyRecipes` | `sameThing(tag, items)`, `resultAs(from, to)`: changes to the translated legacy recipes of the generated data pack; `vanillaFirst(recipes)`: these recipes go last among those with the same crafting grid, and their items are crafted from what the grid makes then (0.5) |
+| `LegacyRecipes` | `sameThing(tag, items)`, `resultAs(from, to)`: changes to the translated legacy recipes of the generated data pack; `vanillaFirst(recipes)`: these recipes go behind vanilla's with the same crafting grid, and their items are crafted from what the grid makes then (0.5) |
 | `LegacySupport` | the support matrix as data: `of(Feature, LegacyVersion)` -> `Support(level, note)` with `Level` `WORKS` / `LIMITED` / `NO_OP` / `NOT_APPLICABLE` (added in 0.3) |
 | `event.*` | `LegacyModsDiscoveredEvent`, `LegacyRegistrationFinishedEvent`, `LegacyLoadCompleteEvent`, `LegacyModFailedEvent` (mod, phase, message, missing dependencies), `LegacyInterModEvent` (0.4, `imc()`) |
 

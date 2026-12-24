@@ -171,6 +171,21 @@ class SameGridRecipesTest {
     }
 
     @Test
+    void legacyRecipesPutLastKeepTheirOrderAndOnlyVanillaGoesInFront() {
+        SameGridRecipes.putLast(id -> id.getPath().equals("behind"));
+        Item[] grid = {Items.STICK, Items.STICK, Items.STICK, Items.STICK};
+        var older = square("old:behind", Items.COBWEB, 1, Items.STICK);
+        var newer = square("middle:behind", Items.SPONGE, 1, Items.STICK);
+        var modern = square("modern:x", Items.CLAY, 1, Items.STICK);
+        var vanilla = square("minecraft:raw_iron", Items.RAW_IRON, 1, Items.STICK);
+        for (boolean turned : new boolean[] {false, true}) {
+            assertTrue(made(craft(turned ? manager(modern, newer, older) : manager(older, newer, modern), 2, 2, grid), Items.COBWEB, 1));
+            assertTrue(made(craft(turned ? manager(modern, newer) : manager(newer, modern), 2, 2, grid), Items.SPONGE, 1));
+            assertTrue(made(craft(turned ? manager(modern, newer, older, vanilla) : manager(vanilla, older, newer, modern), 2, 2, grid), Items.RAW_IRON, 1));
+        }
+    }
+
+    @Test
     void theExchangeRecipesHaveNamesOfTheirOwn() {
         RecipeManager m = manager(square("old:x", Items.SPONGE, 1, Items.STICK), square("minecraft:t", Items.TORCH, 1, Items.STICK));
         assertTrue(m.byKey(ResourceLocation.fromNamespaceAndPath("legacyconnector", "same_grid/minecraft/" + BuiltInRegistries.ITEM.getKey(Items.SPONGE).getPath())).isPresent());

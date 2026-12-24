@@ -82,7 +82,9 @@ takes the first recipe that matches, in the order of a hash map, so one of the t
    take the slab of a newer wood)
 2. mods of 1.7.10 and older, in the order of the old recipe list with shaped recipes first (Forge's `RecipeSorter`)
 3. vanilla's recipes for items 1.12.2 had, then mods of 1.8.9 to 1.12.2 in the order they registered
-4. everything else (newer vanilla recipes, modern mods), then what an addon put last with `LegacyRecipes.vanillaFirst`
+4. everything else (newer vanilla recipes, modern mods)
+
+An addon can put legacy recipes behind all of vanilla's with `LegacyRecipes.vanillaFirst`; between two old mods, and between an old and a modern mod, the order stays as above.
 
 The recipe that goes second loses nothing when it also takes other ingredients or its item has another recipe. Otherwise the layer adds an exchange, `legacyconnector:same_grid/<mod>/<item>`:
 the item the grid makes becomes the other one, in the ratio of the two recipes. There is no exchange when its own grid is taken, or when other crafting recipes would turn it into items from

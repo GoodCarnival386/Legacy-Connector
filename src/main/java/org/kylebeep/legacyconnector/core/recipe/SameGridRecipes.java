@@ -46,13 +46,19 @@ import org.slf4j.LoggerFactory;
  * <li>1.7.10's and Beta's mods, in the order of the old recipe list: shaped ones first (Forge's {@code RecipeSorter}; its order by recipe size never
  * decides between equal grids)</li>
  * <li>vanilla's recipes for items 1.12.2 had, then 1.12.2's mods in the order they registered</li>
- * <li>everything else, then what {@code LegacyRecipes.vanillaFirst} put last</li>
+ * <li>everything else</li>
  * </ol>
+ * {@code LegacyRecipes.vanillaFirst} moves legacy recipes behind all of vanilla's; among themselves, and towards modern mods, they keep this order. A
+ * modern recipe it names goes last of all.
  * Recipes with logic of their own (a mod's recipe class, special recipes) cannot be compared and stay where they are.
  */
 public final class SameGridRecipes {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/SameGrid");
     static final String PREFIX = "same_grid/";
+    /** Added to a legacy recipe's tier: 5 is behind vanilla's 0 to 4, and the legacy ones keep their order. */
+    private static final int BEHIND_VANILLA = 5;
+    private static final int NOT_VANILLA = 10;
+    private static final int LAST_OF_ALL = 20;
     private static final List<Predicate<ResourceLocation>> LAST = new CopyOnWriteArrayList<>();
     private static final Set<String> LOGGED = java.util.Collections.synchronizedSet(new HashSet<>());
     /** Legacy recipes that go after a recipe of the game, a modern mod or a data pack. */
@@ -207,13 +213,14 @@ public final class SameGridRecipes {
             boolean of1122 = !bridged && version == LegacyVersion.V1_12_2;
             boolean vanilla = "minecraft".equals(id.getNamespace());
             int tier;
-            if (last) tier = 5;
-            else if (old) tier = of1122 ? 3 : 1;
+            if (old) tier = of1122 ? 3 : 1;
             else if (modernOnly || vanilla && old1710.contains(made.getItem())) tier = 0;
-            else tier = vanilla && had1122 ? 2 : 4;
+            else if (vanilla) tier = had1122 ? 2 : 4;
+            else tier = LAST.isEmpty() ? 4 : NOT_VANILLA; // behind the legacy recipes that were put behind vanilla's
             long place = index;
             if (tier == 1) place = (shaped ? 0L : 1L << 40) + places1710.getOrDefault(id, Integer.MAX_VALUE);
             else if (tier == 3) place = places1122.getOrDefault(id, Integer.MAX_VALUE);
+            if (last) tier += old ? BEHIND_VANILLA : LAST_OF_ALL;
             String family = old ? of1122 ? "1.12.2" : version != null && version.isBeta() ? "b1.7.3" : "1.7.10" : last ? "last" : null;
             int w = shaped ? ((ShapedRecipe) recipe).getWidth() : 0;
             int h = shaped ? ((ShapedRecipe) recipe).getHeight() : 0;
