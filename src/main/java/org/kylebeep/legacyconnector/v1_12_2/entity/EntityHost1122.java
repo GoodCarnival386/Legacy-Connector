@@ -492,6 +492,13 @@ public class EntityHost1122 extends net.minecraft.world.entity.Entity implements
         if (!HostForwards1122.riderTurned(legacy, passenger)) super.onPassengerTurned(passenger);
     }
 
+    /** {@code shouldSetPosAfterLoading}: whether the position is set again after the mod's own data was read. */
+    @Override
+    protected boolean repositionEntityAfterLoad() {
+        Boolean again = HostForwards1122.setsPosAfterLoading(legacy);
+        return again != null ? again : super.repositionEntityAfterLoad();
+    }
+
     @Override
     public boolean canRiderInteract() {
         Boolean interact = HostForwards1122.riderInteract(legacy);

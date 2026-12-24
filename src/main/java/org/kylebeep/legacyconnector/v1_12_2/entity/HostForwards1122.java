@@ -71,7 +71,11 @@ public final class HostForwards1122 {
 
     /** {@code canBeRidden(vehicle)}, asked of the rider when it mounts: whether it may ride that vehicle (the modern {@code canRide}). */
     public static Boolean canRide(Entity legacy, net.minecraft.world.entity.Entity vehicle) {
-        if (!declares(legacy, "canBeRidden", Entity.class)) return null;
+        if (!declares(legacy, "canBeRidden", Entity.class)) {
+            // the wither and the dragon ride nothing, and neither does a mod's mob built on them
+            return legacy instanceof legacyconnector.v1_12_2.net.minecraft.entity.boss.EntityWither
+                    || legacy instanceof legacyconnector.v1_12_2.net.minecraft.entity.boss.EntityDragon ? Boolean.FALSE : null;
+        }
         Entity mount = vehicle == null ? null : EntityBridge1122.wrap(vehicle);
         return (Boolean) run(legacy, "canBeRidden", () -> legacy.mcc$canBeRidden(mount));
     }
@@ -143,6 +147,11 @@ public final class HostForwards1122 {
     /** Whether the modern removePassenger runs because the mod's own method called its default. */
     public static boolean removing() {
         return IN_REMOVE.get();
+    }
+
+    /** {@code shouldSetPosAfterLoading}: true but for the hanging entities, which place themselves while they read their data; null leaves it to the game. */
+    public static Boolean setsPosAfterLoading(Entity legacy) {
+        return legacy == null ? null : (Boolean) run(legacy, "shouldSetPosAfterLoading", legacy::mcc$setsPosAfterLoading);
     }
 
     /** Forge's {@code canRiderInteract}: a rider may hit and use things around it. */

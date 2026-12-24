@@ -3020,11 +3020,23 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         }
     }
 
+    /** Whether the entity is put at its position once more after its own data was read (the hanging ones place themselves while reading). */
+    protected boolean shouldSetPosAfterLoading() {
+        return true;
+    }
+
+    public final boolean mcc$setsPosAfterLoading() {
+        return shouldSetPosAfterLoading();
+    }
+
     /** Forge: whether this entity counts as the creature type (spawn caps skip persistent mobs when {@code forSpawnCount}). */
     public boolean isCreatureType(EnumCreatureType type, boolean forSpawnCount) {
         if (type == null) return false;
         if (forSpawnCount && this instanceof EntityLiving l && l.isNoDespawnRequired()) return false;
-        return type.getCreatureClass().isAssignableFrom(getClass());
+        return type.getCreatureClass().isAssignableFrom(getClass())
+                // a modern mod's mob has no legacy class of its own: its category answers
+                || mcc$entity != null && getClass() == org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122.LivingView.class
+                        && org.kylebeep.legacyconnector.v1_12_2.bridge.Spawns1122.mobCategory(type) == mcc$entity.getClassification(forSpawnCount);
     }
 
     public legacyconnector.v1_12_2.net.minecraft.block.material.EnumPushReaction getPushReaction() {

@@ -1873,6 +1873,15 @@ public abstract class Entity implements ICommandSender {
     }
 
     /** Forge: whether the entity counts as {@code type} for natural spawning limits. */
+    /** Whether the entity is put at its position once more after its own data was read (the hanging ones place themselves while reading). */
+    protected boolean shouldSetPosAfterLoading() {
+        return true;
+    }
+
+    public final boolean mcc$setsPosAfterLoading() {
+        return shouldSetPosAfterLoading();
+    }
+
     public boolean isCreatureType(EnumCreatureType type, boolean forSpawnCount) {
         return type != null && (type.getCreatureClass() != null && type.getCreatureClass().isAssignableFrom(getClass())
                 // a modern mod's mob has no legacy class of its own: its category answers

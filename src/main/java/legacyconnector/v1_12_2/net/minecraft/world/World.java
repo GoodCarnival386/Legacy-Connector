@@ -2549,30 +2549,26 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     }
 
     public int countEntities(Class<?> type) {
+        return mcc$count(mcc$get$loadedEntityList(this), type);
+    }
+
+    /** Those of the class; a mob that never despawns does not count. */
+    public static int mcc$count(Iterable<?> entities, Class<?> type) {
         int n = 0;
-        for (Entity e : mcc$get$loadedEntityList(this)) if (type.isInstance(e)) n++;
+        for (Object o : entities) if (type.isInstance(o) && !(o instanceof legacyconnector.v1_12_2.net.minecraft.entity.EntityLiving l && l.isNoDespawnRequired())) n++;
+        return n;
+    }
+
+    /** Those that say they are of the type, as Forge asked each entity: a mod's may count as something else than its class says. */
+    public static int mcc$count(Iterable<?> entities, legacyconnector.v1_12_2.net.minecraft.entity.EnumCreatureType type, boolean forSpawnCount) {
+        int n = 0;
+        for (Object o : entities) if (o instanceof Entity e && e.isCreatureType(type, forSpawnCount)) n++;
         return n;
     }
 
     public int countEntities(legacyconnector.v1_12_2.net.minecraft.entity.EnumCreatureType type, boolean forSpawnCount) {
         if (!(mcc$liveLevel() instanceof ServerLevel sl) || !sl.getServer().isSameThread()) return 0;
-        // (by name only for the game's own four: a mod's type may be called like one of them)
-        var category = type.ordinal() > legacyconnector.v1_12_2.net.minecraft.entity.EnumCreatureType.WATER_CREATURE.ordinal() ? null : switch (type.name()) {
-            case "MONSTER" -> net.minecraft.world.entity.MobCategory.MONSTER;
-            case "CREATURE" -> net.minecraft.world.entity.MobCategory.CREATURE;
-            case "AMBIENT" -> net.minecraft.world.entity.MobCategory.AMBIENT;
-            case "WATER_CREATURE" -> net.minecraft.world.entity.MobCategory.WATER_CREATURE;
-            default -> null; // a type a mod added with EnumHelper.addCreatureType: Forge counts by its creature class
-        };
-        if (category == null) {
-            Class<?> creatureClass = type.getCreatureClass();
-            int n = 0;
-            if (creatureClass != null) for (Entity e : mcc$get$loadedEntityList(this)) if (creatureClass.isInstance(e)) n++;
-            return n;
-        }
-        int n = 0;
-        for (var e : sl.getAllEntities()) if (e.getType().getCategory() == category) n++;
-        return n;
+        return mcc$count(mcc$get$loadedEntityList(this), type, forSpawnCount);
     }
 
     public boolean checkNoEntityCollision(AxisAlignedBB bb) {
