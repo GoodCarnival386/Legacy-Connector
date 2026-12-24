@@ -124,4 +124,10 @@ public class EntityBlaze extends EntityMob {
     protected ResourceLocation getLootTable() {
         return new ResourceLocation("minecraft", "entities/blaze");
     }
+
+    /** It glows. */
+    @Override
+    public int getBrightnessForRender() {
+        return 15728880;
+    }
 }

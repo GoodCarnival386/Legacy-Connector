@@ -20,7 +20,7 @@ public class EntityMagmaCube extends EntitySlime {
 
     @Override
     public boolean mcc$answers(String method) {
-        return method.equals("jump") || super.mcc$answers(method);
+        return method.equals("jump") || method.equals("handleLavaMovement") || super.mcc$answers(method);
     }
 
     @Override

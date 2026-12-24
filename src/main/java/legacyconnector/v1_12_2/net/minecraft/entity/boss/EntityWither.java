@@ -163,4 +163,10 @@ public class EntityWither extends legacyconnector.v1_12_2.net.minecraft.entity.m
     @Override
     public void setSwingingArms(boolean swinging) {
     }
+
+    /** It glows. */
+    @Override
+    public int getBrightnessForRender() {
+        return 15728880;
+    }
 }

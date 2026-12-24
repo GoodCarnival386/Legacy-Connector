@@ -1278,9 +1278,24 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
         if (!firstTick) doWaterSplashEffect();
     }
 
+    /** A mod's {@code handleLavaMovement}: whether the entity is in lava (it burns, swims and jumps there by it). */
+    @Override
+    public boolean isInLava() {
+        Boolean lava = HostForwards1710.inLava(legacy);
+        return lava != null ? lava : super.isInLava();
+    }
+
     /** A mod's {@code handleWaterMovement}: whether the entity is in water (a fish or ghost that never is, a boat that floats); it does its own pushing. */
     @Override
     protected boolean updateInWaterStateAndDoFluidPushing() {
+        boolean fluid = mcc$updateWater();
+        if (!Boolean.FALSE.equals(HostForwards1710.inLava(legacy))) return fluid;
+        // jumping looks at the height of the fluid, not at isInLava: one that is not in lava hops off its ground instead of swimming up
+        forgeFluidTypeHeight.removeDouble(net.neoforged.neoforge.common.NeoForgeMod.LAVA_TYPE.value());
+        return wasTouchingWater || isInFluidType();
+    }
+
+    private boolean mcc$updateWater() {
         Boolean water = HostForwards1710.inWater(legacy, this::splash);
         if (water == null) return super.updateInWaterStateAndDoFluidPushing();
         float fall = fallDistance;

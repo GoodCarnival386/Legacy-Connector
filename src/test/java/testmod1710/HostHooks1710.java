@@ -65,6 +65,33 @@ public final class HostHooks1710 {
         }
     }
 
+    /** Lights itself, and lava is nothing to it. */
+    public static class Ember extends Plain {
+        public boolean shy;
+
+        @Override
+        public boolean getCanSpawnHere() {
+            return !shy;
+        }
+
+        @Override
+        public int getBrightnessForRender(float partial) {
+            return (int) (partial * 100);
+        }
+
+        @Override
+        public boolean handleLavaMovement() {
+            return super.handleLavaMovement() && false;
+        }
+    }
+
+    /** Says nothing of its light: the game's blaze glows. */
+    public static class Torch extends legacyconnector.v1_7_10.net.minecraft.entity.monster.EntityBlaze {
+        public Torch() {
+            super((World) null);
+        }
+    }
+
     /** Copies the game's method: writes the inWater field and answers what it held before. */
     public static class Pirate extends Plain {
         public boolean wet;

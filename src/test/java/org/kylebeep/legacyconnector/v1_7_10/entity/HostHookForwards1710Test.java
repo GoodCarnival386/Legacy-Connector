@@ -182,4 +182,41 @@ class HostHookForwards1710Test {
         HostForwards1710.inWater(pirate, () -> {});
         assertEquals(java.util.List.of(true), pirate.asked);
     }
+
+    /** The render manager drew an entity with its own light: the mod's, or that of the game's class below it. */
+    @Test
+    void whatLightsItself() throws ReflectiveOperationException {
+        assertEquals(50, HostForwards1710.brightness(new HostHooks1710.Ember(), 0.5F));
+        assertEquals(15728880, HostForwards1710.brightness(new HostHooks1710.Torch(), 0.5F));
+        assertNull(HostForwards1710.brightness(new HostHooks1710.Plain(), 0.5F));
+        for (var type : new Class<?>[] {legacyconnector.v1_7_10.net.minecraft.entity.boss.EntityWither.class, legacyconnector.v1_7_10.net.minecraft.entity.monster.EntityBlaze.class,
+                legacyconnector.v1_7_10.net.minecraft.entity.monster.EntityMagmaCube.class, legacyconnector.v1_7_10.net.minecraft.entity.item.EntityEnderEye.class}) {
+            assertEquals(15728880, HostForwards1710.brightness((legacyconnector.v1_7_10.net.minecraft.entity.Entity) unsafe.allocateInstance(type), 0), type.getName());
+        }
+        var orb = (legacyconnector.v1_7_10.net.minecraft.entity.Entity) unsafe.allocateInstance(legacyconnector.v1_7_10.net.minecraft.entity.item.EntityXPOrb.class);
+        assertEquals(120, HostForwards1710.brightness(orb, 0), "half of full light in the dark");
+    }
+
+    @Test
+    void whatIsNeverInLava() throws ReflectiveOperationException {
+        assertEquals(false, HostForwards1710.inLava(new HostHooks1710.Ember()));
+        assertEquals(false, HostForwards1710.inLava((legacyconnector.v1_7_10.net.minecraft.entity.Entity) unsafe.allocateInstance(legacyconnector.v1_7_10.net.minecraft.entity.monster.EntityMagmaCube.class)));
+        assertNull(HostForwards1710.inLava(new HostHooks1710.Plain()));
+        var ember = new HostHooks1710.Ember();
+        var host = host(ember);
+        unsafe.putBoolean(host, unsafe.objectFieldOffset(net.minecraft.world.entity.Entity.class.getDeclaredField("firstTick")), true); // the game's own answer: no
+        ember.mcc$entity = host; // its call of super asks the host again, once
+        assertFalse(host.isInLava());
+    }
+
+    /** The animals and monsters of a new chunk were placed without a word from the mob; every later one is asked. */
+    @Test
+    void aNewChunksMobsAreNotAsked() throws ReflectiveOperationException {
+        var ember = new HostHooks1710.Ember();
+        ember.shy = true;
+        var host = host(ember);
+        var level = (net.minecraft.world.level.LevelAccessor) java.lang.reflect.Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[] {net.minecraft.world.level.LevelAccessor.class}, (p, m, a) -> null);
+        assertTrue(host.checkSpawnRules(level, net.minecraft.world.entity.MobSpawnType.CHUNK_GENERATION));
+        assertFalse(host.checkSpawnRules(level, net.minecraft.world.entity.MobSpawnType.NATURAL));
+    }
 }
