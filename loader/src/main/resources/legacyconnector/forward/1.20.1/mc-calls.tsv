@@ -181,6 +181,10 @@ net/minecraft/core/Registry	get	(Lnet/minecraft/resources/ResourceKey;)Ljava/lan
 net/minecraft/core/Registry	get	(Lnet/minecraft/resources/ResourceLocation;)Ljava/lang/Object;	HolderCompat	registryGet	(Lnet/minecraft/core/Registry;Lnet/minecraft/resources/ResourceLocation;)Ljava/lang/Object;
 net/minecraft/core/Registry	containsKey	(Lnet/minecraft/resources/ResourceLocation;)Z	HolderCompat	registryContainsKey	(Lnet/minecraft/core/Registry;Lnet/minecraft/resources/ResourceLocation;)Z
 net/minecraft/core/Registry	getOptional	(Lnet/minecraft/resources/ResourceKey;)Ljava/util/Optional;	HolderCompat	registryGetOptional	(Lnet/minecraft/core/Registry;Lnet/minecraft/resources/ResourceKey;)Ljava/util/Optional;
+# the two effect swirls are types of the layer that keep their old names (EffectParticles1201); super calls stay
+net/minecraft/core/Registry	getKey	(Ljava/lang/Object;)Lnet/minecraft/resources/ResourceLocation;@virtual	EffectParticles1201	registryKey	(Lnet/minecraft/core/Registry;Ljava/lang/Object;)Lnet/minecraft/resources/ResourceLocation;
+net/minecraft/core/Registry	getResourceKey	(Ljava/lang/Object;)Ljava/util/Optional;@virtual	EffectParticles1201	registryResourceKey	(Lnet/minecraft/core/Registry;Ljava/lang/Object;)Ljava/util/Optional;
+net/minecraft/core/Registry	getOptional	(Lnet/minecraft/resources/ResourceLocation;)Ljava/util/Optional;@virtual	EffectParticles1201	registryGetOptional	(Lnet/minecraft/core/Registry;Lnet/minecraft/resources/ResourceLocation;)Ljava/util/Optional;
 net/minecraft/world/item/ArmorItem	<init>	(Lorg/kylebeep/legacyconnector/v1_20_1/migrate/LegacyArmorMaterial;Lnet/minecraft/world/item/ArmorItem$Type;Lnet/minecraft/world/item/Item$Properties;)V	=args	ArmorCompat.holder@0,1,ArmorCompat.properties@0+1+2	(Lnet/minecraft/core/Holder;Lnet/minecraft/world/item/ArmorItem$Type;Lnet/minecraft/world/item/Item$Properties;)V
 net/minecraft/world/item/ArmorItem	getMaterial	()Lorg/kylebeep/legacyconnector/v1_20_1/migrate/LegacyArmorMaterial;	ArmorCompat	getMaterial	-
 net/minecraft/world/item/Equipable	getEquipSound	()Lnet/minecraft/sounds/SoundEvent;	ArmorCompat	getEquipSound	-
@@ -3079,3 +3083,6 @@ net/minecraft/client/gui/screens/inventory/HorseInventoryScreen	<init>	(Lnet/min
 net/minecraft/client/renderer/RenderType	translucentNoCrumbling	()Lnet/minecraft/client/renderer/RenderType;	RemovedCoreShadersClient1201	translucentNoCrumbling	()Lnet/minecraft/client/renderer/RenderType;
 # set_nbt built in code: written into the old item tag, not the custom data only (OldTagLoot1201; the name is the renamed one of mc-members.tsv)
 net/minecraft/world/level/storage/loot/functions/SetCustomDataFunction	setCustomData	(Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/world/level/storage/loot/functions/LootItemConditionalFunction$Builder;	OldTagLoot1201	setTag	(Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/world/level/storage/loot/functions/LootItemConditionalFunction$Builder;
+# Forge 1.20.1's fillNormal wrote the normal of the face's direction, NeoForge's calculates it (a mod that bakes its own faces)
+net/neoforged/neoforge/client/ClientHooks	fillNormal	([ILnet/minecraft/core/Direction;)V	org/kylebeep/legacyconnector/v1_20_1/client/FaceNormals1201	fillNormal	([ILnet/minecraft/core/Direction;)V
+net/neoforged/neoforge/client/ClientHooks	fillNormal	([ILnet/minecraft/core/Direction;Z)V	org/kylebeep/legacyconnector/v1_20_1/client/FaceNormals1201	fillNormal	([ILnet/minecraft/core/Direction;Z)V
