@@ -1234,7 +1234,7 @@ net/minecraft/world/level/dimension/end/EndDragonFight	<init>	(Lnet/minecraft/se
 # Forge's block hook of 1.13 to 1.15, whose default answered the hit it was given (Forge 28 and 31 never called it)
 net/minecraft/world/level/block/Block	getRayTraceResult	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/HitResult;)Lnet/minecraft/world/phys/HitResult;	org/kylebeep/legacyconnector/v1_14_4/migrate/Leftovers1144	rayTraceResult	-
 # 1.15's Block.isViewBlocking answered isSuffocating
-net/minecraft/world/level/block/Block	isViewBlocking	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Z	org/kylebeep/legacyconnector/v1_15_2/migrate/Blocks1152	isSuffocating	-
+net/minecraft/world/level/block/Block	isViewBlocking	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Z	org/kylebeep/legacyconnector/v1_15_2/migrate/Blocks1152	isViewBlocking	-
 net/minecraft/client/gui/components/AbstractSelectionList$Entry	render	(IIIIIIIZF)V	=args	org/kylebeep/legacyconnector/v1_15_2/migrate/Gui1152.graphics@,0,1,2,3,4,5,6,7,8	(Lnet/minecraft/client/gui/GuiGraphics;IIIIIIIZF)V
 # an item's attribute map was the caller's to change and had the attributes' names as keys until 1.16 (the 1.20.1 rows answer a fixed map by attribute)
 net/minecraft/world/item/Item	getDefaultAttributeModifiers	(Lnet/minecraft/world/entity/EquipmentSlot;)Lcom/google/common/collect/Multimap;	org/kylebeep/legacyconnector/v1_15_2/migrate/AttributeNames1152	defaultModifiers	-
