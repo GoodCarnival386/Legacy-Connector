@@ -133,6 +133,10 @@ final class Mixin1201 {
         final Map<String, String> resignedAccessors = new java.util.HashMap<>();
         /** getters re-signed to a wider field type whose value is always their old type ({@link #FIELD_VALUES}): "owner.name+oldDesc" to the class to cast back to */
         final Map<String, String> resignedCasts = new java.util.HashMap<>();
+        /** accessors and invokers named like a method of their target ({@link AccessorNames1201}): "owner.name+desc" to the new name */
+        final Map<String, String> renamedAccessors = new java.util.HashMap<>();
+        /** the interfaces of other jars' interfaces this jar calls: an accessor is also called through one that extends its own */
+        final Map<String, List<String>> peerParents = new java.util.HashMap<>();
         /** member renames applied from the tables (the "renamed" class of the proof) */
         int membersRenamed;
         /** selectors spelled in non-Mojang names, read through the jar's refmap ({@link #refmapSpelling}) */
@@ -1019,6 +1023,8 @@ final class Mixin1201 {
             // config cannot be loaded at all (Mixin: "is in a defined mixin package ... and cannot be referenced directly"), and a cast to the accessor
             // (Botania's ((RecipeManagerAccessor) manager)) loads it, which stopped the game; with the interface mixed in the cast holds and only a call fails.
         }
+        for (String done : AccessorNames1201.rename(node, targets, h, st.renamedAccessors))
+            st.repair.notes.add("Mixin " + node.name + ": accessor/invoker " + done + " renamed, 1.21.1 has a method of that name");
         st.shadowsRetargeted += renameShadowMembers(node, targets, t);
         st.shadowsRetargeted += retargetInheritedShadowFields(node, targets, h);
         st.shadowsRetargeted += retargetInheritedShadowMethods(node, targets, h);
@@ -2193,6 +2199,10 @@ final class Mixin1201 {
             copy.invisibleAnnotations = m.invisibleAnnotations;
             if (reshapeBridgedInvoker(copy, targets.get(0), node.name, st, t, h)) continue;
             if (standInRemovedInstanceAccessor(m, targets.get(0), node.name, st, t) || standInRemovedInstanceInvoker(m, targets.get(0), node.name, st, t, h)) instance |= stoodIn.add(m);
+            else {
+                String now = AccessorNames1201.newName(m, targets, h);
+                if (now != null) st.renamedAccessors.put(node.name + "." + m.name + m.desc, now);
+            }
         }
         // accessors of a field 1.21.1 kept with another type (TitleScreen.splash, a SplashRenderer now): the peer's translation takes them off the interface
         // too, on a copy here (the scan still reads the class's method list)
@@ -2221,7 +2231,7 @@ final class Mixin1201 {
      * The target of an {@code @Invoker} without a value, as Mixin reads it: {@code callFoo} / {@code invokeFoo} target {@code foo}, and a name without
      * such a prefix targets the method of that very name ({@code @Invoker static ConfiguredFeature register(String, ConfiguredFeature)}).
      */
-    private static String invokerTargetName(String method) {
+    static String invokerTargetName(String method) {
         for (String prefix : new String[] {"invoke", "call"}) {
             if (method.length() > prefix.length() && method.startsWith(prefix) && Character.isUpperCase(method.charAt(prefix.length()))) {
                 return Character.toLowerCase(method.charAt(prefix.length())) + method.substring(prefix.length() + 1);
@@ -2384,7 +2394,7 @@ final class Mixin1201 {
      */
     static int redirectStandIns(Iterable<ClassNode> nodes, Stats st) {
         if (st.standIns.isEmpty() && st.instanceStandIns.isEmpty() && st.retypedAccessors.isEmpty() && st.staticInvokers.isEmpty() && st.ctorStandIns.isEmpty()
-                && st.reshapedInvokers.isEmpty() && st.resignedAccessors.isEmpty()) return 0;
+                && st.reshapedInvokers.isEmpty() && st.resignedAccessors.isEmpty() && st.renamedAccessors.isEmpty()) return 0;
         int n = standInReferences(nodes, st);
         n += redirectRetypedAccessors(nodes, st);
         // re-signed accessors: the same interface method under the field's 1.21.1 type (a setter's argument and a getter's result stay valid as they are)
@@ -2397,6 +2407,7 @@ final class Mixin1201 {
             mi.desc = now;
             n++;
         }
+        n += AccessorNames1201.redirect(nodes, st.renamedAccessors, st.peerParents);
         // constructor invokers rewritten in place: each calling class gets the invoker's body as a private static bridge (the interface cannot be loaded)
         if (!st.ctorStandIns.isEmpty()) for (ClassNode c : nodes) {
             Map<String, String> bridges = new java.util.HashMap<>();

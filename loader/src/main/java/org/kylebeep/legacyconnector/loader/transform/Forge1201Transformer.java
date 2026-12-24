@@ -978,6 +978,7 @@ public final class Forge1201Transformer {
             info.instanceStandIns.putAll(scratch.instanceStandIns);
             scratch.reshapedInvokers.forEach((k, r) -> info.reshapedInvokers.put(k, r.encode()));
             scratch.retypedAccessors.forEach((k, r) -> info.retypedAccessors.put(k, r.encode()));
+            info.renamedAccessors.putAll(scratch.renamedAccessors);
             info.accessorsGone = scratch.peerInterfacesGone.contains(node.name);
         } catch (RuntimeException ex) {
             // reported when the peer jar is translated
@@ -992,13 +993,19 @@ public final class Forge1201Transformer {
     static void peerStandIns(List<ClassNode> nodes, Set<String> own, Map<String, org.kylebeep.legacyconnector.loader.shim.ClassInfo> peers, Mixin1201.Stats st) {
         if (peers == null) return; // not isEmpty(): that would be a question about the whole set
         Set<String> asked = new HashSet<>();
+        Map<String, List<String>> mine = AccessorNames1201.interfaces(nodes);
         for (ClassNode c : nodes) for (MethodNode m : c.methods) {
             if (m.instructions == null) continue;
             for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions) {
                 if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi) {
-                    if (mi.itf) peerStandInsOf(mi.owner, own, asked, peers, st);
+                    if (!mi.itf) continue;
+                    peerStandInsOf(mi.owner, own, asked, peers, st);
+                    AccessorNames1201.ofPeers(mi.owner, mine, peers, st.renamedAccessors, st.peerParents);
                 } else if (in instanceof org.objectweb.asm.tree.InvokeDynamicInsnNode indy) {
-                    for (Object arg : indy.bsmArgs) if (arg instanceof org.objectweb.asm.Handle h && h.isInterface()) peerStandInsOf(h.getOwner(), own, asked, peers, st);
+                    for (Object arg : indy.bsmArgs) if (arg instanceof org.objectweb.asm.Handle h && h.isInterface()) {
+                        peerStandInsOf(h.getOwner(), own, asked, peers, st);
+                        AccessorNames1201.ofPeers(h.getOwner(), mine, peers, st.renamedAccessors, st.peerParents);
+                    }
                 }
             }
         }
