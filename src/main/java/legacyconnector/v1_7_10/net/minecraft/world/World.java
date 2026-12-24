@@ -2160,9 +2160,7 @@ public class World implements IBlockAccess {
         // grow it (Thaumcraft's Lamp of Growth) gets the 1.7.10 updateTick when the delay is up.
         if (block != null && block.mcc$vanilla != null && modern.defaultBlockState().isRandomlyTicking()
                 && mcc$liveLevel() instanceof net.minecraft.server.level.ServerLevel level) {
-            var server = level.getServer();
-            server.tell(new net.minecraft.server.TickTask(server.getTickCount() + Math.max(1, delay),
-                    () -> block.updateTick(this, x, y, z, rand)));
+            org.kylebeep.legacyconnector.core.LateUpdates.add(level, pos(x, y, z), modern, delay, () -> block.updateTick(this, x, y, z, rand));
         }
     }
 
