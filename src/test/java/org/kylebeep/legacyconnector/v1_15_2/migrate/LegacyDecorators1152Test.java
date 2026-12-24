@@ -49,5 +49,10 @@ class LegacyDecorators1152Test {
         var modifiers = new Own().configured(new LegacyCountRange1152(20, 0, 0, 64)).modifiers();
         assertEquals(1, modifiers.size());
         assertInstanceOf(Placements1171.ModDecorator.class, modifiers.get(0));
+        // 1.15's new ConfiguredDecorator(decorator, config) is the same thing
+        modifiers = new org.kylebeep.legacyconnector.v1_17_1.world.ConfiguredDecorator1171(new Own(), new LegacyCountRange1152(20, 0, 0, 64)).modifiers();
+        assertInstanceOf(Placements1171.ModDecorator.class, modifiers.get(0));
+        assertEquals(3, new org.kylebeep.legacyconnector.v1_17_1.world.ConfiguredDecorator1171(LegacyDecorator1152.field("COUNT_HEIGHTMAP_32"),
+                new LegacyFrequency1152(4)).modifiers().size());
     }
 }

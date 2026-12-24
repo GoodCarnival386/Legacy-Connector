@@ -1,6 +1,8 @@
 # 1.13.2 -> 1.14.4 (forward stage Y0): static fields. Columns as in forward/1.20.1/mc-fields.tsv.
 net/minecraft/world/level/ClipContext$Fluid	NEVER	Lnet/minecraft/world/level/ClipContext$Fluid;	NONE	-	-
 net/minecraft/world/level/ClipContext$Fluid	ALWAYS	Lnet/minecraft/world/level/ClipContext$Fluid;	ANY	-	-
+# 1.13's height map of blocks that take light, which 1.14 dropped; the nearest one kept (it counts glass and fences as well, which let light through)
+net/minecraft/world/level/levelgen/Heightmap$Types	LIGHT_BLOCKING	Lnet/minecraft/world/level/levelgen/Heightmap$Types;	MOTION_BLOCKING	-	-
 # the lightmap's texture unit
 com/mojang/blaze3d/platform/GLX	field_77476_b	I	-	none	org/kylebeep/legacyconnector/v1_14_4/migrate/Glx1144.GL_TEXTURE1
 # the registries were all typed as the plain registry (1.14 typed those with a default as DefaultedRegistry)
@@ -38,7 +40,7 @@ net/minecraft/world/level/biome/Biome	field_201926_u	Lorg/kylebeep/legacyconnect
 net/minecraft/world/level/biome/Biome	field_201927_v	Lorg/kylebeep/legacyconnector/v1_17_1/world/FeatureDecorator1171;	-	none-name	org/kylebeep/legacyconnector/v1_13_2/migrate/Biomes1132.decorator
 net/minecraft/world/level/biome/Biome	field_201928_w	Lorg/kylebeep/legacyconnector/v1_17_1/world/FeatureDecorator1171;	-	none-name	org/kylebeep/legacyconnector/v1_13_2/migrate/Biomes1132.decorator
 net/minecraft/world/level/biome/Biome	field_201929_x	Lorg/kylebeep/legacyconnector/v1_17_1/world/FeatureDecorator1171;	-	none-name	org/kylebeep/legacyconnector/v1_13_2/migrate/Biomes1132.decorator
-net/minecraft/world/level/biome/Biome	field_203197_y	Lorg/kylebeep/legacyconnector/v1_17_1/world/FeatureDecorator1171;	org/kylebeep/legacyconnector/v1_17_1/world/FeatureDecorator1171.TOP_SOLID_HEIGHTMAP	-	-
+net/minecraft/world/level/biome/Biome	field_203197_y	Lorg/kylebeep/legacyconnector/v1_17_1/world/FeatureDecorator1171;	-	none-name	org/kylebeep/legacyconnector/v1_13_2/migrate/Biomes1132.decorator
 net/minecraft/world/level/biome/Biome	field_204617_B	Lorg/kylebeep/legacyconnector/v1_17_1/world/FeatureDecorator1171;	-	none-name	org/kylebeep/legacyconnector/v1_13_2/migrate/Biomes1132.decorator
 net/minecraft/world/level/biome/Biome	field_204618_C	Lorg/kylebeep/legacyconnector/v1_17_1/world/FeatureDecorator1171;	-	none-name	org/kylebeep/legacyconnector/v1_13_2/migrate/Biomes1132.decorator
 net/minecraft/world/level/biome/Biome	field_206855_F	Lorg/kylebeep/legacyconnector/v1_17_1/world/FeatureDecorator1171;	org/kylebeep/legacyconnector/v1_17_1/world/FeatureDecorator1171.CARVING_MASK	-	-
@@ -49,12 +51,12 @@ net/minecraft/world/level/biome/Biome	field_201882_B	Lorg/kylebeep/legacyconnect
 net/minecraft/world/level/biome/Biome	field_201883_C	Lorg/kylebeep/legacyconnector/v1_17_1/world/FeatureDecorator1171;	org/kylebeep/legacyconnector/v1_17_1/world/FeatureDecorator1171.LAVA_LAKE_1165	-	-
 net/minecraft/world/level/biome/Biome	field_201884_D	Lorg/kylebeep/legacyconnector/v1_17_1/world/FeatureDecorator1171;	org/kylebeep/legacyconnector/v1_17_1/world/FeatureDecorator1171.WATER_LAKE	-	-
 net/minecraft/world/level/biome/Biome	field_201885_E	Lorg/kylebeep/legacyconnector/v1_17_1/world/FeatureDecorator1171;	-	none-name	org/kylebeep/legacyconnector/v1_13_2/migrate/Biomes1132.decorator
-net/minecraft/world/level/biome/Biome	field_201886_F	Lorg/kylebeep/legacyconnector/v1_17_1/world/FeatureDecorator1171;	org/kylebeep/legacyconnector/v1_17_1/world/FeatureDecorator1171.DARK_OAK_TREE	-	-
-net/minecraft/world/level/biome/Biome	field_205161_N	Lorg/kylebeep/legacyconnector/v1_17_1/world/FeatureDecorator1171;	org/kylebeep/legacyconnector/v1_17_1/world/FeatureDecorator1171.ICEBERG	-	-
+net/minecraft/world/level/biome/Biome	field_201886_F	Lorg/kylebeep/legacyconnector/v1_17_1/world/FeatureDecorator1171;	-	none-name	org/kylebeep/legacyconnector/v1_13_2/migrate/Biomes1132.decorator
+net/minecraft/world/level/biome/Biome	field_205161_N	Lorg/kylebeep/legacyconnector/v1_17_1/world/FeatureDecorator1171;	-	none-name	org/kylebeep/legacyconnector/v1_13_2/migrate/Biomes1132.decorator
 net/minecraft/world/level/biome/Biome	field_201887_G	Lorg/kylebeep/legacyconnector/v1_17_1/world/FeatureDecorator1171;	-	none-name	org/kylebeep/legacyconnector/v1_13_2/migrate/Biomes1132.decorator
 net/minecraft/world/level/biome/Biome	field_201889_I	Lorg/kylebeep/legacyconnector/v1_17_1/world/FeatureDecorator1171;	-	none-name	org/kylebeep/legacyconnector/v1_13_2/migrate/Biomes1132.decorator
 net/minecraft/world/level/biome/Biome	field_201890_J	Lorg/kylebeep/legacyconnector/v1_17_1/world/FeatureDecorator1171;	-	none-name	org/kylebeep/legacyconnector/v1_13_2/migrate/Biomes1132.decorator
-net/minecraft/world/level/biome/Biome	field_201891_K	Lorg/kylebeep/legacyconnector/v1_17_1/world/FeatureDecorator1171;	org/kylebeep/legacyconnector/v1_17_1/world/FeatureDecorator1171.END_GATEWAY	-	-
+net/minecraft/world/level/biome/Biome	field_201891_K	Lorg/kylebeep/legacyconnector/v1_17_1/world/FeatureDecorator1171;	-	none-name	org/kylebeep/legacyconnector/v1_13_2/migrate/Biomes1132.decorator
 net/minecraft/world/level/biome/Biome	field_205411_T	Lnet/minecraft/world/level/block/state/BlockState;	-	none-name	org/kylebeep/legacyconnector/v1_13_2/migrate/Biomes1132.state
 net/minecraft/world/level/biome/Biome	field_203802_aB	Lnet/minecraft/world/level/block/state/BlockState;	-	none-name	org/kylebeep/legacyconnector/v1_13_2/migrate/Biomes1132.state
 net/minecraft/world/level/biome/Biome	field_203803_aC	Lnet/minecraft/world/level/block/state/BlockState;	-	none-name	org/kylebeep/legacyconnector/v1_13_2/migrate/Biomes1132.state
