@@ -225,19 +225,15 @@ public final class BlockItem1165 {
 
     /** After a 1.16 stem constructor: a mod stem that answers {@code getSeedItem()} gets that seed once items are registered. */
     public static void stemSeedLater(Object stem, Object fruit) {
-        try {
-            java.lang.reflect.Method m = stem.getClass().getMethod("getSeedItem");
-            if (!Item.class.isAssignableFrom(m.getReturnType())) return;
-            org.kylebeep.legacyconnector.v1_20_1.migrate.MiscCompat.stemSeedLater(stem, (Supplier<Object>) () -> {
-                try {
-                    return m.invoke(stem);
-                } catch (ReflectiveOperationException e) {
-                    return null;
-                }
-            });
-        } catch (NoSuchMethodException | RuntimeException e) {
-            // no seed method of its own: 1.16's default seed stands
-        }
+        org.kylebeep.legacyconnector.util.OwnMethods.Found own = org.kylebeep.legacyconnector.util.OwnMethods.find(stem.getClass(), "getSeedItem", java.lang.invoke.MethodType.methodType(Item.class));
+        if (own == null) return; // no seed method of its own: 1.16's default seed stands
+        org.kylebeep.legacyconnector.v1_20_1.migrate.MiscCompat.stemSeedLater(stem, (Supplier<Object>) () -> {
+            try {
+                return org.kylebeep.legacyconnector.util.OwnMethods.invoke(own.handle(), stem);
+            } catch (RuntimeException e) {
+                return null;
+            }
+        });
     }
 
     // ---- saplings and tree growers -----------------------------------------------------------------------------------------------------------
@@ -798,14 +794,11 @@ public final class BlockItem1165 {
             menu.sendAllDataToRemote();
             return;
         }
-        try {
-            // a mod's own listener still answers its 1.16 method
-            java.lang.reflect.Method own = listener.getClass().getMethod("refreshContainer", AbstractContainerMenu.class, NonNullList.class);
-            own.invoke(listener, menu, items);
-            return;
-        } catch (NoSuchMethodException ignored) {
-            // a listener of the game or of a modern mod
-        } catch (ReflectiveOperationException | RuntimeException e) {
+        // a mod's own listener still answers its 1.16 method; one of the game or of a modern mod has none
+        org.kylebeep.legacyconnector.util.OwnMethods.Found own = org.kylebeep.legacyconnector.util.OwnMethods.find(listener.getClass(), "refreshContainer",
+                java.lang.invoke.MethodType.methodType(void.class, AbstractContainerMenu.class, NonNullList.class));
+        if (own != null) {
+            org.kylebeep.legacyconnector.util.OwnMethods.invoke(own.handle(), listener, menu, items);
             return;
         }
         for (int i = 0; i < items.size(); i++) listener.slotChanged(menu, i, items.get(i));
@@ -835,12 +828,8 @@ public final class BlockItem1165 {
      */
     public static Level merchantLevel(Merchant merchant) {
         if (merchant instanceof Entity entity) return entity.level();
-        try {
-            java.lang.reflect.Method m = merchant.getClass().getMethod("getLevel");
-            if (Level.class.isAssignableFrom(m.getReturnType())) return (Level) m.invoke(merchant);
-        } catch (ReflectiveOperationException | RuntimeException ignored) {
-            // no such method
-        }
+        org.kylebeep.legacyconnector.util.OwnMethods.Found own = org.kylebeep.legacyconnector.util.OwnMethods.find(merchant.getClass(), "getLevel", java.lang.invoke.MethodType.methodType(Level.class));
+        if (own != null) return (Level) org.kylebeep.legacyconnector.util.OwnMethods.invoke(own.handle(), merchant);
         Player player = merchant.getTradingPlayer();
         return player == null ? null : player.level();
     }

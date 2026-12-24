@@ -70,6 +70,13 @@ public final class ModelLocationCompat {
         return null;
     }
 
+    /** The record a write under a legacy mod's key goes to: a model the mod side-loaded under this name lives under its standalone record. */
+    public static ModelResourceLocation written(Map<ModelResourceLocation, BakedModel> models, Object key) {
+        ModelResourceLocation m = modern(key);
+        ModelResourceLocation side = m == null || models.containsKey(m) ? null : sideLoaded(m);
+        return side != null ? side : m;
+    }
+
     private static ResourceLocation plain(ResourceLocation r) {
         return r.getClass() == ResourceLocation.class ? r : ResourceLocation.fromNamespaceAndPath(r.getNamespace(), r.getPath());
     }

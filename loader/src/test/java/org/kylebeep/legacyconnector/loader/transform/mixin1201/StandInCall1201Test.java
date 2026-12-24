@@ -83,4 +83,12 @@ class StandInCall1201Test {
         assertTrue(InjectionRepair.run(mixin, List.of(STAND_IN), HOST, java.util.Map.of(), new InjectionRepair.Counts()));
         assertEquals("L" + STAND_IN + ";reload" + OLD.substring(OLD.indexOf('(')), target(at));
     }
+
+    /** 1.18.2's chat listener called {@code chat.enqueueMessage(message)}; the stand-in's own method of that name takes the message. */
+    @Test
+    void theChatListenersCallIsFollowed() {
+        String chat = "net/minecraft/client/gui/components/ChatComponent", desc = "(Lnet/minecraft/network/chat/Component;)V";
+        assertEquals("Lorg/kylebeep/legacyconnector/v1_18_2/client/StandardChatListener1182;enqueueMessage" + desc, TargetRemap.standInCall(chat, "enqueueMessage", desc));
+        assertNull(TargetRemap.standInCall(chat, "addMessage", desc), "still the chat's own");
+    }
 }

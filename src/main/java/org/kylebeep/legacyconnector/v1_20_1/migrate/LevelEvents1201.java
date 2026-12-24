@@ -37,7 +37,8 @@ import net.minecraft.world.level.gameevent.GameEvent;
  *   <li>1505 draws other growth particles in 1.21.1 (none at all over a block bone meal does not work on).</li>
  * </ul>
  * Mod code keeps its own numbers: the loader pass {@code LevelEvents1201Pass} sends every call through {@link #levelEvent} and translates back what the
- * game hands to a mod's own {@code levelEvent} override. 1003 and 2005 are sent unchanged and played by {@link #play} on the client;
+ * game hands to a mod's own {@code levelEvent} override; so it does with the event packets a mod makes and its calls of the client's renderer. A mod's hook of
+ * {@code LevelRenderer.levelEvent} gets its own numbers too ({@link #eventType}), except that a stopped record is 1.21.1's 1011 there. 1003 and 2005 are sent unchanged and played by {@link #play} on the client;
  * those that mean something else now, or were silent for some of the versions, travel under a number of the layer ({@link #MOVED} + the old one).
  *
  * <p>{@code era} is the mod's version: 0 for 1.20.1, 1 for 1.16.5 to 1.19.2, 2 for 1.15.2 and older.
@@ -102,11 +103,21 @@ public final class LevelEvents1201 {
 
     /** The registry id of the song the item with this id plays, -1 for an item that is no disc. */
     private static int songOf(LevelAccessor level, int itemId) {
-        return JukeboxSong.fromStack(level.registryAccess(), new ItemStack(Item.byId(itemId))).map(song -> songs(level).getId(song.value())).orElse(-1);
+        return JukeboxSong.fromStack(registries(level), new ItemStack(Item.byId(itemId))).map(song -> songs(level).getId(song.value())).orElse(-1);
     }
 
     private static Registry<JukeboxSong> songs(LevelAccessor level) {
-        return level.registryAccess().registryOrThrow(Registries.JUKEBOX_SONG);
+        return registries(level).registryOrThrow(Registries.JUKEBOX_SONG);
+    }
+
+    /** {@code level}: null for a packet the mod makes, which knows no level. */
+    private static net.minecraft.core.RegistryAccess registries(LevelAccessor level) {
+        return level == null ? MigrateContext.registries() : level.registryAccess();
+    }
+
+    /** For a hook of the renderer's method: the event's old number. */
+    public static int eventType(int type) {
+        return type >= MOVED && type - MOVED < 10000 ? type - MOVED : type;
     }
 
     /** The client's side of the numbers 1.21.1 no longer answers, as the old {@code LevelRenderer.levelEvent} did it. */

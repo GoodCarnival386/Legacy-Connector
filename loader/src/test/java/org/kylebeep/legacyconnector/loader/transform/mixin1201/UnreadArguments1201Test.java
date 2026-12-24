@@ -95,12 +95,12 @@ class UnreadArguments1201Test implements Opcodes {
     }
 
     @Test
-    void theSelectorNamesTheNativeMethod() {
+    void theSelectorNamesTheMethodAlone() {
         ClassNode n = new ClassNode();
         MethodNode old = hook(n, "L" + KEY + ";onHold(" + OLD + ")V", false), grown = hook(n, "onGrow", false), several = hook(n, "onTurn", false);
         assertEquals(2, UnreadArguments1201.apply(n, KEY));
-        assertEquals(List.of("L" + KEY + ";onHold(" + NOW + ")V"), InjectorCopy.selectors(old.visibleAnnotations.get(0)));
-        assertEquals(List.of("onGrow(" + OLD + "I)V"), InjectorCopy.selectors(grown.visibleAnnotations.get(0)), "a parameter was added behind: Mixin would refuse the count");
+        assertEquals(List.of("L" + KEY + ";onHold"), InjectorCopy.selectors(old.visibleAnnotations.get(0)));
+        assertEquals(List.of("onGrow"), InjectorCopy.selectors(grown.visibleAnnotations.get(0)), "the native descriptor would be read as 1.20.1's by the passes after this");
         assertEquals("(" + OLD + "L" + CI + ";)V", several.desc, "two native methods of the name: which one is meant is not known");
     }
 }

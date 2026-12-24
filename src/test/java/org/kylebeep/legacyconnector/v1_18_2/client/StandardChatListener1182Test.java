@@ -1,7 +1,7 @@
 package org.kylebeep.legacyconnector.v1_18_2.client;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -54,10 +54,11 @@ class StandardChatListener1182Test {
         listener(changing());
         List<String> added = new ArrayList<>();
         StandardChatListener1182.around(LegacyChatType1182.CHAT, Component.literal("said"), new UUID(1, 2), text -> {
-            assertFalse(StandardChatListener1182.adding(text), "the adding calls the chat again, which must not come back here");
+            assertThrows(NullPointerException.class, () -> StandardChatListener1182.enqueueMessage(Component.literal("extra")), "another line meanwhile goes to the chat itself (none here)");
             added.add(text.getString());
         });
         assertEquals(List.of("changed"), added);
-        assertFalse(StandardChatListener1182.adding(Component.literal("later")), "nothing is left for the next message");
+        assertThrows(NullPointerException.class, () -> StandardChatListener1182.enqueueMessage(Component.literal("later")), "nothing is left for the next message");
+        assertEquals(List.of("changed"), added);
     }
 }

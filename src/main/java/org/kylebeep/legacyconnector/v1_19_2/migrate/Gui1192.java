@@ -785,4 +785,9 @@ public final class Gui1192 {
     public static void renderWarningLabel(org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyWarningLabel1201 label, PoseStack ps, int alpha) {
         label.render(graphics(ps), alpha);
     }
+
+    /** The experience number: what the hooks of the old method answered when that is not the player's level, else 1.21.1's read, which a native mod may have changed. */
+    public static int shownLevel(int read, int hooked, int player) {
+        return Math.max(0, hooked) == Math.max(0, player) ? read : hooked;
+    }
 }

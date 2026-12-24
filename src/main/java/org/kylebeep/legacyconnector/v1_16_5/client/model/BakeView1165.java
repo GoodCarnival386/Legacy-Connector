@@ -4,6 +4,7 @@ import java.util.Map;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.client.resources.model.ModelBakery;
 import net.minecraft.client.resources.model.ModelResourceLocation;
+import org.kylebeep.legacyconnector.v1_20_1.migrate.ModelLocationCompat;
 
 /**
  * The baked models of the bake whose {@code ModifyBakingResult} (Forge 36's {@code ModelBakeEvent}) runs on this thread
@@ -25,11 +26,19 @@ public final class BakeView1165 {
         }
     }
 
-    /** Makes {@code answered} the models of the bake that runs here: its entries replace the bakery's when a hook answered another map. */
-    public static void take(Map<ModelResourceLocation, BakedModel> answered) {
+    /**
+     * Makes {@code answered} the models of the bake that runs here: its entries replace the bakery's when a hook answered another map. The hook's map has
+     * the old kind of keys when it is the bakery's as the mod sees it ({@code ModelLocationCompat.bakedTopLevelModels}) or a copy of that: each entry goes
+     * where {@code LegacyModelMap.put} would write it.
+     */
+    public static void take(Map<?, BakedModel> answered) {
         Map<ModelResourceLocation, BakedModel> models = BAKING.get();
         if (models == null || answered == null || answered == models) return;
-        Map<ModelResourceLocation, BakedModel> copy = new java.util.LinkedHashMap<>(answered); // may be a view of the bakery's
+        Map<ModelResourceLocation, BakedModel> copy = new java.util.LinkedHashMap<>(); // the answer may be a view of the bakery's
+        for (Map.Entry<?, BakedModel> e : answered.entrySet()) {
+            ModelResourceLocation key = ModelLocationCompat.written(models, e.getKey());
+            if (key != null) copy.put(key, e.getValue());
+        }
         models.clear();
         models.putAll(copy);
     }

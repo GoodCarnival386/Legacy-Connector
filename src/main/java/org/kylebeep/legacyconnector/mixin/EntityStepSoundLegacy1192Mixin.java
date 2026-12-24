@@ -41,8 +41,9 @@ public abstract class EntityStepSoundLegacy1192Mixin implements LegacyStepSound1
             this.legacyconnector$stepState = state;
             return;
         }
-        // 1.19.2's own body: the answered block's sound when it is stepped in, else the floor's; 1.21.1's choice between the two is not asked
-        SoundType sound = above.is(BlockTags.INSIDE_STEP_SOUND_BLOCKS) ? above.getSoundType(this.level(), pos.above(), (Entity) (Object) this)
+        // the old body: the answered block's sound when it is stepped in, else the floor's; 1.21.1's choice between the two is not asked. The old choice was
+        // snow, with 1.18 powder snow, with 1.19 sculk veins too; 1.21.1's tag has the last two, not snow, and four plants of 1.20
+        SoundType sound = above.is(net.minecraft.world.level.block.Blocks.SNOW) || above.is(BlockTags.INSIDE_STEP_SOUND_BLOCKS) ? above.getSoundType(this.level(), pos.above(), (Entity) (Object) this)
                 : state.getSoundType(this.level(), pos, (Entity) (Object) this);
         this.playSound(sound.getStepSound(), sound.getVolume() * 0.15F, sound.getPitch());
     }

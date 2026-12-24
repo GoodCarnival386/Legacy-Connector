@@ -16,8 +16,11 @@ import org.kylebeep.legacyconnector.v1_20_1.migrate.MixedIn1201;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-/** Adds messages to the chat window through the hosted {@code StandardChatListener.handle} when a mod's mixin hooks it. */
-@Mixin(ChatListener.class)
+/**
+ * Adds messages to the chat window through the hosted {@code StandardChatListener.handle} when a mod's mixin hooks it. Applied first, so other mods' wraps of
+ * these calls stay around it; only another mod's {@code @Redirect} of the system message's call is passed over then, as handle makes that call itself.
+ */
+@Mixin(value = ChatListener.class, priority = 100)
 public abstract class ChatListenerStandardLegacy1182Mixin {
     @WrapOperation(method = "showMessageToPlayer", at = @At(value = "INVOKE", target =
             "Lnet/minecraft/client/gui/components/ChatComponent;addMessage(Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/MessageSignature;Lnet/minecraft/client/GuiMessageTag;)V"))
@@ -31,6 +34,6 @@ public abstract class ChatListenerStandardLegacy1182Mixin {
             "Lnet/minecraft/client/gui/components/ChatComponent;addMessage(Lnet/minecraft/network/chat/Component;)V"))
     private void legacyconnector$system(ChatComponent chat, Component text, Operation<Void> original) {
         if (!MixedIn1201.any(StandardChatListener1182.class)) original.call(chat, text);
-        else StandardChatListener1182.around(LegacyChatType1182.SYSTEM, text, Util.NIL_UUID, shown -> original.call(chat, shown));
+        else StandardChatListener1182.around(LegacyChatType1182.SYSTEM, text, Util.NIL_UUID, null);
     }
 }

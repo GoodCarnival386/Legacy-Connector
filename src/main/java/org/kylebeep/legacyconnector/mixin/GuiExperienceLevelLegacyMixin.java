@@ -81,10 +81,13 @@ public abstract class GuiExperienceLevelLegacyMixin {
         return this.minecraft.player.experienceLevel;
     }
 
-    /** The number 1.21.1 draws is the one the hooks answered; it draws none for 0 or less, as the old method. */
+    /**
+     * The number 1.21.1 draws is the one the hooks answered; it draws none for 0 or less, as the old method. When they left the player's level as it is,
+     * the read's own answer stays: a native mod may have changed it.
+     */
     @ModifyExpressionValue(method = "renderExperienceLevel", at = @At(value = "FIELD",
             target = "Lnet/minecraft/client/player/LocalPlayer;experienceLevel:I", opcode = Opcodes.GETFIELD))
     private int legacyconnector$askedLevel(int level) {
-        return this.legacyconnector$number == null ? level : this.legacyconnector$level;
+        return this.legacyconnector$number == null ? level : Gui1192.shownLevel(level, this.legacyconnector$level, legacyconnector$playerLevel());
     }
 }

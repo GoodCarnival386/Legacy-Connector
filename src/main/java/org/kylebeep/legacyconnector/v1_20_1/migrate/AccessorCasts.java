@@ -117,10 +117,10 @@ public final class AccessorCasts {
     private static Field field(Class<?> c, String name) {
         for (Class<?> k = c; k != null && k != Object.class; k = k.getSuperclass()) {
             try {
-                Field f = k.getDeclaredField(name);
+                Field f = org.kylebeep.legacyconnector.util.Declared.field(k, name);
                 f.setAccessible(true);
                 return f;
-            } catch (NoSuchFieldException | RuntimeException e) {
+            } catch (NoSuchFieldException | RuntimeException | LinkageError e) {
                 // next superclass
             }
         }

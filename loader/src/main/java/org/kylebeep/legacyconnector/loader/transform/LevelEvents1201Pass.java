@@ -18,6 +18,8 @@ import org.objectweb.asm.tree.VarInsnNode;
 final class LevelEvents1201Pass implements Opcodes {
     private static final String HELPER = "org/kylebeep/legacyconnector/v1_20_1/migrate/LevelEvents1201";
     private static final String ACCESSOR = "net/minecraft/world/level/LevelAccessor";
+    private static final String PACKET = "net/minecraft/network/protocol/game/ClientboundLevelEventPacket";
+    private static final String RENDERER = "net/minecraft/client/renderer/LevelRenderer";
     private static final String POS = "Lnet/minecraft/core/BlockPos;";
     private static final String PLAYER = "Lnet/minecraft/world/entity/player/Player;";
     private static final String PLAIN = "(I" + POS + "I)V", WITH_PLAYER = "(" + PLAYER + "I" + POS + "I)V";
@@ -33,9 +35,15 @@ final class LevelEvents1201Pass implements Opcodes {
         for (MethodNode m : node.methods) {
             if (m.instructions == null || m.instructions.size() == 0) continue;
             for (AbstractInsnNode in : m.instructions.toArray()) {
-                if (!(in instanceof MethodInsnNode call) || !isLevelEvent(call.name, call.desc) || !isLevel(call.owner, hierarchy)) continue;
+                if (!(in instanceof MethodInsnNode call)) continue;
+                if (isPacket(call) || isRenderer(call)) {
+                    translated(m, call, era, false);
+                    changes++;
+                    continue;
+                }
+                if (!isLevelEvent(call.name, call.desc) || !isLevel(call.owner, hierarchy)) continue;
                 if (call.getOpcode() == INVOKESPECIAL) {
-                    superCall(m, call, era);
+                    translated(m, call, era, true);
                 } else {
                     m.instructions.insertBefore(call, flag(era));
                     m.instructions.set(call, new MethodInsnNode(INVOKESTATIC, HELPER, "levelEvent", "(L" + ACCESSOR + ";" + call.desc.substring(1).replace(")V", "I)V"), false));
@@ -59,26 +67,39 @@ final class LevelEvents1201Pass implements Opcodes {
         return owner.equals(ACCESSOR) || hierarchy.isSubclassOf(owner, ACCESSOR);
     }
 
-    /** {@code super.levelEvent(...)}: the arguments become the game's, the call stays. */
-    private static void superCall(MethodNode m, MethodInsnNode call, int era) {
-        int data = m.maxLocals, pos = data + 1, type = data + 2;
-        m.maxLocals += 3;
+    /** A packet the mod sends itself: the client hands its number and data to the level as they are. */
+    private static boolean isPacket(MethodInsnNode call) {
+        return call.owner.equals(PACKET) && call.name.equals("<init>") && call.desc.equals("(I" + POS + "IZ)V");
+    }
+
+    private static boolean isRenderer(MethodInsnNode call) {
+        return call.owner.equals(RENDERER) && call.getOpcode() == INVOKEVIRTUAL && isLevelEvent(call.name, call.desc);
+    }
+
+    /** The number and data become the game's, the call stays. {@code self}: {@code super.levelEvent(...)} of a level; else no level is at hand. */
+    private static void translated(MethodNode m, MethodInsnNode call, int era, boolean self) {
+        int data = m.maxLocals, pos = data + 1, type = data + 2, global = data + 3;
+        boolean packet = isPacket(call);
+        m.maxLocals += packet ? 4 : 3;
         InsnList l = new InsnList();
+        if (packet) l.add(new VarInsnNode(ISTORE, global));
         l.add(new VarInsnNode(ISTORE, data));
         l.add(new VarInsnNode(ASTORE, pos));
         l.add(new VarInsnNode(ISTORE, type));
-        l.add(new VarInsnNode(ALOAD, 0));
+        l.add(self ? new VarInsnNode(ALOAD, 0) : new InsnNode(ACONST_NULL));
         l.add(new VarInsnNode(ILOAD, type));
         l.add(new VarInsnNode(ILOAD, data));
         l.add(flag(era));
         l.add(new MethodInsnNode(INVOKESTATIC, HELPER, "gameType", "(L" + ACCESSOR + ";III)I", false));
         l.add(new VarInsnNode(ALOAD, pos));
-        l.add(new VarInsnNode(ALOAD, 0));
+        l.add(self ? new VarInsnNode(ALOAD, 0) : new InsnNode(ACONST_NULL));
         l.add(new VarInsnNode(ILOAD, type));
         l.add(new VarInsnNode(ILOAD, data));
-        l.add(new MethodInsnNode(INVOKESTATIC, HELPER, "gameData", "(L" + ACCESSOR + ";II)I", false));
+        l.add(flag(era));
+        l.add(new MethodInsnNode(INVOKESTATIC, HELPER, "gameData", "(L" + ACCESSOR + ";III)I", false));
+        if (packet) l.add(new VarInsnNode(ILOAD, global));
         m.instructions.insertBefore(call, l);
-        m.maxStack += 3;
+        m.maxStack += 4;
     }
 
     /** The head of a mod's override: number and data as the mod's version had them. */

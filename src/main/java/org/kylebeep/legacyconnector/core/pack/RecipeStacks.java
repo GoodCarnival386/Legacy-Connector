@@ -1,5 +1,6 @@
 package org.kylebeep.legacyconnector.core.pack;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.mojang.serialization.JsonOps;
@@ -23,6 +24,7 @@ import org.kylebeep.legacyconnector.core.EnchantmentLists;
  *
  * <p>A mod's own tag is written as text ({@code {Amount:1000}}), which the game reads as well: JSON numbers have no type, and an int came back as the
  * smallest type that holds it (1000 a short), so the stack was not equal to the same stack made by the mod.
+ * The stacks inside a container, a bundle or a crossbow are written the same way.
  */
 public final class RecipeStacks {
     private RecipeStacks() {}
@@ -84,17 +86,61 @@ public final class RecipeStacks {
         for (DataComponentType<ItemEnchantments> type : List.of(DataComponents.ENCHANTMENTS, DataComponents.STORED_ENCHANTMENTS)) {
             ItemEnchantments enchantments = plain.get(type);
             if (enchantments == null || enchantments.isEmpty()) continue;
-            named.add(String.valueOf(BuiltInRegistries.DATA_COMPONENT_TYPE.getKey(type)), byName(enchantments));
+            named.add(name(type), byName(enchantments));
             plain.set(type, ItemEnchantments.EMPTY);
         }
         for (DataComponentType<CustomData> type : List.of(DataComponents.CUSTOM_DATA, DataComponents.ENTITY_DATA, DataComponents.BUCKET_ENTITY_DATA, DataComponents.BLOCK_ENTITY_DATA)) {
             // only what the stack has of its own: an item's default stays the item's
             var own = plain.getComponentsPatch().get(type);
             if (own == null || own.isEmpty()) continue;
-            named.addProperty(String.valueOf(BuiltInRegistries.DATA_COMPONENT_TYPE.getKey(type)), own.get().copyTag().toString());
-            plain.remove(type);
+            named.addProperty(name(type), own.get().copyTag().toString());
+            reset(plain, type);
+        }
+        var held = plain.getComponentsPatch().get(DataComponents.CONTAINER);
+        if (held != null && held.isPresent()) {
+            JsonArray slots = new JsonArray();
+            for (int i = 0; i < held.get().getSlots(); i++) {
+                ItemStack inside = held.get().getStackInSlot(i);
+                if (inside.isEmpty()) continue;
+                JsonObject slot = new JsonObject();
+                slot.addProperty("slot", i);
+                slot.add("item", encode(inside));
+                slots.add(slot);
+            }
+            named.add(name(DataComponents.CONTAINER), slots);
+            reset(plain, DataComponents.CONTAINER);
+        }
+        var bundle = plain.getComponentsPatch().get(DataComponents.BUNDLE_CONTENTS);
+        if (bundle != null && bundle.isPresent()) {
+            named.add(name(DataComponents.BUNDLE_CONTENTS), list(bundle.get().items()));
+            reset(plain, DataComponents.BUNDLE_CONTENTS);
+        }
+        var charged = plain.getComponentsPatch().get(DataComponents.CHARGED_PROJECTILES);
+        if (charged != null && charged.isPresent()) {
+            named.add(name(DataComponents.CHARGED_PROJECTILES), list(charged.get().getItems()));
+            reset(plain, DataComponents.CHARGED_PROJECTILES);
         }
         return named;
+    }
+
+    private static JsonArray list(Iterable<ItemStack> stacks) {
+        JsonArray out = new JsonArray();
+        for (ItemStack stack : stacks) out.add(encode(stack));
+        return out;
+    }
+
+    private static String name(DataComponentType<?> type) {
+        return String.valueOf(BuiltInRegistries.DATA_COMPONENT_TYPE.getKey(type));
+    }
+
+    /**
+     * The stack has the item's own value again. A plain remove notes the absence of a component the item has by default (a fish bucket's entity data),
+     * and "!minecraft:bucket_entity_data" stood in the JSON beside the value.
+     */
+    private static <T> void reset(ItemStack stack, DataComponentType<T> type) {
+        T usual = stack.getPrototype().get(type);
+        if (usual == null) stack.remove(type);
+        else stack.set(type, usual);
     }
 
     private static JsonElement withNamed(JsonElement json, JsonObject named) {

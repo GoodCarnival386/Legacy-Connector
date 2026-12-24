@@ -125,50 +125,28 @@ public final class Round17Compat {
      */
     @SuppressWarnings("unchecked")
     public static java.util.Map<LegacyEnchantment, Integer> extensionAllEnchantments(Object receiver, ItemStack stack) {
-        java.lang.reflect.Method own = receiver == null ? null : ALL_ENCHANTMENTS.get(receiver.getClass());
-        if (own != null) {
-            try {
-                return (java.util.Map<LegacyEnchantment, Integer>) own.invoke(receiver, stack);
-            } catch (java.lang.reflect.InvocationTargetException e) {
-                throw sneaky(e.getCause());
-            } catch (IllegalAccessException e) {
-                // not reachable: fall back to Forge's default below
-            }
-        }
+        java.lang.invoke.MethodHandle own = receiver == null ? null : ALL_ENCHANTMENTS.get(receiver.getClass());
+        if (own != null) return (java.util.Map<LegacyEnchantment, Integer>) org.kylebeep.legacyconnector.util.OwnMethods.invoke(own, receiver, stack);
         return itemAllEnchantments(receiver instanceof Item i ? i : null, stack);
     }
 
     /** {@code getEnchantmentLevel(stack, enchantment)} through a mod interface: as {@link #extensionAllEnchantments}. */
     public static int extensionEnchantmentLevel(Object receiver, ItemStack stack, LegacyEnchantment enchantment) {
-        java.lang.reflect.Method own = receiver == null ? null : ENCHANTMENT_LEVEL.get(receiver.getClass());
-        if (own != null) {
-            try {
-                return (Integer) own.invoke(receiver, stack, enchantment);
-            } catch (java.lang.reflect.InvocationTargetException e) {
-                throw sneaky(e.getCause());
-            } catch (IllegalAccessException e) {
-                // fall back below
-            }
-        }
+        java.lang.invoke.MethodHandle own = receiver == null ? null : ENCHANTMENT_LEVEL.get(receiver.getClass());
+        if (own != null) return (Integer) org.kylebeep.legacyconnector.util.OwnMethods.invoke(own, receiver, stack, enchantment);
         return itemEnchantmentLevel(receiver instanceof Item i ? i : null, stack, enchantment);
     }
 
-    private static final ClassValue<java.lang.reflect.Method> ALL_ENCHANTMENTS = ownMethod("getAllEnchantments", java.util.Map.class, ItemStack.class);
-    private static final ClassValue<java.lang.reflect.Method> ENCHANTMENT_LEVEL = ownMethod("getEnchantmentLevel", int.class, ItemStack.class, LegacyEnchantment.class);
+    private static final ClassValue<java.lang.invoke.MethodHandle> ALL_ENCHANTMENTS = ownMethod("getAllEnchantments", java.util.Map.class, ItemStack.class);
+    private static final ClassValue<java.lang.invoke.MethodHandle> ENCHANTMENT_LEVEL = ownMethod("getEnchantmentLevel", int.class, ItemStack.class, LegacyEnchantment.class);
 
     /** The public method {@code name(params)} returning {@code ret} that a class has (a mod's 1.20.1-signature override), or null. */
-    static ClassValue<java.lang.reflect.Method> ownMethod(String name, Class<?> ret, Class<?>... params) {
+    static ClassValue<java.lang.invoke.MethodHandle> ownMethod(String name, Class<?> ret, Class<?>... params) {
         return new ClassValue<>() {
             @Override
-            protected java.lang.reflect.Method computeValue(Class<?> type) {
-                try {
-                    java.lang.reflect.Method m = type.getMethod(name, params);
-                    if (m.getReturnType() != ret) return null;
-                    m.setAccessible(true);
-                    return m;
-                } catch (NoSuchMethodException | RuntimeException e) {
-                    return null;
-                }
+            protected java.lang.invoke.MethodHandle computeValue(Class<?> type) {
+                org.kylebeep.legacyconnector.util.OwnMethods.Found found = org.kylebeep.legacyconnector.util.OwnMethods.find(type, name, java.lang.invoke.MethodType.methodType(ret, params));
+                return found == null ? null : found.handle();
             }
         };
     }

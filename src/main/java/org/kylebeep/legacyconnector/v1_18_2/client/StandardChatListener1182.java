@@ -15,7 +15,7 @@ public class StandardChatListener1182 {
     private static StandardChatListener1182 instance;
     /** 1.21.1's own adding of the message being handled (with its signature and tag), or null when a mod calls {@link #handle} itself. */
     private static Consumer<Component> pending;
-    /** The same, from {@link #handle}'s call into the chat until the chat takes it ({@link #adding}). */
+    /** The same, from {@link #handle} until its own {@link #enqueueMessage} takes it: a line a hook adds on the way is another message. */
     private static Consumer<Component> adding;
 
     private final Minecraft minecraft;
@@ -25,29 +25,29 @@ public class StandardChatListener1182 {
     }
 
     public void handle(LegacyChatType1182 type, Component message, UUID sender) {
-        Consumer<Component> add = pending;
+        Consumer<Component> outer = adding; // a hook may handle a message of its own on the way
+        adding = pending;
         pending = null;
-        adding = add;
         try {
             if (type != LegacyChatType1182.CHAT) this.minecraft.gui.getChat().addMessage(message);
-            else ChatHud1182.enqueueMessage(this.minecraft.gui.getChat(), message);
+            else enqueueMessage(message);
         } finally {
-            adding = null;
+            adding = outer;
         }
     }
 
     /**
-     * For the two chat methods {@link #handle} calls: whether the message it was asked to add goes through 1.21.1's own adding, which has run then. The
-     * message is the one the chat was given, so a hook's change of it counts.
+     * {@link #handle}'s {@code chat.enqueueMessage(message)}, a method the chat lost with 1.19 (T row of mixin-targets.tsv: hooks at that call come here,
+     * except those that take the chat itself, {@code @Redirect} and {@code @WrapOperation}). The game's message is added with its signature and tag.
      */
-    public static boolean adding(Component message) {
+    public static void enqueueMessage(Component message) {
         Consumer<Component> add = adding;
-        if (add == null) return false;
-        adding = null; // add calls the chat's method again
-        add.accept(message);
-        return true;
+        adding = null;
+        if (add != null) add.accept(message);
+        else ChatHud1182.enqueueMessage(Minecraft.getInstance().gui.getChat(), message);
     }
 
+    /** {@code add}: how the game adds this chat message; null for a system message, which {@link #handle} adds as the game does. */
     public static void around(LegacyChatType1182 type, Component message, UUID sender, Consumer<Component> add) {
         if (instance == null) instance = new StandardChatListener1182(Minecraft.getInstance());
         pending = add;

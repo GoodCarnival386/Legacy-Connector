@@ -75,12 +75,13 @@ public class LegacyPotionUtils {
     /**
      * The colour of a tipped arrow or an effect cloud, whose {@code updateColor} asked {@code getColor} of all its effects unless a colour was fixed. The
      * third place that asked, {@code LivingEntity} for the one colour of its effect particles, has no counterpart: 1.21.1 draws each effect in its own.
+     * The old number had no alpha and the old particles read none; 1.21.1's arrow hands it to its particles, so it is opaque like the game's own answer.
      */
     public static int legacyColor(PotionContents contents, int modern) {
         if (contents.customColor().isPresent() || !colorHooked()) return modern;
         List<MobEffectInstance> effects = new java.util.ArrayList<>();
         contents.getAllEffects().forEach(effects::add);
-        return getColor(effects);
+        return net.minecraft.util.FastColor.ARGB32.opaque(getColor(effects));
     }
 
     private static boolean colorHooked() {

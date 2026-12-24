@@ -183,11 +183,8 @@ public abstract class AbstractIngredient extends Ingredient {
         /** The 1.20.1 JSON form of the ingredient, if it has one. */
         public JsonElement toJson() {
             if (owner instanceof AbstractIngredient a) return a.toJson();
-            try {
-                return (JsonElement) org.kylebeep.legacyconnector.util.Declared.publicMethod(owner.getClass(), "toJson").invoke(owner);
-            } catch (ReflectiveOperationException | ClassCastException | LinkageError e) {
-                return new JsonObject();
-            }
+            java.lang.invoke.MethodHandle own = CraftingHelper.own(owner.getClass(), "toJson", JsonElement.class);
+            return own == null ? new JsonObject() : (JsonElement) org.kylebeep.legacyconnector.util.OwnMethods.invoke(own, owner);
         }
 
         @Override

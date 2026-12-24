@@ -1604,4 +1604,28 @@ class Mixin1201Test implements Opcodes {
         // the frost walker stand-in is the class of the entry's enchantment view, so its mixins apply
         assertFalse(Mixin1201.isMissing("org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyFrostWalkerEnchantment", null));
     }
+
+    /**
+     * A peer's accessor interface with a static member stood in and another static invoker its own translation turns into a direct call: nothing is left for
+     * Mixin, so the interface leaves its config, and the add-on's call of the second invoker has to go to the method too.
+     */
+    @Test
+    void aPeersOtherStaticInvokerIsADirectCallToo() {
+        String item = "net/minecraft/world/item/MapItem", data = "(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;)Lnet/minecraft/world/level/saveddata/maps/MapItemSavedData;";
+        ClassNode n = mixin("base/MapItemAccessor", item);
+        n.access = ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT;
+        for (String[] c : new String[][] {{"callCreateAndStoreSavedData", "(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;IIIZZLnet/minecraft/resources/ResourceKey;)V", "createAndStoreSavedData"}, {"callGetSavedData", data, "getSavedData"}}) {
+            MethodNode m = new MethodNode(ACC_PUBLIC | ACC_STATIC, c[0], c[1], null, null);
+            m.visitInsn(ACONST_NULL);
+            m.visitInsn(ATHROW);
+            AnnotationNode a = new AnnotationNode("Lorg/spongepowered/asm/mixin/gen/Invoker;");
+            a.values = new ArrayList<>(List.of("value", c[2]));
+            m.visibleAnnotations = new ArrayList<>(List.of(a));
+            n.methods.add(m);
+        }
+        var info = org.kylebeep.legacyconnector.loader.shim.ClassInfo.of(n);
+        Forge1201Transformer.peerMixinStandIns(n, info, Mc1201Tables.get(), new Mc1201Hierarchy());
+        assertTrue(info.accessorsGone, "nothing is left on the interface");
+        assertEquals(1, n.methods.get(1).visibleAnnotations.size(), "the peer's class is only read");
+    }
 }

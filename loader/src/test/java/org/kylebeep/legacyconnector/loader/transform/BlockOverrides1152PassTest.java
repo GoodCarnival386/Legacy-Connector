@@ -56,4 +56,14 @@ class BlockOverrides1152PassTest {
         assertEquals(0, BlockOverrides1152Pass.apply(plain, h));
         assertEquals(0, BlockOverrides1152Pass.apply(quiet, h));
     }
+
+    /** 1.15.2's {@code BlockState.getMaterial()} asked the block as well: an override of {@code getMaterial(BlockState)} alone counts. */
+    @Test
+    void aMaterialOfTheStateCounts() {
+        ClassNode shell = block("mod/Shell", "net/minecraft/world/level/block/Block", false);
+        shell.methods.add(new MethodNode(Opcodes.ACC_PUBLIC, "getMaterial",
+                "(Lnet/minecraft/world/level/block/state/BlockState;)Lorg/kylebeep/legacyconnector/v1_19_2/migrate/LegacyMaterial1192;", null, null));
+        assertEquals(1, BlockOverrides1152Pass.apply(shell, new Mc1201Hierarchy().add(shell)));
+        assertEquals(1, calls(shell.methods.get(0), "overrides"));
+    }
 }
