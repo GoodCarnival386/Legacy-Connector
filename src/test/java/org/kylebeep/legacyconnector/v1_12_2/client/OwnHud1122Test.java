@@ -68,4 +68,11 @@ class OwnHud1122Test {
         assertFalse(Hud1122.replaces(GuiIngame.mcc$INSTANCE));
         assertFalse(Hud1122.leavesOut(net.minecraft.resources.ResourceLocation.withDefaultNamespace("hotbar")), "outside of a mod's HUD every layer is drawn");
     }
+
+    /** F1 without a screen: the old game drew no HUD then, whoever made it. */
+    @Test
+    void aHiddenHudIsNotDrawn() throws ReflectiveOperationException {
+        assertTrue(Hud1122.drawn(hud("renderGameOverlay"), false));
+        assertFalse(Hud1122.drawn(hud("renderGameOverlay"), true));
+    }
 }

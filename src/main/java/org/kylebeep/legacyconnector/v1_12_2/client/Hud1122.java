@@ -107,7 +107,7 @@ public final class Hud1122 {
     public static void drawLayers(GuiGraphics graphics, float partial, Runnable layers) {
         own = false;
         GuiIngame hud = gameLayers != null ? null : legacyconnector.v1_12_2.net.minecraft.client.Minecraft.getMinecraft().ingameGUI;
-        if (!replaces(hud)) {
+        if (!drawn(hud, hidden())) {
             layers.run();
             return;
         }
@@ -147,7 +147,17 @@ public final class Hud1122 {
 
     /** Whether the HUD in use is a mod's ({@link #drawLayers} draws it). */
     static boolean inUse() {
-        return replaces(legacyconnector.v1_12_2.net.minecraft.client.Minecraft.getMinecraft().ingameGUI);
+        return drawn(legacyconnector.v1_12_2.net.minecraft.client.Minecraft.getMinecraft().ingameGUI, hidden());
+    }
+
+    /** F1 with no screen open: 1.12.2's {@code EntityRenderer} did not ask {@code Minecraft.ingameGUI} then, whoever's it was. */
+    private static boolean hidden() {
+        Minecraft mc = Minecraft.getInstance();
+        return mc != null && mc.options != null && mc.options.hideGui && mc.screen == null;
+    }
+
+    static boolean drawn(GuiIngame hud, boolean hidden) {
+        return !hidden && replaces(hud);
     }
 
     static boolean replaces(GuiIngame hud) {
