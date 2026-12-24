@@ -129,6 +129,28 @@ public final class BackportSwitches {
         return r == null ? value : Integer.parseInt(r.value());
     }
 
+    /** The colour names by the mod's number (1 is white: the order of {@code BlockShulkerBox.colorIcons}); 0 is the box without a dye. */
+    private static final List<String> BOX_COLOURS = List.of("", "white_", "orange_", "magenta_", "light_blue_", "yellow_", "lime_", "pink_", "gray_", "light_gray_", "cyan_",
+            "purple_", "blue_", "brown_", "green_", "red_", "black_");
+
+    /** The game's shulker box of the mod's colour number. */
+    static String box(int colour) {
+        return (colour < 0 || colour >= BOX_COLOURS.size() ? "" : BOX_COLOURS.get(colour)) + "shulker_box";
+    }
+
+    static int boxColour(String path) {
+        return Math.max(0, BOX_COLOURS.indexOf(path.substring(0, path.length() - "shulker_box".length())));
+    }
+
+    /** The mod's list of what its boxes refuse names no shulker box, its own is refused by class: the game's boxes, which are its plain ones now, join it. */
+    public static String[] answer(java.io.File file, String name, String[] value) {
+        if (value == null || file == null || file.getParentFile() == null || !lower(name).equals("shulkerbans") || !lower(file.getName()).equals("functions.cfg")) return value;
+        if (!lower(file.getParentFile().getName()).equals("etfuturum") || !replaced("etfuturum", "enableShulkerBoxes")) return value;
+        List<String> out = new ArrayList<>(List.of(value));
+        for (int i = 0; i < BOX_COLOURS.size(); i++) if (!out.contains("minecraft:" + box(i))) out.add("minecraft:" + box(i));
+        return out.toArray(String[]::new);
+    }
+
     /**
      * Whether what {@code switches} (all of them, comma separated) add to {@code mod} is the game's now: none is kept on by the pack.
      */

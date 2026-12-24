@@ -395,7 +395,7 @@ public class Configuration {
         prop.setLanguageKey(langKey);
         prop.setValidValues(validValues);
         prop.comment = comment + " [default: " + Arrays.toString(defaultValue) + "]";
-        return prop.getStringList();
+        return org.kylebeep.legacyconnector.compat.backport.BackportSwitches.answer(file, name, prop.getStringList());
     }
 
     public boolean getBoolean(String name, String category, boolean defaultValue, String comment) {

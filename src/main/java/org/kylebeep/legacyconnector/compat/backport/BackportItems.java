@@ -19,7 +19,6 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.alchemy.PotionContents;
 import org.kylebeep.legacyconnector.v1_7_10.bridge.Brewing1710;
 import org.kylebeep.legacyconnector.v1_7_10.bridge.PotionBridge;
@@ -85,6 +84,11 @@ public final class BackportItems {
 
     /** A stack in the game's form. */
     private static boolean stack(CompoundTag c, String id, HolderLookup.Provider registries) {
+        String egg = egg(id);
+        if (egg != null) {
+            c.putString("id", egg);
+            return true;
+        }
         BackportWorlds.Named n = BackportWorlds.savedItem(id);
         if (n == null) return false;
         CompoundTag components = c.getCompound("components");
@@ -99,14 +103,22 @@ public final class BackportItems {
         return true;
     }
 
+    /** The game's spawn egg for the egg the layer made of a mob the mod no longer registers ({@code LegacySpawnEggs}), or null. */
+    private static String egg(String id) {
+        if (!id.startsWith("etfuturum:") || !id.endsWith("_spawn_egg")) return null;
+        String mob = id.substring(0, id.length() - "_spawn_egg".length()), now = BackportEntities.id(mob);
+        return !now.equals(mob) && BuiltInRegistries.ITEM.containsKey(ResourceLocation.parse(now + "_spawn_egg")) ? now + "_spawn_egg" : null;
+    }
+
     private static ResourceLocation target(String name, int damage, CompoundTag data) {
+        if (name.equals(BackportBoxes.NAME)) return BackportBoxes.item(data);
         CompoundTag block = data.getCompound(BLOCK_DATA);
         if (name.equals(BANNER) && block.contains("Base")) damage = block.getInt("Base");
         return BackportWorlds.idOf(false, name, damage);
     }
 
     private static boolean isSpecial(String name) {
-        return name.equals(ARROW) || name.equals(LINGERING) || name.equals(BANNER) || HIVES.contains(name);
+        return name.equals(ARROW) || name.equals(LINGERING) || name.equals(BANNER) || HIVES.contains(name) || name.equals(BackportBoxes.NAME);
     }
 
     /** Moves what the mod kept in the damage and the tag ({@code minecraft:custom_data} of {@code components}) to the game's own components. */
@@ -125,6 +137,8 @@ public final class BackportItems {
             ListTag patterns = BackportTiles.patterns(block.getList("Patterns", Tag.TAG_COMPOUND));
             if (!patterns.isEmpty()) components.put("minecraft:banner_patterns", patterns);
             data.remove(BLOCK_DATA);
+        } else if (name.equals(BackportBoxes.NAME)) {
+            BackportBoxes.contents(components, data, registries);
         } else {
             if (block.contains("Bees")) components.put("minecraft:bees", BackportTiles.bees(block.getList("Bees", Tag.TAG_COMPOUND), registries));
             if (block.contains("honeyLevel")) {
@@ -171,6 +185,14 @@ public final class BackportItems {
     public static ItemStack legacy(NBTTagCompound old, java.util.function.Supplier<? extends HolderLookup.Provider> world) {
         if (!BackportSwitches.any()) return null;
         CompoundTag tag = old.mcc$modern();
+        String egg = egg(tag.getString("mcc:item")); // its number is the mob's of that time
+        if (egg != null) {
+            var made = new net.minecraft.world.item.ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(egg)), Math.max(1, tag.getByte("Count")));
+            ItemStack out = ItemStack.mcc$wrap(made);
+            if (tag.contains("tag", Tag.TAG_COMPOUND)) out.setTagCompound(new NBTTagCompound(tag.getCompound("tag").copy()));
+            ItemStack.mcc$set$stackSize(out, tag.getByte("Count"));
+            return out;
+        }
         String name = tag.contains("mcc:legacy") ? tag.getString("mcc:legacy") : tag.contains("id", Tag.TAG_STRING) ? tag.getString("id") : "";
         if (!isSpecial(name)) return null;
         CompoundTag data = tag.getCompound("tag").copy();
@@ -196,10 +218,6 @@ public final class BackportItems {
         }
         ItemStack.mcc$set$stackSize(out, tag.getByte("Count"));
         return out;
-    }
-
-    static String colour(int number) {
-        return DyeColor.byId(number).getName();
     }
 
     /** Everything a player carries, before the game reads it. */

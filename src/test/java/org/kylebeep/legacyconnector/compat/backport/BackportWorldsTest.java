@@ -337,4 +337,40 @@ class BackportWorldsTest {
         assertSame(Blocks.LIME_CONCRETE, read(chunk).get(0, 0, 0).getBlock());
         assertSame(Blocks.LIGHT_BLUE_CONCRETE, read(chunk).get(1, 0, 0).getBlock());
     }
+
+    @Test
+    void aPlainShulkerBoxIsTheGamesAndAMetalOneStays() {
+        BackportWorlds.opened(names("shulker_box"));
+        CompoundTag chunk = chunk(Map.of("1,1,1", "etfuturum:shulker_box", "2,1,1", "etfuturum:shulker_box", "3,1,1", "etfuturum:shulker_box"));
+        CompoundTag plain = new CompoundTag(), iron = new CompoundTag();
+        plain.putByte("Color", (byte) 4);
+        plain.putByte("Facing", (byte) 3);
+        plain.putString("CustomName", "Tools");
+        ListTag items = new ListTag();
+        items.add(stack("minecraft:diamond", "minecraft:diamond", 5, 0, 26));
+        plain.put("Items", items);
+        iron.putByte("Type", (byte) 1);
+        iron.putByte("Color", (byte) 4);
+        tile(chunk, 1, 1, 1, plain);
+        tile(chunk, 2, 1, 1, iron);
+        BackportWorlds.chunk(chunk, registries);
+        // the metal one and one without a tile entity keep the mod's block (one the offline game does not have: something else stands in for reading)
+        int kept = 0;
+        for (Tag p : chunk.getList("sections", Tag.TAG_COMPOUND).getCompound(0).getCompound("block_states").getList("palette", Tag.TAG_COMPOUND)) {
+            if (!((CompoundTag) p).getString("Name").equals("etfuturum:shulker_box")) continue;
+            ((CompoundTag) p).putString("Name", "minecraft:sponge");
+            kept++;
+        }
+        assertEquals(1, kept);
+        PalettedContainer<BlockState> now = read(chunk);
+        is("minecraft:light_blue_shulker_box[facing=south]", now.get(1, 1, 1));
+        assertTrue(now.get(2, 1, 1).is(Blocks.SPONGE) && now.get(3, 1, 1).is(Blocks.SPONGE));
+        CompoundTag box = at(chunk, 49, 65, -31), metal = at(chunk, 50, 65, -31);
+        assertEquals("minecraft:shulker_box", box.getString("id"));
+        assertEquals("\"Tools\"", box.getString("CustomName"));
+        assertEquals(26, box.getList("Items", Tag.TAG_COMPOUND).getCompound(0).getByte("Slot"));
+        assertEquals(5, box.getList("Items", Tag.TAG_COMPOUND).getCompound(0).getInt("count"));
+        assertEquals(BackportWorlds.TILE, metal.getString("id"));
+        assertEquals(1, metal.getCompound("legacy").getByte("Type"));
+    }
 }

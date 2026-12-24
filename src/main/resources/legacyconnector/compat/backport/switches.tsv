@@ -6,7 +6,6 @@ etfuturum	blocksitems.cfg	enablePrismarine	false
 etfuturum	blocksitems.cfg	enableInvertedSensor	false
 etfuturum	blocksitems.cfg	enableRedSandstone	false
 etfuturum	functions.cfg	enableSilkMushroom	false
-etfuturum	blocksitems.cfg	enableCoarseDirt	false
 etfuturum	blocksitems.cfg	enableBanners	false
 etfuturum	blocksitems.cfg	enableSlimeBlock	false
 etfuturum	blocksitems.cfg	enableSponge	false
@@ -16,7 +15,6 @@ etfuturum	blocksitems.cfg	enableBoneBlock	false
 etfuturum	blocksitems.cfg	enableRedNetherBricks	false
 etfuturum	blocksitems.cfg	enableNetherGold	false
 etfuturum	blocksitems.cfg	enableBlueIce	false
-etfuturum	blocksitems.cfg	enableSmoothStone	false
 etfuturum	blocksitems.cfg	enableSmoothSandStone	false
 etfuturum	blocksitems.cfg	enableSmoothQuartz	false
 etfuturum	blocksitems.cfg	enableQuartzBricks	false
@@ -141,6 +139,8 @@ etfuturum	world.cfg	tileReplacementMode	-1
 etfuturum	blocksitems.cfg	enableDeepslate	stands
 etfuturum	blocksitems.cfg	enableDeepslateOres	stands
 etfuturum	blocksitems.cfg	enableRawOres	stands
+etfuturum	blocksitems.cfg	enableSmoothStone	stands
+etfuturum	blocksitems.cfg	enableCoarseDirt	stands
 etfuturum	blocksitems.cfg	enableShulkerBoxes	stands
 etfuturum	blocksitems.cfg	enableBeetroot	stands
 etfuturum	blocksitems.cfg	enableSmoker	stands

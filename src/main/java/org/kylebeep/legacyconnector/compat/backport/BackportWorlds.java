@@ -24,6 +24,7 @@ import net.minecraft.world.level.block.BeehiveBlock;
 import net.minecraft.world.level.block.ChorusPlantBlock;
 import net.minecraft.world.level.block.CrossCollisionBlock;
 import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.ShulkerBoxBlock;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.WallBannerBlock;
 import net.minecraft.world.level.block.WallBlock;
@@ -171,6 +172,12 @@ public final class BackportWorlds {
         return BuiltInRegistries.BLOCK.getOptional(id.withPrefix("deepslate_")).map(b -> b.withPropertiesOf(state)).orElse(state);
     }
 
+    /** Whether a palette entry is the mod's shulker box: which one it is, its tile entity says. */
+    private static boolean box(String id) {
+        Named n = resolve(id);
+        return n != null && n.name().equals(BackportBoxes.NAME) && BackportBoxes.on();
+    }
+
     private static final class Section {
         CompoundTag states;
         ListTag palette;
@@ -198,6 +205,7 @@ public final class BackportWorlds {
         for (int i = 0; i < tiles.size(); i++) tileAt.put(BlockPos.asLong(tiles.getCompound(i).getInt("x"), tiles.getCompound(i).getInt("y"), tiles.getCompound(i).getInt("z")), tiles.getCompound(i));
         Map<Long, BlockState> changed = new LinkedHashMap<>();
         hits.forEach((y, s) -> rewrite(tag, hits, y, s, minX, minZ, tileAt, changed));
+        if (changed.isEmpty()) return;
 
         ListTag tilesOut = new ListTag();
         for (int i = 0; i < tiles.size(); i++) {
@@ -222,6 +230,7 @@ public final class BackportWorlds {
         BlockState[] to = null;
         for (int i = 0; i < palette.size(); i++) {
             BlockState s = convert(palette.getCompound(i));
+            if (s == null && box(palette.getCompound(i).getString("Name"))) s = net.minecraft.world.level.block.Blocks.SHULKER_BOX.defaultBlockState(); // rewrite asks each one's tile
             if (s == null) continue;
             if (to == null) to = new BlockState[palette.size()];
             to[i] = s;
@@ -251,17 +260,19 @@ public final class BackportWorlds {
         Map<BlockState, Integer> ofState = new java.util.IdentityHashMap<>();
         int[] kept = new int[s.palette.size()], out = new int[4096];
         java.util.Arrays.fill(kept, -1);
+        int before = changed.size();
         for (int cell = 0; cell < 4096; cell++) {
             int old = s.cells[cell];
             BlockState state = s.to[old];
+            int x = cell & 15, z = cell >> 4 & 15, y = sectionY * 16 + (cell >> 8);
+            long at = BlockPos.asLong(minX + x, y, minZ + z);
+            CompoundTag tile = state == null ? null : tileAt.get(at);
+            if (state != null && state.getBlock() instanceof ShulkerBoxBlock) state = BackportBoxes.state(tile == null ? null : tile.getCompound("legacy"));
             if (state == null) {
                 if (kept[old] < 0) kept[old] = index.computeIfAbsent(s.palette.getCompound(old), k -> index.size());
                 out[cell] = kept[old];
                 continue;
             }
-            int x = cell & 15, z = cell >> 4 & 15, y = sectionY * 16 + (cell >> 8);
-            long at = BlockPos.asLong(minX + x, y, minZ + z);
-            CompoundTag tile = tileAt.get(at);
             state = placed(state, tile == null ? new CompoundTag() : tile.getCompound("legacy"), at(hits, x, y - 1, z), at(hits, x, y + 1, z));
             Integer to = ofState.get(state);
             if (to == null) ofState.put(state, to = index.computeIfAbsent(NbtUtils.writeBlockState(state), k -> index.size()));
@@ -269,6 +280,7 @@ public final class BackportWorlds {
             changed.put(at, state);
             if (connects(state)) postProcess(tag, sectionY, (short) (x | (cell >> 8) << 4 | z << 8));
         }
+        if (changed.size() == before) return; // only metal shulker boxes
         ListTag palette = new ListTag();
         palette.addAll(index.keySet());
         s.states.put("palette", palette);

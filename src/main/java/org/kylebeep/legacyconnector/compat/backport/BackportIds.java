@@ -169,7 +169,7 @@ public final class BackportIds {
     /** Whether the table has a block row for this name, whatever is switched on. */
     static boolean known(String name) {
         load();
-        return blocks.containsKey(name) || blocks.containsKey(BackportSwitches.lower(name));
+        return blocks.containsKey(name) || blocks.containsKey(BackportSwitches.lower(name)) || name.equals(BackportBoxes.NAME);
     }
 
     /** Whether the table has an item for this name, a block's included. */

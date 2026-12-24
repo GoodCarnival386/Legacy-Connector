@@ -754,6 +754,7 @@ public final class RecipeBridge {
         net.minecraft.world.item.ItemStack modern = output.mcc$modern().copy();
         if (modern.isEmpty()) throw new IllegalArgumentException("empty result");
         modern = org.kylebeep.legacyconnector.v1_6_4.bridge.VanillaReplacements.result(modern);
+        modern = org.kylebeep.legacyconnector.compat.backport.BackportBoxes.result(modern);
         // 1.7.10 allowed a recipe to make several of an item that does not stack; the modern recipe loader rejects the whole recipe then.
         if (modern.getCount() > modern.getMaxStackSize()) modern.setCount(modern.getMaxStackSize());
         return org.kylebeep.legacyconnector.core.pack.RecipeStacks.encode(modern);

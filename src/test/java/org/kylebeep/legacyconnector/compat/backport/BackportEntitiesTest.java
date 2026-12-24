@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.core.BlockPos;
@@ -47,7 +48,7 @@ class BackportEntitiesTest {
         BackportWorlds.opened(tag("{names:{'1.7.10':{block:[{K:'etfuturum:concrete'},{K:'etfuturum:beehive'},{K:'etfuturum:banner'}],item:["
                 + "{K:'etfuturum:tipped_arrow'},{K:'etfuturum:tipped_arrow_8194',N:'etfuturum:tipped_arrow',M:8194},{K:'etfuturum:lingering_potion'},"
                 + "{K:'etfuturum:banner'},{K:'etfuturum:orange_banner',N:'etfuturum:banner',M:1},{K:'etfuturum:beehive'},{K:'etfuturum:netherite_sword'},"
-                + "{K:'etfuturum:lime_concrete',N:'etfuturum:concrete',M:5},{K:'etfuturum:end_crystal'}]}}}"));
+                + "{K:'etfuturum:lime_concrete',N:'etfuturum:concrete',M:5},{K:'etfuturum:end_crystal'},{K:'etfuturum:shulker_box'}]}}}"));
     }
 
     @AfterEach
@@ -198,5 +199,43 @@ class BackportEntitiesTest {
         BackportWorlds.opened(saved); // the next start: the mod's own list no longer has them
         assertTrue(stack("{id:'etfuturum:tipped_arrow_8194',count:9}").get(DataComponents.POTION_CONTENTS).is(Potions.SWIFTNESS));
         assertEquals("minecraft:netherite_sword", walked("{id:'etfuturum:netherite_sword',count:1}").getString("id"));
+    }
+
+    @Test
+    void aBoxInAnInventoryKeepsItsContents() throws Exception {
+        var box = stack("{id:'etfuturum:shulker_box',count:1,components:{'minecraft:custom_name':'\"Ores\"','minecraft:custom_data':{Color:15b,Items:["
+                + "{Slot:0b,id:264s,Count:3b,Damage:0s,'mcc:item':'minecraft:diamond'},{Slot:26b,id:264s,Count:7b,Damage:0s,'mcc:item':'minecraft:diamond'}]}}}");
+        assertTrue(box.is(Items.RED_SHULKER_BOX));
+        assertEquals("Ores", box.getHoverName().getString());
+        var in = net.minecraft.core.NonNullList.withSize(27, net.minecraft.world.item.ItemStack.EMPTY);
+        box.get(DataComponents.CONTAINER).copyInto(in);
+        assertEquals(3, in.get(0).getCount());
+        assertEquals(7, in.get(26).getCount());
+        assertFalse(box.has(DataComponents.CUSTOM_DATA));
+        String metal = "{id:'etfuturum:shulker_box',count:1,components:{'minecraft:custom_data':{Type:3b,Color:15b}}}";
+        assertEquals(tag(metal), walked(metal));
+    }
+
+    @Test
+    void spawnEggsBecomeTheGames() throws Exception {
+        for (var e : Map.of("rabbit", "rabbit", "endermite", "endermite", "husk", "husk", "stray", "stray", "villager_zombie", "zombie_villager", "shulker", "shulker", "bee", "bee").entrySet()) {
+            assertEquals("minecraft:" + e.getValue() + "_spawn_egg", walked("{id:'etfuturum:" + e.getKey() + "_spawn_egg',count:3}").getString("id"));
+        }
+        var old = BackportItems.legacy(new legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound(
+                tag("{id:383s,Count:5b,Damage:503s,'mcc:item':'etfuturum:bee_spawn_egg','mcc:legacy':'minecraft:spawn_egg'}")), () -> registries).mcc$modern();
+        assertTrue(old.is(Items.BEE_SPAWN_EGG) && old.getCount() == 5);
+        String own = "{id:'etfuturum:something_spawn_egg',count:1}";
+        assertEquals(tag(own), walked(own));
+    }
+
+    @Test
+    void theModsBoxesRefuseTheGames() {
+        java.io.File file = new java.io.File("config/etfuturum/functions.cfg");
+        List<String> bans = List.of(BackportSwitches.answer(file, "shulkerBans", new String[] {"Botania:flowerBag"}));
+        assertEquals(18, bans.size());
+        for (String b : bans.subList(1, 18)) assertTrue(BuiltInRegistries.ITEM.containsKey(ResourceLocation.parse(b)), b);
+        for (int i = 0; i <= 16; i++) assertEquals(i, BackportSwitches.boxColour(BackportSwitches.box(i)));
+        Flags.BACKPORT_COPIES.set("etfuturum:enableshulkerboxes");
+        assertEquals(1, BackportSwitches.answer(file, "shulkerBans", new String[] {"Botania:flowerBag"}).length);
     }
 }
