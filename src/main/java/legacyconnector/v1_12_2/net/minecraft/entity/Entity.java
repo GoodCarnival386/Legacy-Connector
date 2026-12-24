@@ -2027,17 +2027,17 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     public boolean isInRangeToRenderDist(double distanceSq) {
         double size = getEntityBoundingBox().getAverageEdgeLength();
         if (Double.isNaN(size)) size = 1.0D;
-        size = size * 64.0D * renderDistanceWeight;
+        size = size * 64.0D * getRenderDistanceWeight();
         return distanceSq < size * size;
     }
 
-    private double renderDistanceWeight = 1.0D;
-
+    /** The factor the render distance puts on how far entities are drawn (1 to 2.5, from 8 chunks on); the modern game keeps it too, with the entity distance setting in it. */
     public static double getRenderDistanceWeight() {
-        return 1.0D;
+        return net.minecraft.world.entity.Entity.getViewScale();
     }
 
     public static void setRenderDistanceWeight(double weight) {
+        net.minecraft.world.entity.Entity.setViewScale(weight);
     }
 
     public int getBrightnessForRender() {
@@ -3073,10 +3073,24 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         }
     }
 
+    /** Whether the entity is put at its position once more after its own data was read (the hanging ones place themselves while reading). */
+    protected boolean shouldSetPosAfterLoading() {
+        return true;
+    }
+
+    public final boolean mcc$setsPosAfterLoading() {
+        return shouldSetPosAfterLoading();
+    }
+
     /** Forge: whether this entity counts as the creature type (spawn caps skip persistent mobs when {@code forSpawnCount}). */
     public boolean isCreatureType(EnumCreatureType type, boolean forSpawnCount) {
         if (type == null) return false;
         if (forSpawnCount && this instanceof EntityLiving l && l.isNoDespawnRequired()) return false;
+        // one of the game's four types (a type a mod added is told by its class alone)
+        if (type.ordinal() < 4 && mcc$entity != null && org.kylebeep.legacyconnector.core.MobKinds.view(getClass())) {
+            return org.kylebeep.legacyconnector.core.MobKinds.counts(org.kylebeep.legacyconnector.v1_12_2.bridge.Spawns1122.mobCategory(type),
+                    mcc$entity.getClassification(forSpawnCount));
+        }
         return type.getCreatureClass().isAssignableFrom(getClass());
     }
 

@@ -776,8 +776,10 @@ public class Item extends IForgeRegistryEntry.Impl<Item> {
         return -1.0F;
     }
 
+    /** Emeralds, diamonds, gold and iron ingots pay for a beacon's effect. */
     public boolean isBeaconPayment(ItemStack stack) {
-        return false;
+        return this == legacyconnector.v1_12_2.net.minecraft.init.Items.EMERALD || this == legacyconnector.v1_12_2.net.minecraft.init.Items.DIAMOND
+                || this == legacyconnector.v1_12_2.net.minecraft.init.Items.GOLD_INGOT || this == legacyconnector.v1_12_2.net.minecraft.init.Items.IRON_INGOT;
     }
 
     public boolean canContinueUsing(ItemStack oldStack, ItemStack newStack) {

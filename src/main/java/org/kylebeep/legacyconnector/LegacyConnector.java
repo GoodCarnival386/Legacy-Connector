@@ -438,6 +438,7 @@ public final class LegacyConnector {
         });
         org.kylebeep.legacyconnector.core.LevelReleases.register(game);
         org.kylebeep.legacyconnector.core.WorldStateReset.register(game);
+        org.kylebeep.legacyconnector.core.LevelUnloads.register(game);
         org.kylebeep.legacyconnector.core.DimensionWeather.register(game);
         org.kylebeep.legacyconnector.core.pack.LegacyRecipeSync.register(game);
         org.kylebeep.legacyconnector.core.recipe.SameGridRecipes.register(game);
@@ -486,7 +487,7 @@ public final class LegacyConnector {
             var server = e.getServer();
             // numbers a mod asked for since the file was written: a chunk may be saved with one long before the game saves the file
             if (server.getTickCount() % 100 == 0 && org.kylebeep.legacyconnector.core.numbers.SavedNumbers.unwritten())
-                org.kylebeep.legacyconnector.v1_7_10.dimension.RuntimeDimensions.storage(server).saveDataTag(server.registryAccess(), server.getWorldData(), server.getPlayerList().getSingleplayerData());
+                org.kylebeep.legacyconnector.core.RuntimeLevels.storage(server).saveDataTag(server.registryAccess(), server.getWorldData(), server.getPlayerList().getSingleplayerData());
         });
         game.addListener((net.neoforged.neoforge.registries.IdMappingEvent e) -> org.kylebeep.legacyconnector.core.numbers.SavedNumbers.onPlacesChanged());
         if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) org.kylebeep.legacyconnector.client.NumbersClient.register(game);

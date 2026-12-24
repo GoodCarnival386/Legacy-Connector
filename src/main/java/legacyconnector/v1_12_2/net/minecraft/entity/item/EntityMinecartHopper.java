@@ -22,6 +22,16 @@ public class EntityMinecartHopper extends EntityMinecartContainer implements leg
     }
 
     @Override
+    public legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState getDefaultDisplayTile() {
+        return legacyconnector.v1_12_2.net.minecraft.init.Blocks.HOPPER.getDefaultState();
+    }
+
+    @Override
+    public int getDefaultDisplayTileOffset() {
+        return 1;
+    }
+
+    @Override
     public Type getType() {
         return Type.HOPPER;
     }

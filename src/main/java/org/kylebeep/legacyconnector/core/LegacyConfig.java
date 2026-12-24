@@ -207,6 +207,11 @@ public final class LegacyConfig {
             # Legacy mods (Minecraft 1.4.7 to 1.12.2 and Forge 1.20.1 jars) found directly in mods/ are moved into mods/<version>/ on
             # launch (read by the loader at startup).
             legacy.autoSortMods = true
+            # A 1.7.10 or 1.12.2 mod may unload the Nether and the End, as it could in those versions; they load again when somebody goes there.
+            # WARNING: a mod may then also DELETE EVERYTHING that is saved in that dimension, buildings of players and content of other mods
+            # included, when its original did so (e.g. a ritual that resets the End). Such chunks are gone for good. false: both dimensions stay
+            # loaded, and no legacy mod can delete them that way.
+            legacy.unloadGameDimensions = true
             # Forge 1.20.1 mods are remapped in place and loaded as NeoForge mods (alpha; read by the loader at startup).
             experimental.forge1201 = true
             # Minecraft 1.2.5 mods (mods/1.2.5/; ModLoader and early Forge, translated to the 1.4.7 layer; alpha). false leaves such jars alone
@@ -923,6 +928,11 @@ public final class LegacyConfig {
     }
 
     // ------------------------------------------------------------------ perf.* (memory and speed switches)
+
+    /** {@code legacy.unloadGameDimensions}: legacy mods may unload the Nether and the End, and then delete their chunks (LevelUnloads, DimensionFolders). */
+    public static boolean unloadGameDimensions() {
+        return bool("legacy.unloadGameDimensions", true);
+    }
 
     /** {@code perf.releaseUnloadedLevels}: legacy views of unloaded levels and stopped servers are released (see LevelReleases). */
     public static boolean perfReleaseUnloadedLevels() {

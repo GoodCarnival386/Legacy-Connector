@@ -50,4 +50,43 @@ public class BlockFurnace extends BlockContainer {
         if (stack != null && stack.hasDisplayName()
                 && world.getTileEntity(x, y, z) instanceof legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityFurnace tile) tile.func_145951_a(stack.getDisplayName());
     }
+
+    /** Smoke and flames in front of a burning furnace. */
+    @Override
+    public void randomDisplayTick(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z, java.util.Random random) {
+        if (mcc$vanilla != null) {
+            super.randomDisplayTick(world, x, y, z, random); // the game's own block shows its own
+            return;
+        }
+        if (!isBurning) return;
+        int meta = world.getBlockMetadata(x, y, z);
+        float px = x + 0.5F;
+        float py = y + 0.0F + random.nextFloat() * 6.0F / 16.0F;
+        float pz = z + 0.5F;
+        float out = 0.52F;
+        float along = random.nextFloat() * 0.6F - 0.3F;
+        switch (meta) {
+            case 4 -> {
+                px -= out;
+                pz += along;
+            }
+            case 5 -> {
+                px += out;
+                pz += along;
+            }
+            case 2 -> {
+                px += along;
+                pz -= out;
+            }
+            case 3 -> {
+                px += along;
+                pz += out;
+            }
+            default -> {
+                return;
+            }
+        }
+        world.spawnParticle("smoke", px, py, pz, 0.0D, 0.0D, 0.0D);
+        world.spawnParticle("flame", px, py, pz, 0.0D, 0.0D, 0.0D);
+    }
 }

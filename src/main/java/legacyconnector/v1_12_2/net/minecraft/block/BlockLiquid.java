@@ -250,4 +250,48 @@ public abstract class BlockLiquid extends Block {
         if (materialIn == Material.LAVA) return legacyconnector.v1_12_2.net.minecraft.init.Blocks.LAVA;
         throw new IllegalArgumentException("Invalid material");
     }
+
+    /** Motes in still water, the murmur of flowing water, sparks and pops over lava, and drops through the block below. */
+    @Override
+    public void randomDisplayTick(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState stateIn, legacyconnector.v1_12_2.net.minecraft.world.World worldIn,
+            legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, java.util.Random rand) {
+        if (org.kylebeep.legacyconnector.v1_12_2.bridge.VanillaSwap1122.superToVanilla(this)) return; // a swapped vanilla block's super call
+        double x = pos.getX();
+        double y = pos.getY();
+        double z = pos.getZ();
+        boolean water = material == Material.WATER;
+        if (water) {
+            int level = stateIn.getValue(LEVEL);
+            if (level > 0 && level < 8) {
+                if (rand.nextInt(64) == 0) {
+                    worldIn.playSound(x + 0.5D, y + 0.5D, z + 0.5D, legacyconnector.v1_12_2.net.minecraft.init.SoundEvents.BLOCK_WATER_AMBIENT, legacyconnector.v1_12_2.net.minecraft.util.SoundCategory.BLOCKS,
+                            rand.nextFloat() * 0.25F + 0.75F, rand.nextFloat() + 0.5F, false);
+                }
+            } else if (rand.nextInt(10) == 0) {
+                worldIn.spawnParticle(legacyconnector.v1_12_2.net.minecraft.util.EnumParticleTypes.SUSPENDED, x + rand.nextFloat(), y + rand.nextFloat(), z + rand.nextFloat(), 0.0D, 0.0D, 0.0D);
+            }
+        }
+        IBlockState above = worldIn.getBlockState(pos.up());
+        if (material == Material.LAVA && above.getMaterial() == Material.AIR && !above.isOpaqueCube()) {
+            if (rand.nextInt(100) == 0) {
+                double px = x + rand.nextFloat();
+                double py = y + stateIn.getBoundingBox(worldIn, pos).maxY;
+                double pz = z + rand.nextFloat();
+                worldIn.spawnParticle(legacyconnector.v1_12_2.net.minecraft.util.EnumParticleTypes.LAVA, px, py, pz, 0.0D, 0.0D, 0.0D);
+                worldIn.playSound(px, py, pz, legacyconnector.v1_12_2.net.minecraft.init.SoundEvents.BLOCK_LAVA_POP, legacyconnector.v1_12_2.net.minecraft.util.SoundCategory.BLOCKS, 0.2F + rand.nextFloat() * 0.2F,
+                        0.9F + rand.nextFloat() * 0.15F, false);
+            }
+            if (rand.nextInt(200) == 0) {
+                worldIn.playSound(x, y, z, legacyconnector.v1_12_2.net.minecraft.init.SoundEvents.BLOCK_LAVA_AMBIENT, legacyconnector.v1_12_2.net.minecraft.util.SoundCategory.BLOCKS, 0.2F + rand.nextFloat() * 0.2F,
+                        0.9F + rand.nextFloat() * 0.15F, false);
+            }
+        }
+        if (rand.nextInt(10) == 0 && worldIn.getBlockState(pos.down()).isTopSolid()) {
+            Material below = worldIn.getBlockState(pos.down(2)).getMaterial();
+            if (!below.blocksMovement() && !below.isLiquid()) {
+                worldIn.spawnParticle(water ? legacyconnector.v1_12_2.net.minecraft.util.EnumParticleTypes.DRIP_WATER : legacyconnector.v1_12_2.net.minecraft.util.EnumParticleTypes.DRIP_LAVA, x + rand.nextFloat(), y - 1.05D,
+                        z + rand.nextFloat(), 0.0D, 0.0D, 0.0D);
+            }
+        }
+    }
 }

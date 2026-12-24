@@ -236,7 +236,14 @@ public abstract class BlockFluidBase extends Block implements IFluidBlock {
 
     @Override
     public int getLightValue(IBlockAccess world, int x, int y, int z) {
-        return maxScaledLight;
+        if (maxScaledLight == 0) return super.getLightValue(world, x, y, z);
+        int meta = world.getBlockMetadata(x, y, z);
+        return (int) (meta / quantaPerBlockFloat * maxScaledLight);
+    }
+
+    /** Whether the light depends on the fluid's level ({@link #getLightValue}). */
+    public boolean mcc$scalesLight() {
+        return maxScaledLight != 0;
     }
 
     @Override

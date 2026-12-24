@@ -376,12 +376,14 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
     }
 
     public String getHarvestTool(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state) {
-        return mcc$harvestTool[Math.max(0, mcc$harvestMeta(state))];
+        String set = mcc$harvestTool[Math.max(0, mcc$harvestMeta(state))];
+        return set != null || mcc$vanilla == null ? set : org.kylebeep.legacyconnector.v1_12_2.bridge.VanillaTools1122.tool(mcc$vanilla.name);
     }
 
     public int getHarvestLevel(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state) {
         int meta = Math.max(0, mcc$harvestMeta(state));
-        return mcc$harvestTool[meta] == null ? -1 : mcc$harvestLevel[meta];
+        if (mcc$harvestTool[meta] != null) return mcc$harvestLevel[meta];
+        return mcc$vanilla == null ? -1 : org.kylebeep.legacyconnector.v1_12_2.bridge.VanillaTools1122.level(mcc$vanilla.name);
     }
 
 
@@ -911,6 +913,10 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
     /** What a player who breaks the block gets: the silk touch stack or the drops (the modern block handles harvesting itself). */
     public void harvestBlock(legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state,
             legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntity te, legacyconnector.v1_12_2.net.minecraft.item.ItemStack stack) {
+        if (this instanceof BlockContainer container && container.mcc$namesDrop(te)) {
+            container.mcc$harvestNamed(world, player, pos, state, te, stack);
+            return;
+        }
         harvesters.set(player);
         try {
             if (mcc$modern instanceof net.minecraft.world.level.block.Block

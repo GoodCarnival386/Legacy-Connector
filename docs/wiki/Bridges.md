@@ -1213,6 +1213,18 @@ fixed at registration stays (a tile entity on a host without block entities, a r
 A replacement that registered a modern block of its own stays a name/id alias. The log line names the block, both classes and the mod that
 swapped (`RegistrySwapRebindTest`; the fixture add-on `LegacyTestSwap` swaps `LegacyTest:machine` in postInit).
 
+**Vanilla blocks replaced in 1.7.10 (and older).** A mod's block written over a vanilla name or id in the registry (an End overhaul's dragon egg), or handed to
+`GameRegistry.addSubstitutionAlias` (with FML's checks and its two exceptions), runs in the world's vanilla block: `VanillaSwap1710` forwards the hooks the mod's
+class declares (placing, breaking, ticks, neighbours, clicks, touching, walking, falling, block events, harvest and drops) from the game's call sites
+(`mixin/VanillaSwap*`), and a call the mod passes on to `super` runs vanilla's part of the same call. Hooks the class does not declare stay vanilla's. Two limits:
+a replacement with a tile entity of its own class does not run (the vanilla block entity could not hold its data; logged), and a mod that only
+writes the `Blocks` constant changes lookups, not the world, as in 1.7.10. A substituted item answers lookups; its code does not run in the vanilla
+item (`VanillaSwap1710Test`). When a second mod replaces the same block, its object takes the first one's place. Placed by a player, a replacement
+hears `onBlockAdded` before `onBlockPlacedBy`; in an explosion one that says its own drops is asked with the chance 1 / size, both as in 1.7.10. Two
+small differences stay: `setBlock` with the same block and another metadata does not call the breaking and adding hooks (it looks like
+`setBlockMetadata`; mods' own blocks have the same), and harvesting a replacement without harvest code of its own costs the game's present 0.005
+exhaustion, one with it 1.7.10's 0.025.
+
 **Swaps of the numeric-id versions (1.2.5 to 1.6.4).** These mods replaced a block through `Block.blocksList`: they cleared the id
 (`blocksList[id] = null`) and constructed their own block on it (Timber's logs, ChiselRetro's carvable stone; an offline scan of the 1.2.5 to 1.6.4
 corpora found only this form in mods), more rarely they stored a block object there. The id table (`Ids`) sees the first at the replacement's id

@@ -4,7 +4,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.Executor;
 import legacyconnector.v1_7_10.net.minecraft.world.WorldProvider;
 import legacyconnector.v1_7_10.net.minecraftforge.common.DimensionManager;
 import net.minecraft.core.Holder;
@@ -14,19 +13,11 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.progress.ChunkProgressListener;
-import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.biome.Biome;
-import net.minecraft.world.level.biome.BiomeManager;
-import net.minecraft.world.level.border.BorderChangeListener;
-import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.dimension.LevelStem;
-import net.minecraft.world.level.storage.DerivedLevelData;
-import net.minecraft.world.level.storage.LevelStorageSource;
-import net.minecraft.world.level.storage.WorldData;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.level.LevelEvent;
+import org.kylebeep.legacyconnector.core.LevelUnloads;
+import org.kylebeep.legacyconnector.core.RuntimeLevels;
 import org.kylebeep.legacyconnector.util.Declared;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -44,24 +35,6 @@ public final class RuntimeDimensions {
     public static final ResourceLocation TYPE_SKY = ResourceLocation.fromNamespaceAndPath("legacyconnector", "runtime_sky");
     public static final ResourceLocation TYPE_NO_SKY = ResourceLocation.fromNamespaceAndPath("legacyconnector", "runtime_no_sky");
     private static final Set<Integer> FAILED = ConcurrentHashMap.newKeySet();
-
-    private static final ChunkProgressListener NO_PROGRESS = new ChunkProgressListener() {
-        @Override
-        public void updateSpawnPos(ChunkPos center) {
-        }
-
-        @Override
-        public void onStatusChange(ChunkPos pos, ChunkStatus status) {
-        }
-
-        @Override
-        public void start() {
-        }
-
-        @Override
-        public void stop() {
-        }
-    };
 
     static {
         // a dimension that could not be made in one world may work in the next (its mod's data is the world's)
@@ -111,7 +84,9 @@ public final class RuntimeDimensions {
             biomeRegistry.getHolder(ResourceKey.create(Registries.BIOME, ResourceLocation.parse(biome))).ifPresent(biomes::add);
         }
         var generator = new LegacyChunkGenerator(id, new LegacyBiomeSource(id, HolderSet.direct(biomes)));
-        return addLevel(server, key, new LevelStem(type, generator));
+        ServerLevel level = RuntimeLevels.add(server, key, new LevelStem(type, generator));
+        LevelUnloads.runtime(level, s -> getOrCreate(s, id));
+        return level;
     }
 
     /**
@@ -133,46 +108,13 @@ public final class RuntimeDimensions {
             // no layers, decoration off (no biome features, also none a biome modifier adds), an empty structure set list
             var settings = new net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorSettings(
                     java.util.Optional.of(HolderSet.direct(List.<Holder<net.minecraft.world.level.levelgen.structure.StructureSet>>of())), biome, List.of());
-            ServerLevel level = addLevel(server, key, new LevelStem(type, new net.minecraft.world.level.levelgen.FlatLevelSource(settings)));
+            ServerLevel level = RuntimeLevels.add(server, key, new LevelStem(type, new net.minecraft.world.level.levelgen.FlatLevelSource(settings)));
             LOG.info("Created the void level {} for the self tests", key.location());
             return level;
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
             LOG.error("Could not create the void level {} for the self tests", key.location(), e);
             return null;
         }
-    }
-
-    private static ServerLevel addLevel(MinecraftServer server, ResourceKey<net.minecraft.world.level.Level> key, LevelStem stem)
-            throws ReflectiveOperationException {
-        WorldData worldData = server.getWorldData();
-        ServerLevel overworld = server.overworld();
-        ServerLevel level = new ServerLevel(server, (Executor) field(server, "executor"),
-                (LevelStorageSource.LevelStorageAccess) field(server, "storageSource"), new DerivedLevelData(worldData, worldData.overworldData()),
-                key, stem, NO_PROGRESS, worldData.isDebugWorld(),
-                BiomeManager.obfuscateSeed(worldData.worldGenOptions().seed()), List.of(), false, overworld.getRandomSequences());
-        overworld.getWorldBorder().addListener(new BorderChangeListener.DelegateBorderChangeListener(level.getWorldBorder()));
-        server.forgeGetWorldMap().put(key, level);
-        server.markWorldsDirty();
-        NeoForge.EVENT_BUS.post(new LevelEvent.Load(level));
-        // the server set the spawn types of the levels it had when it started
-        level.setSpawnSettings(server.isSpawningMonsters(), server.isSpawningAnimals());
-        DimensionTime1710.spawnTypes(level, server.isSpawningMonsters(), server.isSpawningAnimals());
-        return level;
-    }
-
-    /** The open world's folder. */
-    public static LevelStorageSource.LevelStorageAccess storage(MinecraftServer server) {
-        try {
-            return (LevelStorageSource.LevelStorageAccess) field(server, "storageSource");
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException(e);
-        }
-    }
-
-    private static Object field(MinecraftServer server, String name) throws ReflectiveOperationException {
-        var f = MinecraftServer.class.getDeclaredField(name);
-        f.setAccessible(true);
-        return f.get(server);
     }
 
     /** The generic dimension types (data pack entries) runtime levels use. */
