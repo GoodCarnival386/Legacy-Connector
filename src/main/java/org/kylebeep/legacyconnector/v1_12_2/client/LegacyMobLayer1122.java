@@ -10,6 +10,7 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -58,15 +59,19 @@ public class LegacyMobLayer1122<T extends LivingEntity, M extends EntityModel<T>
             model.isRiding = entity.isPassenger();
             model.swingProgress = entity.getAttackAnim(partialTicks);
         }
-        RenderContext.beginWorld(pose, buffers, light, LivingEntityRenderer.getOverlayCoords(entity, 0.0F));
+        RenderContext.beginWorld(pose, buffers, light, OverlayTexture.NO_OVERLAY);
         try {
             for (Object o : new java.util.ArrayList<>(layers)) {
                 LayerRenderer layer = (LayerRenderer) o;
+                boolean bright = false;
                 try {
                     legacyconnector.v1_12_2.net.minecraft.client.renderer.Tessellator.mcc$reset();
+                    bright = renderer.mcc$beginLayer(view, partialTicks, layer);
                     layer.doRenderLayer(view, limbSwing, limbSwingAmount, partialTicks, ageInTicks, netHeadYaw, headPitch, 0.0625F);
                 } catch (RuntimeException | LinkageError e) {
                     RenderErrors1122.report("running the layer " + layer.getClass().getName() + " on " + legacyName, e);
+                } finally {
+                    if (bright) renderer.mcc$endLayer();
                 }
             }
         } finally {

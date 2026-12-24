@@ -186,6 +186,7 @@ public final class RenderContext {
         int forcedLight = -1;
         /** The overlay (hurt red, flash white) of the living model being drawn in place of the frame's, or -1 ({@link #beginTint}). */
         int tintOverlay = -1;
+        final ConstantMix constantMix = new ConstantMix();
         /** The emulated active texture unit, relative to GL_TEXTURE0. */
         int activeUnit;
         /** GL textures legacy code bound on units 1-31 (index = unit; 0 for none): what a bound legacy program's samplers read (see LegacyProgramDraw). */
@@ -1027,21 +1028,25 @@ public final class RenderContext {
     }
 
     /**
-     * Lays the ARGB colour of a living renderer's {@code getColorMultiplier} over what is drawn until {@link #endTint}; false (nothing to end) when the
-     * colour has no alpha. A hurt model keeps its red, which the overlay texture cannot mix with white.
+     * Lays the red of a hurt entity and the ARGB colour of a living renderer's {@code getColorMultiplier} over whatever is drawn until {@link #endTint};
+     * false (nothing to end) when there is neither. The entity is the one the renderer draws, which need not be the one the game asked to draw (a
+     * multipart boss drawn by one of its parts). A hurt model keeps its red, which the overlay texture cannot mix with white.
      */
-    public static boolean beginTint(int argb) {
+    public static boolean beginTint(int argb, boolean hurt) {
         var tint = org.kylebeep.legacyconnector.core.client.LivingTint.of(argb);
-        if (tint == null) return false;
-        int row = overlay() >> 16;
-        st().tintOverlay = OverlayTexture.pack(tint.white(), row);
-        if (tint.coloured()) color(tint.r(), tint.g(), tint.b(), 1.0F);
+        if (tint == null && !hurt) return false;
+        st().tintOverlay = OverlayTexture.pack(tint == null ? 0 : tint.white(), OverlayTexture.v(hurt));
+        if (tint != null && tint.coloured()) color(tint.r(), tint.g(), tint.b(), 1.0F);
         return true;
     }
 
     public static void endTint() {
         st().tintOverlay = -1;
         color(1.0F, 1.0F, 1.0F, 1.0F);
+    }
+
+    static ConstantMix constantMix() {
+        return st().constantMix;
     }
 
     /** This thread's glBegin/glEnd vertices (GL11's immediate mode). */
@@ -2374,6 +2379,10 @@ public final class RenderContext {
 
     public static void resetState() {
         State s = st();
+        if (s.frames.size() <= 1) {   // a draw inside a tinted one leaves its tint
+            s.constantMix.clear();
+            s.tintOverlay = -1;
+        }
         s.lineWidth = 0;
         s.legacyDepthTest = true;
         s.alphaTest = true;

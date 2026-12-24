@@ -22,7 +22,7 @@ import org.kylebeep.legacyconnector.v1_12_2.client.RenderErrors1122;
 /**
  * 1.12.2 living-entity renderer: sets up the model space (position, body rotation and death tilt, the -1 flip and the 1.501 model
  * offset), feeds the model the interpolated animation values and draws it, then its layers. The red hurt tint 1.12 made with a texture
- * combiner ({@link #setBrightness}) is the modern overlay texture here, set by the modern renderer around the legacy one.
+ * combiner ({@link #setBrightness}) is the modern overlay texture here.
  */
 public abstract class RenderLivingBase<T extends EntityLivingBase> extends Render<T> {
     private static final Logger LOGGER = LogManager.getLogger();
@@ -150,8 +150,11 @@ public abstract class RenderLivingBase<T extends EntityLivingBase> extends Rende
                 if (team) unsetScoreTeamColor();
             } else {
                 boolean bright = setDoRenderBrightness(entity, partialTicks);
-                renderModel(entity, swing, swingAmount, age, netHeadYaw, pitch, scale);
-                if (bright) unsetBrightness();
+                try {
+                    renderModel(entity, swing, swingAmount, age, netHeadYaw, pitch, scale);
+                } finally {
+                    if (bright) unsetBrightness();
+                }
                 GlStateManager.depthMask(true);
                 if (!(entity instanceof EntityPlayer) || !((EntityPlayer) entity).isSpectator()) renderLayers(entity, swing, swingAmount, partialTicks, age, netHeadYaw, pitch, scale);
             }
@@ -219,17 +222,35 @@ public abstract class RenderLivingBase<T extends EntityLivingBase> extends Rende
     }
 
     /**
-     * 1.12 tinted the model red while hurt and by {@link #getColorMultiplier} with a texture combiner. The hurt tint is the modern
-     * overlay texture (set for the whole legacy draw); a colour multiplier is mixed in as white of the same texture and the current colour.
+     * 1.12 tinted what was drawn until {@link #unsetBrightness} with a texture combiner, whatever drew it: three tenths red while the entity it was
+     * called with was hurt or dying, else toward {@link #getColorMultiplier} by one minus that colour's alpha. The red is the modern overlay texture's;
+     * a colour is mixed in as white of the same texture and the current colour.
      */
     protected boolean setBrightness(T entitylivingbaseIn, float partialTicks, boolean combineTextures) {
         float brightness = entitylivingbaseIn.getBrightness();
         int color = getColorMultiplier(entitylivingbaseIn, brightness, partialTicks);
-        return org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.beginTint(color);
+        boolean hurt = EntityLivingBase.mcc$get$hurtTime(entitylivingbaseIn) > 0 || EntityLivingBase.mcc$get$deathTime(entitylivingbaseIn) > 0;
+        if ((color >>> 24) == 0 && !(hurt && combineTextures)) return false;
+        org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.beginTint(hurt ? 0 : mcc$share(color), hurt);
+        return true;
+    }
+
+    /** The combiner's constant had the alpha 1 - a, and that alpha was the constant's share of the mix: the colour with its share as its alpha. */
+    static int mcc$share(int color) {
+        return 255 - (color >>> 24) << 24 | color & 0xFFFFFF;
     }
 
     protected void unsetBrightness() {
         org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.endTint();
+    }
+
+    /** {@link #setBrightness} for a layer drawn over the game's own entity; true when {@link #mcc$endLayer} must follow. */
+    public boolean mcc$beginLayer(T entity, float partialTicks, LayerRenderer<T> layer) {
+        return setBrightness(entity, partialTicks, layer.shouldCombineTextures());
+    }
+
+    public void mcc$endLayer() {
+        unsetBrightness();
     }
 
     protected void renderLivingAt(T entityLivingBaseIn, double x, double y, double z) {
