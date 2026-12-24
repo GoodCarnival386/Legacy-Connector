@@ -3212,7 +3212,9 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     private legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.CapabilityDispatcher mcc$worldCaps() {
         if (mcc$worldCapsAsked) return mcc$worldCaps;
         if (Thread.holdsLock(this) && mcc$worldCapsGathering) return mcc$worldCaps; // a handler that asks its own world finds none yet, as in Forge
-        synchronized (this) { // another thread that asks meanwhile waits for them
+        // Another thread that asks meanwhile waits for them. So a handler must not wait for a chunk whose generator asks the same world for a capability
+        // on a worker thread: both would wait for ever. The layer asks before the level's first terrain, when no such thread has the world yet.
+        synchronized (this) {
             if (mcc$worldCapsAsked) return mcc$worldCaps;
             mcc$worldCapsGathering = true;
             try {
