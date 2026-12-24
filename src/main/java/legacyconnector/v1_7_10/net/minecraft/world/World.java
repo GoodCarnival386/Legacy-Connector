@@ -1913,7 +1913,7 @@ public class World implements IBlockAccess {
 
     /**
      * 1.7.10's getHeightValue never loaded a chunk: it asked chunkExists and answered 0. Inside one explicit action (a teleporter, a command, a player's
-     * packet or click) a chunk that is not ready here is loaded for it only where the old game had it loaded at that moment:
+     * packet or click) or a tile entity's own tick (where its other reads wait too) a chunk that is not ready here is loaded for it only where the old game had it loaded at that moment:
      * <ul>
      * <li>round a player ({@code PlayerManager.getOrCreateChunkWatcher} called {@code loadChunk} at once) or held by a ticket
      * ({@code ForgeChunkManager.forceChunk}): the modern game has asked for it and makes it later;</li>
@@ -1923,8 +1923,9 @@ public class World implements IBlockAccess {
      * chunk its portal search has read blocks of is loaded by that read, here as there.
      */
     private static boolean mcc$loadedBefore(ServerLevel sl, int cx, int cz) {
-        if (!mcc$mayLoadChunks(sl) || !mcc$heldLoaded(sl, cx, cz)) return false;
-        return org.kylebeep.legacyconnector.core.worldgen.LegacySearches.mayLoad(sl, cx, cz) && mcc$loadNow(sl, cx, cz) != null;
+        if (!mcc$heldLoaded(sl, cx, cz)) return false;
+        if (mcc$tileWaits(sl, cx, cz)) return true;
+        return mcc$mayLoadChunks(sl) && org.kylebeep.legacyconnector.core.worldgen.LegacySearches.mayLoad(sl, cx, cz) && mcc$loadNow(sl, cx, cz) != null;
     }
 
     private static boolean mcc$heldLoaded(ServerLevel sl, int cx, int cz) {

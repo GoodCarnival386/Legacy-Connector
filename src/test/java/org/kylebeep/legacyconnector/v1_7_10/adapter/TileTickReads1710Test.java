@@ -326,6 +326,23 @@ class TileTickReads1710Test {
         });
     }
 
+    /** Every other read of the same tick waits for such a chunk, so its height must not be missing. */
+    @Test
+    void aTileEntitysTickReadsTheHeightWhereTheOldGameHadTheChunk() {
+        chunks.asked.add(ChunkPos.asLong(2, 0));
+        int[] heights = new int[3];
+        tile.first = () -> {
+            heights[0] = world.getHeightValue(40, 5);
+            heights[1] = world.getHeightValue(16, 5);
+            heights[2] = world.getHeightValue(500, 5);
+            assertEquals(1, chunks.waits);
+        };
+        host.tick();
+        assertEquals(70, heights[0], "round a player");
+        assertEquals(0, heights[1], "beside the tile entity, but nobody had loaded it");
+        assertEquals(0, heights[2]);
+    }
+
     @Test
     void anActionGetsZeroWhereTheOldGameHadNoChunk() {
         World.mcc$loadingReads(() -> {
