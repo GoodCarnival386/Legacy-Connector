@@ -152,8 +152,7 @@ public final class Hud1122 {
 
     /** F1 with no screen open: 1.12.2's {@code EntityRenderer} did not ask {@code Minecraft.ingameGUI} then, whoever's it was. */
     private static boolean hidden() {
-        Minecraft mc = Minecraft.getInstance();
-        return mc != null && mc.options != null && mc.options.hideGui && mc.screen == null;
+        return !org.kylebeep.legacyconnector.core.client.HudShown.now();
     }
 
     static boolean drawn(GuiIngame hud, boolean hidden) {
