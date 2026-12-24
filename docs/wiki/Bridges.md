@@ -1585,6 +1585,7 @@ the Twitch screens are left out.
   `minecraft:smoking` and `minecraft:blasting` recipes. Scripts that change the lists later are followed by a reload.
 - **Composter:** the mod's list becomes the data map `neoforge:compostables`. The game's own chances stand unless a script changed them.
 - **Bees:** flowers of the mod's list and of all 1.7.10 mods are in `minecraft:flowers`; crops and stems of 1.7.10 mods grow under the game's bee.
+- **Server and client** compare the key while connecting; when it differs the player reads which key it is and the server's value.
 
 Limits:
 

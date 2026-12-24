@@ -3,6 +3,8 @@
   "key.mouseButton": "Button %1$s",
   "key.legacyconnector.probe": "Legacy Connector probe (what you look at and hold)",
   "legacyconnector.legacy_mods": "Legacy Mods",
+  "legacyconnector.backports.different": "This server and your game treat %1$s differently.\n\n%2$s is \"%3$s\" on the server and \"%4$s\" here.\n\nSet it to the server's value in config/legacyconnector.properties and restart the game.",
+  "legacyconnector.backports.missing": "The server has %4$s blocks, items or other entries of %1$s that are switched off in your game.\n\n%2$s is \"%3$s\" here and has another value on the server (false, or switches it keeps on).\n\nSet it to the server's value in config/legacyconnector.properties and restart the game.",
   "jei.tooltip.recipe.ore.dict": "Accepts any: %s",
   "legacyconnector.options.legacy_mod_settings": "Legacy Mod Settings",
   "legacyconnector.spawn_egg_prefix": "Spawn",

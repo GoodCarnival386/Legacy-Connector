@@ -41,7 +41,7 @@ import org.kylebeep.legacyconnector.core.flags.Flags;
 import org.kylebeep.legacyconnector.core.tags.TagFiles;
 import org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter;
 
-/** What other mods put into a back-port mod's lists reaches the game's own blocks and mobs. */
+/** What other mods put into a back-port mod's lists reaches the game's own blocks and mobs; the message when both sides differ. */
 class BackportListsTest {
     /** Shaped like the mod's own class. */
     public static final class Mapping {
@@ -207,5 +207,38 @@ class BackportListsTest {
         assertTrue(out.isEmpty(), "the mod's own between the game's items are the game's own recipes");
         cooking.listed(out, writer);
         assertEquals(0.7F, json(out, "data/etfuturum/recipe/blasting/listed_0.json").get("experience").getAsFloat());
+    }
+
+    private static String key(Component c) {
+        return ((TranslatableContents) c.getContents()).getKey();
+    }
+
+    @Test
+    void bothSidesAreNamedWhenTheyDiffer() {
+        assertEquals("true", BackportHandshake.inEffect("etfuturum"));
+        assertNull(BackportHandshake.different(Map.of("etfuturum", "true"), BackportHandshake::inEffect));
+        Component text = BackportHandshake.different(Map.of("etfuturum", "false"), BackportHandshake::inEffect);
+        assertEquals("legacyconnector.backports.different", key(text));
+        Object[] args = ((TranslatableContents) text.getContents()).getArgs();
+        assertEquals(List.of("mods.disableBackportCopies", "false", "true"), List.of(args).subList(1, 4));
+        assertNull(BackportHandshake.different(Map.of("etfuturum", "false"), mod -> null), "a mod only the server has is not a difference of this key");
+        Flags.BACKPORT_COPIES.set("etfuturum:enableHoney,enableBees");
+        assertEquals("enablebees,enablehoney", BackportHandshake.inEffect("etfuturum"));
+        Flags.BACKPORT_COPIES.set("");
+        assertEquals("false", BackportHandshake.inEffect("etfuturum"));
+        assertEquals("legacyconnector.backports.different", key(BackportHandshake.different(Map.of("etfuturum", "true"), BackportHandshake::inEffect)));
+    }
+
+    @Test
+    void missingEntriesNameTheKeyAndOthersKeepTheGamesMessage() {
+        var original = Component.translatable("neoforge.network.registries.sync.server-with-unknown-keys", "x");
+        ResourceKey<?> concrete = ResourceKey.create(Registries.BLOCK, ResourceLocation.parse("etfuturum:concrete")), other = ResourceKey.create(Registries.BLOCK, ResourceLocation.parse("other:a"));
+        var text = BackportHandshake.missing(original, List.of(concrete), BackportHandshake::inEffect, m -> m);
+        assertEquals("legacyconnector.backports.missing", key(text));
+        assertTrue(text.getSiblings().isEmpty());
+        assertTrue(BackportHandshake.missing(original, List.of(concrete, other), BackportHandshake::inEffect, m -> m).getSiblings().contains(original));
+        assertSame(original, BackportHandshake.missing(original, List.of(other), BackportHandshake::inEffect, m -> m));
+        assertSame(original, BackportHandshake.missing(original, List.of(concrete), m -> "false", m -> m), "the copies are on here: the mod itself differs");
+        assertFalse(text.getString().isEmpty());
     }
 }
