@@ -8,6 +8,7 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.neoforged.neoforge.event.level.ChunkDataEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
+import org.kylebeep.legacyconnector.core.SavedDataFiles;
 
 /**
  * Saving of the capability providers mods attach through {@code AttachCapabilitiesEvent}, where Forge 1.20.1 kept it: {@code ForgeCaps} in the NBT of
@@ -19,6 +20,7 @@ public final class CapsSave1201 {
     }
 
     private static final String KEY = "ForgeCaps";
+    private static final String FILE = "capabilities";
     private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("LegacyConnector/Forge1201");
     private static volatile boolean active;
     private static int warnings;
@@ -50,13 +52,16 @@ public final class CapsSave1201 {
         restore(object, tag.getCompound(KEY));
     }
 
-    private static void restore(Object object, CompoundTag caps) {
+    /** False when a provider could not read its data. */
+    private static boolean restore(Object object, CompoundTag caps) {
         try {
             Caps1201.attach(object);
             CapabilityDispatcher saved = Caps1201.saved(object);
             if (saved != null) saved.deserializeNBT(caps);
+            return true;
         } catch (RuntimeException | LinkageError e) {
             warn("load", object, e);
+            return false;
         }
     }
 
@@ -71,10 +76,14 @@ public final class CapsSave1201 {
         if (!(event.getLevel() instanceof ServerLevel level)) return;
         Caps1201.attach(level);
         if (Caps1201.saved(level) == null) return;
-        level.getDataStorage().computeIfAbsent(new SavedData.Factory<>(() -> new LevelCaps(level), (tag, provider) -> {
-            restore(level, tag);
+        var storage = level.getDataStorage();
+        var read = new boolean[] {true};
+        LevelCaps found = storage.get(new SavedData.Factory<>(() -> new LevelCaps(level), (tag, provider) -> {
+            read[0] = restore(level, tag);
             return new LevelCaps(level);
-        }), "capabilities");
+        }), FILE);
+        // the game takes a file it cannot read for a missing one, and the next save would write over it
+        if (found == null || !read[0]) storage.set(FILE, SavedDataFiles.keepCopy(storage, FILE) ? new LevelCaps(level) : null);
     }
 
     private static void onChunkLoad(ChunkDataEvent.Load event) {

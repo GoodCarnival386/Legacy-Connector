@@ -68,6 +68,27 @@ public final class SavedDataFiles {
     }
 
     /**
+     * Puts a copy of {@code <name>.dat} beside it ({@code <name>.dat.damaged-<n>}) before something else is written there: the game takes a file it cannot
+     * read for a missing one. True when there is no such file or the copy was made; after false the file must not be written.
+     */
+    public static boolean keepCopy(DimensionDataStorage storage, String name) {
+        try {
+            Path folder = folder(storage);
+            Path file = folder == null ? null : folder.resolve(name + ".dat");
+            if (file == null || !Files.exists(file)) return true;
+            int n = 1;
+            while (Files.exists(folder.resolve(name + ".dat.damaged-" + n))) n++;
+            Path copy = folder.resolve(name + ".dat.damaged-" + n);
+            Files.copy(file, copy);
+            LOG.error("Saved data in {} could not be read. The old file is kept as {}", file, copy.getFileName());
+            return true;
+        } catch (Exception e) {
+            LOG.error("Saved data {} could not be read and no copy of it could be made: it is left as it is, and nothing new is saved there", name, e);
+            return false;
+        }
+    }
+
+    /**
      * Renames {@code legacy_<name>.dat} to {@code <name>.dat} in the data folder of {@code storage} (once per folder), for every
      * name {@link #file} would not prefix. A file that exists under the new name wins and the old one is left alone; a file that
      * cannot be renamed is skipped (logged once), and never fails the world load.

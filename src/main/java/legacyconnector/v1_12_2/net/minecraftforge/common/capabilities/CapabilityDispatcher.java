@@ -79,6 +79,11 @@ public final class CapabilityDispatcher implements INBTSerializable<NBTTagCompou
         }
     }
 
+    /** The capabilities that save themselves, by the names they are saved under. */
+    public void mcc$forEachSaved(java.util.function.BiConsumer<String, INBTSerializable<NBTBase>> action) {
+        for (int x = 0; x < writers.length; x++) action.accept(names[x], writers[x]);
+    }
+
     public boolean areCompatible(CapabilityDispatcher other) {
         if (other == null) return writers.length == 0;
         if (writers.length == 0) return other.writers.length == 0;

@@ -3199,8 +3199,8 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         return org.kylebeep.legacyconnector.v1_12_2.bridge.Structures1122.nearest(this, structureName, position, findUnexplored);
     }
 
-    private volatile java.util.Map<legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation,
-            legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.ICapabilityProvider> mcc$worldCaps;
+    private volatile legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.CapabilityDispatcher mcc$worldCaps;
+    private volatile boolean mcc$worldCapsAsked;
 
     /** The view that owns the capabilities of this world: the level's own view (a generation region's view shares it). */
     private World mcc$capsOwner() {
@@ -3209,51 +3209,43 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         return w == null ? this : w;
     }
 
-    /** Forge: AttachCapabilitiesEvent for the world (mods keep per-world data in capabilities, e.g. The Midnight's biome layers), posted on first use. */
-    private java.util.Map<legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation,
-            legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.ICapabilityProvider> mcc$worldCaps() {
-        var caps = mcc$worldCaps;
-        if (caps != null) return caps;
+    /** The world's capabilities (mods keep per-world data in them, e.g. The Midnight's biome layers), or null when it has none. */
+    private legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.CapabilityDispatcher mcc$worldCaps() {
+        if (mcc$worldCapsAsked) return mcc$worldCaps;
         synchronized (this) {
-            caps = mcc$worldCaps;
-            if (caps != null) return caps;
-            caps = new java.util.LinkedHashMap<>();
-            mcc$worldCaps = caps; // set first: a handler asking for a capability of its own world must not recurse
-            var bus = legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge.EVENT_BUS;
-            if (!bus.mcc$hasListeners(legacyconnector.v1_12_2.net.minecraftforge.event.AttachCapabilitiesEvent.World.class)) return caps;
-            try {
-                var event = new legacyconnector.v1_12_2.net.minecraftforge.event.AttachCapabilitiesEvent.World(this);
-                bus.post(event);
-                caps.putAll(event.getCapabilities());
-            } catch (RuntimeException | LinkageError e) {
-                org.slf4j.LoggerFactory.getLogger("LegacyConnector/Worlds1122").warn("Attaching capabilities to the world failed: {}", e.toString());
-            }
+            if (mcc$worldCapsAsked) return mcc$worldCaps;
+            mcc$worldCapsAsked = true; // first: a handler that asks its own world for a capability finds none yet, as in Forge
+            var storage = org.kylebeep.legacyconnector.v1_12_2.bridge.WorldCapabilities1122.storage(level);
+            var caps = org.kylebeep.legacyconnector.v1_12_2.bridge.WorldCapabilities1122.live(storage);
+            if (caps != null) return mcc$worldCaps = caps;
+            caps = org.kylebeep.legacyconnector.v1_12_2.bridge.WorldCapabilities1122.gather(this);
+            mcc$worldCaps = caps; // before the saved data is read, as in Forge
+            org.kylebeep.legacyconnector.v1_12_2.bridge.WorldCapabilities1122.restore(storage, caps);
             return caps;
         }
     }
 
-    /** Forge: gathers the world's capabilities now; without the call the first question for one does it. */
+    /** Forge: gathers the world's capabilities. The layer calls it when a level loads, before {@code WorldEvent.Load}; a question asked earlier does it too. */
     protected void initCapabilities() {
         mcc$capsOwner().mcc$worldCaps();
+    }
+
+    public final void mcc$initCapabilities() {
+        initCapabilities();
     }
 
     public boolean hasCapability(legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.Capability<?> capability, EnumFacing facing) {
         World owner = mcc$capsOwner();
         if (owner != this) return owner.hasCapability(capability, facing);
-        for (var p : mcc$worldCaps().values()) {
-            if (p.hasCapability(capability, facing)) return true;
-        }
-        return false;
+        var caps = mcc$worldCaps();
+        return caps != null && caps.hasCapability(capability, facing);
     }
 
     public <T> T getCapability(legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.Capability<T> capability, EnumFacing facing) {
         World owner = mcc$capsOwner();
         if (owner != this) return owner.getCapability(capability, facing);
-        for (var p : mcc$worldCaps().values()) {
-            T t = p.getCapability(capability, facing);
-            if (t != null) return t;
-        }
-        return null;
+        var caps = mcc$worldCaps();
+        return caps == null ? null : caps.getCapability(capability, facing);
     }
 
     // ------------------------------------------------------------------ the server loop (run by the modern game)
