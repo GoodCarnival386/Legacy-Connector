@@ -527,7 +527,7 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
     @Override
     public void jumpFromGround() {
         EntityLivingBase l = living();
-        if (l != null && !inJump && (Hosts1122.overrides(legacy.getClass(), "jump") || legacy.mcc$answers("jump"))) {
+        if (l != null && !inJump && (Hosts1122.answers(legacy.getClass(), "jump") || legacy.mcc$answers("jump"))) {
             inJump = true;
             try {
                 l.mcc$jump();
@@ -555,7 +555,7 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
     @Override
     protected float getJumpPower(float multiplier) {
         EntityLivingBase l = living();
-        if (l == null || !Hosts1122.overrides(legacy.getClass(), "getJumpUpwardsMotion")) return super.getJumpPower(multiplier);
+        if (l == null || !Hosts1122.answers(legacy.getClass(), "getJumpUpwardsMotion")) return super.getJumpPower(multiplier);
         return l.mcc$jumpUpwardsMotion() * multiplier * getBlockJumpFactor() + getJumpBoostPower();
     }
 
@@ -1738,5 +1738,12 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
     @Override
     protected void doWaterSplashEffect() {
         if (!waterAnswered) super.doWaterSplashEffect();
+    }
+
+    /** 1.12 {@code setPartying}: a jukebox nearby began or stopped playing (the client tells the mobs around it). */
+    @Override
+    public void setRecordPlayingNearby(net.minecraft.core.BlockPos jukebox, boolean playing) {
+        EntityLivingBase l = living();
+        if (l != null) l.setPartying(legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos.mcc$of(jukebox), playing);
     }
 }
