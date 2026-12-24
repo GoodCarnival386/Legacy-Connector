@@ -23,6 +23,9 @@ expect ^off$ :: (function(){var out='not run';server.executeBlocking(function(){
 expect ^asked$ :: (function(){var out='not run';server.executeBlocking(function(){try{var DM=Java.type('legacyconnector.v1_7_10.net.minecraftforge.common.DimensionManager');DM.unloadWorld(1);out='asked';}catch(e){out='failed '+e;}});return out;})()
 wait 40
 expect ^in the map=true$ :: (function(){var out='not run';server.executeBlocking(function(){try{var END=Java.type('net.minecraft.world.level.Level').END;var MAP=server.forgeGetWorldMap();out='in the map='+MAP.containsKey(END);}catch(e){out='failed '+e;}});return out;})()
+# the platform needs its chunks
+cmd /execute in minecraft:the_end run forceload add 0 0 64 64
+wait 60
 cmd /execute in minecraft:the_end run fill 58 98 58 62 98 62 minecraft:obsidian
 cmd /clear @s
 cmd /give @s hardcoreenderexpansion:temple_caller
@@ -48,7 +51,9 @@ expect ^there Block\{minecraft:diamond_block\}$ :: (function(){var out='not run'
 cmd /execute in minecraft:the_end run setblock 9 249 6 minecraft:air
 expect ^on$ :: (function(){var out='not run';server.executeBlocking(function(){try{var LC=Java.type('org.kylebeep.legacyconnector.core.LegacyConfig');var vm=LC.class.getDeclaredMethod('values');vm.setAccessible(true);var cfg=vm.invoke(null);cfg.remove('legacy.unloadGameDimensions');out='on';}catch(e){out='failed '+e;}});return out;})()
 # 3
-cmd /execute in minecraft:the_end run forceload add 0 0 16 16
+# the platform needs its chunks
+cmd /execute in minecraft:the_end run forceload add 0 0 64 64
+wait 60
 cmd /execute in minecraft:the_end run fill 58 98 58 62 98 62 minecraft:obsidian
 cmd /clear @s
 cmd /give @s hardcoreenderexpansion:temple_caller
@@ -76,7 +81,9 @@ reload
 expect ^there Block\{minecraft:gold_block\}$ :: (function(){var out='not run';server.executeBlocking(function(){try{var BP=Java.type('net.minecraft.core.BlockPos');var B=Java.type('net.minecraft.world.level.block.Blocks');var END=Java.type('net.minecraft.world.level.Level').END;var MAP=server.forgeGetWorldMap();var l=server.getLevel(END);l.getChunk(new BP(1608,120,1608));out='there '+l.getBlockState(new BP(1608,120,1608)).getBlock();}catch(e){out='failed '+e;}});return out;})()
 expect ^nothing left 0$ :: (function(){var out='not run';server.executeBlocking(function(){try{var LR=Java.type('net.minecraft.world.level.storage.LevelResource');var fs=server.getWorldPath(LR.ROOT).toFile().list();var n=0;for(var i=0;i<fs.length;i++)if(fs[i].indexOf('legacyconnector-deleted')==0)n++;out='nothing left '+n;}catch(e){out='failed '+e;}});return out;})()
 # 4
-cmd /execute in minecraft:the_end run forceload add 0 0 16 16
+# the platform needs its chunks
+cmd /execute in minecraft:the_end run forceload add 0 0 64 64
+wait 60
 cmd /execute in minecraft:the_end run fill 58 98 58 62 98 62 minecraft:obsidian
 cmd /clear @s
 cmd /give @s hardcoreenderexpansion:temple_caller

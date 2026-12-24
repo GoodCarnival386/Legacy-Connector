@@ -2,7 +2,7 @@
 # map; not with a player or a kept chunk inside; made again for whoever asks, with its chest and its entity. The mods only lend their provider
 # type (dimension 66); 4711 and 4712 are registered here, after the world was made.
 mods: 1.7.10 TheErebus-0.4.7
-mods: 1.12.2 TheErebus
+mods: 1.12.2 Erebus-1
 wait 40
 cmd /gamemode creative
 expect ^made \S+ loaded=true$ :: (function(){var out='not run';server.executeBlocking(function(){try{var id=4711;var DM=Java.type('legacyconnector.v1_7_10.net.minecraftforge.common.DimensionManager');var BP=Java.type('net.minecraft.core.BlockPos');var B=Java.type('net.minecraft.world.level.block.Blocks');var key=Java.type('org.kylebeep.legacyconnector.v1_7_10.dimension.LegacyDimensions').levelKey(id);var MAP=server.forgeGetWorldMap();var types=DM.mcc$modDimensions();var type=0;var it0=[66];type=DM.getProviderType(66);DM.registerDimension(id,type);DM.initDimension(id);var l=server.getLevel(key);var c=new BP(808,90,808);l.setBlockAndUpdate(c.below(),B.STONE.defaultBlockState());l.setBlockAndUpdate(c,B.CHEST.defaultBlockState());var be=l.getBlockEntity(c);var IS=Java.type('net.minecraft.world.item.ItemStack');var IT=Java.type('net.minecraft.world.item.Items');be.setItem(3,new IS(IT.DIAMOND,17));var AS=Java.type('net.minecraft.world.entity.EntityType').ARMOR_STAND.create(l);AS.moveTo(810.5,90,808.5,0,0);AS.addTag('lckept');l.addFreshEntity(AS);out='made '+key.location()+' loaded='+(DM.getWorld(id)!=null);}catch(e){out='failed '+e;}});return out;})()
