@@ -828,6 +828,14 @@ class DataConverter1201Test {
                 + "{\"type\":\"minecraft:husk\",\"weight\":5,\"minCount\":2,\"maxCount\":4}]", spawns);
     }
 
+    /** Alex's Caves: moved to the monster list no cap counted the mobs, whose type says cave_creature (issue 519). */
+    @Test
+    void aBiomesListOfAModsOwnMobCategoryStaysUnderThatCategory() {
+        String spawners = "{\"monster\":[],\"m:cave_creature\":[{\"type\":\"m:a\",\"maxCount\":5,\"minCount\":3,\"weight\":6}],\"end_creature\":[]}";
+        same(spawners, one("data/m/worldgen/biome/caves.json", "{\"has_precipitation\":false,\"temperature\":0.5,\"downfall\":0.5,\"effects\":{},\"spawners\":" + spawners
+                + ",\"spawn_costs\":{},\"carvers\":{},\"features\":[]}", "data/m/worldgen/biome/caves.json").getAsJsonObject().get("spawners"));
+    }
+
     private static JsonElement convertedSpawners(String spawners) {
         return one("data/m/forge/biome_modifier/spawns.json", "{\"type\":\"forge:add_spawns\",\"biomes\":\"#m:has\",\"spawners\":" + spawners + "}",
                 "data/m/neoforge/biome_modifier/spawns.json").getAsJsonObject().get("spawners");
