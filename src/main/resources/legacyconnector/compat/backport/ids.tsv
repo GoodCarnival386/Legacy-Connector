@@ -695,7 +695,7 @@ block	etfuturum	lit_blast_furnace	2	minecraft:blast_furnace[facing=north,lit=tru
 block	etfuturum	lit_blast_furnace	3	minecraft:blast_furnace[facing=south,lit=true]		enableBlastFurnace
 block	etfuturum	lit_blast_furnace	4	minecraft:blast_furnace[facing=west,lit=true]		enableBlastFurnace
 block	etfuturum	lit_blast_furnace	5	minecraft:blast_furnace[facing=east,lit=true]		enableBlastFurnace
-block	etfuturum	shulker_box	*	minecraft:shulker_box		enableShulkerBoxes
+# shulker_box has no row: its type (plain, iron, gold, ...) and colour are in its tag, a metadata value cannot tell a plain one from a metal one
 block	etfuturum	smithing_table	*	minecraft:smithing_table		enableSmithingTable
 block	etfuturum	fletching_table	*	minecraft:fletching_table		enableFletchingTable
 block	etfuturum	cartography_table	*	minecraft:cartography_table		enableCartographyTable

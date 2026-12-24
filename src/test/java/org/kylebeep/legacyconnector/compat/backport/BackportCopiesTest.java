@@ -51,7 +51,7 @@ class BackportCopiesTest {
     void everyRowNamesSomethingOfTheGameAndASwitchOfTheTable() {
         Set<String> switches = new HashSet<>();
         for (BackportSwitches.Row r : BackportSwitches.table()) switches.add(r.name());
-        assertEquals(360, BackportIds.allBlocks().size());
+        assertEquals(359, BackportIds.allBlocks().size());
         for (BackportIds.Entry e : BackportIds.allBlocks().values()) {
             for (String s : e.switches.split(",")) assertTrue(switches.contains(s), e.name + ": " + s);
             assertEquals(16, e.states.length);
@@ -164,6 +164,16 @@ class BackportCopiesTest {
         assertFalse(BackportSwitches.answer(BLOCKS, "enableHoney", false));
         assertNull(GameRegistry.findBlock("etfuturum", "honey_block"));
         assertNotNull(BackportIds.stateOf("etfuturum:honey_block", 0), "one in a saved world is still the game's");
+    }
+
+    /** Metadata is 0 for every type and colour (they are in the tag), so standing for the game's box would empty and downgrade a metal one. */
+    @Test
+    void aShulkerBoxStaysTheModsWhateverItsTypeIs() {
+        Block box = new Block(legacyconnector.v1_7_10.net.minecraft.block.material.Material.rock) {};
+        BackportStandIns1710.registered(box, "etfuturum:shulker_box");
+        assertNull(org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaEquivalents.state(box, 0));
+        assertNull(BackportIds.stateOf("etfuturum:shulker_box", 0));
+        assertSame(Items.SHULKER_SHELL, BackportIds.item("etfuturum:shulker_shell").item(0));
     }
 
     @Test
