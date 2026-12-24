@@ -48,7 +48,8 @@ cmd /item replace entity @s weapon.mainhand with minecraft:air
 expect ^OPEN true$ :: mc.executeBlocking(function(){var R=dTc('thaumcraft.api.research.ResearchCategories').getMethod('getResearch',Java.type('java.lang.String').class).invoke(null,'INFERNALFURNACE');var c=dTc('thaumcraft.client.gui.GuiResearchRecipe').getConstructors()[0];Java.type('legacyconnector.v1_7_10.net.minecraft.client.Minecraft').getMinecraft().displayGuiScreen(c.newInstance(R,Java.type('java.lang.Integer').valueOf(0),Java.type('java.lang.Double').valueOf(0),Java.type('java.lang.Double').valueOf(0)));});'OPEN '+(mc.screen!=null)
 wait 30
 shot draw152-furnace
-key 256
+# (Escape goes back to the page before, as in the original)
+js mc.setScreen(null); 'closed'
 wait 5
 expect ^ALTAR true$ :: dS(function(w,p){var l=dLegacy(w),d=dTc('thaumcraft.common.config.ConfigBlocks','blockStoneDevice'),s=dTc('thaumcraft.common.config.ConfigBlocks','blockCosmeticSolid');l.setBlock(0,151,6,d,2,3);l.setBlock(0,149,6,d,1,3);[-1,1].forEach(function(x){[5,7].forEach(function(z){l.setBlock(x,150,z,s,6,3);l.setBlock(x,149,z,s,7,3);});});var W=dTc('thaumcraft.common.items.wands.WandManager'),fit=null,rep=null;Java.from(W.getMethods()).forEach(function(m){if(m.getName()=='fitInfusionAltar')fit=m;if(m.getName()=='replaceInfusionAltar')rep=m;});var i=function(v){return Java.type('java.lang.Integer').valueOf(v);};var ok=fit.invoke(null,l,i(-1),i(149),i(5));if(ok)rep.invoke(null,l,i(-1),i(149),i(5));return 'ALTAR '+ok;})
 wait 20
