@@ -24,7 +24,7 @@ public final class SavedEntityNames {
 
     private SavedEntityNames() {}
 
-    /** Before the mod reads the file (its preInit). {@code vanilla}: whether the game of 1.12.2 had a mob of this path. */
+    /** Before the mod reads the file (a static initializer of its main class does). {@code vanilla}: whether the game of 1.12.2 had a mob of this path. */
     public static void repair(Path configDir, Predicate<String> vanilla) {
         Path file = configDir.resolve("avp").resolve("config.json");
         if (!Files.isRegularFile(file)) return;

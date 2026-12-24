@@ -18,9 +18,13 @@ public final class Compat1122 {
         if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) org.kylebeep.legacyconnector.v1_12_2.compat.fluidlogged.client.FluidloggableModels1122.register();
     }
 
-    public static void beforePreInit() {
-        org.kylebeep.legacyconnector.compat.mods.avp.SavedEntityNames.repair(net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get(),
+    /** Before the mod's class loads: static initializers read config files. */
+    public static void beforeConstruct(String modId) {
+        if (modId.equals("avp")) org.kylebeep.legacyconnector.compat.mods.avp.SavedEntityNames.repair(net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get(),
                 org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122::isVanillaEntity);
+    }
+
+    public static void beforePreInit() {
         FoundryFluids1122.bind();
         org.kylebeep.legacyconnector.compat.tinkers.Tinkers1122On1710.createFluidHolders();
         FoundryClientApi1122.initialize();
