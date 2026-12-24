@@ -145,17 +145,17 @@ final class EveryContentTest {
         LOG.info("EVERY SUMMARY stacks: {} of {}, {} items registered, {} in no creative tab", stacks.size(), namespaces,
                 BuiltInRegistries.ITEM.keySet().stream().filter(EveryContentTest::ours).count(), unlisted);
 
-        List<Placement> withItem = new ArrayList<>(), bare = new ArrayList<>();
+        List<Placement> withItem = new ArrayList<>(), unlistedBlocks = new ArrayList<>(), bare = new ArrayList<>();
         Set<Block> covered = new HashSet<>();
         for (ItemStack stack : stacks) {
             if (!(stack.getItem() instanceof BlockItem bi)) continue;
-            withItem.add(new Placement(stack, bi.getBlock()));
+            (listedItems.contains(stack.getItem()) ? withItem : unlistedBlocks).add(new Placement(stack, bi.getBlock()));
             covered.add(bi.getBlock());
         }
         for (var e : WorldScreenshotTest.inIdOrder(BuiltInRegistries.BLOCK)) {
             if (ours(e.getKey().location()) && !covered.contains(e.getValue()) && !e.getValue().defaultBlockState().isAir()) bare.add(new Placement(null, e.getValue()));
         }
-        LOG.info("EVERY SUMMARY blocks: {} placed by {} item stack(s), {} that no item places", covered.size(), withItem.size(), bare.size());
+        LOG.info("EVERY SUMMARY blocks: {} placed by {} item stack(s), {} that no item places", covered.size(), withItem.size() + unlistedBlocks.size(), bare.size());
 
         add(WorldScreenshotTest.command("gamerule sendCommandFeedback false"), run(mc2 -> mc2.gameRenderer.setRenderHand(false)));
         String from = Flags.SHOT_USES_FROM.get("");
@@ -167,8 +167,10 @@ final class EveryContentTest {
         queueItems(stacks);
         queueStands(stacks);
         queueBlocks(withItem, "blocks", true);
-        add(run(mc2 -> LOG.info("EVERY SUMMARY screens: {} block(s) opened a screen, {} failed", screens, ScreenGuard.failures())));
         queueMachines();
+        // last, since a block its mod never offers may fail in the original too, and what the player gets is through by then
+        queueBlocks(unlistedBlocks, "unlisted", true);
+        add(run(mc2 -> LOG.info("EVERY SUMMARY screens: {} block(s) opened a screen, {} failed", screens, ScreenGuard.failures())));
         queueBlocks(bare, "bare", false);
         add(run(mc2 -> LOG.info("EVERY SUMMARY blocks shown: {} problem(s), {} only by command", blockProblems, placedByCommand)));
         queueUses(stacks, 0);
