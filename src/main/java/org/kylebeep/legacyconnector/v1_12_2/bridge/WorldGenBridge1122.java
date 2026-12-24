@@ -77,9 +77,11 @@ public final class WorldGenBridge1122 {
             boolean shiftedPass = org.kylebeep.legacyconnector.compat.DeepGenerationPolicy.permitsShiftedPass(g);
             // The feature already owns this mod id; reuse it during every chunk invocation.
             String modId = modIdOf(g);
+            boolean unspread = org.kylebeep.legacyconnector.core.LegacyConfig.deepUnspread(modId, g.getClass().getName());
             out.add(new org.kylebeep.legacyconnector.core.worldgen.LegacyGenerators.Generator(g, modId,
-                    (level, chunkX, chunkZ) -> generateOne(level, chunkX, chunkZ, g, modId),
-                    shiftedPass ? (level, chunkX, chunkZ, bottomY) -> generateShifted(level, chunkX, chunkZ, g, bottomY) : null));
+                    (level, chunkX, chunkZ) -> org.kylebeep.legacyconnector.core.worldgen.OreSpread.running(unspread, () -> generateOne(level, chunkX, chunkZ, g, modId)),
+                    shiftedPass ? (level, chunkX, chunkZ, bottomY) -> org.kylebeep.legacyconnector.core.worldgen.OreSpread.running(unspread,
+                            () -> generateShifted(level, chunkX, chunkZ, g, bottomY)) : null));
         }
         return out;
     }

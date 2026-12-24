@@ -501,16 +501,6 @@ public final class ReflectiveEventBus {
         }
     }
 
-    /** Waits a few seconds for the lock (a handler that waits on a chunk must not deadlock the game); the caller runs unlocked when it did not get it. */
-    private static boolean lockForHandler(java.util.concurrent.locks.ReentrantLock lock) {
-        try {
-            return lock.tryLock(5, java.util.concurrent.TimeUnit.SECONDS);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            return false;
-        }
-    }
-
     /** Posts a server or world tick event: each handler runs in its mod's turn ({@link org.kylebeep.legacyconnector.core.LegacyTickTurns}). */
     public void postTick(Object event) {
         post(event, true);
@@ -557,8 +547,7 @@ public final class ReflectiveEventBus {
                 continue;
             }
             if (MOD_LOCKED.get() != null && l.owner != null) {
-                var candidate = org.kylebeep.legacyconnector.core.LegacyModLocks.of(ownerClass(l));
-                if (lockForHandler(candidate)) modLock = candidate;
+                modLock = org.kylebeep.legacyconnector.core.LegacyModLocks.forHandler(org.kylebeep.legacyconnector.core.LegacyModLocks.of(ownerClass(l)));
             }
             try {
                 dispatch(l, index, event, eventClass, hudEvent ? hud : null, canceledBefore);

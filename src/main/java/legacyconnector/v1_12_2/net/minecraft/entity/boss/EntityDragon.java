@@ -247,4 +247,19 @@ public class EntityDragon extends legacyconnector.v1_12_2.net.minecraft.entity.E
     public World getWorld() {
         return mcc$get$world(this);
     }
+
+    @Override
+    public void writeEntityToNBT(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound tag) {
+        super.writeEntityToNBT(tag);
+        if (mcc$self() != null && mcc$ownTag(tag)) return;
+        var phase = getPhaseManager().getCurrentPhase();
+        if (phase != null) tag.setInteger("DragonPhase", phase.getType().getId());
+    }
+
+    @Override
+    public void readEntityFromNBT(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound tag) {
+        super.readEntityFromNBT(tag);
+        if (mcc$self() != null && mcc$ownTag(tag)) return;
+        if (tag.hasKey("DragonPhase")) getPhaseManager().setPhase(legacyconnector.v1_12_2.net.minecraft.entity.boss.dragon.phase.PhaseList.getById(tag.getInteger("DragonPhase")));
+    }
 }

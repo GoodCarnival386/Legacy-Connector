@@ -164,6 +164,9 @@ public class EntityHorse extends EntityAnimal implements legacyconnector.v1_7_10
         if (tag.hasKey("Temper")) setTemper(tag.getInteger("Temper"));
         if (tag.hasKey("Tame")) setHorseTamed(tag.getBoolean("Tame"));
         if (tag.hasKey("OwnerUUID")) func_152120_b(tag.getString("OwnerUUID"));
+        // a horse that has the attribute of the first horse saves ("Speed") runs by a quarter of it
+        var speed = getAttributeMap().getAttributeInstanceByName("Speed");
+        if (speed != null) getEntityAttribute(legacyconnector.v1_7_10.net.minecraft.entity.SharedMonsterAttributes.movementSpeed).setBaseValue(speed.getBaseValue() * 0.25D);
         func_110226_cD(); // the size follows the chested flag and type just read
         if (horseChest == null) return;
         if (isChested()) {

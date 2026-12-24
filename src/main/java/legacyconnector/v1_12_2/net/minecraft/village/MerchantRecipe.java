@@ -117,7 +117,7 @@ public class MerchantRecipe {
 
     private static net.minecraft.world.item.trading.ItemCost mcc$cost(ItemStack legacy) {
         if (legacy == null || legacy.isEmpty()) return null;
-        var modern = org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.toModern(legacy);
+        var modern = org.kylebeep.legacyconnector.core.LegacyStackData.withoutCaps(org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.toModern(legacy)); // a trade compared the tag alone
         if (modern.isEmpty()) return null;
         var predicate = net.minecraft.core.component.DataComponentPredicate.EMPTY;
         if (!modern.getComponentsPatch().isEmpty()) {
