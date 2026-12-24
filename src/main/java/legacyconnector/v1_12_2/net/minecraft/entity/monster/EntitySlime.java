@@ -378,7 +378,7 @@ public class EntitySlime extends legacyconnector.v1_12_2.net.minecraft.entity.En
     }
 
     @Override
-    protected void writeEntityToNBT(NBTTagCompound tag) {
+    public void writeEntityToNBT(NBTTagCompound tag) {
         super.writeEntityToNBT(tag);
         if (mcc$self() != null) return;
         tag.setInteger("Size", getSlimeSize() - 1);
@@ -386,7 +386,7 @@ public class EntitySlime extends legacyconnector.v1_12_2.net.minecraft.entity.En
     }
 
     @Override
-    protected void readEntityFromNBT(NBTTagCompound tag) {
+    public void readEntityFromNBT(NBTTagCompound tag) {
         super.readEntityFromNBT(tag);
         if (mcc$self() != null) return;
         setSlimeSize(Math.max(tag.getInteger("Size"), 0) + 1, false);

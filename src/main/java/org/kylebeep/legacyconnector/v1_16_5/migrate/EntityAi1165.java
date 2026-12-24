@@ -5,7 +5,6 @@ import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
 import java.lang.invoke.VarHandle;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -43,7 +42,6 @@ import net.minecraft.world.entity.projectile.ThrownEnderpearl;
 import net.minecraft.world.entity.vehicle.AbstractMinecart;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.CraftingContainer;
-import net.minecraft.world.inventory.RecipeCraftingHolder;
 import net.minecraft.world.inventory.ResultContainer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.SpawnEggItem;
@@ -622,15 +620,6 @@ public final class EntityAi1165 {
             state = menu.incrementStateId();
         }
         serverPlayer.connection.send(new ClientboundContainerSetSlotPacket(containerId, state, 0, stack));
-    }
-
-    /** {@code holder.awardUsedRecipes(player)}: 1.16 unlocked the used recipe (unless special) and forgot it; 1.20 also fires the crafted trigger. */
-    public static void awardUsedRecipes(RecipeCraftingHolder holder, Player player) {
-        RecipeHolder<?> recipe = holder.getRecipeUsed();
-        if (recipe != null && !recipe.value().isSpecial()) {
-            player.awardRecipes(Collections.singleton(recipe));
-            holder.setRecipeUsed(null);
-        }
     }
 
     private static final MethodHandle DO_CLICK = method(AbstractContainerMenu.class, "doClick",

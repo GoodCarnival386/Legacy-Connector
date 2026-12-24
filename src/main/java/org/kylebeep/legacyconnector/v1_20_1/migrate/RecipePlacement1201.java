@@ -27,6 +27,17 @@ public final class RecipePlacement1201 {
         else slot.getItem().grow(1);
     }
 
+    /** A placer with its own {@code moveItemToGrid(slot, stack)}. */
+    public interface OneItem {
+        void moveItemToGrid(Slot slot, ItemStack stack);
+    }
+
+    /** 1.21.1's {@code moveItemToGrid(slot, stack, count)} of such a placer: asked once for each item, as 1.20.1's {@code addItemToSlot} did; nothing is left. */
+    public static int moveItems(Object placer, Slot slot, ItemStack stack, int count) {
+        for (int i = 0; i < count; i++) ((OneItem) placer).moveItemToGrid(slot, stack);
+        return 0;
+    }
+
     /** {@code furnace.getRecipesToAwardAndPopExperience(level, pos)}: the recipes of the holders 1.21.1 answers. */
     public static List<Recipe<?>> usedRecipes(AbstractFurnaceBlockEntity furnace, ServerLevel level, Vec3 pos) {
         List<Recipe<?>> recipes = new ArrayList<>();

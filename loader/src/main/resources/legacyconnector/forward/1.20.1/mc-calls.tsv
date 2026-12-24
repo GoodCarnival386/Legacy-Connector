@@ -2011,7 +2011,7 @@ net/minecraft/world/entity/vehicle/ContainerEntity	addChestVehicleSaveData	(Lnet
 net/minecraft/world/entity/vehicle/ContainerEntity	readChestVehicleSaveData	(Lnet/minecraft/nbt/CompoundTag;)V	Members1201Compat	readChestVehicleSaveData	(Lnet/minecraft/world/entity/vehicle/ContainerEntity;Lnet/minecraft/nbt/CompoundTag;)V
 net/minecraft/world/entity/Entity	getEyeHeight	(Lnet/minecraft/world/entity/Pose;Lnet/minecraft/world/entity/EntityDimensions;)F	Members1201Compat	eyeHeightFor	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/entity/Pose;Lnet/minecraft/world/entity/EntityDimensions;)F
 net/minecraft/world/entity/projectile/AbstractArrow	$get$knockback	()I	EntityCompat	arrowGetKnockback	-
-net/minecraft/world/entity/projectile/AbstractArrow	$set$knockback	(I)V	EntityCompat	arrowSetKnockback	-
+net/minecraft/world/entity/projectile/AbstractArrow	$set$knockback	(I)V	EntityCompat	arrowStoreKnockback	-
 net/minecraft/world/entity/ExperienceOrb	repairPlayerItems	(Lnet/minecraft/world/entity/player/Player;I)I	Members1201Compat	xpOrbRepair	(Lnet/minecraft/world/entity/ExperienceOrb;Lnet/minecraft/world/entity/player/Player;I)I
 net/minecraft/world/entity/Mob	enchantSpawnedArmor	(Lnet/minecraft/util/RandomSource;FLnet/minecraft/world/entity/EquipmentSlot;)V	Members1201Compat	enchantSpawnedArmor	(Lnet/minecraft/world/entity/Mob;Lnet/minecraft/util/RandomSource;FLnet/minecraft/world/entity/EquipmentSlot;)V
 net/minecraft/world/entity/Mob	enchantSpawnedWeapon	(Lnet/minecraft/util/RandomSource;F)V	Members1201Compat	enchantSpawnedWeapon	(Lnet/minecraft/world/entity/Mob;Lnet/minecraft/util/RandomSource;F)V
@@ -3054,6 +3054,9 @@ net/minecraft/world/level/block/entity/BlockEntity	getCapabilities	()Llegacyconn
 net/minecraft/world/level/block/entity/BlockEntity	serializeCaps	()Lnet/minecraft/nbt/CompoundTag;	legacyconnector/v1_20_1/Caps1201	blockEntitySerializeCaps	-
 # Item.verifyTagAfterLoad(tag): the game's body was empty (super calls); a call asks the item's own (the row without a suffix)
 net/minecraft/world/item/Item	verifyTagAfterLoad	(Lnet/minecraft/nbt/CompoundTag;)V@special	MiddleCompat	superVerifyTagAfterLoad
+# the super calls of the overrides above and of an arrow's own setKnockback
+net/minecraft/world/entity/LivingEntity	dropExperience	()V@special	=args	EntityCompat.noKiller@	(Lnet/minecraft/world/entity/Entity;)V
+net/minecraft/world/entity/projectile/AbstractArrow	setKnockback	(I)V@special	EntityCompat	arrowStoreKnockback	(Lnet/minecraft/world/entity/projectile/AbstractArrow;I)V
 # what Forge added to game classes up to 1.20.1 (its patches; no Mojang name table lists it, so tools/dev/audit_stage_rows.py does not see it)
 net/minecraft/server/level/ServerLevel	initCapabilities	()V	org/kylebeep/legacyconnector/v1_15_2/migrate/Wrappers1152	initCapabilities	(Lnet/minecraft/server/level/ServerLevel;)V
 com/mojang/blaze3d/platform/GlStateManager	$put$lastBrightnessX	(F)V	org/kylebeep/legacyconnector/v1_20_1/migrate/ForgeMembers1201	lastBrightnessX	(F)V
@@ -3077,3 +3080,5 @@ net/minecraft/client/renderer/GameRenderer	getRendertypeTranslucentNoCrumblingSh
 # the screen asked the horse for its chest columns itself
 net/minecraft/client/gui/screens/inventory/HorseInventoryScreen	<init>	(Lnet/minecraft/world/inventory/HorseInventoryMenu;Lnet/minecraft/world/entity/player/Inventory;Lnet/minecraft/world/entity/animal/horse/AbstractHorse;)V	=args	0,1,2,GameMembers1201.horseColumns@2	(Lnet/minecraft/world/inventory/HorseInventoryMenu;Lnet/minecraft/world/entity/player/Inventory;Lnet/minecraft/world/entity/animal/horse/AbstractHorse;I)V
 net/minecraft/client/renderer/RenderType	translucentNoCrumbling	()Lnet/minecraft/client/renderer/RenderType;	RemovedCoreShadersClient1201	translucentNoCrumbling	()Lnet/minecraft/client/renderer/RenderType;
+# set_nbt built in code: written into the old item tag, not the custom data only (OldTagLoot1201; the name is the renamed one of mc-members.tsv)
+net/minecraft/world/level/storage/loot/functions/SetCustomDataFunction	setCustomData	(Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/world/level/storage/loot/functions/LootItemConditionalFunction$Builder;	OldTagLoot1201	setTag	(Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/world/level/storage/loot/functions/LootItemConditionalFunction$Builder;

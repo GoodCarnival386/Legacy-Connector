@@ -212,7 +212,7 @@ public final class Early1201 {
 
     /**
      * {@code Method.invoke} in mod code: a method a reflective lookup answered with a stand-in of
-     * {@link org.kylebeep.legacyconnector.v1_20_1.migrate.ReflectiveAdapters1201} is static and takes the receiver as its first argument.
+     * {@link org.kylebeep.legacyconnector.v1_20_1.migrate.ReflectiveAdapters1201} is static and takes the receiver of an instance method as its first argument.
      */
     public static Object methodInvoke(java.lang.reflect.Method method, Object target, Object... args)
             throws IllegalAccessException, java.lang.reflect.InvocationTargetException {
@@ -221,10 +221,7 @@ public final class Early1201 {
             if (missing != null) {
                 throw new java.lang.reflect.InvocationTargetException(org.kylebeep.legacyconnector.v1_20_1.migrate.SoftLink1201Runtime.unresolved(missing));
             }
-            Object[] all = new Object[(args == null ? 0 : args.length) + 1];
-            all[0] = target;
-            if (args != null) System.arraycopy(args, 0, all, 1, args.length);
-            return method.invoke(null, all);
+            return method.invoke(null, Reflect1201.adapterArguments(method, target, args));
         }
         // Item.toString() through reflection (a script engine calling it for a script): the item's 1.20.1 name, see RoundCompat.itemName
         if (target != null && method.getParameterCount() == 0 && "toString".equals(method.getName())

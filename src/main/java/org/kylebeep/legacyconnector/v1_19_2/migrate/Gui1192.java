@@ -666,6 +666,7 @@ public final class Gui1192 {
     public static boolean changeFocus(AbstractWidget widget, boolean forward) {
         if (!widget.active || !widget.visible) return false;
         widget.setFocused(!widget.isFocused());
+        Focus1192.tellFocused(widget, widget.isFocused());
         return widget.isFocused();
     }
 

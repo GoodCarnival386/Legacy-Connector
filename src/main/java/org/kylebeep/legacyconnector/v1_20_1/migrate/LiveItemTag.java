@@ -264,6 +264,11 @@ public final class LiveItemTag extends CompoundTag {
     }
 
     private boolean routes(String key) {
+        return routes(stack, key);
+    }
+
+    /** Whether this number key is a component on this stack. */
+    static boolean routes(ItemStack stack, String key) {
         if (!isRoutedKey(key)) return false;
         if (MAP.equals(key)) return stack.getItem() instanceof net.minecraft.world.item.MapItem;
         return !DAMAGE.equals(key) || stack.has(DataComponents.MAX_DAMAGE) || LegacyDurability1201.declares(stack.getItem());

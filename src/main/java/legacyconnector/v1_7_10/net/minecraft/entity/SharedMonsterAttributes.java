@@ -71,7 +71,8 @@ public class SharedMonsterAttributes {
 
     public static AttributeModifier readAttributeModifierFromNBT(NBTTagCompound tag) {
         UUID id = new UUID(tag.getLong("UUIDMost"), tag.getLong("UUIDLeast"));
-        return new AttributeModifier(id, tag.getString("Name"), tag.getDouble("Amount"), tag.getInteger("Operation"));
+        return new AttributeModifier(id, tag.getString("Name"), tag.getDouble("Amount"), tag.getInteger("Operation"))
+                .mcc$readFrom(org.kylebeep.legacyconnector.core.SavedLiving.modifier(id, tag.getString("Name")));
     }
 
     // ------------------------------------------------------------------ modern backing
@@ -128,26 +129,39 @@ public class SharedMonsterAttributes {
         @Override
         public Collection<AttributeModifier> func_111130_a(int operation) {
             List<AttributeModifier> out = new ArrayList<>();
-            for (var m : modern.getModifiers()) if (m.operation().id() == operation) out.add(AttributeModifier.mcc$wrap(m));
+            for (var m : modern.getModifiers()) if (m.operation().id() == operation) out.add(wrap(m));
             return out;
         }
 
         @Override
         public Collection<AttributeModifier> func_111122_c() {
             List<AttributeModifier> out = new ArrayList<>();
-            for (var m : modern.getModifiers()) out.add(AttributeModifier.mcc$wrap(m));
+            for (var m : modern.getModifiers()) out.add(wrap(m));
             return out;
         }
 
         @Override
         public AttributeModifier getModifier(UUID id) {
-            var m = modern.getModifier(AttributeModifier.mcc$id(id));
-            return m == null ? null : AttributeModifier.mcc$wrap(m);
+            var m = find(id);
+            return m == null ? null : wrap(m);
+        }
+
+        /** Unsaved ones (equipment) say so: they are not written to an entity's tag. */
+        private AttributeModifier wrap(net.minecraft.world.entity.ai.attributes.AttributeModifier m) {
+            return AttributeModifier.mcc$wrap(m).setSaved(org.kylebeep.legacyconnector.v1_12_2.entity.ModernAccess1122.isPermanent(modern, m.id()));
+        }
+
+        /** By the id of a mod's modifier, else the game's own one that this id was made up for. */
+        private net.minecraft.world.entity.ai.attributes.AttributeModifier find(UUID id) {
+            var own = modern.getModifier(AttributeModifier.mcc$id(id));
+            if (own != null) return own;
+            for (var m : modern.getModifiers()) if (AttributeModifier.mcc$wrap(m).getID().equals(id)) return m;
+            return null;
         }
 
         @Override
         public void applyModifier(AttributeModifier modifier) {
-            if (modern.hasModifier(AttributeModifier.mcc$id(modifier.getID())))
+            if (find(modifier.getID()) != null)
                 throw new IllegalArgumentException("Modifier is already applied on this attribute!");
             if (modifier.isSaved()) modern.addPermanentModifier(modifier.mcc$modern());
             else modern.addTransientModifier(modifier.mcc$modern());
@@ -155,7 +169,8 @@ public class SharedMonsterAttributes {
 
         @Override
         public void removeModifier(AttributeModifier modifier) {
-            modern.removeModifier(AttributeModifier.mcc$id(modifier.getID()));
+            var m = find(modifier.getID());
+            if (m != null) modern.removeModifier(m.id());
         }
 
         @Override

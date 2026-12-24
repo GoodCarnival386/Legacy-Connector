@@ -1,4 +1,4 @@
-import os, sys, tempfile, unittest
+import os, sys, tempfile, unittest, zipfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import mixin_apply as ma
@@ -36,6 +36,22 @@ class CompareTest(unittest.TestCase):
             p = os.path.join(d, "r.txt")
             with open(p, "w", encoding="utf-8") as f: f.write(text)
             return ma.parse(p)
+
+    def test_a_config_that_cannot_prepare_is_no_result(self):
+        self.assertIsNone(ma.unprepared(self.report(TOGETHER)))
+        text = "FAIL game.Oven\n  MixinApplyError: Mixin [chat.mixins.json:Keys] from phase [DEFAULT] in config [chat.mixins.json] FAILED during PREPARE\nAPPLIED game.Screen\n"
+        self.assertIn("chat.mixins.json", ma.unprepared(self.report(text)))
+
+    def test_originals_are_not_native(self):
+        with tempfile.TemporaryDirectory() as d:
+            def jar(name, *entries):
+                path = os.path.join(d, name)
+                with zipfile.ZipFile(path, "w") as z:
+                    for e in entries: z.writestr(e, "")
+                return path
+            forge, old = jar("forge.jar", "META-INF/mods.toml"), jar("old.jar", "mcmod.info")
+            both, library = jar("both.jar", "META-INF/mods.toml", "META-INF/neoforge.mods.toml"), jar("library.jar", "a/B.class")
+            self.assertEqual([forge, old], ma.originals([forge, both, old, library]))
 
     def test_only_what_the_combination_breaks(self):
         fails, lost = ma.compare([self.report(NATIVE), self.report(TRANSLATED)], self.report(TOGETHER))

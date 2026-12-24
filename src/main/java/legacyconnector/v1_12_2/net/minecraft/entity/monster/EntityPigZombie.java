@@ -103,7 +103,7 @@ public class EntityPigZombie extends EntityZombie {
     }
 
     @Override
-    protected void writeEntityToNBT(NBTTagCompound tag) {
+    public void writeEntityToNBT(NBTTagCompound tag) {
         super.writeEntityToNBT(tag);
         if (mcc$self() != null) return;
         tag.setShort("Anger", (short) angerLevel);
@@ -111,7 +111,7 @@ public class EntityPigZombie extends EntityZombie {
     }
 
     @Override
-    protected void readEntityFromNBT(NBTTagCompound tag) {
+    public void readEntityFromNBT(NBTTagCompound tag) {
         super.readEntityFromNBT(tag);
         if (mcc$self() != null) return;
         angerLevel = tag.getShort("Anger");

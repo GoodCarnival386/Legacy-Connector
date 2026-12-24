@@ -7,7 +7,7 @@ public final class ChatLine {
     /** {@code getChatLineString()}: the text of the line with its formatting codes. */
     public static String getChatLineString(legacyconnector.v1_7_10.net.minecraft.client.gui.ChatLine self) {
         var text = self.getChatComponent();
-        return text == null ? "" : text.getFormattedText();
+        return text == null ? "" : legacyconnector.v1_6_4.net.minecraft.util.ChatMessageComponent.mcc$codes(text, true);
     }
 
     /** The 1.2.5 field {@code lineString} (the text of the line). */

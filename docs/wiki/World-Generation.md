@@ -386,7 +386,8 @@ than persisted). Buildings that mods add to vanilla villages (Forge `IVillageCre
 Thaumcraft's wizard tower, AgriCraft's greenhouse) are added to a village after vanilla assembled it, which stays exactly as
 vanilla makes it (its pools are not changed): the buildings become extra pieces of the same structure
 (`legacyconnector:legacy_village_building`), beside its streets with the front to the road, on free and dry ground only (a plot
-touching any other piece is skipped). How many: the share mod buildings had in a 1.7.10 village (their weights against vanilla's 91),
+touching any other piece is skipped). A building's lowest row is the first free
+block over the ground, as in 1.7.10 and 1.12.2 (one higher than vanilla's modern houses, whose lowest row is the ground itself). How many: the share mod buildings had in a 1.7.10 village (their weights against vanilla's 91),
 counted against the village's own houses, and each building at most as often per village as 1.7.10 allowed (`villagePiecesLimit`).
 When a coremod replaced 1.7.10's village piece list (DragonAPI gives its buildings a per-village chance from the village's start chunk), that list is
 built for each village (a legacy `MapGenVillage.Start` at the modern village's start chunk), and a building it leaves out is not added there.

@@ -39,6 +39,14 @@ public final class HostForwards1710 {
         }
     }
 
+    /** {@code doBlockCollisions}: true when the mod's method ran in place of the modern one. */
+    public static boolean blockCollisions(Entity legacy) {
+        return declares(legacy, "doBlockCollisions") && guarded(legacy, "doBlockCollisions", () -> {
+            legacy.doBlockCollisions();
+            return Boolean.TRUE;
+        }) != null;
+    }
+
     /** {@code canRenderOnFire}: whether flames are drawn on the entity. */
     public static Boolean rendersOnFire(Entity legacy) {
         return declares(legacy, "canRenderOnFire") ? guarded(legacy, "canRenderOnFire", legacy::canRenderOnFire) : null;

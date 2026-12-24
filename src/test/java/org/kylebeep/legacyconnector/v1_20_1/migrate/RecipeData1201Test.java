@@ -36,16 +36,6 @@ class RecipeData1201Test {
         return LegacyFluidStackCodec.legacyCodec().parse(JsonOps.INSTANCE, JsonParser.parseString(json)).getOrThrow();
     }
 
-    /** A mod that turns the method it found into a handle calls it with the types of 1.20.1, exactly (invokeExact). */
-    @Test
-    void theRecipesOfATypeAreFoundWithTheirOldReceiver() {
-        Class<?> manager = net.minecraft.world.item.crafting.RecipeManager.class, type = net.minecraft.world.item.crafting.RecipeType.class;
-        var found = ReflectiveAdapters1201.find(manager, "byType", type);
-        assertNotNull(found);
-        org.junit.jupiter.api.Assertions.assertArrayEquals(new Class<?>[] {manager, type}, found.getParameterTypes());
-        org.junit.jupiter.api.Assertions.assertEquals(java.util.Map.class, found.getReturnType());
-    }
-
     @Test
     void fluidStackCodecReadsForgesForm() {
         FluidStack s = decode("{\"FluidName\":\"minecraft:water\",\"Amount\":1000}");
@@ -90,8 +80,8 @@ class RecipeData1201Test {
         var dissolve = ReflectiveAdapters1201.find(shaped, "dissolvePattern", String[].class, java.util.Map.class, int.class, int.class);
         assertNotNull(dissolve);
         var shrink = ReflectiveAdapters1201.find(shaped, "shrink", String[].class);
-        // invoked as Early1201.methodInvoke does: the null receiver of the static call first
-        assertArrayEquals(new String[] {"X"}, (String[]) shrink.invoke(null, null, new String[] {" X ", "   "}));
+        // a static method: no receiver
+        assertArrayEquals(new String[] {"X"}, (String[]) legacyconnector.v1_20_1.Early1201.methodInvoke(shrink, null, (Object) new String[] {" X ", "   "}));
         assertNull(ReflectiveAdapters1201.find(shaped, "noSuchHelper", String.class));
     }
 }

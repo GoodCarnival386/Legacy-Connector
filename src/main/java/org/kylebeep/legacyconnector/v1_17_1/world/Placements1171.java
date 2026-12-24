@@ -33,6 +33,7 @@ public final class Placements1171 {
         types.register("probability_1171", () -> PROBABILITY);
         types.register("below_sea_level_or_1165", () -> BELOW_SEA_LEVEL_OR);
         types.register("state_conditions_1165", () -> STATE_CONDITIONS);
+        org.kylebeep.legacyconnector.v1_15_2.migrate.Placements1152.register(types);
         types.register(modBus);
     }
 
