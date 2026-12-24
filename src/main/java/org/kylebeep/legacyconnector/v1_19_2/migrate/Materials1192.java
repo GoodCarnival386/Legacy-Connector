@@ -69,6 +69,7 @@ public final class Materials1192 {
         if (m.isSolid()) p.forceSolidOn();
         else p.forceSolidOff();
         if (m.getPushReaction() != PushReaction.NORMAL) p.pushReaction(m.getPushReaction());
+        conductor(p, m);
         NoteBlockInstrument instrument = instrument(m);
         if (instrument != null) p.instrument(instrument);
         BY_PROPERTIES.put(p, m);
@@ -76,17 +77,39 @@ public final class Materials1192 {
     }
 
     /**
-     * {@code BlockBehaviour.Properties.copy(block)} of 1.16.5 to 1.19.2: what 1.20.1's copy takes, and the source's material (its first line reads
-     * {@code block.material} and {@code block.properties.material}), which the sound and class of the new block need not give away.
+     * The default {@code isRedstoneConductor} of 1.16.5 to 1.19.2: {@code material.isSolidBlocking()} and a full collision shape. 1.21.1's asks the shape alone,
+     * so a mod's full cube of glass, ice or leaves conducted redstone. A mod that says its own answer does so afterwards.
      */
-    public static BlockBehaviour.Properties copy(BlockBehaviour source) {
-        return copied(org.kylebeep.legacyconnector.v1_20_1.migrate.MiscCompat.copyProperties(source), source);
+    private static void conductor(BlockBehaviour.Properties p, LegacyMaterial1192 m) {
+        if (!m.isSolidBlocking()) p.isRedstoneConductor((state, level, pos) -> false);
     }
 
-    /** 1.15.2's {@code Properties.copy}: the new properties have the material of the block they were copied from (what it moved into them is copied already). */
+    /**
+     * {@code BlockBehaviour.Properties.copy(block)} of 1.19.2: 1.20.1's copy but for the emissive rendering, which 1.19.2 left at its default, and the
+     * material of the source's properties. (The original reads {@code block.material} first and then writes {@code block.properties.material} over it: a
+     * material written to the block alone does not reach the copy.)
+     */
+    public static BlockBehaviour.Properties copy(BlockBehaviour source) {
+        LegacyMaterial1192 m = BY_PROPERTIES.get(source.properties());
+        if (m == null) m = GUESSED.computeIfAbsent((Block) source, Materials1192::classify);
+        BlockBehaviour.Properties p = org.kylebeep.legacyconnector.v1_20_1.migrate.MiscCompat.copyProperties(source).emissiveRendering((state, level, pos) -> false);
+        conductor(p, m);
+        BY_PROPERTIES.put(p, m);
+        return p;
+    }
+
+    /** {@link #copy} of 1.16.5 to 1.18.2, where the block and not its properties said how far a plant stands off the middle. */
+    public static BlockBehaviour.Properties copyInPlace(BlockBehaviour source) {
+        return copy(source).offsetType(BlockBehaviour.OffsetType.NONE);
+    }
+
+    /**
+     * 1.15.2's {@code Properties.copy}: the new properties have the material of the block they were copied from (what it moved into them is copied already),
+     * and no offset, as {@link #copyInPlace}.
+     */
     public static BlockBehaviour.Properties copied(BlockBehaviour.Properties p, BlockBehaviour source) {
         BY_PROPERTIES.put(p, material(source));
-        return p;
+        return p.offsetType(BlockBehaviour.OffsetType.NONE);
     }
 
     /** 1.19.2's NoteBlockInstrument.byState chose these from the material of the block below; 1.20 made them block properties. */

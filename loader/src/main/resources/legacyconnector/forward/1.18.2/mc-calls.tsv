@@ -962,3 +962,5 @@ net/minecraft/client/Options	$get$darkMojangStudiosBackground	()Z	org/kylebeep/l
 net/minecraft/client/Options	$set$darkMojangStudiosBackground	(Z)V	org/kylebeep/legacyconnector/v1_18_2/client/Options1182	setDarkMojangStudiosBackground	(Lnet/minecraft/client/Options;Z)V
 # Forge up to 40: asked of the effect renderer
 net/neoforged/neoforge/client/ClientHooks	shouldRender	(Lnet/minecraft/world/effect/MobEffectInstance;)Z	org/kylebeep/legacyconnector/v1_18_2/client/EffectRenderer1182	listed	(Lnet/minecraft/world/effect/MobEffectInstance;)Z
+# Properties.copy(block): the offset was no property yet (1.19.2's copy takes it)
+net/minecraft/world/level/block/state/BlockBehaviour$Properties	ofFullCopy	(Lnet/minecraft/world/level/block/state/BlockBehaviour;)Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;	org/kylebeep/legacyconnector/v1_19_2/migrate/Materials1192	copyInPlace	-

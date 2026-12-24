@@ -37,6 +37,34 @@ class PropertiesMaterial1192Test {
         assertSame(LegacyMaterial1192.STONE, Materials1192.propertiesMaterial(Materials1192.copy(Blocks.END_PORTAL_FRAME)));
     }
 
+    /** 1.16.5's to 1.19.2's default: a full cube of a material that is not "solid blocking" is no redstone conductor. Also in a copy, which left the source's answer out. */
+    @Test
+    void aGlassCubeConductsNoRedstone() {
+        var empty = net.minecraft.world.level.EmptyBlockGetter.INSTANCE;
+        var zero = net.minecraft.core.BlockPos.ZERO;
+        for (Object[] c : new Object[][] {{LegacyMaterial1192.GLASS, false}, {LegacyMaterial1192.LEAVES, false}, {LegacyMaterial1192.METAL, true}}) {
+            var block = new net.minecraft.world.level.block.Block(Materials1192.of((LegacyMaterial1192) c[0]));
+            org.junit.jupiter.api.Assertions.assertEquals(c[1], block.defaultBlockState().isRedstoneConductor(empty, zero), c[0].toString());
+            var copy = new net.minecraft.world.level.block.Block(Materials1192.copy(block));
+            org.junit.jupiter.api.Assertions.assertEquals(c[1], copy.defaultBlockState().isRedstoneConductor(empty, zero), "copy of " + c[0]);
+        }
+        var own = new net.minecraft.world.level.block.Block(Materials1192.of(LegacyMaterial1192.GLASS).isRedstoneConductor((s, l, p) -> true));
+        org.junit.jupiter.api.Assertions.assertTrue(own.defaultBlockState().isRedstoneConductor(empty, zero));
+    }
+
+    /** What the copies of the versions took: never the emissive rendering, the offset since 1.19, and the material of the properties, not one written to the block. */
+    @Test
+    void aCopyTakesWhatItsVersionTook() {
+        var empty = net.minecraft.world.level.EmptyBlockGetter.INSTANCE;
+        var zero = net.minecraft.core.BlockPos.ZERO;
+        var magma = new net.minecraft.world.level.block.Block(Materials1192.copy(Blocks.MAGMA_BLOCK));
+        org.junit.jupiter.api.Assertions.assertFalse(magma.defaultBlockState().emissiveRendering(empty, zero));
+        org.junit.jupiter.api.Assertions.assertTrue(new net.minecraft.world.level.block.Block(Materials1192.copy(Blocks.SHORT_GRASS)).defaultBlockState().hasOffsetFunction());
+        org.junit.jupiter.api.Assertions.assertFalse(new net.minecraft.world.level.block.Block(Materials1192.copyInPlace(Blocks.SHORT_GRASS)).defaultBlockState().hasOffsetFunction());
+        Materials1192.setMaterial(magma, LegacyMaterial1192.WOOD);
+        assertSame(LegacyMaterial1192.STONE, Materials1192.propertiesMaterial(Materials1192.copy(magma)));
+    }
+
     private static void expect(LegacyMaterial1192 material, String blocks) {
         for (String id : blocks.split(" "))
             assertSame(material, Materials1192.classify(net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.withDefaultNamespace(id))), id);

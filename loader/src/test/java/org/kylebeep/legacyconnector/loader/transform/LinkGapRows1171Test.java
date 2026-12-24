@@ -163,7 +163,8 @@ class LinkGapRows1171Test {
     void copiedPropertiesKeepTheMaterial() {
         String key = "net/minecraft/world/level/block/state/BlockBehaviour$Properties.ofFullCopy(Lnet/minecraft/world/level/block/state/BlockBehaviour;)Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;";
         String fabric = "net/fabricmc/fabric/api/object/builder/v1/block/FabricBlockSettings.copy" + key.substring(key.indexOf('('));
-        for (String v : new String[] {"1.16.5", "1.17.1", "1.18.2", "1.19.2"}) assertEquals("copy", Mc1201Tables.forSource(v).calls.get(key).helperName(), v);
+        for (String v : new String[] {"1.16.5", "1.17.1", "1.18.2"}) assertEquals("copyInPlace", Mc1201Tables.forSource(v).calls.get(key).helperName(), v);
+        assertEquals("copy", Mc1201Tables.forSource("1.19.2").calls.get(key).helperName());
         assertEquals("copyProperties", Mc1201Tables.forSource("1.20.1").calls.get(key).helperName());
         assertEquals("org/kylebeep/legacyconnector/v1_15_2/migrate/Blocks1152", Mc1201Tables.forSource("1.15.2").calls.get(key).helper());
         for (String v : new String[] {"fabric-1.18.2", "fabric-1.19.2"}) assertEquals("copy", Mc1201Tables.forSource(v).calls.get(fabric).helperName(), v);
