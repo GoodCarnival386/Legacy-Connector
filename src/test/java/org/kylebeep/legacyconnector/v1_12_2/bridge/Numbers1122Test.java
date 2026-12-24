@@ -323,6 +323,67 @@ class Numbers1122Test {
         assertEquals(List.of(), wrong);
     }
 
+    /** The game's items first asked for in such a world: their old numbers are other things there, a mod's items for instance. */
+    @Test
+    void theGamesItemsFirstAskedForInAWorldOfAnEarlierBuildHaveNumbersOfTheirOwn() throws Exception {
+        java.util.Set<Item> constants = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        for (var f : Items.class.getFields()) if (f.get(null) instanceof Item i) constants.add(i);
+        List<String> later = new ArrayList<>();
+        for (String name : VanillaNumbers1122.ITEMS.keySet()) {
+            Item i = Item.getByNameOrId("minecraft:" + name);
+            if (i == null || constants.contains(i) || !(i.mcc$vanillaModern instanceof net.minecraft.world.item.Item m)) continue;
+            forget(m, name, BuiltInRegistries.ITEM.getKey(m).getPath());
+            later.add(name);
+        }
+        assertTrue(later.contains("magma") && later.size() > 100, later.toString());
+        for (int i = 0; i < 450; i++) item("many" + i);
+        lane.use(lane.build(Map.of(), true), false);
+        assertNotEquals("minecraft:magma", String.valueOf(Item.getItemById(213).getRegistryName()));
+        List<String> wrong = new ArrayList<>();
+        Map<Integer, String> had = new HashMap<>();
+        for (String name : later) {
+            Item i = Item.getByNameOrId("minecraft:" + name);
+            int n = Item.getIdFromItem(i);
+            String before = had.putIfAbsent(n, name);
+            if (n <= 0 || Item.getItemById(n) != i || before != null) wrong.add(name + " " + n + " " + Item.getItemById(n) + " " + before);
+        }
+        assertEquals(List.of(), wrong);
+    }
+
+    /** After a restart another one may have asked first: the item has the number that build gave it under its other name. */
+    @Test
+    void aWorldOfAnEarlierBuildKnowsAnItemByBothNames() throws Exception {
+        var modern = net.minecraft.world.item.Items.MAGMA_BLOCK;
+        for (String saved : new String[] {"magma", "magma_block"}) {
+            for (int first = 0; first < 4; first++) {
+                forget(modern, "magma", "magma_block");
+                lane.use(lane.build(Map.of("item earlier", saved("minecraft:" + saved, 5000)), false), false);
+                Item item = first == 0 ? modern(modern) : first == 1 ? Vanilla1122.itemForModern(modern) : first == 2 ? Item.getItemById(5000) : Item.getByNameOrId("minecraft:magma");
+                assertEquals(5000, Item.getIdFromItem(item), saved + " " + first);
+                assertSame(item, Item.getItemById(5000), saved + " " + first);
+                assertSame(item, modern(modern), saved + " " + first);
+                assertSame(item, Item.getByNameOrId("minecraft:magma"), saved + " " + first);
+                lane.use(null, false);
+            }
+        }
+        forget(modern, "magma", "magma_block");
+    }
+
+    /** The layer had "snow" in those builds, and whoever asked for the block of that name later got no entry more. */
+    @Test
+    void snowIsOneEntryForAWorldOfAnEarlierBuild() throws Exception {
+        var layer = net.minecraft.world.item.Items.SNOW;
+        forget(layer, "snow", "snow_layer", "snow_block");
+        forget(net.minecraft.world.item.Items.SNOW_BLOCK);
+        Registries1122.ITEMS.mcc$forgetEarlier();
+        int before = Registries1122.ITEMS.mcc$earlier().size();
+        Item.getIdFromItem(modern(layer));
+        Item.getItemById(80);
+        Registries1122.ITEMS.mcc$forgetEarlier();
+        assertEquals(before + 1, Registries1122.ITEMS.mcc$earlier().size());
+        assertTrue(Registries1122.ITEMS.mcc$earlier().containsKey("minecraft:snow_layer"));
+    }
+
     @Test
     void theEventAfterLoadingSaysNothingMoved() {
         lane.loaded();

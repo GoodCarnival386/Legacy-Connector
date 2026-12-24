@@ -458,6 +458,13 @@ public final class Registries1122 {
             valuesSnapshot = null;
         }
 
+        /** Names two things had one entry under in builds from before the tables: the second one is not counted ({@link #mcc$earlier}). */
+        private final java.util.Set<ResourceLocation> shared = new java.util.HashSet<>();
+
+        synchronized void mcc$shared(ResourceLocation name) {
+            shared.add(name);
+        }
+
         /** Types a registry whose entry class is synthesized: the class is looked up by its legacy name once. */
         @SuppressWarnings("unchecked")
         public void mcc$type(String legacyClass) {
@@ -534,7 +541,7 @@ public final class Registries1122 {
             ensureVanilla();
             Map<String, Integer> out = new LinkedHashMap<>();
             int n = 0;
-            for (ResourceLocation name : byName.keySet()) out.put(name.toString(), n++);
+            for (ResourceLocation name : byName.keySet()) if (!shared.contains(name)) out.put(name.toString(), n++);
             return earlier = java.util.Collections.unmodifiableMap(out);
         }
 
@@ -656,29 +663,51 @@ public final class Registries1122 {
 
         /** A stand-in for a modern item or block has its number whether it is in the registry or not ({@link Vanilla1122#standIn}). */
         private synchronized int gameNumberOf(V value) {
+            if (value == null) return -1;
             var now = world.get(this);
-            ResourceLocation name = byValue.get(value);
-            Integer number = name == null ? null : now != null && now.earlier.containsKey(name) ? now.earlier.get(name) : gameNumber(name);
-            int place = value == null ? -1 : modernPlace(value);
-            boolean tables = now == null || now.earlier.isEmpty();
-            // in a world of an earlier build the old number may be another's: what that build had not numbered has the table's
-            if (!tables && place >= 0 && !now.earlier.containsKey(name) && !java.util.Objects.equals(name, value.getRegistryName())) number = null;
-            if (number != null) {
-                // the modern game uses some of the old names for other things (its pumpkin has no face): the number is the one's that holds the name here
-                V holder = byName.get(name);
-                if (place < 0 || holder == null || holder == value || modernOf(holder) == modernOf(value)) return number;
+            ResourceLocation name = byValue.get(value), old = null, today = null;
+            int place = modernPlace(value);
+            if (place >= 0 && value instanceof Item item) {
+                // made from the modern item and called by today's name (magma_block): it is what 1.12.2 called magma
+                String path = Vanilla1122.oldName((net.minecraft.world.item.Item) item.mcc$vanillaModern);
+                if (path != null) old = new ResourceLocation("minecraft", path);
             }
-            if (tables && place >= 0 && value instanceof Item item) {
-                // made from the modern item and called by today's name (magma_block): the number 1.12.2 gave it as magma
-                String old = Vanilla1122.oldName((net.minecraft.world.item.Item) item.mcc$vanillaModern);
-                V holder = old == null ? null : byName.get(new ResourceLocation("minecraft", old));
-                if (old != null && (holder == null || modernOf(holder) == modernOf(value))) return game.get(old);
+            if (now != null && !now.earlier.isEmpty()) {
+                // which of its names an earlier build had it under depended on who asked first
+                if (type == Item.class && modernOf(value) instanceof net.minecraft.world.item.Item modern && !Numbers1122.hosts(modern)) {
+                    String path = Vanilla1122.oldName(modern);
+                    if (path != null) old = new ResourceLocation("minecraft", path);
+                    var key = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(modern);
+                    if (path != null && gameNumber(new ResourceLocation(key.toString())) == null) today = new ResourceLocation(key.toString());
+                }
+                for (ResourceLocation n : new ResourceLocation[] {name, old, today}) {
+                    Integer number = n == null ? null : now.earlier.get(n);
+                    if (number != null && isNamed(n, value, place)) return number;
+                }
+            }
+            for (ResourceLocation n : new ResourceLocation[] {name, old}) {
+                Integer number = n == null ? null : gameNumber(n);
+                if (number == null || !isNamed(n, value, place)) continue;
+                if (now == null || now.earlierAt(number) == null) return number;
+                // a world of an earlier build has something else there: what that build had not numbered has the table's
+                if (place < 0) place = placeOf(modernOf(value));
             }
             if (place >= 0) return now == null ? Numbers1122.MODERN + place : now.table.modern(place);
             if (name == null) return -1;
             countOwn();
-            number = ownOf.get(name);
+            Integer number = ownOf.get(name);
             return number == null ? -1 : now == null ? number : now.table.own(number);
+        }
+
+        /** The modern game uses some of the old names for other things (its pumpkin has no face): the number is the one's that holds the name here. */
+        private boolean isNamed(ResourceLocation name, V value, int place) {
+            V holder = byName.get(name);
+            return place < 0 || holder == null || holder == value || modernOf(holder) == modernOf(value);
+        }
+
+        private static int placeOf(Object modern) {
+            if (modern instanceof net.minecraft.world.item.Item item) return net.minecraft.core.registries.BuiltInRegistries.ITEM.getId(item);
+            return modern instanceof net.minecraft.world.level.block.Block block ? net.minecraft.core.registries.BuiltInRegistries.BLOCK.getId(block) : -1;
         }
 
         /** Not under this registry's lock where a stand-in may have to be made: that takes the lock of Vanilla1122, which registering holds before this one. */
@@ -740,6 +769,7 @@ public final class Registries1122 {
 
         @Override
         public synchronized V remove(ResourceLocation key) {
+            shared.remove(key);
             V v = byName.remove(key);
             if (v != null) byValue.remove(v);
             byId = null;

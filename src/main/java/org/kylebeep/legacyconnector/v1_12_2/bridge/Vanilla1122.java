@@ -163,8 +163,10 @@ public final class Vanilla1122 {
         String old = oldName(modern);
         boolean others = old != null && !old.equals(id.getPath()) && VanillaNumbers1122.ITEMS.containsKey(id.getPath())
                 && Registries1122.ITEMS.mcc$has(i.getRegistryName()) == null;
-        if (others) Registries1122.ITEMS.mcc$registerAs(old, i);
-        else Registries1122.ITEMS.registerVanilla(i);
+        if (others) {
+            Registries1122.ITEMS.mcc$registerAs(old, i);
+            Registries1122.ITEMS.mcc$shared(i.getRegistryName());
+        } else Registries1122.ITEMS.registerVanilla(i);
         return i;
     }
 
@@ -184,8 +186,8 @@ public final class Vanilla1122 {
         // a stand-in made earlier for this modern item (a stack converted before the name was looked up) is the wrapper: one object per item
         Item stand = modern == null ? null : STAND_INS.get(modern);
         boolean its = modern != null && legacy.equals(oldName(modern));
-        // a wrapper made from the modern item without a stand-in is the one object too
-        Item wrapped = stand == null && its ? ITEM_REVERSE.get(modern) : null;
+        // a wrapper made from the modern item without a stand-in is the one object too, also under today's name (a world of an earlier build may have that)
+        Item wrapped = stand == null && (its || modern != null && !VanillaNumbers1122.ITEMS.containsKey(legacy) && id.getPath().equals(legacy)) ? ITEM_REVERSE.get(modern) : null;
         Item i = stand != null ? stand : wrapped != null ? wrapped : wrap(modern);
         Item existing = isVanillaSeed(modern) || isBlockPlacer(modern) || modern != null && modern == net.minecraft.world.item.Items.ENCHANTED_BOOK
                 ? ITEM_REVERSE.get(modern) : null;
@@ -200,7 +202,7 @@ public final class Vanilla1122 {
         }
         // Under the old name, whatever the wrapper is called. One entry as before, or a second one, where builds from before the number tables made a
         // second object: they counted the entries (Reg.mcc$earlier).
-        if (!its || stand != null && Registries1122.ITEMS.containsValue(i)) Registries1122.ITEMS.registerVanilla(i);
+        if (wrapped == null && (!its || stand != null && Registries1122.ITEMS.containsValue(i))) Registries1122.ITEMS.registerVanilla(i);
         else Registries1122.ITEMS.mcc$registerAs(legacy, i);
         return i;
     }
