@@ -370,6 +370,7 @@ public final class Platform1710 implements LegacyPlatform {
         if (FMLEnvironment.dist.isClient()) legacyconnector.v1_7_10.cpw.mods.fml.client.FMLClientHandler.mcc$addModPacks();
         // content holders of libraries a native successor replaces, read by add-ons in their preInit
         org.kylebeep.legacyconnector.compat.Compat1710.beforePreInit();
+        org.kylebeep.legacyconnector.v1_7_10.bridge.MapGenStructures1710.provide();
         org.kylebeep.legacyconnector.v1_7_10.bridge.VersionBridges1710.beforePreInit(); // declared bridges' old names (findItem/findBlock)
     }
 

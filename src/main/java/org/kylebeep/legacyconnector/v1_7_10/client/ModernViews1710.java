@@ -306,13 +306,20 @@ public final class ModernViews1710 {
     /** The mod's version of a game screen that is being drawn, and what draws the game's part of it; both null outside {@link #compose}. */
     private static GuiScreen composing;
     private static Runnable gamePart;
+    /** What the game's own part threw: no fault of the mod's, it goes on out. */
+    private static Throwable gameFault;
 
     /** {@code GuiScreen.drawScreen}: true when the game's screen was drawn here, in the middle of a mod's version of it. */
     public static boolean drawGame(GuiScreen screen) {
         if (composing != screen || screen == null) return false;
         Runnable game = gamePart;
         gamePart = null; // once a frame
-        if (game != null) game.run();
+        try {
+            if (game != null) game.run();
+        } catch (RuntimeException | Error ex) {
+            gameFault = ex;
+            throw ex;
+        }
         return true;
     }
 
@@ -324,6 +331,7 @@ public final class ModernViews1710 {
             view.drawScreen(mouseX, mouseY, partialTick);
             return true;
         } catch (RuntimeException | LinkageError ex) {
+            if (ex == gameFault) throw ex;
             LoggerFactory.getLogger("LegacyConnector/Gui").warn("{} failed to draw, the game's own screen is shown: {}", view.getClass().getName(), ex.toString());
             synchronized (ModernViews1710.class) {
                 if (slotView == view) slotDraws = false;
@@ -332,6 +340,7 @@ public final class ModernViews1710 {
         } finally {
             composing = null;
             gamePart = null;
+            gameFault = null;
         }
     }
 

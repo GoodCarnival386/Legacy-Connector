@@ -1009,7 +1009,7 @@ public final class LegacyJarTransformer {
         int forwardCalls = 0;
         int bridgeMethods = 0;
         int emptyStackConversions = 0;
-        int slotWrites = 0;
+        int slotWrites = 0, versionQuestions = 0, numberTables = 0;
         int livingCasts = 0;
         for (ClassNode node : nodes.values()) {
             if (LegacyAsmVisitorApi.upgrade(node)) {
@@ -1064,6 +1064,9 @@ public final class LegacyJarTransformer {
             SectionArrayRewriter.apply(node, version);
             ChunkSectionIndexRewriter.apply(node, version);
             slotWrites += SlotArrayWrites.apply(node);
+            LegacyVersion builtFor = jar.sourceVersion != null ? jar.sourceVersion : version;
+            if (builtFor.forward() == LegacyVersion.V1_7_10 || builtFor.forward() == LegacyVersion.V1_12_2) versionQuestions += AskedGameVersion.apply(node, builtFor.id());
+            if (version == LegacyVersion.V1_7_10 || version == LegacyVersion.V1_12_2) numberTables += NumberTableReads.apply(node, version.linkPrefix());
             int boundedScans = WorldGenHeightScan1122.apply(node, hierarchy, version);
             if (boundedScans > 0) result.notes.add(boundedScans + " legacy feature air scan(s) bounded to the live world height");
             BetaActorTargets.apply(node,hierarchy,version);
@@ -1077,6 +1080,8 @@ public final class LegacyJarTransformer {
 
         if (bridgeMethods > 0) result.notes.add(bridgeNote(bridgeMethods, version, jar.sourceVersion));
         if (emptyStackConversions > 0) result.notes.add(emptyStackConversions + " null/EMPTY conversion(s) of item stacks at the boundary to the 1.12.2 API (1.10.2: an empty stack is null)");
+        if (versionQuestions > 0) result.notes.add(versionQuestions + " question(s) for the game's version are answered with the version the mod was built for");
+        if (numberTables > 0) result.notes.add(numberTables + " read(s) of a table by a block's or item's number now allow for modern numbers");
         if (slotWrites > 0) result.notes.add(slotWrites + " assignment(s) to an element of a player's slot arrays now reach the inventory");
         if (forwardCalls > 0) result.notes.add(forwardCalls + " call(s) of " + version.id() + " API now call their " + forwardId(version) + " equivalent");
         if (livingCasts > 0) result.notes.add(livingCasts + " use(s) of members only EntityLiving has (1.5.2 has no EntityLivingBase) now cast to it");

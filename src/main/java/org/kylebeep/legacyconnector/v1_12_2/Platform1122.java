@@ -422,6 +422,7 @@ public final class Platform1122 implements LegacyPlatform {
     @Override
     public void beforePreInit() {
         Loader.mcc$buildPackageOwners();
+        org.kylebeep.legacyconnector.v1_12_2.bridge.MapGenStructures1122.provide();
         injectLibraryCapabilities(Thread.currentThread().getContextClassLoader());
         // Forge populated the vanilla registries before mods indexed them during preInit.
         // the 1.12 sound registry in its original order (numeric ids), before any mod registers its own
