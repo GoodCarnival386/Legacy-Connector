@@ -129,6 +129,7 @@ How they behave:
 | `legacyconnector.shotSound` | flag | `false` | runtime | Test clients (screenshot test) are muted from launch (every sound category at zero, for the session only); true keeps the game's sound settings. |
 | `legacyconnector.shotStandsPerMod` | int | `6` | runtime | Armor stands per mod in the armor stand shot (its armor worn, its tools and weapons held); 0 leaves the shot out. |
 | `legacyconnector.shotTour` | int | `6` | runtime | Number of stops of the terrain tour. |
+| `legacyconnector.shotUsesFrom` | string | `unset` | runtime | The every scenario only uses items, from this number on (after a crash on the one before). |
 | `legacyconnector.shotWorldType` | string | empty | runtime | World type of the screenshot test world (empty = default). |
 | `legacyconnector.splashShots` | path | `unset` | loader | Directory the legacy-style early loading screen saves its frames to (screenshots of the splash). |
 | `legacyconnector.standinsDir` | path | `unset` | loader | Development runs: folder the stand-in mod jars are read from (there is no distributable jar to embed them). |

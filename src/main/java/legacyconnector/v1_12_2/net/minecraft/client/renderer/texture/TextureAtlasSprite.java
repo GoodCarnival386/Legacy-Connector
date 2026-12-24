@@ -97,6 +97,11 @@ public class TextureAtlasSprite {
         return mcc$modern;
     }
 
+    /** Whether a mod gave this sprite its uvs ({@link #initSprite}) and no atlas sprite has replaced them. */
+    public boolean mcc$placedByMod() {
+        return mcc$modern == null && maxU > 0.0F && maxV > 0.0F;
+    }
+
     /** Pixels being generated while the resources are built: the atlas of an earlier build must not overwrite them. */
     private boolean mcc$pinned;
 

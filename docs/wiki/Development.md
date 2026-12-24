@@ -25,11 +25,20 @@ SCENARIO=village tools/dev/run-screenshot-test.sh witchery agricraft   # flies o
 SCENARIO=gui MODS=rftools tools/dev/run-screenshot-test.sh rftools mcjtylib   # right-clicks each block of the mods and
                                 # screenshots the screens that open (custom GUIs); SCENARIO=portal tests a Twilight Forest portal
 SCENARIO=machines WORLD=minecraft:flat tools/dev/quick-shots.sh   # machine audit: every recipe category whose machine is a legacy
-                                # block (or placed by a legacy placer item) is placed, fed its first recipe through the item/fluid
+                                # block (or placed by a legacy placer item) is placed, fed a recipe it accepts through the item/fluid
                                 # capabilities, powered (energy capability, coal, water, shaft power and per-element energy through the
                                 # machine's own receiver methods) and run at tick rate 200, 16 machines side by side per batch
-                                # (-Dlegacyconnector.machineAuditBatch); one MACHINE TEST PASS/MANUAL/FAIL line each, its GUI photographed.
+                                # (-Dlegacyconnector.machineAuditBatch); one MACHINE TEST PASS/MANUAL/OTHER/SUPPLY/FAIL line each, its GUI photographed.
+                                # The recipes come from the viewer's data; the machine's own slots and tanks say which it takes. One that
+                                # makes nothing starts over, up to four times: with what its slots ask for besides the recipe (a capacitor,
+                                # fuel), then with other recipes. OTHER = made something its recipe does not list, SUPPLY = the category
+                                # only names something the machine uses up
                                 # MACHINE_AUDIT_LIST=1 lists the categories only, MACHINE_AUDIT_MODS=ns,... and MACHINE_AUDIT_ONLY=item ids narrow it
+CLIENTS=3 tools/dev/every_content.sh --jars <pack jars> --native <recipe viewer...> --out <results>   # one client per mod with only
+                                # what it needs, several side by side, each through everything the mod adds: every item stack in open
+                                # double chests, armour and tools on armour stands, every block with its screen, every machine, every item
+                                # used once. Finished mods are skipped on a rerun; --plan lists the clients, --only a,b narrows, --report
+                                # prints the table. A block's screen that no recipe category names is listed (screens_without_recipes)
 tools/dev/docker-headless.sh run-screenshot-test.sh ...        # same, inside a Linux container with a virtual display
                                 # (Xvfb + Mesa; needs `colima start`), so no window opens on the desktop;
                                 # also works for run-client-test.sh

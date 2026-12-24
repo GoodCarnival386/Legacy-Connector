@@ -74,6 +74,14 @@ public abstract class RenderLivingBase<T extends EntityLivingBase> extends Rende
         return layerRenderers.size() <= from ? List.of() : layerRenderers.subList(from, layerRenderers.size());
     }
 
+    /** The armour layer the renderer had when it was made, or null (drawn over the modern entity, see MobArmor1122). */
+    public LayerRenderer<T> mcc$armorLayer() {
+        for (int i = 0; i < Math.min(mcc$builtInLayers, layerRenderers.size()); i++) {
+            if (layerRenderers.get(i) instanceof legacyconnector.v1_12_2.net.minecraft.client.renderer.entity.layers.LayerArmorBase<?>) return layerRenderers.get(i);
+        }
+        return null;
+    }
+
     /** The shortest turn from one angle to the next, interpolated. */
     protected float interpolateRotation(float prevYawOffset, float yawOffset, float partialTicks) {
         float f = yawOffset - prevYawOffset;

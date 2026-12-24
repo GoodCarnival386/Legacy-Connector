@@ -247,7 +247,7 @@ public class LegacyItemRenderer extends BlockEntityWithoutLevelRenderer {
                 legacyHolder = (legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer) org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge.wrap(holder);
                 if (holder.isUsingItem()) {
                     usingItem = ItemStack.mcc$wrap(holder.getUseItem());
-                    useRemaining = holder.getUseItemRemainingTicks();
+                    useRemaining = org.kylebeep.legacyconnector.client.ItemUseFrame.remaining(holder);
                 }
             }
             for (int pass = 0; pass < passes; pass++) {
