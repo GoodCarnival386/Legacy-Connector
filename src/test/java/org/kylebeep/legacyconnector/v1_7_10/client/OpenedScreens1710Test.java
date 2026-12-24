@@ -105,6 +105,65 @@ class OpenedScreens1710Test {
         ModernViews1710.closed(modern);
     }
 
+    /** A mod's version that draws around the game's. */
+    static class AroundOptions extends OwnOptions {
+        final java.util.List<String> drawn = new java.util.ArrayList<>();
+
+        @Override
+        public void initGui() {
+            super.initGui();
+        }
+
+        @Override
+        public void drawScreen(int mouseX, int mouseY, float partialTicks) {
+            drawn.add("before");
+            super.drawScreen(mouseX, mouseY, partialTicks);
+            drawn.add("after " + mouseX);
+        }
+    }
+
+    /** Below one that calls the game's, but does not itself. */
+    static final class CoveredOptions extends AroundOptions {
+        @Override
+        public void initGui() {}
+
+        @Override
+        public void drawScreen(int mouseX, int mouseY, float partialTicks) {}
+    }
+
+    @Test
+    void aModsVersionThatDrawsAroundTheGamesKeepsTheGames() {
+        Other modern = new Other();
+        var original = new legacyconnector.v1_7_10.net.minecraft.client.gui.GuiOptions(null, null);
+        AroundOptions own = new AroundOptions();
+        assertTrue(ModernViews1710.dresses(own, original, modern), "the game's buttons stay");
+        assertTrue(ModernViews1710.compose(own, () -> own.drawn.add("game"), 7, 8, 0));
+        assertEquals(java.util.List.of("before", "game", "after 7"), own.drawn);
+        assertFalse(ModernViews1710.drawGame(own), "only while it is drawn");
+        assertFalse(ModernViews1710.dresses(new CoveredOptions(), original, modern), "nothing of the game's was drawn");
+        ModernViews1710.closed(modern);
+    }
+
+    @Test
+    void aModsVersionThatFailsLeavesTheGames() {
+        AroundOptions fails = new AroundOptions() {
+            @Override
+            public void drawScreen(int mouseX, int mouseY, float partialTicks) {
+                if (mouseX == 1) super.drawScreen(mouseX, mouseY, partialTicks);
+                throw new IllegalStateException("test");
+            }
+        };
+        assertFalse(ModernViews1710.compose(fails, () -> {}, 0, 0, 0), "the game still has to draw its screen");
+        assertTrue(ModernViews1710.compose(fails, () -> {}, 1, 0, 0), "it is drawn already");
+    }
+
+    @Test
+    void whetherAModCallsTheGamesOwnIsRead() {
+        assertTrue(SuperCalls.made(OwnOptions.class, "initGui", "()V"), "not overridden");
+        assertTrue(SuperCalls.made(AroundOptions.class, "initGui", "()V"));
+        assertFalse(SuperCalls.made(CoveredOptions.class, "initGui", "()V"));
+    }
+
     @Test
     void aScreen1710HadNotIsAPlainOne() {
         Other other = new Other();

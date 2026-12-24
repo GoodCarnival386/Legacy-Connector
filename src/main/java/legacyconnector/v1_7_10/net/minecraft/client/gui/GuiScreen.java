@@ -28,6 +28,7 @@ public class GuiScreen extends Gui implements GuiYesNoCallback {
     protected int touchValue;
 
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
+        if (org.kylebeep.legacyconnector.v1_7_10.client.ModernViews1710.drawGame(this)) return; // the game's own screen, in a mod's version of it
         for (int i = 0; i < buttonList.size(); ++i) ((GuiButton) buttonList.get(i)).drawButton(mc, mouseX, mouseY);
         for (Object l : labelList) {
             if (l instanceof GuiLabel label) label.drawLabel(mc, mouseX, mouseY);
