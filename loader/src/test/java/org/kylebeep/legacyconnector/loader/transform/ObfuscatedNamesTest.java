@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.kylebeep.legacyconnector.loader.LegacyJar;
 import org.kylebeep.legacyconnector.loader.LegacyVersion;
@@ -64,7 +65,7 @@ class ObfuscatedNamesTest {
     @Test
     void theNamesOfTheVersionTheJarWasBuiltFor() {
         Map<String, byte[]> classes = renderer();
-        List<String> notes = ObfuscatedNames.apply(jar(LegacyVersion.V1_12_2, LegacyVersion.V1_8_9), classes);
+        List<String> notes = ObfuscatedNames.apply(jar(LegacyVersion.V1_12_2, LegacyVersion.V1_8_9), classes, Set.of());
         assertEquals(1, notes.size());
         assertTrue(notes.get(0).contains("1.8.9"), notes.get(0));
 
@@ -100,7 +101,7 @@ class ObfuscatedNamesTest {
         byte[] before = w.toByteArray();
         for (LegacyVersion host : List.of(LegacyVersion.V1_7_10, LegacyVersion.V1_12_2)) {
             Map<String, byte[]> classes = new HashMap<>(Map.of("a/Mod", before));
-            assertEquals(List.of(), ObfuscatedNames.apply(jar(host, null), classes));
+            assertEquals(List.of(), ObfuscatedNames.apply(jar(host, null), classes, Set.of()));
             assertArrayEquals(before, classes.get("a/Mod"));
         }
     }
@@ -112,16 +113,105 @@ class ObfuscatedNamesTest {
         w.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, "zx", null, "java/lang/Object", null);
         w.visitEnd();
         classes.put("zx", w.toByteArray());
-        ObfuscatedNames.apply(jar(LegacyVersion.V1_12_2, LegacyVersion.V1_8_9), classes);
+        ObfuscatedNames.apply(jar(LegacyVersion.V1_12_2, LegacyVersion.V1_8_9), classes, Set.of());
         assertEquals("Lzx;", node(classes.get("a/Renderer")).fields.get(0).desc);
         assertEquals("zx", node(classes.get("zx")).name);
+    }
+
+    /** A mod's class in the default package of another jar of the set is that class, whatever the game calls so. */
+    @Test
+    void aClassAnotherJarHasKeepsItsName() {
+        Map<String, byte[]> classes = renderer();
+        ObfuscatedNames.apply(jar(LegacyVersion.V1_12_2, LegacyVersion.V1_8_9), classes, Set.of("zx", "x/Other"));
+        assertEquals("Lzx;", node(classes.get("a/Renderer")).fields.get(0).desc);
+        assertEquals("net/minecraft/client/renderer/entity/Render", node(classes.get("a/Renderer")).superName);
+    }
+
+    /** macOS leaves "._X.class" files in a zip; an empty entry is as little a class. */
+    @Test
+    void whatIsNoClassFileStaysAsItIs() {
+        byte[] mac = {0, 5, 22, 7, 0, 2, 0, 0, 77, 97, 99}, none = {};
+        for (LegacyVersion source : java.util.Arrays.asList(LegacyVersion.V1_8_9, null)) {
+            Map<String, byte[]> classes = source == null ? new HashMap<>() : renderer();
+            classes.put("__MACOSX/a/._Renderer", mac);
+            classes.put("a/Empty", none);
+            ObfuscatedNames.apply(jar(LegacyVersion.V1_12_2, source), classes, Set.of());
+            assertArrayEquals(mac, classes.get("__MACOSX/a/._Renderer"));
+            assertArrayEquals(none, classes.get("a/Empty"));
+            if (source != null) assertEquals("net/minecraft/client/renderer/entity/Render", node(classes.get("a/Renderer")).superName);
+        }
+    }
+
+    /** The letters of another release: the class names mean other classes, and the members do not fit. */
+    @Test
+    void theLettersOfAnotherReleaseAreLeftAlone() {
+        Map<String, byte[]> classes = renderer();
+        byte[] before = classes.get("a/Renderer");
+        List<String> notes = ObfuscatedNames.apply(jar(LegacyVersion.V1_12_2, null), classes, Set.of());
+        assertArrayEquals(before, classes.get("a/Renderer"));
+        assertTrue(notes.size() == 1 && notes.get(0).contains("not those of 1.12.2"), notes.toString());
+    }
+
+    /** {@code () -> ...} for the game's ItemMeshDefinition (bfp, whose method is a): Forge named the method in the invokedynamic too. */
+    @Test
+    void aLambdaImplementsTheNamedMethod() {
+        ClassWriter w = new ClassWriter(0);
+        w.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, "a/Meshes", null, "java/lang/Object", null);
+        MethodVisitor m = w.visitMethod(Opcodes.ACC_STATIC, "mesh", "()Lbfp;", null, null);
+        m.visitCode();
+        var maker = new org.objectweb.asm.Handle(Opcodes.H_INVOKESTATIC, "java/lang/invoke/LambdaMetafactory", "metafactory",
+                "(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;"
+                        + "Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;", false);
+        Type shape = Type.getMethodType("(Lzx;)Lbov;");
+        m.visitInvokeDynamicInsn("a", "()Lbfp;", maker, shape,
+                new org.objectweb.asm.Handle(Opcodes.H_INVOKESTATIC, "a/Meshes", "of", "(Lzx;)Lbov;", false), shape);
+        m.visitInsn(Opcodes.ARETURN);
+        m.visitMaxs(1, 0);
+        m.visitEnd();
+        w.visitEnd();
+        Map<String, byte[]> classes = new HashMap<>(Map.of("a/Meshes", w.toByteArray()));
+        ObfuscatedNames.apply(jar(LegacyVersion.V1_12_2, LegacyVersion.V1_8_9), classes, Set.of());
+        var dynamic = (org.objectweb.asm.tree.InvokeDynamicInsnNode) node(classes.get("a/Meshes")).methods.get(0).instructions.getFirst();
+        assertEquals("func_178113_a", dynamic.name);
+        assertEquals("()Lnet/minecraft/client/renderer/ItemMeshDefinition;", dynamic.desc);
+    }
+
+    /** A mod's own field b of another type under a game class that has a field b. */
+    @Test
+    void anOwnFieldWithTheLetterOfAGameFieldKeepsItsName() {
+        Map<String, byte[]> classes = renderer();
+        ClassWriter w = new ClassWriter(0);
+        w.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, "a/Other", null, "biv", null);
+        w.visitField(0, "b", "Ljava/lang/String;", null, null).visitEnd();
+        w.visitEnd();
+        classes.put("a/Other", w.toByteArray());
+        ObfuscatedNames.apply(jar(LegacyVersion.V1_12_2, LegacyVersion.V1_8_9), classes, Set.of());
+        assertEquals("b", node(classes.get("a/Other")).fields.get(0).name);
+    }
+
+    /** A mod's fluid block reaches the game through Forge's class: its overrides are the game's methods. */
+    @Test
+    void theWayUpLeadsThroughForgesClasses() {
+        ClassWriter w = new ClassWriter(0);
+        w.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, "a/Fluid", null, "net/minecraftforge/fluids/BlockFluidClassic", null);
+        MethodVisitor m = w.visitMethod(Opcodes.ACC_PUBLIC, "b", "(Ladm;Lcj;Lalz;Ljava/util/Random;)V", null, null);
+        m.visitCode();
+        m.visitMethodInsn(Opcodes.INVOKESTATIC, "ave", "A", "()Lave;", false);
+        m.visitInsn(Opcodes.POP);
+        m.visitInsn(Opcodes.RETURN);
+        m.visitMaxs(1, 5);
+        m.visitEnd();
+        w.visitEnd();
+        Map<String, byte[]> classes = new HashMap<>(Map.of("a/Fluid", w.toByteArray()));
+        ObfuscatedNames.apply(jar(LegacyVersion.V1_12_2, LegacyVersion.V1_8_9), classes, Set.of());
+        assertEquals("func_180650_b", node(classes.get("a/Fluid")).methods.get(0).name);
     }
 
     @Test
     void aVersionWithoutATableSaysSo() {
         Map<String, byte[]> classes = renderer();
         byte[] before = classes.get("a/Renderer");
-        List<String> notes = ObfuscatedNames.apply(jar(LegacyVersion.V1_12_2, LegacyVersion.V1_10_2), classes);
+        List<String> notes = ObfuscatedNames.apply(jar(LegacyVersion.V1_12_2, LegacyVersion.V1_10_2), classes, Set.of());
         assertTrue(notes.size() == 1 && notes.get(0).contains("no table"), notes.toString());
         assertArrayEquals(before, classes.get("a/Renderer"));
     }

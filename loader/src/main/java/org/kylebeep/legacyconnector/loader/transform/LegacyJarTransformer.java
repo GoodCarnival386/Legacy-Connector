@@ -196,10 +196,11 @@ public final class LegacyJarTransformer {
         return this;
     }
 
-    private Contents readPatched(LegacyJar jar) throws IOException {
+    /** {@code others}: original class names of the other jars of the set. */
+    private Contents readPatched(LegacyJar jar, java.util.Set<String> others) throws IOException {
         Contents c = read(jar);
         // Forge gave obfuscated names their SRG names before any coremod or access transformer saw the class
-        c.notes.addAll(ObfuscatedNames.apply(jar, c.classes));
+        c.notes.addAll(ObfuscatedNames.apply(jar, c.classes, others));
         if (accessTransformers != null && jar.version != LegacyVersion.V1_20_1) {
             int[] opened = {0};
             c.classes.replaceAll((name, bytes) -> {
@@ -602,7 +603,7 @@ public final class LegacyJarTransformer {
 
     public List<ClassInfo> scan(LegacyJar jar, java.util.Set<String> ownedClasses) throws IOException {
         if (jar.version == LegacyVersion.V1_20_1) return new Forge1201Transformer(shim).scan(jar);
-        Contents c = readPatched(jar);
+        Contents c = readPatched(jar, ownedClasses);
         LegacyRemapper remapper = remapperFor(jar.version, jar.sourceVersion, null);
         notchLocals(c.classes, remapper);
         relocateBundled(jar, c.classes, remapper);
@@ -777,7 +778,9 @@ public final class LegacyJarTransformer {
         LegacyVersion version = jar.version;
         LegacyRemapper remapper = remapperFor(version, jar.sourceVersion, result.demand);
 
-        Contents contents = readPatched(jar);
+        java.util.Set<String> others = new java.util.HashSet<>();
+        for (ClassInfo peer : peers.values()) others.add(peer.originalName != null ? peer.originalName : peer.name);
+        Contents contents = readPatched(jar, others);
         Map<String, byte[]> classes = contents.classes;
         Map<String, byte[]> other = contents.other;
         Manifest manifest = contents.manifest;

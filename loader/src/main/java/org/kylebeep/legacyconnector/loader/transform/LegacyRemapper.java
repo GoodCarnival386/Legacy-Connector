@@ -501,7 +501,8 @@ public final class LegacyRemapper extends Remapper {
             String mcp = notch.mcpClass(internalName);
             if (mcp != null) return map(mcp);
         }
-        if (version == LegacyVersion.V1_12_2 && !mappingString && internalName.indexOf('/') < 0 && !bareLocals.contains(internalName)) {
+        // a jar of an older version hosted here has the letters of its own version (ObfuscatedNames)
+        if (version == LegacyVersion.V1_12_2 && (source == null || source == LegacyVersion.V1_12_2) && !mappingString && internalName.indexOf('/') < 0 && !bareLocals.contains(internalName)) {
             // FML's runtime remapper also renamed obfuscated class names a mod's bytecode used (Mouse Tweaks' "bmg.class" is GuiContainer)
             String mcp = NotchNames.get(version.id()).mcpClass(internalName);
             if (mcp != null) return map(mcp);

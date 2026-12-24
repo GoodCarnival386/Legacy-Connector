@@ -194,6 +194,11 @@ public final class NotchNames {
         return typed != null ? typed : field(owner, name, locals);
     }
 
+    /** The SRG field name of a reference by name and type alone, as Forge looked it up: null when no field on the way has both. */
+    public String typedField(String owner, String name, String desc, Map<String, String[]> locals) {
+        return findTyped(owner, name, desc, locals, 0);
+    }
+
     private String findTyped(String owner, String name, String desc, Map<String, String[]> locals, int depth) {
         if (owner == null || depth > 24) return null;
         if (owner.indexOf('/') > 0) {
