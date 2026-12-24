@@ -103,9 +103,9 @@ public final class EnchantmentQueries1201 {
         return Math.max(0.0, Math.min(1.0, changed(speed, plain, ask("getSneakingSpeedBonus", player, plain).floatValue())));
     }
 
-    /** For the put-back {@code getSneakingSpeedBonus}. */
+    /** For the put-back {@code getSneakingSpeedBonus}: with the level the hooks give, as the old getter asked it. */
     public static float plainSneaking(LivingEntity entity) {
-        return entity.getAttributes().hasAttribute(Attributes.SNEAKING_SPEED) ? (float) entity.getAttributeValue(Attributes.SNEAKING_SPEED) - SNEAKING : 0.0F;
+        return entity.getAttributes().hasAttribute(Attributes.SNEAKING_SPEED) ? (float) attribute(entity, Attributes.SNEAKING_SPEED, entity.getAttributeValue(Attributes.SNEAKING_SPEED)) - SNEAKING : 0.0F;
     }
 
     /** The modern value with the difference between what the getter answers and what it answers without hooks. */

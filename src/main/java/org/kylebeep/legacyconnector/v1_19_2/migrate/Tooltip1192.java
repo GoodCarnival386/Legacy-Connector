@@ -34,6 +34,20 @@ public final class Tooltip1192 {
 
     private static final List<Rect> drawn = new ArrayList<>();
 
+    /** The box's width as {@code GuiGraphics.renderTooltipInternal} counts it (offsets 64 to 117). */
+    public static int width(List<ClientTooltipComponent> components, Font font) {
+        int width = 0;
+        for (ClientTooltipComponent c : components) width = Math.max(width, c.getWidth(font));
+        return width;
+    }
+
+    /** The box's height as the same method counts it: two less for a single component. */
+    public static int height(List<ClientTooltipComponent> components) {
+        int height = components.size() == 1 ? -2 : 0;
+        for (ClientTooltipComponent c : components) height += c.getHeight();
+        return height;
+    }
+
     /** The old rectangles in the old order (1.18.2 Screen.renderTooltipInternal, offsets 253 to 604). */
     public static List<Rect> rects(int x, int y, int w, int h, int z, int bgStart, int bgEnd, int start, int end) {
         return List.of(
@@ -69,8 +83,9 @@ public final class Tooltip1192 {
         return false;
     }
 
-    /** Runs the put-back for one component's image. */
-    public static void image(Host screen, GuiGraphics g, ClientTooltipComponent c, Font f, int atX, int atY) {
+    /** Runs the put-back for one component's image; its arguments are those of the whole tooltip, whose loop the old call stood in. */
+    public static void image(Host screen, GuiGraphics g, ClientTooltipComponent c, Font f, int atX, int atY, List<ClientTooltipComponent> components,
+            int mouseX, int mouseY) {
         ClientTooltipComponent wasComponent = component;
         Font wasFont = font;
         GuiGraphics wasGraphics = graphics;
@@ -81,7 +96,7 @@ public final class Tooltip1192 {
         y = atY;
         graphics = g;
         try {
-            screen.renderTooltipInternal(Gui1192.pose(g), List.of(c), atX, atY);
+            screen.renderTooltipInternal(Gui1192.pose(g), components, mouseX, mouseY);
         } finally {
             component = wasComponent;
             font = wasFont;

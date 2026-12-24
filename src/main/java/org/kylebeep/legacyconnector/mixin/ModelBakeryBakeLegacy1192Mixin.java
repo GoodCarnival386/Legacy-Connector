@@ -30,6 +30,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * {@code ModelBakery.bake(location, state, sprites)} of 1.18.2 and 1.19.2, through which every model was baked: 1.21.1 bakes a top-level model without its
  * location, and a nested one in the baker. The old method is back and runs only when a legacy mixin hooks it; a hook of 1.20.1's baker gets the top-level
  * models again as well. The body is 1.19.2's; "bake called too early" is said by {@link Bakery1192#baker()}.
+ * The old body's calls of {@code generateBlockModel} and {@code UnbakedModel.bake} are made inside {@code bakeUncached}: hooks at them do not come here.
  */
 @Mixin(value = ModelBakery.class, priority = 100)
 public abstract class ModelBakeryBakeLegacy1192Mixin implements LegacyBake1192 {

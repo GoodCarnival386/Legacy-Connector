@@ -1,0 +1,74 @@
+package org.kylebeep.legacyconnector.mixin;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.TreeSet;
+import org.junit.jupiter.api.Test;
+import org.objectweb.asm.ClassReader;
+import org.objectweb.asm.Type;
+import org.objectweb.asm.tree.AbstractInsnNode;
+import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.MethodInsnNode;
+import org.objectweb.asm.tree.MethodNode;
+
+/** Mixins do not run in a unit test: the calls the layer's own ones wait for are looked up in the game's classes, and the calls the layer makes in its own. */
+class AuditFixesTest {
+    private static ClassNode read(String name) throws IOException {
+        try (InputStream in = AuditFixesTest.class.getResourceAsStream("/" + name + ".class")) {
+            ClassNode n = new ClassNode();
+            new ClassReader(in).accept(n, 0);
+            return n;
+        }
+    }
+
+    private static List<String> calls(String owner, String method) throws IOException {
+        List<String> out = new ArrayList<>();
+        for (MethodNode m : read(owner).methods) if (method == null || m.name.equals(method))
+            for (AbstractInsnNode i : m.instructions) if (i instanceof MethodInsnNode c) out.add(c.owner + "." + c.name + c.desc);
+        return out;
+    }
+
+    @Test
+    void theWrappedCallsAreThere() throws IOException {
+        for (String c : List.of("net/minecraft/world/entity/projectile/Arrow", "net/minecraft/world/entity/AreaEffectCloud"))
+            assertTrue(calls(c, "updateColor").contains("net/minecraft/world/item/alchemy/PotionContents.getColor()I"), c);
+        String tooltip = "net/minecraft/client/gui/GuiGraphics.renderTooltip(Lnet/minecraft/client/gui/Font;Lnet/minecraft/world/item/ItemStack;II)V";
+        assertEquals(3, calls("net/minecraft/client/gui/screens/inventory/MerchantScreen$TradeOfferButton", "renderToolTip").stream().filter(tooltip::equals).count());
+        assertTrue(calls("net/minecraft/client/gui/screens/inventory/StonecutterScreen", "renderTooltip").contains(tooltip));
+        assertTrue(calls("net/minecraft/client/gui/GuiGraphics", "renderComponentHoverEffect").contains(tooltip));
+    }
+
+    /** The put-back getters gave the attribute's plain value, whatever a hook made of the enchantment's level. */
+    @Test
+    void theOldGettersAskForTheHookedLevel() throws IOException {
+        String queries = "org/kylebeep/legacyconnector/v1_20_1/EnchantmentQueries1201", attribute = queries + ".attribute(";
+        assertTrue(calls("org/kylebeep/legacyconnector/mixin/LegacyQueryMethodsMixin", "getSweepingDamageRatio").stream().anyMatch(c -> c.startsWith(attribute)));
+        assertTrue(calls(queries, "plainSneaking").stream().anyMatch(c -> c.startsWith(attribute)));
+        assertTrue(calls("org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyProtectionEnchantment", "plainKnockback").stream().anyMatch(c -> c.startsWith(attribute)));
+    }
+
+    /** {@code Class.getMethod} links every public signature of a mod's class: one name missing in the pack failed the lookup of another method. */
+    @Test
+    void modClassesAreAskedForOneMethodOnly() throws IOException {
+        for (String c : List.of("org/kylebeep/legacyconnector/v1_20_1/migrate/AccessorCasts", "org/kylebeep/legacyconnector/v1_20_1/migrate/AbstractGaps1201",
+                "legacyconnector/v1_20_1/net/minecraftforge/common/crafting/AbstractIngredient$Bridge")) {
+            List<String> calls = calls(c, null);
+            assertTrue(calls.stream().noneMatch(x -> x.startsWith("java/lang/Class.getMethod(")), c);
+            assertTrue(calls.stream().anyMatch(x -> x.startsWith("org/kylebeep/legacyconnector/util/Declared.publicMethod(")), c);
+        }
+    }
+
+    /** What the hooked fluid answers for one form of a question it answers for the others too. */
+    @Test
+    void theHookedFluidAnswersEveryFormOfAQuestion() throws IOException {
+        var own = new TreeSet<String>();
+        for (MethodNode m : read("org/kylebeep/legacyconnector/v1_18_2/fluids/HookedFluids1182$Hooked").methods) own.add(m.name + m.desc);
+        for (MethodNode m : read("net/neoforged/neoforge/client/extensions/common/IClientFluidTypeExtensions").methods)
+            if (own.stream().anyMatch(o -> o.startsWith(m.name + "(")) && Type.getReturnType(m.desc).getSort() != Type.VOID) assertTrue(own.contains(m.name + m.desc), m.name + m.desc);
+    }
+}

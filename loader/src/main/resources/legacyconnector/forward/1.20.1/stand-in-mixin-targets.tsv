@@ -62,6 +62,7 @@ org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyPotionUtils	TICK_RATE:Ljava/l
 org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyPotionUtils	addPotionTooltip(Ljava/util/List;Ljava/util/List;F)V
 org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyPotionUtils	addPotionTooltip(Lnet/minecraft/world/item/ItemStack;Ljava/util/List;F)V
 org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyPotionUtils	attributeLines(Ljava/util/List;Ljava/util/List;)V
+org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyPotionUtils	colorHooked()Z
 org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyPotionUtils	effectLine(Lnet/minecraft/world/effect/MobEffectInstance;FLjava/util/List;)Lnet/minecraft/network/chat/Component;
 org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyPotionUtils	getAllEffects(Lnet/minecraft/nbt/CompoundTag;)Ljava/util/List;
 org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyPotionUtils	getAllEffects(Lnet/minecraft/world/item/alchemy/Potion;Ljava/util/Collection;)Ljava/util/List;
@@ -78,6 +79,7 @@ org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyPotionUtils	hookedColor:Ljava
 org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyPotionUtils	hookedList:Ljava/lang/Boolean;
 org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyPotionUtils	hookedStack:Ljava/lang/Boolean;
 org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyPotionUtils	legacyColor(Lnet/minecraft/world/item/ItemStack;I)I
+org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyPotionUtils	legacyColor(Lnet/minecraft/world/item/alchemy/PotionContents;I)I
 org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyPotionUtils	legacyTooltip(Lnet/minecraft/world/item/ItemStack;Ljava/util/function/Consumer;FF)Z
 org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyPotionUtils	setCustomEffects(Lnet/minecraft/world/item/ItemStack;Ljava/util/Collection;)Lnet/minecraft/world/item/ItemStack;
 org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyPotionUtils	setPotion(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/alchemy/Potion;)Lnet/minecraft/world/item/ItemStack;

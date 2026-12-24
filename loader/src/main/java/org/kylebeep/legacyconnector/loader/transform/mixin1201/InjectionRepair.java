@@ -1351,8 +1351,9 @@ public final class InjectionRepair {
         if (desc == null) return false;
         List<String> owners = m.group(1) != null ? List.of(m.group(1).substring(1, m.group(1).length() - 1)) : hosts;
         for (String owner : owners) {
-            TargetRemap.Scoped s = TargetRemap.scoped(owner, m.group(2), desc, STORE, ordinal);
-            if (s == null || s.oldOrdinal() == null || s.ordinal() == null) continue;
+            TargetRemap.Scoped s = TargetRemap.scopedAll(owner, m.group(2), desc, STORE, ordinal).stream()
+                    .filter(r -> r.oldOrdinal() != null && r.ordinal() != null && TargetRemap.holds(r, counts.source, false)).findFirst().orElse(null);
+            if (s == null) continue;
             setList(a, "method", new ArrayList<>(List.of((m.group(1) == null ? "" : m.group(1)) + s.newName() + s.newDesc())));
             a.values.set(a.values.indexOf("ordinal") + 1, Integer.valueOf(s.ordinal()));
             counts.notes.add("Mixin " + id + ": @ModifyVariable in " + sel + " moved with the store of its local to " + s.newName() + s.newDesc());

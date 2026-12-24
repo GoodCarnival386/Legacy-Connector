@@ -61,8 +61,6 @@ public final class LegacyHookTargets {
             "net/minecraft/world/level/block/PressurePlateBlock",
             "net/minecraft/world/entity/Entity",
             "net/minecraft/world/level/block/EnchantingTableBlock",
-            // the old call of the pieces of a jigsaw structure, without 1.21's aliases and padding (JigsawAddPiecesLegacy1201Mixin)
-            "net/minecraft/world/level/levelgen/structure/structures/JigsawStructure",
             // 1.18.2's constructor of a chat message (ChatHud1182) and 1.19.2's taking of a server's resource pack (ServerPack1192)
             "net/minecraft/client/GuiMessage",
             "net/minecraft/client/resources/ClientPackSource",

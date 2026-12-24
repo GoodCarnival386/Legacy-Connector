@@ -52,9 +52,10 @@ public abstract class SmithingMenuSelectedRecipeLegacyMixin {
     @SuppressWarnings("unchecked")
     @WrapOperation(method = "createResult", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/item/ItemStack;isItemEnabled(Lnet/minecraft/world/flag/FeatureFlagSet;)Z"), require = 0)
-    private boolean legacyconnector$forbidden(ItemStack result, FeatureFlagSet features, Operation<Boolean> original, @Share("before") LocalRef<Object> before) {
+    private boolean legacyconnector$forbidden(ItemStack result, FeatureFlagSet features, Operation<Boolean> original,
+            @Share("first") LocalRef<Object> first, @Share("before") LocalRef<Object> before) {
         boolean enabled = original.call(result, features);
-        if (!enabled) selectedRecipe = (RecipeHolder<SmithingRecipe>) before.get();
+        if (!enabled && first.get() != null) selectedRecipe = (RecipeHolder<SmithingRecipe>) before.get();
         return enabled;
     }
 
@@ -67,7 +68,8 @@ public abstract class SmithingMenuSelectedRecipeLegacyMixin {
     /** Runs after the field write above, so the field is the recipe in use. */
     @WrapOperation(method = "createResult", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/inventory/ResultContainer;setRecipeUsed(Lnet/minecraft/world/item/crafting/RecipeHolder;)V"), require = 0)
-    private void legacyconnector$chosenUsed(ResultContainer slots, RecipeHolder<?> local, Operation<Void> original) {
-        original.call(slots, selectedRecipe);
+    private void legacyconnector$chosenUsed(ResultContainer slots, RecipeHolder<?> local, Operation<Void> original,
+            @Share("first") LocalRef<Object> first) {
+        original.call(slots, first.get() != null ? selectedRecipe : local);
     }
 }

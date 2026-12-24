@@ -486,4 +486,21 @@ class LegacyBodies1182Test implements Opcodes {
             assertEquals(method, selector(moved(n)), kind[0]);
         }
     }
+
+    /** 1.17.1 split the mouse's 8 s^3 into two locals: the fourth double is the finished factor up to 1.16.5 and s^3 after. */
+    @Test
+    void theMousesFactorIsTheVersionsOwn() {
+        for (Object[] c : new Object[][] {{"1.16.5", 3, 3}, {"1.15.2", 3, 3}, {"1.17.1", 3, 2}, {"1.20.1", 3, 2}, {"1.20.1", 4, 3}, {"1.16.5", 2, 1}}) {
+            ClassNode n = mixin("net/minecraft/client/MouseHandler");
+            MethodNode h = handler(n, "(D)D", MODIFY_VARIABLE, "turnPlayer()V", at("STORE", null));
+            AnnotationNode a = injector(h);
+            a.values.add("ordinal");
+            a.values.add(c[1]);
+            Mixin1201.Stats st = new Mixin1201.Stats();
+            st.repair.source = (String) c[0];
+            Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.forSource((String) c[0]), st);
+            assertEquals(c[2], a.values.get(a.values.indexOf("ordinal") + 1), c[0] + " double " + c[1]);
+            assertEquals("turnPlayer(D)V", selector(h));
+        }
+    }
 }

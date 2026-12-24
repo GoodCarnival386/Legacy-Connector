@@ -32,7 +32,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * <p>Deviation: {@code apply} ran on the game's thread after the new atlases were uploaded and installed. 1.21.1 posts the bake event on the reload's worker
  * thread, before either, and the hooks must run before that event; so they run on the worker too. Sprites are answered from the stitched atlases of this
  * reload ({@link BakeTextures}) and the manager's models from this bake ({@link BakeView1165}), as for the event itself. A hook that needs the game's
- * thread or the uploaded texture there does not get it.</p>
+ * thread or the uploaded texture there does not get it. Of the old {@code apply} only the read of the baked models is a point here.</p>
  */
 @Mixin(value = ModelManager.class, priority = 100)
 public abstract class ModelManagerStepsLegacy1192Mixin {

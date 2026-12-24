@@ -464,6 +464,7 @@ public final class Gui1192 {
     }
 
     public static void renderTooltip(Screen screen, PoseStack ps, ItemStack stack, int x, int y) {
+        if (org.kylebeep.legacyconnector.v1_16_5.migrate.ItemTooltip1165.draw(screen, ps, stack, x, y, null)) return;
         graphics(ps).renderTooltip(font(), stack, x, y);
     }
 

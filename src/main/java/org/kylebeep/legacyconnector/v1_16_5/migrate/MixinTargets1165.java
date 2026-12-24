@@ -126,14 +126,22 @@ public final class MixinTargets1165 {
     // ---- questions, blocks and menus asked in another shape
 
     /** 1.16 {@code Camera.getFluidInCamera()}: the fluid of 1.17's kind of fog; powder snow was no fluid. Null (no answer yet) stays null. */
-    public static Object fluidOfFog(Object fog) {
+    public static Object fluidOfFog(Object fog, Object camera) {
         if (fog == null) return null;
+        // 1.21.1 knows no fog of a mod's own fluid: 1.16.5 answered whatever fluid the camera is in (its body, from the block's surface down)
+        if (fog == net.minecraft.world.level.material.FogType.NONE && camera instanceof net.minecraft.client.Camera c && c.isInitialized()) {
+            var level = c.getEntity().level();
+            var at = c.getBlockPosition();
+            var fluid = level.getFluidState(at);
+            if (!fluid.isEmpty() && c.getPosition().y < at.getY() + fluid.getHeight(level, at)) return fluid;
+        }
         return (fog == net.minecraft.world.level.material.FogType.WATER ? net.minecraft.world.level.material.Fluids.WATER
                 : fog == net.minecraft.world.level.material.FogType.LAVA ? net.minecraft.world.level.material.Fluids.LAVA
                 : net.minecraft.world.level.material.Fluids.EMPTY).defaultFluidState();
     }
 
-    /** The kind of fog of the fluid a 1.16 hook answers; {@code original}: 1.21.1's own answer, if there is one. */
+    /** The kind of fog of the fluid a 1.16 hook answers; {@code original}: 1.21.1's own answer, if there is one. A fluid without the
+     * water or lava tag is no fog in 1.21.1; 1.16.5's narrower view in any fluid ({@code GameRenderer.getFov}) is lost for it. */
     public static Object fogOfFluid(Object fluid, Object original) {
         if (!(fluid instanceof net.minecraft.world.level.material.FluidState state)) return null;
         return state.is(net.minecraft.tags.FluidTags.WATER) ? net.minecraft.world.level.material.FogType.WATER

@@ -69,12 +69,27 @@ public class LegacyPotionUtils {
 
     /** The colour the game gives a potion stack: that of the old method when a mod hooks it, else {@code modern}. */
     public static int legacyColor(ItemStack stack, int modern) {
+        return colorHooked() ? getColor(stack) : modern;
+    }
+
+    /**
+     * The colour of a tipped arrow or an effect cloud, whose {@code updateColor} asked {@code getColor} of all its effects unless a colour was fixed. The
+     * third place that asked, {@code LivingEntity} for the one colour of its effect particles, has no counterpart: 1.21.1 draws each effect in its own.
+     */
+    public static int legacyColor(PotionContents contents, int modern) {
+        if (contents.customColor().isPresent() || !colorHooked()) return modern;
+        List<MobEffectInstance> effects = new java.util.ArrayList<>();
+        contents.getAllEffects().forEach(effects::add);
+        return getColor(effects);
+    }
+
+    private static boolean colorHooked() {
         Boolean hooked = hookedColor;
         if (hooked == null) {
             hookedColor = hooked = org.kylebeep.legacyconnector.mixinplugin.LegacyHookTargets.hooksAny(
                     "org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyPotionUtils", java.util.Set.of("getColor"));
         }
-        return hooked ? getColor(stack) : modern;
+        return hooked;
     }
 
     public static ItemStack setCustomEffects(ItemStack stack, java.util.Collection<MobEffectInstance> effects) {

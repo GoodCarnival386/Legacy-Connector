@@ -1,7 +1,6 @@
 package org.kylebeep.legacyconnector.v1_20_1.migrate;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import java.util.List;
 import java.util.Optional;
 import net.minecraft.world.level.levelgen.structure.pools.DimensionPadding;
 import net.minecraft.world.level.levelgen.structure.pools.alias.PoolAliasLookup;
@@ -18,7 +17,7 @@ public final class JigsawHooks1201 {
     }
 
     /** Whether a structure uses what 1.20.1 did not have: an old generator would ignore it. */
-    public static boolean modern(List<?> aliases, DimensionPadding padding, LiquidSettings liquids) {
-        return !aliases.isEmpty() || !JigsawStructure.DEFAULT_DIMENSION_PADDING.equals(padding) || liquids != JigsawStructure.DEFAULT_LIQUID_SETTINGS;
+    public static boolean modern(PoolAliasLookup aliases, DimensionPadding padding, LiquidSettings liquids) {
+        return aliases != PoolAliasLookup.EMPTY || !JigsawStructure.DEFAULT_DIMENSION_PADDING.equals(padding) || liquids != JigsawStructure.DEFAULT_LIQUID_SETTINGS;
     }
 }

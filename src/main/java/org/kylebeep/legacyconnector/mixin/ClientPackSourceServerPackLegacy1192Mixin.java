@@ -13,6 +13,7 @@ import org.spongepowered.asm.mixin.Mixin;
 public abstract class ClientPackSourceServerPackLegacy1192Mixin implements ServerPack1192.Host {
     @Override
     public CompletableFuture<Void> setServerPack(File file, PackSource source) {
+        ServerPack1192.take();
         return ServerPack1192.reload(Minecraft.getInstance());
     }
 }

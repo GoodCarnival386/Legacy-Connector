@@ -898,6 +898,7 @@ public final class TargetRemap {
                     List<String> params = List.of();
                     boolean oldStatic = false;
                     Integer ordinal = null;
+                    String unless = null;
                     if (f.length > 9) for (String flag : f[9].split(",")) {
                         if (flag.trim().startsWith("in=")) scope = flag.trim().substring(3);
                         else if (flag.trim().startsWith("ret=")) ret = flag.trim().substring(4);
@@ -909,11 +910,12 @@ public final class TargetRemap {
                         else if (flag.trim().startsWith("ord=")) for (String pair : flag.trim().substring(4).split("\\+"))
                             ordinals.put(Integer.valueOf(pair.substring(0, pair.indexOf(':'))), Integer.valueOf(pair.substring(pair.indexOf(':') + 1)));
                         else if (flag.trim().equals("oldStatic")) oldStatic = true;
+                        else if (flag.trim().startsWith("unless=")) unless = flag.trim().substring(7);
                         else if (flag.trim().startsWith("ordinal=")) ordinal = Integer.valueOf(flag.trim().substring(8));
                         else if (flag.trim().matches("arg\\d+=.+")) argBack.put(Integer.valueOf(flag.trim().substring(3, flag.trim().indexOf('='))), flag.trim().substring(flag.trim().indexOf('=') + 1));
                     }
                     CALLS.put(f[1] + "." + f[2] + f[3], new CallShape1201.Row(f[4], f[5], f[6], List.of(f[7].split(",")), f.length > 8 && !f[8].isBlank() ? f[8].trim() : null,
-                            scope, newStatic, ret, val, back, argBack, combine, ordinals, params, oldStatic, ordinal));
+                            scope, newStatic, ret, val, back, argBack, combine, ordinals, params, oldStatic, ordinal, unless));
                     continue;
                 }
                 if (f[0].equals("X") && f.length >= 10) {
@@ -1576,7 +1578,7 @@ public final class TargetRemap {
             il.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, CALLBACK_INFO, "isCancellable", "()Z", false));
             il.add(new VarInsnNode(Opcodes.ALOAD, nc));
             il.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, CALLBACK_INFO_RETURNABLE, "getReturnValue", "()Ljava/lang/Object;", false));
-            il.add(helper(e.retOld(), "(Ljava/lang/Object;)Ljava/lang/Object;"));
+            oldReturn(il, e, wrapperStatic);
             il.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, cir, "<init>", "(Ljava/lang/String;ZLjava/lang/Object;)V", false));
             il.add(new VarInsnNode(Opcodes.ASTORE, cirSlot));
         }
@@ -2043,6 +2045,17 @@ public final class TargetRemap {
     }
 
     /** A static helper call {@code Class.method} (a bare class name is of the migrate package). */
+    /** The new value on the stack becomes the old one; {@code retOld=Class.method@this} is asked with the target instance too (null in a static hook). */
+    private static void oldReturn(InsnList il, Entry e, boolean isStatic) {
+        String tok = e.retOld();
+        if (!tok.endsWith("@this")) {
+            il.add(helper(tok, "(Ljava/lang/Object;)Ljava/lang/Object;"));
+            return;
+        }
+        il.add(isStatic ? new InsnNode(Opcodes.ACONST_NULL) : new VarInsnNode(Opcodes.ALOAD, 0));
+        il.add(helper(tok.substring(0, tok.length() - 5), "(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"));
+    }
+
     private static MethodInsnNode helper(String token, String desc) {
         int dot = token.lastIndexOf('.');
         String cls = token.substring(0, dot);
@@ -2080,7 +2093,7 @@ public final class TargetRemap {
         InsnList il = new InsnList();
         if (!isStatic) il.add(new VarInsnNode(Opcodes.ALOAD, 0));
         il.add(new VarInsnNode(Opcodes.ALOAD, slots[0]));
-        il.add(helper(e.retOld(), "(Ljava/lang/Object;)Ljava/lang/Object;"));
+        oldReturn(il, e, isStatic);
         unbox(il, oldRet);
         for (int p = 1; p < ha.length; p++) {
             if (sugar) {
@@ -2174,7 +2187,7 @@ public final class TargetRemap {
             il.add(new InsnNode(Opcodes.ACONST_NULL));
         } else {
             il.add(new VarInsnNode(Opcodes.ALOAD, value));
-            il.add(helper(e.retOld(), "(Ljava/lang/Object;)Ljava/lang/Object;"));
+            oldReturn(il, e, isStatic);
         }
         il.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, cir, "<init>", "(Ljava/lang/String;ZLjava/lang/Object;)V", false));
         il.add(new VarInsnNode(Opcodes.ASTORE, info));
