@@ -70,33 +70,13 @@ public final class Fields1122 {
 
     /** A modern chat component as a 1.12.2 one (through their shared JSON form). */
     public static legacyconnector.v1_12_2.net.minecraft.util.text.ITextComponent legacy(net.minecraft.network.chat.Component component) {
-        if (component == null) return null;
-        try {
-            var mc = net.minecraft.client.Minecraft.getInstance();
-            net.minecraft.core.HolderLookup.Provider lookup = mc.level != null ? mc.level.registryAccess()
-                    : net.minecraft.core.RegistryAccess.fromRegistryOfRegistries(net.minecraft.core.registries.BuiltInRegistries.REGISTRY);
-            return legacyconnector.v1_12_2.net.minecraft.util.text.ITextComponent.Serializer.jsonToComponent(
-                    net.minecraft.network.chat.Component.Serializer.toJson(component, lookup));
-        } catch (RuntimeException e) {
-            return new legacyconnector.v1_12_2.net.minecraft.util.text.TextComponentString(component.getString());
-        }
+        return org.kylebeep.legacyconnector.v1_12_2.bridge.Texts1122.legacy(component);
     }
 
     /** A line of the chat as a component (the modern chat keeps wrapped lines as styled character sequences). */
     public static net.minecraft.network.chat.Component component(net.minecraft.util.FormattedCharSequence seq) {
         var out = net.minecraft.network.chat.Component.empty();
-        StringBuilder run = new StringBuilder();
-        net.minecraft.network.chat.Style[] style = {null};
-        seq.accept((index, s, codePoint) -> {
-            if (style[0] != null && !s.equals(style[0])) {
-                out.append(net.minecraft.network.chat.Component.literal(run.toString()).withStyle(style[0]));
-                run.setLength(0);
-            }
-            style[0] = s;
-            run.appendCodePoint(codePoint);
-            return true;
-        });
-        if (run.length() > 0) out.append(net.minecraft.network.chat.Component.literal(run.toString()).withStyle(style[0]));
+        org.kylebeep.legacyconnector.core.client.ChatPieces.of(seq).forEach(out::append);
         return out;
     }
 }

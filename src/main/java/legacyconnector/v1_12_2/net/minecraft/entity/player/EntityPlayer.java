@@ -422,7 +422,7 @@ public abstract class EntityPlayer extends EntityLivingBase {
 
     @Override
     public legacyconnector.v1_12_2.net.minecraft.util.text.ITextComponent getDisplayName() {
-        return new legacyconnector.v1_12_2.net.minecraft.util.text.TextComponentString(mcc$player().getDisplayName().getString());
+        return org.kylebeep.legacyconnector.v1_12_2.bridge.Texts1122.legacy(mcc$player().getDisplayName());
     }
 
     @Override
