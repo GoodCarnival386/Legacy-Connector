@@ -367,6 +367,9 @@ set only what differs from the defaults, so a leftover depth or colour mask made
   the rest) instead of being sent to a core context, which ignores it for the modern shaders. In a screen the square follows the GUI scale
   (JER's ore distribution graphs plot their curves as `glPointSize(1.3)` points). Not covered: points through a mod's own GLSL program
   (user-attribute path), round (`GL_POINT_SMOOTH`) points, and 1.16.5+ code calling LWJGL 3 directly.
+- *Lines*: a world line whose ends have different texture coordinates is drawn as a rectangle facing the camera, `glLineWidth` window pixels
+  wide, with the bound texture (`LineStrip`; Advanced Lightsabers' Fortify shield); every other line goes through the line pipeline in its
+  colour, blended additively when the mod's blend function is. Not covered: textured lines in screens and in captured blocks (colour only).
 - *Blending off*: no type blends while `GL_BLEND` is off, whatever the blend function or the alpha (solid untextured and screen types).
 - *Culling*: `GL_CULL_FACE`, `glCullFace` and `glFrontFace` travel with the render type, for raw geometry and for model boxes
   (`ModelRenderer`); lines and points are never culled. A hosted screen starts with culling on, as 1.7.10's `renderWorld` left it; a world render
