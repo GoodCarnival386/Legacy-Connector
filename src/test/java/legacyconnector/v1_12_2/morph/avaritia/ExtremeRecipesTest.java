@@ -78,13 +78,17 @@ class ExtremeRecipesTest {
     /** The numbers add-ons for the original write: 4 the neutronium ingot, 5 the catalyst, 6 the infinity ingot. */
     @Test
     void theMaterialsAreSubtypesOfOneItem() throws ReflectiveOperationException {
-        // items of its own, never registered: what is bound to an item stays for every test after this one
-        var registry = org.kylebeep.legacyconnector.util.OpenItemRegistry.open();
+        // two items 1.12.2 has nothing for; what is bound to them would stay for every test after this one
+        var first = net.minecraft.world.item.Items.HOST_ARMOR_TRIM_SMITHING_TEMPLATE;
+        var catalyst = net.minecraft.world.item.Items.RAISER_ARMOR_TRIM_SMITHING_TEMPLATE;
         try {
-            materials(new net.minecraft.world.item.Item(new net.minecraft.world.item.Item.Properties()),
-                    new net.minecraft.world.item.Item(new net.minecraft.world.item.Item.Properties()));
+            materials(first, catalyst);
         } finally {
-            registry.restore();
+            var bound = org.kylebeep.legacyconnector.v1_12_2.bridge.Vanilla1122.class.getDeclaredField("BOUND_VARIANTS");
+            bound.setAccessible(true);
+            var map = (java.util.Map<?, ?>) bound.get(null);
+            map.remove(first);
+            map.remove(catalyst);
         }
     }
 
