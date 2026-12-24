@@ -1133,6 +1133,11 @@ script names them, then the 1.21.1 owner, name, descriptor) moves the patch ther
 "legacy coremod patch ... moved to ...", and still skips a patch whose slots do not fit. LibX 1.18.2 stores the world seed at the end of
 `WorldGenSettings(seed, ...)`; 1.19.3 moved the seed to `WorldOptions(seed, ...)`, slot 1 in both (client scenario `libxseed1182`).
 
+**World data after loading (2026-12-24).** A 1.19.2 script may patch `WorldLoader.load` where it calls `WorldDataSupplier.get` for a pair of world data and
+registries (SandBox adds its template pool extensions there). 1.21.1 returns one object and keeps the registries in layers, so the guard gives the patch the pair
+and the frozen registries it expects at the point where the layers are complete (`lcWorldData`, helper `v1_19_2/migrate/WorldData1192`). A patch that fails is undone as before.
+Covered by a unit test on the game's own `WorldLoader.load`; not run with the pack yet.
+
 ## Pack-run fixes (2026-12-14)
 
 From ATM 8 (1.19.2, through the 1.20.1 pipeline) and ATM 9 starts. All of these are generic:
