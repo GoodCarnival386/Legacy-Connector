@@ -118,8 +118,15 @@ public class ExtendedBlockStorage {
         return chunk == null || chunk.getAreLevelsEmpty(yBase, yBase + 15);
     }
 
+    /** Whether any block of the section wants random ticks. */
     public boolean getNeedsRandomTick() {
-        return false;
+        if (ownBlocks != null) {
+            for (Block b : ownBlocks) if (b != null && b.getTickRandomly()) return true;
+            return false;
+        }
+        var modern = chunk == null ? null : chunk.mcc$modern();
+        if (modern == null || yBase < modern.getMinBuildHeight() || yBase >= modern.getMaxBuildHeight()) return false;
+        return modern.getSection(modern.getSectionIndex(yBase)).isRandomlyTickingBlocks();
     }
 
     /** The stored sky light of a block of a world's section; a section a mod made itself has full light. */

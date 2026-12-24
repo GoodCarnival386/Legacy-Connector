@@ -651,6 +651,20 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
         sp.openMenu(new net.minecraft.world.SimpleMenuProvider((windowId, inv, p) -> new net.minecraft.world.inventory.HopperMenu(windowId, inv, view), title));
     }
 
+    /** {@code func_146093_a}: shows a hopper's window (a vanilla one opens its own menu). */
+    public void func_146093_a(legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityHopper hopper) {
+        if (!(mcc$player() instanceof net.minecraft.server.level.ServerPlayer sp) || hopper == null) return;
+        if (hopper.mcc$modernHopper() != null) {
+            sp.openMenu(hopper.mcc$modernHopper());
+            return;
+        }
+        var view = org.kylebeep.legacyconnector.v1_7_10.gui.LegacyInventoryContainer.of(hopper);
+        String name = hopper.getInventoryName();
+        net.minecraft.network.chat.Component title = hopper.hasCustomInventoryName() ? net.minecraft.network.chat.Component.literal(name)
+                : net.minecraft.network.chat.Component.translatable(name);
+        sp.openMenu(new net.minecraft.world.SimpleMenuProvider((windowId, inv, p) -> new net.minecraft.world.inventory.HopperMenu(windowId, inv, view), title));
+    }
+
     /** Spawns an item entity in this player's world (Forge: captured drops are joined to the world, as plain spawns). */
     public void joinEntityItemWithWorld(legacyconnector.v1_7_10.net.minecraft.entity.item.EntityItem item) {
         if (item != null) mcc$world().spawnEntityInWorld(item);
