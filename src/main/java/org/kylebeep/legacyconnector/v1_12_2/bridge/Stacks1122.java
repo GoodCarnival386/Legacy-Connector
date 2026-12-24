@@ -84,6 +84,9 @@ public final class Stacks1122 {
         if (tag != null && out.getItem() instanceof net.minecraft.world.item.SpawnEggItem) out = spawnEggToModern(tag.mcc$modern(), out);
         if (item.mcc$vanillaModern != null) out = org.kylebeep.legacyconnector.core.crossversion.CrossVersion.withForeignDamage("1.12.2", out, stack.getMetadata());
         tagToModern(tag == null ? new net.minecraft.nbt.CompoundTag() : tag.mcc$modern(), out);
+        var capsType = org.kylebeep.legacyconnector.core.LegacyStackData.capsType();
+        var caps = capsType == null ? null : stack.mcc$capsToNbt();
+        if (caps != null) out.set(capsType, caps.mcc$modern());
         for (Hook hook : HOOKS) out = hook.toModern(stack, out);
         return out;
     }
@@ -113,7 +116,8 @@ public final class Stacks1122 {
         boolean any = false;
         for (var e : patch.entrySet()) {
             var type = e.getKey();
-            if (e.getValue().isEmpty() || CONVERTED.contains(type) || type == legacyMetaType()) continue;
+            if (e.getValue().isEmpty() || CONVERTED.contains(type) || type == legacyMetaType()
+                    || type == org.kylebeep.legacyconnector.core.LegacyStackData.capsType()) continue;
             out.set((net.minecraft.core.component.DataComponentType<Object>) type, (Object) e.getValue().get());
             any = true;
         }
@@ -465,7 +469,7 @@ public final class Stacks1122 {
 
     /** A stand-in's stack keeps the modern stack's component changes (enchantments, contents, names...) in its tag, so they come back unchanged. */
     private static void keepComponents(net.minecraft.world.item.ItemStack stack, ItemStack out) {
-        var patch = stack.getComponentsPatch();
+        var patch = org.kylebeep.legacyconnector.core.LegacyStackData.withoutCaps(stack.getComponentsPatch());
         // the wear is the legacy stack's metadata, which legacy code changes: a second copy of it here put the old wear back
         if (stack.getItem().components().has(DataComponents.MAX_DAMAGE) && out.getMetadata() == stack.getDamageValue()) patch = patch.forget(t -> t == DataComponents.DAMAGE);
         if (patch.isEmpty()) return;

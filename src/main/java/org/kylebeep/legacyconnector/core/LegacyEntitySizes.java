@@ -4,6 +4,7 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.EntityEvent;
 
@@ -20,6 +21,9 @@ import net.neoforged.neoforge.event.entity.EntityEvent;
  * {@code absolute}: the legacy size is the entity's size in every pose (1.7.10: a player's height did not change when sneaking, so a mod's
  * height wins over the modern crouching or swimming pose); otherwise a pose other than standing scales the pose's size by the override
  * (1.12.2, whose player shrank when sneaking like the modern one).
+ * <p>
+ * The override belongs to the side whose code wrote it. The server's is also written to the entity's {@link SizeAttributes}, which reach every client:
+ * a client whose own legacy code gave the entity no size takes the server's.
  */
 public final class LegacyEntitySizes {
     private static final float EPS = 1e-4f;
@@ -42,7 +46,7 @@ public final class LegacyEntitySizes {
 
     private LegacyEntitySizes() {}
 
-    private static void ensureInstalled() {
+    static void install() {
         if (INSTALLED.compareAndSet(false, true)) {
             NeoForge.EVENT_BUS.addListener(EntityEvent.Size.class, LegacyEntitySizes::onEntitySize);
         }
@@ -54,7 +58,7 @@ public final class LegacyEntitySizes {
 
     public static void setSize(Entity entity, float width, float height, boolean absolute) {
         if (entity == null || width <= 0.0f || height <= 0.0f) return;
-        ensureInstalled();
+        install();
         boolean had = hasOverride(entity);
         Override ov = getOrCreate(entity);
         ov.absolute = absolute;
@@ -69,7 +73,7 @@ public final class LegacyEntitySizes {
 
     public static void setWidth(Entity entity, float width, boolean absolute) {
         if (entity == null || width <= 0.0f) return;
-        ensureInstalled();
+        install();
         boolean had = hasOverride(entity);
         Override ov = getOrCreate(entity);
         ov.absolute = absolute;
@@ -83,7 +87,7 @@ public final class LegacyEntitySizes {
 
     public static void setHeight(Entity entity, float height, boolean absolute) {
         if (entity == null || height <= 0.0f) return;
-        ensureInstalled();
+        install();
         boolean had = hasOverride(entity);
         Override ov = getOrCreate(entity);
         ov.absolute = absolute;
@@ -97,7 +101,7 @@ public final class LegacyEntitySizes {
 
     public static void setEyeHeight(Entity entity, float eyeHeight, boolean absolute) {
         if (entity == null || eyeHeight <= 0.0f) return;
-        ensureInstalled();
+        install();
         boolean had = hasOverride(entity);
         Override ov = getOrCreate(entity);
         ov.absolute = absolute;
@@ -150,7 +154,11 @@ public final class LegacyEntitySizes {
         boolean eyeDefault = ov.eyeHeight <= 0.0f
                 || Math.abs(ov.eyeHeight - base.eyeHeight()) < RESET_EPS
                 || (entity instanceof net.minecraft.world.entity.player.Player && Math.abs(ov.eyeHeight - 1.62f) < RESET_EPS);
-        if (widthDefault && heightDefault && eyeDefault) {
+        boolean normal = widthDefault && heightDefault && eyeDefault;
+        if (entity instanceof LivingEntity living) {
+            SizeAttributes.write(living, normal || widthDefault ? 0.0f : w, normal || heightDefault ? 0.0f : h, normal || eyeDefault ? 0.0f : ov.eyeHeight, ov.absolute);
+        }
+        if (normal) {
             synchronized (OVERRIDES) {
                 OVERRIDES.remove(entity);
             }
@@ -178,7 +186,14 @@ public final class LegacyEntitySizes {
         synchronized (OVERRIDES) {
             ov = OVERRIDES.get(event.getEntity());
         }
-        if (ov == null) return;
+        if (ov == null) {
+            SizeAttributes.Size size = event.getEntity() instanceof LivingEntity living ? SizeAttributes.read(living) : null;
+            if (size != null) {
+                event.setNewSize(answer(size.width(), size.height(), size.eyeHeight(), size.absolute(), event.getNewSize(),
+                        event.getEntity().getType().getDimensions(), event.getPose() == net.minecraft.world.entity.Pose.STANDING));
+            }
+            return;
+        }
         event.setNewSize(answer(ov.width, ov.height, ov.eyeHeight, ov.absolute, event.getNewSize(), event.getEntity().getType().getDimensions(),
                 event.getPose() == net.minecraft.world.entity.Pose.STANDING));
     }

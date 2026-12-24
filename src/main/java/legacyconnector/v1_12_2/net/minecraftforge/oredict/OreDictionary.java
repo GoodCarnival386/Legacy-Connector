@@ -170,6 +170,18 @@ public class OreDictionary {
         return getOres(name, false);
     }
 
+    /** Whether a stack of {@link #getOres(String)} matches, without building that list: a grid asks every ore recipe of the registry. */
+    public static boolean mcc$matches(String name, ItemStack input) {
+        synchronized (OreDictionary.class) {
+            Integer id = NAME_TO_ID.get(name);
+            if (id != null) for (ItemStack s : idToStack.get(id)) if (!s.isEmpty() && itemMatches(s, input, false)) return true;
+        }
+        NonNullList<ItemStack> foreign = NonNullList.create();
+        org.kylebeep.legacyconnector.v1_12_2.bridge.CrossVersion1122.addForeignOres(name, foreign);
+        for (ItemStack s : foreign) if (itemMatches(s, input, false)) return true;
+        return org.kylebeep.legacyconnector.v1_12_2.bridge.ModernOres1122.matches(name, input);
+    }
+
     public static boolean itemMatches(ItemStack target, ItemStack input, boolean strict) {
         if (input.isEmpty() && !target.isEmpty() || !input.isEmpty() && target.isEmpty()) return false;
         return target.getItem() == input.getItem()

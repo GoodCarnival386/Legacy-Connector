@@ -183,6 +183,7 @@ public final class Client1122 {
         });
         // screens, particles, key bindings, resource reloads
         ConnectedTextures1122.register(modBus);
+        org.kylebeep.legacyconnector.core.client.SuffixedSprites.install(modBus);
         modBus.addListener(ClientGui1122::onRegisterScreens);
         LegacyParticles1122.register();
         ParticleDraw1122.install();

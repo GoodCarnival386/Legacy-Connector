@@ -501,6 +501,12 @@ public class ProjectileHost1122 extends net.minecraft.world.entity.projectile.Pr
         if (!HostForwards1122.blockCollisions(legacy)) super.checkInsideBlocks();
     }
 
+    @Override
+    protected void onInsideBlock(net.minecraft.world.level.block.state.BlockState state) {
+        super.onInsideBlock(state);
+        HostForwards1122.insideBlock(legacy, state);
+    }
+
     /** {@code applyOrientationToEntity}: a rider turned its view. */
     @Override
     public void onPassengerTurned(net.minecraft.world.entity.Entity passenger) {

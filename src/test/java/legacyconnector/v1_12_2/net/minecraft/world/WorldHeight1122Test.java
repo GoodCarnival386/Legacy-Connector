@@ -64,13 +64,19 @@ class WorldHeight1122Test {
         var access = (LevelAccessor) Proxy.newProxyInstance(LevelAccessor.class.getClassLoader(), new Class<?>[] {LevelAccessor.class},
                 (proxy, method, args) -> switch (method.getName()) {
                     case "getBlockState" -> proto.getBlockState((net.minecraft.core.BlockPos) args[0]);
+                    // a finished chunk keeps its maps up to date, a proto chunk of no status does not
                     case "getHeight" -> args == null || args.length == 0 ? 256
-                            : proto.getHeight((net.minecraft.world.level.levelgen.Heightmap.Types) args[0], (int) args[1] & 15, (int) args[2] & 15) + 1;
+                            : fresh(proto, (net.minecraft.world.level.levelgen.Heightmap.Types) args[0]).getHeight((net.minecraft.world.level.levelgen.Heightmap.Types) args[0], (int) args[1] & 15, (int) args[2] & 15) + 1;
                     case "getMaxBuildHeight" -> 256;
                     default -> method.getReturnType() == boolean.class ? (Object) false : method.getReturnType() == int.class ? (Object) 0 : null;
                 });
         var world = new World(access) {};
         return new Column(world, Chunk.mcc$of(world, proto));
+    }
+
+    private static ProtoChunk fresh(ProtoChunk chunk, net.minecraft.world.level.levelgen.Heightmap.Types type) {
+        net.minecraft.world.level.levelgen.Heightmap.primeHeightmaps(chunk, java.util.EnumSet.of(type));
+        return chunk;
     }
 
     private static void counts(boolean yes, Block... blocks) {
@@ -113,6 +119,49 @@ class WorldHeight1122Test {
         column(air, air, Blocks.OAK_LEAVES.defaultBlockState(), Blocks.TORCH.defaultBlockState()).is(74, "leaves over a gap");
     }
 
+    /** Every kind of write is seen by the next question: through the chunk, and past it straight into a section. */
+    @Test
+    void aBlockWrittenLaterIsSeen() {
+        var column = column();
+        var chunk = column.chunk().mcc$access();
+        var p = new net.minecraft.core.BlockPos.MutableBlockPos(3, 0, 5);
+        column.is(71, "before");
+        chunk.setBlockState(p.setY(90), Blocks.OAK_LEAVES.defaultBlockState(), false);
+        column.is(91, "leaves put above");
+        chunk.setBlockState(p.setY(90), Blocks.GLASS.defaultBlockState(), false);
+        column.is(71, "turned to glass");
+        chunk.setBlockState(p.setY(70), Blocks.AIR.defaultBlockState(), false);
+        column.is(70, "the ground dug away");
+        chunk.setBlockState(p.setY(90), Blocks.AIR.defaultBlockState(), false);
+        column.is(70, "the glass gone");
+        for (int y = 48; y < 70; y++) chunk.setBlockState(p.setY(y), Blocks.AIR.defaultBlockState(), false);
+        column.is(48, "a hole through whole sections");
+        chunk.getSection(chunk.getSectionIndex(130)).setBlockState(3, 130 & 15, 5, Blocks.STONE.defaultBlockState(), false);
+        assertEquals(131, column.chunk().getHeightValue(3, 5), "written past the chunk's height maps");
+    }
+
+    /** A finished chunk is handed to its generating neighbours in a wrapper whose own sections are empty. */
+    @Test
+    void aChunkThatStandsForAnotherAnswersThatOne() {
+        var real = column(Blocks.TORCH.defaultBlockState()).chunk().mcc$access();
+        var stand = new ProtoChunk(real.getPos(), UpgradeData.EMPTY, LevelHeightAccessor.create(0, 256), new MappedRegistry<>(Registries.BIOME, Lifecycle.stable()) {{
+            Registry.register(this, Biomes.PLAINS, new Biome.BiomeBuilder().hasPrecipitation(true).temperature(.8F).downfall(.4F)
+                    .specialEffects(new BiomeSpecialEffects.Builder().fogColor(1).waterColor(1).waterFogColor(1).skyColor(1).build())
+                    .mobSpawnSettings(MobSpawnSettings.EMPTY).generationSettings(BiomeGenerationSettings.EMPTY).build());
+        }}, null) {
+            @Override
+            public net.minecraft.world.level.chunk.LevelChunkSection[] getSections() {
+                return real.getSections();
+            }
+
+            @Override
+            public BlockState getBlockState(net.minecraft.core.BlockPos pos) {
+                return real.getBlockState(pos);
+            }
+        };
+        assertEquals(71, Chunk.mcc$lightHeight(null, stand, 3, 5));
+    }
+
     /** A mod's block, asked with its world and position as a loaded chunk asked it. */
     public static class ModBlock extends legacyconnector.v1_12_2.net.minecraft.block.Block {
         final int opacity;
@@ -138,6 +187,9 @@ class WorldHeight1122Test {
             var modern = new Legacy1122PlainBlock(mod, BlockBehaviour.Properties.of());
             column(modern.defaultBlockState()).is(opacity == 0 ? 71 : 72, "a mod's block of opacity " + opacity);
             assertEquals(new BlockPos(3, 71, 5), mod.asked);
+            mod.asked = null;
+            column(modern.defaultBlockState()).chunk().getHeightValue(3, 5);
+            assertEquals(new BlockPos(3, 71, 5), mod.asked, "asked every time, nothing of a mod's block is remembered");
         }
     }
 

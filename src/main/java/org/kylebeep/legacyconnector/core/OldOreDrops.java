@@ -15,12 +15,14 @@ import net.minecraft.world.level.block.state.BlockState;
 public final class OldOreDrops {
     private OldOreDrops() {}
 
-    /** The drop of {@code broken} as versions before 1.17 had it, or null when that is no different. */
+    /**
+     * The drop of {@code broken} as versions before 1.17 had it, or null when that is no different. A deepslate ore dropped itself too: legacy code reads it
+     * as the ore it knows, and a machine that keeps the drop (IC2's miner, #328) does not turn it into the stone one.
+     */
     public static ItemStack asBefore(BlockState broken, ItemStack drop) {
-        Item old = null;
-        if (drop.is(Items.RAW_IRON) && (broken.is(Blocks.IRON_ORE) || broken.is(Blocks.DEEPSLATE_IRON_ORE))) old = Items.IRON_ORE;
-        else if (drop.is(Items.RAW_GOLD) && (broken.is(Blocks.GOLD_ORE) || broken.is(Blocks.DEEPSLATE_GOLD_ORE))) old = Items.GOLD_ORE;
-        return old == null ? null : new ItemStack(old, drop.getCount());
+        boolean itself = drop.is(Items.RAW_IRON) && (broken.is(Blocks.IRON_ORE) || broken.is(Blocks.DEEPSLATE_IRON_ORE))
+                || drop.is(Items.RAW_GOLD) && (broken.is(Blocks.GOLD_ORE) || broken.is(Blocks.DEEPSLATE_GOLD_ORE));
+        return itself ? new ItemStack(broken.getBlock(), drop.getCount()) : null;
     }
 
     /** Whether this is an iron or gold ore of the game: the blocks that dropped themselves before 1.17. */
@@ -30,8 +32,8 @@ public final class OldOreDrops {
 
     /** What goes into the world for a stack {@link #asBefore} made: the raw metal while it still is that ore, else the stack as the mod left it. */
     public static ItemStack asNow(ItemStack shown) {
-        if (shown.is(Items.IRON_ORE)) return new ItemStack(Items.RAW_IRON, shown.getCount());
-        if (shown.is(Items.GOLD_ORE)) return new ItemStack(Items.RAW_GOLD, shown.getCount());
+        if (shown.is(Items.IRON_ORE) || shown.is(Items.DEEPSLATE_IRON_ORE)) return new ItemStack(Items.RAW_IRON, shown.getCount());
+        if (shown.is(Items.GOLD_ORE) || shown.is(Items.DEEPSLATE_GOLD_ORE)) return new ItemStack(Items.RAW_GOLD, shown.getCount());
         return shown;
     }
 

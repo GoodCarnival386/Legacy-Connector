@@ -14,8 +14,8 @@ import org.slf4j.LoggerFactory;
  * MOD-SPECIFIC COMPAT (mod id "fiskheroes"), client half of {@link FiskHeroesHooks}: the client hooks Fisk's coremod put into
  * Minecraft's renderer and input code ({@code ASMHooksClient}), called from the closest modern event or mixin:
  * <ul>
- * <li>{@code applyPlayerRenderTranslation}: a shrunk or grown hero's model is scaled by their size (Pehkui model scale, set by {@code Entity.setSize}); the
- * hitbox follows through {@code Entity.setSize} ({@code EntitySizes1710}).</li>
+ * <li>{@code applyPlayerRenderTranslation}: a shrunk or grown hero's model is scaled by their size; the
+ * hitbox follows through {@code Entity.setSize} ({@code LegacyEntitySizes}).</li>
  * <li>{@code orientCameraPre}: flight roll, recoil and camera shake, wall crawling and web rappel flips, through the generic coremod place
  * {@code CoremodSites.Client.CAMERA_START} ({@code CoremodClientSites.onCameraAngles}; a handler of its own here called the hook a second time and
  * doubled every turn).</li>

@@ -55,7 +55,7 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
         // The modern player takes the camera height from its dimensions. 1.7.10's field counts from the player's default (0.12 standing, set by
         // mods as default + change, Fisk's Heroes: (scale - 1) * 1.62 + getDefaultEyeHeight()); the modern height above the feet is 1.62 + that change.
         if (p.mcc$entity != null && !Float.isNaN(v)) {
-            org.kylebeep.legacyconnector.v1_7_10.entity.EntitySizes1710.setEyeHeight(p.mcc$entity, 1.62F + (v - p.getDefaultEyeHeight()));
+            org.kylebeep.legacyconnector.core.LegacyEntitySizes.setEyeHeight(p.mcc$entity, 1.62F + (v - p.getDefaultEyeHeight()), true);
         }
     }
 
@@ -72,26 +72,21 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
     public Object mcc$hookBases;
 
     /**
-     * How far the modern player's standing eye was moved for a mod's {@link #eyeHeight} (0 when no mod set one, or when the size bridge is not
-     * linked and the modern eye stays where it was).
+     * How far the modern player's standing eye was moved for a mod's {@link #eyeHeight} (0 when no mod set one).
      */
     public float mcc$appliedEyeChange() {
-        if (Float.isNaN(mcc$eyeHeightOverride) || mcc$entity == null
-                || !org.kylebeep.legacyconnector.v1_7_10.entity.EntitySizes1710.appliesEyeHeight()) return 0.0F;
+        if (Float.isNaN(mcc$eyeHeightOverride) || mcc$entity == null) return 0.0F;
         return mcc$eyeHeightOverride - getDefaultEyeHeight();
     }
 
     /**
      * The eye above {@code posY}. A mod's {@link #eyeHeight} counts from 1.7.10's default (0.12); {@code posY} here is the feet (the client's own
      * player, whose posY is at eye level, answers in {@code EntityPlayerSP}), so the eye is the modern eye height plus the mod's change: the raw
-     * field put projectiles fired from {@code posY + getEyeHeight()} at the feet. With the size bridge linked the modern eye height already holds it.
+     * field put projectiles fired from {@code posY + getEyeHeight()} at the feet. The modern eye height already holds that change.
      */
     @Override
     public float getEyeHeight() {
-        if (Float.isNaN(mcc$eyeHeightOverride)) return super.getEyeHeight();
-        if (mcc$entity == null) return mcc$eyeHeightOverride;
-        float modern = super.getEyeHeight();
-        return org.kylebeep.legacyconnector.v1_7_10.entity.EntitySizes1710.appliesEyeHeight() ? modern : modern + (mcc$eyeHeightOverride - getDefaultEyeHeight());
+        return Float.isNaN(mcc$eyeHeightOverride) || mcc$entity != null ? super.getEyeHeight() : mcc$eyeHeightOverride;
     }
     /** The outcome of trying to sleep in a bed. */
     public enum EnumStatus {
@@ -507,7 +502,7 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
     }
 
     public int getItemInUseCount() {
-        return mcc$player().getUseItemRemainingTicks();
+        return org.kylebeep.legacyconnector.client.ItemUseFrame.remaining(mcc$player());
     }
 
     public boolean isUsingItem() {
@@ -515,7 +510,7 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
     }
 
     public int getItemInUseDuration() {
-        return mcc$player().getTicksUsingItem();
+        return org.kylebeep.legacyconnector.client.ItemUseFrame.used(mcc$player());
     }
 
     public void stopUsingItem() {
