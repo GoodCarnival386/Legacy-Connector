@@ -3,6 +3,7 @@ package org.kylebeep.legacyconnector.v1_18_2.migrate;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
@@ -46,6 +47,27 @@ class BlockAnswers1182Test {
         assertNotEquals(Vec3.ZERO, flower.defaultBlockState().getOffset(EmptyBlockGetter.INSTANCE, POS));
         BlockAnswers1182.offset(flower, BlockBehaviour.OffsetType.NONE);
         assertFalse(flower.defaultBlockState().hasOffsetFunction());
+    }
+
+    /** The game's plant classes said their offset by method up to 1.18.2, whatever the properties were made from; their copy says none. */
+    @Test
+    void aPlantOfTheGamesClassStandsOffTheMiddle() {
+        var copied = org.kylebeep.legacyconnector.v1_19_2.migrate.Materials1192.copyInPlace(net.minecraft.world.level.block.Blocks.POPPY);
+        var flower = new net.minecraft.world.level.block.FlowerBlock(net.minecraft.world.effect.MobEffects.LUCK, 5, copied);
+        assertFalse(flower.defaultBlockState().hasOffsetFunction());
+        BlockAnswers1182.offset(flower, BlockAnswers1182.offsetOf(flower));
+        Vec3 moved = flower.defaultBlockState().getOffset(EmptyBlockGetter.INSTANCE, POS);
+        assertTrue(moved.x != 0 && moved.y == 0, moved.toString());
+        String[] xz = {"poppy", "sunflower", "tall_grass", "tall_seagrass", "bamboo", "bamboo_sapling", "nether_sprouts", "warped_roots", "hanging_roots", "pointed_dripstone"};
+        for (String id : xz) assertSame(BlockBehaviour.OffsetType.XZ, of(id), id);
+        for (String id : new String[] {"short_grass", "fern", "small_dripleaf"}) assertSame(BlockBehaviour.OffsetType.XYZ, of(id), id);
+        for (String id : new String[] {"stone", "dead_bush", "oak_sapling", "seagrass"}) assertSame(BlockBehaviour.OffsetType.NONE, of(id), id);
+        assertTrue(BlockAnswers1182.offsetByClass("1.14.4") && BlockAnswers1182.offsetByClass("1.18.2"));
+        assertFalse(BlockAnswers1182.offsetByClass("1.19.2") || BlockAnswers1182.offsetByClass("") || BlockAnswers1182.offsetByClass("1.12.2"));
+    }
+
+    private static BlockBehaviour.OffsetType of(String id) {
+        return BlockAnswers1182.offsetOf(BuiltInRegistries.BLOCK.get(ResourceLocation.withDefaultNamespace(id)));
     }
 
     @Test

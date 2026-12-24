@@ -98,7 +98,7 @@ public final class Materials1192 {
         return p;
     }
 
-    /** {@link #copy} of 1.16.5 to 1.18.2, where the block and not its properties said how far a plant stands off the middle. */
+    /** {@link #copy} of 1.16.5 to 1.18.2, where the block and not its properties said how far a plant stands off the middle ({@code BlockAnswers1182}). */
     public static BlockBehaviour.Properties copyInPlace(BlockBehaviour source) {
         return copy(source).offsetType(BlockBehaviour.OffsetType.NONE);
     }
