@@ -427,7 +427,11 @@ public abstract class TileEntity implements legacyconnector.v1_12_2.net.minecraf
     @SuppressWarnings({"unchecked", "rawtypes"})
     private void mcc$readCaps(NBTTagCompound caps) {
         mcc$caps().forEach((key, p) -> {
-            if (!(p instanceof legacyconnector.v1_12_2.net.minecraftforge.common.util.INBTSerializable s) || !caps.hasKey(key.toString())) return;
+            if (!(p instanceof legacyconnector.v1_12_2.net.minecraftforge.common.util.INBTSerializable s)) return;
+            if (!caps.hasKey(key.toString())) {
+                mcc$unread.forget(key.toString());
+                return;
+            }
             var saved = caps.getTag(key.toString());
             Throwable e = mcc$unread.read(key.toString(), saved.mcc$modern(), () -> s.deserializeNBT(saved), () -> mcc$saved(s));
             if (e != null) org.slf4j.LoggerFactory.getLogger("LegacyConnector/TileEntities").warn("Loading capability {} of {} failed: {}", key, getClass().getName(), e.toString());

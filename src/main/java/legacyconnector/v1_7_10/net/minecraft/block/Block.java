@@ -204,7 +204,7 @@ public class Block {
     }
 
     public static int getIdFromBlock(Block block) {
-        return BlockBridge.idOf(block);
+        return org.kylebeep.legacyconnector.v1_7_10.bridge.LevelEvents1710.asked(block, BlockBridge.idOf(block));
     }
 
     public static Block getBlockById(int id) {
