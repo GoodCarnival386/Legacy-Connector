@@ -122,6 +122,9 @@ class LiveRegionsTest {
         assertNull(new legacyconnector.v1_7_10.net.minecraft.world.chunk.storage.RegionFile(none).getChunkDataInputStream(0, 0));
         assertNull(new legacyconnector.v1_12_2.net.minecraft.world.chunk.storage.RegionFile(none).getChunkDataInputStream(0, 0));
         assertFalse(none.exists());
+        assertNull(legacyconnector.v1_7_10.net.minecraft.world.chunk.storage.RegionFileCache.getChunkInputStream(folder.resolve("DIM1").toFile(), 0, 0));
+        assertFalse(Files.exists(folder.resolve("DIM1")), "nor its folder");
+        legacyconnector.v1_7_10.net.minecraft.world.chunk.storage.RegionFileCache.clearRegionFileReferences();
     }
 
     @Test
