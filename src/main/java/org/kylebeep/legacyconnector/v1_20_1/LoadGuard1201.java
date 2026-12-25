@@ -453,6 +453,8 @@ public final class LoadGuard1201 {
             net.neoforged.fml.ModList.get().forEachModInOrder(container -> {
                 if (failed.contains(container.getModId())) return;
                 boolean inPost = false;
+                // as in the loop above: a native mod's handler can leave the log counter broken too, and the failure below has to be logged
+                org.kylebeep.legacyconnector.core.SafeLog.repairAfter("the code before " + container.getModId() + "'s " + event.getClass().getSimpleName());
                 try {
                     if (pre != null) pre.accept(container, event);
                     container.acceptEvent(phase, (Event & IModBusEvent) event);
@@ -460,6 +462,7 @@ public final class LoadGuard1201 {
                     if (post != null) post.accept(container, event);
                 } catch (RuntimeException | LinkageError t) {
                     String mod = container.getModId();
+                    org.kylebeep.legacyconnector.core.SafeLog.repairAfter(mod + " (" + event.getClass().getSimpleName() + ")");
                     if (loadingDone || !enabled() || !Forge1201Runtime.modIds().contains(mod)) throw t;
                     failed.add(mod);
                     fail(mod, event.getClass().getSimpleName(), t);
@@ -470,6 +473,8 @@ public final class LoadGuard1201 {
                             // the failure is already on this mod
                         }
                     }
+                } finally {
+                    org.kylebeep.legacyconnector.core.SafeLog.repairAfter(container.getModId() + " (" + event.getClass().getSimpleName() + ")");
                 }
             });
         }
@@ -487,13 +492,17 @@ public final class LoadGuard1201 {
         for (EventPriority phase : EventPriority.values()) {
             net.neoforged.fml.ModList.get().forEachModInOrder(container -> {
                 if (failed.contains(container.getModId())) return;
+                org.kylebeep.legacyconnector.core.SafeLog.repairAfter("the code before " + container.getModId() + "'s " + event.getClass().getSimpleName());
                 try {
                     container.acceptEvent(phase, (Event & IModBusEvent) event);
                 } catch (RuntimeException | LinkageError t) {
                     String mod = container.getModId();
+                    org.kylebeep.legacyconnector.core.SafeLog.repairAfter(mod + " (" + event.getClass().getSimpleName() + ")");
                     if (!Forge1201Runtime.modIds().contains(mod)) throw t;
                     failed.add(mod);
                     fail(mod, event.getClass().getSimpleName(), t);
+                } finally {
+                    org.kylebeep.legacyconnector.core.SafeLog.repairAfter(container.getModId() + " (" + event.getClass().getSimpleName() + ")");
                 }
             });
         }
