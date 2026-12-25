@@ -51,6 +51,11 @@ public final class LegacyParticleSheets {
         }
     }
 
+    /** The resources changed: the sheets are put together again from the packs of now. */
+    static void reloaded() {
+        DONE.clear();
+    }
+
     private static void ensure(String key, java.util.function.Supplier<NativeImage> build, ResourceLocation location) {
         if (DONE.containsKey(key) || !RenderSystem.isOnRenderThread()) return;
         DONE.put(key, Boolean.TRUE);

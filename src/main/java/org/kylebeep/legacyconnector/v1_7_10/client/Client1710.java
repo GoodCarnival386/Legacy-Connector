@@ -99,6 +99,7 @@ public final class Client1710 {
                 (net.minecraft.server.packs.resources.ResourceManagerReloadListener) manager -> {
                     VanillaModelIcons.clear();
                     ClasspathTextures.reloaded();
+                    LegacyParticleSheets.reloaded();
                 }));
         modBus.addListener(Client1710::onRegisterExtensions);
         modBus.addListener(Client1710::onRegisterItemColors);

@@ -64,3 +64,7 @@ ic2classic1192-world
 biomancy1201-tooltip
 lethality1201-slash
 patchouli1201-entitypages
+save-reload-1165
+save-reload-1201
+reload-sprites-1710
+reload-sprites-1122
