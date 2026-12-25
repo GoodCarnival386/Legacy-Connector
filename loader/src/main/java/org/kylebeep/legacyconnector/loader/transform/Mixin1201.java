@@ -347,7 +347,8 @@ final class Mixin1201 {
         moveWhole(node, st, srg);
         moveWithin(node, st, srg);
         ClassNode moved = splitMoved(node, st, srg, h::supers);
-        int changed = applyOne(node, srg, h, t, st, forge) + guardDataFix(node, st) + guardLootHooks(node, st);
+        int changed = resolveShadowAliases(node, targetsOf(node), h, st.repair.notes);
+        changed += applyOne(node, srg, h, t, st, forge) + guardDataFix(node, st) + guardLootHooks(node, st);
         changed += inheritedOverrides(node, h, st);
         if (moved == null) return changed;
         String from = targetsOf(moved).get(0);
@@ -370,6 +371,39 @@ final class Mixin1201 {
         st.repair.notes.add("Mixin " + node.name + ": its injectors of " + String.join(", ", movedSelectors(moved)) + " moved with their methods to "
                 + String.join(", ", targetsOf(moved)) + " (copy " + moved.name + "); its other injectors stay on " + from);
         return changed + 1;
+    }
+
+    /**
+     * A {@code @Shadow} field under a name the target does not have, with an {@code aliases} entry it does have (a mod's {@code outerThis} for
+     * {@code this$0}, as Mixin resolves it): the field and the mixin's accesses take that name, before anything judges the shadow as missing.
+     * Returns the number of fields renamed.
+     */
+    static int resolveShadowAliases(ClassNode node, List<String> targets, Mc1201Hierarchy h, List<String> notes) {
+        if (targets.size() != 1) return 0;
+        String target = targets.get(0);
+        int renamed = 0;
+        for (FieldNode f : node.fields) {
+            AnnotationNode shadow = find(f.visibleAnnotations, SHADOW);
+            if (shadow == null) shadow = find(f.invisibleAnnotations, SHADOW);
+            if (shadow == null || shadow.values == null || shadow.values.contains("prefix")) continue;
+            int at = shadow.values.indexOf("aliases");
+            if (at < 0 || !(shadow.values.get(at + 1) instanceof List<?> aliases)) continue;
+            if (!Boolean.FALSE.equals(hasMember(target, f.name + ":" + f.desc, false, h, new java.util.HashSet<>()))) continue;
+            for (Object alias : aliases) {
+                if (!(alias instanceof String name) || node.fields.stream().anyMatch(o -> o != f && o.name.equals(name))
+                        || !Boolean.TRUE.equals(hasMember(target, name + ":" + f.desc, false, h, new java.util.HashSet<>()))) continue;
+                for (MethodNode m : node.methods) for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions.toArray()) {
+                    if (in instanceof org.objectweb.asm.tree.FieldInsnNode fi && fi.owner.equals(node.name) && fi.name.equals(f.name) && fi.desc.equals(f.desc)) fi.name = name;
+                }
+                notes.add("Mixin " + node.name + ": shadow field " + f.name + " is " + target + "'s " + name + " (its alias)");
+                f.name = name;
+                shadow.values.remove(at + 1);
+                shadow.values.remove(at);
+                renamed++;
+                break;
+            }
+        }
+        return renamed;
     }
 
     /**
