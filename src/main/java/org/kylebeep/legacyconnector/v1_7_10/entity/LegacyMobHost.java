@@ -1201,7 +1201,21 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
     protected float getEquipmentDropChance(net.minecraft.world.entity.EquipmentSlot slot) {
         showDropChances();
         float chance = super.getEquipmentDropChance(slot);
-        return legacy instanceof EntityLiving ? org.kylebeep.legacyconnector.core.OwnDropChances.rolled(chance) : chance;
+        if (!(legacy instanceof EntityLiving)) return chance;
+        return replacing ? org.kylebeep.legacyconnector.core.OwnDropChances.replaced(chance, random) : org.kylebeep.legacyconnector.core.OwnDropChances.rolled(chance);
+    }
+
+    /** While a picked up item takes the place of what the mob has: that drops by a rule of its own. */
+    private boolean replacing;
+
+    @Override
+    public net.minecraft.world.item.ItemStack equipItemIfPossible(net.minecraft.world.item.ItemStack stack) {
+        replacing = true;
+        try {
+            return super.equipItemIfPossible(stack);
+        } finally {
+            replacing = false;
+        }
     }
 
     @Override
