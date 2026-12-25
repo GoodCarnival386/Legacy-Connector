@@ -214,6 +214,17 @@ public final class LegacyVillagePoolElement1122 extends StructurePoolElement {
         return out;
     }
 
+    /** The paths its component finds in the village's list. */
+    List<BoundingBox> paths() {
+        List<BoundingBox> out = new ArrayList<>();
+        for (StructureComponent c : standIns(start(new Random(0)), 0)) {
+            if (!(c instanceof StructureVillagePieces.Path)) continue;
+            StructureBoundingBox b = c.getBoundingBox();
+            out.add(new BoundingBox(b.minX, b.minY, b.minZ, b.maxX, b.maxY, b.maxZ));
+        }
+        return out;
+    }
+
     private BoundingBox nearest(BoundingBox b) {
         BoundingBox best = null;
         long bestGap = Long.MAX_VALUE;

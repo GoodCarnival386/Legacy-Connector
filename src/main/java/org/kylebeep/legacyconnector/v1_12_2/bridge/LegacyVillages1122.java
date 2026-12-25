@@ -65,6 +65,13 @@ public final class LegacyVillages1122 implements LegacyVillageSource {
         }
 
         @Override
+        public List<BoundingBox> pathsItFollows(List<BoundingBox> streets, List<BoundingBox> others) {
+            boolean keeps = org.kylebeep.legacyconnector.core.worldgen.VillageAdditions.keepsVillage(handler.getComponentClass(),
+                    legacyconnector.v1_12_2.net.minecraft.world.gen.structure.StructureVillagePieces.Start.class);
+            return keeps ? element.inVillage(streets, others).paths() : List.of();
+        }
+
+        @Override
         public StructurePoolElement inVillage(List<BoundingBox> streets, List<BoundingBox> others) {
             return element.inVillage(streets, others);
         }

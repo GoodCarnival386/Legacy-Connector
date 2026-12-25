@@ -405,6 +405,8 @@ vanilla makes it (its pools are not changed): the buildings become extra pieces 
 touching any other piece is skipped). A building's lowest row is the first free
 block over the ground, as in 1.7.10 and 1.12.2 (one higher than vanilla's modern houses, whose lowest row is the ground itself). How many: the share mod buildings had in a 1.7.10 village (their weights against vanilla's 91),
 counted against the village's own houses, and each building at most as often per village as 1.7.10 allowed (`villagePiecesLimit`).
+A handler that builds nothing for its place leaves it to the ones after it in the list, then the place is rolled for again, five times in all, as the old
+village did it; a roll that falls on vanilla's 91 leaves the place empty, because the modern village has its own houses.
 A building is one legacy component for the whole village, as the old `StructureStart` kept it (`core/worldgen/VillageBuildingMemory`): it draws its look from a
 seed of its own (world seed, village, number of the building), keeps its marks and its count of villagers from one chunk to the next, is left out once
 `addComponentParts` answered false, and what it saves of itself (`func_143012_a` / `writeStructureToNBT`) goes into the piece (`memory`), whose start chunk is
@@ -429,7 +431,8 @@ memory. Limits: a wall post saved and then dropped from that list, or left over 
 gets no wall; the wall reads chunks that are not loaded as air.
 Water in a village that got legacy buildings is bearded: legacy components build anywhere around the village (walls, fences, outer
 paths) and their ground scans stop only at solid ground, so across a modern river (much deeper than 1.7.10's) they built down on the
-river bed, under the water. The village area (streets plus 11 blocks, legacy pieces plus 1) gets one `legacy_marker` piece per 8-block
+river bed, under the water. The village area (streets plus 11 blocks, legacy pieces plus 1; when a component keeps the village's start, as Witchery's town
+wall does, also every path in its piece list plus 21 blocks across it and 8 along it, where that wall stands) gets one `legacy_marker` piece per 8-block
 tile of water, its bottom at the water surface (more of them, up to 6, for deeper water: the fill fades with depth and the pieces add up);
 the noise step then builds land under them with the village's own terrain adaptation (vanilla: `beard_thin`), as it does under
 vanilla's houses. Marker pieces place nothing.
