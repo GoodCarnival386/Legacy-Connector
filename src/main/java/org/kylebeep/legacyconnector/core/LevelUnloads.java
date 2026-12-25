@@ -8,6 +8,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.locks.LockSupport;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.RegistryOps;
@@ -42,6 +43,7 @@ import org.slf4j.LoggerFactory;
 public final class LevelUnloads {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/Dimensions");
     private static final long SETTLE_LIMIT_NANOS = 30_000_000_000L;
+    private static final long SLICE_NANOS = 50_000_000L;
 
     /** What became of a request. */
     public enum Result {
@@ -210,10 +212,19 @@ public final class LevelUnloads {
         while (chunks.chunkMap.hasWork()) {
             if (System.nanoTime() > end) return false;
             chunks.removeTicketsOnClosing();
-            chunks.tick(() -> true, false);
+            chunks.tick(slice(), false);
             if (!chunks.pollTask()) LockSupport.parkNanos(100_000L);
         }
         return true;
+    }
+
+    /**
+     * Time for one round of {@link #settle}. The order to unload a chunk that is wanted again puts itself back in the game's queue while world generation holds
+     * the chunk; given time without an end the queue never runs empty, and neither the limit nor the task that lets go of the chunk gets its turn.
+     */
+    public static BooleanSupplier slice() {
+        long end = System.nanoTime() + SLICE_NANOS;
+        return () -> System.nanoTime() - end < 0;
     }
 
     /** The saved chunk loading of a level is put to work, as {@code MinecraftServer.prepareLevels} does for every level at the start. */
