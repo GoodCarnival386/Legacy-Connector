@@ -26,7 +26,8 @@ public abstract class TrunkPlacerGroundHookMixin {
     @Inject(method = "setDirtAt", at = @At("HEAD"), cancellable = true, require = 0)
     private static void legacyconnector$coremodTreeGround(LevelSimulatedReader level, BiConsumer<BlockPos, BlockState> blockSetter, RandomSource random, BlockPos pos,
             TreeConfiguration config, CallbackInfo ci) {
-        if (level instanceof LevelReader reader0 && org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyTreeGround1710.keeps(reader0, pos)) {
+        if (level instanceof LevelReader reader0 && (org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyTreeGround1710.keeps(reader0, pos)
+                || org.kylebeep.legacyconnector.v1_12_2.bridge.LegacyTreeGround1122.keeps(reader0, pos))) {
             ci.cancel();
             return;
         }

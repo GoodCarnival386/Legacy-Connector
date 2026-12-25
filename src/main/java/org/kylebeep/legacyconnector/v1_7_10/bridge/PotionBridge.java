@@ -239,10 +239,20 @@ public final class PotionBridge {
 
     private static void own(LivingEntity entity, net.minecraft.world.effect.MobEffectInstance instance, boolean leaving) {
         if (entity != null && instance != null && instance.getEffect().value() instanceof LegacyMobEffect) {
-            Owner owner = OWNERS.computeIfAbsent(entity.getAttributes(),
-                    map -> new Owner(new java.lang.ref.WeakReference<>(entity), new java.util.concurrent.ConcurrentHashMap<>()));
-            if (leaving) owner.amplifiers().put(instance.getEffect().value(), instance.getAmplifier());
+            record(entity.getAttributes(), entity, instance, leaving);
         }
+    }
+
+    static void record(AttributeMap attributes, LivingEntity entity, net.minecraft.world.effect.MobEffectInstance instance, boolean leaving) {
+        Owner owner = OWNERS.computeIfAbsent(attributes,
+                map -> new Owner(new java.lang.ref.WeakReference<>(entity), new java.util.concurrent.ConcurrentHashMap<>()));
+        if (leaving) owner.amplifiers().put(instance.getEffect().value(), instance.getAmplifier());
+    }
+
+    /** The amplifier the removal of the effect's changes is told; 0 when none was seen. */
+    static int amplifierAtRemoval(AttributeMap attributes, MobEffect effect) {
+        Owner owner = OWNERS.get(attributes);
+        return owner == null ? 0 : owner.amplifiers().getOrDefault(effect, 0);
     }
 
     private static LivingEntity owner(AttributeMap map) {
@@ -318,7 +328,7 @@ public final class PotionBridge {
             }
             try {
                 if (!(EntityBridge.wrap(owner(map)) instanceof EntityLivingBase target)) return;
-                potion.removeAttributesModifiersFromEntity(target, target.getAttributeMap(), OWNERS.get(map).amplifiers().getOrDefault(this, 0));
+                potion.removeAttributesModifiersFromEntity(target, target.getAttributeMap(), amplifierAtRemoval(map, this));
             } catch (RuntimeException | LinkageError e) {
                 LOG.debug("Legacy potion {} failed", potion, e);
             }

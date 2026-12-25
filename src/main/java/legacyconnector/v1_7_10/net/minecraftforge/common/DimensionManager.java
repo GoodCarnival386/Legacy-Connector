@@ -283,7 +283,11 @@ public class DimensionManager {
             Integer type = DIMENSIONS.get(internal);
             if (type != null) return org.kylebeep.legacyconnector.v1_7_10.dimension.DimensionIds.TYPES.legacyOf(type);
         }
-        if (getWorld(dim) != null) return dim;
+        return mcc$unregisteredType(getWorld(dim) != null, dim);
+    }
+
+    static int mcc$unregisteredType(boolean loaded, int dim) {
+        if (loaded) return dim;
         throw new IllegalArgumentException(String.format("Could not get provider type for dimension %d, does not exist", dim));
     }
 

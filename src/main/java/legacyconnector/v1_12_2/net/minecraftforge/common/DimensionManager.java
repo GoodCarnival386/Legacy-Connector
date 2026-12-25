@@ -63,11 +63,16 @@ public class DimensionManager {
      * names ({@code WorldProvider.getDimensionType}). Generators and world tick handlers ask this for whatever world they are handed.
      */
     public static DimensionType getProviderType(int dim) {
+        DimensionType type;
         synchronized (DimensionManager.class) {
-            DimensionType type = DIMENSIONS.get(dim);
-            if (type != null) return type;
+            type = DIMENSIONS.get(dim);
         }
-        if (mcc$loadedLevel(dim) != null) return DimensionType.OVERWORLD;
+        return mcc$providerType(type, type == null && mcc$loadedLevel(dim) != null, dim);
+    }
+
+    static DimensionType mcc$providerType(DimensionType registered, boolean loaded, int dim) {
+        if (registered != null) return registered;
+        if (loaded) return DimensionType.OVERWORLD;
         throw new IllegalArgumentException("Could not get provider type for dimension " + dim + ", does not exist");
     }
 
