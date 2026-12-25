@@ -434,7 +434,8 @@ public final class Assets1122 implements GeneratedPack.Contributor {
                     // nothing more to do for this block
                 }
             }
-            if (clientPack && translated && !collision && externalId != null && sourceId.equals(id) && !"minecraft".equals(id.getNamespace())
+            // whatever came of the translation (also a fallback, or another file a state mapper named): the pack's own file is nothing today's game can read
+            if (clientPack && externalId != null && sourceId.equals(id) && !"minecraft".equals(id.getNamespace())
                     && org.kylebeep.legacyconnector.core.pack.ChosenBlockstates.decides(externalId)) chosen.add(externalId);
             if (translated && !collision && !jarState && selected != null && USED_EXTERNAL_BLOCKSTATES.get().contains(selected) && !"minecraft".equals(id.getNamespace()) && sourceId.equals(id)) {
                 var contents = out.get("assets/" + id.getNamespace() + "/blockstates/" + id.getPath() + ".json");

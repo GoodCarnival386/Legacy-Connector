@@ -108,6 +108,23 @@ class ChosenBlockstatesTest {
         assertNull(ChosenBlockstates.filter(Set.of()));
     }
 
+    /** As the game reads them: listed (at a reload) and by name (models loaded on demand). */
+    @Test
+    void theGameSeesOnlyTheTranslation() throws IOException {
+        ChosenBlockstates.publish(Map.of(FILE, () -> "{}".getBytes()));
+        try {
+            var own = new ChosenBlockstates(new PackLocationInfo("own", Component.literal("own"), PackSource.BUILT_IN, Optional.empty()));
+            try (var manager = new net.minecraft.server.packs.resources.MultiPackResourceManager(net.minecraft.server.packs.PackType.CLIENT_RESOURCES,
+                    List.of(pack("old", json(OWN).toString()), own))) {
+                assertEquals(List.of("own"), manager.getResourceStack(FILE).stream().map(r -> r.sourcePackId()).toList());
+                var listed = manager.listResourceStacks("blockstates", id -> id.getPath().endsWith(".json"));
+                assertEquals(List.of("own"), listed.get(FILE).stream().map(r -> r.sourcePackId()).toList());
+            }
+        } finally {
+            ChosenBlockstates.publish(Map.of());
+        }
+    }
+
     @Test
     void itLiesRightAboveThePlayersPacks() {
         assertEquals(List.of("vanilla", "legacyconnector_legacy_assets", "file/a.zip", "file/b.zip", "legacyconnector_chosen_blockstates", "legacyconnector_forced_packs_1122"),

@@ -47,6 +47,8 @@ expect within 180 ^RELOADED$ :: L751.reloaded()
 wait 60
 expect ^LOOK DARK DARK :: "LOOK "+look751()
 shot resourcepack1122-models751-3-state
+# the pack's own file, which the game cannot read, is hidden: one in Forge's form would take the whole block with it
+expect ^STACK legacyconnector_chosen_blockstates$ :: "STACK "+Java.from(mc.getResourceManager().getResourceStack(Java.type("net.minecraft.resources.ResourceLocation").parse("quark:blockstates/thatch.json")).toArray()).map(function(r){return r.sourcePackId();}).join(" ")
 expect ^SELECTED false :: select751(false)
 js L751.mark()
 expect ^PRESSED true :: f3t751()

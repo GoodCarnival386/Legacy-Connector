@@ -41,12 +41,13 @@ public final class ChosenBlockstates extends AbstractPackResources {
     /** One set per reload: the generated pack is built while the packs are opened, this pack is asked afterwards. */
     private volatile Map<ResourceLocation, Supplier<byte[]>> files;
 
-    private ChosenBlockstates(PackLocationInfo location) {
+    ChosenBlockstates(PackLocationInfo location) {
         super(location);
     }
 
     public static void publish(Map<ResourceLocation, Supplier<byte[]>> files) {
         translated = Map.copyOf(files);
+        if (!files.isEmpty()) org.slf4j.LoggerFactory.getLogger("LegacyConnector/Pack").info("{} blockstate file(s) of 1.12.2 resource packs translated", files.size());
     }
 
     /**
