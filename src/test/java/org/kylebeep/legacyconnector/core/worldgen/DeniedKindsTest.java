@@ -20,7 +20,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.kylebeep.legacyconnector.core.worldgen.DeniedKinds.Kind;
 
-/** The two kinds a mod can deny: asked once per chunk, kept for that chunk's decoration only, and nothing at all without a listener. */
+/** The kinds a mod can deny: asked once per chunk, kept for that chunk's decoration only, and nothing at all without a listener. */
 class DeniedKindsTest {
     @BeforeAll
     static void bootstrap() throws Exception {
@@ -43,7 +43,13 @@ class DeniedKindsTest {
         }
 
         @Override
-        public boolean denies(WorldGenLevel level, int chunkX, int chunkZ, Kind kind) {
+        public Object event(WorldGenLevel level, int chunkX, int chunkZ, Kind kind) {
+            return kind == Kind.SPRING_LAVA ? Kind.SPRING_WATER : kind; // one event for both springs, as in 1.7.10
+        }
+
+        @Override
+        public boolean denies(WorldGenLevel level, int chunkX, int chunkZ, Object event) {
+            Kind kind = (Kind) event;
             posts.add(kind + " " + chunkX + "," + chunkZ);
             return denies.test(chunkX, kind);
         }
@@ -192,12 +198,27 @@ class DeniedKindsTest {
         assertEquals(8, mod.posts.size());
     }
 
+    /** Two kinds that share an event ask once and get the one answer. */
     @Test
-    void onlyVanillasDungeonsAndIceAreKinds() {
+    void kindsOfOneEventShareItsAnswer() {
+        Mod mod = mod();
+        mod.denies = (x, kind) -> true;
+        WorldGenLevel level = level(false);
+        DeniedKinds.decorating(level, 2, 3, () -> {
+            assertFalse(DeniedKinds.allow(Kind.SPRING_WATER, level, 2, 3));
+            assertFalse(DeniedKinds.allow(Kind.SPRING_LAVA, level, 2, 3));
+        });
+        assertEquals(List.of("SPRING_WATER 2,3"), mod.posts);
+    }
+
+    @Test
+    void onlyVanillasFeaturesAreKinds() {
         assertEquals(Kind.DUNGEON, DeniedKinds.kindOf(ResourceLocation.parse("minecraft:monster_room")));
         assertEquals(Kind.DUNGEON, DeniedKinds.kindOf(ResourceLocation.parse("minecraft:monster_room_deep")));
         assertEquals(Kind.ICE, DeniedKinds.kindOf(ResourceLocation.parse("minecraft:freeze_top_layer")));
-        assertNull(DeniedKinds.kindOf(ResourceLocation.parse("minecraft:trees_plains")));
+        assertEquals(Kind.TREE, DeniedKinds.kindOf(ResourceLocation.parse("minecraft:trees_plains")));
+        assertEquals(Kind.SPRING_LAVA, DeniedKinds.kindOf(ResourceLocation.parse("minecraft:spring_lava_frozen")));
+        assertNull(DeniedKinds.kindOf(ResourceLocation.parse("minecraft:ore_diamond")));
         assertNull(DeniedKinds.kindOf(ResourceLocation.parse("othermod:monster_room")));
     }
 }
