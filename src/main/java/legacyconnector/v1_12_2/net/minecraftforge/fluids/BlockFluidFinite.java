@@ -99,7 +99,8 @@ public class BlockFluidFinite extends BlockFluidBase {
     public int tryToFlowVerticallyInto(World world, BlockPos pos, int amtToInput) {
         IBlockState myState = world.getBlockState(pos);
         BlockPos other = pos.add(0, densityDir, 0);
-        if (other.getY() < 0 || other.getY() >= 256) {
+        // Forge: below 0 or at World.getHeight(); the bottom is the one of this world (-64), or a finite fluid laid under 0 or above 255 was gone at its first tick
+        if (other.getY() < world.mcc$buildBottom() || other.getY() >= world.getHeight()) {
             world.setBlockToAir(pos);
             return 0;
         }
