@@ -503,6 +503,7 @@
     "TargetingHiddenHookMixin",
     "ServerLevelLegacySleepFlagMixin",
     "LivingEntityHostedBedMixin",
+    "LivingEntityBodyYawMixin",
     "ServerLevelSleepHookMixin",
     "ServerLevelSleepStatusAccess",
     "ResourceLocationOldNames1201Mixin",
