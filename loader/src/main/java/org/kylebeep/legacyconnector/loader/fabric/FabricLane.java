@@ -370,7 +370,7 @@ public final class FabricLane {
                 if (failed != null) failed.translated(e.jar, e.output());
                 // starts the 1.20.1 runtime; the id as the mod's namespaces have it, and as its container has it
                 FabricMetadata meta = FabricMetadata.of(e.jar);
-                if (meta != null) {
+                if (meta != null && !("SERVER".equals(side()) && meta.clientOnly())) {   // a server never loads it: not a failed mod there
                     ids.add(meta.id());
                     ids.add(key(meta.id()));
                     LoaderFlags.FABRIC1201_MODS.set(String.join(",", ids));

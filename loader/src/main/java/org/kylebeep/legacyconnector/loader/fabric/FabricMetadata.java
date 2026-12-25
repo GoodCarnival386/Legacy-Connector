@@ -54,6 +54,11 @@ public final class FabricMetadata {
         }
     }
 
+    /** Whether the mod says it runs on the client alone ({@code "environment": "client"}). */
+    public boolean clientOnly() {
+        return json.has("environment") && json.get("environment").isJsonPrimitive() && "client".equals(json.get("environment").getAsString());
+    }
+
     public String id() {
         return string("id", "");
     }
