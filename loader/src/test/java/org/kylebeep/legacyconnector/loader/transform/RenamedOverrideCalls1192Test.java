@@ -89,6 +89,19 @@ class RenamedOverrideCalls1192Test implements Opcodes {
         }
     }
 
+    /** A mod's horse that only calls the method, without an override of its own. */
+    @Test
+    void aHorseThatOnlyCallsTheSaddleUpdate() {
+        ClassNode horse = type("test/Mount", "net/minecraft/world/entity/animal/horse/Horse", null);
+        MethodNode m = new MethodNode(ACC_PROTECTED, "createInventory", "()V", null, null);
+        m.instructions.add(new VarInsnNode(ALOAD, 0));
+        m.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, "test/Mount", "updateContainerEquipment", "()V", false));
+        m.instructions.add(new InsnNode(RETURN));
+        horse.methods.add(m);
+        Mc1201Migration.apply(horse, new Mc1201Hierarchy().add(horse), Mc1201Tables.forSource("1.20.1"));
+        assertEquals("syncSaddleToClients", ((MethodInsnNode) m.instructions.get(1)).name);
+    }
+
     @Test
     void aMethodOfAnUnrelatedClassKeepsItsName() {
         ClassNode other = type("test/Other", "java/lang/Object", null);

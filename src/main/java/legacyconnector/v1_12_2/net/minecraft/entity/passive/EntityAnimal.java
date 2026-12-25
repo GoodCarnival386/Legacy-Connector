@@ -21,6 +21,7 @@ public abstract class EntityAnimal extends EntityAgeable implements IAnimals {
 
     public EntityAnimal(World world) {
         super(world);
+        spawnableBlock = legacyconnector.v1_12_2.net.minecraft.init.Blocks.GRASS;
     }
 
     protected EntityAnimal(net.minecraft.world.entity.LivingEntity modern) {
@@ -72,9 +73,8 @@ public abstract class EntityAnimal extends EntityAgeable implements IAnimals {
     @Override
     public float getBlockPathWeight(legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
         if (mcc$entity == null || !mcc$hosted()) return super.getBlockPathWeight(pos);
-        var level = mcc$entity.level();
-        var below = level.getBlockState(pos.mcc$modern().below());
-        return below.is(net.minecraft.world.level.block.Blocks.GRASS_BLOCK) ? 10.0F : level.getPathfindingCostFromLightLevels(pos.mcc$modern());
+        World world = mcc$get$world(this);
+        return world.getBlockState(pos.down()).getBlock() == spawnableBlock ? 10.0F : world.getLightBrightness(pos) - 0.5F;
     }
 
     @Override

@@ -91,7 +91,7 @@ public class ServerConfigurationManager {
      */
     public void transferPlayerToDimension(EntityPlayerMP player, int dimension) {
         var world = mcc$server.worldServerForDimension(dimension);
-        transferPlayerToDimension(player, dimension, world == null ? null : new legacyconnector.v1_7_10.net.minecraft.world.Teleporter(world));
+        transferPlayerToDimension(player, dimension, world == null ? null : world.getDefaultTeleporter());
     }
 
     public void transferPlayerToDimension(EntityPlayerMP player, int dimension, legacyconnector.v1_7_10.net.minecraft.world.Teleporter teleporter) {
@@ -118,11 +118,16 @@ public class ServerConfigurationManager {
                 } finally {
                     MCC_HELD_EVENTS.set(outer);
                 }
-            }, teleporter == null ? null : there -> mcc$place(teleporter, player, sp, from, x, y, z, yaw),
+            }, mcc$staysPut(teleporter, from) ? null : there -> mcc$place(teleporter, player, sp, from, x, y, z, yaw),
                     legacyconnector.v1_7_10.net.minecraft.server.management.ServerConfigurationManager::mcc$syncPosition);
         } finally {
             for (Runnable r : held) r.run();
         }
+    }
+
+    /** The game's own teleporter was not asked for a journey out of the End: the traveller keeps its place. */
+    private static boolean mcc$staysPut(legacyconnector.v1_7_10.net.minecraft.world.Teleporter teleporter, net.minecraft.world.level.Level from) {
+        return teleporter == null || teleporter.getClass() == legacyconnector.v1_7_10.net.minecraft.world.Teleporter.class && from.dimension() == net.minecraft.world.level.Level.END;
     }
 
     /** Where a traveller to a world without an entrance of its own arrives: for this class's transfers and {@code Entity.travelToDimension} alike. */
@@ -292,7 +297,7 @@ public class ServerConfigurationManager {
             if (m instanceof net.minecraft.server.level.ServerPlayer sp) return org.kylebeep.legacyconnector.core.LegacyTravel.move(sp, target, arrival.x, y, arrival.z);
             return m.level() == target ? m : m.changeDimension(new net.minecraft.world.level.portal.DimensionTransition(target, arrival,
                     m.getDeltaMovement(), yaw, m.getXRot(), net.minecraft.world.level.portal.DimensionTransition.DO_NOTHING));
-        }, teleporter == null ? null : there -> {
+        }, mcc$staysPut(teleporter, m.level()) ? null : there -> {
             var moved = there == m ? entity : EntityBridge.wrap(there);
             if (moved == null) return;
             try {

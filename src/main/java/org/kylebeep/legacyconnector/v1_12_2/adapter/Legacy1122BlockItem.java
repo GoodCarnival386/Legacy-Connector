@@ -116,6 +116,23 @@ public class Legacy1122BlockItem extends net.minecraft.world.item.BlockItem impl
         }
     }
 
+    /** The block itself is asked, as {@code World.mayPlace} did for every ItemBlock: a sapling refuses stone, a lamp a wall. */
+    @Override
+    protected boolean canPlace(net.minecraft.world.item.context.BlockPlaceContext context, net.minecraft.world.level.block.state.BlockState state) {
+        return super.canPlace(context, state) && blockAgrees(context.getLevel(), context.getClickedPos(), context.getClickedFace());
+    }
+
+    boolean blockAgrees(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos, net.minecraft.core.Direction side) {
+        if (!(legacy instanceof legacyconnector.v1_12_2.net.minecraft.item.ItemBlock ib) || ib.getBlock() == null) return true;
+        try {
+            return ib.getBlock().canPlaceBlockOnSide(ItemCallbacks1122.world(level), legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos.mcc$of(pos),
+                    legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.mcc$of(side));
+        } catch (RuntimeException | LinkageError e) {
+            cb().failure("canPlaceBlockOnSide", e);
+            return true;
+        }
+    }
+
     // ------------------------------------------------------------------ hooks the legacy item overrides (see ItemCallbacks1122)
 
     private volatile ItemCallbacks1122 callbacks;

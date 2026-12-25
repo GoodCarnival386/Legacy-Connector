@@ -325,6 +325,7 @@ public abstract class Entity implements ICommandSender {
         }
         // A host constructing this legacy entity, or a new host for an entity a mod constructs itself.
         org.kylebeep.legacyconnector.v1_7_10.entity.LegacyHost host = org.kylebeep.legacyconnector.v1_7_10.entity.LegacyHosts.takeBinding();
+        this.mcc$madeForHost = host != null;
         // An exact vanilla class (new EntityGhast(world)) is a view of the real modern entity.
         net.minecraft.world.entity.Entity vanilla = host == null ? org.kylebeep.legacyconnector.v1_7_10.entity.VanillaEntities.create(this, world) : null;
         if (vanilla != null) {
@@ -443,8 +444,12 @@ public abstract class Entity implements ICommandSender {
 
     /** True when this legacy object is run by a host (rather than being a view of a vanilla entity). */
     public final boolean mcc$hosted() {
-        return mcc$entity instanceof org.kylebeep.legacyconnector.v1_7_10.entity.LegacyHost h && h.mcc$legacy() == this;
+        return mcc$entity instanceof org.kylebeep.legacyconnector.v1_7_10.entity.LegacyHost h
+                && (h.mcc$legacy() == this || mcc$madeForHost && h.mcc$legacy() == null);
     }
+
+    /** A host is making this object: it stores the object only when the constructor is done, which calls setSize, setTamed... before that. */
+    private boolean mcc$madeForHost;
 
     protected final org.kylebeep.legacyconnector.v1_7_10.entity.LegacyHost mcc$host() {
         return mcc$entity instanceof org.kylebeep.legacyconnector.v1_7_10.entity.LegacyHost h ? h : null;
@@ -1643,10 +1648,22 @@ public abstract class Entity implements ICommandSender {
         }
     }
 
+    /** Stands in a nether portal: the game's own waiting time and journey (a mod's portal block calls this). */
     public void setInPortal() {
-        // only the class swap replays it: the game's portal call, with the arguments of the dispatch that reached the mod's override
+        // the class swap replays the game's portal call, with the arguments of the dispatch that reached the mod's override
         var pending = org.kylebeep.legacyconnector.core.swap.PlayerSwapRuntime.pending(mcc$entity, org.kylebeep.legacyconnector.core.swap.SwapSlot.PORTAL);
-        if (pending == null || !(pending[2] instanceof net.minecraft.world.level.block.Portal portal) || !(pending[3] instanceof net.minecraft.core.BlockPos pos)) return;
+        var m = mcc$entity;
+        if (m != null && !m.level().isClientSide() && !m.isOnPortalCooldown() && (m.portalProcess == null || !m.portalProcess.isInsidePortalThisTick())) {
+            teleportDirection = legacyconnector.v1_7_10.net.minecraft.util.Direction.getMovementDirection(mcc$get$prevPosX(this) - mcc$get$posX(this),
+                    mcc$get$prevPosZ(this) - mcc$get$posZ(this));
+        }
+        if (pending == null || !(pending[2] instanceof net.minecraft.world.level.block.Portal portal) || !(pending[3] instanceof net.minecraft.core.BlockPos pos)) {
+            if (m == null) return;
+            try (var scope = org.kylebeep.legacyconnector.core.swap.SwapGuard.forward(m, org.kylebeep.legacyconnector.core.swap.SwapSlot.PORTAL)) {
+                m.setAsInsidePortal((net.minecraft.world.level.block.Portal) net.minecraft.world.level.block.Blocks.NETHER_PORTAL, m.blockPosition());
+            }
+            return;
+        }
         try (var scope = org.kylebeep.legacyconnector.core.swap.SwapGuard.forward(mcc$entity, org.kylebeep.legacyconnector.core.swap.SwapSlot.PORTAL)) {
             mcc$entity.setAsInsidePortal(portal, pos);
         }
@@ -1777,6 +1794,7 @@ public abstract class Entity implements ICommandSender {
 
     public float getEyeHeight() {
         if (mcc$entity == null) return 1.62F;
+        if (mcc$hosted()) return this instanceof EntityLivingBase ? mcc$get$height(this) * 0.85F : 0.0F;
         try (var scope = org.kylebeep.legacyconnector.core.swap.SwapGuard.forward(mcc$entity, org.kylebeep.legacyconnector.core.swap.SwapSlot.EYE_HEIGHT)) {
             return mcc$entity.getEyeHeight();
         }
@@ -2299,6 +2317,13 @@ public abstract class Entity implements ICommandSender {
         other.writeToNBT(tag);
         tag.removeTag("Dimension");
         readFromNBT(tag);
+        mcc$set$timeUntilPortal(this, mcc$get$timeUntilPortal(other));
+        mcc$copyPortal(other);
+    }
+
+    /** Which way it went into a portal: the teleporter at the other end reads that from the copy that arrives. */
+    public final void mcc$copyPortal(Entity old) {
+        teleportDirection = old.teleportDirection;
     }
 
     public int getBrightnessForRender(float partial) {
@@ -2321,8 +2346,13 @@ public abstract class Entity implements ICommandSender {
     }
 
     public float getBrightness(float partial) {
-        if (mcc$entity == null) return 1.0F;
-        return mcc$entity.level().getLightEngine().getRawBrightness(mcc$entity.blockPosition(), 0) / 15.0F;
+        World world = mcc$world();
+        if (mcc$entity == null || world == null) return 1.0F;
+        int x = net.minecraft.util.Mth.floor(mcc$get$posX(this)), z = net.minecraft.util.Mth.floor(mcc$get$posZ(this));
+        if (!world.blockExists(x, 0, z)) return 0.0F;
+        // two thirds up its body, by the dimension's curve (level 12 is 0.5) and with the night's darkness
+        AxisAlignedBB box = mcc$get$boundingBox(this);
+        return world.getLightBrightness(x, net.minecraft.util.Mth.floor(mcc$get$posY(this) - mcc$yShift() + (box.maxY - box.minY) * 0.66D), z);
     }
 
     public double getYOffset() {

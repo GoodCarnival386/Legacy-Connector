@@ -70,10 +70,20 @@ cache key carries the source version.
 - Mod dimensions (`ModDimensions1152`): what a mod registers with `DimensionManager.registerDimension` in `RegisterDimensionsEvent` becomes a dimension type and a dimension of
   the layer's data pack. The type comes from the answers of the mod's `Dimension` made without a level (one that needs its level gets the overworld's rules); the generator is the
   one `createRandomLevelGenerator()` makes. 1.15's generators and biome sources are in `v1_15_2/world`: `LegacyChunkGenerator1152` calls the mod's 1.15 steps from 1.21.1's,
-  the overworld, nether and end terrains are written after 1.15's formula without the ground shaped under villages. A step that throws is logged once and leaves the chunk.
+  the overworld, nether and end terrains are written after 1.15's formula without the ground shaped under villages. `ChunkGeneratorType.DEBUG` is there
+  with its settings; `FLAT` is not. A step that throws is logged once and leaves the chunk.
   The client's fog, sunrise and clouds ask the mod's `Dimension`. Not run on a server or seen in a client yet. A dimension registered after the world's data was read
   exists from the next start on. `DimensionType.factory` can be written (1.14.4 and 1.15.2): for a mod dimension the new factory is used, for the overworld, nether and
   end it is only kept (one warning in the log), so a mod that swaps the end's generator that way loads but its end terrain and biomes do not appear.
+- Forge's own attributes were constants of `LivingEntity` a mod could read while it was built. NeoForge's have no value before attributes are registered, so an early
+  read makes the object with NeoForge's own supplier and hands it to its register (`EarlyAttributes`): the mod's object is the registered one.
+- Attributes a mod makes itself (`new RangedAttribute(parent, name, ...)`) get a registry entry `modid:name` (`OwnAttributes1152`), without which 1.21.1 can
+  neither save nor send them. `registerAttribute` adds one to that entity's map, also in Forge's `EntityConstructing`: the map a mod asks for there is the one
+  the entity keeps. An effect may name one before it is registered. An attribute made after attributes
+  are registered is reported: only the mod that added it to an entity finds it there, and it is neither saved nor sent.
+- `new ParticleType<>(alwaysShow, deserializer)`: the class was not abstract; the layer builds one that uses the mod's deserializer (`LegacyParticle1152`).
+- All in-place versions: a mod class with a field named like a game field it inherits (`head` in a model) had two fields, as Forge ran with SRG ids. An access
+  to the game's goes past the mod's own after the rename (`HidingFields`).
 - A mod's carver may override `carveBlock` with 1.15's `AtomicBoolean` (1.16: `MutableBoolean`): `WorldCarver1165` asks the shape the mod wrote.
 - `LootTableLoadEvent` handlers that ask `LogicalSidedProvider` for the server run again when the server exists (`LootAfterStart1152`): 1.16 and later read loot before it.
 - `StructureTemplatePool.Projection.create` (Forge 1.14 to 1.20.1): `Projections1201`, for every in-place version.

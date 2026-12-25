@@ -100,7 +100,7 @@ public final class DataConverter1201 {
             Map.entry("minecraft:blocks/sign", "minecraft:blocks/oak_sign"), Map.entry("minecraft:play_one_minute", "minecraft:play_time"));
     /** Attribute ids whose identifiers changed after Forge 1.20.1 / Minecraft 1.20.1. */
     private static final Map<String, String> ATTRIBUTE_IDS = Map.ofEntries(
-            Map.entry("forge:step_height_addition", "minecraft:generic.step_height"),
+            Map.entry("forge:step_height_addition", "legacyconnector:step_height_addition"),
             Map.entry("forge:entity_gravity", "minecraft:generic.gravity"),
             Map.entry("forge:swim_speed", "neoforge:swim_speed"),
             Map.entry("forge:block_reach", "minecraft:player.block_interaction_range"),
@@ -2351,7 +2351,7 @@ public final class DataConverter1201 {
         entityPredicate(o.get("direct_entity"), c);
     }
 
-    private static boolean isString(JsonElement e) {
+    static boolean isString(JsonElement e) {
         return e != null && e.isJsonPrimitive() && e.getAsJsonPrimitive().isString();
     }
 
@@ -2754,38 +2754,35 @@ public final class DataConverter1201 {
                 c.hit("loot_function");
             }
             case "minecraft:set_attributes" -> {
-                if (o.has("modifiers") && o.get("modifiers").isJsonArray()) {
-                    for (JsonElement m : o.getAsJsonArray("modifiers")) {
-                        if (!m.isJsonObject()) continue;
-                        JsonObject mod = m.getAsJsonObject();
-                        mod.remove("uuid");
-                        if (!mod.has("id")) {
-                            String name = mod.has("name") && mod.get("name").isJsonPrimitive() ? mod.get("name").getAsString() : "modifier";
-                            mod.addProperty("id", "legacy:" + name.toLowerCase().replaceAll("[^a-z0-9_./-]", "_"));
-                        }
-                        if (mod.has("operation") && mod.get("operation").isJsonPrimitive()) {
-                            String op = mod.get("operation").getAsString();
-                            mod.addProperty("operation", switch (op) {
-                                case "addition" -> "add_value";
-                                case "multiply_base" -> "add_multiplied_base";
-                                case "multiply_total" -> "add_multiplied_total";
-                                default -> op;
-                            });
-                        }
+                // a modifier's UUID ("id") was optional, a new one for each item without it, and the function added to the modifiers an earlier one gave
+                // the stack; 1.21.1 wants a fixed id and starts over: the layer's function does what the old one did (OldAttributesLoot1201)
+                o.addProperty("function", "legacyconnector:old_attributes");
+                c.hit("loot_function");
+            }
+            case "minecraft:enchant_with_levels" -> {
+                // without treasure (the default) the roll was the enchanting table's: discoverable and no treasure; with it, every discoverable one
+                // (1.20.1 EnchantmentHelper.getAvailableEnchantmentResults). 1.21.1 takes a set, and every enchantment there is without one
+                boolean treasure = o.has("treasure") && o.remove("treasure").getAsBoolean();
+                if (!o.has("options")) o.addProperty("options", treasure ? "#minecraft:on_random_loot" : "#minecraft:in_enchanting_table");
+                c.hit("loot_function");
+            }
+            case "minecraft:enchant_randomly" -> {
+                if (!o.has("options")) {
+                    JsonElement listed = o.remove("enchantments");
+                    if (listed == null || listed.isJsonArray() && listed.getAsJsonArray().isEmpty()) {
+                        // up to 1.20.1 no list and an empty one meant every discoverable enchantment the item can carry; 1.21.1 takes nothing from an
+                        // empty list and really every enchantment (Soul Speed, Swift Sneak) without one
+                        o.addProperty("options", "#minecraft:on_random_loot");
+                    } else {
+                        // a listed enchantment was given to any item; 1.21.1 asks whether the item supports it unless told not to
+                        o.add("options", listed);
+                        o.addProperty("only_compatible", false);
                     }
                     c.hit("loot_function");
                 }
-            }
-            case "minecraft:enchant_with_levels" -> {
-                if (o.has("treasure")) {
-                    boolean treasure = o.remove("treasure").getAsBoolean();
-                    if (!treasure && !o.has("options")) o.addProperty("options", "#minecraft:non_treasure");
-                    c.hit("loot_function");
-                }
-            }
-            case "minecraft:enchant_randomly" -> {
-                if (o.has("enchantments") && !o.has("options")) {
-                    o.add("options", o.remove("enchantments"));
+                // no list, or an empty one: any discoverable enchantment (1.21.1: any there is, or none)
+                if (!o.has("options") || o.get("options") instanceof JsonArray list && list.isEmpty()) {
+                    o.addProperty("options", "#minecraft:on_random_loot");
                     c.hit("loot_function");
                 }
                 // 1.20.1 read bare enchantment ids ("sweeping") and the ids that were renamed since; the 1.21.1 holder set wants the registered ids
@@ -2922,13 +2919,12 @@ public final class DataConverter1201 {
     /** Number provider types 1.20.1 wrote with their fields under {@code value} (int and float providers; the ids may come without the namespace). */
     private static final Set<String> NESTED_INT_PROVIDERS = Set.of("minecraft:uniform", "minecraft:biased_to_bottom", "minecraft:clamped", "minecraft:clamped_normal",
             "minecraft:trapezoid", "uniform", "biased_to_bottom", "clamped", "clamped_normal", "trapezoid");
-    private static final Set<String> VANILLA_MOB_CATEGORIES = Set.of("monster", "creature", "ambient", "axolotls", "underground_water_creature", "water_creature", "water_ambient", "misc");
 
     /**
      * 1.20.1 wrote an int provider other than a constant as {@code {"type": "minecraft:uniform", "value": {"min_inclusive": 1, "max_inclusive": 3}}} (the
      * dispatch codec nested the fields of a plain codec); 1.20.2 and later put the fields next to the type. Height providers were always flat and have no
-     * {@code value} object, so a {@code uniform} object with one is an int provider. Also: a biome's {@code spawners} of a mod's own mob category (Forge
-     * enum extension, gone here) are read as the monster category.
+     * {@code value} object, so a {@code uniform} object with one is an int provider. A biome's {@code spawners} of a mod's own mob category stay as they
+     * are: the runtime reads them (v1_20_1.migrate.MobCategoryNames1201).
      */
     /**
      * A biome's {@code particle.options}: 1.20.5 gave the particle types typed fields instead of a {@code value} wrapper. Block particles
@@ -3043,17 +3039,6 @@ public final class DataConverter1201 {
             c.hit("root_placer_offset");
         }
         if (o.has("particle") && o.get("particle").isJsonObject()) particleOptions(o.getAsJsonObject("particle"), c);
-        if (o.has("spawners") && o.get("spawners").isJsonObject() && !o.has("type")) {
-            JsonObject spawners = o.getAsJsonObject("spawners");
-            for (String key : new ArrayList<>(spawners.keySet())) {
-                if (VANILLA_MOB_CATEGORIES.contains(key) || !spawners.get(key).isJsonArray()) continue;
-                JsonElement list = spawners.remove(key);
-                JsonElement existing = spawners.get("monster");
-                if (existing != null && existing.isJsonArray() && list.isJsonArray()) existing.getAsJsonArray().addAll(list.getAsJsonArray());
-                else spawners.add("monster", list);
-                c.hit("mob_category");
-            }
-        }
         for (Map.Entry<String, JsonElement> en : new ArrayList<>(o.entrySet())) worldgenShapes(en.getValue(), c);
     }
 

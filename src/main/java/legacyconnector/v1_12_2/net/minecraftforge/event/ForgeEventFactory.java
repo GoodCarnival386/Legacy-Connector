@@ -208,13 +208,16 @@ public class ForgeEventFactory {
     public static int onItemPickup(legacyconnector.v1_12_2.net.minecraft.entity.item.EntityItem entityItem, EntityPlayer player) {
         var p = player(player);
         if (p == null || entityItem == null) return 0;
-        if (!(entityItem.mcc$modern() instanceof net.minecraft.world.entity.item.ItemEntity item)) {
-            // a mod's own item entity: there is no modern item entity to announce, legacy listeners are asked directly
+        var modern = entityItem.mcc$modern();
+        if (modern instanceof org.kylebeep.legacyconnector.v1_12_2.entity.Host1122 || !(modern instanceof net.minecraft.world.entity.item.ItemEntity)) {
+            // a mod's own item entity: the modern event passes hosts over (Pickups1122.ask), so the legacy listeners are asked here, after the modern ones
+            var asked = modern instanceof net.minecraft.world.entity.item.ItemEntity own ? EventHooks.fireItemPickupPre(own, p).canPickup() : net.neoforged.neoforge.common.util.TriState.DEFAULT;
+            if (asked.isFalse()) return -1;
             var event = new legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.EntityItemPickupEvent(player, entityItem);
             if (legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(event)) return -1;
-            return event.getResult() == legacyconnector.v1_12_2.net.minecraftforge.fml.common.eventhandler.Event.Result.ALLOW ? 1 : 0;
+            return asked.isTrue() || event.getResult() == legacyconnector.v1_12_2.net.minecraftforge.fml.common.eventhandler.Event.Result.ALLOW ? 1 : 0;
         }
-        var result = EventHooks.fireItemPickupPre(item, p).canPickup();
+        var result = EventHooks.fireItemPickupPre((net.minecraft.world.entity.item.ItemEntity) modern, p).canPickup();
         return result == net.neoforged.neoforge.common.util.TriState.FALSE ? -1 : result == net.neoforged.neoforge.common.util.TriState.TRUE ? 1 : 0;
     }
 
@@ -655,6 +658,14 @@ public class ForgeEventFactory {
 
     public static void onPotionBrewed(legacyconnector.v1_12_2.net.minecraft.util.NonNullList<ItemStack> stacks) {
         mcc$bus().post(new legacyconnector.v1_12_2.net.minecraftforge.event.brewing.PotionBrewEvent.Post(stacks));
+    }
+
+    public static legacyconnector.v1_12_2.net.minecraftforge.event.entity.living.ZombieEvent.SummonAidEvent fireZombieSummonAid(
+            legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityZombie zombie, World world, int x, int y, int z,
+            legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase attacker, double summonChance) {
+        var event = new legacyconnector.v1_12_2.net.minecraftforge.event.entity.living.ZombieEvent.SummonAidEvent(zombie, world, x, y, z, attacker, summonChance);
+        legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(event);
+        return event;
     }
 
     /** Posts {@code PlayerEvent.NameFormat}: the name handlers want shown for the player. */

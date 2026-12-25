@@ -2246,9 +2246,7 @@ public class World implements IBlockAccess {
         // grow it (Thaumcraft's Lamp of Growth) gets the 1.7.10 updateTick when the delay is up.
         if (block != null && block.mcc$vanilla != null && modern.defaultBlockState().isRandomlyTicking()
                 && mcc$liveLevel() instanceof net.minecraft.server.level.ServerLevel level) {
-            var server = level.getServer();
-            server.tell(new net.minecraft.server.TickTask(server.getTickCount() + Math.max(1, delay),
-                    () -> block.updateTick(this, x, y, z, rand)));
+            org.kylebeep.legacyconnector.core.LateUpdates.add(level, pos(x, y, z), modern, delay, () -> block.updateTick(this, x, y, z, rand));
         }
     }
 
@@ -3043,6 +3041,8 @@ public class World implements IBlockAccess {
             }
         }
         if (box != null && !checkNoEntityCollision(box, placer)) return false;
+        if (existing.getMaterial() == legacyconnector.v1_7_10.net.minecraft.block.material.Material.circuits
+                && block == legacyconnector.v1_7_10.net.minecraft.init.Blocks.anvil) return true;
         return existing.isReplaceable(this, x, y, z) && block.canReplace(this, x, y, z, side, stack);
     }
 

@@ -117,12 +117,14 @@ class HostHookForwards1710Test {
         var plain = (HostHooks1710.Plain) unsafe.allocateInstance(HostHooks1710.Plain.class);
         assertNull(HostForwards1710.rendersOnFire(plain));
         assertNull(HostForwards1710.riderInteract(plain));
-        assertNull(HostForwards1710.leashable(plain));
         assertNull(HostForwards1710.maxFall(plain));
         assertNull(HostForwards1710.splashSound(plain));
         assertNull(HostForwards1710.inWater(plain, () -> {}));
         assertFalse(HostForwards1710.pushesEntities(plain));
         assertFalse(HostForwards1710.revenge(plain, null));
+        // the lead is 1.7.10's own answer: any mob but a monster
+        plain.mcc$entity = host(plain);
+        assertEquals(Boolean.TRUE, HostForwards1710.leashable(plain));
         assertNotNull(host(plain).getSwimSplashSound());
     }
 

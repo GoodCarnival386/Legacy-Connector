@@ -5,8 +5,8 @@ import java.util.Map;
 import legacyconnector.v1_12_2.net.minecraft.util.SoundEvent;
 
 /**
- * 1.12.2 music discs: a sound and a display name, looked up by sound. Playing one in a modern jukebox needs a data-driven jukebox song,
- * which legacy discs do not register, so a jukebox does not take them.
+ * 1.12.2 music discs: a sound and a display name, looked up by sound. The game's jukebox plays them through the jukebox song that
+ * {@link org.kylebeep.legacyconnector.v1_12_2.bridge.Records1122} makes for each disc.
  */
 public class ItemRecord extends Item {
     private static final Map<SoundEvent, ItemRecord> RECORDS = new HashMap<>();

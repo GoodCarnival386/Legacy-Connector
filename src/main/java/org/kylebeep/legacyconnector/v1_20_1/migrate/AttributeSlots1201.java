@@ -2,6 +2,7 @@ package org.kylebeep.legacyconnector.v1_20_1.migrate;
 
 import com.google.common.collect.ArrayListMultimap;
 import com.google.common.collect.HashMultiset;
+import com.google.common.collect.ImmutableMultimap;
 import com.google.common.collect.Multimap;
 import com.google.common.collect.Multiset;
 import java.util.List;
@@ -15,6 +16,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.ItemAttributeModifierEvent;
 import org.kylebeep.legacyconnector.util.Declared;
 
@@ -105,6 +107,36 @@ public final class AttributeSlots1201 {
         }
     }
 
+    private static boolean besideFailed;
+
+    /** Adds an entry to the event's own list, past the check for its id (the game reads a stack's entries slot by slot and does not mind). */
+    @SuppressWarnings("unchecked")
+    private static void addBeside(ItemAttributeModifierEvent event, ItemAttributeModifiers.Entry entry) {
+        event.removeIf(e -> false); // makes the builder
+        try {
+            var builder = ItemAttributeModifierEvent.class.getDeclaredField("builder");
+            builder.setAccessible(true);
+            Object made = builder.get(event);
+            var entries = made.getClass().getDeclaredField("entries");
+            entries.setAccessible(true);
+            ((List<ItemAttributeModifiers.Entry>) entries.get(made)).add(entry);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            if (!besideFailed) org.slf4j.LoggerFactory.getLogger("LegacyConnector/Attributes").warn("A modifier for more than one slot counts in the first only", e);
+            besideFailed = true;
+        }
+    }
+
+    /** Forge's {@code ItemAttributeModifierEvent}, posted for each slot as its {@code ItemStack.getAttributeModifiers(slot)} did. */
+    public static void postForge(ItemAttributeModifierEvent event) {
+        modify(event, (slot, modifiers) -> {
+            var old = NeoForge.EVENT_BUS.post(new legacyconnector.v1_20_1.net.minecraftforge.event.ItemAttributeModifierEvent(event.getItemStack(), slot,
+                    ImmutableMultimap.copyOf(modifiers)));
+            Multimap<Attribute, AttributeModifier> answer = ImmutableMultimap.copyOf(old.getModifiers());
+            modifiers.clear();
+            modifiers.putAll(answer);
+        });
+    }
+
     private static volatile Boolean hooked;
 
     /**
@@ -146,7 +178,14 @@ public final class AttributeSlots1201 {
             event.removeIf(e -> e.slot().test(slot) && e.attribute().value() == gone.getKey() && e.modifier().equals(gone.getValue()));
         }
         for (Map.Entry<Attribute, AttributeModifier> added : Multisets(has, had)) {
-            event.addModifier(BuiltInRegistries.ATTRIBUTE.wrapAsHolder(added.getKey()), added.getValue(), EquipmentSlotGroup.bySlot(slot));
+            var attribute = BuiltInRegistries.ATTRIBUTE.wrapAsHolder(added.getKey());
+            AttributeModifier modifier = added.getValue();
+            if (event.addModifier(attribute, modifier, EquipmentSlotGroup.bySlot(slot))) continue;
+            // the event takes an id once per attribute, 1.20.1 had a map per slot: a handler that never looks at the slot adds the same one to each. With
+            // another id two worn pieces would count twice, where the second took the first one's place
+            if (event.getModifiers().stream().noneMatch(e -> e.slot().test(slot) && e.attribute().equals(attribute) && e.matches(attribute, modifier.id()))) {
+                addBeside(event, new ItemAttributeModifiers.Entry(attribute, modifier, EquipmentSlotGroup.bySlot(slot)));
+            }
         }
     }
 

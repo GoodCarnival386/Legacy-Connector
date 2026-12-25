@@ -1062,11 +1062,19 @@ public final class TargetRemap {
     /**
      * Every C row of a mixin target class (one per moved method; a class may have several), or null: {method, new owner, local type, new name, flags}.
      * Flag {@code this=Class.method}: a static {@code (Object) -> old owner} helper of the layer's migrate package that gives the object the handlers
-     * took the mixin for ({@code (OldOwner) this}) from the new target instance ({@link #receiverHelper}).
+     * took the mixin for ({@code (OldOwner) this}) from the new target instance ({@link #receiverHelper}). Flag {@code overwrite}: the new owner's method is the old
+     * one unchanged, so a mixin that overwrites it moves too.
      */
     public static synchronized List<String[]> movedMethods(String owner) {
         load();
         return MOVED.get(owner);
+    }
+
+    /** Whether a C or H row moves mixins into this class: one of the layer's then has what they reach, although 1.21.1 has no such class. */
+    public static synchronized boolean movesInto(String owner) {
+        load();
+        return MOVED.values().stream().flatMap(List::stream).anyMatch(row -> row[1].equals(owner))
+                || WHOLE.values().stream().flatMap(List::stream).anyMatch(row -> row[1].equals(owner));
     }
 
     /** The {@code this=} helper of a C row as {owner, name} (owner an internal name of the layer's migrate package), or null. */

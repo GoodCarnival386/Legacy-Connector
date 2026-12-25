@@ -37,6 +37,7 @@ public final class ModernOres1122 {
             NeoForge.EVENT_BUS.addListener((TagsUpdatedEvent e) -> {
                 generation++;
                 BY_NAME.clear();
+                GameRecipes1122.tagsBound();
                 publish();
             });
         }

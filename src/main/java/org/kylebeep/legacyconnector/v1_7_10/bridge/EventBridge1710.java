@@ -319,6 +319,7 @@ public final class EventBridge1710 {
             forge().post(new PlayerInteractEvent(player(e.getEntity()), PlayerInteractEvent.Action.RIGHT_CLICK_AIR,
                     p.getX(), p.getY(), p.getZ(), -1, World.mcc$wrap(e.getLevel())));
         });
+        gameBus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, org.kylebeep.legacyconnector.v1_7_10.entity.AnimalItems1710::rightClick);
         // 1.7.10's ItemBucket posted FillBucketEvent for every bucket use (Aether II lights its portal with a water bucket on glowstone);
         // 1.21.1 has no such event, so a vanilla bucket's right click asks the legacy handlers with the block the bucket would hit
         gameBus.addListener((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickItem e) -> {
@@ -827,14 +828,16 @@ public final class EventBridge1710 {
                 int y = target.getBlockY();
                 int z = target.getBlockZ();
                 if (!shearable.isShearable(tool, view, x, y, z)) return;
-                var sheared = shearable.onSheared(tool, view, x, y, z, 0);
+                var sheared = shearable.onSheared(tool, view, x, y, z, legacyconnector.v1_7_10.net.minecraft.enchantment.EnchantmentHelper.getEnchantmentLevel(
+                        legacyconnector.v1_7_10.net.minecraft.enchantment.Enchantment.fortune.effectId, tool));
                 if (sheared != null) {
                     for (ItemStack s : sheared) {
                         var modern = s == null ? net.minecraft.world.item.ItemStack.EMPTY : s.mcc$modern();
                         if (modern.isEmpty()) continue;
                         var drop = new net.minecraft.world.entity.item.ItemEntity(e.getLevel(), target.getX(), target.getY() + 1.0D, target.getZ(), modern);
-                        drop.setDeltaMovement((e.getLevel().random.nextFloat() - e.getLevel().random.nextFloat()) * 0.1F, e.getLevel().random.nextFloat() * 0.05F,
-                                (e.getLevel().random.nextFloat() - e.getLevel().random.nextFloat()) * 0.1F);
+                        drop.setDeltaMovement(drop.getDeltaMovement().add((e.getLevel().random.nextFloat() - e.getLevel().random.nextFloat()) * 0.1F, e.getLevel().random.nextFloat() * 0.05F,
+                                (e.getLevel().random.nextFloat() - e.getLevel().random.nextFloat()) * 0.1F));
+                        drop.setDefaultPickUpDelay();
                         e.getLevel().addFreshEntity(drop);
                     }
                 }

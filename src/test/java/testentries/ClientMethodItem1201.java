@@ -4,6 +4,8 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Set;
 import net.minecraft.core.NonNullList;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -18,6 +20,16 @@ public class ClientMethodItem1201 extends Item {
 
     public ServerRefusedType1201 renderer() {
         return null;
+    }
+
+    @Override
+    public boolean hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
+        return true;
+    }
+
+    /** An entity's method, asked by class only: the name the loader gives an override of {@code getEyeHeight(pose)}. */
+    public float mcc$legacyPoseEyeHeight(Pose pose) {
+        return 0;
     }
 
     public boolean isDamageable(ItemStack stack) {

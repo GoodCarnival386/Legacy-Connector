@@ -456,12 +456,7 @@ final class Worldgen1165 {
             }
             JsonObject feature = feature(type, config);
             if (feature == null) return null;
-            JsonArray mods = new JsonArray();
-            // a tree's water depth (1.16: the tree refused a spot under deeper water): the placement filter 1.18 moved it to
-            if (config.has("trunk_placer") && config.get("max_water_depth") instanceof JsonPrimitive depth && depth.isNumber()) {
-                mods.add(with("minecraft:surface_water_depth_filter", "max_water_depth", new JsonPrimitive(depth.getAsInt())));
-            }
-            return new Placed(feature, mods);
+            return new Placed(feature, new JsonArray());
         }
 
         /** A configured feature where 1.21 wants a placed one (selector entries, patches): a placed feature id, or one written inline. */
@@ -722,11 +717,10 @@ final class Worldgen1165 {
             return d;
         }
 
-        /** 1.16 {@code TreeConfiguration}: leaves are foliage, the ground block is explicit, the water depth moves to the placement ({@link #convert}). */
+        /** 1.16 {@code TreeConfiguration}: leaves are foliage, the ground block is explicit, and where the tree may stand is a decorator of the layer ({@link #ground}). */
         JsonObject tree(JsonObject c) {
             if (c.has("leaves_provider") && !c.has("foliage_provider")) c.add("foliage_provider", c.remove("leaves_provider"));
-            c.remove("heightmap");
-            c.remove("max_water_depth");
+            JsonObject ground = ground(c);
             if (!c.has("dirt_provider")) c.add("dirt_provider", simpleProvider(block("minecraft:dirt")));
             if (!c.has("force_dirt")) c.addProperty("force_dirt", false);
             if (!c.has("ignore_vines")) c.addProperty("ignore_vines", false);
@@ -736,8 +730,27 @@ final class Worldgen1165 {
                         dec.addProperty("probability", 0.25);
                     }
                 }
+                if (ground != null) decorators.add(ground);
             }
             return c;
+        }
+
+        /**
+         * What the tree feature asked of the ground up to 1.17 and leaves to the placement since 1.18: a height map (1.16's codec demands one) and the water
+         * depth (0 when left out), or 1.17's sapling. The runtime's {@code TreeGround1165} asks it, so the tree keeps it wherever a mod places it. A tree
+         * without either is of a newer version (null).
+         */
+        JsonObject ground(JsonObject c) {
+            JsonElement heightmap = c.remove("heightmap"), depth = c.remove("max_water_depth"), sapling = c.remove("sapling_provider");
+            if (heightmap == null && sapling == null) return null;
+            JsonObject ground = type("legacyconnector:tree_ground_1165");
+            if (sapling != null) {
+                ground.add("sapling_provider", sapling);
+                return ground;
+            }
+            ground.add("heightmap", heightmap);
+            ground.add("max_water_depth", depth == null ? new JsonPrimitive(0) : depth);
+            return ground;
         }
 
         /** The 1.16 decorator (and the ones it chains) as 1.21 placement modifiers, outermost first. */

@@ -657,7 +657,7 @@ class Mixin1201Test implements Opcodes {
     }
 
     @Test
-    void staticConstructorInvokerOfAConstructorThe121ClassLacksCallsTheRowFactory() {
+    void staticConstructorInvokerOfAConstructorThe121ClassLacksBuildsTheObjectAsTheRowDoes() {
         String wood = "net/minecraft/world/level/block/state/properties/WoodType";
         ClassNode n = mixin("m/WoodTypeAccess", wood);
         n.access = ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT;
@@ -675,12 +675,7 @@ class Mixin1201Test implements Opcodes {
 
         Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.forSource("1.19.2"), st);
 
-        boolean factory = false;
-        for (var in : create.instructions) {
-            if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi && mi.getOpcode() == INVOKESTATIC && mi.name.equals("createWoodType")
-                    && mi.owner.equals("org/kylebeep/legacyconnector/v1_19_2/migrate/Blocks1192")) factory = true;
-        }
-        assertTrue(factory, "the invoker calls the constructor row's factory: " + st.standIns);
+        assertEquals(NEW_WOOD_TYPE, callsOf(create), "the invoker makes the constructor call the row gives a plain new");
         assertTrue(create.invisibleAnnotations.isEmpty(), "the invoker annotation goes");
     }
 
@@ -1250,6 +1245,17 @@ class Mixin1201Test implements Opcodes {
         assertEquals(List.of("org/kylebeep/legacyconnector/v1_18_2/migrate/Villagers1182.blockStates(Lnet/minecraft/world/level/block/Block;)Ljava/util/Set;"), calls);
     }
 
+    /** {@code new WoodType(name)} of 1.19.2 as its row rewrites it: 1.21.1's constructor with the block set as its second argument. */
+    private static final List<String> NEW_WOOD_TYPE = List.of("org/kylebeep/legacyconnector/v1_19_2/migrate/Blocks1192.woodSet"
+            + "(Ljava/lang/String;)Lnet/minecraft/world/level/block/state/properties/BlockSetType;", "net/minecraft/world/level/block/state/properties/WoodType.<init>"
+            + "(Ljava/lang/String;Lnet/minecraft/world/level/block/state/properties/BlockSetType;)V");
+
+    private static List<String> callsOf(MethodNode m) {
+        List<String> calls = new ArrayList<>();
+        for (var in : m.instructions) if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi) calls.add(mi.owner + "." + mi.name + mi.desc);
+        return calls;
+    }
+
     @Test
     void remainingStaticInvokerOfAPublicMethodCallsItDirectly() {
         String wood = "net/minecraft/world/level/block/state/properties/WoodType";
@@ -1285,7 +1291,9 @@ class Mixin1201Test implements Opcodes {
         assertTrue(register.invisibleAnnotations.isEmpty());
         List<String> calls = new ArrayList<>();
         for (var in : use.instructions) if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi) calls.add(mi.owner + "." + mi.name);
-        assertEquals(List.of("org/kylebeep/legacyconnector/v1_19_2/migrate/Blocks1192.createWoodType", wood + ".register"), calls);
+        assertEquals(List.of("m/Woods.lc$ctorInvoker$m_create", wood + ".register"), calls);
+        MethodNode made = user.methods.stream().filter(m -> m.name.equals("lc$ctorInvoker$m_create")).findFirst().orElseThrow();
+        assertEquals(NEW_WOOD_TYPE, callsOf(made));
     }
 
     /**

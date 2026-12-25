@@ -89,12 +89,12 @@ public final class HostForwards1122 {
     }
 
     /**
-     * {@code EntityLiving.canBeLeashedTo(player)}, asked when a player uses a lead on the entity; null when the class does not override it
+     * {@code EntityLiving.canBeLeashedTo(player)}, asked when a player uses a lead on the entity; null when neither the class nor the mob it extends overrides it
      * (the modern check then stands).
      */
     public static Boolean leashableBy(Entity legacy, net.minecraft.world.entity.player.Player player) {
         if (!(legacy instanceof legacyconnector.v1_12_2.net.minecraft.entity.EntityLiving living)
-                || !declares(legacy, "canBeLeashedTo", legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer.class)) return null;
+                || !Hosts1122.answers(legacy.getClass(), "canBeLeashedTo", legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer.class)) return null;
         if (!(EntityBridge1122.wrap(player) instanceof legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer holder)) return null;
         return (Boolean) run(legacy, "canBeLeashedTo", () -> living.canBeLeashedTo(holder));
     }
@@ -391,7 +391,7 @@ public final class HostForwards1122 {
 
     /** {@code setRevengeTarget}: true when the mod's method took the attacker (null: forgotten). */
     public static boolean revenge(Entity legacy, net.minecraft.world.entity.LivingEntity attacker) {
-        if (!(legacy instanceof legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase living) || !declares(legacy, "setRevengeTarget", LIVING)) return false;
+        if (!(legacy instanceof legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase living) || !Hosts1122.answers(legacy.getClass(), "setRevengeTarget", LIVING)) return false;
         var view = attacker == null ? null : EntityBridge1122.wrap(attacker) instanceof legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase l ? l : null;
         if (attacker != null && view == null) return false;
         return guarded(legacy, "setRevengeTarget", () -> {

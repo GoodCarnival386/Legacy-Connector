@@ -205,7 +205,7 @@ class OldTagLoot1201Test {
         ItemStackNbt.setTag(stack, nbt("{BlockEntityTag:{x:1}}"));
         assertEquals("minecraft:mob_spawner", placed(stack).getString("id"));
         assertEquals("minecraft:piston", ItemTagKeys.blockEntityId(net.minecraft.world.level.block.Blocks.MOVING_PISTON).toString());
-        assertNull(ItemTagKeys.blockEntityId(net.minecraft.world.level.block.Blocks.STONE));
+        assertNull(ItemTagKeys.blockEntityId(net.minecraft.world.level.block.Blocks.BEDROCK)); // not stone: other tests register block entity types for it
     }
 
     @Test

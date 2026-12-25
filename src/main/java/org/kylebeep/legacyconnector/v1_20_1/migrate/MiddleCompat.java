@@ -44,10 +44,6 @@ public final class MiddleCompat {
         stack.set(DataComponents.REPAIR_COST, cost);
     }
 
-    /** {@code ItemStack.hurtEnemy(LivingEntity, Player)} returned nothing in 1.20.1. */
-    public static void hurtEnemy(ItemStack stack, LivingEntity target, Player attacker) {
-        stack.hurtEnemy(target, attacker);
-    }
 
     /** {@code new ItemStack(ItemLike, int, CompoundTag capabilities)}: the capability tag has no meaning any more. */
     public static ItemStack newStack(net.minecraft.world.level.ItemLike item, int count, CompoundTag capNbt) {
@@ -305,12 +301,6 @@ public final class MiddleCompat {
     public static BlockState getFeetBlockState(Entity entity) {
         return entity.getInBlockState();
     }
-
-    /** {@code Entity.getMyRidingOffset()}: the vehicle attachment points replaced the offsets; players sat 0.35 lower. */
-    public static double getMyRidingOffset(Entity entity) {
-        return entity instanceof Player ? -0.35D : 0.0D;
-    }
-
 
     /** {@code LivingEntity.removeEffectNoUpdate(MobEffect)}. */
     public static net.minecraft.world.effect.MobEffectInstance removeEffectNoUpdate(LivingEntity entity, net.minecraft.world.effect.MobEffect effect) {
@@ -832,11 +822,15 @@ public final class MiddleCompat {
         return level.dimensionTypeRegistration().unwrapKey().orElse(null);
     }
 
-    /** {@code ItemStack.addAttributeModifier(Attribute, AttributeModifier, EquipmentSlot)}: edits the attribute modifiers component. */
+    /**
+     * {@code ItemStack.addAttributeModifier(Attribute, AttributeModifier, EquipmentSlot)}: edits the attribute modifiers component. The first modifier a
+     * stack got replaced the item's own ones (1.20.1 {@code getAttributeModifiers} read either the stack's list or the item's).
+     */
     public static void addAttributeModifier(ItemStack stack, Attribute attribute, AttributeModifier modifier, EquipmentSlot slot) {
         net.minecraft.world.entity.EquipmentSlotGroup group = slot == null ? net.minecraft.world.entity.EquipmentSlotGroup.ANY
                 : net.minecraft.world.entity.EquipmentSlotGroup.bySlot(slot);
-        stack.set(DataComponents.ATTRIBUTE_MODIFIERS, stack.getAttributeModifiers().withModifierAdded(HolderCompat.holder(attribute), modifier, group));
+        var had = ItemTagKeys.ownModifiers(stack) ? stack.getAttributeModifiers() : net.minecraft.world.item.component.ItemAttributeModifiers.EMPTY;
+        stack.set(DataComponents.ATTRIBUTE_MODIFIERS, had.withModifierAdded(HolderCompat.holder(attribute), modifier, group));
     }
 
     /** The 1.21.1 primary-item hook for a bridged {@code canApplyAtEnchantingTable} override. */
@@ -899,7 +893,7 @@ public final class MiddleCompat {
     }
 
     @SuppressWarnings("unchecked")
-    private static com.google.common.collect.Multimap<net.minecraft.core.Holder<Attribute>, net.minecraft.world.entity.ai.attributes.AttributeModifier> attributeHolderKeys(
+    public static com.google.common.collect.Multimap<net.minecraft.core.Holder<Attribute>, net.minecraft.world.entity.ai.attributes.AttributeModifier> attributeHolderKeys(
             com.google.common.collect.Multimap<?, ?> modifiers) {
         com.google.common.collect.Multimap<net.minecraft.core.Holder<Attribute>, net.minecraft.world.entity.ai.attributes.AttributeModifier> out =
                 com.google.common.collect.LinkedHashMultimap.create();

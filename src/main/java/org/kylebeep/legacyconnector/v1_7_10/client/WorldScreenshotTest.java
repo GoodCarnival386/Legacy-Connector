@@ -137,6 +137,10 @@ public final class WorldScreenshotTest {
         waitingTicks = 0;
         LOG.warn("Screenshot test: {} held the game for a minute after loading; opening the title screen", mc.screen.getClass().getName());
         mc.setScreen(new TitleScreen());
+        // a mod with a main menu of its own puts it in place of every title screen: that menu is the title screen here
+        if (started || mc.screen instanceof TitleScreen) return;
+        started = true;
+        begin();
     }
 
     private static int intProp(Flags key, int def) {

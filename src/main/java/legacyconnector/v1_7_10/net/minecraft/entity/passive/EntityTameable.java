@@ -158,6 +158,7 @@ public abstract class EntityTameable extends EntityAnimal implements IEntityOwna
             func_152115_b(owner);
             setTamed(true);
         }
+        if (aiSit != null) aiSit.setSitting(tag.getBoolean("Sitting"));
         setSitting(tag.getBoolean("Sitting"));
     }
 
@@ -189,5 +190,30 @@ public abstract class EntityTameable extends EntityAnimal implements IEntityOwna
 
     public void mcc125$setOwner(String name) {
         setOwner(name);
+    }
+
+    /** A tamed one is of its owner's team (since 1.6). */
+    @Override
+    public legacyconnector.v1_7_10.net.minecraft.scoreboard.Team getTeam() {
+        if (mcc$hosted() && isTamed() && !legacyconnector.v1_6_4.net.minecraft.util.Ids.before16(getClass())) {
+            EntityLivingBase owner = getOwner();
+            if (owner != null) return owner.getTeam();
+        }
+        return super.getTeam();
+    }
+
+    @Override
+    public boolean isOnSameTeam(EntityLivingBase other) {
+        if (mcc$hosted() && isTamed() && !legacyconnector.v1_6_4.net.minecraft.util.Ids.before16(getClass())) {
+            EntityLivingBase owner = getOwner();
+            if (other == owner) return true;
+            if (owner != null) return owner.isOnSameTeam(other);
+        }
+        return super.isOnSameTeam(other);
+    }
+
+    @Override
+    public boolean mcc$answers(String method) {
+        return method.equals("getTeam") || super.mcc$answers(method);
     }
 }

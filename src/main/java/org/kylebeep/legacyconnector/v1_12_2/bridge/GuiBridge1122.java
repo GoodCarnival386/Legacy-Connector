@@ -153,6 +153,7 @@ public final class GuiBridge1122 {
         int id = buf.readVarInt();
         int x = buf.readInt(), y = buf.readInt(), z = buf.readInt();
         if (org.kylebeep.legacyconnector.v1_12_2.gui.EnchantingTable1122.ID.equals(modId)) return Client.enchantingTable(windowId, inv);
+        if (org.kylebeep.legacyconnector.v1_12_2.gui.HorseWindow1122.ID.equals(modId)) return Client.horse(windowId, inv, id, x, buf.readUtf());
         return Client.createMenu(windowId, inv, modId, id, x, y, z);
     }
 
@@ -219,6 +220,10 @@ public final class GuiBridge1122 {
     static final class Client {
         static LegacyMenu1122 enchantingTable(int windowId, Inventory inv) {
             return org.kylebeep.legacyconnector.v1_12_2.client.ClientGui1122.enchantingTable(menuType, windowId, inv);
+        }
+
+        static LegacyMenu1122 horse(int windowId, Inventory inv, int entity, int slots, String title) {
+            return org.kylebeep.legacyconnector.v1_12_2.client.ClientGui1122.horse(menuType, windowId, inv, entity, slots, title);
         }
 
         static LegacyMenu1122 createMenu(int windowId, Inventory inv, String modId, int id, int x, int y, int z) {

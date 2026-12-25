@@ -64,6 +64,22 @@ public class BiomeForest extends Biome {
         }
     }
 
+    /** The dark grass of the roofed forest. */
+    static int mcc$roofed(int color) {
+        return (color & 16711422) + 2634762 >> 1;
+    }
+
+    @Override
+    public int getGrassColorAtPos(BlockPos pos) {
+        int color = super.getGrassColorAtPos(pos);
+        return this.type == Type.ROOFED ? mcc$roofed(color) : color;
+    }
+
+    @Override
+    public String mcc$grassModifier(boolean own) {
+        return this.type == Type.ROOFED && !own ? "dark_forest" : null;
+    }
+
     public enum Type {
         NORMAL, FLOWER, BIRCH, ROOFED
     }

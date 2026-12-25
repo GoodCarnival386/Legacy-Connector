@@ -470,6 +470,24 @@ class AbstractDefaults1201Test implements Opcodes {
         }
     }
 
+    /** A list's own background and strips keep their old methods, which the layer asks: they were drawn before the dirt, not in its place. */
+    @Test
+    void aListsOwnBackgroundAndStripsAreAsked() {
+        String list = "net/minecraft/client/gui/components/ObjectSelectionList", hosted = "org/kylebeep/legacyconnector/";
+        String graphics = "(Lnet/minecraft/client/gui/GuiGraphics;)V";
+        ClassNode now = overriding("1.20.1", "test/Backed1201", list, "renderBackground", graphics, 1);
+        assertTrue(now.interfaces.contains(hosted + "v1_20_1/migrate/LegacyListBackground1201"), now.interfaces.toString());
+        assertNull(find(now, "renderListBackground", graphics), "the dirt is still drawn");
+        assertTrue(calls(find(now, "renderBackground", graphics)).toString().contains("Round12ClientCompat.listBackgroundHook"), "the super call");
+        for (String version : List.of("1.14.4", "1.15.2")) {
+            ClassNode back = overriding(version, "test/Backed", list, "renderBackground", "()V", 0);
+            assertTrue(back.interfaces.contains(hosted + "v1_15_2/migrate/LegacyListBackground1152"), version + back.interfaces);
+            ClassNode holes = overriding(version, "test/Holes", list, "renderHoleBackground", "(IIII)V", 4);
+            assertTrue(holes.interfaces.contains(hosted + "v1_15_2/migrate/LegacyListHoles1152"), version + holes.interfaces);
+            assertTrue(calls(find(holes, "renderHoleBackground", "(IIII)V")).toString().contains("Gui1152.renderHoleBackground"), "the super call");
+        }
+    }
+
     /** A 1.18.2 block's listener for its block entity, and the listener itself. */
     @Test
     void listenersOf1182AreAsked() {

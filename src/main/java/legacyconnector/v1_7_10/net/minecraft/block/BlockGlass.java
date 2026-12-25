@@ -24,4 +24,14 @@ public class BlockGlass extends BlockBreakable {
     public boolean canSilkHarvest() {
         return true;
     }
+
+    @Override
+    public int getRenderBlockPass() {
+        return 0;
+    }
+
+    @Override
+    public boolean renderAsNormalBlock() {
+        return false;
+    }
 }

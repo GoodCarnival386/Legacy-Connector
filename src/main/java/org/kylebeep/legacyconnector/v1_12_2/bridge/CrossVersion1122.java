@@ -173,6 +173,26 @@ public final class CrossVersion1122 {
         }
     }
 
+    private record Foreign(java.util.List<CrossOreDict.Entry> of, java.util.List<legacyconnector.v1_12_2.net.minecraft.item.ItemStack> stacks) {}
+
+    /** The stacks of {@link #addForeignOres} by name, for {@link #matchesForeign} only: nobody else gets these objects. */
+    private static final java.util.Map<String, Foreign> FOREIGN = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** Whether another version registered the stack's item under {@code name}. */
+    public static boolean matchesForeign(String name, legacyconnector.v1_12_2.net.minecraft.item.ItemStack input) {
+        if (name == null || !CrossOreDict.shared(F)) return false;
+        var entries = CrossOreDict.foreign(F, name);
+        if (entries.isEmpty()) return false;
+        Foreign known = FOREIGN.get(name);
+        if (known == null || !known.of().equals(entries)) {
+            java.util.List<legacyconnector.v1_12_2.net.minecraft.item.ItemStack> stacks = new java.util.ArrayList<>();
+            addForeignOres(name, stacks);
+            FOREIGN.put(name, known = new Foreign(entries, stacks));
+        }
+        for (var s : known.stacks()) if (legacyconnector.v1_12_2.net.minecraftforge.oredict.OreDictionary.itemMatches(s, input, false)) return true;
+        return false;
+    }
+
     /** The names other versions registered the item of a 1.12.2 stack under. */
     public static java.util.Set<String> foreignOreNames(legacyconnector.v1_12_2.net.minecraft.item.ItemStack stack) {
         if (stack == null || stack.isEmpty() || !CrossOreDict.shared(F)) return java.util.Set.of();

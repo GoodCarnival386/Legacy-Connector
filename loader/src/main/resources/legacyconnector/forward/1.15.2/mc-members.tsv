@@ -16,7 +16,6 @@ net/minecraft/data/recipes/SimpleCookingRecipeBuilder	unlocks	(Ljava/lang/String
 net/minecraft/core/Direction	getRandomFace	(Ljava/util/Random;)Lnet/minecraft/core/Direction;	getRandom	hand
 net/minecraft/world/entity/ai/attributes/Attribute	getName	()Ljava/lang/String;	getDescriptionId	hand
 net/minecraft/server/level/ServerLevel	getDimensionSpecificSpawn	()Lnet/minecraft/core/BlockPos;	getSharedSpawnPos	hand
-net/minecraft/world/entity/ai/attributes/AttributeMap	addAttributeModifiers	(Lcom/google/common/collect/Multimap;)V	addTransientAttributeModifiers	hand
 # 1.15's {M, L} UUID compound is kept (createUUIDTag/loadUUIDTag rows): 1.16's loadUUID reads another format
 net/minecraft/nbt/NbtUtils	loadUUIDTag	(Lnet/minecraft/nbt/CompoundTag;)Ljava/util/UUID;	loadUUIDTag	hand
 # BEGIN gen_member_renames_1152.py (SRG ids both versions have under another name; --work dwork)
@@ -202,8 +201,6 @@ org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyMeleeAttackGoal	trackTarget	:
 # END gen_member_renames_1152.py
 # --- member rows are looked up by the source name of their class: the same members under the name this version had
 net/minecraft/world/entity/ai/attributes/BaseAttribute	getName	()Ljava/lang/String;	getDescriptionId	hand
-net/minecraft/world/entity/ai/attributes/BaseAttributeMap	addAttributeModifiers	(Lcom/google/common/collect/Multimap;)V	addTransientAttributeModifiers	hand
-net/minecraft/world/entity/ai/attributes/ModifiableAttributeMap	addAttributeModifiers	(Lcom/google/common/collect/Multimap;)V	addTransientAttributeModifiers	hand
 net/minecraft/world/entity/ai/attributes/ModifiableAttributeInstance	getAppliedModifiers	(Lnet/minecraft/world/entity/ai/attributes/AttributeModifier$Operation;)Ljava/util/Collection;	getModifiersOrEmpty	hand
 net/minecraft/world/entity/ai/attributes/ModifiableAttributeInstance	modifierById	:Ljava/util/Map;	permanentModifiers	hand
 net/minecraft/world/entity/ai/attributes/ModifiableAttributeInstance	modifiers	:Ljava/util/Map;	modifiersByOperation	hand

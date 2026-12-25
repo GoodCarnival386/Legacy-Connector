@@ -66,7 +66,12 @@ public final class BiomeNames1165 {
 
     /** The 1.21.1 name of a renamed vanilla biome name looked up in a biome registry, else null. */
     static ResourceLocation current(Registry<?> registry, ResourceLocation id) {
-        if (id == null || !"minecraft".equals(id.getNamespace()) || !Registries.BIOME.equals(registry.key())) return null;
+        return Registries.BIOME.equals(registry.key()) ? currentName(id) : null;
+    }
+
+    /** The 1.21.1 name of a renamed vanilla biome name, else null. */
+    static ResourceLocation currentName(ResourceLocation id) {
+        if (id == null || !"minecraft".equals(id.getNamespace())) return null;
         String name = id.toString();
         String current = VanillaBiomeIds.current(name);
         return current == null || current.equals(name) ? null : ResourceLocation.parse(current);

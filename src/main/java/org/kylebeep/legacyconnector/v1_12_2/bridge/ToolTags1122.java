@@ -41,6 +41,10 @@ public final class ToolTags1122 {
                 } catch (RuntimeException | LinkageError e) {
                     // a harvest rule that needs a world: the block has no tool tags
                 }
+                // leads and their knots take a BlockFence (1.12.2 ItemLead, EntityLeashKnot): the modern ones ask this tag
+                if (b instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockFence) {
+                    tags.computeIfAbsent("minecraft:fences", k -> new LinkedHashSet<>()).add(BuiltInRegistries.BLOCK.getKey(part.block()).toString());
+                }
                 // Forge's isBeaconBase: the beacon asks this tag
                 if (BeaconBases1122.everyStateIsBase(b, part.blockMetas())) {
                     tags.computeIfAbsent("minecraft:beacon_base_blocks", k -> new LinkedHashSet<>()).add(BuiltInRegistries.BLOCK.getKey(part.block()).toString());

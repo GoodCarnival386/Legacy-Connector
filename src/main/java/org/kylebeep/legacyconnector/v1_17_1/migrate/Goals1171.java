@@ -75,7 +75,7 @@ public final class Goals1171 {
 
     static boolean declaresTick(Class<?> type) {
         for (Class<?> c = type; c != null && c != GoalSelector.class; c = c.getSuperclass()) {
-            for (var m : c.getDeclaredMethods()) if (m.getName().equals("tick") && m.getParameterCount() == 0) return true;
+            if (org.kylebeep.legacyconnector.v1_20_1.migrate.OwnMethods1201.declared(c, "tick", void.class) != null) return true;
         }
         return false;
     }

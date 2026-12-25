@@ -116,8 +116,19 @@ public abstract class EntityLivingBase extends Entity {
     public float prevOnGroundSpeedFactor;
     private float mcc$local_prevOnGroundSpeedFactor;
 
-    /** Ticks since the entity last took damage or acted (EntityLiving's despawn timer). */
+    /** Phantom field: the modern idle time, which a player nearby and damage set back to 0 and the despawn rules read. */
+    @Deprecated
     protected int idleTime;
+    private int mcc$idle;
+
+    public static int mcc$get$idleTime(EntityLivingBase e) {
+        return e.mcc$living() != null ? e.mcc$living().getNoActionTime() : e.mcc$idle;
+    }
+
+    public static void mcc$set$idleTime(EntityLivingBase e, int v) {
+        if (e.mcc$living() != null) e.mcc$living().setNoActionTime(v);
+        else e.mcc$idle = v;
+    }
     /** Phantom field: the score a player gets for the kill, {@link #mcc$get$scoreValue}. */
     @Deprecated
     protected int scoreValue;
@@ -1369,8 +1380,7 @@ public abstract class EntityLivingBase extends Entity {
     }
 
     public int getIdleTime() {
-        var l = mcc$living();
-        return l != null ? l.getNoActionTime() : idleTime;
+        return mcc$get$idleTime(this);
     }
 
     public boolean isServerWorld() {

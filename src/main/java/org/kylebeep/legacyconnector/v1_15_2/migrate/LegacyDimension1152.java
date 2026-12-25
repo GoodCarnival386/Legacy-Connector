@@ -286,13 +286,30 @@ public abstract class LegacyDimension1152 {
 
     // ------------------------------------------------------------------ the dimension of a 1.21.1 level
 
-    private static final Map<Level, LegacyDimension1152> OF_MODS = java.util.Collections.synchronizedMap(new WeakHashMap<>());
+    /** Implemented (by a mixin) by levels: the dimension refers to its level, so a weak map kept every level of the session alive. */
+    public interface Holder {
+        LegacyDimension1152 legacyconnector$dimension();
+
+        void legacyconnector$dimension(LegacyDimension1152 dimension);
+    }
+
+    /** Where the layer's mixins are absent (unit tests). */
+    private static final Map<Level, LegacyDimension1152> WITHOUT_MIXIN = java.util.Collections.synchronizedMap(new WeakHashMap<>());
+
+    private static LegacyDimension1152 known(Level level) {
+        return level instanceof Holder h ? h.legacyconnector$dimension() : WITHOUT_MIXIN.get(level);
+    }
+
+    private static void keep(Level level, LegacyDimension1152 dimension) {
+        if (level instanceof Holder h) h.legacyconnector$dimension(dimension);
+        else WITHOUT_MIXIN.put(level, dimension);
+    }
 
     /** The mod's own {@code Dimension} of a level of its dimension (made once per level), or null for any other level. */
     public static LegacyDimension1152 ofMod(Level level) {
         if (level == null || !LegacyDimensionType1152.anyOfMods()) return null;
-        LegacyDimension1152 known = OF_MODS.get(level);
-        if (known != null) return known;
+        LegacyDimension1152 known = known(level);
+        if (known != null && known.getType().getModType() != null) return known;
         LegacyDimensionType1152 type = LegacyDimensionType1152.of(level);
         if (type.getModType() == null) return null;
         LegacyDimension1152 made = null;
@@ -302,22 +319,28 @@ public abstract class LegacyDimension1152 {
             org.slf4j.LoggerFactory.getLogger("LegacyConnector/1.15.2").error("A 1.15 mod could not make its dimension {}", type.getRegistryName(), e);
         }
         if (made == null) made = new View(level, type);
-        OF_MODS.put(level, made);
+        keep(level, made);
         return made;
     }
-
-    private static final Map<Level, View> VIEWS = java.util.Collections.synchronizedMap(new WeakHashMap<>());
 
     /** The {@code Dimension} of a level: its 1.21.1 dimension type answers the rules. */
     static LegacyDimension1152 viewOf(Level level) {
         LegacyDimension1152 own = ofMod(level);
         if (own != null) return own;
-        return VIEWS.computeIfAbsent(level, l -> {
-            if (l.dimension() == Level.NETHER) return new Nether(l, LegacyDimensionType1152.NETHER);
-            if (l.dimension() == Level.END) return new End(l, LegacyDimensionType1152.THE_END);
-            if (l.dimension() == Level.OVERWORLD) return new Overworld(l, LegacyDimensionType1152.OVERWORLD);
-            return new View(l, LegacyDimensionType1152.of(l));
-        });
+        LegacyDimension1152 view = known(level);
+        if (view != null) return view;
+        synchronized (WITHOUT_MIXIN) {
+            view = known(level);
+            if (view == null) keep(level, view = view(level));
+        }
+        return view;
+    }
+
+    private static View view(Level l) {
+        if (l.dimension() == Level.NETHER) return new Nether(l, LegacyDimensionType1152.NETHER);
+        if (l.dimension() == Level.END) return new End(l, LegacyDimensionType1152.THE_END);
+        if (l.dimension() == Level.OVERWORLD) return new Overworld(l, LegacyDimensionType1152.OVERWORLD);
+        return new View(l, LegacyDimensionType1152.of(l));
     }
 
     /** {@code world.getDimension()} of a 1.21.1 level. The three vanilla dimensions get their 1.15 subclass, so {@code instanceof} tests hold. */

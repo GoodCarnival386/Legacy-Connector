@@ -58,4 +58,17 @@ public class ItemDye extends Item {
                     vx, vy, vz);
         }
     }
+
+    /** Dyes the fleece of an unshorn sheep; true for every sheep (the click is used up). */
+    @Override
+    public boolean itemInteractionForEntity(ItemStack stack, legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer player,
+            legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase entity) {
+        if (!(entity instanceof legacyconnector.v1_7_10.net.minecraft.entity.passive.EntitySheep sheep)) return false;
+        int color = legacyconnector.v1_7_10.net.minecraft.block.BlockColored.func_150032_b(stack.getItemDamage());
+        if (!sheep.getSheared() && sheep.getFleeceColor() != color) {
+            sheep.setFleeceColor(color);
+            stack.mcc$setCount(stack.mcc$count() - 1);
+        }
+        return true;
+    }
 }

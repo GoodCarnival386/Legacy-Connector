@@ -607,7 +607,30 @@ public abstract class EntityLiving extends EntityLivingBase {
         updateLeashedState();
     }
 
+    /**
+     * The rest of 1.12.2's {@code onUpdate}: every fifth tick a mob may walk and jump again unless another mob rides and steers it, and look about unless
+     * it sits in a boat besides. Without it a creature whose lead had snapped ({@code EntityCreature.updateLeashedState}) never walked again.
+     */
+    public final void mcc$updateControlFlags() {
+        if (mcc$get$ticksExisted(this) % 5 != 0) return;
+        boolean free = !(getControllingPassenger() instanceof EntityLiving);
+        boolean ashore = !(getRidingEntity() instanceof legacyconnector.v1_12_2.net.minecraft.entity.item.EntityBoat);
+        tasks.setControlFlag(1, free);
+        tasks.setControlFlag(4, free && ashore);
+        tasks.setControlFlag(2, free);
+    }
+
+    /** The host's call of the protected {@link #updateEquipmentIfNeeded}. */
+    public void mcc$pickUp(legacyconnector.v1_12_2.net.minecraft.entity.item.EntityItem item) {
+        updateEquipmentIfNeeded(item);
+    }
+
+    /** The lead's holder: what a lead does to a creature is in {@code EntityCreature}. */
     protected void updateLeashedState() {
+        Mob m = mcc$mob();
+        if (!mcc$hosted() || m == null || !m.isLeashed()) return;
+        var holder = m.getLeashHolder();
+        if (!isEntityAlive() || holder == null || !holder.isAlive()) clearLeashed(true, true);
     }
 
     public void clearLeashed(boolean sendPacket, boolean dropLead) {
@@ -757,6 +780,14 @@ public abstract class EntityLiving extends EntityLivingBase {
             var legacy = org.kylebeep.legacyconnector.v1_12_2.entity.SpawnData1122.Group.legacy(result);
             return legacy != null ? legacy : livingdata;
         }
+        World world = mcc$get$world(this);
+        if (m instanceof Mob modern && world != null && world.mcc$access() instanceof net.minecraft.world.level.ServerLevelAccessor level
+                && (!(level instanceof net.minecraft.server.level.ServerLevel live) || live.getServer().isSameThread())) {
+            // a mob of the game: its modern spawn setup, which gives it its gear
+            modern.finalizeSpawn(level, difficulty == null ? level.getCurrentDifficultyAt(modern.blockPosition()) : mcc$modernDifficulty(difficulty, m),
+                    net.minecraft.world.entity.MobSpawnType.MOB_SUMMONED, org.kylebeep.legacyconnector.v1_12_2.entity.SpawnData1122.Group.modern(livingdata));
+            return livingdata;
+        }
         var follow = getEntityAttribute(SharedMonsterAttributes.FOLLOW_RANGE);
         if (follow != null) {
             follow.applyModifier(new legacyconnector.v1_12_2.net.minecraft.entity.ai.attributes.AttributeModifier("Random spawn bonus", rand.nextGaussian() * 0.05D, 1));
@@ -816,5 +847,49 @@ public abstract class EntityLiving extends EntityLivingBase {
     /** 1.8: the equipment slot number an item belongs in (0 held, 1 feet to 4 head). */
     public static int getArmorPosition(ItemStack stack) {
         return org.kylebeep.legacyconnector.v1_8_9.bridge.Redirects189.slotIndexOf(getSlotForItemStack(stack));
+    }
+
+    /**
+     * Sets a new mob on this one and spawns it. The old game spawned it at once; while this mob is not in the level itself its rider comes with it (the
+     * modern spawner adds the riders, and refuses the whole mob when one of them is in the level already).
+     */
+    protected final void mcc$addRider(EntityLiving rider) {
+        rider.startRiding(this);
+        if (mcc$entity != null && mcc$entity.isAddedToLevel()) mcc$get$world(this).spawnEntity(rider);
+    }
+
+    /** On the 31st of October one mob in four wears a pumpkin, one of ten of them a lit one, and never drops it. */
+    protected final void mcc$wearPumpkin() {
+        if (!getItemStackFromSlot(EntityEquipmentSlot.HEAD).isEmpty()) return;
+        var today = mcc$get$world(this).getCurrentDate();
+        if (today.get(java.util.Calendar.MONTH) + 1 != 10 || today.get(java.util.Calendar.DATE) != 31 || rand.nextFloat() >= 0.25F) return;
+        setItemStackToSlot(EntityEquipmentSlot.HEAD, new ItemStack(rand.nextFloat() < 0.1F ? legacyconnector.v1_12_2.net.minecraft.init.Blocks.LIT_PUMPKIN
+                : legacyconnector.v1_12_2.net.minecraft.init.Blocks.PUMPKIN));
+        setDropChance(EntityEquipmentSlot.HEAD, 0.0F);
+    }
+
+    /** Burns in the sun: a helmet takes the damage for its wearer until it breaks. {@code at} is the block that has to see the sky. */
+    protected final void mcc$burnInSun(legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos at) {
+        float brightness = getBrightness();
+        if (brightness <= 0.5F || rand.nextFloat() * 30.0F >= (brightness - 0.4F) * 2.0F || !mcc$get$world(this).canSeeSky(at)) return;
+        ItemStack helmet = getItemStackFromSlot(EntityEquipmentSlot.HEAD);
+        if (helmet.isEmpty()) {
+            setFire(8);
+            return;
+        }
+        if (!helmet.isItemStackDamageable()) return;
+        helmet.setItemDamage(helmet.getItemDamage() + rand.nextInt(2));
+        if (helmet.getItemDamage() >= helmet.getMaxDamage()) {
+            renderBrokenItemStack(helmet);
+            setItemStackToSlot(EntityEquipmentSlot.HEAD, ItemStack.EMPTY);
+        }
+    }
+
+    /** A charged creeper's blast leaves this head behind, one for each creeper. */
+    protected final void mcc$leaveHead(legacyconnector.v1_12_2.net.minecraft.util.DamageSource cause, ItemStack head) {
+        if (cause == null || !(cause.getTrueSource() instanceof legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityCreeper creeper) || creeper == this
+                || !creeper.getPowered() || !creeper.ableToCauseSkullDrop()) return;
+        creeper.incrementDroppedSkulls();
+        if (!head.isEmpty()) entityDropItem(head, 0.0F);
     }
 }

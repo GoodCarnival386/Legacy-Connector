@@ -55,6 +55,7 @@ net/minecraft/world/entity/Entity	func_70105_a	(FF)V	org/kylebeep/legacyconnecto
 net/minecraft/world/entity/Entity	func_174818_b	(Lnet/minecraft/core/BlockPos;)D	org/kylebeep/legacyconnector/v1_13_2/migrate/Entity1132	distanceToCenterSqr	-
 net/minecraft/world/entity/EntityType$Builder	func_201757_a	(Ljava/lang/Class;Ljava/util/function/Function;)Lnet/minecraft/world/entity/EntityType$Builder;	org/kylebeep/legacyconnector/v1_13_2/migrate/Entity1132	entityType	(Ljava/lang/Class;Ljava/util/function/Function;)Lnet/minecraft/world/entity/EntityType$Builder;
 net/minecraft/world/entity/ai/attributes/AttributeModifier	<init>	(Ljava/util/UUID;Ljava/lang/String;DI)V	org/kylebeep/legacyconnector/v1_13_2/migrate/Entity1132	modifier	(Ljava/util/UUID;Ljava/lang/String;DI)Lnet/minecraft/world/entity/ai/attributes/AttributeModifier;
+net/minecraft/world/entity/ai/attributes/AttributeModifier	<init>	(Ljava/lang/String;DI)V	org/kylebeep/legacyconnector/v1_13_2/migrate/Entity1132	modifier	(Ljava/lang/String;DI)Lnet/minecraft/world/entity/ai/attributes/AttributeModifier;
 net/minecraft/world/entity/ai/attributes/AttributeModifier	func_111169_c	()I	org/kylebeep/legacyconnector/v1_13_2/migrate/Entity1132	operation	-
 net/minecraft/world/effect/MobEffect	<init>	(ZI)V	=args	org/kylebeep/legacyconnector/v1_13_2/migrate/Entity1132.effectCategory@0,1	(Lnet/minecraft/world/effect/MobEffectCategory;I)V
 net/minecraft/world/item/ItemStack	func_77972_a	(ILnet/minecraft/world/entity/LivingEntity;)V	org/kylebeep/legacyconnector/v1_13_2/migrate/Entity1132	damageItem	-

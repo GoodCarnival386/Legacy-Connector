@@ -219,6 +219,12 @@ public class EntityArmorStand extends legacyconnector.v1_12_2.net.minecraft.enti
         for (int i = 0; i < slots.length; i++) mcc$putLoaded(slots[i], list.getCompoundTagAt(i));
     }
 
+    /** A small stand counts as a child: half the eye height. */
+    @Override
+    public boolean isChild() {
+        return isSmall();
+    }
+
     public boolean isSmall() {
         var a = mcc$stand();
         return a != null ? a.isSmall() : mcc$flag(1);
@@ -309,5 +315,25 @@ public class EntityArmorStand extends legacyconnector.v1_12_2.net.minecraft.enti
         var a = mcc$stand();
         if (a != null && r != null) a.setRightLegPose(r.mcc$modern());
         else if (r != null) rightLeg = r;
+    }
+
+    @Override
+    protected legacyconnector.v1_12_2.net.minecraft.util.SoundEvent getHurtSound(legacyconnector.v1_12_2.net.minecraft.util.DamageSource source) {
+        return legacyconnector.v1_12_2.net.minecraft.init.SoundEvents.ENTITY_ARMORSTAND_HIT;
+    }
+
+    @Override
+    protected legacyconnector.v1_12_2.net.minecraft.util.SoundEvent getDeathSound() {
+        return legacyconnector.v1_12_2.net.minecraft.init.SoundEvents.ENTITY_ARMORSTAND_BREAK;
+    }
+
+    @Override
+    protected legacyconnector.v1_12_2.net.minecraft.util.SoundEvent getFallSound(int height) {
+        return legacyconnector.v1_12_2.net.minecraft.init.SoundEvents.ENTITY_ARMORSTAND_FALL;
+    }
+
+    @Override
+    public float getEyeHeight() {
+        return mcc$hosted() ? mcc$get$height(this) * (isChild() ? 0.5F : 0.9F) : super.getEyeHeight();
     }
 }

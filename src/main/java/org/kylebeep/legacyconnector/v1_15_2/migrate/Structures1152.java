@@ -244,7 +244,7 @@ public final class Structures1152 {
     // ------------------------------------------------------------------ a chunk's structures, by name until 1.16
 
     /** The structure feature of a 1.15 structure name ({@code "Village"}, or what a mod's {@code getFeatureName} answers), or null. */
-    static StructureFeature1171<?> named(String name) {
+    public static StructureFeature1171<?> named(String name) {
         if (name == null) return null;
         StructureFeature1171<?> structure = StructureFeature1171.STRUCTURES_REGISTRY.get(name.toLowerCase(java.util.Locale.ROOT));
         if (structure == null) structure = StructureFeature1171.STRUCTURES_REGISTRY.get(name);
