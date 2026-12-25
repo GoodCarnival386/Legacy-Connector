@@ -10,7 +10,8 @@ package org.kylebeep.legacyconnector.core.worldgen;
  * 64) the shifted copies of an ore's height range overlap into one continuous band from (range bottom - 64) to the range top, so no height
  * is left without ore, also for ores whose own range starts above y=0.</li>
  * </ul>
- * A vein is the run of ore writes that stay within {@link #REACH} blocks of its first write (the generator writes a vein in one go).
+ * The game's own vein generator says where a vein starts ({@link #vein}). For a mod's own generator a vein is the run of ore writes that stay within
+ * {@link #REACH} blocks of its first write (the generator writes a vein in one go); which write is the first depends on what stands there.
  * Bedrock-floor ores are not spread: they always land on the real floor (the pass at the world bottom).
  */
 public final class OreSpread {
@@ -115,12 +116,29 @@ public final class OreSpread {
         if (!enabled()) return deepPasses;
         int[] a = ANCHOR.get();
         if (a == null) ANCHOR.set(a = new int[5]);
+        else if (a[3] == 2) return a[4] >= 0 ? a[4] : (a[4] = decide(a[0], a[1], a[2], deepPasses));
         else if (a[3] == 1 && Math.abs(x - a[0]) <= REACH && Math.abs(y - a[1]) <= REACH && Math.abs(z - a[2]) <= REACH) return a[4];
         a[0] = x;
         a[1] = y;
         a[2] = z;
         a[3] = 1;
         return a[4] = decide(x, y, z, deepPasses);
+    }
+
+    /**
+     * Makes one vein that starts at the given legacy position: every ore written meanwhile belongs to it. The first ore that is written is no such
+     * position: the passes read the ground at different heights, and where one finds coal or dripstone in the place of the first block, the vein
+     * began at another block for it and was kept by two passes or by none; two worlds of one seed got it at different heights for the same reason.
+     */
+    public static <T> T vein(int x, int y, int z, java.util.function.Supplier<T> make) {
+        int[] before = ANCHOR.get();
+        ANCHOR.set(new int[] {x, y, z, 2, -1});
+        try {
+            return make.get();
+        } finally {
+            if (before == null) ANCHOR.remove();
+            else ANCHOR.set(before);
+        }
     }
 
     /** The choice for a vein starting at the given legacy position (deterministic: all passes agree). */

@@ -193,7 +193,7 @@ minimum build height), not a constant -64: the Nether and the End (bottom 0) run
 floor, and a data pack can move it per generator. Legacy y=0 is the floor, so the top the generator may use is the modern top minus the shift
 (384 in the overworld). Until 0.5.1 the pass reported the unshifted height (1.7.10: 256, 1.12.2: 320), so veins that reached for the old
 or modern limit stopped at modern y=192 (1.7.10) or 256 (1.12.2), a flat face (CustomOreGen #82, #295); `World.getHeight()` (1.12.2) and the 1.7.10 top of the shifted view (`getHeight`, the air-above-the-world line) now answer the shifted range,
-and only during the shifted pass (`WorldProvider.getHeight()` keeps 256). The probe `ORE_PROBE_TALL=1 tools/dev/ore-probe.sh` generates an all-stone overworld (veins only replace stone) and prints the highest ore per type.
+and only during the shifted pass (`WorldProvider.getHeight()` keeps 256). `World.getActualHeight()` answers what the provider says in every pass (256), as the old games did: Forestry scales the heights of its ores by it, and every pass has to make the same veins. Which pass keeps a vein is decided by the position the generator starts it at, not by the first block that finds stone. The probe `ORE_PROBE_TALL=1 tools/dev/ore-probe.sh` generates an all-stone overworld (veins only replace stone) and prints the highest ore per type.
 
 The probe `tools/dev/ore-probe.sh` (with `tools/dev/server-scripts/ore-connectivity.js`, `tools/dev/render_ore_slice.py`) counts ores and
 measures vein connectivity over 11x11 chunks of one seed, for before/after comparisons.
