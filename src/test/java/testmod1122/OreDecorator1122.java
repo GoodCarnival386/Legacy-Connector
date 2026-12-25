@@ -50,6 +50,12 @@ public class OreDecorator1122 extends BiomeDecorator {
         }, 0, 80);
     }
 
+    /** The game's pass, then more coal, as RealmOfVytra's mesa adds gold. */
+    public void oresAndMore(int coal) {
+        ores();
+        genStandardOre1(null, new Random(1), coal, coalGen, 0, 128);
+    }
+
     public void ores() {
         chunkPos = new BlockPos(0, 0, 0);
         generateOres(null, new Random(1));

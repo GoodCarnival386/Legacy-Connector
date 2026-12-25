@@ -98,6 +98,7 @@ public class BiomeDecorator {
         redstoneGen = null;
         diamondGen = null;
         lapisGen = null;
+        mcc$games.clear();
         mcc$initOres();
     }
 
@@ -118,17 +119,36 @@ public class BiomeDecorator {
         if (lapisGen == null) lapisGen = mcc$ore("lapis_ore", c.lapisSize);
     }
 
+    /** What is left of the game's own numbers in the chunk being decorated, by block: the modern ores make those. */
+    private final java.util.Map<net.minecraft.world.level.block.Block, Integer> mcc$games = new java.util.HashMap<>();
+    /** The chunk {@link #mcc$games} is about: a mod may start a chunk without {@link #decorate}. */
+    private legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos mcc$gamesChunk;
+
     /**
      * How many of {@code count} veins are left to make. A mod's overworld biome keeps the modern ores, which stand for 1.12.2's own numbers: of a vein
-     * the game makes too only what the mod wants beyond those.
+     * the game makes too only what the mod wants beyond those, over all its calls for the chunk (the game's pass, then five veins more, makes five).
      */
-    private static int mcc$left(legacyconnector.v1_12_2.net.minecraft.world.gen.feature.WorldGenerator gen, int count) {
+    private int mcc$left(legacyconnector.v1_12_2.net.minecraft.world.gen.feature.WorldGenerator gen, int count) {
+        int modern = mcc$gamesOwn(gen);
+        if (modern == 0) return count;
+        if (mcc$gamesChunk != chunkPos) {
+            mcc$games.clear();
+            mcc$gamesChunk = chunkPos;
+        }
+        var block = ((legacyconnector.v1_12_2.net.minecraft.world.gen.feature.WorldGenMinable) gen).mcc$inStone();
+        int rest = mcc$games.getOrDefault(block, modern), used = Math.min(rest, Math.max(0, count));
+        mcc$games.put(block, rest - used);
+        return count - used;
+    }
+
+    /** How many of these veins the modern game makes in a chunk of the mod's overworld biome being decorated: none of a mod's own, none in another dimension. */
+    private static int mcc$gamesOwn(legacyconnector.v1_12_2.net.minecraft.world.gen.feature.WorldGenerator gen) {
         if (!org.kylebeep.legacyconnector.core.worldgen.LegacyBiomeFeature.running()
-                || !(gen instanceof legacyconnector.v1_12_2.net.minecraft.world.gen.feature.WorldGenMinable vein)) return count;
+                || !(gen instanceof legacyconnector.v1_12_2.net.minecraft.world.gen.feature.WorldGenMinable vein)) return 0;
         var block = vein.mcc$inStone();
-        if (block == null) return count;
+        if (block == null) return 0;
         var c = MCC$DEFAULTS;
-        int modern = switch (net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block).toString()) {
+        return switch (net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block).toString()) {
             case "minecraft:dirt" -> c.dirtCount;
             case "minecraft:gravel" -> c.gravelCount;
             case "minecraft:granite" -> c.graniteCount;
@@ -142,7 +162,6 @@ public class BiomeDecorator {
             case "minecraft:lapis_ore" -> c.lapisCount;
             default -> 0;
         };
-        return Math.max(0, count - modern);
     }
 
     /** Vanilla's ore pass for the chunk being decorated, with Forge's ore events (Pre, GenerateMinable per ore, Post).
@@ -170,7 +189,8 @@ public class BiomeDecorator {
             int count, int a, int b) {
         if (gen == null) return;
         // the modern ore asks the event itself
-        if (mcc$left(gen, count) <= 0) return;
+        count = mcc$left(gen, count);
+        if (count <= 0 && mcc$gamesOwn(gen) > 0) return;
         var eventType = legacyconnector.v1_12_2.net.minecraftforge.event.terraingen.OreGenEvent.GenerateMinable.EventType.valueOf(type);
         if (!legacyconnector.v1_12_2.net.minecraftforge.event.terraingen.TerrainGen.generateOre(world, random, gen, chunkPos, eventType)) return;
         if (kind == 1) genStandardOre1(world, random, count, gen, a, b);

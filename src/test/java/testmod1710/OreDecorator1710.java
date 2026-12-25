@@ -35,6 +35,12 @@ public class OreDecorator1710 extends BiomeDecorator {
         genStandardOre1(coal, coalGen, 0, 128);
     }
 
+    /** The game's pass, then more coal. */
+    public void oresAndMore(int coal) {
+        ores();
+        genStandardOre1(coal, coalGen, 0, 128);
+    }
+
     public void ores() {
         randomGenerator = new Random(1);
         generateOres();

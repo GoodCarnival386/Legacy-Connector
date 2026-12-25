@@ -73,6 +73,16 @@ class OverworldOres1122Test {
     }
 
     @Test
+    void whatAModAddsAfterTheGamesPassIsMade() {
+        var decorator = new OreDecorator1122();
+        LegacyBiomeFeature.decorating(() -> {
+            decorator.oresAndMore(5);
+            return null;
+        });
+        assertEquals(5, Collections.frequency(decorator.veins, "coal"));
+    }
+
+    @Test
     void aModsOwnDimensionGetsThemAll() {
         var decorator = new OreDecorator1122();
         decorator.ores();

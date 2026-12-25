@@ -36,6 +36,7 @@ class OverworldOres1710Test {
             return null;
         });
         assertEquals(0, decorator.veins.size());
+        decorator.chunk_X = 16; // the next chunk
         LegacyBiomeFeature.decorating(() -> {
             decorator.copiedPass(25);
             return null;
@@ -44,6 +45,16 @@ class OverworldOres1710Test {
         decorator.veins.clear();
         decorator.copiedPass(20);
         assertEquals(20, Collections.frequency(decorator.veins, "coal"));
+    }
+
+    @Test
+    void whatAModAddsAfterTheGamesPassIsMade() {
+        var decorator = new OreDecorator1710();
+        LegacyBiomeFeature.decorating(() -> {
+            decorator.oresAndMore(5);
+            return null;
+        });
+        assertEquals(5, Collections.frequency(decorator.veins, "coal"));
     }
 
     @Test
