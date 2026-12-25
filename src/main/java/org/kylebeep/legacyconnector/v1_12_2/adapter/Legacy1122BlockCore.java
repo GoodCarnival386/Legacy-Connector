@@ -726,6 +726,18 @@ public final class Legacy1122BlockCore {
         host.mcc$super$onRemove(state, level, pos, newState, moving);
     }
 
+    /** A block of a generator's run that is undone: 1.12.2's {@code Chunk.setBlockState} called {@code breakBlock} for every block that went. */
+    void takenBack(net.minecraft.server.level.WorldGenRegion region, BlockPos pos, BlockState state) {
+        if (!broken) return;
+        org.kylebeep.legacyconnector.core.LegacyModLocks.generation(org.kylebeep.legacyconnector.core.LegacyModLocks.of(legacy), () -> {
+            try {
+                legacy.breakBlock(WorldBridge1122.wrap((net.minecraft.world.level.LevelAccessor) region), pos(pos), state(state));
+            } catch (RuntimeException | LinkageError e) {
+                failure("breakBlock", e);
+            }
+        });
+    }
+
     /**
      * Forge's TileEntity.shouldRefresh: a tile entity that says so survives the change to another block and is hosted by it. Recreating it lost
      * what only the tile entity knew (the colour of a mod's repeater placed next to a power source, at its swap to the powered block).

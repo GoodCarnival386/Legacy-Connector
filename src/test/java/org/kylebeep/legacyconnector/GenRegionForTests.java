@@ -92,6 +92,11 @@ public class GenRegionForTests extends WorldGenRegion {
     @Override public int getMinBuildHeight() { return 0; }
     @Override public int getMaxBuildHeight() { return 256; }
     @Override public int getHeight() { return 256; }
+    @Override public int getHeight(net.minecraft.world.level.levelgen.Heightmap.Types type, int x, int z) {
+        int y = 256;
+        while (y > 0 && !type.isOpaque().test(getBlockState(new BlockPos(x, y - 1, z)))) y--;
+        return y;
+    }
     @Override public ChunkAccess getChunk(int x, int z) { return chunk; }
     @Override public ChunkAccess getChunk(BlockPos pos) { return chunk; }
     @Override public ChunkAccess getChunk(int x, int z, ChunkStatus status, boolean must) { return chunk; }

@@ -609,6 +609,7 @@ public class World implements IBlockAccess {
         java.util.Map<BlockPos, Object[]> refused = DEEP_REFUSED.get();
         if (refused == null) DEEP_REFUSED.set(refused = new java.util.HashMap<>());
         if (refused.size() < 4096) refused.put(p.immutable(), new Object[] {state, null});
+        if (!state.is(net.neoforged.neoforge.common.Tags.Blocks.ORES)) org.kylebeep.legacyconnector.v1_7_10.bridge.DeepLayer1710.structure();
     }
 
     /** Set when the current deep pass kept a write: true for a tagged ore (c:ores), false when only other blocks were kept. */

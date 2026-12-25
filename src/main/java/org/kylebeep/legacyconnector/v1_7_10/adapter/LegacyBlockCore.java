@@ -1113,6 +1113,17 @@ public final class LegacyBlockCore {
         host.mcc$super$onRemove(state, level, pos, newState, moving);
     }
 
+    /** A block of a generator's run that is undone: 1.7.10's {@code Chunk.func_150807_a} called {@code breakBlock} for every block that went. */
+    void takenBack(net.minecraft.server.level.WorldGenRegion region, BlockPos pos, BlockState state) {
+        org.kylebeep.legacyconnector.core.LegacyModLocks.generation(org.kylebeep.legacyconnector.core.LegacyModLocks.of(legacy), () -> {
+            try {
+                legacy.breakBlock(world(region), pos.getX(), pos.getY(), pos.getZ(), legacy, meta(state));
+            } catch (RuntimeException | LinkageError e) {
+                legacyFailure("breakBlock", e);
+            }
+        });
+    }
+
     /** A failing {@code onBlockPreDestroy} must not keep {@code breakBlock} from running. */
     private void preDestroy(Level level, BlockPos pos, BlockState state) {
         try {
