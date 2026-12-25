@@ -159,6 +159,9 @@ A dedicated server waits at this point. Answer in its console with `/fml confirm
 Names a mod renamed itself, or that Legacy Connector names differently than an earlier version of it did, are carried over without a question. Mods of 1.16.5 and later
 are not asked about, as in their versions; what is missing is in the log. Worlds saved before this was added say nothing about 1.13.2 to 1.15.2 mods until they are saved again.
 
+Known limit: Forge for 1.12.2 asked about everything mods register. For 1.8.9 to 1.12.2 mods only blocks, items, entities and effects are compared here, so there is no
+question when a mod that is gone had only biomes, enchantments, sounds or villager professions. Forge's separate question about whole missing registries is absent too.
+
 ## Legacy HUD layout
 
 Where legacy mods' HUD overlays are moved is kept in `config/legacyconnector-hud.json`, edited in game from Options > "Legacy HUD..." (see
