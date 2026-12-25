@@ -425,9 +425,7 @@ public final class Vanilla1122 {
         if (existing != null) return existing;
         ResourceLocation id = BuiltInRegistries.BLOCK.getKey(modern);
         if (!"minecraft".equals(id.getNamespace())) return null;
-        Block b = new VanillaBlock(standInMaterial(modern));
-        b.setRegistryName("minecraft", id.getPath());
-        VanillaBlocks1122.bind(b, modern);
+        Block b = standInBlock(modern); // the object a mod may have read from the world before: two for one block never compare equal
         BLOCK_REVERSE.put(modern, b);
         Registries1122.BLOCKS.registerVanilla(b);
         return b;
@@ -440,8 +438,8 @@ public final class Vanilla1122 {
      * reads a solid block there instead of air. A named registry lookup may expose the same wrapper.
      */
     public static synchronized Block standInBlock(net.minecraft.world.level.block.Block modern) {
-        Block existing = STAND_IN_BLOCKS.get(modern);
-        if (existing != null) return existing;
+        Block existing = BLOCK_REVERSE.get(modern); // the registered one, once there is one
+        if (existing != null || (existing = STAND_IN_BLOCKS.get(modern)) != null) return existing;
         ResourceLocation id = BuiltInRegistries.BLOCK.getKey(modern);
         Block b = new VanillaBlock(standInMaterial(modern));
         b.setRegistryName(id.getNamespace(), id.getPath());

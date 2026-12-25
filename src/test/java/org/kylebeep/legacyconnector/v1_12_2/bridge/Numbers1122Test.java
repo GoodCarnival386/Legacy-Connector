@@ -223,6 +223,24 @@ class Numbers1122Test {
         assertSame(item, Item.getItemById(now));
     }
 
+    /** Read from the world first, or made with its item first: a mod that kept the one compares it with the other. */
+    @Test
+    void aBlockOfTodayIsOneObject() throws Exception {
+        var modern = net.minecraft.world.level.block.Blocks.BARREL;
+        for (boolean worldFirst : new boolean[] {true, false}) {
+            for (String field : new String[] {"STAND_IN_BLOCKS", "BLOCK_REVERSE"}) {
+                var f = Vanilla1122.class.getDeclaredField(field);
+                f.setAccessible(true);
+                ((Map<?, ?>) f.get(null)).remove(modern);
+            }
+            Registries1122.BLOCKS.remove(new ResourceLocation("minecraft", "barrel"));
+            Block first = worldFirst ? StatesBridge1122.legacyBlock(modern.defaultBlockState()) : Vanilla1122.blockForModern(modern);
+            assertSame(first, worldFirst ? Vanilla1122.blockForModern(modern) : Vanilla1122.standInBlock(modern));
+            assertSame(first, StatesBridge1122.legacyBlock(modern.defaultBlockState()));
+            assertSame(first, Block.getBlockById(Block.getIdFromBlock(first)));
+        }
+    }
+
     @Test
     void modsGetTheNextFreeNumbersInTheirOrder() {
         Item a = item("a"), b = item("b");
