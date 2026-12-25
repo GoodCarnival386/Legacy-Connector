@@ -52,10 +52,11 @@ public final class KotlinPackages {
             for (Module module : l.modules()) {
                 if (!kotlin(module.getName())) continue;
                 for (String name : module.getPackages()) {
-                    if (module.isExported(name)) continue;
-                    export.invoke(module, name);
-                    if (above != null && module.getClassLoader() != loader) above.putIfAbsent(name, module.getClassLoader());
-                    shown++;
+                    // SecureJarHandler makes every described module an open one: it says each package is exported, the loader's table has the declared ones only
+                    boolean hidden = !module.isExported(name);
+                    if (hidden) export.invoke(module, name);
+                    if (above != null && module.getClassLoader() != loader && above.putIfAbsent(name, module.getClassLoader()) == null) hidden = true;
+                    if (hidden) shown++;
                 }
             }
         }

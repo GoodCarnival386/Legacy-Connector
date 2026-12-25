@@ -18,7 +18,7 @@ public class ForgeIngameGui1182 extends legacyconnector.v1_20_1.net.minecraftfor
 
     public static double rayTraceDistance = 20.0D;
 
-    public static final IIngameOverlay1182 VIGNETTE_ELEMENT = vanilla(VanillaGuiLayers.CAMERA_OVERLAYS, true);
+    public static final IIngameOverlay1182 VIGNETTE_ELEMENT = vanilla(VanillaGuiLayers.CAMERA_OVERLAYS, false);
     public static final IIngameOverlay1182 SPYGLASS_ELEMENT = vanilla(VanillaGuiLayers.CAMERA_OVERLAYS, false);
     public static final IIngameOverlay1182 HELMET_ELEMENT = vanilla(VanillaGuiLayers.CAMERA_OVERLAYS, false);
     public static final IIngameOverlay1182 FROSTBITE_ELEMENT = vanilla(VanillaGuiLayers.CAMERA_OVERLAYS, false);
@@ -82,7 +82,7 @@ public class ForgeIngameGui1182 extends legacyconnector.v1_20_1.net.minecraftfor
         return LAYERS.get(element);
     }
 
-    /** The vanilla element of a NeoForge layer, or null. */
+    /** The vanilla element of a NeoForge layer, or null; also null for the camera layer, which five of them share ({@link CameraEvents1182}). */
     static IIngameOverlay1182 elementOf(ResourceLocation layer) {
         return BY_LAYER.get(layer);
     }

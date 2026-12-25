@@ -72,7 +72,7 @@ public final class DataDrivenEntries1201 {
      * from the registry id, which 1.21.1 keeps in the pattern as its asset id and translation key. A painting variant made outside a deferred register's
      * supplier has the placeholder asset id of {@code RoundCompat.newPaintingVariant}: its picture is the registry id's too.
      */
-    static Object adapt(ResourceKey<? extends Registry<?>> registry, ResourceLocation id, Object value) {
+    public static Object adapt(ResourceKey<? extends Registry<?>> registry, ResourceLocation id, Object value) {
         if (value instanceof net.minecraft.world.level.block.entity.BannerPattern pattern && Registries.BANNER_PATTERN.equals(registry)
                 && "legacyconnector".equals(pattern.assetId().getNamespace())) {
             return new net.minecraft.world.level.block.entity.BannerPattern(id, "block.minecraft.banner." + id.toShortLanguageKey());
@@ -87,6 +87,11 @@ public final class DataDrivenEntries1201 {
     @SuppressWarnings("unchecked")
     static <T> JsonElement encode(Codec<T> codec, Object value, DynamicOps<JsonElement> ops) {
         return codec.encodeStart(ops, (T) value).getOrThrow(message -> new IllegalStateException(message));
+    }
+
+    /** The ids recorded for a registry. */
+    public static java.util.List<ResourceLocation> ids(ResourceKey<? extends Registry<?>> registry) {
+        return RECORDED.values().stream().filter(r -> r.registry().equals(registry)).map(Recorded::id).toList();
     }
 
     /** The entries recorded so far (tests). */

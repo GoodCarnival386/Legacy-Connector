@@ -261,6 +261,7 @@ public final class ForgeRegistryWrapper<V> extends ForgeRegistry<V> {
 
         @Override
         public void addOptionalTagDefaults(TagKey<V> name, Set<? extends Supplier<V>> defaults) {
+            org.kylebeep.legacyconnector.v1_20_1.migrate.Stubs1201.hit("ITagManager.addOptionalTagDefaults");
         }
 
         @Override

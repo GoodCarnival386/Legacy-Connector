@@ -124,7 +124,7 @@ class ScreenBackgrounds1201Test {
     @Test
     void aRegisteredHandlerObjectUntilItIsUnregistered() {
         Handler h = new Handler();
-        ScreenBackgrounds1201.registered(h);
+        ScreenBackgrounds1201.registered(NeoForge.EVENT_BUS, h);
         ContainerBackgrounds.drawn(screen, graphics);
         assertEquals(List.of("handler"), TOLD);
         ScreenBackgrounds1201.unregistered(h);

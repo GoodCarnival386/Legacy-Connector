@@ -153,6 +153,15 @@ public final class MenuBackgrounds1201 {
         graphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);
     }
 
+    /** The dirt of 1.16.5 to 1.19.2, with the numbers a mod may have changed. */
+    public static void drawDirt(net.minecraft.client.gui.GuiGraphics graphics, int width, int height, int offset, MenuDirt1192 dirt) {
+        if (dirt.tile() == MenuDirt1192.GAME.tile()) {
+            drawDirt(graphics, width, height, offset, dirt.shade() / 255.0F);
+            return;
+        }
+        LegacyListDirt1201.drawTiles(graphics, new LegacyListDirt1201.Tiles(0, 0, width, height, 0, Math.round(offset * dirt.tile())), dirt);
+    }
+
     /** The first row of the picture for {@code offset}, which was added to the texture coordinate: one is a whole tile of 32. */
     static float dirtTop(int offset) {
         return offset * 32.0F;

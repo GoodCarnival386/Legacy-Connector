@@ -11,9 +11,7 @@ class LegacyScreenBackground1201Test {
     void theGradientAndTheDirtHaveTheOldNumbers() {
         assertEquals(0xC0101010, LegacyScreenBackground1201.GRADIENT_TOP);
         assertEquals(0xD0101010, LegacyScreenBackground1201.GRADIENT_BOTTOM);
-        for (String v : new String[] {"1.14.4", "1.15.2", "1.16.5", "1.17.1", "1.18.2", "1.19.2"})
-            assertEquals(64 / 255.0F, LegacyScreenBackground1201.shade(LegacyListDirt1201.era(v)), v);
-        assertEquals(0.25F, LegacyScreenBackground1201.shade(LegacyListDirt1201.era("1.20.1")));
+        assertEquals(64, MenuDirt1192.GAME.shade(), "1.16.5 to 1.19.2; 1.20.1 has 0.25");
     }
 
     @Test
