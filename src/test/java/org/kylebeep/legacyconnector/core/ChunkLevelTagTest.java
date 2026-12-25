@@ -87,6 +87,32 @@ class ChunkLevelTagTest {
         assertFalse(root.getCompound("Level").contains("TileEntities"), "not saved twice");
     }
 
+    /** C2ME reads a chunk from the tag another thread is still writing: nothing may be put into that one, or the write fails. */
+    @Test
+    void theTagBeingWrittenIsLeftAlone() throws Exception {
+        CompoundTag saved = chunk();
+        ChunkLevelTag.during(saved, tag -> {
+            tag.getCompound("Level").putInt("own", 7);
+            tag.put("beside", new CompoundTag());
+        });
+        CompoundTag before = saved.copy();
+        var writer = saved.getAllKeys().iterator();
+        var writerInLevel = saved.getCompound("Level").getAllKeys().iterator();
+        writer.next();
+
+        CompoundTag read = ChunkLevelTag.own(saved);
+        ChunkLevelTag.during(read, tag -> {
+            assertEquals(7, tag.getCompound("Level").getInt("own"));
+            tag.getCompound("beside").putInt("more", 1);
+        });
+        ChunkLevelTag.data(UnchangedChunkSavesTest.loading(read));
+
+        writer.next();
+        writerInLevel.next();
+        assertEquals(before, saved);
+        assertSame(saved.get("block_entities"), read.get("block_entities"), "the game's own are not copied");
+    }
+
     /** Up to 1.15.2 a mod wrote into Level of the saving event's data and read it from the loading event's data itself. */
     @Test
     void aModOf1152ReadsWhatItWrote() throws Exception {
