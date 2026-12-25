@@ -137,6 +137,22 @@ class RecipeListRemovalTest {
         });
     }
 
+    /** Each way ArrayList has to remove, on the list with vanilla's views in front, against a plain ArrayList; a recipe was registered another way just before. */
+    @Test
+    void everyWayToRemoveWorksAsOnAnArrayList() throws Exception {
+        for (var way : org.kylebeep.legacyconnector.core.ListRemovals.<Object>ways(o -> o.toString().startsWith("pick"), "table").entrySet()) {
+            List<List<Object>> both = lists(List.of(recipe("pickaxe"), recipe("stick"), recipe("pickaxe2")), "pick-mod", "sword");
+            List<Object> list = both.get(0);
+            both.get(1).add("pick-late");
+            both.get(1).add("late");
+            List<Object> plain = new ArrayList<>(List.of("pickaxe", "stick", "pickaxe2", "pick-mod", "sword", "pick-late", "late"));
+            way.getValue().accept(list);
+            way.getValue().accept(plain);
+            assertEquals(plain, list.stream().map(Object::toString).toList(), way.getKey());
+            assertEquals(list.stream().filter(o -> o instanceof String).toList(), both.get(1), way.getKey() + ": the mods' own list");
+        }
+    }
+
     @Test
     void sortingKeepsBothListsInStep() throws Exception {
         List<List<Object>> both = lists(List.of(recipe("m")), "z", "b");

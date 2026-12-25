@@ -95,6 +95,49 @@ class RecipeListWriteThrough1112Test {
         for (int i = 0; i < 3; i++) next.remove(at);
     }
 
+    /**
+     * Each way ArrayList has to remove, with recipes registered another way just before, so that the list is out of date when the walk starts: Mekanism
+     * 1.11.2's {@code getRecipeList().removeAll(recipes)} in init ended in a ConcurrentModificationException. The list is one for 1.8.9 to 1.11.2.
+     */
+    @Test
+    void everyWayToRemoveWorksAsOnAnArrayList() {
+        List<IRecipe> list = Redirects1112.getRecipeList(null);
+        assertTrue(list instanceof java.util.ArrayList, "the old game's class");
+        int round = 0;
+        java.util.function.Predicate<IRecipe> picked = r -> r instanceof Dummy && r.getRegistryName().getPath().startsWith("pick");
+        for (var way : org.kylebeep.legacyconnector.core.ListRemovals.<IRecipe>ways(picked, named("added")).entrySet()) {
+            round++;
+            for (String name : new String[] {"pick1_", "stay1_", "pick2_", "pick3_", "stay2_"}) Redirects1112.addRecipe(named(name + round));
+            List<IRecipe> plain = new java.util.ArrayList<>(list);
+            Redirects1112.addRecipe(named("late" + round));
+            Dummy late = named("pick4_" + round);
+            Redirects1112.addRecipe(late);
+            plain.add(CraftingManager.REGISTRY.getObject(new ResourceLocation("lcwt", "late" + round)));
+            plain.add(late);
+            way.getValue().accept(list);
+            way.getValue().accept(plain);
+            org.junit.jupiter.api.Assertions.assertEquals(plain, list, way.getKey());
+            org.junit.jupiter.api.Assertions.assertNull(CraftingManager.REGISTRY.getObject(new ResourceLocation("lcwt", "pick4_" + round)), way.getKey());
+            for (IRecipe r : plain) if (r instanceof Dummy) assertSame(r, CraftingManager.REGISTRY.getObject(r.getRegistryName()), way.getKey());
+            list.removeIf(r -> r instanceof Dummy);
+        }
+    }
+
+    /** Mekanism's own calls: take the recipes of a machine out, put them back. */
+    @Test
+    void recipesTakenOutAndPutBackAreRegisteredAgain() {
+        List<IRecipe> list = Redirects1112.getRecipeList(null);
+        List<IRecipe> machine = List.of(named("machine_a"), named("machine_b"));
+        for (IRecipe r : machine) Redirects1112.addRecipe(r);
+        for (int i = 0; i < 2; i++) {
+            assertTrue(Redirects1112.getRecipeList(null).removeAll(machine));
+            assertNull(CraftingManager.REGISTRY.getObject(new ResourceLocation("lcwt", "machine_a")));
+            Redirects1112.getRecipeList(null).addAll(machine);
+            assertSame(machine.get(1), list.get(list.size() - 1));
+        }
+        list.removeAll(machine);
+    }
+
     private static Dummy named(String name) {
         Dummy d = new Dummy();
         d.setRegistryName(new ResourceLocation("lcwt", name));

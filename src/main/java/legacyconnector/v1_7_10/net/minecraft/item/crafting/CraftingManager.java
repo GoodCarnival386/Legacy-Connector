@@ -247,7 +247,7 @@ public class CraftingManager {
      * mods keep the one they got. As there, a walk that registers a recipe ends in a ConcurrentModificationException.
      */
     @SuppressWarnings({"rawtypes", "unchecked"})
-    private static final class WithVanilla extends ArrayList<Object> {
+    private static final class WithVanilla extends org.kylebeep.legacyconnector.core.LiveArrayList<Object> {
         private final RecipeList backing;
         private List<IRecipe> vanilla = List.of();
         private int backingMods = -1;
@@ -268,7 +268,7 @@ public class CraftingManager {
             if (current != vanilla || vanillaSize < 0) {
                 for (Object o : current) if (!dropped.contains(o)) views.add(o);
             } else {
-                for (int i = 0; i < ofMods.size(); i++) if (!ofMods.get(i)) views.add(super.get(i)); // in the order the mod may have given them
+                for (int i = 0; i < ofMods.size(); i++) if (!ofMods.get(i)) views.add(rawGet(i)); // in the order the mod may have given them
             }
             if (vanillaSize < 0) {
                 vanillaSize = views.size();
@@ -297,8 +297,7 @@ public class CraftingManager {
             }
             ofMods.clear();
             ofMods.addAll(kinds);
-            super.clear();
-            super.addAll(all);
+            rawReplace(all);
             backingMods = backing.mcc$mods();
         }
 
@@ -307,17 +306,18 @@ public class CraftingManager {
         }
 
         /** Takes over what was registered another way since (Applied Energistics of 1.6.4 stopped in postInit: its position was past the copy's end). */
-        private void fresh() {
+        @Override
+        protected void fresh() {
             if (backingMods != backing.mcc$mods()) sync(vanilla);
         }
 
         /** {@link #fresh} for a change at an index: the entry the mod saw there last, wherever the refresh puts it. */
         private int fresh(int index) {
             if (backingMods == backing.mcc$mods()) return index;
-            Object o = index >= 0 && index < super.size() ? super.get(index) : null;
+            Object o = index >= 0 && index < rawSize() ? rawGet(index) : null;
             fresh();
-            if (o == null || index < super.size() && super.get(index) == o) return index;
-            for (int i = 0; i < super.size(); i++) if (super.get(i) == o) return i;
+            if (o == null || index < rawSize() && rawGet(index) == o) return index;
+            for (int i = 0; i < rawSize(); i++) if (rawGet(i) == o) return i;
             return index;
         }
 
@@ -333,7 +333,7 @@ public class CraftingManager {
         public boolean add(Object o) {
             fresh();
             backing.add(o);
-            super.add(o);
+            rawAdd(rawSize(), o);
             ofMods.add(true);
             synced();
             return true;
@@ -342,17 +342,11 @@ public class CraftingManager {
         @Override
         public void add(int index, Object o) {
             fresh();
-            int at = Math.min(Math.max(vanillaSize, index), super.size());
+            int at = Math.min(Math.max(vanillaSize, index), rawSize());
             backing.add(inBacking(at), o);
-            super.add(at, o);
+            rawAdd(at, o);
             ofMods.add(at, true);
             synced();
-        }
-
-        @Override
-        public boolean addAll(Collection c) {
-            for (Object o : c.toArray()) add(o);
-            return !c.isEmpty();
         }
 
         @Override
@@ -365,7 +359,7 @@ public class CraftingManager {
         @Override
         public Object remove(int index) {
             index = fresh(index);
-            Object o = super.remove(index);
+            Object o = rawRemove(index);
             int at = inBacking(index);
             if (ofMods.remove(index)) {
                 backing.remove(at);
@@ -381,194 +375,17 @@ public class CraftingManager {
         }
 
         @Override
-        public boolean remove(Object o) {
-            int i = indexOf(o);
-            if (i < 0) return false;
-            remove(i);
-            return true;
-        }
-
-        @Override
         public Object set(int index, Object o) {
             index = fresh(index);
-            if (!ofMods.get(index)) return super.get(index);
+            if (!ofMods.get(index)) return rawGet(index);
             backing.set(inBacking(index), o);
-            Object old = super.set(index, o);
+            Object old = rawSet(index, o);
             synced();
             return old;
         }
 
-        @Override
-        public boolean removeIf(java.util.function.Predicate filter) {
-            boolean changed = false;
-            for (int i = size() - 1; i >= 0; i--) {
-                if (filter.test(get(i))) {
-                    remove(i);
-                    changed = true;
-                }
-            }
-            return changed;
-        }
-
-        @Override
-        public boolean removeAll(Collection c) {
-            return removeIf(c::contains);
-        }
-
-        @Override
-        public boolean retainAll(Collection c) {
-            return removeIf(o -> !c.contains(o));
-        }
-
-        @Override
-        public void clear() {
-            for (int i = size() - 1; i >= 0; i--) remove(i);
-        }
-
-        @Override
-        protected void removeRange(int from, int to) {
-            for (int i = to - 1; i >= from; i--) remove(i);
-        }
-
         private static void droppedVanilla(Object recipe) {
             org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaRecipes1710.remove(recipe);
-        }
-
-        @Override
-        public void replaceAll(java.util.function.UnaryOperator op) {
-            for (int i = 0; i < size(); i++) if (ofMods.get(i)) set(i, op.apply(get(i)));
-        }
-
-        // the reads: ArrayList's own look at its elements directly
-
-        @Override
-        public int size() {
-            fresh();
-            return super.size();
-        }
-
-        @Override
-        public boolean isEmpty() {
-            return size() == 0;
-        }
-
-        @Override
-        public Object get(int index) {
-            fresh();
-            return super.get(index);
-        }
-
-        @Override
-        public int indexOf(Object o) {
-            fresh();
-            return super.indexOf(o);
-        }
-
-        @Override
-        public int lastIndexOf(Object o) {
-            fresh();
-            return super.lastIndexOf(o);
-        }
-
-        @Override
-        public boolean contains(Object o) {
-            return indexOf(o) >= 0;
-        }
-
-        @Override
-        public Object[] toArray() {
-            fresh();
-            return super.toArray();
-        }
-
-        @Override
-        public Object[] toArray(Object[] a) {
-            fresh();
-            return super.toArray(a);
-        }
-
-        @Override
-        public void forEach(java.util.function.Consumer action) {
-            fresh();
-            super.forEach(action);
-        }
-
-        @Override
-        public java.util.Spliterator<Object> spliterator() {
-            fresh();
-            return super.spliterator();
-        }
-
-        @Override
-        public java.util.ListIterator<Object> listIterator(int index) {
-            fresh();
-            return super.listIterator(index);
-        }
-
-        @Override
-        public java.util.ListIterator<Object> listIterator() {
-            return listIterator(0);
-        }
-
-        @Override
-        public List<Object> subList(int from, int to) {
-            fresh();
-            return super.subList(from, to);
-        }
-
-        @Override
-        public boolean equals(Object o) {
-            fresh();
-            return super.equals(o);
-        }
-
-        @Override
-        public int hashCode() {
-            fresh();
-            return super.hashCode();
-        }
-
-        /** A copy is a plain list: what a mod does to it stays there. */
-        @Override
-        public Object clone() {
-            return new ArrayList<>(this);
-        }
-
-        /** The cursor steps back after a removal, as ArrayList's does; a remove() that removed nothing moves on. */
-        @Override
-        public java.util.Iterator<Object> iterator() {
-            fresh();
-            return new java.util.Iterator<>() {
-                private int cursor;
-                private int last = -1;
-                private int expected = modCount;
-
-                @Override
-                public boolean hasNext() {
-                    return cursor != size();
-                }
-
-                @Override
-                public Object next() {
-                    fresh();
-                    if (modCount != expected) throw new java.util.ConcurrentModificationException();
-                    if (cursor >= size()) throw new java.util.NoSuchElementException();
-                    last = cursor;
-                    return get(cursor++);
-                }
-
-                @Override
-                public void remove() {
-                    if (last < 0) throw new IllegalStateException();
-                    fresh();
-                    if (modCount != expected) throw new java.util.ConcurrentModificationException();
-                    int before = size();
-                    WithVanilla.this.remove(last);
-                    if (size() < before) cursor = last;
-                    last = -1;
-                    expected = modCount;
-                }
-            };
         }
 
         /** The mods' list takes the new order of its recipes too, so that later changes by position meet the right one. */
@@ -577,12 +394,12 @@ public class CraftingManager {
             fresh();
             java.util.Set<Object> mods = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
             mods.addAll(backing);
-            super.sort(c);
+            rawSort(c);
             int n = 0;
-            for (int i = 0; i < super.size(); i++) {
-                boolean ofMod = mods.contains(super.get(i));
+            for (int i = 0; i < rawSize(); i++) {
+                boolean ofMod = mods.contains(rawGet(i));
                 ofMods.set(i, ofMod);
-                if (ofMod) backing.set(n++, super.get(i));
+                if (ofMod) backing.set(n++, rawGet(i));
             }
             synced();
         }

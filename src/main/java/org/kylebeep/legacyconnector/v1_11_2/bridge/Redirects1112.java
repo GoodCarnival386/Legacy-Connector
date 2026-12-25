@@ -140,55 +140,42 @@ public final class Redirects1112 {
      * is registered later. The game's own recipes stand in front, as vanilla's did: one entry for all of them ({@link ModernRecipes1122}), there from
      * the start, so that a recipe keeps its index and the one added last is the last.
      */
-    private static final class WriteThroughRecipes extends java.util.AbstractList<IRecipe> {
-        private final List<IRecipe> data = new ArrayList<>();
-        /** The registry's entries {@link #data} was brought in line with; the registry makes a new list per change. */
+    private static final class WriteThroughRecipes extends org.kylebeep.legacyconnector.core.LiveArrayList<IRecipe> {
+        /** The registry's entries this list was brought in line with; the registry makes a new list per change. */
         private List<IRecipe> seen;
 
         WriteThroughRecipes() {
-            data.add(org.kylebeep.legacyconnector.v1_12_2.bridge.ModernRecipes1122.listed());
+            rawAdd(0, org.kylebeep.legacyconnector.v1_12_2.bridge.ModernRecipes1122.listed());
         }
 
         /** Entries keep their places, one registered in place of another takes its place, new ones follow. */
-        private void fresh() {
+        @Override
+        protected void fresh() {
             var registry = org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.RECIPES;
             List<IRecipe> now = registry.getValues();
             if (now == seen) return;
             java.util.Set<IRecipe> left = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
             left.addAll(now);
             List<IRecipe> next = new ArrayList<>(now.size() + 1);
-            for (IRecipe r : data) if (left.remove(r) || r instanceof org.kylebeep.legacyconnector.v1_12_2.bridge.ModernRecipes1122) next.add(r);
-                else next.add(null);
+            for (int i = 0; i < rawSize(); i++) {
+                IRecipe r = rawGet(i);
+                next.add(left.remove(r) || r instanceof org.kylebeep.legacyconnector.v1_12_2.bridge.ModernRecipes1122 ? r : null);
+            }
             for (int i = 0; i < next.size(); i++) {
-                IRecipe gone = next.get(i) == null ? data.get(i) : null;
+                IRecipe gone = next.get(i) == null ? rawGet(i) : null;
                 IRecipe instead = gone == null || gone.getRegistryName() == null ? null : registry.getValue(gone.getRegistryName());
                 if (instead != null && left.remove(instead)) next.set(i, instead);
             }
             next.removeIf(java.util.Objects::isNull);
             for (IRecipe r : now) if (left.contains(r)) next.add(r);
             seen = now;
-            if (same(next)) return;
-            data.clear();
-            data.addAll(next);
-            modCount++;
+            if (!same(next)) rawReplace(next);
         }
 
         private boolean same(List<IRecipe> next) {
-            if (next.size() != data.size()) return false;
-            for (int i = 0; i < next.size(); i++) if (next.get(i) != data.get(i)) return false;
+            if (next.size() != rawSize()) return false;
+            for (int i = 0; i < next.size(); i++) if (next.get(i) != rawGet(i)) return false;
             return true;
-        }
-
-        @Override
-        public IRecipe get(int index) {
-            fresh();
-            return data.get(index);
-        }
-
-        @Override
-        public int size() {
-            fresh();
-            return data.size();
         }
 
         @Override
@@ -203,7 +190,7 @@ public final class Redirects1112 {
             int before = size();
             addRecipe(recipe);
             fresh();
-            if (data.size() > before && data.get(data.size() - 1) == recipe) data.add(Math.min(index, before), data.remove(data.size() - 1));
+            if (rawSize() > before && rawGet(rawSize() - 1) == recipe) rawAdd(Math.min(index, before), rawRemove(rawSize() - 1));
         }
 
         /** {@code set(i, recipe)}: the new recipe replaces the old one under its registry name. */
@@ -214,7 +201,7 @@ public final class Redirects1112 {
             // a recipe that is registered already only moves in the list (a mod that sorts or swaps)
             if (recipe == null || recipe == old) return old;
             if (recipe instanceof org.kylebeep.legacyconnector.v1_12_2.bridge.ModernRecipes1122
-                    || recipe.getRegistryName() != null && CraftingManager.REGISTRY.getObject(recipe.getRegistryName()) == recipe) return data.set(index, recipe);
+                    || recipe.getRegistryName() != null && CraftingManager.REGISTRY.getObject(recipe.getRegistryName()) == recipe) return rawSet(index, recipe);
             if (old instanceof org.kylebeep.legacyconnector.v1_12_2.bridge.ModernRecipes1122) {
                 addRecipe(recipe); // the game's recipes cannot be replaced: it joins them
                 return old;
@@ -228,20 +215,23 @@ public final class Redirects1112 {
             } else {
                 addRecipe(recipe);
             }
-            data.set(index, recipe);
+            rawSet(index, recipe);
             return old;
         }
 
         @Override
         public IRecipe remove(int index) {
             IRecipe r = get(index);
-            data.remove(index);
-            modCount++;
-            if (r != null && r.getRegistryName() != null
-                    && GameRegistry.findRegistry(IRecipe.class) instanceof legacyconnector.v1_12_2.net.minecraftforge.registries.IForgeRegistryModifiable<?> m) {
-                m.remove(r.getRegistryName());
-            }
+            rawRemove(index);
+            var registry = org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.RECIPES;
+            if (r != null && registry.containsValue(r)) registry.remove(registry.getKey(r));
             return r;
+        }
+
+        @Override
+        public void sort(java.util.Comparator<? super IRecipe> c) {
+            fresh();
+            rawSort(c);
         }
     }
 
