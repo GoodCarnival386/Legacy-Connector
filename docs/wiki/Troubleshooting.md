@@ -39,6 +39,18 @@ Each line gives the mod, the count and the first two symbols; the 12 worst are l
 - **Switch**: `warnings.riskyMods = false` in `config/legacyconnector.properties` turns it off (default true).
 - The per-jar numbers are stored next to the translation cache entry (`*.risk.txt`), so cache hits keep working.
 
+## "A mod does not work with the version of a library that is installed"
+
+An old mod runs on the NeoForge 1.21.1 build of a library when that build is installed. Some libraries changed so much that the old mod misses many
+classes there, and its features fail one after the other. The message names the mod, the library, the installed version and the version to install.
+
+- Take the 1.21.1 build of the library out of the mods folder and put the version for the mod's own Minecraft version in, on the server and on every client.
+- With both versions in the folder the 1.21.1 build is used. Only a library without content, network channels or mixins of its own runs in both versions.
+- A NeoForge mod that needs the 1.21.1 build cannot run together with the old mod then; the message lists such mods.
+- It appears only when at least 3 classes or 12 methods of the library's core are missing (screens, models and plugins for other mods do not count), once
+  per change of the mods concerned: in the console or log, and in chat for the first operator, or the owner of a single-player world, who joins.
+  `warnings.nativeLibraries = false` turns it off. `logs/legacyconnector-report.txt` always has the text.
+
 ## Measuring what a join sends
 
 Start the server with `-Dlegacyconnector.joinSizeTest=true` (also enabled by `-Dlegacyconnector.entitySelfTest=true`). Once the server is up

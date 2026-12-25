@@ -1652,6 +1652,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                 }
             }
             if (!splitSubmitted) submitSplitPackages(split, splitInputs, overlayOriginals, List.of(), context, pipeline, keep);
+            warnNativeLibraries(gameDir, modsDir, legacy, outcomes);
             writeReport(gameDir, outcomes, split);
             saveRuntimeReads(cacheDir, legacy, modSet, keep);
             warnRiskyMods(pipeline, gameDir, modsDir, risky);
@@ -1660,6 +1661,46 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             LOG.error("Legacy Connector: legacy mod discovery failed", e);
         } finally {
             releaseLoaderData(modsDir);
+        }
+    }
+
+    /**
+     * Tells the player and the server's operator about mods whose required library is installed as a 1.21.1 build that lacks much of what they call
+     * ({@link LibraryMismatch}): a warning in the log or console, a line in the report, and the text in chat for the first operator (or the owner of a
+     * single-player world) who joins. Once per change of the mods concerned; {@code warnings.nativeLibraries = false} turns log warning and chat off.
+     * Not a {@code ModLoadingIssue}, see {@link #warnRiskyMods}. Never fails startup.
+     */
+    private static void warnNativeLibraries(Path gameDir, Path modsDir, List<LegacyJar> legacy, Map<LegacyJar, String> outcomes) {
+        try {
+            List<LibraryMismatch.Finding> findings = new ArrayList<>();
+            Map<String, LibraryMismatch.NativeMod> natives = null;
+            for (var e : List.copyOf(outcomes.entrySet())) {
+                if (e.getKey().version != LegacyVersion.V1_20_1 || e.getValue() == null || !e.getValue().contains("note: Soft link: ")) continue;
+                if (natives == null) natives = LibraryMismatch.nativeMods(nativeJars(modsDir));
+                StringBuilder lines = new StringBuilder();
+                for (LibraryMismatch.Finding f : LibraryMismatch.judge(e.getKey(), e.getValue(), legacy, natives)) {
+                    findings.add(f);
+                    lines.append("  note: ").append(LibraryMismatch.text(f)).append('\n');
+                }
+                if (lines.length() > 0) outcomes.put(e.getKey(), lines + e.getValue());
+            }
+            Path state = gameDir.resolve(".legacyconnector"), notice = state.resolve(LibraryMismatch.NOTICE_FILE);
+            String text = LibraryMismatch.message(findings);
+            if (text == null || "false".equalsIgnoreCase(LibraryBridges.readConfig(modsDir).getProperty("warnings.nativeLibraries", "true").trim())) {
+                Files.deleteIfExists(notice); // written by an earlier start and never read
+                return;
+            }
+            String hash = "libraries-" + HexFormat.of().formatHex(SplitPackageResolver.sha256().digest(text.getBytes(StandardCharsets.UTF_8))).substring(0, 32);
+            if (RiskyMods.acknowledged(state, hash)) {
+                LOG.info("Legacy Connector: {} mod(s) lack a library built for their Minecraft version (said on an earlier start, see logs/legacyconnector-report.txt)", findings.size());
+                return;
+            }
+            LOG.warn("\n----------------------------------------------------------------\n{}\n----------------------------------------------------------------", text);
+            Files.createDirectories(state);
+            Files.writeString(notice, text, StandardCharsets.UTF_8);
+            RiskyMods.acknowledge(state, hash);
+        } catch (IOException | RuntimeException e) {
+            LOG.debug("Legacy Connector: library check failed", e);
         }
     }
 
