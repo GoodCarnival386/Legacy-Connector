@@ -287,24 +287,24 @@ The game without mods has the same: ore veins, boulders and trees cross chunk bo
 A 1.7.10 `MapGenStructure` that a mod drives from its own world generator (an `IWorldGenerator` or a `PopulateChunkEvent`
 handler calling `generate` and `generateStructuresInChunk`, like Anti-Gravity's stars) is a real modern structure
 (`core/worldgen/LegacyStructure*`, 1.7.10 side `v1_7_10/bridge/MapGenStructures1710`). The generated data pack holds, per
-generator, under the legacy mod's namespace and stable across sessions (`<mod>:legacy/<structure name>`):
+generator, under the legacy mod's namespace and stable across sessions (`<mod>:<structure name>`):
 
-- `data/<mod>/worldgen/structure/legacy/<name>.json`: type `legacyconnector:legacy_structure`, step `top_layer_modification` (FML ran mod
+- `data/<mod>/worldgen/structure/<name>.json`: type `legacyconnector:legacy_structure`, step `top_layer_modification` (FML ran mod
   generators after decoration), no terrain adaptation. Each legacy `StructureComponent` is one piece
   (`legacyconnector:legacy_piece`) with the component's box; placing it runs `addComponentParts` for the chunk. A start class that
   overrides `generateStructure` is one piece covering the start. Pieces save the component's legacy NBT when the mod registered it
   with `MapGenStructureIO`, otherwise the start is laid out again from the seed.
-- `.../worldgen/structure_set/legacy/<name>.json`: `random_spread` with spacing 1, separation 0: every chunk is a candidate and the legacy
+- `.../worldgen/structure_set/<name>.json`: `random_spread` with spacing 1, separation 0: every chunk is a candidate and the legacy
   `canSpawnStructureAtCoords` decides, with the 1.7.10 seeding (`MapGenStructure.mcc$startAt`), so starts are exactly as frequent
   and where they were in 1.7.10 for the same seed. No exclusion zone by default (it would also drop starts near village chunks
   without a village); `-Dlegacyconnector.structureVillageDistance=N` adds one around `minecraft:villages`.
-- `.../tags/worldgen/biome/has_structure/legacy/<name>.json`: `#minecraft:is_overworld` plus the legacy spawn biome list found in a
+- `.../tags/worldgen/biome/has_structure/<name>.json`: `#minecraft:is_overworld` plus the legacy spawn biome list found in a
   field of the generator, mapped to modern biomes. The legacy check stays authoritative; a pack can narrow the tag.
 
 The pieces are placed in a chunk only when the mod's own call asks for that generator's structures there
 (`generateStructuresInChunk` no longer places anything itself, `generate` no longer lays out starts), so the mod's dimension checks
 and config switches still decide. The game and the mod's call meet in the same chunk's decoration, in either order (a piece handed
-over first waits for the call). `/locate structure <mod>:legacy/<name>` works natively: the start check (`canSpawnStructureAtCoords`
+over first waits for the call). `/locate structure <mod>:<name>` works natively: the start check (`canSpawnStructureAtCoords`
 with the 1.7.10 seeding, `MapGenStructure.mcc$startAt`) stores nothing and normally reads only the seed and biomes, so it answers
 quickly for chunks that never generated; it can name a start
 the mod's own call then does not place (a dimension or config check of the mod's world generator). What stays on the 1.7.10 path: generators
@@ -314,7 +314,7 @@ set (superflat). `-Dlegacyconnector.modernStructures=false` turns it off. Not po
 (always false).
 
 A generator a mod gives Forge's `InitMapGenEvent` in the place of the overworld's villages, strongholds, mineshafts or temples (1.8 and
-later also ocean monuments and mansions) is a structure too, `<mod>:legacy/<name>` (Village Names' villages). The old game placed it, not the
+later also ocean monuments and mansions) is a structure too, `<mod>:<name>` (Village Names' villages). The old game placed it, not the
 mod, so it needs no call, and it generates with the surface structures. The modern game's own villages stay beside it, where the old game
 left its own out; a piece that would build into one of them is left out in that chunk. The event is asked once, after loading, not for each
 world. A generator that only narrows the game's own one (it calls `super.canSpawnStructureAtCoords`) starts nothing: the layer's
@@ -349,13 +349,20 @@ several chunks is undone only in the chunks where it hits the modern structure; 
 What an `IWorldGenerator` builds in place is found by `/locate structure` (`core/worldgen/LegacyGeneratorStructures`). Generation
 does not change: the same generator builds at the same places in the same decoration step; the build is only recorded.
 
-- Every 1.7.10 generator with a placed feature of its own gets a modern structure `<mod>:legacy/<name>` (type
+- Every 1.7.10 generator with a placed feature of its own gets a modern structure `<mod>:<name>` (type
   `legacyconnector:legacy_generator_structure`), its structure set (`random_spread`, spacing 1, `locate_offset` 8, 0, 8) and the biome tag
-  `<mod>:has_structure/legacy/<name>` (`#minecraft:is_overworld`, `#minecraft:is_nether`, `#minecraft:is_end`). The name is the
+  `<mod>:has_structure/<name>` (`#minecraft:is_overworld`, `#minecraft:is_nether`, `#minecraft:is_end`). The name is the
   generator's class in snake case without `_generator`/`_world_generator` and without the mod's name; a mod's one world generator is
-  `structures`. In ATM10 for example: `chromaticraft:legacy/pylon`, `chromaticraft:legacy/dungeon` (all of ChromatiCraft's
-  structures from its dungeon generator), `chromaticraft:legacy/data_tower`, `thaumcraft:legacy/structures`, `witchery:legacy/structures`.
+  `structures`. In ATM10 for example: `chromaticraft:pylon`, `chromaticraft:dungeon` (all of ChromatiCraft's
+  structures from its dungeon generator), `chromaticraft:data_tower`, `thaumcraft:structures`, `witchery:structures`.
   The list is logged at startup ("N legacy world generator(s) are locatable structures ...").
+- Every building also has a structure tag `#<mod>:<building>`, so `/locate structure #witchery:coven` and `/locate biome
+  #witchery:has_structure/coven` complete like a modern mod's. Numbered kinds of one building (`a_house1`, `a_house2`) share both tags.
+  A map structure has the name its generator gives it (`getStructureName`: "Dreadlands Mineshaft" is `abyssalcraft:dreadlands_mineshaft`), without
+  the mod's own name in front. For generators of mod dimensions it is read from their code, with the pieces they build
+  (`core/worldgen/MapStructureNames`). Buildings without one are named after their class (`abyssalcraft:abyruin`).
+  Up to 0.6.2 the ids were `<mod>:legacy/<name>`; those stay aliases, so chunks of older worlds keep their structures
+  (`core/worldgen/LegacyStructureNames`).
 - The game never starts one by itself. Each run of a generator in a chunk is observed (the writes the legacy world makes, the same
   hook `InPlaceStructureGuard` uses, and writes deferred past the region). A run that built a structure, 24 or more blocks put into
   air, water or plants (or removed), of which 8 or more are not natural, gets a start: one `legacyconnector:legacy_marker` piece
@@ -373,7 +380,7 @@ does not change: the same generator builds at the same places in the same decora
   keeps a list of its structures and builds none near one, Thaumcraft keeps a map of what it placed. A dry run would make them skip
   or misplace the real structure.
 - Recorded builds are also kept per dimension in saved data (`LegacyStructureIndex`, `legacyconnector_structures`), and `/locate structure
-  <mod>:legacy/<name>` answers from it at any distance without loading chunks (the handler is merged into the game's own `locate structure
+  <mod>:<name>` answers from it at any distance without loading chunks (the handler is merged into the game's own `locate structure
   <structure>` node; a structure with nothing recorded, vanilla structures and tags go to the game's command). Worlds generated before the index
   existed fall back to the chunk walk. Tab completion lists the structures (they are in the structure registry).
 - Cost: one block read per legacy write while a generator runs (the replaced block), and per chunk one empty structure check per
@@ -382,7 +389,7 @@ does not change: the same generator builds at the same places in the same decora
 - Structure classes (`core/worldgen/LegacyStructureClasses`, 1.7.10 family: `v1_7_10/bridge/StructureClasses1710`): one generator
   usually builds several kinds of structure, each by a class of its own. Every class of a legacy mod built on `WorldGenerator` itself
   (not on the API's tree, plant, ore or lake generators) or on `StructureComponent` (not village houses) is a structure of its own,
-  `<mod>:legacy/<class>` (`ComponentWitchHut` -> `witch_hut`, `WorldGenMound` -> `mound`; generator string `class:<name>` in the
+  `<mod>:<class>` (`ComponentWitchHut` -> `witch_hut`, `WorldGenMound` -> `mound`; generator string `class:<name>` in the
   structure file). The classes come from the mods' jars (FML's scan data, followed up to the first API class), so the ids exist before
   the data pack is built; a world generator class counts only when its code builds like a structure (it places or reads tile entities,
   names chest loot, or writes blocks from 12 or more places; plant and ore generators loop over a few writes). A recorded build goes
@@ -392,7 +399,7 @@ does not change: the same generator builds at the same places in the same decora
   `/locate` never start one): a structure class is built where the command stands, under its mod's lock, as its generator builds it:
   a world generator by its no-argument (or `boolean notify`) constructor and `generate` at that position; a component by a constructor
   of the usual stand-alone forms (`(Random, x, z)`, `(direction, Random, x, z)`, `(Random, x, y, z)`, `(direction, Random, x, y, z)`),
-  continued by `buildComponent` and built whole. A legacy `MapGenStructure` made modern (`<mod>:legacy/<name>` of the section above)
+  continued by `buildComponent` and built whole. A legacy `MapGenStructure` made modern (`<mod>:<name>` of the section above)
   lays out its start at the command's chunk without its own spacing check (`MapGenStructure.mcc$startAt`). Not placeable: a
   generator's own id (running the whole generator again would also add its ores and plants), components that take other constructor
   forms, and a structure that refuses the ground there (as it would in its own generation; logged "built nothing").

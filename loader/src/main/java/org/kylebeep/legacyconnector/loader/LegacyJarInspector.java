@@ -1717,7 +1717,7 @@ public final class LegacyJarInspector {
         ZipEntry entry = zip.getEntry("mcmod.info");
         if (entry == null) return out;
         try (InputStream in = zip.getInputStream(entry)) {
-            String text = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+            String text = OldText.decode(in.readAllBytes());
             JsonReader reader = new JsonReader(new StringReader(text));
             reader.setLenient(true); // plenty of legacy files have trailing commas or comments
             JsonElement root = JsonParser.parseReader(reader);
