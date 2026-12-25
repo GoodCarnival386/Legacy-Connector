@@ -213,6 +213,7 @@ public final class BetaJars {
             try (InputStream in = zip.getInputStream(e)) {
                 bytes = in.readAllBytes();
             }
+            if (!ClassRefs.isClassFile(bytes)) continue; // a Mac's __MACOSX file, not a class
             try {
                 read(bytes, scan);
             } catch (RuntimeException ex) {

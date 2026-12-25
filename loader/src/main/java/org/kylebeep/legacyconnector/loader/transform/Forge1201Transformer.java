@@ -1669,6 +1669,8 @@ public final class Forge1201Transformer {
                     node.interfaces = new ArrayList<>(new java.util.LinkedHashSet<>(node.interfaces));
                     viaCalls++;
                 }
+                // 1.13.2: instanceof IAnimal, a marker 1.14 dropped
+                if (ForwardStage.chainFrom(source).contains(ForwardStage.Y0_1132)) viaCalls += Animal1132Pass.apply(node);
                 // 1.18.2: java.util.Random where 1.19 takes RandomSource (calls, fields, overrides)
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.B_1182)) viaCalls += Random1182Pass.apply(node, hierarchy, Mc1201Tables.forSource(source).calls.keySet(), Mc1201Tables.forSource(source));
                 // 1.18.2 / 1.19.2: a biome source handing its biomes to BiomeSource's old constructor (collectPossibleBiomes since 1.19.3)

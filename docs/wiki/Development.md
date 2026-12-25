@@ -108,6 +108,7 @@ python3 tools/extract_legacy_hierarchy.py 1.7.10
   missing state widens everything again. "The widener's own classes" are the ones `ShimAccessWidener` reaches (class references followed
   through the loader jar and its libraries) plus the MCP tables it reads, hashed by content, so other loader changes (forward tables,
   passes) keep the incremental path.
+  A test that needs the widened game cannot run against the plain merged jar: it fails with `IncompatibleClassChangeError: ... cannot inherit from final class` (run it through Gradle).
   `--rerun` forces a full recompile, needed only if the incremental state is suspect. Then
   `./gradlew generateShimIndex`, which catches "phantom field access" errors: shim code must read legacy fields that exist only as virtual
   fields through the `mcc$get$`/`mcc$set$` accessors.

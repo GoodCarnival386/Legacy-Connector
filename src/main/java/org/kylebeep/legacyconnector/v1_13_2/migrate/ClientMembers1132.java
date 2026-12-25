@@ -13,6 +13,24 @@ public final class ClientMembers1132 {
         minecraft.reloadResourcePacks();
     }
 
+    /**
+     * The answer of a 1.13 confirmation screen: {@code callback.confirmResult(result, id)}. A mod screen that only overrode the method of
+     * {@code GuiScreen} implements no interface, so it is found by name.
+     */
+    public static it.unimi.dsi.fastutil.booleans.BooleanConsumer confirm(ConfirmCallback1132 callback, int id) {
+        Object target = callback;
+        if (target instanceof ConfirmCallback1132 own) return result -> own.confirmResult(result, id);
+        return result -> {
+            try {
+                var method = target.getClass().getMethod("confirmResult", boolean.class, int.class);
+                method.setAccessible(true);
+                method.invoke(target, result, id);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException("No confirmResult on " + target.getClass().getName(), e);
+            }
+        };
+    }
+
     /** {@code playerController.processRightClickBlock(player, world, pos, side, hit, hand)}. */
     public static net.minecraft.world.InteractionResult rightClick(net.minecraft.client.multiplayer.MultiPlayerGameMode mode,
             net.minecraft.client.player.LocalPlayer player, net.minecraft.client.multiplayer.ClientLevel level, net.minecraft.core.BlockPos pos,
