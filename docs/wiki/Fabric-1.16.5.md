@@ -5,7 +5,8 @@
 State (2026-12-25): **experimental, on by default (`versions.fabric1165=false` turns it off).** A first set of six mods is run by GitHub on a headless server
 and client (`fabric1165-a`); nobody has played with them. On by default, the lane only moves jars that admit 1.16 and not 1.21.1, leaves Forge, NeoForge and
 Connector's own jars alone, and without Sinytra Connector or Forgified Fabric API says in one line what to install. A 1.16 jar with an open range
-(`>=1.16.2`) stays Connector's: move it into `mods/fabric-1.16.5/` yourself. The way of a jar, the names and the install are those of
+(`>=1.16.2`) stays Connector's: move it into `mods/fabric-1.16.5/` yourself. A config file that already says `versions.fabric1165 = false` (written by a nightly of 2026-12-25 before the default
+changed) stays off: set it to `true` or delete the line. The way of a jar, the names and the install are those of
 [Fabric 1.20.1](Fabric-1.20.1.md); this page has only what differs.
 
 ## What it is worth
@@ -56,6 +57,9 @@ for 1.16.5. All 35 are translated; 21 have no missing reference to Minecraft, Ne
 without a place is taken out with a note, 64 notes in Redstone Tweaks alone.
 
 In a game: `tools/dev/verify.sh fabric1165-a` (six mods, pinned; Survival Additions is not among them: it uses Fabric Shield Lib without bringing it and is left out with that sentence) and the client scenario `fabric1165-blocks-a`.
+A second set, `fabric1165-b` with the scenario `fabric1165-blocks-b`, holds eleven of the most downloaded Fabric-only content mods (Flame Sweeping,
+Limitless Structure Block, Pipe Blocker, Just Enough Speed, Stairdoors, Why Am I On Fire, Erroring Entity Remover, NoElytra, Campanion, Teeny Coal, Bring
+Decay); it was not checked offline and has not run yet.
 
 ## Left out: one or two mods each
 

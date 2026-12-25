@@ -20,3 +20,7 @@ net/fabricmc/fabric/api/biome/v1/BiomeModifications	addFeature	(Ljava/util/funct
 net/fabricmc/fabric/api/biome/v1/BiomeModificationContext$GenerationSettingsContext	addFeature	(Lnet/minecraft/world/level/levelgen/GenerationStep$Decoration;Lnet/minecraft/resources/ResourceKey;)V	FabricBiomes1165	addFeature
 net/fabricmc/fabric/api/biome/v1/BiomeModificationContext$GenerationSettingsContext	removeFeature	(Lnet/minecraft/world/level/levelgen/GenerationStep$Decoration;Lnet/minecraft/resources/ResourceKey;)Z	FabricBiomes1165	removeFeature
 net/fabricmc/fabric/api/biome/v1/BiomeModificationContext$GenerationSettingsContext	removeFeature	(Lnet/minecraft/resources/ResourceKey;)Z	FabricBiomes1165	removeFeature
+
+# --- item model predicates: 1.21.1 wants the clamped kind of function
+net/fabricmc/fabric/api/object/builder/v1/client/model/FabricModelPredicateProviderRegistry	register	(Lnet/minecraft/world/item/Item;Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/client/renderer/item/ItemPropertyFunction;)V	FabricModelPredicates1165	register
+net/fabricmc/fabric/api/object/builder/v1/client/model/FabricModelPredicateProviderRegistry	register	(Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/client/renderer/item/ItemPropertyFunction;)V	FabricModelPredicates1165	register

@@ -4398,6 +4398,9 @@ final class Mixin1201 {
         McMembers1201.Members mm = McMembers1201.get(owner);
         if (mm == null) return null;
         if ((method ? mm.methods() : mm.fields()).contains(fieldKey)) return owner;
+        // a method the layer puts back on a class (mixin-targets.tsv E row, LivingEntity.getMobType) is declared there for a subclass's shadow too
+        if (method && org.kylebeep.legacyconnector.loader.transform.mixin1201.TargetRemap.emulated(owner, fieldKey.substring(0, fieldKey.indexOf('(')))
+                .contains(fieldKey.substring(fieldKey.indexOf('(')))) return owner;
         for (String s : h.supers(owner)) {
             String r = declaringClass(s, fieldKey, h, seen, method);
             if (r != null) return r;
