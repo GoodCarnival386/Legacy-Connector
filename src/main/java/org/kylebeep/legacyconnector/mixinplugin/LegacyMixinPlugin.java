@@ -53,6 +53,7 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
     @Override
     public void onLoad(String mixinPackage) {
         this.mixinPackage = mixinPackage;
+        LambdaSelector.register();
         install();
         if (!System.getProperty(IN_PLACE_MODS_PROPERTY, "").isEmpty()) {
             org.kylebeep.legacyconnector.compat.kotlin.KotlinPackages.show(LegacyMixinPlugin.class);
@@ -466,6 +467,13 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
      * mod's constructor, and again later for anything a later scan found).
      */
     public static void recordDroppedInjections() {
+        for (String[] hook; (hook = LambdaSelector.REFUSED.poll()) != null; ) {
+            URL url = contextClassLoader().getResource(hook[0]);
+            Set<String> ids = url == null ? null : Extension.modIdsByRoot.get(root(url.toString(), hook[0]));
+            org.kylebeep.legacyconnector.core.problems.LegacyProblems.record(org.kylebeep.legacyconnector.core.problems.LegacyProblems.Kind.MIXIN_DROPPED,
+                    ids == null || ids.isEmpty() ? hook[1] : new java.util.TreeSet<>(ids).first(), hook[1] + ": " + hook[2],
+                    "the lambda cannot be told from the others in this NeoForge build");
+        }
         for (String[] drop; (drop = PENDING_DROPS.poll()) != null; ) {
             String owner = drop[0];
             String text = drop[1];
@@ -509,7 +517,7 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
         private final ConcurrentHashMap<String, List<String>> pendingChecks = new ConcurrentHashMap<>();
         /** Shim classes a legacy mod's mixin changed, whose frames {@link #export} computes again. */
         private final Set<String> pendingFrames = ConcurrentHashMap.newKeySet();
-        private final ConcurrentHashMap<String, Set<String>> modIdsByRoot = new ConcurrentHashMap<>();
+        private static final ConcurrentHashMap<String, Set<String>> modIdsByRoot = new ConcurrentHashMap<>();
         private final ConcurrentHashMap<String, Map<String, Set<String>>> dependenciesByRoot = new ConcurrentHashMap<>();
         private volatile boolean rootsScanned;
         private java.lang.reflect.Field mixinsField;

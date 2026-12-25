@@ -1187,6 +1187,8 @@ final class Mixin1201 {
         }
         CaptureSurrogates.add(node);
         if (libraryTargets(node, targets, h, st)) return 0;
+        // last: nothing after this reads the selectors. The number of a lambda is not the same in every NeoForge build a player may have
+        org.kylebeep.legacyconnector.loader.transform.mixin1201.LambdaPrints.pin(node, targets);
         return st.repair.handlersChanged - before;
     }
 
