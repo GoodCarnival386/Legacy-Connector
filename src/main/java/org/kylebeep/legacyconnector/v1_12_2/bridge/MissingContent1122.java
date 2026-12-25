@@ -71,7 +71,15 @@ public final class MissingContent1122 implements MissingContent.Lane {
         toMods.accept(new FMLMissingMappingsEvent(byMod));
         asked.forEach((m, mapping) -> {
             m.target = mapping.getAction() == FMLMissingMappingsEvent.Action.REMAP ? mapping.getTarget() : null;
-            m.handled = mapping.getAction() == FMLMissingMappingsEvent.Action.IGNORE || mapping.getAction() == FMLMissingMappingsEvent.Action.BLOCKONLY;
+            switch (mapping.getAction()) {
+                case WARN -> org.slf4j.LoggerFactory.getLogger("LegacyConnector/MissingMappings").warn("{} is gone, which may cause world breakage", m.name);
+                case FAIL -> m.refused = true;
+                default -> {}
+            }
+            m.handled = switch (mapping.getAction()) {
+                case IGNORE, BLOCKONLY, WARN -> true;
+                default -> false;
+            };
         });
         postRegistry("blocks", Registries1122.BLOCKS, Kind.BLOCK, missing);
         postRegistry("items", Registries1122.ITEMS, Kind.ITEM, missing);
@@ -93,6 +101,11 @@ public final class MissingContent1122 implements MissingContent.Lane {
         asked.forEach((m, mapping) -> {
             if (mapping.getAction() == MissingMappings.Action.REMAP) m.target = mapping.getTarget();
             else if (mapping.getAction() == MissingMappings.Action.IGNORE) m.handled = true;
+            else if (mapping.getAction() == MissingMappings.Action.FAIL) m.refused = true;
+            else if (mapping.getAction() == MissingMappings.Action.WARN) {
+                m.handled = true;
+                org.slf4j.LoggerFactory.getLogger("LegacyConnector/MissingMappings").warn("{} may cause world breakage!", m.name);
+            }
         });
     }
 

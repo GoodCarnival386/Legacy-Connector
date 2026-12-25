@@ -730,6 +730,11 @@ NOPERF=1 LEGACYCONNECTOR_TMP=H:/legacyconnector-temp/<worktree> SEARCH_EXTRA=H:/
   VERIFY_CLIENT_DIR=H:/legacyconnector-temp/<worktree>/verify-client tools/dev/verify-client.sh botania1165
 ```
 
+**Missing blocks and items.** A world saved with mods that are gone is asked about before it opens ([Configuration](Configuration.md#worlds-with-missing-mods)), which
+would stop an unattended run. Every Gradle run except `client` and `server` therefore presets the answer (`-Dfml.queryResult=confirm -Dfml.doNotBackup=true`).
+`-PworldQuestion=ask` asks as in a game (scenario `missing-content`), `-PworldQuestion=confirm` or `cancel` presets that answer and keeps the backup.
+A server started without Gradle (a packaged jar) needs the two options itself when its world outlives a change of mods.
+
 ## Silent-failure checks
 
 The server self test (`-Dlegacyconnector.entitySelfTest=true`, on in `runServerSubTest`) also runs `core/SilentFailureChecks` once at server start. They are read-only and target bugs that crash nothing and log nothing, which link and translation checks cannot see (Sinytra Connector's "attribute registration bypassed, SWIM_SPEED stayed 0, nobody can swim" class). Output: `SILENT FAILURE CHECKS: N passed, M failed`, then one `SILENT FAILURE CHECK FAILED: <check>: <offenders by registry name>` line at ERROR level per failing check (`tools/dev/run-subset.sh` prints them). Add `-Dlegacyconnector.selfTestFailFast=true` to halt the JVM with exit code 3 on any failure.
