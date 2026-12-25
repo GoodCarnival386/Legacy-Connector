@@ -42,8 +42,12 @@ public class FMLClientHandler implements legacyconnector.v1_7_10.cpw.mods.fml.co
         if (screen instanceof GuiScreen s || screen == null) getClient().displayGuiScreen((GuiScreen) screen);
     }
 
-    /** Opens a client-only screen (books, manuals) for the player. */
+    /**
+     * Opens a client-only screen (books, manuals) for the player. FML did so for the client's own player only: a block activated in single player
+     * asks a second time with the server's player.
+     */
     public void displayGuiScreen(legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer player, GuiScreen screen) {
+        if (player instanceof legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayerMP) return;
         getClient().displayGuiScreen(screen);
     }
 
