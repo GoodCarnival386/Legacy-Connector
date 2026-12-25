@@ -3404,6 +3404,12 @@ public final class InjectionRepair {
         if (!"INVOKE".equals(value) && !"INVOKE_ASSIGN".equals(value)) return -1;
         if (!receiver) return args;
         Boolean st = idx.hasClass(m.group(1)) ? idx.isStatic(m.group(1), m.group(2), m.group(3)) : null;
+        // a call names the class it is made on, which may only inherit the method (LocalPlayer.isSpectator)
+        if (st == null && idx.hasClass(m.group(1))) {
+            for (String s : idx.allSupers(m.group(1))) {
+                if (idx.hasClass(s) && (st = idx.isStatic(s, m.group(2), m.group(3))) != null) break;
+            }
+        }
         if (st == null) return -1;
         return st ? args : args + 1;
     }
