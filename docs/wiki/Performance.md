@@ -335,6 +335,9 @@ Every phase of the legacy load logs a `[LegacyConnector/Perf]` line (per phase a
 Costs found with a Flight Recorder profile of a 12-mod server start (Thaumcraft, Witchery, DragonAPI, ChromatiCraft, RotaryCraft, ReactorCraft, ElectriCraft,
 AbyssalCraft, Atum, The Midnight, LLibrary, Forgelin) and removed without a switch (no behaviour change):
 
+- Packs with mods of two or more old versions translated every mod again at every start (since 2026-12-12): the cache key held the hash code of a map with
+  enum values, and an enum's hash code is another one in each Java process. The key is now made of the names (`CrossVersionFit.ownersKey`, 2026-12-25).
+  62-mod pack, second start: no mod translated again; to the end of the translation step 80 s -> 25 s, to the world 201 s -> 146 s, against the first start.
 - Package merge (`SplitPackageResolver`): a launch whose merged library and stripped jars exist reads no class at all; building them is parallel per jar, and a
   stripped jar is a byte copy of the translated jar with the shared classes deleted in place (no inflating and deflating of the resources). Cold: 9 s -> 1.2 s.
 - `VanillaFlattening.item` runs each (legacy name, damage) through the data fixers (about a millisecond each; Thaumcraft's crafting scan asks for thousands). The
