@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.kylebeep.legacyconnector.loader.transform.mixin1201.InjectionRepair;
+import org.kylebeep.legacyconnector.loader.transform.mixin1201.TargetRemap;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.tree.AnnotationNode;
 import org.objectweb.asm.tree.ClassNode;
@@ -127,17 +128,20 @@ class MovedLambda1201Test {
         assertEquals(1, counts.dropped, counts.notes.toString());
     }
 
-    /** A row for overwrites only (1.21.1 hands the method a stream a hook must not use up) does not move a value hook that names a parameter by its type. */
+    /** A row that holds under a condition only (1.21.1 calls the method for the victim and for the attacker) does not move a value hook that names a parameter by its type. */
     @Test
     @SuppressWarnings("unchecked")
-    void aRowForOverwritesDoesNotMoveAValueHook() {
-        String helper = "net/minecraft/world/item/enchantment/EnchantmentHelper", stack = "Lnet/minecraft/world/item/ItemStack;", list = "Ljava/util/List;";
-        AnnotationNode a = injector(MODIFY_RETURN, "L" + helper + ";selectEnchantment(Lnet/minecraft/util/RandomSource;" + stack + "IZ)" + list, "value", "RETURN");
-        MethodNode h = hook("(" + list + stack + ")" + list, a, 0);
+    void aRowWithAConditionDoesNotMoveAValueHook() {
+        String helper = "net/minecraft/world/item/enchantment/EnchantmentHelper", living = "Lnet/minecraft/world/entity/LivingEntity;", entity = "Lnet/minecraft/world/entity/Entity;";
+        String old = "(" + living + entity + ")V";
+        TargetRemap.Entry row = TargetRemap.method(helper, "doPostDamageEffects", old);
+        assertTrue(row != null && row.onlyIf() != null, "the row has its condition: " + row);
+        AnnotationNode a = injector("Lcom/llamalad7/mixinextras/injector/ModifyExpressionValue;", "L" + helper + ";doPostDamageEffects" + old, "value", "CONSTANT");
+        MethodNode h = hook("(I" + entity + ")I", a, 0);
         h.access = Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC;
         h.instructions.clear();
-        h.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
-        h.instructions.add(new InsnNode(Opcodes.ARETURN));
+        h.instructions.add(new VarInsnNode(Opcodes.ILOAD, 0));
+        h.instructions.add(new InsnNode(Opcodes.IRETURN));
         h.invisibleParameterAnnotations = (List<AnnotationNode>[]) new List<?>[2];
         AnnotationNode local = new AnnotationNode(LOCAL);
         local.values = new ArrayList<>(List.of("argsOnly", true));
