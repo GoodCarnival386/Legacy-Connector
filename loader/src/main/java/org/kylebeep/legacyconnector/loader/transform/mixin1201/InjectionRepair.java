@@ -183,8 +183,44 @@ public final class InjectionRepair {
         return changed;
     }
 
+    /**
+     * A selector of a lambda that 1.21.1 only numbers otherwise ({@code lambda} rows of mixin-targets.tsv) gets the new name before anything is proven: the old
+     * name can be another lambda of the same shape there (the item properties: 1.18.2's fishing rod has the number of 1.21.1's crossbow).
+     */
+    private static boolean renumberedLambdas(ClassNode node, MethodNode handler, List<AnnotationNode> injectors, List<String> hosts,
+            Map<AnnotationNode, List<String>> hints, Counts counts) {
+        boolean changed = false;
+        for (AnnotationNode a : injectors) {
+            List<Object> methods = stringList(a, "method");
+            if (methods == null) continue;
+            List<String> hs = hints.getOrDefault(a, List.of());
+            List<Object> out = new ArrayList<>(methods);
+            boolean moved = false;
+            for (int i = 0; i < out.size(); i++) {
+                if (!(out.get(i) instanceof String sel) || !sel.contains("lambda$")) continue;
+                Matcher m = SELECTOR.matcher(sel);
+                if (!m.matches()) continue;
+                String desc = m.group(3) != null ? m.group(3) : i < hs.size() ? hs.get(i) : null;
+                if (desc == null) continue;
+                for (String owner : m.group(1) != null ? List.of(m.group(1).substring(1, m.group(1).length() - 1)) : hosts) {
+                    String now = TargetRemap.renumberedLambda(owner, m.group(2), desc, counts.source);
+                    if (now == null) continue;
+                    out.set(i, (m.group(1) == null ? "" : m.group(1)) + now + desc);
+                    counts.notes.add("Mixin " + node.name + "." + handler.name + ": the lambda " + m.group(2) + " of " + counts.source + " is " + now + " in 1.21.1");
+                    moved = true;
+                    break;
+                }
+            }
+            if (!moved) continue;
+            setList(a, "method", out);
+            changed = true;
+        }
+        return changed;
+    }
+
     private static boolean repair(ClassNode node, MethodNode handler, List<String> hosts, HostIndex idx, Map<AnnotationNode, List<String>> hints, Counts counts) {
-        boolean changed = headCaptures(node, handler, injectorAnnotations(handler), hosts, idx, hints, counts);
+        boolean changed = renumberedLambdas(node, handler, injectorAnnotations(handler), hosts, hints, counts);
+        changed |= headCaptures(node, handler, injectorAnnotations(handler), hosts, idx, hints, counts);
         List<AnnotationNode> injectors = injectorAnnotations(handler);
         if (injectors.isEmpty()) return changed;
         for (MethodNode bridge : InstanceToStatic.bridge(node, handler, injectors, hosts, idx, hints, counts)) {

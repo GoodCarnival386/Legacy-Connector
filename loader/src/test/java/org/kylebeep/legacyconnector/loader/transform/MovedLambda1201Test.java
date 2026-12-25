@@ -18,7 +18,8 @@ import org.objectweb.asm.tree.VarInsnNode;
 
 /**
  * Hooks into lambdas of 1.20.1 whose work 1.21.1 does in another method: the F3 screen's text (a font scale around both columns) and the random offset of
- * plants (a planter that keeps its plant in the middle). The real index of 1.21.1's members is asked.
+ * plants (a planter that keeps its plant in the middle). And lambdas 1.21.1 has under another number, or with two parameters the other way round. The real
+ * index of 1.21.1's members is asked.
  */
 class MovedLambda1201Test {
     private static final String SCREEN = "net/minecraft/client/gui/components/DebugScreenOverlay", GG = "Lnet/minecraft/client/gui/GuiGraphics;";
@@ -48,10 +49,15 @@ class MovedLambda1201Test {
     }
 
     private static InjectionRepair.Counts run(String host, MethodNode h) {
+        return run(host, h, "1.20.1");
+    }
+
+    private static InjectionRepair.Counts run(String host, MethodNode h, String source) {
         ClassNode node = new ClassNode();
         node.name = "mod/mixin/LambdaMixin";
         node.methods.add(h);
         InjectionRepair.Counts counts = new InjectionRepair.Counts();
+        counts.source = source;
         InjectionRepair.run(node, List.of(host), new McHostIndex1201(new Mc1201Hierarchy()), Map.of(), counts);
         assertEquals(0, counts.dropped, counts.notes.toString());
         assertEquals(0, counts.atDropped, counts.notes.toString());
@@ -119,5 +125,62 @@ class MovedLambda1201Test {
         InjectionRepair.Counts counts = new InjectionRepair.Counts();
         InjectionRepair.run(node, List.of(STATE), new McHostIndex1201(new Mc1201Hierarchy()), Map.of(), counts);
         assertEquals(1, counts.dropped, counts.notes.toString());
+    }
+
+    private static final String RENDERER = "net/minecraft/client/renderer/GameRenderer", PICKED = "(Lnet/minecraft/world/entity/Entity;)Z";
+    private static final String PROPERTIES = "net/minecraft/client/renderer/item/ItemProperties", PROPERTY = "(Lnet/minecraft/world/item/ItemStack;"
+            + "Lnet/minecraft/client/multiplayer/ClientLevel;Lnet/minecraft/world/entity/LivingEntity;I)F";
+    private static final String CIR = "Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable;";
+
+    /** The selector an injector at the head of a static lambda ends with, for a jar of {@code source}. */
+    private static String followed(String owner, String lambda, String desc, String source) {
+        AnnotationNode a = injector(INJECT, "L" + owner + ";" + lambda + desc, "value", "HEAD");
+        MethodNode h = hook(desc.substring(0, desc.indexOf(')')) + CIR + ")V", a, 0);
+        h.access = Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC;
+        h.maxLocals = 6;
+        run(owner, h, source);
+        return String.valueOf(value(a, "method"));
+    }
+
+    @Test
+    void theTestOfWhatTheCrosshairHitsHasAnotherNumber() {
+        for (String[] v : new String[][] {{"1.16.5", "0"}, {"1.17.1", "56"}, {"1.18.2", "56"}, {"1.19.2", "57"}, {"1.20.1", "61"}, {"fabric-1.20.1", "61"}}) {
+            String now = followed(RENDERER, "lambda$pick$" + v[1], PICKED, v[0]);
+            assertTrue(now.contains("lambda$pick$57" + PICKED), v[0] + ": " + now);
+        }
+    }
+
+    /** 1.18.2's fishing rod is number 14, which is the crossbow in 1.21.1; 1.20.1's has 1.21.1's number, and its 14 is the crossbow too. */
+    @Test
+    void theFishingRodIsNotTheCrossbow() {
+        assertTrue(followed(PROPERTIES, "lambda$static$14", PROPERTY, "1.18.2").contains("lambda$static$18" + PROPERTY));
+        assertTrue(followed(PROPERTIES, "lambda$static$16", PROPERTY, "1.19.2").contains("lambda$static$18" + PROPERTY));
+        assertTrue(followed(PROPERTIES, "lambda$static$14", PROPERTY, "1.20.1").contains("lambda$static$14" + PROPERTY));
+        assertTrue(followed(PROPERTIES, "lambda$static$18", PROPERTY, "1.20.1").contains("lambda$static$18" + PROPERTY));
+    }
+
+    /** 1.19.2 handed the shoulder parrot's lambda the buffers before the parrot's data, 1.21.1 after it: a wrapper hands them over in the old order. */
+    @Test
+    void theParrotsDataAndTheBuffersChangedPlaces() {
+        String start = "(Lcom/mojang/blaze3d/vertex/PoseStack;ZLnet/minecraft/world/entity/player/Player;", buffers = "Lnet/minecraft/client/renderer/MultiBufferSource;";
+        String data = "Lnet/minecraft/nbt/CompoundTag;", end = "IFFFFLnet/minecraft/world/entity/EntityType;";
+        String layer = "net/minecraft/client/renderer/entity/layers/ParrotOnShoulderLayer";
+        AnnotationNode a = injector(INJECT, "L" + layer + ";lambda$render$1" + start + buffers + data + end + ")V", "value", "HEAD");
+        MethodNode h = hook(start + buffers + data + end + CI + ")V", a, 0);
+        h.maxLocals = 13;
+        ClassNode node = new ClassNode();
+        node.name = "mod/mixin/LambdaMixin";
+        node.methods.add(h);
+        InjectionRepair.Counts counts = new InjectionRepair.Counts();
+        counts.source = "1.19.2";
+        InjectionRepair.run(node, List.of(layer), new McHostIndex1201(new Mc1201Hierarchy()), Map.of(), counts);
+        assertEquals(0, counts.dropped, counts.notes.toString());
+        MethodNode wrapper = node.methods.stream().filter(m -> m.desc.equals(start + data + buffers + end + CI + ")V")).findFirst().orElse(null);
+        assertTrue(wrapper != null, node.methods.stream().map(m -> m.name + m.desc).toList().toString());
+        AnnotationNode moved = wrapper.visibleAnnotations.get(0);
+        assertTrue(String.valueOf(value(moved, "method")).contains("lambda$render$1" + start + data + buffers + end + ")V"), String.valueOf(moved.values));
+        List<Integer> loads = new ArrayList<>();
+        for (var i : wrapper.instructions) if (i instanceof VarInsnNode v) loads.add(v.var);
+        assertEquals(List.of(0, 1, 2, 3, 5, 4), loads.subList(0, 6), "the buffers (5) before the data (4)");
     }
 }
