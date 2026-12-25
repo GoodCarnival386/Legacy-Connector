@@ -26,6 +26,24 @@ final class Forge1201Client {
     private Forge1201Client() {
     }
 
+    /** The Forge result of a name tag event's current value; null for any other event. */
+    static legacyconnector.v1_20_1.net.minecraftforge.eventbus.api.Event$Result readResult(Object event) {
+        if (!(event instanceof net.neoforged.neoforge.client.event.RenderNameTagEvent e)) return null;
+        return switch (e.canRender()) {
+            case TRUE -> legacyconnector.v1_20_1.net.minecraftforge.eventbus.api.Event$Result.ALLOW;
+            case FALSE -> legacyconnector.v1_20_1.net.minecraftforge.eventbus.api.Event$Result.DENY;
+            default -> legacyconnector.v1_20_1.net.minecraftforge.eventbus.api.Event$Result.DEFAULT;
+        };
+    }
+
+    /** After the mods' handlers: the result one stored decides, as in Forge's renderer (not DENY, and ALLOW or the game's own rule). */
+    static void onNameTag(net.neoforged.neoforge.client.event.RenderNameTagEvent e) {
+        var result = legacyconnector.v1_20_1.ForgeApi1201.storedResult(e);
+        if (result == null || result == legacyconnector.v1_20_1.net.minecraftforge.eventbus.api.Event$Result.DEFAULT) return;
+        e.setCanRender(result == legacyconnector.v1_20_1.net.minecraftforge.eventbus.api.Event$Result.ALLOW
+                ? net.neoforged.neoforge.common.util.TriState.TRUE : net.neoforged.neoforge.common.util.TriState.FALSE);
+    }
+
     static void init(IEventBus modBus) {
         modBus.addListener(org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyMapDecorationRenderers::register);
         // the client's tags arrive before login since 1.20.2; legacy mods waiting for login plus tags (JEI) get them again after it
@@ -39,6 +57,8 @@ final class Forge1201Client {
         PalladiumFlightDebugCompat.logClientBootstrap(flightDiagnosticsEnabled);
 
         NeoForge.EVENT_BUS.addListener(Forge1201Client::onClientTickPre);
+        NativeResults1201.clientRead = Forge1201Client::readResult;
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, Forge1201Client::onNameTag);
         NeoForge.EVENT_BUS.addListener(Forge1201Client::onClientTickPost);
         // Forge's per-frame RenderTickEvent (START before the frame is drawn, END after) is NeoForge's RenderFrameEvent.Pre/Post
         NeoForge.EVENT_BUS.addListener(Forge1201Client::onRenderFramePre);

@@ -152,7 +152,7 @@ class EntityMembers1152Test {
             m.instructions.add(new InsnNode(Opcodes.DUP));
             m.instructions.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, attributes + "AttributeMap", "<init>", "()V", false));
             m.instructions.add(new InsnNode(Opcodes.POP));
-            for (String name : List.of("ENTITY_GRAVITY", "NAMETAG_DISTANCE")) {
+            for (String name : List.of("ENTITY_GRAVITY", "NAMETAG_DISTANCE", "SWIM_SPEED")) {
                 m.instructions.add(new FieldInsnNode(Opcodes.GETSTATIC, "mod/Own", name, "L" + attributes + "Attribute;"));
                 m.instructions.add(new InsnNode(Opcodes.POP));
             }
@@ -160,7 +160,8 @@ class EntityMembers1152Test {
             migrate(source, ENTITY + "Mob", m);
             assertTrue(calls(m).contains("AttributeNames1152.newMap"), source + calls(m));
             List<String> fields = Arrays.stream(m.instructions.toArray()).filter(i -> i instanceof FieldInsnNode).map(i -> ((FieldInsnNode) i).owner.replaceAll(".*/", "") + "." + ((FieldInsnNode) i).name).toList();
-            assertEquals(List.of("Attributes.GRAVITY", "NeoForgeMod.NAMETAG_DISTANCE"), fields, source);
+            assertEquals(List.of("Attributes.GRAVITY"), fields, source);
+            assertTrue(calls(m).containsAll(List.of("EarlyAttributes.nametagDistance", "EarlyAttributes.swimSpeed")), source + calls(m));
         }
     }
 

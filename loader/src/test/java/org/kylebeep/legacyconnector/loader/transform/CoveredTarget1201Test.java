@@ -99,34 +99,6 @@ class CoveredTarget1201Test {
         assertEquals(1, other.repair.dropped, other.repair.notes.toString());
     }
 
-    /** An overwrite of Forge's getStepHeight that reads the step attribute, and with {@code scaler} also asks the mod's own class. */
-    private static Mixin1201.Stats stepHeightOverwrite(boolean scaler) {
-        ClassNode n = mixin("net/neoforged/neoforge/common/extensions/IEntityExtension");
-        n.access |= org.objectweb.asm.Opcodes.ACC_INTERFACE;
-        MethodNode m = new MethodNode(ACC_PUBLIC, "getStepHeight", "()F", null, null);
-        m.instructions.add(new org.objectweb.asm.tree.FieldInsnNode(org.objectweb.asm.Opcodes.GETSTATIC, "net/neoforged/neoforge/common/NeoForgeMod",
-                "STEP_HEIGHT_ADDITION", "Lnet/neoforged/neoforge/registries/DeferredHolder;"));
-        m.instructions.add(new InsnNode(org.objectweb.asm.Opcodes.POP));
-        if (scaler) m.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESTATIC, "m/Scales", "scale", "()F", false));
-        else m.instructions.add(new InsnNode(org.objectweb.asm.Opcodes.FCONST_1));
-        m.instructions.add(new InsnNode(org.objectweb.asm.Opcodes.FRETURN));
-        m.maxLocals = 1;
-        m.maxStack = 1;
-        m.invisibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/Overwrite;")));
-        n.methods.add(m);
-        return translate(n);
-    }
-
-    @Test
-    void anOverwriteThatAlsoRunsTheModsOwnCodeStaysALoss() {
-        Mixin1201.Stats plain = stepHeightOverwrite(false);
-        assertEquals(1, plain.repair.covered, plain.repair.notes.toString());
-        assertEquals(0, plain.repair.dropped, plain.repair.notes.toString());
-        Mixin1201.Stats scaled = stepHeightOverwrite(true);
-        assertEquals(0, scaled.repair.covered, scaled.repair.notes.toString());
-        assertEquals(1, scaled.repair.dropped, scaled.repair.notes.toString());
-    }
-
     /** A @ModifyExpressionValue at the {@code hasTag} call of an ItemStack method. */
     private static Mixin1201.Stats hasTagPoint(String method) {
         ClassNode n = mixin("net/minecraft/world/item/ItemStack");
@@ -196,18 +168,6 @@ class CoveredTarget1201Test {
     /** The bodies are read after migration: the step attribute is the layer's helper by then. Every row missed its real hook for a detail like that. */
     @Test
     void theRowsKnowTheirHooksAsTheTranslationSeesThem() {
-        ClassNode n = mixin("net/neoforged/neoforge/common/extensions/IEntityExtension");
-        n.access |= org.objectweb.asm.Opcodes.ACC_INTERFACE;
-        MethodNode m = new MethodNode(ACC_PUBLIC, "getStepHeight", "()F", null, null);
-        m.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESTATIC,
-                "org/kylebeep/legacyconnector/v1_20_1/migrate/EntityCompat", "stepHeightAddition", "()F", false));
-        m.instructions.add(new InsnNode(org.objectweb.asm.Opcodes.FRETURN));
-        m.maxLocals = 1;
-        m.maxStack = 1;
-        m.invisibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/Overwrite;")));
-        n.methods.add(m);
-        counts(1, 0, translate(n));
-
         String hooks = "net/neoforged/neoforge/common/CommonHooks";
         String cb = "org/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable";
         counts(1, 0, hook(hooks, INJECT, List.of("readPoolName"), "(Lcom/google/gson/JsonObject;" + CIR + ")V",

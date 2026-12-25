@@ -15,6 +15,7 @@
 - **Ender IO (1.12.2) balls can be cast in the tables of the original 1.7.10 Tinkers' Construct.** Tried in a game client.
 - **Worn armour of 1.7.10 and 1.12.2 mods sits where the mod put it,** for example Construct's Armory's boots and leggings. Not yet checked in the game.
 - **1.14.4 and 1.15.2 (early alpha):** much more of the drawing and custom models works, and the structures of these mods generate. In a server test all 12 structures of a 1.14.4 mod were built.
+- **Mods of 1.13.2 to 1.20.1 follow their own version's rules more closely:** size, steps, falls and reach of their mobs, damage, shields and wear of weapons, growing saplings, and the dark or dirt background of their menus and lists. Two server crashes are fixed: mobs whose eye height reads their own size, and looks of villagers by biome. Partly tried in a game client.
 - **1.16.5 to 1.20.1:** many more of the changes mods make to the game's own code apply again, also with Sodium 0.8 installed.
 - **1.8.9:** world types, chunk generators and dimensions of 1.8 mods run, and blocks and items that name themselves are registered under the right name.
 - **Worlds start again with mods that replace vanilla biomes with files in an old format** (1.14.4 to 1.20.1).

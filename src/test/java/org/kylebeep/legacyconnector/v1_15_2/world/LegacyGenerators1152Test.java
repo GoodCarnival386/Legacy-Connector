@@ -63,6 +63,16 @@ class LegacyGenerators1152Test {
     }
 
     @Test
+    void theDebugTypeHasItsSettingsAndNoGround() {
+        LegacyDebugSettings1152 settings = LegacyGeneratorType1152.DEBUG.createSettings();
+        assertEquals(256, settings.getBedrockFloorPosition());
+        LegacyDebugGenerator1152 generator = LegacyGeneratorType1152.DEBUG.create(null, plains(), settings);
+        assertEquals(settings, generator.getSettings());
+        assertEquals(0, generator.getBaseHeight(5, 5, Heightmap.Types.WORLD_SURFACE_WG));
+        assertEquals(false, LegacyGeneratorType1152.DEBUG.isPublic());
+    }
+
+    @Test
     void theNetherAndTheEndKeepTheirHeightAndSea() {
         LegacyNetherGenerator1152 nether = new LegacyNetherGenerator1152(null, plains(), new LegacyNetherSettings1152());
         assertEquals(128, nether.getGenDepth());

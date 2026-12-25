@@ -116,7 +116,10 @@ class Worldgen1165Test {
         Map<String, byte[]> out = Worldgen1165.applyAll(m, stats);
         JsonArray treeMods = json(out.get("data/m/worldgen/placed_feature/placed_tree.json")).getAsJsonArray("placement");
         assertTrue(treeMods.toString().contains("\"legacyconnector:spread_32_above_1171\""), treeMods.toString());
-        assertTrue(treeMods.toString().contains("\"type\":\"minecraft:surface_water_depth_filter\",\"max_water_depth\":1"), treeMods.toString());
+        // the tree asks where it may stand, not its placement (a sapling, a command and a mod's own feature grow it without one)
+        assertFalse(treeMods.toString().contains("surface_water_depth_filter"), treeMods.toString());
+        JsonArray ground = json(out.get("data/m/worldgen/configured_feature/tree.json")).getAsJsonObject("config").getAsJsonArray("decorators");
+        assertEquals(JsonParser.parseString("[{\"type\":\"legacyconnector:tree_ground_1165\",\"heightmap\":\"OCEAN_FLOOR\",\"max_water_depth\":1}]"), ground);
         JsonObject fossil = json(out.get("data/m/worldgen/configured_feature/fossil.json"));
         assertEquals("minecraft:fossil", fossil.get("type").getAsString());
         assertEquals(8, fossil.getAsJsonObject("config").getAsJsonArray("fossil_structures").size());
@@ -270,12 +273,30 @@ class Worldgen1165Test {
         JsonObject config = o.getAsJsonObject("config");
         assertEquals("minecraft:tree", config.getAsJsonObject("feature").get("type").getAsString());
         JsonArray placement = config.getAsJsonArray("placement");
-        assertEquals(3, placement.size(), placement.toString()); // count, heightmap, the tree's water depth filter
+        assertEquals(2, placement.size(), placement.toString()); // count, heightmap
         assertTrue(placement.toString().contains("minecraft:heightmap"), placement.toString());
-        assertTrue(placement.toString().contains("minecraft:surface_water_depth_filter"), placement.toString());
         assertFalse(placement.toString().contains("minecraft:biome"), "a feature a mod places itself gets no biome filter");
-        // the tree's water depth went to the placement filter, the tree's 1.21 fields are there
-        assertTrue(config.getAsJsonObject("feature").getAsJsonObject("config").has("dirt_provider"), out);
+        // the tree's 1.21 fields are there, and what it asks of the ground is a decorator
+        JsonObject tree = config.getAsJsonObject("feature").getAsJsonObject("config");
+        assertTrue(tree.has("dirt_provider") && !tree.has("heightmap") && !tree.has("max_water_depth"), out);
+        assertEquals(JsonParser.parseString("[{\"type\":\"legacyconnector:tree_ground_1165\",\"heightmap\":\"MOTION_BLOCKING_NO_LEAVES\",\"max_water_depth\":0}]"), tree.get("decorators"));
+    }
+
+    /** A 1.17 tree stands where its sapling can; a 1.18 one names neither a sapling nor a height map and asks nothing itself. */
+    @Test
+    void aTreeOf117AsksItsSapling() {
+        String shape = "\"decorators\":[],\"minimum_size\":{\"type\":\"minecraft:two_layers_feature_size\"},\"trunk_provider\":%1$s,\"foliage_provider\":%1$s,\"dirt_provider\":%1$s,"
+                + "\"foliage_placer\":{\"type\":\"minecraft:blob_foliage_placer\",\"radius\":2,\"offset\":0,\"height\":3},"
+                + "\"trunk_placer\":{\"type\":\"minecraft:straight_trunk_placer\",\"base_height\":4,\"height_rand_a\":2,\"height_rand_b\":0}";
+        shape = shape.formatted("{\"type\":\"minecraft:simple_state_provider\",\"state\":{\"Name\":\"minecraft:stone\"}}");
+        String sapling = "{\"type\":\"minecraft:simple_state_provider\",\"state\":{\"Name\":\"minecraft:birch_sapling\",\"Properties\":{\"stage\":\"0\"}}}";
+        for (boolean old : new boolean[] {true, false}) {
+            String json = "{\"type\":\"minecraft:decorated\",\"config\":{\"decorator\":{\"type\":\"minecraft:square\",\"config\":{}},\"feature\":{\"type\":\"minecraft:tree\",\"config\":{"
+                    + (old ? "\"sapling_provider\":" + sapling + "," : "") + shape + "}}}}";
+            JsonObject tree = JsonParser.parseString(Worldgen1165.configuredFeature(json)).getAsJsonObject().getAsJsonObject("config").getAsJsonObject("feature").getAsJsonObject("config");
+            assertFalse(tree.has("sapling_provider"), tree.toString());
+            assertEquals(JsonParser.parseString(old ? "[{\"type\":\"legacyconnector:tree_ground_1165\",\"sapling_provider\":" + sapling + "}]" : "[]"), tree.get("decorators"));
+        }
     }
 
     /** 1.21.1-form features and a mod's own feature types are left to the game's codec. */

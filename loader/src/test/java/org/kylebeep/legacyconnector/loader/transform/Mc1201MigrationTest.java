@@ -648,7 +648,9 @@ class Mc1201MigrationTest implements Opcodes {
         old.visitAnnotation(onlyIn, true).visitEnum("value", "Lnet/neoforged/api/distmarker/Dist;", "CLIENT");
         apply(node);
         MethodNode dimensions = findDeclared(node, "getDefaultDimensions", pose + "Lnet/minecraft/world/entity/EntityDimensions;");
-        assertNotNull(find(dimensions, node.name, "mcc$legacyPoseEyeHeight"));
+        assertNotNull(find(dimensions, node.name, "mcc$askPoseEyeHeight"));
+        MethodNode ask = findDeclared(node, "mcc$askPoseEyeHeight", "(Lnet/minecraft/world/entity/EntityDimensions;Lnet/minecraft/world/entity/Pose;)F");
+        assertTrue(ask.visibleAnnotations != null && ask.visibleAnnotations.stream().anyMatch(a -> a.desc.equals(onlyIn)));
         assertTrue(dimensions.visibleAnnotations != null && dimensions.visibleAnnotations.stream().anyMatch(a -> a.desc.equals(onlyIn)));
     }
 
@@ -671,7 +673,7 @@ class Mc1201MigrationTest implements Opcodes {
         for (int i = 0; i < dimensions.instructions.size(); i++) {
             if (!(dimensions.instructions.get(i) instanceof MethodInsnNode call)) continue;
             if (call.name.equals("isClient")) dist = i;
-            if (call.name.equals("mcc$legacyPoseEyeHeight")) ask = i;
+            if (call.name.equals("mcc$askPoseEyeHeight")) ask = i;
         }
         assertTrue(dist >= 0 && dist < ask, "asked behind the check of the side");
         assertEquals(ARETURN, dimensions.instructions.getLast().getOpcode());
@@ -679,7 +681,7 @@ class Mc1201MigrationTest implements Opcodes {
     }
 
     @Test
-    void migratesFinalPoseEyeHeightThroughTheDimensionsOverride() {
+    void migratesFinalPoseEyeHeightThroughTheDimensionsOverride() throws Exception {
         String base = "net/minecraft/world/entity/ambient/AmbientCreature";
         String dimensions = "net/minecraft/world/entity/EntityDimensions";
         String pose = "(Lnet/minecraft/world/entity/Pose;)";
@@ -704,7 +706,14 @@ class Mc1201MigrationTest implements Opcodes {
             assertNull(findDeclared(node, "getEyeHeight", pose + "F"));
             MethodNode modern = findDeclared(node, "getDefaultDimensions", size);
             assertNotNull(modern);
-            assertNotNull(find(modern, node.name, "mcc$legacyPoseEyeHeight"));
+            assertNotNull(find(modern, node.name, "mcc$askPoseEyeHeight"));
+            MethodNode ask = findDeclared(node, "mcc$askPoseEyeHeight", "(L" + dimensions + ";Lnet/minecraft/world/entity/Pose;)F");
+            assertNotNull(find(ask, node.name, "mcc$legacyPoseEyeHeight"));
+            assertEquals(1, ask.tryCatchBlocks.size(), "an eye height that throws leaves no entity marked as asked");
+            for (MethodNode m : List.of(modern, ask)) {
+                m.maxLocals = Math.max(m.maxLocals, 2);
+                new org.objectweb.asm.tree.analysis.Analyzer<>(new org.objectweb.asm.tree.analysis.BasicVerifier()).analyze(node.name, m);
+            }
             assertNotNull(find(modern, dimensions, "withEyeHeight"));
         }
         assertEquals("getDefaultDimensions", oldSize.name);
@@ -1798,8 +1807,31 @@ class Mc1201MigrationTest implements Opcodes {
             assertEquals("(Lnet/minecraft/client/Minecraft;IIII)V", find(init, owner, "<init>").desc, base);
             MethodInsnNode height = find(init, MIGRATE + "Round12ClientCompat", "listHeight");
             assertNotNull(height, base);
-            assertEquals("(II)I", height.desc);
+            assertEquals("(III)I", height.desc);
         }
+    }
+
+    /** A list's width and height were what it was built with (the screen's height); 1.21.1's widget fields of the same names are its own size. */
+    @Test
+    void aListsOwnWidthAndHeightAreThoseItWasBuiltWith() {
+        ClassNode list = cls("test/MyList", "net/minecraft/client/gui/components/ObjectSelectionList");
+        MethodNode m = method(list, ACC_PUBLIC, "sizes", "()V");
+        for (String field : new String[] {"width", "height"}) {
+            m.instructions.add(new VarInsnNode(ALOAD, 0));
+            m.instructions.add(new VarInsnNode(ALOAD, 0));
+            m.instructions.add(new org.objectweb.asm.tree.FieldInsnNode(org.objectweb.asm.Opcodes.GETFIELD, "test/MyList", field, "I"));
+            m.instructions.add(new org.objectweb.asm.tree.FieldInsnNode(org.objectweb.asm.Opcodes.PUTFIELD, "test/MyList", field, "I"));
+        }
+        m.instructions.add(new InsnNode(RETURN));
+        m.maxStack = 2;
+        m.maxLocals = 1;
+        apply(list);
+        List<String> calls = new java.util.ArrayList<>();
+        for (var in : m.instructions) {
+            assertFalse(in instanceof org.objectweb.asm.tree.FieldInsnNode, "a field of the widget is still used");
+            if (in instanceof MethodInsnNode c) calls.add(c.name);
+        }
+        assertEquals(List.of("listWidth", "setListWidth", "listScreenHeight", "setListScreenHeight"), calls);
     }
 
     @Test

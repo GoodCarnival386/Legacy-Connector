@@ -104,6 +104,13 @@ class OwnMethods1201Test {
     }
 
     @Test
+    void theHitAndTheEyeHeightOfAPoseAreFound() {
+        assertEquals(item.getClass(), WeaponWear1201.declaring(item.getClass()));
+        assertTrue(OldBody1201.ownPoseEyes(item.getClass()));
+        assertFalse(OldBody1201.ownPoseEyes(Item.class));
+    }
+
+    @Test
     void toolTypesAnswerDigAbilities() {
         assertTrue(Harvest1165.canPerformAction(item, ItemStack.EMPTY, ItemAbilities.PICKAXE_DIG));
         assertFalse(Harvest1165.canPerformAction(item, ItemStack.EMPTY, ItemAbilities.AXE_DIG));

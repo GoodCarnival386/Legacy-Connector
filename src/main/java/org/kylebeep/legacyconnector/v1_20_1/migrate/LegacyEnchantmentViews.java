@@ -301,9 +301,14 @@ public final class LegacyEnchantmentViews {
      * attacker's. Each piece once: up to 1.20.1 the main hand was asked a second time when the attacker was a player.
      */
     public static void ownAfterHit(net.minecraft.world.entity.Entity target, net.minecraft.world.entity.LivingEntity attacker) {
+        ownAfterHit(target, attacker, true, true);
+    }
+
+    /** The same for the sides asked ({@code HitSide}); the hurt side also without a living attacker, or any. */
+    public static void ownAfterHit(net.minecraft.world.entity.Entity target, net.minecraft.world.entity.Entity attacker, boolean askHurt, boolean askAttacker) {
         if (LegacyEnchantments.REGISTRY.size() == 0) return;
-        if (target instanceof net.minecraft.world.entity.LivingEntity hurt) eachOwn(hurt, (e, level) -> e.doPostHurt(hurt, attacker, level));
-        eachOwn(attacker, (e, level) -> e.doPostAttack(attacker, target, level));
+        if (askHurt && target instanceof net.minecraft.world.entity.LivingEntity hurt) eachOwn(hurt, (e, level) -> e.doPostHurt(hurt, attacker, level));
+        if (askAttacker && attacker instanceof net.minecraft.world.entity.LivingEntity hits) eachOwn(hits, (e, level) -> e.doPostAttack(hits, target, level));
     }
 
     private static void eachOwn(net.minecraft.world.entity.LivingEntity entity, java.util.function.ObjIntConsumer<LegacyEnchantment> hook) {

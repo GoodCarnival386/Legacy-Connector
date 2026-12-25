@@ -195,11 +195,6 @@ public final class BlockItem1165 {
                 LegacyMaterial1192.BAMBOO, LegacyMaterial1192.VEGETABLE);
     }
 
-    /** 1.16's {@code new WoodType(name)} (a mod's subclass's super call): the wood type with oak's block set and sounds, as {@code WoodType.create} gives. */
-    public static BlockSetType woodSetType(String name) {
-        return BlockSetType.OAK;
-    }
-
     /** {@code new ItemFrameItem(properties)} (1.16; 1.17 added the frame's entity type): the item frame. */
     public static EntityType<net.minecraft.world.entity.decoration.ItemFrame> itemFrameType(Object properties) {
         return EntityType.ITEM_FRAME;

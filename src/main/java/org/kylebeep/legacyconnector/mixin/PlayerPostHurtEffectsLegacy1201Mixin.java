@@ -32,7 +32,7 @@ public abstract class PlayerPostHurtEffectsLegacy1201Mixin {
             target = "Lnet/minecraft/world/entity/player/Player;setLastHurtMob(Lnet/minecraft/world/entity/Entity;)V", shift = At.Shift.AFTER))
     private void lc$callPostHurtEffects(Entity target, CallbackInfo ci) {
         this.lc$postHurtEnded = false;
-        this.lc$postHurtEffects(target);
+        ApiCompat.atPlayerHit(target, () -> this.lc$postHurtEffects(target));
         if (!this.lc$postHurtEnded) ci.cancel();
     }
 }

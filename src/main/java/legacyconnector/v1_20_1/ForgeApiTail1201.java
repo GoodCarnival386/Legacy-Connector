@@ -511,9 +511,13 @@ public final class ForgeApiTail1201 {
         org.kylebeep.legacyconnector.v1_20_1.PlayerItemEvents1201.firePickup(player, item, copy);
     }
 
-    /** Forge's sleeping time check: an event could allow or deny; without one sleeping is possible at night. 1.21.1 has no such event, so the vanilla rule decides. */
+    /** Forge's sleeping time check: a handler of the event allows or denies; when none answers, sleeping is possible by night. */
     public static boolean fireSleepingTimeCheck(net.minecraft.world.entity.player.Player player, java.util.Optional<net.minecraft.core.BlockPos> sleepingLocation) {
-        return !player.level().isDay();
+        var event = new legacyconnector.v1_20_1.net.minecraftforge.event.entity.player.SleepingTimeCheckEvent(player, sleepingLocation);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(event);
+        var result = event.getResult();
+        return result == legacyconnector.v1_20_1.net.minecraftforge.eventbus.api.Event$Result.DEFAULT ? !player.level().isDay()
+                : result == legacyconnector.v1_20_1.net.minecraftforge.eventbus.api.Event$Result.ALLOW;
     }
 
     /** Forge's sleep-in-bed event: a problem that stops the sleep, or null. NeoForge's {@code CanPlayerSleepEvent} answers it. */
@@ -526,12 +530,14 @@ public final class ForgeApiTail1201 {
         return null;
     }
 
-    /** Forge's sapling growth event, fired through NeoForge's block grow feature event; a cancellation shows as the DENY result the old API had. */
+    /** Forge's sapling growth event, fired through NeoForge's block grow feature event; a cancellation shows as the DENY result the old API had, and the
+     * event carries the feature as the handlers left it: Forge's {@code blockGrowFeature} (40 to 47) returned the event it had posted with the caller's feature, and
+     * callers place {@code event.getFeature()}. */
     public static legacyconnector.v1_20_1.net.minecraftforge.event.level.SaplingGrowTreeEvent fireBlockGrowFeature(net.minecraft.world.level.LevelAccessor level,
             net.minecraft.util.RandomSource random, net.minecraft.core.BlockPos pos, net.minecraft.core.Holder<?> feature) {
         @SuppressWarnings({"unchecked", "rawtypes"})
         var real = net.neoforged.neoforge.event.EventHooks.fireBlockGrowFeature(level, random, pos, (net.minecraft.core.Holder) feature);
-        var event = new legacyconnector.v1_20_1.net.minecraftforge.event.level.SaplingGrowTreeEvent(level, random, pos);
+        var event = new legacyconnector.v1_20_1.net.minecraftforge.event.level.SaplingGrowTreeEvent(level, random, pos, real.getFeature());
         if (real.isCanceled()) ForgeApi1201.eventSetResult(event, legacyconnector.v1_20_1.net.minecraftforge.eventbus.api.Event$Result.DENY);
         return event;
     }

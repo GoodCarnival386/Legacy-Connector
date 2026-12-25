@@ -17,6 +17,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
 import org.junit.jupiter.api.BeforeAll;
+import org.kylebeep.legacyconnector.core.HitSide;
 import org.junit.jupiter.api.Test;
 
 /** Protection and after-hit effects of 1.14.4 to 1.20.1 mods' own enchantments (#717). */
@@ -94,5 +95,20 @@ class EnchantmentCombat1201Test {
         LOG.clear();
         LegacyEnchantmentViews.ownAfterHit(hurt, attacker);
         assertEquals(List.of("hurt 1", "hurt 2", "hits 3"), LOG);
+        // a mod may make one of 1.20.1's two calls: only the hit with its damage source is one-sided
+        Object source = new Object();
+        for (HitSide side : HitSide.values()) {
+            LOG.clear();
+            side.only(source, () -> LegacyEnchantmentViews.ownAfterHit(hurt, attacker, HitSide.VICTIM.asked(source), HitSide.ATTACKER.asked(source)));
+            assertEquals(side == HitSide.VICTIM ? List.of("hurt 1", "hurt 2") : List.of("hits 3"), LOG);
+            side.only(source, () -> assertTrue(HitSide.VICTIM.asked(attacker) && HitSide.ATTACKER.asked(attacker), "another hit inside it"));
+        }
+        assertTrue(HitSide.VICTIM.asked(source) && HitSide.ATTACKER.asked(source));
+        // a mod's own doPostHurtEffects takes any attacker, or none
+        LOG.clear();
+        LegacyEnchantmentViews.ownAfterHit(hurt, null, true, true);
+        assertEquals(List.of("hurt 1", "hurt 2"), LOG);
+        assertTrue(!HitSide.VICTIM.alone(source));
+        HitSide.VICTIM.only(source, () -> assertTrue(HitSide.VICTIM.alone(source) && !HitSide.ATTACKER.alone(source) && !HitSide.VICTIM.alone(attacker)));
     }
 }
