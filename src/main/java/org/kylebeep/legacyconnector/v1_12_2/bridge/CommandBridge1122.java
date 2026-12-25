@@ -159,6 +159,13 @@ public final class CommandBridge1122 {
                                 ICommandSender sender = sender(ctx.getSource());
                                 List<String> completions = command.getTabCompletions(MinecraftServer.mcc$instance(), sender, args, sender.getPosition());
                                 if (completions != null) for (String s : completions) sub.suggest(s);
+                                if (completions == null || completions.isEmpty()) {
+                                    // the command offers none: the words its own code compares the typed ones with
+                                    String last = args[args.length - 1];
+                                    for (String s : org.kylebeep.legacyconnector.v1_7_10.bridge.UsageCompletion1710.words(command.getClass(), "execute", args)) {
+                                        if (s.regionMatches(true, 0, last, 0, last.length())) sub.suggest(s);
+                                    }
+                                }
                             } catch (RuntimeException | LinkageError e) {
                                 // no suggestions
                             }

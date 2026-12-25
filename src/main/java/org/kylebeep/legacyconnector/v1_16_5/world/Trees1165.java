@@ -218,7 +218,7 @@ public final class Trees1165 {
 
     /** 1.16 {@code TrunkPlacer.setDirtAt(level, pos)}: dirt below the trunk where the ground is not plain dirt already (grass and mycelium become dirt; 1.16's {@code TreeFeature.setDirtAt}). */
     public static void setDirtAt(LevelSimulatedRW level, BlockPos pos) {
-        if (!level.isStateAtPosition(pos, state -> net.minecraft.world.level.levelgen.feature.Feature.isDirt(state) && !state.is(Blocks.GRASS_BLOCK)
+        if (!level.isStateAtPosition(pos, state -> Features1165.isDirt(state.getBlock()) && !state.is(Blocks.GRASS_BLOCK)
                 && !state.is(Blocks.MYCELIUM))) {
             level.setBlock(pos, Blocks.DIRT.defaultBlockState(), 19);
         }

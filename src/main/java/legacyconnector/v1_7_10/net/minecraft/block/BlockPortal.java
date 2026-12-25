@@ -1,5 +1,9 @@
 package legacyconnector.v1_7_10.net.minecraft.block;
 
+import legacyconnector.v1_7_10.net.minecraft.entity.Entity;
+import legacyconnector.v1_7_10.net.minecraft.item.ItemMonsterPlacer;
+import legacyconnector.v1_7_10.net.minecraft.world.World;
+
 /**
  * Generated shell of the 1.7.10 class {@code net.minecraft.block.BlockPortal}: correct type hierarchy for {@code instanceof} checks and
  * subclassing, legacy constructors, inherited default behaviour. Vanilla-specific logic is not ported yet.
@@ -12,6 +16,7 @@ public class BlockPortal extends legacyconnector.v1_7_10.net.minecraft.block.Blo
 
     protected BlockPortal(legacyconnector.v1_7_10.net.minecraft.block.material.Material material) {
         super(material);
+        setTickRandomly(true);
     }
 
     public BlockPortal() {

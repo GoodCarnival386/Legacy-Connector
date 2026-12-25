@@ -10,6 +10,7 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -61,15 +62,21 @@ public class LegacyMobLayer1122<T extends LivingEntity, M extends EntityModel<T>
         if (!(EntityBridge1122.wrap(entity) instanceof EntityLivingBase view)) return;
         LegacyEntityRenderer1122.updateView(RenderManager.mcc$instance(), partialTicks);
         if (renderer != null) state(renderer, entity, partialTicks);
-        RenderContext.beginWorld(pose, buffers, light, LivingEntityRenderer.getOverlayCoords(entity, 0.0F));
+        // whose hurt flash the layers have: a mob without a 1.12 renderer that wears legacy armour has the armour's
+        RenderLivingBase host = renderer != null ? renderer : MobArmor1122.body(null);
+        RenderContext.beginWorld(pose, buffers, light, OverlayTexture.NO_OVERLAY);
         try {
             for (Object o : layers) {
                 LayerRenderer layer = (LayerRenderer) o;
+                boolean bright = false;
                 try {
                     legacyconnector.v1_12_2.net.minecraft.client.renderer.Tessellator.mcc$reset();
+                    bright = host.mcc$beginLayer(view, partialTicks, layer);
                     layer.doRenderLayer(view, limbSwing, limbSwingAmount, partialTicks, ageInTicks, netHeadYaw, headPitch, 0.0625F);
                 } catch (RuntimeException | LinkageError e) {
                     RenderErrors1122.report("running the layer " + layer.getClass().getName() + " on " + legacyName, e);
+                } finally {
+                    if (bright) host.mcc$endLayer();
                 }
             }
         } finally {

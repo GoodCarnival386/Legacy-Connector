@@ -194,6 +194,8 @@ public final class Registries1122 {
     static {
         // the one registry GameData.init built with disableOverrides()
         VILLAGER_PROFESSIONS.allowOverrides = false;
+        // and those it built with disableSaving()
+        RECIPES.mcc$saved = false;
     }
     public static final Reg<legacyconnector.v1_12_2.net.minecraft.potion.Potion> POTIONS = new Reg<>(legacyconnector.v1_12_2.net.minecraft.potion.Potion.class, org.kylebeep.legacyconnector.v1_12_2.entity.Effects1122::register);
     public static final Reg<legacyconnector.v1_12_2.net.minecraft.enchantment.Enchantment> ENCHANTMENTS =
@@ -220,6 +222,10 @@ public final class Registries1122 {
     /** ForgeRegistries.DATA_SERIALIZERS: a serializer is numbered when its entry is made (DataSerializerEntry), registering only records it. */
     public static final Reg<legacyconnector.v1_12_2.net.minecraftforge.registries.DataSerializerEntry> DATA_SERIALIZERS =
             new Reg<>(legacyconnector.v1_12_2.net.minecraftforge.registries.DataSerializerEntry.class, e -> {});
+
+    static {
+        DATA_SERIALIZERS.mcc$saved = false;
+    }
 
     private static final java.util.List<Reg<?>> CUSTOM =new java.util.ArrayList<>();
 
@@ -404,6 +410,27 @@ public final class Registries1122 {
         /** What stands under the name now, hidden or not, without a look at the game; null for nothing. */
         synchronized V registered(ResourceLocation key) {
             return byName.get(key);
+        }
+
+        /** The names mods registered: not the game's, nor what a lookup made. */
+        private final Set<ResourceLocation> own = new java.util.LinkedHashSet<>();
+
+        @Override
+        protected void mcc$added(V value) {
+            if (mcc$saved) {
+                synchronized (this) {
+                    ResourceLocation name = byValue.get(value);
+                    if (name != null) own.add(name);
+                }
+            }
+            super.mcc$added(value);
+        }
+
+        /** What mods registered, by name ({@link MissingContent1122}). */
+        synchronized Map<ResourceLocation, V> mcc$own() {
+            Map<ResourceLocation, V> out = new LinkedHashMap<>();
+            for (ResourceLocation name : own) if (byName.containsKey(name)) out.put(name, byName.get(name));
+            return out;
         }
 
         /** What was registered so far; the vanilla entries only if they are in already. */
@@ -780,6 +807,7 @@ public final class Registries1122 {
         @Override
         public synchronized V remove(ResourceLocation key) {
             shared.remove(key);
+            own.remove(key);
             V v = byName.remove(key);
             if (v != null) byValue.remove(v);
             byId = null;

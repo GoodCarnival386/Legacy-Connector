@@ -25,6 +25,7 @@ import net.minecraft.server.packs.PackType;
 import org.kylebeep.legacyconnector.core.pack.GeneratedPack;
 import org.kylebeep.legacyconnector.v1_18_2.world.BiomeLoading1182;
 import org.kylebeep.legacyconnector.v1_18_2.world.structure.ConfiguredStructureFeature1182;
+import org.kylebeep.legacyconnector.v1_18_2.world.structure.StructureFeature1182;
 import org.kylebeep.legacyconnector.v1_18_2.world.structure.JigsawConfiguration1182;
 import org.kylebeep.legacyconnector.v1_18_2.world.structure.JigsawPlacement1182;
 import org.kylebeep.legacyconnector.v1_18_2.world.structure.PieceGenerator1182;
@@ -357,14 +358,24 @@ public final class Structures1171 {
 
     /** 1.17's {@code level.findNearestMapFeature(feature, pos, radius, skipKnown)}: the nearest structure of that feature. */
     public static BlockPos findNearest(ServerLevel level, StructureFeature1171<?> feature, BlockPos pos, int radius, boolean skipKnown) {
+        if (!level.getServer().getWorldData().worldGenOptions().generateStructures()) return null; // as ServerLevel.findNearestMapFeature did
         Registry<Structure> registry = level.registryAccess().registryOrThrow(Registries.STRUCTURE);
         List<Holder<Structure>> of = new ArrayList<>();
         registry.holders().forEach(h -> {
-            if (h.value().type() == feature) of.add(h);
+            if (isOf(h, feature)) of.add(h);
         });
         if (of.isEmpty()) return null;
         Pair<BlockPos, Holder<Structure>> found = level.getChunkSource().getGenerator().findNearestMapStructure(level, HolderSet.direct(of), pos, radius, skipKnown);
         return found == null ? null : found.getFirst();
+    }
+
+    /** Whether a structure of the world is of this feature: a vanilla feature is 1.21.1's structures of that kind and those mods made of it. */
+    static boolean isOf(Holder<Structure> structure, StructureFeature1171<?> feature) {
+        if (!(feature instanceof VanillaStructureFeature1171 view) || !view.isVanillaView()) return structure.value().type() == feature;
+        var type = structure.value().type();
+        return view.matches(structure) || feature == StructureFeature1171.VILLAGE && type == StructureFeature1182.VILLAGE
+                || feature == StructureFeature1171.PILLAGER_OUTPOST && type == StructureFeature1182.PILLAGER_OUTPOST
+                || feature == StructureFeature1171.BASTION_REMNANT && type == StructureFeature1182.BASTION_REMNANT;
     }
 
     /** 1.17's {@code generator.findNearestMapFeature(level, feature, pos, radius, skipKnown)}. */

@@ -500,19 +500,39 @@ class DataConverter1201Test {
                 {"type":"minecraft:block","pools":[{"rolls":1,"entries":[
                   {"type":"minecraft:item","name":"m:b","conditions":[{"condition":"minecraft:match_tool","predicate":{"predicates":{"minecraft:enchantments":[{"enchantments":"minecraft:silk_touch","levels":{"min":1}}]}}}],
                    "functions":[{"function":"minecraft:enchanted_count_increase","count":{"min":0,"max":1},"enchantment":"minecraft:looting"},{"function":"minecraft:set_potion","id":"minecraft:water"},
-                                {"function":"legacyconnector:copy_nbt","source":"block_entity","ops":[]},{"function":"minecraft:enchant_with_levels","levels":30,"options":"#minecraft:non_treasure"}]},
+                                {"function":"legacyconnector:copy_nbt","source":"block_entity","ops":[]},{"function":"minecraft:enchant_with_levels","levels":30,"options":"#minecraft:in_enchanting_table"}]},
                   {"type":"minecraft:loot_table","value":"m:other","conditions":[{"condition":"minecraft:random_chance_with_enchanted_bonus","unenchanted_chance":0.1,
                       "enchanted_chance":{"type":"minecraft:linear","base":0.15000000000000002,"per_level_above_first":0.05},"enchantment":"minecraft:looting"},
                                                                            {"condition":"neoforge:can_item_perform_ability","ability":"shears_dig"}]}]}]}""", r);
     }
 
     @Test
-    void setAttributesGetsAnIdAndNewOperations() {
+    void setAttributesIsTheLayersFunctionWithTheOldModifiers() {
         JsonElement r = one("data/m/loot_tables/a.json", """
                 {"pools":[{"rolls":1,"entries":[{"type":"minecraft:item","name":"m:s","functions":[{"function":"minecraft:set_attributes","modifiers":[
-                 {"name":"Power Up","attribute":"generic.attack_damage","operation":"multiply_base","amount":0.5,"slot":"mainhand","uuid":"1-2-3-4-5"}]}]}]}]}""", "data/m/loot_table/a.json");
-        String s = r.toString();
-        assertTrue(s.contains("\"id\":\"legacy:power_up\"") && s.contains("add_multiplied_base") && !s.contains("uuid"), s);
+                 {"name":"Power Up","attribute":"generic.attack_damage","operation":"multiply_base","amount":0.5,"slot":"mainhand",
+                  "id":"2AD3F246-FEE1-4E67-B886-69FD380BB150"}]}]}]}]}""", "data/m/loot_table/a.json");
+        JsonObject f = r.getAsJsonObject().getAsJsonArray("pools").get(0).getAsJsonObject().getAsJsonArray("entries").get(0).getAsJsonObject()
+                .getAsJsonArray("functions").get(0).getAsJsonObject();
+        assertEquals("legacyconnector:old_attributes", f.get("function").getAsString());
+        JsonObject m = f.getAsJsonArray("modifiers").get(0).getAsJsonObject();
+        assertEquals("2AD3F246-FEE1-4E67-B886-69FD380BB150", m.get("id").getAsString());
+        assertEquals("multiply_base", m.get("operation").getAsString());
+    }
+
+    @Test
+    void enchantFunctionsNameTheSetTheyDrewFrom() {
+        JsonElement r = one("data/m/loot_tables/e.json", """
+                {"pools":[{"rolls":1,"entries":[{"type":"minecraft:item","name":"m:s","functions":[
+                 {"function":"minecraft:enchant_with_levels","levels":5},{"function":"enchant_with_levels","levels":5,"treasure":true},
+                 {"function":"minecraft:enchant_with_levels","levels":5,"options":["m:x"]},
+                 {"function":"minecraft:enchant_randomly"},{"function":"minecraft:enchant_randomly","enchantments":[]}]}]}]}""", "data/m/loot_table/e.json");
+        JsonArray f = r.getAsJsonObject().getAsJsonArray("pools").get(0).getAsJsonObject().getAsJsonArray("entries").get(0).getAsJsonObject().getAsJsonArray("functions");
+        assertEquals("#minecraft:in_enchanting_table", f.get(0).getAsJsonObject().get("options").getAsString());
+        assertEquals("#minecraft:on_random_loot", f.get(1).getAsJsonObject().get("options").getAsString());
+        assertEquals("[\"m:x\"]", f.get(2).getAsJsonObject().get("options").toString());
+        assertEquals("#minecraft:on_random_loot", f.get(3).getAsJsonObject().get("options").getAsString());
+        assertEquals("#minecraft:on_random_loot", f.get(4).getAsJsonObject().get("options").getAsString());
     }
 
     @Test
@@ -729,7 +749,7 @@ class DataConverter1201Test {
                  "swim":{"attribute":"forge:swim_speed"},"legacy":"minecraft:grass"}
                 """, "data/alienevo/palladium/powers/example.json");
         same("""
-                {"attribute":"minecraft:generic.step_height","other":{"attribute":"minecraft:generic.gravity"},
+                {"attribute":"legacyconnector:step_height_addition","other":{"attribute":"minecraft:generic.gravity"},
                  "swim":{"attribute":"neoforge:swim_speed"},"legacy":"minecraft:short_grass"}
                 """, r);
     }
@@ -826,6 +846,14 @@ class DataConverter1201Test {
         same("[{\"type\":\"minecraft:drowned\",\"weight\":15,\"minCount\":1,\"maxCount\":3},"
                 + "{\"type\":\"minecraft:zombie\",\"weight\":1,\"minCount\":1,\"maxCount\":1},"
                 + "{\"type\":\"minecraft:husk\",\"weight\":5,\"minCount\":2,\"maxCount\":4}]", spawns);
+    }
+
+    /** Alex's Caves: moved to the monster list no cap counted the mobs, whose type says cave_creature (issue 519). */
+    @Test
+    void aBiomesListOfAModsOwnMobCategoryStaysUnderThatCategory() {
+        String spawners = "{\"monster\":[],\"m:cave_creature\":[{\"type\":\"m:a\",\"maxCount\":5,\"minCount\":3,\"weight\":6}],\"end_creature\":[]}";
+        same(spawners, one("data/m/worldgen/biome/caves.json", "{\"has_precipitation\":false,\"temperature\":0.5,\"downfall\":0.5,\"effects\":{},\"spawners\":" + spawners
+                + ",\"spawn_costs\":{},\"carvers\":{},\"features\":[]}", "data/m/worldgen/biome/caves.json").getAsJsonObject().get("spawners"));
     }
 
     private static JsonElement convertedSpawners(String spawners) {
@@ -1258,6 +1286,17 @@ class DataConverter1201Test {
         JsonObject f = r.getAsJsonObject().getAsJsonArray("pools").get(0).getAsJsonObject().getAsJsonArray("entries").get(0).getAsJsonObject()
                 .getAsJsonArray("functions").get(0).getAsJsonObject();
         assertEquals(JsonParser.parseString("[\"minecraft:sweeping_edge\",\"minecraft:fire_aspect\",\"minecraft:smite\"]"), f.get("options"));
+        assertEquals(new com.google.gson.JsonPrimitive(false), f.get("only_compatible")); // a listed enchantment went on any item
+    }
+
+    @Test
+    void enchantRandomlyWithoutAListTakesTheDiscoverableOnes() {
+        for (String list : new String[] {"", ",\"enchantments\":[]"}) {
+            JsonElement r = one("data/m/loot_tables/chests/y.json", "{\"type\":\"minecraft:chest\",\"pools\":[{\"rolls\":1,\"entries\":[{\"type\":\"minecraft:item\","
+                    + "\"name\":\"minecraft:book\",\"functions\":[{\"function\":\"minecraft:enchant_randomly\"" + list + "}]}]}]}", "data/m/loot_table/chests/y.json");
+            same("{\"function\":\"minecraft:enchant_randomly\",\"options\":\"#minecraft:on_random_loot\"}", r.getAsJsonObject().getAsJsonArray("pools").get(0).getAsJsonObject()
+                    .getAsJsonArray("entries").get(0).getAsJsonObject().getAsJsonArray("functions").get(0));
+        }
     }
 
     @Test

@@ -151,5 +151,19 @@
   "tag.item.c.glass_blocks.red": "Red Stained Glass",
   "tag.item.c.glass_blocks.black": "Black Stained Glass",
   "tag.item.c.glass_blocks.stained": "Stained Glass",
-  "tag.item.c.glass_panes.stained": "Stained Glass Panes"
+  "tag.item.c.glass_panes.stained": "Stained Glass Panes",
+  "forge.step_height": "Step Height",
+  "legacyconnector.missing.title": "Missing content",
+  "legacyconnector.missing.gone": "This world was saved with %s blocks, items and other entries that no installed mod has any more.",
+  "legacyconnector.missing.registries": "This world was saved with %s registries that no installed mod makes any more. Each holds a whole kind of content of a mod.",
+  "legacyconnector.missing.consequence": "If you continue, they are removed from the world.",
+  "legacyconnector.missing.backup": "A backup of the world is made first.",
+  "legacyconnector.missing.confirm": "Back up and continue",
+  "legacyconnector.missing.nobackup": "The world stays closed, nothing in it was changed.",
+  "legacyconnector.missing.refused.title": "This world cannot be opened",
+  "legacyconnector.missing.refused": "%s of this world's blocks, items and other entries are gone, and their mods refuse to open it without them. You will not be able to open it until they are present again.",
+  "legacyconnector.missing.failed": "Mods that are there but did not load (do not continue if you want to keep their content):",
+  "legacyconnector.missing.removed": "Mods that are not installed:",
+  "legacyconnector.missing.dropped": "No longer in the installed version of their mod:",
+  "legacyconnector.missing.more": "and %s more"
 }

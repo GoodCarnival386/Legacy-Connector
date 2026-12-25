@@ -152,7 +152,12 @@ public final class CommandBridge1710 {
             try {
                 completions = command.addTabCompletionOptions(sender, args);
                 // the command offers none (many 1.7.10 commands): complete from the usage lines of its own help text
-                if (completions == null || completions.isEmpty()) completions = UsageCompletion1710.complete(command, sender, args);
+                if (completions == null || completions.isEmpty()) {
+                    // ... and from the words its code compares the typed ones with (many usage texts name none of them)
+                    Set<String> words = new java.util.LinkedHashSet<>(UsageCompletion1710.complete(command, sender, args));
+                    words.addAll(UsageCompletion1710.words(command.getClass(), "processCommand", args));
+                    completions = List.copyOf(words);
+                }
             } finally {
                 lock.unlock();
             }
@@ -226,8 +231,8 @@ public final class CommandBridge1710 {
                 // a command is one explicit action: its reads load chunks as in 1.7.10 (a /tp-like command reads the far surface)
                 // (an operator's as many as it wants, another player's within what packets may)
                 var asker = org.kylebeep.legacyconnector.core.worldgen.LegacySearches.asker(ctx.getSource());
-                if (asker == null) legacyconnector.v1_7_10.net.minecraft.world.World.mcc$loadingReads(() -> command.processCommand(sender, args));
-                else legacyconnector.v1_7_10.net.minecraft.world.World.mcc$request(asker, () -> command.processCommand(sender, args));
+                if (asker == null) legacyconnector.v1_7_10.net.minecraft.world.World.mcc$loadingReads(() -> process(ctx.getSource(), command, sender, args));
+                else legacyconnector.v1_7_10.net.minecraft.world.World.mcc$request(asker, () -> process(ctx.getSource(), command, sender, args));
             } finally {
                 lock.unlock();
             }
@@ -235,13 +240,45 @@ public final class CommandBridge1710 {
         } catch (CommandException e) {
             ctx.getSource().sendFailure(errorText(e));
             return 0;
-        } catch (RuntimeException e) {
+        } catch (RuntimeException | LinkageError e) {
             LoggerFactory.getLogger("LegacyConnector/Commands").error("Legacy command /{} failed", command.getCommandName(), e);
             ctx.getSource().sendFailure(Component.literal("An error occurred while executing legacy command: " + e));
             return 0;
         } finally {
             org.kylebeep.legacyconnector.core.CommandAnswers.recheck(ctx.getSource().getServer());
         }
+    }
+
+    /**
+     * 1.7.10's command handler: where the command takes a player's name, a selector for several players runs it once for each, with the name in the
+     * selector's place; a command error of one is told and the next one's turn comes.
+     */
+    static void process(CommandSourceStack source, ICommand command, ICommandSender sender, String[] args) {
+        int target = usernameIndex(command, args);
+        if (target < 0) {
+            command.processCommand(sender, args);
+            return;
+        }
+        String selector = args[target];
+        var players = legacyconnector.v1_7_10.net.minecraft.command.PlayerSelector.matchPlayers(sender, selector);
+        if (players == null) return;
+        for (var player : players) {
+            args[target] = player.getCommandSenderName();
+            try {
+                command.processCommand(sender, args);
+            } catch (CommandException e) {
+                source.sendFailure(errorText(e));
+            }
+        }
+        args[target] = selector;
+    }
+
+    /** 1.7.10's CommandHandler.getUsernameIndex: the first argument the command takes a name at that holds a selector for several players, or -1. */
+    static int usernameIndex(ICommand command, String[] args) {
+        for (int i = 0; i < args.length; i++) {
+            if (command.isUsernameIndex(args, i) && legacyconnector.v1_7_10.net.minecraft.command.PlayerSelector.matchesMultiplePlayers(args[i])) return i;
+        }
+        return -1;
     }
 
     /**

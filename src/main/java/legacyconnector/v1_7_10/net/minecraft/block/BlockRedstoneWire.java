@@ -22,6 +22,7 @@ public class BlockRedstoneWire extends legacyconnector.v1_7_10.net.minecraft.blo
 
     public BlockRedstoneWire() {
         this(legacyconnector.v1_7_10.net.minecraft.block.material.Material.circuits);
+        setBlockBounds(0.0F, 0.0F, 0.0F, 1.0F, 0.0625F, 1.0F);
     }
 
     public legacyconnector.v1_7_10.net.minecraft.util.IIcon redstoneCrossIcon, redstoneLineIcon, redstoneCrossOverlayIcon, redstoneLineOverlayIcon;

@@ -62,7 +62,7 @@ public final class LegacyConfig {
             deepLayer.unspreadMods =
 
             # What legacy world generators build in place (shrines, towers, huts) is recorded as a modern structure where it is
-            # built, so /locate structure <mod>:legacy/<name> finds the ones in chunks that have generated.
+            # built, so /locate structure <mod>:<name> finds the ones in chunks that have generated.
             structures.locatable = true
 
             # A legacy mod that denies dungeons or ice for a chunk (Forge's PopulateChunkEvent.Populate, kinds DUNGEON and ICE) stops the game's
@@ -788,7 +788,7 @@ public final class LegacyConfig {
 
     /**
      * {@code structures.locatable}: what legacy world generators build in place is recorded as modern structure starts, so
-     * {@code /locate structure <mod>:legacy/<name>} finds it (LegacyGeneratorStructures).
+     * {@code /locate structure <mod>:<name>} finds it (LegacyGeneratorStructures).
      */
     public static boolean structuresLocatable() {
         return bool("structures.locatable", true);

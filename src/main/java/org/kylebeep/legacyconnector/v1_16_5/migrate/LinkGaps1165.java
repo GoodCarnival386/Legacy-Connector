@@ -3,7 +3,6 @@ package org.kylebeep.legacyconnector.v1_16_5.migrate;
 import java.util.Collections;
 import java.util.Map;
 import java.util.WeakHashMap;
-import net.minecraft.core.Holder;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
@@ -80,9 +79,7 @@ public final class LinkGaps1165 {
     }
 
     public static void setMotive(Painting painting, PaintingVariant variant) {
-        if (variant == null) return;
-        Holder<PaintingVariant> holder = painting.level().registryAccess().registryOrThrow(Registries.PAINTING_VARIANT).wrapAsHolder(variant);
-        painting.setVariant(holder);
+        org.kylebeep.legacyconnector.v1_18_2.migrate.Members1182.setPaintingMotive(painting, variant);
     }
 
     /** Forge 36's {@code ForgeHooks.canEntitySpawn(...)}: the position check event as -1 (deny), 0 (default) or 1 (allow). */

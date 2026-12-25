@@ -752,6 +752,13 @@ public final class Forge1201Transformer {
         return n -> n.startsWith("m_") && table != null ? table.get(n) : null;
     }
 
+    /** The Mojang name of an SRG field id of this jar's version, or null. */
+    private java.util.function.Function<String, String> srgFieldIds(Mcp1165Names mcp) {
+        if (mcp != null) return n -> n.startsWith("field_") ? mcp.members.get(n) : null;
+        Map<String, String> table = srg;
+        return n -> n.startsWith("f_") && table != null ? table.get(n) : null;
+    }
+
     /** A class of the side that has SRG ids (the game, Forge, FML, Mojang's libraries), named as the jar names it before the renames. */
     static boolean srgSideType(String name) {
         return name.startsWith("net/minecraft/") || name.startsWith("net/minecraftforge/") || name.startsWith("com/mojang/") || name.startsWith("cpw/mods/");
@@ -978,6 +985,7 @@ public final class Forge1201Transformer {
             info.instanceStandIns.putAll(scratch.instanceStandIns);
             scratch.reshapedInvokers.forEach((k, r) -> info.reshapedInvokers.put(k, r.encode()));
             scratch.retypedAccessors.forEach((k, r) -> info.retypedAccessors.put(k, r.encode()));
+            info.renamedAccessors.putAll(scratch.renamedAccessors);
             info.accessorsGone = scratch.peerInterfacesGone.contains(node.name);
         } catch (RuntimeException ex) {
             // reported when the peer jar is translated
@@ -992,13 +1000,19 @@ public final class Forge1201Transformer {
     static void peerStandIns(List<ClassNode> nodes, Set<String> own, Map<String, org.kylebeep.legacyconnector.loader.shim.ClassInfo> peers, Mixin1201.Stats st) {
         if (peers == null) return; // not isEmpty(): that would be a question about the whole set
         Set<String> asked = new HashSet<>();
+        Map<String, List<String>> mine = AccessorNames1201.interfaces(nodes);
         for (ClassNode c : nodes) for (MethodNode m : c.methods) {
             if (m.instructions == null) continue;
             for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions) {
                 if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi) {
-                    if (mi.itf) peerStandInsOf(mi.owner, own, asked, peers, st);
+                    if (!mi.itf) continue;
+                    peerStandInsOf(mi.owner, own, asked, peers, st);
+                    AccessorNames1201.ofPeers(mi.owner, mine, peers, st.renamedAccessors, st.peerParents);
                 } else if (in instanceof org.objectweb.asm.tree.InvokeDynamicInsnNode indy) {
-                    for (Object arg : indy.bsmArgs) if (arg instanceof org.objectweb.asm.Handle h && h.isInterface()) peerStandInsOf(h.getOwner(), own, asked, peers, st);
+                    for (Object arg : indy.bsmArgs) if (arg instanceof org.objectweb.asm.Handle h && h.isInterface()) {
+                        peerStandInsOf(h.getOwner(), own, asked, peers, st);
+                        AccessorNames1201.ofPeers(h.getOwner(), mine, peers, st.renamedAccessors, st.peerParents);
+                    }
                 }
             }
         }
@@ -1317,6 +1331,8 @@ public final class Forge1201Transformer {
         final Map<String, org.kylebeep.legacyconnector.loader.shim.ClassInfo> setPeers0 = peers;
         SelfCallCollisions.Result selfCalls = SelfCallCollisions.apply(classes, srgIds(mcp), Forge1201Transformer::srgSideType,
                 setPeers0 == null ? null : setPeers0::get);
+        int hidden = HidingFields.apply(classes, srgFieldIds(mcp));
+        if (hidden > 0) result.notes.add("Accesses to a game field moved past a field of the mod that has the same name once the SRG id is renamed: " + hidden);
         if (!selfCalls.renamed().isEmpty()) result.notes.add("Methods renamed with " + SelfCallCollisions.SUFFIX + " because the class calls the game method of"
                 + " the same name and descriptor by its SRG id (one method once renamed; it would call itself): " + new java.util.TreeSet<>(selfCalls.renamed()));
         if (!selfCalls.reflected().isEmpty()) result.notes.add("String constants naming a method renamed with " + SelfCallCollisions.SUFFIX + " (reflection by"
@@ -1472,16 +1488,23 @@ public final class Forge1201Transformer {
             return info != null && CallRewrites1201.COMPOUND.equals(info.superName);
         };
         // attribute modifier subclasses of the jar and of the other jars of the set (ModifierSubclasses1201)
-        java.util.function.Predicate<String> modifierSubs = n -> {
+        Map<String, Boolean> modifierSubsAsked = new java.util.HashMap<>();
+        java.util.function.Predicate<String> modifierSubs = name -> modifierSubsAsked.computeIfAbsent(name, n -> {
             if (modifierSubclasses.contains(n)) return true;
             if (setPeers == null || jarClasses.contains(n)) return false;
             org.kylebeep.legacyconnector.loader.shim.ClassInfo info = setPeers.get(n);
             return info != null && ModifierSubclasses1201.MODIFIER.equals(info.superName);
-        };
+        });
         java.util.function.Predicate<String> modEvents = n -> (jarClasses.contains(n) || setPeers != null && setPeers.containsKey(n))
                 && hierarchy.isSubclassOf(n, "net/neoforged/bus/api/Event");
         Map<String, ClassNode> nodeByName = new java.util.HashMap<>();
         for (ClassNode node : nodes) nodeByName.put(node.name, node);
+        java.util.function.BiPredicate<String, String> modifierSubDeclares = (owner, method) -> {
+            ClassNode own = nodeByName.get(owner);
+            if (own != null) return own.methods.stream().anyMatch(m -> method.equals(m.name + m.desc));
+            org.kylebeep.legacyconnector.loader.shim.ClassInfo info = setPeers == null ? null : setPeers.get(owner);
+            return info != null && info.methods.containsKey(method);
+        };
         Map<String, ClassNode> jarMixins = new java.util.HashMap<>();
         for (ClassNode node : nodes) if (Mixin1201.isMixin(node)) jarMixins.put(node.name, node);
         mixinStats.jarMixins = jarMixins;
@@ -1573,7 +1596,7 @@ public final class Forge1201Transformer {
             // fastutil 8.5 dropped the boxed Map defaults of its type-specific maps (computeIfAbsent(Float, Function)): the Map call they made
             viaCalls += FastutilBoxedDefaults1201.apply(node);
             viaCalls += CallRewrites1201.retypeCompoundSubclasses(node, compoundSubs);
-            viaCalls += ModifierSubclasses1201.apply(node, modifierSubs);
+            viaCalls += ModifierSubclasses1201.apply(node, modifierSubs, modifierSubDeclares);
             int palladiumGeckoAnimationChange = compatPasses.run(node, PalladiumGeckoRenderLayer1201::apply);
             palladiumGeckoAnimationChanges += palladiumGeckoAnimationChange;
             viaCalls += palladiumGeckoAnimationChange;
@@ -1785,7 +1808,6 @@ public final class Forge1201Transformer {
             palladiumAccessoryScreenChanges += palladiumAccessoryScreenChange;
             int palladiumAdvancementWidgetChange = compatPasses.run(node, PalladiumAdvancementWidget1201::apply);
             palladiumAdvancementWidgetChanges += palladiumAdvancementWidgetChange;
-            SlimeDimensions1201.apply(node);
             int palladiumSelectionListChange = compatPasses.run(node, PalladiumSelectionLists1201::apply);
             palladiumSelectionListChanges += palladiumSelectionListChange;
             int mixinResigned = 0;
@@ -2604,10 +2626,19 @@ public final class Forge1201Transformer {
             outResources = new LinkedHashMap<>(org.kylebeep.legacyconnector.loader.resource.ObjModels1165.convertAll(outResources, stats1165));
             if (stats1165.total() > 0) result.notes.add("1.16.5 resources converted to the 1.19+ formats: " + stats1165);
         }
+        // a 1.17.1 or older jar (forward stage A2): the explorer maps in its loot name a structure, not a structure tag
+        if (ForwardStage.chainFrom(source).contains(ForwardStage.A2_1171)) {
+            DataConverter1201.Stats stats1171 = new DataConverter1201.Stats();
+            outResources = new LinkedHashMap<>(org.kylebeep.legacyconnector.loader.resource.OldMaps1171.convertAll(outResources,
+                    ForwardStage.chainFrom(source).contains(ForwardStage.A0_1152), stats1171));
+            if (stats1171.total() > 0) result.notes.add("1.17.1 loot kept as it was: " + stats1171);
+        }
         // a 1.18.2 jar (forward stage B): its world generation data to 1.19.2's formats first (Data1182: configured structure features are structures)
         if (ForwardStage.chainFrom(source).contains(ForwardStage.B_1182)) {
             DataConverter1201.Stats stats1182 = new DataConverter1201.Stats();
             outResources = new LinkedHashMap<>(org.kylebeep.legacyconnector.loader.resource.Data1182.convertAll(outResources, stats1182));
+            // advancements granted at a place: the place was the trigger's own condition until 1.19 (OldLocationTriggers1182)
+            outResources = new LinkedHashMap<>(org.kylebeep.legacyconnector.loader.resource.OldLocationTriggers1182.convertAll(outResources, source, stats1182));
             if (stats1182.total() > 0) result.notes.add("1.18.2 data converted to the 1.19.2 formats: " + stats1182);
             // the entry classes of the registries the jar builds (DeferredRegister.create(Class, modid) is answered from them)
             byte[] registryTypes = RegistryTypes1182.scan(outClasses.values());

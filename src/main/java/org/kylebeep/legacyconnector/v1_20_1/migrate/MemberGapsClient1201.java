@@ -59,9 +59,10 @@ public final class MemberGapsClient1201 {
         if (tabs.getCurrentTab() != null) tabTick(tabs.getCurrentTab());
     }
 
-    /** {@code AbstractSelectionList.setLeftPos(x)}: the list is a widget since 1.20.3; its width stays. */
+    /** {@code AbstractSelectionList.setLeftPos(x)}: the right edge followed at the width the list was built with. */
     public static void setLeftPos(AbstractSelectionList<?> list, int x) {
         list.setX(x);
+        list.setWidth(((LegacyListLook) list).legacyconnector$oldWidth());
     }
 
     /** {@code ShaderInstance.INVERSE_VIEW_ROTATION_MATRIX}: the uniform a mod's own shader may still declare; null when it does not, as before. */

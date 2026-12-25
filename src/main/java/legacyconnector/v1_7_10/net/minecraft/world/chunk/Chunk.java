@@ -217,6 +217,9 @@ public class Chunk {
         this.mcc$blocks = blocks.clone();
         this.mcc$height = Math.max(1, blocks.length / 256);
         this.mcc$meta = meta == null ? new byte[blocks.length] : meta.clone();
+        // ... and only what is not air: a generator's leftover metadata at air never reached the chunk
+        for (int i = 0; meta != null && i < mcc$meta.length && i < blocks.length; i++)
+            if (mcc$meta[i] != 0 && (blocks[i] == null || blocks[i] == legacyconnector.v1_7_10.net.minecraft.init.Blocks.air)) mcc$meta[i] = 0;
         this.isTerrainPopulated = false;
         this.isLightPopulated = false;
     }
@@ -408,9 +411,9 @@ public class Chunk {
 
     public int getHeightValue(int x, int z) {
         if (mcc$blocks != null) {
-            for (int y = mcc$height - 1; y > 0; y--) {
+            for (int y = mcc$height - 1; y >= 0; y--) {
                 Block b = mcc$blocks[index(x, y, z)];
-                if (b != null && b != legacyconnector.v1_7_10.net.minecraft.init.Blocks.air) return y + 1;
+                if (b != null && b.getLightOpacity() != 0) return y + 1;
             }
             return 0;
         }

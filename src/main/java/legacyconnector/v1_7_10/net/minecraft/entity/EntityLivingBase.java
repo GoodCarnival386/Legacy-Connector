@@ -930,7 +930,19 @@ public abstract class EntityLivingBase extends Entity {
     void mcc$addOldKeys(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
         var old = new legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound();
         mcc$oldKeys(old);
-        org.kylebeep.legacyconnector.core.OldKeys.add(tag.mcc$modern(), old.mcc$modern());
+        org.kylebeep.legacyconnector.core.OldKeys.add(tag.mcc$modern(), old.mcc$modern(), mcc$effectPlaces());
+    }
+
+    /** Where the effects that have a number here are among all of the entity's, null when every one has. */
+    private int[] mcc$effectPlaces() {
+        if (mcc$living() == null) return null;
+        var places = new java.util.ArrayList<Integer>();
+        int at = 0;
+        for (var modern : mcc$living().getActiveEffects()) {
+            if (org.kylebeep.legacyconnector.v1_7_10.bridge.PotionBridge.idOf(modern.getEffect()) >= 0) places.add(at);
+            at++;
+        }
+        return places.size() == at ? null : places.stream().mapToInt(Integer::intValue).toArray();
     }
 
     void mcc$oldKeys(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {

@@ -30,7 +30,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FlowingFluid;
 import net.minecraft.world.level.storage.LevelData;
-import net.neoforged.neoforge.event.ItemAttributeModifierEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 
 /** Entity, item and block signature changes of 1.21.1 that need a helper (called by code the loader rewrote, see {@code mc-calls.tsv}). */
@@ -42,6 +41,11 @@ public final class EntityCompat {
     /** {@code entity.maxUpStep} (field read): the step height, an attribute since 1.20.5. */
     public static float maxUpStep(Entity entity) {
         return entity.maxUpStep();
+    }
+
+    /** Forge's {@code entity.getStepHeight()}. */
+    public static float stepHeight(Entity entity) {
+        return ForgeStepHeight1201.of(entity);
     }
 
     /** {@code Entity.setMaxUpStep(float)}: the step height is an attribute of living entities now; other entities keep it in the layer. */
@@ -203,37 +207,6 @@ public final class EntityCompat {
         ItemStackNbt.setTag(stack, tag);
     }
 
-    /** {@code ItemAttributeModifierEvent.addModifier(Attribute, AttributeModifier)} (the event is per stack now, the modifier goes to the main hand). */
-    public static boolean attrEventAdd(ItemAttributeModifierEvent event, Attribute attribute, AttributeModifier modifier) {
-        event.addModifier(HolderCompat.holder(attribute), modifier, net.minecraft.world.entity.EquipmentSlotGroup.MAINHAND);
-        return true;
-    }
-
-    /** {@code ItemAttributeModifierEvent.getModifiers()}: the modifiers that apply in the event's slot (the main hand, see {@link #attrEventSlot}), read-only as in 1.20.1. */
-    public static com.google.common.collect.Multimap<Attribute, AttributeModifier> attrEventModifiers(ItemAttributeModifierEvent event) {
-        com.google.common.collect.ImmutableMultimap.Builder<Attribute, AttributeModifier> out = com.google.common.collect.ImmutableMultimap.builder();
-        for (var entry : event.getModifiers()) {
-            if (entry.slot().test(attrEventSlot(event))) out.put(entry.attribute().value(), entry.modifier());
-        }
-        return out.build();
-    }
-
-    /** {@code ItemAttributeModifierEvent.removeModifier(Attribute, AttributeModifier)}: modifiers are keyed by their id now. */
-    public static boolean attrEventRemove(ItemAttributeModifierEvent event, Attribute attribute, AttributeModifier modifier) {
-        return modifier != null && event.removeModifier(HolderCompat.holder(attribute), modifier.id());
-    }
-
-    /** {@code ItemAttributeModifierEvent.removeAttribute(Attribute)}: answers the removed modifiers of the event's slot, as 1.20.1 did. */
-    public static java.util.Collection<AttributeModifier> attrEventRemoveAll(ItemAttributeModifierEvent event, Attribute attribute) {
-        java.util.Collection<AttributeModifier> removed = java.util.List.copyOf(attrEventModifiers(event).get(attribute));
-        event.removeAllModifiersFor(HolderCompat.holder(attribute));
-        return removed;
-    }
-
-    public static EquipmentSlot attrEventSlot(ItemAttributeModifierEvent event) {
-        return EquipmentSlot.MAINHAND;
-    }
-
     public static boolean addBrewingRecipe(Object recipe) {
         return LegacyBrewing.addRecipe(recipe); // replayed into RegisterBrewingRecipesEvent
     }
@@ -288,8 +261,9 @@ public final class EntityCompat {
         return attribute(Attributes.GRAVITY);
     }
 
+    /** Forge's own attribute ({@link StepHeightAddition1201}): 0 and added to the step height, which the game's is the whole of. */
     public static DeferredHolder<Attribute, Attribute> stepHeightAddition() {
-        return attribute(Attributes.STEP_HEIGHT);
+        return StepHeightAddition1201.holder();
     }
 
     public static DeferredHolder<Attribute, Attribute> nametagDistance() {

@@ -858,9 +858,11 @@ public final class RoundCompat {
             EnumBind.set(declared, "despawnDistance", despawn);
             return declared;
         }
-        return EnumBind.undeclared(net.minecraft.world.entity.MobCategory.class, name,
+        net.minecraft.world.entity.MobCategory standIn = EnumBind.undeclared(net.minecraft.world.entity.MobCategory.class, name,
                 friendly ? (persistent ? net.minecraft.world.entity.MobCategory.CREATURE : net.minecraft.world.entity.MobCategory.AMBIENT)
                         : net.minecraft.world.entity.MobCategory.MONSTER);
+        MobCategoryNames1201.standIn(key, standIn); // the biomes' lists of this category go where its mobs are counted
+        return standIn;
     }
 
     /** {@code SpawnPlacements.Type}-style custom placement: a placement type that asks the predicate. */

@@ -9,6 +9,7 @@ ChorusFlowerGroundLegacy1165Mixin	hook-point	lc$legacyGround
 ChunkMapPlayerSectionLegacy1201Mixin	hook-point	lc$playerSection
 ClientPacketListenerBlockEntityDataLegacy1165Mixin	hook-point	lc$blockEntityData
 EnchantingTableEmptyLegacy1192Mixin	hook-point	lc$emptyBetween
+EnchantmentHelperLegacyCallbacksMixin	order	below the coremod sites on the same methods: their hooks get the total with these points; the hook in a body only leaves out the hurt side's own call (require = 0)
 EndPortalBlockEndPlatformLegacy1201Mixin	order	innermost: applied first, so another mod's wrap of the same call stays around the layer's, which also covers the platform the old method makes
 EntityPredicateLegacyMobType1201Mixin	order	innermost: applied first, so another mod's wrap of the same call stays around the layer's, which sees the answer with the old mob type
 FlowerPotUsedLegacy1201Mixin	hook-point	lc$legacyUsed

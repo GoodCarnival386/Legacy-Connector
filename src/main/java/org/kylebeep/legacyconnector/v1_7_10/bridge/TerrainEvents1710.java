@@ -247,6 +247,7 @@ public final class TerrainEvents1710 {
             if (blocks[i] == oldBlocks[i] && meta[i] == oldMeta[i]) continue;
             int y = i % height, column = i / height;
             if (y < from || y >= to) continue;
+            if (blocks[i] == Blocks.bedrock && org.kylebeep.legacyconnector.core.worldgen.WorldFloor.oldFloor(y, chunk.getMinBuildHeight())) continue;
             var state = blocks[i] == null ? null : BlockBridge.toModern(blocks[i], meta[i] & 15);
             if (state == null) state = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
             chunk.setBlockState(pos.set((cx << 4) + (column >> 4), y, (cz << 4) + (column & 15)), state, false);

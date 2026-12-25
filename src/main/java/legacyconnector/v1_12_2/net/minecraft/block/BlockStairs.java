@@ -48,6 +48,21 @@ public class BlockStairs extends Block {
         return new legacyconnector.v1_12_2.net.minecraft.block.state.BlockStateContainer(this, FACING, HALF, SHAPE);
     }
 
+    /** The colour of the block the stairs are made of. */
+    @Override
+    public legacyconnector.v1_12_2.net.minecraft.block.material.MapColor getMapColor(IBlockState state, legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess worldIn,
+            legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
+        return modelBlock == null ? super.getMapColor(state, worldIn, pos) : modelBlock.getMapColor(modelState, worldIn, pos);
+    }
+
+    /** 1.12's stairs told the block they are made of that it was placed. The game's own blocks have nothing to do then. */
+    @Override
+    public void onBlockAdded(World world, BlockPos pos, IBlockState state) {
+        if (modelBlock == null || !(modelBlock.mcc$modern instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122Block)) return;
+        modelBlock.neighborChanged(modelState, world, pos, legacyconnector.v1_12_2.net.minecraft.init.Blocks.AIR, pos);
+        modelBlock.onBlockAdded(world, pos, modelState);
+    }
+
     /** Metadata as 1.12 stored it: bit 2 is the top half, the low two bits are 5 - the index of the facing (east, west, south, north). */
     @Override
     public IBlockState getStateFromMeta(int meta) {
@@ -317,16 +332,6 @@ public class BlockStairs extends Block {
     }
 
     @Override
-    public void onBlockAdded(World world, BlockPos pos, IBlockState state) {
-        if (mcc$vanilla != null) {
-            super.onBlockAdded(world, pos, state);
-            return;
-        }
-        modelState.neighborChanged(world, pos, legacyconnector.v1_12_2.net.minecraft.init.Blocks.AIR, pos);
-        modelBlock.onBlockAdded(world, pos, modelState);
-    }
-
-    @Override
     public void breakBlock(World world, BlockPos pos, IBlockState state) {
         if (mcc$vanilla != null) {
             super.breakBlock(world, pos, state);
@@ -363,12 +368,6 @@ public class BlockStairs extends Block {
     @Override
     public boolean isTopSolid(IBlockState state) {
         return state.getValue(HALF) == EnumHalf.TOP;
-    }
-
-    @Override
-    public legacyconnector.v1_12_2.net.minecraft.block.material.MapColor getMapColor(IBlockState state, IBlockAccess world, BlockPos pos) {
-        if (mcc$vanilla != null) return super.getMapColor(state, world, pos);
-        return modelBlock.getMapColor(modelState, world, pos);
     }
 
     /** Faces the placer, in the upper half when clicked under a block or on the upper half of a side. */

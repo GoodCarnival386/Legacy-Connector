@@ -81,6 +81,38 @@ class SharedMembers1152Test {
         }
     }
 
+    /** The game's own {@code addModifier} is private and forgets the modifier at the next save; from 1.16 on a mod has two methods to choose from. (The classes have their new names here.) */
+    @Test
+    void attributeModifiersGoWhereTheirFlagIsRead() {
+        String at = "net/minecraft/world/entity/ai/attributes/", mod = "L" + at + "AttributeModifier;";
+        for (String source : List.of("1.13.2", "1.14.4", "1.15.2")) {
+            for (String owner : List.of("AttributeInstance")) {
+                assertEquals(List.of("Modifiers1152.addModifier"), calls(source, virtual(at + owner, "addModifier", "(" + mod + ")V")), source + owner);
+            }
+            for (String owner : List.of("AttributeMap")) {
+                assertEquals(List.of("Modifiers1152.addModifiers"), calls(source, virtual(at + owner, "addAttributeModifiers", "(Lcom/google/common/collect/Multimap;)V")),
+                        source + owner);
+            }
+            assertEquals(List.of("Modifiers1152.setSerialize"), calls(source, virtual(at + "AttributeModifier", "setSerialize", "(Z)" + mod)), source);
+            assertEquals(List.of("Modifiers1152.isSerializable"), calls(source, virtual(at + "AttributeModifier", "isSerializable", "()Z")), source);
+        }
+        assertEquals(List.of("LegacyAttributeModifier1201.addPermanent"), calls("1.16.5", virtual(at + "AttributeInstance", "addPermanentModifier", "(" + mod + ")V")));
+    }
+
+    /** {@code class Own extends AttributeModifier { Own() { super(name, 1, op); setSerialize(false); } }}: the super call stays a constructor call. */
+    @Test
+    void aModsOwnModifierClassSetsTheFlagInItsConstructor() {
+        String modifier = "net/minecraft/world/entity/ai/attributes/AttributeModifier", ctor = "(Ljava/lang/String;DL" + modifier + "$Operation;)V";
+        for (String source : List.of("1.14.4", "1.15.2")) {
+            ClassNode node = node(modifier);
+            MethodNode m = method(node, "<init>", "()V", new MethodInsnNode(Opcodes.INVOKESPECIAL, modifier, "<init>", ctor, false),
+                    virtual("mod/Own", "setSerialize", "(Z)L" + modifier + ";"), new InsnNode(Opcodes.RETURN));
+            migrate(node, source);
+            assertEquals(List.of("AttributeModifier.<init>", "Modifiers1152.setSerialize"), Arrays.stream(m.instructions.toArray()).filter(i -> i instanceof MethodInsnNode)
+                    .map(i -> ((MethodInsnNode) i).owner.replaceAll(".*/", "") + "." + ((MethodInsnNode) i).name).toList(), source);
+        }
+    }
+
     @Test
     void hoppers() {
         for (String source : List.of("1.14.4", "1.15.2", "1.16.5", "1.17.1", "1.18.2", "1.19.2", "1.20.1")) {

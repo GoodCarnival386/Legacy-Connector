@@ -22,7 +22,8 @@ public final class GuiLists1165 {
      * mod asked: the list spans {@code top} to {@code bottom} of a {@code width} by {@code height} screen. Rows are 25 high, as 1.16's options rows were.
      */
     public static OptionsList newOptionsList(Minecraft minecraft, int width, int height, int top, int bottom, int itemHeight) {
-        return new OptionsList(minecraft, width, new ListFrame(minecraft.screen, minecraft.options, width, height, top, bottom));
+        OptionsList list = new OptionsList(minecraft, width, new ListFrame(minecraft.screen, minecraft.options, width, height, top, bottom));
+        return org.kylebeep.legacyconnector.v1_19_2.migrate.OptionsLists1192.look(list, width, height);
     }
 
     /** The options screen an {@link OptionsList} is laid out by: only its size and layout are read. */

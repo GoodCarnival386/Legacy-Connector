@@ -430,6 +430,8 @@ committed baseline (no argument runs every suite; about 2 to 5 minutes per suite
   Only for a value the mod itself makes random, never to hide a drop: `prehistoric1122` marks `village_blocks` (Lepidodendron's village houses
   roll `Math.random()` on every call). The village count itself is the blocks of mods each legacy village piece set while it was placed, not a
   scan of its box afterwards, which also holds what neighbouring chunks' features wrote into it (`core/worldgen/VillagePieceCount`).
+- **A suite's own checks.** `# expect: <metric> <op> <number>`, `# expect-log: <regex>`, `# reject-log: <regex>` and `# control-log: <regex>` lines of a suite file are judged by
+  `verify.sh` after the run and count like a regression, also without a baseline. A suite with a `# script:` is judged by `ci_suite.py` only.
 - **Expected failures.** `# expected-failure: <mod id> /<regex of the cause>/ - <reason>` names an in-place mod (1.13.2 to 1.20.1) that cannot load on a
   dedicated server on its own loader either (`mc1132`: a main class that links a client class). Only that mod with that cause is taken out of
   `mods_failed_1201`; another failing mod, or that one with another cause, fails the suite. A line whose mod did not fail is reported, so it can be removed.
@@ -563,6 +565,11 @@ after a pause (at most 4 tries); a compile error, a missing artifact and everyth
   What the control run differs in is recorded with `world_compare.py record <its metrics.json>` in `tools/dev/verify/world-control.json`; reports then say whether more
   chunks differ than without mods (5 % margin) and list only blocks that never differed there. Record again after a NeoForge update. `# env: LC_NAME=value` (here
   `LC_POPULATE_AUDIT=1`) sets a diagnostic variable for the game.
+- **A village, and coming back, on a fixed seed**: `samegen-village1122` (`# env: LC_FINGERPRINT_VILLAGE=1`) makes two worlds of one seed around the village nearest to
+  0,0 and lists every building and street with its place; it says whether they agree, not whether the village is the old game's (the hosted overworld has other
+  ground). `samegen-return1122` and `samegen-return1710` (`# env: LC_FINGERPRINT_RETURN=1`, two launches with one world) let the chunks of the mods' dimensions be
+  saved and unloaded, ask for them again and compare every block, state and tile entity place, then once more after the restart: a difference fails the suite. No
+  player goes there, so what a player's arrival does is not covered.
 - **Fabric mods**: suite lines `fabric-1.20.1 <jar>`, with Sinytra Connector and Forgified Fabric API as `lib` lines ([Fabric 1.20.1](Fabric-1.20.1.md), "More mods").
 - **Published** per job: `metrics.json`, `report.md`, and `log.txt` (the layer's lines, errors, first frames of each trace; no full log).
 - **A new or changed suite**: `tools/dev/verify.sh --list <suite> > list.txt`, `python tools/dev/verify/suite_jars.py pin list.txt` (asks Modrinth by file
@@ -729,6 +736,11 @@ ATM 6) places Botania blocks, checks their block entities, opens the lexicon (Pa
 NOPERF=1 LEGACYCONNECTOR_TMP=H:/legacyconnector-temp/<worktree> SEARCH_EXTRA=H:/legacyconnector-test-mods/<worktree>/test-mods-1165-client \
   VERIFY_CLIENT_DIR=H:/legacyconnector-temp/<worktree>/verify-client tools/dev/verify-client.sh botania1165
 ```
+
+**Missing blocks and items.** A world saved with mods that are gone is asked about before it opens ([Configuration](Configuration.md#worlds-with-missing-mods)), which
+would stop an unattended run. Every Gradle run except `client` and `server` therefore presets the answer (`-Dfml.queryResult=confirm -Dfml.doNotBackup=true`).
+`-PworldQuestion=ask` asks as in a game (scenario `missing-content`), `-PworldQuestion=confirm` or `cancel` presets that answer and keeps the backup.
+A server started without Gradle (a packaged jar) needs the two options itself when its world outlives a change of mods.
 
 ## Silent-failure checks
 

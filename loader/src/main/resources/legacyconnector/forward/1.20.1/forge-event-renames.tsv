@@ -132,7 +132,6 @@ net/minecraftforge/event/GameShuttingDownEvent	net/neoforged/neoforge/event/Game
 net/minecraftforge/event/GrindstoneEvent	net/neoforged/neoforge/event/GrindstoneEvent
 net/minecraftforge/event/GrindstoneEvent$OnPlaceItem	net/neoforged/neoforge/event/GrindstoneEvent$OnPlaceItem
 net/minecraftforge/event/GrindstoneEvent$OnTakeItem	net/neoforged/neoforge/event/GrindstoneEvent$OnTakeItem
-net/minecraftforge/event/ItemAttributeModifierEvent	net/neoforged/neoforge/event/ItemAttributeModifierEvent
 net/minecraftforge/event/ItemStackedOnOtherEvent	net/neoforged/neoforge/event/ItemStackedOnOtherEvent
 net/minecraftforge/event/LootTableLoadEvent	net/neoforged/neoforge/event/LootTableLoadEvent
 net/minecraftforge/event/ModMismatchEvent	net/neoforged/neoforge/event/ModMismatchEvent

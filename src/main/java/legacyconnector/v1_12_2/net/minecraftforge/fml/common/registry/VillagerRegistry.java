@@ -111,8 +111,11 @@ public class VillagerRegistry {
     /** 1.8: a profession that is only a number (its skin comes with {@link #registerVillagerSkin}). */
     public void registerVillagerId(int id) {
         if (id >= 0 && id < 6 || NUMBERED.containsKey(id)) return;
-        String mod = legacyconnector.v1_12_2.net.minecraftforge.registries.IForgeRegistryEntry.Impl.mcc$activeModId();
-        var profession = new VillagerProfession(mod + ":villager_" + id, "minecraft:textures/entity/villager/villager.png",
+        String old = legacyconnector.v1_12_2.net.minecraftforge.registries.IForgeRegistryEntry.Impl.mcc$activeModId() + ":villager_" + id;
+        var named = org.kylebeep.legacyconnector.core.entity.OldVillagerNames.id(id);
+        String key = named == null || net.minecraft.core.registries.BuiltInRegistries.VILLAGER_PROFESSION.containsKey(named) ? old : named.toString();
+        if (!key.equals(old)) org.kylebeep.legacyconnector.v1_12_2.entity.Professions1122.alias(old, key);
+        var profession = new VillagerProfession(key, "minecraft:textures/entity/villager/villager.png",
                 "minecraft:textures/entity/zombie_villager/zombie_villager.png");
         ResourceLocation early = SKINS.remove(id);
         if (early != null) profession.mcc$setSkin(early);

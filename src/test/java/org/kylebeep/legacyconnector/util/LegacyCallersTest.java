@@ -1,5 +1,6 @@
 package org.kylebeep.legacyconnector.util;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -19,6 +20,23 @@ class LegacyCallersTest {
             assertFalse(LegacyCallers.beforeIntrusiveHolders(v), v);
         }
         assertFalse(LegacyCallers.beforeIntrusiveHolders(null));
+    }
+
+    /** A 1.18.1 jar passes the 1.18.2 stage, but its version had no intrusive holders: the patch decides. */
+    @Test
+    void theExactVersionOfAProvenanceFileCounts() {
+        var file = new com.google.gson.JsonObject();
+        assertEquals("", LegacyCallers.exactSource(file));
+        file.addProperty("sourceVersion", "1.18.2");
+        assertFalse(LegacyCallers.beforeIntrusiveHolders(LegacyCallers.exactSource(file)));
+        file.addProperty("sourceVersionDetail", "1.18.1");
+        assertEquals("1.18.1", LegacyCallers.exactSource(file));
+        assertTrue(LegacyCallers.beforeIntrusiveHolders(LegacyCallers.exactSource(file)));
+    }
+
+    @Test
+    void aModThatIsNotFoundKeepsTheGivenVersion() {
+        assertEquals("1.18.2", LegacyCallers.exactSource("no_such_mod", "1.18.2"));
     }
 
     @Test

@@ -59,6 +59,7 @@ public final class ChunkLevelTag {
      */
     public static CompoundTag data1165(ChunkDataEvent event) {
         UnchangedChunkSaves.listen();
+        if (event instanceof ChunkDataEvent.Save save) UnchangedChunkSaves.saves(save); // the very first one is over for the listener that does this
         return data(event);
     }
 

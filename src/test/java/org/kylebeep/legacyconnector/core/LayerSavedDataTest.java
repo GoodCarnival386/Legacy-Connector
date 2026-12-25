@@ -170,6 +170,38 @@ class LayerSavedDataTest {
     }
 
     @Test
+    void savingOneLayerPreservesUnopenedNestedDataOfTheOther() throws Exception {
+        LayerSavedData.installed = v -> true;
+        CompoundTag oldPart = new CompoundTag(), modState = new CompoundTag();
+        oldPart.putInt("day", 7);
+        modState.putString("mode", "legacy");
+        modState.putIntArray("counters", new int[] {2, 4, 8});
+        oldPart.put("modState", modState); // the Old test adapter would not write this field
+
+        CompoundTag newPart = new CompoundTag(), layers = new CompoundTag();
+        newPart.putInt("day", 12);
+        layers.put("1.7.10", oldPart);
+        CompoundTag data = new CompoundTag(), file = new CompoundTag();
+        data.put("data", newPart);
+        data.putString("legacyconnector_layer", "1.12.2");
+        data.put("legacyconnector_layers", layers);
+        file.put("data", data);
+        Path path = dir.resolve("seasons.dat");
+        NbtIo.writeCompressed(file, path);
+
+        var s = storage();
+        New changed = later(s);
+        assertEquals(12, changed.day);
+        changed.day = 13;
+        changed.markDirty();
+        save(s);
+
+        assertEquals(13, later(storage()).day, "the active layer really was rewritten");
+        CompoundTag saved = NbtIo.readCompressed(path, net.minecraft.nbt.NbtAccounter.unlimitedHeap()).getCompound("data");
+        assertEquals(oldPart, saved.getCompound("legacyconnector_layers").getCompound("1.7.10"));
+    }
+
+    @Test
     void saveDataWritesThatFileAtOnceAndLeavesTheDirtyMark() {
         LayerSavedData.installed = v -> true;
         var s = storage();

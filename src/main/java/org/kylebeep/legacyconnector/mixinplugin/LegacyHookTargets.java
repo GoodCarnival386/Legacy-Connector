@@ -23,6 +23,8 @@ public final class LegacyHookTargets {
             // so are the calls 1.18.2/1.19.2's tooltip method made for its box and images (Tooltip1192)
             "net/minecraft/client/gui/screens/Screen",
             "net/minecraft/world/level/chunk/ChunkGenerator",
+            // 1.20.1's stages of chunk generation, lambdas there, are run only when hooked (LegacyChunkStatus1201)
+            "net/minecraft/world/level/chunk/status/ChunkStatus",
             "net/minecraft/server/level/ChunkMap",
             "net/minecraft/world/item/DiggerItem",
             "net/minecraft/world/item/WritableBookItem",
@@ -53,6 +55,8 @@ public final class LegacyHookTargets {
             // the in-place lanes' getters 1.21.1 no longer asks, asked again only when hooked (EnchantmentQueries1201)
             "net/minecraft/world/item/enchantment/EnchantmentHelper",
             "org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyProtectionEnchantment",
+            // Forge's questions whether a player reaches something: the server asks them instead of 1.21.1's only when hooked
+            "org/kylebeep/legacyconnector/v1_20_1/migrate/ForgeReach1201",
             // the stand-in of PotionUtils: its put-back addPotionTooltip takes the potion items' tooltips only when hooked (PotionTooltipLegacy1201Mixin)
             "org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyPotionUtils",
             // the put-back ItemStack(CompoundTag): the old form of a stack is made only when hooked (ItemStackNbt.loaded)

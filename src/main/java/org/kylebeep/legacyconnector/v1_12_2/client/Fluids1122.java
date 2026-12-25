@@ -14,7 +14,6 @@ import net.minecraft.world.level.material.FluidState;
 import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 import net.neoforged.neoforge.fluids.FluidStack;
-import org.kylebeep.legacyconnector.v1_7_10.client.LegacyFog;
 import org.kylebeep.legacyconnector.v1_12_2.bridge.FluidBridge1122;
 
 /**
@@ -25,6 +24,14 @@ import org.kylebeep.legacyconnector.v1_12_2.bridge.FluidBridge1122;
  */
 public final class Fluids1122 {
     private Fluids1122() {}
+
+    /**
+     * The fog density 1.12.2's {@code EntityRenderer.setupFog} gives a living viewer in the water material: 0.01 with water breathing, else 0.1 less 0.03
+     * a level of Respiration (now the oxygen bonus the enchantment adds).
+     */
+    static float waterDensity(boolean waterBreathing, double respiration) {
+        return waterBreathing ? 0.01F : Math.max(0.0F, 0.1F - (float) respiration * 0.03F);
+    }
 
     public static void onRegisterClientExtensions(RegisterClientExtensionsEvent event) {
         FluidBridge1122.fluidTypes().forEach((type, legacy) -> event.registerFluidType(new Extensions(legacy), type));
@@ -181,14 +188,23 @@ public final class Fluids1122 {
             return color == null ? fluidFogColor : new org.joml.Vector3f(color[0], color[1], color[2]);
         }
 
-        /** 1.12 {@code setupFog}: exponential fog of density 0.1 inside the water material, 2.0 inside lava, the ordinary fog inside anything else. */
+        /**
+         * 1.12 {@code setupFog}: exponential fog inside the water material (density 0.1, thinner with Respiration or water breathing) and inside lava
+         * (2.0), the ordinary fog inside anything else.
+         */
         @Override
         public void modifyFogRender(net.minecraft.client.Camera camera, net.minecraft.client.renderer.FogRenderer.FogMode mode, float renderDistance,
                 float partialTick, float nearDistance, float farDistance, com.mojang.blaze3d.shaders.FogShape shape) {
             float density = org.kylebeep.legacyconnector.v1_12_2.bridge.FluidBridge1122.fogDensity(legacy);
             if (density <= 0.0F) return;
-            com.mojang.blaze3d.systems.RenderSystem.setShaderFogStart(0.0F);
-            com.mojang.blaze3d.systems.RenderSystem.setShaderFogEnd(Math.min(farDistance, LegacyFog.expEnd(density)));
+            if (density == 0.1F && camera.getEntity() instanceof net.minecraft.world.entity.LivingEntity living) {
+                density = waterDensity(living.hasEffect(net.minecraft.world.effect.MobEffects.WATER_BREATHING),
+                        living.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.OXYGEN_BONUS));
+            }
+            float[] range = org.kylebeep.legacyconnector.core.glsl.ExpFogSource.range(false, density);
+            com.mojang.blaze3d.systems.RenderSystem.setShaderFogStart(range[0]);
+            com.mojang.blaze3d.systems.RenderSystem.setShaderFogEnd(range[1]);
+            com.mojang.blaze3d.systems.RenderSystem.setShaderFogShape(com.mojang.blaze3d.shaders.FogShape.SPHERE);
         }
     }
 }

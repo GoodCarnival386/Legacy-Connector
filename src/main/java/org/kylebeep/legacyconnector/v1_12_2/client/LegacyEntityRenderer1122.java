@@ -9,12 +9,10 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122;
 import org.kylebeep.legacyconnector.v1_12_2.bridge.WorldBridge1122;
@@ -113,7 +111,8 @@ public class LegacyEntityRenderer1122 extends EntityRenderer<Entity> {
                 double x = Mth.lerp(partialTicks, entity.xOld, entity.getX()) - cam.x;
                 double y = Mth.lerp(partialTicks, entity.yOld, entity.getY()) - cam.y;
                 double z = Mth.lerp(partialTicks, entity.zOld, entity.getZ()) - cam.z;
-                int overlay = entity instanceof LivingEntity l ? LivingEntityRenderer.getOverlayCoords(l, 0.0F) : OverlayTexture.NO_OVERLAY;
+                // 1.12 tinted a hurt entity only in RenderLivingBase, between setBrightness and unsetBrightness, by the entity that renderer draws
+                int overlay = OverlayTexture.NO_OVERLAY;
                 RenderContext.beginWorld(pose, buffers, light, overlay, RenderContext.KIND_WORLD, org.kylebeep.legacyconnector.v1_12_2.compat.OrbBoomPasses1122.needed(renderer));
                 RenderContext.startCulled(); // a living entity's renderer switches it off
                 pose.pushPose();

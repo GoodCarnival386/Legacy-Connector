@@ -483,11 +483,11 @@ class Mixin1201RepairTest implements Opcodes {
 
     /**
      * 1.20.1 EnchantmentHelper.selectEnchantment(random, stack, level, treasure); 1.21 passes the candidate enchantments instead. An enchanting overhaul's
-     * overwrite moves, its treasure flag read from the candidates; an inject into the same method is not wrapped (that would empty the stream the original
-     * body reads), so it drops as before (row flag overwriteOnly).
+     * overwrite moves, its treasure flag read from the candidates; an inject into the same method is wrapped and gets the flag too (the layer keeps the
+     * candidates while the method runs, so the stream stays the original's).
      */
     @Test
-    void overwriteOnlyRowMovesTheOverwriteAndLeavesInjectorsAlone_selectEnchantment() {
+    void theTreasureFlagReachesAnOverwriteAndAnInject_selectEnchantment() {
         String old = "(Lnet/minecraft/util/RandomSource;Lnet/minecraft/world/item/ItemStack;IZ)Ljava/util/List;";
         String now = "(Lnet/minecraft/util/RandomSource;Lnet/minecraft/world/item/ItemStack;ILjava/util/stream/Stream;)Ljava/util/List;";
         ClassNode n = mixin("m/EnchantingMixin", "net/minecraft/world/item/enchantment/EnchantmentHelper");
@@ -508,14 +508,17 @@ class Mixin1201RepairTest implements Opcodes {
         var row = org.kylebeep.legacyconnector.loader.transform.mixin1201.TargetRemap.method("net/minecraft/world/item/enchantment/EnchantmentHelper",
                 "selectEnchantment", old);
         assertNotNull(row);
-        assertTrue(row.overwriteOnly());
         ClassNode inj = mixin("m/EnchantingInject", "net/minecraft/world/item/enchantment/EnchantmentHelper");
         MethodNode h = new MethodNode(ACC_PRIVATE | ACC_STATIC, "pick", "(Lnet/minecraft/util/RandomSource;Lnet/minecraft/world/item/ItemStack;IZ"
                 + "Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable;)V", null, null);
         h.instructions.add(new org.objectweb.asm.tree.InsnNode(RETURN));
         inj.methods.add(h);
-        assertTrue(!org.kylebeep.legacyconnector.loader.transform.mixin1201.TargetRemap.wrap(inj, h,
-                new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/Inject;"), row), "no wrapper reads the stream before the original");
+        AnnotationNode inject = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/Inject;");
+        h.visibleAnnotations = new ArrayList<>(List.of(inject));
+        assertTrue(org.kylebeep.legacyconnector.loader.transform.mixin1201.TargetRemap.wrap(inj, h, inject, row));
+        MethodNode w = inj.methods.stream().filter(m -> m.name.equals("pick$mcc1201")).findFirst().orElseThrow();
+        assertTrue(java.util.stream.StreamSupport.stream(w.instructions.spliterator(), false).anyMatch(i -> i instanceof org.objectweb.asm.tree.MethodInsnNode mi
+                && mi.owner.endsWith("/EnchantCandidates1201") && mi.name.equals("treasureOf")), "the flag comes from the kept candidates");
     }
 
     @Test
@@ -964,8 +967,8 @@ class Mixin1201RepairTest implements Opcodes {
         MethodNode w2 = n2.methods.stream().filter(m -> m.desc.equals(post)).findFirst().orElse(null);
         assertNotNull(w1);
         assertNotNull(w2);
-        assertEquals(List.of("hasLivingAttacker", "livingAttackerOf", "onDamage"), callNames(w1));
-        assertEquals(List.of("isLiving", "hasLivingAttacker", "livingOf", "attackerOf", "onHurt"), callNames(w2), "both tests of onlyIf run before the handler");
+        assertEquals(List.of("asksAttacker", "livingAttackerOf", "onDamage"), callNames(w1));
+        assertEquals(List.of("isLiving", "asksHurt", "livingOf", "attackerOf", "onHurt"), callNames(w2), "both tests of onlyIf run before the handler");
     }
 
     @Test

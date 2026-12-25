@@ -590,8 +590,8 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
     }
 
     protected static boolean isExceptionBlockForAttaching(Block attachBlock) {
-        return attachBlock instanceof BlockShulkerBox || attachBlock instanceof BlockLeaves || mcc$named(attachBlock, "beacon", "cauldron", "glass",
-                "glowstone", "ice", "sea_lantern", "stained_glass");
+        return attachBlock instanceof BlockShulkerBox || attachBlock instanceof BlockLeaves || attachBlock instanceof BlockTrapDoor
+                || mcc$named(attachBlock, "beacon", "cauldron", "glass", "glowstone", "ice", "sea_lantern", "stained_glass");
     }
 
     /** Whether a player may spawn inside the block (not solid, not liquid: signs, flowers). */
@@ -1183,13 +1183,9 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
         }
     }
 
-    /** Blocks pistons and attached blocks never connect to (shulker boxes, leaves, glass, ...), as 1.12 listed them. */
+    /** What nothing hangs on although its side is solid: {@link #isExceptionBlockForAttaching} and pistons. Fences, walls and panes have longer lists of their own. */
     public static boolean isExceptBlockForAttachWithPiston(Block block) {
-        if (block == null || block.getRegistryName() == null) return false;
-        String name = block.getRegistryName().getPath();
-        return name.endsWith("shulker_box") || name.equals("leaves") || name.equals("leaves2") || name.equals("barrier") || name.equals("cauldron")
-                || name.equals("glass") || name.equals("beacon") || name.equals("sea_lantern") || name.equals("stained_glass") || name.equals("piston")
-                || name.equals("sticky_piston") || name.equals("piston_head") || name.equals("melon_block") || name.equals("pumpkin") || name.equals("lit_pumpkin");
+        return isExceptionBlockForAttaching(block) || mcc$named(block, "piston", "sticky_piston", "piston_head");
     }
 
     public boolean canEntitySpawn(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, legacyconnector.v1_12_2.net.minecraft.entity.Entity entity) {
@@ -1574,8 +1570,10 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
             if (faces != null) return faces[face.getIndex()];
         }
         Boolean vanilla = org.kylebeep.legacyconnector.v1_12_2.bridge.BlockFaces1122.vanillaSturdy(state, world, pos, face);
-        return vanilla == null || vanilla ? legacyconnector.v1_12_2.net.minecraft.block.state.BlockFaceShape.SOLID
-                : legacyconnector.v1_12_2.net.minecraft.block.state.BlockFaceShape.UNDEFINED;
+        if (vanilla == null || vanilla) return legacyconnector.v1_12_2.net.minecraft.block.state.BlockFaceShape.SOLID;
+        // a block 1.12.2 did not have (a cherry fence, a blackstone wall) holds in the middle what it holds there today
+        return mcc$vanilla == null && org.kylebeep.legacyconnector.v1_12_2.bridge.BlockFaces1122.holdsInTheMiddle(state, world, pos, face)
+                ? legacyconnector.v1_12_2.net.minecraft.block.state.BlockFaceShape.CENTER : legacyconnector.v1_12_2.net.minecraft.block.state.BlockFaceShape.UNDEFINED;
     }
 
     /** Forge: whether the side is solid (torches, levers attach): a vanilla block's modern face, else a normal cube or a solid top. */
@@ -1894,12 +1892,15 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
     /** Forge: whether a torch may stand on top (solid tops, fences, walls and glass). */
     public boolean canPlaceTorchOnTop(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world,
             legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
-        if (state.isTopSolid() || state.getBlockFaceShape(world, pos, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.UP)
-                == legacyconnector.v1_12_2.net.minecraft.block.state.BlockFaceShape.SOLID) {
-            return this != legacyconnector.v1_12_2.net.minecraft.init.Blocks.END_GATEWAY && this != legacyconnector.v1_12_2.net.minecraft.init.Blocks.LIT_PUMPKIN;
+        if (this == legacyconnector.v1_12_2.net.minecraft.init.Blocks.END_GATEWAY || this == legacyconnector.v1_12_2.net.minecraft.init.Blocks.LIT_PUMPKIN) return false;
+        if (state.isTopSolid() || this instanceof BlockFence || mcc$named(this, "glass", "stained_glass", "cobblestone_wall", "fence", "nether_brick_fence",
+                "spruce_fence", "birch_fence", "jungle_fence", "dark_oak_fence", "acacia_fence")) {
+            return true;
         }
-        return mcc$named(this, "glass", "stained_glass", "cobblestone_wall", "fence", "nether_brick_fence", "spruce_fence", "birch_fence", "jungle_fence",
-                "dark_oak_fence", "acacia_fence");
+        return switch (state.getBlockFaceShape(world, pos, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.UP)) {
+            case SOLID, CENTER, CENTER_BIG -> !isExceptionBlockForAttaching(this);
+            default -> false;
+        };
     }
 
     /** Forge: whether leaves next to the block stay (logs sustain them). */

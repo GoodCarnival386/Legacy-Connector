@@ -1,5 +1,7 @@
 package legacyconnector.v1_12_2.net.minecraft.block;
 
+import legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess;
+import legacyconnector.v1_12_2.net.minecraft.block.state.BlockFaceShape;
 import legacyconnector.v1_12_2.net.minecraft.block.material.Material;
 import legacyconnector.v1_12_2.net.minecraft.block.properties.PropertyDirection;
 import legacyconnector.v1_12_2.net.minecraft.block.state.BlockStateContainer;
@@ -41,6 +43,11 @@ public class BlockTorch extends Block {
     }
 
     @Override
+    public AxisAlignedBB getCollisionBoundingBox(IBlockState blockState, IBlockAccess worldIn, BlockPos pos) {
+        return NULL_AABB;
+    }
+
+    @Override
     public boolean isOpaqueCube(IBlockState state) {
         return false;
     }
@@ -50,13 +57,18 @@ public class BlockTorch extends Block {
         return false;
     }
 
-    /** Whether the block on that side of the position holds a torch (its facing side is sturdy; fences and walls hold standing ones). */
+    /** Whether the block on that side of the position holds a torch, asked of that block as 1.12.2 did: canPlaceTorchOnTop below, a solid face beside. */
     private static boolean canPlaceOn(World world, BlockPos pos, EnumFacing facing) {
-        var level = world.mcc$access();
-        var support = pos.offset(facing.getOpposite()).mcc$modern();
-        var state = level.getBlockState(support);
-        if (facing == EnumFacing.UP) return net.minecraft.world.level.block.Block.canSupportCenter(level, support, net.minecraft.core.Direction.UP);
-        return state.isFaceSturdy(level, support, facing.mcc$modern());
+        BlockPos support = pos.offset(facing.getOpposite());
+        IBlockState state = world.getBlockState(support);
+        Block block = state.getBlock();
+        if (facing.getAxis() == EnumFacing.Axis.Y) return facing == EnumFacing.UP && block.canPlaceTorchOnTop(state, world, support);
+        return !isExceptBlockForAttachWithPiston(block) && state.getBlockFaceShape(world, support, facing) == BlockFaceShape.SOLID;
+    }
+
+    @Override
+    public BlockFaceShape getBlockFaceShape(IBlockAccess world, IBlockState state, BlockPos pos, EnumFacing face) {
+        return BlockFaceShape.UNDEFINED;
     }
 
     @Override
@@ -163,16 +175,5 @@ public class BlockTorch extends Block {
         }
         worldIn.spawnParticle(legacyconnector.v1_12_2.net.minecraft.util.EnumParticleTypes.SMOKE_NORMAL, px, py, pz, 0.0D, 0.0D, 0.0D);
         worldIn.spawnParticle(legacyconnector.v1_12_2.net.minecraft.util.EnumParticleTypes.FLAME, px, py, pz, 0.0D, 0.0D, 0.0D);
-    }
-
-    /** Nothing holds on to it: fences, walls and panes beside it stay apart. */
-    @Override
-    public legacyconnector.v1_12_2.net.minecraft.block.state.BlockFaceShape getBlockFaceShape(legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world, legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing face) {
-        return mcc$vanilla != null ? super.getBlockFaceShape(world, state, pos, face) : legacyconnector.v1_12_2.net.minecraft.block.state.BlockFaceShape.UNDEFINED;
-    }
-
-    @Override
-    public legacyconnector.v1_12_2.net.minecraft.util.math.AxisAlignedBB getCollisionBoundingBox(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
-        return NULL_AABB;
     }
 }

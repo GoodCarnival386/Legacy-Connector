@@ -25,7 +25,6 @@ public class BlockEndRod extends BlockDirectional {
         super(Material.CIRCUITS);
         setDefaultState(blockState.getBaseState().withProperty(FACING, EnumFacing.UP));
         setCreativeTab(CreativeTabs.DECORATIONS);
-        setLightLevel(0.9375F);
     }
 
     @Override

@@ -289,7 +289,7 @@ public final class LegacyDimensions {
         });
     }
 
-    /** The provider object of a level: the mod's class for mod dimensions, the shim's plain one otherwise. */
+    /** The provider object of a level: the mod's class for mod dimensions, the game's own class otherwise. */
     public static WorldProvider newProvider(Level level) {
         Integer id = idOf(level.dimension().location());
         // a level that exists under a named dimension's old plain key (a save loading both keys) is that dimension: idOf does not know a
@@ -313,7 +313,7 @@ public final class LegacyDimensions {
                 }
             }
         }
-        return new WorldProvider(level.dimension(), level.dimensionType().hasSkyLight(), level.dimensionType().ultraWarm());
+        return WorldProvider.mcc$forLevel(level.dimension(), level.dimensionType().hasSkyLight(), level.dimensionType().ultraWarm());
     }
 
     /** The dimension type of a mod dimension: 1.7.10's 0-255 world with the provider's sky and ambient light. */

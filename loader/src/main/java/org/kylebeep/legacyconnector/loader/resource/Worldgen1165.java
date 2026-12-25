@@ -456,12 +456,7 @@ final class Worldgen1165 {
             }
             JsonObject feature = feature(type, config);
             if (feature == null) return null;
-            JsonArray mods = new JsonArray();
-            // a tree's water depth (1.16: the tree refused a spot under deeper water): the placement filter 1.18 moved it to
-            if (config.has("trunk_placer") && config.get("max_water_depth") instanceof JsonPrimitive depth && depth.isNumber()) {
-                mods.add(with("minecraft:surface_water_depth_filter", "max_water_depth", new JsonPrimitive(depth.getAsInt())));
-            }
-            return new Placed(feature, mods);
+            return new Placed(feature, new JsonArray());
         }
 
         /** A configured feature where 1.21 wants a placed one (selector entries, patches): a placed feature id, or one written inline. */
@@ -722,11 +717,10 @@ final class Worldgen1165 {
             return d;
         }
 
-        /** 1.16 {@code TreeConfiguration}: leaves are foliage, the ground block is explicit, the water depth moves to the placement ({@link #convert}). */
+        /** 1.16 {@code TreeConfiguration}: leaves are foliage, the ground block is explicit, and where the tree may stand is a decorator of the layer ({@link #ground}). */
         JsonObject tree(JsonObject c) {
             if (c.has("leaves_provider") && !c.has("foliage_provider")) c.add("foliage_provider", c.remove("leaves_provider"));
-            c.remove("heightmap");
-            c.remove("max_water_depth");
+            JsonObject ground = ground(c);
             if (!c.has("dirt_provider")) c.add("dirt_provider", simpleProvider(block("minecraft:dirt")));
             if (!c.has("force_dirt")) c.addProperty("force_dirt", false);
             if (!c.has("ignore_vines")) c.addProperty("ignore_vines", false);
@@ -736,8 +730,27 @@ final class Worldgen1165 {
                         dec.addProperty("probability", 0.25);
                     }
                 }
+                if (ground != null) decorators.add(ground);
             }
             return c;
+        }
+
+        /**
+         * What the tree feature asked of the ground up to 1.17 and leaves to the placement since 1.18: a height map (1.16's codec demands one) and the water
+         * depth (0 when left out), or 1.17's sapling. The runtime's {@code TreeGround1165} asks it, so the tree keeps it wherever a mod places it. A tree
+         * without either is of a newer version (null).
+         */
+        JsonObject ground(JsonObject c) {
+            JsonElement heightmap = c.remove("heightmap"), depth = c.remove("max_water_depth"), sapling = c.remove("sapling_provider");
+            if (heightmap == null && sapling == null) return null;
+            JsonObject ground = type("legacyconnector:tree_ground_1165");
+            if (sapling != null) {
+                ground.add("sapling_provider", sapling);
+                return ground;
+            }
+            ground.add("heightmap", heightmap);
+            ground.add("max_water_depth", depth == null ? new JsonPrimitive(0) : depth);
+            return ground;
         }
 
         /** The 1.16 decorator (and the ones it chains) as 1.21 placement modifiers, outermost first. */
@@ -932,6 +945,11 @@ final class Worldgen1165 {
                             if (placed(id) != null) add(target, new JsonPrimitive(id));
                             continue;
                         }
+                        JsonObject written = vanillaInline(id);
+                        if (written != null) {
+                            add(target, written);
+                            continue;
+                        }
                         List<String> vanilla = vanillaPlaced(id);
                         if (vanilla.isEmpty()) stats.add("worldgen_1165_vanilla_feature_unmapped");
                         for (String v : vanilla) add(target, new JsonPrimitive(v));
@@ -1068,11 +1086,111 @@ final class Worldgen1165 {
         return r != null && CONFIGURED.contains(r) ? "minecraft:" + r : null;
     }
 
-    /** 1.16 vanilla configured feature id in a biome to 1.21's placed features: the same name, or the parts 1.18 split it into. */
+    /**
+     * Features a 1.16 or 1.17 biome lists whose placed feature 1.18 gave another name (the runtime's {@code VanillaFeatures1171.PLACED}, which is by field
+     * name: these are the ids {@code Features} registers them under).
+     */
+    private static final Map<String, String> PLACED_AS = Map.ofEntries(
+            Map.entry("birch_other", "trees_birch_and_oak"), Map.entry("brown_mushroom_giant", "brown_mushroom_old_growth"),
+            Map.entry("red_mushroom_giant", "red_mushroom_old_growth"),
+            Map.entry("dark_forest_vegetation_brown", "dark_forest_vegetation"),
+            Map.entry("dark_forest_vegetation_red", "dark_forest_vegetation"), Map.entry("end_gateway", "end_gateway_return"),
+            Map.entry("flower_plain_decorated", "flower_plains"), Map.entry("forest_flower_trees", "trees_flower_forest"),
+            Map.entry("forest_flower_vegetation", "flower_forest_flowers"),
+            Map.entry("forest_flower_vegetation_common", "forest_flowers"), Map.entry("lake_lava", "lake_lava_underground"),
+            Map.entry("mushroom_field_vegetation", "mushroom_island_vegetation"), Map.entry("oak_badlands", "trees_badlands"),
+            Map.entry("patch_berry_sparse", "patch_berry_common"), Map.entry("patch_berry_decorated", "patch_berry_rare"),
+            Map.entry("patch_waterlilly", "patch_waterlily"), Map.entry("plain_vegetation", "trees_plains"),
+            Map.entry("spruce_snowy", "trees_snowy"), Map.entry("swamp_tree", "trees_swamp"),
+            Map.entry("taiga_vegetation", "trees_taiga"), Map.entry("trees_giant", "trees_old_growth_pine_taiga"),
+            Map.entry("trees_giant_spruce", "trees_old_growth_spruce_taiga"), Map.entry("trees_jungle_edge", "trees_sparse_jungle"),
+            Map.entry("trees_mountain", "trees_windswept_hills"), Map.entry("trees_mountain_edge", "trees_windswept_forest"),
+            Map.entry("trees_shattered_savanna", "trees_windswept_savanna"), Map.entry("rooted_azalea_trees", "rooted_azalea_tree"),
+            Map.entry("rare_dripstone_cluster", "dripstone_cluster"), Map.entry("small_dripstone", "pointed_dripstone"),
+            Map.entry("rare_small_dripstone", "pointed_dripstone"),
+            // 1.17's trial stones, two veins of 64 up to y 79: 1.18's lower half alone
+            Map.entry("prototype_ore_granite", "ore_granite_lower"), Map.entry("prototype_ore_diorite", "ore_diorite_lower"),
+            Map.entry("prototype_ore_andesite", "ore_andesite_lower"));
+
+    /**
+     * 1.16's overworld ores by the id a biome lists: block, vein size, veins a chunk, lowest and highest y. The same numbers, and for the same reason, as
+     * {@code VanillaFeatures1171.ORES}, which answers a biome made in code: 1.18's split features place other amounts at other heights. A {@code min} of null
+     * is the world's bottom; the blocks are those of 1.21.1's configured feature of that name.
+     */
+    private record Ore(String block, String deepslate, int size, int count, Integer min, int max) {
+        JsonObject placed() {
+            StringBuilder targets = new StringBuilder();
+            if (deepslate == null) targets.append(target("base_stone_overworld", block));
+            else targets.append(target("stone_ore_replaceables", block)).append(',').append(target("deepslate_ore_replaceables", deepslate));
+            String height = block.equals("lapis_ore") ? "trapezoid" : "uniform"; // 1.16's depth_average 16 +- 16
+            return com.google.gson.JsonParser.parseString("{\"feature\":{\"type\":\"minecraft:ore\",\"config\":{\"size\":" + size
+                    + ",\"discard_chance_on_air_exposure\":0.0,\"targets\":[" + targets + "]}},\"placement\":[{\"type\":\"minecraft:count\",\"count\":" + count
+                    + "},{\"type\":\"minecraft:in_square\"},{\"type\":\"minecraft:height_range\",\"height\":{\"type\":\"minecraft:" + height + "\",\"min_inclusive\":"
+                    + (min == null ? "{\"above_bottom\":0}" : "{\"absolute\":" + min + "}") + ",\"max_inclusive\":{\"absolute\":" + max
+                    + "}}},{\"type\":\"minecraft:biome\"}]}").getAsJsonObject();
+        }
+
+        private static String target(String tag, String block) {
+            String properties = block.endsWith("redstone_ore") ? ",\"Properties\":{\"lit\":\"false\"}" : block.equals("infested_deepslate") ? ",\"Properties\":{\"axis\":\"y\"}" : "";
+            return "{\"target\":{\"predicate_type\":\"minecraft:tag_match\",\"tag\":\"minecraft:" + tag + "\"},\"state\":{\"Name\":\"minecraft:" + block + "\"" + properties + "}}";
+        }
+    }
+
+    private static final Map<String, Ore> ORES = Map.ofEntries(
+            Map.entry("ore_granite", new Ore("granite", null, 33, 10, 0, 79)),
+            Map.entry("ore_diorite", new Ore("diorite", null, 33, 10, 0, 79)),
+            Map.entry("ore_andesite", new Ore("andesite", null, 33, 10, 0, 79)),
+            Map.entry("ore_coal", new Ore("coal_ore", "deepslate_coal_ore", 17, 20, 0, 127)),
+            Map.entry("ore_iron", new Ore("iron_ore", "deepslate_iron_ore", 9, 20, null, 63)),
+            Map.entry("ore_gold", new Ore("gold_ore", "deepslate_gold_ore", 9, 2, null, 31)),
+            Map.entry("ore_gold_extra", new Ore("gold_ore", "deepslate_gold_ore", 9, 20, 32, 79)),
+            Map.entry("ore_redstone", new Ore("redstone_ore", "deepslate_redstone_ore", 8, 8, null, 15)),
+            Map.entry("ore_diamond", new Ore("diamond_ore", "deepslate_diamond_ore", 8, 1, null, 15)),
+            Map.entry("ore_lapis", new Ore("lapis_ore", "deepslate_lapis_ore", 7, 1, null, 30)),
+            Map.entry("ore_infested", new Ore("infested_stone", "infested_deepslate", 9, 7, null, 63)));
+
+    /**
+     * A vanilla feature of 1.16 or 1.17 that 1.21.1 has no placed feature for, written out as the runtime makes it for code ({@code VanillaFeatures1171}):
+     * the water lakes (one chunk in four, without a rim), the mountains' double lava springs, and 1.17's two blobs of deepslate. Null for any other.
+     */
+    static JsonObject vanillaInline(String id) {
+        Ore ore = id.startsWith("minecraft:ore_") ? ORES.get(id.substring(10)) : null;
+        if (ore != null) return ore.placed();
+        String placed = switch (id) {
+            case "minecraft:lake_water" -> """
+                    {"feature":{"type":"minecraft:lake","config":{
+                      "fluid":{"type":"minecraft:simple_state_provider","state":{"Name":"minecraft:water","Properties":{"level":"0"}}},
+                      "barrier":{"type":"minecraft:simple_state_provider","state":{"Name":"minecraft:air"}}}},
+                     "placement":[{"type":"minecraft:rarity_filter","chance":4},{"type":"minecraft:in_square"},
+                      {"type":"minecraft:height_range","height":{"type":"minecraft:uniform","min_inclusive":{"absolute":0},"max_inclusive":{"absolute":255}}},
+                      {"type":"minecraft:biome"}]}""";
+            case "minecraft:spring_lava_double" -> """
+                    {"feature":"minecraft:spring_lava_overworld",
+                     "placement":[{"type":"minecraft:count","count":40},{"type":"minecraft:in_square"},
+                      {"type":"minecraft:height_range","height":{"type":"minecraft:very_biased_to_bottom","inner":8,"min_inclusive":{"above_bottom":0},
+                       "max_inclusive":{"below_top":8}}},
+                      {"type":"minecraft:biome"}]}""";
+            case "minecraft:ore_deepslate" -> """
+                    {"feature":{"type":"minecraft:ore","config":{"size":64,"discard_chance_on_air_exposure":0.0,"targets":[
+                      {"target":{"predicate_type":"minecraft:tag_match","tag":"minecraft:base_stone_overworld"},
+                       "state":{"Name":"minecraft:deepslate","Properties":{"axis":"y"}}}]}},
+                     "placement":[{"type":"minecraft:count","count":2},{"type":"minecraft:in_square"},
+                      {"type":"minecraft:height_range","height":{"type":"minecraft:uniform","min_inclusive":{"absolute":0},"max_inclusive":{"absolute":16}}},
+                      {"type":"minecraft:biome"}]}""";
+            default -> null;
+        };
+        return placed == null ? null : com.google.gson.JsonParser.parseString(placed).getAsJsonObject();
+    }
+
+    /** 1.16 vanilla configured feature id in a biome to 1.21's placed features: the same name, the one 1.18 gave it, or the parts it split it into. */
     static List<String> vanillaPlaced(String id) {
         List<String> out = new ArrayList<>();
         if (!id.startsWith("minecraft:")) return out;
         String n = id.substring(10);
+        // 1.17's trial features of the deeper world are what 1.18 places under the plain name
+        if (!PLACED.contains(n) && !PLACED_AS.containsKey(n) && n.startsWith("prototype_")) n = n.substring("prototype_".length());
+        String as = PLACED.contains(n) ? null : PLACED_AS.get(n);
+        if (as != null && PLACED.contains(as)) n = as;
         if (!PLACED.contains(n) && RENAMED.containsKey(n)) n = RENAMED.get(n);
         if (PLACED.contains(n)) {
             out.add("minecraft:" + n);

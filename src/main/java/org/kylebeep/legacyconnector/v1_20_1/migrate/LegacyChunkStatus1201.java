@@ -31,6 +31,10 @@ public final class LegacyChunkStatus1201 {
     public interface Generates {
         CompletableFuture<?> generate(Executor executor, ServerLevel level, ChunkGenerator generator, StructureTemplateManager templates,
                                       ThreadedLevelLightEngine light, Function<?, ?> function, List<?> chunks);
+
+        /** The put-back lambda of this status's stage; what it answers, null for a stage that answered nothing. */
+        CompletableFuture<?> lc$stage(Executor executor, ServerLevel level, ChunkGenerator generator, StructureTemplateManager templates, ThreadedLevelLightEngine light,
+                                      List<ChunkAccess> chunks, ChunkAccess chunk);
     }
 
     private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("LegacyConnector/ChunkStatus1201");
@@ -51,6 +55,83 @@ public final class LegacyChunkStatus1201 {
         } catch (Throwable t) {
             org.kylebeep.legacyconnector.core.worldgen.GenerationFailures.report(LOG, "ChunkStatus.generate hook", null, String.valueOf(status), t);
         }
+    }
+
+    /** Read once, when the first chunk is generated: {@code ChunkStatus} and its mixins are there by then. */
+    private static final class Hooked {
+        static final boolean STAGES = org.kylebeep.legacyconnector.mixinplugin.LegacyHookTargets.hooksAny("net/minecraft/world/level/chunk/status/ChunkStatus",
+                java.util.stream.IntStream.of(2, 4, 6, 8, 9, 10, 11, 12, 14, 16).mapToObj(i -> "lambda$static$" + i).collect(java.util.stream.Collectors.toSet()));
+    }
+
+    /** Whether a legacy mod hooks one of 1.20.1's stages of chunk generation (the lambdas of {@code ChunkStatus}). */
+    public static boolean stagesHooked() {
+        return org.kylebeep.legacyconnector.v1_20_1.Forge1201Runtime.active() && Hooked.STAGES;
+    }
+
+    /** The chunks a stage reads, which its put-back lambda gets as the old list, with the 1.21.1 task it stands for. */
+    static final class Stage extends java.util.AbstractList<ChunkAccess> {
+        private final List<ChunkAccess> chunks;
+        private final java.util.function.Supplier<CompletableFuture<ChunkAccess>> task;
+        private boolean reached;
+        private CompletableFuture<ChunkAccess> done;
+
+        Stage(List<ChunkAccess> chunks, java.util.function.Supplier<CompletableFuture<ChunkAccess>> task) {
+            this.chunks = chunks;
+            this.task = task;
+        }
+
+        @Override
+        public ChunkAccess get(int index) {
+            return chunks.get(index);
+        }
+
+        @Override
+        public int size() {
+            return chunks.size();
+        }
+    }
+
+    /** From a put-back's body: no hook left the stage out. */
+    public static void reached(List<ChunkAccess> chunks) {
+        if (chunks instanceof Stage s) s.reached = true;
+    }
+
+    /** From a put-back's body: the stage's 1.21.1 task. */
+    public static CompletableFuture<ChunkAccess> run(List<ChunkAccess> chunks) {
+        if (!(chunks instanceof Stage s)) throw new IllegalStateException("a chunk stage without its task");
+        s.reached = true;
+        return s.done = s.task.get();
+    }
+
+    /** 1.20.1's answer of a stage. */
+    public static CompletableFuture<com.mojang.datafixers.util.Either<ChunkAccess, ?>> either(CompletableFuture<ChunkAccess> done) {
+        return done.thenApply(com.mojang.datafixers.util.Either::left);
+    }
+
+    /**
+     * A generation stage through the put-back of 1.20.1's lambda: {@code task} is what 1.21.1 does there. A hook that cancels the lambda leaves the stage out
+     * and the chunk goes on as it is; one that throws before the stage began is reported and the stage runs.
+     */
+    public static CompletableFuture<ChunkAccess> stage(ChunkStep step, WorldGenContext context, StaticCache2D<GenerationChunkHolder> cache, ChunkAccess chunk,
+                                                       java.util.function.Supplier<CompletableFuture<ChunkAccess>> task) {
+        if (!(step.targetStatus() instanceof Generates g)) return task.get();
+        Stage stage = new Stage(chunks(step, cache, chunk, chunk.getPos()), task);
+        CompletableFuture<?> answer;
+        try {
+            answer = g.lc$stage(Runnable::run, context.level(), context.generator(), context.structureManager(), context.lightEngine(), stage, chunk);
+        } catch (RuntimeException | Error t) {
+            if (stage.reached) throw t;
+            org.kylebeep.legacyconnector.core.worldgen.GenerationFailures.report(LOG, "ChunkStatus stage hook", null, String.valueOf(step.targetStatus()), t);
+            return task.get();
+        }
+        if (answer != null) return answer.thenApply(a -> chunkOf(a, chunk));
+        return stage.done != null ? stage.done : CompletableFuture.completedFuture(chunk);
+    }
+
+    /** The chunk in 1.20.1's answer ({@code Either} of the chunk or a failure). */
+    static ChunkAccess chunkOf(Object answer, ChunkAccess chunk) {
+        if (answer instanceof com.mojang.datafixers.util.Either<?, ?> e) answer = e.left().orElse(null);
+        return answer instanceof ChunkAccess c ? c : chunk;
     }
 
     /**

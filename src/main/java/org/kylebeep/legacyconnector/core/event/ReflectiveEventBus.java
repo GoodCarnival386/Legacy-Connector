@@ -534,6 +534,7 @@ public final class ReflectiveEventBus {
         List<Listener> targets = targets(eventClass);
         HudHook hud = hudHook;
         boolean hudEvent = hud != null && hud.covers(eventClass);
+        SomeListeners some = event instanceof SomeListeners s ? s : null;
         // indexed: posted for every entity every tick and for HUD elements every frame (no iterator, no lambda per post)
         for (int i = 0, count = targets.size(); i < count; i++) {
             Listener l = targets.get(i);
@@ -541,7 +542,8 @@ public final class ReflectiveEventBus {
             boolean canceledBefore = adapter.isCanceled(event);
             if (!l.receiveCanceled && canceledBefore) continue;
             if (l.generic != null && event instanceof GenericEventType g && g.mcc$genericType() != l.generic) continue;
-            java.util.concurrent.locks.ReentrantLock modLock = null;
+            if (some != null && l.owner != null && !some.mcc$reaches(ownerClass(l))) continue;
+            org.kylebeep.legacyconnector.core.LegacyModLocks.Turn modLock = null;
             if (tick && l.owner != null) {
                 org.kylebeep.legacyconnector.core.LegacyTickTurns.run(ownerClass(l), () -> dispatch(l, index, event, eventClass, null, canceledBefore));
                 continue;
@@ -584,6 +586,7 @@ public final class ReflectiveEventBus {
             }
         } catch (Throwable t) {
             org.kylebeep.legacyconnector.core.SafeLog.repairAfter("legacy event handler " + l.name);
+            org.kylebeep.legacyconnector.core.LegacyLifecycle.handlerFailed(l.ownerToken);
             FailureHandler own = failureHandler;
             if (own != null) own.failed(event, listenersFor(eventClass), index, t);
             // A handler that fails every tick would flood the log (and the disk) in seconds: say so a few times.

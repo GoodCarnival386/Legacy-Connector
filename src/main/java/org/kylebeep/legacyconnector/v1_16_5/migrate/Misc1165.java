@@ -620,9 +620,10 @@ public final class Misc1165 {
         return new java.util.ArrayList<>((java.util.List<Entity>) level.getEntities(test, (java.util.function.Predicate) predicate));
     }
 
-    /** {@code chunkSource.isEntityTickingChunk(pos)}: a server chunk that ticks; a client one always did. */
+    /** {@code chunkSource.isEntityTickingChunk(pos)}: a server chunk that ticks; a client one always did. One being saved that stays counts as ticking. */
     public static boolean isEntityTickingChunk(net.minecraft.world.level.chunk.ChunkSource source, ChunkPos pos) {
-        return !(source instanceof net.minecraft.server.level.ServerChunkCache cache) || cache.isPositionTicking(pos.toLong());
+        return !(source instanceof net.minecraft.server.level.ServerChunkCache cache) || cache.isPositionTicking(pos.toLong())
+                || org.kylebeep.legacyconnector.core.UnchangedChunkSaves.savedAndStays(source, pos);
     }
 
     // ---- batch 7 ------------------------------------------------------------------------------------------------------------------------------
@@ -845,17 +846,6 @@ public final class Misc1165 {
     }
 
     // ---- batch 10: found by the first 1.16.5 server run
-
-    /** 1.16's tree builder {@code heightmap(type)} and {@code maxWaterDepth(n)}: 1.17 trees have neither (dropped; the builder goes on). */
-    public static net.minecraft.world.level.levelgen.feature.configurations.TreeConfiguration.TreeConfigurationBuilder treeSettingDropped(
-            net.minecraft.world.level.levelgen.feature.configurations.TreeConfiguration.TreeConfigurationBuilder builder, Object ignored) {
-        return builder;
-    }
-
-    public static net.minecraft.world.level.levelgen.feature.configurations.TreeConfiguration.TreeConfigurationBuilder treeSettingDropped(
-            net.minecraft.world.level.levelgen.feature.configurations.TreeConfiguration.TreeConfigurationBuilder builder, int ignored) {
-        return builder;
-    }
 
     /** Forge 36 {@code FMLHandshakeHandler.biConsumerFor(ThreeConsumer)}: the handler's consumer of a login message. */
     @SuppressWarnings({"rawtypes", "unchecked"})

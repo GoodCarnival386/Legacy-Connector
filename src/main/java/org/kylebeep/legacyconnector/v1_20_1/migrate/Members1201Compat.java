@@ -40,11 +40,6 @@ public final class Members1201Compat {
         entity.readChestVehicleSaveData(tag, ((Entity) entity).registryAccess());
     }
 
-    /** 1.20.1 {@code Entity.getEyeHeight(pose, dimensions)}: 1.21.1's dimensions carry the eye height (a mod's old override reaches them through its bridge). */
-    public static float eyeHeightFor(Entity entity, net.minecraft.world.entity.Pose pose, net.minecraft.world.entity.EntityDimensions dimensions) {
-        return dimensions.eyeHeight();
-    }
-
     /** Implemented by the layer's mixin on {@code ExperienceOrb}: its private {@code repairPlayerItems}. */
     public interface Mending {
         int legacyconnector$repairPlayerItems(net.minecraft.server.level.ServerPlayer player, int value);

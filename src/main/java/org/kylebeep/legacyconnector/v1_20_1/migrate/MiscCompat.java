@@ -877,14 +877,18 @@ public final class MiscCompat {
         return asked != null ? asked : superMobType(entity);
     }
 
-    /** {@code super.getMobType()} in a mod override: the tags only (the override itself must not run again). */
+    /**
+     * {@code super.getMobType()} in a mod override, and what a mob without one answers (the override itself must not run again): the tags, which hold the
+     * game's mobs, then for a legacy mod's mob the game's class it extends, whose {@code getMobType()} it inherited.
+     */
     public static LegacyMobType superMobType(LivingEntity entity) {
         net.minecraft.world.entity.EntityType<?> type = entity.getType();
         if (type.is(net.minecraft.tags.EntityTypeTags.UNDEAD)) return LegacyMobType.UNDEAD;
         if (type.is(net.minecraft.tags.EntityTypeTags.ARTHROPOD)) return LegacyMobType.ARTHROPOD;
         if (type.is(net.minecraft.tags.EntityTypeTags.ILLAGER)) return LegacyMobType.ILLAGER;
         if (type.is(net.minecraft.tags.EntityTypeTags.AQUATIC)) return LegacyMobType.WATER;
-        return LegacyMobType.UNDEFINED;
+        return DamageRules1201.inPlace(org.kylebeep.legacyconnector.util.LegacyCallers.writtenFor(entity.getClass())) ? MobTypes1201.inherited(entity)
+                : LegacyMobType.UNDEFINED;
     }
 
     /** {@code MinecraftServer.getLootData()}. */
@@ -1769,16 +1773,6 @@ public final class MiscCompat {
     /** {@code Entity.canChangeDimensions()}: 1.21.1 asks for the two levels; the entity's own is the answer without a destination. */
     public static boolean canChangeDimensions(Entity entity) {
         return entity.canChangeDimensions(entity.level(), entity.level());
-    }
-
-    /** {@code Entity.getMyRidingOffset()}: a mod entity's override (it feeds the vehicle attachment point), else none (the attachment points replaced it). */
-    public static double myRidingOffset(Entity entity) {
-        return entity instanceof LegacyMyRidingOffsetSource source ? source.getMyRidingOffset() : 0.0D;
-    }
-
-    /** {@code super.getMyRidingOffset()} in a mod override. */
-    public static double superMyRidingOffset(Entity entity) {
-        return 0.0D;
     }
 
     /** {@code EnchantmentHelper.enchantItem(random, stack, level, allowTreasure)}: the enchantments come from the server's registry now. */

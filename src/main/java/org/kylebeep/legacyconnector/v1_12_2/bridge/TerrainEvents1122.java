@@ -252,6 +252,8 @@ public final class TerrainEvents1122 {
             if (y < from || y >= to) continue;
             IBlockState now = primer.getBlockState(x, y, z);
             if (now == before[i]) continue; // also keeps modern blocks 1.12.2 has only a stand-in for
+            if (now.getBlock() == legacyconnector.v1_12_2.net.minecraft.init.Blocks.BEDROCK
+                    && org.kylebeep.legacyconnector.core.worldgen.WorldFloor.oldFloor(y, chunk.getMinBuildHeight())) continue;
             chunk.setBlockState(pos.set((cx << 4) + x, y, (cz << 4) + z), StatesBridge1122.toModern(now), false);
         }
         return event.getResult() == Event.Result.DENY;

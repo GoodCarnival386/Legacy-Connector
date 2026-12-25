@@ -1186,9 +1186,49 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
 
     // ------------------------------------------------------------------ saving and spawn data
 
+    // ---- gear drop chances (OwnDropChances)
+
+    private void showDropChances() {
+        if (legacy instanceof EntityLiving l) l.mcc$showDropChances(this);
+    }
+
+    private void takeDropChance(net.minecraft.world.entity.EquipmentSlot slot) {
+        if (legacy instanceof EntityLiving l && slot.getType() != net.minecraft.world.entity.EquipmentSlot.Type.ANIMAL_ARMOR) {
+            l.mcc$takeDropChance(slot, org.kylebeep.legacyconnector.core.OwnDropChances.of(this, slot));
+        }
+    }
+
+    @Override
+    protected float getEquipmentDropChance(net.minecraft.world.entity.EquipmentSlot slot) {
+        showDropChances();
+        float chance = super.getEquipmentDropChance(slot);
+        return legacy instanceof EntityLiving ? org.kylebeep.legacyconnector.core.OwnDropChances.rolled(chance) : chance;
+    }
+
+    @Override
+    public void setDropChance(net.minecraft.world.entity.EquipmentSlot slot, float chance) {
+        super.setDropChance(slot, chance);
+        takeDropChance(slot);
+    }
+
+    @Override
+    public void setGuaranteedDrop(net.minecraft.world.entity.EquipmentSlot slot) {
+        super.setGuaranteedDrop(slot);
+        takeDropChance(slot);
+    }
+
+    private void readDropChances(CompoundTag tag) {
+        for (var slot : net.minecraft.world.entity.EquipmentSlot.values()) {
+            if (slot.getType() != net.minecraft.world.entity.EquipmentSlot.Type.ANIMAL_ARMOR
+                    && org.kylebeep.legacyconnector.core.OwnDropChances.counts(tag, slot, this)) takeDropChance(slot);
+        }
+    }
+
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
+        showDropChances();
         super.addAdditionalSaveData(tag);
+        if (legacy instanceof EntityLiving) org.kylebeep.legacyconnector.core.OwnDropChances.mark(tag);
         if (legacy != null) {
             // a throwing writeEntityToNBT must not fail the chunk save: the last good legacy keys are saved instead
             lastGoodNbt = org.kylebeep.legacyconnector.core.NbtSaveGuard.guardInPlace(tag, lastGoodNbt, () -> {
@@ -1209,6 +1249,7 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
+        readDropChances(tag);
         if (legacy != null && !LegacyHosts.bareTag(tag)) {
             try {
                 legacy.mcc$readEntityFromNBT(new NBTTagCompound(tag));
