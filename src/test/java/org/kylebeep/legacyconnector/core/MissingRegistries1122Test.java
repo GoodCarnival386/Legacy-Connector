@@ -370,6 +370,37 @@ class MissingRegistries1122Test {
     }
 
     @Test
+    void anEntryTheModStillRegistersIsNotOneItDropped() {
+        var glow = new testmod1122.MissingPotion();
+        glow.setRegistryName(new ResourceLocation("mqold:glow"));
+        Registries1122.POTIONS.register(glow);
+        try {
+            WorldQuestion q = openMade(others(), "1.10.2", "1.10.2", false);
+            assertNotNull(q);
+            assertEquals(List.of("effect mqold:glow"), left(q));
+        } finally {
+            Registries1122.POTIONS.remove(glow.getRegistryName());
+        }
+    }
+
+    /** Its mod is gone and says its version no more; without the stand-in the name is lost at a later opening. */
+    @Test
+    void aStandInKeepsTheVersionOfItsMod() {
+        CompoundTag world = with(save(), SPELLS, "mqold:lost"), of = new CompoundTag(), all = new CompoundTag();
+        of.putString("mqold", "1.10.2");
+        all.put("1.12.2", of);
+        world.put("sources", all);
+        standIn = new Spell();
+        assertNull(open(world));
+        CompoundTag again = save();
+        assertEquals("1.10.2", again.getCompound("sources").getCompound("1.12.2").getString("mqold"));
+        MissingContent.onServerStopped();
+        standIn = null;
+        assertNull(open(again));
+        assertFalse(save().getCompound("sources").getCompound("1.12.2").contains("mqold"), "not into the next world");
+    }
+
+    @Test
     void theVersionIsSavedWithTheNames() {
         CompoundTag world = MissingContent.write(Map.of("1.12.2", made("1.10.2", false)));
         assertEquals("1.10.2", world.getCompound("sources").getCompound("1.12.2").getString("mqold"));
