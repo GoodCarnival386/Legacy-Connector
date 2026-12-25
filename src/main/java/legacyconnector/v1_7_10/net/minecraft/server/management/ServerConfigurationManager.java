@@ -171,7 +171,7 @@ public class ServerConfigurationManager {
      * Deep Dark room was built, the player stayed in the rock).
      */
     private static void mcc$syncPosition(net.minecraft.server.level.ServerPlayer sp) {
-        if (sp.connection != null) sp.connection.teleport(sp.getX(), sp.getY(), sp.getZ(), sp.getYRot(), sp.getXRot());
+        org.kylebeep.legacyconnector.core.LegacyTravel.tellPlace(sp);
     }
 
     public void transferEntityToWorld(legacyconnector.v1_7_10.net.minecraft.entity.Entity entity, int fromDimension,
@@ -490,12 +490,11 @@ public class ServerConfigurationManager {
     }
 
     /**
-     * Respawns a dead player (1.7.10 {@code respawnPlayer(player, dimension, conqueredEnd)}) and returns the new player entity. The
-     * host decides where: the player's bed or respawn anchor, else the world spawn; the dimension argument is not honoured.
+     * Makes the player anew in {@code dimension} (1.7.10: after death, or when leaving the End, {@code conqueredEnd} keeps everything), at the bed they
+     * have there or at its spawn, and returns the new player entity, which the connection serves from then on.
      */
     public EntityPlayerMP respawnPlayer(EntityPlayerMP player, int dimension, boolean conqueredEnd) {
-        var modern = mcc$server.mcc$modern().getPlayerList().respawn(player.mcc$serverPlayer(), conqueredEnd,
-                net.minecraft.world.entity.Entity.RemovalReason.KILLED);
+        var modern = org.kylebeep.legacyconnector.v1_7_10.bridge.DimensionHooks1710.respawn(mcc$server.mcc$modern(), player, dimension, conqueredEnd);
         return (EntityPlayerMP) EntityBridge.wrap(modern);
     }
 

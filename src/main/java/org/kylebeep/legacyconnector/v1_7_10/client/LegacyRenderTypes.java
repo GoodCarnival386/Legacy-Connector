@@ -276,17 +276,17 @@ public final class LegacyRenderTypes extends RenderType {
     }
 
     private static RenderType legacyLines(boolean depthTest) {
-        return legacyLines(depthTest, java.util.OptionalDouble.empty());
+        return legacyLines(depthTest, java.util.OptionalDouble.empty(), TRANSLUCENT_TRANSPARENCY);
     }
 
-    private static RenderType legacyLines(boolean depthTest, java.util.OptionalDouble width) {
+    private static RenderType legacyLines(boolean depthTest, java.util.OptionalDouble width, TransparencyStateShard blending) {
         return create(depthTest ? "legacyconnector_lines" : "legacyconnector_lines_no_depth", DefaultVertexFormat.POSITION_COLOR_NORMAL,
                 VertexFormat.Mode.LINES, 1536, false, false,
                 CompositeState.builder()
                         .setShaderState(RENDERTYPE_LINES_SHADER)
                         .setLineState(new LineStateShard(width))
                         .setLayeringState(VIEW_OFFSET_Z_LAYERING)
-                        .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
+                        .setTransparencyState(blending)
                         .setWriteMaskState(COLOR_WRITE)
                         .setCullState(NO_CULL)
                         .setDepthTestState(depthTest ? LEQUAL_DEPTH_TEST : LEGACY_NO_DEPTH)
@@ -472,13 +472,18 @@ public final class LegacyRenderTypes extends RenderType {
      * GL_LINES in the world (the vanilla line shader widens them in screen space); {@code width}: the pixels glLineWidth asked for, or 0
      * for the layer's default when the mod set none. A thin white core drawn over a wide coloured line needs the two widths (Advanced
      * Lightsabers' force lightning came out plain white).
+     * {@code additive}: blended as light, GL_ONE, GL_ONE, or with {@code alphaWeighted} GL_SRC_ALPHA, GL_ONE.
      */
-    public static RenderType lines(boolean depthTest, float width) {
-        if (width <= 0) return depthTest ? LINES : LINES_NO_DEPTH;
-        int quarters = Math.max(4, Math.min(64, Math.round(width * 4)));
+    public static RenderType lines(boolean depthTest, float width, boolean additive, boolean alphaWeighted) {
+        if (width <= 0 && !additive) return depthTest ? LINES : LINES_NO_DEPTH;
+        int quarters = width <= 0 ? 0 : Math.max(4, Math.min(64, Math.round(width * 4)));
+        int blending = !additive ? 0 : alphaWeighted ? 1 : 2;
         // (a width of exactly 1 would set nothing: LineStateShard leaves the current width then)
-        return WIDE_LINES.computeIfAbsent(quarters * 2 + (depthTest ? 1 : 0),
-                k -> batchingClass(legacyLines(depthTest, java.util.OptionalDouble.of(Math.max(quarters / 4.0, 1.001))), depthTest ? "LINES" : "WATER_MASK"));
+        return WIDE_LINES.computeIfAbsent((quarters * 3 + blending) * 2 + (depthTest ? 1 : 0),
+                k -> batchingClass(legacyLines(depthTest,
+                        quarters == 0 ? java.util.OptionalDouble.empty() : java.util.OptionalDouble.of(Math.max(quarters / 4.0, 1.001)),
+                        blending == 0 ? TRANSLUCENT_TRANSPARENCY : blending == 1 ? LIGHTNING_TRANSPARENCY : ADDITIVE_TRANSPARENCY),
+                        depthTest ? "LINES" : "WATER_MASK"));
     }
 
     public static RenderType guiUnlit(ResourceLocation texture) {

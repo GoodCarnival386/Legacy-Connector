@@ -724,7 +724,11 @@ public abstract class EntityPlayer extends EntityLivingBase {
 
     @Override
     public void setDead() {
-        // a player view is never removed by legacy code
+        // the connected player stays in its world until the game takes it out: 1.12.2 dropped it from the ticking list at once, still connected
+        super.setDead();
+        mcc$get$inventoryContainer(this).onContainerClosed(this);
+        var open = mcc$get$openContainer(this);
+        if (open != null) open.onContainerClosed(this);
     }
 
     @Override
@@ -1453,5 +1457,12 @@ public abstract class EntityPlayer extends EntityLivingBase {
         if (!(mcc$player() instanceof net.minecraft.server.level.ServerPlayer sp) || sp.getRespawnPosition() == null) return 0;
         var home = sp.server.getLevel(sp.getRespawnDimension());
         return home == null ? 0 : org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122.dimensionId(home);
+    }
+
+    /** The game rule of the overworld. */
+    @Override
+    public boolean sendCommandFeedback() {
+        var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        return server != null && server.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_SENDCOMMANDFEEDBACK);
     }
 }

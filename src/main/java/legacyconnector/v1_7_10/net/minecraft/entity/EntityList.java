@@ -156,8 +156,10 @@ public class EntityList {
         try {
             net.minecraft.world.level.Level level = world == null ? null : world.mcc$fullLevel();
             if (level == null) return null;
-            return net.minecraft.world.entity.EntityType.create(tag.mcc$modern(), level)
+            Entity made = net.minecraft.world.entity.EntityType.create(org.kylebeep.legacyconnector.core.SavedName.present(Entity.mcc$present(tag.mcc$modern()), level.registryAccess()), level)
                     .map(org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge::wrap).orElse(null);
+            if (made != null && org.kylebeep.legacyconnector.core.OldKeys.changed(tag.mcc$modern())) made.readFromNBT(tag); // the present game does not know those
+            return made;
         } catch (RuntimeException | LinkageError e) {
             return null;
         }

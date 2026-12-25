@@ -3,6 +3,7 @@ package legacyconnector.v1_7_10.net.minecraft.client.renderer.entity;
 import legacyconnector.v1_7_10.net.minecraft.client.model.ModelBase;
 import legacyconnector.v1_7_10.net.minecraft.entity.Entity;
 import legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase;
+import legacyconnector.v1_7_10.org.lwjgl.opengl.GL11;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import org.kylebeep.legacyconnector.v1_7_10.client.RenderContext;
@@ -94,6 +95,7 @@ public abstract class RendererLivingEntity extends Render {
             RenderContext.scale(-1.0F, -1.0F, 1.0F);
             preRenderCallback(entity, partialTicks);
             RenderContext.translate(0.0F, -24.0F * scale - 0.0078125F, 0.0F);
+            GL11.glEnable(GL11.GL_ALPHA_TEST);
             float swingAmount = m.walkAnimation.speed(partialTicks);
             float swing = m.walkAnimation.position(partialTicks);
             if (m.isBaby()) swing *= 3.0F;
@@ -121,15 +123,10 @@ public abstract class RendererLivingEntity extends Render {
                     if (passTinted) RenderContext.endTint();
                 }
                 if (result > 0 && renderPassModel != null) {
-                    // 1.7.10 reads the result as flags: 15 in the low bits = draw the pass again with the enchantment glint,
-                    // 16 in the high nibble = func_82408_c (colour/overlay hook) and one more draw
-                    if ((result & 240) == 16) {
-                        func_82408_c(entity, pass, partialTicks);
-                        mcc$passRender(1, entity, swing, swingAmount, age, headYaw - bodyYaw, pitch, scale);
-                    }
-                    if ((result & 15) == 15) renderPassGlint(entity, swing, swingAmount, age, headYaw - bodyYaw, pitch, scale);
+                    mcc$finishPass(result, entity, pass, swing, swingAmount, age, headYaw - bodyYaw, pitch, scale, partialTicks);
                 }
             }
+            GL11.glDepthMask(true);
             renderEquippedItems(entity, partialTicks);
         } finally {
             RenderContext.pop();
@@ -138,6 +135,22 @@ public abstract class RendererLivingEntity extends Render {
         mcc$specials = false;
         passSpecialRender(entity, x, y, z);
         if (!mcc$specials) mcc$ownTag(entity); // the renderer replaced the step that drew the name tag
+    }
+
+    /**
+     * What 1.7.10 did after the first draw of a render pass. It reads the result as flags: 16 in the high nibble = func_82408_c (colour/overlay
+     * hook) and one more draw, 15 in the low bits = the pass again with the enchantment glint. Whatever blending the pass asked for ends here:
+     * the next pass and the held item are solid again.
+     */
+    void mcc$finishPass(int result, EntityLivingBase entity, int pass, float swing, float swingAmount, float age, float headYaw, float pitch, float scale,
+            float partialTicks) {
+        if ((result & 240) == 16) {
+            func_82408_c(entity, pass, partialTicks);
+            mcc$passRender(1, entity, swing, swingAmount, age, headYaw, pitch, scale);
+        }
+        if ((result & 15) == 15) renderPassGlint(entity, swing, swingAmount, age, headYaw, pitch, scale);
+        GL11.glDisable(GL11.GL_BLEND);
+        GL11.glEnable(GL11.GL_ALPHA_TEST);
     }
 
     /** Whether the game's own {@code passSpecialRender} ran in the draw that is under way (render thread only). */

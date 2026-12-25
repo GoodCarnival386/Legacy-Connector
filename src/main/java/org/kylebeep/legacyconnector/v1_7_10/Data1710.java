@@ -80,6 +80,7 @@ public final class Data1710 implements GeneratedPack.Contributor {
         }
         itemTags(out);
         org.kylebeep.legacyconnector.v1_7_10.bridge.CommonTags1710.contribute(out);
+        org.kylebeep.legacyconnector.compat.backport.BackportLists.data(out);
         org.kylebeep.legacyconnector.compat.bettercombat.BetterCombatWeapons1710.contribute(out);
     }
 
@@ -103,6 +104,7 @@ public final class Data1710 implements GeneratedPack.Contributor {
             }
             String id = BuiltInRegistries.ITEM.getKey(modern).toString();
             for (String g : groups) tags.computeIfAbsent(g, k -> new LinkedHashSet<>()).add(id);
+            if (beaconPayment(item, modern)) tags.computeIfAbsent("minecraft:beacon_payment_items", k -> new LinkedHashSet<>()).add(id);
         }
         // the items of mods' tracks, as vanilla's rails are in the item tag minecraft:rails
         for (net.minecraft.world.item.Item modern : BuiltInRegistries.ITEM) {
@@ -120,6 +122,15 @@ public final class Data1710 implements GeneratedPack.Contributor {
             json.add("values", values);
             byte[] bytes = json.toString().getBytes(StandardCharsets.UTF_8);
             out.put("data/" + rl[0] + "/tags/item/" + rl[1] + ".json", () -> bytes);
+        }
+    }
+
+    /** The beacon's payment slot asked the item (Forge); the modern one asks a tag. */
+    static boolean beaconPayment(legacyconnector.v1_7_10.net.minecraft.item.Item item, net.minecraft.world.item.Item modern) {
+        try {
+            return item.isBeaconPayment(legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$wrap(new net.minecraft.world.item.ItemStack(modern)));
+        } catch (RuntimeException | LinkageError e) {
+            return false; // an item that needs a world or stack data to say so
         }
     }
 

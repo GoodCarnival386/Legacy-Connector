@@ -19,4 +19,14 @@ public class BiomeGenMesa extends BiomeGenBase {
         this.theBiomeDecorator.reedsPerChunk = 3;
         this.theBiomeDecorator.cactiPerChunk = 5;
     }
+
+    @Override
+    public int getBiomeGrassColor(int x, int y, int z) {
+        return MCC_MESA_GRASS;
+    }
+
+    @Override
+    public int getBiomeFoliageColor(int x, int y, int z) {
+        return MCC_MESA_FOLIAGE;
+    }
 }

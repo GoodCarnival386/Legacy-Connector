@@ -134,6 +134,8 @@ public class ForgeChunkManager {
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.level.LevelEvent.Save e) -> {
             if (e.getLevel() instanceof ServerLevel level && FORCED.containsKey(level)) markDirty(level);
         });
+        // a level unloaded on a mod's request and made again: as Forge at every WorldEvent.Load
+        org.kylebeep.legacyconnector.core.LevelUnloads.onReopened(ForgeChunkManager::restoreTickets);
         // perf.releaseUnloadedLevels: as Forge's unloadWorld, the tickets of an unloaded level go with it (they hold its world)
         org.kylebeep.legacyconnector.core.LevelReleases.onLevelUnload(level -> {
             if (level instanceof ServerLevel s) {

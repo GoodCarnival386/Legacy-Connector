@@ -259,7 +259,8 @@ public class GL11 extends GL11Guard {
     public static boolean glIsEnabled(int cap) {
         switch (cap) {
             case 3553: return org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.unitTexture2d();
-            case 2896: case 3008: case 2912: case 2977: case 32826: case 2903: case 3552: case 3168: case 3169: case 3170: case 3171:
+            case 2896: case 3008: case 2912: return RenderContext.fixedFunctionEnabled(cap); // GL_LIGHTING, GL_ALPHA_TEST, GL_FOG
+            case 2977: case 32826: case 2903: case 3552: case 3168: case 3169: case 3170: case 3171:
                 return false;
             default:
                 if (cap >= 0x4000 && cap <= 0x4007) return false; // GL_LIGHT0..7

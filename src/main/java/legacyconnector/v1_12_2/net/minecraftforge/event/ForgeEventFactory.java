@@ -30,13 +30,13 @@ public class ForgeEventFactory {
                 new legacyconnector.v1_12_2.net.minecraftforge.event.world.BlockEvent.PortalSpawnEvent(world, pos, world.getBlockState(pos), size));
     }
 
-    /** Forge: posts AttachCapabilitiesEvent for a world and wraps what handlers attached (null when none attached anything). */
+    /** Forge: posts AttachCapabilitiesEvent for a world and wraps what handlers attached (null when none attached anything and there is no parent). */
     public static legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.CapabilityDispatcher gatherCapabilities(World world,
             legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.ICapabilityProvider parent) {
         var bus = legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge.EVENT_BUS;
         var event = new AttachCapabilitiesEvent.World(world);
         bus.post(event);
-        return event.getCapabilities().isEmpty() ? null
+        return event.getCapabilities().isEmpty() && parent == null ? null
                 : new legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.CapabilityDispatcher(event.getCapabilities(), parent);
     }
 

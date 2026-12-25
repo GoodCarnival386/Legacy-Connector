@@ -81,9 +81,19 @@ public final class LegacyTravel {
         if (traveller.level() != end || !traveller.blockPosition().equals(entrance)) return;
         EndPlatformFeature.createEndPlatform(end, entrance.below(), true);
         traveller.moveTo(entrance.getX() + 0.5D, entrance.getY() - 1.0D, entrance.getZ() + 0.5D, 90.0F, 0.0F);
-        if (traveller instanceof ServerPlayer player) {
-            player.connection.teleport(player.getX(), player.getY(), player.getZ(), player.getYRot(), player.getXRot());
-        }
+        tellPlace(traveller);
+    }
+
+    /**
+     * Tells a player's client where a teleporter put it, as the old transfers ended with {@code setPlayerLocation}; a teleporter only moves the player on
+     * the server. That place is also the one the server goes on from, as after the game's own dimension change: a portal is touched in the player's tick,
+     * and that tick ends by putting the player back where it last stood by the server's count. It was the arrival before the teleporter ran, at the
+     * height of the portal left behind, until the client answered; a world closed before that saved the player in the air.
+     */
+    public static void tellPlace(Entity traveller) {
+        if (!(traveller instanceof ServerPlayer player) || player.connection == null) return;
+        player.connection.teleport(player.getX(), player.getY(), player.getZ(), player.getYRot(), player.getXRot());
+        player.connection.resetPosition();
     }
 
     /**

@@ -115,6 +115,7 @@ public final class RenderContext {
         VertexConsumer lineBuffer;
         boolean lineBufferDepth;
         float lineBufferWidth;
+        boolean lineBufferAdditive;
         int lineBufferProgram;
         /** glLineWidth as the mod last set it, 0 if it set none. */
         float lineWidth;
@@ -1702,6 +1703,20 @@ public final class RenderContext {
         return st().lighting;
     }
 
+    /**
+     * What {@code glIsEnabled} answers for GL_LIGHTING, GL_FOG and GL_ALPHA_TEST: renderers ask, switch it off for an effect and switch it back
+     * on only if it was on. Screens began with lighting and fog off in the old game.
+     */
+    public static boolean fixedFunctionEnabled(int cap) {
+        State s = st();
+        return switch (cap) {
+            case 2896 -> s.lighting && (gui(s) == null || s.guiLighting);
+            case 2912 -> s.fog && gui(s) == null;
+            case 3008 -> s.alphaTest;
+            default -> false;
+        };
+    }
+
     /** Light set through OpenGlHelper.setLightmapTextureCoords / Tessellator.setBrightness (-1 = context light). */
     public static void setForcedLight(int packed) {
         st().forcedLight = packed;
@@ -2562,17 +2577,20 @@ public final class RenderContext {
         }
         VertexConsumer buffer;
         // a mod's shader program bound (docs/wiki/Rendering.md, "Legacy shader programs"): the lines draw through it too
+        final boolean additive = s.blend && s.additive;
         final int lineProgram = org.kylebeep.legacyconnector.core.glsl.LegacyPrograms.currentId();
-        if (s.inDraw && s.lineBuffer != null && s.lineBufferDepth == s.depthTest && s.lineBufferWidth == s.lineWidth && s.lineBufferProgram == lineProgram) {
+        if (s.inDraw && s.lineBuffer != null && s.lineBufferDepth == s.depthTest && s.lineBufferWidth == s.lineWidth && s.lineBufferProgram == lineProgram
+                && s.lineBufferAdditive == additive) {
             buffer = s.lineBuffer; // the lines of one draw call share their buffer (a lookup per line was the cost of a wireframe)
         } else {
             s.drawBuffer = null; // another render type: the quads' buffer may be ended by this lookup
-            buffer = buffers(s).getBuffer(programmed(s, LegacyRenderTypes.lines(s.depthTest, s.lineWidth)));
+            buffer = buffers(s).getBuffer(programmed(s, LegacyRenderTypes.lines(s.depthTest, s.lineWidth, additive, s.additiveAlpha)));
             s.lineBufferProgram = lineProgram;
             if (s.inDraw) {
                 s.lineBuffer = buffer;
                 s.lineBufferDepth = s.depthTest;
                 s.lineBufferWidth = s.lineWidth;
+                s.lineBufferAdditive = additive;
             }
         }
         PoseStack.Pose last = p.last();

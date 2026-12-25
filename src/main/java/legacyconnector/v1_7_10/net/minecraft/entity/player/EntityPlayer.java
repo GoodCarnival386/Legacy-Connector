@@ -674,6 +674,20 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
         sp.openMenu(new net.minecraft.world.SimpleMenuProvider((windowId, inv, p) -> new net.minecraft.world.inventory.HopperMenu(windowId, inv, view), title));
     }
 
+    /** {@code func_146093_a}: shows a hopper's window (a vanilla one opens its own menu). */
+    public void func_146093_a(legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityHopper hopper) {
+        if (!(mcc$player() instanceof net.minecraft.server.level.ServerPlayer sp) || hopper == null) return;
+        if (hopper.mcc$modernHopper() != null) {
+            sp.openMenu(hopper.mcc$modernHopper());
+            return;
+        }
+        var view = org.kylebeep.legacyconnector.v1_7_10.gui.LegacyInventoryContainer.of(hopper);
+        String name = hopper.getInventoryName();
+        net.minecraft.network.chat.Component title = hopper.hasCustomInventoryName() ? net.minecraft.network.chat.Component.literal(name)
+                : net.minecraft.network.chat.Component.translatable(name);
+        sp.openMenu(new net.minecraft.world.SimpleMenuProvider((windowId, inv, p) -> new net.minecraft.world.inventory.HopperMenu(windowId, inv, view), title));
+    }
+
     /** Spawns an item entity in this player's world (Forge: captured drops are joined to the world, as plain spawns). */
     public void joinEntityItemWithWorld(legacyconnector.v1_7_10.net.minecraft.entity.item.EntityItem item) {
         if (item != null) mcc$world().spawnEntityInWorld(item);
@@ -1281,5 +1295,77 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
     /** 1.0 and 1.1 {@code dropPlayerItemWithRandomChoice}, which returned nothing. */
     public void mcc125$dropItem(ItemStack stack, boolean randomly) {
         dropPlayerItemWithRandomChoice(stack, randomly);
+    }
+
+    /** 1.7.10's player keys, for a mod that saves a player itself; the layer's own save leaves them to the modern player. */
+    @Override
+    public void writeEntityToNBT(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
+        super.writeEntityToNBT(tag);
+        if (mcc$player() == null || mcc$ownTag(tag)) return;
+        var inv = inventory;
+        tag.setTag("Inventory", inv.writeToNBT(new legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagList()));
+        tag.setInteger("SelectedItemSlot", InventoryPlayer.mcc$get$currentItem(inv));
+        tag.setBoolean("Sleeping", mcc$get$sleeping(this));
+        tag.setShort("SleepTimer", (short) mcc$get$sleepTimer(this));
+        tag.setFloat("XpP", mcc$get$experience(this));
+        tag.setInteger("XpLevel", mcc$get$experienceLevel(this));
+        tag.setInteger("XpTotal", mcc$get$experienceTotal(this));
+        tag.setInteger("Score", getScore());
+        // the modern player has one spawn point, in one dimension
+        if (getBedLocation(0) != null) {
+            var home = getBedLocation(0);
+            tag.setInteger("SpawnX", home.posX);
+            tag.setInteger("SpawnY", home.posY);
+            tag.setInteger("SpawnZ", home.posZ);
+            tag.setBoolean("SpawnForced", isSpawnForced(0));
+        }
+        var spawns = new legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagList();
+        int away = mcc$spawnDimension();
+        if (away != 0 && getBedLocation(away) != null) {
+            var home = getBedLocation(away);
+            var spawn = new legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound();
+            spawn.setInteger("Dim", away);
+            spawn.setInteger("SpawnX", home.posX);
+            spawn.setInteger("SpawnY", home.posY);
+            spawn.setInteger("SpawnZ", home.posZ);
+            spawn.setBoolean("SpawnForced", isSpawnForced(away));
+            spawns.appendTag(spawn);
+        }
+        tag.setTag("Spawns", spawns);
+        getFoodStats().writeNBT(tag);
+        capabilities.writeCapabilitiesToNBT(tag);
+        tag.setTag("EnderItems", getInventoryEnderChest().saveInventoryToNBT());
+    }
+
+    @Override
+    public void readEntityFromNBT(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
+        super.readEntityFromNBT(tag);
+        if (mcc$player() == null || mcc$ownTag(tag)) return;
+        var inv = inventory;
+        inv.readFromNBT(tag.getTagList("Inventory", 10));
+        InventoryPlayer.mcc$set$currentItem(inv, tag.getInteger("SelectedItemSlot"));
+        mcc$set$experience(this, tag.getFloat("XpP"));
+        mcc$set$experienceLevel(this, tag.getInteger("XpLevel"));
+        mcc$set$experienceTotal(this, tag.getInteger("XpTotal"));
+        setScore(tag.getInteger("Score"));
+        if (tag.getBoolean("Sleeping")) wakeUpPlayer(true, true, false); // whoever was asleep wakes, there as here
+        // the modern player keeps one spawn point: the last set here, so the overworld's comes after the others
+        var spawns = tag.getTagList("Spawns", 10);
+        for (int i = 0; i < spawns.tagCount(); i++) {
+            var spawn = spawns.getCompoundTagAt(i);
+            setSpawnChunk(new legacyconnector.v1_7_10.net.minecraft.util.ChunkCoordinates(spawn.getInteger("SpawnX"), spawn.getInteger("SpawnY"), spawn.getInteger("SpawnZ")), spawn.getBoolean("SpawnForced"), spawn.getInteger("Dim"));
+        }
+        if (tag.hasKey("SpawnX", 99) && tag.hasKey("SpawnY", 99) && tag.hasKey("SpawnZ", 99)) {
+            setSpawnChunk(new legacyconnector.v1_7_10.net.minecraft.util.ChunkCoordinates(tag.getInteger("SpawnX"), tag.getInteger("SpawnY"), tag.getInteger("SpawnZ")), tag.getBoolean("SpawnForced"), 0);
+        }
+        getFoodStats().readNBT(tag);
+        capabilities.readCapabilitiesFromNBT(tag);
+        if (tag.hasKey("EnderItems", 9)) getInventoryEnderChest().loadInventoryFromNBT(tag.getTagList("EnderItems", 10));
+    }
+
+    private int mcc$spawnDimension() {
+        if (!(mcc$player() instanceof net.minecraft.server.level.ServerPlayer sp) || sp.getRespawnPosition() == null) return 0;
+        var home = sp.server.getLevel(sp.getRespawnDimension());
+        return home == null ? 0 : legacyconnector.v1_7_10.net.minecraft.world.WorldProvider.dimensionId(home.dimension());
     }
 }

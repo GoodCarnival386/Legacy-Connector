@@ -141,8 +141,8 @@ public class FMLCommonHandler {
         return net.neoforged.fml.loading.FMLPaths.GAMEDIR.get().resolve("saves").toFile();
     }
 
-    /** Crash report sections of mods are not part of the modern crash report: only logged when asked for. */
     public void registerCrashCallable(Object callable) {
+        if (callable instanceof ICrashCallable own) registerCrashCallable(own);
     }
 
     /** The lines FML printed on the title screen: Minecraft, Forge and FML versions and the mod counts. */
@@ -227,7 +227,22 @@ public class FMLCommonHandler {
         return org.apache.logging.log4j.LogManager.getLogger("FML");
     }
 
+    /** Becomes a line of the modern crash report's system details. */
     public void registerCrashCallable(ICrashCallable callable) {
+        if (callable == null) return;
+        String label;
+        try {
+            label = callable.getLabel();
+        } catch (RuntimeException | LinkageError e) {
+            label = null;
+        }
+        net.neoforged.fml.CrashReportCallables.registerCrashCallable(label == null ? callable.getClass().getName() : label, () -> {
+            try {
+                return String.valueOf(callable.call());
+            } catch (Throwable t) {
+                return "~~ERROR~~ " + t.getClass().getSimpleName() + ": " + t.getMessage();
+            }
+        });
     }
 
     public void showGuiScreen(Object screen) {

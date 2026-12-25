@@ -22,4 +22,10 @@ public class BiomeGenForest extends BiomeGenBase {
         if (type == 0) this.spawnableCreatureList.add(new SpawnListEntry(legacyconnector.v1_7_10.net.minecraft.entity.passive.EntityWolf.class, 5, 4, 4));
         if (type == 3) this.theBiomeDecorator.treesPerChunk = -999;
     }
+
+    @Override
+    public int getBiomeGrassColor(int x, int y, int z) {
+        int color = super.getBiomeGrassColor(x, y, z);
+        return this.field_150632_aF == 3 ? mcc$roofedGrass(color) : color;
+    }
 }

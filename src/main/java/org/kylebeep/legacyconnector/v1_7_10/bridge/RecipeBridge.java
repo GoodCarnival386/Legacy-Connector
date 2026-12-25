@@ -80,6 +80,25 @@ public final class RecipeBridge {
     public static boolean isBridged(ResourceLocation id) {
         return bridgedIds.contains(id);
     }
+
+    /** The id a legacy recipe object got in the last generated pack, or null. */
+    public static ResourceLocation idOf(Object source) {
+        return idOf.get(source);
+    }
+
+    /** The position of every translated crafting recipe in the legacy recipe list, by id. */
+    public static Map<ResourceLocation, Integer> listOrder() {
+        Map<ResourceLocation, Integer> out = new java.util.HashMap<>();
+        Map<Object, ResourceLocation> ids = idOf;
+        int n = 0;
+        for (Object recipe : CraftingManager.getInstance().mcc$snapshot()) {
+            n++;
+            ResourceLocation id = ids.get(recipe);
+            if (id != null) out.putIfAbsent(id, n);
+        }
+        return out;
+    }
+
     /** The JSON generated for each id in the last pack, to tell a recipe a data pack or KubeJS changed from the translation. */
     private static volatile Map<ResourceLocation, JsonObject> jsonOf = Map.of();
     /** {@link #state()} as the last generation saw it. */
@@ -316,6 +335,7 @@ public final class RecipeBridge {
         Map<ResourceLocation, JsonObject> jsons = new java.util.HashMap<>();
         Set<String> used = new HashSet<>();
         int removed = 0;
+        var cooking = org.kylebeep.legacyconnector.compat.backport.BackportCooking.open(); // null without a back-port mod's smoker and blast furnace
         for (Spec spec : RECIPES) {
             try {
                 Object source = switch (spec) {
@@ -352,6 +372,7 @@ public final class RecipeBridge {
                 byte[] bytes = GSON.toJson(json).getBytes(StandardCharsets.UTF_8);
                 out.put("data/" + ns + "/recipe/" + path + ".json", () -> bytes);
                 if (spec instanceof Smelting) keepModernSmelt(out, json);
+                if (cooking != null && spec instanceof Smelting s) cooking.furnace(out, ns, path, s.input, s.output, s.xp, json, RecipeBridge::cooked);
                 ResourceLocation id = ResourceLocation.fromNamespaceAndPath(ns, path);
                 ids.put(source, id);
                 jsons.put(id, json);
@@ -361,6 +382,7 @@ public final class RecipeBridge {
                 dropRecorded(spec, e.toString());
             }
         }
+        if (cooking != null) cooking.listed(out, RecipeBridge::cooked);
         idOf = ids;
         bridgedIds = Set.copyOf(ids.values());
         jsonOf = jsons;
@@ -426,7 +448,8 @@ public final class RecipeBridge {
         try {
             long h = RECIPES.size();
             for (Object o : CraftingManager.getInstance().mcc$snapshot()) h = h * 31 + System.identityHashCode(o);
-            return h * 31 + SmeltingContent.digest(smeltingEntries(FurnaceRecipes.smelting().getSmeltingList()));
+            h = h * 31 + SmeltingContent.digest(smeltingEntries(FurnaceRecipes.smelting().getSmeltingList()));
+            return h * 31 + org.kylebeep.legacyconnector.compat.backport.BackportCooking.digest() + org.kylebeep.legacyconnector.compat.backport.BackportLists.digest();
         } catch (java.util.ConcurrentModificationException e) {
             return generatedState; // being edited: looked at again on the next check
         }
@@ -636,6 +659,10 @@ public final class RecipeBridge {
         out.put("data/legacyconnector/recipe/stonecutting/" + modern.substring(modern.indexOf(':') + 1) + "_for_taken_smelt.json", () -> bytes);
     }
 
+    private static JsonObject cooked(ItemStack input, ItemStack output, float xp) {
+        return smelting(new Smelting("", input, input, output, xp));
+    }
+
     private static JsonObject smelting(Smelting s) {
         JsonObject o = new JsonObject();
         o.addProperty("type", "minecraft:smelting");
@@ -735,6 +762,7 @@ public final class RecipeBridge {
         net.minecraft.world.item.ItemStack modern = output.mcc$modern().copy();
         if (modern.isEmpty()) throw new IllegalArgumentException("empty result");
         modern = org.kylebeep.legacyconnector.v1_6_4.bridge.VanillaReplacements.result(modern);
+        modern = org.kylebeep.legacyconnector.compat.backport.BackportBoxes.result(modern);
         // 1.7.10 allowed a recipe to make several of an item that does not stack; the modern recipe loader rejects the whole recipe then.
         if (modern.getCount() > modern.getMaxStackSize()) modern.setCount(modern.getMaxStackSize());
         return org.kylebeep.legacyconnector.core.pack.RecipeStacks.encode(modern);

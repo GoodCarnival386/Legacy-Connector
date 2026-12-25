@@ -1841,18 +1841,28 @@ public final class Legacy1122BlockCore {
     /** A mod's own harvestBlock replaces the modern harvesting (exhaustion and drops), as in 1.12. */
     @HostOverride
     public void playerDestroy(Level level, Player player, BlockPos pos, BlockState state, BlockEntity blockEntity, net.minecraft.world.item.ItemStack tool) {
-        if (!harvest) {
+        var te = blockEntity instanceof Legacy1122BlockEntity hosted ? hosted.legacy() : null;
+        if (!harvest && !namesDrop(te)) {
             host.mcc$super$playerDestroy(level, player, pos, state, blockEntity, tool);
             return;
         }
         try {
-            var te = blockEntity instanceof Legacy1122BlockEntity host ? host.legacy() : null;
             legacy.harvestBlock(world(level), player(player), pos(pos), state(state), te, Stacks1122.view(tool));
         } catch (RuntimeException | LinkageError e) {
             LegacyCall.failed("playerDestroy", legacy, e, null);
             failure("harvestBlock", e);
         } finally {
             Stacks1122.flushViews();
+        }
+    }
+
+    private boolean namesDrop(legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntity te) {
+        if (!(legacy instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockContainer container)) return false;
+        try {
+            return container.mcc$namesDrop(te);
+        } catch (RuntimeException | LinkageError e) {
+            LegacyCall.failed("hasCustomName", te, e, null);
+            return false;
         }
     }
 
@@ -1974,6 +1984,10 @@ public final class Legacy1122BlockCore {
     static boolean positionalLight(Object block) {
         Class<?> S = IBlockState.class, A = legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess.class,
                 P = legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos.class;
+        // Forge's fluid blocks work it out of the level, but only for a fluid that gives light
+        if (block instanceof legacyconnector.v1_12_2.net.minecraftforge.fluids.BlockFluidBase fluid && !fluid.mcc$scalesLight()
+                && !LegacyOverrideLookup1122.overridesBeforeConnectorBase(block.getClass(), "getLightValue", S, A, P)
+                && !LegacyOverrideLookup1122.overridesBeforeConnectorBase(block.getClass(), "getLightValue", S)) return false;
         return overrides(block, "getLightValue", S, A, P) || overrides(block, "getLightValue", S)
                 || overrides(block, "getLightValue", A, P) || overrides(block, "getLightValue");
     }

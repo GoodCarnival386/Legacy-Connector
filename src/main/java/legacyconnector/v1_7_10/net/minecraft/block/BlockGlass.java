@@ -10,6 +10,13 @@ public class BlockGlass extends BlockBreakable {
 
     protected BlockGlass(Material material, boolean ignoreSimilarity) {
         super("glass", material, ignoreSimilarity);
+        setCreativeTab(legacyconnector.v1_7_10.net.minecraft.creativetab.CreativeTabs.tabBlock);
+    }
+
+    /** Breaks without a drop. */
+    @Override
+    public int quantityDropped(java.util.Random random) {
+        return mcc$vanilla != null ? super.quantityDropped(random) : 0;
     }
 
     /** 1.7.10: silk touch takes it whole (the default answers no for a block that is not a full rendered cube). */

@@ -163,6 +163,13 @@ public final class EventBridge1122 {
                     org.slf4j.LoggerFactory.getLogger("LegacyConnector/WorldTypes").error("The generator of the world type could not be created", ex);
                 }
             }
+            if (e.getLevel() instanceof net.minecraft.world.level.Level level) {
+                try {
+                    WorldBridge1122.wrap(level).mcc$initCapabilities();
+                } catch (RuntimeException | LinkageError ex) {
+                    org.slf4j.LoggerFactory.getLogger("LegacyConnector/WorldCapabilities").error("The capabilities of {} could not be made", level.dimension().location(), ex);
+                }
+            }
             if (e.getLevel() instanceof net.minecraft.world.level.Level level && wants(legacyconnector.v1_12_2.net.minecraftforge.event.world.WorldEvent.Load.class)) {
                 post(new legacyconnector.v1_12_2.net.minecraftforge.event.world.WorldEvent.Load(WorldBridge1122.wrap(level)));
             }

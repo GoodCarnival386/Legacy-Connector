@@ -35,6 +35,7 @@
     "ZombieSummonAid1201Mixin"
   ],
   "client": [
+    "FallingDustColor1122Mixin",
     "FramedLegacyMapMixin",
     "GlintOfItemsInOrderMixin",
     "HeldLegacyMapMixin",
