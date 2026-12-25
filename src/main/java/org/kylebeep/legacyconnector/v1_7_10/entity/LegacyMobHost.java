@@ -1542,4 +1542,10 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
             inTeam = false;
         }
     }
+
+    @Override
+    public boolean isInvulnerableTo(net.minecraft.world.damagesource.DamageSource source) {
+        return super.isInvulnerableTo(source)
+                || !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY) && HostForwards1710.invulnerable(legacy);
+    }
 }

@@ -115,6 +115,11 @@ public final class HostForwards1710 {
         return legacy instanceof EntityLiving living ? guarded(legacy, "allowLeashing", living::allowLeashing) : null;
     }
 
+    /** {@code isEntityInvulnerable}: what the mod's class refuses all damage with. */
+    public static boolean invulnerable(Entity legacy) {
+        return declares(legacy, "isEntityInvulnerable") && Boolean.TRUE.equals(guarded(legacy, "isEntityInvulnerable", legacy::isEntityInvulnerable));
+    }
+
     /** Whether the mod's class has a {@code collideWithNearbyEntities} of its own. */
     public static boolean pushesItself(Entity legacy) {
         return legacy instanceof EntityLivingBase && declares(legacy, "collideWithNearbyEntities");

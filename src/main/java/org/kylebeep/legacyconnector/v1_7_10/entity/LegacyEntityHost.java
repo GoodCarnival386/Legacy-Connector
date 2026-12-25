@@ -627,4 +627,10 @@ public class LegacyEntityHost extends net.minecraft.world.entity.Entity implemen
     protected void doWaterSplashEffect() {
         if (!waterAnswered) super.doWaterSplashEffect();
     }
+
+    @Override
+    public boolean isInvulnerableTo(net.minecraft.world.damagesource.DamageSource source) {
+        return super.isInvulnerableTo(source)
+                || !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY) && HostForwards1710.invulnerable(legacy);
+    }
 }
