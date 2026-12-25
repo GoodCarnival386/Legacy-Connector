@@ -42,7 +42,7 @@ import org.objectweb.asm.tree.VarInsnNode;
  */
 public final class BridgeMethods {
     /** One row of the table, relocated: {@code owner} is the shim class (or interface) the new method belongs to. */
-    record Rule(String owner, String oldName, String oldDesc, String newName, String newDesc, int[] from, boolean declarationsOnly, int[] guard) {
+    record Rule(String owner, String oldName, String oldDesc, String newName, String newDesc, int[] from, boolean declarationsOnly, boolean superOnly, int[] guard) {
         /** The new parameter indexes {player, hand} of a hand guard (1.8.9 methods run for the main hand only), or null. */
         /** The new parameter index each old parameter takes its value from (the table's optional sixth column, e.g. {@code 0,2}); positional when absent. */
         int source(int oldIndex) {
@@ -58,6 +58,8 @@ public final class BridgeMethods {
 
     /** Sixth column of a rule that only gives a mod's implementation its 1.7.10 shape: calls of the old method already have their own redirect. */
     private static final String DECLARATIONS_ONLY = "declarations";
+    /** Seventh column of a rule for the mod's implementation and its {@code super} call: other calls have their own redirect, which keeps the arguments the new method lacks. */
+    private static final String SUPER_ONLY = "super";
     private static final String HELPERS147 = "org/kylebeep/legacyconnector/v1_6_4/bridge/Redirects147";
 
     private static final Map<LegacyVersion, List<String[]>> RAW = new EnumMap<>(LegacyVersion.class);
@@ -81,7 +83,7 @@ public final class BridgeMethods {
                 List<Rule> candidates = byOld.get(m.name + m.desc);
                 if (candidates == null) continue;
                 for (Rule rule : candidates) {
-                    if (!callApplies(m, rule, h)) continue;
+                    if (rule.superOnly() && m.getOpcode() != Opcodes.INVOKESPECIAL || !callApplies(m, rule, h)) continue;
                     spill.next();
                     AbstractInsnNode last = rewriteCall(method, m, rule, h);
                     if (last != null) {
@@ -467,6 +469,16 @@ public final class BridgeMethods {
             il.add(new TypeInsnNode(Opcodes.CHECKCAST, to.getInternalName()));
             return true;
         }
+        if (from.getSort() == Type.OBJECT && to.getSort() == Type.BOOLEAN && from.getInternalName().equals(h.relocate("net/minecraft/util/EnumActionResult"))) {   // ... and back, for a super call
+            il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HELPERS189, "used", "(Ljava/lang/Object;)Z", false));
+            return true;
+        }
+        if (from.getSort() == Type.OBJECT && to.getSort() == Type.OBJECT && from.getInternalName().equals(h.relocate("net/minecraft/util/ActionResult"))
+                && to.getInternalName().equals(h.relocate("net/minecraft/item/ItemStack"))) {   // 1.8 Item.onItemRightClick answered the stack
+            il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HELPERS189, "resultStack", "(Ljava/lang/Object;)Ljava/lang/Object;", false));
+            il.add(new TypeInsnNode(Opcodes.CHECKCAST, to.getInternalName()));
+            return true;
+        }
         if (from.getSort() == Type.OBJECT && to.getSort() == Type.INT && from.getInternalName().equals(h.relocate("net/minecraft/inventory/ClickType"))) {   // 1.8 slotClick mode: the same order
             il.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, from.getInternalName(), "ordinal", "()I", false));
             return true;
@@ -776,6 +788,7 @@ public final class BridgeMethods {
                 from = new int[parts.length];
                 for (int i = 0; i < parts.length; i++) from[i] = sourceToken(parts[i].strip());
             }
+            boolean superOnly = f.length >= 7 && f[6].strip().equals(SUPER_ONLY);
             int[] guard = null;
             if (f.length >= 8 && !f[7].isBlank()) {
                 String[] g = f[7].strip().split(",");
@@ -786,7 +799,7 @@ public final class BridgeMethods {
                         : kind.equals("T") ? new int[] {-1, Integer.parseInt(g[1].strip())}
                         : new int[] {Integer.parseInt(g[0].strip()), Integer.parseInt(g[1].strip())};
             }
-            out.add(new Rule(h.relocate(f[0]), f[1], relocateDesc(f[2], h), f[3], relocateDesc(f[4], h), from, declarationsOnly, guard));
+            out.add(new Rule(h.relocate(f[0]), f[1], relocateDesc(f[2], h), f[3], relocateDesc(f[4], h), from, declarationsOnly, superOnly, guard));
         }
         return out;
     }

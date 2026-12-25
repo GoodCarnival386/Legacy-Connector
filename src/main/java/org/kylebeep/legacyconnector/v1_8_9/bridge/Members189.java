@@ -124,6 +124,28 @@ public final class Members189 {
         return holding(player, stack, () -> item.onItemUseFirst(player, world, pos, side, hitX, hitY, hitZ, EnumHand.MAIN_HAND)) == EnumActionResult.SUCCESS;
     }
 
+    /** {@code item.onItemUse(stack, player, world, pos, side, hitX, hitY, hitZ)} on another item (bone meal, a block to place). */
+    public static boolean itemUse(Item item, ItemStack stack, EntityPlayer player, World world, BlockPos pos, EnumFacing side, float hitX, float hitY, float hitZ) {
+        return holding(player, stack, () -> item.onItemUse(player, world, pos, EnumHand.MAIN_HAND, side, hitX, hitY, hitZ)) == EnumActionResult.SUCCESS;
+    }
+
+    /** {@code item.onItemRightClick(stack, world, player)}: the caller gets the stack that takes the passed one's place, the hand keeps its own. */
+    public static ItemStack itemRightClick(Item item, ItemStack stack, World world, EntityPlayer player) {
+        if (player == null || stack == null) return stack;
+        ItemStack held = player.getHeldItem(EnumHand.MAIN_HAND);
+        if (held != stack) player.setHeldItem(EnumHand.MAIN_HAND, stack);
+        try {
+            ActionResult<ItemStack> answer = item.onItemRightClick(world, player, EnumHand.MAIN_HAND);
+            ItemStack result = answer == null ? stack : in(answer.getResult());
+            if (!result.isEmpty() && result.getItem() != stack.getItem()) return result;
+            // the hand may have handed out another view of the stack
+            takeBack(stack, result);
+            return stack;
+        } finally {
+            if (!same(player.getHeldItem(EnumHand.MAIN_HAND), held)) player.setHeldItem(EnumHand.MAIN_HAND, held);
+        }
+    }
+
     /** {@code ForgeHooks.onPlaceItemIntoWorld} answered what the item's use did. */
     public static boolean placeItemIntoWorld(ItemStack stack, EntityPlayer player, World world, BlockPos pos, EnumFacing side, float hitX, float hitY, float hitZ) {
         return holding(player, stack, () -> {
