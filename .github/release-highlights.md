@@ -24,5 +24,5 @@
 - **Mods for 1.3.2 and older draw their furniture and other shaped blocks properly,** with their own textures instead of full cubes.
 - **Sounds that an old mod stops and starts again at once are heard,** such as the TV channels of MrCrayfish's Furniture Mod.
 - **More 1.13.2 to 1.15.2 mods load,** with many functions added that those versions had and later ones dropped.
-- **Dedicated servers no longer stop** over a mod's creative tab (ValkyrieLib), Biomes O' Plenty's blood (1.18.2) or Ice and Fire's items (1.17.1), and Minecraft Comes Alive's villagers work on 1.19.2.
+- **Dedicated servers no longer stop** over a mod's creative tab (ValkyrieLib), Biomes O' Plenty's blood (1.18.2) or Ice and Fire's items (1.17.1).
 - **Fabric mods that use Fabric-ASM load.**
