@@ -338,11 +338,13 @@ public class Block {
     }
 
     /**
-     * Forge 1.7.10 gave the vanilla blocks its tools mine a harvest tool and level (ForgeHooks.initTools) and left the rest, which
+     * Forge 1.7.10 gave the vanilla blocks its tools mine a harvest tool and level (ForgeHooks.initTools: VanillaTools1710) and left the rest, which
      * legacy tools then judged by material lists. A modern vanilla block's mineable and needs-tool tags say the same for every block
      * (stone bricks, end stone, quartz ...), so a legacy tool that asks the block gets an answer. Never for mods' own blocks (their tool is what they set).
      */
     private String mcc$vanillaTool() {
+        String named = org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaTools1710.tool(mcc$vanilla.legacyName());
+        if (named != null) return named;
         try {
             var modern = org.kylebeep.legacyconnector.v1_7_10.bridge.BlockBridge.modernBlock(this);
             if (modern == null) return null;
@@ -357,6 +359,8 @@ public class Block {
     }
 
     private int mcc$vanillaLevel() {
+        int named = org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaTools1710.level(mcc$vanilla.legacyName());
+        if (named >= 0) return named;
         try {
             var modern = org.kylebeep.legacyconnector.v1_7_10.bridge.BlockBridge.modernBlock(this);
             if (modern == null) return -1;
@@ -371,6 +375,9 @@ public class Block {
     }
 
     public boolean isToolEffective(String type, int metadata) {
+        // Forge left these three to the pickaxe itself, which asks for their level
+        if ("pickaxe".equals(type) && (this == legacyconnector.v1_7_10.net.minecraft.init.Blocks.redstone_ore
+                || this == legacyconnector.v1_7_10.net.minecraft.init.Blocks.lit_redstone_ore || this == legacyconnector.v1_7_10.net.minecraft.init.Blocks.obsidian)) return false;
         return type != null && type.equals(getHarvestTool(metadata));
     }
 
