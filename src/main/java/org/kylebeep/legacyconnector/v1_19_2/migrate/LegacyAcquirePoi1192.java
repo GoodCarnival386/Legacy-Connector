@@ -33,6 +33,16 @@ public class LegacyAcquirePoi1192 extends Behavior<PathfinderMob> {
         this.onlyIfAdult = onlyIfAdult;
     }
 
+    /** 1.18.2's constructors took the type itself. */
+    public LegacyAcquirePoi1192(PoiType type, MemoryModuleType<GlobalPos> acquired, boolean onlyIfAdult, Optional<Byte> event) {
+        this(holder -> type != null && holder.value() == type, acquired, acquired, onlyIfAdult, event);
+    }
+
+    public LegacyAcquirePoi1192(PoiType type, MemoryModuleType<GlobalPos> validated, MemoryModuleType<GlobalPos> acquired, boolean onlyIfAdult,
+            Optional<Byte> event) {
+        this(holder -> type != null && holder.value() == type, validated, acquired, onlyIfAdult, event);
+    }
+
     @Override
     protected boolean checkExtraStartConditions(ServerLevel level, PathfinderMob mob) {
         return !(onlyIfAdult && mob.isBaby());
