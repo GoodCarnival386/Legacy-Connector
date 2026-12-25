@@ -208,7 +208,7 @@ public final class LoadGuard1201 {
 
     /**
      * A game-bus handler that uses a class whose static initializer threw ({@link org.kylebeep.legacyconnector.core.event.DeadClass}) is not called again:
-     * it would throw for every mob on every tick (Tinkers' Construct beside another build of its library stopped every mob that jumped). Said once, with
+     * it would throw for every mob on every tick. Said once, with
      * the first cause. False for any other failure, which is treated as before.
      */
     private static boolean dropsHandler(String modId, Event event, Throwable t, java.util.concurrent.atomic.AtomicBoolean dropped) {
