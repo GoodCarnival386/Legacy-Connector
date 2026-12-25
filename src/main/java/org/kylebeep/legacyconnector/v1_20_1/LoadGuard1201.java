@@ -137,7 +137,9 @@ public final class LoadGuard1201 {
     private static final ThreadLocal<Boolean> IN_COMPUTE_CAMERA_ANGLES = ThreadLocal.withInitial(() -> Boolean.FALSE);
 
     static <T extends Event> Consumer<T> gameListener(String modId, Consumer<T> listener, boolean contain, java.util.function.BooleanSupplier loaded) {
+        java.util.concurrent.atomic.AtomicBoolean dropped = new java.util.concurrent.atomic.AtomicBoolean();
         return event -> {
+            if (dropped.get()) return;
             boolean cameraAngles = event.getClass().getName().equals("net.neoforged.neoforge.client.event.ViewportEvent$ComputeCameraAngles");
             if (cameraAngles) {
                 if (IN_COMPUTE_CAMERA_ANGLES.get()) return;
@@ -152,6 +154,7 @@ public final class LoadGuard1201 {
             } catch (VirtualMachineError e) {
                 throw e;
             } catch (Throwable t) {
+                if (contain && dropsHandler(modId, event, t, dropped)) return;
                 // a missing API (soft link, missing class or member) fails every time and is the layer's gap, not a state the game could be left corrupt by:
                 // contained after loading too, so a handler of an unrelated screen or tick cannot crash the client (logged once per mod and event)
                 // a mod already left out for a missing API: what fails later (its static init never finished: "Could not initialize class")
@@ -201,6 +204,24 @@ public final class LoadGuard1201 {
     static boolean containedGameEvent(Class<?> type) {
         for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) if (CONTAINED_GAME_EVENTS.contains(c.getName())) return true;
         return false;
+    }
+
+    /**
+     * A game-bus handler that uses a class whose static initializer threw ({@link org.kylebeep.legacyconnector.core.event.DeadClass}) is not called again:
+     * it would throw for every mob on every tick. Said once, with
+     * the first cause. False for any other failure, which is treated as before.
+     */
+    private static boolean dropsHandler(String modId, Event event, Throwable t, java.util.concurrent.atomic.AtomicBoolean dropped) {
+        String dead = org.kylebeep.legacyconnector.core.event.DeadClass.of(t);
+        if (dead == null) return false;
+        if (!dropped.getAndSet(true)) {
+            String name = event.getClass().getSimpleName(), reason = org.kylebeep.legacyconnector.core.event.DeadClass.reason(t);
+            LegacyProblems.record(LegacyProblems.Kind.RUNTIME_ERROR, modId, name + " handler removed", "class " + dead + " cannot be initialized: " + reason);
+            LOG.error("Legacy {} mod {}: its {} handler is not called any more, because its class {} cannot be initialized (first cause: {}). That part of the "
+                    + "mod does nothing; look for an earlier error of this mod in the log", Forge1201Runtime.sourceVersion(modId), modId, name, dead, reason, t);
+        }
+        skipAsForgeDid(event);
+        return true;
     }
 
     private static final java.util.Set<String> GAME_REPORTED = ConcurrentHashMap.newKeySet();
@@ -270,7 +291,9 @@ public final class LoadGuard1201 {
     static <T extends Event> Consumer<T> legacyListener(String modId, Consumer<T> listener, boolean containLoadFailures, java.util.function.BooleanSupplier loaded,
             java.util.function.Predicate<Class<?>> additive) {
         java.util.Set<Class<?>> ranOnce = ConcurrentHashMap.newKeySet();
+        java.util.concurrent.atomic.AtomicBoolean dropped = new java.util.concurrent.atomic.AtomicBoolean();
         return event -> {
+            if (dropped.get()) return;
             if (oneShot(event.getClass()) && !ranOnce.add(event.getClass())) {
                 // a failed first resource reload is rolled back and the reload runs again: NeoForge then posts the setup events a second time, and
                 // handlers written for one call (registries, message kinds, config files) failed with "already registered" errors
@@ -311,6 +334,7 @@ public final class LoadGuard1201 {
             } catch (Throwable t) {
                 if (event instanceof net.neoforged.neoforge.event.LootTableLoadEvent loot && org.kylebeep.legacyconnector.v1_15_2.migrate.LootAfterStart1152
                         .later(modId, Forge1201Runtime.sourceVersion(modId), loot, t, () -> listener.accept(event))) return;
+                if (containLoadFailures && !(event instanceof IModBusEvent) && dropsHandler(modId, event, t, dropped)) return;
                 if (event instanceof ContainedLegacyEvent) {
                     containedOnce(modId, event.getClass().getSimpleName(), t);
                     return;
