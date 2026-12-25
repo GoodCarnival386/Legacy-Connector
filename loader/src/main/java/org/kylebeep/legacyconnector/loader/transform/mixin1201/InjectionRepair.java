@@ -3120,8 +3120,9 @@ public final class InjectionRepair {
         if (natural < 0 && WRAP_OPERATION.equals(injector)) natural = bareNewNatural(idx, at, ha);
         if (natural < 0) return null;
         if (ha.length == natural) return Outcome.repair(selector, List.of());
-        // captured parameters named by their type (@Local(argsOnly = true)): Mixin finds them in the new method as in the old one
-        if (argumentsByType(handler, natural, ha, Type.getArgumentTypes(desc), Type.getArgumentTypes(re.newDesc()), re.argMap())) return Outcome.repair(selector, List.of());
+        // captured parameters named by their type (@Local(argsOnly = true)): Mixin finds them in the new method as in the old one. No wrapper is made for them,
+        // so a row that only holds under a condition or for an @Overwrite does not move them
+        if (re.onlyIf() == null && !re.overwriteOnly() && argumentsByType(handler, natural, ha, Type.getArgumentTypes(desc), Type.getArgumentTypes(re.newDesc()), re.argMap())) return Outcome.repair(selector, List.of());
         // a @Redirect or @WrapOperation whose handler also captures the target's old parameters (handed over after the call's values, and after the
         // Operation): a wrapper of the new shape rebuilds them from the row (TargetRemap.wrapCapture); only plain captures of a prefix of the old parameters, no sugar
         Type[] oldArgs = Type.getArgumentTypes(desc);

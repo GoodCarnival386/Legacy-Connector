@@ -127,6 +127,29 @@ class MovedLambda1201Test {
         assertEquals(1, counts.dropped, counts.notes.toString());
     }
 
+    /** A row for overwrites only (1.21.1 hands the method a stream a hook must not use up) does not move a value hook that names a parameter by its type. */
+    @Test
+    @SuppressWarnings("unchecked")
+    void aRowForOverwritesDoesNotMoveAValueHook() {
+        String helper = "net/minecraft/world/item/enchantment/EnchantmentHelper", stack = "Lnet/minecraft/world/item/ItemStack;", list = "Ljava/util/List;";
+        AnnotationNode a = injector(MODIFY_RETURN, "L" + helper + ";selectEnchantment(Lnet/minecraft/util/RandomSource;" + stack + "IZ)" + list, "value", "RETURN");
+        MethodNode h = hook("(" + list + stack + ")" + list, a, 0);
+        h.access = Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC;
+        h.instructions.clear();
+        h.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        h.instructions.add(new InsnNode(Opcodes.ARETURN));
+        h.invisibleParameterAnnotations = (List<AnnotationNode>[]) new List<?>[2];
+        AnnotationNode local = new AnnotationNode(LOCAL);
+        local.values = new ArrayList<>(List.of("argsOnly", true));
+        h.invisibleParameterAnnotations[1] = new ArrayList<>(List.of(local));
+        ClassNode node = new ClassNode();
+        node.name = "mod/mixin/LambdaMixin";
+        node.methods.add(h);
+        InjectionRepair.Counts counts = new InjectionRepair.Counts();
+        InjectionRepair.run(node, List.of(helper), new McHostIndex1201(new Mc1201Hierarchy()), Map.of(), counts);
+        assertEquals(1, counts.dropped, counts.notes.toString());
+    }
+
     private static final String RENDERER = "net/minecraft/client/renderer/GameRenderer", PICKED = "(Lnet/minecraft/world/entity/Entity;)Z";
     private static final String PROPERTIES = "net/minecraft/client/renderer/item/ItemProperties", PROPERTY = "(Lnet/minecraft/world/item/ItemStack;"
             + "Lnet/minecraft/client/multiplayer/ClientLevel;Lnet/minecraft/world/entity/LivingEntity;I)F";
