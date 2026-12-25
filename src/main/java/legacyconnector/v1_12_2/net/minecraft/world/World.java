@@ -1118,7 +1118,9 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         boolean own = GENERATED_ON_ADDED.computeIfAbsent(block.getClass(), c -> org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122BlockCore.overrides(block,
                 "onBlockAdded", World.class, BlockPos.class, IBlockState.class));
         // a mod's rail inherits the method that connects it to its neighbours, a furnace, dispenser or chest the one that turns it
-        return own || block instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockRailBase || mcc$modFrontBlock(block, state);
+        // a mod's falling block the one that schedules its fall; the game's own sand gets that tick from the shape update of the finished chunk
+        return own || block instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockRailBase || mcc$modFrontBlock(block, state)
+                || block instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockFalling && !(block.mcc$modern instanceof net.minecraft.world.level.block.FallingBlock);
     }
 
     /** The {@code onBlockAdded} of a mod block whose write waited for its chunk and was placed through that chunk's generation region. */

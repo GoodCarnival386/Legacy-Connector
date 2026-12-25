@@ -1,0 +1,83 @@
+package org.kylebeep.legacyconnector;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.WorldGenRegion;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.chunk.ProtoChunk;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.material.FluidState;
+
+/** A generation region over a map of blocks that notes the block ticks it is asked to keep. As in the game, a write calls nothing on the block. */
+public class GenRegionForTests extends WorldGenRegion {
+    public Map<BlockPos, BlockState> blocks;
+    /** {@code x y z block delay}, in the order they were asked for. */
+    public List<String> ticks;
+    private Chunk chunk;
+    private ServerLevel level;
+
+    private GenRegionForTests() {
+        super(null, null, null, null);
+    }
+
+    private static class Chunk extends ProtoChunk {
+        Chunk() {
+            super(new ChunkPos(0, 0), net.minecraft.world.level.chunk.UpgradeData.EMPTY, sections(), new net.minecraft.world.ticks.ProtoChunkTicks<>(),
+                    new net.minecraft.world.ticks.ProtoChunkTicks<>(), net.minecraft.world.level.LevelHeightAccessor.create(0, 256), null, null);
+        }
+
+        private static net.minecraft.world.level.chunk.LevelChunkSection[] sections() {
+            var sections = new net.minecraft.world.level.chunk.LevelChunkSection[16];
+            for (int i = 0; i < 16; i++) {
+                sections[i] = new net.minecraft.world.level.chunk.LevelChunkSection(new net.minecraft.world.level.chunk.PalettedContainer<>(Block.BLOCK_STATE_REGISTRY,
+                        Blocks.AIR.defaultBlockState(), net.minecraft.world.level.chunk.PalettedContainer.Strategy.SECTION_STATES), null);
+            }
+            return sections;
+        }
+
+        @Override public void markPosForPostprocessing(BlockPos pos) { }
+        @Override public BlockEntity getBlockEntity(BlockPos pos) { return null; }
+        @Override public void removeBlockEntity(BlockPos pos) { }
+    }
+
+    public static GenRegionForTests empty() throws ReflectiveOperationException {
+        var region = Allocated.of(GenRegionForTests.class);
+        region.blocks = new HashMap<>();
+        region.ticks = new ArrayList<>();
+        region.chunk = new Chunk();
+        region.level = Allocated.of(ServerLevel.class);
+        Allocated.set(region.level, net.minecraft.world.level.Level.class, "dimension", net.minecraft.world.level.Level.END); // its sea level needs no generator
+        Allocated.set(region.level, ServerLevel.class, "server", Allocated.of(net.minecraft.server.dedicated.DedicatedServer.class));
+        Allocated.set(region.level, net.minecraft.world.level.Level.class, "dimensionTypeRegistration", net.minecraft.core.Holder.direct(new net.minecraft.world.level.dimension.DimensionType(
+                java.util.OptionalLong.empty(), true, false, false, true, 1.0, true, false, 0, 256, 256, net.minecraft.tags.BlockTags.INFINIBURN_OVERWORLD,
+                net.minecraft.world.level.dimension.BuiltinDimensionTypes.OVERWORLD_EFFECTS, 0.0F,
+                new net.minecraft.world.level.dimension.DimensionType.MonsterSettings(false, true, net.minecraft.util.valueproviders.ConstantInt.of(0), 0))));
+        return region;
+    }
+
+    @Override public ChunkPos getCenter() { return new ChunkPos(0, 0); }
+    @Override public boolean hasChunk(int x, int z) { return true; }
+    @Override public ServerLevel getLevel() { return level; }
+    @Override public int getMinBuildHeight() { return 0; }
+    @Override public int getMaxBuildHeight() { return 256; }
+    @Override public int getHeight() { return 256; }
+    @Override public ChunkAccess getChunk(int x, int z) { return chunk; }
+    @Override public ChunkAccess getChunk(BlockPos pos) { return chunk; }
+    @Override public ChunkAccess getChunk(int x, int z, ChunkStatus status, boolean must) { return chunk; }
+    @Override public BlockState getBlockState(BlockPos pos) { return blocks.getOrDefault(pos, Blocks.AIR.defaultBlockState()); }
+    @Override public FluidState getFluidState(BlockPos pos) { return getBlockState(pos).getFluidState(); }
+    @Override public boolean setBlock(BlockPos pos, BlockState state, int flags, int limit) { blocks.put(pos.immutable(), state); return true; }
+    @Override public boolean setBlock(BlockPos pos, BlockState state, int flags) { return setBlock(pos, state, flags, 512); }
+    @Override public void scheduleTick(BlockPos pos, Block block, int delay) {
+        ticks.add(pos.getX() + " " + pos.getY() + " " + pos.getZ() + " " + (block == getBlockState(pos).getBlock() ? "itself" : block) + " " + delay);
+    }
+}
