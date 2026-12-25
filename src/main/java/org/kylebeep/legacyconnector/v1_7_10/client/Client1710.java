@@ -78,6 +78,7 @@ public final class Client1710 {
         }
         WorldScreenshotTest.register();
         ScreenEvents1710.register();
+        org.kylebeep.legacyconnector.core.client.TooltipOnTop.register();
         RenderEvents1710.register();
         FirstPersonPose.register();
         LegacyKeyConflicts.register();

@@ -64,6 +64,11 @@ public final class HudEvents1710 {
                 e.getGuiGraphics().pose().popPose();
             }
         });
+        // FML ended the render tick after the open screen was drawn: what a mod draws from it lies over the screen (Thaumcraft shows the aspects of the item
+        // under the mouse this way, and they were behind the inventory, #721)
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, (net.neoforged.neoforge.client.event.ScreenEvent.Render.Post e) -> {
+            if (!renderTickEndPosted && e.getScreen() == net.minecraft.client.Minecraft.getInstance().screen) postTickEnd(e.getGuiGraphics(), e.getPartialTick());
+        });
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.RenderFrameEvent.Post e) -> {
             if (!renderTickEndPosted) {
                 renderTickEndPosted = true;
@@ -76,11 +81,16 @@ public final class HudEvents1710 {
     /** Depth of the legacy end-of-HUD overlays: above modern HUD layers (minimaps translate to 100-300), below screens (which clear depth). */
     private static final float LEGACY_OVERLAY_Z = 400.0F;
 
+    /** The end of the render tick, as part of the frame's last drawing (the HUD, or the open screen). */
+    private static void postTickEnd(GuiGraphics graphics, float partial) {
+        renderTickEndPosted = true;
+        org.kylebeep.legacyconnector.v1_7_10.bridge.EventBridge1710.renderTick(legacyconnector.v1_7_10.cpw.mods.fml.common.gameevent.TickEvent.Phase.END, partial, graphics);
+    }
+
     private static void postEnd(RenderGuiEvent.Post e) {
         {
-            renderTickEndPosted = true;
-            org.kylebeep.legacyconnector.v1_7_10.bridge.EventBridge1710.renderTick(legacyconnector.v1_7_10.cpw.mods.fml.common.gameevent.TickEvent.Phase.END,
-                    e.getPartialTick().getGameTimeDeltaPartialTick(false), e.getGuiGraphics());
+            // with a screen open it comes after that screen
+            if (net.minecraft.client.Minecraft.getInstance().screen == null) postTickEnd(e.getGuiGraphics(), e.getPartialTick().getGameTimeDeltaPartialTick(false));
             float partial = e.getPartialTick().getGameTimeDeltaPartialTick(false);
             if (wants(RenderGameOverlayEvent.Text.class)) post(e.getGuiGraphics(), partial, ElementType.TEXT, false);
             if (wants(RenderGameOverlayEvent.Post.class)) post(e.getGuiGraphics(), partial, ElementType.ALL, true);
