@@ -662,19 +662,18 @@ public class LegacyBlockEntity extends BlockEntity implements org.kylebeep.legac
         deliver(tag);
     }
 
-    private long lastRemesh = Long.MIN_VALUE;
+    /** Client: which of the packets are drawn at once (a client class, made there only). */
+    private Object remeshLimit;
 
     /**
      * 1.4.7 handlers of a description packet ended with {@code markBlockForRenderUpdate}, so the block is drawn again with what the packet changed (a copy block that now
-     * shows the block it stands for). The packet here is handled by the mod's own code, so the chunk section is rebuilt for it (at most every 20 ticks per tile).
+     * shows the block it stands for). The packet here is handled by the mod's own code, so the chunk section is rebuilt for it. A 1.2.5 handler need not have asked for
+     * it: the single world had drawn the block when the mod changed it (RedPower's covers on a tube).
      */
     private void remeshAfterDescription() {
         if (level == null || !level.isClientSide) return;
-        long now = level.getGameTime();
-        if (now - lastRemesh < 20 && now >= lastRemesh) return;
-        lastRemesh = now;
-        BlockState state = getBlockState();
-        level.sendBlockUpdated(worldPosition, state, state, 0);
+        if (remeshLimit == null) remeshLimit = new org.kylebeep.legacyconnector.core.client.DescriptionRemesh.Limit();
+        org.kylebeep.legacyconnector.core.client.DescriptionRemesh.after(this, (org.kylebeep.legacyconnector.core.client.DescriptionRemesh.Limit) remeshLimit);
     }
 
     private void deliver(CompoundTag tag) {
