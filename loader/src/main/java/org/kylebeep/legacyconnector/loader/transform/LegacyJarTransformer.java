@@ -964,6 +964,7 @@ public final class LegacyJarTransformer {
             if (org.kylebeep.legacyconnector.loader.transform.compat.UpdateCheckFix.apply(node) > 0) hierarchy.addLocal(ClassInfo.of(node));
         }
         for (ClassNode node : nodes.values()) org.kylebeep.legacyconnector.loader.transform.compat.RedPowerIds.apply(node);
+        for (ClassNode node : nodes.values()) org.kylebeep.legacyconnector.loader.transform.compat.RedPowerAlloys.apply(node);
         for (ClassNode node : nodes.values()) CofhWorldProxyFix.apply(node);
         for (ClassNode node : nodes.values()) org.kylebeep.legacyconnector.loader.transform.compat.FatalErrorScreenFix.apply(node);
         for (ClassNode node : nodes.values()) Am2SpellIconFix.apply(node);
