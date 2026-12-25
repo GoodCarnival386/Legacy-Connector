@@ -9,3 +9,8 @@ net/fabricmc/fabric/api/block/entity/BlockEntityClientSerializable	org/kylebeep/
 # entity renderers by dispatcher
 net/fabricmc/fabric/api/client/rendereregistry/v1/EntityRendererRegistry$Factory	org/kylebeep/legacyconnector/fabric/v1_16_5/ClientEntityRendererFactory	hand
 net/fabricmc/fabric/api/client/rendereregistry/v1/EntityRendererRegistry$Context	org/kylebeep/legacyconnector/fabric/v1_16_5/ClientEntityRendererFactory$Context	hand
+# key bindings and the tick callback of the first Fabric API
+net/fabricmc/fabric/api/client/keybinding/FabricKeyBinding	org/kylebeep/legacyconnector/fabric/v1_16_5/LegacyKeyBinding	hand
+net/fabricmc/fabric/api/client/keybinding/FabricKeyBinding$Builder	org/kylebeep/legacyconnector/fabric/v1_16_5/LegacyKeyBinding$Builder	hand
+net/fabricmc/fabric/api/client/keybinding/KeyBindingRegistry	org/kylebeep/legacyconnector/fabric/v1_16_5/LegacyKeyBindingRegistry	hand
+net/fabricmc/fabric/api/event/client/ClientTickCallback	org/kylebeep/legacyconnector/fabric/v1_16_5/LegacyClientTickCallback	hand

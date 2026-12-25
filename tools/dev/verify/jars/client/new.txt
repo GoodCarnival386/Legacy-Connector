@@ -59,6 +59,7 @@ slotlight1122
 futurepack1144-sky
 horse1201-slots
 fabric1165-blocks-a
+fabric1165-blocks-b
 ic2classic1192-world
 biomancy1201-tooltip
 lethality1201-slash
