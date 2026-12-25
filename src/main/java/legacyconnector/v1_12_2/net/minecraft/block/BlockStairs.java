@@ -392,4 +392,31 @@ public class BlockStairs extends Block {
     public static boolean isBlockStairs(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state) {
         return state.getBlock() instanceof BlockStairs;
     }
+
+    /** Whether the side is a whole square: the flat one, the back, and of an inner corner the back of its other arm. */
+    private static boolean mcc$whole(IBlockState shaped, EnumFacing side) {
+        if (side.getAxis() == EnumFacing.Axis.Y) return (side == EnumFacing.UP) == (shaped.getValue(HALF) == EnumHalf.TOP);
+        EnumFacing facing = shaped.getValue(FACING);
+        return switch (shaped.getValue(SHAPE)) {
+            case STRAIGHT -> side == facing;
+            case INNER_LEFT -> side == facing || side.rotateY() == facing;
+            case INNER_RIGHT -> side == facing || side.rotateYCCW() == facing;
+            default -> false;
+        };
+    }
+
+    @Override
+    public legacyconnector.v1_12_2.net.minecraft.block.state.BlockFaceShape getBlockFaceShape(IBlockAccess world, IBlockState state, BlockPos pos, EnumFacing face) {
+        if (mcc$vanilla != null) return super.getBlockFaceShape(world, state, pos, face);
+        return mcc$whole(getActualState(state, world, pos), face) ? legacyconnector.v1_12_2.net.minecraft.block.state.BlockFaceShape.SOLID : legacyconnector.v1_12_2.net.minecraft.block.state.BlockFaceShape.UNDEFINED;
+    }
+
+    /** Forge: a whole side hides the face against it. */
+    @Override
+    public boolean doesSideBlockRendering(IBlockState state, IBlockAccess world, BlockPos pos, EnumFacing face) {
+        if (mcc$vanilla != null || legacyconnector.v1_12_2.net.minecraftforge.common.ForgeModContainer.disableStairSlabCulling) {
+            return super.doesSideBlockRendering(state, world, pos, face);
+        }
+        return state.isOpaqueCube() || mcc$whole(getActualState(state, world, pos), face);
+    }
 }

@@ -111,4 +111,21 @@ public abstract class BlockSlab extends Block {
             return name;
         }
     }
+
+    /** The flat side of its half holds things, the others do not; a double slab holds on all. */
+    @Override
+    public legacyconnector.v1_12_2.net.minecraft.block.state.BlockFaceShape getBlockFaceShape(legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world, legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing face) {
+        if (mcc$vanilla != null) return super.getBlockFaceShape(world, state, pos, face);
+        return isDouble() || face == legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.UP && state.getValue(HALF) == EnumBlockHalf.TOP || face == legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.DOWN && state.getValue(HALF) == EnumBlockHalf.BOTTOM
+                ? legacyconnector.v1_12_2.net.minecraft.block.state.BlockFaceShape.SOLID : legacyconnector.v1_12_2.net.minecraft.block.state.BlockFaceShape.UNDEFINED;
+    }
+
+    /** Forge: the flat side of its half hides the face against it. */
+    @Override
+    public boolean doesSideBlockRendering(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing face) {
+        if (mcc$vanilla != null || legacyconnector.v1_12_2.net.minecraftforge.common.ForgeModContainer.disableStairSlabCulling) {
+            return super.doesSideBlockRendering(state, world, pos, face);
+        }
+        return state.isOpaqueCube() || face == legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.UP && state.getValue(HALF) == EnumBlockHalf.TOP || face == legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.DOWN && state.getValue(HALF) == EnumBlockHalf.BOTTOM;
+    }
 }

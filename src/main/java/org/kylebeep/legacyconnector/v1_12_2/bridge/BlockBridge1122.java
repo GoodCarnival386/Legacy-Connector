@@ -106,6 +106,11 @@ public final class BlockBridge1122 {
             if (m.getCanBurn()) p.ignitedByLava();
             if (m.isReplaceable()) p.replaceable();
         }
+        // plants a little off the middle of their place: the modern offset is 1.12's to the digit
+        var offset = block.getOffsetType();
+        if (offset != null && offset != Block.EnumOffsetType.NONE) {
+            p.offsetType(offset == Block.EnumOffsetType.XYZ ? BlockBehaviour.OffsetType.XYZ : BlockBehaviour.OffsetType.XZ).dynamicShape();
+        }
         var spawn = creatureSpawnHook(block);
         if (spawn != null) p.isValidSpawn((state, level, pos, type) -> canCreatureSpawn(block, spawn, state, level, pos, type));
         boolean entity = hasTileEntity(block);

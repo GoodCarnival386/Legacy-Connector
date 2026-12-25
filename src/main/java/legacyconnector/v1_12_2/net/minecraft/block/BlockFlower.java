@@ -43,6 +43,32 @@ public abstract class BlockFlower extends BlockBush {
         return state.getValue(getTypeProperty()).getMeta();
     }
 
+    @Override
+    public int damageDropped(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state) {
+        return mcc$vanilla != null ? super.damageDropped(state) : state.getValue(getTypeProperty()).getMeta();
+    }
+
+    @Override
+    public void getSubBlocks(legacyconnector.v1_12_2.net.minecraft.creativetab.CreativeTabs tab, legacyconnector.v1_12_2.net.minecraft.util.NonNullList<legacyconnector.v1_12_2.net.minecraft.item.ItemStack> items) {
+        if (mcc$vanilla != null) {
+            super.getSubBlocks(tab, items);
+            return;
+        }
+        for (EnumFlowerType kind : EnumFlowerType.getTypes(getBlockType())) items.add(new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(this, 1, kind.getMeta()));
+    }
+
+    @Override
+    public EnumOffsetType getOffsetType() {
+        return mcc$vanilla != null ? super.getOffsetType() : EnumOffsetType.XZ;
+    }
+
+    /** Where it stands: a little off the middle, as it is drawn. */
+    @Override
+    public legacyconnector.v1_12_2.net.minecraft.util.math.AxisAlignedBB getBoundingBox(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess source, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
+        legacyconnector.v1_12_2.net.minecraft.util.math.AxisAlignedBB box = super.getBoundingBox(state, source, pos);
+        return mcc$vanilla != null ? box : box.offset(state.getOffset(source, pos));
+    }
+
     public enum EnumFlowerColor {
         YELLOW, RED;
 
