@@ -692,6 +692,14 @@ public final class Early1201 {
 
     private static volatile org.apache.maven.artifact.versioning.ArtifactVersion forgeVersion;
 
+    /**
+     * Forge 1.20.1's {@code MavenVersionStringHelper.artifactVersionToString}, which NeoForge 1.21.1 lacks. A library's mixin config plugin prints the
+     * mod list with it while Mixin prepares its configs.
+     */
+    public static String artifactVersionToString(org.apache.maven.artifact.versioning.ArtifactVersion artifactVersion) {
+        return artifactVersion.toString();
+    }
+
     /** {@code IModInfo.getVersion()} in legacy code: NeoForge's own mod answers with the Forge 1.20.1 build (mods gate on "47.x or higher"), any other the one it declared. */
     public static org.apache.maven.artifact.versioning.ArtifactVersion modInfoVersion(net.neoforged.neoforgespi.language.IModInfo info) {
         if (!"neoforge".equals(info.getModId())) return org.kylebeep.legacyconnector.v1_20_1.migrate.ModInfo1201.modVersion(info);
