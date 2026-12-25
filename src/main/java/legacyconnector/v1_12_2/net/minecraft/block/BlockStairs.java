@@ -52,13 +52,14 @@ public class BlockStairs extends Block {
     @Override
     public legacyconnector.v1_12_2.net.minecraft.block.material.MapColor getMapColor(IBlockState state, legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess worldIn,
             legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
-        return modelBlock == null ? super.getMapColor(state, worldIn, pos) : modelBlock.getMapColor(modelState, worldIn, pos);
+        // the game's own stairs answer from their table: they are made of a nameless stand-in here
+        return mcc$vanilla != null || modelBlock == null ? super.getMapColor(state, worldIn, pos) : modelBlock.getMapColor(modelState, worldIn, pos);
     }
 
     /** 1.12's stairs told the block they are made of that it was placed. The game's own blocks have nothing to do then. */
     @Override
     public void onBlockAdded(World world, BlockPos pos, IBlockState state) {
-        if (modelBlock == null || !(modelBlock.mcc$modern instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122Block)) return;
+        if (mcc$vanilla != null || modelBlock == null || modelBlock.mcc$vanilla != null) return;
         modelBlock.neighborChanged(modelState, world, pos, legacyconnector.v1_12_2.net.minecraft.init.Blocks.AIR, pos);
         modelBlock.onBlockAdded(world, pos, modelState);
     }
