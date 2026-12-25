@@ -175,6 +175,7 @@
     "EntityMoveEventHook1122r8CMixin",
     "ItemEntityHook1122r8CMixin",
     "BoatHookModern1122bMixin",
+    "BoatLegacyWater1710Mixin",
     "BrewingFuelSlotHookModern1122bMixin",
     "BrewingIngredientsSlotHookModern1122bMixin",
     "BrewingStandBlockEntityHookModern1122bMixin",
