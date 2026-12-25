@@ -1418,6 +1418,9 @@ layer serves each source:
 - Names: a legacy item that overrides `getItemStackDisplayName` is named by it; otherwise its name is the translatable
   `<unlocalized>.name`. A modern block's `getName()` (Jade without a pick item) is the legacy `getLocalizedName` when the block
   overrides it, else its lang key.
+  A modern mod that reads the translation key instead of the name gets the lang key the mod's code took the name from, or, for a name put
+  together in code, a modern key (`item.<mod>.<path>`) translated by asking that code (`core/CodeNames`). Something the mod never named, which
+  1.7.10 showed as a raw key, reads as words there ("tile.LiquidEnder.name": "Liquid Ender"); the mod's own lookups still find no text.
 
 ## Sounds
 
