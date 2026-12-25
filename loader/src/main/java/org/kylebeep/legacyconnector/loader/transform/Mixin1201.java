@@ -1186,6 +1186,10 @@ final class Mixin1201 {
             st.repair.droppedTargets.add("method\t" + f[0] + "\tan installed mod replaces that method; Mixin allows other mods only its start and its returns\t" + f[1]);
         }
         CaptureSurrogates.add(node);
+        StaticTargets1201.apply(node, targets, new McHostIndex1201(h, t.classes::get), st.repair.notes);
+        int layerTyped = LayerHandlers1201.apply(node);
+        if (layerTyped > 0) st.repair.notes.add("Mixin " + node.name + ": " + layerTyped + " handler(s) of calls the game makes with its own classes take those"
+                + " (the mod's types are converted inside)");
         if (libraryTargets(node, targets, h, st)) return 0;
         // last: nothing after this reads the selectors. The number of a lambda is not the same in every NeoForge build a player may have
         org.kylebeep.legacyconnector.loader.transform.mixin1201.LambdaPrints.pin(node, targets);
@@ -2668,10 +2672,7 @@ final class Mixin1201 {
         for (MethodNode m : node.methods) own.add(m.name + m.desc);
         int added = 0;
         for (String iface : node.interfaces) {
-            ClassNode lib = h.modClass(iface);
-            if (lib == null || (lib.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) == 0) continue;
-            for (MethodNode d : lib.methods) {
-                if ((d.access & (org.objectweb.asm.Opcodes.ACC_ABSTRACT | org.objectweb.asm.Opcodes.ACC_STATIC | org.objectweb.asm.Opcodes.ACC_PRIVATE)) != 0) continue;
+            for (MethodNode d : h.interfaceDefaults(iface)) {
                 if (d.name.startsWith("<") || !own.add(d.name + d.desc)) continue;
                 if (!inheritsInterfaceMethod(target, d.name + d.desc, h)) continue;
                 MethodNode bridge = new MethodNode(org.objectweb.asm.Opcodes.ACC_PUBLIC, d.name, d.desc, d.signature, null);

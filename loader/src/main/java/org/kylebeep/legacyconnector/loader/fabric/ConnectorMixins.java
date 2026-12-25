@@ -58,6 +58,7 @@ final class ConnectorMixins {
     private static final String ARGUMENTS = "Lorg/spongepowered/asm/mixin/injection/ModifyArgs;";
     private static final String VARIABLE = "Lorg/spongepowered/asm/mixin/injection/ModifyVariable;";
     private static final String CONSTANTS = "Lorg/spongepowered/asm/mixin/injection/ModifyConstant;";
+    private static final String INJECT = "Lorg/spongepowered/asm/mixin/injection/Inject;";
     private static final String SURROGATE = "Lorg/spongepowered/asm/mixin/injection/Surrogate;";
     private static final String WRAP = "Lcom/llamalad7/mixinextras/injector/wrapoperation/WrapOperation;";
     private static final String OVERWRITE = "Lorg/spongepowered/asm/mixin/Overwrite;";
@@ -105,6 +106,20 @@ final class ConnectorMixins {
                     set(a, "require", 0);
                     removed[0]++;
                 }
+                // a call NeoForge moved into a static hook of its own that the method calls instead: the adapter follows it there, where Mixin takes
+                // no instance handler and the whole class does not load (an InvalidInjectionException in the middle of the game)
+                String hook = fit == Fit.MOVED && (m.access & Opcodes.ACC_STATIC) == 0 ? staticHook(a, targets, game) : null;
+                if (hook != null && retarget(a, hook)) {
+                    fit = Fit.HERE;
+                    set(a, "require", 0);
+                    removed[0]++;
+                    notes.add("Mixin " + node.name + "." + m.name + ": NeoForge makes this call inside its own hook, the injection is at the hook's call: " + placeName(a));
+                } else if (hook != null) {
+                    out.add(a);
+                    notes.add("Mixin " + node.name + "." + m.name + ": injection dropped, NeoForge makes the call inside a static hook of its own, which "
+                            + "this handler cannot follow, " + placeName(a));
+                    continue;
+                }
                 boolean noLocal = !ownPoint && a.desc.equals(VARIABLE) && localGone(a, Type.getArgumentTypes(m.desc), targets, game);
                 boolean stops = noLocal || fit == Fit.MOVED && (adapterStops(a, targets, game) || sugar(m, a)) || constantGone(a, targets, game)
                         || !ownPoint && constantOfGoneMethod(a, targets, game);
@@ -144,6 +159,48 @@ final class ConnectorMixins {
         ClassWriter w = new ClassWriter(0);
         node.accept(w);
         return w.toByteArray();
+    }
+
+    /**
+     * The one call of a static NeoForge method, made by an instance method the injector names, inside which the injector's place now is
+     * ({@code Lowner;name(desc)}); "" when there are several such; null when there is none.
+     */
+    private static String staticHook(AnnotationNode injector, List<String> targets, GameCode game) {
+        List<?> ats = list(value(injector, "at"));
+        if (!game.known() || ats.size() != 1 || !(ats.get(0) instanceof AnnotationNode at) || !(value(at, "target") instanceof String)) return null;
+        Set<String> found = new HashSet<>();
+        for (Object selector : list(value(injector, "method"))) {
+            Matcher m = METHOD.matcher(String.valueOf(selector));
+            if (!m.matches()) return null;
+            for (String owner : m.group(1) != null ? List.of(m.group(1)) : targets) {
+                ClassNode host = game.host(owner);
+                if (host == null) return null;
+                for (MethodNode code : host.methods) {
+                    if (!code.name.equals(m.group(2)) || m.group(3) != null && !code.desc.equals(m.group(3)) || (code.access & Opcodes.ACC_STATIC) != 0) continue;
+                    for (AbstractInsnNode in : code.instructions) {
+                        if (!(in instanceof MethodInsnNode call) || call.getOpcode() != Opcodes.INVOKESTATIC || !call.owner.startsWith("net/neoforged/")) continue;
+                        ClassNode hooks = game.host(call.owner);
+                        if (hooks == null) continue;
+                        for (MethodNode body : hooks.methods) {
+                            if (body.name.equals(call.name) && body.desc.equals(call.desc) && Boolean.TRUE.equals(place(at, null, null, body))) {
+                                found.add("L" + call.owner + ";" + call.name + call.desc);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        return found.isEmpty() ? null : found.size() == 1 ? found.iterator().next() : "";
+    }
+
+    /** Points a plain {@code @Inject} (no captured locals, no slice, the first such place) at the hook's call; false when it cannot be done. */
+    private static boolean retarget(AnnotationNode injector, String hook) {
+        if (hook.isEmpty() || !injector.desc.equals(INJECT) || value(injector, "slice") != null
+                || value(injector, "locals") instanceof String[] capture && !capture[1].equals("NO_CAPTURE")) return false;
+        AnnotationNode at = (AnnotationNode) list(value(injector, "at")).get(0);
+        if (!"INVOKE".equals(value(at, "value")) || value(at, "ordinal") != null && !Integer.valueOf(0).equals(value(at, "ordinal"))) return false;
+        set(at, "target", hook);
+        return true;
     }
 
     /**
