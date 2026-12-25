@@ -37,7 +37,7 @@
     { key: "gap_lib", label: "Needs removed code", color: "var(--gap-lib)", hint: "uses old Java/library code that no longer exists" },
     { key: "gap_version", label: "Built for another Minecraft version", color: "var(--gap-version)", hint: "built for a Minecraft release the layer has no obfuscation table for (for example 1.6.2/1.6.3)" },
     { key: "unresolved", label: "Has missing pieces", color: "var(--unresolved)", hint: "something it needs is missing (older runs, cause not split)" },
-    { key: "obsolete", label: "Not needed", color: "var(--obsolete)", hint: "libraries replaced by their native 1.21.1 build (older runs) and Fabric/Quilt jars the layer never translates" }
+    { key: "obsolete", label: "Not needed", color: "var(--obsolete)", hint: "libraries replaced by their native 1.21.1 build (older runs) and jars the layer leaves to another build of the mod" }
   ];
   // not slices of the pie: in no percentage (shown under it, still filterable)
   var UNCOUNTED = [
@@ -618,6 +618,11 @@
       host.hidden = false;
       var early = el("p"); early.appendChild(el("b", null, VERSION_STAGE[mc] + ". ")); early.appendChild(document.createTextNode(EARLY_NOTE[mc]));
       host.appendChild(early);
+      if (/ Fabric$/.test(mc)) {
+        var check = el("p"); check.appendChild(el("b", null, "What the automated result means here. "));
+        check.appendChild(document.createTextNode("The mods of a run are Fabric mods without a Forge build for this version and without a build for 1.21.1. They are translated as one set and checked against Minecraft 1.21.1, NeoForge, Forgified Fabric API and Sinytra Connector. The game is not started, and changes to the game that the translation had to leave out are named in the mod's note. A mod that needs another mod which could not be found is left out of the chart."));
+        host.appendChild(check);
+      }
       return;
     }
     host.hidden = mc !== "1.20.1" && mc !== "1.19.2" && mc !== "1.18.2" && mc !== "1.17.1" && mc !== "1.16.5" && mc !== "1.11.2" && mc !== "1.10.2" && mc !== "1.9.4" && mc !== "1.8.9" && mc !== "b1.7.3" && mc !== "1.2.5";
