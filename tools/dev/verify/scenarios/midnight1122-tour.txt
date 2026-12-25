@@ -1,4 +1,4 @@
-# The Midnight 0.3.5 (1.12.2, #134): what the report left untested. Read from the mod: five tiers of tools (59, 150, 350, 850, 1561 uses); a thrown geode breaks on
+# The Midnight 0.3.5 (1.12.2, #134): what the report left untested. Read from the mod: five tiers of tools (59, 150, 350, 850, 1561, and one use more: 1.12.2 broke a tool when its damage went over that); a thrown geode breaks on
 # stone and leaves a dark pearl; miasma turns the water it runs into to nightstone, and lava to miasma surface; a Rifter without a rift near loses 2 health a second in the
 # overworld, with one it hunts; the Nova flies at the player and hits; a rift under light or by day grows unstable and pulls what is within 8 blocks, one that is open takes the
 # player to the Midnight.
@@ -16,7 +16,7 @@ cmd /fill -14 199 -14 14 210 14 minecraft:air
 cmd /tp @s 0.5 199 -8.5 0 15
 wait 60
 js lcT=Java.type; lcR=lcT("net.minecraft.core.registries.BuiltInRegistries"); lcS=lcT("net.minecraft.world.item.ItemStack"); lcBP=lcT("net.minecraft.core.BlockPos"); lcRL=lcT("net.minecraft.resources.ResourceLocation"); lcM="com.mushroom.midnight.common."; lcOn=function(f){var o="";server.executeBlocking(function(){try{var p=server.getPlayerList().getPlayers().get(0);o=String(f(p,p.serverLevel()));}catch(x){o="failed "+x;}});return o;}; lcId=function(l,x,y,z){return String(lcR.BLOCK.getKey(l.getBlockState(new lcBP(x,y,z)).getBlock()));}; lcMid=function(l,path){for(var e of l.getAllEntities())if(String(lcR.ENTITY_TYPE.getKey(e.getType()))=="midnight:"+path)return e;return null;}; lcMake=function(l,path,x,y,z){return lcR.ENTITY_TYPE.get(lcRL.parse("midnight:"+path)).spawn(l,new lcBP(x,y,z),lcT("net.minecraft.world.entity.MobSpawnType").COMMAND);}; "ready"
-expect ^uses 59 150 350 850 1561$ :: lcOn(function(p,l){var o="uses";for(var n of ["shadowroot","nightstone","ebonys","nagrilite","tenebrum"])o+=" "+new lcS(lcR.ITEM.get(lcRL.parse("midnight:"+n+"_pickaxe"))).getMaxDamage();return o;})
+expect ^uses 60 151 351 851 1562$ :: lcOn(function(p,l){var o="uses";for(var n of ["shadowroot","nightstone","ebonys","nagrilite","tenebrum"])o+=" "+new lcS(lcR.ITEM.get(lcRL.parse("midnight:"+n+"_pickaxe"))).getMaxDamage();return o;})
 # the geode, thrown at the stone in front of the feet
 expect ^geode true$ :: lcOn(function(p,l){p.getInventory().clearContent();p.getInventory().setItem(0,new lcS(lcR.ITEM.get(lcRL.parse("midnight:geode")),4));p.inventoryMenu.broadcastChanges();return "geode "+!p.getInventory().getItem(0).isEmpty();})
 slot 0
