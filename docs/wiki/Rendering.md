@@ -367,6 +367,9 @@ set only what differs from the defaults, so a leftover depth or colour mask made
   the rest) instead of being sent to a core context, which ignores it for the modern shaders. In a screen the square follows the GUI scale
   (JER's ore distribution graphs plot their curves as `glPointSize(1.3)` points). Not covered: points through a mod's own GLSL program
   (user-attribute path), round (`GL_POINT_SMOOTH`) points, and 1.16.5+ code calling LWJGL 3 directly.
+- *Lines*: a world line whose ends have different texture coordinates is drawn as a rectangle facing the camera, `glLineWidth` window pixels
+  wide, with the bound texture (`LineStrip`; Advanced Lightsabers' Fortify shield); every other line goes through the line pipeline in its
+  colour, blended additively when the mod's blend function is. Not covered: textured lines in screens and in captured blocks (colour only).
 - *Blending off*: no type blends while `GL_BLEND` is off, whatever the blend function or the alpha (solid untextured and screen types).
 - *Culling*: `GL_CULL_FACE`, `glCullFace` and `glFrontFace` travel with the render type, for raw geometry and for model boxes
   (`ModelRenderer`); lines and points are never culled. A hosted screen starts with culling on, as 1.7.10's `renderWorld` left it; a world render
@@ -467,8 +470,8 @@ they are 1.62 again for game logic.
 
 1.12.2 `RenderWorldLastEvent` handlers draw from the view entity's interpolated feet, at world height. A mod that draws positions its
 own shifted deep-layer generator recorded (legacy y, floor at 0) would need its drawing moved down by the dimension floor, but the
-layer cannot tell those positions from world ones, so it moves none (`RenderShift1122.shiftsWorldLast`; a compatibility patch may name
-a mod: CustomOreGen's debug wireframes, #295, sit 64 blocks above their veins without one). Until 2026-12 every mod with a shifted
+layer cannot tell those positions from world ones, so it moves none (`RenderShift1122.shiftsWorldLast`), except a mod a compatibility
+patch names: CustomOreGen (`compat/mods/customoregen/ConfiguredVeins`, #295), whose debug wireframes sat 64 blocks above their veins. Until 2026-12 every mod with a shifted
 generator was moved, which hid the world-last effects of ore-adding mods 64 blocks under the ground (Embers' glow particles).
 
 ## 1.12.2 world events and the renderer as a listener

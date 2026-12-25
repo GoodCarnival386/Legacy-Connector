@@ -93,20 +93,47 @@ public final class Minecraft1122 {
         mc().delayCrash(net.minecraft.CrashReport.forThrowable(cause, report.getDescription()));
     }
 
-    /** Which music fits now: credits, the menu, the Nether, the End (with the dragon), creative flight or the game. */
+    /** Which music fits now: credits, what the world's provider names, the Nether, the End (with the dragon), creative flight, the game or the menu. */
     public static legacyconnector.v1_12_2.net.minecraft.client.audio.MusicTicker.MusicType ambientMusicType() {
         var mc = mc();
         if (mc.screen instanceof net.minecraft.client.gui.screens.WinScreen) return legacyconnector.v1_12_2.net.minecraft.client.audio.MusicTicker.MusicType.CREDITS;
         if (mc.player == null || mc.level == null) return legacyconnector.v1_12_2.net.minecraft.client.audio.MusicTicker.MusicType.MENU;
-        var dim = mc.level.dimension();
-        if (dim == net.minecraft.world.level.Level.NETHER) return legacyconnector.v1_12_2.net.minecraft.client.audio.MusicTicker.MusicType.NETHER;
-        if (dim == net.minecraft.world.level.Level.END) {
+        var provider = provider(mc.level);
+        var own = provider == null ? null : provider.getMusicType();
+        if (own != null) return own;
+        if (provider instanceof legacyconnector.v1_12_2.net.minecraft.world.WorldProviderHell) return legacyconnector.v1_12_2.net.minecraft.client.audio.MusicTicker.MusicType.NETHER;
+        if (provider instanceof legacyconnector.v1_12_2.net.minecraft.world.WorldProviderEnd) {
             return mc.gui.getBossOverlay().shouldPlayMusic() ? legacyconnector.v1_12_2.net.minecraft.client.audio.MusicTicker.MusicType.END_BOSS
                     : legacyconnector.v1_12_2.net.minecraft.client.audio.MusicTicker.MusicType.END;
         }
         var abilities = mc.player.getAbilities();
         return abilities.instabuild && abilities.mayfly ? legacyconnector.v1_12_2.net.minecraft.client.audio.MusicTicker.MusicType.CREATIVE
                 : legacyconnector.v1_12_2.net.minecraft.client.audio.MusicTicker.MusicType.GAME;
+    }
+
+    private static legacyconnector.v1_12_2.net.minecraft.world.WorldProvider provider(net.minecraft.world.level.Level level) {
+        var world = org.kylebeep.legacyconnector.v1_12_2.bridge.WorldBridge1122.wrap(level);
+        return world == null ? null : legacyconnector.v1_12_2.net.minecraft.world.World.mcc$get$provider(world);
+    }
+
+    /**
+     * The music of a mod's dimension for the game's music manager: the type its provider names, or the Nether's or End's when it extends those providers. Null
+     * in the game's own dimensions and where 1.12.2 played the plain game music (the game picks by biome there).
+     */
+    public static net.minecraft.sounds.Music providerMusic() {
+        var mc = mc();
+        if (mc.screen instanceof net.minecraft.client.gui.screens.WinScreen || mc.player == null || mc.level == null) return null;
+        return providerMusic(provider(mc.level), ambientMusicType());
+    }
+
+    static net.minecraft.sounds.Music providerMusic(legacyconnector.v1_12_2.net.minecraft.world.WorldProvider provider,
+            legacyconnector.v1_12_2.net.minecraft.client.audio.MusicTicker.MusicType type) {
+        if (provider == null || type == null || type.getMusicLocation() == null) return null;
+        boolean vanillaProvider = provider.getClass().getName().startsWith("legacyconnector.");
+        if (vanillaProvider || type == legacyconnector.v1_12_2.net.minecraft.client.audio.MusicTicker.MusicType.GAME
+                || type == legacyconnector.v1_12_2.net.minecraft.client.audio.MusicTicker.MusicType.CREATIVE) return null;
+        var event = net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.wrapAsHolder(type.getMusicLocation().mcc$event());
+        return new net.minecraft.sounds.Music(event, type.getMinDelay(), type.getMaxDelay(), true);
     }
 
     /**

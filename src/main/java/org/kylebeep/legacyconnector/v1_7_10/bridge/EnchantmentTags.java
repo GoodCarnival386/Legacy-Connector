@@ -50,7 +50,8 @@ public final class EnchantmentTags {
             ResourceLocation vanilla = BY_ID.get(id);
             if (vanilla != null) return vanilla;
             var all = legacyconnector.v1_7_10.net.minecraft.enchantment.Enchantment.enchantmentsList;
-            return id >= 0 && id < all.length ? Enchantments1710.modernId(all[id]) : null;
+            ResourceLocation own = id >= 0 && id < all.length ? Enchantments1710.modernId(all[id]) : null;
+            return own != null ? own : org.kylebeep.legacyconnector.compat.backport.BackportSwitches.enchantment(id); // on a stack saved with a copy of the game's
         }
 
         @Override

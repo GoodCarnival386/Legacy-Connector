@@ -166,7 +166,9 @@ layer than the mod meant; ores meant for y 64+ keep their density, but only wher
 pass sees real terrain), a vein can be written twice or lost, which is rare (probe: -3% to -16% ore blocks against the pure shift). Cost: every pass is one more run of the mod's
 generator per chunk. Measured on 1.12.2 Thermal Foundation (spawn area generation, all worldgen): pure shift 3319 ms, 2 steps 3551 ms (+7%), 3 steps 3675 ms (+11%), 5 steps
 3925 ms (+18%); a heavier generator costs more per pass. `deepLayer.spreadSteps = 2` keeps the cost of one extra pass (copies 64 apart leave a gap for ores whose range starts
-above 0); `deepLayer.spread = false` gives the pure shift back (every ore at legacy y - 64: an ore meant for y 40-96 ended at -24..32, #311 #293). A vein cannot be moved by an
+above 0); `deepLayer.spread = false` gives the pure shift back (every ore at legacy y - 64: an ore meant for y 40-96 ended at -24..32, #311 #293), and
+`deepLayer.unspreadMods` gives it back for single mods. Custom Ore Generation always has it (`compat/mods/customoregen`, #295): one of its veins runs through many chunks, so the
+ten-block rule cut it into pieces at five heights, and the heights are the player's own settings. It also needs one deep run instead of four. A vein cannot be moved by an
 arbitrary offset inside one run: the legacy generator reads the world at the heights it computes, so an offset must be in place before its first read, but only some mods have
 a vein entry point to hook (`WorldGenMinable.generate`), custom loops do not, hence the passes. Surface-relative ores below y=64 follow the same split (use
 `deepLayer.splitMods` for a mod where that is wrong, or whose generators build stone-replacing structures: the normal pass refuses their stone-replacing blocks of the moved veins
@@ -246,10 +248,13 @@ What a legacy generator builds depends on the seed and on two other things, in t
 - **The order in which chunks are populated.** A structure of which there is one per area goes to the first chunk that can hold it (The Betweenlands looks
   for a dungeon location that is already stored, then builds). The old game populated one chunk after another, nearest to the player first, so the same way to
   the place gave the same order; another way could give another place. Here several worker threads make the terrain, and the chunk whose terrain is
-  finished first is populated first: **the order can differ from run to run**, and with it the place by a few blocks (seen: 7 of 9 worlds alike,
-  the other two up to 9 blocks off). A fixed order would need every chunk to wait for its neighbours' population, which the game's chunk steps
-  do not offer, and more chunks made ahead of the view. Not done. `LC_POPULATE_AUDIT=1` (environment) logs the order in 1.12.2 dimensions.
-  The suites `owed-samegen1122` and `owed-samegen1710` make two worlds of one seed and list what differs ([Development](Development.md), "Two worlds, one seed").
+  finished first reaches its features step first: the order differs from run to run (a dungeon stood in the same place in 7 of 9 worlds, up to 9 blocks off in
+  the other two). In dimensions a 1.12.2 or 1.7.10 mod generates itself, `core/worldgen/PopulationOrder` therefore populates, before a chunk, the chunks within
+  three of it that the old game had populated earlier for the nearest player, as soon as their terrain and that of their neighbours stands. It waits for nothing
+  and asks for no chunk: an earlier chunk that is not that far yet is passed over and populated by its own step, so **the order is the old one as far as the
+  terrain arrives in time, not in every case**. Without a player (spawn chunks, a pregenerator) there is no order to follow. A chunk populated ahead keeps the mark
+  `legacyconnector:populated_ahead` until its own step, so a world closed in between does not populate it twice. `LC_POPULATE_AUDIT=1` (environment) logs the order.
+  The suites `owed-samegen1122` and `owed-samegen1710` (with a player in the middle: `owed-samegen-player1122`, `owed-samegen-player1710`) make two worlds of one seed and list what differs ([Development](Development.md), "Two worlds, one seed").
 - **What it reads around itself.** The random numbers of one chunk are one row: a populator that finds another block, or is told that a chunk is not loaded, draws
   other numbers from there on. Reads and "is it loaded" questions beyond the neighbouring chunks no longer depend on the worker threads: reads
   see above; in dimensions a 1.12.2 mod generates itself, a chunk further out counts as loaded when 1.12 would have made it before (`RegionChunks.madeBefore`).
@@ -298,8 +303,19 @@ quickly for chunks that never generated; it can name a start
 the mod's own call then does not place (a dimension or config check of the mod's world generator). What stays on the 1.7.10 path: generators
 constructed after loading (mod dimensions' chunk providers), generators that override `generate`/`generateStructuresInChunk`
 (CustomOreGen, HBM), the layer's vanilla stand-ins, mod dimensions, the deep pass (skipped for modern ones) and levels without the
-set (superflat). `-Dlegacyconnector.modernStructures=false` turns it off. Not ported: Forge `InitMapGenEvent` replacements of
-vanilla's village/temple generators (the modern overworld has its own), `hasStructureAt` for modern ones (always false).
+set (superflat). `-Dlegacyconnector.modernStructures=false` turns it off. Not ported: `hasStructureAt` for modern ones
+(always false).
+
+A generator a mod gives Forge's `InitMapGenEvent` in the place of the overworld's villages, strongholds, mineshafts or temples (1.8 and
+later also ocean monuments and mansions) is a structure too, `<mod>:legacy/<name>` (Village Names' villages). The old game placed it, not the
+mod, so it needs no call, and it generates with the surface structures. The modern game's own villages stay beside it, where the old game
+left its own out; a piece that would build into one of them is left out in that chunk. The event is asked once, after loading, not for each
+world. A generator that only narrows the game's own one (it calls `super.canSpawnStructureAtCoords`) starts nothing: the layer's
+stand-ins of the game's generators have no starts. A 1.7.10 mod's generator in the place of the caves or ravines (`CAVE`, `RAVINE`, `NETHER_CAVE`) runs after the surface, in the overworld and
+the Nether (`MapGens1710`; Nuclear Tech Mod makes its oil there), unless it is a kind of the game's own cave generator, for which the modern
+caves stand; one of a 1.12.2 mod is not used.
+The Nether and the End are not asked for structures: a mod's generator in the place of the fortresses (`NETHER_BRIDGE`) or the end cities
+(`END_CITY`, 1.9 and later) does not generate. No listener in 7,154 scanned mod files replaces a fortress or an end city.
 
 ### Legacy generators that build in place
 

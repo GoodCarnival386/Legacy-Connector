@@ -30,13 +30,13 @@ public class ForgeEventFactory {
                 new legacyconnector.v1_12_2.net.minecraftforge.event.world.BlockEvent.PortalSpawnEvent(world, pos, world.getBlockState(pos), size));
     }
 
-    /** Forge: posts AttachCapabilitiesEvent for a world and wraps what handlers attached (null when none attached anything). */
+    /** Forge: posts AttachCapabilitiesEvent for a world and wraps what handlers attached (null when none attached anything and there is no parent). */
     public static legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.CapabilityDispatcher gatherCapabilities(World world,
             legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.ICapabilityProvider parent) {
         var bus = legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge.EVENT_BUS;
         var event = new AttachCapabilitiesEvent.World(world);
         bus.post(event);
-        return event.getCapabilities().isEmpty() ? null
+        return event.getCapabilities().isEmpty() && parent == null ? null
                 : new legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.CapabilityDispatcher(event.getCapabilities(), parent);
     }
 
@@ -655,6 +655,14 @@ public class ForgeEventFactory {
 
     public static void onPotionBrewed(legacyconnector.v1_12_2.net.minecraft.util.NonNullList<ItemStack> stacks) {
         mcc$bus().post(new legacyconnector.v1_12_2.net.minecraftforge.event.brewing.PotionBrewEvent.Post(stacks));
+    }
+
+    public static legacyconnector.v1_12_2.net.minecraftforge.event.entity.living.ZombieEvent.SummonAidEvent fireZombieSummonAid(
+            legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityZombie zombie, World world, int x, int y, int z,
+            legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase attacker, double summonChance) {
+        var event = new legacyconnector.v1_12_2.net.minecraftforge.event.entity.living.ZombieEvent.SummonAidEvent(zombie, world, x, y, z, attacker, summonChance);
+        legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(event);
+        return event;
     }
 
     /** Posts {@code PlayerEvent.NameFormat}: the name handlers want shown for the player. */

@@ -123,7 +123,7 @@ final class ItemComponents1201 {
             if (itemId == null && VANILLA_ITEM_KEYS.contains(key)) return null;
             boolean owned = GENERIC_KEYS.contains(key) || vanillaItem && VANILLA_ITEM_KEYS.contains(key);
             if (!owned) {
-                if (ModData1201.component(key, value, components)) continue;
+                if (ModData1201.component(itemId, key, value, tag, components)) continue;
                 custom.put(key, value);
                 continue;
             }

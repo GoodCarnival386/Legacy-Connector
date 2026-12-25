@@ -50,6 +50,24 @@ public final class GeneratedPack implements PackResources {
      */
     private final TreeMap<String, Supplier<byte[]>> files = new TagFileMap();
 
+    /** The blockstate files ({@code namespace:blockstates/name.json}) of the resource pack built last. */
+    private static volatile Set<String> blockstates = Set.of();
+
+    private static Set<String> blockstateNames(Set<String> paths) {
+        String dir = PackType.CLIENT_RESOURCES.getDirectory() + "/";
+        Set<String> out = new java.util.HashSet<>();
+        for (String path : paths) {
+            int slash = path.startsWith(dir) ? path.indexOf('/', dir.length()) : -1;
+            if (slash > 0 && path.startsWith("/blockstates/", slash)) out.add(path.substring(dir.length(), slash) + ":" + path.substring(slash + 1));
+        }
+        return Set.copyOf(out);
+    }
+
+    /** Whether the generated resource pack holds this blockstate file, so that an old mod's file of the same name must not be read. */
+    static boolean hasBlockstate(ResourceLocation file) {
+        return blockstates.contains(file.toString());
+    }
+
     private GeneratedPack(PackLocationInfo location, PackType type, boolean recipes) {
         this(location, type, recipes, false);
     }
@@ -91,6 +109,7 @@ public final class GeneratedPack implements PackResources {
         if (type == PackType.CLIENT_RESOURCES && !recipes) {
             addLegacyAtlasFolders(files);
             addLateAtlasSprites(files);
+            blockstates = blockstateNames(files.keySet());
         }
         LoggerFactory.getLogger("LegacyConnector/Pack").info("[LegacyConnector/Perf] {} pack built in {} ms; contributors over 100 ms:{}",
                 type == PackType.SERVER_DATA ? "data" : "asset", (System.nanoTime() - started) / 1_000_000, slow.isEmpty() ? " none" : slow);
@@ -217,6 +236,12 @@ public final class GeneratedPack implements PackResources {
         com.google.gson.JsonArray sources = atlas.has("sources") ? atlas.getAsJsonArray("sources") : new com.google.gson.JsonArray();
         com.google.gson.JsonArray merged = new com.google.gson.JsonArray();
         for (String folder : new String[] {"blocks", "items"}) {
+            if (org.kylebeep.legacyconnector.core.client.SuffixedSprites.registered()) {
+                com.google.gson.JsonObject suffixed = new com.google.gson.JsonObject();
+                suffixed.addProperty("type", org.kylebeep.legacyconnector.core.client.SuffixedSprites.ID.toString());
+                suffixed.addProperty("source", folder);
+                merged.add(suffixed);
+            }
             com.google.gson.JsonObject dir = new com.google.gson.JsonObject();
             dir.addProperty("type", "directory");
             dir.addProperty("source", folder);

@@ -251,6 +251,7 @@ public final class LegacyConnector {
         LegacyMods.registerPlatform(new org.kylebeep.legacyconnector.vb1_7_3.PlatformB173());
         org.kylebeep.legacyconnector.vb1_7_3.GameHookNetworkB173.install();
         org.kylebeep.legacyconnector.v1_12_2.bridge.ChunkCapabilities1122.register(modBus);
+        org.kylebeep.legacyconnector.core.worldgen.PopulationOrder.register(modBus);
         org.kylebeep.legacyconnector.vb1_7_3.PlayerApiLifecycleB173.install(modBus);
         org.kylebeep.legacyconnector.vb1_7_3.PlayerInventoryNetworkB173.install();
 
@@ -294,6 +295,7 @@ public final class LegacyConnector {
         org.kylebeep.legacyconnector.v1_17_1.world.structure.Structures1171.registerTypes(modBus);   // the feature grid placement (1.16 features that pick their own chunk)
         CHUNK_GENERATORS.register(modBus);
         BIOME_SOURCES.register(modBus);
+        org.kylebeep.legacyconnector.core.SizeAttributes.register(modBus);
         PLACEMENT_MODIFIERS.register(modBus);
         DENSITY_FUNCTION_TYPES.register(modBus);
         BLOCK_STATE_PROVIDER_TYPES.register(modBus);
@@ -325,6 +327,7 @@ public final class LegacyConnector {
         // legacy chunk loader tickets (ForgeChunkManager, all versions) are forced chunks of NeoForge's own manager
         modBus.addListener(org.kylebeep.legacyconnector.core.LegacyChunkLoading::register);
         org.kylebeep.legacyconnector.core.LegacyChunkLoading.init();
+        org.kylebeep.legacyconnector.core.SavedChunks.init();
         // Optional: Create's contraption movement checks follow the legacy piston rules (also used by Create Aeronautics).
         org.kylebeep.legacyconnector.core.NativeMods.startOptional("create", () -> org.kylebeep.legacyconnector.compat.create.CreateCompat.init());
         // Optional: the chunks of Sable / Create Aeronautics ships join the legacy lists of loaded chunks and tile entities.
@@ -356,6 +359,10 @@ public final class LegacyConnector {
         modBus.addListener(org.kylebeep.legacyconnector.core.pack.GameResourcesFolderPack::onAddPackFinders);
         modBus.addListener(org.kylebeep.legacyconnector.v1_7_10.LegacyModPacks::onAddPackFinders);
         modBus.addListener(LegacyNetwork::onRegisterPayloads);
+        modBus.addListener(org.kylebeep.legacyconnector.core.numbers.NumbersSync::onRegisterPayloads);
+        modBus.addListener(org.kylebeep.legacyconnector.core.numbers.NumbersSync::onConfigurationTasks);
+        modBus.addListener(org.kylebeep.legacyconnector.compat.backport.BackportHandshake::onRegisterPayloads);
+        modBus.addListener(org.kylebeep.legacyconnector.compat.backport.BackportHandshake::onConfigurationTasks);
         org.kylebeep.legacyconnector.core.network.LightRecheck.install();
         // per-mod work that hooks the game itself (compat/mods)
         org.kylebeep.legacyconnector.compat.mods.ModHooks.install();
@@ -395,6 +402,8 @@ public final class LegacyConnector {
             // Forge 1.7.10's ore recipes: vanilla recipes also take legacy mods' dyeRed, stickWood, ... items (before the removals, which win)
             org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaOreRecipes1710.generate(out);
             org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaOreRecipes1710.generate1122(out);
+            // recipes 1.12.2 mods took out of the registry, or put in the place of the game's
+            org.kylebeep.legacyconnector.v1_12_2.bridge.GameRecipes1122.generate(out);
             org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaRecipes1710.generateRemovals(out);
             org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaSmeltingRemovals.generate(out);
         });
@@ -430,8 +439,10 @@ public final class LegacyConnector {
         });
         org.kylebeep.legacyconnector.core.LevelReleases.register(game);
         org.kylebeep.legacyconnector.core.WorldStateReset.register(game);
+        org.kylebeep.legacyconnector.core.LevelUnloads.register(game);
         org.kylebeep.legacyconnector.core.DimensionWeather.register(game);
         org.kylebeep.legacyconnector.core.pack.LegacyRecipeSync.register(game);
+        org.kylebeep.legacyconnector.core.recipe.SameGridRecipes.register(game);
         EventBridge1710.register(game);
         org.kylebeep.legacyconnector.v1_7_10.bridge.ForgeEvents1710.register(game);
         org.kylebeep.legacyconnector.v1_7_10.bridge.DimensionPhysics1710.register(game);
@@ -472,6 +483,15 @@ public final class LegacyConnector {
         });
         game.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e) -> org.kylebeep.legacyconnector.core.StackHolders.clearEncoderCache());
         game.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e) -> org.kylebeep.legacyconnector.core.MissingContent.onServerStopped());
+        game.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e) -> org.kylebeep.legacyconnector.core.numbers.SavedNumbers.onServerStopped());
+        game.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Post e) -> {
+            var server = e.getServer();
+            // numbers a mod asked for since the file was written: a chunk may be saved with one long before the game saves the file
+            if (server.getTickCount() % 100 == 0 && org.kylebeep.legacyconnector.core.numbers.SavedNumbers.unwritten())
+                org.kylebeep.legacyconnector.core.RuntimeLevels.storage(server).saveDataTag(server.registryAccess(), server.getWorldData(), server.getPlayerList().getSingleplayerData());
+        });
+        game.addListener((net.neoforged.neoforge.registries.IdMappingEvent e) -> org.kylebeep.legacyconnector.core.numbers.SavedNumbers.onPlacesChanged());
+        if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) org.kylebeep.legacyconnector.client.NumbersClient.register(game);
         game.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e) -> {
             if (!e.getServer().isDedicatedServer()) return;
             // Legacy mods start non-daemon thread pools (IC2 and others) they never stop, which keep a stopped dedicated server's JVM alive.

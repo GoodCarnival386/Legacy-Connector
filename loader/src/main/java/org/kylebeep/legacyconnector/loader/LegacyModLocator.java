@@ -780,6 +780,12 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             for (LegacyJar j : LibraryBridges.hostEngineLibraries(legacy)) {
                 LOG.info("Legacy Connector: {} {}", j.fileName(), j.notes.get(j.notes.size() - 1));
             }
+            for (LegacyJar j : legacy) {
+                String unchecked = BackportMods.uncheckedNote(j);
+                if (unchecked == null) continue;
+                j.notes.add(unchecked);
+                LOG.info("Legacy Connector: {}: {}", j.fileName(), unchecked);
+            }
             // a skipped engine mod's settings that its installed native replacement reads under another name (Oculus' shader pack choice to Iris)
             for (String line : LibraryBridges.carryEngineConfigs(legacy, gameDir.resolve("config"))) LOG.info("Legacy Connector: {}", line);
             LegacyApiLibraries1122.clearInPlace();
@@ -889,7 +895,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             // (Forestry's BuildCraft pipe code is @Optional.Method(modid = "BuildCraftAPI|transport")).
             java.util.Map<String, String> apis = new java.util.LinkedHashMap<>();
             java.util.Set<String> apiPackages = new java.util.LinkedHashSet<>();
-            for (LegacyJar j : legacy) for (String[] api : clientOnlyHere(j) ? java.util.List.<String[]>of() : j.apis) {
+            for (LegacyJar j : legacy) for (String[] api : clientOnlyHere(j) || BackportMods.reason(j) != null ? java.util.List.<String[]>of() : j.apis) {
                 apis.putIfAbsent(api[0], api[1] == null ? "" : api[1]);
                 apiPackages.add(api[3]);
             }
@@ -901,6 +907,11 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             LoaderFlags.LEGACY_API_PACKAGES.set(String.join(",", apiPackages));
             // Coremods decide what to strip while the jars are translated, before any mod is registered with the game.
             LoaderFlags.PRESENT_LEGACY_MODS.set(String.join(",", presentTagged));
+            // the mod's coremod reads its settings before any mod is registered, so the runtime is told here which mods' copies of the game's content are off
+            LoaderFlags.BACKPORT_COPIES.set(BackportCopies.apply(legacy.stream().filter(j -> skipReason(j) == null).toList(), (j, line) -> {
+                j.notes.add(line);
+                LOG.info("Legacy Connector: {}: {}", j.fileName(), line);
+            }));
             // A render library that keeps its state in statics (CodeChickenLib's CCRenderState, also repackaged inside other mods): block, tile entity and item
             // renderers built on it must not run at once, which they do when chunks mesh on worker threads while the render thread draws items.
             if (LoaderFlags.RENDER_LOCK.get() == null) {
@@ -934,6 +945,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                 }
                 StringBuilder lines = new StringBuilder();
                 List<LegacyDependencies.Problem> problems = new ArrayList<>(LegacyDependencies.check(checked, have, bridges, "CLIENT".equals(side())));
+                problems.addAll(BackportMods.requirements(checked, legacy, "CLIENT".equals(side())));
                 List<Path> allJars = new ArrayList<>(legacy.stream().map(LegacyJar::existing).toList());
                 allJars.addAll(nativeJars(modsDir));
                 // a bridge counts for the versions it serves; one that offers a part of an API is asked for the classes a mod needs
@@ -1672,26 +1684,21 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
     }
 
     /**
-     * {@code warnings.optionalMods} (default on): names the legacy mods with features that need Pehkui or Curios when that mod is
+     * {@code warnings.optionalMods} (default on): names the legacy mods with features that need Curios when that mod is
      * not installed. A client shows it on FML's loading-warnings screen; a server only logs it.
      */
     private static void warnOptionalMods(List<LegacyJar> jars, java.util.Set<String> modern, Path modsDir, IDiscoveryPipeline pipeline) {
         if ("false".equalsIgnoreCase(LibraryBridges.readConfig(modsDir).getProperty("warnings.optionalMods", "true").trim())) return;
         java.util.Set<OptionalModNeeds.Need> missing = java.util.EnumSet.noneOf(OptionalModNeeds.Need.class);
-        if (!modern.contains("pehkui")) missing.add(OptionalModNeeds.Need.PEHKUI);
         // the legacy Baubles mod, where it is loaded, brings its own slots
         boolean baubles = jars.stream().anyMatch(j -> j.mods.stream().anyMatch(m -> m.legacyId.equalsIgnoreCase("Baubles")));
         if (!modern.contains("curios") && !baubles) missing.add(OptionalModNeeds.Need.CURIOS);
         Map<OptionalModNeeds.Need, List<String>> affected = new java.util.EnumMap<>(OptionalModNeeds.Need.class);
         for (LegacyJar jar : jars) {
             if (jar.version == LegacyVersion.V1_20_1 || jar.mods.isEmpty()) continue;
-            java.util.Set<OptionalModNeeds.Need> wanted = java.util.EnumSet.noneOf(OptionalModNeeds.Need.class);
-            wanted.addAll(missing);
-            // only the 1.7.10 shim applies sizes through Pehkui
-            if (jar.version != LegacyVersion.V1_7_10) wanted.remove(OptionalModNeeds.Need.PEHKUI);
             LegacyModDecl mod = jar.mods.get(0);
             String name = mod.name != null && !mod.name.isBlank() ? mod.name : mod.legacyId;
-            for (OptionalModNeeds.Need need : OptionalModNeeds.scan(jar.path, wanted)) {
+            for (OptionalModNeeds.Need need : OptionalModNeeds.scan(jar.path, missing)) {
                 affected.computeIfAbsent(need, k -> new ArrayList<>()).add(name);
             }
         }

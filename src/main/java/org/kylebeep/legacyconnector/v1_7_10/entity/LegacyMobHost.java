@@ -46,6 +46,18 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
     public LegacyMobHost(EntityType<? extends LegacyMobHost> type, Level level, Entity adopted) {
         super(type, level);
         this.moveControl = new LegacyMoveControl(this);
+        this.lookControl = new net.minecraft.world.entity.ai.control.LookControl(this) {
+            @Override
+            public void tick() {
+                if (!helperDone(2)) super.tick();
+            }
+        };
+        this.jumpControl = new net.minecraft.world.entity.ai.control.JumpControl(this) {
+            @Override
+            public void tick() {
+                if (!helperDone(4)) super.tick();
+            }
+        };
         if (adopted != null) {
             legacy = adopted;
         } else {
@@ -238,8 +250,9 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
         ticked.mcc$beginTick();
         try {
             legacy.onUpdate();
-            // 1.7.10 called it from EntityLiving.onUpdate; the lead itself is the modern mob's work
-            if (!level().isClientSide() && legacy instanceof EntityLiving l && LegacyHosts.overrides(l.getClass(), "updateLeashedState")) l.mcc$updateLeashedState();
+            // 1.7.10 called it from EntityLiving.onUpdate; the modern mob only keeps the lead
+            if (!level().isClientSide() && legacy instanceof EntityLiving l) l.mcc$updateLeashedState();
+            mcc$followEyes();
             failedTicks = 0;
             updateBossBar();
         } catch (RuntimeException | LinkageError e) {
@@ -259,7 +272,28 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
 
     @Override
     public void mcc$superTick() {
+        if (!level().isClientSide()) reportEquipment();
         super.tick();
+    }
+
+    /** What a mod's own slots held at the last look; null until the mob ticks, or if it leaves its slots to the game. */
+    private org.kylebeep.legacyconnector.core.EquipmentReports equipmentReports;
+
+    @Override
+    public boolean isSilent() {
+        return org.kylebeep.legacyconnector.core.EquipmentReports.quiet(equipmentReports) || super.isSilent();
+    }
+
+    @Override
+    protected boolean doesEmitEquipEvent(net.minecraft.world.entity.EquipmentSlot slot) {
+        return !org.kylebeep.legacyconnector.core.EquipmentReports.quiet(equipmentReports) && super.doesEmitEquipEvent(slot);
+    }
+
+    /** Before the game's own look at the slots, which {@code super.tick()} takes: the held item is the one slot a mod answers for here. */
+    void reportEquipment() {
+        if (!LegacyHosts.overrides(legacy.getClass(), "getHeldItem")) return;
+        if (equipmentReports == null) equipmentReports = new org.kylebeep.legacyconnector.core.EquipmentReports();
+        equipmentReports.look(this, net.minecraft.world.entity.EquipmentSlot.MAINHAND);
     }
 
     @Override
@@ -295,10 +329,17 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
     protected void customServerAiStep() {
         if (legacy instanceof EntityLivingBase l) {
             float before = zza;
+            // the modern step has counted the idle time already; the legacy one does it itself (entityAge)
+            setNoActionTime(getNoActionTime() - 1);
             l.mcc$serverAiStep();
             // the old AI drives the walk by writing moveForward itself (the Travelling Trunk, slimes, mods' own AI)
             if (zza != before) legacyDrivesForward = zza != 0.0F;
         }
+    }
+
+    /** The mob's own AI ran this helper in the AI step just over (1.7.10: 2 look, 4 jump). */
+    private boolean helperDone(int which) {
+        return legacy instanceof legacyconnector.v1_7_10.net.minecraft.entity.EntityLiving l && l.mcc$helperDone(which);
     }
 
     /** The legacy AI wrote the forward input and relies on it staying: the move control that runs after the AI step would reset it. */
@@ -399,6 +440,11 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
         } finally {
             heldLookup = false;
         }
+    }
+
+    @Override
+    public void mcc$superSwing() {
+        updateSwingTime();
     }
 
     @Override
@@ -541,6 +587,13 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
         else super.jumpFromGround();
     }
 
+    /** A horse that jumps by itself does so like every mob; the game reads the attribute that is its strength when a rider makes it jump. */
+    @Override
+    protected float getJumpPower(float multiplier) {
+        if (!(legacy instanceof legacyconnector.v1_7_10.net.minecraft.entity.passive.EntityHorse)) return super.getJumpPower(multiplier);
+        return 0.42F * multiplier * getBlockJumpFactor() + getJumpBoostPower();
+    }
+
     @Override
     public void mcc$superTravel(float strafe, float forward) {
         inTravel = true;
@@ -632,7 +685,7 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
 
     @Override
     public void rideTick() {
-        if (legacy != null && LegacyHosts.overrides(legacy.getClass(), "updateRidden")) legacy.updateRidden();
+        if (legacy != null && (LegacyHosts.overrides(legacy.getClass(), "updateRidden") || legacy.mcc$answers("updateRidden"))) legacy.updateRidden();
         else super.rideTick();
     }
 
@@ -684,12 +737,13 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
     // hooks asked every tick: one parameter array each (no varargs array per call)
     private static final Class<?>[] COLLIDE_PARAMS = {Entity.class};
     private static final Class<?>[] INT_PARAM = {int.class};
+    private static final Class<?>[] FLOAT_PARAM = {float.class};
     private static final Class<?>[] POTION_PARAMS = {legacyconnector.v1_7_10.net.minecraft.potion.PotionEffect.class};
 
     @Override
     protected void doPush(net.minecraft.world.entity.Entity other) {
         EntityLivingBase l = living();
-        if (l != null && LegacyHosts.overrides(legacy.getClass(), "collideWithEntity", COLLIDE_PARAMS)) l.mcc$collideWithEntity(EntityBridge.wrap(other));
+        if (l != null && (LegacyHosts.overrides(legacy.getClass(), "collideWithEntity", COLLIDE_PARAMS) || legacy.mcc$answers("collideWithEntity"))) l.mcc$collideWithEntity(EntityBridge.wrap(other));
         else super.doPush(other);
     }
 
@@ -728,10 +782,38 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
         return super.getDamageAfterMagicAbsorb(source, amount);
     }
 
+    /**
+     * Both were virtual: healing by an effect or a command, damage and loading all went through a mob's own {@code heal} and {@code setHealth} (a boss
+     * that cannot be healed while it appears or limits what one hit takes, a mob that shows its damage from a value it keeps there).
+     */
+    @Override
+    public void setHealth(float health) {
+        EntityLivingBase l = living();
+        if (l != null && LegacyHosts.overrides(legacy.getClass(), "setHealth", FLOAT_PARAM)) l.setHealth(health);
+        else super.setHealth(health);
+    }
+
+    @Override
+    public void mcc$superSetHealth(float health) {
+        super.setHealth(health);
+    }
+
+    @Override
+    public void heal(float amount) {
+        EntityLivingBase l = living();
+        if (l != null && LegacyHosts.overrides(legacy.getClass(), "heal", FLOAT_PARAM)) l.heal(amount);
+        else super.heal(amount);
+    }
+
+    @Override
+    public void mcc$superHeal(float amount) {
+        super.heal(amount);
+    }
+
     @Override
     protected int decreaseAirSupply(int air) {
         EntityLivingBase l = living();
-        if (l != null && LegacyHosts.overrides(legacy.getClass(), "decreaseAirSupply", INT_PARAM)) return l.mcc$decreaseAirSupply(air);
+        if (l != null && (LegacyHosts.overrides(legacy.getClass(), "decreaseAirSupply", INT_PARAM) || legacy.mcc$answers("decreaseAirSupply"))) return l.mcc$decreaseAirSupply(air);
         return super.decreaseAirSupply(air);
     }
 
@@ -759,10 +841,51 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
         super.tickDeath();
     }
 
+    /** Set while the mob's own {@code addPotionEffect} runs: what reaches the game from there is no longer asked about. */
+    private boolean givingEffect;
+
+    /** 1.7.10: every effect came through {@code addPotionEffect}, where a mob may refuse it (a wither) or change it. */
+    @Override
+    public boolean addEffect(net.minecraft.world.effect.MobEffectInstance effect, net.minecraft.world.entity.Entity source) {
+        EntityLivingBase l = living();
+        if (l == null || givingEffect || level().isClientSide() || !(legacy instanceof legacyconnector.v1_7_10.net.minecraft.entity.boss.EntityWither)
+                && !LegacyHosts.overrides(legacy.getClass(), "addPotionEffect", POTION_PARAMS)) return super.addEffect(effect, source);
+        var wrapped = legacyconnector.v1_7_10.net.minecraft.potion.PotionEffect.mcc$wrap(effect);
+        if (wrapped == null) return super.addEffect(effect, source);
+        var before = getEffect(effect.getEffect());
+        var was = before == null ? null : new net.minecraft.world.effect.MobEffectInstance(before);
+        givingEffect = true;
+        try {
+            l.addPotionEffect(wrapped);
+        } finally {
+            givingEffect = false;
+        }
+        return !java.util.Objects.equals(was, getEffect(effect.getEffect()));
+    }
+
+    private boolean inWeb;
+
+    /** 1.7.10's web called {@code setInWeb}, which spiders and withers leave empty. */
+    @Override
+    public void makeStuckInBlock(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.phys.Vec3 speed) {
+        if (legacy == null || inWeb || !state.is(net.minecraft.world.level.block.Blocks.COBWEB)
+                || !(legacy instanceof legacyconnector.v1_7_10.net.minecraft.entity.boss.EntityWither
+                || legacy instanceof legacyconnector.v1_7_10.net.minecraft.entity.monster.EntitySpider || LegacyHosts.overrides(legacy.getClass(), "setInWeb"))) {
+            super.makeStuckInBlock(state, speed);
+            return;
+        }
+        inWeb = true;
+        try {
+            legacy.setInWeb();
+        } finally {
+            inWeb = false;
+        }
+    }
+
     @Override
     public boolean canBeAffected(net.minecraft.world.effect.MobEffectInstance effect) {
         EntityLivingBase l = living();
-        if (l != null && LegacyHosts.overrides(legacy.getClass(), "isPotionApplicable", POTION_PARAMS)) {
+        if (l != null && (LegacyHosts.overrides(legacy.getClass(), "isPotionApplicable", POTION_PARAMS) || legacy.mcc$answers("isPotionApplicable"))) {
             var wrapped = legacyconnector.v1_7_10.net.minecraft.potion.PotionEffect.mcc$wrap(effect);
             if (wrapped != null) return l.isPotionApplicable(wrapped);
         }
@@ -990,7 +1113,9 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
     @Override
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
         if (legacy == null || hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
-        return org.kylebeep.legacyconnector.v1_6_4.bridge.SingleWorldUse.run(legacy, level(), () -> legacy.interactFirst(wrap(player))) ? InteractionResult.sidedSuccess(level().isClientSide()) : InteractionResult.PASS;
+        // the animal first, then the game's own saddle or dye in the hand: the modern items do not know a mod's pig and sheep
+        return org.kylebeep.legacyconnector.v1_6_4.bridge.SingleWorldUse.run(legacy, level(), () -> legacy.interactFirst(wrap(player))
+                || legacy instanceof EntityLivingBase l && AnimalItems1710.interact(player.getItemInHand(hand), wrap(player), l)) ? InteractionResult.sidedSuccess(level().isClientSide()) : InteractionResult.PASS;
     }
 
     @Override
@@ -1040,7 +1165,23 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
 
     @Override
     protected EntityDimensions getDefaultDimensions(Pose pose) {
-        return width > 0 ? EntityDimensions.scalable(width, height) : super.getDefaultDimensions(pose);
+        // without a size of its own a mob keeps the one its type was made with, and still has its own eyes
+        var size = width > 0 ? EntityDimensions.scalable(width, height) : super.getDefaultDimensions(pose);
+        return size.withEyeHeight(eyes = legacy == null ? size.height() * 0.85F : legacy.getEyeHeight());
+    }
+
+    /** The eye height the dimensions were last made with. */
+    private float eyes;
+
+    /** The mob's own eye height ({@code getEyeHeight}), looked at again when it changes. */
+    private void mcc$followEyes() {
+        if (legacy.getEyeHeight() != eyes) refreshDimensions();
+    }
+
+    /** What a lead does is in the legacy {@code updateLeashedState}, run by {@link #tick}. */
+    @Override
+    public boolean handleLeashAtDistance(net.minecraft.world.entity.Entity holder, float distance) {
+        return legacy == null && super.handleLeashAtDistance(holder, distance);
     }
 
     // ------------------------------------------------------------------ saving and spawn data
@@ -1212,14 +1353,14 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
     /** 1.7.10 {@code getMaxSpawnedInChunk}: the biggest spawn pack of this mob. */
     @Override
     public int getMaxSpawnClusterSize() {
-        if (legacy instanceof legacyconnector.v1_7_10.net.minecraft.entity.EntityLiving l && LegacyHosts.overrides(legacy.getClass(), "getMaxSpawnedInChunk")) return l.getMaxSpawnedInChunk();
+        if (legacy instanceof legacyconnector.v1_7_10.net.minecraft.entity.EntityLiving l) return l.getMaxSpawnedInChunk();
         return super.getMaxSpawnClusterSize();
     }
 
     /** 1.7.10 {@code isMovementBlocked}: the mob stands still (held, frozen) while it says so. */
     @Override
     protected boolean isImmobile() {
-        if (legacy instanceof EntityLivingBase l && LegacyHosts.overrides(legacy.getClass(), "isMovementBlocked")) return l.mcc$isMovementBlocked();
+        if (legacy instanceof EntityLivingBase l && (LegacyHosts.overrides(legacy.getClass(), "isMovementBlocked") || legacy.mcc$answers("isMovementBlocked"))) return l.mcc$isMovementBlocked();
         return super.isImmobile();
     }
 
@@ -1236,6 +1377,13 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
     @Override
     protected void checkInsideBlocks() {
         if (!HostForwards1710.blockCollisions(legacy)) super.checkInsideBlocks();
+    }
+
+    /** {@code shouldSetPosAfterLoading}: whether the position is set again after the mod's own data was read. */
+    @Override
+    protected boolean repositionEntityAfterLoad() {
+        Boolean again = HostForwards1710.setsPosAfterLoading(legacy);
+        return again != null ? again : super.repositionEntityAfterLoad();
     }
 
     /** Forge's {@code canRiderInteract}: a rider may hit and use things around it. */
@@ -1329,5 +1477,21 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
     @Override
     protected void doWaterSplashEffect() {
         if (!waterAnswered) super.doWaterSplashEffect();
+    }
+
+    private boolean inTeam;
+
+    /** {@code getTeam}: a mod's own answer; a tamed animal is of its owner's team. */
+    @Override
+    public net.minecraft.world.scores.PlayerTeam getTeam() {
+        if (inTeam || !(legacy instanceof EntityLivingBase l) || !LegacyHosts.overrides(l.getClass(), "getTeam") && !l.mcc$answers("getTeam")) return super.getTeam();
+        inTeam = true;
+        try {
+            var team = l.getTeam();
+            if (team == null) return null;
+            return team instanceof legacyconnector.v1_7_10.net.minecraft.scoreboard.ScorePlayerTeam t ? t.mcc$modern() : super.getTeam();
+        } finally {
+            inTeam = false;
+        }
     }
 }

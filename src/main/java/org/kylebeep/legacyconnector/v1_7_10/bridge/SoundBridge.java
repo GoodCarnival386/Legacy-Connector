@@ -197,6 +197,7 @@ public final class SoundBridge {
                 SOUNDS.put(legacyName, known);
                 return known;
             }
+            if (legacyName.equals("none")) return null; // a golem's: 1.7.10 had no such sound and played nothing
         }
         String renamed = RENAMES.get(legacyName.startsWith("minecraft:") ? legacyName.substring("minecraft:".length()) : legacyName);
         if (renamed != null) {

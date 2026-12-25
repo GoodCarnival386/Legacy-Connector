@@ -276,6 +276,12 @@ public class InventoryPlayer implements IInventory {
             removed += legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$get$stackSize(stack);
             setInventorySlotContents(i, null);
         }
+        // the stack on the cursor too
+        ItemStack held = player == null ? null : getItemStack();
+        if (held != null && (item == null || held.getItem() == item) && (meta <= -1 || held.getItemDamage() == meta)) {
+            removed += ItemStack.mcc$get$stackSize(held);
+            setItemStack(null);
+        }
         return removed;
     }
 

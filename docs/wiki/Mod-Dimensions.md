@@ -15,6 +15,8 @@ Biome lookups need the mod's generation monitor (mods keep layer state in static
 looks up 8x8 quarts per hold of the lock and keeps them in a lock-free table, and the server thread reads that table first, so a
 mob asking for its biome does not wait for a worker populating a chunk. Mod dimensions leave out the game's stronghold rings
 (1.7.10 had none there; their placement sampled about a hundred thousand legacy biomes per dimension at every server start).
+A legacy mod that asks for the biome of a place gets the provider's answer for that block column, as its chunks kept it (`LegacyBiomeSource.exactLegacy`, 1.12.2:
+`LegacyBiomeSource1122.exactLegacy`); the modern chunk knows one biome per 4x4 columns only. A cell whose biome a mod changed since keeps the changed one.
 After `populate` the mods' IWorldGenerators run, as `Chunk.populateChunk` ran them; hooks that coremods patched around that pass
 run first (`LegacyChunkGenerator.addPopulationInterceptor`, a cancelled hook skips the pass): DragonAPI's `ChunkPopulationEvent`,
 from which ChromatiCraft places its dimension structures. Those are computed whole at startup into per-chunk buffers (about
@@ -45,6 +47,13 @@ mods link to their own, and `Loader.isModLoaded` does not report a mod of the ot
 world's own answer. `getCloudHeight` defaults to the world type's. Transfers through a legacy teleporter, and an entity's own `travelToDimension` / `changeDimension`, multiply x and z by the two providers' `getMovementFactor` (8 for the Nether) before
 the teleporter runs, except to and from the End; a 1.7.10 teleporter still gets the unscaled coordinates as its arguments, as then. A 1.12.2 arrival stays 16 blocks inside the target world's border. The game's own portals and `/execute in` do
 not know the factor of a mod dimension.
+
+Making the land around an arrival can keep the server busy for seconds. The client's player stands still for that time, as in 1.7.10 and 1.12.2, where a player without the chunk it is in was not ticked; the server's place
+for an arriving player is the one the teleporter gave it (`LegacyTravel.tellPlace`), also when the portal was touched in the middle of the player's own tick (`doTick`).
+A portal touched while a movement packet is handled is not covered: `handleMovePlayer` then goes on with the packet's place until the client confirms the journey, as 1.12.2's `processPlayer` did.
+
+A 1.12.2 teleporter may ask for every block column around the arrival whether its chunk was made before (`isChunkGeneratedAt`). The answer comes from the table of the region file, as then (`SavedChunks`);
+a chunk 1.21.1 has saved half made counts as not made, since a mod told otherwise asks for it. Of a saved chunk only that state is read, once for each time it was saved.
 
 ## Eyes of ender and `/locate` in mod dimensions
 
@@ -243,6 +252,27 @@ providers make it: what they add on top of the standard algorithm is not reprodu
 The same comparison against a reference copy of 1.7.10's terrain algorithm (`ModernTerrainShaperTest`, plains next to
 hills, 3 seeds): border jump mean 1.84 -> 0.72 blocks, p95 4 -> 2, max 8 -> 2, with the same mean height (75.3 / 75.9)
 and roughness inside the biomes (mean jump 0.19 / 0.21; a rough biome alone: relief 12.0 / 14.5).
+
+## Unloading a dimension
+
+`DimensionManager.unloadWorld` works in 1.7.10 and 1.12.2 as Forge had it: the request goes on a list, and at the end of the server tick the level's
+chunks and data are saved, the unload event is posted, the files are closed and the level leaves the server (`core/LevelUnloads`). Whoever asks for
+it next (a portal, a command, a modern mod) gets it made again, with everything in it; `DimensionManager.getWorld` answers null until then.
+
+- Unloaded can be the dimensions the layer made while the server runs, and the Nether and the End with `legacy.unloadGameDimensions` (on by
+  default). The overworld and the dimensions of the data pack (a mod's fixed ones) stay loaded.
+- Only a mod's request unloads one. The layer itself never does, and Forge 1.12.2's own unloading of empty dimensions is left out.
+- Never with a player inside. Chunk loading tickets of any mod and the game's `/forceload` also hold a request back; in 1.7.10 Forge did not look at
+  either, which left players in a world the server no longer had. A 1.7.10 request waits, until a player enters after it: then the world is in use again and the request is dropped; a 1.12.2 request is dropped, as in Forge, which asked
+  `canUnloadWorld` when the request came and again when its turn came. `dimensionUnloadQueueDelay` of 1.12.2's `forge.cfg` is read.
+- A level that cannot be saved stays loaded.
+
+**A mod may then delete the dimension.** Some mods reset the End or the Nether: they have it unloaded and delete `DIM1` or `DIM-1`, with everything
+that was built there. With `legacy.unloadGameDimensions = true` that works as it did, and it cannot be undone. `core/DimensionFolders` stands in for the
+file calls these mods use: the folder is moved aside in one step and deleted then, so a failure leaves all of the old chunks; it goes only if a mod had
+that dimension unloaded in this session and nobody is inside. An End reset that got stuck under an older version of the layer stays stopped when the
+world is opened, and operators are told to hold the ritual again. After the End is gone its dragon fight starts fresh. A mod that only unloads loses nothing.
+With `false` nothing is unloaded or deleted, and the log says so once per dimension.
 
 ## A replaced End
 

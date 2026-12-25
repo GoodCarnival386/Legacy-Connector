@@ -402,5 +402,3 @@ Found but not changed: `VillageAdditions` (worldgen, owned elsewhere) calls `Chu
 Legacy mods' `Path.toRealPath` and `File.getCanonicalPath/File` calls go through `compat/jdk/FileCompat`, which remembers each answer for 10 s: Windows asks the file system once per folder, and ChromatiCraft's dungeon generator resolved its save folder for every chunk under its generation lock (an 18 s arrival stall in Alfheim).
 
 ChromatiCraft's End overhaul works out every tendril and island of the world seed the first time it decorates an End chunk (about 13-16 s under its generation lock), so the first End arrival of a session stalls for that long. That is the mod's own behaviour and the layer leaves it as it is.
-
-Pehkui (embedded for legacy entity sizes) reads every scanned entity's interaction box scales in each entity lookup. Compat mixins (`mixin/compat/Pehkui*`, `compat/pehkui`) return `ScaleData.getScale(1)` straight from its cache when Pehkui has filled it (Pehkui fills it only once its own checks pass, so the value is the same), and keep a per-entity copy of the two box scales that Pehkui's cache invalidation clears.

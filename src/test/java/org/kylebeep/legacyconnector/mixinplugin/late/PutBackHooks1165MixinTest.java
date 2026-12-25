@@ -99,6 +99,28 @@ class PutBackHooks1165MixinTest {
                         .collect(java.util.stream.Collectors.toSet()));
     }
 
+    /** BiomeForest.getGrassColorAtPos darkened what the listeners of the grass colour event had answered; the other biomes asked them last. */
+    @Test
+    void theGrassColourIsAskedForBeforeARoofedForestDarkensItAndLastElsewhere(@TempDir Path dir) throws Exception {
+        List<String> calls = method(applied(dir, "BiomeColorEventsMixin", "net.minecraft.world.level.biome.Biome"), "getGrassColor");
+        int before = -1, last = -1;
+        for (int i = 0; i < calls.size(); i++) {
+            if (calls.get(i).contains("legacyconnector$beforeDarkening")) before = i;
+            if (calls.get(i).contains("legacyconnector$grassColor")) last = i;
+        }
+        int darkens = calls.indexOf("modifyColor");
+        assertTrue(before >= 0 && before < darkens && darkens < last, calls.toString());
+    }
+
+    @Test
+    void aCopyInAnotherDimensionIsToldOfItsOldSelfLast(@TempDir Path dir) throws Exception {
+        List<String> calls = method(applied(dir, "EntityLegacyDataMixin", "net.minecraft.world.entity.Entity"), "restoreFrom");
+        int told = -1;
+        for (int i = 0; i < calls.size(); i++) if (calls.get(i).contains("legacyconnector$copyPortal")) told = i;
+        assertTrue(calls.contains("load") && told > calls.indexOf("load"), "after the stored data was read: " + calls);
+        assertEquals(calls.size() - 1, told, calls.toString());
+    }
+
     private static MethodNode find(ClassNode n, String name) {
         return n.methods.stream().filter(m -> m.name.equals(name)).findFirst().orElseThrow(() -> new AssertionError("no " + name));
     }
@@ -111,6 +133,14 @@ class PutBackHooks1165MixinTest {
         List<String> out = new java.util.ArrayList<>();
         for (AbstractInsnNode in : m.instructions) if (in instanceof MethodInsnNode c) out.add(c.name);
         return out;
+    }
+
+    /** The one check stands in front of everything the player's tick does. */
+    @Test
+    void anArrivingPlayerWaitsForItsChunk(@TempDir Path dir) throws Exception {
+        List<String> tick = method(applied(dir, "LocalPlayerArrivalMixin", "net.minecraft.client.player.LocalPlayer"), "tick");
+        int wait = tick.stream().filter(c -> c.contains("legacyconnector$waitForGround")).findFirst().map(tick::indexOf).orElse(-1);
+        assertTrue(wait >= 0 && wait < tick.indexOf("hasChunkAt"), tick.toString());
     }
 
     private static ClassNode applied(Path dir, String mixin, String target) throws Exception {

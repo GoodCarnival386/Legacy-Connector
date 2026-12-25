@@ -153,6 +153,11 @@ public abstract class GuiContainer extends GuiScreen {
         return mouseX < left || mouseY < top || mouseX >= left + xSize || mouseY >= top + ySize;
     }
 
+    /** The screen's own answer for a click, asked by the hosting screen as mouseClicked and mouseReleased did. */
+    public boolean mcc$clickedOutside(int mouseX, int mouseY) {
+        return hasClickedOutside(mouseX, mouseY, guiLeft, guiTop);
+    }
+
     /** Clicks a slot as the player would (the server runs the container's slotClick). */
     protected void handleMouseClick(Slot slotIn, int slotId, int mouseButton, ClickType type) {
         if (slotIn != null) slotId = slotIn.slotNumber;

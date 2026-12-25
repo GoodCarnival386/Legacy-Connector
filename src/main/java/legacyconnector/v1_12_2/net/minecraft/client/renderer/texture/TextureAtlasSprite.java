@@ -97,6 +97,11 @@ public class TextureAtlasSprite {
         return mcc$modern;
     }
 
+    /** Whether a mod gave this sprite its uvs ({@link #initSprite}) and no atlas sprite has replaced them. */
+    public boolean mcc$placedByMod() {
+        return mcc$modern == null && maxU > 0.0F && maxV > 0.0F;
+    }
+
     /** Pixels being generated while the resources are built: the atlas of an earlier build must not overwrite them. */
     private boolean mcc$pinned;
 
@@ -173,8 +178,46 @@ public class TextureAtlasSprite {
         return iconName;
     }
 
-    /** Animation is the modern atlas's (it ticks the stitched sprites itself). */
+    /**
+     * Shows the next frame when its time has come (or a blend on the way to it) at the sprite's place in the bound atlas. The modern atlas animates its
+     * sprites itself: this runs for a sprite a mod drives, from its own sprite class (OwnSpriteTicks1122).
+     */
     public void updateAnimation() {
+        AnimationMetadataSection animation = animationMetadata;
+        if (animation == null || framesTextureData.isEmpty()) return;
+        ++tickCounter;
+        int count = animation.getFrameCount() == 0 ? framesTextureData.size() : animation.getFrameCount();
+        if (tickCounter >= animation.getFrameTimeSingle(frameCounter)) {
+            int before = animation.getFrameIndex(frameCounter);
+            frameCounter = (frameCounter + 1) % count;
+            tickCounter = 0;
+            int now = animation.getFrameIndex(frameCounter);
+            if (before != now && now >= 0 && now < framesTextureData.size()) mcc$upload(framesTextureData.get(now));
+        } else if (animation.isInterpolate()) {
+            int now = animation.getFrameIndex(frameCounter), next = animation.getFrameIndex((frameCounter + 1) % count);
+            if (now != next && next >= 0 && next < framesTextureData.size()) {
+                double left = 1.0D - (double) tickCounter / (double) animation.getFrameTimeSingle(frameCounter);
+                mcc$upload(mcc$blend(framesTextureData.get(now), framesTextureData.get(next), left));
+            }
+        }
+    }
+
+    protected void mcc$upload(int[][] levels) {
+        TextureUtil.uploadTextureMipmap(levels, width, height, originX, originY, false, false);
+    }
+
+    private int[][] mcc$blend(int[][] now, int[][] next, double left) {
+        if (interpolatedFrameData == null || interpolatedFrameData.length != now.length) interpolatedFrameData = new int[now.length][];
+        for (int level = 0; level < now.length; level++) {
+            if (interpolatedFrameData[level] == null) interpolatedFrameData[level] = new int[now[level].length];
+            if (level >= next.length || next[level].length != now[level].length) continue;
+            for (int i = 0; i < now[level].length; i++) {
+                int a = now[level][i], b = next[level][i];
+                interpolatedFrameData[level][i] = a & 0xFF000000 | interpolateColor(left, a >> 16 & 255, b >> 16 & 255) << 16
+                        | interpolateColor(left, a >> 8 & 255, b >> 8 & 255) << 8 | interpolateColor(left, a & 255, b & 255);
+            }
+        }
+        return interpolatedFrameData;
     }
 
     public void setIconWidth(int newWidth) {
@@ -297,6 +340,13 @@ public class TextureAtlasSprite {
                 System.arraycopy(pixels, i * frame, data[0], 0, frame);
                 framesTextureData.add(data);
             }
+            AnimationMetadataSection meta = resource.getMetadata("animation");
+            if (meta != null && meta.getFrameCount() == 0) {
+                List<AnimationFrame> all = Lists.newArrayList();
+                for (int i = 0; i < h / w; i++) all.add(new AnimationFrame(i, -1));
+                meta = new AnimationMetadataSection(all, w, w, meta.getFrameTime(), meta.isInterpolate());
+            }
+            animationMetadata = meta;
         } else {
             int[][] data = new int[levels][];
             data[0] = pixels;
@@ -333,7 +383,7 @@ public class TextureAtlasSprite {
     }
 
     public boolean hasAnimationMetadata() {
-        return Client.animated(this);
+        return animationMetadata != null || Client.animated(this);
     }
 
     public void setFramesTextureData(List<int[][]> newFramesTextureData) {

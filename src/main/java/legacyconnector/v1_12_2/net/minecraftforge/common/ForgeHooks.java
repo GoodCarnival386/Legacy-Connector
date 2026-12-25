@@ -292,13 +292,13 @@ public class ForgeHooks {
         return modern.isCorrectToolForDrops(state) || modern.getDestroySpeed(state) > 1.0F;
     }
 
-    /** Whether the stack's tool can harvest the block at {@code pos} (blocks that need no tool always can). */
+    /** Whether the stack is the block's own tool at its level: no for an empty stack and for a block that names no tool. */
     public static boolean canToolHarvestBlock(legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world, BlockPos pos, ItemStack stack) {
-        var level = mcc$level(world);
-        if (level == null || pos == null) return false;
-        var state = level.getBlockState(pos(pos));
-        if (!state.requiresCorrectToolForDrops()) return true;
-        return stack != null && !stack.isEmpty() && Stacks1122.toModern(stack).isCorrectToolForDrops(state);
+        var state = world.getBlockState(pos);
+        state = state.getBlock().getActualState(state, world, pos);
+        String tool = state.getBlock().getHarvestTool(state);
+        if (stack.isEmpty() || tool == null) return false;
+        return stack.getItem().getHarvestLevel(stack, tool, null, null) >= state.getBlock().getHarvestLevel(state);
     }
 
     /** The result a mod gave to a canceled right click with the held item, or null when nothing canceled it. */

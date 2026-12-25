@@ -376,12 +376,14 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
     }
 
     public String getHarvestTool(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state) {
-        return mcc$harvestTool[Math.max(0, mcc$harvestMeta(state))];
+        String set = mcc$harvestTool[Math.max(0, mcc$harvestMeta(state))];
+        return set != null || mcc$vanilla == null ? set : org.kylebeep.legacyconnector.v1_12_2.bridge.VanillaTools1122.tool(mcc$vanilla.name);
     }
 
     public int getHarvestLevel(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state) {
         int meta = Math.max(0, mcc$harvestMeta(state));
-        return mcc$harvestTool[meta] == null ? -1 : mcc$harvestLevel[meta];
+        if (mcc$harvestTool[meta] != null) return mcc$harvestLevel[meta];
+        return mcc$vanilla == null ? -1 : org.kylebeep.legacyconnector.v1_12_2.bridge.VanillaTools1122.level(mcc$vanilla.name);
     }
 
 
@@ -773,6 +775,7 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
 
     public void onFallenUpon(legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, legacyconnector.v1_12_2.net.minecraft.entity.Entity entity, float fallDistance) {
         if (org.kylebeep.legacyconnector.v1_12_2.bridge.VanillaSwap1122.superToVanilla(this)) return; // a swapped vanilla block's super call
+        entity.fall(fallDistance, 1.0F); // the damage comes from here: a block that softens a fall calls this with less
     }
 
     /** 1.12: an entity landing on the block stops falling (blocks that bounce override this and call it when they do not). */
@@ -786,11 +789,11 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
     }
 
     /**
-     * Whether the block may be placed here: the block there now can be replaced. Read through the world view (its generation region
+     * Whether the block may be placed here: the block there now says itself whether it can be replaced. Read through the world view (its generation region
      * while decorating: a read of the real level from a generation worker waited on the server thread for good).
      */
     public boolean canPlaceBlockAt(legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
-        return world == null || world.mcc$state(pos.mcc$modern()).canBeReplaced();
+        return world == null || world.getBlockState(pos).getBlock().isReplaceable(world, pos);
     }
 
     /** Whether water next to this side falls faster (1.8's {@code isBlockSolid}, the same method). */
@@ -904,6 +907,10 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
     /** What a player who breaks the block gets: the silk touch stack or the drops (the modern block handles harvesting itself). */
     public void harvestBlock(legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state,
             legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntity te, legacyconnector.v1_12_2.net.minecraft.item.ItemStack stack) {
+        if (this instanceof BlockContainer container && container.mcc$namesDrop(te)) {
+            container.mcc$harvestNamed(world, player, pos, state, te, stack);
+            return;
+        }
         harvesters.set(player);
         try {
             if (mcc$modern instanceof net.minecraft.world.level.block.Block
@@ -1320,7 +1327,7 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
     }
 
     public boolean canBeReplacedByLeaves(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
-        return !state.isFullCube();
+        return isAir(state, world, pos) || isLeaves(state, world, pos);
     }
 
     public float getAmbientOcclusionLightValue(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state) {

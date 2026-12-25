@@ -119,7 +119,7 @@ public final class Vanilla1122 {
     /**
      * A legacy stand-in for a modern item 1.12.2 never had (copper ingot, a modern mod's item): an unregistered legacy {@code Item} named like
      * the modern one, mapping back to it (stack conversions, the addon API). It joins the legacy item registry, as the wrapper, the first time
-     * its numeric id is asked ({@link #adoptStandIn}).
+     * its number is asked for ({@link #adoptStandIn}).
      */
     public static synchronized Item standIn(net.minecraft.world.item.Item modern) {
         Item existing = STAND_INS.get(modern);
@@ -141,14 +141,9 @@ public final class Vanilla1122 {
         return i;
     }
 
-    /**
-     * Registers a stand-in made by {@link #standIn} as the item's legacy wrapper (same object), so it gets a numeric id that never changes
-     * afterwards. Returns false for anything that is not a stand-in.
-     */
-    public static synchronized boolean adoptStandIn(Item item) {
-        Object modern = item.mcc$vanillaModern;
-        if (!(modern instanceof net.minecraft.world.item.Item m) || STAND_INS.get(m) != item) return false;
-        return itemForModern(m) == item;
+    /** Registers a stand-in made by {@link #standIn} as the item's legacy wrapper (the same object); anything else stays as it is. */
+    static synchronized void adoptStandIn(Item item) {
+        if (item.mcc$vanillaModern instanceof net.minecraft.world.item.Item m && STAND_INS.get(m) == item) itemForModern(m);
     }
 
     /** The legacy wrapper of a modern vanilla item (made on first use). */
@@ -164,7 +159,14 @@ public final class Vanilla1122 {
         i.mcc$modern = modern;
         i.mcc$vanillaModern = modern;
         ITEM_REVERSE.put(modern, i);
-        Registries1122.ITEMS.registerVanilla(i);
+        // the modern layer of snow is "snow", which was 1.12.2's block of it: that name stays free for the block
+        String old = oldName(modern);
+        boolean others = old != null && !old.equals(id.getPath()) && VanillaNumbers1122.ITEMS.containsKey(id.getPath())
+                && Registries1122.ITEMS.mcc$has(i.getRegistryName()) == null;
+        if (others) {
+            Registries1122.ITEMS.mcc$registerAs(old, i);
+            Registries1122.ITEMS.mcc$shared(i.getRegistryName());
+        } else Registries1122.ITEMS.registerVanilla(i);
         return i;
     }
 
@@ -183,7 +185,10 @@ public final class Vanilla1122 {
         var modern = id == null ? null : org.kylebeep.legacyconnector.core.host.HostRegistries.get(BuiltInRegistries.ITEM, id);
         // a stand-in made earlier for this modern item (a stack converted before the name was looked up) is the wrapper: one object per item
         Item stand = modern == null ? null : STAND_INS.get(modern);
-        Item i = stand != null ? stand : wrap(modern);
+        boolean its = modern != null && legacy.equals(oldName(modern));
+        // a wrapper made from the modern item without a stand-in is the one object too, also under today's name (a world of an earlier build may have that)
+        Item wrapped = stand == null && (its || modern != null && !VanillaNumbers1122.ITEMS.containsKey(legacy) && id.getPath().equals(legacy)) ? ITEM_REVERSE.get(modern) : null;
+        Item i = stand != null ? stand : wrapped != null ? wrapped : wrap(modern);
         Item existing = isVanillaSeed(modern) || isBlockPlacer(modern) || modern != null && modern == net.minecraft.world.item.Items.ENCHANTED_BOOK
                 ? ITEM_REVERSE.get(modern) : null;
         if (existing != null) return existing;
@@ -195,8 +200,35 @@ public final class Vanilla1122 {
             ITEM_REVERSE.putIfAbsent(modern, i);
             i.mcc$vanillaModern = modern;
         }
-        Registries1122.ITEMS.registerVanilla(i);
+        // Under the old name, whatever the wrapper is called. One entry as before, or a second one, where builds from before the number tables made a
+        // second object: they counted the entries (Reg.mcc$earlier).
+        if (wrapped == null && (!its || stand != null && Registries1122.ITEMS.containsValue(i))) Registries1122.ITEMS.registerVanilla(i);
+        else Registries1122.ITEMS.mcc$registerAs(legacy, i);
         return i;
+    }
+
+    private static volatile Map<net.minecraft.world.item.Item, String> oldNames;
+
+    /** The name 1.12.2 had for a modern item (magma for the magma block's; the one with the lowest number where several are one item today), null for none. */
+    static String oldName(net.minecraft.world.item.Item modern) {
+        Map<net.minecraft.world.item.Item, String> names = oldNames;
+        if (names == null) {
+            Map<net.minecraft.world.item.Item, String> all = new IdentityHashMap<>();
+            VanillaNumbers1122.ITEMS.entrySet().stream().sorted(Map.Entry.comparingByValue()).forEach(e -> {
+                var item = modernOfName(e.getKey());
+                if (item != null && item != net.minecraft.world.item.Items.AIR) all.putIfAbsent(item, e.getKey());
+            });
+            oldNames = names = all;
+        }
+        return names.get(modern);
+    }
+
+    /** The modern item {@link #itemByName} takes for a name. */
+    private static net.minecraft.world.item.Item modernOfName(String legacyPath) {
+        String field = fieldOf(legacyPath);
+        // a block's item has the block's legacy name (minecraft:double_plant)
+        ResourceLocation id = findByName(BuiltInRegistries.ITEM, field, ITEM_NAMES.getOrDefault(field, BLOCK_NAMES.getOrDefault(field, legacyPath)));
+        return id == null ? null : org.kylebeep.legacyconnector.core.host.HostRegistries.get(BuiltInRegistries.ITEM, id);
     }
 
     private static boolean isVanillaSeed(net.minecraft.world.item.Item modern) {
@@ -316,7 +348,8 @@ public final class Vanilla1122 {
         if (food != null) {
             // mods cast vanilla food to ItemFood (Project Vibrant Journeys); 1.12 kept the modifier, 1.21 the absolute saturation
             int nutrition = food.nutrition();
-            return new VanillaFood(nutrition, nutrition == 0 ? 0F : food.saturation() / (nutrition * 2F));
+            return new VanillaFood(nutrition, nutrition == 0 ? 0F : food.saturation() / (nutrition * 2F),
+                    isWolfMeat(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(modern)));
         }
         return new VanillaItem();
     }
@@ -346,6 +379,7 @@ public final class Vanilla1122 {
                 case "shears" -> new legacyconnector.v1_12_2.net.minecraft.item.ItemShears();
                 case "fishing_rod" -> new legacyconnector.v1_12_2.net.minecraft.item.ItemFishingRod();
                 case "carrot_on_a_stick" -> new legacyconnector.v1_12_2.net.minecraft.item.ItemCarrotOnAStick();
+                case "saddle" -> new legacyconnector.v1_12_2.net.minecraft.item.ItemSaddle();
                 case "flint_and_steel" -> new legacyconnector.v1_12_2.net.minecraft.item.ItemFlintAndSteel();
                 case "lead" -> new legacyconnector.v1_12_2.net.minecraft.item.ItemLead();
                 case "name_tag" -> new legacyconnector.v1_12_2.net.minecraft.item.ItemNameTag();
@@ -393,9 +427,7 @@ public final class Vanilla1122 {
         if (existing != null) return existing;
         ResourceLocation id = BuiltInRegistries.BLOCK.getKey(modern);
         if (!"minecraft".equals(id.getNamespace())) return null;
-        Block b = new VanillaBlock(standInMaterial(modern));
-        b.setRegistryName("minecraft", id.getPath());
-        VanillaBlocks1122.bind(b, modern);
+        Block b = standInBlock(modern); // the object a mod may have read from the world before: two for one block never compare equal
         BLOCK_REVERSE.put(modern, b);
         Registries1122.BLOCKS.registerVanilla(b);
         return b;
@@ -408,8 +440,8 @@ public final class Vanilla1122 {
      * reads a solid block there instead of air. A named registry lookup may expose the same wrapper.
      */
     public static synchronized Block standInBlock(net.minecraft.world.level.block.Block modern) {
-        Block existing = STAND_IN_BLOCKS.get(modern);
-        if (existing != null) return existing;
+        Block existing = BLOCK_REVERSE.get(modern); // the registered one, once there is one
+        if (existing != null || (existing = STAND_IN_BLOCKS.get(modern)) != null) return existing;
         ResourceLocation id = BuiltInRegistries.BLOCK.getKey(modern);
         Block b = new VanillaBlock(standInMaterial(modern));
         b.setRegistryName(id.getNamespace(), id.getPath());
@@ -602,8 +634,6 @@ public final class Vanilla1122 {
     public static legacyconnector.v1_12_2.net.minecraft.enchantment.Enchantment enchantment(String field) {
         var e = new VanillaEnchantment1122(field);
         e.setRegistryName("minecraft", field.toLowerCase(java.util.Locale.ROOT));
-        // the translation key the game has (a name left null made every tooltip line of a vanilla enchantment "enchantment.null")
-        e.setName("minecraft." + (field.equals("SWEEPING") ? "sweeping_edge" : field.toLowerCase(java.util.Locale.ROOT)));
         Registries1122.ENCHANTMENTS.registerVanilla(e);
         return e;
     }
@@ -795,6 +825,8 @@ public final class Vanilla1122 {
         // metadata 0 is the base item only where the base is that subtype: the dye's base is bone meal (15) and 0 is the ink sac, so dyeBlack
         // (dye:0) was bone meal (#695); the variant items ask the flattening for 0 too
         if (meta == 0 && !VARIANT_NAMES.contains(name.getPath())) return base;
+        // the stand-in of an item of today that has taken the name of another one: today's stone slab is not 1.12.2's (the smooth stone slab)
+        if (meta == 0 && BuiltInRegistries.ITEM.getKey(base).toString().equals(name.toString())) return base;
         var flat = org.kylebeep.legacyconnector.core.flatten.VanillaFlattening.item(name.getPath(), meta);
         return flat == net.minecraft.world.item.Items.AIR ? base : flat;
     }
@@ -989,6 +1021,7 @@ public final class Vanilla1122 {
         var b = new legacyconnector.v1_12_2.net.minecraft.world.biome.Biome(new legacyconnector.v1_12_2.net.minecraft.world.biome.Biome.BiomeProperties(VanillaBiomeNames1122.display(field)));
         b.setRegistryName("minecraft", VanillaBiomeNames1122.registryPath(field));
         b.mcc$vanillaClimate(VanillaClimates1122.of(field));
+        b.mcc$ownColours(field);
         Registries1122.BIOMES.registerVanilla(b);
         return b;
     }
@@ -1007,6 +1040,21 @@ public final class Vanilla1122 {
         }
     }
 
+    /**
+     * The vanilla enchantments and potions go into their registries before the first mod is made, as {@code Bootstrap.register} did: a mod that walks
+     * {@code Enchantment.REGISTRY} or {@code Potion.REGISTRY} found only what others had asked for. Called outside the registries' locks, because the
+     * constants register themselves while their holder class loads.
+     */
+    public static void loadEffectsAndEnchantments() {
+        for (String holder : new String[] {"Enchantments", "MobEffects"}) {
+            try {
+                Class.forName("legacyconnector.v1_12_2.net.minecraft.init." + holder, true, Vanilla1122.class.getClassLoader());
+            } catch (ClassNotFoundException e) {
+                throw new IllegalStateException(e);
+            }
+        }
+    }
+
     /** A vanilla block by its 1.12 registry path (stone, grass, log...). */
     public static Block blockByName(String legacyPath) {
         String field = fieldOf(legacyPath);
@@ -1016,11 +1064,9 @@ public final class Vanilla1122 {
     }
 
     public static Item itemByName(String legacyPath) {
-        String field = fieldOf(legacyPath);
-        // a block's item has the block's legacy name (minecraft:double_plant)
-        ResourceLocation modern = findByName(BuiltInRegistries.ITEM, field, ITEM_NAMES.getOrDefault(field, BLOCK_NAMES.getOrDefault(field, legacyPath)));
-        if (modern == null || org.kylebeep.legacyconnector.core.host.HostRegistries.get(BuiltInRegistries.ITEM, modern) == net.minecraft.world.item.Items.AIR && !legacyPath.equals("air")) return null;
-        return item(field);
+        var modern = modernOfName(legacyPath);
+        if (modern == null || modern == net.minecraft.world.item.Items.AIR && !legacyPath.equals("air")) return null;
+        return item(fieldOf(legacyPath));
     }
 
     /**
@@ -1078,6 +1124,14 @@ public final class Vanilla1122 {
 
         VanillaBlock(Material material) {
             super(material);
+        }
+
+        /** A block 1.12.2 never had (seagrass, crimson roots, a modern mod's grass) gives way as the game says; its material here is a guess. */
+        @Override
+        public boolean isReplaceable(legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
+            if (mcc$vanilla == null && mcc$modern instanceof net.minecraft.world.level.block.Block modern
+                    && !(modern instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122Block)) return modern.defaultBlockState().canBeReplaced();
+            return super.isReplaceable(world, pos);
         }
 
         @Override
@@ -1417,10 +1471,18 @@ public final class Vanilla1122 {
         }
     }
 
+    /** The foods 1.12.2's {@code Item.registerItems} made with {@code isWolfFood}. */
+    private static boolean isWolfMeat(net.minecraft.resources.ResourceLocation name) {
+        return name.getNamespace().equals("minecraft") && switch (name.getPath()) {
+            case "porkchop", "cooked_porkchop", "beef", "cooked_beef", "chicken", "cooked_chicken", "rabbit", "cooked_rabbit", "mutton", "cooked_mutton", "rotten_flesh" -> true;
+            default -> false;
+        };
+    }
+
     /** A vanilla food item as a legacy {@code ItemFood}. */
     public static final class VanillaFood extends legacyconnector.v1_12_2.net.minecraft.item.ItemFood {
-        VanillaFood(int amount, float saturation) {
-            super(amount, saturation, false);
+        VanillaFood(int amount, float saturation, boolean wolfMeat) {
+            super(amount, saturation, wolfMeat);
             // ItemFood's constructor files it under food; 1.12's registration then moved some (golden carrot: brewing, chorus fruit:
             // miscellaneous). Without a tab of its own the item answers the table's.
             setCreativeTab(null);

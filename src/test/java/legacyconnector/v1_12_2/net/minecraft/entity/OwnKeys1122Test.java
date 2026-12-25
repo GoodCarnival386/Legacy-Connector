@@ -20,6 +20,7 @@ import org.kylebeep.legacyconnector.BlocksLevel;
 import org.kylebeep.legacyconnector.GameForTests;
 
 /** Every entity class writes and reads the keys 1.12.2's had: for a mod's own entity, and when a mod asks one of the game's with a tag of its own. */
+@org.junit.jupiter.api.extension.ExtendWith(org.kylebeep.legacyconnector.NumberTablesReset.class)
 class OwnKeys1122Test {
     @BeforeAll
     static void boot() {
@@ -123,9 +124,6 @@ class OwnKeys1122Test {
     @Test
     void oneOfTheGameGivesThemToAMod() {
         List<String> out = new ArrayList<>();
-        // a cart keeps its block by number, which the game gives out when it starts
-        var shown = net.minecraft.world.level.block.Blocks.DIORITE.defaultBlockState();
-        if (net.minecraft.world.level.block.Block.BLOCK_STATE_REGISTRY.getId(shown) < 0) net.minecraft.world.level.block.Block.BLOCK_STATE_REGISTRY.add(shown);
         game(legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityVex.class, EntityType.VEX, "BoundX:1,BoundY:-2,BoundZ:3,LifeTicks:40", out);
         game(legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityVindicator.class, EntityType.VINDICATOR, "Johnny:1b", out);
         game(legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityShulker.class, EntityType.SHULKER, "AttachFace:2b,Peek:30b,Color:5b", out);

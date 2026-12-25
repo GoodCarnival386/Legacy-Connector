@@ -72,7 +72,7 @@ Maturity differs per version (table below), so back up your worlds before you tr
 
 ## Installation
 
-1. Create a **Minecraft 1.21.1 / NeoForge 21.1.x** profile (Java 21) and install Legacy Connector. It requires [TerraBlender](https://modrinth.com/mod/terrablender); the CurseForge and Modrinth apps install it for you. Optionally add [Pehkui](https://modrinth.com/mod/pehkui) for legacy mods that resize entities (for example shrink and grow powers).
+1. Create a **Minecraft 1.21.1 / NeoForge 21.1.x** profile (Java 21) and install Legacy Connector. It requires [TerraBlender](https://modrinth.com/mod/terrablender); the CurseForge and Modrinth apps install it for you.
 2. Download the versions of the mods you want that match the table above from their CurseForge or Modrinth pages (Files tab, filter by game version).
    - The CurseForge app won't add old-version mods to a 1.21.1 profile, so add them by hand: in the app, open your profile, click **⋯ → Open Folder**, and drop the jars into `mods`.
 3. If a mod needs a library (CodeChickenLib, CoFH Core, etc.), add that library's jar for the same old version too.
@@ -238,6 +238,7 @@ Settings are in `config/legacyconnector.properties`. The file is created with co
 | `dimensions.names`, `biomes.names`, `blocks.names` | `default` | Readable names for numbered legacy content: dimensions such as `lotr:middle_earth`, biomes, unreadable block/item ids (`modid:legacy:name` entries); old ids keep working; every start writes the resolved table to `config/legacyconnector/names.txt` |
 | `villages.legacyBuildings` | `true` | Legacy village buildings join the vanilla village pools |
 | `oreDictionary.sameThings` | `false` | `true`: a legacy mod's plant, sapling, leaves, log, planks, food or seed shares a tag with another mod's item of the same kind and name, and legacy recipes take any of them ([details](https://github.com/KyleBeep/Legacy-Connector/blob/master/docs/wiki/Recipes.md#the-same-thing-from-different-mods)) |
+| `legacy.unloadGameDimensions` | `true` | 1.7.10 and 1.12.2 mods may unload the Nether and the End as in those versions (they load again when somebody goes there). **A mod whose original did so may then delete everything saved in that dimension, buildings of players and content of other mods included** (e.g. a ritual that resets the End); it cannot be brought back. `false`: both stay loaded and are never deleted that way ([details](https://github.com/KyleBeep/Legacy-Connector/blob/master/docs/wiki/Mod-Dimensions.md#unloading-a-dimension)) |
 | `modernizeTextures` | `true` | Swaps old vanilla art inside legacy textures for the modern vanilla textures |
 | `items.modernCombat` | `true` | Legacy swords and tools (1.7.10 and older, plus Beta 1.7.3) use the current attack cooldown and sweep; `false` brings back the old game's combat without a cooldown (then `combat.legacyAttacks` applies) |
 | `experimental.nativeApiLibraries` | `true` | A 1.12.2 mod that a native 1.21.1 build of the same mod replaces serves its 1.12.2 add-ons as an API library (the jar is not moved); `false` runs both copies ([details](https://github.com/KyleBeep/Legacy-Connector/blob/master/docs/wiki/Bridges.md#original-1122-apis-alongside-a-native-replacement)) |

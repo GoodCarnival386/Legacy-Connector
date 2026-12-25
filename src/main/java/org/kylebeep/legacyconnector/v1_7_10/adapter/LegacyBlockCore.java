@@ -228,7 +228,7 @@ public final class LegacyBlockCore {
                     int.class, legacyconnector.v1_7_10.net.minecraft.entity.Entity.class);
             this.dragonDestroy = overrides(legacy, "canDragonDestroy", World.class, int.class, int.class, int.class);
             this.customCanHarvest = overrides(legacy, "canHarvestBlock", EntityPlayer.class, int.class);
-            this.customHarvest = overrides(legacy, "harvestBlock", World.class, EntityPlayer.class, int.class, int.class, int.class, int.class);
+            this.customHarvest = declaresBelowBlock(legacy, "harvestBlock", World.class, EntityPlayer.class, int.class, int.class, int.class, int.class);
             this.customRemoval = overrides(legacy, "removedByPlayer", World.class, EntityPlayer.class, int.class, int.class, int.class)
                     || overrides(legacy, "removedByPlayer", World.class, EntityPlayer.class, int.class, int.class, int.class, boolean.class);
             this.sustainsPlants = overrides(legacy, "canSustainPlant", legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class,
@@ -255,9 +255,11 @@ public final class LegacyBlockCore {
                     // Block.isSideSolid ends in it
                     || overrides(legacy, "isNormalCube", legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class, int.class);
             this.torchTop = overrides(legacy, "canPlaceTorchOnTop", World.class, int.class, int.class, int.class);
-            this.dynamicLight = overrides(legacy, "getLightValue", legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class, int.class);
+            this.dynamicLight = overrides(legacy, "getLightValue", legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class, int.class)
+                    // Forge's fluid blocks work it out of the level
+                    || legacy instanceof legacyconnector.v1_7_10.net.minecraftforge.fluids.BlockFluidBase fluid && fluid.mcc$scalesLight();
             this.dynamicOpacity = overrides(legacy, "getLightOpacity", legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class, int.class);
-            this.displayTick = LegacyBlockCore.overrides(legacy, "randomDisplayTick", World.class, int.class, int.class, int.class, Random.class);
+            this.displayTick = showsParticles(legacy);
             this.underwater = isWaterPlant(legacy);
             this.customLocalizedName = overrides(legacy, "getLocalizedName");
             Material material = legacy.getMaterial();
@@ -448,6 +450,11 @@ public final class LegacyBlockCore {
 
     private static boolean declaresBelowBlock(Object obj, String name, Class<?>... params) {
         return declares(obj, false, name, params);
+    }
+
+    /** Whether the block has a {@code randomDisplayTick}, the shim classes included: a mod's torch or leaves without one show the particles of the vanilla class. */
+    static boolean showsParticles(Block legacy) {
+        return declaresBelowBlock(legacy, "randomDisplayTick", World.class, int.class, int.class, int.class, Random.class);
     }
 
     private static boolean declares(Object obj, boolean modOnly, String name, Class<?>... params) {
@@ -990,6 +997,11 @@ public final class LegacyBlockCore {
     }
 
     private boolean activate(Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        return click(legacy, level, pos, player, hit);
+    }
+
+    /** The legacy block's right click, with the exact point the player looks at (also of a mod's block that runs in a vanilla one, VanillaSwap1710). */
+    public static boolean click(Block legacy, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         Vec3 h = hit.getLocation();
         AutoCloseable aim = org.kylebeep.legacyconnector.core.ClickAim.begin(player, h);
         try {
@@ -1288,7 +1300,7 @@ public final class LegacyBlockCore {
     // distance reset the other's, and a block acting per step (ChromatiCraft's crystal altar dings) acted many times per step
     private static final java.util.Map<Entity, float[]> NEXT_STEP = new com.google.common.collect.MapMaker().weakKeys().makeMap();
 
-    private static boolean mcc$stepped(Entity entity) {
+    public static boolean mcc$stepped(Entity entity) {
         float walked = entity.moveDist;
         float[] next = NEXT_STEP.computeIfAbsent(entity, e -> new float[] {walked});
         synchronized (next) {
@@ -2074,10 +2086,21 @@ public final class LegacyBlockCore {
             }
         }
         host.mcc$super$playerDestroy(level, player, pos, state, be, tool);
+        player.causeFoodExhaustion(HARVEST_EXHAUSTION - 0.005F); // the game's own playerDestroy took 0.005
     }
+
+    /** What 1.7.10's {@code Block.harvestBlock} added to the player's exhaustion for every block, five times what the game takes now. */
+    private static final float HARVEST_EXHAUSTION = 0.025F;
 
     @HostOverride
     protected List<net.minecraft.world.item.ItemStack> getDrops(BlockState state, LootParams.Builder params) {
+        List<net.minecraft.world.item.ItemStack> out = new ArrayList<>();
+        for (ItemStack s : legacyDrops(legacy, params, meta(state))) if (s != null && s.mcc$count() > 0) out.add(asDeepStack(s.mcc$modern()));
+        return out;
+    }
+
+    /** What the legacy block drops for the loot call: itself under silk touch where it says so, else its {@code getDrops} with the tool's fortune. */
+    public static List<ItemStack> legacyDrops(Block legacy, LootParams.Builder params, int meta) {
         ServerLevel level = params.getLevel();
         Vec3 origin = params.getOptionalParameter(LootContextParams.ORIGIN);
         if (origin == null) return List.of();
@@ -2091,7 +2114,6 @@ public final class LegacyBlockCore {
             silk = EnchantmentHelper.getItemEnchantmentLevel(enchants.getOrThrow(Enchantments.SILK_TOUCH), tool) > 0;
         }
         World w = world(level);
-        int meta = meta(state);
         Entity breaker = params.getOptionalParameter(LootContextParams.THIS_ENTITY);
         List<ItemStack> legacyDrops;
         if (silk && breaker instanceof Player p && legacy.canSilkHarvest(w, player(p), pos.getX(), pos.getY(), pos.getZ(), meta)) {
@@ -2099,7 +2121,9 @@ public final class LegacyBlockCore {
             ItemStack s = legacy.mcc$createStackedBlock(meta);
             if (s != null) legacyDrops.add(s);
         } else {
+            // 1.7.10's harvestBlock named the player to getDrops through the block's harvesters
             try {
+                legacy.mcc$harvester(breaker instanceof Player p ? player(p) : null);
                 legacyDrops = legacy.getDrops(w, pos.getX(), pos.getY(), pos.getZ(), meta, fortune);
             } catch (RuntimeException | LinkageError e) {
                 LegacyCall.failed("getDrops", legacy, e, null);
@@ -2110,13 +2134,11 @@ public final class LegacyBlockCore {
                 legacyDrops = new ArrayList<>();
                 ItemStack s = legacy.mcc$createStackedBlock(meta);
                 if (s != null) legacyDrops.add(s);
+            } finally {
+                legacy.mcc$harvester(null);
             }
         }
-        List<net.minecraft.world.item.ItemStack> out = new ArrayList<>();
-        if (legacyDrops != null) {
-            for (ItemStack s : legacyDrops) if (s != null && s.mcc$count() > 0) out.add(asDeepStack(s.mcc$modern()));
-        }
-        return out;
+        return legacyDrops != null ? legacyDrops : List.of();
     }
 
     @HostOverride

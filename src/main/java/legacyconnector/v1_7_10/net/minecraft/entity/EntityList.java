@@ -156,8 +156,10 @@ public class EntityList {
         try {
             net.minecraft.world.level.Level level = world == null ? null : world.mcc$fullLevel();
             if (level == null) return null;
-            return net.minecraft.world.entity.EntityType.create(tag.mcc$modern(), level)
+            Entity made = net.minecraft.world.entity.EntityType.create(org.kylebeep.legacyconnector.core.SavedName.present(Entity.mcc$present(tag.mcc$modern()), level.registryAccess()), level)
                     .map(org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge::wrap).orElse(null);
+            if (made != null && org.kylebeep.legacyconnector.core.OldKeys.changed(tag.mcc$modern())) made.readFromNBT(tag); // the present game does not know those
+            return made;
         } catch (RuntimeException | LinkageError e) {
             return null;
         }
@@ -169,9 +171,16 @@ public class EntityList {
         try {
             return (Entity) Declared.publicConstructor(cls, World.class).newInstance(world);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            // the original printed the exception each time; once per class here: a spawner asks every few ticks
+            if (mcc$failed.add(cls.getName())) {
+                org.slf4j.LoggerFactory.getLogger("LegacyConnector/Entity").warn("Cannot create the entity {}", cls.getName(),
+                        e instanceof java.lang.reflect.InvocationTargetException && e.getCause() != null ? e.getCause() : e);
+            }
             return null;
         }
     }
+
+    private static final java.util.Set<String> mcc$failed = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     public static int getEntityID(Entity entity) {
         Integer id = entity == null ? null : classToIDMapping.get(entity.getClass());

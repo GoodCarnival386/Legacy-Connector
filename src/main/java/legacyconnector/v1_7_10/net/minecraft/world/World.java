@@ -312,8 +312,28 @@ public class World implements IBlockAccess {
     private legacyconnector.v1_7_10.net.minecraft.village.VillageCollection mcc$villages;
 
     public static legacyconnector.v1_7_10.net.minecraft.village.VillageCollection mcc$get$villageCollectionObj(World w) {
-        if (w.mcc$villages == null) w.mcc$villages = new legacyconnector.v1_7_10.net.minecraft.village.VillageCollection(w);
+        if (w.mcc$villages == null) w.mcc$villages = mcc$loadVillages(w);
         return w.mcc$villages;
+    }
+
+    /** The world's villages as saved with it, or new ones that will be; clients and generation views keep theirs in memory. */
+    private static legacyconnector.v1_7_10.net.minecraft.village.VillageCollection mcc$loadVillages(World w) {
+        if (w.mcc$liveLevel() instanceof ServerLevel level && level.getServer().isSameThread()) {
+            var storage = mcc$get$perWorldStorage(w);
+            if (storage.loadData(legacyconnector.v1_7_10.net.minecraft.village.VillageCollection.class, "villages") instanceof legacyconnector.v1_7_10.net.minecraft.village.VillageCollection saved) {
+                saved.func_82566_a(w);
+                return saved;
+            }
+            var villages = new legacyconnector.v1_7_10.net.minecraft.village.VillageCollection(w);
+            storage.setData("villages", villages);
+            return villages;
+        }
+        return new legacyconnector.v1_7_10.net.minecraft.village.VillageCollection(w);
+    }
+
+    /** One tick of the world's villages, once something asked for them. */
+    public void mcc$tickVillages() {
+        if (mcc$villages != null) mcc$villages.tick();
     }
 
     /** Phantom: redirected to {@link #mcc$get$villageSiegeObj}. */
@@ -969,7 +989,32 @@ public class World implements IBlockAccess {
             mcc$loadNow(sl, x >> 4, z >> 4);
             return false;
         }
+        return !mcc$tileWaits(sl, x >> 4, z >> 4);
+    }
+
+    /**
+     * Waits for a chunk that a tile entity reads in its own tick, where {@link org.kylebeep.legacyconnector.v1_7_10.bridge.TileTickReads} says so. False
+     * when this read does not wait; the chunk is not ready then.
+     */
+    private static boolean mcc$tileWaits(ServerLevel sl, int cx, int cz) {
+        if (!org.kylebeep.legacyconnector.v1_7_10.bridge.TileTickReads.waits(sl, cx, cz)) return false;
+        org.kylebeep.legacyconnector.v1_7_10.bridge.TileTickReads.await(cx, cz, () -> mcc$loadNow(sl, cx, cz));
         return true;
+    }
+
+    /** Whether a chunk can be read, after waiting for it if this is a tile entity's own tick and the chunk is one it waits for. */
+    public static boolean mcc$readyInTick(ServerLevel sl, int cx, int cz) {
+        return mcc$chunkReady(sl, cx, cz) || mcc$tileWaits(sl, cx, cz);
+    }
+
+    /** {@link #mcc$hasChunkAt} for a read that loaded the chunk in 1.7.10; {@code blockExists} and its like only look. */
+    private boolean mcc$readable(BlockPos p) {
+        return lvl() instanceof ServerLevel sl ? mcc$readyInTick(sl, p.getX() >> 4, p.getZ() >> 4) : lvl().hasChunkAt(p);
+    }
+
+    /** For reads the level itself answers without the chunk (light, height): waits first where a tile entity's own tick waits. */
+    private void mcc$awaitInTick(int x, int z) {
+        if (lvl() instanceof ServerLevel sl) mcc$readyInTick(sl, x >> 4, z >> 4);
     }
 
     /**
@@ -1174,7 +1219,10 @@ public class World implements IBlockAccess {
     private BlockState mcc$plainState(int x, int y, int z) {
         if (!(lvl() instanceof ServerLevel level) || MCC_OWN_ACTIVE.get() != 0 || inDeepPass() || x == 0 && y == 0 && z == 0) return null;
         if (y < level.getMinBuildHeight() || !level.getServer().isSameThread()) return null;
-        if (!mcc$chunkReady(level, x >> 4, z >> 4)) return MCC_LOAD_ON_READ.get() == Boolean.TRUE ? null : Blocks.AIR.defaultBlockState();
+        if (!mcc$chunkReady(level, x >> 4, z >> 4)) {
+            boolean loads = MCC_LOAD_ON_READ.get() == Boolean.TRUE || org.kylebeep.legacyconnector.v1_7_10.bridge.TileTickReads.waits(level, x >> 4, z >> 4);
+            return loads ? null : Blocks.AIR.defaultBlockState();
+        }
         return level.getBlockState(mcc$readPos(x, y, z));
     }
 
@@ -1303,6 +1351,13 @@ public class World implements IBlockAccess {
             return state;
         }
         if (!(state.getBlock() instanceof org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter a) || a.isDeepVariant()) return state;
+        // a form another mod has for this ore (compat/backport) goes before the layer's own
+        BlockState own = org.kylebeep.legacyconnector.compat.backport.BackportOres.deep(state);
+        if (own != null) {
+            if (belowZero) return own;
+            BlockState there = level.getBlockState(p);
+            return there == own || mcc$isDeepslateOrDeepOre(there) ? own : state;
+        }
         var twin = a.familyBase().deepVariant(); // a flattened subtype block shares its base's twin
         if (twin == null) return state;
         int meta = org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter.metaOf(state);
@@ -1792,7 +1847,7 @@ public class World implements IBlockAccess {
         int under = mcc$underWorld(y);
         if (under != 0) return under == 1;
         BlockPos p = pos(x, y, z);
-        if (!mcc$hasChunkAt(p)) return def;
+        if (!mcc$readable(p)) return def;
         return org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockCore.normalCube(lvl(), p, lvl().getBlockState(p));
     }
 
@@ -1800,7 +1855,7 @@ public class World implements IBlockAccess {
         int under = mcc$underWorld(y);
         if (under != 0) return under == 1;
         BlockPos p = pos(x, y, z);
-        if (!mcc$hasChunkAt(p)) return false; // as the other solidity checks: an unready chunk is not loaded and waited for
+        if (!mcc$readable(p)) return false; // as the other solidity checks: an unready chunk is waited for only in a tile entity's tick
         return lvl().getBlockState(p).isCollisionShapeFullBlock(lvl(), p);
     }
 
@@ -1809,7 +1864,7 @@ public class World implements IBlockAccess {
         int under = mcc$underWorld(y);
         if (under != 0) return under == 1;
         BlockPos p = pos(x, y, z);
-        if (!mcc$hasChunkAt(p)) return defaultValue;
+        if (!mcc$readable(p)) return defaultValue;
         Direction d = side.mcc$modern();
         return d != null && org.kylebeep.legacyconnector.core.SolidFaces.isSideSolid(lvl().getBlockState(p), lvl(), p, d);
     }
@@ -1856,6 +1911,7 @@ public class World implements IBlockAccess {
             }
             return region.getMinBuildHeight();
         }
+        // (getTopSolidOrLiquidBlock and getPrecipitationHeight; getHeightValue answered 0 before it came here)
         // a server chunk that is not ready: its height is read without waiting for it (sea level), as for blocks (unloaded()), except inside
         // one explicit action (MCC_LOAD_ON_READ: a teleporter, a command, a player's packet), where 1.7.10 loaded the chunk and the player
         // needs the real ground. The modern level answers the bottom of the world for a chunk it has not loaded, so load it first.
@@ -1877,7 +1933,33 @@ public class World implements IBlockAccess {
     }
 
     public int getHeightValue(int x, int z) {
+        if (x < -30000000 || z < -30000000 || x >= 30000000 || z >= 30000000) return 64;
+        if (lvl() instanceof ServerLevel sl && !mcc$chunkReady(sl, x >> 4, z >> 4) && !mcc$loadedBefore(sl, x >> 4, z >> 4)) return 0;
         return surface(x, z, Heightmap.Types.MOTION_BLOCKING);
+    }
+
+    /**
+     * 1.7.10's getHeightValue never loaded a chunk: it asked chunkExists and answered 0. Inside one explicit action (a teleporter, a command, a player's
+     * packet or click) or a tile entity's own tick (where its other reads wait too) a chunk that is not ready here is loaded for it only where the old game had it loaded at that moment:
+     * <ul>
+     * <li>round a player ({@code PlayerManager.getOrCreateChunkWatcher} called {@code loadChunk} at once) or held by a ticket
+     * ({@code ForgeChunkManager.forceChunk}): the modern game has asked for it and makes it later;</li>
+     * <li>the overworld within 128 blocks of the spawn ({@code MinecraftServer.initialWorldChunkLoad} loaded it, {@code ChunkProviderServer.dropChunk} kept it).</li>
+     * </ul>
+     * Not for a teleporter as such: {@code transferEntityToWorld} called {@code placeInPortal} before {@code spawnEntityInWorld} loaded the arrival chunk. A
+     * chunk its portal search has read blocks of is loaded by that read, here as there.
+     */
+    private static boolean mcc$loadedBefore(ServerLevel sl, int cx, int cz) {
+        if (!mcc$heldLoaded(sl, cx, cz)) return false;
+        if (mcc$tileWaits(sl, cx, cz)) return true;
+        return mcc$mayLoadChunks(sl) && org.kylebeep.legacyconnector.core.worldgen.LegacySearches.mayLoad(sl, cx, cz) && mcc$loadNow(sl, cx, cz) != null;
+    }
+
+    private static boolean mcc$heldLoaded(ServerLevel sl, int cx, int cz) {
+        if (sl.getChunkSource().hasChunk(cx, cz) || org.kylebeep.legacyconnector.core.LegacyChunkLoading.pending(sl, cx, cz)) return true;
+        if (sl.dimension() != Level.OVERWORLD) return false;
+        BlockPos spawn = sl.getSharedSpawnPos();
+        return Math.abs(cx * 16 + 8 - spawn.getX()) <= 128 && Math.abs(cz * 16 + 8 - spawn.getZ()) <= 128;
     }
 
     public int getTopSolidOrLiquidBlock(int x, int z) {
@@ -1888,6 +1970,7 @@ public class World implements IBlockAccess {
 
     /** {@link #surface}, or 1.7.10's -1 for a column without such a block (the End's void); its height map said 0 there, as getHeightValue does. */
     private int mcc$topOrNone(int x, int z, Heightmap.Types type) {
+        mcc$awaitInTick(x, z); // these two loaded the chunk; getHeightValue did not
         int modern = modernSurface(x, z, type);
         if (modern <= lvl().getMinBuildHeight()) return org.kylebeep.legacyconnector.core.worldgen.WorldFloor.NO_BLOCK;
         return legacyY(inDeepPass() ? Math.min(modern, deepCross()) : modern);
@@ -1910,7 +1993,7 @@ public class World implements IBlockAccess {
         if (!org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesGen.PRECIPITATION_STOP.active()) return Integer.MIN_VALUE;
         LevelAccessor level = lvl();
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(x, 0, z);
-        if (!mcc$hasChunkAt(p)) return Integer.MIN_VALUE;
+        if (!mcc$readable(p)) return Integer.MIN_VALUE;
         legacyconnector.v1_7_10.net.minecraft.world.chunk.Chunk chunk = mcc$chunkOrNull(x >> 4, z >> 4);
         if (chunk == null) return Integer.MIN_VALUE;
         int min = level.getMinBuildHeight();
@@ -1933,6 +2016,7 @@ public class World implements IBlockAccess {
         BlockPos p = pos(x, y, z);
         // a chunk a generator cannot reach is 1.7.10's EmptyChunk: no sky; asking its height would write a crash report first
         if (org.kylebeep.legacyconnector.core.worldgen.RegionChunks.outOfReach(lvl(), x, z)) return false;
+        mcc$awaitInTick(x, z);
         boolean sky;
         // a chunk being generated has no light yet (the modern engine lights it after the features) and canSeeSky reads the sky light:
         // the heightmap answers, as the legacy height map did (#326: flowers of legacy decorators never generated)
@@ -1951,6 +2035,7 @@ public class World implements IBlockAccess {
     }
 
     public int getBlockLightValue(int x, int y, int z) {
+        mcc$awaitInTick(x, z);
         return lvl().getMaxLocalRawBrightness(pos(x, y, z));
     }
 
@@ -2003,6 +2088,7 @@ public class World implements IBlockAccess {
      */
     public int getFullBlockLightValue(int x, int y, int z) {
         if (org.kylebeep.legacyconnector.core.worldgen.RegionChunks.outOfReach(lvl(), x, z)) return 0; // as 1.7.10's EmptyChunk
+        mcc$awaitInTick(x, z);
         BlockPos p = pos(x, y, z);
         int raw = lvl().getRawBrightness(p, 0);
         if (raw < 15 && lvl() instanceof net.minecraft.server.level.WorldGenRegion
@@ -2160,9 +2246,7 @@ public class World implements IBlockAccess {
         // grow it (Thaumcraft's Lamp of Growth) gets the 1.7.10 updateTick when the delay is up.
         if (block != null && block.mcc$vanilla != null && modern.defaultBlockState().isRandomlyTicking()
                 && mcc$liveLevel() instanceof net.minecraft.server.level.ServerLevel level) {
-            var server = level.getServer();
-            server.tell(new net.minecraft.server.TickTask(server.getTickCount() + Math.max(1, delay),
-                    () -> block.updateTick(this, x, y, z, rand)));
+            org.kylebeep.legacyconnector.core.LateUpdates.add(level, pos(x, y, z), modern, delay, () -> block.updateTick(this, x, y, z, rand));
         }
     }
 
@@ -2206,7 +2290,7 @@ public class World implements IBlockAccess {
     @Override
     public net.minecraft.world.level.block.state.BlockState mcc$modernState(int x, int y, int z) {
         BlockPos p = pos(x, y, z);
-        return mcc$hasChunkAt(p) ? lvl().getBlockState(p) : null;
+        return mcc$readable(p) ? lvl().getBlockState(p) : null;
     }
 
     @Override
@@ -2217,14 +2301,14 @@ public class World implements IBlockAccess {
     @Override
     public int mcc$weakSignal(int x, int y, int z, int side) {
         BlockPos p = pos(x, y, z);
-        if (!mcc$hasChunkAt(p)) return 0;
+        if (!mcc$readable(p)) return 0;
         return lvl().getBlockState(p).getSignal(lvl(), p, Direction.from3DDataValue(side));
     }
 
     @Override
     public int isBlockProvidingPowerTo(int x, int y, int z, int side) {
         BlockPos p = pos(x, y, z);
-        if (!mcc$hasChunkAt(p)) return 0;
+        if (!mcc$readable(p)) return 0;
         return lvl().getBlockState(p).getDirectSignal(lvl(), p, Direction.from3DDataValue(side));
     }
 
@@ -2661,7 +2745,8 @@ public class World implements IBlockAccess {
         }
         if (lvl() instanceof net.minecraft.server.level.ServerLevel sl) {
             // the server thread: never wait on a chunk a generation worker is still working on (LOTR's chunk-unwatch handler read a
-            // chunk that was being generated and stood the server still for 40 s behind the workers)
+            // chunk that was being generated and stood the server still for 40 s behind the workers), except in a tile entity's own tick
+            mcc$readyInTick(sl, cx, cz);
             var holder = org.kylebeep.legacyconnector.core.ReadyChunks.holder(sl, cx, cz);
             if (holder != null) {
                 net.minecraft.world.level.chunk.ChunkAccess now = org.kylebeep.legacyconnector.core.ReadyChunks.now(sl, cx, cz);
@@ -2912,8 +2997,20 @@ public class World implements IBlockAccess {
     }
 
     public int countEntities(Class type) {
+        return mcc$count(mcc$get$loadedEntityList(this), type);
+    }
+
+    /** Those of the class; a mob that never despawns does not count. */
+    public static int mcc$count(Iterable<?> entities, Class<?> type) {
         int n = 0;
-        for (Object o : mcc$get$loadedEntityList(this)) if (type.isInstance(o)) n++;
+        for (Object o : entities) if (type.isInstance(o) && !(o instanceof legacyconnector.v1_7_10.net.minecraft.entity.EntityLiving l && l.isNoDespawnRequired())) n++;
+        return n;
+    }
+
+    /** Those that say they are of the type, as Forge asked each entity: a mod's may count as something else than its class says. */
+    public static int mcc$count(Iterable<?> entities, legacyconnector.v1_7_10.net.minecraft.entity.EnumCreatureType type, boolean forSpawnCount) {
+        int n = 0;
+        for (Object o : entities) if (o instanceof Entity e && e.isCreatureType(type, forSpawnCount)) n++;
         return n;
     }
 
@@ -2944,6 +3041,8 @@ public class World implements IBlockAccess {
             }
         }
         if (box != null && !checkNoEntityCollision(box, placer)) return false;
+        if (existing.getMaterial() == legacyconnector.v1_7_10.net.minecraft.block.material.Material.circuits
+                && block == legacyconnector.v1_7_10.net.minecraft.init.Blocks.anvil) return true;
         return existing.isReplaceable(this, x, y, z) && block.canReplace(this, x, y, z, side, stack);
     }
 
@@ -2987,7 +3086,7 @@ public class World implements IBlockAccess {
 
     public void playAuxSFXAtEntity(EntityPlayer player, int type, int x, int y, int z, int data) {
         if (type == 1003 && playToggleSound(x, y, z)) return;
-        int[] modern = org.kylebeep.legacyconnector.v1_7_10.bridge.LevelEvents1710.toModern(lvl(), type, data);
+        int[] modern = org.kylebeep.legacyconnector.v1_7_10.bridge.LevelEvents1710.toModern(lvl(), pos(x, y, z), type, data);
         if (modern == null) return;
         lvl().levelEvent(player == null ? null : player.mcc$player(), modern[0], pos(x, y, z), modern[1]);
     }
@@ -3450,7 +3549,7 @@ public class World implements IBlockAccess {
     public boolean canBlockFreezeBody(int x, int y, int z, boolean byWater) {
         try {
             BlockPos p = pos(x, y, z);
-            if (!mcc$hasChunkAt(p)) return false;
+            if (!mcc$readable(p)) return false;
             return lvl().getBiome(p).value().shouldFreeze(lvl(), p, byWater);
         } catch (RuntimeException e) {
             return false;
@@ -3465,7 +3564,7 @@ public class World implements IBlockAccess {
     public boolean canSnowAtBody(int x, int y, int z, boolean checkLight) {
         try {
             BlockPos p = pos(x, y, z);
-            if (!mcc$hasChunkAt(p)) return false;
+            if (!mcc$readable(p)) return false;
             var biome = lvl().getBiome(p).value();
             if (checkLight) return biome.shouldSnow(lvl(), p);
             return !biome.warmEnoughToRain(p) && lvl().getBlockState(p).isAir()
@@ -3674,14 +3773,7 @@ public class World implements IBlockAccess {
     public int countEntities(legacyconnector.v1_7_10.net.minecraft.entity.EnumCreatureType type, boolean forSpawnCount) {
         // the server thread only (see mcc$get$loadedEntityList): a generator's spawn checks count nothing rather than race the entity storage
         if (type == null || !(mcc$levelObject() instanceof ServerLevel s) || !s.getServer().isSameThread()) return 0;
-        var category = type.mcc$modern();
-        int n = 0;
-        for (var e : s.getAllEntities()) {
-            if (e.getType().getCategory() != category) continue;
-            if (forSpawnCount && e instanceof net.minecraft.world.entity.Mob mob && (mob.isPersistenceRequired() || mob.requiresCustomPersistence())) continue;
-            n++;
-        }
-        return n;
+        return mcc$count(mcc$get$loadedEntityList(this), type, forSpawnCount);
     }
 
     /** Sets whether hostile and peaceful mobs spawn naturally in this world; the provider decides, as in Forge. */

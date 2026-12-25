@@ -61,7 +61,20 @@ public abstract class EntityLivingBase extends Entity {
      */
     public int newPosRotationIncrements;
     public double newPosX, newPosY, newPosZ, newRotationYaw, newRotationPitch;
+    /** Phantom field: the modern idle time, which a player nearby and damage set back to 0 and the despawn rules read. */
+    @Deprecated
     protected int entityAge;
+    private int mcc$idle;
+
+    public static int mcc$get$entityAge(EntityLivingBase e) {
+        return e.mcc$entity != null ? e.mcc$living().getNoActionTime() : e.mcc$idle;
+    }
+
+    public static void mcc$set$entityAge(EntityLivingBase e, int v) {
+        if (e.mcc$entity != null) e.mcc$living().setNoActionTime(v);
+        else e.mcc$idle = v;
+    }
+
     protected float randomYawVelocity;
     /** Phantom field: {@link #mcc$get$jumpTicks} (the modern jump cooldown; mods also reach it by field position). */
     @Deprecated
@@ -199,8 +212,24 @@ public abstract class EntityLivingBase extends Entity {
         super(world);
         applyEntityAttributes();
         mcc$applyLegacyMaxHealth();
-        // Not the overridable setHealth: mods mirror health into watcher ids they only add later in their constructor.
-        if (mcc$entity instanceof LivingEntity l) l.setHealth(l.getMaxHealth());
+        // a view of an entity that exists already (a class swap) leaves its health alone
+        if (mcc$entity instanceof LivingEntity && !mcc$existingNativeView()) mcc$startHealth();
+    }
+
+    private static final java.util.Set<String> mcc$startHealthFailed = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /**
+     * The original constructor's {@code setHealth(getMaxHealth())}: the mob's own override runs in it. One that fails there (it would have ended the
+     * original game) does not keep the mob from being made.
+     */
+    private void mcc$startHealth() {
+        try {
+            setHealth(getMaxHealth());
+        } catch (RuntimeException | LinkageError e) {
+            if (mcc$startHealthFailed.add(getClass().getName()))
+                org.slf4j.LoggerFactory.getLogger("LegacyConnector/Entities").warn("setHealth of {} failed in its constructor (reported once)", getClass().getName(), e);
+            if (mcc$entity instanceof org.kylebeep.legacyconnector.v1_7_10.entity.LegacyLivingHost h) h.mcc$superSetHealth(getMaxHealth());
+        }
     }
 
     protected EntityLivingBase(LivingEntity modern) {
@@ -434,7 +463,8 @@ public abstract class EntityLivingBase extends Entity {
 
 
     public void setHealth(float health) {
-        if (mcc$entity != null) mcc$living().setHealth(health);
+        if (mcc$entity instanceof org.kylebeep.legacyconnector.v1_7_10.entity.LegacyLivingHost h) h.mcc$superSetHealth(health);
+        else if (mcc$entity != null) mcc$living().setHealth(health);
     }
 
     /**
@@ -462,7 +492,8 @@ public abstract class EntityLivingBase extends Entity {
     }
 
     public void heal(float amount) {
-        if (mcc$entity != null) mcc$living().heal(amount);
+        if (mcc$entity instanceof org.kylebeep.legacyconnector.v1_7_10.entity.LegacyLivingHost h) h.mcc$superHeal(amount);
+        else if (mcc$entity != null) mcc$living().heal(amount);
     }
 
     public float getAbsorptionAmount() {
@@ -482,7 +513,7 @@ public abstract class EntityLivingBase extends Entity {
     }
 
     public int getAge() {
-        return mcc$entity == null ? 0 : mcc$living().getNoActionTime();
+        return mcc$get$entityAge(this);
     }
 
     public boolean isEntityUndead() {
@@ -720,7 +751,7 @@ public abstract class EntityLivingBase extends Entity {
      * turret looks for targets here) overrides it, and {@link #mcc$serverAiStep} is what the host calls.
      */
     protected void updateEntityActionState() {
-        mcc$forwardActionState();
+        if (!mcc$forwardActionState() && mcc$hosted()) mcc$set$entityAge(this, mcc$get$entityAge(this) + 1);
     }
 
     /**
@@ -892,7 +923,17 @@ public abstract class EntityLivingBase extends Entity {
     /** 1.7.10's own keys, for a mod's own tag; in the layer's save the modern entity wrote its keys, which are read back by it. */
     @Override
     public void writeEntityToNBT(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
-        if (mcc$ownTag(tag)) return;
+        if (!mcc$ownTag(tag)) mcc$oldKeys(tag);
+    }
+
+    @Override
+    void mcc$addOldKeys(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
+        var old = new legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound();
+        mcc$oldKeys(old);
+        org.kylebeep.legacyconnector.core.OldKeys.add(tag.mcc$modern(), old.mcc$modern());
+    }
+
+    void mcc$oldKeys(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
         tag.setFloat("HealF", getHealth());
         tag.setShort("Health", (short) ((int) Math.ceil(getHealth())));
         tag.setShort("HurtTime", (short) mcc$get$hurtTime(this));
@@ -910,23 +951,20 @@ public abstract class EntityLivingBase extends Entity {
 
     @Override
     public void readEntityFromNBT(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
+        var living = mcc$entity instanceof LivingEntity l ? l : null;
         if (mcc$ownTag(tag)) {
-            if (tag.hasKey("HealF", 99)) setHealth(tag.getFloat("HealF")); // only 1.7.10 wrote it: the host has read the others
+            // the host has read its own keys; these are 1.7.10's
+            mcc$readOldAttributes(tag);
+            mcc$readOldEffects(tag, living);
+            if (tag.hasKey("HealF", 99)) setHealth(tag.getFloat("HealF"));
+            if (tag.hasKey("AttackTime", 99)) attackTime = tag.getShort("AttackTime");
             return;
         }
+        tag = mcc$present(tag);
         setAbsorptionAmount(tag.getFloat("AbsorptionAmount"));
-        var world = mcc$entity == null ? mcc$get$worldObj(this) : null;
-        boolean server = mcc$entity != null ? !mcc$entity.level().isClientSide() : world != null && !world.isRemote;
-        if (tag.hasKey("Attributes", 9) && server) SharedMonsterAttributes.func_151475_a(getAttributeMap(), tag.getTagList("Attributes", 10));
-        var living = mcc$entity instanceof LivingEntity l ? l : null;
+        mcc$readOldAttributes(tag);
         if (living != null) org.kylebeep.legacyconnector.core.SavedLiving.present(living, tag.mcc$modern());
-        if (living != null && tag.hasKey("ActiveEffects", 9)) {
-            var list = tag.getTagList("ActiveEffects", 10);
-            for (int i = 0; i < list.tagCount(); i++) {
-                var effect = legacyconnector.v1_7_10.net.minecraft.potion.PotionEffect.readCustomPotionEffectFromNBT(list.getCompoundTagAt(i));
-                if (effect != null) org.kylebeep.legacyconnector.core.SavedLiving.effect(living, effect.mcc$modern());
-            }
-        }
+        mcc$readOldEffects(tag, living);
         if (tag.hasKey("HealF", 99)) setHealth(tag.getFloat("HealF"));
         else if (!tag.hasKey("Health")) setHealth(getMaxHealth());
         else if (tag.hasKey("Health", 5)) setHealth(tag.getFloat("Health"));
@@ -934,6 +972,22 @@ public abstract class EntityLivingBase extends Entity {
         mcc$set$hurtTime(this, tag.getShort("HurtTime"));
         mcc$set$deathTime(this, tag.getShort("DeathTime"));
         attackTime = tag.getShort("AttackTime");
+    }
+
+    private void mcc$readOldAttributes(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
+        var world = mcc$entity == null ? mcc$get$worldObj(this) : null;
+        boolean server = mcc$entity != null ? !mcc$entity.level().isClientSide() : world != null && !world.isRemote;
+        if (tag.hasKey("Attributes", 9) && server) SharedMonsterAttributes.func_151475_a(getAttributeMap(), tag.getTagList("Attributes", 10));
+    }
+
+    private static void mcc$readOldEffects(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag, LivingEntity living) {
+        if (living != null && tag.hasKey("ActiveEffects", 9)) {
+            var list = tag.getTagList("ActiveEffects", 10);
+            for (int i = 0; i < list.tagCount(); i++) {
+                var effect = legacyconnector.v1_7_10.net.minecraft.potion.PotionEffect.readCustomPotionEffectFromNBT(list.getCompoundTagAt(i));
+                if (effect != null) org.kylebeep.legacyconnector.core.SavedLiving.effect(living, effect.mcc$modern());
+            }
+        }
     }
 
     public void setRevengeTarget(EntityLivingBase target) {
@@ -1086,6 +1140,7 @@ public abstract class EntityLivingBase extends Entity {
     }
 
     protected void updateArmSwingProgress() {
+        if (mcc$host() instanceof org.kylebeep.legacyconnector.v1_7_10.entity.LegacyLivingHost h) h.mcc$superSwing();
     }
 
     // ------------------------------------------------------------------ collisions, pickups, teams

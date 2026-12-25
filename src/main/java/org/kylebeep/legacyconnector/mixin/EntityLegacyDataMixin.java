@@ -25,4 +25,10 @@ public abstract class EntityLegacyDataMixin {
     private void legacyconnector$loadLegacyData(CompoundTag tag, CallbackInfo ci) {
         EntityLegacyData.loaded((Entity) (Object) this);
     }
+
+    /** The copy of an entity that changes dimension: what the old versions' {@code copyDataFrom} took over besides the stored data. */
+    @Inject(method = "restoreFrom(Lnet/minecraft/world/entity/Entity;)V", at = @At("TAIL"))
+    private void legacyconnector$copyPortal(Entity old, CallbackInfo ci) {
+        EntityLegacyData.travelled(old, (Entity) (Object) this);
+    }
 }

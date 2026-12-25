@@ -345,11 +345,14 @@ public final class SilentFailureChecks {
     // ---------------------------------------------------------------- network
 
     /**
-     * Legacy channels travel as the play-phase payload. The one payload meant for another phase is Forge's login wrapper ({@code LoginExchange}): it
-     * carries the login payloads of legacy channels in the configuration phase, where NeoForge 1.21.1 put what Forge sent as login queries.
+     * Legacy channels travel as the play-phase payload. Meant for another phase are Forge's login wrapper ({@code LoginExchange}), which carries the login
+     * payloads of legacy channels in the configuration phase, where NeoForge 1.21.1 put what Forge sent as login queries, and the two of
+     * {@code BackportHandshake}: a player whose back-port switches differ is told so before joining.
      */
     static boolean configurationPayloadExpected(String phase, ResourceLocation id) {
-        return phase.equals("CONFIGURATION") && id.equals(legacyconnector.v1_20_1.net.minecraftforge.network.LoginExchange.TYPE.id());
+        return phase.equals("CONFIGURATION") && (id.equals(legacyconnector.v1_20_1.net.minecraftforge.network.LoginExchange.TYPE.id())
+                || id.equals(org.kylebeep.legacyconnector.compat.backport.BackportHandshake.Values.TYPE.id())
+                || id.equals(org.kylebeep.legacyconnector.compat.backport.BackportHandshake.Same.TYPE.id()));
     }
 
     @SuppressWarnings("unchecked")

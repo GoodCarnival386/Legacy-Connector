@@ -57,6 +57,9 @@ public final class LegacyConfig {
             # How many heights a vein can land at (2-9): 2 = its own height or the bottom of the world, more = evenly spaced heights between (each
             # one is another run of the mod's generator per chunk, which costs generation time; see World-Generation.md).
             deepLayer.spreadSteps = 5
+            # Comma separated mod ids (or generator class prefixes) whose ores are not spread: all of them move down by 64, whole. For a mod whose
+            # veins are far longer than ten blocks or whose heights you set yourself (Custom Ore Generation always moves this way).
+            deepLayer.unspreadMods =
 
             # What legacy world generators build in place (shrines, towers, huts) is recorded as a modern structure where it is
             # built, so /locate structure <mod>:legacy/<name> finds the ones in chunks that have generated.
@@ -81,6 +84,11 @@ public final class LegacyConfig {
             # kind with the same English name share a tag (legacyconnector:same/<kind>/<name>), and legacy recipes that ask for one of them
             # take any of them. Tools, armor, machines, ores and materials are never joined. false (default): each mod's item stays its own.
             oreDictionary.sameThings = false
+
+            # A legacy recipe and another recipe with the same crafting grid: a fixed order decides what the grid makes (vanilla's recipe first,
+            # then the older mod's), one log line names each case, and an item that no grid makes any more is crafted from the item its grid
+            # makes now. false: the order is the game's, which is chance, and the other item cannot be crafted.
+            recipes.sameGrid = true
 
             # The same thing from different mods counts as one, as packs did with the ore dictionary: a legacy mod's plant, flower, sapling,
             # leaves, log, planks, food or seed and another mod's (or vanilla's) with the same English name share a tag
@@ -199,6 +207,11 @@ public final class LegacyConfig {
             # Legacy mods (Minecraft 1.4.7 to 1.12.2 and Forge 1.20.1 jars) found directly in mods/ are moved into mods/<version>/ on
             # launch (read by the loader at startup).
             legacy.autoSortMods = true
+            # A 1.7.10 or 1.12.2 mod may unload the Nether and the End, as it could in those versions; they load again when somebody goes there.
+            # WARNING: a mod may then also DELETE EVERYTHING that is saved in that dimension, buildings of players and content of other mods
+            # included, when its original did so (e.g. a ritual that resets the End). Such chunks are gone for good. false: both dimensions stay
+            # loaded, and no legacy mod can delete them that way.
+            legacy.unloadGameDimensions = true
             # Forge 1.20.1 mods are remapped in place and loaded as NeoForge mods (alpha; read by the loader at startup).
             experimental.forge1201 = true
             # Minecraft 1.2.5 mods (mods/1.2.5/; ModLoader and early Forge, translated to the 1.4.7 layer; alpha). false leaves such jars alone
@@ -271,6 +284,15 @@ public final class LegacyConfig {
             # Pack maker switches, read by the loader at startup.
             # Legacy mods to leave out entirely (their legacy ids, comma separated; the whole jar is skipped when all its mods are listed).
             # mods.skip = examplemod, othermod
+            # Mods that only bring features of newer Minecraft versions to an old one are not loaded when Minecraft 1.21.1 has all of those features
+            # (the game's own versions are used). true loads them all, a comma separated list of legacy ids only those.
+            mods.loadBackports = false
+            # Et Futurum Requiem brings content of its own (deepslate and raw ores of other mods' metals, metal shulker boxes) beside copies of what
+            # Minecraft 1.21.1 has. true: it loads and the copies are off, the game's own blocks, items, mobs and rules are used. ONE WAY for a saved
+            # world: copies placed or stored in it become the game's when their chunk or player loads, and setting this to false later does not turn
+            # them back (the world still opens). false: both exist. A comma separated list of the mod's own switches (enableConcrete, enableBees) keeps
+            # only those on. Client and server need the same value. The mod's config files are not changed.
+            mods.disableBackportCopies = true
             # Treat a dependency on one legacy id as satisfied by another (ordering and the generated mod metadata), e.g. when a mod was
             # renamed or a library is provided under another id. One line per id.
             # mods.alias.oldid = newid
@@ -720,6 +742,11 @@ public final class LegacyConfig {
         return bool("oreDictionary.sameThings", false);
     }
 
+    /** {@code recipes.sameGrid} (on): legacy recipes that share their crafting grid with another recipe get a fixed order and an exchange (SameGridRecipes). */
+    public static boolean sameGridRecipes() {
+        return bool("recipes.sameGrid", true);
+    }
+
     /**
      * {@code registry.overrides} (on): a legacy mod that registers its own object under a name vanilla holds (Forge 36-47 registry overrides, on by
      * default there) takes that name and id, as on Forge (RegistryOverrides1201). Off: the vanilla entry stays and the mod's object is left out.
@@ -879,6 +906,11 @@ public final class LegacyConfig {
         return bool("deepLayer.spread", true);
     }
 
+    /** {@code deepLayer.unspreadMods}: mod ids or generator class prefixes whose ores all move down by the world's floor, whole. */
+    public static boolean deepUnspread(String modId, String generatorClass) {
+        return org.kylebeep.legacyconnector.compat.DeepGenerationPolicy.movesOresAsOnePiece(modId) || listed("deepLayer.unspreadMods", modId, generatorClass);
+    }
+
     public static boolean deepLayerAllows(String generatorClass) {
         for (String prefix : excluded()) if (generatorClass.startsWith(prefix)) return false;
         return true;
@@ -896,6 +928,11 @@ public final class LegacyConfig {
     }
 
     // ------------------------------------------------------------------ perf.* (memory and speed switches)
+
+    /** {@code legacy.unloadGameDimensions}: legacy mods may unload the Nether and the End, and then delete their chunks (LevelUnloads, DimensionFolders). */
+    public static boolean unloadGameDimensions() {
+        return bool("legacy.unloadGameDimensions", true);
+    }
 
     /** {@code perf.releaseUnloadedLevels}: legacy views of unloaded levels and stopped servers are released (see LevelReleases). */
     public static boolean perfReleaseUnloadedLevels() {

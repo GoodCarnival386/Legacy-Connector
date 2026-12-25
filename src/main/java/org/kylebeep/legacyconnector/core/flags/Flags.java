@@ -110,6 +110,8 @@ public enum Flags implements Switch {
     RENDER_ORACLE_DIR("legacyconnector.renderOracleDir", Type.PATH, "<game dir>/render-oracle", Category.TEST, "Where the render oracle writes report.txt and the reference/emulated/diff images of failing scenarios."),
     /** Comma list of mod ids whose blocks and items the screenshot test shows. */
     SHOT_MODS("legacyconnector.shotMods", Type.STRING, "unset", Category.TEST, "Comma list of mod ids whose blocks and items the screenshot test shows."),
+    /** The {@code every} scenario only uses items, from this number on (after a crash on the one before). */
+    SHOT_USES_FROM("legacyconnector.shotUsesFrom", Type.STRING, "unset", Category.TEST, "The every scenario only uses items, from this number on (after a crash on the one before)."),
     /** Comma list of mod ids or block/item ids the screenshot test leaves out (content that cannot be shown outside its normal placement). */
     SHOT_SKIP("legacyconnector.shotSkip", Type.STRING, "", Category.TEST, "Comma list of mod ids or block/item ids the screenshot test leaves out."),
     /** Comma list of mod ids whose block showcase the screenshot test leaves out (their items and armor stands are still shown). */
@@ -248,6 +250,7 @@ public enum Flags implements Switch {
     CROSS_VERSION_MODS("legacyconnector.crossVersionMods", Type.STRING, "", Category.INTERNAL, "Set by the loader: family:modId pairs, mods of another legacy version whose API the family's mods link to (they count as loaded for them)."),
     CROSS_VERSION("legacyconnector.crossVersion", Type.TOGGLE, "true", Category.COMPAT, "false turns off the bridge between legacy versions: calls from one version's mods into another version's classes (game objects converted), the shared ore dictionary and inter-mod messages, and other-version mods whose API links counting as loaded."),
     NATIVE_CROSS_CALLS("legacyconnector.nativeCrossCalls", Type.TOGGLE, "true", Category.COMPAT, "false: native 1.21.1 mods' calls into classes of hosted 1.12.2 and 1.7.10 jars are left as they are (they fail where the two releases' game types differ); true converts the game objects at those calls."),
+    BACKPORT_COPIES("legacyconnector.backportCopies", Type.STRING, "", Category.INTERNAL, "Set by the loader: legacy mods whose copies of Minecraft 1.21.1 content are switched off, as id or id:kept,switches, separated by semicolons (mods.disableBackportCopies)."),
     PRESENT_LEGACY_MODS("legacyconnector.presentLegacyMods", Type.STRING, "", Category.INTERNAL, "Set by the loader: ids of the legacy mods and APIs present in the pack."),
     /** Set by the loader: packages of the legacy APIs found in the jars. */
     LEGACY_API_PACKAGES("legacyconnector.legacyApiPackages", Type.STRING, "", Category.INTERNAL, "Set by the loader: packages of the legacy APIs found in the jars."),

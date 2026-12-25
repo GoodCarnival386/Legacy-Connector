@@ -17,6 +17,7 @@ import org.kylebeep.legacyconnector.core.worldgen.PackedChunkWrites;
  * Waiting blocks whose onBlockAdded writes the blocks around (a 3x3 door places its other parts there) are placed after the others of their chunk. The
  * furnace stands in for the middle of such a door, the bricks for its other parts.
  */
+@org.junit.jupiter.api.extension.ExtendWith(org.kylebeep.legacyconnector.NumberTablesReset.class)
 class DeferredGenWritesOrderTest {
     private static BlockState MIDDLE, PART, AIR; // after the bootstrap
 

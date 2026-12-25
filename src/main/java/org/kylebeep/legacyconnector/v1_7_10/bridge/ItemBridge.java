@@ -323,6 +323,58 @@ public final class ItemBridge {
         }
     }
 
+    private static int takeId() {
+        for (var world = Numbers1710.now; world != null && world.items().at(nextId) != 0; ) nextId++; // only when registered into an open world
+        return nextId++;
+    }
+
+    /** The open world's number of an item that has {@code start} while no world is open. */
+    private static int worldId(int start) {
+        var world = Numbers1710.now;
+        return world == null || start < FIRST_MOD_ID ? start : world.items().own(start);
+    }
+
+    /** Whether a number below 4096 is a modern block's item's in this world. */
+    static boolean modernHas(int id) {
+        var world = Numbers1710.now;
+        return world != null && world.items().at(id) < 0;
+    }
+
+    /** All that has a number of its own, for {@link Numbers1710}: mods' items as they were registered, then the modern ones, first those 1.7.10 had not. */
+    static List<org.kylebeep.legacyconnector.core.numbers.WorldNumbers.Entry> numbered() {
+        ensureVanilla();
+        List<org.kylebeep.legacyconnector.core.numbers.WorldNumbers.Entry> out = new ArrayList<>(), known = new ArrayList<>();
+        synchronized (ItemBridge.class) {
+            BY_ID.keySet().stream().filter(id -> id >= FIRST_MOD_ID).sorted().forEach(id -> out.add(new org.kylebeep.legacyconnector.core.numbers.WorldNumbers.Entry(
+                    String.valueOf(NAMES.get(BY_ID.get(id))), false, id, id, org.kylebeep.legacyconnector.core.numbers.WorldNumbers.Place.PLAIN)));
+        }
+        for (var modern : BuiltInRegistries.ITEM) {
+            if (modern == Items.AIR || modern instanceof LegacyItemHolder) continue;
+            var id = BuiltInRegistries.ITEM.getKey(modern);
+            int place = BuiltInRegistries.ITEM.getId(modern);
+            boolean had = vanillaReverse(modern) != null;
+            boolean low = !had && id.getNamespace().equals("minecraft") && modern instanceof net.minecraft.world.item.BlockItem;
+            (had ? known : out).add(new org.kylebeep.legacyconnector.core.numbers.WorldNumbers.Entry(id.toString(), true, place,
+                    MODERN_ID_BASE + place, low ? org.kylebeep.legacyconnector.core.numbers.WorldNumbers.Place.LOW : org.kylebeep.legacyconnector.core.numbers.WorldNumbers.Place.PLAIN));
+        }
+        out.addAll(known);
+        return out;
+    }
+
+    /** The item a {@link org.kylebeep.legacyconnector.core.numbers.WorldNumbers#at} answer means. */
+    static Item ofCode(int code) {
+        ensureVanilla();
+        if (code < 0) return legacyOfModern(BuiltInRegistries.ITEM.byId(-code - 1));
+        synchronized (ItemBridge.class) {
+            return code == 0 ? null : BY_ID.get(code - 1);
+        }
+    }
+
+    /** Whether 1.7.10 had this item. */
+    static boolean old(net.minecraft.world.item.Item modern) {
+        return vanillaReverse(modern) != null;
+    }
+
     private static void index(String name, int id, Item item) {
         LEGACY_OF_MODERN.clear(); // a name now taken by another wrapper must not answer from the cache
         cacheGeneration++;
@@ -406,7 +458,7 @@ public final class ItemBridge {
     public static synchronized Item wrapModern(String legacyName, net.minecraft.world.item.Item modern) {
         Item item = new Item(new VanillaInfo(legacyName, -1, modern));
         initVanilla(item, item.mcc$vanilla);
-        index(legacyName, nextId++, item);
+        index(legacyName, takeId(), item);
         return item;
     }
 
@@ -432,7 +484,7 @@ public final class ItemBridge {
         if (java.util.Arrays.stream(modernByMeta).allMatch(java.util.Objects::isNull)) throw new IllegalArgumentException("no modern item: " + legacyName);
         Item item = new Item(new VanillaInfo(legacyName, -1, modernByMeta.clone()));
         initVanilla(item, item.mcc$vanilla);
-        index(legacyName, nextId++, item);
+        index(legacyName, takeId(), item);
         for (int meta = 0; meta < modernByMeta.length; meta++) {
             if (modernByMeta[meta] != null) SUBTYPE_REVERSE.putIfAbsent(modernByMeta[meta], new Object[] {item, meta});
         }
@@ -455,7 +507,7 @@ public final class ItemBridge {
         Item item = new Item(new VanillaInfo(legacyName, -1, slots));
         LATE.put(item, slots);
         initVanilla(item, item.mcc$vanilla);
-        index(legacyName, nextId++, item);
+        index(legacyName, takeId(), item);
         return item;
     }
 
@@ -568,9 +620,9 @@ public final class ItemBridge {
         // core/NameMappings); the derived ids stay aliases. After the item block case: that one takes its block's id.
         ResourceLocation base = org.kylebeep.legacyconnector.core.NameMappings.mappedOrOwnName(org.kylebeep.legacyconnector.core.NameMappings.Kind.BLOCK_ITEM,
                 derivedBase, domain, () -> BlockBridge.ownName(item.getUnlocalizedName()), BlockBridge::idTaken, derivedBase.getPath(), name);
-        index(legacyName, nextId++, item);
+        index(legacyName, takeId(), item);
         MOD_ITEMS.add(item);
-        if (VanillaEquivalents.considerItem(item, name)) {
+        if (org.kylebeep.legacyconnector.compat.backport.BackportStandIns1710.registered(item, legacyName) || VanillaEquivalents.considerItem(item, name)) {
             // its stacks are the vanilla item from now on, and that vanilla item reads back as this item: drop cached answers
             LEGACY_OF_MODERN.clear();
             cacheGeneration++;
@@ -949,7 +1001,7 @@ public final class ItemBridge {
                     block == null ? null : block.getClass().getName(), blockId);
         }
         final ResourceLocation id = blockId;
-        index(legacyName, nextId++, item);
+        index(legacyName, takeId(), item);
         MOD_ITEMS.add(item);
         BLOCK_ITEMS.put(block, item);
         ITEM_BLOCKS.put(item, block);
@@ -1412,6 +1464,10 @@ public final class ItemBridge {
         }
         if (item.mcc$vanilla != null) {
             VanillaInfo info = item.mcc$vanilla;
+            if (info.legacyId() < 0 && meta != Short.MAX_VALUE) {
+                net.minecraft.world.item.Item copy = VanillaEquivalents.item(item, meta); // one item for several of the game's (compat/backport)
+                if (copy != null) return new net.minecraft.world.item.ItemStack(copy, count);
+            }
             if (SPAWN_EGG.equals(info.legacyName()) && meta != Short.MAX_VALUE) {
                 // 1.7.10's spawn egg damage is the entity id: that entity's own egg (SpawnEggIds)
                 net.minecraft.world.item.SpawnEggItem egg = SpawnEggIds.eggOf(meta);
@@ -1455,8 +1511,12 @@ public final class ItemBridge {
             var vanillaItem = VanillaEquivalents.item(ib.mcc$block(), meta);
             if (vanillaItem != null) return new net.minecraft.world.item.ItemStack(vanillaItem, count);
         }
-        var equivalent = VanillaEquivalents.item(item);
-        if (equivalent != null) return new net.minecraft.world.item.ItemStack(equivalent, count);
+        var equivalent = VanillaEquivalents.item(item, meta);
+        if (equivalent != null) {
+            var stack = new net.minecraft.world.item.ItemStack(equivalent, count);
+            if (meta > 0 && meta != Short.MAX_VALUE && stack.isDamageableItem()) stack.setDamageValue(meta); // a tool's wear
+            return stack;
+        }
         if (item.mcc$variants.isEmpty()) {
             // an item a mod swapped in for a registered one through the registry's maps (a vanilla item replacement: a mod's own glass bottle) is
             // the replaced item's modern form, like a replaced block has its item
@@ -1575,6 +1635,18 @@ public final class ItemBridge {
         return vanillaReverse(modern) != null;
     }
 
+    /**
+     * Whether a modern block and its item have one number, as 1.7.10's ItemBlocks had their block's. Not when an item 1.7.10 had, or a mod's own, stands
+     * for the item (a white bed's reads as the bed, today's pumpkin's as the old one's), and not when the two have different names (sweet berries): which
+     * of the two has the pair would depend on which was asked first, and a number that is saved must not.
+     */
+    static boolean sharesNumber(net.minecraft.world.level.block.Block modern) {
+        if (!(modern.asItem() instanceof net.minecraft.world.item.BlockItem item) || item.getBlock() != modern) return false;
+        ResourceLocation name = BuiltInRegistries.BLOCK.getKey(modern);
+        return name.equals(BuiltInRegistries.ITEM.getKey(item)) && !BlockBridge.oldName(name.toString())
+                && VanillaEquivalents.legacyItem(item) == null && vanillaReverse(item) == null;
+    }
+
     private static Object[] vanillaReverse(net.minecraft.world.item.Item modern) {
         Object[] subtype = SUBTYPE_REVERSE.get(modern);
         if (subtype != null) return subtype;
@@ -1642,7 +1714,7 @@ public final class ItemBridge {
         if (item == null) return 0;
         if (stack.getItem() instanceof net.minecraft.world.item.PotionItem && !(stack.getItem() instanceof LegacyItemHolder)) {
             // a vanilla potion is its 1.7.10 brewing value (a water bottle 0)
-            int value = Brewing1710.valueOf(stack);
+            int value = Brewing1710.damageOf(stack);
             if (value >= 0) return value;
         }
         if (stack.getItem() instanceof net.minecraft.world.item.MapItem) {
@@ -1657,8 +1729,21 @@ public final class ItemBridge {
             int id = SpawnEggIds.legacyId(egg);
             if (id >= 0) return id;
         }
+        int readAs = VanillaEquivalents.damageOf(item, stack.getItem());
+        if (readAs >= 0) return readAs;
         Object[] reverse = vanillaReverse(stack.getItem());
         return reverse != null ? (Integer) reverse[1] : 0;
+    }
+
+    /** The legacy item of a vanilla item. */
+    public static Item legacyOfVanilla(net.minecraft.world.item.Item vanilla) {
+        return legacyOfModern(vanilla);
+    }
+
+    /** An item now stands for vanilla ones that read back as it ({@link VanillaEquivalents#standFor}): drop cached answers. */
+    public static synchronized void standInAdded() {
+        LEGACY_OF_MODERN.clear();
+        cacheGeneration++;
     }
 
     /**
@@ -1683,7 +1768,7 @@ public final class ItemBridge {
             return moved;
         }
         if (!(stack.getItem() instanceof LegacyItemHolder holder)) return stack;
-        var standsFor = VanillaEquivalents.item(item);
+        var standsFor = VanillaEquivalents.item(item, holder.legacyMeta());
         if (standsFor != null) {
             // a stack made before the item was found to stand for a vanilla item (saved inventories too) becomes that item
             net.minecraft.world.item.ItemStack moved = stack.transmuteCopy(standsFor, stack.getCount());
@@ -1727,9 +1812,7 @@ public final class ItemBridge {
     public static net.minecraft.world.item.ItemStack withLegacyDamage(Item item, net.minecraft.world.item.ItemStack stack, int damage) {
         if (item != null && item.mcc$vanilla != null && !stack.isEmpty() && damage != Short.MAX_VALUE && damage != legacyDamage(item, stack)
                 && (stack.is(Items.POTION) || stack.is(Items.SPLASH_POTION))) {
-            net.minecraft.world.item.ItemStack potion = Brewing1710.stackOf(damage);
-            potion.setCount(stack.getCount());
-            return potion;
+            return Brewing1710.withValue(stack, damage);
         }
         Integer mapMeta = stack.getItem() instanceof net.minecraft.world.item.MapItem ? stack.get(CompatComponents.legacyMeta()) : null;
         if (stack.getItem() instanceof net.minecraft.world.item.MapItem && (mapMeta == null || mapMeta == Short.MAX_VALUE)) {
@@ -1790,6 +1873,11 @@ public final class ItemBridge {
     }
 
     public static ItemStack readLegacyNBT(NBTTagCompound nbt) {
+        // the present game's shape: a mod reads the save of one of the game's entities or chests
+        var present = org.kylebeep.legacyconnector.core.OldStackTags.present(nbt.mcc$modern(), org.kylebeep.legacyconnector.v1_20_1.migrate.MigrateContext::provider);
+        if (present != null) return present.isEmpty() ? null : ItemStack.mcc$wrap(present);
+        ItemStack copy = org.kylebeep.legacyconnector.compat.backport.BackportItems.legacy(nbt, org.kylebeep.legacyconnector.v1_20_1.migrate.MigrateContext::registries);
+        if (copy != null) return copy;
         Item item = null;
         if (nbt.hasKey("mcc:legacy")) item = byName(nbt.getString("mcc:legacy"));
         // "minecraft:air": a stack of size 0 written before its item was kept (see writeLegacyNBT); the numeric id still names it
@@ -1798,11 +1886,30 @@ public final class ItemBridge {
             if (rl != null && BuiltInRegistries.ITEM.containsKey(rl)) item = legacyOfModern(org.kylebeep.legacyconnector.core.host.HostRegistries.get(BuiltInRegistries.ITEM, rl));
         }
         if (item == null && nbt.getTagId("id") == 8) item = byName(nbt.getString("id"));
-        if (item == null) item = byId(nbt.getShort("id"));
+        if (item == null) {
+            // a tag a mod wrote itself, with only its number: an id-era mod's is one of its own numeric space, as writeLegacyNBT writes it (AE1's cells)
+            int id = nbt.getShort("id");
+            item = legacyconnector.v1_6_4.net.minecraft.util.Ids.modVersionOnStack() != null ? legacyconnector.v1_6_4.net.minecraft.util.Ids.item(id) : byId(id);
+        }
         if (item == null) return null;
         ItemStack stack = new ItemStack(item, nbt.getByte("Count"), Math.max(0, nbt.getShort("Damage")));
+        var was = sameLook(item, stack, nbt);
+        if (was != null) stack = ItemStack.mcc$wrap(new net.minecraft.world.item.ItemStack(was, nbt.getByte("Count")));
         if (nbt.hasKey("tag", 10)) stack.setTagCompound((NBTTagCompound) nbt.getCompoundTag("tag").copy());
         return stack;
+    }
+
+    /**
+     * The item a stack was saved as, when old mods see it as another one: a deepslate ore as the stone one, today's stone stairs as the old game's, which
+     * were the cobblestone ones. By name and damage alone it came back as that other. Null when it is the same, or a mod changed what the tag says.
+     */
+    private static net.minecraft.world.item.Item sameLook(Item item, ItemStack stack, NBTTagCompound nbt) {
+        if (nbt.getByte("Count") <= 0 || !nbt.hasKey("mcc:item")) return null;
+        ResourceLocation id = ResourceLocation.tryParse(nbt.getString("mcc:item"));
+        if (id == null || !BuiltInRegistries.ITEM.containsKey(id)) return null;
+        var was = org.kylebeep.legacyconnector.core.host.HostRegistries.get(BuiltInRegistries.ITEM, id);
+        if (was == Items.AIR || was == ItemStack.mcc$toModern(stack).getItem() || legacyOfModern(was) != item) return null;
+        return legacyDamage(item, new net.minecraft.world.item.ItemStack(was)) == nbt.getShort("Damage") ? was : null;
     }
 
     // ------------------------------------------------------------------ lookups
@@ -1814,6 +1921,8 @@ public final class ItemBridge {
         if (i != null) return i;
         Item ci = BY_NAME.getIgnoreCase(full);
         if (ci != null) return ci;
+        Item copy = org.kylebeep.legacyconnector.compat.backport.BackportStandIns1710.item(full); // a copy of the game's item its mod no longer registers
+        if (copy != null) return copy;
         Block b = BlockBridge.byName(full);
         if (b != null) return fromBlock(b);
         ResourceLocation rl = ResourceLocation.tryParse(full.toLowerCase(java.util.Locale.ROOT));
@@ -1835,8 +1944,8 @@ public final class ItemBridge {
     public static int idOf(Item item) {
         if (item == null) return idOfLocked(null);
         int registered = item.mcc$registeredIdPlusOne;
-        if (registered != 0) return registered - 1;
-        if (item instanceof ItemBlock ib) {
+        if (registered != 0) return worldId(registered - 1);
+        if (item instanceof ItemBlock ib && !onlyLikeOld(item, ib)) {
             int block = BlockBridge.registeredIdOf(ib.mcc$block());
             if (block >= 0) return block;
         }
@@ -1849,10 +1958,19 @@ public final class ItemBridge {
         return id;
     }
 
+    /**
+     * An item 1.7.10 had not whose block reads as an old one (oak wood as a log): with the old block's number, what a mod saved by number came back as
+     * the old block's item.
+     */
+    private static boolean onlyLikeOld(Item item, ItemBlock ib) {
+        return item.mcc$vanilla != null && item.mcc$vanilla.legacyId() < 0 && item.mcc$vanilla.modern() instanceof net.minecraft.world.item.Item m && m != Items.AIR
+                && ib.mcc$block() != null && ib.mcc$block().mcc$vanilla != null && ib.mcc$block().mcc$vanilla.legacyId() >= 0;
+    }
+
     private static synchronized int idOfLocked(Item item) {
         Integer id = IDS.get(item);
-        if (id != null) return id;
-        if (item instanceof ItemBlock ib) {
+        if (id != null) return worldId(id);
+        if (item instanceof ItemBlock ib && !onlyLikeOld(item, ib)) {
             int block = BlockBridge.registeredIdOf(ib.mcc$block());
             if (block >= 0) return block;
         }
@@ -1866,12 +1984,13 @@ public final class ItemBridge {
         return modernOnly;
     }
 
-    /** {@link #MODERN_ID_BASE} plus the modern registry id for a wrapper of a modern-only item, else -1. */
+    /** The world's number, without one {@link #MODERN_ID_BASE} plus the modern registry id, for a wrapper of a modern-only item, else -1. */
     private static int modernOnlyId(Item item) {
         if (item == null || item.mcc$vanilla == null || item.mcc$vanilla.legacyId() >= 0) return -1;
         if (!(item.mcc$vanilla.modern() instanceof net.minecraft.world.item.Item modern) || modern == Items.AIR) return -1;
         int raw = BuiltInRegistries.ITEM.getId(modern);
-        return raw < 0 ? -1 : MODERN_ID_BASE + raw;
+        var world = Numbers1710.now;
+        return raw < 0 ? -1 : world == null ? MODERN_ID_BASE + raw : world.items().modern(raw);
     }
 
     /**
@@ -1881,15 +2000,27 @@ public final class ItemBridge {
      * registry id, so Block.getBlockById returns the same block.
      */
     static synchronized int modernOnlyBlockId(Block block) {
-        int id = modernOnlyId(fromBlock(block));
-        if (id >= 0 && blockOf(byId(id)) == block) return id;
         if (!(block.mcc$vanilla.modern() instanceof net.minecraft.world.level.block.Block modern)) return -1;
+        int id = sharesNumber(modern) ? modernOnlyId(fromBlock(block)) : -1;
+        if (id >= 0 && blockOf(byId(id)) == block) return id;
         int raw = BuiltInRegistries.BLOCK.getId(modern);
-        return raw < 0 ? -1 : BlockBridge.MODERN_BLOCK_ID_BASE + raw;
+        return raw < 0 ? -1 : BlockBridge.modernNumber(raw);
     }
 
     public static synchronized Item byId(int id) {
         ensureVanilla();
+        if (id < -1 && id >= Short.MIN_VALUE) id += 65536; // a number above 32767 that went through a short; -1 is no item
+        var world = Numbers1710.now;
+        if (world != null) {
+            int at = world.items().at(id);
+            if (at < 0) {
+                net.minecraft.world.item.Item modern = BuiltInRegistries.ITEM.byId(-at - 1);
+                return modern == Items.AIR ? null : legacyOfModern(modern);
+            }
+            // nobody has the number in this world: neither has who had it at the start
+            Item own = at > 0 ? BY_ID.get(at - 1) : id >= FIRST_MOD_ID && world.items().knows(id) ? null : BY_ID.get(id);
+            return own != null ? own : fromBlock(BlockBridge.registeredById(id));
+        }
         Item i = BY_ID.get(id);
         if (i != null) return i;
         Block b = BlockBridge.registeredById(id);
@@ -1922,6 +2053,12 @@ public final class ItemBridge {
         // 1.7.10 has an ItemBlock for every block but air, including the ones modern Minecraft has no item for
         // (water, lava, fire, portals); mods enumerate them and reject a null item.
         if (probe.modernItem() == Items.AIR && name.equals("minecraft:air")) return null;
+        // a block only the modern game has: its item, whatever that is called (sweet berries), and not a second one beside it
+        if (block.mcc$vanilla.legacyId() < 0 && probe.modernItem() != Items.AIR && legacyOfModern(probe.modernItem()) instanceof ItemBlock own && own.mcc$block() == block) {
+            BLOCK_ITEMS.put(block, own);
+            ITEM_BLOCKS.put(own, block);
+            return own;
+        }
         VanillaInfo info = new VanillaInfo(name, block.mcc$vanilla.legacyId(), block.mcc$vanilla.legacyId() < 0 ? probe.modernItem() : null);
         // the class 1.7.10 gave the block's item: mods cast to it and read or edit its fields (a flower subtype renamed "rose")
         ItemBlock wrapper = vanillaItemBlock(name, info, block);

@@ -29,8 +29,13 @@ public final class Records1710 {
         if (!(item instanceof ItemRecord disc) || disc.mcc$vanilla != null) return null;
         // A disc with its own onItemUse starts its music itself (it picks the track by metadata and tells the clients); jukebox_playable would
         // make the modern jukebox take the disc first, with a song that does not exist, and the mod's code would never run.
-        if (usesOwnPlayback(disc)) return null;
+        // Without a name (one item for several songs) there is no song to look for either.
+        if (nameless(disc) || usesOwnPlayback(disc)) return null;
         return net.minecraft.resources.ResourceKey.create(Registries.JUKEBOX_SONG, key(disc));
+    }
+
+    private static boolean nameless(ItemRecord disc) {
+        return disc.recordName == null || disc.recordName.isEmpty();
     }
 
     private static boolean usesOwnPlayback(ItemRecord disc) {
@@ -62,7 +67,7 @@ public final class Records1710 {
     /** Data pack: one song per mod disc. */
     public static void contribute(Map<String, Supplier<byte[]>> out) {
         for (ItemRecord disc : ItemRecord.mcc$all()) {
-            if (disc.mcc$vanilla != null || usesOwnPlayback(disc)) continue;
+            if (disc.mcc$vanilla != null || nameless(disc) || usesOwnPlayback(disc)) continue;
             try {
                 String sound = SoundBridge.sound(disc.getRecordResource("records." + disc.recordName).toString()).getLocation().toString();
                 JsonObject json = new JsonObject();

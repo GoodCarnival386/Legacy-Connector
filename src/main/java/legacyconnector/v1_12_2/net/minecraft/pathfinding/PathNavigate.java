@@ -89,6 +89,46 @@ public abstract class PathNavigate {
         }
     }
 
+    /** What a mod's own navigator says to whether the mob can follow its path right now; null: the navigator is the game's in this. */
+    public final Boolean mcc$canNavigate() {
+        if (mcc$ownFails || !org.kylebeep.legacyconnector.v1_12_2.entity.Hosts1122.overrides(getClass(), "canNavigate")) return null;
+        try {
+            return canNavigate();
+        } catch (RuntimeException | LinkageError e) {
+            mcc$ownFails = true;
+            org.kylebeep.legacyconnector.v1_12_2.entity.Hosts1122.failed(getClass(), "canNavigate", e);
+            return null;
+        }
+    }
+
+    private boolean mcc$ownFails;
+    private net.minecraft.world.level.pathfinder.Path mcc$followed;
+
+    /** Follows the path of the mob as a mod's own navigator does it; false: the navigator is the game's in this. */
+    public final boolean mcc$follow() {
+        if (mcc$ownFails || !org.kylebeep.legacyconnector.v1_12_2.entity.Hosts1122.overrides(getClass(), "pathFollow")) return false;
+        var nav = mcc$nav();
+        var path = nav == null ? null : nav.getPath();
+        if (path == null) return false;
+        try {
+            totalTicks++;
+            mcc$readRefresh(nav);
+            if (currentPath == null || currentPath.mcc$modern() != path) currentPath = Path.mcc$of(path);
+            if (mcc$followed != path) { // 1.12.2 noted the start when the path was set
+                mcc$followed = path;
+                ticksAtLastPos = totalTicks;
+                lastPosCheck = getEntityPosition();
+            }
+            pathFollow();
+            if (currentPath == null) nav.stop();
+            return true;
+        } catch (RuntimeException | LinkageError e) {
+            mcc$ownFails = true;
+            org.kylebeep.legacyconnector.v1_12_2.entity.Hosts1122.failed(getClass(), "pathFollow", e);
+            return false;
+        }
+    }
+
     public void setSpeed(double speed) {
         this.speed = speed;
         var nav = mcc$nav();
@@ -99,13 +139,23 @@ public abstract class PathNavigate {
         return entity == null ? 16.0F : (float) entity.getEntityAttribute(legacyconnector.v1_12_2.net.minecraft.entity.SharedMonsterAttributes.FOLLOW_RANGE).getAttributeValue();
     }
 
+    /** Whether a refresh waits for its turn. The game keeps the same note and does the late refresh itself, on a changed block too. */
     public boolean canUpdatePathOnTimeout() {
-        return false;
+        mcc$readRefresh(mcc$nav());
+        return tryUpdatePath;
+    }
+
+    private void mcc$readRefresh(net.minecraft.world.entity.ai.navigation.PathNavigation nav) {
+        if (nav == null) return;
+        tryUpdatePath = nav.hasDelayedRecomputation;
+        lastTimeUpdated = nav.timeLastRecompute;
     }
 
     public void updatePath() {
         var nav = mcc$nav();
-        if (nav != null) nav.recomputePath();
+        if (nav == null) return;
+        nav.recomputePath(); // at most one search in 20 ticks, the rest wait: the same rule
+        mcc$readRefresh(nav);
     }
 
     public Path getPathToXYZ(double x, double y, double z) {
@@ -159,7 +209,10 @@ public abstract class PathNavigate {
         return nav == null ? currentPath : Path.mcc$of(nav.getPath());
     }
 
+    /** One step along the path. The mob takes it itself before its tasks run, so only a call from elsewhere takes one more. */
     public void onUpdateNavigation() {
+        var nav = mcc$nav();
+        if (nav != null && !entity.mcc$inAiStep()) nav.tick();
     }
 
     public boolean noPath() {

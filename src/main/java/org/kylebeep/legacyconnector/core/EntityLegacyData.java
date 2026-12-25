@@ -30,6 +30,24 @@ public final class EntityLegacyData {
         for (Keeper k : keepers) run(entity, k.load, "load");
     }
 
+    private static volatile java.util.function.BiConsumer<Entity, Entity>[] travels = noTravels();
+
+    @SuppressWarnings("unchecked")
+    private static java.util.function.BiConsumer<Entity, Entity>[] noTravels() {
+        return new java.util.function.BiConsumer[0];
+    }
+
+    /** {@code copy} is told of an entity and its copy in another dimension. */
+    public static synchronized void keepTravelling(java.util.function.BiConsumer<Entity, Entity> copy) {
+        var more = java.util.Arrays.copyOf(travels, travels.length + 1);
+        more[travels.length] = copy;
+        travels = more;
+    }
+
+    public static void travelled(Entity old, Entity copy) {
+        for (var travel : travels) run(copy, c -> travel.accept(old, c), "travel");
+    }
+
     private static void run(Entity entity, Consumer<Entity> call, String what) {
         try {
             call.accept(entity);

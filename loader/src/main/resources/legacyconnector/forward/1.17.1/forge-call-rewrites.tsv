@@ -12,3 +12,7 @@ net/neoforged/neoforge/client/ClientHooks.getWorldRenderPass()I	org/kylebeep/leg
 # what Forge for 1.17.1 still had, whose rows stood in an older stage only (tools/dev/audit_forge_rows.py)
 net/neoforged/neoforge/event/AddReloadListenerEvent.getDataPackRegistries()Lorg/kylebeep/legacyconnector/v1_16_5/migrate/ServerResources1165;	org/kylebeep/legacyconnector/v1_16_5/migrate/Misc1165.serverResources
 net/neoforged/neoforge/client/ForgeWorldTypeScreens.registerFactory(Lorg/kylebeep/legacyconnector/v1_16_5/migrate/ForgeWorldType1165;Lorg/kylebeep/legacyconnector/v1_16_5/client/PresetEditor1165;)V	org/kylebeep/legacyconnector/v1_16_5/migrate/ForgeWorldType1165.registerEditor
+# up to 1.17.1 a chunk's data had everything in a Level tag, where mods read its position and put their own
+net/neoforged/neoforge/event/level/ChunkDataEvent.getData()Lnet/minecraft/nbt/CompoundTag;	org/kylebeep/legacyconnector/core/ChunkLevelTag.data
+net/neoforged/neoforge/event/level/ChunkDataEvent$Load.getData()Lnet/minecraft/nbt/CompoundTag;	org/kylebeep/legacyconnector/core/ChunkLevelTag.data
+net/neoforged/neoforge/event/level/ChunkDataEvent$Save.getData()Lnet/minecraft/nbt/CompoundTag;	org/kylebeep/legacyconnector/core/ChunkLevelTag.data

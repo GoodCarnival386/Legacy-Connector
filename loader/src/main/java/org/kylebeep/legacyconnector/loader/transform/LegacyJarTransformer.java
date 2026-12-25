@@ -442,6 +442,18 @@ public final class LegacyJarTransformer {
         }
     }
 
+    /**
+     * The bundled libraries (package roots) of which a jar with these class names holds fewer than 20 classes: a patch, not a copy of the library.
+     * Those classes do not stay in the translated jar.
+     */
+    public static List<String> partialLibraryCopies(java.util.Collection<String> classNames) {
+        List<String> out = new java.util.ArrayList<>();
+        for (String lib : List.of("com/typesafe/config/", "akka/")) {
+            if (classNames.stream().filter(n -> n.startsWith(lib)).count() < 20) out.add(lib);
+        }
+        return out;
+    }
+
     int relocateBundled(LegacyJar jar, Map<String, byte[]> classes, LegacyRemapper remapper) {
         String privateRoot = "legacyconnector_extra/" + (jar.hasMods() ? jar.mods.get(0).modernId() : LegacyModDecl.toModernId(stripJar(jar.fileName()))) + "/";
         boolean bundlesBetaTwl = jar.version == LegacyVersion.VB1_7_3
@@ -449,13 +461,8 @@ public final class LegacyJarTransformer {
         int dropped = 0;
         // Forge 1.12.2 shipped typesafe config and akka; the runtime bundles them. A mod that overrides a class or two of them (OpenComputers
         // patches one in com.typesafe.config.impl) would split the package with that module: its few classes go, a full shaded copy stays.
-        List<String> partial = new java.util.ArrayList<>();
-        // (Any legacy version: OpenComputers 1.7.10 patches it the same way.)
-        {
-            for (String lib : List.of("com/typesafe/config/", "akka/")) {
-                if (classes.keySet().stream().filter(n -> n.startsWith(lib)).count() < 20) partial.add(lib);
-            }
-        }
+        // (Any legacy version: OpenComputers 1.7.10 patches it the same way.) The loader puts the dropped ones into its library copy (BundledLibraries).
+        List<String> partial = partialLibraryCopies(classes.keySet());
         for (String name : List.copyOf(classes.keySet())) {
             if (partial.stream().anyMatch(name::startsWith)) {
                 classes.remove(name);
@@ -542,10 +549,7 @@ public final class LegacyJarTransformer {
         names.removeAll(jar.droppedClasses);
         // Translation drops these bundled copies in favor of the host's libraries. They must
         // not convince another jar's signature scan that a legacy provider is actually present.
-        for (String root : List.of("com/typesafe/config/", "akka/")) {
-            if (names.stream().filter(name -> name.startsWith(root)).count() < 20)
-                names.removeIf(name -> name.startsWith(root));
-        }
+        for (String root : partialLibraryCopies(names)) names.removeIf(name -> name.startsWith(root));
         names.removeIf(name -> isProvidedLibrary(name) || isPlatformLibrary(name));
         return names;
     }
@@ -1009,7 +1013,7 @@ public final class LegacyJarTransformer {
         int forwardCalls = 0;
         int bridgeMethods = 0;
         int emptyStackConversions = 0;
-        int slotWrites = 0;
+        int slotWrites = 0, versionQuestions = 0, numberTables = 0;
         int livingCasts = 0;
         for (ClassNode node : nodes.values()) {
             if (LegacyAsmVisitorApi.upgrade(node)) {
@@ -1051,6 +1055,7 @@ public final class LegacyJarTransformer {
             org.kylebeep.legacyconnector.loader.transform.compat.BuildCraftChestPairing.apply(node, version);
             if (org.kylebeep.legacyconnector.loader.transform.compat.Ic2MinerDepth.apply(node, version) > 0) result.notes.add("The mining machine digs down to the bottom of the world, not only to y=0");
             org.kylebeep.legacyconnector.loader.transform.compat.AtumKilnRecipeIds.apply(node, version);
+            org.kylebeep.legacyconnector.loader.transform.compat.HeeEndReset1710.apply(node, version);
             org.kylebeep.legacyconnector.loader.transform.compat.TinkersTraitHooks1710.apply(node, version);
             org.kylebeep.legacyconnector.loader.transform.compat.TinkersStationHooks1710.apply(node, version);
             org.kylebeep.legacyconnector.loader.transform.compat.TinkersProjectileHooks1710.apply(node, version);
@@ -1064,6 +1069,9 @@ public final class LegacyJarTransformer {
             SectionArrayRewriter.apply(node, version);
             ChunkSectionIndexRewriter.apply(node, version);
             slotWrites += SlotArrayWrites.apply(node);
+            LegacyVersion builtFor = jar.sourceVersion != null ? jar.sourceVersion : version;
+            if (builtFor.forward() == LegacyVersion.V1_7_10 || builtFor.forward() == LegacyVersion.V1_12_2) versionQuestions += AskedGameVersion.apply(node, builtFor.id());
+            if (version == LegacyVersion.V1_7_10 || version == LegacyVersion.V1_12_2) numberTables += NumberTableReads.apply(node, version.linkPrefix());
             int boundedScans = WorldGenHeightScan1122.apply(node, hierarchy, version);
             if (boundedScans > 0) result.notes.add(boundedScans + " legacy feature air scan(s) bounded to the live world height");
             BetaActorTargets.apply(node,hierarchy,version);
@@ -1077,6 +1085,8 @@ public final class LegacyJarTransformer {
 
         if (bridgeMethods > 0) result.notes.add(bridgeNote(bridgeMethods, version, jar.sourceVersion));
         if (emptyStackConversions > 0) result.notes.add(emptyStackConversions + " null/EMPTY conversion(s) of item stacks at the boundary to the 1.12.2 API (1.10.2: an empty stack is null)");
+        if (versionQuestions > 0) result.notes.add(versionQuestions + " question(s) for the game's version are answered with the version the mod was built for");
+        if (numberTables > 0) result.notes.add(numberTables + " read(s) of a table by a block's or item's number now allow for modern numbers");
         if (slotWrites > 0) result.notes.add(slotWrites + " assignment(s) to an element of a player's slot arrays now reach the inventory");
         if (forwardCalls > 0) result.notes.add(forwardCalls + " call(s) of " + version.id() + " API now call their " + forwardId(version) + " equivalent");
         if (livingCasts > 0) result.notes.add(livingCasts + " use(s) of members only EntityLiving has (1.5.2 has no EntityLivingBase) now cast to it");

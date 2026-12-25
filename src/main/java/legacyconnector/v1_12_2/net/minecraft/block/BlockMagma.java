@@ -31,4 +31,15 @@ public class BlockMagma extends Block {
     public boolean canEntitySpawn(IBlockState state, Entity entityIn) {
         return entityIn.isImmuneToFire();
     }
+
+    @Override
+    public MapColor getMapColor(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess worldIn, BlockPos pos) {
+        return MapColor.NETHERRACK;
+    }
+
+    /** Drawn in full light. */
+    @Override
+    public int getPackedLightmapCoords(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess source, BlockPos pos) {
+        return 15728880;
+    }
 }

@@ -86,9 +86,12 @@ public final class ComponentCarrier {
         if (contents.customEffects().isEmpty()) return false;
         var effects = ItemTags1710.PARTS.of(stack, DataComponents.POTION_CONTENTS);
         if (effects == null || !effects.saysAll(stack)) return false;
-        ItemStack bare = stack.copy();
-        bare.set(DataComponents.POTION_CONTENTS, new PotionContents(contents.potion(), contents.customColor(), java.util.List.of()));
-        return expressedByDamage(bare, bare.get(DataComponents.POTION_CONTENTS));
+        // a potion the game or an older version of the layer gave effects beside its own is not what the two make: 1.7.10 had no such potion
+        int value = Brewing1710.damageOf(stack);
+        if (value < 0) return false;
+        ItemStack again = Brewing1710.stackOf(value);
+        Brewing1710.customEffects(again, contents.customEffects());
+        return again.is(stack.getItem()) && Objects.equals(again.get(DataComponents.POTION_CONTENTS), contents);
     }
 
     /** True when a potion's legacy damage value alone makes these contents again (a water bottle, the potions 1.7.10 had). */

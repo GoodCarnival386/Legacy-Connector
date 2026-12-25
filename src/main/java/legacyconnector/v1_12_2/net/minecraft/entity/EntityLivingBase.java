@@ -116,8 +116,19 @@ public abstract class EntityLivingBase extends Entity {
     public float prevOnGroundSpeedFactor;
     private float mcc$local_prevOnGroundSpeedFactor;
 
-    /** Ticks since the entity last took damage or acted (EntityLiving's despawn timer). */
+    /** Phantom field: the modern idle time, which a player nearby and damage set back to 0 and the despawn rules read. */
+    @Deprecated
     protected int idleTime;
+    private int mcc$idle;
+
+    public static int mcc$get$idleTime(EntityLivingBase e) {
+        return e.mcc$living() != null ? e.mcc$living().getNoActionTime() : e.mcc$idle;
+    }
+
+    public static void mcc$set$idleTime(EntityLivingBase e, int v) {
+        if (e.mcc$living() != null) e.mcc$living().setNoActionTime(v);
+        else e.mcc$idle = v;
+    }
     /** Phantom field: the score a player gets for the kill, {@link #mcc$get$scoreValue}. */
     @Deprecated
     protected int scoreValue;
@@ -137,9 +148,24 @@ public abstract class EntityLivingBase extends Entity {
         } catch (RuntimeException | LinkageError e) {
             org.slf4j.LoggerFactory.getLogger("LegacyConnector/Entities").warn("applyEntityAttributes of {} failed: {}", getClass().getName(), e.toString());
         }
-        // the base value, not the overridable setHealth: mods mirror health into data keys they only add later in their constructor
-        if (mcc$entity instanceof LivingEntity l && mcc$hosted()) l.setHealth(l.getMaxHealth());
+        if (mcc$entity instanceof LivingEntity && mcc$hosted()) mcc$startHealth();
         mcc$set$preventEntitySpawning(this, true);
+    }
+
+    private static final java.util.Set<String> mcc$startHealthFailed = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /**
+     * The original constructor's {@code setHealth(getMaxHealth())}: the mob's own override runs in it. One that fails there (it would have ended the
+     * original game) does not keep the mob from being made.
+     */
+    private void mcc$startHealth() {
+        try {
+            setHealth(getMaxHealth());
+        } catch (RuntimeException | LinkageError e) {
+            if (mcc$startHealthFailed.add(getClass().getName()))
+                org.slf4j.LoggerFactory.getLogger("LegacyConnector/Entities").warn("setHealth of {} failed in its constructor (reported once)", getClass().getName(), e);
+            if (mcc$entity instanceof org.kylebeep.legacyconnector.v1_12_2.entity.LivingHost1122 h) h.mcc$superSetHealth(getMaxHealth());
+        }
     }
 
     protected EntityLivingBase(LivingEntity modern) {
@@ -1268,12 +1294,14 @@ public abstract class EntityLivingBase extends Entity {
 
     public void setHealth(float health) {
         var l = mcc$living();
-        if (l != null) l.setHealth(health);
+        if (l instanceof org.kylebeep.legacyconnector.v1_12_2.entity.LivingHost1122 h) h.mcc$superSetHealth(health);
+        else if (l != null) l.setHealth(health);
     }
 
     public void heal(float amount) {
         var l = mcc$living();
-        if (l != null) l.heal(amount);
+        if (l instanceof org.kylebeep.legacyconnector.v1_12_2.entity.LivingHost1122 h) h.mcc$superHeal(amount);
+        else if (l != null) l.heal(amount);
     }
 
     public float getAbsorptionAmount() {
@@ -1352,8 +1380,7 @@ public abstract class EntityLivingBase extends Entity {
     }
 
     public int getIdleTime() {
-        var l = mcc$living();
-        return l != null ? l.getNoActionTime() : idleTime;
+        return mcc$get$idleTime(this);
     }
 
     public boolean isServerWorld() {

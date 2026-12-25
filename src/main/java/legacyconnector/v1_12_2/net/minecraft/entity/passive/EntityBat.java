@@ -97,4 +97,9 @@ public class EntityBat extends EntityAmbientCreature {
         if (mcc$self() != null && mcc$ownTag(tag)) return;
         setIsBatHanging((tag.getByte("BatFlags") & 1) != 0);
     }
+
+    @Override
+    public float getEyeHeight() {
+        return mcc$hosted() ? mcc$get$height(this) / 2.0F : super.getEyeHeight();
+    }
 }

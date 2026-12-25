@@ -185,17 +185,11 @@ public abstract class EntityLiving extends EntityLivingBase {
 
     /** Loot tables of the 1.7.10 vanilla mob classes, by the shim class's simple name. */
     private static final java.util.Map<String, String> MCC_VANILLA_LOOT = java.util.Map.ofEntries(
-            java.util.Map.entry("EntityZombie", "zombie"), java.util.Map.entry("EntityPigZombie", "zombified_piglin"),
-            java.util.Map.entry("EntityGiantZombie", "giant"), java.util.Map.entry("EntitySkeleton", "skeleton"),
-            java.util.Map.entry("EntitySpider", "spider"), java.util.Map.entry("EntityCaveSpider", "cave_spider"),
-            java.util.Map.entry("EntityCreeper", "creeper"), java.util.Map.entry("EntityEnderman", "enderman"),
-            java.util.Map.entry("EntityBlaze", "blaze"), java.util.Map.entry("EntityGhast", "ghast"), java.util.Map.entry("EntitySlime", "slime"),
+            java.util.Map.entry("EntityGiantZombie", "giant"),
+            java.util.Map.entry("EntityGhast", "ghast"), java.util.Map.entry("EntitySlime", "slime"),
             java.util.Map.entry("EntityMagmaCube", "magma_cube"), java.util.Map.entry("EntityWitch", "witch"),
-            java.util.Map.entry("EntitySilverfish", "silverfish"), java.util.Map.entry("EntitySnowman", "snow_golem"),
-            java.util.Map.entry("EntityIronGolem", "iron_golem"), java.util.Map.entry("EntityCow", "cow"),
-            java.util.Map.entry("EntityMooshroom", "mooshroom"), java.util.Map.entry("EntityPig", "pig"), java.util.Map.entry("EntitySheep", "sheep"),
-            java.util.Map.entry("EntityChicken", "chicken"), java.util.Map.entry("EntitySquid", "squid"), java.util.Map.entry("EntityHorse", "horse"),
-            java.util.Map.entry("EntityOcelot", "ocelot"), java.util.Map.entry("EntityBat", "bat"), java.util.Map.entry("EntityVillager", "villager"));
+            java.util.Map.entry("EntitySilverfish", "silverfish"),
+            java.util.Map.entry("EntityBat", "bat"));
 
     /**
      * A mod's mob that extends a vanilla mob and keeps its drops (no getDropItem or dropFewItems of its own): 1.7.10 dropped what the
@@ -251,11 +245,12 @@ public abstract class EntityLiving extends EntityLivingBase {
 
     /** The new AI: target tasks, tasks, then custom move/look/jump helpers (vanilla ones are ticked by the host). */
     protected void updateAITasks() {
-        ++entityAge;
+        mcc$set$entityAge(this, mcc$get$entityAge(this) + 1);
         senses.clearSensingCache();
         targetTasks.onUpdateTasks();
         tasks.onUpdateTasks();
         updateAITick();
+        mcc$ownAi = false;
         if (moveHelper != null && moveHelper.getClass() != EntityMoveHelper.class) moveHelper.onUpdateMoveHelper();
         if (lookHelper != null && lookHelper.getClass() != EntityLookHelper.class) lookHelper.onUpdateLook();
         if (jumpHelper != null && jumpHelper.getClass() != EntityJumpHelper.class) jumpHelper.doJump();
@@ -266,7 +261,7 @@ public abstract class EntityLiving extends EntityLivingBase {
 
     /** The old AI: idle looking around at nearby players. */
     protected void updateEntityActionState() {
-        ++entityAge;
+        mcc$set$entityAge(this, mcc$get$entityAge(this) + 1);
         mcc$set$moveStrafing(this, 0.0F);
         setMoveForward(0.0F);
         float range = 8.0F;
@@ -397,6 +392,52 @@ public abstract class EntityLiving extends EntityLivingBase {
         }
     }
 
+    /** For a constructor: a mod's own mob keeps out of the water; a mob of the game keeps its modern way finding. */
+    protected final void mcc$avoidWater() {
+        if (mcc$host() != null) getNavigator().setAvoidsWater(true);
+    }
+
+    /** For a constructor, likewise: closed doors are in its way no longer. */
+    protected final void mcc$breakDoors() {
+        if (mcc$host() != null) getNavigator().setBreakDoors(true);
+    }
+
+    /** 31 October: a mob without a helmet wears a pumpkin one time in four, one in ten of them lit, and never drops it. */
+    protected final void mcc$wearPumpkin() {
+        if (getEquipmentInSlot(4) != null) return;
+        var date = mcc$world().getCurrentDate();
+        if (date.get(java.util.Calendar.MONTH) + 1 != 10 || date.get(java.util.Calendar.DAY_OF_MONTH) != 31 || rand.nextFloat() >= 0.25F) return;
+        setCurrentItemOrArmor(4, new legacyconnector.v1_7_10.net.minecraft.item.ItemStack(rand.nextFloat() < 0.1F
+                ? legacyconnector.v1_7_10.net.minecraft.init.Blocks.lit_pumpkin : legacyconnector.v1_7_10.net.minecraft.init.Blocks.pumpkin));
+        setEquipmentDropChance(4, 0.0F);
+    }
+
+    /** {@code mob.onSpawnWithEgg(null)} for a mob of the game made by another one: the modern mob's own spawn setup, which gives it its gear. */
+    protected static void mcc$setUp(EntityLiving mob, net.minecraft.world.entity.MobSpawnType reason) {
+        World world = mob.mcc$world();
+        if (mob.mcc$entity instanceof Mob modern && !mob.mcc$hosted() && world != null && world.mcc$level() instanceof net.minecraft.world.level.ServerLevelAccessor level) {
+            modern.finalizeSpawn(level, level.getCurrentDifficultyAt(modern.blockPosition()), reason, null);
+        } else {
+            mob.onSpawnWithEgg(null);
+        }
+    }
+
+    /**
+     * Sets a new mob on this one and spawns it. 1.7.10 spawned it at once; while this mob is not in the level itself its rider comes with it (the modern
+     * spawner adds the riders, and refuses the whole mob when one of them is in the level already).
+     */
+    protected final void mcc$addRider(EntityLiving rider) {
+        rider.mountEntity(this);
+        if (mcc$entity != null && mcc$entity.isAddedToLevel()) mcc$world().spawnEntityInWorld(rider);
+    }
+
+    /** The chance a mob spawned by a mod of 1.5.2 or older picks up loot: 1.4.7's and 1.5.2's {@code pickUpLootProability}, by difficulty. */
+    protected final float mcc$oldPickUpChance() {
+        return MCC_OLD_PICK_UP[World.mcc$get$difficultySetting(mcc$world()).getDifficultyId()];
+    }
+
+    private static final float[] MCC_OLD_PICK_UP = {0.0F, 0.1F, 0.15F, 0.45F};
+
     /** The local difficulty where a mod's own mob stands, 0 without a world; a view of a vanilla mob was equipped by the modern game. */
     protected final float mcc$localDifficulty() {
         var world = mcc$get$worldObj(this);
@@ -422,8 +463,12 @@ public abstract class EntityLiving extends EntityLivingBase {
     /** 1.7.10's own keys, for a mod's own tag (see {@link EntityLivingBase#writeEntityToNBT}). */
     @Override
     public void writeEntityToNBT(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
-        if (mcc$ownTag(tag)) return;
         super.writeEntityToNBT(tag);
+    }
+
+    @Override
+    void mcc$oldKeys(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
+        super.mcc$oldKeys(tag);
         Mob m = mcc$mob();
         tag.setBoolean("CanPickUpLoot", canPickUpLoot());
         tag.setBoolean("PersistenceRequired", m != null && m.persistenceRequired);
@@ -478,17 +523,24 @@ public abstract class EntityLiving extends EntityLivingBase {
             if (!tag.mcc$modern().contains("leash") && tag.getBoolean("Leashed")) mcc$readLeash(tag);
             return;
         }
+        tag = mcc$present(tag);
         super.readEntityFromNBT(tag);
         setCanPickUpLoot(tag.getBoolean("CanPickUpLoot"));
         if (m != null) m.persistenceRequired = tag.getBoolean("PersistenceRequired");
-        if (tag.hasKey("CustomName", 8) && !tag.getString("CustomName").isEmpty()) setCustomNameTag(mcc$savedName(tag));
+        if (mcc$entity != null && org.kylebeep.legacyconnector.core.SavedName.isOld(tag.mcc$modern())) {
+            var name = org.kylebeep.legacyconnector.core.SavedName.name(tag.mcc$modern(), mcc$entity.registryAccess());
+            if (name != null) mcc$entity.setCustomName(name);
+        } else if (tag.hasKey("CustomName", 8) && !tag.getString("CustomName").isEmpty()) {
+            setCustomNameTag(mcc$savedName(tag));
+        }
         setAlwaysRenderNameTag(tag.getBoolean("CustomNameVisible"));
         var modern = tag.mcc$modern();
-        if (tag.hasKey("Equipment", 9)) {
-            mcc$readEquipment(tag);
-        } else if (m != null) {
+        boolean old = tag.hasKey("Equipment", 9);
+        if (old) mcc$readEquipment(tag);
+        if (m != null) {
             // the present game's lists: main hand and off hand, feet to head
             for (int slot = 0; slot < 5; slot++) {
+                if (old && !org.kylebeep.legacyconnector.core.OldKeys.kept(modern.getList("Equipment", 10).getCompound(slot))) continue;
                 var list = modern.getList(slot == 0 ? "HandItems" : "ArmorItems", 10);
                 var item = list.getCompound(slot == 0 ? 0 : slot - 1);
                 var stack = org.kylebeep.legacyconnector.core.SavedLiving.stack(m, item);
@@ -515,7 +567,10 @@ public abstract class EntityLiving extends EntityLivingBase {
 
     private void mcc$readEquipment(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
         var list = tag.getTagList("Equipment", 10);
-        for (int slot = 0; slot < 5; slot++) mcc$putLoaded(slot, legacyconnector.v1_7_10.net.minecraft.item.ItemStack.loadItemStackFromNBT(list.getCompoundTagAt(slot)));
+        for (int slot = 0; slot < 5; slot++) {
+            var item = list.getCompoundTagAt(slot);
+            if (!org.kylebeep.legacyconnector.core.OldKeys.kept(item.mcc$modern())) mcc$putLoaded(slot, legacyconnector.v1_7_10.net.minecraft.item.ItemStack.loadItemStackFromNBT(item));
+        }
     }
 
     private void mcc$readChances(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
@@ -533,13 +588,13 @@ public abstract class EntityLiving extends EntityLivingBase {
     }
 
     /**
-     * The name, which the present game saves as a JSON text. A name of 1.7.10 may look like one ("[Guard]"), so its own keys decide first. The attributes
-     * say nothing: loading adds the present list to an old tag. A tag with neither (a command) has a text where it is an object or in quotes.
+     * The name, which the present game saves as a JSON text, always with HurtByTimestamp, which 1.7.10 did not know. A name of 1.7.10 may look like one
+     * ("[Guard]"), so its own keys decide next. The attributes say nothing: loading adds the present list to an old tag. A tag with neither (a command) has a text where it is an object or in quotes.
      */
     private String mcc$savedName(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
         String name = tag.getString("CustomName");
-        if (mcc$entity == null || tag.hasKey("HealF") || tag.hasKey("Equipment")) return name;
-        if (!tag.hasKey("HurtByTimestamp") && !name.startsWith("{") && !name.startsWith("\"")) return name;
+        if (mcc$entity == null || org.kylebeep.legacyconnector.core.SavedName.isOld(tag.mcc$modern())) return name;
+        if (!tag.hasKey("HurtByTimestamp") && (tag.hasKey("HealF") || tag.hasKey("Equipment") || !name.startsWith("{") && !name.startsWith("\""))) return name;
         try {
             var text = Component.Serializer.fromJson(name, mcc$entity.registryAccess());
             return text == null ? name : text.getString();
@@ -624,6 +679,7 @@ public abstract class EntityLiving extends EntityLivingBase {
     }
 
     public boolean allowLeashing() {
+        if (mcc$hosted()) return !getLeashed() && !(this instanceof legacyconnector.v1_7_10.net.minecraft.entity.monster.IMob);
         Mob m = mcc$mob();
         return m != null && m.canBeLeashed();
     }
@@ -650,7 +706,7 @@ public abstract class EntityLiving extends EntityLivingBase {
         Mob m = mcc$mob();
         if (m == null || !m.isLeashed()) return;
         var holder = m.getLeashHolder();
-        if (holder == null || !holder.isAlive()) m.dropLeash(true, true);
+        if (holder == null || !holder.isAlive()) clearLeashed(true, true);
     }
 
     /** The armor piece for a slot (4 helmet, 3 chestplate, 2 leggings, 1 boots) of a tier (0 leather, 1 gold, 2 chain, 3 iron, 4 diamond). */
@@ -674,10 +730,40 @@ public abstract class EntityLiving extends EntityLivingBase {
 
     // ------------------------------------------------------------------ bridges for the host
 
+    private boolean mcc$inAiStep;
+    /** The AI step has not reached the game's own updateAITasks yet, which runs the helpers. */
+    private boolean mcc$ownAi;
+    /** The helpers a mod ran itself in this AI step: 1 move, 2 look, 4 jump; 8, 16, 32: the same from its own helper class. */
+    private int mcc$ranHelpers;
+
+    public final boolean mcc$inAiStep() {
+        return mcc$inAiStep;
+    }
+
+    /** A mod runs one of the game's helpers (or the game's part of its own helper class): 1 move, 2 look, 4 jump. */
+    public final void mcc$ranHelper(int which, boolean ownClass) {
+        if (mcc$inAiStep) mcc$ranHelpers |= ownClass ? which << 3 : which;
+    }
+
+    /** Whether the host leaves out a helper after the AI step: the mod's own AI ran it instead of the game's. */
+    public final boolean mcc$helperDone(int which) {
+        boolean done = (mcc$ranHelpers & (which | which << 3)) != 0;
+        mcc$ranHelpers &= ~(which | which << 3);
+        return done;
+    }
+
     @Override
     public final void mcc$serverAiStep() {
-        if (isAIEnabled()) updateAITasks();
-        else updateEntityActionState();
+        mcc$inAiStep = true;
+        mcc$ownAi = true;
+        mcc$ranHelpers = 0;
+        try {
+            if (isAIEnabled()) updateAITasks();
+            else updateEntityActionState();
+        } finally {
+            mcc$inAiStep = false;
+            if (!mcc$ownAi) mcc$ranHelpers &= ~7; // the game's AI ran them too
+        }
         mcc$applyJump();
     }
 

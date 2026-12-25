@@ -122,7 +122,7 @@ Don't want a bridge? Turn it off in `config/legacyconnector.properties` with `br
 
 ## Installation
 
-1. Install **NeoForge 21.1.x** for Minecraft 1.21.1 (Java 21) and put Legacy Connector into `mods/`, together with the mod it requires, [TerraBlender](https://modrinth.com/mod/terrablender) (NeoForge; the CurseForge and Modrinth apps install it for you). Optionally add [Pehkui](https://modrinth.com/mod/pehkui) for legacy mods that resize entities (for example shrink and grow powers).
+1. Install **NeoForge 21.1.x** for Minecraft 1.21.1 (Java 21) and put Legacy Connector into `mods/`, together with the mod it requires, [TerraBlender](https://modrinth.com/mod/terrablender) (NeoForge; the CurseForge and Modrinth apps install it for you).
 2. Put the legacy mods, and the libraries they need (CodeChickenLib, CoFH Core, ...), into the folder of their Minecraft version:
 
    ```
@@ -157,6 +157,7 @@ Settings are in `config/legacyconnector.properties`. The file is written with de
 | `dimensions.names`, `biomes.names`, `blocks.names` | `default` | Readable names for numbered legacy content: dimensions such as `lotr:middle_earth`, biomes, unreadable block/item ids (`modid:legacy:name` entries; old ids keep working; every start writes the resolved table to `config/legacyconnector/names.txt`, [details](docs/wiki/Name-Mappings.md)) |
 | `villages.legacyBuildings` | `true` | Legacy village buildings join the vanilla village pools |
 | `oreDictionary.sameThings` | `false` | `true`: a legacy mod's plant, sapling, leaves, log, planks, food or seed shares a tag with another mod's item of the same kind and name, and legacy recipes take any of them ([details](docs/wiki/Recipes.md#the-same-thing-from-different-mods)) |
+| `legacy.unloadGameDimensions` | `true` | 1.7.10 and 1.12.2 mods may unload the Nether and the End as in those versions (they load again when somebody goes there). **A mod whose original did so may then delete everything saved in that dimension, buildings of players and content of other mods included** (e.g. a ritual that resets the End); it cannot be brought back. `false`: both stay loaded and are never deleted that way ([details](docs/wiki/Mod-Dimensions.md#unloading-a-dimension)) |
 | `modernizeTextures` | `true` | Swap old vanilla art inside legacy textures for the modern vanilla textures |
 | `items.modernCombat` | `true` | Legacy swords and tools (1.7.10 and older, plus Beta 1.7.3) use the current attack cooldown and sweep; `false` brings back the old game's combat without a cooldown (then `combat.legacyAttacks` applies) |
 | `experimental.nativeApiLibraries` | `true` | A 1.12.2 mod that a native 1.21.1 build of the same mod replaces serves its 1.12.2 add-ons as an API library (the jar is not moved); `false` runs both copies ([details](docs/wiki/Bridges.md#original-1122-apis-alongside-a-native-replacement)) |

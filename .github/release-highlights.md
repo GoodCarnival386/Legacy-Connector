@@ -1,6 +1,8 @@
 <!-- The biggest changes since the last stable release, as bullets. Both the nightly and the Release workflow print this file at the top of the release notes, -->
 <!-- in a section "Biggest changes", above the full commit list. Add a bullet when something big lands; empty the list (keep these comments) after a stable release. -->
 
+- **Back up your worlds before the first start with this version.** Worlds now remember the numbers of old mods' blocks and items (1.7.10, 1.12.2 and the versions that run on them). A world you already play keeps the numbers it had, as long as you start it once with the same mods before you add or remove any. Going back to an older version loses that list, and things old mods saved by number can then turn into something else. Checked by tests, only partly in a game client.
+- **Data that mods keep for each chunk is saved and read again** (1.7.10 to 1.17.1), for example TerraFirmaCraft's. A world played with such a mod before may hold the data of chunk 0, 0 in other chunks; that cannot be repaired. Closing and reopening a TerraFirmaCraft world was tried in the game; mods for 1.13 to 1.17.1 were not.
 - **Mods that open their own jar to read their data load again** (broken since 0.6.1). Lycanites Mobs stopped while loading; other mods of Beta 1.7.3 to 1.16.5 could be affected too. Checked on a test server, not yet in a game client.
 - **Item data goes both ways** (1.7.10, 1.12.2 and 1.20.1 mods): names, lore, books, enchantments, potions, banners, maps, spawn eggs and more that an old mod writes are real to the game and to new mods, and the other way round. Checked on a test server, only partly seen in a game client.
 - **1.20.1 add-ons of Iron's Spells 'n Spellbooks run on its 1.21.1 version.** Learning and casting spells, staffs, swords and a summon were tried in a game client with some of the add-ons.
@@ -8,6 +10,9 @@
 - **Items and blocks of old mods in the inventory should no longer look too dark** (1.7.10, 1.12.2 and the versions that run on them, Beta 1.7.3, 1.14.4). Not yet compared side by side in the game.
 - **Enchantments of old mods do more:** their protection, their effects after a hit, the levels they add to vanilla enchantments (1.12.2) and a mod's own enchanting table (1.12.2). Not yet tried in the game.
 - **PortalMod (1.16.5) works better:** opening the inventory no longer crashes and the portal gun has its model (seen in a game client). The all-black world and many of the mod's smaller hooks have fixes that are not checked in the game yet.
+- **Mods that change a player's or mob's size no longer need Pehkui** (1.7.10, 1.12.2 and older): the size goes through attributes of the game's own kind, for width, height and eye height. Tried in a game client with Fisk's Superheroes, Lucraft Core and Pym Tech.
+- **Animals, monsters, villagers and blocks that 1.7.10 and 1.12.2 mods build on the game's own do what those did then:** breeding, taming, riding, leads, drops, plant growth, portals to the Nether and more. Several of these were tried in a game client, the rest is covered by tests.
+- **Ender IO (1.12.2) balls can be cast in the tables of the original 1.7.10 Tinkers' Construct.** Tried in a game client.
 - **Worn armour of 1.7.10 and 1.12.2 mods sits where the mod put it,** for example Construct's Armory's boots and leggings. Not yet checked in the game.
 - **1.14.4 and 1.15.2 (early alpha):** much more of the drawing and custom models works, and the structures of these mods generate. In a server test all 12 structures of a 1.14.4 mod were built.
 - **1.16.5 to 1.20.1:** many more of the changes mods make to the game's own code apply again, also with Sodium 0.8 installed.

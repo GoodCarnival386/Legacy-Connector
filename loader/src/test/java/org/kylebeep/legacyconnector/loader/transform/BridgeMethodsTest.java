@@ -159,6 +159,30 @@ class BridgeMethodsTest implements Opcodes {
         assertEquals(ARETURN, bridge.instructions.getLast().getOpcode());
     }
 
+    /** A mod's turnip says its seed and its crop as ids (Biomes O' Plenty): the shim's crop asks for the items when it drops and is picked. */
+    @Test
+    void aCropsSeedAndCropIdsAnswerTheItemsTheShimAsksFor() {
+        String crops = P7 + "block/BlockCrops", item = "()L" + ITEM + ";";
+        for (LegacyVersion version : List.of(LegacyVersion.V1_6_4, LegacyVersion.V1_5_2, LegacyVersion.V1_4_7)) {
+            ClassInfo shim = cls(crops, BLOCK);
+            shim.methods.put("getSeed" + item, ACC_PROTECTED);
+            shim.methods.put("getCrop" + item, ACC_PROTECTED);
+            Hierarchy h = hierarchy(shim, cls(P7 + "block/BlockCarrot", crops));
+            for (String parent : List.of(crops, P7 + "block/BlockCarrot")) {
+                ClassNode mod = mod(h, "mod/Turnip", parent, n -> {
+                    method(n, "getSeedItem", "()I");
+                    method(n, "getCropItem", "()I");
+                });
+                assertEquals(2, BridgeMethods.apply(mod, h, version), version + " " + parent);
+                for (String part : List.of("Seed", "Crop")) {
+                    MethodNode bridge = find(mod, "get" + part, item);
+                    assertNotNull(bridge, version + " " + part);
+                    assertEquals(List.of(INVOKEVIRTUAL + ":mod/Turnip.get" + part + "Item()I", INVOKESTATIC + ":" + P6 + "item/Item.mcc$fromId(I)L" + ITEM + ";"), ops(bridge));
+                }
+            }
+        }
+    }
+
     @Test
     void aModsOwnBlockAccessAnswersGetBlockFromItsIdAndCallsKeepTheirOwnRedirect() {
         Hierarchy h = hierarchy();

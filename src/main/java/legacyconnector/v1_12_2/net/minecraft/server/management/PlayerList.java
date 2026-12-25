@@ -349,12 +349,19 @@ public class PlayerList {
             legacyconnector.v1_12_2.net.minecraftforge.common.util.ITeleporter teleporter) {
         var entrance = org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122.endEntrance(sp.serverLevel(), target);
         var at = entrance == null ? mcc$arrival(sp.serverLevel(), target, sp.position()) : entrance.getBottomCenter();
+        var asked = mcc$staysPut(teleporter, sp.serverLevel(), target) ? null : teleporter;
         LegacyTravel.go(target, net.minecraft.server.level.ServerPlayer::serverLevel,
-                () -> target == sp.serverLevel() ? sp : LegacyTravel.move(sp, target, at.x, at.y, at.z), teleporter == null ? null : there -> {
+                () -> target == sp.serverLevel() ? sp : LegacyTravel.move(sp, target, at.x, at.y, at.z), asked == null ? null : there -> {
             if (org.kylebeep.legacyconnector.v1_12_2.bridge.WorldBridge1122.wrap(target) instanceof legacyconnector.v1_12_2.net.minecraft.world.WorldServer ws) ws.mcc$rememberTeleporter(teleporter);
             legacyconnector.v1_12_2.net.minecraft.world.Teleporter.mcc$loadDestination(target, sp.getX(), sp.getZ());
             legacyconnector.v1_12_2.net.minecraft.world.Teleporter.mcc$place(teleporter, org.kylebeep.legacyconnector.v1_12_2.bridge.WorldBridge1122.wrap(target), player, sp.getYRot());
         }, org.kylebeep.legacyconnector.v1_12_2.bridge.Travel1122::syncPosition);
+    }
+
+    /** The game's own teleporter was not asked for a journey out of the End, nor for one within a world: the traveller keeps its place. */
+    private static boolean mcc$staysPut(legacyconnector.v1_12_2.net.minecraftforge.common.util.ITeleporter teleporter, net.minecraft.world.level.Level from,
+            net.minecraft.world.level.Level target) {
+        return teleporter != null && teleporter.isVanilla() && (from.dimension() == net.minecraft.world.level.Level.END || from == target);
     }
 
     /** Where a traveller to a world without an entrance of its own arrives: for this class's transfers and {@code Entity.changeDimension} alike. */
@@ -386,10 +393,11 @@ public class PlayerList {
         var m = entityIn.mcc$modern();
         if (m == null) return;
         var entrance = org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122.endEntrance(m.level(), target);
+        boolean staysPut = teleporter == null || mcc$staysPut(teleporter, m.level(), target);
         org.kylebeep.legacyconnector.v1_12_2.bridge.Travel1122.run(() -> LegacyTravel.<net.minecraft.world.entity.Entity, net.minecraft.world.level.Level>go(target,
                 net.minecraft.world.entity.Entity::level, () -> m.level() == target ? m
                     : m.changeDimension(new net.minecraft.world.level.portal.DimensionTransition(target, entrance == null ? mcc$arrival(m.level(), target, m.position()) : entrance.getBottomCenter(), m.getDeltaMovement(), m.getYRot(),
-                            m.getXRot(), net.minecraft.world.level.portal.DimensionTransition.DO_NOTHING)), teleporter == null ? null : arrived -> {
+                            m.getXRot(), net.minecraft.world.level.portal.DimensionTransition.DO_NOTHING)), staysPut ? null : arrived -> {
             legacyconnector.v1_12_2.net.minecraft.world.Teleporter.mcc$loadDestination(target, arrived.getX(), arrived.getZ());
             legacyconnector.v1_12_2.net.minecraft.world.Teleporter.mcc$place(teleporter, toWorldIn, arrived == m ? entityIn : org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122.wrap(arrived),
                     arrived.getYRot());
@@ -441,20 +449,14 @@ public class PlayerList {
     }
 
     /**
-     * Respawns the player as a new entity (1.12: after death or when leaving the End, {@code conqueredEnd} keeps everything): the modern
-     * respawn at the player's respawn point, then a move to {@code dimension} if that is another world.
+     * Makes the player anew in {@code dimension} (1.12: after death or when leaving the End, {@code conqueredEnd} keeps everything), at the bed they have
+     * there or at its spawn; the connection serves the new player from then on.
      */
     public EntityPlayerMP recreatePlayerEntity(EntityPlayerMP playerIn, int dimension, boolean conqueredEnd) {
         var m = modern();
         var sp = playerIn == null ? null : playerIn.mcc$serverPlayer();
         if (m == null || sp == null) return playerIn;
-        var fresh = m.respawn(sp, conqueredEnd, conqueredEnd ? net.minecraft.world.entity.Entity.RemovalReason.CHANGED_DIMENSION
-                : net.minecraft.world.entity.Entity.RemovalReason.KILLED);
-        var target = org.kylebeep.legacyconnector.v1_12_2.bridge.WorldBridge1122.levelOf(fresh.server, dimension);
-        if (target != null && target != fresh.serverLevel()) {
-            var spawn = target.getSharedSpawnPos();
-            fresh.teleportTo(target, spawn.getX() + 0.5D, spawn.getY(), spawn.getZ() + 0.5D, fresh.getYRot(), fresh.getXRot());
-        }
+        var fresh = org.kylebeep.legacyconnector.v1_12_2.bridge.DimensionHooks1122.respawn(sp.server, playerIn, dimension, conqueredEnd);
         EntityPlayerMP v = view(fresh);
         return v != null ? v : playerIn;
     }

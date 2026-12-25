@@ -21,22 +21,26 @@ import org.kylebeep.legacyconnector.v1_7_10.client.RenderContext;
  * Runs the layers 1.12.2 mods added to a vanilla renderer ({@code renderManager.entityRenderMap.get(EntityWolf.class).addLayer(...)}: Wolf
  * Armor and Storage's armour and backpack on wolves) on the modern renderer of that vanilla mob, in the same model space as a 1.12 layer
  * (after the body rotation, the -1 flip and the 1.501 offset). Mobs whose vanilla renderer got no layers cost one list check per frame.
+ * A mob the game draws armour on also gets 1.12.2's armour layer for the legacy armour it wears ({@link MobArmor1122}).
  */
 public class LegacyMobLayer1122<T extends LivingEntity, M extends EntityModel<T>> extends RenderLayer<T, M> {
     private final String legacyName;
+    private final boolean armored;
     private RenderLivingBase<?> legacy;
     private boolean resolved;
 
-    public LegacyMobLayer1122(RenderLayerParent<T, M> parent, String legacyName) {
+    /** {@code legacyName}: the mob's 1.12 class, null for one 1.12 did not have; {@code armored}: the game draws armour on it. */
+    public LegacyMobLayer1122(RenderLayerParent<T, M> parent, String legacyName, boolean armored) {
         super(parent);
         this.legacyName = legacyName;
+        this.armored = armored;
     }
 
     /** The port of the vanilla renderer mods add layers to (made with the manager), or null. */
     private RenderLivingBase<?> legacy() {
         if (!resolved) {
             resolved = true;
-            Class<?> cls = VanillaEntities1122.mcc$legacyClass(legacyName);
+            Class<?> cls = legacyName == null ? null : VanillaEntities1122.mcc$legacyClass(legacyName);
             if (cls != null && RenderManager.mcc$instance().mcc$vanillaExact(cls) instanceof RenderLivingBase<?> r) legacy = r;
         }
         return legacy;
@@ -47,20 +51,19 @@ public class LegacyMobLayer1122<T extends LivingEntity, M extends EntityModel<T>
     public void render(PoseStack pose, MultiBufferSource buffers, int light, T entity, float limbSwing, float limbSwingAmount, float partialTicks,
             float ageInTicks, float netHeadYaw, float headPitch) {
         RenderLivingBase renderer = legacy();
-        if (renderer == null) return;
-        var layers = renderer.mcc$addedLayers();
-        if (layers.isEmpty()) return;
+        boolean armor = armored && MobArmor1122.worn(entity);
+        if (!armor && (renderer == null || renderer.mcc$addedLayers().isEmpty())) return;
+        var layers = new java.util.ArrayList<Object>(renderer == null ? java.util.List.of() : renderer.mcc$addedLayers());
+        if (armor) {
+            layers.add(0, MobArmor1122.layer(legacyName, renderer));
+            state(MobArmor1122.body(renderer), entity, partialTicks);
+        }
         if (!(EntityBridge1122.wrap(entity) instanceof EntityLivingBase view)) return;
         LegacyEntityRenderer1122.updateView(RenderManager.mcc$instance(), partialTicks);
-        var model = renderer.getMainModel();
-        if (model != null) {
-            model.isChild = entity.isBaby();
-            model.isRiding = entity.isPassenger();
-            model.swingProgress = entity.getAttackAnim(partialTicks);
-        }
+        if (renderer != null) state(renderer, entity, partialTicks);
         RenderContext.beginWorld(pose, buffers, light, LivingEntityRenderer.getOverlayCoords(entity, 0.0F));
         try {
-            for (Object o : new java.util.ArrayList<>(layers)) {
+            for (Object o : layers) {
                 LayerRenderer layer = (LayerRenderer) o;
                 try {
                     legacyconnector.v1_12_2.net.minecraft.client.renderer.Tessellator.mcc$reset();
@@ -76,16 +79,26 @@ public class LegacyMobLayer1122<T extends LivingEntity, M extends EntityModel<T>
         }
     }
 
-    /** Adds the layer to the modern renderer of every vanilla mob that has a 1.12 class. */
+    /** The wearer's state on the renderer's model, where the layers read it. */
+    private static void state(RenderLivingBase<?> renderer, LivingEntity entity, float partialTicks) {
+        var model = renderer.getMainModel();
+        if (model == null) return;
+        model.isChild = entity.isBaby();
+        model.isRiding = entity.isPassenger();
+        model.swingProgress = entity.getAttackAnim(partialTicks);
+    }
+
+    /** Adds the layer to the modern renderer of every vanilla mob that has a 1.12 class and of every mob the game draws armour on. */
     @SuppressWarnings({"unchecked", "rawtypes"})
     static void addTo(net.neoforged.neoforge.client.event.EntityRenderersEvent.AddLayers event) {
         for (EntityType<?> type : BuiltInRegistries.ENTITY_TYPE) {
             if (type == EntityType.PLAYER) continue;
             String name = VanillaEntities1122.mcc$legacyNameOf(type);
-            if (name == null) continue;
             try {
                 var r = event.getRenderer((EntityType) type);
-                if (r instanceof LivingEntityRenderer living) living.addLayer(new LegacyMobLayer1122(living, name));
+                if (!(r instanceof LivingEntityRenderer living)) continue;
+                boolean armored = MobArmor1122.drawsArmor(living);
+                if (name != null || armored) living.addLayer(new LegacyMobLayer1122(living, name, armored));
             } catch (RuntimeException | LinkageError e) {
                 // a renderer that is not a living one, or a type without a renderer
             }

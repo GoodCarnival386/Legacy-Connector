@@ -104,7 +104,20 @@ public final class CommandBridge1122 {
             }
             OURS.add(name);
             dispatcher.register(literal(name, command));
+            org.kylebeep.legacyconnector.core.OldCommandHelp.add(dispatcher, name, src -> usage(command, src));
         }
+    }
+
+    /** The answer of 1.12.2's {@code /help <command>}: the command's {@code getUsage} as a usage error. */
+    static net.minecraft.network.chat.Component usage(ICommand command, CommandSourceStack source) {
+        Throwable told;
+        try {
+            told = new legacyconnector.v1_12_2.net.minecraft.command.WrongUsageException(command.getUsage(sender(source)));
+        } catch (RuntimeException | LinkageError e) {
+            LOG.warn("Cannot read the usage of legacy command {}", command.getClass().getName(), e);
+            told = e;
+        }
+        return errorText(told).mcc$modern();
     }
 
     /** Attach a legacy handler beneath a native command; keep the native child if both have the same name. */

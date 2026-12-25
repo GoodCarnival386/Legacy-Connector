@@ -30,8 +30,12 @@ public class OreDictionary {
     @SuppressWarnings("unused")
     private static final Map<String, Integer> nameToId = NAME_TO_ID;
 
+    /** The stacks Forge registered itself, by identity. */
+    private static final java.util.Set<ItemStack> FORGES = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+
     static {
         VanillaOres.register();
+        for (var list : idToStack) FORGES.addAll(list);
         // modern ore blocks join the dictionary once tags are bound, as in the 1.7.10 one
         org.kylebeep.legacyconnector.v1_12_2.bridge.ModernOres1122.init();
     }
@@ -168,6 +172,29 @@ public class OreDictionary {
             name = ID_TO_NAME.get(id);
         }
         return getOres(name, false);
+    }
+
+    /** Whether a stack of {@link #getOres(String)} matches, without building that list: a grid asks every ore recipe of the registry. */
+    public static boolean mcc$matches(String name, ItemStack input) {
+        synchronized (OreDictionary.class) {
+            Integer id = NAME_TO_ID.get(name);
+            if (id != null) for (ItemStack s : idToStack.get(id)) if (!s.isEmpty() && itemMatches(s, input, false)) return true;
+        }
+        return org.kylebeep.legacyconnector.v1_12_2.bridge.CrossVersion1122.matchesForeign(name, input)
+                || org.kylebeep.legacyconnector.v1_12_2.bridge.ModernOres1122.matches(name, input);
+    }
+
+    /** Whether the stack has the name because a mod registered it, not from Forge's own list. */
+    public static synchronized boolean mcc$addedByMod(String name, ItemStack input) {
+        Integer id = NAME_TO_ID.get(name);
+        if (id == null) return false;
+        boolean added = false;
+        for (ItemStack s : idToStack.get(id)) {
+            if (s.isEmpty() || !itemMatches(s, input, false)) continue;
+            if (FORGES.contains(s)) return false;
+            added = true;
+        }
+        return added;
     }
 
     public static boolean itemMatches(ItemStack target, ItemStack input, boolean strict) {

@@ -403,10 +403,35 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
         return false;
     }
 
+    /**
+     * Decorates this chunk and the neighbours that were waiting for it: a chunk is decorated once the chunks to its east, south and south-east
+     * are there. The game decorates its own chunks; mods call this for chunks of worlds and generators of their own.
+     */
     public void populate(IChunkProvider provider, legacyconnector.v1_12_2.net.minecraft.world.gen.IChunkGenerator generator) {
+        Chunk north = provider.getLoadedChunk(x, z - 1);
+        Chunk east = provider.getLoadedChunk(x + 1, z);
+        Chunk south = provider.getLoadedChunk(x, z + 1);
+        Chunk west = provider.getLoadedChunk(x - 1, z);
+        if (east != null && south != null && provider.getLoadedChunk(x + 1, z + 1) != null) populate(generator);
+        if (west != null && south != null && provider.getLoadedChunk(x - 1, z + 1) != null) west.populate(generator);
+        if (north != null && east != null && provider.getLoadedChunk(x + 1, z - 1) != null) north.populate(generator);
+        if (north != null && west != null) {
+            Chunk northWest = provider.getLoadedChunk(x - 1, z - 1);
+            if (northWest != null) northWest.populate(generator);
+        }
     }
 
+    /** 1.12.2 noted here that a chunk was decorated in {@code checkLight}; the layer has no light pass of its own, so it is noted before the call. */
     public void populate(legacyconnector.v1_12_2.net.minecraft.world.gen.IChunkGenerator generator) {
+        if (isTerrainPopulated()) {
+            if (generator.generateStructures(this, x, z)) markDirty();
+            return;
+        }
+        setTerrainPopulated(true);
+        checkLight();
+        generator.populate(x, z);
+        legacyconnector.v1_12_2.net.minecraftforge.fml.common.registry.GameRegistry.generateWorld(x, z, world, generator, world.getChunkProvider());
+        markDirty();
     }
 
     public BlockPos getPrecipitationHeight(BlockPos pos) {
@@ -486,11 +511,13 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
         byte[] out = new byte[256];
         java.util.Arrays.fill(out, (byte) -1);
         if (access != null) {
+            var server = access instanceof net.minecraft.world.level.chunk.LevelChunk chunk && chunk.getLevel() instanceof net.minecraft.server.level.ServerLevel sl ? sl : null;
             for (int i = 0; i < 16; i++) {
                 for (int j = 0; j < 16; j++) {
                     int y = Math.max(access.getMinBuildHeight(), Math.min(access.getMaxBuildHeight() - 1, mcc$lightHeight(access, i, j)));
                     var holder = access.getNoiseBiome(((x << 4) + i) >> 2, y >> 2, ((z << 4) + j) >> 2);
-                    var legacy = org.kylebeep.legacyconnector.v1_12_2.bridge.BiomeBridge1122.legacy(holder);
+                    var legacy = server == null ? null : org.kylebeep.legacyconnector.v1_12_2.dimension.LegacyBiomeSource1122.exact(server, holder, (x << 4) + i, (z << 4) + j);
+                    if (legacy == null) legacy = org.kylebeep.legacyconnector.v1_12_2.bridge.BiomeBridge1122.legacy(holder);
                     out[j << 4 | i] = (byte) (legacy == null ? -1 : legacyconnector.v1_12_2.net.minecraft.world.biome.Biome.getIdForBiome(legacy));
                 }
             }
