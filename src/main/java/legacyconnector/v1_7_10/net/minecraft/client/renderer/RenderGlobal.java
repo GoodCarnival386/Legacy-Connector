@@ -16,14 +16,14 @@ public class RenderGlobal implements legacyconnector.v1_7_10.net.minecraft.world
         mcc$compile(glSkyList2, v -> org.kylebeep.legacyconnector.client.LegacySkyParts.plane(-16.0F, true, v));
     }
 
-    /** With a tessellator of its own: the shared one may be drawing. */
+    /** With a tessellator of its own: the shared one may be drawing. A list that is being compiled at the moment goes on afterwards. */
     private static void mcc$compile(int list, java.util.function.Consumer<org.kylebeep.legacyconnector.client.LegacySkyParts.Vertices> part) {
-        Tessellator tessellator = new Tessellator();
-        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glNewList(list, 4864);
-        tessellator.startDrawingQuads();
-        part.accept(tessellator::addVertex);
-        tessellator.draw();
-        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glEndList();
+        org.kylebeep.legacyconnector.v1_7_10.client.DisplayLists.compile(list, () -> {
+            Tessellator tessellator = new Tessellator();
+            tessellator.startDrawingQuads();
+            part.accept(tessellator::addVertex);
+            tessellator.draw();
+        });
     }
 
     /** 1.6.4 shape {@code new RenderGlobal(mc)}: the modern renderer is the game's own. */
@@ -62,39 +62,6 @@ public class RenderGlobal implements legacyconnector.v1_7_10.net.minecraft.world
 
     public static void mcc$set$cloudTickCounter(RenderGlobal self, int value) {
         Clouds.set(value);
-    }
-
-    /** Phantom field: the display list of the stars; the two lists of the sky planes follow it. Mods' sky renderers read it by reflection and call all three (Starminer). */
-    @Deprecated
-    private int starGLCallList;
-
-    public static int mcc$get$starGLCallList(RenderGlobal self) {
-        return org.kylebeep.legacyconnector.v1_7_10.client.SkyLists.first();
-    }
-
-    public static void mcc$set$starGLCallList(RenderGlobal self, int value) {
-    }
-
-    /** Phantom field: the display list of the plane 16 blocks above the viewer. */
-    @Deprecated
-    private int glSkyList;
-
-    public static int mcc$get$glSkyList(RenderGlobal self) {
-        return org.kylebeep.legacyconnector.v1_7_10.client.SkyLists.first() + 1;
-    }
-
-    public static void mcc$set$glSkyList(RenderGlobal self, int value) {
-    }
-
-    /** Phantom field: the display list of the plane 16 blocks below the viewer. */
-    @Deprecated
-    private int glSkyList2;
-
-    public static int mcc$get$glSkyList2(RenderGlobal self) {
-        return org.kylebeep.legacyconnector.v1_7_10.client.SkyLists.first() + 2;
-    }
-
-    public static void mcc$set$glSkyList2(RenderGlobal self, int value) {
     }
 
     /** 1.7.10's chunk section renderers: the modern renderer has its own, so this is empty. */
