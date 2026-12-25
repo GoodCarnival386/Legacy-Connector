@@ -41,6 +41,13 @@ import org.kylebeep.legacyconnector.v1_12_2.bridge.StatesBridge1122;
 public final class Models1122 {
     private static final Map<BakedModel, IBakedModel> LEGACY = Collections.synchronizedMap(new WeakHashMap<>());
     private static final Map<IBakedModel, BakedModel> MODERN = Collections.synchronizedMap(new WeakHashMap<>());
+    /** A new bake: each wrapper holds the model it is kept under, so the weak maps alone never let the old ones go. */
+    static void reloaded() {
+        LEGACY.clear();
+        MODERN.clear();
+        BLOCK_ONLY.clear();
+    }
+
     private record LocationIndex(Map<String, List<net.minecraft.client.resources.model.ModelResourceLocation>> modern,
             Map<IBlockState, net.minecraft.client.resources.model.ModelResourceLocation> states,
             Map<String, ModelResourceLocation> originals) {}

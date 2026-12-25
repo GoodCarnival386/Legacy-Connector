@@ -217,6 +217,7 @@ public final class Client1122 {
     /** ModelBakeEvent: mods look up and replace baked models by legacy location. */
     private static void onModifyBaking(net.neoforged.neoforge.client.event.ModelEvent.ModifyBakingResult event) {
         if (!present()) return;
+        Models1122.reloaded();
         Models1122.invalidate();
         CustomModels1122.setBaking(event.getModels());
         var textureGetter = event.getTextureGetter();
