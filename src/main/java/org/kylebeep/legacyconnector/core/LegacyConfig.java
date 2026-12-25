@@ -332,6 +332,9 @@ public final class LegacyConfig {
             perf.releaseLoaderData = true
             # One loading warning listing translated mods with unresolved references or heavy stub use, shown once per set of mods.
             warnings.riskyMods = true
+            # A message to the operator (console, and chat on joining) when a mod needs a library whose installed 1.21.1 build lacks much of what the mod
+            # uses: which mod, which library and which version to install. Shown once per change of the mods concerned.
+            warnings.nativeLibraries = true
             # Tick performance of the legacy layer. Each switch turns one optimization off (false) if it ever misbehaves;
             # all of them are on by default because they keep 1.7.10/1.12.2 behaviour. See the Performance wiki page.
             # Legacy tile entities that never tick (1.7.10 canUpdate() false or no updateEntity, 1.12.2 not ITickable) get no ticker.

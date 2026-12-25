@@ -22,6 +22,8 @@ Reports two kinds of problems:
   unproven also a name-only 'virtual' or 'special' row of call-redirects.tsv (no "=owner") without its line in tools/dev/forward-rule-owners.tsv: such a row
            holds for every class of the game with a method of that name and descriptor. Name the class ("=net/minecraft/item/ItemStack", one row per
            class javac may write as the owner), or run tools/dev/forward_rule_owners.py, which lists the classes. Never baselined.
+Also listed, never a failure: rows that rename a method a mod can override without a bridge that carries the override over, when they are not in the
+reviewed list of tools/compat/renamed_overrides.py (see there).
 Existing problems are frozen in tools/dev/forward-tables-baseline.txt: the check fails only on a problem that is not listed there, and
 reports listed problems that are gone (run with --update to drop them from the baseline; the list is meant to shrink, not grow).
 """
@@ -267,7 +269,22 @@ def scan():
     return problems
 
 
+def renamed_without_bridge():
+    """Prints the renames of the tables that lose a mod's override and are not reviewed yet (a listing, not a problem of this check)."""
+    sys.path.insert(0, str(ROOT / "tools/compat"))
+    import renamed_overrides as ro
+    game = ro.Game.load()
+    if not game.methods:
+        return
+    seen = ro.known()
+    for c in ro.candidates(*ro.tables(), game):
+        if ro.key(c) not in seen:
+            print(f"note: {c[4]}: {c[0]}.{c[1]}{c[2]} is renamed to {c[3]} without an mc-bridges.tsv row, so a mod's override is never called "
+                  "(add the bridge, or tools/compat/renamed_overrides.py --update when the game does not call it)")
+
+
 def main(argv):
+    renamed_without_bridge()
     problems = scan()
     if "--list" in argv:
         for pid, where in sorted(problems.items()):

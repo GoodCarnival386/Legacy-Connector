@@ -570,6 +570,8 @@ after a pause (at most 4 tries); a compile error, a missing artifact and everyth
   ground). `samegen-return1122` and `samegen-return1710` (`# env: LC_FINGERPRINT_RETURN=1`, two launches with one world) let the chunks of the mods' dimensions be
   saved and unloaded, ask for them again and compare every block, state and tile entity place, then once more after the restart: a difference fails the suite. No
   player goes there, so what a player's arrival does is not covered.
+- **A library of the wrong version**: `library-mismatch1201` runs a 1.20.1 mod with the 1.21.1 build of its library and checks the console message, that each
+  dropped handler is named once (a `# reject-log:` may span lines and refer back, `(...)[\s\S]*\1`), and that mobs jump and tick (`server-scripts/jump-handlers.js`).
 - **Fabric mods**: suite lines `fabric-1.20.1 <jar>`, with Sinytra Connector and Forgified Fabric API as `lib` lines ([Fabric 1.20.1](Fabric-1.20.1.md), "More mods").
 - **Published** per job: `metrics.json`, `report.md`, and `log.txt` (the layer's lines, errors, first frames of each trace; no full log).
 - **A new or changed suite**: `tools/dev/verify.sh --list <suite> > list.txt`, `python tools/dev/verify/suite_jars.py pin list.txt` (asks Modrinth by file
@@ -1264,6 +1266,10 @@ the classes of each source version (its docstring says which downloads it needs)
 Across the in-place stages (1.16.5 -> 1.17.1 -> 1.18.2 -> 1.19.2 -> 1.20.1) a row applies to its stage's source and every older one, because each
 chain holds every later stage: put a row in the newest stage whose source still has the shape. A copy of a later stage's row is redundant
 (`Mc1201TablesAuditTest.noForwardStageRepeatsARowOfALaterStage` fails on one; `python3 tools/dev/dedup_forward_tables.py --apply` removes them). A row in a too old stage is a gap for the newer sources:
+`python3 tools/compat/renamed_overrides.py` lists the rows that rename a method a mod can override (`mc-calls.tsv` "=" and `mc-members.tsv`) without the
+`mc-bridges.tsv` row that keeps an override called; `--jars <dir> --mappings <loader.jar>` shows which of them the jars' classes override.
+`check_forward_tables.py` prints the ones not yet in the reviewed list `tools/compat/renamed-overrides.txt` (`--update`), without failing.
+
 `python3 tools/compat/dead_overrides.py <version> <jar dir>` lists methods that the jars' classes override and 1.21.1 no longer has, without a bridge row: they link, load and are
 never called. A loader pass written in Java may still handle one, and a mixin class shows up as a false finding.
 

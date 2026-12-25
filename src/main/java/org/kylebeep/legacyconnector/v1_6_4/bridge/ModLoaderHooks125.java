@@ -20,7 +20,9 @@ public final class ModLoaderHooks125 {
 
     /** One ordered hook list (mod to useClock). */
     public static final class Hooks<M> {
+        private static final System.Logger LOG = System.getLogger("LegacyConnector/ModLoader");
         private final Map<M, Boolean> hooks = new LinkedHashMap<>();
+        private final java.util.Set<Class<?>> failed = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
         /** Registers (or re-registers with the new flag, keeping the position) a hook. */
         public synchronized void add(M mod, boolean useClock) {
@@ -43,6 +45,26 @@ public final class ModLoaderHooks125 {
             return hooks.isEmpty();
         }
 
+        /**
+         * One hook: a failure is that mod's alone (logged once per hook list), the other mods' hooks still run. The hook stays, unless a class it uses can
+         * never be initialized: then every tick would throw the same.
+         */
+        private boolean call(M mod, Predicate<M> call) {
+            try {
+                return call.test(mod);
+            } catch (RuntimeException | LinkageError e) {
+                String broken = org.kylebeep.legacyconnector.core.event.DeadClass.of(e);
+                if (broken != null) {
+                    remove(mod);
+                    LOG.log(System.Logger.Level.ERROR, "The ModLoader tick hook of " + mod.getClass().getName() + " is not called any more: the class " + broken
+                            + " cannot be initialized (first cause: " + org.kylebeep.legacyconnector.core.event.DeadClass.reason(e) + ")", e);
+                } else if (failed.add(mod.getClass())) {
+                    LOG.log(System.Logger.Level.WARNING, "The ModLoader tick hook of " + mod.getClass().getName() + " failed (logged once)", e);
+                }
+                return true;
+            }
+        }
+
         /** Calls each hook {@code filter} takes once, keeping them all (FML's world-load tick, {@code ClientWorldLoadTick164}). */
         public void runEach(Predicate<M> filter, java.util.function.Consumer<M> call) {
             List<M> snapshot;
@@ -50,12 +72,15 @@ public final class ModLoaderHooks125 {
                 if (hooks.isEmpty()) return;
                 snapshot = new ArrayList<>(hooks.keySet());
             }
-            for (M mod : snapshot) if (filter.test(mod)) call.accept(mod);
+            for (M mod : snapshot) if (filter.test(mod)) call(mod, m -> {
+                call.accept(m);
+                return true;
+            });
         }
 
         /**
          * One server tick: every hook, each in its mod's turn (not while the mod generates a chunk on a worker), and drops the ones whose callback
-         * answered false. {@code call} handles its own exceptions: it may run on a later tick.
+         * answered false. A hook may run on a later tick.
          */
         public void runInTurns(Predicate<M> call) {
             List<M> snapshot;
@@ -66,7 +91,7 @@ public final class ModLoaderHooks125 {
             boolean exact = Mc125Host.active();
             for (M mod : snapshot) {
                 org.kylebeep.legacyconnector.core.LegacyTickTurns.run(mod.getClass(), () -> {
-                    if (contains(mod) && !call.test(mod) && exact) remove(mod);
+                    if (contains(mod) && !call(mod, call) && exact) remove(mod);
                 });
             }
         }
@@ -86,11 +111,11 @@ public final class ModLoaderHooks125 {
             boolean exact = Mc125Host.active(); // the other versions keep their hooks and ignore useClock, as before
             for (Map.Entry<M, Boolean> e : snapshot) {
                 if (!exact) {
-                    call.test(e.getKey());
+                    call(e.getKey(), call);
                     continue;
                 }
                 if (!clockChanged && e.getValue()) continue;
-                if (!call.test(e.getKey())) remove(e.getKey());
+                if (!call(e.getKey(), call)) remove(e.getKey());
             }
         }
     }

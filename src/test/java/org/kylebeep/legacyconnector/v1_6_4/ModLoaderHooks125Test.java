@@ -33,6 +33,32 @@ class ModLoaderHooks125Test {
         assertEquals(List.of("frame", "clock", "frame"), calls);
     }
 
+    private static final class Broken {
+        static final Object VALUE = java.util.Objects.requireNonNull(null, "not there");
+    }
+
+    /** One mod's failure ended the frame for every mod after it and was logged each frame; a hook of a class that can never start is dropped. */
+    @Test
+    void aFailingHookLeavesTheOthersAloneAndADeadOneIsDropped() {
+        for (boolean exact : new boolean[] {true, false}) {
+            System.setProperty(org.kylebeep.legacyconnector.v1_6_4.bridge.Mc125Host.PROPERTY, String.valueOf(exact));
+            ModLoaderHooks125.Hooks<String> hooks = new ModLoaderHooks125.Hooks<>();
+            for (String mod : List.of("dead", "fails", "works")) hooks.add(mod, false);
+            List<String> calls = new ArrayList<>();
+            java.util.function.Predicate<String> call = m -> {
+                calls.add(m);
+                if (m.equals("dead")) Broken.VALUE.hashCode();
+                if (m.equals("fails")) throw new IllegalStateException("now and then");
+                return true;
+            };
+            hooks.run(true, call);
+            hooks.runInTurns(call);
+            hooks.runEach(m -> true, call::test);
+            assertEquals(List.of("dead", "fails", "works", "fails", "works", "fails", "works"), calls);
+        }
+        System.setProperty(org.kylebeep.legacyconnector.v1_6_4.bridge.Mc125Host.PROPERTY, "true");
+    }
+
     @Test
     void falseUnregistersAndNeverRunsAgain() {
         ModLoaderHooks125.Hooks<String> hooks = new ModLoaderHooks125.Hooks<>();

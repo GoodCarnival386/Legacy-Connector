@@ -1713,17 +1713,20 @@ public final class EventBridge1710 {
     }
 
     private static void notifyFailures(net.minecraft.world.entity.player.Player player) {
-        if (player.hasPermissions(2)) showRiskNotice(player);
+        if (player.hasPermissions(2)) showNotice(player, "pending-risk-notice.txt");
+        // the owner of a single-player world without cheats is no operator, but the one who can change the mods
+        if (player.hasPermissions(2) || player.getServer() != null && player.getServer().isSingleplayerOwner(player.getGameProfile()))
+            showNotice(player, "pending-library-notice.txt");
         var failures = org.kylebeep.legacyconnector.core.LegacyLifecycle.failures();
         if (failures.isEmpty() || !player.hasPermissions(2)) return;
         player.sendSystemMessage(Component.literal("§c[MC Compatibility] " + org.kylebeep.legacyconnector.core.LegacyLifecycle.failureSummary()
                 + " See logs/latest.log and logs/legacyconnector-report.txt."));
     }
 
-    /** The loader's once-per-mod-set summary of risky translated mods ({@code RiskyMods}), shown in chat instead of FML's loading screen. */
-    private static void showRiskNotice(net.minecraft.world.entity.player.Player player) {
+    /** A once-per-mod-set text of the loader (risky translated mods: {@code RiskyMods}; a library of the wrong version: {@code LibraryMismatch}), in chat instead of FML's loading screen. */
+    private static void showNotice(net.minecraft.world.entity.player.Player player, String file) {
         try {
-            java.nio.file.Path f = net.neoforged.fml.loading.FMLPaths.GAMEDIR.get().resolve(".legacyconnector").resolve("pending-risk-notice.txt");
+            java.nio.file.Path f = net.neoforged.fml.loading.FMLPaths.GAMEDIR.get().resolve(".legacyconnector").resolve(file);
             if (!java.nio.file.Files.isRegularFile(f)) return;
             String text = java.nio.file.Files.readString(f, java.nio.charset.StandardCharsets.UTF_8);
             java.nio.file.Files.deleteIfExists(f);

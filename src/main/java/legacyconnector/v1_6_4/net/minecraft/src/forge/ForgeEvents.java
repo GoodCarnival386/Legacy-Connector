@@ -262,8 +262,23 @@ final class ForgeEvents {
     private static int vetoRecheck;
 
     private static boolean unloadAllowed(legacyconnector.v1_7_10.net.minecraft.world.chunk.Chunk chunk) {
-        for (IChunkLoadHandler h : CHUNK_HANDLERS) if (!h.canUnloadChunk(chunk)) return false;
+        for (IChunkLoadHandler h : CHUNK_HANDLERS) if (!askHandler(h, () -> h.canUnloadChunk(chunk))) return false;
         return true;
+    }
+
+    private static final java.util.Set<Class<?>> FAILED_CHUNK_HANDLERS = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /** One chunk load handler: its failure (logged once) is no veto and keeps no other mod's handler from being asked; one that can never work is dropped. */
+    static boolean askHandler(IChunkLoadHandler handler, java.util.function.BooleanSupplier call) {
+        try {
+            return call.getAsBoolean();
+        } catch (RuntimeException | LinkageError e) {
+            boolean dead = org.kylebeep.legacyconnector.core.event.DeadClass.of(e) != null;
+            if (dead) CHUNK_HANDLERS.remove(handler);
+            if (FAILED_CHUNK_HANDLERS.add(handler.getClass()) || dead) org.slf4j.LoggerFactory.getLogger("LegacyConnector/Forge3").error("The chunk load handler {} failed{}",
+                    handler.getClass().getName(), dead ? " and is not called any more: a class of it cannot be initialized" : " (logged once)", e);
+            return true;
+        }
     }
 
     /**
@@ -272,25 +287,23 @@ final class ForgeEvents {
      */
     static void chunkLoad(IChunkLoadHandler handler) {
         CHUNK_HANDLERS.add(handler);
-        if (CHUNK_HANDLERS.size() > 1) return;
+        if (chunkEventsHooked) return; // the ticker below is there
         // canUnloadChunk (ChunkProvider.dropChunk: false keeps the chunk) has no native veto: a chunk is asked when it loads and again every 100 ticks while it is refused,
         // and a refused chunk is kept with the forced chunks, the way a modern chunk-loading mod holds one.
         // canUpdateEntity (World.updateEntityWithOptionalForce: true updates an entity next to an unloaded chunk) has no counterpart: entities only tick in loaded chunks.
         org.slf4j.LoggerFactory.getLogger("LegacyConnector/Forge3").info("An IChunkLoadHandler is registered: canUnloadChunk is honoured by keeping refused chunks loaded; canUpdateEntity is not applied (no native hook).");
-        if (!chunkEventsHooked) {
-            chunkEventsHooked = true;
-            MinecraftForge.EVENT_BUS.register(new Object() {
-                @SubscribeEvent
-                public void onChunkLoaded(ChunkEvent.Load e) {
-                    if (e.world == null || e.world.isRemote || !(e.world.mcc$fullLevel() instanceof net.minecraft.server.level.ServerLevel level)) return;
-                    if (unloadAllowed(e.getChunk())) return;
-                    synchronized (VETOED) {
-                        VETOED.computeIfAbsent(level, k -> java.util.concurrent.ConcurrentHashMap.<Long>newKeySet())
-                                .add(org.kylebeep.legacyconnector.v1_6_4.bridge.ChunkAnchors125.key(e.getChunk().xPosition, e.getChunk().zPosition));
-                    }
+        chunkEventsHooked = true;
+        MinecraftForge.EVENT_BUS.register(new Object() {
+            @SubscribeEvent
+            public void onChunkLoaded(ChunkEvent.Load e) {
+                if (e.world == null || e.world.isRemote || !(e.world.mcc$fullLevel() instanceof net.minecraft.server.level.ServerLevel level)) return;
+                if (unloadAllowed(e.getChunk())) return;
+                synchronized (VETOED) {
+                    VETOED.computeIfAbsent(level, k -> java.util.concurrent.ConcurrentHashMap.<Long>newKeySet())
+                            .add(org.kylebeep.legacyconnector.v1_6_4.bridge.ChunkAnchors125.key(e.getChunk().xPosition, e.getChunk().zPosition));
                 }
-            });
-        }
+            }
+        });
         legacyconnector.v1_6_4.cpw.mods.fml.common.registry.TickRegistry.registerTickHandler(new legacyconnector.v1_6_4.cpw.mods.fml.common.ITickHandler() {
             @Override
             public void tickStart(java.util.EnumSet<legacyconnector.v1_6_4.cpw.mods.fml.common.TickType> type, Object... tickData) {}
@@ -300,7 +313,10 @@ final class ForgeEvents {
                 if (tickData.length == 0 || !(tickData[0] instanceof legacyconnector.v1_7_10.net.minecraft.world.World world)) return;
                 if (!(world.mcc$fullLevel() instanceof net.minecraft.server.level.ServerLevel level)) return;
                 java.util.Set<legacyconnector.v1_7_10.net.minecraft.world.ChunkCoordIntPair> asked = new java.util.LinkedHashSet<>();
-                for (IChunkLoadHandler h : CHUNK_HANDLERS) h.addActiveChunks(world, asked);
+                for (IChunkLoadHandler h : CHUNK_HANDLERS) askHandler(h, () -> {
+                    h.addActiveChunks(world, asked);
+                    return true;
+                });
                 java.util.List<Long> wanted = new java.util.ArrayList<>();
                 for (legacyconnector.v1_7_10.net.minecraft.world.ChunkCoordIntPair c : asked) wanted.add(org.kylebeep.legacyconnector.v1_6_4.bridge.ChunkAnchors125.key(c.chunkXPos, c.chunkZPos));
                 java.util.Set<Long> vetoed;

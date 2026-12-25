@@ -591,6 +591,17 @@ public final class ReflectiveEventBus {
             if (own != null) own.failed(event, listenersFor(eventClass), index, t);
             // A handler that fails every tick would flood the log (and the disk) in seconds: say so a few times.
             org.kylebeep.legacyconnector.core.degraded.Ledgers.swallowed("legacy event handler " + l.name + " for " + eventClass.getSimpleName(), l.owner, t);
+            String dead = DeadClass.of(t);
+            // a listener of the layer may serve several mods (world extensions, ModLoaderMP): it goes by the rule for repeated failures below
+            if (dead != null && !(l.owner != null && DeadClass.layer(ownerClass(l).getName()))) {
+                String mod = l.owner == null ? org.kylebeep.legacyconnector.core.degraded.Degraded.OTHER : org.kylebeep.legacyconnector.core.degraded.DegradedOwners.of(ownerClass(l)), reason = DeadClass.reason(t);
+                org.kylebeep.legacyconnector.core.problems.LegacyProblems.record(org.kylebeep.legacyconnector.core.problems.LegacyProblems.Kind.RUNTIME_ERROR, mod,
+                        eventClass.getSimpleName() + " handler removed", "class " + dead + " cannot be initialized: " + reason);
+                LOG.error("[{}] Legacy event handler {} of {} is not called any more: its class {} cannot be initialized (first cause: {})", name, l.name, mod, dead,
+                        reason, t);
+                disable(l, t, 1);
+                return;
+            }
             int n = FAILURES.computeIfAbsent(l.name, k -> new java.util.concurrent.atomic.AtomicInteger()).incrementAndGet();
             if (n <= 3) {
                 LOG.error("[{}] Exception in legacy event handler {} for {}", name, l.name, eventClass.getName(), t);

@@ -8,6 +8,7 @@
     "ArchitecturyEventImplMixin",
     "ArchitecturyEarlyBusMixin",
     "ArchitecturyEarlyPlatformMixin",
+    "ArchitecturyEarlyRegistryMixin",
     "GroovyLegacyClassResolverMixin",
     "BetterP2POptionalTunnelMixin",
     "MantleBlockDropsAttributeGuardMixin",
@@ -34,7 +35,8 @@
     "FabricTagsLoadedOnceMixin",
     "PlayerAddedReachFabricMixin",
     "LivingEntityAddedStepHeightFabricMixin",
-    "ReiFabricPluginsMixin"
+    "ReiFabricPluginsMixin",
+    "FabricGameTestGeneratorMixin"
   ],
   "client": [
     "BetterQuestingStencilBootstrapMixin",

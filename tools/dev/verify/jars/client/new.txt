@@ -66,6 +66,10 @@ lethality1201-slash
 patchouli1201-entitypages
 save-reload-1165
 save-reload-1201
+unread-blockentity-1201
+join-server-1710
+join-server-1122
+join-server-1201
 reload-sprites-1710
 reload-sprites-1122
 appleskin1122-tooltip

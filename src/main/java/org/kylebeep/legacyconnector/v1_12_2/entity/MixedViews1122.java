@@ -136,11 +136,12 @@ public final class MixedViews1122 {
         VIEWS.put(modern, view);
         CompoundTag saved = modern.getPersistentData().getCompound(NBT_KEY);
         if (saved.isEmpty()) return;
-        forward(view, "reading the NBT of", () -> view.mcc$readEntityFromNBT(new NBTTagCompound(saved.copy())));
+        // what it could not read stays as saved: the half-read view is not written over it
+        if (!forward(view, "reading the NBT of", () -> view.mcc$readEntityFromNBT(new NBTTagCompound(saved.copy())))) UNREAD.add(view);
     }
 
     private static void save(net.minecraft.world.entity.Entity modern, Entity view) {
-        if (modern.level().isClientSide()) return;
+        if (modern.level().isClientSide() || UNREAD.contains(view)) return;
         NBTTagCompound tag = new NBTTagCompound();
         forward(view, "writing the NBT of", () -> view.mcc$writeEntityToNBT(tag));
         if (!tag.mcc$modern().isEmpty()) modern.getPersistentData().put(NBT_KEY, tag.mcc$modern());
@@ -150,11 +151,15 @@ public final class MixedViews1122 {
         for (var e : new java.util.ArrayList<>(VIEWS.entrySet())) save(e.getKey(), e.getValue());
     }
 
-    private static void forward(Entity view, String what, Runnable call) {
+    /** The views whose saved data could not be read. */
+    private static final java.util.Set<Entity> UNREAD = java.util.Collections.synchronizedSet(java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>()));
+
+    private static boolean forward(Entity view, String what, Runnable call) {
         Boolean previous = FORWARDING.get();
         FORWARDING.set(Boolean.TRUE);
         try {
             call.run();
+            return true;
         } catch (RuntimeException | LinkageError e) {
             int n = FAILURES.incrementAndGet();
             if (n <= 5) LOG.warn("1.12.2 mixed view: {} {} failed", what, view.getClass().getName(), e);
@@ -162,6 +167,7 @@ public final class MixedViews1122 {
         } finally {
             if (previous == null) FORWARDING.remove();
         }
+        return false;
     }
 
     public static void register(net.neoforged.bus.api.IEventBus game) {
