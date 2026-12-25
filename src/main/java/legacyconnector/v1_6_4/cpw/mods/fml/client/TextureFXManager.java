@@ -32,6 +32,7 @@ public class TextureFXManager {
     }
 
     private static java.io.InputStream openImage(String path) throws java.io.IOException {
+        path = org.kylebeep.legacyconnector.v1_6_4.bridge.Textures152.file(path);
         java.io.InputStream stream = org.kylebeep.legacyconnector.v1_7_10.client.ClasspathTextures.open(path);
         if (stream != null) return stream;
         var location = org.kylebeep.legacyconnector.v1_6_4.bridge.Textures152.location(path);
