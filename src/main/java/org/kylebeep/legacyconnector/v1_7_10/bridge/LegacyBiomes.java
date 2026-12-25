@@ -557,6 +557,7 @@ public final class LegacyBiomes {
         BlockPos origin = ctx.origin();
         int chunkX = origin.getX() >> 4;
         int chunkZ = origin.getZ() >> 4;
+        surfaces(level, chunkX, chunkZ, biomes);
         BlockPos center = new BlockPos((chunkX << 4) + 8, level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, (chunkX << 4) + 8, (chunkZ << 4) + 8), (chunkZ << 4) + 8);
         BiomeGenBase legacy = level.getBiome(center).unwrapKey().map(k -> biomes.get(k.location())).orElse(null);
         if (legacy == null) {
@@ -567,16 +568,6 @@ public final class LegacyBiomes {
         }
         if (DECORATED.incrementAndGet() <= 5) LOG.info("Legacy decoration of chunk {} {} in {}", chunkX, chunkZ, legacy.mcc$modernId());
         World world = World.mcc$wrap(level);
-        // a biome built around the game's has the game's ground too
-        if (biomes == byId || legacy.mcc$gameBiomeWithin() == null) {
-            var ground = org.kylebeep.legacyconnector.core.worldgen.OwnSurface.of(level, p -> level.getBiome(p).unwrapKey().map(k -> biomes.get(k.location()) == legacy).orElse(false));
-            var own = new byte[1][];
-            if (hasOwnSurface(legacy)) {
-                org.kylebeep.legacyconnector.core.LegacyModLocks.generation(org.kylebeep.legacyconnector.core.LegacyModLocks.of(legacy),
-                        () -> world.mcc$reading(() -> own[0] = ownSurface(legacy, world, level.getSeed(), chunkX, chunkZ, ground)));
-            }
-            applySurface(level, chunkX, chunkZ, legacy, biomes, own[0]);
-        }
         // 1.7.10 seeded each chunk's decoration from the world seed and chunk position.
         Random rand = new Random(level.getSeed());
         long a = rand.nextLong() / 2L * 2L + 1L;
@@ -592,6 +583,25 @@ public final class LegacyBiomes {
                     if (!CoremodSitesGen.biomeDecorator(legacy, world, rand, chunkX << 4, chunkZ << 4)) legacy.decorate(world, rand, chunkX << 4, chunkZ << 4);
                 }));
         return true;
+    }
+
+    /** The ground of the chunk's legacy biomes: every column has its own biome's, as ChunkProviderGenerate.replaceBlocksForBiome did it. */
+    private static void surfaces(WorldGenLevel level, int chunkX, int chunkZ, Map<ResourceLocation, BiomeGenBase> biomes) {
+        if (biomes.isEmpty()) return;
+        var at = new BlockPos.MutableBlockPos();
+        for (BiomeGenBase legacy : org.kylebeep.legacyconnector.core.worldgen.OwnSurface.kinds(chunkX, chunkZ, (x, z) -> level.getBiome(
+                at.set(x, level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z) - 1, z)).unwrapKey().map(k -> biomes.get(k.location())).orElse(null))) {
+            // a biome built around the game's has the game's ground too
+            if (biomes != byId && legacy.mcc$gameBiomeWithin() != null) continue;
+            var own = new byte[1][];
+            if (hasOwnSurface(legacy)) {
+                World world = World.mcc$wrap(level);
+                var ground = org.kylebeep.legacyconnector.core.worldgen.OwnSurface.of(level, p -> level.getBiome(p).unwrapKey().map(k -> biomes.get(k.location()) == legacy).orElse(false));
+                org.kylebeep.legacyconnector.core.LegacyModLocks.generation(org.kylebeep.legacyconnector.core.LegacyModLocks.of(legacy),
+                        () -> world.mcc$reading(() -> own[0] = ownSurface(legacy, world, level.getSeed(), chunkX, chunkZ, ground)));
+            }
+            applySurface(level, chunkX, chunkZ, legacy, biomes, own[0]);
+        }
     }
 
     /** The noise 1.7.10's generator gave the surface passes, for one world. */

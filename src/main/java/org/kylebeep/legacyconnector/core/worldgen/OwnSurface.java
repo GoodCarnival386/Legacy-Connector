@@ -80,6 +80,18 @@ public final class OwnSurface {
         };
     }
 
+    /** The kinds the chunk's columns answer, each once, in the old generators' order; null for a column without one. */
+    public static <B> Set<B> kinds(int chunkX, int chunkZ, java.util.function.BiFunction<Integer, Integer, B> column) {
+        Set<B> out = new java.util.LinkedHashSet<>();
+        for (int dz = 0; dz < 16; dz++) {
+            for (int dx = 0; dx < 16; dx++) {
+                B kind = column.apply((chunkX << 4) + dx, (chunkZ << 4) + dz);
+                if (kind != null) out.add(kind);
+            }
+        }
+        return out;
+    }
+
     /** The index of a place in {@link #bare}'s array, which is 1.7.10's too. */
     public static int index(int dx, int y, int dz) {
         return (dx << 4 | dz) << 8 | y;

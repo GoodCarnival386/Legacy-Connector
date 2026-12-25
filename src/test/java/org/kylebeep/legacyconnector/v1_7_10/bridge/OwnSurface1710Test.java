@@ -104,4 +104,10 @@ class OwnSurface1710Test {
         for (int x = 0; x < 8; x++) for (int z = 0; z < 16; z++) ground.raise(16 + x, -32 + z);
         assertNull(LegacyBiomes.ownSurface(new Biomes1710.OwnGround(62), null, 7, 1, -2, ground), "no column at all");
     }
+
+    @Test
+    void everyBiomeOfTheChunkIsFoundOnce() {
+        assertEquals(java.util.List.of("moor", "heath"), java.util.List.copyOf(org.kylebeep.legacyconnector.core.worldgen.OwnSurface.kinds(1, -2,
+                (x, z) -> z == -32 ? null : x < 16 + 3 ? "moor" : "heath")));
+    }
 }

@@ -277,17 +277,11 @@ public final class LegacyBiomes1122 {
         net.minecraft.core.BlockPos origin = ctx.origin();
         int chunkX = origin.getX() >> 4;
         int chunkZ = origin.getZ() >> 4;
+        surfaces(level, chunkX, chunkZ);
         Biome legacy = chunkBiome(level, chunkX, chunkZ);
         if (legacy == null) return false;
         if (DECORATED.incrementAndGet() <= 5) LOG.info("1.12.2 overworld decoration of chunk {} {} in {}", chunkX, chunkZ, BiomeBridge1122.modernId(legacy));
         legacyconnector.v1_12_2.net.minecraft.world.World world = WorldBridge1122.wrap(level);
-        var own = new byte[1][];
-        if (hasOwnSurface(legacy)) {
-            var ground = OwnSurface.of(level, p -> level.getBiome(p).unwrapKey().map(k -> byModernId(k.location()) == legacy).orElse(false));
-            org.kylebeep.legacyconnector.core.LegacyModLocks.generation(org.kylebeep.legacyconnector.core.LegacyModLocks.of(legacy),
-                    () -> own[0] = ownSurface(legacy, world, level.getSeed(), chunkX, chunkZ, ground));
-        }
-        applySurface(level, chunkX, chunkZ, legacy, own[0]);
         legacyconnector.v1_12_2.net.minecraft.world.chunk.Chunk.mcc$beginPopulating(chunkX, chunkZ);
         try {
             // ChunkGeneratorOverworld.populate's seeding
@@ -301,6 +295,26 @@ public final class LegacyBiomes1122 {
             WorldBridge1122.mcc$releaseRegion();
         }
         return true;
+    }
+
+    /** The ground of the chunk's mod biomes: every column has its own biome's, as ChunkGeneratorOverworld.replaceBiomeBlocks did it. */
+    private static void surfaces(net.minecraft.world.level.WorldGenLevel level, int chunkX, int chunkZ) {
+        var at = new net.minecraft.core.BlockPos.MutableBlockPos();
+        for (Biome legacy : OwnSurface.kinds(chunkX, chunkZ, (x, z) -> level.getBiome(at.set(x,
+                level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE_WG, x, z) - 1, z)).unwrapKey().map(k -> byModernId(k.location())).orElse(null))) {
+            var own = new byte[1][];
+            if (hasOwnSurface(legacy)) {
+                var world = WorldBridge1122.wrap(level);
+                var ground = OwnSurface.of(level, p -> level.getBiome(p).unwrapKey().map(k -> byModernId(k.location()) == legacy).orElse(false));
+                try {
+                    org.kylebeep.legacyconnector.core.LegacyModLocks.generation(org.kylebeep.legacyconnector.core.LegacyModLocks.of(legacy),
+                            () -> own[0] = ownSurface(legacy, world, level.getSeed(), chunkX, chunkZ, ground));
+                } finally {
+                    WorldBridge1122.mcc$releaseRegion();
+                }
+            }
+            applySurface(level, chunkX, chunkZ, legacy, own[0]);
+        }
     }
 
     /**
