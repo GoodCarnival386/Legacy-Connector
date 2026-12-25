@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.kylebeep.legacyconnector.loader.transform.mixin1201.InjectionRepair;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.ClassWriter;
 import org.objectweb.asm.Handle;
@@ -81,6 +82,7 @@ final class ConnectorMixins {
         int[] removed = {0};
         dropRemap(node.visibleAnnotations, removed);
         dropRemap(node.invisibleAnnotations, removed);
+        keepAnonymousTarget(node, game, removed);
         for (var f : node.fields) {
             dropRemap(f.visibleAnnotations, removed);
             dropRemap(f.invisibleAnnotations, removed);
@@ -123,6 +125,15 @@ final class ConnectorMixins {
                 boolean noLocal = !ownPoint && a.desc.equals(VARIABLE) && localGone(a, Type.getArgumentTypes(m.desc), targets, game);
                 boolean stops = noLocal || fit == Fit.MOVED && (adapterStops(a, targets, game) || sugar(m, a)) || constantGone(a, targets, game)
                         || !ownPoint && constantOfGoneMethod(a, targets, game);
+                // the adapter follows the call into a static method of NeoForge's class (a lambda), where Mixin takes no instance handler: the whole mixin
+                // fails, and MixinExtras then leaves every handler with captured locals in that class half made (a VerifyError)
+                if (fit == Fit.MOVED && !stops && (m.access & Opcodes.ACC_STATIC) == 0 && onlyStaticPlaces(a, targets, game)) {
+                    if (InjectionRepair.readsThis(m)) stops = true;
+                    else {
+                        InjectionRepair.makeStatic(m);
+                        notes.add("Mixin " + node.name + "." + m.name + ": the handler is static, as NeoForge's code has its place only in static methods, " + placeName(a));
+                    }
+                }
                 if (fit == Fit.MOVED && !stops) {
                     set(a, "require", 0);
                     dropUnread(node, m, a);
@@ -417,6 +428,65 @@ final class ConnectorMixins {
             }
         }
         return out;
+    }
+
+    /**
+     * Sinytra Connector's adapter takes a mixin of an anonymous class to the first other anonymous class of the same method, whatever the numbers (the
+     * grindstone's output slot, {@code GrindstoneMenu$4}, becomes the input slot {@code $2}: its shadow and hooks are then not there). The adapter reads
+     * the targets from {@code value} when that is present, and leaves a mixin with none alone; Mixin adds up {@code value} and {@code targets}. So an empty
+     * {@code value} keeps the target where 1.21.1 has that very class beside such siblings.
+     */
+    static void keepAnonymousTarget(ClassNode node, GameCode game, int[] changed) {
+        if (!game.known() || node.invisibleAnnotations == null) return;
+        for (AnnotationNode a : node.invisibleAnnotations) {
+            if (!a.desc.equals(MIXIN) || !list(value(a, "value")).isEmpty()) continue;
+            List<?> names = list(value(a, "targets"));
+            if (names.size() != 1) continue;
+            String target = String.valueOf(names.get(0)).replace('.', '/');
+            if (!anonymousWithSiblings(target, game)) continue;
+            if (a.values == null) a.values = new ArrayList<>();
+            a.values.add("value");
+            a.values.add(new ArrayList<>());
+            changed[0]++;
+        }
+    }
+
+    private static boolean anonymousWithSiblings(String target, GameCode game) {
+        if (!target.matches("net/minecraft/.+\\$\\d+")) return false;
+        ClassNode code = game.host(target);
+        if (code == null || code.outerClass == null || code.outerMethod == null) return false;
+        ClassNode outer = game.host(code.outerClass);
+        if (outer == null) return false;
+        for (var inner : outer.innerClasses) {
+            if (inner.name.equals(target) || !inner.name.matches(".+\\$\\d+")) continue;
+            ClassNode sibling = game.host(inner.name);
+            if (sibling != null && code.outerMethod.equals(sibling.outerMethod) && code.outerMethodDesc.equals(sibling.outerMethodDesc)) return true;
+        }
+        return false;
+    }
+
+    /** Whether NeoForge's class has the injector's (single) place in what the named methods became (themselves and their lambdas), and only in static ones. */
+    private static boolean onlyStaticPlaces(AnnotationNode injector, List<String> targets, GameCode game) {
+        List<?> ats = list(value(injector, "at"));
+        if (!game.known() || ats.size() != 1 || !(ats.get(0) instanceof AnnotationNode at)) return false;
+        Set<String> named = new HashSet<>();
+        for (Object selector : list(value(injector, "method"))) {
+            Matcher m = METHOD.matcher(String.valueOf(selector));
+            if (!m.matches()) return false;
+            named.add(m.group(2));
+        }
+        boolean found = false;
+        for (String owner : targets) {
+            ClassNode host = game.host(owner);
+            if (host == null) return false;
+            for (MethodNode code : host.methods) {
+                if (named.stream().noneMatch(n -> code.name.equals(n) || code.name.startsWith("lambda$" + n + "$"))) continue;
+                if (!Boolean.TRUE.equals(place(at, null, null, code))) continue;
+                if ((code.access & Opcodes.ACC_STATIC) == 0) return false;
+                found = true;
+            }
+        }
+        return found;
     }
 
     private enum Fit { HERE, UNKNOWN, MOVED, NOWHERE }
