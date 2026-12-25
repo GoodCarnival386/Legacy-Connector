@@ -51,6 +51,8 @@ cmd /fill -5 149 3 5 155 3 minecraft:air
 cmd /item replace entity @s weapon.mainhand with minecraft:air
 # the Sludge Menace on grass
 cmd /fill -6 148 4 6 148 16 minecraft:grass_block
+# no free side below: it grows out of any side of a block that is open
+cmd /fill -6 144 4 6 147 16 minecraft:stone
 cmd /summon thebetweenlands:sludge_menace 0.5 149 10.5
 cmd /tp @s 0.5 151 0.5 0 5
 expect within 20 ^MENACE bars=1 own=([1-9]) listed=\1 :: (function(){try{var e=entity316('sludge_menace');if(e==null)return 'MENACE none';var o=mc.gui.getBossOverlay(),f=o.getClass().getDeclaredField('events');f.setAccessible(true);var ids=Java.from(f.get(o).keySet().toArray()).map(String),L=Java.from(Java.type('thebetweenlands.common.handler.BossHandler').BOSS_ENTITIES.toArray()),u=L.map(function(b){return String(b.getBossInfoUuid())+(b.field_70170_p&&b.field_70170_p.field_72995_K?'c':'?');});var own=0;ids.forEach(function(i){u.forEach(function(k){if(k.indexOf(i)==0)own++;});});var r='MENACE bars='+ids.length+' own='+own+' listed='+u.length+' ids '+ids.join(' ')+' bosses '+u.join(' ');log.info(r);return r;}catch(e){return 'err '+e;}})()
@@ -58,7 +60,7 @@ expect within 20 ^MENACE bars=1 own=([1-9]) listed=\1 :: (function(){try{var e=e
 js arm316=function(id){var e=entity316(id);if(e==null)return 'ARM none';var B=Java.type('org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122'),at=function(m){if(m==null)return 'none';var l=B.wrap(m);return l.getArmSize(1).toFixed(2)+' ticks '+m.tickCount+' anchored '+l.isAnchored()+' moving '+l.isMoving()+' block '+l.getAnchor()+' '+l.getFacing();},c=at(e),s='none',u=e.getUUID();server.executeBlocking(function(){s=at(server.overworld().getEntity(u));});var r='ARM '+c+' | '+s;log.info(r);return r;}; 'ready'
 wait 60
 js arm316('sludge_menace')
-expect within 20 ^ARM 1\.00 .*\| 1\.00 :: arm316('sludge_menace')
+expect within 20 ^ARM 1\.00 .* up \| 1\.00 .* up :: arm316('sludge_menace')
 shot betweenlands316-native-menace-base
 # time stands still from before the hit: the client is told of it (HURT) and stays in its first tick, and nothing but the colour changes
 cmd /tick freeze
@@ -174,9 +176,15 @@ cmd /fill 1 149 16 3 149 17 thebetweenlands:water_weeds
 cmd /tp @s 0.5 149.5 13.0 0 15
 wait 40
 expect ^STAND 6 6 :: (function(){var n=0,w=0,P=Java.type('net.minecraft.core.BlockPos');for(var x=-3;x<=3;x++)for(var z=16;z<=17;z++){var s=String(mc.level.getBlockState(new P(x,149,z)));if(s.indexOf('pebble')>=0)n++;if(s.indexOf('water_weeds')>=0)w++;}return 'STAND '+Math.round(n)+' '+Math.round(w);})()
+# the piles themselves, in the cutout layer beside the water: at least one box each
+expect ^PILES 6 :: (function(){var P=Java.type('net.minecraft.core.BlockPos'),D=Java.type('net.neoforged.neoforge.client.model.data.ModelData'),R=Java.type('net.minecraft.util.RandomSource'),T=Java.type('net.minecraft.client.renderer.RenderType'),n=0,q='';for(var x=-3;x<=-1;x++)for(var z=16;z<=17;z++){var p=new P(x,149,z),s=mc.level.getBlockState(p),m=mc.getBlockRenderer().getBlockModel(s),c=m.getQuads(s,null,R.create(s.getSeed(p)),m.getModelData(mc.level,p,s,D.EMPTY),T.cutout()).size();q+=' '+c;if(c>=6)n++;}var r='PILES '+Math.round(n)+' faces'+q;log.info(r);return r;})()
+# mud under water is bare or carries strands (45 of 145 in the mod's file): a state the block works out from its neighbours, with a list of looks
+expect ^STRANDS ([5-9]|[1-5][0-9]) of 77 kinds [2-4] :: (function(){var P=Java.type('net.minecraft.core.BlockPos'),D=Java.type('net.neoforged.neoforge.client.model.data.ModelData'),R=Java.type('net.minecraft.util.RandomSource'),n=0,all=0,q=0,kinds={};for(var x=-5;x<=5;x++)for(var z=12;z<=18;z++){var p=new P(x,148,z),s=mc.level.getBlockState(p),m=mc.getBlockRenderer().getBlockModel(s),d=m.getModelData(mc.level,p,s,D.EMPTY),c=Java.from(m.getQuads(s,null,R.create(s.getSeed(p)),d,null));all++;if(c.length>0){n++;kinds[String(c[0].getSprite().contents().name())]=1;}}var r='STRANDS '+Math.round(n)+' of '+Math.round(all)+' kinds '+Object.keys(kinds).length+' '+Object.keys(kinds).join(' ');log.info(r);return r;})()
 # Forge's fluids take nothing from the light: the tint and the floor are as bright as the original's
 expect ^LIGHT 0 1[45]$ :: 'LIGHT '+(function(){var p=mc.player.blockPosition().above(),s=mc.level.getBlockState(p);return s.getLightBlock(mc.level,p)+' '+mc.level.getBrightness(Java.type('net.minecraft.world.level.LightLayer').SKY,p);})()
 shot betweenlands316-native-underwater
+# the mod's swamp water sets exponential fog of density 0.4; the original's floor in the lowest part of the picture is 146,158,199
+expect ^FLOOR true :: (function(){var r='';mc.executeBlocking(function(){var i=Java.type('net.minecraft.client.Screenshot').takeScreenshot(mc.getMainRenderTarget()),w=i.getWidth(),h=i.getHeight(),c=[0,0,0],n=0;for(var y=Math.floor(h*0.75);y<h*0.9;y++)for(var x=Math.floor(w*0.44);x<w*0.72;x++){var p=i.getPixelRGBA(x,y);c[0]+=p&255;c[1]+=p>>8&255;c[2]+=p>>16&255;n++;}i.close();c=c.map(function(v){return Math.round(v/n);});r=(Math.abs(c[0]-146)<=15&&Math.abs(c[1]-158)<=15&&Math.abs(c[2]-199)<=15)+' '+c.join(',');});log.info('FLOOR '+r);return 'FLOOR '+r;})()
 cmd /tp @s 0.5 149 4.0 0 10
 cmd /fill -6 149 5 6 153 19 minecraft:air
 cmd /fill -6 148 5 6 148 19 minecraft:stone

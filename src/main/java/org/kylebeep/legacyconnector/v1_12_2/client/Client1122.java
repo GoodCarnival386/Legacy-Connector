@@ -147,9 +147,11 @@ public final class Client1122 {
             if (present()) Fluids1122.setRenderLayers();
         }));
         modBus.addListener(Client1122::onModifyBaking);
-        // the models of states beyond the metadata are blockstate variants baked on their own (rotation with uvlock)
-        modBus.addListener((net.neoforged.neoforge.client.event.ModelEvent.RegisterGeometryLoaders e) ->
-                e.register(VariantModel1122.ID, VariantModel1122.Loader.INSTANCE));
+        // the models of states beyond the metadata are blockstate variants baked on their own (rotation with uvlock, weighted alternatives)
+        modBus.addListener((net.neoforged.neoforge.client.event.ModelEvent.RegisterGeometryLoaders e) -> {
+            e.register(VariantModel1122.ID, VariantModel1122.Loader.INSTANCE);
+            e.register(WeightedVariants1122.ID, WeightedVariants1122.Loader.INSTANCE);
+        });
         // model predicates of mod items (Item.addPropertyOverride)
         modBus.addListener((net.neoforged.fml.event.lifecycle.FMLClientSetupEvent e) -> e.enqueueWork(() -> {
             if (present()) ItemProperties1122.register();
