@@ -35,6 +35,7 @@ class LegacyEventSourcesTest {
             new Source(ORG + "v1_12_2/entity/MobHost1122.java", "l.mcc$turnBody(", "l.mcc$playHurtSound("),
             new Source(ORG + "v1_7_10/entity/LegacyMobHost.java", "HostForwards1710.invulnerable(legacy)", "HostForwards1710.inRenderRange("),
             new Source(ORG + "v1_12_2/entity/MobHost1122.java", "legacy.isInRangeToRenderDist("),
+            new Source(SHIM + "v1_12_2/net/minecraftforge/common/ISpecialArmor.java", "armor.handleUnblockableDamage("),
             new Source(ORG + "v1_12_2/adapter/Legacy1122BlockCore.java", "legacy.isStickyBlock("),
             new Source(SHIM + "v1_12_2/net/minecraftforge/fluids/FluidRegistry.java", "post(new FluidRegisterEvent("));
 
