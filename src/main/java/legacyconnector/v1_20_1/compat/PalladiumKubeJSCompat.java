@@ -251,6 +251,7 @@ public final class PalladiumKubeJSCompat {
 
             for (ScriptGroup group : groups.values()) {
                 String packNamespace = namespacePrefix + group.resourceNamespace + namespaceSuffix;
+                org.kylebeep.legacyconnector.compat.kubejs.LegacyScriptValues.register(packNamespace);
                 Object packInfo = packInfoConstructor.newInstance(packNamespace, "");
                 Object scriptPack = scriptPackConstructor.newInstance(manager, packInfo);
                 @SuppressWarnings("unchecked")
