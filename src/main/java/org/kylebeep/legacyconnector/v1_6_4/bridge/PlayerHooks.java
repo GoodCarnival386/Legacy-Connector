@@ -442,7 +442,6 @@ public final class PlayerHooks implements SwapAdapter {
         return at != null && at[kind] != null;
     }
 
-    /** Runs one callback; its result in an array, or null when the base has none or it failed. */
     /** Callbacks that are not called any more. */
     private static final Set<String> DEAD = ConcurrentHashMap.newKeySet();
 
@@ -450,6 +449,7 @@ public final class PlayerHooks implements SwapAdapter {
         return kind + type.getName() + "#" + name;
     }
 
+    /** Runs one callback; its result in an array, or null when the base has none or it failed. */
     private static Object[] callback(Object base, SwapSlot slot, int kind, Object[] args, Frame frame) {
         return callback(base, callbacks(base.getClass()).bySlot.get(slot), slot.legacy, kind, args, frame);
     }
