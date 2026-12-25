@@ -67,14 +67,17 @@ public final class CreativeTabBridge {
             ResourceLocation id = TAB_IDS.get(tab);
             if (id == null) {
                 // every CreativeTabs instance was a tab of its own, also when two have one label (HEE's items and charms tabs)
-                String path = "legacy_" + Ids.normalizePath(tab.getTabLabel()).replace('/', '_').replace('.', '_');
+                String path = "legacy_" + Ids.normalizePath(label(tab)).replace('/', '_').replace('.', '_');
                 id = ResourceLocation.fromNamespaceAndPath("legacyconnector", path);
                 for (int n = 2; new java.util.HashSet<>(TAB_IDS.values()).contains(id); n++) id = ResourceLocation.fromNamespaceAndPath("legacyconnector", path + "_" + n);
                 TAB_IDS.put(tab, id);
             }
             if (BuiltInRegistries.CREATIVE_MODE_TAB.containsKey(id)) continue;
+            // title, search bar and panel are client matters: a mod's methods for them are not called on a dedicated server
+            boolean client = net.neoforged.fml.loading.FMLEnvironment.dist.isClient();
+            Component name = Component.literal(label(tab));
             CreativeModeTab.Builder builder = CreativeModeTab.builder()
-                    .title(new org.kylebeep.legacyconnector.core.LiveTitle(Component.literal(String.valueOf(tab.getTabLabel())), () -> tabTitle(tab)))
+                    .title(client ? new org.kylebeep.legacyconnector.core.LiveTitle(name, () -> tabTitle(tab)) : name)
                     .icon(() -> icon(tab).copy())
                     .displayItems((params, output) -> {
                         List<net.minecraft.world.item.ItemStack> listing = new ArrayList<>();
@@ -83,13 +86,13 @@ public final class CreativeTabBridge {
                     })
                     .withTabsBefore(CreativeModeTabs.SPAWN_EGGS);
             try {
-                if (tab.hasSearchBar()) builder.withSearchBar(tab.getSearchbarWidth());
+                if (client && tab.hasSearchBar()) builder.withSearchBar(tab.getSearchbarWidth());
             } catch (RuntimeException | LinkageError e) {
-                org.slf4j.LoggerFactory.getLogger("LegacyConnector/Tabs").warn("Could not check whether tab {} has a search bar", tab.getTabLabel(), e);
+                org.slf4j.LoggerFactory.getLogger("LegacyConnector/Tabs").warn("Could not check whether tab {} has a search bar", label(tab), e);
             }
             org.kylebeep.legacyconnector.core.LegacyModRecord owner = org.kylebeep.legacyconnector.core.LegacyMods.find(OWNER.get(tab));
             boolean flatImages = owner != null && ("1.5.2".equals(owner.version) || "1.4.7".equals(owner.version));
-            org.kylebeep.legacyconnector.core.CreativeTabLook.apply(builder, tab.getTabLabel(), new org.kylebeep.legacyconnector.core.CreativeTabLook.Look() {
+            if (client) org.kylebeep.legacyconnector.core.CreativeTabLook.apply(builder, label(tab), new org.kylebeep.legacyconnector.core.CreativeTabLook.Look() {
                 @Override
                 public String background() {
                     // 1.5.2 and older kept the panels elsewhere under other names (/gui/creative_inv/list_items.png)
@@ -321,8 +324,17 @@ public final class CreativeTabBridge {
      * the lang files lack falls back to the label; a tab with no label (Nuclear Control 2) would read "itemGroup.", so it is
      * titled by its mod.
      */
+    /** The tab's label; a mod's override that fails costs the tab its name, not the registration of the tabs. */
+    static String label(CreativeTabs tab) {
+        try {
+            return String.valueOf(tab.getTabLabel());
+        } catch (RuntimeException | LinkageError e) {
+            return "tab" + tab.getTabIndex();
+        }
+    }
+
     private static Component tabTitle(CreativeTabs tab) {
-        String label = tab.getTabLabel();
+        String label = label(tab);
         String key = null;
         try {
             // the creative screen asked this first; a mod may answer the plain key only right after it (as in CreativeTabBridge1122.titleKey)

@@ -19,6 +19,7 @@ import javax.annotation.Nullable;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.BlockItem;
@@ -32,6 +33,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.ModLoadingContext;
+import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.registries.RegisterEvent;
 import org.kylebeep.legacyconnector.util.Declared;
@@ -274,8 +276,8 @@ public final class Tabs1192 {
             if (item == net.minecraft.world.item.Items.AIR) continue;
             try {
                 dispatchFill(item, tab, items);
-            } catch (RuntimeException e) {
-                LOG.warn("1.19.2 creative tab {}: {} failed to list its stacks: {}", tab.getLabel(), BuiltInRegistries.ITEM.getKey(item), e.toString());
+            } catch (RuntimeException | LinkageError e) {
+                LOG.warn("1.19.2 creative tab {}: {} failed to list its stacks: {}", tab.langId, BuiltInRegistries.ITEM.getKey(item), e.toString());
             }
         }
     }
@@ -350,21 +352,41 @@ public final class Tabs1192 {
         }
         for (LegacyCreativeModeTab1192 tab : tabs) {
             if (tab.modern != null) continue;
-            ResourceLocation id = tab.ownId != null && taken.add(tab.ownId) ? tab.ownId : tabId(tab.owner, tab.getLabel(), taken);
+            ResourceLocation id = tab.ownId != null && taken.add(tab.ownId) ? tab.ownId : tabId(tab.owner, tab.langId, taken);
             event.register(Registries.CREATIVE_MODE_TAB, id, () -> {
-                CreativeModeTab.Builder b = CreativeModeTab.builder().title(tab.getDisplayName()).icon(tab::getIconItem)
-                        .displayItems((params, output) -> {
-                            List<ItemStack> listing = new ArrayList<>();
-                            for (ItemStack stack : contents(tab, listing)) output.accept(stack);
-                            org.kylebeep.legacyconnector.core.CreativeGaps.listed(id, listing);
-                        });
-                look(tab, b);
-                CreativeModeTab made = b.build();
-                tab.modern = made;
-                return made;
+                tab.modern = build(tab, id, FMLEnvironment.dist.isClient());
+                return tab.modern;
             });
         }
         registryDone = true;
+    }
+
+    /**
+     * The 1.21.1 tab of a 1.19.2 one. Old Minecraft asked a tab for its title, icon and panel on the client only (a mod's answer may use client classes), so
+     * nothing of the mod's tab is called here on a dedicated server: the title is made from the label. On the client the title is asked when it is drawn.
+     */
+    static CreativeModeTab build(LegacyCreativeModeTab1192 tab, ResourceLocation id, boolean client) {
+        Component fallback = Component.translatable("itemGroup." + tab.langId);
+        Component title = client ? new org.kylebeep.legacyconnector.core.LiveTitle(fallback, tab::getDisplayName) : fallback;
+        CreativeModeTab.Builder b = CreativeModeTab.builder().title(title).icon(() -> icon(tab))
+                .displayItems((params, output) -> {
+                    List<ItemStack> listing = new ArrayList<>();
+                    for (ItemStack stack : contents(tab, listing)) output.accept(stack);
+                    org.kylebeep.legacyconnector.core.CreativeGaps.listed(id, listing);
+                });
+        if (client) look(tab, b);
+        return b.build();
+    }
+
+    /** The tab's icon; a tab whose method fails shows none. */
+    private static ItemStack icon(LegacyCreativeModeTab1192 tab) {
+        try {
+            ItemStack stack = tab.getIconItem();
+            return stack == null ? ItemStack.EMPTY : stack;
+        } catch (RuntimeException | LinkageError e) {
+            LOG.warn("1.19.2 creative tab {} has no icon: {}", tab.langId, e.toString());
+            return ItemStack.EMPTY;
+        }
     }
 
     /** The panel as the tab's own methods describe it (Forge's getters, which a mod's tab overrides): search bar, image, title, scroll bar, colours. */
@@ -408,8 +430,8 @@ public final class Tabs1192 {
         NonNullList<ItemStack> list = NonNullList.create();
         try {
             tab.fillItemList(list);
-        } catch (RuntimeException e) {
-            LOG.warn("1.19.2 creative tab {} failed to list its items: {}", tab.getLabel(), e.toString());
+        } catch (RuntimeException | LinkageError e) {
+            LOG.warn("1.19.2 creative tab {} failed to list its items: {}", tab.langId, e.toString());
         }
         Set<ItemStack> seen = ItemStackLinkedSet.createTypeAndComponentsSet();
         List<ItemStack> out = new ArrayList<>();
@@ -449,8 +471,8 @@ public final class Tabs1192 {
                     if (id == null || id.getNamespace().equals("minecraft")) continue;
                     try {
                         dispatchFill(item, source, list);
-                    } catch (RuntimeException e) {
-                        LOG.warn("1.19.2 creative tab {}: {} failed to list its stacks: {}", source.getLabel(), id, e.toString());
+                    } catch (RuntimeException | LinkageError e) {
+                        LOG.warn("1.19.2 creative tab {}: {} failed to list its stacks: {}", source.langId, id, e.toString());
                     }
                 }
                 stacks = new ArrayList<>();
