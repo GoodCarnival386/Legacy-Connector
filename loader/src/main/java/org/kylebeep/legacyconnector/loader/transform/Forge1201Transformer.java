@@ -2620,11 +2620,12 @@ public final class Forge1201Transformer {
             outResources = new LinkedHashMap<>(org.kylebeep.legacyconnector.loader.resource.ForgeBlockstates1144.convertAll(outResources, stats1144));
             if (stats1144.total() > 0) result.notes.add("1.14.4 blockstates converted: " + stats1144);
         }
-        // a 1.16.5 jar (forward stage A1): model files of Forge 36's OBJ loader name their options as NeoForge's OBJ loader does (ObjModels1165)
-        if (ForwardStage.chainFrom(source).contains(ForwardStage.A1_1165)) {
-            DataConverter1201.Stats stats1165 = new DataConverter1201.Stats();
-            outResources = new LinkedHashMap<>(org.kylebeep.legacyconnector.loader.resource.ObjModels1165.convertAll(outResources, stats1165));
-            if (stats1165.total() > 0) result.notes.add("1.16.5 resources converted to the 1.19+ formats: " + stats1165);
+        // a 1.19.2 or older jar (forward stage C): model files that name the options of Forge's model loaders as those did up to 1.18.2
+        if (ForwardStage.chainFrom(source).contains(ForwardStage.C_1192)) {
+            DataConverter1201.Stats options = new DataConverter1201.Stats();
+            outResources = new LinkedHashMap<>(org.kylebeep.legacyconnector.loader.resource.ForgeModelOptions.convertAll(outResources, options,
+                    ForwardStage.chainFrom(source).contains(ForwardStage.B_1182)));
+            if (options.total() > 0) result.notes.add("model loader options in today's names: " + options);
         }
         // a 1.17.1 or older jar (forward stage A2): the explorer maps in its loot name a structure, not a structure tag
         if (ForwardStage.chainFrom(source).contains(ForwardStage.A2_1171)) {

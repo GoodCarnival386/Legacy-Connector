@@ -32,7 +32,7 @@ public class OBJLoader1165 implements IModelLoader1182<OBJModel1165> {
     public OBJModel1165 read(JsonDeserializationContext deserializationContext, JsonObject modelContents) {
         if (!modelContents.has("model")) throw new JsonParseException("OBJ Loader requires a 'model' key that points to a valid .OBJ model.");
         String modelLocation = modelContents.get("model").getAsString();
-        // Forge 36's keys, or NeoForge's (an OBJ model nested in a mod's own model file was converted with the jar's resources: ObjModels1165)
+        // Forge 36's keys, or NeoForge's (an OBJ model nested in a mod's own model file was converted with the jar's resources: ForgeModelOptions)
         boolean detectCullableFaces = flag(modelContents, "detectCullableFaces", "automatic_culling", true);
         boolean diffuseLighting = flag(modelContents, "diffuseLighting", "shade_quads", false);
         boolean flipV = flag(modelContents, "flip-v", "flip_v", false);
