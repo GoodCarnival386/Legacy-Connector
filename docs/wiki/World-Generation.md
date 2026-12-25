@@ -284,6 +284,12 @@ Left to chance by the old game itself, and here too: whatever a mod draws from a
 neighbours may have changed (the Aether's bronze dungeons need a solid box; DivineRPG's trees and ores reach back into the chunks before them).
 The game without mods has the same: ore veins, boulders and trees cross chunk borders. The suite `owed-samegen-control` measures how much.
 
+Measured for 1.12.2 on 25 December 2026 (Immersive Engineering, Forestry, Actually Additions, Waystones, Signpost; two worlds of seed 1710 each, the 225 chunks
+in the middle, whose neighbours were all made): two worlds of the original Forge 1.12.2 differ in 145 chunks, two of ours in 174, in 158 once a vein's height no
+longer depends on the block it starts in. The ground of 1.21.1 adds dripstone and patches of other stone, which differ too. The largest single
+differences are the same in both games: Actually Additions' lush caves, halls of up to 1,900 blocks, stand higher in one world than in the other. The mod draws their height
+from 15 up to 15 below the ground of one column, and a trunk counts as ground there: one other tree, and the cave moves.
+
 ## Structures, fluids and input
 
 ### Legacy structures as modern structures

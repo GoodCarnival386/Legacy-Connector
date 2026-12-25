@@ -565,8 +565,8 @@ after a pause (at most 4 tries); a compile error, a missing artifact and everyth
   What the control run differs in is recorded with `world_compare.py record <its metrics.json>` in `tools/dev/verify/world-control.json`; reports then say whether more
   chunks differ than without mods (5 % margin) and list only blocks that never differed there. Record again after a NeoForge update. `# env: LC_NAME=value` (here
   `LC_POPULATE_AUDIT=1`) sets a diagnostic variable for the game.
-- **A village, and coming back, on a fixed seed**: `samegen-village1122` (`# env: LC_FINGERPRINT_VILLAGE=1`) makes two worlds of one seed around the village nearest to
-  0,0 and lists every building and street with its place; it says whether they agree, not whether the village is the old game's (the hosted overworld has other
+- **A village, and coming back, on a fixed seed**: `samegen-village1122` and `samegen-village1710` (`# env: LC_FINGERPRINT_VILLAGE=1`) make two worlds of one seed around the village nearest to
+  0,0 and list every building and street with its place; they say whether these agree, not whether the village is the old game's (the hosted overworld has other
   ground). `samegen-return1122` and `samegen-return1710` (`# env: LC_FINGERPRINT_RETURN=1`, two launches with one world) let the chunks of the mods' dimensions be
   saved and unloaded, ask for them again and compare every block, state and tile entity place, then once more after the restart: a difference fails the suite. No
   player goes there, so what a player's arrival does is not covered.
