@@ -248,13 +248,23 @@ class MissingRegistries1122Test {
     }
 
     @Test
-    void aModRefusesTheWorld() {
+    void failAloneOpensTheWorldWithoutAQuestion() {
         CompoundTag world = with(save(), "minecraft:biomes", "mqtest:needed");
         mod = MissingMappings.Mapping::fail;
+        assertNull(open(world));
+        assertFalse(names(save(), "minecraft:biomes").contains("mqtest:needed"), "the entry is gone");
+    }
+
+    @Test
+    void failBesideAnUnansweredNameAsksAboutThatOneAlone() {
+        CompoundTag world = with(with(save(), "minecraft:biomes", "mqtest:needed"), "minecraft:biomes", "mqtest:hills");
+        mod = m -> {
+            if (m.key.getPath().equals("needed")) m.fail();
+        };
         WorldQuestion q = open(world);
         assertNotNull(q);
-        assertTrue(q.isRefusal());
-        assertEquals(List.of("refused minecraft:biomes mqtest:needed"), left(q));
+        assertFalse(q.isRefusal());
+        assertEquals(List.of("minecraft:biomes mqtest:hills"), left(q));
     }
 
     @Test

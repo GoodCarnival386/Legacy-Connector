@@ -20,7 +20,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import org.kylebeep.legacyconnector.core.MissingContent;
 import org.kylebeep.legacyconnector.core.MissingContent.Kind;
 
-/** {@link MissingContent} for 1.12.2 mods ({@code RegistryEvent.MissingMappings}) and the 1.8.9 to 1.11.2 mods hosted with them ({@code FMLMissingMappingsEvent}). */
+/** {@link MissingContent} for 1.12.2 mods ({@code RegistryEvent.MissingMappings}) and the 1.8.9 to 1.11.2 mods hosted with them ({@code FMLMissingMappingsEvent}, which 1.12.2 no longer had). */
 public final class MissingContent1122 implements MissingContent.Lane {
     private final Consumer<FMLMissingMappingsEvent> toMods;
     private final Consumer<MissingMappings<?>> toBus;
@@ -129,7 +129,12 @@ public final class MissingContent1122 implements MissingContent.Lane {
         asked.forEach((m, mapping) -> {
             if (mapping.getAction() == MissingMappings.Action.REMAP) m.target = mapping.getTarget();
             else if (mapping.getAction() == MissingMappings.Action.IGNORE) m.handled = true;
-            else if (mapping.getAction() == MissingMappings.Action.FAIL) m.refused = true;
+            else if (mapping.getAction() == MissingMappings.Action.FAIL) {
+                // Forge 1.12.2 filed it in a list nothing read: the world opened without the entry and without a question for it
+                m.handled = true;
+                org.slf4j.LoggerFactory.getLogger("LegacyConnector/MissingMappings").error(
+                        "{} of {} is gone from this world, and its mod did not want the world opened without it; it opens all the same, as in Forge 1.12.2", m.name, name);
+            }
             else if (mapping.getAction() == MissingMappings.Action.WARN) {
                 m.handled = true;
                 org.slf4j.LoggerFactory.getLogger("LegacyConnector/MissingMappings").warn("{} may cause world breakage!", m.name);
