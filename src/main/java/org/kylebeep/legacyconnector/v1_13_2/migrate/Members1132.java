@@ -41,7 +41,9 @@ public final class Members1132 {
     private Members1132() {}
 
     /** {@code NBTBase.NBT_TYPES}: the tag types' names, by their id. */
-    public static final String[] TAG_NAMES = {"END", "BYTE", "SHORT", "INT", "LONG", "FLOAT", "DOUBLE", "BYTE[]", "STRING", "LIST", "COMPOUND", "INT[]", "LONG[]"};
+    public static String[] tagNames() {
+        return new String[] {"END", "BYTE", "SHORT", "INT", "LONG", "FLOAT", "DOUBLE", "BYTE[]", "STRING", "LIST", "COMPOUND", "INT[]", "LONG[]"};
+    }
 
     // ------------------------------------------------------------------ positions and distances
 
