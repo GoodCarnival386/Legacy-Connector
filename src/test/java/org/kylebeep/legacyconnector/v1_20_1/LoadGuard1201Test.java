@@ -136,9 +136,9 @@ class LoadGuard1201Test {
         LoadGuard1201.gameListener("gamemod", soft, true, () -> true).accept(new ListenerEvent());
         org.junit.jupiter.api.Assertions.assertThrows(org.kylebeep.legacyconnector.v1_20_1.migrate.SoftLinkException.class,
                 () -> LoadGuard1201.gameListener("gamemod", soft, false, () -> true).accept(new ListenerEvent()), "containment off: as the bus would have");
-        // a mod left out for a missing API: a later failure of its handlers (its static init never finished) is contained after loading too
-        Consumer<Event> uninitialized = event -> { throw new NoClassDefFoundError("Could not initialize class leftout.Main"); };
-        org.junit.jupiter.api.Assertions.assertThrows(NoClassDefFoundError.class,
+        // a mod left out for a missing API: a later failure of its handlers is contained after loading too
+        Consumer<Event> uninitialized = event -> { throw new IllegalStateException("not set up"); };
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalStateException.class,
                 () -> LoadGuard1201.gameListener("leftoutmod", uninitialized, true, () -> true).accept(new ListenerEvent()));
         LoadGuard1201.LEFT_OUT.add("leftoutmod");
         try {
@@ -153,6 +153,45 @@ class LoadGuard1201Test {
         assertTrue(LoadGuard1201.containedGameEvent(net.neoforged.neoforge.client.event.ViewportEvent.ComputeCameraAngles.class));
         assertTrue(!LoadGuard1201.containedGameEvent(ListenerEvent.class));
         assertTrue(org.kylebeep.legacyconnector.core.problems.LegacyProblems.count("gamemod", org.kylebeep.legacyconnector.core.problems.LegacyProblems.Kind.RUNTIME_ERROR) >= 2, "counted on the mod (once per event)");
+    }
+
+    /** A class whose static initializer fails, as the Tinkers' Construct classes did beside the 1.21.1 build of their library. */
+    private static final class Broken {
+        static final Object VALUE = java.util.Objects.requireNonNull(null, "the library lacks it");
+    }
+
+    @Test
+    void aHandlerOfAClassThatCannotBeInitializedIsCalledOnce() {
+        int[] calls = {0};
+        Consumer<Event> jump = event -> {
+            calls[0]++;
+            Broken.VALUE.hashCode();
+        };
+        for (Consumer<Event> guarded : java.util.List.of(LoadGuard1201.gameListener("deadmod", jump, true, () -> true),
+                LoadGuard1201.<Event>legacyListener("deadmod", jump, true, () -> true, type -> false))) {
+            calls[0] = 0;
+            for (int i = 0; i < 5; i++) guarded.accept(new ListenerEvent());
+            assertEquals(1, calls[0]);
+        }
+        assertTrue(org.kylebeep.legacyconnector.core.problems.LegacyProblems.reportLines().stream().anyMatch(l -> l.contains("Broken cannot be initialized")
+                && l.contains("the library lacks it")));
+        // containment off, and an ordinary exception: as before, on every call
+        calls[0] = 0;
+        Consumer<Event> open = LoadGuard1201.gameListener("deadmod", jump, false, () -> true);
+        for (int i = 0; i < 2; i++) org.junit.jupiter.api.Assertions.assertThrows(LinkageError.class, () -> open.accept(new ListenerEvent()));
+        Consumer<Event> plain = LoadGuard1201.gameListener("deadmod", event -> { calls[0]++; throw new IllegalStateException("x"); }, true, () -> true);
+        for (int i = 0; i < 2; i++) org.junit.jupiter.api.Assertions.assertThrows(IllegalStateException.class, () -> plain.accept(new ListenerEvent()));
+        assertEquals(4, calls[0]);
+    }
+
+    @Test
+    void aBrokenClassOfAnotherEventsHandlerIsNotThisHandlers() {
+        var inner = new NoClassDefFoundError("Could not initialize class other.Thing");
+        inner.setStackTrace(new StackTraceElement[] {new StackTraceElement("other.Handler", "on", null, 1), new StackTraceElement("net.neoforged.bus.EventBus", "post", null, 1),
+                new StackTraceElement("mine.Handler", "on", null, 1), new StackTraceElement("org.kylebeep.legacyconnector.v1_20_1.LoadGuard1201", "x", null, 1)});
+        org.junit.jupiter.api.Assertions.assertNull(org.kylebeep.legacyconnector.core.event.DeadClass.of(inner));
+        assertEquals("a.B", org.kylebeep.legacyconnector.core.event.DeadClass.of(new RuntimeException(new NoClassDefFoundError("Could not initialize class a.B"))));
+        org.junit.jupiter.api.Assertions.assertNull(org.kylebeep.legacyconnector.core.event.DeadClass.of(new NoClassDefFoundError("a/B")), "a missing class is another matter");
     }
 
     @Test
