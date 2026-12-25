@@ -404,6 +404,7 @@
     "EntityLegacyDataMixin",
     "BlockEntityForgeCapsMixin",
     "BlockEntityUnreadMixin",
+    "ChunkUnreadMixin",
     "EntityTypeUnreadMixin",
     "BlockEntityTileData1122Mixin",
     "ItemStackForgeCapsMixin",
