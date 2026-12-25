@@ -819,7 +819,7 @@ public final class LegacyConfig {
     }
 
     /**
-     * {@code legacyBiomeFrequency}: scales how much land legacy mod biomes take in the overworld (their TerraBlender region's weight
+     * {@code legacyBiomeFrequency}: scales how much land legacy mod biomes take in the overworld (their weight
      * and their share of the vanilla biome they are modelled on). 1.0 is roughly their 1.7.10 share; 0 removes them from new chunks.
      */
     public static double legacyBiomeFrequency() {
