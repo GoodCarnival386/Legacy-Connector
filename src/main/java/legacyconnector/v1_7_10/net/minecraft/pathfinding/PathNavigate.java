@@ -71,7 +71,8 @@ public class PathNavigate {
 
     public PathEntity getPathToXYZ(double x, double y, double z) {
         PathNavigation n = nav();
-        var p = n == null ? null : n.createPath(net.minecraft.core.BlockPos.containing(x, y, z), 0);
+        // the middle of the block, as the finder's own entry for a block took it
+        var p = n == null ? null : n.createPath(PathFinder.mcc$target(theEntity, Math.floor(x) + 0.5D, (int) y, Math.floor(z) + 0.5D), 0);
         return p == null ? null : new PathEntity(p);
     }
 
@@ -81,23 +82,21 @@ public class PathNavigate {
      * the item they were sent to pick up, out of their pick-up reach, and walked back and forth beside it forever.
      */
     public boolean tryMoveToXYZ(double x, double y, double z, double speed) {
-        PathNavigation n = nav();
-        return n != null && n.moveTo(x, y, z, 0, speed);
+        return setPath(getPathToXYZ(Math.floor(x), (int) y, Math.floor(z)), speed);
     }
 
     public PathEntity getPathToEntityLiving(Entity target) {
         PathNavigation n = nav();
         if (n == null || target == null || target.mcc$entity == null) return null;
-        var p = n.createPath(target.mcc$entity, 0);
+        var to = target.mcc$entity;
+        var p = n.createPath(PathFinder.mcc$target(theEntity, to.getX(), to.getBoundingBox().minY, to.getZ()), 0);
         return p == null ? null : new PathEntity(p);
     }
 
     /** To the target's own block, as {@link #tryMoveToXYZ} (the modern {@code moveTo(entity, speed)} stops a block short). */
     public boolean tryMoveToEntityLiving(Entity target, double speed) {
-        PathNavigation n = nav();
-        if (n == null || target == null || target.mcc$entity == null) return false;
-        var p = n.createPath(target.mcc$entity, 0);
-        return p != null && n.moveTo(p, speed);
+        PathEntity path = getPathToEntityLiving(target);
+        return path != null && setPath(path, speed);
     }
 
     public boolean setPath(PathEntity path, double speed) {

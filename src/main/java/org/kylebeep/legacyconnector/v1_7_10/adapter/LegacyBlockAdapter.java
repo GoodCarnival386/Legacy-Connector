@@ -13,7 +13,8 @@ import net.minecraft.world.level.block.state.properties.IntegerProperty;
  * member blocks of the same legacy block ({@code BlockFlattening1710}).
  */
 public interface LegacyBlockAdapter extends LegacyBlockHostBase, net.minecraft.world.level.block.Fallable,
-        org.kylebeep.legacyconnector.core.HostedBeds.Host, org.kylebeep.legacyconnector.core.BeyondCell, org.kylebeep.legacyconnector.core.SolidFaces {
+        org.kylebeep.legacyconnector.core.HostedBeds.Host, org.kylebeep.legacyconnector.core.BeyondCell, org.kylebeep.legacyconnector.core.SolidFaces,
+        org.kylebeep.legacyconnector.core.CodeNames.Named {
     /** A modern falling block entity landed: the legacy BlockFalling hook (landing sound). */
     @Override
     default void onLand(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos, BlockState state, BlockState replaced,
@@ -27,6 +28,13 @@ public interface LegacyBlockAdapter extends LegacyBlockHostBase, net.minecraft.w
     /** The host of a legacy block: a rail for a mod's track, an entity block when the legacy block has tile entities. */
     static LegacyBlockAdapter create(Block legacy) {
         return LegacyBlockCore.create(legacy);
+    }
+
+    @Override
+    default net.minecraft.network.chat.Component mcc$codeName(net.minecraft.world.item.ItemStack stack) {
+        LegacyBlockCore core = mcc$core();
+        String name = core == null ? null : core.codeName();
+        return name == null ? null : org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyText.literal(name);
     }
 
     /** Whether the mod's class (not the shim's) overrides the legacy method. */

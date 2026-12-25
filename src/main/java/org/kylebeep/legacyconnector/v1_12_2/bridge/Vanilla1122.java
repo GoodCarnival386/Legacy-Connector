@@ -1162,7 +1162,10 @@ public final class Vanilla1122 {
             if (p == null) {
                 p = Boolean.FALSE;
                 var id = getRegistryName();
-                if (id != null && "minecraft".equals(id.getNamespace())) {
+                if (id != null && "minecraft".equals(id.getNamespace()) && id.getPath().endsWith("command_block")) {
+                    // three blocks of one class, which takes its map colour: a chain runs on along each block's FACING
+                    p = new legacyconnector.v1_12_2.net.minecraft.block.BlockCommandBlock(legacyconnector.v1_12_2.net.minecraft.block.material.MapColor.BROWN);
+                } else if (id != null && "minecraft".equals(id.getNamespace())) {
                     StringBuilder name = new StringBuilder("legacyconnector.v1_12_2.net.minecraft.block.Block");
                     for (String part : id.getPath().split("_")) {
                         if (!part.isEmpty()) name.append(Character.toUpperCase(part.charAt(0))).append(part.substring(1));

@@ -101,16 +101,17 @@ public abstract class RendererLivingEntity extends Render {
             if (m.isBaby()) swing *= 3.0F;
             if (swingAmount > 1.0F) swingAmount = 1.0F;
             mainModel.setLivingAnimations(entity, swing, swingAmount, partialTicks);
-            // the old game drew the tinted passes once more in the colour; here the colour is mixed in as they are drawn
+            // the old game drew the model and the tinted passes once more in red while the entity was hurt, and in the colour; here both are mixed in as they are drawn
             int tint = getColorMultiplier(entity, m.getLightLevelDependentMagicValue(), partialTicks);
-            boolean tinted = RenderContext.beginTint(tint);
+            boolean hurt = m.hurtTime > 0 || m.deathTime > 0;
+            boolean tinted = RenderContext.beginTint(tint, hurt);
             try {
                 renderModel(entity, swing, swingAmount, age, headYaw - bodyYaw, pitch, scale);
             } finally {
                 if (tinted) RenderContext.endTint();
             }
             for (int pass = 0; pass < 4; pass++) {
-                boolean passTinted = tinted && inheritRenderPass(entity, pass, partialTicks) >= 0 && RenderContext.beginTint(tint);
+                boolean passTinted = tinted && inheritRenderPass(entity, pass, partialTicks) >= 0 && RenderContext.beginTint(tint, hurt);
                 int result;
                 try {
                     result = shouldRenderPass(entity, pass, partialTicks);

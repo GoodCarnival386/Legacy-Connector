@@ -12,6 +12,7 @@ import org.kylebeep.legacyconnector.v1_19_2.migrate.LegacyListBackground1192;
 import org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyListBackground1201;
 import org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyListDirt1201;
 import org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyListLook;
+import org.kylebeep.legacyconnector.v1_20_1.migrate.MenuDirt1192;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -118,7 +119,7 @@ public abstract class AbstractSelectionListLookLegacy1201Mixin implements Legacy
         if (legacyconnector$noBackground) return;
         AbstractSelectionList<?> list = legacyconnector$self();
         LegacyListDirt1201.drawBehind(graphics, era, LegacyListDirt1201.behind(era, list.getX(), list.getY(), list.getRight(), list.getBottom(),
-                (int) list.getScrollAmount()));
+                (int) list.getScrollAmount()), MenuDirt1192.of(this));
     }
 
     @Inject(method = "renderListSeparators", at = @At("HEAD"), cancellable = true)
@@ -133,7 +134,8 @@ public abstract class AbstractSelectionListLookLegacy1201Mixin implements Legacy
         if (era == LegacyListDirt1201.HOLES) {
             Gui1152.renderHoles(list, top, bottom, height);
         } else {
-            LegacyListDirt1201.drawStrips(graphics, era, LegacyListDirt1201.above(left, top, width), LegacyListDirt1201.below(left, bottom, width, height));
+            LegacyListDirt1201.drawStrips(graphics, era, LegacyListDirt1201.above(left, top, width), LegacyListDirt1201.below(left, bottom, width, height),
+                    MenuDirt1192.of(this));
         }
         LegacyListDirt1201.drawShades(graphics, left, top, list.getRight(), bottom);
     }

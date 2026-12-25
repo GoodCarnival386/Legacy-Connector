@@ -43,6 +43,17 @@ def load(path):
     return areas, blocks, starts, complete
 
 
+def pieces(path):
+    """{dimension: {"building at box"}} of a world written with LC_FINGERPRINT_VILLAGE=1."""
+    out = {}
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            p = line.rstrip("\n").split("\t")
+            if p[0] == "piece" and len(p) == 6:
+                out.setdefault(p[1], set()).add("%s at %s" % (p[4], p[5]))
+    return out
+
+
 def some(items):
     items = list(items)
     return ", ".join(items[:SHOWN]) + (", ... (%d)" % len(items) if len(items) > SHOWN else "")
@@ -145,6 +156,9 @@ def compare(folder, launches, logs=(), without_mods=None):
             if set(first[1].get(dim, {})) != set(world[1].get(dim, {})):
                 problems.append("%s: not the same chunks were finished" % head)
             lines += compare_blocks(dim, first, world, head, (without_mods or {}).get(dim))
+            a, b = (pieces(os.path.join(folder, "%d.txt" % k)).get(dim, set()) for k in (1, n))
+            if a or b:
+                lines.append("%s: %d village buildings and streets%s" % (head, len(a), ", the same" if a == b else "; other: " + some(sorted(a ^ b))))
     read = [orders(log) for log in logs]
     for n, other in enumerate(read[1:], 2):
         for dim in sorted(set(read[0]) | set(other), key=int):

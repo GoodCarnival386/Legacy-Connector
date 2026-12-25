@@ -40,6 +40,13 @@ class Compare(unittest.TestCase):
         for other in (None, "", ONE.replace("done\n", ""), "done\n", ONE.replace("300,300", "9,9"), ONE.replace("chunk\ta:b\t1,2\tminecraft:stone=9\n", "")):
             self.assertEqual(1, len(compare(ONE, other)[0]), other)
 
+    def test_a_village(self):
+        house = "piece\ta:b\t1,1\tminecraft:village_plains\tSingle[mod:house] NONE\t%d,60,0,9,70,9\ndone\n"
+        a, b = ONE.replace("done\n", house % 0), ONE.replace("done\n", house % 1)
+        self.assertEqual("a:b: 1 village buildings and streets, the same", compare(a, a)[1][-1])
+        self.assertEqual("a:b: 1 village buildings and streets; other: Single[mod:house] NONE at 0,60,0,9,70,9, Single[mod:house] NONE at 1,60,0,9,70,9", compare(a, b)[1][-1])
+        self.assertEqual([], compare(a, b)[0])
+
     def test_the_order(self):
         a, b = LOG % (1, "0,0") + LOG % (2, "0,1") + LOG % (3, "0,2"), LOG % (1, "0,0") + LOG % (2, "0,2") + LOG % (3, "0,1")
         self.assertIn("dimension 4: the same, 3 chunks", compare(ONE, ONE, logs=(a, a))[1][-1])

@@ -15,7 +15,8 @@ public class BlockTallGrass extends legacyconnector.v1_7_10.net.minecraft.block.
     }
 
     protected BlockTallGrass() {
-        this(legacyconnector.v1_7_10.net.minecraft.block.material.Material.grass);
+        this(legacyconnector.v1_7_10.net.minecraft.block.material.Material.vine);
+        setBlockBounds(0.1F, 0.0F, 0.1F, 0.9F, 0.8F, 0.9F);
     }
 
     @Override
@@ -69,5 +70,11 @@ public class BlockTallGrass extends legacyconnector.v1_7_10.net.minecraft.block.
         java.util.ArrayList<legacyconnector.v1_7_10.net.minecraft.item.ItemStack> ret = new java.util.ArrayList<>();
         ret.add(new legacyconnector.v1_7_10.net.minecraft.item.ItemStack(this, 1, world.getBlockMetadata(x, y, z)));
         return ret;
+    }
+
+    /** Picked as the plant that stands there; what it drops (nothing or seeds, damage 0) says nothing of its kind. */
+    @Override
+    public int getDamageValue(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z) {
+        return mcc$vanilla != null ? super.getDamageValue(world, x, y, z) : world.getBlockMetadata(x, y, z);
     }
 }

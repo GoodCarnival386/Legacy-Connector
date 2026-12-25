@@ -101,4 +101,28 @@ class SurfaceEvent1710Test {
     void aDeniedSurfaceIsReported() {
         assertEquals(true, post(terrain(), true));
     }
+
+    public static final class Floor {
+        @SubscribeEvent
+        public void surface(ChunkProviderEvent.ReplaceBiomeBlocks e) {
+            for (int y = 0; y < 8; y++) e.blockArray[(16 + 2) * 128 + y] = Blocks.bedrock;
+        }
+    }
+
+    /** A handler that redoes a column with a copy of the old routine lays the old floor too: not in a world that goes on below it. */
+    @Test
+    void theOldFloorIsNotLaidInADeepWorld() {
+        ProtoChunk chunk = terrain();
+        var handler = new Floor();
+        MinecraftForge.EVENT_BUS.register(handler);
+        try {
+            TerrainEvents1710.postSurface(world(), chunk, 2, 3, 128);
+        } finally {
+            MinecraftForge.EVENT_BUS.unregister(handler);
+        }
+        for (int y = 0; y < 8; y++) {
+            assertSame(y < 5 ? net.minecraft.world.level.block.Blocks.STONE : net.minecraft.world.level.block.Blocks.BEDROCK,
+                    chunk.getBlockState(new BlockPos(33, y, 50)).getBlock(), "y " + y);
+        }
+    }
 }

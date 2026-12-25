@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import java.nio.charset.StandardCharsets;
@@ -80,12 +81,38 @@ class Worldgen1165Test {
         assertEquals(11, steps.size());
         String ores = steps.get(6).toString();
         assertTrue(ores.contains("\"m:ore\""), ores);
-        assertTrue(ores.contains("minecraft:ore_coal_upper") && ores.contains("minecraft:ore_coal_lower"), ores);
+        // 1.16's coal: 20 veins of 17 a chunk from y 0 to 127, as for a biome made in code, not 1.18's two halves
+        assertFalse(ores.contains("ore_coal_upper") || ores.contains("ore_coal_lower"), ores);
+        JsonObject coal = steps.get(6).getAsJsonArray().get(1).getAsJsonObject();
+        assertEquals(17, coal.getAsJsonObject("feature").getAsJsonObject("config").get("size").getAsInt());
+        assertEquals(2, coal.getAsJsonObject("feature").getAsJsonObject("config").getAsJsonArray("targets").size());
+        assertEquals(20, coal.getAsJsonArray("placement").get(0).getAsJsonObject().get("count").getAsInt());
+        assertTrue(coal.toString().contains("\"max_inclusive\":{\"absolute\":127}"), ores);
         // 1.16's vegetation (index 8) is 1.21's index 9, after the fluid springs
         assertTrue(steps.get(9).toString().contains("minecraft:patch_grass_plain"), steps.toString());
         String carvers = biome.getAsJsonObject("carvers").toString();
         assertTrue(carvers.contains("minecraft:cave"), carvers);
         assertFalse(carvers.contains("underwater"), carvers);
+    }
+
+    /** The vanilla features of a mod's biome that 1.18 renamed or dropped: Twilight Forest's and Ars Nouveau's 1.16.5 biomes list the first six. */
+    @Test
+    void aBiomesRenamedAndDroppedVanillaFeaturesAreKept() {
+        Map<String, byte[]> m = new LinkedHashMap<>();
+        m.put("data/m/worldgen/biome/b.json", BIOME.replaceFirst("\"features\"\\s*:\\s*\\[", "\"features\": [[\"minecraft:lake_water\", \"minecraft:lake_lava\", "
+                + "\"minecraft:brown_mushroom_giant\", \"minecraft:red_mushroom_giant\", \"minecraft:forest_flower_vegetation\", "
+                + "\"minecraft:forest_flower_vegetation_common\", \"minecraft:swamp_tree\", \"minecraft:rare_small_dripstone\", "
+                + "\"minecraft:prototype_ore_gold\", \"minecraft:prototype_ore_granite\", "
+                + "\"minecraft:prototype_ore_diorite\", \"minecraft:prototype_ore_andesite\", \"minecraft:ore_deepslate\", \"minecraft:spring_lava_double\"], ").getBytes(StandardCharsets.UTF_8));
+        DataConverter1201.Stats stats = new DataConverter1201.Stats();
+        JsonArray first = json(Worldgen1165.applyAll(m, stats).get("data/m/worldgen/biome/b.json")).getAsJsonArray("features").get(0).getAsJsonArray();
+        String ids = first.toString();
+        assertEquals("minecraft:lake", first.get(0).getAsJsonObject().getAsJsonObject("feature").get("type").getAsString(), ids);
+        for (String id : new String[] {"lake_lava_underground", "brown_mushroom_old_growth", "red_mushroom_old_growth", "flower_forest_flowers", "forest_flowers",
+                "trees_swamp", "pointed_dripstone", "ore_gold", "ore_granite_lower", "ore_diorite_lower", "ore_andesite_lower"}) assertTrue(ids.contains("\"minecraft:" + id + "\""), id + " in " + ids);
+        assertFalse(ids.contains("_upper"), ids);
+        assertTrue(ids.contains("\"minecraft:deepslate\"") && ids.contains("\"count\":40"), ids);
+        for (JsonElement f : first) if (f.isJsonPrimitive()) assertFalse(f.getAsString().contains("swamp_oak"), "a biome lists placed features");
     }
 
     @Test

@@ -474,6 +474,12 @@ translated in place) meet through that modern object. One copy of a mod serves t
   saved as `data/legacyconnector_weather.dat` in the dimension's folder). The level's own weather cycle runs on it, legacy world info
   writes in that dimension reach it, sleeping there clears it, and `/weather` run there sets it. A new dimension starts with the
   overworld's current weather. Config `dimensions.ownWeather` (on); off = vanilla's shared weather.
+- **What old mods keep in `level.dat` (1.7.10, 1.12.2; `core/WorldNotes`).** Game rules added by mods, 1.12.2's `WorldInfo.setDimensionData` (one table for all
+  worlds; the tag handed over is the one that is saved), and the dimension numbers used so far (`getNextFreeDimId` never gives one twice) are saved in `level.dat`
+  under `legacyconnector_world`; a world last saved by the old version is read from Forge's own places. A coremod whose container is a `WorldAccessContainer` has its
+  compound beside `Data` under its mod id, as in Forge; `readData` runs before the first world is made and not for a new world. If it fails to write, its last data
+  stays. 1.12.2's `WorldProvider.onWorldSave` is asked for every dimension but the overworld before the overworld is saved. 1.7.10's `getChunkSaveLocation` is the dimension's own folder;
+  files a mod wrote through it from another dimension with an earlier build are still in the world's folder, where the mod no longer looks: move them to `DIM-1`, `DIM1` or `dimensions/<mod>/<name>` by hand.
 - **Mods' own game rules (1.7.10).** Rules a mod creates with `addGameRule` are shared by every dimension of the server, as 1.7.10's
   were. The modern `/gamerule` cannot reach them, so a mod's rule named after a vanilla one (`<prefix>_doWeatherCycle`, ...) also
   answers false while that vanilla rule is off: `/gamerule doWeatherCycle false` stops a mod's own weather cycle (seasonal rain
@@ -531,7 +537,7 @@ above); *engine bridges* map a legacy system onto the 1.21 one it corresponds to
 | Recipes and smelting | `GameRegistry` / `CraftingManager` / `OreDictionary`, custom `IRecipe` classes (IC2, AE2, Blood Magic, Witchery ...) | data-pack recipes, tags; a custom recipe is a `legacyconnector:legacy_recipe` that matches and crafts through the legacy object |
 | Entities | `Entity`, spawn/save/load, mob AI | entity types, spawns, saving |
 | Fluids | Forge `Fluid` / containers, fluid blocks, buckets | fluid types; 1.12.2: source/flowing fluids held by the fluid blocks and buckets ([details](#1122-fluids)) |
-| Villagers | `VillagerRegistry` ids, skins, trade handlers, village creation handlers | `minecraft:villager_<id>` professions (a vanilla villager with another job, so Jade names its mod "Minecraft"; named after the mod's skin file, e.g. "Wizard"), trades, clothes layer; some new unemployed villagers take a legacy profession; legacy village buildings are elements of the vanilla village house pools with their 1.7.10 share (see [World generation](World-Generation.md)) |
+| Villagers | `VillagerRegistry` ids, skins, trade handlers, village creation handlers | `<mod>:<name>` professions as a modern mod registers them (`witchery:apothecary`, "Apothecary"): the name is the skin file the mod's code sets for the number, else the field that holds the number, else `villager_<id>` (`core/entity/OldVillagerNames`); the ids of older builds (`minecraft:villager_<id>`) stay aliases, so saved villagers keep their job, trades, clothes layer; some new unemployed villagers take a legacy profession; legacy village buildings are elements of the vanilla village house pools with their 1.7.10 share (see [World generation](World-Generation.md)) |
 | Villagers (1.8.9 to 1.12.2) | `VillagerProfession` registry entries, 1.8's numbered professions, careers, `chooseForgeProfession`/`chooseProfession` of village pieces | modern professions under the same id with the mod's villager and zombie skins (`core/entity/LegacyProfessions`, shared with 1.7.10), named after the first career; the trades of all careers of a profession are one list. Not run in a game yet |
 | GUIs and containers | `GuiHandler`, `Container` | menus and screens |
 | Networking | FML `SimpleNetworkWrapper` / channels, tile update packets | NeoForge payloads; tile updates ride the block entity data packet (a mod's own `S35PacketUpdateTileEntity` subclass with its own wire format, such as a sync of only the changed fields, goes as its class and bytes and is rebuilt for the tile's `onDataPacket`) |
@@ -1418,6 +1424,9 @@ layer serves each source:
 - Names: a legacy item that overrides `getItemStackDisplayName` is named by it; otherwise its name is the translatable
   `<unlocalized>.name`. A modern block's `getName()` (Jade without a pick item) is the legacy `getLocalizedName` when the block
   overrides it, else its lang key.
+  A modern mod that reads the translation key instead of the name gets the lang key the mod's code took the name from, or, for a name put
+  together in code, a modern key (`item.<mod>.<path>`) translated by asking that code (`core/CodeNames`). Something the mod never named, which
+  1.7.10 showed as a raw key, reads as words there ("tile.LiquidEnder.name": "Liquid Ender"); the mod's own lookups still find no text.
 
 ## Sounds
 

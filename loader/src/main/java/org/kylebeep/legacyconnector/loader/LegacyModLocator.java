@@ -260,6 +260,9 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
         }
     }
 
+    /** The native mods of this start, for {@link NestedLibraryClash}. */
+    private static volatile List<Path> nativeArchives = List.of();
+
     private static void submitSplitPackages(
             SplitPackageResolver.Outcome split,
             List<Path> inputs,
@@ -278,8 +281,12 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             pipeline.addPath(split.sharedLibrary(), ModFileDiscoveryAttributes.DEFAULT, IncompatibleFileReporting.ERROR);
         }
         Map<Path, Path> served = new LinkedHashMap<>();
+        var nativePackages = NestedLibraryClash.holdersOnce(nativeArchives);
+        int firstTranslated = nativeModArchives.isEmpty() ? 0 : 1 + nativeModArchives.size(); // before them: the runtime jar and the native archives
         for (int i = 0; i < split.jars().size(); i++) {
-            Path path = split.jars().get(i);
+            Path resolved = split.jars().get(i);
+            if (keep != null) keep.add(resolved);
+            Path path = keep == null || i < firstTranslated ? resolved : NestedLibraryClash.isolate(resolved, nativePackages, resolved.toAbsolutePath().getParent());
             if (keep != null) keep.add(path);
             // the stripped copy of a class-only translation keeps its index (SplitPackageResolver copies every entry but moved classes)
             Path original = i < inputs.size() ? overlayOriginals.get(inputs.get(i)) : null;
@@ -748,6 +755,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             }
             SplitPackageResolver.PackageConflicts moduleConflicts = new SplitPackageResolver.PackageConflicts(List.of(), Set.of());
             SplitPackageResolver.nativeLibraries(nativeModArchives);
+            nativeArchives = List.copyOf(nativeModArchives);
             if (runtimeJar != null && !nativeModArchives.isEmpty()) {
                 try {
                     moduleConflicts = SplitPackageResolver.findConflicts(runtimeJar, nativeModArchives);

@@ -149,13 +149,18 @@ public final class LegacyListDirt1201 {
         return written != null ? written : MenuBackgrounds1201.DEFAULT_BACKGROUND;
     }
 
-    public static void drawBehind(GuiGraphics graphics, int era, Tiles tiles) {
+    public static void drawBehind(GuiGraphics graphics, int era, Tiles tiles, MenuDirt1192 dirt) {
         if (era == CLIPPED) blit(graphics, tiles, 0.125F);
-        else quad(graphics, tiles, 0, 32, 255, 255);
+        else quad(graphics, tiles, 0, dirt.inner(), 255, 255, dirt.tile());
+    }
+
+    /** The screen's dirt in tiles of another size. */
+    static void drawTiles(GuiGraphics graphics, Tiles tiles, MenuDirt1192 dirt) {
+        quad(graphics, tiles, 0, dirt.shade(), 255, 255, dirt.tile());
     }
 
     /** Both strips of a list of 1.16 or later. */
-    public static void drawStrips(GuiGraphics graphics, int era, Tiles above, Tiles below) {
+    public static void drawStrips(GuiGraphics graphics, int era, Tiles above, Tiles below, MenuDirt1192 dirt) {
         if (era == CLIPPED) {
             blit(graphics, above, 0.25F);
             blit(graphics, below, 0.25F);
@@ -164,15 +169,15 @@ public final class LegacyListDirt1201 {
         // over everything drawn there before, items included, and behind everything drawn after
         RenderSystem.enableDepthTest();
         RenderSystem.depthFunc(519);
-        quad(graphics, above, -100, 64, 255, 255);
-        quad(graphics, below, -100, 64, 255, 255);
+        quad(graphics, above, -100, dirt.shade(), 255, 255, dirt.tile());
+        quad(graphics, below, -100, dirt.shade(), 255, 255, dirt.tile());
         RenderSystem.depthFunc(515);
         RenderSystem.disableDepthTest();
     }
 
     /** {@code renderHoleBackground(from, to, alphaFrom, alphaTo)} of 1.14 and 1.15. */
     public static void drawHole(GuiGraphics graphics, int left, int width, int from, int to, int alphaFrom, int alphaTo) {
-        quad(graphics, new Tiles(left, from, width, to - from, 0, from), 0, 64, alphaFrom, alphaTo);
+        quad(graphics, new Tiles(left, from, width, to - from, 0, from), 0, 64, alphaFrom, alphaTo, 32.0F);
     }
 
     public static void drawShades(GuiGraphics graphics, int left, int top, int right, int bottom) {
@@ -188,13 +193,13 @@ public final class LegacyListDirt1201 {
     }
 
     /** Up to 1.19 the shade was the corners' colour, of 255. */
-    private static void quad(GuiGraphics graphics, Tiles t, int z, int shade, int alphaTop, int alphaBottom) {
+    private static void quad(GuiGraphics graphics, Tiles t, int z, int shade, int alphaTop, int alphaBottom, float size) {
         if (t.empty()) return;
         RenderSystem.setShaderTexture(0, tile());
         RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
         Matrix4f pose = graphics.pose().last().pose();
-        float u0 = t.u / 32.0F, u1 = (t.u + t.width) / 32.0F, v0 = t.v / 32.0F, v1 = (t.v + t.height) / 32.0F;
+        float u0 = t.u / size, u1 = (t.u + t.width) / size, v0 = t.v / size, v1 = (t.v + t.height) / size;
         BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
         b.addVertex(pose, t.x, t.y + t.height, z).setUv(u0, v1).setColor(shade, shade, shade, alphaBottom);
         b.addVertex(pose, t.x + t.width, t.y + t.height, z).setUv(u1, v1).setColor(shade, shade, shade, alphaBottom);
