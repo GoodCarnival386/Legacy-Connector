@@ -113,6 +113,14 @@ python tools/dev/triage_bundle.py legacyconnector-bundle-<time>.zip [--top 12]
 
 which prints the legacy mods ranked by a score (swallowed failures, stub hits, dropped writes, empty renders, missing models) with the entries that made it and the first stack of each swallowed failure, then the runtime problems and the probe files.
 
+To see only the runtime stub and default-return hits that were recorded, not the APIs found by a static link check:
+
+```sh
+python tools/dev/triage_bundle.py legacyconnector-bundle-<time>.zip --stubs-only
+```
+
+This lists the members and hit counts under each recorded owner; `--top` limits owners, ranked by their listed hit counts. The same option works with `legacyconnector-degraded.txt` or `legacyconnector-report.txt`. The report summary can omit rows, even the full ledger has limits, and per-mod attribution is sampled. No listed hits does not prove that no stub was called.
+
 ### The ledgers
 
 A ledger is a table keyed by (category, mod, key) with a count, the first occurrence's message and short stack, and the legacy mod it is attributed to. They are the one class `core/degraded/Degraded` (the older "Degraded behaviour" summary uses the same table): bounded (200 keys per mod and category, 1024 mods), thread safe, never throwing into game code, and cheap on the hot path: a repeated key costs two map lookups and an atomic add; the message and the stack are built on the first occurrence only. They are written to
