@@ -266,6 +266,7 @@
     "BlockItemPlaceHook1122Mixin",
     "ThrownPotionHook1122Mixin",
     "LootPoolProvenanceMixin",
+    "LootTableSameNameMixin",
     "MobRestrictionAccess",
     "CompressionDecoderLimitMixin",
     "CompressionEncoderLimitMixin",
