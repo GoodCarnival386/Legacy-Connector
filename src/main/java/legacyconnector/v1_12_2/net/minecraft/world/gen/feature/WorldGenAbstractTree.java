@@ -48,7 +48,10 @@ public abstract class WorldGenAbstractTree extends WorldGenerator {
             IBlockState legacy = world.getBlockState(pos);
             return legacy == null || mcc$roomIn(legacy, world, pos);
         }
-        return growsInto(s);
+        // air, leaves and logs answer for themselves; every other block goes to canGrowInto, which mods override
+        if (s.isAir() || s.getBlock() instanceof net.minecraft.world.level.block.LeavesBlock || s.is(net.minecraft.tags.BlockTags.LOGS)) return true;
+        IBlockState legacy = world.getBlockState(pos);
+        return legacy == null || canGrowInto(legacy.getBlock());
     }
 
     /** 1.12.2 asked the block itself first: a mod's logs hold up the roof of its forest, and the trees under it have room all the same. */

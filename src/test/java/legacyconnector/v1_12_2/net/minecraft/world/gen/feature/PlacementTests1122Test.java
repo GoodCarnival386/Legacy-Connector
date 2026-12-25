@@ -181,6 +181,34 @@ class PlacementTests1122Test {
         }
     }
 
+    /** A tree of a mod, which decides itself what it grows into; the block in the world is given. */
+    private static WorldGenTrees choosy(net.minecraft.world.level.block.Block there, Boolean answer) {
+        return new WorldGenTrees(false) {
+            @Override
+            public net.minecraft.world.level.block.state.BlockState mcc$modernAt(World world, BlockPos pos) {
+                return there.defaultBlockState();
+            }
+
+            @Override
+            public boolean canGrowInto(legacyconnector.v1_12_2.net.minecraft.block.Block block) {
+                return answer != null ? answer : super.canGrowInto(block);
+            }
+        };
+    }
+
+    /** 1.12.2 asked canGrowInto for every block that is not air, leaves or wood, vanilla's too. */
+    @Test
+    void aModsTreeDecidesWhatItGrowsInto() {
+        World water = new Ground(Blocks.WATER.getDefaultState(), Blocks.WATER.getDefaultState());
+        World dirt = new Ground(Blocks.DIRT.getDefaultState(), Blocks.DIRT.getDefaultState());
+        World leaves = new Ground(Blocks.LEAVES.getDefaultState(), Blocks.LEAVES.getDefaultState());
+        assertFalse(choosy(net.minecraft.world.level.block.Blocks.WATER, null).isReplaceable(water, AT));
+        assertTrue(choosy(net.minecraft.world.level.block.Blocks.WATER, true).isReplaceable(water, AT));
+        assertTrue(choosy(net.minecraft.world.level.block.Blocks.DIRT, null).isReplaceable(dirt, AT));
+        assertFalse(choosy(net.minecraft.world.level.block.Blocks.DIRT, false).isReplaceable(dirt, AT));
+        assertTrue(choosy(net.minecraft.world.level.block.Blocks.OAK_LEAVES, false).isReplaceable(leaves, AT)); // leaves are not asked about
+    }
+
     /** A mod's soil is asked with the sapling. */
     @Test
     void aModsBlockDecidesWhetherItHoldsATree() {
