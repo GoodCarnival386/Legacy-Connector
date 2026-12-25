@@ -12,7 +12,8 @@ cmd /fill -12 149 -10 12 149 4 minecraft:smooth_stone
 cmd /fill -12 150 -10 12 157 4 minecraft:air
 wait 20
 cmd /setblock -6 150 -4 bloodmagic:altar
-cmd /setblock -3 150 -4 bloodmagic:alchemytable
+# the table has two halves and no default state of its own: a bare setblock gives the hidden one, whose model is empty in the mod too
+cmd /setblock -3 150 -4 bloodmagic:alchemytable[direction=north,invisible=false]
 cmd /setblock 0 150 -4 bloodmagic:rawdemoncrystal
 cmd /setblock 3 150 -4 bloodmagic:corrosivedemoncrystal
 cmd /setblock 6 150 -4 immersiveengineering:charging_station
