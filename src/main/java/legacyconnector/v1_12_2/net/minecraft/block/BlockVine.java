@@ -106,7 +106,7 @@ public class BlockVine extends Block implements legacyconnector.v1_12_2.net.mine
         Block block = world.getBlockState(pos.up()).getBlock();
         return isAcceptableNeighbor(world, pos.offset(side.getOpposite()), side)
                 && (block == legacyconnector.v1_12_2.net.minecraft.init.Blocks.AIR || block instanceof BlockVine || Block.mcc$named(block, "vine")
-                        || isAcceptableNeighbor(world, pos.up(), EnumFacing.DOWN));
+                        || isAcceptableNeighbor(world, pos.up(), EnumFacing.UP));
     }
 
     private boolean isAcceptableNeighbor(World world, BlockPos pos, EnumFacing side) {
