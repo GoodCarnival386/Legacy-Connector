@@ -90,12 +90,15 @@ shot targets1201-blocks-c
 cmd /tp @s 15.5 151 1.5 180 12
 wait 30
 shot targets1201-blocks-d
-cmd /summon blue_skies:reindeer -2 150 -1 {NoAI:1b,Rotation:[0f,0f]}
-cmd /summon railways:conductor 1 150 -1 {NoAI:1b,Rotation:[0f,0f]}
+cmd /summon blue_skies:reindeer -2 150 -1 {Invulnerable:1b,PersistenceRequired:1b,NoAI:1b,Rotation:[0f,0f]}
+cmd /summon railways:conductor 1 150 -1 {Invulnerable:1b,PersistenceRequired:1b,NoAI:1b,Rotation:[0f,0f]}
 cmd /tp @s -0.5 151 3.5 180 15
 wait 40
 expect ^MOBS .*blue_skies:reindeer.*railways:conductor|^MOBS .*railways:conductor.*blue_skies:reindeer :: (function(){var o=[];mc.level.entitiesForRendering().forEach(function(e){o.push(String(Java.type('net.minecraft.core.registries.BuiltInRegistries').ENTITY_TYPE.getKey(e.getType())));});return 'MOBS '+o.join(',');})()
+cmd /tick freeze
+wait 5
 shot targets1201-mobs
+cmd /tick unfreeze
 cmd /tp @s 5.5 150 -4 180 35
 wait 30
 holduse 2
