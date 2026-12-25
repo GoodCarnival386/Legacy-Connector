@@ -795,6 +795,11 @@ public final class FluidBridge1122 {
         return placed != null && placed.getDefaultState().getMaterial() == legacyconnector.v1_12_2.net.minecraft.block.material.Material.WATER;
     }
 
+    /** Whether the fluid in a block is one of a legacy mod that boats float on. */
+    public static boolean carriesBoats(net.minecraft.world.level.material.FluidState state) {
+        return !state.isEmpty() && state.getFluidType() instanceof LegacyFluidType type && type.supportsBoating(null);
+    }
+
     /** The fluid type of a legacy fluid: its physical properties, name and sounds. */
     private static final class LegacyFluidType extends FluidType {
         private final String name;
