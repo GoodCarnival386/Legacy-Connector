@@ -208,4 +208,9 @@ public final class MixinTargetClientCompat {
     public static com.llamalad7.mixinextras.injector.wrapoperation.Operation<Void> gameRender(com.llamalad7.mixinextras.injector.wrapoperation.Operation<Void> original, DeltaTracker tracker) {
         return args -> original.call(args[0], withPartialTick(tracker, (Float) args[1]), args[3]);
     }
+
+    /** The first argument of 1.16's {@code PlayerRenderer} constructor, out of the context 1.17 passes. */
+    public static net.minecraft.client.renderer.entity.EntityRenderDispatcher renderDispatcher(net.minecraft.client.renderer.entity.EntityRendererProvider.Context context) {
+        return context.getEntityRenderDispatcher();
+    }
 }
