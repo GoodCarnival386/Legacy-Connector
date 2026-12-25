@@ -171,8 +171,10 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     private boolean mcc$local_glowing;
     @Deprecated
     public float distanceWalkedOnStepModified;
-    /** 1.12's walked distance of the next step sound (private there; sound mods read and set it through accessor mixins). */
-    public int nextStepDistance = 1;
+    /** Phantom field: 1.12's walked distance of the next step sound, the modern {@code nextStep} (private there; mods use reflection or accessor mixins). */
+    @Deprecated
+    public int nextStepDistance;
+    private int mcc$local_nextStepDistance = 1;
     @Deprecated
     public boolean inWater;
     private boolean mcc$local_inWater;
@@ -3030,6 +3032,15 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     public static float mcc$get$distanceWalkedOnStepModified(Entity e) {
         var m = e.mcc$entity;
         return m != null ? m.moveDist : e.mcc$local_distanceWalkedOnStepModified;
+    }
+
+    public static int mcc$get$nextStepDistance(Entity e) {
+        return e.mcc$entity instanceof org.kylebeep.legacyconnector.mixin.EntityNextStepAccess step ? (int) step.legacyconnector$nextStep() : e.mcc$local_nextStepDistance;
+    }
+
+    public static void mcc$set$nextStepDistance(Entity e, int v) {
+        if (e.mcc$entity instanceof org.kylebeep.legacyconnector.mixin.EntityNextStepAccess step) step.legacyconnector$nextStep(v);
+        else e.mcc$local_nextStepDistance = v;
     }
 
     public static void mcc$set$distanceWalkedOnStepModified(Entity e, float v) {
