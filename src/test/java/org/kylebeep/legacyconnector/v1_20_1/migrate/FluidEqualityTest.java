@@ -81,6 +81,25 @@ class FluidEqualityTest {
         assertSame(asked, FluidEquality.keyIn(identity, asked), "a map with its own comparison is left alone");
     }
 
+    @Test
+    void theKeysAreLookedThroughWhileAnotherThreadAddsOne() throws Exception {
+        Map<FluidStack, String> map = new org.kylebeep.legacyconnector.core.client.ModelCacheMaps.Hash<>();
+        for (int i = 0; i < 200; i++) map.put(tagged(1, "k" + i), "");
+        java.util.concurrent.atomic.AtomicBoolean done = new java.util.concurrent.atomic.AtomicBoolean();
+        Thread adder = new Thread(() -> {
+            for (int i = 0; i < 4000; i++) map.put(new FluidStack(Fluids.LAVA, 1), "");
+            done.set(true);
+        });
+        adder.start();
+        FluidStack absent = tagged(1, "absent");
+        try {
+            do assertSame(absent, FluidEquality.keyIn(map, absent));
+            while (!done.get());
+        } finally {
+            adder.join();
+        }
+    }
+
     public record Seen(FluidStack stack, int level) {}
 
     @Test

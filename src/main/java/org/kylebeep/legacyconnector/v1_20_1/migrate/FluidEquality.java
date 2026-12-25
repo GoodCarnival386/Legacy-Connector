@@ -86,7 +86,10 @@ public final class FluidEquality {
      */
     public static Object keyIn(Map<?, ?> map, Object key) {
         if (!(key instanceof FluidStack stack) || map.isEmpty() || OWN_COMPARISON.get(map.getClass()) || map.containsKey(key)) return key;
-        for (Object k : map.keySet()) if (k instanceof FluidStack s && same(s, stack)) return k;
+        // a baked model's own map (ModelCacheMaps) locks on itself for each call, not for a walk: another meshing thread may add a key meanwhile
+        synchronized (map) {
+            for (Object k : map.keySet()) if (k instanceof FluidStack s && same(s, stack)) return k;
+        }
         return key;
     }
 
