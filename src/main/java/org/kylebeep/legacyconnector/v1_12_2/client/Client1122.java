@@ -219,6 +219,7 @@ public final class Client1122 {
         if (!present()) return;
         Models1122.reloaded();
         Models1122.invalidate();
+        OrphanVariants1122.clear(); // their quads point into the atlas before this reload
         CustomModels1122.setBaking(event.getModels());
         var textureGetter = event.getTextureGetter();
         Sprites1122.setBaking(id -> textureGetter.apply(new net.minecraft.client.resources.model.Material(TextureAtlas.LOCATION_BLOCKS, id)));
