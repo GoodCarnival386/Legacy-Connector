@@ -72,6 +72,26 @@ class DeepslateOre1710Test {
         assertTrue(BlockBridge.isOre(new CustomRenderOreBlock(true, false), "tiered_ore"), "a full cube drawn by the mod's own renderer (#721)");
     }
 
+    /** A mod with a world generator: its plain rock may be a hidden ore, its stone hearth is none (#763). */
+    @Test
+    void aHearthOfStoneIsNoHiddenOre() {
+        for (boolean cube : new boolean[] {true, false}) {
+            Block block = new Block(Material.rock) {
+                @Override
+                public boolean isOpaqueCube() {
+                    return cube;
+                }
+            };
+            block.setHardness(2.0F);
+            LegacyBlockAdapter adapter = LegacyBlockAdapter.create(block);
+            block.mcc$modern = adapter.block();
+            net.minecraft.core.Registry.register(net.minecraft.core.registries.BuiltInRegistries.BLOCK,
+                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("hearthtest", cube ? "apatite" : "hearth"), adapter.block());
+            BlockBridge.considerHiddenOre(block, "hearthtest");
+            assertEquals(cube, adapter.deepVariant() != null);
+        }
+    }
+
     @Test
     void oreNamesEndingInBlockAreNotStorageBlocks() {
         Block b = new CustomRenderOreBlock(true, true);
