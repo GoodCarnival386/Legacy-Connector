@@ -18,6 +18,7 @@ public class BlockPortal extends legacyconnector.v1_7_10.net.minecraft.block.Blo
         this(legacyconnector.v1_7_10.net.minecraft.block.material.Material.portal);
         // 1.7.10's constructor named the vanilla texture: a mod portal that sets none looks like the nether portal
         this.textureName = "portal";
+        setTickRandomly(true);
     }
 
     /** Frame-size table by axis (1 = along x, 2 = along z): {width direction, other direction}; read by mods' portal-size helpers. */
@@ -114,5 +115,44 @@ public class BlockPortal extends legacyconnector.v1_7_10.net.minecraft.block.Blo
             }
             world.spawnParticle("portal", px, py, pz, vx, vy, vz);
         }
+    }
+
+    // ------------------------------------------------------------------ what a mod's portal inherits; the game's is asked in its modern block
+
+    /** Now and then, in a world with a sky and the more the harder the game, a zombie pigman steps out at the foot of the portal. */
+    @Override
+    public void updateTick(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z, java.util.Random random) {
+        super.updateTick(world, x, y, z, random);
+        if (mcc$vanilla != null || !legacyconnector.v1_7_10.net.minecraft.world.World.mcc$get$provider(world).isSurfaceWorld() || !world.getGameRules().getGameRuleBooleanValue("doMobSpawning")
+                || random.nextInt(2000) >= legacyconnector.v1_7_10.net.minecraft.world.World.mcc$get$difficultySetting(world).getDifficultyId()) return;
+        int foot = y;
+        while (!legacyconnector.v1_7_10.net.minecraft.world.World.doesBlockHaveSolidTopSurface(world, x, foot, z) && foot > world.mcc$buildBottom()) --foot;
+        if (foot <= world.mcc$buildBottom() || world.getBlock(x, foot + 1, z).isNormalCube()) return;
+        var pigman = legacyconnector.v1_7_10.net.minecraft.item.ItemMonsterPlacer.spawnCreature(world, 57, x + 0.5D, foot + 1.1D, z + 0.5D);
+        if (pigman != null) legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$set$timeUntilPortal(pigman, pigman.getPortalCooldown());
+    }
+
+    /** Only the two broad faces of the sheet, not the seams between its blocks. */
+    @Override
+    public boolean shouldSideBeRendered(legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess world, int x, int y, int z, int side) {
+        if (mcc$vanilla != null) return super.shouldSideBeRendered(world, x, y, z, side);
+        int axis = 0;
+        if (world.getBlock(x, y, z) == this) {
+            axis = func_149999_b(world.getBlockMetadata(x, y, z));
+            if (axis == 0 || axis == 2 && side != 5 && side != 4 || axis == 1 && side != 3 && side != 2) return false;
+        }
+        boolean west = world.getBlock(x - 1, y, z) == this && world.getBlock(x - 2, y, z) != this;
+        boolean east = world.getBlock(x + 1, y, z) == this && world.getBlock(x + 2, y, z) != this;
+        boolean north = world.getBlock(x, y, z - 1) == this && world.getBlock(x, y, z - 2) != this;
+        boolean south = world.getBlock(x, y, z + 1) == this && world.getBlock(x, y, z + 2) != this;
+        boolean alongX = west || east || axis == 1;
+        boolean alongZ = north || south || axis == 2;
+        return alongX && (side == 4 || side == 5) || alongZ && (side == 2 || side == 3);
+    }
+
+    /** Nothing is picked. */
+    @Override
+    public legacyconnector.v1_7_10.net.minecraft.item.Item getItem(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z) {
+        return mcc$vanilla != null ? super.getItem(world, x, y, z) : null;
     }
 }

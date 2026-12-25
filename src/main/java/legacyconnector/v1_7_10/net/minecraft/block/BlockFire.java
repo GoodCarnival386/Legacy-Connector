@@ -3,7 +3,7 @@ package legacyconnector.v1_7_10.net.minecraft.block;
 /**
  * Hand-written from the generated shell of the 1.7.10 class {@code net.minecraft.block.BlockFire}: correct type hierarchy for {@code instanceof} checks and
  * subclassing, legacy constructors, inherited default behaviour.
- * Vanilla fire spreading is not ported; mods' fire blocks get the rest of vanilla fire's behaviour (see below).
+ * Mods' fire blocks get vanilla fire's behaviour (see below); the game's own fire is the modern block.
  */
 public class BlockFire extends legacyconnector.v1_7_10.net.minecraft.block.Block {
     public BlockFire(org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaInfo info) {
@@ -16,6 +16,7 @@ public class BlockFire extends legacyconnector.v1_7_10.net.minecraft.block.Block
 
     protected BlockFire() {
         this(legacyconnector.v1_7_10.net.minecraft.block.material.Material.fire);
+        setTickRandomly(true);
     }
 
     /** Fire re-ticks every 30 ticks. */
@@ -246,5 +247,79 @@ public class BlockFire extends legacyconnector.v1_7_10.net.minecraft.block.Block
     /** Vanilla 1.7.10: {@code canBlockCatchFire}, the face-less check. */
     public boolean canBlockCatchFire(legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess world, int x, int y, int z) {
         return canCatchFire(world, x, y, z, legacyconnector.v1_7_10.net.minecraftforge.common.util.ForgeDirection.UP);
+    }
+
+    /** 1.7.10's fire: it ages, goes out in rain, without fuel or by chance, eats what burns beside it and jumps up to four blocks high; into its own kind of fire. */
+    @Override
+    public void updateTick(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z, java.util.Random random) {
+        if (mcc$vanilla != null) {
+            super.updateTick(world, x, y, z, random);
+            return;
+        }
+        if (!world.getGameRules().getGameRuleBooleanValue("doFireTick")) return;
+        boolean eternal = world.getBlock(x, y - 1, z).isFireSource(world, x, y - 1, z, legacyconnector.v1_7_10.net.minecraftforge.common.util.ForgeDirection.UP);
+        if (!canPlaceBlockAt(world, x, y, z)) world.setBlockToAir(x, y, z);
+        if (!eternal && world.isRaining() && mcc$rainedOn(world, x, y, z)) {
+            world.setBlockToAir(x, y, z);
+            return;
+        }
+        int age = world.getBlockMetadata(x, y, z);
+        if (age < 15) world.setBlockMetadataWithNotify(x, y, z, age + random.nextInt(3) / 2, 4);
+        world.scheduleBlockUpdate(x, y, z, this, tickRate(world) + random.nextInt(10));
+        if (!eternal && !mcc$neighborBurns(world, x, y, z)) {
+            if (!legacyconnector.v1_7_10.net.minecraft.world.World.doesBlockHaveSolidTopSurface(world, x, y - 1, z) || age > 3) world.setBlockToAir(x, y, z);
+            return;
+        }
+        if (!eternal && !canCatchFire(world, x, y - 1, z, legacyconnector.v1_7_10.net.minecraftforge.common.util.ForgeDirection.UP) && age == 15 && random.nextInt(4) == 0) {
+            world.setBlockToAir(x, y, z);
+            return;
+        }
+        boolean humid = world.isBlockHighHumidity(x, y, z);
+        int less = humid ? -50 : 0;
+        mcc$tryCatchFire(world, x + 1, y, z, 300 + less, random, age, legacyconnector.v1_7_10.net.minecraftforge.common.util.ForgeDirection.WEST);
+        mcc$tryCatchFire(world, x - 1, y, z, 300 + less, random, age, legacyconnector.v1_7_10.net.minecraftforge.common.util.ForgeDirection.EAST);
+        mcc$tryCatchFire(world, x, y - 1, z, 250 + less, random, age, legacyconnector.v1_7_10.net.minecraftforge.common.util.ForgeDirection.UP);
+        mcc$tryCatchFire(world, x, y + 1, z, 250 + less, random, age, legacyconnector.v1_7_10.net.minecraftforge.common.util.ForgeDirection.DOWN);
+        mcc$tryCatchFire(world, x, y, z - 1, 300 + less, random, age, legacyconnector.v1_7_10.net.minecraftforge.common.util.ForgeDirection.SOUTH);
+        mcc$tryCatchFire(world, x, y, z + 1, 300 + less, random, age, legacyconnector.v1_7_10.net.minecraftforge.common.util.ForgeDirection.NORTH);
+        for (int i = x - 1; i <= x + 1; ++i) {
+            for (int k = z - 1; k <= z + 1; ++k) {
+                for (int j = y - 1; j <= y + 4; ++j) {
+                    if (i == x && j == y && k == z) continue;
+                    int sides = j > y + 1 ? 100 + (j - (y + 1)) * 100 : 100;
+                    int fuel = mcc$fuelAround(world, i, j, k);
+                    if (fuel <= 0) continue;
+                    int chance = (fuel + 40 + legacyconnector.v1_7_10.net.minecraft.world.World.mcc$get$difficultySetting(world).getDifficultyId() * 7) / (age + 30);
+                    if (humid) chance /= 2;
+                    if (chance > 0 && random.nextInt(sides) <= chance && !(world.isRaining() && mcc$rainedOn(world, i, j, k))) {
+                        world.setBlock(i, j, k, this, Math.min(15, age + random.nextInt(5) / 4), 3);
+                    }
+                }
+            }
+        }
+    }
+
+    private static boolean mcc$rainedOn(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z) {
+        return world.canLightningStrikeAt(x, y, z) || world.canLightningStrikeAt(x - 1, y, z) || world.canLightningStrikeAt(x + 1, y, z)
+                || world.canLightningStrikeAt(x, y, z - 1) || world.canLightningStrikeAt(x, y, z + 1);
+    }
+
+    /** Vanilla's private {@code tryCatchFire}: the block there burns away or turns into this fire; TNT is lit. */
+    private void mcc$tryCatchFire(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z, int sides, java.util.Random random, int age, legacyconnector.v1_7_10.net.minecraftforge.common.util.ForgeDirection face) {
+        if (random.nextInt(sides) >= world.getBlock(x, y, z).getFlammability(world, x, y, z, face)) return;
+        boolean tnt = world.getBlock(x, y, z) == legacyconnector.v1_7_10.net.minecraft.init.Blocks.tnt;
+        if (random.nextInt(age + 10) < 5 && !world.canLightningStrikeAt(x, y, z)) world.setBlock(x, y, z, this, Math.min(15, age + random.nextInt(5) / 4), 3);
+        else world.setBlockToAir(x, y, z);
+        if (tnt) legacyconnector.v1_7_10.net.minecraft.init.Blocks.tnt.onBlockDestroyedByPlayer(world, x, y, z, 1);
+    }
+
+    /** Vanilla's private {@code getChanceOfNeighborsEncouragingFire}: how much the blocks around an empty place feed a fire there. */
+    private int mcc$fuelAround(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z) {
+        if (!world.isAirBlock(x, y, z)) return 0;
+        int chance = 0;
+        for (var face : legacyconnector.v1_7_10.net.minecraftforge.common.util.ForgeDirection.VALID_DIRECTIONS) {
+            chance = getChanceToEncourageFire(world, x - face.offsetX, y - face.offsetY, z - face.offsetZ, chance, face);
+        }
+        return chance;
     }
 }

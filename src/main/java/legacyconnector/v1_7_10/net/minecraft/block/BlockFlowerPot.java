@@ -82,4 +82,90 @@ public class BlockFlowerPot extends BlockContainer {
         if (mcc$vanilla != null || !legacyconnector.v1_7_10.net.minecraft.entity.player.PlayerCapabilities.mcc$get$isCreativeMode(player.capabilities)) return;
         if (world.getTileEntity(x, y, z) instanceof legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityFlowerPot pot) pot.func_145964_a(null, 0);
     }
+
+    // ------------------------------------------------------------------ what a mod's pot inherits; the game's is asked in its modern block
+
+    private static legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityFlowerPot mcc$pot(legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess world, int x, int y, int z) {
+        return world.getTileEntity(x, y, z) instanceof legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityFlowerPot pot ? pot : null;
+    }
+
+    /** What a pot takes: flowers, cactus, mushrooms, saplings, dead bushes and ferns. */
+    private static boolean mcc$takes(legacyconnector.v1_7_10.net.minecraft.block.Block plant, int damage) {
+        return plant != null && (plant == legacyconnector.v1_7_10.net.minecraft.init.Blocks.yellow_flower || plant == legacyconnector.v1_7_10.net.minecraft.init.Blocks.red_flower || plant == legacyconnector.v1_7_10.net.minecraft.init.Blocks.cactus || plant == legacyconnector.v1_7_10.net.minecraft.init.Blocks.brown_mushroom
+                || plant == legacyconnector.v1_7_10.net.minecraft.init.Blocks.red_mushroom || plant == legacyconnector.v1_7_10.net.minecraft.init.Blocks.sapling || plant == legacyconnector.v1_7_10.net.minecraft.init.Blocks.deadbush || plant == legacyconnector.v1_7_10.net.minecraft.init.Blocks.tallgrass && damage == 2);
+    }
+
+    @Override
+    public boolean onBlockActivated(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z, legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer player, int side, float hitX, float hitY, float hitZ) {
+        if (mcc$vanilla != null) return super.onBlockActivated(world, x, y, z, player, side, hitX, hitY, hitZ);
+        var held = player.inventory.getCurrentItem();
+        if (held == null || !(held.getItem() instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemBlock)) return false;
+        var pot = mcc$pot(world, x, y, z);
+        if (pot == null || pot.getFlowerPotItem() != null) return false;
+        if (!mcc$takes(legacyconnector.v1_7_10.net.minecraft.block.Block.getBlockFromItem(held.getItem()), held.getItemDamage())) return false;
+        pot.func_145964_a(held.getItem(), held.getItemDamage());
+        pot.markDirty();
+        if (!world.setBlockMetadataWithNotify(x, y, z, held.getItemDamage(), 2)) world.markBlockForUpdate(x, y, z);
+        if (!legacyconnector.v1_7_10.net.minecraft.entity.player.PlayerCapabilities.mcc$get$isCreativeMode(player.capabilities)) {
+            held.mcc$setCount(held.mcc$count() - 1);
+            if (held.mcc$count() <= 0) player.inventory.setInventorySlotContents(legacyconnector.v1_7_10.net.minecraft.entity.player.InventoryPlayer.mcc$get$currentItem(player.inventory), null);
+        }
+        return true;
+    }
+
+    /** A middle click picks the plant, or the pot when it is empty. */
+    @Override
+    public legacyconnector.v1_7_10.net.minecraft.item.Item getItem(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z) {
+        if (mcc$vanilla != null) return super.getItem(world, x, y, z);
+        var pot = mcc$pot(world, x, y, z);
+        return pot != null && pot.getFlowerPotItem() != null ? pot.getFlowerPotItem() : legacyconnector.v1_7_10.net.minecraft.init.Items.flower_pot;
+    }
+
+    @Override
+    public int getDamageValue(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z) {
+        if (mcc$vanilla != null) return super.getDamageValue(world, x, y, z);
+        var pot = mcc$pot(world, x, y, z);
+        return pot != null && pot.getFlowerPotItem() != null ? pot.getFlowerPotData() : 0;
+    }
+
+    @Override
+    public boolean canPlaceBlockAt(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z) {
+        return super.canPlaceBlockAt(world, x, y, z) && (mcc$vanilla != null || legacyconnector.v1_7_10.net.minecraft.world.World.doesBlockHaveSolidTopSurface(world, x, y - 1, z));
+    }
+
+    @Override
+    public void onNeighborBlockChange(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z, legacyconnector.v1_7_10.net.minecraft.block.Block neighbor) {
+        if (mcc$vanilla != null) {
+            super.onNeighborBlockChange(world, x, y, z, neighbor);
+        } else if (!legacyconnector.v1_7_10.net.minecraft.world.World.doesBlockHaveSolidTopSurface(world, x, y - 1, z)) {
+            dropBlockAsItem(world, x, y, z, world.getBlockMetadata(x, y, z), 0);
+            world.setBlockToAir(x, y, z);
+        }
+    }
+
+    @Override
+    public legacyconnector.v1_7_10.net.minecraft.item.Item getItemDropped(int meta, java.util.Random random, int fortune) {
+        return mcc$vanilla != null ? super.getItemDropped(meta, random, fortune) : legacyconnector.v1_7_10.net.minecraft.init.Items.flower_pot;
+    }
+
+    /** The pot and its plant. */
+    @Override
+    public java.util.ArrayList<legacyconnector.v1_7_10.net.minecraft.item.ItemStack> getDrops(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z, int metadata, int fortune) {
+        var drops = super.getDrops(world, x, y, z, metadata, fortune);
+        var pot = mcc$vanilla != null || world == null ? null : mcc$pot(world, x, y, z);
+        if (pot != null && pot.getFlowerPotItem() != null) drops.add(new legacyconnector.v1_7_10.net.minecraft.item.ItemStack(pot.getFlowerPotItem(), 1, pot.getFlowerPotData()));
+        return drops;
+    }
+
+    /** Forge: a pot that is harvested stays until its drops, which its tile entity knows, are out. */
+    @Override
+    public boolean removedByPlayer(legacyconnector.v1_7_10.net.minecraft.world.World world, legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer player, int x, int y, int z, boolean willHarvest) {
+        return mcc$vanilla == null && willHarvest || super.removedByPlayer(world, player, x, y, z, willHarvest);
+    }
+
+    @Override
+    public void harvestBlock(legacyconnector.v1_7_10.net.minecraft.world.World world, legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer player, int x, int y, int z, int meta) {
+        super.harvestBlock(world, player, x, y, z, meta);
+        if (mcc$vanilla == null) world.setBlockToAir(x, y, z);
+    }
 }

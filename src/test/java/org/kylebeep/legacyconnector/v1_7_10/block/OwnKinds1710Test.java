@@ -238,4 +238,84 @@ class OwnKinds1710Test {
         assertTrue(lines.get(0).startsWith("\u00a77Speed ("), lines.toString());
         assertTrue(lines.contains("\u00a79+20% Speed"), lines.toString());
     }
+
+    @Test
+    void aFireEatsWhatBurnsAndGoesOutWithoutFuel() {
+        var hearth = new OwnKinds1710.Hearth();
+        var fire = new OwnKinds1710.Fire();
+        var tinder = new OwnKinds1710.Tinder();
+        hearth.setBlock(0, 64, 0, fire, 0, 3);
+        hearth.setBlock(1, 64, 0, tinder, 0, 3);
+        hearth.setBlock(1, 65, 0, Blocks.air, 0, 3);
+        fire.updateTick(hearth, 0, 64, 0, new OwnKinds1710.Dice(0));
+        assertSame(fire, hearth.getBlock(1, 64, 0), "the tinder caught fire");
+        assertSame(fire, hearth.getBlock(0, 64, 0));
+        assertEquals(List.of(30), hearth.delays);
+
+        var bare = new OwnKinds1710.Hearth();
+        bare.setBlock(0, 64, 0, fire, 3, 3);
+        fire.updateTick(bare, 0, 64, 0, new OwnKinds1710.Dice(0));
+        assertSame(fire, bare.getBlock(0, 64, 0), "young fire on stone stays");
+        bare.setBlock(0, 64, 0, fire, 4, 3);
+        fire.updateTick(bare, 0, 64, 0, new OwnKinds1710.Dice(0));
+        assertSame(Blocks.air, bare.getBlock(0, 64, 0));
+    }
+
+    @Test
+    void aFireJumpsAndRainPutsItOut() {
+        var hearth = new OwnKinds1710.Hearth();
+        var fire = new OwnKinds1710.Fire();
+        var tinder = new OwnKinds1710.Tinder();
+        hearth.setBlock(0, 64, 0, fire, 0, 3);
+        hearth.setBlock(-1, 64, 0, tinder, 0, 3);
+        hearth.setBlock(1, 67, 1, Blocks.air, 0, 3);
+        hearth.setBlock(1, 67, 2, tinder, 0, 3);
+        fire.updateTick(hearth, 0, 64, 0, new OwnKinds1710.Dice(0));
+        assertSame(fire, hearth.getBlock(1, 67, 1), "three blocks up beside fuel");
+        hearth.rain = true;
+        fire.updateTick(hearth, 0, 64, 0, new OwnKinds1710.Dice(0));
+        assertSame(Blocks.air, hearth.getBlock(0, 64, 0));
+    }
+
+    @Test
+    void aPotDropsItsPlantAndWaitsForIt() throws ReflectiveOperationException {
+        var room = room();
+        var pot = new OwnKinds1710.Pot();
+        room.blocks.put(List.of(0, 64, 0), pot);
+        room.tiles.put(List.of(0, 64, 0), new legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityFlowerPot(Item.getItemFromBlock(Blocks.cactus), 0));
+        var drops = pot.getDrops(room, 0, 64, 0, 0, 0);
+        assertEquals(1, count(drops, Items.flower_pot));
+        assertEquals(1, count(drops, Item.getItemFromBlock(Blocks.cactus)));
+        assertTrue(pot.removedByPlayer(room, null, 0, 64, 0, true));
+        assertSame(pot, room.getBlock(0, 64, 0));
+        assertSame(Item.getItemFromBlock(Blocks.cactus), pot.getItem(room, 0, 64, 0));
+    }
+
+    @Test
+    void tallGrassDropsASeedNowAndThen() {
+        var grass = new OwnKinds1710.Grass();
+        yard.rand = new OwnKinds1710.Dice(1);
+        assertEquals(List.of(), grass.getDrops(yard, 0, 64, 0, 1, 0));
+        yard.rand = new OwnKinds1710.Dice(0);
+        assertEquals(1, count(grass.getDrops(yard, 0, 64, 0, 1, 0), Items.wheat_seeds));
+        assertTrue(grass.getMaterial().isReplaceable());
+        assertEquals(0.8F, (float) grass.getBlockBoundsMaxY());
+    }
+
+    @Test
+    void aWoodenSlabWithoutItsOwnItemDropsTheGames() {
+        assertSame(Item.getItemFromBlock(Blocks.wooden_slab), new OwnKinds1710.Slab().getItemDropped(0, yard.rand, 0));
+    }
+
+    @Test
+    void aPortalHasNoSeams() {
+        var portal = new testmod1710.PlainKinds1710.Gate();
+        yard.setBlock(0, 64, 0, portal, 1, 2);
+        yard.setBlock(0, 65, 0, portal, 1, 2);
+        assertFalse(portal.shouldSideBeRendered(yard, 0, 65, 0, 1), "between two blocks of it");
+        assertTrue(portal.shouldSideBeRendered(yard, 0, 64, -1, 2), "its broad face");
+        assertFalse(portal.shouldSideBeRendered(yard, -1, 64, 0, 0));
+        assertNull(portal.getItem(yard, 0, 64, 0));
+        assertTrue(portal.getTickRandomly());
+    }
 }

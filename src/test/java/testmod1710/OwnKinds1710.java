@@ -152,4 +152,58 @@ public final class OwnKinds1710 {
             useTicks = ticks;
         }
     }
+
+    public static class Fire extends legacyconnector.v1_7_10.net.minecraft.block.BlockFire {
+        public Fire() { super(); }
+    }
+
+    /** Burns as well as wool does. */
+    public static class Tinder extends Block {
+        public Tinder() { super(Material.cloth); }
+        @Override public int getFlammability(legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess world, int x, int y, int z,
+                legacyconnector.v1_7_10.net.minecraftforge.common.util.ForgeDirection face) { return 60; }
+        @Override public int getFireSpreadSpeed(legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess world, int x, int y, int z,
+                legacyconnector.v1_7_10.net.minecraftforge.common.util.ForgeDirection face) { return 30; }
+        @Override public boolean isFlammable(legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess world, int x, int y, int z,
+                legacyconnector.v1_7_10.net.minecraftforge.common.util.ForgeDirection face) { return true; }
+    }
+
+    public static class Pot extends legacyconnector.v1_7_10.net.minecraft.block.BlockFlowerPot { }
+
+    public static class Grass extends legacyconnector.v1_7_10.net.minecraft.block.BlockTallGrass {
+        public Grass() { super(); }
+    }
+
+    public static class Slab extends legacyconnector.v1_7_10.net.minecraft.block.BlockWoodSlab {
+        public Slab() { super(false); }
+    }
+
+    /** Stone all around but where something is put; fires in it are asked by hand. */
+    public static final class Hearth extends BlockWorld1710 {
+        public final Map<List<Integer>, Integer> metas = new HashMap<>();
+        public final List<Integer> delays = new ArrayList<>();
+        public boolean rain;
+
+        @Override public int getBlockMetadata(int x, int y, int z) { return metas.getOrDefault(List.of(x, y, z), 0); }
+        @Override public boolean setBlock(int x, int y, int z, Block block, int meta, int flags) {
+            metas.put(List.of(x, y, z), meta);
+            return super.setBlock(x, y, z, block, meta, flags);
+        }
+        @Override public boolean setBlockMetadataWithNotify(int x, int y, int z, int meta, int flags) {
+            metas.put(List.of(x, y, z), meta);
+            return true;
+        }
+        @Override public boolean isSideSolid(int x, int y, int z, legacyconnector.v1_7_10.net.minecraftforge.common.util.ForgeDirection side, boolean other) {
+            return getBlock(x, y, z) == Blocks.stone;
+        }
+        @Override public boolean isRaining() { return rain; }
+        @Override public boolean canLightningStrikeAt(int x, int y, int z) { return rain; }
+        @Override public boolean isBlockHighHumidity(int x, int y, int z) { return false; }
+        @Override public void scheduleBlockUpdate(int x, int y, int z, Block block, int delay) { delays.add(delay); }
+        @Override public legacyconnector.v1_7_10.net.minecraft.world.GameRules getGameRules() {
+            var rules = new legacyconnector.v1_7_10.net.minecraft.world.GameRules();
+            rules.setOrCreateGameRule("doFireTick", "true");
+            return rules;
+        }
+    }
 }

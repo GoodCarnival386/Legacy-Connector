@@ -155,22 +155,6 @@ public class BlockChest extends legacyconnector.v1_7_10.net.minecraft.block.Bloc
         return mcc$vanilla == null;
     }
 
-    @Override
-    public boolean isOpaqueCube() {
-        return !mcc$modChest() && super.isOpaqueCube();
-    }
-
-    @Override
-    public boolean renderAsNormalBlock() {
-        return !mcc$modChest() && super.renderAsNormalBlock();
-    }
-
-    /** Drawn by its tile entity. */
-    @Override
-    public int getRenderType() {
-        return mcc$modChest() ? 22 : super.getRenderType();
-    }
-
     /** One pixel in from the sides, and up to the other half of a double chest. */
     @Override
     public void setBlockBoundsBasedOnState(legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess world, int x, int y, int z) {
