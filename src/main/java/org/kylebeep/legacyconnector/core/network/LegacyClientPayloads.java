@@ -30,7 +30,12 @@ public final class LegacyClientPayloads {
 
     private static final class Client {
         private static void send(CustomPacketPayload payload) {
-            dispatch(() -> net.minecraft.client.Minecraft.getInstance().getConnection(), listener -> listener.send(payload));
+            // no game yet while mods load
+            dispatch(() -> connection(net.minecraft.client.Minecraft.getInstance()), listener -> listener.send(payload));
+        }
+
+        private static net.minecraft.client.multiplayer.ClientPacketListener connection(net.minecraft.client.Minecraft game) {
+            return game == null ? null : game.getConnection();
         }
     }
 }

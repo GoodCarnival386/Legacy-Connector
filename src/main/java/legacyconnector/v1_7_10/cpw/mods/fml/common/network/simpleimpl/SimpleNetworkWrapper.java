@@ -77,7 +77,7 @@ public class SimpleNetworkWrapper {
 
         @Override
         public void mcc$sendToServer() {
-            net.neoforged.neoforge.network.PacketDistributor.sendToServer(payload);
+            org.kylebeep.legacyconnector.core.network.LegacyClientPayloads.send(payload);
         }
     }
 }
