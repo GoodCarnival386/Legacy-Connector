@@ -17,7 +17,7 @@ import org.objectweb.asm.Opcodes;
  * names its targets in strings, and some mods name classes of other versions there (Architectury's mixins of a 1.16 jar use Mojang's 1.17+ names), so
  * a byte search over the class file takes such jars for the wrong version.
  */
-final class ClassRefs {
+public final class ClassRefs {
     private ClassRefs() {}
 
     /**
@@ -31,6 +31,14 @@ final class ClassRefs {
             bytes = in.readAllBytes();
         }
         return of(bytes);
+    }
+
+    /**
+     * Whether an entry named {@code .class} is a class file. Jars packed on a Mac carry an AppleDouble file of that name beside every class
+     * ({@code __MACOSX/.../._Name.class}): no class loader ever reads one, and translating it fails the whole jar.
+     */
+    public static boolean isClassFile(byte[] bytes) {
+        return bytes.length > 10 && bytes[0] == (byte) 0xCA && bytes[1] == (byte) 0xFE && bytes[2] == (byte) 0xBA && bytes[3] == (byte) 0xBE;
     }
 
     static String of(byte[] bytes) {

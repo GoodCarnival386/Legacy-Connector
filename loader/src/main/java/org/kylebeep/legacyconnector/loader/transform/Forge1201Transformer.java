@@ -1,5 +1,6 @@
 package org.kylebeep.legacyconnector.loader.transform;
 
+import org.kylebeep.legacyconnector.loader.ClassRefs;
 import org.kylebeep.legacyconnector.loader.ArchiveBudget;
 import org.kylebeep.legacyconnector.loader.LoaderFlags;
 import org.kylebeep.legacyconnector.loader.transform.compat.AlienEvoBeamAbilityParticles1201;
@@ -1234,8 +1235,9 @@ public final class Forge1201Transformer {
                 boolean nestedJar = n.endsWith(".jar") && (n.startsWith("META-INF/jars/") || n.startsWith("META-INF/jarjar/"));
                 if (!cls && !nestedJar) continue;
                 try (InputStream in = zip.getInputStream(e)) {
-                    if (cls) classes.put(n.substring(0, n.length() - 6), budget.read(in));
-                    else other.put(n, budget.read(in));
+                    byte[] data = budget.read(in);
+                    if (!cls) other.put(n, data);
+                    else if (ClassRefs.isClassFile(data)) classes.put(n.substring(0, n.length() - 6), data);
                 }
             }
         }
@@ -1321,7 +1323,7 @@ public final class Forge1201Transformer {
                 }
                 String name = e.getName();
                 if (name.equals("META-INF/MANIFEST.MF")) manifest = new Manifest(new ByteArrayInputStream(data));
-                else if (name.endsWith(".class") && !name.startsWith("META-INF/")) classes.put(name.substring(0, name.length() - 6), data);
+                else if (name.endsWith(".class") && !name.startsWith("META-INF/") && ClassRefs.isClassFile(data)) classes.put(name.substring(0, name.length() - 6), data);
                 else other.put(name, data);
             }
         }
