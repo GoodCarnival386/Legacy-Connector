@@ -7,3 +7,5 @@
 - **1.7.10 and 1.12.2 machines and doors no longer show their inner sides,** and 1.7.10 machines face the right way in the inventory.
 - **IC2 Classic (1.19.2) finishes its setup:** reactor planner, wiki and Curios support.
 - **Crash fixes:** PortalMod's antlines on walls, Crazy Diamond in Ripples of the Past, AcademyCraft at the start, and a freeze with Madoka Magica in superflat worlds.
+- **Mods for 1.3.2 and older draw their furniture and other shaped blocks properly,** with their own textures instead of full cubes.
+- **Sounds that an old mod stops and starts again at once are heard,** such as the TV channels of MrCrayfish's Furniture Mod.
