@@ -48,6 +48,12 @@ public class LegacyBlockEntity extends BlockEntity implements org.kylebeep.legac
                             : fallback != null && fallback.mcc$level() instanceof net.minecraft.server.level.WorldGenRegion r ? r.getLevel() : null;
                     TileEntity kept = in == null ? null : GenerationTiles.take(in, worldPosition, pending.getString("id"));
                     legacy = kept != null ? kept : TileEntityBridge.createAndLoad(new NBTTagCompound(pending));
+                    if (legacy == null && TileEntityBridge.knows(pending.getString("id"))) {
+                        // its class is here and could not read the data: a new tile entity would be saved over it. The block has none
+                        // until a load reads it (the data stays as it is)
+                        createFailed = true;
+                        return null;
+                    }
                     pending = null;
                 }
                 if (legacy == null && (level != null || fallback != null)) {
@@ -503,6 +509,7 @@ public class LegacyBlockEntity extends BlockEntity implements org.kylebeep.legac
                 legacy.zCoord = worldPosition.getZ();
             } else {
                 pending = data;
+                createFailed = false;
             }
         }
     }
