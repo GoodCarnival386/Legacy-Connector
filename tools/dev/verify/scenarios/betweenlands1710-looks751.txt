@@ -10,6 +10,9 @@ cmd /gamerule doMobSpawning true
 js mc.options.gamma().set(java.lang.Double.valueOf(0)); "ok"
 expect ^MISSING 0 OF [1-9] :: L751.missing("thebetweenlands")
 expect ^PAGE 0 HAS [1-9] :: L751.fill(L751.stacks("thebetweenlands"), 0)
+# a floor to stand on: the test player hangs in the air in creative and falls in survival
+cmd /fill -3 148 -3 3 148 3 minecraft:stone
+cmd /tp @s 0.5 149 0.5
 cmd /gamemode survival @s
 wait 20
 inv

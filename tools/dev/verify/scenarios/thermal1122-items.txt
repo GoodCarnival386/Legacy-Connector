@@ -1,6 +1,7 @@
 # Thermal Foundation 1.12.2 (issue 311): its metadata items (material, coin, dye, bait, tools, armor...) draw their per-variant models, with the modern CodeChickenLib installed
 mods: 1.12.2 Forgelin-1.8
 mods: 1.12.2 CoFHCore-1.12.2
+mods: 1.12.2 CoFHWorld-1.12.2
 mods: 1.12.2 RedstoneFlux-1.12
 mods: 1.12.2 CodeChickenLib-1.12.2
 mods: 1.12.2 ThermalFoundation-1.12.2
@@ -25,6 +26,9 @@ cmd /give @s thermalfoundation:util_1 1
 cmd /give @s thermalfoundation:upgrade 1
 cmd /give @s thermalfoundation:horse_armor.iron 1
 wait 20
+# a floor to stand on: the test player hangs in the air in creative and falls in survival
+cmd /fill -3 148 -3 3 148 3 minecraft:stone
+cmd /tp @s 0.5 149 0.5
 cmd /gamemode survival @s
 wait 10
 inv
