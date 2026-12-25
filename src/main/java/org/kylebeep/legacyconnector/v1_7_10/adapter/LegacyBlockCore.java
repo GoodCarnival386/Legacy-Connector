@@ -199,6 +199,8 @@ public final class LegacyBlockCore {
         final boolean hasCollision;
         /** The shapes of a block whose bounds do not depend on the world, by metadata, made on first use (dropped with the binding). */
         final VoxelShape[] staticShapes = new VoxelShape[16];
+        /** The bounds the block's renderer left in it, see {@link #settleBounds}; null until then. */
+        volatile Settled settled;
 
         Binding(Block legacy) {
             this.legacy = legacy;
@@ -344,6 +346,33 @@ public final class LegacyBlockCore {
             List<LegacyBlockAdapter> out = new java.util.ArrayList<>(cores.size());
             for (LegacyBlockCore c : cores) out.add(c.host);
             return out;
+        }
+    }
+
+    /** A block's bounds and their shape. */
+    private record Settled(double x1, double y1, double z1, double x2, double y2, double z2, VoxelShape shape) {}
+
+    /**
+     * Minecraft 1.3.2 and older had one set of bounds per block: a renderer sets them box by box while it draws and leaves the block with the ones it is hit and
+     * outlined by (a chair's seat, a carpet's sheet); such a mod sets them nowhere else. Called when a block was drawn in the world, while no other draw runs. The
+     * fields themselves change during every draw, so other threads read what is kept here. A block that sets its bounds by position is asked for them as before.
+     */
+    public static void settleBounds(Block legacy) {
+        List<LegacyBlockCore> cores;
+        synchronized (ALL) {
+            cores = BY_LEGACY.get(legacy);
+            if (cores == null) return;
+            cores = List.copyOf(cores);
+        }
+        for (LegacyBlockCore core : cores) {
+            Binding b = core.bound;
+            if (b.dynamicBounds) continue;
+            double x1 = legacy.getBlockBoundsMinX(), y1 = legacy.getBlockBoundsMinY(), z1 = legacy.getBlockBoundsMinZ();
+            double x2 = legacy.getBlockBoundsMaxX(), y2 = legacy.getBlockBoundsMaxY(), z2 = legacy.getBlockBoundsMaxZ();
+            Settled old = b.settled;
+            if (old != null && old.x1 == x1 && old.y1 == y1 && old.z1 == z1 && old.x2 == x2 && old.y2 == y2 && old.z2 == z2) continue;
+            VoxelShape shape = core.boundsShape();
+            if (!shape.isEmpty()) b.settled = new Settled(x1, y1, z1, x2, y2, z2, shape);
         }
     }
 
@@ -1559,6 +1588,8 @@ public final class LegacyBlockCore {
             }
         }
         if (!bound.dynamicBounds) {
+            Settled settled = bound.settled;
+            if (settled != null) return settled.shape;
             int m = meta(state);
             VoxelShape s = bound.staticShapes[m];
             if (s == null) bound.staticShapes[m] = s = boundsShape();
@@ -1789,6 +1820,8 @@ public final class LegacyBlockCore {
             }
             return shape;
         }
+        Settled settled = bound.settled;
+        if (settled != null && !bound.customCollisionBox) return settled.shape; // the default box is made of the bounds, which a draw may be changing now
         if (viewed instanceof LevelAccessor acc) {
             AxisAlignedBB box;
             synchronized (legacy) {
