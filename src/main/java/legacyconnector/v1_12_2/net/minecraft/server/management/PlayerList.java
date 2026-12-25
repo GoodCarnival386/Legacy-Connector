@@ -352,7 +352,6 @@ public class PlayerList {
         LegacyTravel.go(target, net.minecraft.server.level.ServerPlayer::serverLevel,
                 () -> target == sp.serverLevel() ? sp : LegacyTravel.move(sp, target, at.x, at.y, at.z), teleporter == null ? null : there -> {
             if (org.kylebeep.legacyconnector.v1_12_2.bridge.WorldBridge1122.wrap(target) instanceof legacyconnector.v1_12_2.net.minecraft.world.WorldServer ws) ws.mcc$rememberTeleporter(teleporter);
-            legacyconnector.v1_12_2.net.minecraft.world.Teleporter.mcc$loadDestination(target, sp.getX(), sp.getZ());
             legacyconnector.v1_12_2.net.minecraft.world.Teleporter.mcc$place(teleporter, org.kylebeep.legacyconnector.v1_12_2.bridge.WorldBridge1122.wrap(target), player, sp.getYRot());
         }, org.kylebeep.legacyconnector.v1_12_2.bridge.Travel1122::syncPosition);
     }
@@ -390,15 +389,14 @@ public class PlayerList {
                 net.minecraft.world.entity.Entity::level, () -> m.level() == target ? m
                     : m.changeDimension(new net.minecraft.world.level.portal.DimensionTransition(target, entrance == null ? mcc$arrival(m.level(), target, m.position()) : entrance.getBottomCenter(), m.getDeltaMovement(), m.getYRot(),
                             m.getXRot(), net.minecraft.world.level.portal.DimensionTransition.DO_NOTHING)), teleporter == null ? null : arrived -> {
-            legacyconnector.v1_12_2.net.minecraft.world.Teleporter.mcc$loadDestination(target, arrived.getX(), arrived.getZ());
             legacyconnector.v1_12_2.net.minecraft.world.Teleporter.mcc$place(teleporter, toWorldIn, arrived == m ? entityIn : org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122.wrap(arrived),
                     arrived.getYRot());
         }, org.kylebeep.legacyconnector.v1_12_2.bridge.Travel1122::syncPosition));
     }
 
     /**
-     * The modern level adds an arriving player to its chunk tracking itself; what is left of 1.12.2's body is loading the chunks around the
-     * player in the world it is in now, and keeping them loaded for the next ticks as a modern teleport does.
+     * The modern level adds an arriving player to its chunk tracking itself; what is left of 1.12.2's body is loading the chunk the
+     * player stands in, in the world it is in now, and keeping it loaded for the next ticks as a modern teleport does.
      */
     public void preparePlayer(EntityPlayerMP playerIn, legacyconnector.v1_12_2.net.minecraft.world.WorldServer worldIn) {
         var sp = playerIn == null ? null : playerIn.mcc$serverPlayer();

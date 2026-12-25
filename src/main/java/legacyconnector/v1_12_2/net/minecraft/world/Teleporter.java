@@ -59,23 +59,27 @@ public class Teleporter implements legacyconnector.v1_12_2.net.minecraftforge.co
     }
 
     /**
-     * 1.12's getBlockState loaded or generated the chunk it read, so a teleporter scanning the destination (Erebus' keystone scan for the
-     * ground) found it; here a read of an unloaded chunk is air. Loads the chunks around where the entity arrived before the teleporter looks.
+     * Loads the chunk a traveller stands in once a teleporter has placed it: all 1.12.2 loaded itself ({@code preparePlayer} for a player, {@code spawnEntity}
+     * for another entity). Before the teleporter ran it loaded nothing, the teleporter's own reads did ({@link #mcc$place}).
      */
     public static void mcc$loadDestination(net.minecraft.world.level.Level level, double x, double z) {
         if (!(level instanceof net.minecraft.server.level.ServerLevel sl) || !sl.getServer().isSameThread()) return;
-        int cx = net.minecraft.util.Mth.floor(x) >> 4, cz = net.minecraft.util.Mth.floor(z) >> 4;
         try {
-            for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) sl.getChunk(cx + dx, cz + dz);
+            sl.getChunk(net.minecraft.util.Mth.floor(x) >> 4, net.minecraft.util.Mth.floor(z) >> 4);
         } catch (RuntimeException e) {
-            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Entities").debug("Could not load the destination chunks of a teleport", e);
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Entities").debug("Could not load the destination chunk of a teleport", e);
         }
     }
 
-    /** Lets a teleporter place an arrived traveller: what it reads around the arrival is loaded, as far as 1.12's portal search looked (128 blocks). */
+    /**
+     * Lets a teleporter place an arrived traveller: what it reads around the arrival is loaded, as far as 1.12's portal search looked (128 blocks), and only
+     * that. A 5x5 load ahead of it made the player wait for land the teleporter never looked at, or looked at after moving the arrival elsewhere.
+     */
     public static void mcc$place(legacyconnector.v1_12_2.net.minecraftforge.common.util.ITeleporter teleporter, World world, Entity entity, float yaw) {
         org.kylebeep.legacyconnector.core.worldgen.LegacySearches.action(org.kylebeep.legacyconnector.core.worldgen.LegacySearches.Action.ARRIVAL,
                 () -> teleporter.placeEntity(world, entity, yaw));
+        var placed = entity == null ? null : entity.mcc$modern();
+        if (placed != null) mcc$loadDestination(placed.level(), placed.getX(), placed.getZ());
     }
 
     /** Forge's ITeleporter hook. */
