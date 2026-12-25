@@ -231,6 +231,12 @@ public final class Client1122 {
             var baked = event.getModels().get(source);
             if (baked != null) event.getModels().put(destination, baked);
         }
+        TwinOreModels1122 twinOres = null;
+        try {
+            twinOres = new TwinOreModels1122(event.getModels());
+        } catch (RuntimeException | LinkageError e) {
+            RenderErrors1122.report("the models of deepslate ores", e);
+        }
         BakedRegistry1122 registry = new BakedRegistry1122(event.getModels());
         var meshesBefore = DynamicItemMeshes1122.registered();
         try {
@@ -243,6 +249,7 @@ public final class Client1122 {
         } catch (RuntimeException | LinkageError e) {
             RenderErrors1122.report("posting ModelBakeEvent", e);
         }
+        if (twinOres != null) twinOres.shareBlocks();
         CustomModels1122.setBaking(null);
         Sprites1122.setBaking(null);
         try {
@@ -275,6 +282,7 @@ public final class Client1122 {
         } catch (RuntimeException | LinkageError e) {
             RenderErrors1122.report("installing the held models of items", e);
         }
+        if (twinOres != null) twinOres.shareItems();
         if (registry.replaced > 0) org.slf4j.LoggerFactory.getLogger("LegacyConnector/Models").info("1.12.2 mods replaced {} baked model(s)", registry.replaced);
     }
 
