@@ -1,0 +1,30 @@
+package org.kylebeep.legacyconnector.mixin;
+
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import java.util.Map;
+import java.util.Set;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.neoforged.neoforge.network.handlers.ClientPayloadHandler;
+import net.neoforged.neoforge.registries.RegistrySnapshot;
+import org.kylebeep.legacyconnector.v1_20_1.Forge1201Runtime;
+import org.kylebeep.legacyconnector.v1_20_1.migrate.IdMappings1201;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+
+/** A client took over a server's numeric ids: Forge posted its id mapping event then, NeoForge posts nothing ({@link IdMappings1201}). */
+@Mixin(value = ClientPayloadHandler.class, remap = false)
+public abstract class ClientPayloadHandlerIdMapping1201Mixin {
+    @WrapOperation(method = "handle(Lnet/neoforged/neoforge/network/payload/FrozenRegistrySyncCompletedPayload;Lnet/neoforged/neoforge/network/handling/IPayloadContext;)V",
+            at = @At(value = "INVOKE", target = "Lnet/neoforged/neoforge/registries/RegistryManager;applySnapshot(Ljava/util/Map;Z)Ljava/util/Set;"))
+    private static Set<ResourceKey<?>> legacyconnector$idsChanged(Map<ResourceLocation, RegistrySnapshot> snapshots, boolean allowMissing,
+                                                                  Operation<Set<ResourceKey<?>>> original) {
+        if (!Forge1201Runtime.active()) return original.call(snapshots, allowMissing);
+        var changes = IdMappings1201.changes(snapshots);
+        Set<ResourceKey<?>> missing = original.call(snapshots, allowMissing);
+        // with missing entries the client refuses the server and goes back to its own ids (RegistryManagerRevert1201Mixin)
+        if (missing.isEmpty()) IdMappings1201.post(changes, false);
+        return missing;
+    }
+}
