@@ -82,6 +82,10 @@ public class LegacyEndChunkGenerator extends NoiseBasedChunkGenerator {
 
     @Override
     public void applyBiomeDecoration(WorldGenLevel level, ChunkAccess chunk, StructureManager structures) {
+        if (!org.kylebeep.legacyconnector.core.worldgen.RegionChunks.inPreview() && org.kylebeep.legacyconnector.core.worldgen.RegionChunks.preview(level)) {
+            org.kylebeep.legacyconnector.core.worldgen.RegionChunks.previewing(level, () -> applyBiomeDecoration(level, chunk, structures));
+            return;
+        }
         super.applyBiomeDecoration(level, chunk, structures);
         // the mods' IWorldGenerators are among the biome features that just ran
         legacy.populate(level, chunk, false);

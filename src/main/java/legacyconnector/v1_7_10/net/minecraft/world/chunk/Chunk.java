@@ -508,7 +508,8 @@ public class Chunk {
      */
     public legacyconnector.v1_7_10.net.minecraft.world.biome.BiomeGenBase getBiomeGenForWorldCoords(int x, int z,
             legacyconnector.v1_7_10.net.minecraft.world.biome.WorldChunkManager chunkManager) {
-        if (mcc$blocks != null || modern == null) {
+        // a chunk without blocks or biomes of its own (an empty one) asks the world for this column; the array for it was all 256, made for each question
+        if (mcc$blocks != null || modern == null && (mcc$biomes != null || worldObj == null)) {
             byte[] biomes = getBiomeArray();
             int i = (z & 15) << 4 | (x & 15);
             int id = biomes[i] & 255;

@@ -39,6 +39,12 @@ final class LegacyPlacedPiece extends StructurePiece {
             ChunkPos chunkPos, BlockPos pos) {
         if (built) return;
         built = true;
-        LegacyStructureClasses.place(level, className, at, seed);
+        var file = LegacyStructureFiles.begin(level, null);
+        try {
+            LegacyStructureClasses.place(level, className, at, seed);
+        } finally {
+            LegacyStructureFiles.end(file);
+        }
+        LegacyStructureFiles.keep(file, LegacyStructureClasses.idOf(className), null);
     }
 }

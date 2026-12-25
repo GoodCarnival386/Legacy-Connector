@@ -25,7 +25,8 @@ public final class GenerationTurns {
     /** A turn at {@code monitor} (a generation monitor or a mod's generation lock) for chunk {@code cx, cz} of {@code level}; see {@code LegacyGeneration.turn}. */
     public static Turn turn(Object monitor, net.minecraft.server.level.ServerLevel level, int cx, int cz) {
         if (level == null || held(monitor) || level.getServer().isSameThread()) return NONE;
-        return GATES.computeIfAbsent(monitor, k -> new Gate()).enter(() -> priority(level, cx, cz));
+        boolean preview = RegionChunks.inPreview();
+        return GATES.computeIfAbsent(monitor, k -> new Gate()).enter(() -> preview ? PREVIEW : priority(level, cx, cz));
     }
 
     /** A turn at {@code key} with a given priority (lower goes first). */
@@ -37,6 +38,9 @@ public final class GenerationTurns {
     public static boolean held(Object monitor) {
         return monitor instanceof java.util.concurrent.locks.ReentrantLock lock ? lock.isHeldByCurrentThread() : Thread.holdsLock(monitor);
     }
+
+    /** Behind every chunk of the level: a server thread may stand still until one of those is done, and nobody waits for a picture of far land. */
+    static final int PREVIEW = Integer.MAX_VALUE;
 
     private record Players(long time, int[] chunks) {}
 

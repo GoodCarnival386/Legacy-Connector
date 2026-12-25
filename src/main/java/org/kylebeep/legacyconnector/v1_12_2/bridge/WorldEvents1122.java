@@ -78,6 +78,7 @@ public final class WorldEvents1122 {
      * thread and only hands the handlers views of the region's chunks (the handlers read blocks through the region).
      */
     public static void earlyLoad(net.minecraft.world.level.WorldGenLevel region, int cx, int cz) {
+        if (org.kylebeep.legacyconnector.core.worldgen.RegionChunks.preview(region)) return; // no chunk of the level is loaded by it
         if ("false".equals(org.kylebeep.legacyconnector.core.flags.Flags.EARLY_CHUNK_LOAD.get()) || !(listens(ChunkEvent.Load.class) || ChunkCapabilities1122.listened())) return;
         Level level = region.getLevel();
         java.util.Set<Long> set = EARLY.computeIfAbsent(level, k -> java.util.concurrent.ConcurrentHashMap.newKeySet());

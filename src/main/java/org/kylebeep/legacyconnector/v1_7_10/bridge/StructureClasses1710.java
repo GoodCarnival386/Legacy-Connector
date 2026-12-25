@@ -60,6 +60,21 @@ public final class StructureClasses1710 implements LegacyStructureClasses.Family
     }
 
     @Override
+    public List<org.kylebeep.legacyconnector.core.worldgen.StructurePreviews.Ground> grounds(String namespace) {
+        var out = new ArrayList<org.kylebeep.legacyconnector.core.worldgen.StructurePreviews.Ground>();
+        for (var biome : LegacyBiomes.modBiomes()) {
+            var id = biome.mcc$modernId();
+            if (!id.getNamespace().equals(namespace) || biome.topBlock == null) continue;
+            var top = BlockBridge.toModern(biome.topBlock, 0);
+            if (top != null && !top.isAir()) {
+                out.add(new org.kylebeep.legacyconnector.core.worldgen.StructurePreviews.Ground(top,
+                        net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BIOME, id)));
+            }
+        }
+        return out;
+    }
+
+    @Override
     public boolean place(WorldGenLevel level, Class<?> type, Kind kind, BlockPos pos, long seed) {
         World world = World.mcc$wrap(level);
         Random rand = new Random(seed);
