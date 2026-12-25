@@ -1,5 +1,9 @@
 package org.kylebeep.legacyconnector.v1_19_2.migrate;
 
+import net.minecraft.world.entity.ai.behavior.StayCloseToTarget;
+import net.minecraft.world.entity.ai.behavior.PositionTracker;
+import java.util.function.Function;
+import java.util.Optional;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -58,5 +62,11 @@ public final class Behaviors1192 {
     static boolean raidActive(ServerLevel level, LivingEntity entity) {
         Raid raid = level.getRaidAt(entity.blockPosition());
         return raid != null && raid.isActive() && !raid.isVictory() && !raid.isLoss();
+    }
+
+    /** {@code new StayCloseToTarget(target, closeEnough, tooFar, speed)}: 1.21.1's factory also asks whether to follow at all; 1.19.2 always did. */
+    public static BehaviorControl<LivingEntity> stayCloseToTarget(Function<LivingEntity, Optional<PositionTracker>> target, int closeEnough, int tooFar,
+            float speed) {
+        return StayCloseToTarget.create(target, entity -> true, closeEnough, tooFar, speed);
     }
 }

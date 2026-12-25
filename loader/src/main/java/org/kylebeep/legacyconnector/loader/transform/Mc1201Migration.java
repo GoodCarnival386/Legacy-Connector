@@ -1,5 +1,8 @@
 package org.kylebeep.legacyconnector.loader.transform;
 
+import org.objectweb.asm.tree.AnnotationNode;
+import java.util.ArrayList;
+import java.util.Set;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.List;
@@ -125,6 +128,7 @@ public final class Mc1201Migration {
         keepAbstractOnlyInMethods(node, h);
         keepLayerReadOnlyInMethods(node, h);
         dropEmptySubscriber(node);
+        clientExtensionsOffServer(node);
         // a switch over a class that is no enum any more: a value its table does not know takes the default branch
         c.calls += FormerEnumSwitch1201.apply(node, t);
         c.calls += WidenedStandInTests1201.apply(node, t);
@@ -775,6 +779,47 @@ public final class Mc1201Migration {
                 }
             }
         }
+    }
+
+    /** NeoForge's client extension interfaces: a default method of each needs a client class to verify. */
+    private static final Set<String> CLIENT_EXTENSIONS = Set.of("net/neoforged/neoforge/client/extensions/common/IClientItemExtensions",
+            "net/neoforged/neoforge/client/extensions/common/IClientBlockExtensions", "net/neoforged/neoforge/client/extensions/common/IClientFluidTypeExtensions",
+            "net/neoforged/neoforge/client/extensions/common/IClientMobEffectExtensions");
+
+    /**
+     * A class that is itself a client extension object ({@code class ArmorItem implements IItemRenderProperties}) keeps the interface on the client only
+     * ({@code @OnlyIn(value = CLIENT, _interface = ...)}, which FML's dist cleaner applies). The JVM links a class's interfaces with it, and verifying
+     * {@code IClientItemExtensions.getGenericArmorModel} (a {@code HumanoidModel} returned as a {@code Model}) loads a client class: on a dedicated
+     * server the item's class could not be loaded, and the mod's item class died with it (Ice and Fire registered no item).
+     */
+    static void clientExtensionsOffServer(ClassNode node) {
+        List<AnnotationNode> marks = new ArrayList<>();
+        for (String itf : node.interfaces) {
+            if (!CLIENT_EXTENSIONS.contains(itf)) continue;
+            AnnotationNode mark = new AnnotationNode("Lnet/neoforged/api/distmarker/OnlyIn;");
+            mark.values = new ArrayList<>(List.of("value", new String[] {"Lnet/neoforged/api/distmarker/Dist;", "CLIENT"}, "_interface", Type.getObjectType(itf)));
+            marks.add(mark);
+        }
+        if (marks.isEmpty()) return;
+        if (node.visibleAnnotations == null) node.visibleAnnotations = new ArrayList<>();
+        // the class's own interface marks join them: one annotation type may stand on a class once, several go into its container
+        for (var it = node.visibleAnnotations.iterator(); it.hasNext(); ) {
+            AnnotationNode a = it.next();
+            if (a.desc.equals("Lnet/neoforged/api/distmarker/OnlyIn;")) {
+                marks.add(a);
+                it.remove();
+            } else if (a.desc.equals("Lnet/neoforged/api/distmarker/OnlyIns;") && a.values != null && a.values.size() == 2) {
+                for (Object o : (List<?>) a.values.get(1)) marks.add((AnnotationNode) o);
+                it.remove();
+            }
+        }
+        if (marks.size() == 1) {
+            node.visibleAnnotations.add(marks.get(0));
+            return;
+        }
+        AnnotationNode all = new AnnotationNode("Lnet/neoforged/api/distmarker/OnlyIns;");
+        all.values = new ArrayList<>(List.of("value", marks));
+        node.visibleAnnotations.add(all);
     }
 
     /**
