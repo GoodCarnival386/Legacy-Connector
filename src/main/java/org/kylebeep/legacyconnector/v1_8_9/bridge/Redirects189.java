@@ -94,6 +94,16 @@ public final class Redirects189 {
         return used ? EnumActionResult.SUCCESS : EnumActionResult.PASS;
     }
 
+    /** {@link #actionResult} back: whether the game's own use, called by a mod's override, used the item. */
+    public static boolean used(Object result) {
+        return result == EnumActionResult.SUCCESS;
+    }
+
+    /** The stack of the game's own right click, called by a mod's override. */
+    public static Object resultStack(Object result) {
+        return result == null ? null : ((ActionResult<?>) result).getResult();
+    }
+
     /** {@code Item.onItemRightClick}'s stack: the new held stack (null meant nothing held). A different stack replaces the held one and counts as used. */
     public static Object rightClickResult(Object result, Object player, Object hand) {
         EntityPlayer p = (EntityPlayer) player;
