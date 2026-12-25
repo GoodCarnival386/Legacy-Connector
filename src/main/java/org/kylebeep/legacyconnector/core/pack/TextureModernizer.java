@@ -67,8 +67,6 @@ public final class TextureModernizer {
      * some five hundred mods, copies of the old stone come to 0.51 and more, rocks of the mods' own to 0.41 at most.
      */
     private static final double MIN_PATTERN = 0.5D;
-    /** A rock tinted further than this (blue less red, on average) is the mod's own, if painted over the old stone (HBM's gneiss: 19 and more). */
-    private static final int MAX_TINT = 12;
     /** Before the name of the host rock in {@link Hit#base()}: found by its pattern, not by its exact pixels. */
     private static final String LIKE = "~";
     private final Map<String, Base> basesByName = new HashMap<>();
@@ -231,7 +229,6 @@ public final class TextureModernizer {
         for (Map.Entry<String, boolean[]> p : patterns.entrySet()) {
             int host = org.kylebeep.legacyconnector.v1_7_10.client.OreBackgrounds.hostIndex(p.getKey());
             double light = 0, dark = 0, squares = 0;
-            long tint = 0;
             int lights = 0, darks = 0;
             Set<Integer> colours = new HashSet<>();
             for (int i = 0; i < px.length; i++) {
@@ -239,7 +236,6 @@ public final class TextureModernizer {
                 if (!org.kylebeep.legacyconnector.v1_7_10.client.OreBackgrounds.isHost(c, host)) continue;
                 double b = (c >> 16 & 255) + (c >> 8 & 255) + (c & 255);
                 squares += b * b;
-                tint += (c & 255) - (c >> 16 & 255);
                 if (p.getValue()[baseIndex(i % (w * w), w)]) {
                     light += b;
                     lights++;
@@ -251,7 +247,7 @@ public final class TextureModernizer {
             }
             int n = lights + darks;
             if (n < MIN_BASE_SHARE * px.length || lights == 0 || darks == 0 || colours.size() < MIN_BASE_COLOURS) continue;
-            if (p.getKey().equals("stone") && Math.abs(tint) > (long) MAX_TINT * n) continue;
+            if (p.getKey().equals("stone") && org.kylebeep.legacyconnector.v1_7_10.client.OreBackgrounds.tinted(px)) continue;
             double mean = (light + dark) / n;
             double deviation = Math.sqrt(Math.max(0, squares / n - mean * mean));
             if (light / lights - dark / darks >= MIN_PATTERN * Math.max(1, deviation)) return new Hit(path, Kind.BASE, "block/" + p.getKey(), LIKE + p.getKey());

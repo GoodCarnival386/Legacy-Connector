@@ -241,7 +241,7 @@ public final class OreBackgrounds {
                 best = host;
             }
         }
-        if (best < 0 || bestShare < MIN_BACKGROUND_SHARE) return null;
+        if (best < 0 || bestShare < MIN_BACKGROUND_SHARE || best == 0 && tinted(pixels)) return null;
         BufferedImage replacement = hosts[best];
         int changed = 0;
         for (int y = 0; y < height; y++) {
@@ -277,6 +277,21 @@ public final class OreBackgrounds {
             return (a << 24) | (v << 16) | (v << 8) | v;
         }
         return image.getRGB(x, y);
+    }
+
+    /** Blue less red, on average, above which a grey rock is the mod's own (HBM's gneiss: 19 and more); copies of the old stone stay under 6. */
+    private static final int MAX_TINT = 12;
+
+    /** Whether the stone-coloured pixels lean to blue or red as a whole: a mod's own rock, not the old stone. */
+    public static boolean tinted(int[] pixels) {
+        long tint = 0;
+        int n = 0;
+        for (int p : pixels) {
+            if (!isHost(p, 0)) continue;
+            tint += (p & 255) - (p >> 16 & 255);
+            n++;
+        }
+        return Math.abs(tint) > (long) MAX_TINT * n;
     }
 
     /** The place of a host rock by the name of its 1.21.1 texture ({@code end_stone}), for {@link #isHost}. */
