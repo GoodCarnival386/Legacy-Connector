@@ -32,7 +32,7 @@ class LegacyEventSourcesTest {
             new Source(ORG + "v1_7_10/bridge/PotionBridge.java", "potion.affectEntity(", "potion.applyAttributesModifiersToEntity(", "potion.removeAttributesModifiersFromEntity("),
             new Source(ORG + "v1_7_10/bridge/EventBridge1710.java", "view.func_145774_a("),
             new Source(ORG + "v1_7_10/entity/LegacyMobHost.java", "l.mcc$turnBody("),
-            new Source(ORG + "v1_12_2/entity/MobHost1122.java", "l.mcc$turnBody("),
+            new Source(ORG + "v1_12_2/entity/MobHost1122.java", "l.mcc$turnBody(", "l.mcc$playHurtSound("),
             new Source(SHIM + "v1_12_2/net/minecraftforge/fluids/FluidRegistry.java", "post(new FluidRegisterEvent("));
 
     @Test

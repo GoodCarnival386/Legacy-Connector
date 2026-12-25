@@ -1677,6 +1677,10 @@ public abstract class EntityLivingBase extends Entity {
         return isChild() ? (rand.nextFloat() - rand.nextFloat()) * 0.2F + 1.5F : (rand.nextFloat() - rand.nextFloat()) * 0.2F + 1.0F;
     }
 
+    public final void mcc$playHurtSound(DamageSource source) {
+        playHurtSound(source);
+    }
+
     protected void playHurtSound(DamageSource source) {
         var sound = getHurtSound(source);
         if (sound != null) playSound(sound, getSoundVolume(), getSoundPitch());

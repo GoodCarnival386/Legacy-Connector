@@ -1179,6 +1179,18 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
         return super.tickHeadTurn(yaw, movement);
     }
 
+    /** 1.12 played the hurt sound through {@code playHurtSound}, which mods override (their own pitch, two sounds, none). */
+    @Override
+    protected void playHurtSound(DamageSource source) {
+        EntityLivingBase l = living();
+        if (l == null || !Hosts1122.overrides(l.getClass(), "playHurtSound", legacyconnector.v1_12_2.net.minecraft.util.DamageSource.class)) {
+            super.playHurtSound(source);
+            return;
+        }
+        ambientSoundTime = -getAmbientSoundInterval(); // Mob's part of the method
+        l.mcc$playHurtSound(legacySource(source));
+    }
+
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
         EntityLivingBase l = living();
