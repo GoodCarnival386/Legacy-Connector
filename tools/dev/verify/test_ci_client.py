@@ -109,6 +109,10 @@ class Pins(unittest.TestCase):
             with self.assertRaises(client.ScenarioError):
                 client.parse_scenario("s", "prop: " + bad + "\nwait 1\n")
 
+    def test_mods_of_the_oldest_versions_get_their_name_tables(self):
+        self.assertEqual({"VERIFY_EXTRA": "-Pmappings125"}, ci_client.name_tables(ci_client.manifest("rp125-covers")))
+        self.assertEqual({}, ci_client.name_tables(ci_client.manifest("redpower147-frame-chest")))
+
     def test_unknown_names_are_refused(self):
         for name in ("nosuch", "../thermal1201", "thermal1201;id", "$(id)", ""):
             err, sys.stderr = sys.stderr, open(os.devnull, "w")
