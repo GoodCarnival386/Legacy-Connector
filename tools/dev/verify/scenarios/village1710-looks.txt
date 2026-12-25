@@ -3,6 +3,7 @@
 # has to have saved its look, and one is left until its chunks are unloaded and has to stand there again block by block.
 #   SEARCH_EXTRA=<folder with the jars> VERIFY_EXTRA="-PshotSeed=7075129770057340151" VERIFY_CLIENT_DIR=<scratch dir> tools/dev/verify-client.sh village1710-looks
 mods: 1.7.10 Thaumcraft-1.7.10-4.2.3.5
+mods: 1.7.10 Baubles-1.7.10
 world: minecraft:normal
 failures: all
 cmd /gamemode spectator
