@@ -1171,6 +1171,26 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
         else super.playAmbientSound();
     }
 
+    /** 1.12 turned the body in {@code updateDistance}, which mods override (a turret that keeps facing one way). */
+    @Override
+    protected float tickHeadTurn(float yaw, float movement) {
+        EntityLivingBase l = living();
+        if (l != null && Hosts1122.overrides(l.getClass(), "updateDistance", float.class, float.class)) return l.mcc$turnBody(yaw, movement);
+        return super.tickHeadTurn(yaw, movement);
+    }
+
+    /** 1.12 played the hurt sound through {@code playHurtSound}, which mods override (their own pitch, two sounds, none). */
+    @Override
+    protected void playHurtSound(DamageSource source) {
+        EntityLivingBase l = living();
+        if (l == null || !Hosts1122.overrides(l.getClass(), "playHurtSound", legacyconnector.v1_12_2.net.minecraft.util.DamageSource.class)) {
+            super.playHurtSound(source);
+            return;
+        }
+        ambientSoundTime = -getAmbientSoundInterval(); // Mob's part of the method
+        l.mcc$playHurtSound(legacySource(source));
+    }
+
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
         EntityLivingBase l = living();
@@ -1950,5 +1970,12 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
     public void setRecordPlayingNearby(net.minecraft.core.BlockPos jukebox, boolean playing) {
         EntityLivingBase l = living();
         if (l != null) l.setPartying(legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos.mcc$of(jukebox), playing);
+    }
+
+    /** {@code isInRangeToRenderDist}, as the hosts of the other entity kinds ask it. */
+    @Override
+    public boolean shouldRenderAtSqrDistance(double distance) {
+        if (legacy != null && Hosts1122.overrides(legacy.getClass(), "isInRangeToRenderDist", double.class)) return legacy.isInRangeToRenderDist(distance);
+        return super.shouldRenderAtSqrDistance(distance);
     }
 }

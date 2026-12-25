@@ -29,6 +29,12 @@ class LegacyEventSourcesTest {
             new Source(ORG + "v1_12_2/entity/ProjectileEvents1122.java", "new ProjectileImpactEvent.Fireball("),
             new Source(ORG + "v1_7_10/bridge/EventBridge1710.java", "new BlockEvent.MultiPlaceEvent("),
             new Source(ORG + "mixin/mixinextras/ZombieSummonAidLegacyMixin.java", "ZombieAid1710.ask(", "ZombieAid1122.ask("),
+            new Source(ORG + "v1_7_10/bridge/PotionBridge.java", "potion.affectEntity(", "potion.applyAttributesModifiersToEntity(", "potion.removeAttributesModifiersFromEntity("),
+            new Source(ORG + "v1_7_10/entity/HostForwards1710.java", "legacy.func_145774_a(", "legacy.getExplosionResistance("),
+            new Source(ORG + "v1_7_10/entity/LegacyMobHost.java", "l.mcc$turnBody("),
+            new Source(ORG + "v1_12_2/entity/MobHost1122.java", "l.mcc$turnBody(", "l.mcc$playHurtSound("),
+            new Source(ORG + "v1_7_10/entity/LegacyMobHost.java", "HostForwards1710.invulnerable(legacy)", "HostForwards1710.inRenderRange("),
+            new Source(ORG + "v1_12_2/entity/MobHost1122.java", "legacy.isInRangeToRenderDist("),
             new Source(SHIM + "v1_12_2/net/minecraftforge/fluids/FluidRegistry.java", "post(new FluidRegisterEvent("));
 
     @Test
