@@ -60,7 +60,7 @@ public final class WorldEntitySpawner {
             var chunk = new net.minecraft.world.level.ChunkPos(pos);
             var holder = server.getBiome(pos);
             net.minecraft.world.level.NaturalSpawner.spawnMobsForChunkGeneration(server, holder, chunk,
-                    net.minecraft.util.RandomSource.create(randomIn == null ? 0L : randomIn.nextLong()));
+                    org.kylebeep.legacyconnector.core.worldgen.DrawnRandom.of(randomIn == null ? new Random(0L) : randomIn));
         } catch (RuntimeException e) {
             // generation must not fail for its creatures
         }

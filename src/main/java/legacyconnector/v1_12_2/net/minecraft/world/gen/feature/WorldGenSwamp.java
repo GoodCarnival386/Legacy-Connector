@@ -1,6 +1,7 @@
 package legacyconnector.v1_12_2.net.minecraft.world.gen.feature;
 
 import java.util.Random;
+import legacyconnector.v1_12_2.net.minecraft.block.material.Material;
 import legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos;
 import legacyconnector.v1_12_2.net.minecraft.world.World;
 
@@ -12,6 +13,8 @@ public class WorldGenSwamp extends WorldGenAbstractTree {
 
     @Override
     public boolean generate(World worldIn, Random rand, BlockPos position) {
-        return org.kylebeep.legacyconnector.v1_12_2.bridge.ModernFeatures1122.place(worldIn, net.minecraft.data.worldgen.features.TreeFeatures.SWAMP_OAK, rand, position);
+        // as 1.12.2: through the water down to the bed
+        while (position.getY() > 1 && worldIn.getBlockState(position.down()).getMaterial() == Material.WATER) position = position.down();
+        return mcc$modernTree(worldIn, net.minecraft.data.worldgen.features.TreeFeatures.SWAMP_OAK, rand, position);
     }
 }

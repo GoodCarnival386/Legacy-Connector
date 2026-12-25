@@ -61,6 +61,15 @@ public abstract class WorldGenAbstractTree extends WorldGenerator {
         return false;
     }
 
+    /**
+     * The modern tree of a kind, on soil that can hold it. Every 1.12.2 tree asks the block under it (canSustainPlant); the modern feature leaves that to its
+     * placement and puts dirt under its trunk wherever it starts, so decorators, which hand over the topmost block, planted trees on treetops.
+     */
+    protected final boolean mcc$modernTree(World world, net.minecraft.resources.ResourceKey<net.minecraft.world.level.levelgen.feature.ConfiguredFeature<?, ?>> tree,
+            Random rand, BlockPos pos) {
+        return mcc$canSustain(world, pos.down()) && org.kylebeep.legacyconnector.v1_12_2.bridge.ModernFeatures1122.place(world, tree, rand, pos);
+    }
+
     /** The trunk or leaves, placed so that modern leaves do not decay before their distance is computed. */
     @Override
     protected void setBlockAndNotifyAdequately(World worldIn, BlockPos pos, IBlockState state) {
