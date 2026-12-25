@@ -1323,6 +1323,7 @@ public final class EventBridge1710 {
         });
         // 1.7.10 fired these from its input loop while no screen was open, after updating the key bindings (as InputEvent.Key
         // and MouseButton.Post fire here): mods handle their key bindings in them (Fisk's Heroes' suit abilities)
+        org.kylebeep.legacyconnector.core.input.KeyRepeats.install();
         gameBus.addListener((net.neoforged.neoforge.client.event.InputEvent.Key e) -> {
             if (e.getAction() == org.lwjgl.glfw.GLFW.GLFW_REPEAT || net.minecraft.client.Minecraft.getInstance().screen != null) return;
             legacyconnector.v1_7_10.org.lwjgl.input.Keyboard.mcc$setEvent(org.kylebeep.legacyconnector.v1_7_10.client.KeyCodes.fromGlfw(e.getKey()),
