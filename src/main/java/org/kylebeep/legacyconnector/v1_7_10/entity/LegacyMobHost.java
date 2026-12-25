@@ -975,6 +975,14 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
         return legacy instanceof EntityLiving l ? SoundBridge.sound(l.mcc$livingSound()) : super.getAmbientSound();
     }
 
+    /** 1.7.10 turned the body in {@code func_110146_f}, which mods override (a turret that keeps facing one way). */
+    @Override
+    protected float tickHeadTurn(float yaw, float movement) {
+        EntityLivingBase l = living();
+        if (l != null && LegacyHosts.overrides(l.getClass(), "func_110146_f", float.class, float.class)) return l.mcc$turnBody(yaw, movement);
+        return super.tickHeadTurn(yaw, movement);
+    }
+
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
         EntityLivingBase l = living();

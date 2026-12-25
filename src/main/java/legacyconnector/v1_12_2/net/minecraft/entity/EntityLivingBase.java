@@ -2132,6 +2132,10 @@ public abstract class EntityLivingBase extends Entity {
     }
 
     /** Turns the body towards the movement direction, at most 75 degrees from the head; returns the walk animation direction. */
+    public final float mcc$turnBody(float yaw, float distance) {
+        return updateDistance(yaw, distance);
+    }
+
     protected float updateDistance(float yaw, float distance) {
         float body = mcc$get$renderYawOffset(this);
         float f = net.minecraft.util.Mth.wrapDegrees(yaw - body);

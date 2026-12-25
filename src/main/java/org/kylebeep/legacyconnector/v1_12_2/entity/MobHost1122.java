@@ -1171,6 +1171,14 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
         else super.playAmbientSound();
     }
 
+    /** 1.12 turned the body in {@code updateDistance}, which mods override (a turret that keeps facing one way). */
+    @Override
+    protected float tickHeadTurn(float yaw, float movement) {
+        EntityLivingBase l = living();
+        if (l != null && Hosts1122.overrides(l.getClass(), "updateDistance", float.class, float.class)) return l.mcc$turnBody(yaw, movement);
+        return super.tickHeadTurn(yaw, movement);
+    }
+
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
         EntityLivingBase l = living();
