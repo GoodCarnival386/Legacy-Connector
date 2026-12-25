@@ -12,6 +12,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.npc.VillagerType;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeGenerationSettings;
@@ -173,6 +174,24 @@ public final class Biomes1165 {
     /** 1.16 {@code builder.setPlayerCanSpawn()}: gone in 1.18 (players spawn where the climate's spawn target says); remembered for 1.16's question. */
     public static MobSpawnSettings.Builder setPlayerCanSpawn(MobSpawnSettings.Builder builder) {
         return BiomeMembers1165.setPlayerCanSpawn(builder);
+    }
+
+    /**
+     * 1.16 and 1.17 {@code VillagerType.byBiome(Optional<key>)}: the clothes of villagers in the biome of that name, plains for none. 1.18.2 takes the biome's
+     * holder, so the name is looked up in the loaded world (a biome the world does not have: plains, as the old map answered for a name it did not hold).
+     */
+    public static VillagerType villagerType(Optional<ResourceKey<Biome>> biome) {
+        return villagerType(biome, org.kylebeep.legacyconnector.v1_18_2.world.Biomes1182::holder);
+    }
+
+    /** 1.16 and 1.17 {@code Fox.Type.byBiome(Optional<key>)}: red for no biome, else what the game says of that biome. */
+    public static net.minecraft.world.entity.animal.Fox.Type foxType(Optional<ResourceKey<Biome>> biome) {
+        return biome.map(org.kylebeep.legacyconnector.v1_18_2.world.Biomes1182::holder).map(net.minecraft.world.entity.animal.Fox.Type::byBiome)
+                .orElse(net.minecraft.world.entity.animal.Fox.Type.RED);
+    }
+
+    static VillagerType villagerType(Optional<ResourceKey<Biome>> biome, java.util.function.Function<ResourceKey<Biome>, Holder<Biome>> world) {
+        return biome.map(world).map(VillagerType::byBiome).orElse(VillagerType.PLAINS);
     }
 
     /** 1.16 {@code level.getBiomeName(pos)}: the key of the biome there. */
