@@ -1538,7 +1538,7 @@ public final class EventBridge1710 {
         });
     }
 
-    private static legacyconnector.v1_7_10.net.minecraft.world.Explosion legacyExplosion(World world, net.minecraft.world.level.Explosion modern) {
+    public static legacyconnector.v1_7_10.net.minecraft.world.Explosion legacyExplosion(World world, net.minecraft.world.level.Explosion modern) {
         var source = modern.getDirectSourceEntity();
         var center = modern.center();
         return new legacyconnector.v1_7_10.net.minecraft.world.Explosion(world, source == null ? null : EntityBridge.wrap(source),

@@ -58,6 +58,28 @@ public class EntityAITempt extends GoalTask1122 {
         return temptItem.contains(stack.getItem());
     }
 
+    private static final java.lang.reflect.Field MCC$CALM_DOWN = mcc$calmDownField();
+
+    private static java.lang.reflect.Field mcc$calmDownField() {
+        try {
+            return net.neoforged.fml.util.ObfuscationReflectionHelper.findField(net.minecraft.world.entity.ai.goal.TemptGoal.class, "calmDown");
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    /** After losing interest it is asked a hundred times before it follows again; the modern goal counts to fifty. */
+    @Override
+    public void resetTask() {
+        super.resetTask();
+        if (MCC$CALM_DOWN == null || !(mcc$goal() instanceof net.minecraft.world.entity.ai.goal.TemptGoal g)) return;
+        try {
+            MCC$CALM_DOWN.setInt(g, 100);
+        } catch (IllegalAccessException e) {
+            // keeps the goal's count
+        }
+    }
+
     public boolean isRunning() {
         return mcc$goal() instanceof net.minecraft.world.entity.ai.goal.TemptGoal g && g.isRunning();
     }
