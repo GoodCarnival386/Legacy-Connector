@@ -209,6 +209,23 @@ class PlacementTests1122Test {
         assertTrue(choosy(net.minecraft.world.level.block.Blocks.OAK_LEAVES, false).isReplaceable(leaves, AT)); // leaves are not asked about
     }
 
+    /** Generators of mods ask Blocks.VINE itself where it hangs (the Twilight Forest's swamps were full of vines in the air). */
+    @Test
+    void aVineHangsOnASolidWallOnly() {
+        World open = new Ground(Blocks.STONE.getDefaultState(), Blocks.AIR.getDefaultState());
+        World wall = new Ground(Blocks.STONE.getDefaultState(), Blocks.AIR.getDefaultState()) {
+            @Override
+            public IBlockState getBlockState(BlockPos pos) {
+                return pos.getX() > 3 ? Blocks.STONE.getDefaultState() : super.getBlockState(pos);
+            }
+        };
+        for (var side : legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.values()) {
+            assertFalse(Blocks.VINE.canPlaceBlockOnSide(open, AT.up(9), side), "in the air, " + side);
+            // the side is the face of the wall it hangs on: the wall stands to the east
+            assertEquals(side == legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.WEST, Blocks.VINE.canPlaceBlockOnSide(wall, AT.up(9), side), "at a wall, " + side);
+        }
+    }
+
     /** A mod's soil is asked with the sapling. */
     @Test
     void aModsBlockDecidesWhetherItHoldsATree() {

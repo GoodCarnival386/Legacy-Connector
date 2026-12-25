@@ -243,7 +243,7 @@ public class Blocks {
     public static final legacyconnector.v1_12_2.net.minecraft.block.Block UNLIT_REDSTONE_TORCH = Vanilla1122.block("UNLIT_REDSTONE_TORCH");
     public static final legacyconnector.v1_12_2.net.minecraft.block.BlockRedstoneComparator UNPOWERED_COMPARATOR = VanillaBlocks1122.block("UNPOWERED_COMPARATOR", new legacyconnector.v1_12_2.net.minecraft.block.BlockRedstoneComparator(false));
     public static final legacyconnector.v1_12_2.net.minecraft.block.BlockRedstoneRepeater UNPOWERED_REPEATER = VanillaBlocks1122.block("UNPOWERED_REPEATER", new legacyconnector.v1_12_2.net.minecraft.block.BlockRedstoneRepeater(false) {});
-    public static final legacyconnector.v1_12_2.net.minecraft.block.Block VINE = Vanilla1122.block("VINE");
+    public static final legacyconnector.v1_12_2.net.minecraft.block.Block VINE = VanillaBlocks1122.block("VINE", new legacyconnector.v1_12_2.net.minecraft.block.BlockVine() {});
     public static final legacyconnector.v1_12_2.net.minecraft.block.Block WALL_BANNER = VanillaBlocks1122.block("WALL_BANNER", new legacyconnector.v1_12_2.net.minecraft.block.BlockBanner.BlockBannerHanging());
     public static final legacyconnector.v1_12_2.net.minecraft.block.Block WALL_SIGN = Vanilla1122.block("WALL_SIGN");
     public static final legacyconnector.v1_12_2.net.minecraft.block.BlockStaticLiquid WATER = VanillaBlocks1122.block("WATER", new legacyconnector.v1_12_2.net.minecraft.block.BlockStaticLiquid(legacyconnector.v1_12_2.net.minecraft.block.material.Material.WATER) {});
