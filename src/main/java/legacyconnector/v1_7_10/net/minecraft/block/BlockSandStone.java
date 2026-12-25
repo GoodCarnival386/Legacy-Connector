@@ -21,7 +21,6 @@ public class BlockSandStone extends Block {
 
     public BlockSandStone() {
         super(Material.rock);
-        setHardness(0.8F);
         setCreativeTab(CreativeTabs.tabBlock);
     }
 

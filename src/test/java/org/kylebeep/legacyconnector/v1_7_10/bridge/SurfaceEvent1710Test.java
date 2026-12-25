@@ -53,7 +53,7 @@ class SurfaceEvent1710Test {
     }
 
     /** Stone from -64 to 31 with one deepslate block (unknown to the legacy game) at 0,20,0. */
-    private static ProtoChunk terrain() {
+    static ProtoChunk terrain() {
         var stone = net.minecraft.world.level.block.Blocks.STONE.defaultBlockState();
         var sections = new LevelChunkSection[24];
         for (int i = 0; i < sections.length; i++) {
@@ -65,10 +65,14 @@ class SurfaceEvent1710Test {
                 LevelHeightAccessor.create(-64, 384), null, null);
     }
 
-    private static boolean post(ProtoChunk chunk, boolean deny) {
-        World world = new World((LevelAccessor) Proxy.newProxyInstance(LevelAccessor.class.getClassLoader(), new Class<?>[] {LevelAccessor.class},
+    static World world() {
+        return new World((LevelAccessor) Proxy.newProxyInstance(LevelAccessor.class.getClassLoader(), new Class<?>[] {LevelAccessor.class},
                 (proxy, method, args) -> method.getReturnType() == boolean.class ? (Object) false : method.getReturnType() == int.class ? (Object) 0
                         : method.getReturnType() == long.class ? (Object) 0L : null)) {};
+    }
+
+    private static boolean post(ProtoChunk chunk, boolean deny) {
+        World world = world();
         var handler = new Handler(deny);
         MinecraftForge.EVENT_BUS.register(handler);
         try {
@@ -96,5 +100,29 @@ class SurfaceEvent1710Test {
     @Test
     void aDeniedSurfaceIsReported() {
         assertEquals(true, post(terrain(), true));
+    }
+
+    public static final class Floor {
+        @SubscribeEvent
+        public void surface(ChunkProviderEvent.ReplaceBiomeBlocks e) {
+            for (int y = 0; y < 8; y++) e.blockArray[(16 + 2) * 128 + y] = Blocks.bedrock;
+        }
+    }
+
+    /** A handler that redoes a column with a copy of the old routine lays the old floor too: not in a world that goes on below it. */
+    @Test
+    void theOldFloorIsNotLaidInADeepWorld() {
+        ProtoChunk chunk = terrain();
+        var handler = new Floor();
+        MinecraftForge.EVENT_BUS.register(handler);
+        try {
+            TerrainEvents1710.postSurface(world(), chunk, 2, 3, 128);
+        } finally {
+            MinecraftForge.EVENT_BUS.unregister(handler);
+        }
+        for (int y = 0; y < 8; y++) {
+            assertSame(y < 5 ? net.minecraft.world.level.block.Blocks.STONE : net.minecraft.world.level.block.Blocks.BEDROCK,
+                    chunk.getBlockState(new BlockPos(33, y, 50)).getBlock(), "y " + y);
+        }
     }
 }

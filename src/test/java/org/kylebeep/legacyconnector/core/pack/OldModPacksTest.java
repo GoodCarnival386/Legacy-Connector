@@ -55,4 +55,24 @@ class OldModPacksTest {
         }
         assertTrue(Files.exists(root.resolve("data/minecraft/tags/item/logs.json")), "the mod still finds its file");
     }
+
+    @Test
+    void theGameFindsTheCopiedStructureFiles(@TempDir Path root) throws Exception {
+        write(root.resolve("data/old/structure/ruins/well.nbt"), "x");
+        write(root.resolve("data/old/structure/ruins/notes.txt"), "x");
+        write(root.resolve("data/old/tags/block/logs.json"), "{}");
+        write(root.resolve("data/minecraft/tags/item/logs.json"), "{}");
+        var where = new PackLocationInfo("mod/old", Component.literal("old"), PackSource.BUILT_IN, Optional.empty());
+        var well = ResourceLocation.fromNamespaceAndPath("old", "structure/ruins/well.nbt");
+        try (var pack = new OldModPacks.WithoutData(where, root)) {
+            assertEquals(Set.of("old"), pack.getNamespaces(PackType.SERVER_DATA));
+            assertNotNull(pack.getResource(PackType.SERVER_DATA, well));
+            assertNull(pack.getResource(PackType.SERVER_DATA, ResourceLocation.fromNamespaceAndPath("old", "tags/block/logs.json")));
+            for (String path : List.of("structure", "structure/ruins", "tags/block")) {
+                List<ResourceLocation> listed = new ArrayList<>();
+                pack.listResources(PackType.SERVER_DATA, "old", path, (id, in) -> listed.add(id));
+                assertEquals(path.startsWith("structure") ? List.of(well) : List.of(), listed, path);
+            }
+        }
+    }
 }

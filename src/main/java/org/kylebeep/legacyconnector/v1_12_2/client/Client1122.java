@@ -147,9 +147,11 @@ public final class Client1122 {
             if (present()) Fluids1122.setRenderLayers();
         }));
         modBus.addListener(Client1122::onModifyBaking);
-        // the models of states beyond the metadata are blockstate variants baked on their own (rotation with uvlock)
-        modBus.addListener((net.neoforged.neoforge.client.event.ModelEvent.RegisterGeometryLoaders e) ->
-                e.register(VariantModel1122.ID, VariantModel1122.Loader.INSTANCE));
+        // the models of states beyond the metadata are blockstate variants baked on their own (rotation with uvlock, weighted alternatives)
+        modBus.addListener((net.neoforged.neoforge.client.event.ModelEvent.RegisterGeometryLoaders e) -> {
+            e.register(VariantModel1122.ID, VariantModel1122.Loader.INSTANCE);
+            e.register(WeightedVariants1122.ID, WeightedVariants1122.Loader.INSTANCE);
+        });
         // model predicates of mod items (Item.addPropertyOverride)
         modBus.addListener((net.neoforged.fml.event.lifecycle.FMLClientSetupEvent e) -> e.enqueueWork(() -> {
             if (present()) ItemProperties1122.register();
@@ -169,7 +171,8 @@ public final class Client1122 {
                 e.register(net.minecraft.client.resources.model.ModelResourceLocation.standalone(location.mcc$modern()));
             }
             // models an item registered beside its own (ModelBakery.registerItemVariants: Botania's gun and its clip)
-            for (var model : legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader.mcc$allItemVariantModels().values()) {
+            for (var model : legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader.mcc$itemVariantFiles(
+                    net.minecraft.client.Minecraft.getInstance().getResourceManager())) {
                 e.register(net.minecraft.client.resources.model.ModelResourceLocation.standalone(model));
             }
             // the models of block states beyond their metadata (their variants have no place in the modern blockstate file)

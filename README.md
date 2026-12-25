@@ -49,20 +49,21 @@ modern NeoForge 1.21.1 mods. Each legacy jar is translated when the game loads a
 
 | Legacy version | Folder | Maturity | Known to work (examples) |
 |---|---|---|---|
-| Forge 1.20.1 | `mods/1.20.1/` | Alpha | Remapped in place onto 1.21.1. CoFH Core, Thermal Foundation, Redstone Arsenal, Ensorcellation, Terramity, Palladium and Another Furniture reach a world; a 108-mod ATM 9 subset loads on a server, but the whole ATM 9 set does not reach a world in a client yet |
+| Forge 1.20.1 | `mods/1.20.1/` | Alpha | Remapped in place onto NeoForge 1.21.1. An ATM9 pack reached a world in a real client; the pinned migration set still needs a gameplay smoke test ([evidence](docs/wiki/Compatibility-and-Status.md#recent-evidence)) |
 | 1.19.2 | `mods/1.19.2/` (or `mods/`) | Alpha | Forge 1.19.2 mods are translated to 1.20.1 and then run on the 1.20.1 pipeline (registries, creative tabs, GUIs, loot, recipes, worldgen, mixins). Tested on dedicated servers with ATM 8 subsets; not played in a client yet ([status](docs/wiki/Legacy-1.19.2.md)) |
 | 1.18.2 | `mods/1.18.2/` (or `mods/`) | Alpha | Forge 1.18.2 mods are translated stage by stage up to 1.20.1 (1.19.2), then run on the 1.20.1 pipeline. Tested on servers with All the Mods 7 subsets (`RegistryEvent.Register`, fluids, side-by-side libraries, Architectury 4); not played in a client yet ([status](docs/wiki/Legacy-1.18.2.md)) |
 | 1.17.1 | `mods/1.17.1/` (or `mods/`) | Alpha | Forge 1.17.1 mods are translated stage by stage up to 1.20.1 (1.18.2, 1.19.2), then run on the 1.20.1 pipeline. Offline link-checked on 268 jars; not started on a server or played in a client |
 | 1.16.5 | `mods/1.16.5/` (or `mods/`) | Alpha | Forge 1.16.5 mods get Mojang names and are translated stage by stage up to 1.20.1 (1.17.1, 1.18.2, 1.19.2), then run on the 1.20.1 pipeline. A dedicated server with 133 ATM 6 jars starts, generates the world and runs its self test; not played in a client yet ([status](docs/wiki/Legacy-1.16.5.md)) |
 | 1.15.2 | `mods/1.15.2/` | Alpha (started) | Forge 1.15.2 mods take one more stage in front of 1.16.5. Five small mods load on a test server (Fantasy Weapons, xptome, Void Totem and two more); not played in a client. Use the nightly ([status](docs/wiki/Legacy-1.15.2.md)) |
 | 1.14.4 | `mods/1.14.4/` | Alpha (started), nightly only | Forge 1.14.4 mods take one stage in front of 1.15.2. Six mods load on a test server with 196 blocks and 200 items; not played in a client, and `.obj` models are missing ([status](docs/wiki/Legacy-1.14.4.md)) |
-| 1.13.2 | `mods/1.13.2/` | In development, nightly only | Groundwork only: one stage in front of 1.14.4. About half of the mods with 1.13.2 code translate completely; no mod has been run in a game yet ([estimate](docs/wiki/Legacy-1.13.2-Estimate.md)) |
+| 1.13.2 | `mods/1.13.2/` | In development, nightly only | Forward stage ahead of 1.14.4; offline checks and limited client observations, not a verified mod set ([status](docs/wiki/Legacy-1.13.2.md)) |
 | 1.12.2 | `mods/1.12.2/` | **Beta** | Atum 2, The Midnight, The Betweenlands, Scape and Run: Parasites, Abyssalcraft; mod fluids are real fluids with buckets |
 | 1.11.2 | `mods/1.11.2/` | Alpha (started) | Translated as 1.12.2 with the 1.11.2 names, signatures and registration calls on top; offline-checked and server-tested only ([status and limits](docs/wiki/Legacy-1.11.2.md)) |
 | 1.10.2 | `mods/1.10.2/` | Alpha (started) | Translated as 1.12.2 with the 1.11.2 tables and the 1.10.2 ones (held-stack hooks, null-as-empty item stacks) on top; offline-checked and server-tested only ([status and limits](docs/wiki/Legacy-1.10.2.md)) |
 | 1.9.4 | `mods/1.9.4/` | Alpha (started) | Translated as 1.12.2 through the 1.9.4, 1.10.2 and 1.11.2 tables (registration, string-named entities, old fluid API, null-as-empty item stacks); offline-checked and server-tested only ([status and limits](docs/wiki/Legacy-1.9.4.md)) |
 | 1.8.9 | `mods/1.8.9/` | Alpha (started) | Translated as 1.12.2 with the 1.9.4, 1.9-1.10, 1.10.2 and 1.11.2 tables and the 1.8.9 ones (hands, sounds, `DataWatcher`, biome and sound-type constants) on top; some mods load on a headless server (BiomesOPlenty and BuildCraft Energy do not yet), nothing tested in a game client ([status and limits](docs/wiki/Legacy-1.8.9.md)) |
 | 1.7.10 | `mods/1.7.10/` | **Beta** (the most complete) | Thaumcraft 4, Witchery, HBM's Nuclear Tech, the Reika mods, OreSpawn, Fisk's Superheroes, Morph, Galacticraft and its addons; GT New Horizons loads most of its mods |
+| 1.7.2 | `mods/1.7.2/` | Alpha | Hosted on the 1.7.10 shim; link-checked and tested on a dedicated server, with failures recorded; not played in a client ([status](docs/wiki/Legacy-1.7.2.md)) |
 | 1.6.4 | `mods/1.6.4/` | **Beta** | Tinkers' Construct (smeltery included), Mo' Creatures, Twilight Forest, Forestry (played in survival) |
 | 1.5.2 | `mods/1.5.2/` | **Beta** | Twilight Forest, Applied Energistics 1, BuildCraft, ComputerCraft, Forestry |
 | 1.4.7 | `mods/1.4.7/` | **Beta** | RedPower 2, BuildCraft, ComputerCraft, Applied Energistics |
@@ -217,6 +218,12 @@ Details: [Coremods](docs/wiki/Coremods.md).
 <summary><b>Does it work on a dedicated server?</b></summary>
 
 Yes. Legacy mods run on a dedicated server too; client-only mods are skipped there.
+</details>
+
+<details>
+<summary><b>What happens to my world when I remove an old mod?</b></summary>
+
+If the mod is one for 1.15.2 or older, you are asked before the world opens, as in Forge then: continue without its blocks and items, after a backup, or leave the world as it is. A server waits for `/fml confirm` or `/fml cancel` ([details](docs/wiki/Configuration.md#worlds-with-missing-mods)).
 </details>
 
 <details>

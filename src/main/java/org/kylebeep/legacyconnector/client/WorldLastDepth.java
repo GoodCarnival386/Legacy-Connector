@@ -2,6 +2,7 @@ package org.kylebeep.legacyconnector.client;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
+import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -19,8 +20,11 @@ import org.lwjgl.opengl.GL30;
  * layer and stands in for the real one while legacy handlers draw. The layer itself and everything modern keep their depth. Frames in which no
  * handler draws copy nothing ({@link DepthStandIn}).
  *
- * <p>Not under a shader pack (it draws the world into its own buffers), nor with "Fabulous!" graphics (the translucent layer has its own
- * target there). {@code -Dlegacyconnector.worldLastDepth=false} turns it off.
+ * <p>With "Fabulous!" graphics the layer has a target of its own, but putting the targets together clears the main depth and fills it with that of a
+ * screen-wide quad, so that at the end of the world everything a mod draws was hidden by nothing visible; the copy is the depth it needs there too. A
+ * shader pack (Iris) draws the world into colour buffers of its own over the main target's depth texture, takes its own copy of it at the same place
+ * and puts its picture on the main target before the handlers draw, so there it is the same again. Its hand is drawn with the world and is in the copy
+ * (a see-through held item is not). {@code -Dlegacyconnector.worldLastDepth=false} turns all of it off.
  */
 public final class WorldLastDepth {
     private WorldLastDepth() {}
@@ -59,15 +63,27 @@ public final class WorldLastDepth {
         LISTENERS.add(any);
     }
 
-    /** Right before the translucent block layer of the main view. */
+    /** Right before the translucent block layer of the main view (and after a shader pack's hand). */
     public static void beforeTranslucent() {
         if (!ON || failed || SecondWorldView.drawingWholeView()) return;
-        STAND_IN.frame(RenderSystem.isOnRenderThread() && wanted() && !Minecraft.useShaderTransparency() && !Boolean.TRUE.equals(IrisState.shaderPackInUse()));
+        STAND_IN.frame(RenderSystem.isOnRenderThread() && wanted());
     }
 
     private static boolean copyBefore() {
         RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
-        if (!bound(main)) return false;
+        // these two leave another target bound, or none; the world's depth is the main target's all the same
+        boolean elsewhere = Minecraft.useShaderTransparency() || Boolean.TRUE.equals(IrisState.shaderPackInUse());
+        if (!elsewhere) return bound(main) && copyBefore(main);
+        int draw = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING), read = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
+        try {
+            return copyBefore(main);
+        } finally {
+            GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, draw);
+            GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, read);
+        }
+    }
+
+    private static boolean copyBefore(RenderTarget main) {
         RenderTarget last = before;
         before = fitting(before, main);
         // asked for a new target only: the answer makes some drivers wait for everything drawn so far

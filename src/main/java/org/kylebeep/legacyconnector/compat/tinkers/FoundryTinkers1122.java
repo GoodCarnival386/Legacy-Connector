@@ -117,15 +117,22 @@ public final class FoundryTinkers1122 {
             if (nativeOne) {
                 ns = FoundryData1710.NS;
             } else {
-                Object owner = trace.invoke(null, m);
-                ns = owner instanceof ModContainer c && c.getModId() != null ? FoundryData1122.path(c.getModId()) : FoundryData1710.MATERIAL_NS;
-                if (ns.isEmpty()) ns = FoundryData1710.MATERIAL_NS;
+                ns = namespace(trace.invoke(null, m));
             }
             String id = ns + ":" + path;
             if (!ids.add(id)) continue;
             out.add(new Mat(m, identifier, id, nativeOne));
         }
         return out;
+    }
+
+    /**
+     * The namespace of a material in the installed Tinkers: the mod that registered it. One an add-on only queued is registered by the original's own step
+     * ({@link MeltingTable1122}, as Tinkers) and has no owner of its own: it keeps the name it has in saved tools, which is the one of a material without an owner.
+     */
+    static String namespace(Object owner) {
+        String ns = owner instanceof ModContainer c && c.getModId() != null ? FoundryData1122.path(c.getModId()) : "";
+        return ns.isEmpty() || ns.equals("tconstruct") ? FoundryData1710.MATERIAL_NS : ns;
     }
 
     private static List<?> integrations(Class<?> registry) {
@@ -322,9 +329,7 @@ public final class FoundryTinkers1122 {
             String materialPath = material == null ? null : FoundryData1122.path((String) field(material, "identifier"));
             String materialId = null;
             if (materialPath != null) {
-                Object owner = traceOf(registry, material);
-                String ns = owner instanceof ModContainer c && c.getModId() != null ? FoundryData1122.path(c.getModId()) : FoundryData1710.MATERIAL_NS;
-                materialId = (ns.isEmpty() ? FoundryData1710.MATERIAL_NS : ns) + ":" + materialPath;
+                materialId = namespace(traceOf(registry, material)) + ":" + materialPath;
                 if (!written.contains(materialId)) materialId = null; // a native material, or one without tool stats
             }
             for (FoundryData1122.Shape shape : FoundryData1122.SHAPES) {
@@ -363,6 +368,7 @@ public final class FoundryTinkers1122 {
 
     private static void melting(FoundryOut w, Class<?> registry, OreNames ores, String library) throws ReflectiveOperationException {
         for (Object recipe : (Collection<?>) registry.getMethod("getAllMeltingRecipies").invoke(null)) {
+            if (OredictCasting1122.own(recipe)) continue; // the native mod's own, or written by integrations()
             FluidStack output = field(recipe, "output") instanceof FluidStack s ? s : null;
             String fluidId = output == null ? null : fluidId(output.getFluid());
             Object input = field(recipe, "input");

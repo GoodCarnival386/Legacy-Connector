@@ -92,6 +92,11 @@ public class Loader {
         }
     }
 
+    /** The coremods' containers. */
+    public static List<ModContainer> mcc$coreContainers() {
+        return java.util.Collections.unmodifiableList(MCC$CORE_CONTAINERS);
+    }
+
     public static void mcc$addCoreModContainer(ModContainer container) {
         if (container != null && container.getModId() != null) MCC$CORE_CONTAINERS.add(container);
     }

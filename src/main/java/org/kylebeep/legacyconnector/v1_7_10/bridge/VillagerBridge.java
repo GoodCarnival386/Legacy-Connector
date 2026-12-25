@@ -22,20 +22,21 @@ import net.minecraft.world.item.trading.ItemCost;
 import net.minecraft.world.item.trading.MerchantOffer;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.village.VillagerTradesEvent;
+import org.kylebeep.legacyconnector.core.entity.OldVillagerNames;
 import org.kylebeep.legacyconnector.core.registry.LegacyRegistrar;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
  * Forge's numeric villager professions as modern ones. Ids 0-4 are the vanilla farmer, librarian, priest, smith and
- * butcher; every id a mod registers becomes a {@code minecraft:villager_<id>} profession with the mod's skin as its
- * clothes layer and its trade handlers' trades (in the minecraft namespace: a legacy villager is a vanilla villager with
- * another job, and Jade and the like name a villager's mod after its profession's namespace, which read "Legacy Connector"); some freshly spawned unemployed villagers take such a profession (the
+ * butcher; every id a mod registers becomes a profession of that mod ({@code witchery:apothecary}, see {@link OldVillagerNames}) with the
+ * mod's skin as its clothes layer and its trade handlers' trades; some freshly spawned unemployed villagers take such a profession (the
  * modern villages have no hook for legacy village components).
  */
 public final class VillagerBridge {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/Villagers");
     private static final Map<Integer, VillagerProfession> CUSTOM = new ConcurrentHashMap<>();
+    private static final Map<Integer, ResourceLocation> KEYS = new ConcurrentHashMap<>();
     private static final Map<Integer, ResourceLocation> SKINS = new ConcurrentHashMap<>();
     private static final Map<Integer, List<VillagerRegistry.IVillageTradeHandler>> HANDLERS = new ConcurrentHashMap<>();
     private static final List<VillagerRegistry.IVillageCreationHandler> CREATION_HANDLERS = new java.util.concurrent.CopyOnWriteArrayList<>();
@@ -54,15 +55,17 @@ public final class VillagerBridge {
     public static void registerId(int id) {
         if (id >= 0 && id <= 4) return;
         CUSTOM.computeIfAbsent(id, i -> {
-            ResourceLocation key = ResourceLocation.withDefaultNamespace("villager_" + i);
-            var poi = jobSite(i);
-            VillagerProfession profession = new VillagerProfession("villager_" + i, holder -> poi != null && holder.is(poi), holder -> poi != null && holder.is(poi),
+            ResourceLocation key = key(i);
+            KEYS.put(i, key);
+            var poi = jobSite(i, key);
+            VillagerProfession profession = new VillagerProfession(key.getPath(), holder -> poi != null && holder.is(poi), holder -> poi != null && holder.is(poi),
                     ImmutableSet.of(), ImmutableSet.of(), null);
             // 1.7.10 professions had no names: the trade screen showed "entity.minecraft.villager.legacyconnector.villager_243"
-            org.kylebeep.legacyconnector.core.pack.GeneratedTranslations.put("en_us", translationKey(i), SKINS.containsKey(i) ? nameFromSkin(SKINS.get(i)) : "Villager");
+            org.kylebeep.legacyconnector.core.pack.GeneratedTranslations.put("en_us", translationKey(key),
+                    named(i) ? OldVillagerNames.title(key.getPath()) : SKINS.containsKey(i) ? nameFromSkin(SKINS.get(i)) : "Villager");
             try {
                 VillagerProfession registered = LegacyRegistrar.register(BuiltInRegistries.VILLAGER_PROFESSION, key, profession);
-                aliasOldKey(i, key);
+                aliasOldKeys(i, key);
                 org.kylebeep.legacyconnector.core.entity.LegacyProfessions.add(registered, key, () -> SKINS.get(i), null);
                 return registered;
             } catch (RuntimeException e) {
@@ -73,11 +76,22 @@ public final class VillagerBridge {
         register();
     }
 
+    private static ResourceLocation key(int id) {
+        ResourceLocation key = OldVillagerNames.id(id);
+        if (key == null) return ResourceLocation.withDefaultNamespace("villager_" + id); // no mod's code asked
+        return BuiltInRegistries.VILLAGER_PROFESSION.containsKey(key) ? key.withSuffix("_" + id) : key;
+    }
+
+    /** Whether the profession has a name of its own, not only its number. */
+    private static boolean named(int id) {
+        return !KEYS.get(id).getPath().equals("villager_" + id);
+    }
+
     /**
      * The point of interest of a profession's job site when {@code villagers.jobSites} maps it to a block (1.7.10 professions declare none):
-     * a POI type {@code minecraft:villager_<id>_job} of that block's states (NeoForge maps the states when the type is registered; a block that is another profession's job site is refused), which the profession accepts as its job site.
+     * a POI type {@code <mod>:<profession>_job} of that block's states (NeoForge maps the states when the type is registered; a block that is another profession's job site is refused), which the profession accepts as its job site.
      */
-    private static net.minecraft.resources.ResourceKey<net.minecraft.world.entity.ai.village.poi.PoiType> jobSite(int id) {
+    private static net.minecraft.resources.ResourceKey<net.minecraft.world.entity.ai.village.poi.PoiType> jobSite(int id, ResourceLocation profession) {
         String block = org.kylebeep.legacyconnector.core.LegacyConfig.villagerJobSites().get(id);
         if (block == null) return null;
         var blockId = ResourceLocation.tryParse(block);
@@ -87,7 +101,7 @@ public final class VillagerBridge {
             return null;
         }
         try {
-            var key = ResourceLocation.withDefaultNamespace("villager_" + id + "_job");
+            var key = profession.withSuffix("_job");
             var states = com.google.common.collect.ImmutableSet.copyOf(found.get().getStateDefinition().getPossibleStates());
             var type = LegacyRegistrar.register(BuiltInRegistries.POINT_OF_INTEREST_TYPE, key, new net.minecraft.world.entity.ai.village.poi.PoiType(states, 1, 1));
             return type == null ? null : net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.POINT_OF_INTEREST_TYPE, key);
@@ -97,23 +111,25 @@ public final class VillagerBridge {
         }
     }
 
-    /** Villagers saved while the professions were {@code legacyconnector:villager_<id>} keep their job. */
-    private static void aliasOldKey(int id, ResourceLocation key) {
-        try {
-            BuiltInRegistries.VILLAGER_PROFESSION.addAlias(ResourceLocation.fromNamespaceAndPath("legacyconnector", "villager_" + id), key);
-        } catch (RuntimeException e) {
-            LOG.debug("No alias for the old key of villager profession {}: {}", id, e.toString());
+    /** Villagers saved while the professions were {@code minecraft:villager_<id>} or {@code legacyconnector:villager_<id>} keep their job. */
+    private static void aliasOldKeys(int id, ResourceLocation key) {
+        for (String namespace : new String[] {"minecraft", "legacyconnector"}) {
+            try {
+                BuiltInRegistries.VILLAGER_PROFESSION.addAlias(ResourceLocation.fromNamespaceAndPath(namespace, "villager_" + id), key);
+            } catch (RuntimeException e) {
+                LOG.debug("No alias for the old key of villager profession {}: {}", id, e.toString());
+            }
         }
     }
 
     public static void registerSkin(int id, ResourceLocation skin) {
         SKINS.put(id, skin);
-        if (id > 4) org.kylebeep.legacyconnector.core.pack.GeneratedTranslations.put("en_us", translationKey(id), nameFromSkin(skin));
+        if (KEYS.containsKey(id) && !named(id)) org.kylebeep.legacyconnector.core.pack.GeneratedTranslations.put("en_us", translationKey(KEYS.get(id)), nameFromSkin(skin));
     }
 
-    /** Vanilla's key for a villager of a profession in the minecraft namespace (Villager.getTypeName). */
-    private static String translationKey(int id) {
-        return "entity.minecraft.villager.villager_" + id;
+    /** The game's key for the name of a villager of a profession (Villager.getTypeName). */
+    private static String translationKey(ResourceLocation key) {
+        return "entity.minecraft.villager." + (key.getNamespace().equals("minecraft") ? "" : key.getNamespace() + ".") + key.getPath();
     }
 
     /** A display name from the skin's file name ({@code villager_wizard.png} is "Wizard"); "Villager" when nothing is left. */

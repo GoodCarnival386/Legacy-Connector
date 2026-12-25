@@ -12,7 +12,7 @@ import legacyconnector.v1_12_2.net.minecraft.world.World;
 /** 1.12.2 magma block: lit (light 0.2), burns what walks on it unless it sneaks or resists fire. */
 public class BlockMagma extends Block {
     public BlockMagma() {
-        super(Material.ROCK, MapColor.NETHERRACK);
+        super(Material.ROCK);
         setCreativeTab(CreativeTabs.BUILDING_BLOCKS);
         setLightLevel(0.2F);
         setTickRandomly(true);

@@ -187,10 +187,6 @@ class SlimeLife1122Test {
         Pigman() { super((World) null); }
     }
 
-    private static final class Cat extends EntityOcelot {
-        Cat() { super((World) null); }
-    }
-
     /** A level that knows its difficulty and fails for everything else: the rule asks nothing more. */
     private static LevelAccessor level(Difficulty difficulty) {
         return (LevelAccessor) java.lang.reflect.Proxy.newProxyInstance(SlimeLife1122Test.class.getClassLoader(), new Class<?>[] {LevelAccessor.class}, (p, m, a) -> {
@@ -238,9 +234,7 @@ class SlimeLife1122Test {
     }
 
     @Test void anOcelotComesTwoTimesInThree() throws Exception {
-        var cat = new Cat();
-        cat.mcc$entity = Allocated.of(net.minecraft.world.entity.animal.Ocelot.class);
-        cat.mcc$worldOverride = level(Difficulty.EASY);
+        var cat = new EntityOcelot(new Jungle());
         int came = 0;
         for (int i = 0; i < 3000; i++) if (cat.getCanSpawnHere()) came++;
         assertTrue(came > 1800 && came < 2200, "of 3000: " + came);

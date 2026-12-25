@@ -182,6 +182,11 @@ public class EntityWither extends EntityMob implements IBossDisplayData, IRanged
     public void setInWeb() {
     }
 
+    /** No effect takes hold of a wither. */
+    @Override
+    public void addPotionEffect(legacyconnector.v1_7_10.net.minecraft.potion.PotionEffect effect) {
+    }
+
     @Override
     public void mountEntity(Entity vehicle) {
         if (!mcc$hosted()) super.mountEntity(vehicle);

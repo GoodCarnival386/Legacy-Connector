@@ -49,6 +49,35 @@ public final class BlockBridge1122 {
         }
     }
 
+    /**
+     * The material said what 1.12.2 asked a material for (water flows in, no suffocation, not solid ground); what stops an entity was the block's
+     * collision box alone, the whole bounding box unless its class answered another one. Hosts ask a class that does.
+     */
+    static void solidity(BlockBehaviour.Properties p, Block block, Material m) {
+        if (m == null || m.blocksMovement()) return;
+        p.forceSolidOff();
+        Class<?> state = legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState.class;
+        Class<?> pos = legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos.class;
+        boolean answers = Block.MCC_COLLISION18.get(block.getClass()) || Block.MCC_BOUNDS_BY_STATE.get(block.getClass())
+                || Legacy1122Block.overrides(block, "getCollisionBoundingBox", state, legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess.class, pos)
+                || Legacy1122Block.overrides(block, "addCollisionBoxToList", state, legacyconnector.v1_12_2.net.minecraft.world.World.class, pos,
+                        legacyconnector.v1_12_2.net.minecraft.util.math.AxisAlignedBB.class, java.util.List.class,
+                        legacyconnector.v1_12_2.net.minecraft.entity.Entity.class, boolean.class);
+        if (answers) p.noCollission();
+    }
+
+    /** The colour of the block's default state on maps; the host asks the block for each state in the world. */
+    static net.minecraft.world.level.material.MapColor mapColor(Block block, Material m) {
+        legacyconnector.v1_12_2.net.minecraft.block.material.MapColor color = null;
+        try {
+            color = block.getMapColor(block.getDefaultState(), null, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos.ORIGIN);
+        } catch (RuntimeException | LinkageError e) {
+            // a block that reads the world for it
+        }
+        if (color == null && m != null) color = m.getMaterialMapColor();
+        return color == null ? net.minecraft.world.level.material.MapColor.STONE : color.mcc$modern();
+    }
+
     static void register(Block block) {
         var id = modernId(block.getRegistryName());
         if ("minecraft".equals(id.getNamespace()) && BuiltInRegistries.BLOCK.containsKey(id)) {
@@ -80,7 +109,8 @@ public final class BlockBridge1122 {
             }
         }
         if (!opaque) p.noOcclusion();
-        if (m != null && !m.blocksMovement()) p.noCollission();
+        solidity(p, block, m);
+        p.mapColor(mapColor(block, m));
         // suffocation and the client's push out of blocks: 1.12 asked causesSuffocation (a full cube of a solid material); the modern rule (a full
         // collision box) is cached from the block's empty-world bounds, a full cube for stairs, so players standing on Techguns' stairs were
         // pushed off them

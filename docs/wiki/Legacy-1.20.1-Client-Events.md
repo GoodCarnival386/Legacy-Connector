@@ -50,6 +50,12 @@ Added by this audit (22 call rewrite rows and their helpers in `ForgeApiTailClie
 
 ## Open items needing design
 
+### Issue #751: constructor, overlay and camera boundaries
+
+* Explicit Forge 47 `RenderGuiOverlayEvent.Pre/Post` construction is rewritten through `ForgeApiTailClient1201.layerPre/layerPost` for NeoForge listeners. The layer name and `GuiGraphics` cross the boundary; the supplied window and float are not preserved: the NeoForge event uses Minecraft's current delta tracker and an intentionally non-drawing layer. This is notification, not a second draw. `ClientEventRewriteHelpersTest` checks the rewrite table against helper signatures; it does not exercise dispatch.
+* `Forge1201Client.onLayerPre/onLayerPost` emit facade events only for IDs known to `VanillaGuiOverlay.byLayer`; legacy Pre cancellation on that path is carried back to the host. `RegisterGuiOverlaysEvent` registers a custom ID and wraps its draw callback, but that wrapper does not post the facade events. Native layer listeners and facade listeners therefore have different coverage for custom IDs. A client scenario should register a custom layer, count both phases on each path, verify ID and timing, and observe whether canceling Pre prevents the draw and its Post. Keep manually posted notifications separate from the host-driven lifecycle in that test.
+* `LevelPose1201Test` and `PoseDraw1201PassTest` cover the matrix split and rewritten draw calls independently. A legacy hook receives a mutable pose, not a shared host matrix; the view rotation must be applied only once. Client confirmation still needs a mod-owned world draw with camera rotation and translation, not just a menu or resource reload.
+
 1. **`RenderLevelStageEvent.getPoseStack()`: semantics, not a signature.** Done (2026-12-23). In 1.20.1 the pose of every stage carried the camera's rotation; 1.21.1 hands out an empty one and
    passes the rotation as `getModelViewMatrix()`. Between `LevelRenderer`'s push and pop of that matrix (`AFTER_ENTITIES`, `AFTER_BLOCK_ENTITIES`, the translucent and tripwire layers,
    `AFTER_PARTICLES`, `AFTER_WEATHER`) RenderSystem's model view holds it, and every shader multiplies it in; at `AFTER_SKY`, the solid, cut-out mipped and cut-out layers and `AFTER_LEVEL` it is in

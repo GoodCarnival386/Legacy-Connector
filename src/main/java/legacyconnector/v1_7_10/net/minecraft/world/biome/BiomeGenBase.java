@@ -105,7 +105,8 @@ public class BiomeGenBase {
         var out = new java.util.LinkedHashMap<BiomeGenBase, org.kylebeep.legacyconnector.core.worldgen.LegacyClimate.Change>();
         for (int i = 0; i < biomeList.length; i++) {
             BiomeGenBase b = biomeList[i];
-            if (MCC_CLIMATE_BASE[i] == null || b == null || b.mcc$owner != null) continue;
+            // a mod's own biome in the place of the game's: its climate is the vanilla biome's now
+            if (MCC_CLIMATE_BASE[i] == null || b == null || b.mcc$owner != null && !b.mcc$replacesVanilla()) continue;
             var change = MCC_CLIMATE_BASE[i].changeTo(b.mcc$climate());
             if (change != null) out.put(b, change);
         }
@@ -157,7 +158,9 @@ public class BiomeGenBase {
             try {
                 f.setAccessible(true);
                 BiomeGenBase value = (BiomeGenBase) f.get(null);
-                if (value != null) VANILLA.put(f, value);
+                if (value == null) continue;
+                VANILLA.put(f, value);
+                value.mcc$ofGame = true;
             } catch (ReflectiveOperationException | RuntimeException e) {
                 // not readable: not restored
             }
@@ -499,7 +502,9 @@ public class BiomeGenBase {
     }
 
     public final float getFloatTemperature(int x, int y, int z) {
-        return y > 64 ? temperature - (y - 64) * 0.05F / 30.0F : temperature;
+        if (y <= 64) return temperature;
+        float noise = (float) temperatureNoise.func_151601_a(x * 1.0D / 8.0D, z * 1.0D / 8.0D) * 4.0F;
+        return temperature - (noise + y - 64.0F) * 0.05F / 30.0F;
     }
 
     /** Vanilla's surface pass for one column of freshly generated terrain (mods override it for their own layering). */
@@ -579,6 +584,8 @@ public class BiomeGenBase {
 
     /** The tree generator for one tree of this biome (mods override this to grow their own trees). */
     public legacyconnector.v1_7_10.net.minecraft.world.gen.feature.WorldGenAbstractTree func_150567_a(Random rand) {
+        // the game's own biomes are plain objects of this class: each grows what its 1.7.10 class did
+        if (mcc$ofGame) return org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaTrees1710.ofGame(biomeID, rand, worldGeneratorTrees, worldGeneratorBigTree, worldGeneratorSwamp);
         return rand.nextInt(10) == 0 ? worldGeneratorBigTree : worldGeneratorTrees;
     }
 
@@ -597,37 +604,59 @@ public class BiomeGenBase {
                 legacyconnector.v1_7_10.net.minecraft.init.Blocks.tallgrass, 1);
     }
 
-    /** The grass of this climate, as the game's colour map has it. */
+    /** One of the game's own biomes, which are plain objects of this class here (1.7.10 had a class of its own for most of them). */
+    private boolean mcc$ofGame;
+
+    /** The game's own swamp (6), roofed forest (29) and mesas (37 to 39), whose 1.7.10 classes had their own colours; 0 for every other biome. */
+    private int mcc$ownColours() {
+        if (!mcc$ofGame) return 0;
+        return switch (biomeID) {
+            case 6 -> 6;
+            case 29 -> 29;
+            case 37, 38, 39 -> 37;
+            default -> 0;
+        };
+    }
+
+    /** The colour map's grass for the climate at the position. */
     public int getBiomeGrassColor(int x, int y, int z) {
-        // the game's own swamp and mesa are no BiomeGenSwamp and BiomeGenMesa here
-        if (this == swampland) return mcc$swampGrass(x, z);
-        if (mcc$isMesa()) return MCC_MESA_GRASS;
-        int color = getModdedBiomeGrassColor(legacyconnector.v1_7_10.net.minecraft.world.ColorizerGrass.getGrassColor(
-                Math.max(0.0F, Math.min(1.0F, getFloatTemperature(x, y, z))), Math.max(0.0F, Math.min(1.0F, getFloatRainfall()))));
-        return this == roofedForest ? mcc$roofedGrass(color) : color;
-    }
-
-    static final int MCC_SWAMP_FOLIAGE = 6975545, MCC_MESA_GRASS = 9470285, MCC_MESA_FOLIAGE = 10387789;
-
-    static int mcc$swampGrass(int x, int z) {
-        return plantNoise.func_151601_a(x * 0.0225D, z * 0.0225D) < -0.1D ? 5011004 : 6975545;
-    }
-
-    /** The roofed forest's grass is darker than its climate's. */
-    static int mcc$roofedGrass(int color) {
-        return (color & 16711422) + 2634762 >> 1;
-    }
-
-    private boolean mcc$isMesa() {
-        return this == mesa || this == mesaPlateau || this == mesaPlateau_F;
+        int own = mcc$ownColours();
+        if (own == 6) return BiomeGenSwamp.mcc$grass(x, z);
+        if (own == 37) return BiomeGenMesa.mcc$GRASS;
+        int color = getModdedBiomeGrassColor(mcc$mapGrass(x, y, z));
+        return own == 29 ? BiomeGenForest.mcc$roofed(color) : color;
     }
 
     /** The leaves of this climate, as the game's colour map has them. */
     public int getBiomeFoliageColor(int x, int y, int z) {
-        if (this == swampland) return MCC_SWAMP_FOLIAGE;
-        if (mcc$isMesa()) return MCC_MESA_FOLIAGE;
-        return getModdedBiomeFoliageColor(legacyconnector.v1_7_10.net.minecraft.world.ColorizerFoliage.getFoliageColor(
-                Math.max(0.0F, Math.min(1.0F, getFloatTemperature(x, y, z))), Math.max(0.0F, Math.min(1.0F, getFloatRainfall()))));
+        int own = mcc$ownColours();
+        if (own == 6) return BiomeGenSwamp.mcc$FOLIAGE;
+        if (own == 37) return BiomeGenMesa.mcc$FOLIAGE;
+        return getModdedBiomeFoliageColor(mcc$mapFoliage(x, y, z));
+    }
+
+    /** {@code ColorizerGrass} for the climate at the position, before the event and before a biome's own colour. */
+    public final int mcc$mapGrass(int x, int y, int z) {
+        return legacyconnector.v1_7_10.net.minecraft.world.ColorizerGrass.getGrassColor(mcc$unit(getFloatTemperature(x, y, z)), mcc$unit(getFloatRainfall()));
+    }
+
+    /** {@code ColorizerFoliage} for the climate at the position. */
+    public final int mcc$mapFoliage(int x, int y, int z) {
+        return legacyconnector.v1_7_10.net.minecraft.world.ColorizerFoliage.getFoliageColor(mcc$unit(getFloatTemperature(x, y, z)), mcc$unit(getFloatRainfall()));
+    }
+
+    private static float mcc$unit(float value) {
+        return Math.max(0.0F, Math.min(1.0F, value));
+    }
+
+    /**
+     * The modern grass modifier that does per block what this biome's 1.7.10 class did, or null: {@code swamp}, {@code dark_forest}. Only when the
+     * colour is that class's and not the mod's own ({@code own}: a class of the mod declares {@code getBiomeGrassColor}).
+     */
+    public String mcc$grassModifier(java.util.function.Predicate<BiomeGenBase> own) {
+        if (own.test(this)) return null;
+        int game = mcc$ownColours();
+        return game == 6 ? "swamp" : game == 29 ? "dark_forest" : null;
     }
 
     public int getSkyColorByTemp(float temp) {
@@ -672,6 +701,33 @@ public class BiomeGenBase {
         if (mcc$owner == null) return false;
         if (mcc$isUnlisted() || !org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyEntitySpawns.isVanillaBiomeId(biomeID)) return true;
         return biomeID >= 128 && !getClass().getName().startsWith("legacyconnector.");
+    }
+
+    /**
+     * Whether a mod put this biome of its own in the place of one of the game's ({@code getBiomeGenArray()[forest.biomeID] = mine}). It generates as that
+     * vanilla biome, which keeps its modern id; what the mod's biome adds comes on top (LegacyBiomes).
+     */
+    public boolean mcc$replacesVanilla() {
+        return mcc$owner != null && biomeID >= 0 && biomeID < biomeList.length && biomeList[biomeID] == this && !mcc$isModBiome();
+    }
+
+    /** The game's own biome this one was built around (a field of the mod's class holds it, and the mod decorates with it first), or null. */
+    public BiomeGenBase mcc$gameBiomeWithin() {
+        for (Class<?> c = getClass(); c != null && c != BiomeGenBase.class && !c.getName().startsWith("legacyconnector."); c = c.getSuperclass()) {
+            for (java.lang.reflect.Field f : c.getDeclaredFields()) {
+                if (java.lang.reflect.Modifier.isStatic(f.getModifiers()) || !BiomeGenBase.class.isAssignableFrom(f.getType())) continue;
+                try {
+                    f.setAccessible(true);
+                    if (!(f.get(this) instanceof BiomeGenBase held) || held == this) continue;
+                    // around another mod's replacement, which is around the game's
+                    BiomeGenBase game = held.mcc$owner == null ? held : held.mcc$gameBiomeWithin();
+                    if (game != null) return game;
+                } catch (ReflectiveOperationException | RuntimeException e) {
+                    // not readable: as if it were not there
+                }
+            }
+        }
+        return null;
     }
 
     private final boolean mcc$offList;

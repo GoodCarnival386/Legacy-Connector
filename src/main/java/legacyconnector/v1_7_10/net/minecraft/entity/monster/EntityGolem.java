@@ -25,4 +25,22 @@ public abstract class EntityGolem extends EntityCreature implements IAnimals {
     protected boolean canDespawn() {
         return false;
     }
+
+    @Override
+    protected void fall(float distance) {}
+
+    @Override
+    protected String getLivingSound() {
+        return "none";
+    }
+
+    @Override
+    protected String getHurtSound() {
+        return "none";
+    }
+
+    @Override
+    protected String getDeathSound() {
+        return "none";
+    }
 }

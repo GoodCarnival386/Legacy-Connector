@@ -75,6 +75,33 @@ class UnchangedChunkSavesTest {
         assertTrue(chunk.isUnsaved(), "a chunk that was changed before stays so");
     }
 
+    /** Else Blood Magic for 1.16 drops the will of a chunk at the edge of the view while the chunk is still loaded. */
+    @Test
+    void aLoadedChunkThatIsSavedIsNoUnloadedOne() throws Exception {
+        LevelChunk chunk = bare(LevelChunk.class);
+        ServerLevel world = bare(ServerLevel.class);
+        var source = bare(net.minecraft.server.level.ServerChunkCache.class);
+        set(ServerLevel.class, "chunkSource", world, source);
+        set(LevelChunk.class, "level", chunk, world);
+        var pos = new net.minecraft.world.level.ChunkPos(3, 4);
+        set(net.minecraft.world.level.chunk.ChunkAccess.class, "chunkPos", chunk, pos);
+        chunk.loaded = true;
+        var save = new ChunkDataEvent.Save(chunk, world, new CompoundTag());
+        assertFalse(UnchangedChunkSaves.savedAndStays(source, pos), "nothing is being saved");
+        ChunkLevelTag.data1165(save);
+        assertTrue(UnchangedChunkSaves.savedAndStays(source, pos));
+        assertFalse(UnchangedChunkSaves.savedAndStays(source, new net.minecraft.world.level.ChunkPos(3, 5)));
+        assertFalse(UnchangedChunkSaves.savedAndStays(bare(net.minecraft.server.level.ServerChunkCache.class), pos), "another dimension");
+        chunk.loaded = false;
+        assertFalse(UnchangedChunkSaves.savedAndStays(source, pos), "the save of the unload");
+    }
+
+    private static void set(Class<?> owner, String name, Object on, Object value) throws Exception {
+        Field f = owner.getDeclaredField(name);
+        f.setAccessible(true);
+        f.set(on, value);
+    }
+
     @Test
     void theFirstChunkReadIsEnough() throws Exception {
         ChunkLevelTag.data(loading(new CompoundTag()));

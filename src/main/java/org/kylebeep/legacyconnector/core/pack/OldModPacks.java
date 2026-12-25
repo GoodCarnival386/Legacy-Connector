@@ -19,7 +19,9 @@ import net.neoforged.neoforgespi.language.IModFileInfo;
  * The pack of a jar written for Minecraft 1.12.2 or older serves no data: data packs came with 1.13, so the game never looked into a {@code data/}
  * folder of such a jar. A mod may have one all the same, for code of its own; read as a data pack its old names broke the game's tags (one unknown
  * id drops the whole tag, {@code minecraft:logs} for example). The files stay in the jar, where the mod reads them. What the layer itself makes for
- * these mods comes from its generated packs.
+ * these mods comes from its generated packs. The one exception are the structure files the loader copied from the mod's {@code assets/} to where the game
+ * has them since 1.13 ({@code data/<mod>/structure/*.nbt}): they name nothing of the game's data, and structure blocks, {@code /place template} and viewers
+ * find them only there.
  */
 public final class OldModPacks extends PathPackResources.PathResourcesSupplier {
     /** Written into every translated jar by the loader ({@code Provenance.RESOURCE}). */
@@ -57,23 +59,40 @@ public final class OldModPacks extends PathPackResources.PathResourcesSupplier {
     }
 
     static final class WithoutData extends PathPackResources {
+        private static final String STRUCTURES = "structure/";
+        private final Path root;
+
         WithoutData(PackLocationInfo location, Path root) {
             super(location, root);
+            this.root = root;
         }
 
         @Override
         public IoSupplier<java.io.InputStream> getResource(PackType type, ResourceLocation id) {
-            return type == PackType.SERVER_DATA ? null : super.getResource(type, id);
+            return type != PackType.SERVER_DATA || structure(id.getPath()) ? super.getResource(type, id) : null;
         }
 
         @Override
         public void listResources(PackType type, String namespace, String path, ResourceOutput output) {
             if (type != PackType.SERVER_DATA) super.listResources(type, namespace, path, output);
+            else if ((path + "/").startsWith(STRUCTURES)) {
+                super.listResources(type, namespace, path, (id, file) -> {
+                    if (structure(id.getPath())) output.accept(id, file);
+                });
+            }
         }
 
         @Override
         public Set<String> getNamespaces(PackType type) {
-            return type == PackType.SERVER_DATA ? Set.of() : super.getNamespaces(type);
+            Set<String> namespaces = super.getNamespaces(type);
+            if (type != PackType.SERVER_DATA) return namespaces;
+            Set<String> out = new java.util.HashSet<>();
+            for (String ns : namespaces) if (Files.isDirectory(root.resolve("data").resolve(ns).resolve("structure"))) out.add(ns);
+            return out;
+        }
+
+        private static boolean structure(String path) {
+            return path.startsWith(STRUCTURES) && path.endsWith(".nbt");
         }
     }
 }

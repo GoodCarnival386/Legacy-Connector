@@ -1,10 +1,15 @@
-# The game's crafting recipes of 1.12.2 by name; a second column is the name 1.21.1 has for the same recipe. Special recipes first (dynamic, made by code).
+# The game's crafting recipes of 1.12.2 by name; a second column is the name 1.21.1 has for the same recipe (several with commas, - for none). Special recipes first (dynamic, made by code).
 *armordye	armor_dye
+*bookcloning	book_cloning
 *mapcloning	map_cloning
+*mapextending	map_extending
+*fireworks	firework_rocket,firework_star,firework_star_fade
 *repairitem	repair_item
 *tippedarrow	tipped_arrow
 *bannerduplicate	banner_duplicate
+*banneraddpattern	-
 *shielddecoration	shield_decoration
+*shulkerboxcoloring	shulker_box_coloring
 acacia_boat
 acacia_door
 acacia_fence

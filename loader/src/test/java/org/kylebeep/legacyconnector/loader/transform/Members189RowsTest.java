@@ -106,6 +106,42 @@ class Members189RowsTest {
                 body(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, item, "itemInteractionForEntity", "(" + args)));
     }
 
+    /** An override's super call goes to the game's own method in its 1.12.2 shape; a call on another item keeps the stack it was given. */
+    @Test
+    void anItemsUseReachesTheGames() {
+        String block = NM + "item/ItemBlock", stack = "L" + NM + "item/ItemStack;", player = "L" + NM + "entity/player/EntityPlayer;", world = "L" + NM + "world/World;";
+        String at = "L" + NM + "util/math/BlockPos;", side = "L" + NM + "util/EnumFacing;", hand = "L" + NM + "util/EnumHand;";
+        String use = "(" + stack + player + world + at + side + "FFF)Z", click = "(" + stack + world + player + ")" + stack;
+        ClassNode node = new ClassNode();
+        node.name = "my/Marker";
+        node.superName = block;
+        MethodNode m = new MethodNode(Opcodes.ACC_PUBLIC, "onItemUse", use, null, null);
+        m.instructions.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, block, "onItemUse", use, false));
+        m.instructions.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, block, "onItemUse", use, false));
+        node.methods.add(m);
+        MethodNode c = new MethodNode(Opcodes.ACC_PUBLIC, "onItemRightClick", click, null, null);
+        c.instructions.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, block, "onItemRightClick", click, false));
+        c.instructions.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, NM + "item/Item", "onItemRightClick", click, false));
+        node.methods.add(c);
+        Hierarchy h = hierarchy();
+        h.addLocal(new ClassInfo(block, NM + "item/Item", List.of(), Opcodes.ACC_PUBLIC));
+        h.addLocal(ClassInfo.of(node));
+        BridgeMethods.apply(node, h, V);
+        ForwardCalls.apply(node, h, V);
+        assertEquals(List.of("183 " + block + ".onItemUse(" + player + world + at + hand + side + "FFF)L" + NM + "util/EnumActionResult;",
+                "184 org/kylebeep/legacyconnector/v1_8_9/bridge/Redirects189.used(Ljava/lang/Object;)Z",
+                "184 " + HELPERS + "itemUse(L" + NM + "item/Item;" + use.substring(1)), calls(m));
+        assertEquals(List.of("183 " + block + ".onItemRightClick(" + world + player + hand + ")L" + NM + "util/ActionResult;",
+                "184 org/kylebeep/legacyconnector/v1_8_9/bridge/Redirects189.resultStack(Ljava/lang/Object;)Ljava/lang/Object;",
+                "184 " + HELPERS + "itemRightClick(L" + NM + "item/Item;" + click.substring(1)), calls(c));
+    }
+
+    private static List<String> calls(MethodNode m) {
+        List<String> out = new ArrayList<>();
+        for (AbstractInsnNode i : m.instructions) if (i instanceof MethodInsnNode c) out.add(c.getOpcode() + " " + c.owner + "." + c.name + c.desc);
+        return out;
+    }
+
     @Test
     void aRegistryDelegatesTwoNames() {
         LegacyRemapper r = remapper();

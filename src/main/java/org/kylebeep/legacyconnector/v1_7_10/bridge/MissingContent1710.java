@@ -62,7 +62,15 @@ public final class MissingContent1710 implements MissingContent.Lane {
         toMods.accept(new FMLMissingMappingsEvent(byMod));
         asked.forEach((m, mapping) -> {
             m.target = mapping.getAction() == FMLMissingMappingsEvent.Action.REMAP ? mapping.getTarget() : null;
-            m.handled = mapping.getAction() == FMLMissingMappingsEvent.Action.IGNORE || mapping.getAction() == FMLMissingMappingsEvent.Action.BLOCKONLY;
+            switch (mapping.getAction()) {
+                case WARN -> org.slf4j.LoggerFactory.getLogger("LegacyConnector/MissingMappings").warn("{} is gone, which may cause world breakage", m.name);
+                case FAIL -> m.refused = true;
+                default -> {}
+            }
+            m.handled = switch (mapping.getAction()) {
+                case IGNORE, BLOCKONLY, WARN -> true;
+                default -> false;
+            };
         });
     }
 

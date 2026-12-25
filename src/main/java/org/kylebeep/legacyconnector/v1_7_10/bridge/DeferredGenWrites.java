@@ -1210,6 +1210,7 @@ public final class DeferredGenWrites {
         if (region instanceof net.minecraft.server.level.WorldGenRegion r) org.kylebeep.legacyconnector.core.worldgen.LegacyRailShapes.connect(r, pos, placed);
         BlockState written = region.getBlockState(pos);
         boolean turned = fromWalls && legacyconnector.v1_7_10.net.minecraft.world.World.mcc$deferredFrontAdded(region, pos, placed);
+        if (changed) legacyconnector.v1_7_10.net.minecraft.world.World.mcc$tickGeneratedFall(region, pos, placed);
         if (changed && !turned) added(region, pos, placed);
         if (setAgain) keepSetAgain(region, pos, written, 2);
     }

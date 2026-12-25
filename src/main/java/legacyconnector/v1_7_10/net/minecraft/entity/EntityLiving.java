@@ -185,17 +185,11 @@ public abstract class EntityLiving extends EntityLivingBase {
 
     /** Loot tables of the 1.7.10 vanilla mob classes, by the shim class's simple name. */
     private static final java.util.Map<String, String> MCC_VANILLA_LOOT = java.util.Map.ofEntries(
-            java.util.Map.entry("EntityZombie", "zombie"), java.util.Map.entry("EntityPigZombie", "zombified_piglin"),
-            java.util.Map.entry("EntityGiantZombie", "giant"), java.util.Map.entry("EntitySkeleton", "skeleton"),
-            java.util.Map.entry("EntitySpider", "spider"), java.util.Map.entry("EntityCaveSpider", "cave_spider"),
-            java.util.Map.entry("EntityCreeper", "creeper"), java.util.Map.entry("EntityEnderman", "enderman"),
-            java.util.Map.entry("EntityBlaze", "blaze"), java.util.Map.entry("EntityGhast", "ghast"), java.util.Map.entry("EntitySlime", "slime"),
+            java.util.Map.entry("EntityGiantZombie", "giant"),
+            java.util.Map.entry("EntityGhast", "ghast"), java.util.Map.entry("EntitySlime", "slime"),
             java.util.Map.entry("EntityMagmaCube", "magma_cube"), java.util.Map.entry("EntityWitch", "witch"),
-            java.util.Map.entry("EntitySilverfish", "silverfish"), java.util.Map.entry("EntitySnowman", "snow_golem"),
-            java.util.Map.entry("EntityIronGolem", "iron_golem"), java.util.Map.entry("EntityCow", "cow"),
-            java.util.Map.entry("EntityMooshroom", "mooshroom"), java.util.Map.entry("EntityPig", "pig"), java.util.Map.entry("EntitySheep", "sheep"),
-            java.util.Map.entry("EntityChicken", "chicken"), java.util.Map.entry("EntitySquid", "squid"), java.util.Map.entry("EntityHorse", "horse"),
-            java.util.Map.entry("EntityOcelot", "ocelot"), java.util.Map.entry("EntityBat", "bat"), java.util.Map.entry("EntityVillager", "villager"));
+            java.util.Map.entry("EntitySilverfish", "silverfish"),
+            java.util.Map.entry("EntityBat", "bat"));
 
     /**
      * A mod's mob that extends a vanilla mob and keeps its drops (no getDropItem or dropFewItems of its own): 1.7.10 dropped what the
@@ -251,7 +245,7 @@ public abstract class EntityLiving extends EntityLivingBase {
 
     /** The new AI: target tasks, tasks, then custom move/look/jump helpers (vanilla ones are ticked by the host). */
     protected void updateAITasks() {
-        ++entityAge;
+        mcc$set$entityAge(this, mcc$get$entityAge(this) + 1);
         senses.clearSensingCache();
         targetTasks.onUpdateTasks();
         tasks.onUpdateTasks();
@@ -267,7 +261,7 @@ public abstract class EntityLiving extends EntityLivingBase {
 
     /** The old AI: idle looking around at nearby players. */
     protected void updateEntityActionState() {
-        ++entityAge;
+        mcc$set$entityAge(this, mcc$get$entityAge(this) + 1);
         mcc$set$moveStrafing(this, 0.0F);
         setMoveForward(0.0F);
         float range = 8.0F;
@@ -398,6 +392,52 @@ public abstract class EntityLiving extends EntityLivingBase {
         }
     }
 
+    /** For a constructor: a mod's own mob keeps out of the water; a mob of the game keeps its modern way finding. */
+    protected final void mcc$avoidWater() {
+        if (mcc$host() != null) getNavigator().setAvoidsWater(true);
+    }
+
+    /** For a constructor, likewise: closed doors are in its way no longer. */
+    protected final void mcc$breakDoors() {
+        if (mcc$host() != null) getNavigator().setBreakDoors(true);
+    }
+
+    /** 31 October: a mob without a helmet wears a pumpkin one time in four, one in ten of them lit, and never drops it. */
+    protected final void mcc$wearPumpkin() {
+        if (getEquipmentInSlot(4) != null) return;
+        var date = mcc$world().getCurrentDate();
+        if (date.get(java.util.Calendar.MONTH) + 1 != 10 || date.get(java.util.Calendar.DAY_OF_MONTH) != 31 || rand.nextFloat() >= 0.25F) return;
+        setCurrentItemOrArmor(4, new legacyconnector.v1_7_10.net.minecraft.item.ItemStack(rand.nextFloat() < 0.1F
+                ? legacyconnector.v1_7_10.net.minecraft.init.Blocks.lit_pumpkin : legacyconnector.v1_7_10.net.minecraft.init.Blocks.pumpkin));
+        setEquipmentDropChance(4, 0.0F);
+    }
+
+    /** {@code mob.onSpawnWithEgg(null)} for a mob of the game made by another one: the modern mob's own spawn setup, which gives it its gear. */
+    protected static void mcc$setUp(EntityLiving mob, net.minecraft.world.entity.MobSpawnType reason) {
+        World world = mob.mcc$world();
+        if (mob.mcc$entity instanceof Mob modern && !mob.mcc$hosted() && world != null && world.mcc$level() instanceof net.minecraft.world.level.ServerLevelAccessor level) {
+            modern.finalizeSpawn(level, level.getCurrentDifficultyAt(modern.blockPosition()), reason, null);
+        } else {
+            mob.onSpawnWithEgg(null);
+        }
+    }
+
+    /**
+     * Sets a new mob on this one and spawns it. 1.7.10 spawned it at once; while this mob is not in the level itself its rider comes with it (the modern
+     * spawner adds the riders, and refuses the whole mob when one of them is in the level already).
+     */
+    protected final void mcc$addRider(EntityLiving rider) {
+        rider.mountEntity(this);
+        if (mcc$entity != null && mcc$entity.isAddedToLevel()) mcc$world().spawnEntityInWorld(rider);
+    }
+
+    /** The chance a mob spawned by a mod of 1.5.2 or older picks up loot: 1.4.7's and 1.5.2's {@code pickUpLootProability}, by difficulty. */
+    protected final float mcc$oldPickUpChance() {
+        return MCC_OLD_PICK_UP[World.mcc$get$difficultySetting(mcc$world()).getDifficultyId()];
+    }
+
+    private static final float[] MCC_OLD_PICK_UP = {0.0F, 0.1F, 0.15F, 0.45F};
+
     /** The local difficulty where a mod's own mob stands, 0 without a world; a view of a vanilla mob was equipped by the modern game. */
     protected final float mcc$localDifficulty() {
         var world = mcc$get$worldObj(this);
@@ -458,6 +498,25 @@ public abstract class EntityLiving extends EntityLivingBase {
             leash.setInteger("Z", EntityHanging.mcc$get$field_146062_d(knot));
         }
         tag.setTag("Leash", leash);
+    }
+
+    /** What is really in the hand: a mod's {@code getHeldItem} may answer with an item it only shows. */
+    @Override
+    org.kylebeep.legacyconnector.core.OldKeys.Held mcc$held() {
+        Mob m = mcc$mob();
+        if (m == null) return null;
+        return new org.kylebeep.legacyconnector.core.OldKeys.Held() {
+            @Override
+            public net.minecraft.nbt.CompoundTag item() {
+                for (var stack : m.getHandSlots()) return (net.minecraft.nbt.CompoundTag) stack.saveOptional(m.registryAccess());
+                return new net.minecraft.nbt.CompoundTag();
+            }
+
+            @Override
+            public float chance() {
+                return mcc$dropChance(0);
+            }
+        };
     }
 
     /** A mod's mob keeps its chances in the array (mods write it), a vanilla mob in the modern one. */
@@ -595,6 +654,21 @@ public abstract class EntityLiving extends EntityLivingBase {
         mcc$putChance(slot, chance);
     }
 
+    /** For the host: the game's chances as this array has them now. */
+    public final void mcc$showDropChances(Mob host) {
+        for (int slot = 0; slot < Math.min(5, equipmentDropChances.length); slot++) {
+            if (slot == 0) host.handDropChances[0] = equipmentDropChances[0];
+            else host.armorDropChances[slot - 1] = equipmentDropChances[slot];
+        }
+    }
+
+    /** For the host: the game set or read a chance; 1.7.10 had none for the off hand. */
+    public final void mcc$takeDropChance(net.minecraft.world.entity.EquipmentSlot modern, float chance) {
+        if (modern == net.minecraft.world.entity.EquipmentSlot.OFFHAND) return;
+        int slot = modern == net.minecraft.world.entity.EquipmentSlot.MAINHAND ? 0 : modern.getIndex() + 1;
+        if (slot < equipmentDropChances.length) equipmentDropChances[slot] = chance;
+    }
+
     private void mcc$putChance(int slot, float chance) {
         if (slot >= 0 && slot < equipmentDropChances.length) equipmentDropChances[slot] = chance;
         Mob m = mcc$mob();
@@ -639,6 +713,7 @@ public abstract class EntityLiving extends EntityLivingBase {
     }
 
     public boolean allowLeashing() {
+        if (mcc$hosted()) return !getLeashed() && !(this instanceof legacyconnector.v1_7_10.net.minecraft.entity.monster.IMob);
         Mob m = mcc$mob();
         return m != null && m.canBeLeashed();
     }
@@ -665,7 +740,7 @@ public abstract class EntityLiving extends EntityLivingBase {
         Mob m = mcc$mob();
         if (m == null || !m.isLeashed()) return;
         var holder = m.getLeashHolder();
-        if (holder == null || !holder.isAlive()) m.dropLeash(true, true);
+        if (holder == null || !holder.isAlive()) clearLeashed(true, true);
     }
 
     /** The armor piece for a slot (4 helmet, 3 chestplate, 2 leggings, 1 boots) of a tier (0 leather, 1 gold, 2 chain, 3 iron, 4 diamond). */

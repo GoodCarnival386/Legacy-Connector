@@ -24,6 +24,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.ModelEvent;
 import net.neoforged.neoforge.client.model.BakedModelWrapper;
 import net.neoforged.neoforge.client.model.data.ModelData;
+import org.kylebeep.legacyconnector.client.DrawnInOrder;
 import org.kylebeep.legacyconnector.util.LegacyCallers;
 import org.kylebeep.legacyconnector.v1_12_2.bridge.ItemBridge1122;
 
@@ -115,7 +116,7 @@ public final class BlendedBlockItems1122 {
 
         @Override
         public List<RenderType> getRenderTypes(ItemStack stack, boolean fabulous) {
-            return List.of(fabulous ? Sheets.translucentCullBlockSheet() : Sheets.translucentItemSheet());
+            return List.of(DrawnInOrder.of(fabulous ? Sheets.translucentCullBlockSheet() : Sheets.translucentItemSheet()));
         }
 
         @Override

@@ -94,6 +94,21 @@ public class ItemInWorldManager {
         if (type != null && type != legacyconnector.v1_7_10.net.minecraft.world.WorldSettings.GameType.NOT_SET) setGameType(type);
     }
 
+    /** 1.2.5's getGameMode (the loader's name): 1 in creative, else 0. 1.2.5 has no third mode and its mods ask for "not 0", so adventure counts as survival. */
+    public int mcc125$getGameMode() {
+        return getGameType().isCreative() ? 1 : 0;
+    }
+
+    /** 1.2.5's setGameMode: 0 is survival, every other number gives creative's abilities. */
+    public void mcc125$setGameMode(int mode) {
+        setGameType(mode == 0 ? legacyconnector.v1_7_10.net.minecraft.world.WorldSettings.GameType.SURVIVAL
+                : legacyconnector.v1_7_10.net.minecraft.world.WorldSettings.GameType.CREATIVE);
+    }
+
+    /** 1.2.5's setGameModeIfNotSet: takes the mode only while the player has none yet; here the game has always given one. */
+    public void mcc125$setGameModeIfNotSet(int mode) {
+    }
+
     public void setWorld(legacyconnector.v1_7_10.net.minecraft.world.WorldServer world) {
         this.theWorld = world;
     }

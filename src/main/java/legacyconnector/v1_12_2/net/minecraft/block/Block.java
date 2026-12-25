@@ -590,8 +590,8 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
     }
 
     protected static boolean isExceptionBlockForAttaching(Block attachBlock) {
-        return attachBlock instanceof BlockShulkerBox || attachBlock instanceof BlockLeaves || mcc$named(attachBlock, "beacon", "cauldron", "glass",
-                "glowstone", "ice", "sea_lantern", "stained_glass");
+        return attachBlock instanceof BlockShulkerBox || attachBlock instanceof BlockLeaves || attachBlock instanceof BlockTrapDoor
+                || mcc$named(attachBlock, "beacon", "cauldron", "glass", "glowstone", "ice", "sea_lantern", "stained_glass");
     }
 
     /** Whether a player may spawn inside the block (not solid, not liquid: signs, flowers). */
@@ -775,6 +775,7 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
 
     public void onFallenUpon(legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, legacyconnector.v1_12_2.net.minecraft.entity.Entity entity, float fallDistance) {
         if (org.kylebeep.legacyconnector.v1_12_2.bridge.VanillaSwap1122.superToVanilla(this)) return; // a swapped vanilla block's super call
+        entity.fall(fallDistance, 1.0F); // the damage comes from here: a block that softens a fall calls this with less
     }
 
     /** 1.12: an entity landing on the block stops falling (blocks that bounce override this and call it when they do not). */
@@ -788,18 +789,11 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
     }
 
     /**
-     * Whether the block may be placed here: the block there now says it can be replaced ({@link #isReplaceable}: a mod's own answer counts, a box that is
-     * being opened gives way to what is in it). A block 1.12.2 did not have is asked the modern way. Read through the world view (its generation region while
-     * decorating: a read of the real level from a generation worker waited on the server thread for good).
+     * Whether the block may be placed here: the block there now says itself whether it can be replaced. Read through the world view (its generation region
+     * while decorating: a read of the real level from a generation worker waited on the server thread for good).
      */
     public boolean canPlaceBlockAt(legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
-        if (world == null) return true;
-        var there = world.mcc$state(pos.mcc$modern());
-        if (there.getBlock() instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122Block) {
-            Block block = world.getBlockState(pos).getBlock();
-            if (block != null) return block.isReplaceable(world, pos);
-        }
-        return there.canBeReplaced();
+        return world == null || world.getBlockState(pos).getBlock().isReplaceable(world, pos);
     }
 
     /** Whether water next to this side falls faster (1.8's {@code isBlockSolid}, the same method). */
@@ -1189,13 +1183,9 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
         }
     }
 
-    /** Blocks pistons and attached blocks never connect to (shulker boxes, leaves, glass, ...), as 1.12 listed them. */
+    /** What nothing hangs on although its side is solid: {@link #isExceptionBlockForAttaching} and pistons. Fences, walls and panes have longer lists of their own. */
     public static boolean isExceptBlockForAttachWithPiston(Block block) {
-        if (block == null || block.getRegistryName() == null) return false;
-        String name = block.getRegistryName().getPath();
-        return name.endsWith("shulker_box") || name.equals("leaves") || name.equals("leaves2") || name.equals("barrier") || name.equals("cauldron")
-                || name.equals("glass") || name.equals("beacon") || name.equals("sea_lantern") || name.equals("stained_glass") || name.equals("piston")
-                || name.equals("sticky_piston") || name.equals("piston_head") || name.equals("melon_block") || name.equals("pumpkin") || name.equals("lit_pumpkin");
+        return isExceptionBlockForAttaching(block) || mcc$named(block, "piston", "sticky_piston", "piston_head");
     }
 
     public boolean canEntitySpawn(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, legacyconnector.v1_12_2.net.minecraft.entity.Entity entity) {
@@ -1333,7 +1323,7 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
     }
 
     public boolean canBeReplacedByLeaves(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
-        return !state.isFullCube();
+        return isAir(state, world, pos) || isLeaves(state, world, pos);
     }
 
     public float getAmbientOcclusionLightValue(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state) {
@@ -1580,8 +1570,10 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
             if (faces != null) return faces[face.getIndex()];
         }
         Boolean vanilla = org.kylebeep.legacyconnector.v1_12_2.bridge.BlockFaces1122.vanillaSturdy(state, world, pos, face);
-        return vanilla == null || vanilla ? legacyconnector.v1_12_2.net.minecraft.block.state.BlockFaceShape.SOLID
-                : legacyconnector.v1_12_2.net.minecraft.block.state.BlockFaceShape.UNDEFINED;
+        if (vanilla == null || vanilla) return legacyconnector.v1_12_2.net.minecraft.block.state.BlockFaceShape.SOLID;
+        // a block 1.12.2 did not have (a cherry fence, a blackstone wall) holds in the middle what it holds there today
+        return mcc$vanilla == null && org.kylebeep.legacyconnector.v1_12_2.bridge.BlockFaces1122.holdsInTheMiddle(state, world, pos, face)
+                ? legacyconnector.v1_12_2.net.minecraft.block.state.BlockFaceShape.CENTER : legacyconnector.v1_12_2.net.minecraft.block.state.BlockFaceShape.UNDEFINED;
     }
 
     /** Forge: whether the side is solid (torches, levers attach): a vanilla block's modern face, else a normal cube or a solid top. */
@@ -1900,12 +1892,15 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
     /** Forge: whether a torch may stand on top (solid tops, fences, walls and glass). */
     public boolean canPlaceTorchOnTop(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world,
             legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
-        if (state.isTopSolid() || state.getBlockFaceShape(world, pos, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.UP)
-                == legacyconnector.v1_12_2.net.minecraft.block.state.BlockFaceShape.SOLID) {
-            return this != legacyconnector.v1_12_2.net.minecraft.init.Blocks.END_GATEWAY && this != legacyconnector.v1_12_2.net.minecraft.init.Blocks.LIT_PUMPKIN;
+        if (this == legacyconnector.v1_12_2.net.minecraft.init.Blocks.END_GATEWAY || this == legacyconnector.v1_12_2.net.minecraft.init.Blocks.LIT_PUMPKIN) return false;
+        if (state.isTopSolid() || this instanceof BlockFence || mcc$named(this, "glass", "stained_glass", "cobblestone_wall", "fence", "nether_brick_fence",
+                "spruce_fence", "birch_fence", "jungle_fence", "dark_oak_fence", "acacia_fence")) {
+            return true;
         }
-        return mcc$named(this, "glass", "stained_glass", "cobblestone_wall", "fence", "nether_brick_fence", "spruce_fence", "birch_fence", "jungle_fence",
-                "dark_oak_fence", "acacia_fence");
+        return switch (state.getBlockFaceShape(world, pos, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.UP)) {
+            case SOLID, CENTER, CENTER_BIG -> !isExceptionBlockForAttaching(this);
+            default -> false;
+        };
     }
 
     /** Forge: whether leaves next to the block stay (logs sustain them). */

@@ -186,6 +186,11 @@ public final class LegacyResourceConverter {
             // an empty placeholder file (an unused blockstate a mod left empty): the modern model manager logs a JsonNull error per file
             return true;
         } else if (modern.endsWith(".json") && (modern.contains("/models/") || modern.contains("/blockstates/"))) {
+            if (isTemplate(data)) {
+                // a text the mod reads itself and fills at run time (GregTech's frames: "side": "$TEXTURE$"): its own reads get it as it was written, for
+                // no name is replaced in a text whose names were made valid ids
+                output.putIfAbsent(RAW_ROOT + modern, data);
+            }
             data = lowercaseResourceRefs(data);
             if (modern.contains("/models/")) {
                 data = qualifySelfParent(data, modern);
@@ -244,7 +249,17 @@ public final class LegacyResourceConverter {
         }
     }
 
-    /** Folder (in the translated jar) holding JSON files from {@code models/} that are not models; the path below it is the original one. */
+    private static final java.util.regex.Pattern TEMPLATE_NAME = java.util.regex.Pattern.compile("\\$[A-Za-z0-9_]+\\$");
+
+    /** Whether a model or blockstate file holds names to be filled in ({@code $TEXTURE$}); no texture or model can be called that. */
+    static boolean isTemplate(byte[] json) {
+        return TEMPLATE_NAME.matcher(new String(json, java.nio.charset.StandardCharsets.UTF_8)).find();
+    }
+
+    /**
+     * Folder (in the translated jar) holding the original of JSON files the mod's own code reads in another form than the game: files from
+     * {@code models/} that are not models, templates; the path below it is the original one.
+     */
     public static final String RAW_ROOT = "legacyconnector_raw/";
 
     /** False for JSON whose top level is not an object: no model loader can read it (a model is always an object). */

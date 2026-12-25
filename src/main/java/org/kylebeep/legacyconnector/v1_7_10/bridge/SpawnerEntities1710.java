@@ -31,7 +31,7 @@ public final class SpawnerEntities1710 {
 
     /** The entity as the modern spawn data names it: its id and its data. */
     public static CompoundTag entity(EntityType<?> type, CompoundTag properties) {
-        CompoundTag out = properties == null ? new CompoundTag() : legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$present(properties.copy());
+        CompoundTag out = properties == null ? new CompoundTag() : legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$present(properties.copy(), null);
         out.putString("id", EntityType.getKey(kind(type, out)).toString());
         if (!EntityType.getKey(type).getNamespace().equals("minecraft")) return out;
         if (org.kylebeep.legacyconnector.core.SavedName.isOld(out)) {
@@ -121,6 +121,13 @@ public final class SpawnerEntities1710 {
         CompoundTag out = new CompoundTag();
         out.putString("id", attribute.unwrapKey().orElseThrow().location().toString());
         out.putDouble("base", old.getDouble("Base"));
+        ListTag modifiers = new ListTag();
+        for (Tag t : old.getList("Modifiers", Tag.TAG_COMPOUND)) {
+            int operation = ((CompoundTag) t).getInt("Operation");
+            if (operation < 0 || operation > 2) continue; // no such modifier can be made
+            modifiers.add(SharedMonsterAttributes.readAttributeModifierFromNBT(new NBTTagCompound((CompoundTag) t)).mcc$modern().save());
+        }
+        if (!modifiers.isEmpty()) out.put("modifiers", modifiers);
         return out;
     }
 

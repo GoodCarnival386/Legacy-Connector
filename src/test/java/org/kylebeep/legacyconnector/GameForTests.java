@@ -64,6 +64,7 @@ public final class GameForTests {
 
     /** Gives the game's empty fluid type a value, which every new entity asks for: NeoForge registers it with its mod, which no unit test loads. */
     public static void entities() {
+        boot();
         try {
             var holder = net.neoforged.neoforge.registries.DeferredHolder.class.getDeclaredField("holder");
             holder.setAccessible(true);

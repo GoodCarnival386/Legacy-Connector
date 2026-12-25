@@ -132,7 +132,13 @@ public class EntityZombieVillager extends EntityZombie {
     protected void startConverting(java.util.UUID starter, int ticks) {
         var modern = mcc$self();
         if (modern == null || mcc$hosted()) {
-            mcc$warnCure("Curing hosted legacy zombie villagers is not supported; skipping cure", null);
+            mcc$local_converstionStarter = starter;
+            mcc$conversionTime = ticks;
+            dataManager.set(CONVERTING, true);
+            var world = mcc$get$world(this);
+            removePotionEffect(legacyconnector.v1_12_2.net.minecraft.init.MobEffects.WEAKNESS);
+            addPotionEffect(new legacyconnector.v1_12_2.net.minecraft.potion.PotionEffect(legacyconnector.v1_12_2.net.minecraft.init.MobEffects.STRENGTH, ticks, Math.min(world.getDifficulty().getId() - 1, 0)));
+            world.setEntityState(this, (byte) 16);
             return;
         }
         if (MCC$START_CONVERTING == null) {
@@ -150,7 +156,7 @@ public class EntityZombieVillager extends EntityZombie {
     protected void finishConversion() {
         var modern = mcc$self();
         if (modern == null || mcc$hosted()) {
-            mcc$warnCure("Curing hosted legacy zombie villagers is not supported; skipping cure", null);
+            mcc$finishOwn();
             return;
         }
         if (!(modern.level() instanceof net.minecraft.server.level.ServerLevel level) || modern.isRemoved()) return;
@@ -163,6 +169,95 @@ public class EntityZombieVillager extends EntityZombie {
         } catch (ReflectiveOperationException | RuntimeException e) {
             mcc$warnCure("Could not finish zombie-villager conversion; skipping cure", e);
         }
+    }
+
+    /** A villager of the same profession and age takes its place. */
+    private void mcc$finishOwn() {
+        var world = mcc$get$world(this);
+        var villager = new legacyconnector.v1_12_2.net.minecraft.entity.passive.EntityVillager(world);
+        villager.copyLocationAndAnglesFrom(this);
+        villager.setProfession(getForgeProfession());
+        villager.finalizeMobSpawn(world.getDifficultyForLocation(new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(villager)), null, false);
+        villager.setLookingForHome();
+        if (isChild()) villager.setGrowingAge(-24000);
+        world.removeEntity(this);
+        villager.setNoAI(isAIDisabled());
+        if (hasCustomName()) {
+            villager.setCustomNameTag(getCustomNameTag());
+            villager.setAlwaysRenderNameTag(getAlwaysRenderNameTag());
+        }
+        world.spawnEntity(villager);
+        if (mcc$local_converstionStarter != null && world.getPlayerEntityByUUID(mcc$local_converstionStarter) instanceof legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayerMP player) {
+            legacyconnector.v1_12_2.net.minecraft.advancements.CriteriaTriggers.CURED_ZOMBIE_VILLAGER.trigger(player, this, villager);
+        }
+        villager.addPotionEffect(new legacyconnector.v1_12_2.net.minecraft.potion.PotionEffect(legacyconnector.v1_12_2.net.minecraft.init.MobEffects.NAUSEA, 200, 0));
+        world.playEvent(null, 1027, new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos((int) mcc$get$posX(this), (int) mcc$get$posY(this), (int) mcc$get$posZ(this)), 0);
+    }
+
+    @Override
+    public void onUpdate() {
+        if (mcc$hosted() && !mcc$get$world(this).isRemote && isConverting()) {
+            mcc$conversionTime -= getConversionProgress();
+            if (mcc$conversionTime <= 0) finishConversion();
+        }
+        super.onUpdate();
+    }
+
+    /** One tick, and now and then one more for each of up to 14 iron bars and beds within four blocks. */
+    protected int getConversionProgress() {
+        int ticks = 1;
+        if (rand.nextFloat() >= 0.01F) return ticks;
+        int found = 0;
+        int x0 = (int) mcc$get$posX(this), y0 = (int) mcc$get$posY(this), z0 = (int) mcc$get$posZ(this);
+        var pos = new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos.MutableBlockPos();
+        for (int x = x0 - 4; x < x0 + 4 && found < 14; x++) {
+            for (int y = y0 - 4; y < y0 + 4 && found < 14; y++) {
+                for (int z = z0 - 4; z < z0 + 4 && found < 14; z++) {
+                    var block = mcc$get$world(this).getBlockState(pos.setPos(x, y, z)).getBlock();
+                    if (block != legacyconnector.v1_12_2.net.minecraft.init.Blocks.IRON_BARS && block != legacyconnector.v1_12_2.net.minecraft.init.Blocks.BED) continue;
+                    if (rand.nextFloat() < 0.3F) ticks++;
+                    found++;
+                }
+            }
+        }
+        return ticks;
+    }
+
+    /** A golden apple starts the cure of a weakened one. */
+    @Override
+    protected boolean processInteract(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player, legacyconnector.v1_12_2.net.minecraft.util.EnumHand hand) {
+        if (!mcc$hosted()) return super.processInteract(player, hand);
+        var held = player.getHeldItem(hand);
+        if (held.getItem() != legacyconnector.v1_12_2.net.minecraft.init.Items.GOLDEN_APPLE || held.getMetadata() != 0 || !isPotionActive(legacyconnector.v1_12_2.net.minecraft.init.MobEffects.WEAKNESS)) return false;
+        if (!legacyconnector.v1_12_2.net.minecraft.entity.player.PlayerCapabilities.mcc$get$isCreativeMode(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer.mcc$get$capabilities(player))) held.shrink(1);
+        if (!mcc$get$world(this).isRemote) startConverting(player.getUniqueID(), rand.nextInt(2401) + 3600);
+        return true;
+    }
+
+    @Override
+    public void handleStatusUpdate(byte id) {
+        if (id != 16 || !mcc$hosted()) {
+            super.handleStatusUpdate(id);
+        } else if (!isSilent()) {
+            mcc$get$world(this).playSound(mcc$get$posX(this) + 0.5D, mcc$get$posY(this) + 0.5D, mcc$get$posZ(this) + 0.5D, legacy(SoundEvents.ZOMBIE_VILLAGER_CURE), getSoundCategory(),
+                    1.0F + rand.nextFloat(), rand.nextFloat() * 0.7F + 0.3F, false);
+        }
+    }
+
+    @Override
+    public legacyconnector.v1_12_2.net.minecraft.entity.IEntityLivingData onInitialSpawn(legacyconnector.v1_12_2.net.minecraft.world.DifficultyInstance difficulty, legacyconnector.v1_12_2.net.minecraft.entity.IEntityLivingData data) {
+        legacyconnector.v1_12_2.net.minecraftforge.fml.common.registry.VillagerRegistry.setRandomProfession(this, mcc$get$world(this).rand);
+        return super.onInitialSpawn(difficulty, data);
+    }
+
+    @Override
+    protected float getSoundPitch() {
+        return (rand.nextFloat() - rand.nextFloat()) * 0.2F + (isChild() ? 2.0F : 1.0F);
+    }
+
+    @Override
+    protected legacyconnector.v1_12_2.net.minecraft.item.ItemStack getSkullDrop() {
+        return legacyconnector.v1_12_2.net.minecraft.item.ItemStack.EMPTY;
     }
 
     @Override
@@ -204,9 +299,7 @@ public class EntityZombieVillager extends EntityZombie {
                 startConverting(starter, tag.getInteger("ConversionTime"));
                 return;
             }
-            mcc$set$converstionStarter(this, starter);
-            mcc$conversionTime = tag.getInteger("ConversionTime");
-            dataManager.set(CONVERTING, true);
+            startConverting(starter, tag.getInteger("ConversionTime"));
         }
     }
 

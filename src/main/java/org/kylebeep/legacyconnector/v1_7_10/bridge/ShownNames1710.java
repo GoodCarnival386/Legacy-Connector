@@ -1,6 +1,7 @@
 package org.kylebeep.legacyconnector.v1_7_10.bridge;
 
 import java.util.function.Predicate;
+import legacyconnector.v1_7_10.net.minecraft.block.Block;
 import legacyconnector.v1_7_10.net.minecraft.item.Item;
 import legacyconnector.v1_7_10.net.minecraft.item.ItemStack;
 import legacyconnector.v1_7_10.net.minecraft.util.StatCollector;
@@ -14,6 +15,32 @@ import org.kylebeep.legacyconnector.core.pack.GeneratedTranslations;
  */
 public final class ShownNames1710 {
     private ShownNames1710() {}
+
+    /** Item classes that build a stack's name themselves. */
+    private static final ClassValue<Boolean> BUILDS_NAMES = new ClassValue<>() {
+        @Override
+        protected Boolean computeValue(Class<?> type) {
+            try {
+                return !type.getMethod("getItemStackDisplayName", ItemStack.class).getDeclaringClass().getName().startsWith("legacyconnector.");
+            } catch (ReflectiveOperationException | LinkageError e) {
+                return false;
+            }
+        }
+    };
+
+    /** The name the item of {@code block} builds in code for a metadata ({@code getItemStackDisplayName}), or null when it does not. */
+    public static String byCode(Block block, int meta) {
+        Item item = ItemBridge.fromBlock(block);
+        return item == null || !BUILDS_NAMES.get(item.getClass()) ? null : item.getItemStackDisplayName(new ItemStack(item, 1, meta));
+    }
+
+    /**
+     * What 1.7.10's Waila took for a block with a tile entity whose {@code getPickBlock} gives nothing: the plain stack of the block and its metadata
+     * ({@code RayTracing.getIdentifierItems}). Null when the block has no item.
+     */
+    public static ItemStack unpicked(Block block, int meta) {
+        return block == null || ItemBridge.fromBlock(block) == null ? null : new ItemStack(block, 1, meta);
+    }
 
     /** The key, or null when the stack has no name. What the item throws is passed on. */
     public static String key(Item item, ItemStack stack) {

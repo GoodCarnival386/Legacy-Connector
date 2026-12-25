@@ -28,6 +28,18 @@ public final class StillFrames {
         return line;
     }
 
+    /** Compares the view the player has now with display lists and vertex buffers written out on every draw and drawn from the GPU. */
+    public static String storedDraws(String name) {
+        String line;
+        try {
+            line = name + ": " + compare(org.kylebeep.legacyconnector.v1_7_10.client.DisplayLists::setBake);
+        } finally {
+            org.kylebeep.legacyconnector.v1_7_10.client.DisplayLists.setBake(true);
+        }
+        org.slf4j.LoggerFactory.getLogger("LegacyConnector/Render").info(line);
+        return line;
+    }
+
     /** How many of the views compared so far are the same, and what was found for each. */
     public static String summary() {
         long same = VIEWS.values().stream().filter(l -> l.contains(": PICTURE same")).count();

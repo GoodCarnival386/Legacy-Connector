@@ -319,6 +319,7 @@ public final class EventBridge1710 {
             forge().post(new PlayerInteractEvent(player(e.getEntity()), PlayerInteractEvent.Action.RIGHT_CLICK_AIR,
                     p.getX(), p.getY(), p.getZ(), -1, World.mcc$wrap(e.getLevel())));
         });
+        gameBus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, org.kylebeep.legacyconnector.v1_7_10.entity.AnimalItems1710::rightClick);
         // 1.7.10's ItemBucket posted FillBucketEvent for every bucket use (Aether II lights its portal with a water bucket on glowstone);
         // 1.21.1 has no such event, so a vanilla bucket's right click asks the legacy handlers with the block the bucket would hit
         gameBus.addListener((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickItem e) -> {
@@ -827,14 +828,16 @@ public final class EventBridge1710 {
                 int y = target.getBlockY();
                 int z = target.getBlockZ();
                 if (!shearable.isShearable(tool, view, x, y, z)) return;
-                var sheared = shearable.onSheared(tool, view, x, y, z, 0);
+                var sheared = shearable.onSheared(tool, view, x, y, z, legacyconnector.v1_7_10.net.minecraft.enchantment.EnchantmentHelper.getEnchantmentLevel(
+                        legacyconnector.v1_7_10.net.minecraft.enchantment.Enchantment.fortune.effectId, tool));
                 if (sheared != null) {
                     for (ItemStack s : sheared) {
                         var modern = s == null ? net.minecraft.world.item.ItemStack.EMPTY : s.mcc$modern();
                         if (modern.isEmpty()) continue;
                         var drop = new net.minecraft.world.entity.item.ItemEntity(e.getLevel(), target.getX(), target.getY() + 1.0D, target.getZ(), modern);
-                        drop.setDeltaMovement((e.getLevel().random.nextFloat() - e.getLevel().random.nextFloat()) * 0.1F, e.getLevel().random.nextFloat() * 0.05F,
-                                (e.getLevel().random.nextFloat() - e.getLevel().random.nextFloat()) * 0.1F);
+                        drop.setDeltaMovement(drop.getDeltaMovement().add((e.getLevel().random.nextFloat() - e.getLevel().random.nextFloat()) * 0.1F, e.getLevel().random.nextFloat() * 0.05F,
+                                (e.getLevel().random.nextFloat() - e.getLevel().random.nextFloat()) * 0.1F));
+                        drop.setDefaultPickUpDelay();
                         e.getLevel().addFreshEntity(drop);
                     }
                 }
@@ -1021,7 +1024,8 @@ public final class EventBridge1710 {
     /**
      * Where a level render puts the entity: its offset from the camera and a flag (index 3) set when the pose is the entity's world pose,
      * or {0, 0, 0, 0} for any other render (the inventory's player, a model preview). The pose may carry a scale (other mods scale the
-     * entity before the event) so the diagonal is no test; the translation either is the entity's offset from the camera or it is not.
+     * entity before the event) so the diagonal is no test; the translation either is the entity's offset from the camera, with or without the
+     * renderer's own offset (a crouching player), or it is not. See {@link org.kylebeep.legacyconnector.v1_7_10.client.LegacyRenderPlace}.
      */
     private static double[] legacyRenderPos(com.mojang.blaze3d.vertex.PoseStack pose, net.minecraft.world.entity.Entity entity, float partial) {
         var m = pose.last().pose();
@@ -1029,8 +1033,23 @@ public final class EventBridge1710 {
         double x = net.minecraft.util.Mth.lerp(partial, entity.xOld, entity.getX()) - cam.x;
         double y = net.minecraft.util.Mth.lerp(partial, entity.yOld, entity.getY()) - cam.y;
         double z = net.minecraft.util.Mth.lerp(partial, entity.zOld, entity.getZ()) - cam.z;
-        boolean world = Math.abs(m.m30() - x) < 0.05 && Math.abs(m.m31() - y) < 0.05 && Math.abs(m.m32() - z) < 0.05;
-        return world ? new double[] {m.m30(), m.m31(), m.m32(), 1} : new double[] {0, 0, 0, 0};
+        double sink = entity instanceof net.minecraft.client.player.LocalPlayer own && own.isShiftKeyDown()
+                ? org.kylebeep.legacyconnector.v1_7_10.client.LegacyRenderPlace.OWN_PLAYER_SNEAK : 0;
+        return org.kylebeep.legacyconnector.v1_7_10.client.LegacyRenderPlace.find(new net.minecraft.world.phys.Vec3(m.m30(), m.m31(), m.m32()),
+                new net.minecraft.world.phys.Vec3(x, y, z), renderOffset(entity, partial), entity instanceof net.minecraft.client.player.AbstractClientPlayer, sink);
+    }
+
+    /** The place RenderLivingEvents had: 1.7.10 posted them after RenderPlayer had lowered another sneaking player, the RenderPlayerEvents before. */
+    private static double[] legacyLivingPos(com.mojang.blaze3d.vertex.PoseStack pose, net.minecraft.world.entity.Entity entity, float partial) {
+        double[] at = legacyRenderPos(pose, entity, partial);
+        return entity instanceof net.minecraft.client.player.AbstractClientPlayer && !(entity instanceof net.minecraft.client.player.LocalPlayer) && entity.isShiftKeyDown()
+                ? org.kylebeep.legacyconnector.v1_7_10.client.LegacyRenderPlace.lowered(at, org.kylebeep.legacyconnector.v1_7_10.client.LegacyRenderPlace.OTHER_PLAYER_SNEAK) : at;
+    }
+
+    private static <T extends net.minecraft.world.entity.Entity> net.minecraft.world.phys.Vec3 renderOffset(T entity, float partial) {
+        // an enderman's is a new random shake at every call
+        if (entity instanceof net.minecraft.world.entity.monster.EnderMan) return net.minecraft.world.phys.Vec3.ZERO;
+        return net.minecraft.client.Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(entity).getRenderOffset(entity, partial);
     }
 
     /**
@@ -1186,7 +1205,7 @@ public final class EventBridge1710 {
     private static boolean postSpecials(net.minecraft.world.entity.LivingEntity entity, boolean pre, float partial, com.mojang.blaze3d.vertex.PoseStack pose,
             net.minecraft.client.renderer.MultiBufferSource buffers, int light) {
         if (!(EntityBridge.wrap(entity) instanceof EntityLivingBase living)) return false;
-        double[] at = legacyRenderPos(pose, entity, partial);
+        double[] at = legacyLivingPos(pose, entity, partial);
         double[] shift = originShift(at, partial);
         double x = at[0] - shift[0], y = at[1] - shift[1], z = at[2] - shift[2];
         var renderer = livingRenderer(living);
@@ -1469,7 +1488,7 @@ public final class EventBridge1710 {
         // (every living entity drawn, every frame: nothing is computed or wrapped unless a legacy listener wants the event)
         gameBus.addListener((net.neoforged.neoforge.client.event.RenderLivingEvent.Pre<?, ?> e) -> {
             if (!wants(forge(), legacyconnector.v1_7_10.net.minecraftforge.client.event.RenderLivingEvent.Pre.class)) return;
-            double[] at = legacyRenderPos(e.getPoseStack(), e.getEntity(), e.getPartialTick());
+            double[] at = legacyLivingPos(e.getPoseStack(), e.getEntity(), e.getPartialTick());
             double[] shift = originShift(at, e.getPartialTick());
             var legacy = livingRenderEvent(e.getEntity(), true, new double[] {at[0] - shift[0], at[1] - shift[1], at[2] - shift[2]});
             if (legacy == null) return;
@@ -1483,7 +1502,7 @@ public final class EventBridge1710 {
         gameBus.addListener((net.neoforged.neoforge.client.event.RenderLivingEvent.Post<?, ?> e) -> {
             if (specialsOpen != null) endSpecials(e);
             if (!wants(forge(), legacyconnector.v1_7_10.net.minecraftforge.client.event.RenderLivingEvent.Post.class)) return;
-            double[] at = legacyRenderPos(e.getPoseStack(), e.getEntity(), e.getPartialTick());
+            double[] at = legacyLivingPos(e.getPoseStack(), e.getEntity(), e.getPartialTick());
             double[] shift = originShift(at, e.getPartialTick());
             var legacy = livingRenderEvent(e.getEntity(), false, new double[] {at[0] - shift[0], at[1] - shift[1], at[2] - shift[2]});
             if (legacy != null) postInWorld(legacy, e.getPoseStack(), e.getMultiBufferSource(), e.getPackedLight(), at, shift);

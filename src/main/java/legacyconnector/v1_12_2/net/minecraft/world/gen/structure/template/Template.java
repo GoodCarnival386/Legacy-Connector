@@ -471,7 +471,7 @@ public class Template {
         author = compound.getString("author");
         NBTTagList palette = compound.getTagList("palette", 10);
         List<IBlockState> legacyStates = new ArrayList<>();
-        for (int i = 0; i < palette.tagCount(); i++) legacyStates.add(legacyState(palette.getCompoundTagAt(i)));
+        for (int i = 0; i < palette.tagCount(); i++) legacyStates.add(mcc$state(palette.getCompoundTagAt(i)));
         List<net.minecraft.world.level.block.state.BlockState> modernStates = modernPalette(compound, palette.tagCount());
         NBTTagList blockList = compound.getTagList("blocks", 10);
         for (int i = 0; i < blockList.tagCount(); i++) {
@@ -530,7 +530,7 @@ public class Template {
 
     /** A palette entry as a legacy state: the block by name, with the properties its state container knows. */
     @SuppressWarnings({"unchecked", "rawtypes"})
-    private static IBlockState legacyState(NBTTagCompound entry) {
+    public static IBlockState mcc$state(NBTTagCompound entry) {
         String name = entry.getString("Name");
         if (name.isEmpty()) return null;
         Block block = Block.getBlockFromName(name);

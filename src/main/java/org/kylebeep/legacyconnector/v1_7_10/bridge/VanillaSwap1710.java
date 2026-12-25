@@ -370,7 +370,8 @@ public final class VanillaSwap1710 {
 
     /**
      * 1.7.10 ran {@code onBlockAdded} inside {@code setBlock}, so before {@code onBlockPlacedBy}. A player's placement is captured here, and the game calls onPlace
-     * after the whole use: a block that takes a default direction in onBlockAdded would undo the player's. It runs now, and its replay is left out.
+     * after the whole use: a block that takes a default direction in onBlockAdded would undo the player's. It runs now; its replay is left out for a
+     * block with a tile entity, as in Forge.
      */
     public static void addedFirst(BlockSwap s, Level level, BlockPos pos, BlockState state) {
         if (!s.added || !s.placedBy || level.isClientSide || !level.captureBlockSnapshots) return;
@@ -388,7 +389,8 @@ public final class VanillaSwap1710 {
     }
 
     public static boolean onPlace(BlockSwap s, Level level, BlockPos pos, BlockState old, Runnable vanilla) {
-        if (s.added && addedAlready(level, pos)) return true;
+        // Forge's replay (ForgeHooks.onPlaceItemIntoWorld) left out only the blocks with a tile entity: the others heard it a second time
+        if (s.added && addedAlready(level, pos) && s.replacement.hasTileEntity(world(level).getBlockMetadata(pos.getX(), pos.getY(), pos.getZ()))) return true;
         if (!s.added || same(s, old)) return false;
         forward("onBlockAdded", s, action(vanilla), () -> {
             s.replacement.onBlockAdded(world(level), pos.getX(), pos.getY(), pos.getZ());

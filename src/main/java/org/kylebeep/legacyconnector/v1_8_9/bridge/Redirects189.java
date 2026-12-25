@@ -94,6 +94,16 @@ public final class Redirects189 {
         return used ? EnumActionResult.SUCCESS : EnumActionResult.PASS;
     }
 
+    /** {@link #actionResult} back: whether the game's own use, called by a mod's override, used the item. */
+    public static boolean used(Object result) {
+        return result == EnumActionResult.SUCCESS;
+    }
+
+    /** The stack of the game's own right click, called by a mod's override. */
+    public static Object resultStack(Object result) {
+        return result == null ? null : ((ActionResult<?>) result).getResult();
+    }
+
     /** {@code Item.onItemRightClick}'s stack: the new held stack (null meant nothing held). A different stack replaces the held one and counts as used. */
     public static Object rightClickResult(Object result, Object player, Object hand) {
         EntityPlayer p = (EntityPlayer) player;
@@ -940,5 +950,16 @@ public final class Redirects189 {
     public static int liquidLevel(legacyconnector.v1_12_2.net.minecraft.block.BlockLiquid block, legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world, BlockPos pos) {
         IBlockState state = world.getBlockState(pos);
         return state.getMaterial() == block.getDefaultState().getMaterial() ? state.getValue(legacyconnector.v1_12_2.net.minecraft.block.BlockLiquid.LEVEL) : -1;
+    }
+
+    /** {@code Block.canBeReplacedByLeaves(world, pos)} of Forge for 1.8: everything that is not a full block. A block whose class has its own answer is asked. */
+    public static boolean canBeReplacedByLeaves(Object block, legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world, BlockPos pos) {
+        if (org.kylebeep.legacyconnector.v1_9_4.bridge.Redirects194.answersLeaves((Block) block)) return ((Block) block).canBeReplacedByLeaves(world.getBlockState(pos), world, pos);
+        return superCanBeReplacedByLeaves(block, world, pos);
+    }
+
+    /** {@code super.canBeReplacedByLeaves(world, pos)} in a 1.8 block. */
+    public static boolean superCanBeReplacedByLeaves(Object block, legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world, BlockPos pos) {
+        return !((Block) block).isFullBlock();
     }
 }

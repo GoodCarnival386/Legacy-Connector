@@ -609,13 +609,33 @@ public class Biome extends IForgeRegistryEntry.Impl<Biome> {
     public int getGrassColorAtPos(legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
         double t = Math.max(0.0D, Math.min(1.0D, getTemperature(pos)));
         double r = Math.max(0.0D, Math.min(1.0D, getRainfall()));
-        return getModdedBiomeGrassColor(legacyconnector.v1_12_2.net.minecraft.world.ColorizerGrass.getGrassColor(t, r));
+        int color = legacyconnector.v1_12_2.net.minecraft.world.ColorizerGrass.getGrassColor(t, r);
+        if (mcc$ownColours == 'S') color = BiomeSwamp.mcc$grass(pos);
+        else if (mcc$ownColours == 'M') color = 9470285;
+        color = getModdedBiomeGrassColor(color);
+        return mcc$ownColours == 'R' ? BiomeForest.mcc$roofed(color) : color;
+    }
+
+    /** The game's own swamps ('S'), roofed forests ('R') and mesas ('M'), plain objects of this class here: their 1.12.2 classes had their own colours. */
+    private char mcc$ownColours;
+
+    /** Tells a biome of the game the colours of its 1.12.2 class, by its field in {@code Biomes}. */
+    public void mcc$ownColours(String field) {
+        this.mcc$ownColours = field.endsWith("SWAMPLAND") ? 'S' : field.endsWith("ROOFED_FOREST") ? 'R' : field.contains("MESA") ? 'M' : 0;
+    }
+
+    /** The modern grass modifier that does per block what this biome's 1.12.2 class did, or null; {@code own}: the mod's class answers the colour itself. */
+    public String mcc$grassModifier(boolean own) {
+        return null;
     }
 
     public int getFoliageColorAtPos(legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
         double t = Math.max(0.0D, Math.min(1.0D, getTemperature(pos)));
         double r = Math.max(0.0D, Math.min(1.0D, getRainfall()));
-        return getModdedBiomeFoliageColor(legacyconnector.v1_12_2.net.minecraft.world.ColorizerFoliage.getFoliageColor(t, r));
+        int color = legacyconnector.v1_12_2.net.minecraft.world.ColorizerFoliage.getFoliageColor(t, r);
+        if (mcc$ownColours == 'S') color = 6975545;
+        else if (mcc$ownColours == 'M') color = 10387789;
+        return getModdedBiomeFoliageColor(color);
     }
 
     /** Forge: the grass colour after {@code BiomeEvent.GetGrassColor} handlers. */

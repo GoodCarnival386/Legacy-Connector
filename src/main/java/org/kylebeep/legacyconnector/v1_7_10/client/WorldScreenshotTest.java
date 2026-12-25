@@ -137,6 +137,10 @@ public final class WorldScreenshotTest {
         waitingTicks = 0;
         LOG.warn("Screenshot test: {} held the game for a minute after loading; opening the title screen", mc.screen.getClass().getName());
         mc.setScreen(new TitleScreen());
+        // a mod with a main menu of its own puts it in place of every title screen: that menu is the title screen here
+        if (started || mc.screen instanceof TitleScreen) return;
+        started = true;
+        begin();
     }
 
     private static int intProp(Flags key, int def) {
@@ -331,8 +335,21 @@ public final class WorldScreenshotTest {
         return mc -> --left[0] <= 0;
     }
 
+    /** The player is in the world with no screen open. A mod's screen that greets the player is closed after five seconds, or the test never starts. */
     private static Action waitForWorld() {
-        return mc -> mc.player != null && mc.level != null && mc.screen == null && mc.player.tickCount > 40;
+        int[] greeted = {0};
+        return mc -> {
+            if (mc.player == null || mc.level == null) return false;
+            if (mc.screen == null) return mc.player.tickCount > 40;
+            if (mc.screen.getClass().getName().startsWith("net.minecraft.")) {
+                greeted[0] = 0; // the game's own: the level is still arriving
+            } else if (++greeted[0] >= 100) {
+                greeted[0] = 0;
+                LOG.warn("Screenshot test: {} ({}) was open on joining the world; closing it", mc.screen.getClass().getName(), mc.screen.getTitle().getString());
+                mc.setScreen(null);
+            }
+            return false;
+        };
     }
 
     private static Action waitForTerrain(int minTicks) {

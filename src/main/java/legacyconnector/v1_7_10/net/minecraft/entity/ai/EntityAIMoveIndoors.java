@@ -31,7 +31,9 @@ public class EntityAIMoveIndoors extends EntityAIBase {
         int x = MathHelper.floor_double(entityObj.mcc$x());
         int y = MathHelper.floor_double(entityObj.mcc$y());
         int z = MathHelper.floor_double(entityObj.mcc$z());
-        if (world.isDaytime() && !world.isRaining() && world.getBiomeGenForCoords(x, z).canSpawnLightningBolt()) return false;
+        // 1.6.4 and older: by day only in the rain, whatever the biome
+        if (world.isDaytime() && !world.isRaining()
+                && (legacyconnector.v1_6_4.net.minecraft.util.Ids.idEraClass(entityObj.getClass()) || world.getBiomeGenForCoords(x, z).canSpawnLightningBolt())) return false;
         if (World.mcc$get$provider(world).hasNoSky) return false;
         if (entityObj.getRNG().nextInt(50) != 0) return false;
         if (insidePosX != -1 && entityObj.getDistanceSq(insidePosX, entityObj.mcc$y(), insidePosZ) < 4.0D) return false;

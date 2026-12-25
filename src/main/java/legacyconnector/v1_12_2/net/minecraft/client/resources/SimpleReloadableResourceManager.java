@@ -273,9 +273,12 @@ public class SimpleReloadableResourceManager implements IReloadableResourceManag
         }
     }
 
-    /** Preserves mod-file and raw-model precedence while avoiding duplicate probes for already-normalized paths. */
+    /**
+     * The original of a model or blockstate file that is kept beside the converted one comes first (a text the mod fills in itself), then the mod file.
+     * A path that is normalized already is not probed twice.
+     */
     static Path findModResource(java.util.function.Function<String[], Path> resolve, String ns, String raw, String lower) {
-        if (raw.startsWith("models/")) {
+        if (raw.startsWith("models/") || raw.startsWith("blockstates/")) {
             Path p = regular(resolve.apply(new String[] {"legacyconnector_raw", "assets", ns, raw}));
             if (p != null) return p;
             if (!raw.equals(lower)) {

@@ -92,7 +92,7 @@ public final class LegacyPlayerRendererOverride {
         int previousPass = legacyconnector.v1_7_10.net.minecraftforge.client.ForgeHooksClient.mcc$swapRenderPass(0);
         try {
             RenderPlayer.mcc$additionsOnly = additions;
-            renderer.doRender(legacy, at[0], at[1] + legacy.yOffset, at[2], Mth.lerp(partial, player.yRotO, player.getYRot()), partial);
+            renderer.doRender(legacy, at[0], at[1] + besideTheGames(additions, player, at) + legacy.yOffset, at[2], Mth.lerp(partial, player.yRotO, player.getYRot()), partial);
             return !additions;
         } catch (RuntimeException | LinkageError e) {
             if (boundFailures++ < 2) LoggerFactory.getLogger("LegacyConnector/Render").warn("Drawing a player with the model parts a mod bound failed; the modern player is drawn", e);
@@ -103,6 +103,14 @@ public final class LegacyPlayerRendererOverride {
             RenderContext.end();
             pose.popPose();
         }
+    }
+
+    /**
+     * Additions belong to the player the game draws, and it draws the client's own crouching player lower than 1.7.10 did. (The other players' 2/16 the
+     * legacy renderer takes off itself.)
+     */
+    private static double besideTheGames(boolean additions, Player player, double[] at) {
+        return additions && player instanceof net.minecraft.client.player.LocalPlayer ? at[4] : 0;
     }
 
     /**
@@ -125,7 +133,7 @@ public final class LegacyPlayerRendererOverride {
         RenderPlayer.mcc$additionsOnly = additions;
         int previousPass = legacyconnector.v1_7_10.net.minecraftforge.client.ForgeHooksClient.mcc$swapRenderPass(0); // renderEntities' pass 0
         try {
-            double y = at[1] + legacy.yOffset;
+            double y = at[1] + besideTheGames(additions, player, at) + legacy.yOffset;
             renderer.doRender(legacy, at[0], y, at[2], Mth.lerp(partial, player.yRotO, player.getYRot()), partial);
             failures = 0;
             if (!logged) {

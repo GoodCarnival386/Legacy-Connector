@@ -51,8 +51,8 @@ public final class LegacyModLocks {
     private static final class OwnedLock extends ReentrantLock {
         /** A generator found the server thread waiting with the lock in hand: until that thread lets go, the others need not find it out again. */
         volatile boolean keptByServer;
-        /** The holder waited its full time for a lent turn: until it lets go it does not wait for this lock's again. */
-        volatile boolean spent;
+        /** The worker the holder waited its full time for: until the holder lets go it does not wait for the same one again. */
+        volatile Thread spent;
         /** The workers' turns while the holder waits for a chunk: without it they would all run the mod's code at once. */
         final LentLock lent = new LentLock();
 
@@ -66,11 +66,17 @@ public final class LegacyModLocks {
             return getOwner();
         }
 
+        /** Whether a worker has a lent turn that the holder still waits for. */
+        boolean lentOut() {
+            Thread worker = lent.holder();
+            return worker != null && worker != spent;
+        }
+
         @Override
         public void unlock() {
             if (getHoldCount() == 1) {
                 if (keptByServer) keptByServer = false;
-                if (spent) spent = false;
+                if (spent != null) spent = null;
             }
             super.unlock();
         }
@@ -222,7 +228,7 @@ public final class LegacyModLocks {
                 }
                 if (!anyLentBy(self)) return true;
                 if (System.nanoTime() - until[0] < 0) return false;
-                for (OwnedLock lock : ALL) if (lock.isHeldByCurrentThread() && lock.lent.isLocked()) lock.spent = true;
+                for (OwnedLock lock : ALL) if (lock.isHeldByCurrentThread() && lock.lent.isLocked()) lock.spent = lock.lent.holder();
                 return true;
             });
         } finally {
@@ -232,7 +238,7 @@ public final class LegacyModLocks {
     }
 
     private static boolean anyLentBy(Thread owner) {
-        for (OwnedLock lock : ALL) if (!lock.spent && lock.lent.isLocked() && lock.holder() == owner) return true;
+        for (OwnedLock lock : ALL) if (lock.lentOut() && lock.holder() == owner) return true;
         return false;
     }
 
@@ -247,9 +253,9 @@ public final class LegacyModLocks {
         long start = System.nanoTime(), parkedSince = 0;
         pausing = Thread.currentThread();
         try {
-            while (!lock.spent && lock.lent.isLocked()) {
+            while (lock.lentOut()) {
                 if (System.nanoTime() - start >= lentNanos) {
-                    lock.spent = true;
+                    lock.spent = lock.lent.holder();
                     break;
                 }
                 // a worker that stands still may be waiting for this thread

@@ -207,6 +207,9 @@ public final class TileEntityBridge {
     }
 
     public static TileEntity legacyAt(World world, BlockPos pos) {
+        // as 1.7.10's World.getTileEntity, before anything takes the chunk: Lithium's Level.getBlockState takes it first and looks at the height
+        // afterwards, and a chunk made for a position that has run over (ChromatiCraft's lone pylon block: 2147483647) never gets ready
+        if (world.mcc$level() != null && world.mcc$level().isOutsideBuildHeight(pos)) return null;
         var be = blockEntityAt(world.mcc$level(), pos);
         if (be == null && world.mcc$level() instanceof net.minecraft.server.level.ServerLevel stopping && !stopping.getServer().isRunning()) return null;
         if (be == null && world.mcc$level() instanceof net.minecraft.world.level.Level live) {
@@ -226,10 +229,9 @@ public final class TileEntityBridge {
                 if (be != null) region.getChunk(pos).setBlockEntity(be);
             } else {
                 // a write the in-place structure guard refused (inside a modern structure): a detached tile entity, never placed
-                var refused = org.kylebeep.legacyconnector.core.worldgen.InPlaceStructureGuard.refusedAt(region, pos);
-                if (refused != null && refused.getBlock() instanceof org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyEntityHost a && refused.hasBlockEntity()) {
-                    be = a.newBlockEntity(pos.immutable(), refused);
-                }
+                be = org.kylebeep.legacyconnector.core.worldgen.InPlaceStructureGuard.refusedTile(region, pos, refused ->
+                        refused.getBlock() instanceof org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyEntityHost a && refused.hasBlockEntity()
+                                ? a.newBlockEntity(pos.immutable(), refused) : null);
             }
         }
         if (be == null) return stateView(world, pos);

@@ -5,7 +5,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 
 /** The modern item of a 1.12.2 ItemBlock: places its modern block. */
-public class Legacy1122BlockItem extends net.minecraft.world.item.BlockItem implements org.kylebeep.legacyconnector.util.HeldStackSwap.Hosted {
+public class Legacy1122BlockItem extends net.minecraft.world.item.BlockItem implements org.kylebeep.legacyconnector.util.HeldStackSwap.Hosted, org.kylebeep.legacyconnector.core.CodeNames.Named {
     /** Volatile: a registry override rebinds it ({@link #mcc$rebind}). */
     private volatile Item legacy;
     private final int meta;
@@ -37,10 +37,16 @@ public class Legacy1122BlockItem extends net.minecraft.world.item.BlockItem impl
     }
 
     @Override
+    public net.minecraft.network.chat.Component mcc$codeName(ItemStack stack) {
+        return ItemNames1122.byCode(legacy, stack, meta);
+    }
+
+    @Override
     public String getDescriptionId(ItemStack stack) {
         // as Legacy1122Item: the stack's own key (an ItemBlock that adds the mod's namespace, a subtype's key); else the block's, as vanilla
         String key = Legacy1122Item.stackKey(legacy, stack);
-        return key != null ? key : super.getDescriptionId(stack);
+        if (key != null) return org.kylebeep.legacyconnector.core.CodeNames.itemKey(this, stack, key);
+        return super.getDescriptionId(stack);
     }
 
     @Override
@@ -113,6 +119,23 @@ public class Legacy1122BlockItem extends net.minecraft.world.item.BlockItem impl
             return modern;
         } catch (RuntimeException | LinkageError e) {
             return modern;
+        }
+    }
+
+    /** The block itself is asked, as {@code World.mayPlace} did for every ItemBlock: a sapling refuses stone, a lamp a wall. */
+    @Override
+    protected boolean canPlace(net.minecraft.world.item.context.BlockPlaceContext context, net.minecraft.world.level.block.state.BlockState state) {
+        return super.canPlace(context, state) && blockAgrees(context.getLevel(), context.getClickedPos(), context.getClickedFace());
+    }
+
+    boolean blockAgrees(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos, net.minecraft.core.Direction side) {
+        if (!(legacy instanceof legacyconnector.v1_12_2.net.minecraft.item.ItemBlock ib) || ib.getBlock() == null) return true;
+        try {
+            return ib.getBlock().canPlaceBlockOnSide(ItemCallbacks1122.world(level), legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos.mcc$of(pos),
+                    legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.mcc$of(side));
+        } catch (RuntimeException | LinkageError e) {
+            cb().failure("canPlaceBlockOnSide", e);
+            return true;
         }
     }
 

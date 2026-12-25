@@ -152,7 +152,7 @@ final class LegacyHookState {
     }
 
     static boolean customLadder(Entity legacy) {
-        return LegacyHosts.overrides(legacy.getClass(), "isOnLadder");
+        return LegacyHosts.overrides(legacy.getClass(), "isOnLadder") || legacy.mcc$answers("isOnLadder");
     }
 
     static boolean customBorder(Entity legacy) {
@@ -222,7 +222,7 @@ final class LegacyHookState {
      */
     static net.minecraft.world.phys.Vec3 seat(Entity legacy, net.minecraft.world.entity.Entity host, net.minecraft.world.entity.Entity vehicle,
             net.minecraft.world.phys.Vec3 modern) {
-        if (legacy == null || vehicle == null || !LegacyHosts.overrides(legacy.getClass(), "getYOffset")) return modern;
+        if (legacy == null || vehicle == null || !(LegacyHosts.overrides(legacy.getClass(), "getYOffset") || legacy.mcc$answers("getYOffset"))) return modern;
         try {
             Entity mount = EntityBridge.wrap(vehicle);
             if (mount == null) return modern;
@@ -239,11 +239,12 @@ final class LegacyHookState {
         Class<?> c = legacy.getClass();
         // legacy carts seat their rider by the 1.7.10 rule (the host's box sits lower than the legacy posY)
         if (legacy instanceof legacyconnector.v1_7_10.net.minecraft.entity.item.EntityMinecart || legacy instanceof legacyconnector.v1_7_10.net.minecraft.entity.item.EntityBoat) return true;
-        return LegacyHosts.overrides(c, "updateRiderPosition") || LegacyHosts.overrides(c, "getMountedYOffset");
+        return LegacyHosts.overrides(c, "updateRiderPosition") || LegacyHosts.overrides(c, "getMountedYOffset") || legacy.mcc$answers("updateRiderPosition");
     }
 
     static boolean customStepSound(Entity legacy) {
-        return LegacyHosts.overrides(legacy.getClass(), "playStepSound", int.class, int.class, int.class, legacyconnector.v1_7_10.net.minecraft.block.Block.class);
+        return LegacyHosts.overrides(legacy.getClass(), "playStepSound", int.class, int.class, int.class, legacyconnector.v1_7_10.net.minecraft.block.Block.class)
+                || legacy.mcc$answers("playStepSound");
     }
 
     static boolean customLivingSound(Entity legacy) {

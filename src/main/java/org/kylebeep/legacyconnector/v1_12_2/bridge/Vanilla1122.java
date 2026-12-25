@@ -348,7 +348,8 @@ public final class Vanilla1122 {
         if (food != null) {
             // mods cast vanilla food to ItemFood (Project Vibrant Journeys); 1.12 kept the modifier, 1.21 the absolute saturation
             int nutrition = food.nutrition();
-            return new VanillaFood(nutrition, nutrition == 0 ? 0F : food.saturation() / (nutrition * 2F));
+            return new VanillaFood(nutrition, nutrition == 0 ? 0F : food.saturation() / (nutrition * 2F),
+                    isWolfMeat(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(modern)));
         }
         return new VanillaItem();
     }
@@ -378,6 +379,7 @@ public final class Vanilla1122 {
                 case "shears" -> new legacyconnector.v1_12_2.net.minecraft.item.ItemShears();
                 case "fishing_rod" -> new legacyconnector.v1_12_2.net.minecraft.item.ItemFishingRod();
                 case "carrot_on_a_stick" -> new legacyconnector.v1_12_2.net.minecraft.item.ItemCarrotOnAStick();
+                case "saddle" -> new legacyconnector.v1_12_2.net.minecraft.item.ItemSaddle();
                 case "flint_and_steel" -> new legacyconnector.v1_12_2.net.minecraft.item.ItemFlintAndSteel();
                 case "lead" -> new legacyconnector.v1_12_2.net.minecraft.item.ItemLead();
                 case "name_tag" -> new legacyconnector.v1_12_2.net.minecraft.item.ItemNameTag();
@@ -1019,6 +1021,7 @@ public final class Vanilla1122 {
         var b = new legacyconnector.v1_12_2.net.minecraft.world.biome.Biome(new legacyconnector.v1_12_2.net.minecraft.world.biome.Biome.BiomeProperties(VanillaBiomeNames1122.display(field)));
         b.setRegistryName("minecraft", VanillaBiomeNames1122.registryPath(field));
         b.mcc$vanillaClimate(VanillaClimates1122.of(field));
+        b.mcc$ownColours(field);
         Registries1122.BIOMES.registerVanilla(b);
         return b;
     }
@@ -1123,6 +1126,14 @@ public final class Vanilla1122 {
             super(material);
         }
 
+        /** A block 1.12.2 never had (seagrass, crimson roots, a modern mod's grass) gives way as the game says; its material here is a guess. */
+        @Override
+        public boolean isReplaceable(legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
+            if (mcc$vanilla == null && mcc$modern instanceof net.minecraft.world.level.block.Block modern
+                    && !(modern instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122Block)) return modern.defaultBlockState().canBeReplaced();
+            return super.isReplaceable(world, pos);
+        }
+
         @Override
         protected legacyconnector.v1_12_2.net.minecraft.block.state.BlockStateContainer createBlockState() {
             return new legacyconnector.v1_12_2.net.minecraft.block.state.BlockStateContainer(this, META);
@@ -1151,7 +1162,10 @@ public final class Vanilla1122 {
             if (p == null) {
                 p = Boolean.FALSE;
                 var id = getRegistryName();
-                if (id != null && "minecraft".equals(id.getNamespace())) {
+                if (id != null && "minecraft".equals(id.getNamespace()) && id.getPath().endsWith("command_block")) {
+                    // three blocks of one class, which takes its map colour: a chain runs on along each block's FACING
+                    p = new legacyconnector.v1_12_2.net.minecraft.block.BlockCommandBlock(legacyconnector.v1_12_2.net.minecraft.block.material.MapColor.BROWN);
+                } else if (id != null && "minecraft".equals(id.getNamespace())) {
                     StringBuilder name = new StringBuilder("legacyconnector.v1_12_2.net.minecraft.block.Block");
                     for (String part : id.getPath().split("_")) {
                         if (!part.isEmpty()) name.append(Character.toUpperCase(part.charAt(0))).append(part.substring(1));
@@ -1460,10 +1474,18 @@ public final class Vanilla1122 {
         }
     }
 
+    /** The foods 1.12.2's {@code Item.registerItems} made with {@code isWolfFood}. */
+    private static boolean isWolfMeat(net.minecraft.resources.ResourceLocation name) {
+        return name.getNamespace().equals("minecraft") && switch (name.getPath()) {
+            case "porkchop", "cooked_porkchop", "beef", "cooked_beef", "chicken", "cooked_chicken", "rabbit", "cooked_rabbit", "mutton", "cooked_mutton", "rotten_flesh" -> true;
+            default -> false;
+        };
+    }
+
     /** A vanilla food item as a legacy {@code ItemFood}. */
     public static final class VanillaFood extends legacyconnector.v1_12_2.net.minecraft.item.ItemFood {
-        VanillaFood(int amount, float saturation) {
-            super(amount, saturation, false);
+        VanillaFood(int amount, float saturation, boolean wolfMeat) {
+            super(amount, saturation, wolfMeat);
             // ItemFood's constructor files it under food; 1.12's registration then moved some (golden carrot: brewing, chorus fruit:
             // miscellaneous). Without a tab of its own the item answers the table's.
             setCreativeTab(null);
