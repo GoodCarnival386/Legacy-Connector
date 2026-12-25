@@ -3920,6 +3920,11 @@ public final class InjectionRepair {
                     changed = true;
                     continue;
                 }
+                if (calledOtherwise(injector, at, hosts)) {
+                    counts.atRepaired++;
+                    counts.notes.add("Mixin " + id + ": @At target repaired for 1.21.1: " + string(at, "target"));
+                    changed = true;
+                }
                 if (pinOrdinal(injector, at, hosts)) {
                     counts.atRepaired++;
                     counts.notes.add("Mixin " + id + ": @At " + string(at, "target") + " pinned to the call 1.20.1 had (1.21.1 added more of it)");
@@ -3988,6 +3993,11 @@ public final class InjectionRepair {
             counts.notes.add("Mixin " + id + ": @At INVOKE counted all calls of the old method; it names the one it meant now, " + string(at, "target"));
             changed = true;
         }
+        if (calledOtherwise(injector, at, hosts)) {
+            counts.atRepaired++;
+            counts.notes.add("Mixin " + id + ": @At target repaired for 1.21.1: " + string(at, "target"));
+            changed = true;
+        }
         if (pinOrdinal(injector, at, hosts)) {
             counts.atRepaired++;
             counts.notes.add("Mixin " + id + ": @At " + string(at, "target") + " pinned to the call 1.20.1 had (1.21.1 added more of it)");
@@ -4041,6 +4051,23 @@ public final class InjectionRepair {
         setValue(at, "target", call[0]);
         setValue(at, "ordinal", Integer.valueOf(call[1]));
         return true;
+    }
+
+    /**
+     * Q rows of mixin-targets.tsv: a call one class makes by another method now, which the game still has for its other callers (so no {@code A} row
+     * can speak for it). Only an {@code @Inject} stands beside a call without seeing it.
+     */
+    static boolean calledOtherwise(AnnotationNode injector, AnnotationNode at, List<String> hosts) {
+        String target = string(at, "target");
+        if (target == null || hosts == null || !INJECT.equals(injector.desc)) return false;
+        for (String host : hosts) {
+            String now = TargetRemap.calledOtherwise(host, target);
+            if (now != null) {
+                setString(at, "target", now);
+                return true;
+            }
+        }
+        return false;
     }
 
     /** O rows of mixin-targets.tsv: an {@code @At} without an ordinal, in a method where 1.21.1 added calls of its target, gets the 1.20.1 call's ordinal. */

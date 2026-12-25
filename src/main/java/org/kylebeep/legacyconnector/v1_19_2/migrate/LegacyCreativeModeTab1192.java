@@ -19,7 +19,7 @@ import org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyEnchantmentCategory;
  * 1.21.1 tab (title, icon from {@link #makeIcon()}, contents from {@link #fillItemList(NonNullList)}); the vanilla constants stand for the 1.21.1 tab
  * that took their content ({@link #modernKey()}).
  */
-public abstract class LegacyCreativeModeTab1192 {
+public abstract class LegacyCreativeModeTab1192 implements LegacyItemGroupExtensions {
     /** Forge grew the array for every new tab; reading {@code TABS.length} gives the tab count, as in 1.19.2. */
     public static LegacyCreativeModeTab1192[] TABS = new LegacyCreativeModeTab1192[12];
 
@@ -107,6 +107,12 @@ public abstract class LegacyCreativeModeTab1192 {
         }
         TABS[index] = tab;
         return index;
+    }
+
+    /** One more slot, held by an empty tab until a tab is made at that index. */
+    @Override
+    public void fabric_expandArray() {
+        new Empty(TABS.length);
     }
 
     public static synchronized int getGroupCountSafe() {

@@ -49,6 +49,7 @@ public class LegacyEnchantmentCategory {
     }
 
     public static LegacyEnchantmentCategory[] values() {
+        org.kylebeep.legacyconnector.fabric.v1_20_1.GoneEnums.Stand.categories(); // what Fabric mods added through Fabric-ASM
         synchronized (ALL) {
             return ALL.toArray(new LegacyEnchantmentCategory[0]);
         }

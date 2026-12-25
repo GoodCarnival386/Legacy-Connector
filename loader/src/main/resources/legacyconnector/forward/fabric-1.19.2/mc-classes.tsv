@@ -6,3 +6,5 @@ net/fabricmc/fabric/api/event/client/ClientSpriteRegistryCallback	org/kylebeep/l
 net/fabricmc/fabric/api/event/client/ClientSpriteRegistryCallback$Registry	org/kylebeep/legacyconnector/fabric/v1_19_2/LegacySpriteRegistry	hand
 # the factory of the removed ScreenRegistry has the shape of vanilla's
 net/fabricmc/fabric/api/client/screenhandler/v1/ScreenRegistry$Factory	net/minecraft/client/gui/screens/MenuScreens$ScreenConstructor	hand
+# Fabric API's internal cast that grows the array of item groups
+net/fabricmc/fabric/impl/item/group/ItemGroupExtensions	org/kylebeep/legacyconnector/v1_19_2/migrate/LegacyItemGroupExtensions	hand

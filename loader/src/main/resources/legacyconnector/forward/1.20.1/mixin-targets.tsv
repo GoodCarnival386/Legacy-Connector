@@ -1713,3 +1713,8 @@ E	net/minecraft/client/gui/screens/Screen	legacyconnector$dirt	()Lorg/kylebeep/l
 E	net/minecraft/client/gui/components/AbstractSelectionList	legacyconnector$dirt	()Lorg/kylebeep/legacyconnector/v1_20_1/migrate/MenuDirt1192;	public
 constant	net/minecraft/client/gui/screens/Screen	renderDirtBackground	(I)V	legacyconnector$dirt()Lorg/kylebeep/legacyconnector/v1_20_1/migrate/MenuDirt1192;	64,32.0F
 constant	net/minecraft/client/gui/components/AbstractSelectionList	render	(Lcom/mojang/blaze3d/vertex/PoseStack;IIF)V	legacyconnector$dirt()Lorg/kylebeep/legacyconnector/v1_20_1/migrate/MenuDirt1192;	64,32,32.0F
+# Q TAB class TAB @At target TAB the @At target that class calls instead (InjectionRepair.calledOtherwise; @Inject only): the old call is still there for others
+# logging in and respawning call initInventoryMenu, which 1.16.5 wrote initMenu(); hooks of joining and respawning stand beside it
+Q	net/minecraft/server/players/PlayerList	Lnet/minecraft/server/level/ServerPlayer;initMenu()V	Lnet/minecraft/server/level/ServerPlayer;initInventoryMenu()V
+# 1.16 made a PlayerRenderer with the dispatcher, 1.17+ with a context that holds it (hooks that add their layers there)
+M	net/minecraft/client/renderer/entity/player/PlayerRenderer	<init>	(Lnet/minecraft/client/renderer/entity/EntityRenderDispatcher;Z)V	(Lnet/minecraft/client/renderer/entity/EntityRendererProvider$Context;Z)V	MixinTargetClientCompat.renderDispatcher@0,1

@@ -106,6 +106,9 @@ Traps in plain code, handled in `ConnectorCode`, `compat/FabricAsmEnums` and the
 - Forgified Fabric API's `RegistryIdRemapCallback.event` throws "Not implemented on NeoForge". The call goes to `FabricRegistryEvents`, which fires on NeoForge's `IdMappingEvent`.
 - Fabric-ASM, a library mods nest, adds enum constants with the constructor of 1.20.1. Where 1.21.1 changed it (`Pose` has a network id now), `EnumExtensions` adds the old
   constructor, which calls the new one: a new number is the ordinal, a new text the lower-case name. Without a constructor that fits, the constants are left out.
+  The library itself (`mm`, `mm_shedaniel`) is hosted as it is: it works on Fabric Loader's and Mixin's insides, not on the game. Its additions to an enum
+  1.21.1 no longer has go to the layer's stand-in (`GoneEnums`: enchantment categories work; any other such enum is named in a warning and left out), and
+  `ClassTinkerers.getEnum` of a stand-in is answered by the layer. Not seen in a game.
 - `RegistryEntryRemovedCallback` (gone from Fabric API) is a stand-in that never fires: `LegacyEntryRemovedCallback`.
 - A `fabric-gametest` generator of a mod that fails (porting_lib_gametest builds 1.20.1's `TestFunction`) is left out with a log line (`FabricGameTestGeneratorMixin`).
 - The model providers of the old `ModelLoadingRegistry` (`legacyconnector/fabric/api-classes.tsv`) go through a `ModelLoadingPlugin`.
