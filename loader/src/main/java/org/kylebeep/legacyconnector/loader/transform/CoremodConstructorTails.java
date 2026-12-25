@@ -122,7 +122,7 @@ final class CoremodConstructorTails {
             MethodNode b = null;
             for (MethodNode m : before.methods) if (m.name.equals("<init>") && m.desc.equals(a.desc)) b = m;
             if (b == null) continue;
-            List<AbstractInsnNode> bi = real(b), ai = real(a);
+            List<AbstractInsnNode> bi = real(b), ai = real(delegated(a, before, after));
             if (bi.size() == ai.size()) continue; // unchanged (or not by insertion)
             String place = places.apply(a.desc);
             String reason = place == null ? "the layer's class has no such constructor" : replayed(before, after, a.desc) ? "its hook runs at a place of its own"
@@ -135,6 +135,68 @@ final class CoremodConstructorTails {
         }
         return out;
     }
+
+    /**
+     * A constructor the transformer gave more parameters (Render Player API: {@code ModelPlayer(float, boolean, String)}) and kept as a call of that one with
+     * constants for the new parameters: the body it calls, with the constants in place of the parameters. {@code a} itself when it is anything else.
+     */
+    private static MethodNode delegated(MethodNode a, ClassNode before, ClassNode after) {
+        List<AbstractInsnNode> code = real(a);
+        if (code.size() < 3 || code.get(code.size() - 1).getOpcode() != Opcodes.RETURN
+                || !(code.get(code.size() - 2) instanceof MethodInsnNode call) || call.getOpcode() != Opcodes.INVOKESPECIAL
+                || !call.owner.equals(after.name) || !call.name.equals("<init>") || !call.desc.startsWith(a.desc.substring(0, a.desc.indexOf(')')))) return a;
+        for (MethodNode m : before.methods) if (m.name.equals("<init>") && m.desc.equals(call.desc)) return a;
+        Type[] own = Type.getArgumentTypes(a.desc), all = Type.getArgumentTypes(call.desc);
+        if (all.length <= own.length || code.size() != 1 + all.length + 2 || !(code.get(0) instanceof VarInsnNode self) || self.var != 0) return a;
+        int slots = 1;
+        for (int i = 0; i < own.length; i++) {
+            if (!(code.get(1 + i) instanceof VarInsnNode v) || v.var != slots || v.getOpcode() != own[i].getOpcode(Opcodes.ILOAD)) return a;
+            slots += own[i].getSize();
+        }
+        java.util.Map<Integer, AbstractInsnNode> constants = new java.util.HashMap<>();
+        int slot = slots;
+        for (int i = own.length; i < all.length; i++) {
+            AbstractInsnNode c = code.get(1 + i);
+            if (!(c instanceof LdcInsnNode) && !(c instanceof IntInsnNode) && (c.getOpcode() < Opcodes.ACONST_NULL || c.getOpcode() > Opcodes.DCONST_1)) return a;
+            constants.put(slot, c);
+            slot += all[i].getSize();
+        }
+        MethodNode target = null;
+        for (MethodNode m : after.methods) if (m.name.equals("<init>") && m.desc.equals(call.desc)) target = m;
+        if (target == null) return a;
+        MethodNode out = new MethodNode(a.access, "<init>", a.desc, null, null);
+        int shift = slot - slots;
+        for (AbstractInsnNode i : real(target)) {
+            AbstractInsnNode copy;
+            if (i instanceof VarInsnNode v && v.var >= slots && v.var < slot) {
+                if (v.getOpcode() >= Opcodes.ISTORE) return a;
+                copy = constants.get(v.var).clone(java.util.Map.of());
+            } else if (i instanceof VarInsnNode v && v.var >= slot) {
+                copy = new VarInsnNode(v.getOpcode(), v.var - shift);
+            } else if (i instanceof IincInsnNode n && n.var >= slots) {
+                if (n.var < slot) return a;
+                copy = new IincInsnNode(n.var - shift, n.incr);
+            } else {
+                copy = i;
+            }
+            // an instruction can be in one list only; those with labels are compared by opcode and never copied into a tail
+            out.instructions.add(copy == i ? i.clone(LABELS) : copy);
+        }
+        return out;
+    }
+
+    /** Gives every label a place of its own: the comparison reads only opcodes of jumps. */
+    private static final java.util.Map<org.objectweb.asm.tree.LabelNode, org.objectweb.asm.tree.LabelNode> LABELS = new java.util.AbstractMap<>() {
+        @Override
+        public org.objectweb.asm.tree.LabelNode get(Object label) {
+            return new org.objectweb.asm.tree.LabelNode();
+        }
+
+        @Override
+        public java.util.Set<Entry<org.objectweb.asm.tree.LabelNode, org.objectweb.asm.tree.LabelNode>> entrySet() {
+            return java.util.Set.of();
+        }
+    };
 
     /** The index of the super (or this) constructor call in the original constructor, or -1. */
     private static int superCall(List<AbstractInsnNode> code, ClassNode owner) {

@@ -66,6 +66,36 @@ class SourceCoremodViewTest {
                 SourceCoremodView.of(LegacyVersion.V1_8_9, "net/minecraft/server/management/PlayerList", type("net/minecraft/server/management/PlayerList"), true).names);
     }
 
+    /** A class with the given methods, each {@code name, desc, called}: the body calls {@code called()} once per comma-separated name. */
+    private static byte[] calling(String... methods) {
+        ClassWriter w = new ClassWriter(0);
+        w.visit(Opcodes.V1_6, Opcodes.ACC_PUBLIC, RENDER_ITEM, null, "java/lang/Object", null);
+        for (int i = 0; i < methods.length; i += 3) {
+            var mv = w.visitMethod(Opcodes.ACC_PUBLIC, methods[i], methods[i + 1], null, null);
+            mv.visitCode();
+            for (String called : methods[i + 2].split(",")) {
+                mv.visitVarInsn(Opcodes.ALOAD, 0);
+                mv.visitMethodInsn(Opcodes.INVOKEVIRTUAL, RENDER_ITEM, called, "()V", false);
+            }
+            mv.visitInsn(Opcodes.RETURN);
+            mv.visitMaxs(1, 1);
+            mv.visitEnd();
+        }
+        w.visitEnd();
+        return w.toByteArray();
+    }
+
+    /** Render Player API moves a method's body as it is into {@code localX} and lets X ask the mods (issue 704); a body that is gone or changed is not kept. */
+    @Test
+    void aMovedBodyIsKept() {
+        byte[] game = calling("func_1_a", "()V", "a,b");
+        assertTrue(SourceCoremodView.keepsBodies(game, calling("func_1_a", "()V", "dispatch", "localA", "()V", "a,b")));
+        assertFalse(SourceCoremodView.onlyAdds(game, calling("func_1_a", "()V", "dispatch", "localA", "()V", "a,b")));
+        assertFalse(SourceCoremodView.keepsBodies(game, calling("func_1_a", "()V", "dispatch", "localA", "()V", "a,c")));
+        assertFalse(SourceCoremodView.keepsBodies(game, calling("func_1_a", "()V", "dispatch")));
+        assertFalse(SourceCoremodView.keepsBodies(game, calling("localA", "()V", "a,b")));
+    }
+
     @Test
     void onlyAdditionsCount() {
         assertTrue(SourceCoremodView.onlyAdds(ITEM, ITEM));

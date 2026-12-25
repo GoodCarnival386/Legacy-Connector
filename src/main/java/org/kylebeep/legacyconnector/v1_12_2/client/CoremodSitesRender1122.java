@@ -374,7 +374,7 @@ public final class CoremodSitesRender1122 {
         lastPitch = pitch;
         boolean points = BIPED_POINTS.listed() && BIPED_POINTS.active();
         boolean angles = BIPED_ANGLES.listed() && BIPED_ANGLES.active();
-        if ((!points && !angles) || posing) return;
+        if ((!points && !angles && !ANGLES_SWAPPED) || posing) return;
         posing = true;
         try {
             RenderPlayer renderer = playerRenderer(player);
@@ -385,12 +385,95 @@ public final class CoremodSitesRender1122 {
             float[] before = snapshot(parts);
             if (points) BIPED_POINTS.fire(legacy, view);
             if (angles) BIPED_ANGLES.fire(legacy, view, swing, amount, age, yaw, pitch, 0.0625F);
+            if (ANGLES_SWAPPED) {
+                posedModel = legacy;
+                try {
+                    legacy.setRotationAngles(swing, amount, age, yaw, pitch, 0.0625F, view);
+                } finally {
+                    posedModel = null;
+                }
+            }
             writeBack(parts, before, modernParts(modern));
         } catch (RuntimeException | LinkageError e) {
             failed("player model pose", e);
         } finally {
             posing = false;
         }
+    }
+
+    // a coremod that replaced the model's own methods (Render Player API's ModelPlayer): its dispatch runs around the modern pose and the modern draw
+
+    private static final java.util.Set<String> SWAPPED_BIPED = swappedModelMethods();
+    /** A coremod swapped {@code setRotationAngles} or {@code render} of the player's model in place (loader {@code CoremodInPlaceSwaps}). */
+    public static final boolean ANGLES_SWAPPED = SWAPPED_BIPED.contains("setRotationAngles/7");
+    public static final boolean RENDER_SWAPPED = SWAPPED_BIPED.contains("render/7");
+
+    private static java.util.Set<String> swappedModelMethods() {
+        java.util.Set<String> out = new java.util.HashSet<>();
+        for (String model : new String[] {"ModelPlayer", "ModelBiped"}) out.addAll(org.kylebeep.legacyconnector.core.swap.ClassSwaps.inPlace("1.12.2", MC + "client/model/" + model));
+        return out;
+    }
+
+    /** The legacy model whose own pose is the modern one, while a dispatch runs. */
+    private static Object posedModel;
+    /** The legacy model whose own drawing is the modern body, while a dispatch runs, and that drawing (once). */
+    private static Object drawnModel;
+    private static Runnable modernBody;
+    private static PlayerModel<?> modernModel;
+
+    /** {@code ModelBiped.setRotationAngles}: the model was posed like the modern one, its own animation must not run over it. */
+    public static boolean keepsModernPose(Object model) {
+        return posedModel != null && posedModel == model;
+    }
+
+    public static boolean standsForModernBody(Object model) {
+        return drawnModel != null && drawnModel == model;
+    }
+
+    /** {@code ModelBiped.render}: draws the modern body in its place, at the GL position the coremod's code left, with the head angles it passed on. */
+    public static boolean drawsModernBody(Object model, float yaw, float pitch) {
+        if (!standsForModernBody(model)) return false;
+        Runnable body = modernBody;
+        if (body == null) return true;
+        modernBody = null;
+        if (yaw != lastYaw || pitch != lastPitch) {
+            modernModel.head.yRot += (yaw - lastYaw) * ((float) Math.PI / 180F);
+            modernModel.head.xRot += (pitch - lastPitch) * ((float) Math.PI / 180F);
+            modernModel.hat.copyFrom(modernModel.head);
+        }
+        body.run();
+        return true;
+    }
+
+    /**
+     * The modern player's body is drawn: with the model's {@code render} swapped by a coremod, through the legacy model's {@code render}, so what the coremod's
+     * mods do there (move and turn the body, draw beside it, leave it out) happens around {@code body}. A move stays for the layers, as it did in 1.12.2.
+     */
+    public static void playerBody(PlayerModel<?> modern, AbstractClientPlayer player, PoseStack pose, MultiBufferSource buffers, int light, int overlay, Runnable body) {
+        RenderPlayer renderer = drawnModel != null ? null : playerRenderer(player);
+        if (renderer == null || !(EntityBridge1122.wrap(player) instanceof legacyconnector.v1_12_2.net.minecraft.client.entity.AbstractClientPlayer view)) {
+            body.run();
+            return;
+        }
+        ModelPlayer legacy = renderer.getMainModel();
+        boolean failed = false;
+        RenderContext.beginWorld(pose, buffers, light, overlay);
+        try {
+            RenderContext.bindTexture(player.getSkin().texture()); // renderModel bound the skin before drawing
+            drawnModel = legacy;
+            modernBody = body;
+            modernModel = modern;
+            legacy.render(view, lastSwing, lastAmount, lastAge, lastYaw, lastPitch, 0.0625F);
+        } catch (RuntimeException | LinkageError e) {
+            failed("player model render", e);
+            failed = modernBody != null;
+        } finally {
+            drawnModel = null;
+            modernBody = null;
+            modernModel = null;
+            RenderContext.end();
+        }
+        if (failed) body.run();
     }
 
     /** After the modern player model was drawn: the biped render hooks, in the model's space. */

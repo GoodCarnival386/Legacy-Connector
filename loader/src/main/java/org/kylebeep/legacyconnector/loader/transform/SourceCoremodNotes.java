@@ -47,7 +47,7 @@ public final class SourceCoremodNotes {
                 log.add(core.fileName() + " is a Minecraft " + version + " coremod that names its targets by SRG id: its changes to the game's own code are replayed where Minecraft 1.12.2 has the same method");
                 continue;
             }
-            core.notes.add("Coremod of Minecraft " + version + ": what it adds to game classes works, and calls it adds to the game's own code are replayed where Minecraft 1.12.2 still has the same method and Legacy Connector has a place for it; methods it renames or replaces are not, so its effect may be missing");
+            core.notes.add("Coremod of Minecraft " + version + ": what it adds to game classes works, and calls it adds to the game's own code are replayed where Minecraft 1.12.2 still has the same method and Legacy Connector has a place for it; methods it replaces while keeping the old body are replaced on Legacy Connector's own class, other renamed or replaced ones are not, so part of its effect may be missing");
             List<String> ids = ids(core);
             for (LegacyJar other : jars) {
                 if (other == core) continue;
@@ -55,12 +55,12 @@ public final class SourceCoremodNotes {
                     for (String id : ids) {
                         if (depends(m.dependencies, id)) {
                             needing.computeIfAbsent(other, k -> new ArrayList<>()).add(core.fileName());
-                            other.notes.add(core.fileName() + " is required here, but a coremod of Minecraft " + version + " does not change the game's own code: what this mod does through it (for Render Player API: its player model and layers) will not work");
+                            other.notes.add(core.fileName() + " is required here, but a coremod of Minecraft " + version + " only partly changes the game's own code: of what this mod does through it (for Render Player API: poses of the player model work, its own player renderer and layers do not) some may be missing");
                         }
                     }
                 }
             }
-            log.add(core.fileName() + " is a Minecraft " + version + " coremod: only members it adds to game classes and calls it adds in places Legacy Connector knows are applied, not methods it renames or replaces"
+            log.add(core.fileName() + " is a Minecraft " + version + " coremod: only members it adds to game classes and calls it adds in places Legacy Connector knows are applied, and methods it replaces while keeping the old body"
                     + (needing.isEmpty() ? "" : "; mods needing it: " + needing.keySet().stream().map(LegacyJar::fileName).distinct().toList()));
         }
         return log;
