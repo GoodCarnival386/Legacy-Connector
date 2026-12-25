@@ -334,7 +334,7 @@ public class IsbrhBlockModel extends BakedModelWrapper<BakedModel> {
     }
 
     private static boolean ofPre14Mod(Block block) {
-        if (!(block.mcc$modern instanceof net.minecraft.world.level.block.Block modern)) return false;
+        if (block == null || !(block.mcc$modern instanceof net.minecraft.world.level.block.Block modern)) return false;
         String ns = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(modern).getNamespace();
         return org.kylebeep.legacyconnector.core.LegacyMods.isPre14(org.kylebeep.legacyconnector.core.LegacyMods.find(ns));
     }
