@@ -23,7 +23,8 @@ import org.slf4j.LoggerFactory;
  * them apart and {@code /place structure} can build one:
  *
  * <p>The pieces of one building, nested in one class as the game's own are ({@code StructureXStrongholdPieces$Corridor}), are one structure named after
- * it ({@code x_stronghold}); when the mod's MapGenStructure of that name is a structure already, they are that one.
+ * it ({@code x_stronghold}); when the mod's MapGenStructure of that name is a structure already, they are that one. Pieces a MapGenStructure builds
+ * with are one structure under the name it gives itself ({@link MapStructureNames}).
  *
  * <ul>
  *   <li>The classes come from the mods' own jars (FML's scan data: each class and the class it extends), followed up to the first legacy
@@ -149,6 +150,12 @@ public final class LegacyStructureClasses {
         List<String> names = new ArrayList<>(namespaceOf.keySet());
         java.util.Collections.sort(names);
         ClassLoader loader = Thread.currentThread().getContextClassLoader();
+        Map<String, MapStructureNames.Building> named = Map.of();
+        try {
+            named = MapStructureNames.read(parents, n -> fileOf.containsKey(n) ? bytes(fileOf.get(n), n) : null);
+        } catch (RuntimeException e) {
+            LOG.warn("Reading the names of legacy map structures failed, their classes name them: {}", e.toString());
+        }
         for (String name : names) {
             // the first class up the chain that is no mod class: the legacy API class the structure is built on
             String up = parents.get(name);
@@ -168,7 +175,7 @@ public final class LegacyStructureClasses {
             } catch (ClassNotFoundException | LinkageError | RuntimeException e) {
                 continue;
             }
-            ResourceLocation id = newId(namespaceOf.get(name), ownIdOf.get(name), binary, building(binary), taken);
+            ResourceLocation id = newId(namespaceOf.get(name), ownIdOf.get(name), binary, named.get(name), taken);
             if (id == null) continue;
             FOUND.put(binary, id);
             KINDS.put(binary, kind);
@@ -187,14 +194,8 @@ public final class LegacyStructureClasses {
      * loops over a few writes).
      */
     private static boolean buildsStructure(net.neoforged.neoforgespi.locating.IModFile file, String name) {
-        byte[] bytes;
-        try {
-            java.nio.file.Path p = file.findResource(name + ".class");
-            if (!java.nio.file.Files.isRegularFile(p)) return false;
-            bytes = java.nio.file.Files.readAllBytes(p);
-        } catch (Exception e) {
-            return false;
-        }
+        byte[] bytes = bytes(file, name);
+        if (bytes == null) return false;
         int[] writes = {0};
         boolean[] tiles = {false};
         try {
@@ -222,6 +223,15 @@ public final class LegacyStructureClasses {
         return tiles[0] || writes[0] >= WRITE_SITES;
     }
 
+    private static byte[] bytes(net.neoforged.neoforgespi.locating.IModFile file, String name) {
+        try {
+            java.nio.file.Path p = file.findResource(name + ".class");
+            return java.nio.file.Files.isRegularFile(p) ? java.nio.file.Files.readAllBytes(p) : null;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
     private static String namespace(String modId) {
         if (modId == null) return "legacyconnector";
         String ns = modId.toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9_.-]", "_");
@@ -242,8 +252,10 @@ public final class LegacyStructureClasses {
         return name.isEmpty() ? "structure" : name;
     }
 
-    private static ResourceLocation newId(String ns, String ownId, String binary, String building, java.util.function.Predicate<ResourceLocation> taken) {
+    private static ResourceLocation newId(String ns, String ownId, String binary, MapStructureNames.Building named,
+            java.util.function.Predicate<ResourceLocation> taken) {
         String old = name(ownId, binary);
+        String building = named != null ? named.generator().replace('/', '.') : building(binary);
         java.util.function.Predicate<ResourceLocation> used = id -> taken.test(id) || WRITTEN.containsValue(id);
         if (building == null) {
             ResourceLocation id = LegacyStructureNames.id(ns, old, old, used);
@@ -253,7 +265,7 @@ public final class LegacyStructureClasses {
         List<String> pieces = PIECES.computeIfAbsent(building, b -> new java.util.concurrent.CopyOnWriteArrayList<>());
         ResourceLocation id = pieces.isEmpty() ? null : FOUND.get(pieces.get(0));
         if (id == null) {
-            String name = name(ownId, building).replaceAll("_(pieces|components|parts)$", "");
+            String name = named != null ? LegacyStructureNames.own(ownId, named.name()) : name(ownId, building).replaceAll("_(pieces|components|parts)$", "");
             id = started(ns, name);
             if (id != null) LegacyStructureNames.renamed(ns, old, id);
             else if ((id = LegacyStructureNames.id(ns, name, old, used)) != null) WRITTEN.put(building, id);
@@ -261,7 +273,7 @@ public final class LegacyStructureClasses {
         } else {
             LegacyStructureNames.renamed(ns, old, id);
         }
-        pieces.add(binary.endsWith("Start") ? 0 : pieces.size(), binary);
+        pieces.add(binary.endsWith("Start") || named != null && named.first() && !pieces.isEmpty() && !pieces.get(0).endsWith("Start") ? 0 : pieces.size(), binary);
         return id;
     }
 

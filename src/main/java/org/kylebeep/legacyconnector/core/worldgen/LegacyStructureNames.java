@@ -46,6 +46,12 @@ public final class LegacyStructureNames {
         return sb.toString().toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "_").replaceAll("^_|_$", "");
     }
 
+    /** The name a map structure gives itself, without the mod's own in front: {@code LOTR.DwarvenMine} -> {@code dwarven_mine}. */
+    public static String own(String mod, String name) {
+        String snake = snake(name);
+        return snake.startsWith(mod + "_") ? snake.substring(mod.length() + 1) : snake;
+    }
+
     /** A free id {@code <namespace>:<name>}, or null when the name can be none; the one an older build gave ({@code legacy/<old>}) leads to it. */
     public static ResourceLocation id(String namespace, String name, String old, Predicate<ResourceLocation> taken) {
         if (name.isEmpty()) name = "unnamed";

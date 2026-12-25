@@ -159,7 +159,7 @@ public final class MapGenStructures1710 {
             String key = g.getClass().getName() + "#" + name;
             for (int n = 2; !keys.add(key); n++) key = g.getClass().getName() + "#" + name + "#" + n;
             ResourceLocation id = org.kylebeep.legacyconnector.core.worldgen.LegacyStructureNames.id(t.namespace,
-                    org.kylebeep.legacyconnector.core.worldgen.LegacyStructureNames.snake(name), sanitize(name), ids::contains);
+                    org.kylebeep.legacyconnector.core.worldgen.LegacyStructureNames.own(t.namespace, name), sanitize(name), ids::contains);
             if (id == null) continue;
             ids.add(id);
             Source s = new Source(g, key, id, biomes(g), t.ofTheGame);

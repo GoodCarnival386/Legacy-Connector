@@ -351,6 +351,9 @@ does not change: the same generator builds at the same places in the same decora
   The list is logged at startup ("N legacy world generator(s) are locatable structures ...").
 - Every building also has a structure tag `#<mod>:<building>`, so `/locate structure #witchery:coven` and `/locate biome
   #witchery:has_structure/coven` complete like a modern mod's. Numbered kinds of one building (`a_house1`, `a_house2`) share both tags.
+  A map structure has the name its generator gives it (`getStructureName`: "Dreadlands Mineshaft" is `abyssalcraft:dreadlands_mineshaft`), without
+  the mod's own name in front. For generators of mod dimensions it is read from their code, with the pieces they build
+  (`core/worldgen/MapStructureNames`). Buildings without one are named after their class (`abyssalcraft:abyruin`).
   Up to 0.6.2 the ids were `<mod>:legacy/<name>`; those stay aliases, so chunks of older worlds keep their structures
   (`core/worldgen/LegacyStructureNames`).
 - The game never starts one by itself. Each run of a generator in a chunk is observed (the writes the legacy world makes, the same
