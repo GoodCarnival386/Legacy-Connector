@@ -109,6 +109,47 @@ class CoremodConstructorTailsTest {
         assertEquals(8, tails.get(0).code().size());
     }
 
+    /**
+     * Render Player API (issue 704): the constructor's body moved into one with a parameter more, and the old constructor calls that one with null for it.
+     * {@code extra}: the code the transformer added reads the new parameter.
+     */
+    private static ClassNode widened(boolean extra) {
+        ClassNode after = player(true, false);
+        MethodNode wide = after.methods.get(0);
+        wide.desc = "(Lnet/minecraft/client/Minecraft;ILjava/lang/String;)V";
+        if (extra) {
+            InsnList named = new InsnList();
+            named.add(new VarInsnNode(Opcodes.ALOAD, 0));
+            named.add(new VarInsnNode(Opcodes.ALOAD, 3));
+            named.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "api/Api", "named", "(Ljava/lang/Object;Ljava/lang/String;)V", false));
+            wide.instructions.insertBefore(wide.instructions.getLast(), named);
+        }
+        MethodNode old = (MethodNode) after.visitMethod(Opcodes.ACC_PUBLIC, "<init>", DESC, null, null);
+        old.visitVarInsn(Opcodes.ALOAD, 0);
+        old.visitVarInsn(Opcodes.ALOAD, 1);
+        old.visitVarInsn(Opcodes.ILOAD, 2);
+        old.visitInsn(Opcodes.ACONST_NULL);
+        old.visitMethodInsn(Opcodes.INVOKESPECIAL, OWNER, "<init>", wide.desc, false);
+        old.visitInsn(Opcodes.RETURN);
+        old.visitMaxs(4, 3);
+        return after;
+    }
+
+    @Test
+    void aConstructorGivenOneMoreParameterIsReadThrough() {
+        List<String> why = new ArrayList<>();
+        var tails = CoremodConstructorTails.find(player(false, false), widened(true), why);
+        assertEquals(1, tails.size(), why.toString());
+        assertEquals(DESC, tails.get(0).desc());
+        List<String> does = new ArrayList<>();
+        for (var i : tails.get(0).code()) {
+            if (i instanceof MethodInsnNode m) does.add(m.name);
+            else if (i.getOpcode() == Opcodes.ACONST_NULL) does.add("null");
+            assertFalse(i instanceof VarInsnNode v && v.var == 3, "the new parameter is the constant the old constructor passes");
+        }
+        assertEquals(List.of("afterLocalConstructing", "null", "named"), does);
+    }
+
     private static InsnList newMap(String field) {
         InsnList l = new InsnList();
         l.add(new VarInsnNode(Opcodes.ALOAD, 0));

@@ -13,6 +13,8 @@ public class TextureManager implements ITickable, legacyconnector.v1_7_10.net.mi
     public void bindTexture(ResourceLocation location) {
         if (org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.on) org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.op("TM.bindTexture", location);
         if (location == null) return; // legacy renderers with an unset texture keep the previous one
+        // a texture a mod made earlier on this loader thread is no longer the bound one
+        if (org.kylebeep.legacyconnector.v1_7_10.client.PendingTextures.bound() != 0) org.kylebeep.legacyconnector.v1_7_10.client.PendingTextures.noteBind(0);
         mcc$flush();
         var modern = TextureLocations.modern(location);
         // a mod's own atlas: its sprites are in the modern block atlas
@@ -43,6 +45,7 @@ public class TextureManager implements ITickable, legacyconnector.v1_7_10.net.mi
 
     /** Forge 1.5.2 (RenderEngine): textures are string paths, resolved by Textures152. */
     public void bindTexture(String path) {
+        path = org.kylebeep.legacyconnector.v1_6_4.bridge.Textures152.file(path);
         if (org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.on) org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.op("TM.bindTexture", path);
         mcc$lastPath = path;
         // Forge 1.4.7 drew the vertices collected so far with the old texture before the new one was bound (a block renderer binds a
@@ -89,7 +92,8 @@ public class TextureManager implements ITickable, legacyconnector.v1_7_10.net.mi
     }
 
     /** 1.5.2 RenderEngine.getTexture(path): the OpenGL id of a texture, 0 until it is loaded. */
-    public int getTexture(String path) {
+    public int getTexture(String name) {
+        String path = org.kylebeep.legacyconnector.v1_6_4.bridge.Textures152.file(name);
         mcc$lastPath = path;
         var modern = TextureLocations.modern(org.kylebeep.legacyconnector.v1_6_4.bridge.Textures152.location(path));
         var mc = net.minecraft.client.Minecraft.getInstance();
@@ -239,6 +243,11 @@ public class TextureManager implements ITickable, legacyconnector.v1_7_10.net.mi
         bindTexture(location);
         if (!org.kylebeep.legacyconnector.v1_6_4.bridge.Textures152.boundAsAtlas(path)) RenderContext.setSheet(path);
         return true;
+    }
+
+    /** Binds a handle {@link #getTexture(String)} gave out for a texture the game had not loaded; any other id is left alone. */
+    public void mcc$bindHandle(int glId) {
+        if (mcc$handles.containsKey(glId)) bindTexture(glId);
     }
 
     private final java.util.Map<Integer, String> mcc$handlePaths =new java.util.concurrent.ConcurrentHashMap<>();

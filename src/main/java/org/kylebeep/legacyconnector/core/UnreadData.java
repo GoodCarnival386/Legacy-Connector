@@ -139,12 +139,15 @@ public final class UnreadData {
             return e;
         }
         if (failures != null) failures.remove(key);
-        // which keys are its own is not known yet: most name them after themselves
-        if (tag.contains(name)) {
-            CompoundTag named = new CompoundTag();
-            named.put(name, tag.get(name).copy());
-            good(key, named);
+        // which keys are its own: what it writes now, so that a writer that fails at the first save still keeps what was read
+        CompoundTag now = new CompoundTag();
+        try {
+            write.accept(now);
+        } catch (RuntimeException | LinkageError e) {
+            now = new CompoundTag();
+            if (tag.contains(name)) now.put(name, tag.get(name)); // it cannot save yet: most name their data after themselves
         }
+        good(key, now.isEmpty() ? null : own(tag, now));
         return null;
     }
 

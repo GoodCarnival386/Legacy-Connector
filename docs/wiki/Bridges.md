@@ -990,7 +990,10 @@ which NEI and the search list read; no tab did. The modern creative screen and J
 could not be found. Rule (`CreativeTabBridge.registerUnlistedTabs`): for mods of source version 1.4.7, 1.5.2 or 1.6.4, an item with
 no tab whose block or item class (the mod's own, below the shim base) declares `addCreativeItems`, `getSubBlocks` or `getSubItems` joins
 a tab `legacyconnector:unlisted_<mod>` named after its mod, with exactly the stacks that listing returns. Items without such a listing
-(multiblock parents, technical blocks) stay hidden, as in the original. The mod's own `addCreativeItems` is called directly when
+(multiblock parents, technical blocks) stay hidden, as in the original, unless a crafting recipe makes them: then the tab shows the stacks the
+recipes make (Decoratives' 16 carpets for 1.3.2, one block with the colour in the metadata). An item whose own `addCreativeItems` adds nothing stays out.
+A metadata value without a modern item of its own is given with `/legacyconnector give <item> <metadata> [count]` or as
+`<item>[legacyconnector:legacy_meta=<metadata>]` in vanilla commands. The mod's own `addCreativeItems` is called directly when
 it declares one (shim `BlockFlower` is 1.7.10's coloured flower and would list nine vanilla subtypes for RedPower's plants block).
 
 ## Block subtypes (flattening)

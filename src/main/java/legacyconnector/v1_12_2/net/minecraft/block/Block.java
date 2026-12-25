@@ -262,7 +262,9 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
     }
 
     public static Block getBlockById(int id) {
-        return REGISTRY.getObjectById(id);
+        Block b = REGISTRY.getObjectById(id);
+        // the game's registry answered air for a number nothing has (a saved number of a mod that is gone)
+        return b != null ? b : legacyconnector.v1_12_2.net.minecraft.init.Blocks.AIR;
     }
 
     public static int getIdFromBlock(Block block) {

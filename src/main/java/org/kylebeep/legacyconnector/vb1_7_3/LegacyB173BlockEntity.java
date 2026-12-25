@@ -35,6 +35,8 @@ public class LegacyB173BlockEntity extends net.minecraft.world.level.block.entit
     /** The legacy NBT of the last successful save or load (see NbtSaveGuard). */
     private CompoundTag lastGood;
     private boolean tickFailed;
+    /** The saved data could not be read: the block has no tile entity and the data is saved as it is. */
+    private boolean unreadable;
 
     public LegacyB173BlockEntity(BlockPos pos, BlockState state) {
         super(TileEntitiesB173.type(), pos, state);
@@ -45,10 +47,14 @@ public class LegacyB173BlockEntity extends net.minecraft.world.level.block.entit
 
     /** The legacy tile entity, made or loaded on first use; null if the block makes none. */
     public BlockEntity legacy() {
-        if (legacy == null) {
+        if (legacy == null && !unreadable) {
             try {
                 if (pending != null) {
                     legacy = BlockEntity.createFromNbt(NbtB173.fromModern(pending));
+                    if (legacy == null && BlockEntity.mcc$classOf(pending.getString("id")) != null) {
+                        unreadable = true;
+                        return null;
+                    }
                     pending = null;
                     settleOnClient();
                 }
@@ -58,6 +64,11 @@ public class LegacyB173BlockEntity extends net.minecraft.world.level.block.entit
                 }
             } catch (RuntimeException | LinkageError e) {
                 LOG.warn("Tile entity at {} could not be made: {}", worldPosition, e.toString());
+                // a new one would be saved over data that could not be read
+                if (pending != null) {
+                    unreadable = true;
+                    return null;
+                }
             }
             attach();
         }
@@ -82,6 +93,7 @@ public class LegacyB173BlockEntity extends net.minecraft.world.level.block.entit
         legacy = te;
         pending = null;
         tickFailed = false;
+        unreadable = false;
         attach();
         if(!WorldGenWritesB173.generation())setChanged();
     }
@@ -243,6 +255,7 @@ public class LegacyB173BlockEntity extends net.minecraft.world.level.block.entit
             }
         }
         legacy = null;
+        unreadable = false;
         pending = nbt;
         // the section may have been meshed before this data came (a block drawn by its mod's renderer from its tile entity's state)
         if (level != null && level.isClientSide && meshedFromTile()) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 8);

@@ -67,6 +67,11 @@ public class TextureManager {
         return id;
     }
 
+    /** The path {@link #getTextureId} last gave this id for, or null. */
+    public static String mcc$pathOf(int id) {
+        return RECENT.get(id);
+    }
+
     private int resolve(String path) {
         if(org.kylebeep.legacyconnector.vb1_7_3.RendererContextB173.active())return org.kylebeep.legacyconnector.vb1_7_3.RendererContextB173.textureId(path);
         Integer captured=org.kylebeep.legacyconnector.vb1_7_3.AnimationsB173.textureId(path);

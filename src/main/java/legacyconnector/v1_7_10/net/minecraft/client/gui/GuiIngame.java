@@ -1,6 +1,8 @@
 package legacyconnector.v1_7_10.net.minecraft.client.gui;
 
 import legacyconnector.v1_7_10.net.minecraft.client.Minecraft;
+import legacyconnector.v1_7_10.net.minecraft.item.ItemStack;
+import org.kylebeep.legacyconnector.v1_12_2.client.Fields1122;
 import org.kylebeep.legacyconnector.v1_7_10.client.RenderContext;
 
 /**
@@ -55,6 +57,84 @@ public class GuiIngame extends Gui {
         gui.renderItem(player, stack, x, y, slot);
         if (pop > 0.0F) gui.pose().popPose();
         gui.renderItemDecorations(net.minecraft.client.Minecraft.getInstance().font, stack, x, y);
+    }
+
+    // The rest of the old HUD's fields that mods read or write by reflection, on the modern HUD (phantoms). Without the first one a mod that
+    // hides its held item's name failed in every frame.
+
+    /** Phantom: ticks the held item's name stays shown above the hotbar. */
+    @Deprecated
+    protected int remainingHighlightTicks;
+    /** Phantom: the stack whose name is shown. */
+    @Deprecated
+    protected ItemStack highlightingItemStack;
+    /** Phantom: HUD ticks since the world was joined. */
+    @Deprecated
+    protected int updateCounter;
+    /** Phantom: the action bar text. */
+    @Deprecated
+    protected String recordPlaying;
+    /** Phantom: ticks the action bar text stays. */
+    @Deprecated
+    protected int recordPlayingUpFor;
+    /** Phantom: whether that text cycles its colours. */
+    @Deprecated
+    protected boolean recordIsPlaying;
+
+    private static Object hudField(String name) {
+        return Fields1122.get(net.minecraft.client.gui.Gui.class, net.minecraft.client.Minecraft.getInstance().gui, name);
+    }
+
+    private static void hudField(String name, Object value) {
+        Fields1122.set(net.minecraft.client.gui.Gui.class, net.minecraft.client.Minecraft.getInstance().gui, name, value);
+    }
+
+    public static int mcc$get$remainingHighlightTicks(GuiIngame g) {
+        return hudField("toolHighlightTimer") instanceof Integer n ? n : 0;
+    }
+
+    public static void mcc$set$remainingHighlightTicks(GuiIngame g, int value) {
+        hudField("toolHighlightTimer", value);
+    }
+
+    public static ItemStack mcc$get$highlightingItemStack(GuiIngame g) {
+        return hudField("lastToolHighlight") instanceof net.minecraft.world.item.ItemStack s && !s.isEmpty() ? ItemStack.mcc$wrap(s) : null;
+    }
+
+    public static void mcc$set$highlightingItemStack(GuiIngame g, ItemStack stack) {
+        hudField("lastToolHighlight", stack == null ? net.minecraft.world.item.ItemStack.EMPTY : ItemStack.mcc$toModern(stack));
+    }
+
+    public static int mcc$get$updateCounter(GuiIngame g) {
+        return net.minecraft.client.Minecraft.getInstance().gui.getGuiTicks();
+    }
+
+    public static void mcc$set$updateCounter(GuiIngame g, int value) {
+        hudField("tickCount", value);
+    }
+
+    public static String mcc$get$recordPlaying(GuiIngame g) {
+        return hudField("overlayMessageString") instanceof net.minecraft.network.chat.Component c ? c.getString() : "";
+    }
+
+    public static void mcc$set$recordPlaying(GuiIngame g, String message) {
+        hudField("overlayMessageString", message == null ? null : net.minecraft.network.chat.Component.literal(message));
+    }
+
+    public static int mcc$get$recordPlayingUpFor(GuiIngame g) {
+        return hudField("overlayMessageTime") instanceof Integer n ? n : 0;
+    }
+
+    public static void mcc$set$recordPlayingUpFor(GuiIngame g, int value) {
+        hudField("overlayMessageTime", value);
+    }
+
+    public static boolean mcc$get$recordIsPlaying(GuiIngame g) {
+        return hudField("animateOverlayMessageColor") instanceof Boolean b && b;
+    }
+
+    public static void mcc$set$recordIsPlaying(GuiIngame g, boolean value) {
+        hudField("animateOverlayMessageColor", value);
     }
 
     // Members125 batch 1

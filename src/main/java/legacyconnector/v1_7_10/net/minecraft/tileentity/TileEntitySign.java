@@ -27,6 +27,37 @@ public class TileEntitySign extends TileEntity {
         mcc$refresh();
     }
 
+    /** The modern sign this is a view of; null for a mod's own. */
+    public net.minecraft.world.level.block.entity.SignBlockEntity mcc$modern() {
+        return mcc$sign;
+    }
+
+    /** 1.7.10 had one kind of sign: every wood's is its standing or its wall sign, which renderers tell apart by the block. */
+    @Override
+    public legacyconnector.v1_7_10.net.minecraft.block.Block getBlockType() {
+        if (blockType == null && mcc$sign != null) {
+            var block = mcc$sign.getBlockState().getBlock();
+            if (block instanceof net.minecraft.world.level.block.StandingSignBlock) blockType = legacyconnector.v1_7_10.net.minecraft.init.Blocks.standing_sign;
+            else if (block instanceof net.minecraft.world.level.block.WallSignBlock) blockType = legacyconnector.v1_7_10.net.minecraft.init.Blocks.wall_sign;
+        }
+        return super.getBlockType();
+    }
+
+    /** A standing sign's sixteenth of a turn, a wall sign's side (2 to 5), whatever its wood. */
+    @Override
+    public int getBlockMetadata() {
+        if (mcc$sign != null) {
+            var state = mcc$sign.getBlockState();
+            if (state.hasProperty(net.minecraft.world.level.block.StandingSignBlock.ROTATION)) {
+                return blockMetadata = state.getValue(net.minecraft.world.level.block.StandingSignBlock.ROTATION);
+            }
+            if (state.hasProperty(net.minecraft.world.level.block.WallSignBlock.FACING)) {
+                return blockMetadata = state.getValue(net.minecraft.world.level.block.WallSignBlock.FACING).get3DDataValue();
+            }
+        }
+        return super.getBlockMetadata();
+    }
+
     /** The lines last read from the modern sign: only lines a mod changed since are written back. */
     private final String[] mcc$seen = {"", "", "", ""};
 

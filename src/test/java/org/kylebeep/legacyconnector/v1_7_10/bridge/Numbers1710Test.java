@@ -45,6 +45,7 @@ class Numbers1710Test {
         lane.use(lane.build(Map.of(), false), true);
         assertEquals(1, Block.getIdFromBlock(Blocks.stone));
         assertSame(Blocks.stone, Block.getBlockById(1));
+        assertSame(Blocks.air, Block.getBlockById(31999), "a number nothing has: air, as the registry answered");
         assertEquals(264, Item.getIdFromItem(Item.getItemById(264)));
         assertNull(Item.getItemById(-1));
     }

@@ -195,7 +195,8 @@ public class Legacy1122BlockEntity extends net.minecraft.world.level.block.entit
                 boolean fresh = pending == null;
                 if (pending != null) {
                     legacy = TileEntityBridge1122.createAndLoad(block, world, state, new NBTTagCompound(pending));
-                    pending = null;
+                    // nothing made of the data (no tile for the state, no class for its id): it is kept and saved as it is
+                    if (legacy != null) pending = null;
                 } else if (block != null && block.hasTileEntity(placedState != null ? placedState : state)) {
                     legacy = block.createTileEntity(world, placedState != null ? placedState : state);
                 }

@@ -18,6 +18,7 @@ final class InputEvents1122 {
     private InputEvents1122() {}
 
     static void register() {
+        org.kylebeep.legacyconnector.core.input.KeyRepeats.install();
         NeoForge.EVENT_BUS.addListener(InputEvents1122::onKey);
         NeoForge.EVENT_BUS.addListener(InputEvents1122::onMouseButtonPre);
         NeoForge.EVENT_BUS.addListener(InputEvents1122::onMouseButtonPost);
@@ -37,9 +38,10 @@ final class InputEvents1122 {
         return mc.screen instanceof LegacyScreen1122 ls && ls.legacy().allowUserInput;
     }
 
-    /** FML posted KeyInputEvent for every key change while playing. */
+    /** FML posted KeyInputEvent for every key change while playing; a held key repeated under a screen only (LWJGL 2's repeat events were for text fields). */
     private static void onKey(net.neoforged.neoforge.client.event.InputEvent.Key e) {
         if (!playing() || !ScreenEvents1122.wants(InputEvent.KeyInputEvent.class)) return;
+        if (e.getAction() == org.lwjgl.glfw.GLFW.GLFW_REPEAT && Minecraft.getInstance().screen == null) return;
         int key = org.kylebeep.legacyconnector.v1_7_10.client.LegacyKeys.toLegacy(e.getKey());
         boolean outer = InputEvent1122.keyDispatching;
         int ok = InputEvent1122.eventKey;

@@ -325,6 +325,7 @@ public final class Client1122 {
     }
 
     private static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
+        org.kylebeep.legacyconnector.core.client.ReplacedSignRenderer.add(new SignRenderer1122());
         if (TileEntityBridge1122.type() != null) event.registerBlockEntityRenderer(TileEntityBridge1122.type(), ctx -> new LegacyBlockEntityRenderer1122());
         // 1.12.2 mod entities: drawn by the legacy renderer their mod registered (RenderingRegistry)
         for (var type : org.kylebeep.legacyconnector.v1_12_2.entity.Hosts1122.allTypes()) {

@@ -129,6 +129,43 @@ final class SourceCoremodView {
         return a.fields.stream().allMatch(f -> fields.contains(f.name + f.desc)) && java.util.Objects.equals(a.superName, b.superName);
     }
 
+    /**
+     * Whether {@code after} still has every body of {@code before}: a method is unchanged, only grew, or moved as it was into an added method with the same
+     * parameters while its old name got a new body (Render Player API: {@code setRotationAngles} asks the mods, {@code localSetRotationAngles} is the game's).
+     * Such a change can be swapped in place on the shim class ({@link CoremodInPlaceSwaps}). A constructor may have moved into one with more parameters
+     * ({@link CoremodConstructorTails}).
+     */
+    static boolean keepsBodies(byte[] before, byte[] after) {
+        ClassNode a = node(before);
+        ClassNode b = node(after);
+        if (!java.util.Objects.equals(a.superName, b.superName)) return false;
+        Set<String> fields = new HashSet<>();
+        b.fields.forEach(f -> fields.add(f.name + f.desc));
+        if (!a.fields.stream().allMatch(f -> fields.contains(f.name + f.desc))) return false;
+        Map<String, MethodNode> now = new HashMap<>();
+        for (MethodNode m : b.methods) now.put(m.name + m.desc, m);
+        Set<String> old = new HashSet<>();
+        for (MethodNode m : a.methods) old.add(m.name + m.desc);
+        for (MethodNode m : a.methods) {
+            MethodNode same = now.get(m.name + m.desc);
+            if (same == null) return false;
+            if (code(same) >= code(m)) continue;
+            boolean constructor = m.name.equals("<init>");
+            List<String> text = CoremodHookDiscovery.text(m);
+            boolean moved = false;
+            for (MethodNode other : b.methods) {
+                if (old.contains(other.name + other.desc)) continue;
+                if (constructor ? other.name.equals("<init>") && other.desc.startsWith(m.desc.substring(0, m.desc.indexOf(')'))) && code(other) >= code(m)
+                        : !other.name.startsWith("<") && other.desc.equals(m.desc) && CoremodHookDiscovery.text(other).equals(text)) {
+                    moved = true;
+                    break;
+                }
+            }
+            if (!moved) return false;
+        }
+        return true;
+    }
+
     private static int code(MethodNode m) {
         int n = 0;
         for (var i : m.instructions) if (i.getOpcode() >= 0) n++;
