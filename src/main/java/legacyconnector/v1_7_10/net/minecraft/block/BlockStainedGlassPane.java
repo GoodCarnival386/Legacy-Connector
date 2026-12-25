@@ -43,4 +43,9 @@ public class BlockStainedGlassPane extends legacyconnector.v1_7_10.net.minecraft
         legacyconnector.v1_7_10.net.minecraft.util.IIcon icon = field_150105_b[~meta & 15];
         return icon != null ? icon : mcc$vanillaIcon("glass_pane_top_" + mcc$DYES[~meta & 15]);
     }
+
+    @Override
+    public int damageDropped(int meta) {
+        return meta;
+    }
 }

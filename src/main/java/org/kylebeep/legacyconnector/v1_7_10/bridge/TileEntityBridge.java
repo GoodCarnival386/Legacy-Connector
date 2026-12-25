@@ -229,10 +229,9 @@ public final class TileEntityBridge {
                 if (be != null) region.getChunk(pos).setBlockEntity(be);
             } else {
                 // a write the in-place structure guard refused (inside a modern structure): a detached tile entity, never placed
-                var refused = org.kylebeep.legacyconnector.core.worldgen.InPlaceStructureGuard.refusedAt(region, pos);
-                if (refused != null && refused.getBlock() instanceof org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyEntityHost a && refused.hasBlockEntity()) {
-                    be = a.newBlockEntity(pos.immutable(), refused);
-                }
+                be = org.kylebeep.legacyconnector.core.worldgen.InPlaceStructureGuard.refusedTile(region, pos, refused ->
+                        refused.getBlock() instanceof org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyEntityHost a && refused.hasBlockEntity()
+                                ? a.newBlockEntity(pos.immutable(), refused) : null);
             }
         }
         if (be == null) return stateView(world, pos);

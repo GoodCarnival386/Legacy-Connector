@@ -152,6 +152,11 @@ public class Block {
 
     /** 1.7.10's values for a vanilla block (VanillaObjects1710), or null. */
     private org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaObjects1710.BlockRow mcc$row;
+    /** The stand-in for a block 1.7.10 did not have: its values come from the modern block. */
+    public boolean mcc$modernOnly() {
+        return mcc$vanilla != null && mcc$row == null;
+    }
+
     /** The vanilla block's row for what a mod's subclass of its class inherits of its drops, once it took that block's place; null otherwise. */
     private org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaObjects1710.BlockRow mcc$inheritedDrops;
 

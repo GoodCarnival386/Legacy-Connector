@@ -86,6 +86,31 @@ class DeepLayerShareTest {
         assertEquals(DeepMode.SHIFTED, DeepLayer1710.shared(both, -64));
     }
 
+    private static final class Pylon extends Base {}
+    private static final class OresBesideTowers extends Base {}
+
+    @Test
+    void aFewStoppedRunsSettleAStructureGenerator() {
+        var pylon = new Pylon();
+        var g = register(pylon);
+        for (int i = 1; i < DeepLayer1710.STOPS; i++) {
+            assertFalse(DeepLayer1710.learnStopped(g.className(), null));
+            assertTrue(DeepLayer1710.runs(g), "it may still turn out to place ores");
+        }
+        assertTrue(DeepLayer1710.learnStopped(g.className(), null));
+        assertFalse(DeepLayer1710.runs(g));
+    }
+
+    @Test
+    void anOreSeenBetweenStoppedRunsKeepsTheDeepPass() {
+        var both = new OresBesideTowers();
+        var g = register(both);
+        assertFalse(DeepLayer1710.learnStopped(g.className(), null));
+        assertFalse(learn(both, true, false));
+        for (int i = 0; i < 2 * DeepLayer1710.STOPS; i++) assertFalse(DeepLayer1710.learnStopped(g.className(), null));
+        assertTrue(DeepLayer1710.runs(g));
+    }
+
     @Test
     void anUnregisteredGeneratorHasNoDeepPass() {
         assertEquals(DeepMode.OFF, DeepLayer1710.shared(new Unknown(), -64));

@@ -69,6 +69,15 @@ public final class DeepLayer1710 {
      */
     private static final Set<String> KEEPS_ORES = ConcurrentHashMap.newKeySet();
     private static final Set<String> UNKNOWN = ConcurrentHashMap.newKeySet();
+    /** By class: how many deep runs were stopped at a structure ({@link #structure}), while no ore of the generator was seen. */
+    private static final Map<String, Integer> STOPPED = new ConcurrentHashMap<>();
+    /**
+     * So many stopped runs settle that a generator builds structures only. One that places ores too shows them in any chunk it builds nothing in, and is
+     * known by then ({@link #KEEPS_ORES}).
+     */
+    static final int STOPS = 4;
+    /** The deep run on this thread that may be stopped, null for none. */
+    private static final ThreadLocal<Generator> STOPPABLE = new ThreadLocal<>();
     private static boolean contributing;
 
     private DeepLayer1710() {}
@@ -168,6 +177,24 @@ public final class DeepLayer1710 {
         return structure && keptOre == null && !KEEPS_ORES.contains(className) && BUILDS_STRUCTURES.add(className);
     }
 
+    /** As {@link #learn} for a run that was stopped at a structure: what it would have placed after it was not seen. */
+    static boolean learnStopped(String className, Boolean keptOre) {
+        if (keptOre != null && keptOre) KEEPS_ORES.add(className);
+        return STOPPED.merge(className, 1, Integer::sum) >= STOPS && learn(className, null, true);
+    }
+
+    /**
+     * A deep run placed a block with a tile entity that is no ore, which the deep pass refuses: a structure, built by the normal pass at its own height.
+     * The run ends here ({@link org.kylebeep.legacyconnector.core.worldgen.StoppedRun}), before the mod notes the structure down at this height; the run of
+     * a generator known to place ores goes on for them.
+     */
+    public static void structure() {
+        Generator g = STOPPABLE.get();
+        if (g == null || KEEPS_ORES.contains(g.className())) return;
+        STOPPABLE.remove(); // once: a mod may catch it
+        throw new org.kylebeep.legacyconnector.core.worldgen.StoppedRun(g);
+    }
+
     // ------------------------------------------------------------------ data
 
     /** Configured feature, placed feature and biome modifier per generator whose deep pass the config allows. */
@@ -262,14 +289,24 @@ public final class DeepLayer1710 {
         random.setSeed(World.mcc$inShiftedPass() ? chunkSeed : chunkSeed ^ DEEP_SEED);
         World.mcc$takeDeepStructure();
         World.mcc$takeDeepKept();
+        var switches = new org.kylebeep.legacyconnector.core.worldgen.StoppedRun.Switches(g.generator);
+        boolean stopped = false;
+        STOPPABLE.set(g);
         try {
             LegacyModLocks.generation(g.lock, () -> world.mcc$reading(() -> world.mcc$building(g.className(), () -> g.generator.generate(random, chunkX, chunkZ, world, WorldGenBridge.providerFor(world), world.getChunkProvider()))));
+        } catch (org.kylebeep.legacyconnector.core.worldgen.StoppedRun stop) {
+            if (!stop.ends(g)) throw stop;
+            switches.restore();
+            stopped = true;
         } catch (RuntimeException | LinkageError ex) {
             if (FAILED.add(g.className())) {
                 org.kylebeep.legacyconnector.core.SafeLog.warn(LOG, "Legacy world generator {} failed in the deep layer (it keeps running above y=0): {}", g.className(), ex.toString());
             }
         } finally {
-            if (learn(g.className(), World.mcc$takeDeepKept(), World.mcc$takeDeepStructure())) {
+            STOPPABLE.remove();
+            Boolean kept = World.mcc$takeDeepKept();
+            boolean structure = World.mcc$takeDeepStructure();
+            if (stopped ? learnStopped(g.className(), kept) : learn(g.className(), kept, structure)) {
                 LOG.info("Legacy world generator {} builds structures with tile entities: its deep layer pass stops (the deep layer keeps ores only)", g.className());
             }
         }

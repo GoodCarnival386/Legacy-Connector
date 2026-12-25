@@ -127,4 +127,18 @@ public class BlockDoublePlant extends legacyconnector.v1_7_10.net.minecraft.bloc
         if (sunflowerIcons != null && sunflowerIcons[side] != null) return sunflowerIcons[side];
         return mcc$vanillaIcon(side == 0 ? "double_plant_sunflower_front" : "double_plant_sunflower_back");
     }
+
+    /** Picked as its plant type; the upper half has the type of the lower one. */
+    @Override
+    public int getDamageValue(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z) {
+        if (mcc$vanilla != null) return super.getDamageValue(world, x, y, z);
+        int meta = world.getBlockMetadata(x, y, z);
+        return func_149890_d(func_149887_c(meta) ? world.getBlockMetadata(x, y - 1, z) : meta);
+    }
+
+    @Override
+    public int damageDropped(int meta) {
+        if (mcc$vanilla != null) return super.damageDropped(meta);
+        return func_149887_c(meta) ? 0 : meta & 7;
+    }
 }

@@ -404,7 +404,7 @@ public final class Legacy1122BlockCore {
     /**
      * The keys a 1.12 block with no text under its own key is named by, as 1.12's tools named it: its item's key (an ItemBlock that adds the
      * mod's namespace), its key with the registry namespace added (the same convention, for a block without an item: a double slab), its
-     * pick item's key.
+     * pick item's key, and the key of what it is when picked up whole (Silk Touch: the lit state of an ore is called what the ore is).
      */
     private java.util.List<String> nameCandidates(String key) {
         java.util.List<String> keys = new java.util.ArrayList<>(3);
@@ -422,6 +422,13 @@ public final class Legacy1122BlockCore {
             if (modern != null && !modern.isEmpty() && modern.getItem() != item) keys.add(modern.getDescriptionId());
         } catch (RuntimeException | LinkageError e) {
             // a pick item that needs the world: not a candidate
+        }
+        try {
+            var whole = legacy.mcc$silkTouchDrop(legacy.getDefaultState());
+            var modern = whole == null || whole.isEmpty() ? null : org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.toModern(whole);
+            if (modern != null && !modern.isEmpty() && modern.getItem() != item) keys.add(modern.getItem().getDescriptionId(modern));
+        } catch (RuntimeException | LinkageError e) {
+            // the mod's own code cannot answer without a world: not a candidate
         }
         return keys;
     }
@@ -717,6 +724,18 @@ public final class Legacy1122BlockCore {
         }
         if (keepsTileEntity(state, level, pos, newState)) return;
         host.mcc$super$onRemove(state, level, pos, newState, moving);
+    }
+
+    /** A block of a generator's run that is undone: 1.12.2's {@code Chunk.setBlockState} called {@code breakBlock} for every block that went. */
+    void takenBack(net.minecraft.server.level.WorldGenRegion region, BlockPos pos, BlockState state) {
+        if (!broken) return;
+        org.kylebeep.legacyconnector.core.LegacyModLocks.generation(org.kylebeep.legacyconnector.core.LegacyModLocks.of(legacy), () -> {
+            try {
+                legacy.breakBlock(WorldBridge1122.wrap((net.minecraft.world.level.LevelAccessor) region), pos(pos), state(state));
+            } catch (RuntimeException | LinkageError e) {
+                failure("breakBlock", e);
+            }
+        });
     }
 
     /**

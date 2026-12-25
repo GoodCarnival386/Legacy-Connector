@@ -341,11 +341,15 @@ structures without that knowledge, and without changing their chance per chunk:
   and at least 4 of them were refused, it was a structure crossing a modern one: the whole call is undone (blocks, block
   entities, entities it added, writes it deferred to neighbouring chunks), as if the generator had skipped this chunk. A call
   with fewer refused writes stays minus those blocks (a flower or some leaves inside a house's box).
+- Mods also note what they build in lists of their own, which no undo reaches (ChromatiCraft's list of pylons, read by its finder). So
+  a generator's run ends at the write that settles that its build is undone (`StoppedRun`), before it can note a structure that never
+  stands; its on/off fields go back to what they were before the run. The deep-layer pass ends the same way at the first refused block
+  with a block entity, unless the generator is known to place ores. Listeners of the populate events are never stopped.
 - Pieces of legacy structures made modern go through the same check against the other structures (undone per chunk).
 
 Limits: a mixed generator (ores, trees and structures in one call) loses its ores in an undone chunk too; a structure spanning
-several chunks is undone only in the chunks where it hits the modern structure; the mod's own records of what it built
-(saved data, registries) are not undone. Thresholds: `-Dlegacyconnector.inPlaceGuard.buildMin`, `...refusedMin`; off:
+several chunks is undone only in the chunks where it hits the modern structure; what a mod noted down before its run was stopped,
+or in a populate event, is not undone (each undone block is told that it was taken back, as when a player breaks it). Thresholds: `-Dlegacyconnector.inPlaceGuard.buildMin`, `...refusedMin`; off:
 `-Dlegacyconnector.inPlaceGuard=false`. 1.12.2 generators are not journaled yet.
 
 ### Locating what legacy generators build

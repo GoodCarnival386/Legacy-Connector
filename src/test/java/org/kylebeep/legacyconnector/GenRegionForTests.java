@@ -83,6 +83,28 @@ public class GenRegionForTests extends WorldGenRegion {
         return region;
     }
 
+    /** A region whose chunks count as there ({@code RegionChunks.readable}), so that the height of a column is read from its blocks. */
+    public static GenRegionForTests readable() throws ReflectiveOperationException {
+        var region = empty();
+        Allocated.set(region, WorldGenRegion.class, "generatingStep", net.minecraft.world.level.chunk.status.ChunkPyramid.GENERATION_PYRAMID.getStepTo(ChunkStatus.FEATURES));
+        var holder = Allocated.of(Holder.class);
+        holder.chunk = region.chunk;
+        Allocated.set(region, WorldGenRegion.class, "cache", net.minecraft.util.StaticCache2D.<net.minecraft.server.level.GenerationChunkHolder>create(0, 0, 1, (x, z) -> holder));
+        return region;
+    }
+
+    private static class Holder extends net.minecraft.server.level.GenerationChunkHolder {
+        private ChunkAccess chunk;
+
+        private Holder() {
+            super(null);
+        }
+
+        @Override public ChunkAccess getChunkIfPresentUnchecked(ChunkStatus status) { return chunk; }
+        @Override public int getTicketLevel() { return 0; }
+        @Override public int getQueueLevel() { return 0; }
+    }
+
     @Override public ChunkPos getCenter() { return new ChunkPos(0, 0); }
     @Override public boolean hasChunk(int x, int z) { return true; }
     @Override public ServerLevel getLevel() { return level; }
@@ -92,6 +114,11 @@ public class GenRegionForTests extends WorldGenRegion {
     @Override public ChunkAccess getChunk(int x, int z) { return chunks.computeIfAbsent(new ChunkPos(x, z), Chunk::new); }
     @Override public ChunkAccess getChunk(BlockPos pos) { return getChunk(pos.getX() >> 4, pos.getZ() >> 4); }
     @Override public ChunkAccess getChunk(int x, int z, ChunkStatus status, boolean must) { return getChunk(x, z); }
+    @Override public int getHeight(net.minecraft.world.level.levelgen.Heightmap.Types type, int x, int z) {
+        int y = 256;
+        while (y > 0 && !type.isOpaque().test(getBlockState(new BlockPos(x, y - 1, z)))) y--;
+        return y;
+    }
     @Override public BlockState getBlockState(BlockPos pos) { return blocks.getOrDefault(pos, Blocks.AIR.defaultBlockState()); }
     @Override public FluidState getFluidState(BlockPos pos) { return getBlockState(pos).getFluidState(); }
     @Override public boolean setBlock(BlockPos pos, BlockState state, int flags, int limit) {

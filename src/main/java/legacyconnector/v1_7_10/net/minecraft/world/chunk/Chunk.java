@@ -411,9 +411,9 @@ public class Chunk {
 
     public int getHeightValue(int x, int z) {
         if (mcc$blocks != null) {
-            for (int y = mcc$height - 1; y > 0; y--) {
+            for (int y = mcc$height - 1; y >= 0; y--) {
                 Block b = mcc$blocks[index(x, y, z)];
-                if (b != null && b != legacyconnector.v1_7_10.net.minecraft.init.Blocks.air) return y + 1;
+                if (b != null && b.getLightOpacity() != 0) return y + 1;
             }
             return 0;
         }
