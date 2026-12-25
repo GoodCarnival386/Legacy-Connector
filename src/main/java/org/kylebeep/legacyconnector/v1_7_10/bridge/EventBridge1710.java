@@ -1562,7 +1562,29 @@ public final class EventBridge1710 {
                 && chunk.getPersistedStatus().isOrAfter(net.minecraft.world.level.chunk.status.ChunkStatus.NOISE);
     }
 
+    /**
+     * 1.7.10 asked the exploding entity about every block its explosion reached ({@code func_145774_a}, Forge's {@code canExplodeBlock}): explosives
+     * that leave some blocks alone override it.
+     */
+    private static void exploderSpares(net.neoforged.neoforge.event.level.ExplosionEvent.Detonate e) {
+        var source = e.getExplosion().getDirectSourceEntity();
+        if (source == null || e.getAffectedBlocks().isEmpty()) return;
+        var view = EntityBridge.wrap(source);
+        if (view == null || !org.kylebeep.legacyconnector.v1_7_10.entity.LegacyHosts.overrides(view.getClass(), "func_145774_a",
+                legacyconnector.v1_7_10.net.minecraft.world.Explosion.class, World.class, int.class, int.class, int.class,
+                legacyconnector.v1_7_10.net.minecraft.block.Block.class, float.class)) return;
+        World world = World.mcc$wrap(e.getLevel());
+        var explosion = legacyExplosion(world, e.getExplosion());
+        try {
+            e.getAffectedBlocks().removeIf(p -> !view.func_145774_a(explosion, world, p.getX(), p.getY(), p.getZ(),
+                    world.getBlock(p.getX(), p.getY(), p.getZ()), e.getExplosion().radius()));
+        } catch (RuntimeException | LinkageError ex) {
+            org.kylebeep.legacyconnector.core.degraded.Ledgers.swallowed("1.7.10 func_145774_a", null, ex);
+        }
+    }
+
     private static void explosionDetonate(net.neoforged.neoforge.event.level.ExplosionEvent.Detonate e) {
+        exploderSpares(e);
         if (!wants(forge(), legacyconnector.v1_7_10.net.minecraftforge.event.world.ExplosionEvent.Detonate.class)) return;
         World world = World.mcc$wrap(e.getLevel());
         var explosion = legacyExplosion(world, e.getExplosion());
