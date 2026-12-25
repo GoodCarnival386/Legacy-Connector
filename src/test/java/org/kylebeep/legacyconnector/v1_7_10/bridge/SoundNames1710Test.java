@@ -1,6 +1,7 @@
 package org.kylebeep.legacyconnector.v1_7_10.bridge;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 import java.util.List;
 import java.util.TreeSet;
@@ -31,6 +32,14 @@ class SoundNames1710Test {
             if (event == null || !BuiltInRegistries.SOUND_EVENT.containsKey(event.getLocation())) missing.add(name);
         }
         assertEquals(List.of(), List.copyOf(missing));
+    }
+
+    /** A mob whose step sound is "none" plays nothing; the server's sound call once got no event and ended the mob's tick. */
+    @Test void noSoundPlaysNothing() {
+        for (String name : new String[] {"none", "", null}) {
+            assertNull(SoundBridge.sound(name));
+            SoundBridge.play(null, null, 0, 0, 0, name, 1, 1); // returns before it asks for the level
+        }
     }
 
     @Test void everyVanillaNameIsAnEventOfTheGame() throws Exception {
