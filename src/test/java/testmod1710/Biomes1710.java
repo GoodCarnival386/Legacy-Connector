@@ -28,6 +28,20 @@ public final class Biomes1710 {
         }
     }
 
+    /** Podzol on top, which the game told from dirt by the ground's metadata. */
+    public static class PodzolGround extends BiomeGenBase {
+        public PodzolGround(int id) {
+            super(id);
+            topBlock = Blocks.dirt;
+            topBlockMetadata = 2;
+        }
+
+        @Override
+        public void genTerrainBlocks(World world, Random rand, Block[] blocks, byte[] meta, int x, int z, double noise) {
+            genBiomeTerrain(world, rand, blocks, meta, x, z, 3);
+        }
+    }
+
     /** Chooses its ground in its surface pass only, as many do, with a pond where x and z are 0. */
     public static class OwnGround extends BiomeGenBase {
         public OwnGround(int id) {

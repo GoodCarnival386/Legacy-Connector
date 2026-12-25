@@ -89,7 +89,7 @@ public final class EntitySounds164 {
             super(location);
             this.entity = entity;
             this.volume = volume;
-            this.field_147663_c = pitch;
+            this.pitch = pitch;
             moveTo(entity);
         }
 
@@ -106,7 +106,7 @@ public final class EntitySounds164 {
         }
 
         void setPitch(float pitch) {
-            this.field_147663_c = pitch;
+            this.pitch = pitch;
         }
 
         void moveTo(Entity at) {

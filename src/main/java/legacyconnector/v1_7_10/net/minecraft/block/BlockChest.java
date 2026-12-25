@@ -8,7 +8,7 @@ package legacyconnector.v1_7_10.net.minecraft.block;
 public class BlockChest extends legacyconnector.v1_7_10.net.minecraft.block.BlockContainer {
     public BlockChest(org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaInfo info) {
         super(info);
-        this.field_149956_a = "trapped_chest".equals(info.legacyName()) ? 1 : 0;
+        this.chestType = "trapped_chest".equals(info.legacyName()) ? 1 : 0;
     }
 
     protected BlockChest(legacyconnector.v1_7_10.net.minecraft.block.material.Material material) {
@@ -16,11 +16,11 @@ public class BlockChest extends legacyconnector.v1_7_10.net.minecraft.block.Bloc
     }
 
     /**
-     * 1.7.10 {@code BlockChest.field_149956_a}: the chest type the constructor got (0 chest, 1 trapped chest). Mods with chest
+     * 1.7.10 {@code BlockChest.chestType}: the chest type the constructor got (0 chest, 1 trapped chest). Mods with chest
      * families pass their own numbers and read them back (a wood-chest family passes 200 + wood and indexes its type table
      * with it; without the field the item renderer read 0 and threw).
      */
-    public int field_149956_a;
+    public int chestType;
 
     /** As 1.7.10: a wooden chest of the given type, in the decorations tab, one pixel in from the sides and 14 pixels tall. */
     protected BlockChest(int type) {
@@ -31,7 +31,7 @@ public class BlockChest extends legacyconnector.v1_7_10.net.minecraft.block.Bloc
 
     private BlockChest(legacyconnector.v1_7_10.net.minecraft.block.material.Material material, int type) {
         super(material);
-        this.field_149956_a = type;
+        this.chestType = type;
     }
 
     /**

@@ -11,17 +11,17 @@ import legacyconnector.v1_7_10.net.minecraft.network.ServerStatusResponse;
  * built or read (its JSON form is the 1.7.10 wire format).
  */
 public class S00PacketServerInfo extends Packet {
-    private ServerStatusResponse field_149296_b;
+    private ServerStatusResponse response;
 
     public S00PacketServerInfo() {
     }
 
     public S00PacketServerInfo(ServerStatusResponse response) {
-        this.field_149296_b = response;
+        this.response = response;
     }
 
     public ServerStatusResponse func_149294_c() {
-        return field_149296_b;
+        return response;
     }
 
     @Override
@@ -46,22 +46,22 @@ public class S00PacketServerInfo extends Packet {
             response.setProtocolVersionInfo(new ServerStatusResponse.MinecraftProtocolVersionIdentifier(version.get("name").getAsString(),
                     version.get("protocol").getAsInt()));
         }
-        field_149296_b = response;
+        this.response = response;
     }
 
     @Override
     public void writePacketData(PacketBuffer data) throws IOException {
         JsonObject json = new JsonObject();
-        if (field_149296_b != null) {
-            if (field_149296_b.getServerDescription() != null) json.addProperty("description", field_149296_b.getServerDescription().getUnformattedText());
-            ServerStatusResponse.PlayerCountData players = field_149296_b.getPlayerCountData();
+        if (response != null) {
+            if (response.getServerDescription() != null) json.addProperty("description", response.getServerDescription().getUnformattedText());
+            ServerStatusResponse.PlayerCountData players = response.getPlayerCountData();
             if (players != null) {
                 JsonObject p = new JsonObject();
                 p.addProperty("max", players.getMaxPlayers());
                 p.addProperty("online", players.getOnlinePlayerCount());
                 json.add("players", p);
             }
-            ServerStatusResponse.MinecraftProtocolVersionIdentifier version = field_149296_b.getProtocolVersionInfo();
+            ServerStatusResponse.MinecraftProtocolVersionIdentifier version = response.getProtocolVersionInfo();
             if (version != null) {
                 JsonObject v = new JsonObject();
                 v.addProperty("name", version.getName());

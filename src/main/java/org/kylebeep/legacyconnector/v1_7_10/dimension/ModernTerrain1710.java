@@ -607,7 +607,7 @@ public final class ModernTerrain1710 {
     /** Vanilla 1.7.10's surface pass for one column on the dimension's filler (the transposition fixed: column (x, z) is (x, z)). */
     private void surfaceColumn(Block[] blocks, byte[] meta, int x, int z, int wx, int wz, BiomeGenBase biome, double noise, Random rand) {
         Block topBlock = biome.topBlock == null ? filler : biome.topBlock;
-        byte topMeta = (byte) (biome.field_150604_aj & 15);
+        byte topMeta = (byte) (biome.topBlockMetadata & 15);
         Block fillerBlock = biome.fillerBlock == null ? filler : biome.fillerBlock;
         Block top = topBlock, fill = fillerBlock;
         byte tm = topMeta, fillMeta = 0;

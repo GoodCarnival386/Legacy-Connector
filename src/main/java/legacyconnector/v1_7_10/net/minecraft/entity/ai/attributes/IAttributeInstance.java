@@ -12,6 +12,11 @@ public interface IAttributeInstance {
 
     Collection<AttributeModifier> func_111130_a(int operation);
 
+    /** {@code func_111130_a} by its name. */
+    default Collection<AttributeModifier> getModifiersByOperation(int operation) {
+        return func_111130_a(operation);
+    }
+
     Collection<AttributeModifier> func_111122_c();
 
     AttributeModifier getModifier(UUID id);

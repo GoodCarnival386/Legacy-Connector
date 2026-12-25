@@ -7,7 +7,7 @@ import java.util.List;
 import legacyconnector.v1_7_10.net.minecraft.client.multiplayer.ServerData;
 
 /**
- * 1.7.10's multiplayer-list pinger: {@code func_147224_a} starts a status ping of a server, {@code func_147223_a} (once a tick) lets the
+ * 1.7.10's multiplayer-list pinger: {@code ping} starts a status ping of a server, {@code pingPendingNetworks} (once a tick) lets the
  * connections progress, and the entry's MOTD, player counts, version and ping fill in as the replies arrive. It runs the modern game's pinger on
  * a modern copy of the entry and copies its result into the legacy {@link ServerData}.
  */
@@ -18,7 +18,7 @@ public class OldServerPinger {
     public OldServerPinger() {
     }
 
-    public void func_147224_a(ServerData data) throws UnknownHostException {
+    public void ping(ServerData data) throws UnknownHostException {
         var modern = new net.minecraft.client.multiplayer.ServerData(String.valueOf(data.serverName), String.valueOf(data.serverIP),
                 net.minecraft.client.multiplayer.ServerData.Type.OTHER);
         synchronized (pending) {
@@ -39,8 +39,13 @@ public class OldServerPinger {
         }
     }
 
+    /** The SRG name of {@link #ping}. */
+    public void func_147224_a(ServerData data) throws UnknownHostException {
+        ping(data);
+    }
+
     /** Lets the pending connections progress and copies the results of the finished pings. */
-    public void func_147223_a() {
+    public void pingPendingNetworks() {
         pinger.tick();
         synchronized (pending) {
             for (Iterator<Object[]> it = pending.iterator(); it.hasNext(); ) {
@@ -69,11 +74,21 @@ public class OldServerPinger {
         }
     }
 
+    /** The SRG name of {@link #pingPendingNetworks}. */
+    public void func_147223_a() {
+        pingPendingNetworks();
+    }
+
     /** Closes the connections still open. */
-    public void func_147226_b() {
+    public void clearPendingNetworks() {
         pinger.removeAll();
         synchronized (pending) {
             pending.clear();
         }
+    }
+
+    /** The SRG name of {@link #clearPendingNetworks}. */
+    public void func_147226_b() {
+        clearPendingNetworks();
     }
 }

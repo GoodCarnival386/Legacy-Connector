@@ -32,8 +32,13 @@ public class C16PacketClientStatus extends Packet {
         data.writeByte(status.ordinal());
     }
 
-    public EnumState func_149435_c() {
+    public EnumState getStatus() {
         return status;
+    }
+
+    /** The SRG name of {@link #getStatus}. */
+    public EnumState func_149435_c() {
+        return getStatus();
     }
 
     @Override

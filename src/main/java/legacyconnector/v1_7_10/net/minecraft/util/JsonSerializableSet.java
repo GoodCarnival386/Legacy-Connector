@@ -22,10 +22,15 @@ public class JsonSerializableSet extends ForwardingSet implements IJsonSerializa
     }
 
     @Override
-    public JsonElement func_151003_a() {
+    public JsonElement getSerializableElement() {
         JsonArray array = new JsonArray();
         for (Object o : underlying) array.add(new JsonPrimitive((String) o));
         return array;
+    }
+
+    /** The SRG name of {@link #getSerializableElement}. */
+    public JsonElement func_151003_a() {
+        return getSerializableElement();
     }
 
     @Override

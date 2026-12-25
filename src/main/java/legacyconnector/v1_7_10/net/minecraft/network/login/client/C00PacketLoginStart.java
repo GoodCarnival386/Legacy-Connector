@@ -26,8 +26,13 @@ public class C00PacketLoginStart extends Packet {
         data.writeStringToBuffer(this.profile.getName());
     }
 
-    public GameProfile func_149304_c() {
+    public GameProfile getProfile() {
         return this.profile;
+    }
+
+    /** The SRG name of {@link #getProfile}. */
+    public GameProfile func_149304_c() {
+        return getProfile();
     }
 
     @Override

@@ -195,8 +195,8 @@ public class MapData extends WorldSavedData {
         public final legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer entityplayerObj;
         public int[] field_76209_b = new int[128];
         public int[] field_76210_c = new int[128];
-        private int field_76208_e;
-        private int field_76205_f;
+        private int currentRandomNumber;
+        private int ticksUntilPlayerLocationMapUpdate;
         private byte[] lastPlayerLocationOnMap;
         /** How many ticks the player has held the map (updates are sent every few). */
         public int field_82569_d;
@@ -215,8 +215,8 @@ public class MapData extends WorldSavedData {
                 field_82570_i = true;
                 return new byte[] {2, scale};
             }
-            if (--field_76205_f < 0) {
-                field_76205_f = 4;
+            if (--ticksUntilPlayerLocationMapUpdate < 0) {
+                ticksUntilPlayerLocationMapUpdate = 4;
                 byte[] markers = new byte[playersVisibleOnMap.size() * 3 + 1];
                 markers[0] = 1;
                 int i = 0;
@@ -243,7 +243,7 @@ public class MapData extends WorldSavedData {
                     return markers;
                 }
             }
-            int x = field_76208_e++ * 11 % 128;
+            int x = currentRandomNumber++ * 11 % 128;
             if (field_76209_b[x] >= 0) {
                 int length = field_76210_c[x] - field_76209_b[x] + 1;
                 int z = field_76209_b[x];
