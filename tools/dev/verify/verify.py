@@ -470,24 +470,32 @@ EXPECTED_FAILURE = re.compile(r"^#\s*expected-failure:\s*(\S+)\s+/(.+)/\s+-\s*(\
 def without_expected_failures(metrics, suite, suites_dir=None):
     """The metrics without the in-place mods that a suite file says cannot load there: lines '# expected-failure: <mod id> /<regex of the cause>/ - <reason>'.
     Only that mod with that cause is taken out of mods_failed_1201 (and named in expected_failures); every other failing mod, and that one with another
-    cause, counts as before. A line whose mod did not fail that way is named in expected_failures_absent, so it can be removed."""
+    cause, counts as before. A line whose mod did not fail that way is named in expected_failures_absent, so it can be removed. The same lines name a Fabric
+    mod the server cannot have (a client-only one): taken out of mods_failed_fabric."""
     wanted = EXPECTED_FAILURE.findall(suite_text(suite, suites_dir))
     if not wanted or not metrics or "expected_failures" in metrics:
         return metrics
     out = dict(metrics)
     causes = dict(metrics.get("handler_failures_1201") or {})
-    met, absent = {}, []
+    met, absent, forge = {}, [], 0
+    fabric = dict(metrics.get("failed_mods_fabric") or {})
     for mod, cause, reason in wanted:
-        if metrics.get("mods_failed_1201", 0) > len(met) and re.search(cause, causes.get(mod, "")):
+        if mod in fabric and re.search(cause, fabric[mod]):
             met[mod] = reason
+            del fabric[mod]
+            out["mods_failed_fabric"] = len(fabric)
+            out["failed_mods_fabric"] = fabric
+        elif metrics.get("mods_failed_1201", 0) > forge and re.search(cause, causes.get(mod, "")):
+            met[mod] = reason
+            forge += 1
             del causes[mod]
         else:
             absent.append(mod)
     out["expected_failures"] = met
     if absent:
         out["expected_failures_absent"] = absent
-    if met:
-        out["mods_failed_1201"] = metrics["mods_failed_1201"] - len(met)
+    if forge:
+        out["mods_failed_1201"] = metrics["mods_failed_1201"] - forge
         out["handler_failures_1201"] = causes
         out["contained_mods_1201"] = [n for n in metrics.get("contained_mods_1201") or [] if n not in met]
     return out

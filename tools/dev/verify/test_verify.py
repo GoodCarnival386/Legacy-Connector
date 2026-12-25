@@ -230,6 +230,10 @@ class CompareTest(unittest.TestCase):
             for body, failed in (("crow=construction: NoSuchMethodError: x", 1), ("other=construction: X: net/minecraft/client/Foo", 1)):
                 m, status = run(body, failed)
                 self.assertEqual((status, m["expected_failures_absent"]), ("FAIL", ["crow"]))
+
+            # a Fabric mod the server cannot have (client only)
+            m = verify.without_expected_failures({"mods_failed_fabric": 2, "failed_mods_fabric": {"crow": "class net/minecraft/client/Foo", "other": "x"}}, "s", d)
+            self.assertEqual((m["mods_failed_fabric"], list(m["failed_mods_fabric"])), (1, ["other"]))
             # not failing at all passes and is named, so the line gets removed
             m = verify.without_expected_failures(dict(base), "s", d)
             self.assertEqual((verify.compare(base, m)[0], m["expected_failures_absent"]), ("PASS", ["crow"]))
