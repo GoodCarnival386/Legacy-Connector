@@ -293,5 +293,5 @@ echo "verify run $RUN_ID done (rebuild this table later: python tools/dev/verify
 rc=${PIPESTATUS[0]}
 mkdir -p build/devtools
 # a suite nobody could find tested nothing: the run fails, whatever the others say
-if [ -n "$unknown" ]; then echo "FAILED: no suite file in $SUITES_DIR for:$unknown" | tee -a build/devtools/verify-report.txt; [ "$rc" != 0 ] || rc=2; fi
+if [ -n "$unknown" ]; then echo "FAILED: no suite file in $SUITES_DIR for:$unknown" | tee -a build/devtools/verify-report.txt; [ "$rc" = 1 ] || rc=2; fi
 exit $rc

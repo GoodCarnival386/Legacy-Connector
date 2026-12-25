@@ -280,6 +280,10 @@ def bad_control_answer(answer):
     return a.startswith(("error:", "unknown command", "use: no block", "screenshot failed", "holdkey: no key", "connect failed"))
 
 
+SKIPPED = verify.SKIPPED  # exit code of a run that failed nothing but did not run everything it was asked for
+tally = verify.tally
+
+
 def format_result(name, status, detail=""):
     return "%-22s %s%s" % (name, status, (" " + detail) if detail else "")
 
@@ -1485,7 +1489,9 @@ def main(argv):
     os.makedirs(out_root, exist_ok=True)
     with open(os.path.join(out_root, "report.txt"), "w", encoding="utf-8") as f:
         f.write("\n".join(lines) + "\n")
-    return 1 if failed else 0
+    skipped = [n for n, line in zip(names, lines) if line.split()[1:2] == ["SKIP"]]
+    print(tally(len(names), sum(1 for n in names if results[n][1]), skipped, "scenario"), flush=True)
+    return 1 if failed else SKIPPED if skipped else 0
 
 
 def check_main(argv):

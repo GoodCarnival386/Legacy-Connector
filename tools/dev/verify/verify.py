@@ -3,7 +3,7 @@
 
   verify.py parse <latest.log> [<crash-dir> [<degraded.txt> [<verify-jars.txt> [<report.txt>]]]] prints the metrics as JSON
   verify.py compare <baseline.json> <suite> <metrics.json>    prints {"status", "regressions"} as JSON
-  verify.py report <baseline.json> <results.json> [--update]  prints the table, exit 1 when a suite failed
+  verify.py report <baseline.json> <results.json> [--update]  prints the table, exit 1 when a suite failed, 3 when none failed but one was skipped
   verify.py report [<baseline.json>] --run <id> [--dir D] [--update]   same, rebuilt from the per-suite result files of run <id>
   verify.py result-write <dir> <suite> <run> <rev>            stdin: the suite's result object; writes <dir>/verify-<suite>-result.json
   verify.py resume-check <dir> <suite> <run> <rev>            exit 0 when that suite already has a finished result of this run and revision
@@ -607,6 +607,16 @@ def reusable(d, suite, run, rev):
     return bool(r.get("metrics")) and not r.get("note")
 
 
+SKIPPED = 3  # exit code of a run that failed nothing but did not run everything it was asked for (a missing jar): no pass
+
+
+def tally(asked, failed, skipped, what, new=0):
+    """The last line of a run: how many passed, failed and never ran. What was skipped is named here too, a line far up in a long table is overlooked."""
+    text = "%d %s(s): %d passed, %d failed" % (asked, what, asked - failed - len(skipped) - new, failed)
+    text += ", %d without a baseline (nothing compared)" % new if new else ""
+    return text + (", %d SKIPPED, NOT TESTED: %s" % (len(skipped), ", ".join(skipped)) if skipped else "")
+
+
 def collect(d, run, suites=None):
     docs = []
     if suites:
@@ -769,7 +779,10 @@ def main(argv):
                 json.dump(base, f, indent=1, sort_keys=True)
                 f.write("\n")
         print(format_table(rows))
-        return 1 if any(r["status"] in ("FAIL", "SETUP") for r in rows) else 0
+        failed = [r["suite"] for r in rows if r["status"] in ("FAIL", "SETUP")]
+        skipped = [r["suite"] for r in rows if r["status"] == "SKIP"]
+        print(tally(len(rows), len(failed), skipped, "suite", sum(1 for r in rows if r["status"] == "NEW")))
+        return 1 if failed else SKIPPED if skipped else 0
     sys.stderr.write(__doc__)
     return 2
 

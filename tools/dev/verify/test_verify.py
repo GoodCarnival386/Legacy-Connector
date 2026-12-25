@@ -415,6 +415,26 @@ class ResumeTest(unittest.TestCase):
                 self.assertEqual(verify.main(["verify.py", "report", base, "--run", "nope", "--dir", d]), 2)
 
 
+class SkippedTest(unittest.TestCase):
+    def report(self, *results):
+        with tempfile.TemporaryDirectory() as d:
+            for name, value in (("base.json", {"a": {"reached_selftest": 1}}), ("results.json", results)):
+                with open(os.path.join(d, name), "w", encoding="utf-8") as f:
+                    json.dump(value, f)
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                code = verify.main(["verify.py", "report", os.path.join(d, "base.json"), os.path.join(d, "results.json")])
+            return code, out.getvalue().splitlines()[-1]
+
+    def test_a_suite_without_its_jar_is_no_pass(self):
+        good, new, bad = ({"suite": n, "metrics": {"reached_selftest": r}} for n, r in (("a", 1), ("n", 1), ("f", 0)))
+        skip = {"suite": "s", "skipped": "Foo"}
+        self.assertEqual((0, "1 suite(s): 1 passed, 0 failed"), self.report(good))
+        self.assertEqual((3, "2 suite(s): 1 passed, 0 failed, 1 SKIPPED, NOT TESTED: s"), self.report(good, skip))
+        self.assertEqual((1, "2 suite(s): 0 passed, 1 failed, 1 SKIPPED, NOT TESTED: s"), self.report(skip, bad))
+        self.assertEqual((0, "2 suite(s): 1 passed, 0 failed, 1 without a baseline (nothing compared)"), self.report(good, new))
+
+
 class OwnChecksTest(unittest.TestCase):
     SUITE = "# expect: content_items == 21\n# expect-log: handler (?=.*ready)\n# reject-log: [1-9] error\n1.6.4 A\n"
 
