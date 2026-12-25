@@ -707,4 +707,29 @@ class CallRewrites1201Test {
         assertEquals(op, ((TypeInsnNode) insns[4]).desc);
         assertEquals(0, CallRewrites1201.apply(node("example/AttributeAffix", method)), "once");
     }
+
+    /** Iron's Spells 1.20.1 (#757): {@code Codec.STRING.xmap(Operation::valueOf, Enum::name)}; its upgrade orb files say MULTIPLY_BASE and were all left out. */
+    @Test
+    void aRenamedEnumsMethodReferencesFollowTheRename() {
+        String op = "net/minecraft/world/entity/ai/attributes/AttributeModifier$Operation";
+        org.objectweb.asm.Handle bsm = new org.objectweb.asm.Handle(Opcodes.H_INVOKESTATIC, "java/lang/invoke/LambdaMetafactory", "metafactory", "()V", false);
+        org.objectweb.asm.Type erased = org.objectweb.asm.Type.getMethodType("(Ljava/lang/Object;)Ljava/lang/Object;");
+        var valueOf = new org.objectweb.asm.tree.InvokeDynamicInsnNode("apply", "()Ljava/util/function/Function;", bsm, erased,
+                new org.objectweb.asm.Handle(Opcodes.H_INVOKESTATIC, op, "valueOf", "(Ljava/lang/String;)L" + op + ";", false),
+                org.objectweb.asm.Type.getMethodType("(Ljava/lang/String;)L" + op + ";"));
+        var name = new org.objectweb.asm.tree.InvokeDynamicInsnNode("apply", "()Ljava/util/function/Function;", bsm, erased,
+                new org.objectweb.asm.Handle(Opcodes.H_INVOKEVIRTUAL, "java/lang/Enum", "name", "()Ljava/lang/String;", false),
+                org.objectweb.asm.Type.getMethodType("(L" + op + ";)Ljava/lang/String;"));
+        MethodNode method = new MethodNode(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "codec", "()V", null, null);
+        method.instructions.add(valueOf);
+        method.instructions.add(name);
+        method.instructions.add(new InsnNode(Opcodes.RETURN));
+
+        assertEquals(2, CallRewrites1201.apply(node("example/UpgradeOrbType", method)));
+
+        assertEquals(new org.objectweb.asm.Handle(Opcodes.H_INVOKESTATIC, "legacyconnector/v1_20_1/Compat1201", "operationValueOf", "(Ljava/lang/String;)L" + op + ";", false),
+                valueOf.bsmArgs[1]);
+        assertEquals(new org.objectweb.asm.Handle(Opcodes.H_INVOKESTATIC, "legacyconnector/v1_20_1/Compat1201", "enumName", "(Ljava/lang/Enum;)Ljava/lang/String;", false),
+                name.bsmArgs[1]);
+    }
 }
