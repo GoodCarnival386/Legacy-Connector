@@ -1187,6 +1187,9 @@ final class Mixin1201 {
         }
         CaptureSurrogates.add(node);
         StaticTargets1201.apply(node, targets, new McHostIndex1201(h, t.classes::get), st.repair.notes);
+        int layerTyped = LayerHandlers1201.apply(node);
+        if (layerTyped > 0) st.repair.notes.add("Mixin " + node.name + ": " + layerTyped + " handler(s) of calls the game makes with its own classes take those"
+                + " (the mod's types are converted inside)");
         if (libraryTargets(node, targets, h, st)) return 0;
         // last: nothing after this reads the selectors. The number of a lambda is not the same in every NeoForge build a player may have
         org.kylebeep.legacyconnector.loader.transform.mixin1201.LambdaPrints.pin(node, targets);
