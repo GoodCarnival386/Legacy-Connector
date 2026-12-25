@@ -80,10 +80,10 @@ class TownWallHooksTest {
     }
 
     @Test
-    void aColumnInAMissingChunkGetsNoWallAndDoesNotPullTheOthers() {
+    void aColumnOfUnknownGroundStaysTheModsAndDoesNotPullTheOthers() {
         byte[][] grid = plan(line(20), (i, j) -> i > 10 ? TownWallHooks.UNKNOWN : 63);
         assertEquals(62 + 9, top(grid, 9));
-        assertEquals(1, TownWallHooks.top(grid, 15, 2, 1, 10));
+        assertEquals(10, TownWallHooks.top(grid, 15, 2, 1, 10));
         assertEquals(70, TownWallHooks.start(null, grid, 15, 2, 0, 0, 70));
     }
 

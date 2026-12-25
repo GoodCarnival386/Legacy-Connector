@@ -41,12 +41,14 @@ public final class TownWallHooks {
     /** The height a column's search for the ground begins at (the mod: the post's, {@code postY}). Asked before the column is built. */
     public static int start(World world, byte[][] grid, int i, int j, int minX, int minZ, int postY) {
         if (planned.get() != grid) {
-            plan(grid, new Ground() {
+            // once for a village: 1.7.10 loaded the chunks the wall runs through as it read them, however far they were from a player
+            World.mcc$loadingReads(() -> plan(grid, new Ground() {
                 @Override
                 public int from(int a, int b) {
                     int x = minX + a, z = minZ + b, y = UNKNOWN;
                     for (int dx = -1; dx <= 1; dx++) {
                         for (int dz = -1; dz <= 1; dz++) {
+                            world.getBlock(x + dx, postY, z + dz); // a height alone does not load the chunk
                             if (!world.blockExists(x + dx, postY, z + dz)) return UNKNOWN;
                             y = Math.max(y, world.getHeightValue(x + dx, z + dz));
                         }
@@ -60,15 +62,15 @@ public final class TownWallHooks {
                     Material m = block.getMaterial();
                     return block.isNormalCube() && !m.isReplaceable() && m != Material.leaves && m != Material.wood && m != Material.plants;
                 }
-            });
+            }));
         }
         return starts[i][j] == UNKNOWN ? postY : starts[i][j];
     }
 
-    /** The top of a column (the mod: {@code top}, from the columns built before it). A column in a chunk that is not there gets no block. */
+    /** The top of a column (the mod: {@code top}, from the columns built before it), kept where nothing is known of the ground. */
     public static int top(byte[][] grid, int i, int j, int base, int top) {
-        if (planned.get() != grid) return top;
-        return tops[i][j] == UNKNOWN ? base : Math.max(base, tops[i][j]);
+        if (planned.get() != grid || tops[i][j] == UNKNOWN) return top;
+        return Math.max(base, tops[i][j]);
     }
 
     static void plan(byte[][] grid, Ground ground) {
