@@ -1,7 +1,8 @@
 # Botania r1.8-249 (1.7.10): the mod's Pink Wither extends the game's wither and switches its new AI off (isAIEnabled false, read in the mod), so in 1.7.10 the side heads' search and
 # their skulls (EntityWither.updateAITasks) never ran for it: it stays harmless. A wither that changes nothing (made here from the game's class) flies at its target and shoots.
 # judge: first the pink wither among untouched cows; then a wither in the air and holes or smoke by the golem.
-mods: 1.7.10 Botania+r1.8-249 Baubles
+mods: 1.7.10 Botania+r1.8-249
+mods: 1.7.10 Baubles
 world: minecraft:flat
 cmd /gamerule doMobSpawning false
 cmd /gamerule doDaylightCycle false

@@ -44,7 +44,7 @@ shot twilight147-portal-portal
 walk forward 40
 expect within 180 ^home false$ :: lcOn(function(p){return "home "+(p.level()==server.overworld());})
 wait 300
-expect ^dimension mod true, blocks of the mod [1-9]\d+$ :: lcOn(function(p){var d=lcW.mcc$wrap(p.level()).provider.dimensionId;return "dimension mod "+(d==lcT("twilightforest.TwilightForestMod").dimensionID)+", blocks of the mod "+lcCount(p);})
+expect ^dimension mod true, blocks of the mod [1-9]\d+$ :: lcOn(function(p){var d=lcW.mcc$get$provider(lcW.mcc$wrap(p.level())).dimensionId;return "dimension mod "+(d==lcT("twilightforest.TwilightForestMod").dimensionID)+", blocks of the mod "+lcCount(p);})
 look 45 -10
 wait 40
 shot twilight147-portal-forest

@@ -1,7 +1,9 @@
 # Thermal Expansion 2.2.2.2 for 1.4.7 (#248): "uses" of the Redstone Furnace lists every smelting recipe, not only the mod's own.
 # Read in the mod: PowFurnaceRecipeHandler.checkFurnaceRecipes adds FurnaceRecipes' own lists (fields 1 and 3, keyed by item id) after the machine's list.
+# The handler reads those lists through CodeChickenCore's ReflectionManager: NEI and CodeChickenCore were always installed together.
 # Second half (#329): no crafting recipe of these 1.4.7 mods has an empty grid or no result.
 mods: 1.4.7 CoFHCore-1.4.7.3
+mods: 1.4.7 CodeChickenCore
 mods: 1.4.7 ThermalExpansion-2.2.2.2
 mods: 1.4.7 buildcraft-A-1.4.7-3.4.6
 mods: . jei-1.21.1-neoforge-19.70

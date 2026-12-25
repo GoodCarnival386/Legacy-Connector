@@ -8,7 +8,7 @@ expect ^(?!.*Wireframe)cog=[1-9] .*cogEnableDebugging :: lcCog()
 cmd /cogEnableDebugging true
 wait 20
 expect ^cog=[1-9][0-9] .*cogWireframeMode :: lcCog()
-js mc.setScreen(new (Java.type("net.minecraft.client.gui.screens.ChatScreen"))("/cog")); "x"
+js mc.executeBlocking(function(){var s=new (Java.type("net.minecraft.client.gui.screens.ChatScreen"))("/co");mc.setScreen(s);s.charTyped("g".charCodeAt(0),0);}); "x"
 wait 20
 shot cog1122-command-list
 js mc.setScreen(null); "x"

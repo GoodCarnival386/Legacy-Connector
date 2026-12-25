@@ -6,6 +6,7 @@ mods: 1.7.10 Thaumcraft-1.7.10-4.2.3.5
 world: minecraft:flat
 cmd /gamerule doMobSpawning false
 cmd /gamerule doDaylightCycle false
+cmd /difficulty normal
 cmd /time set 6000
 cmd /fill -6 148 -6 6 148 6 minecraft:stone
 cmd /fill -6 149 -6 6 154 6 minecraft:air
