@@ -21,6 +21,7 @@ expect ^PAGE 0 HAS [1-9] :: L751.fill(L751.stacks("industrialforegoing"), 0)
 cmd /gamemode survival @s
 wait 20
 inv
+mouse 2 2
 wait 20
 shot industrialforegoing1122-looks751-items-0
 js L751.keep("items")
@@ -31,6 +32,7 @@ expect ^PAGE 1 HAS [1-9] :: L751.fill(L751.stacks("industrialforegoing"), 1)
 cmd /gamemode survival @s
 wait 20
 inv
+mouse 2 2
 wait 20
 shot industrialforegoing1122-looks751-items-1
 expect ^DRAWN .* ALL$ :: L751.drawn()
@@ -40,6 +42,7 @@ expect ^PAGE 2 HAS [1-9] :: L751.fill(L751.stacks("industrialforegoing"), 2)
 cmd /gamemode survival @s
 wait 20
 inv
+mouse 2 2
 wait 20
 shot industrialforegoing1122-looks751-items-2
 expect ^DRAWN .* ALL$ :: L751.drawn()
@@ -66,6 +69,7 @@ expect ^PAGE 0 HAS [1-9] :: L751.fill(L751.stacks("industrialforegoing"), 0)
 cmd /gamemode survival @s
 wait 20
 inv
+mouse 2 2
 wait 20
 shot industrialforegoing1122-looks751-items-again
 expect ^CHANGED [0-5]$ :: L751.changed("items")

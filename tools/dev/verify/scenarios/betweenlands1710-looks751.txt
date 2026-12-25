@@ -13,6 +13,7 @@ expect ^PAGE 0 HAS [1-9] :: L751.fill(L751.stacks("thebetweenlands"), 0)
 cmd /gamemode survival @s
 wait 20
 inv
+mouse 2 2
 wait 20
 shot betweenlands1710-looks751-items-0
 expect ^DRAWN .* ALL$ :: L751.drawn()
@@ -22,6 +23,7 @@ expect ^PAGE 1 HAS [1-9] :: L751.fill(L751.stacks("thebetweenlands"), 1)
 cmd /gamemode survival @s
 wait 20
 inv
+mouse 2 2
 wait 20
 shot betweenlands1710-looks751-items-1
 expect ^DRAWN .* ALL$ :: L751.drawn()
@@ -31,6 +33,7 @@ expect ^PAGE 2 HAS [1-9] :: L751.fill(L751.stacks("thebetweenlands"), 2)
 cmd /gamemode survival @s
 wait 20
 inv
+mouse 2 2
 wait 20
 shot betweenlands1710-looks751-items-2
 expect ^DRAWN .* ALL$ :: L751.drawn()
@@ -40,6 +43,7 @@ expect ^PAGE 3 HAS [1-9] :: L751.fill(L751.stacks("thebetweenlands"), 3)
 cmd /gamemode survival @s
 wait 20
 inv
+mouse 2 2
 wait 20
 shot betweenlands1710-looks751-items-3
 expect ^DRAWN .* ALL$ :: L751.drawn()

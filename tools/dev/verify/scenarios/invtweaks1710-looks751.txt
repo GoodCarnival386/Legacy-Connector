@@ -17,6 +17,7 @@ expect ^SET :: L751.onServer(function(p){var I=Java.type("net.minecraft.world.it
 cmd /gamemode survival @s
 wait 20
 inv
+mouse 2 2
 wait 20
 expect ^STACKS 7 bread=5,cobblestone=30,iron_sword=1,torch=12$ :: things751()
 shot invtweaks1710-looks751-before

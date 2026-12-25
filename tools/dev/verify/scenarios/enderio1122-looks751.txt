@@ -28,6 +28,7 @@ expect ^PAGE 0 HAS [1-9] :: L751.fill(L751.stacks("enderio"), 0)
 cmd /gamemode survival @s
 wait 20
 inv
+mouse 2 2
 wait 20
 shot enderio1122-looks751-items-0
 js L751.keep("items-0")
@@ -38,6 +39,7 @@ expect ^PAGE 1 HAS [1-9] :: L751.fill(L751.stacks("enderio"), 1)
 cmd /gamemode survival @s
 wait 20
 inv
+mouse 2 2
 wait 20
 shot enderio1122-looks751-items-1
 js L751.keep("items-1")
@@ -48,6 +50,7 @@ expect ^PAGE 2 HAS [1-9] :: L751.fill(L751.stacks("enderio"), 2)
 cmd /gamemode survival @s
 wait 20
 inv
+mouse 2 2
 wait 20
 shot enderio1122-looks751-items-2
 js L751.keep("items-2")
@@ -58,6 +61,7 @@ expect ^PAGE 0 HAS 9 OF 9 :: L751.fill(painted751(), 0)
 cmd /gamemode survival @s
 wait 20
 inv
+mouse 2 2
 wait 20
 shot enderio1122-looks751-painted-items
 js L751.keep("painted-items")
@@ -112,6 +116,7 @@ expect ^PAGE 0 HAS [1-9] :: L751.fill(L751.stacks("enderio"), 0)
 cmd /gamemode survival @s
 wait 20
 inv
+mouse 2 2
 wait 20
 shot enderio1122-looks751-items-0-again
 expect ^CHANGED [0-5]$ :: L751.changed("items-0")
@@ -122,6 +127,7 @@ expect ^PAGE 1 HAS [1-9] :: L751.fill(L751.stacks("enderio"), 1)
 cmd /gamemode survival @s
 wait 20
 inv
+mouse 2 2
 wait 20
 shot enderio1122-looks751-items-1-again
 expect ^CHANGED [0-5]$ :: L751.changed("items-1")
@@ -132,6 +138,7 @@ expect ^PAGE 2 HAS [1-9] :: L751.fill(L751.stacks("enderio"), 2)
 cmd /gamemode survival @s
 wait 20
 inv
+mouse 2 2
 wait 20
 shot enderio1122-looks751-items-2-again
 expect ^CHANGED [0-5]$ :: L751.changed("items-2")
@@ -142,6 +149,7 @@ expect ^PAGE 0 HAS 9 OF 9 :: L751.fill(painted751(), 0)
 cmd /gamemode survival @s
 wait 20
 inv
+mouse 2 2
 wait 20
 shot enderio1122-looks751-painted-items-again
 expect ^CHANGED [0-5]$ :: L751.changed("painted-items")

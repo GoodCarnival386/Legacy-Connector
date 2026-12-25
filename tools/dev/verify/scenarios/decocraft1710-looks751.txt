@@ -17,6 +17,7 @@ expect ^PAGE 0 HAS [1-9] :: L751.fill(L751.stacks("props"), 0)
 cmd /gamemode survival @s
 wait 20
 inv
+mouse 2 2
 wait 40
 shot decocraft1710-looks751-items-0
 expect ^DRAWN .* ALL$ :: L751.drawn()
@@ -26,6 +27,7 @@ expect ^PAGE 1 HAS [1-9] :: L751.fill(L751.stacks("props"), 1)
 cmd /gamemode survival @s
 wait 20
 inv
+mouse 2 2
 wait 40
 shot decocraft1710-looks751-items-1
 expect ^DRAWN .* ALL$ :: L751.drawn()

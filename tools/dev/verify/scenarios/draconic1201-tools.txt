@@ -23,5 +23,6 @@ cmd /item replace entity @s hotbar.2 with draconicevolution:draconic_pickaxe
 wait 10
 inv
 wait 20
+expect ^CreativeModeInventoryScreen$ :: mc.screen == null ? 'none' : mc.screen.getClass().getSimpleName()
 shot de-inventory
 logabsent NoSuchMethodError|NoSuchFieldError|AbstractMethodError|VerifyError|IllegalStateException

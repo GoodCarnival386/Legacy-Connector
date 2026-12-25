@@ -25,8 +25,13 @@ cmd /give @s thermalfoundation:util_1 1
 cmd /give @s thermalfoundation:upgrade 1
 cmd /give @s thermalfoundation:horse_armor.iron 1
 wait 20
+cmd /gamemode survival @s
+wait 10
 inv
 wait 20
+mouse 2 2
+expect ^InventoryScreen$ :: mc.screen == null ? 'none' : mc.screen.getClass().getSimpleName()
+expect ^SLOTS 16$ :: (function(){var n=0,l=mc.screen.getMenu().slots;for(var i=9;i<45;i++)if(!l.get(i|0).getItem().isEmpty())n++;return 'SLOTS '+n;})()
 shot thermal1122-items
 logabsent Unable to load model
 logabsent block/block/

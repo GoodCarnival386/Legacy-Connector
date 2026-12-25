@@ -20,6 +20,7 @@ expect ^PAGE 0 HAS [1-9] :: L751.fill(L751.find("thermalexpansion", /:(machine|d
 cmd /gamemode survival @s
 wait 20
 inv
+mouse 2 2
 wait 20
 shot thermal1710-looks751-items
 expect ^DRAWN .* ALL$ :: L751.drawn()
@@ -29,6 +30,7 @@ expect ^PAGE 0 HAS [1-9] :: L751.fill(L751.stacks("thermaldynamics"), 0)
 cmd /gamemode survival @s
 wait 20
 inv
+mouse 2 2
 wait 20
 shot thermal1710-looks751-ductitems
 expect ^DRAWN .* ALL$ :: L751.drawn()
