@@ -60,13 +60,18 @@ of the multi-noise biome source (`core/worldgen/BiomePlacement`, data from `v1_7
   regions as the most crowded analog has biomes (at most 16), a biome gets regions in proportion to its weight, and the analog keeps some where
   there are spare ones. The regions' total weight is the total legacy weight / 3, clamped to 1-12 and at least the region count (TerraBlender's
   vanilla region has weight 10).
-- **Without TerraBlender** Legacy Connector places them itself (`core/worldgen/OwnBiomePlacement`). `BiomeAreas` divides the world into irregular areas
+- **Without TerraBlender** (or when none of our regions could be registered with it) Legacy Connector places them itself (`core/worldgen/OwnBiomePlacement`). `BiomeAreas` divides the world into irregular areas
   about 512 blocks wide. In each area the legacy biomes of an analog and the analog itself (weight 20) compete by weight (`LegacyBiomeLayout`), so a
   biome gets exactly its share of the analog's land, and adding a mod only changes the areas its biomes win. The world's own biome is looked up first
   and replaced only where a legacy biome wins: other world mods' biomes stay everywhere else, and oceans, rivers, shores, peaks and caves always do.
   The legacy biomes join the biome source's list, so their trees, ores and structures generate. It applies to dimensions of the type
   `minecraft:overworld` with a multi-noise biome source. 1.16 biomes' own surface builders join the surface rules through
   `v1_16_5/world/OverworldSurface1165`.
+- **With C2ME's OpenCL module** (`c2me_opts_accel_opencl`) the module copies the world's biome table to the graphics device and fills the chunks' biomes
+  from that copy, without asking the biome source. It turns this step off by itself beside TerraBlender, Biolith and Biomes O' Plenty; for worlds where
+  Legacy Connector places the biomes, `mixin/compat/C2meOpenClBiomesMixin` does the same, so the module takes its own ordinary way for biomes and
+  keeps computing the terrain on the device. Before that, `/locate biome` and seed viewers (which ask the source) named a legacy biome where the land
+  had a vanilla one. Land generated then keeps its biome. Test: scenario `biomes-opencl`.
 - The two draw different maps: adding or removing TerraBlender in an existing world moves biome borders in chunks that are generated afterwards. Mods
   made for 1.18.2 to 1.20.1 that use TerraBlender themselves still need it installed.
 - Earlier ways that did not work: cutting the points' humidity interval into one slice per biome showed as thin bands of many biomes side by side

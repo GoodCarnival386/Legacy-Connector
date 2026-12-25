@@ -1343,6 +1343,8 @@ def prepare_launch(out_root, servers=False, fabric=False):
             elif a.startswith("@") and a.rstrip().endswith("screenshotTestRunProgramArgs.txt"):
                 a = "@" + os.path.join(d, "screenshotTestRunProgramArgs.txt")   # quick-shots.sh copies it into each game directory
             lines.append(a)
+    if os.environ.get("VERIFY_CLIENT_JAVA"):  # the game on another Java than the build (a mod compiled for a newer one)
+        lines[0] = os.environ["VERIFY_CLIENT_JAVA"]
     lines = with_heap(lines)
     with open(os.path.join(d, "screenshotTestLaunch.txt"), "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(lines) + "\n")

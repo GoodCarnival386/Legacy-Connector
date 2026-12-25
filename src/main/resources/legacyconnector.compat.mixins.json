@@ -32,7 +32,8 @@
     "FabricTagsLoadedOnceMixin",
     "PlayerAddedReachFabricMixin",
     "LivingEntityAddedStepHeightFabricMixin",
-    "ReiFabricPluginsMixin"
+    "ReiFabricPluginsMixin",
+    "C2meOpenClBiomesMixin"
   ],
   "client": [
     "BetterQuestingStencilBootstrapMixin",
