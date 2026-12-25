@@ -18,6 +18,8 @@ public final class GeneratedPackOrder {
     /** Packs mods added to the game's list ({@code defaultResourcePacks}, {@code resourcePackList}) or its resource manager, per version. */
     public static final String ADDED_1122 = "legacyconnector_runtime_packs_1122";
     public static final String ADDED_1710 = "legacyconnector_runtime_packs_1710";
+    /** The translated 1.12.2 blockstate files of the packs the player chose: right above those packs. */
+    static final String CHOSEN_STATES = "legacyconnector_chosen_blockstates";
     /** Packs a coremod's hook appended behind the player's. */
     public static final String FORCED_1122 = "legacyconnector_forced_packs_1122";
     public static final String FORCED_1710 = "legacyconnector_forced_packs_1710";
@@ -28,12 +30,14 @@ public final class GeneratedPackOrder {
     public static <T> List<T> order(List<T> packs, Function<T, String> id) {
         List<T> out = new ArrayList<>(aboveMods(packs, id));
         List<T> added = take(out, id, ADDED_1710, ADDED_1122);
+        List<T> states = take(out, id, CHOSEN_STATES);
         List<T> forced = take(out, id, FORCED_1710, FORCED_1122);
         if (!added.isEmpty()) {
             int at = 0;
             for (int i = 0; i < out.size(); i++) if (id.apply(out.get(i)).equals(ASSETS) || isGameOrMod(id.apply(out.get(i)))) at = i + 1;
             out.addAll(at, added);
         }
+        out.addAll(states);
         out.addAll(forced);
         return out.equals(packs) ? packs : List.copyOf(out);
     }
