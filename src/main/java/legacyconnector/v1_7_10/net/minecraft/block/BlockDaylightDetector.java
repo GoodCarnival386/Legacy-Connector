@@ -50,7 +50,7 @@ public class BlockDaylightDetector extends BlockContainer {
 
     /** Sets the signal from the sky light and the sun's height; the tile entity asks once a second. The game's own sensor does this itself. */
     public void func_149957_e(World world, int x, int y, int z) {
-        if (mcc$vanilla != null || world.provider.hasNoSky) return;
+        if (mcc$vanilla != null || World.mcc$get$provider(world).hasNoSky) return;
         int meta = world.getBlockMetadata(x, y, z);
         int light = world.getSavedLightValue(EnumSkyBlock.Sky, x, y, z) - World.mcc$get$skylightSubtracted(world);
         float sun = world.getCelestialAngleRadians(1.0F);
