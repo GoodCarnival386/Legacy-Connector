@@ -66,6 +66,8 @@ public final class CoremodState {
             if (modern instanceof net.minecraft.world.level.chunk.ImposterProtoChunk p) return p.getWrapped();
             return modern == null ? view : modern;
         }
+        // hooks of the crafting table's constructor run on the game's menu, mods read the field on its 1.12.2 container
+        if (view instanceof org.kylebeep.legacyconnector.v1_12_2.gui.ModernMenuView1122 m) return m.mcc$modern() == null ? view : m.mcc$modern();
         if (view instanceof legacyconnector.v1_12_2.net.minecraft.util.FoodStats f) return f.mcc$modern();
         if (view instanceof legacyconnector.v1_7_10.net.minecraft.util.FoodStats f) return f.mcc$modern();
         return view;
