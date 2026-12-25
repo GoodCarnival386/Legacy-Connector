@@ -15,3 +15,8 @@ net/fabricmc/fabric/api/server/PlayerStream	around	(Lnet/minecraft/world/level/L
 # --- renderers by dispatcher
 net/fabricmc/fabric/api/client/rendereregistry/v1/EntityRendererRegistry	register	(Lnet/minecraft/world/entity/EntityType;Lorg/kylebeep/legacyconnector/fabric/v1_16_5/ClientEntityRendererFactory;)V	FabricRenderingClient1165	register
 net/fabricmc/fabric/api/client/rendereregistry/v1/BlockEntityRendererRegistry	register	(Lnet/minecraft/world/level/block/entity/BlockEntityType;Ljava/util/function/Function;)V	FabricRenderingClient1165	register
+# --- biome modifications: the key is a configured feature's (a biome holds placed features since 1.18)
+net/fabricmc/fabric/api/biome/v1/BiomeModifications	addFeature	(Ljava/util/function/Predicate;Lnet/minecraft/world/level/levelgen/GenerationStep$Decoration;Lnet/minecraft/resources/ResourceKey;)V	FabricBiomes1165	addFeature
+net/fabricmc/fabric/api/biome/v1/BiomeModificationContext$GenerationSettingsContext	addFeature	(Lnet/minecraft/world/level/levelgen/GenerationStep$Decoration;Lnet/minecraft/resources/ResourceKey;)V	FabricBiomes1165	addFeature
+net/fabricmc/fabric/api/biome/v1/BiomeModificationContext$GenerationSettingsContext	removeFeature	(Lnet/minecraft/world/level/levelgen/GenerationStep$Decoration;Lnet/minecraft/resources/ResourceKey;)Z	FabricBiomes1165	removeFeature
+net/fabricmc/fabric/api/biome/v1/BiomeModificationContext$GenerationSettingsContext	removeFeature	(Lnet/minecraft/resources/ResourceKey;)Z	FabricBiomes1165	removeFeature

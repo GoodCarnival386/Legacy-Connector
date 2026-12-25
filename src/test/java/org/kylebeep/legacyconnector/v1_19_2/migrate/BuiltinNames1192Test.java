@@ -2,6 +2,7 @@ package org.kylebeep.legacyconnector.v1_19_2.migrate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 
 import java.util.List;
 import java.util.Map;
@@ -25,6 +26,20 @@ class BuiltinNames1192Test {
         }
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
+    }
+
+    @Test
+    void aWantedConfiguredFeatureWithoutAPlacedOneGetsATwin() {
+        var lookup = net.minecraft.data.registries.VanillaRegistries.createLookup();
+        var feature = lookup.lookupOrThrow(Registries.CONFIGURED_FEATURE).getOrThrow(net.minecraft.data.worldgen.features.VegetationFeatures.PATCH_GRASS).value();
+        var id = net.minecraft.resources.ResourceLocation.parse("my:ore");
+        var other = net.minecraft.resources.ResourceLocation.parse("my:other");
+        var out = WorldgenData1192.withTwins(Map.of(), Map.of(id, feature, other, feature), id::equals);
+        assertEquals(java.util.Set.of(id), out.keySet());
+        assertSame(feature, out.get(id).feature().value());
+        // a placed feature the mod registered itself stays
+        PlacedFeature own = new PlacedFeature(net.minecraft.core.Holder.direct(feature), List.of());
+        assertSame(own, WorldgenData1192.withTwins(Map.of(id, own), Map.of(id, feature), k -> true).get(id));
     }
 
     @Test

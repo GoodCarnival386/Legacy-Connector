@@ -144,6 +144,30 @@ public final class WorldgenData1192 {
         return out;
     }
 
+    private static boolean fabric1165(String mod) {
+        return org.kylebeep.legacyconnector.v1_20_1.Forge1201Runtime.fabricModIds().contains(mod)
+                && org.kylebeep.legacyconnector.v1_20_1.Forge1201Runtime.upTo1165(mod);
+    }
+
+    /**
+     * {@code placed} and, for each configured feature {@code wanted} names that has no placed feature of its id, one made as for a biome's own list
+     * ({@link org.kylebeep.legacyconnector.v1_17_1.world.Features1171#placed}): a Fabric 1.16 mod adds its features to biomes by the configured
+     * feature's id ({@code FabricBiomes1165}).
+     */
+    static Map<ResourceLocation, PlacedFeature> withTwins(Map<ResourceLocation, PlacedFeature> placed, Map<ResourceLocation, ConfiguredFeature<?, ?>> configured,
+            java.util.function.Predicate<ResourceLocation> wanted) {
+        Map<ResourceLocation, PlacedFeature> out = new LinkedHashMap<>(placed);
+        for (var e : configured.entrySet()) {
+            if (out.containsKey(e.getKey()) || !wanted.test(e.getKey())) continue;
+            try {
+                out.put(e.getKey(), org.kylebeep.legacyconnector.v1_17_1.world.Features1171.placed(e.getValue()).value());
+            } catch (RuntimeException | LinkageError x) {
+                if (WARNED.add(e.getKey())) LOG.warn("Configured feature {} gets no placed feature of its id", e.getKey(), x);
+            }
+        }
+        return out;
+    }
+
     /** The data pack files of everything recorded so far. */
     static synchronized void files(Map<String, Supplier<byte[]>> out) {
         for (var e : CONFIGURED.entrySet()) {
@@ -154,7 +178,7 @@ public final class WorldgenData1192 {
         java.util.Set<String> unwritten = new java.util.HashSet<>();
         // placed features written the same are kept apart (distinct)
         java.util.Set<String> placedJson = new java.util.HashSet<>();
-        for (var e : PLACED.entrySet()) {
+        for (var e : withTwins(PLACED, CONFIGURED, id -> fabric1165(lossOwner(id))).entrySet()) {
             JsonElement json = encodePlaced(e.getKey(), e.getValue());
             if (json != null) {
                 put(out, path(e.getKey(), "placed_feature"), distinct(e.getKey(), json, placedJson));
