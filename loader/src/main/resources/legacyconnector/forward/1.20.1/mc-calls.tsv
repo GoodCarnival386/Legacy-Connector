@@ -959,6 +959,14 @@ net/minecraft/advancements/critereon/ItemUsedOnLocationTrigger$TriggerInstance	i
 net/minecraft/advancements/critereon/ConsumeItemTrigger$TriggerInstance	usedItem	(Lnet/minecraft/advancements/critereon/ItemPredicate;)Lnet/minecraft/advancements/critereon/ConsumeItemTrigger$TriggerInstance;	Round6Compat	usedItem	-
 net/minecraft/advancements/CriterionTriggerInstance	getCriterion	()Lnet/minecraft/resources/ResourceLocation;	Round6Compat	criterionId
 net/minecraft/world/item/alchemy/PotionBrewing	isBrewablePotion	(Lnet/minecraft/world/item/alchemy/Potion;)Z	LegacyBrewing	isBrewablePotion	-
+# static in 1.20.1, instance methods of the same name and descriptor in 1.21.1 ("Expected static method")
+net/minecraft/world/item/alchemy/PotionBrewing	isIngredient	(Lnet/minecraft/world/item/ItemStack;)Z	LegacyBrewing	isIngredient	-
+net/minecraft/world/item/alchemy/PotionBrewing	isContainerIngredient	(Lnet/minecraft/world/item/ItemStack;)Z	LegacyBrewing	isContainerIngredient	-
+net/minecraft/world/item/alchemy/PotionBrewing	isPotionIngredient	(Lnet/minecraft/world/item/ItemStack;)Z	LegacyBrewing	isPotionIngredient	-
+net/minecraft/world/item/alchemy/PotionBrewing	hasMix	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)Z	LegacyBrewing	hasMix	-
+net/minecraft/world/item/alchemy/PotionBrewing	hasContainerMix	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)Z	LegacyBrewing	hasContainerMix	-
+net/minecraft/world/item/alchemy/PotionBrewing	hasPotionMix	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)Z	LegacyBrewing	hasPotionMix	-
+net/minecraft/world/item/alchemy/PotionBrewing	mix	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/item/ItemStack;	LegacyBrewing	mix	-
 net/minecraft/server/level/ServerLevel	addDuringPortalTeleport	(Lnet/minecraft/server/level/ServerPlayer;)V	Round6Compat	addDuringTeleport
 net/minecraft/server/level/ServerLevel	addDuringCommandTeleport	(Lnet/minecraft/server/level/ServerPlayer;)V	Round6Compat	addDuringTeleport
 net/minecraft/world/level/chunk/storage/RegionFileStorage	<init>	(Ljava/nio/file/Path;Z)V	=args	Round6Compat.regionInfo@0,0,1	(Lnet/minecraft/world/level/chunk/storage/RegionStorageInfo;Ljava/nio/file/Path;Z)V
