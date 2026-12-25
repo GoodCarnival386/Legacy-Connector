@@ -131,4 +131,18 @@ class ModernContainerClasses1122Test {
         org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodFields.put(menu, "owner", "test$added");
         assertEquals("owner", org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodFields.get(ModernContainer1122.of(menu), "test$added"));
     }
+
+    /** {@code ItemCraftedEvent.craftMatrix}: the grid the player crafted in, never null (#732). */
+    @Test
+    void craftedGrid() {
+        var menu = new CraftingMenu(1, new Inventory(null));
+        var modern = menu.slots.get(1).container;
+        modern.setItem(4, new ItemStack(Items.STICK, 2));
+        var grid = assertInstanceOf(legacyconnector.v1_12_2.net.minecraft.inventory.InventoryCrafting.class, CraftedGrid1122.of(menu, modern));
+        assertEquals(3, grid.getWidth());
+        assertEquals(2, grid.getStackInSlot(4).getCount());
+        assertSame(grid, CraftedGrid1122.of(menu, new CraftedGrid1122(grid)));
+        assertEquals(27, CraftedGrid1122.of(menu, new SimpleContainer(27)).getSizeInventory());
+        assertEquals(0, CraftedGrid1122.of(menu, null).getSizeInventory());
+    }
 }
