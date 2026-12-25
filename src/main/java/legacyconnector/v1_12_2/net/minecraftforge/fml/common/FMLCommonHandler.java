@@ -91,12 +91,19 @@ public class FMLCommonHandler {
 
     /** Only loaded on the client. */
     private static final class ClientConnection {
+        static boolean remoteWorld() {
+            var mc = net.minecraft.client.Minecraft.getInstance();
+            return mc != null && mc.level != null && net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer() == null;
+        }
+
         static legacyconnector.v1_12_2.net.minecraft.network.NetworkManager get() {
             return legacyconnector.v1_12_2.net.minecraftforge.fml.client.FMLClientHandler.instance().getClientToServerNetworkManager();
         }
     }
 
+    /** Null on a client that plays on another machine's server, as in 1.12: mods tell the two apart by this. */
     public legacyconnector.v1_12_2.net.minecraft.server.MinecraftServer getMinecraftServerInstance() {
+        if (FMLEnvironment.dist != null && FMLEnvironment.dist.isClient() && ClientConnection.remoteWorld()) return null;
         return legacyconnector.v1_12_2.net.minecraft.server.MinecraftServer.mcc$instance();
     }
 
