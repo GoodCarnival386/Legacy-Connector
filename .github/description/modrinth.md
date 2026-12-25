@@ -37,9 +37,9 @@ Maturity differs per version (table below), so back up your worlds before you tr
 | 1.18.2 | `mods/1.18.2/` | 🧪 Alpha | Forge 1.18.2 mods translated stage by stage up to 1.20.1; server-tested on ATM 7 subsets |
 | 1.17.1 | `mods/1.17.1/` | 🧪 Alpha | Forge 1.17.1 mods translated stage by stage up to 1.20.1; offline link-checked |
 | 1.16.5 | `mods/1.16.5/` | 🧪 Alpha | Forge 1.16.5 mods translated stage by stage up to 1.20.1; a dedicated server with 133 ATM 6 jars starts and generates the world |
-| 1.15.2 | `mods/1.15.2/` | 🧪 Alpha (started) | Five small mods load on a test server. Use the nightly |
-| 1.14.4 | `mods/1.14.4/` | 🧪 Alpha (started), nightly only | Six mods load on a test server |
-| 1.13.2 | `mods/1.13.2/` | 🧪 Alpha, nightly only | Forge 1.13.2 mods take one stage in front of 1.14.4 |
+| 1.15.2 | `mods/1.15.2/` | 🧪 Alpha (started) | Five small mods load on a test server |
+| 1.14.4 | `mods/1.14.4/` | 🧪 Alpha (started) | Six mods load on a test server |
+| 1.13.2 | `mods/1.13.2/` | 🧪 Alpha | Forge 1.13.2 mods take one stage in front of 1.14.4 |
 | **1.12.2** | `mods/1.12.2/` | ✅ Beta | Atum 2, The Midnight, The Betweenlands, Scape and Run: Parasites, Abyssalcraft |
 | 1.11.2 | `mods/1.11.2/` | 🧪 Alpha | Translated as 1.12.2 with 1.11.2 names, signatures and registration calls on top |
 | 1.10.2 | `mods/1.10.2/` | 🧪 Alpha | Translated as 1.12.2 with the 1.11.2 tables and 1.10.2 ones (held-stack hooks, null-as-empty item stacks) on top |
@@ -52,8 +52,8 @@ Maturity differs per version (table below), so back up your worlds before you tr
 | **1.4.7** | `mods/1.4.7/` | ✅ Beta | RedPower 2, BuildCraft, ComputerCraft, Applied Energistics |
 | 1.3.2 | `mods/1.3.2/` | 🧪 Alpha | ModLoader / Forge 4 mods (Twilight Forest, Biomes O' Plenty load on a test server) |
 | 1.2.5 | `mods/1.2.5/` | 🧪 Alpha | Small ModLoader / early Forge mods |
-| 1.1 | `mods/1.1/` | 🧪 Alpha (started), nightly only | Small ModLoader mods; the first ones load on a test server |
-| 1.0 | `mods/1.0/` | 🧪 Alpha (started), nightly only | Small ModLoader mods; the first ones load on a test server |
+| 1.1 | `mods/1.1/` | 🧪 Alpha (started) | Small ModLoader mods; the first ones load on a test server |
+| 1.0 | `mods/1.0/` | 🧪 Alpha (started) | Small ModLoader mods; the first ones load on a test server |
 | **Beta 1.7.3** | `mods/b1.7.3/` (jars or zips) | 🧪 Alpha (contributor-maintained) | ModLoader and Forge 1.0 era mods |
 
 1.11.2, 1.10.2, 1.9.4 and 1.8.9 have all been started and are in the table above as alpha. The first 1.15.2 and 1.14.4 mods load on a test server. Not planned: the Alpha/early-Beta jar-mod era. Details per version are under "What to expect per version" below.
@@ -62,18 +62,19 @@ Maturity differs per version (table below), so back up your worlds before you tr
 
 ## Fabric mods
 
-Old Fabric mods can be translated too. Legacy Connector turns them into Fabric mods for 1.21.1, and Sinytra Connector loads them. This is experimental, off by default and in the [nightly builds](https://github.com/KyleBeep/Legacy-Connector/releases/tag/nightly) only.
+Old Fabric mods can be translated too. Legacy Connector turns them into Fabric mods for 1.21.1, and Sinytra Connector loads them. This is experimental. Fabric 1.16.5 is on by default, the other versions are off until you switch them on.
 
 | Fabric version | Folder | Setting | Maturity | State |
 | --- | --- | --- | --- | --- |
 | 1.20.1 | `mods/fabric-1.20.1/` | `versions.fabric1201=true` | Alpha (started) | About 30 mods start in automatic server and client tests ([status](https://github.com/KyleBeep/Legacy-Connector/blob/master/docs/wiki/Fabric-1.20.1.md)) |
 | 1.19.2 | `mods/fabric-1.19.2/` | `versions.fabric1192=true` | Started | Four of the five test mods loaded in the one server test so far ([status](https://github.com/KyleBeep/Legacy-Connector/blob/master/docs/wiki/Fabric-1.19.2-Estimate.md)) |
-| 1.18.2 | `mods/fabric-1.18.2/` | `versions.fabric1182=true` | Started | Translation checked ([status](https://github.com/KyleBeep/Legacy-Connector/blob/master/docs/wiki/Fabric-1.18.2.md)) |
+| 1.18.2 | `mods/fabric-1.18.2/` | `versions.fabric1182=true` | Started | A first small set of mods loads on a test server ([status](https://github.com/KyleBeep/Legacy-Connector/blob/master/docs/wiki/Fabric-1.18.2.md)) |
+| 1.16.5 | `mods/fabric-1.16.5/` | on by default (`versions.fabric1165=false` turns it off) | Alpha (started) | A first set of six mods loads on a test server and in a test client ([status](https://github.com/KyleBeep/Legacy-Connector/blob/master/docs/wiki/Fabric-1.16.5.md)) |
 
 To use them:
 1. Install [Sinytra Connector](https://modrinth.com/mod/connector) and [Forgified Fabric API](https://modrinth.com/mod/forgified-fabric-api) for 1.21.1.
-2. Set the version's line to `true` in `config/legacyconnector.properties`.
-3. Put the Fabric jars into the folder of their version, not into `mods/` itself. Libraries they need must be installed as their 1.21.1 builds.
+2. For 1.18.2, 1.19.2 and 1.20.1, set the version's line to `true` in `config/legacyconnector.properties`. 1.16.5 needs no setting.
+3. Put the Fabric jars into the folder of their version, not into `mods/` itself. Libraries they need must be installed as their 1.21.1 builds. The 1.16.5 folder takes mods for 1.16.2 to 1.16.5.
 
 If a mod has an official 1.21.1 build, use that instead. A jar that holds both a Forge and a Fabric version runs as a Forge mod, from the table above.
 
@@ -280,7 +281,7 @@ Every key (textures, ore backgrounds, world height, coremods, energy rates, perf
 
 **What happens to my world when I remove an old mod?** If the mod is one for 1.15.2 or older, you are asked before the world opens, as in Forge then: continue without its blocks and items, after a backup, or leave the world as it is. A server waits for `/fml confirm` or `/fml cancel` in its console.
 
-**Does it work on Fabric or Forge?** Legacy Connector itself needs NeoForge 1.21.1; it does not run on the Fabric or Forge loader. Fabric mods made for 1.21.1 need only Sinytra Connector. Old Fabric mods (1.20.1, 1.19.2, 1.18.2) are experimental: Legacy Connector translates them and Sinytra Connector loads them.
+**Does it work on Fabric or Forge?** Legacy Connector itself needs NeoForge 1.21.1; it does not run on the Fabric or Forge loader. Fabric mods made for 1.21.1 need only Sinytra Connector. Old Fabric mods (1.20.1, 1.19.2, 1.18.2, 1.16.5) are experimental: Legacy Connector translates them and Sinytra Connector loads them.
 
 **Something broke. How do I report it?** Run `/legacyconnector report` in the game (0.5.3 and later): it writes one zip with the logs and the mod list, with your user name and paths removed. Attach it to a [GitHub issue](https://github.com/KyleBeep/Legacy-Connector/issues). Without the command, attach `logs/latest.log` and `logs/legacyconnector-report.txt` as files (and the crash report if there is one). Please say the Legacy Connector version (for a nightly, the full version), the mod and its Minecraft version, and what you did. Crash reports of a translated mod belong here, not with the mod's author.
 
