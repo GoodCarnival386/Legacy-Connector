@@ -219,6 +219,7 @@ public final class CoreModPlugins1122 {
             ModContainer container = type.getConstructor().newInstance();
             if (container instanceof DummyModContainer dummy && dummy.mcc$source == null) dummy.mcc$source = sourceOf(plugin);
             Loader.mcc$addCoreModContainer(container);
+            if (container.getModId() != null) Loader.mcc$registerCoreModBus(container);
         } catch (Throwable e) {
             if (e instanceof VirtualMachineError vm) throw vm;
             LOG.warn("Legacy coremod {} could not create its container {}: {}", plugin.getName(), name, why(e));

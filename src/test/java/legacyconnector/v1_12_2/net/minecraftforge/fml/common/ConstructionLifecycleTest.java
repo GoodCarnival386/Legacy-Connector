@@ -56,4 +56,46 @@ class ConstructionLifecycleTest {
             Loader.mcc$setState(LoaderState.LOADING);
         }
     }
+
+    /** A coremod's container, as LambdaLib 2's: it registers itself on the bus FML hands it. */
+    public static final class CoreContainer extends DummyModContainer {
+        final java.util.List<String> heard = new java.util.ArrayList<>();
+        ASMDataTable table;
+
+        CoreContainer() {
+            super(new ModMetadata());
+            getMetadata().modId = "test|Core";
+        }
+
+        @Override public boolean registerBus(EventBus bus, LoadController controller) {
+            bus.register(this);
+            return controller != null;
+        }
+
+        @Subscribe public void construct(FMLConstructionEvent event) { heard.add("construct"); table = event.getASMHarvestedData(); }
+        @Subscribe public void init(legacyconnector.v1_12_2.net.minecraftforge.fml.common.event.FMLInitializationEvent event) {
+            heard.add("init");
+            throw new IllegalStateException("a failing handler keeps the others");
+        }
+        @Subscribe public void done(legacyconnector.v1_12_2.net.minecraftforge.fml.common.event.FMLLoadCompleteEvent event) { heard.add("complete"); }
+    }
+
+    @Test
+    void aCoremodsContainerHearsTheLifecycleOnItsOwnBus() {
+        FMLPaths.loadAbsolutePaths(gameDir);
+        var container = new CoreContainer();
+        var table = new ASMDataTable();
+        Loader.mcc$registerCoreModBus(container);
+        Loader.mcc$setState(LoaderState.LOADING);
+        try {
+            Loader.mcc$distributeState(LoaderState.CONSTRUCTING, null, table, null);
+            Loader.mcc$distributeState(LoaderState.INITIALIZATION);
+            Loader.mcc$distributeState(LoaderState.INITIALIZATION);
+            Loader.mcc$distributeState(LoaderState.AVAILABLE);
+            assertEquals(java.util.List.of("construct", "init", "complete"), container.heard);
+            assertSame(table, container.table);
+        } finally {
+            Loader.mcc$setState(LoaderState.LOADING);
+        }
+    }
 }

@@ -351,6 +351,7 @@ public final class LegacyCoreModTransformers {
             Map<LegacyJar, LegacyVersion> srgSources = new java.util.IdentityHashMap<>();
             Map<LegacyJar, LegacyVersion> mcpSources = new java.util.IdentityHashMap<>();
             Map<LegacyJar, SourceCoremodNames.Kind> kinds = new java.util.IdentityHashMap<>();
+            Map<LegacyJar, List<Object>> containers = new LinkedHashMap<>();
             for (LegacyJar jar : coremods) {
                 SourceCoremodNames.Kind kind = SourceCoremodNames.kind(jar);
                 kinds.put(jar, kind);
@@ -412,7 +413,8 @@ public final class LegacyCoreModTransformers {
                     try {
                         String containerClass = (String) pluginType.getMethod("getModContainerClass").invoke(p.instance());
                         if (containerClass != null && !containerClass.isBlank()) {
-                            Class.forName(containerClass.trim(), true, lcl).getDeclaredConstructor().newInstance();
+                            Object container = Class.forName(containerClass.trim(), true, lcl).getDeclaredConstructor().newInstance();
+                            containers.computeIfAbsent(jar, k -> new ArrayList<>()).add(container);
                         }
                     } catch (Throwable e) {
                         LOG.warn("Legacy Connector: mod container of {} could not be created: {}", jar.fileName(), cause(e).toString());
@@ -501,6 +503,7 @@ public final class LegacyCoreModTransformers {
             } catch (Throwable e) {
                 LOG.warn("Legacy Connector: transformers registered by mod classes could not be collected: {}", rootChain(e));
             }
+            if (api == LegacyVersion.V1_12_2 && !out.isEmpty()) sendConstruction(containers, legacy, lcl);
             replayConstructionCalls(legacy, lcl);
             LegacyLogParts.sweep(); // plugins attach 1.7.10-era log filters; they would stop the launch
             if (!out.isEmpty()) LOG.info("Legacy Connector: applying {} legacy coremod class transformer(s): {}", out.size(), owners);
@@ -633,6 +636,27 @@ public final class LegacyCoreModTransformers {
         List<Object> out = new ArrayList<>();
         for (Object t : new ArrayList<>((List<?>) getTransformers.invoke(classLoader))) if (collected.add(t)) out.add(t);
         return out;
+    }
+
+    /** The coremods' containers that read the mods' annotations at construction get them before the first class is transformed. */
+    private static void sendConstruction(Map<LegacyJar, List<Object>> containers, List<LegacyJar> jars, ClassLoader lcl) throws InterruptedException {
+        Object[] table = new Object[1];
+        for (var e : containers.entrySet()) {
+            for (Object container : e.getValue()) {
+                timed(container.getClass().getName(), e.getKey(), lcl, () -> {
+                    try {
+                        List<Method> handlers = CoremodConstruction.handlers(container.getClass());
+                        if (handlers.isEmpty()) return null;
+                        if (table[0] == null) table[0] = CoremodConstruction.table(jars.stream().map(j -> j.path).toList(), lcl);
+                        CoremodConstruction.send(container, handlers, table[0]);
+                        LOG.info("Legacy Connector: the container of {} read the mods' annotations before the first class", e.getKey().fileName());
+                    } catch (Throwable t) {
+                        LOG.warn("Legacy Connector: the container of {} failed at construction; what its transformers take from the mods' annotations is missing: {}", e.getKey().fileName(), rootChain(t));
+                    }
+                    return null;
+                });
+            }
+        }
     }
 
     /** What the mods register with these transformers while they are constructed ({@link CoremodConstructionCalls}): FML loaded the classes to patch after that. */
