@@ -90,7 +90,10 @@ public final class Members1182 {
     public static void setPaintingMotive(Painting painting, PaintingVariant variant) {
         if (variant == null) return;
         Registry<PaintingVariant> registry = painting.level().registryAccess().registryOrThrow(Registries.PAINTING_VARIANT);
-        Holder<PaintingVariant> holder = holderOf(registry, variant);
+        // a mod's own variant from its registry event: the world has a copy with the picture's id
+        var own = org.kylebeep.legacyconnector.v1_19_2.migrate.WorldgenData1192.idOf(Registries.PAINTING_VARIANT, variant);
+        Holder<PaintingVariant> holder = own != null && registry.containsKey(own)
+                ? registry.getHolderOrThrow(ResourceKey.create(Registries.PAINTING_VARIANT, own)) : holderOf(registry, variant);
         if (holder != null) {
             painting.setVariant(holder);
         } else {
