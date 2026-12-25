@@ -10,6 +10,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.biome.MultiNoiseBiomeSource;
@@ -48,6 +49,12 @@ public final class OwnBiomePlacement {
         if (!own.is(contest.analog()) && keepsItsPlace(own)) return own;
         Holder<Biome> legacy = contest.winner(p.areas.at(x, z));
         return legacy == null ? own : legacy;
+    }
+
+    /** Whether legacy biomes are placed as {@code source} is asked: a copy of its climate table does not have them. */
+    public static boolean placesIn(BiomeSource source) {
+        Placement p = placement;
+        return p != null && source instanceof MultiNoiseBiomeSource noise && isOneOf(p.sources, noise);
     }
 
     private static boolean isOneOf(List<MultiNoiseBiomeSource> sources, MultiNoiseBiomeSource source) {
