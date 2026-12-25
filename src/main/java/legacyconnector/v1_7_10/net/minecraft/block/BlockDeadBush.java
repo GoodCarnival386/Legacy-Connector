@@ -16,6 +16,7 @@ public class BlockDeadBush extends legacyconnector.v1_7_10.net.minecraft.block.B
 
     protected BlockDeadBush() {
         this(legacyconnector.v1_7_10.net.minecraft.block.material.Material.plants);
+        setBlockBounds(0.1F, 0.0F, 0.1F, 0.9F, 0.8F, 0.9F);
     }
 
     /** Forge: shears take the plant itself. */
