@@ -152,4 +152,20 @@ class UnreadDataTest {
         expected.putInt("Mana", 40);
         org.junit.jupiter.api.Assertions.assertEquals(expected, next);
     }
+
+    @Test
+    void aPropertyNamingItsDataOtherwiseKeepsItWhenItsFirstSaveFails() {
+        var data = new UnreadData();
+        var tag = new net.minecraft.nbt.CompoundTag();
+        tag.putInt("Mana", 40);
+        tag.putInt("other", 1);
+        org.junit.jupiter.api.Assertions.assertNull(data.readShared("magic", tag, t -> {}, t -> t.putInt("Mana", 40)));
+        var next = new net.minecraft.nbt.CompoundTag();
+        data.writeShared("magic", next, t -> {
+            throw new IllegalStateException("a mod's writer");
+        });
+        var expected = new net.minecraft.nbt.CompoundTag();
+        expected.putInt("Mana", 40);
+        org.junit.jupiter.api.Assertions.assertEquals(expected, next);
+    }
 }
