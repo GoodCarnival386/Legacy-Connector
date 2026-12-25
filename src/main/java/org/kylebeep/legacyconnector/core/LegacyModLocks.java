@@ -1,9 +1,14 @@
 package org.kylebeep.legacyconnector.core;
 
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.locks.LockSupport;
 import java.util.concurrent.locks.ReentrantLock;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 
 /**
  * One lock per legacy mod. 1.7.10 ran world generation, packet handlers and commands on the server thread, so mods keep
@@ -14,22 +19,45 @@ import java.util.concurrent.locks.ReentrantLock;
  * <p>The server thread may hold a mod's lock while it waits for a chunk that a worker generates with that mod's generator
  * (a command reading a far block, a spawner in a tick handler asking for the height of a new chunk). The old game generated that chunk in the middle
  * of the call. So a thread that waits for a chunk lends the locks it holds ({@link #lending}): the workers run that mod's code meanwhile, one at a
- * time. A worker that finds the lock held by a server thread that waits for anything else runs unlocked instead of waiting for ever.
+ * time, and the thread goes on when the last of them is through. A worker that finds the lock held by a server thread that waits for anything else runs
+ * unlocked instead of waiting for ever.
  */
 public final class LegacyModLocks {
     private static final Map<Object, OwnedLock> LOCKS = new ConcurrentHashMap<>();
 
+    /** Every lock made: one or two for each mod. */
+    private static final List<OwnedLock> ALL = new CopyOnWriteArrayList<>();
+    /** So long the lender, or a thread that holds another turn, waits for a lent one: two threads that want each other's must not stop the game. */
+    private static final long LENT_NANOS = TimeUnit.SECONDS.toNanos(5);
+
     private LegacyModLocks() {}
+
+    /** A mod's turn, given back with {@link #unlock}. */
+    @FunctionalInterface
+    public interface Turn {
+        void unlock();
+    }
+
+    private static final class LentLock extends ReentrantLock {
+        LentLock() {
+            super(true);
+        }
+
+        Thread holder() {
+            return getOwner();
+        }
+    }
 
     private static final class OwnedLock extends ReentrantLock {
         /** A generator found the server thread waiting with the lock in hand: until that thread lets go, the others need not find it out again. */
         volatile boolean keptByServer;
         /** The workers' turns while the holder waits for a chunk: without it they would all run the mod's code at once. */
-        final ReentrantLock lent = new ReentrantLock(true);
+        final LentLock lent = new LentLock();
 
         /** Fair: one generator after the other would keep the server thread waiting for a tick or chunk event. */
         OwnedLock() {
             super(true);
+            ALL.add(this);
         }
 
         Thread holder() {
@@ -161,18 +189,64 @@ public final class LegacyModLocks {
         }
     }
 
-    /** The server thread while it waits for a chunk, else null. */
+    /** The server thread while it waits for a chunk: any worker may take a turn of the mods whose locks it holds. Else null. */
     private static volatile Thread lender;
+    /** The server thread when its chunk is there and it waits for the turns it lent: only a worker in the middle of one gets another. Else null. */
+    private static volatile Thread closing;
 
-    /** Runs {@code wait}, in which this thread waits for a chunk: what it holds is lent to the workers that make the chunk. */
-    public static void lending(Runnable wait) {
-        Thread previous = lender;
-        lender = Thread.currentThread();
+    /**
+     * Runs {@code wait}, in which this thread waits for a chunk: what it holds is lent to the workers that make the chunk. {@code wait} has to go on until
+     * the condition it is given holds: {@code done}, and no worker is in the middle of a lent turn any more (five seconds at most).
+     */
+    public static void lending(BooleanSupplier done, Consumer<BooleanSupplier> wait) {
+        Thread self = Thread.currentThread(), lentBefore = lender, closedBefore = closing;
+        // found out while this thread waited for something else: now the workers can have their turns
+        for (OwnedLock lock : ALL) if (lock.isHeldByCurrentThread()) lock.keptByServer = false;
+        closing = null;
+        lender = self;
+        long[] until = new long[1];
         try {
-            wait.run();
+            wait.accept(() -> {
+                if (!done.getAsBoolean()) return false;
+                if (until[0] == 0) {
+                    until[0] = System.nanoTime() + LENT_NANOS;
+                    closing = self;
+                    lender = null;
+                }
+                return !anyLentBy(self) || System.nanoTime() - until[0] >= 0;
+            });
         } finally {
-            lender = previous;
+            lender = lentBefore;
+            closing = closedBefore;
         }
+    }
+
+    private static boolean anyLentBy(Thread owner) {
+        for (OwnedLock lock : ALL) if (lock.lent.isLocked() && lock.holder() == owner) return true;
+        return false;
+    }
+
+    /**
+     * The lending thread runs a mod's handler itself (a chunk event, posted by the work it does while it waits): the lent turns stop until the handler is
+     * through, and it starts when the worker that has one is.
+     */
+    private static Turn pause(OwnedLock lock) {
+        Thread lentBefore = lender, closedBefore = closing;
+        lender = null;
+        closing = null;
+        long start = System.nanoTime(), parkedSince = 0;
+        while (lock.lent.isLocked() && System.nanoTime() - start < LENT_NANOS) {
+            // a worker that stands still may be waiting for this thread
+            Thread worker = lock.lent.holder();
+            if (worker == null || worker.getState() == Thread.State.RUNNABLE) parkedSince = 0;
+            else if (parkedSince == 0) parkedSince = System.nanoTime();
+            else if (System.nanoTime() - parkedSince > TimeUnit.MILLISECONDS.toNanos(200)) break;
+            LockSupport.parkNanos(100_000L);
+        }
+        return () -> {
+            closing = closedBefore;
+            lender = lentBefore;
+        };
     }
 
     /**
@@ -181,41 +255,80 @@ public final class LegacyModLocks {
      *
      * @return what the caller unlocks afterwards, or null when the handler has to run without a lock
      */
-    public static ReentrantLock forHandler(ReentrantLock lock) {
-        return turn(lock, TimeUnit.SECONDS.toNanos(5));
+    public static Turn forHandler(ReentrantLock lock) {
+        OwnedLock own = (OwnedLock) lock;
+        Thread self = Thread.currentThread();
+        if (own.isHeldByCurrentThread() && (lender == self || closing == self)) return pause(own);
+        if (isServerThread(self)) {
+            try {
+                return own.tryLock(5, TimeUnit.SECONDS) ? own::unlock : null; // keeps its place in the line
+            } catch (InterruptedException e) {
+                self.interrupt();
+                return null;
+            }
+        }
+        return turn(own, TimeUnit.SECONDS.toNanos(5));
     }
 
     private static void generating(ReentrantLock lock, Runnable body) {
-        ReentrantLock locked = turn(lock, Long.MAX_VALUE);
+        Turn turn = turn((OwnedLock) lock, Long.MAX_VALUE);
         try {
             body.run();
         } finally {
-            if (locked != null) locked.unlock();
+            if (turn != null) turn.unlock();
         }
     }
 
-    /** Stands in line for {@code lock}, {@code limit} nanoseconds at most: the lock to give back, or null when the caller runs without one. */
-    private static ReentrantLock turn(ReentrantLock lock, long limit) {
+    /** Whether this thread is in the middle of a lent turn, of any mod. */
+    private static boolean inLentTurn() {
+        for (OwnedLock lock : ALL) if (lock.lent.isHeldByCurrentThread()) return true;
+        return false;
+    }
+
+    private static boolean holdsAny() {
+        for (OwnedLock lock : ALL) if (lock.isHeldByCurrentThread() || lock.lent.isHeldByCurrentThread()) return true;
+        return false;
+    }
+
+    /** The thread that lends {@code lock} to this one now, or null. */
+    private static Thread lenderOf(OwnedLock lock) {
+        Thread holder = lock.holder();
+        if (holder == null || holder == Thread.currentThread()) return null;
+        return holder == lender || holder == closing && inLentTurn() ? holder : null;
+    }
+
+    /** Stands in line for {@code lock}, {@code limit} nanoseconds at most: what gives it back, or null when the caller runs without one. */
+    private static Turn turn(OwnedLock lock, long limit) {
         long start = System.nanoTime();
         try {
+            if (lock.lent.isHeldByCurrentThread()) {
+                lock.lent.lock();
+                return lock.lent::unlock;
+            }
             int parked = 0;
             while (true) {
-                if (((OwnedLock) lock).keptByServer && !lock.isHeldByCurrentThread()) break;
-                Thread lending = lender;
-                if (lending != null && lending != Thread.currentThread() && ((OwnedLock) lock).holder() == lending) {
-                    ReentrantLock lent = ((OwnedLock) lock).lent;
-                    return lent.tryLock(5, TimeUnit.SECONDS) ? lent : null;
+                if (lenderOf(lock) != null) {
+                    if (lock.lent.tryLock(50, TimeUnit.MILLISECONDS)) {
+                        // the chunk may have come while this one stood in line: then the turn is the holder's again
+                        if (lenderOf(lock) != null) return lock.lent::unlock;
+                        lock.lent.unlock();
+                    }
+                    if (System.nanoTime() - start >= (holdsAny() ? Math.min(limit, LENT_NANOS) : limit)) break;
+                    parked = 0;
+                    continue;
                 }
-                if (lock.tryLock(50, TimeUnit.MILLISECONDS)) return lock;
+                if (lock.keptByServer && !lock.isHeldByCurrentThread()) break;
+                if (lock.tryLock(50, TimeUnit.MILLISECONDS)) return lock::unlock;
                 if (System.nanoTime() - start >= limit) break;
                 // a server thread that holds the lock and keeps waiting (parked: for a chunk, perhaps this one) is not
                 // going to release it; one that is running (building CustomOreGen's wireframes) will
-                Thread holder = ((OwnedLock) lock).holder();
-                boolean waiting = holder != null && isServerThread(holder) && holder.getState() != Thread.State.RUNNABLE;
+                Thread holder = lock.holder();
+                boolean waiting = holder != null && holder != lender && holder != closing && isServerThread(holder)
+                        && holder.getState() != Thread.State.RUNNABLE;
                 parked = waiting ? parked + 1 : 0;
                 if (parked >= 4) {
-                    ((OwnedLock) lock).keptByServer = true;
-                    if (((OwnedLock) lock).holder() != holder) ((OwnedLock) lock).keptByServer = false; // let go just now
+                    lock.keptByServer = true;
+                    if (lock.holder() != holder) lock.keptByServer = false; // let go just now
                     break;
                 }
             }

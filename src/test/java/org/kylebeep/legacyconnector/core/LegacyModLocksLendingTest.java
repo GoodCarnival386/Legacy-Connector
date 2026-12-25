@@ -49,9 +49,117 @@ class LegacyModLocksLendingTest {
         return workers.stream().noneMatch(Thread::isAlive);
     }
 
+    /** What the game's wait does: asks again and again until the condition holds. */
+    private static boolean waitFor(java.util.function.BooleanSupplier until, long seconds) {
+        long end = System.nanoTime() + TimeUnit.SECONDS.toNanos(seconds);
+        while (!until.getAsBoolean()) {
+            if (System.nanoTime() - end >= 0) return false;
+            Thread.yield();
+        }
+        return true;
+    }
+
+    /** One worker at a time in {@code handler}, which takes a few milliseconds. */
+    private void slowHandler() {
+        most.accumulateAndGet(running.incrementAndGet(), Math::max);
+        runs.incrementAndGet();
+        pause(5);
+        running.decrementAndGet();
+    }
+
+    private static void pause(long millis) {
+        try {
+            Thread.sleep(millis);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    private void turn(Runnable body) {
+        var turn = LegacyModLocks.forHandler(LegacyModLocks.of(getClass()));
+        try {
+            body.run();
+        } finally {
+            if (turn != null) turn.unlock();
+        }
+    }
+
+    /** The chunk is there while workers are in the mod's code and stand in line for it: the tick goes on alone. */
+    private void checkTickGoesOnAlone(Runnable event) {
+        var beside = new boolean[1];
+        var workers = new ArrayList<Thread>();
+        LegacyTickTurns.run(getClass(), () -> {
+            workers.addAll(workers(event));
+            LegacyModLocks.lending(() -> runs.get() >= 3, until -> assertTrue(waitFor(until, 8), "the tick does not get its turn back"));
+            int before = runs.get();
+            for (int i = 0; i < 30; i++) {
+                if (running.get() != 0) beside[0] = true;
+                pause(1);
+            }
+            if (runs.get() != before) beside[0] = true;
+        });
+        assertFalse(beside[0], "a worker ran the mod's code beside its tick");
+        assertTrue(finished(workers, 20));
+        assertEquals(WORKERS * EVENTS, runs.get());
+        assertEquals(1, most.get());
+    }
+
+    @Test
+    void theTickGoesOnWhenTheLastLentHandlerIsThrough() {
+        checkTickGoesOnAlone(() -> turn(this::slowHandler));
+    }
+
+    @Test
+    void theTickGoesOnWhenTheLastLentGeneratorIsThrough() {
+        checkTickGoesOnAlone(() -> LegacyModLocks.generation(LegacyModLocks.of(getClass()), this::slowHandler));
+    }
+
+    @Test
+    void aWorkerInTheMiddleOfItsTurnGetsAnotherOneInside() {
+        checkTickGoesOnAlone(() -> LegacyModLocks.generation(LegacyModLocks.of(getClass()), () -> {
+            pause(2);
+            turn(this::slowHandler);
+        }));
+    }
+
+    @Test
+    void aHandlerOfTheWaitingThreadRunsAlone() {
+        var finished = new boolean[1];
+        LegacyTickTurns.run(getClass(), () -> {
+            List<Thread> workers = workers(() -> turn(this::slowHandler));
+            LegacyModLocks.lending(() -> workers.stream().noneMatch(Thread::isAlive), until -> {
+                // the game's wait works off chunk tasks, which post events of their own
+                for (int i = 0; i < 20 && !until.getAsBoolean(); i++) {
+                    turn(this::slowHandler);
+                    pause(3);
+                }
+                finished[0] = waitFor(until, 10);
+            });
+        });
+        assertTrue(finished[0]);
+        assertEquals(1, most.get(), "a chunk event of the waiting thread ran beside a worker's");
+    }
+
+    @Test
+    void aHandlerOfTheWaitingThreadMayWaitForAChunkItself() {
+        var inner = new boolean[1];
+        LegacyTickTurns.run(getClass(), () -> LegacyModLocks.lending(() -> inner[0], until -> {
+            turn(() -> {
+                List<Thread> workers = workers(() -> turn(this::handler));
+                LegacyModLocks.lending(() -> workers.stream().noneMatch(Thread::isAlive), nested -> inner[0] = waitFor(nested, 4));
+            });
+            assertTrue(waitFor(until, 1));
+        }));
+        assertTrue(inner[0], "the workers got no turn from the inner wait");
+        assertEquals(1, most.get());
+    }
+
     private void checkTickThatWaitsFor(Runnable event) {
         var done = new boolean[1];
-        LegacyTickTurns.run(getClass(), () -> LegacyModLocks.lending(() -> done[0] = finished(workers(event), 4)));
+        LegacyTickTurns.run(getClass(), () -> {
+            List<Thread> workers = workers(event);
+            LegacyModLocks.lending(() -> workers.stream().noneMatch(Thread::isAlive), until -> done[0] = waitFor(until, 4));
+        });
         assertTrue(done[0], "the workers did not get the mod's turn while its tick waited for them");
         assertEquals(WORKERS * EVENTS, runs.get());
         assertEquals(1, most.get(), "one at a time, as on the old game's one thread");
