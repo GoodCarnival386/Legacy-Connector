@@ -9,7 +9,7 @@ import legacyconnector.v1_12_2.net.minecraftforge.fml.common.eventhandler.Event;
 
 /**
  * An item tooltip is drawn. Pre (cancelling hides it; handlers move it) and Color (background and border colours) are posted from the
- * game's tooltip events; the game has no event after the tooltip is drawn, so PostBackground/PostText are only posted by mods themselves.
+ * game's tooltip events. PostBackground/PostText come from the hook in the tooltip's drawing ({@code Tooltips1165}): NeoForge has no such event.
  */
 public abstract class RenderTooltipEvent extends Event {
     protected final ItemStack stack;
