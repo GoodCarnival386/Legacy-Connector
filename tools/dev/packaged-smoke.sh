@@ -40,7 +40,7 @@ fail() {
 
 # --- the jar, built as nightly.yml builds it, and the repository's own 1.7.10 fixture mod
 version="$(prop mod_version)-smoke"
-tasks=(:testmods:legacy1710Jar syncRequiredMods)
+tasks=(:testmods:legacy1710Jar syncOptionalMods)
 if [[ -z ${SMOKE_JAR:-} ]]; then tasks=(bundleJar "${tasks[@]}"); fi
 bash ./gradlew "${tasks[@]}" "-Pmod_version=$version" --console=plain > "$reports/gradle.log" 2>&1 || {
   tail -n 60 "$reports/gradle.log" >&2
@@ -50,7 +50,7 @@ jar=${SMOKE_JAR:-build/dist/legacyconnector-$version.jar}
 fixture=testmods/build/libs/LegacyTest-1.0-1.7.10.jar
 [[ -f $jar ]] || fail "$jar was not built"
 [[ -f $fixture ]] || fail "$fixture was not built"
-terrablender=$(find build/required-mods -name 'TerraBlender-*.jar' -print -quit)
+terrablender=$(find build/optional-mods -name 'TerraBlender-*.jar' -print -quit)
 [[ -n $terrablender ]] || fail 'the build provided no TerraBlender jar'
 
 # the name EmbeddedJar gives the unpacked runtime: the first 16 digits of the hash in the jar's index
@@ -87,7 +87,7 @@ view-distance=3
 simulation-distance=3
 EOF
 
-# A game folder as players have it: the packaged jar and TerraBlender (required; the jar Gradle resolves for the build), and the fixture.
+# A game folder as players have it: the packaged jar, TerraBlender (recommended; the jar Gradle resolves for the build) and the fixture.
 prepare() {
   mkdir -p "$1/mods"
   cp "$jar" "$1/mods/"

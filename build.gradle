@@ -68,7 +68,7 @@ repositories {
         url = 'https://api.modrinth.com/maven'
         content { includeGroup 'maven.modrinth' }
     }
-    maven { // TerraBlender (required dependency; legacy biomes are placed as a TerraBlender region)
+    maven { // TerraBlender (optional; when installed, legacy biomes are placed as its regions)
         url = 'https://maven.minecraftforge.net/'
         content { includeGroup 'com.github.glitchfiend' }
     }
@@ -364,9 +364,10 @@ dependencies {
     compileOnly "dev.latvian.mods:rhino:2101.2.8-build.91"
     compileOnly("dev.latvian.mods:kubejs-neoforge:2101.7.2-build.381") { transitive = false }
 
-    // TerraBlender (LGPL-3.0): the only biome placement path for legacy mod biomes (a region of its overworld layout, which Terralith, Tectonic,
-    // Biomes O' Plenty... also use). A required dependency players install next to Legacy Connector; never bundled.
-    implementation("com.github.glitchfiend:TerraBlender-neoforge:${terrablender_version}") { transitive = false }
+    // TerraBlender (LGPL-3.0), optional: when installed, legacy mod biomes are placed as its regions, next to those of other world mods. Never
+    // bundled. Development runs have it; -PnoTerraBlender runs without it (Legacy Connector's own regions).
+    compileOnly("com.github.glitchfiend:TerraBlender-neoforge:${terrablender_version}") { transitive = false }
+    if (!project.hasProperty('noTerraBlender')) runtimeOnly("com.github.glitchfiend:TerraBlender-neoforge:${terrablender_version}") { transitive = false }
 
     // Forgified Fabric API 0.116.15+2.3.6+1.21.1 (Apache-2.0), the modules the packages fabric/v1_20_1, fabric/v1_19_2 and fabric/v1_18_2 name: only translated Fabric mods reach them,
     // and those need the API installed. Never bundled; the versions are those of the release's POM.
@@ -1229,17 +1230,17 @@ standIns.each { si ->
         startParameter.projectProperties = [legacyApiJar: project.tasks.named('apiJar').get().archiveFile.get().asFile.absolutePath]
     }
 }
-// The mods players must install next to the bundle (required dependencies in neoforge.mods.toml), as the build resolves them:
+// The mods players are advised to install next to the bundle, as the build resolves them:
 // tools/dev/packaged-smoke.sh puts them into its server. Never bundled.
 configurations {
-    requiredMods { transitive = false; canBeConsumed = false; canBeResolved = true }
+    optionalMods { transitive = false; canBeConsumed = false; canBeResolved = true }
 }
 dependencies {
-    requiredMods "com.github.glitchfiend:TerraBlender-neoforge:${terrablender_version}"
+    optionalMods "com.github.glitchfiend:TerraBlender-neoforge:${terrablender_version}"
 }
-tasks.register('syncRequiredMods', Sync) {
-    from configurations.requiredMods
-    into layout.buildDirectory.dir('required-mods')
+tasks.register('syncOptionalMods', Sync) {
+    from configurations.optionalMods
+    into layout.buildDirectory.dir('optional-mods')
 }
 def syncStandIns = tasks.register('syncStandIns') {
     dependsOn standIns.collect { "buildStandIn_${it.provides}" }
