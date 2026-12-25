@@ -775,6 +775,7 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
 
     public void onFallenUpon(legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, legacyconnector.v1_12_2.net.minecraft.entity.Entity entity, float fallDistance) {
         if (org.kylebeep.legacyconnector.v1_12_2.bridge.VanillaSwap1122.superToVanilla(this)) return; // a swapped vanilla block's super call
+        entity.fall(fallDistance, 1.0F); // the damage comes from here: a block that softens a fall calls this with less
     }
 
     /** 1.12: an entity landing on the block stops falling (blocks that bounce override this and call it when they do not). */
@@ -1333,7 +1334,7 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
     }
 
     public boolean canBeReplacedByLeaves(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
-        return !state.isFullCube();
+        return isAir(state, world, pos) || isLeaves(state, world, pos);
     }
 
     public float getAmbientOcclusionLightValue(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state) {

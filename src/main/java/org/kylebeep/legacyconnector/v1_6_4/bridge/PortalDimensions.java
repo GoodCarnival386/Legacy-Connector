@@ -114,7 +114,7 @@ public final class PortalDimensions {
                 if (target == player.serverLevel()) return;
                 Teleporter portal = teleporter.get();
                 if (portal == null || !(EntityBridge.wrap(player) instanceof EntityPlayerMP legacy)) {
-                    EntityBridge.travelToDimension(EntityBridge.wrap(player), dimension);
+                    EntityBridge.moveToDimension(EntityBridge.wrap(player), dimension);
                     return;
                 }
                 MinecraftServer.mcc$wrap(server).getConfigurationManager().transferPlayerToDimension(legacy, dimension, portal);

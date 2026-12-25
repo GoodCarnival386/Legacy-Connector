@@ -19,6 +19,15 @@ public class EntityIllusionIllager extends EntitySpellcasterIllager implements l
     public EntityIllusionIllager(World world) {
         super(world);
         setSize(0.6F, 1.95F);
+        experienceValue = 5;
+    }
+
+    /** Illagers without a team stand together. */
+    @Override
+    public boolean isOnSameTeam(legacyconnector.v1_12_2.net.minecraft.entity.Entity entity) {
+        if (super.isOnSameTeam(entity)) return true;
+        return entity instanceof legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase living && living.getCreatureAttribute() == legacyconnector.v1_12_2.net.minecraft.entity.EnumCreatureAttribute.ILLAGER
+                && getTeam() == null && entity.getTeam() == null;
     }
 
     protected EntityIllusionIllager(net.minecraft.world.entity.LivingEntity modern) {

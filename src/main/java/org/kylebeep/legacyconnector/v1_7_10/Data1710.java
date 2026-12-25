@@ -46,11 +46,15 @@ public final class Data1710 implements GeneratedPack.Contributor {
             // mods' tracks are modern rails (LegacyRailBlockAdapter): in minecraft:rails, which minecarts, dispensers and other mods look for
             boolean track = b.mcc$modern instanceof net.minecraft.world.level.block.BaseRailBlock;
             if (track) tags.computeIfAbsent("minecraft:rails", k -> new LinkedHashSet<>()).add(BuiltInRegistries.BLOCK.getKey(b.mcc$modern).toString());
+            // blocks drawn as fences are fences for leads and their knots, which asked for that render type (1.7.10 ItemLead, EntityLeashKnot)
+            boolean fence = isFence(b);
+            if (fence) tags.computeIfAbsent("minecraft:fences", k -> new LinkedHashSet<>()).add(BuiltInRegistries.BLOCK.getKey(b.mcc$modern).toString());
             // flattened subtype blocks (BlockFlattening1710): the harvest tool of their own metadata
             if (b.mcc$modern instanceof org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter a) {
                 for (var member : a.members()) {
                     if (leaves) tags.computeIfAbsent("minecraft:leaves", k -> new LinkedHashSet<>()).add(BuiltInRegistries.BLOCK.getKey(member.block()).toString());
                     if (track) tags.computeIfAbsent("minecraft:rails", k -> new LinkedHashSet<>()).add(BuiltInRegistries.BLOCK.getKey(member.block()).toString());
+                    if (fence) tags.computeIfAbsent("minecraft:fences", k -> new LinkedHashSet<>()).add(BuiltInRegistries.BLOCK.getKey(member.block()).toString());
                     try {
                         tagBlock(b, BuiltInRegistries.BLOCK.getKey(member.block()).toString(), null, member.keyMeta(), tags);
                     } catch (RuntimeException | LinkageError e) {
@@ -188,6 +192,15 @@ public final class Data1710 implements GeneratedPack.Contributor {
         }
         if (item.isDamageable() && (!g.isEmpty() || item.getItemEnchantability() > 0)) g.add("minecraft:enchantable/durability");
         return g;
+    }
+
+    /** Whether 1.7.10 took the block for a fence where leads are concerned: render type 11. */
+    static boolean isFence(Block b) {
+        try {
+            return b.getRenderType() == 11;
+        } catch (RuntimeException | LinkageError e) {
+            return false; // a render id the mod only knows on a client
+        }
     }
 
     /** The mineable and tool tier tags of one modern block of a legacy block, from the legacy harvest rule of {@code meta}. */

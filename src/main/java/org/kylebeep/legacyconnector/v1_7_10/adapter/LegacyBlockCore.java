@@ -228,9 +228,7 @@ public final class LegacyBlockCore {
                     int.class, legacyconnector.v1_7_10.net.minecraft.entity.Entity.class);
             this.dragonDestroy = overrides(legacy, "canDragonDestroy", World.class, int.class, int.class, int.class);
             this.customCanHarvest = overrides(legacy, "canHarvestBlock", EntityPlayer.class, int.class);
-            // a mod's ice has the vanilla class's own harvest (it turns to water)
-            this.customHarvest = overrides(legacy, "harvestBlock", World.class, EntityPlayer.class, int.class, int.class, int.class, int.class)
-                    || legacy instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockIce;
+            this.customHarvest = declaresBelowBlock(legacy, "harvestBlock", World.class, EntityPlayer.class, int.class, int.class, int.class, int.class);
             this.customRemoval = overrides(legacy, "removedByPlayer", World.class, EntityPlayer.class, int.class, int.class, int.class)
                     || overrides(legacy, "removedByPlayer", World.class, EntityPlayer.class, int.class, int.class, int.class, boolean.class);
             this.sustainsPlants = overrides(legacy, "canSustainPlant", legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class,
@@ -2088,7 +2086,11 @@ public final class LegacyBlockCore {
             }
         }
         host.mcc$super$playerDestroy(level, player, pos, state, be, tool);
+        player.causeFoodExhaustion(HARVEST_EXHAUSTION - 0.005F); // the game's own playerDestroy took 0.005
     }
+
+    /** What 1.7.10's {@code Block.harvestBlock} added to the player's exhaustion for every block, five times what the game takes now. */
+    private static final float HARVEST_EXHAUSTION = 0.025F;
 
     @HostOverride
     protected List<net.minecraft.world.item.ItemStack> getDrops(BlockState state, LootParams.Builder params) {
@@ -2120,8 +2122,8 @@ public final class LegacyBlockCore {
             if (s != null) legacyDrops.add(s);
         } else {
             // 1.7.10's harvestBlock named the player to getDrops through the block's harvesters
-            if (breaker instanceof Player p) legacy.mcc$harvester(player(p));
             try {
+                legacy.mcc$harvester(breaker instanceof Player p ? player(p) : null);
                 legacyDrops = legacy.getDrops(w, pos.getX(), pos.getY(), pos.getZ(), meta, fortune);
             } catch (RuntimeException | LinkageError e) {
                 LegacyCall.failed("getDrops", legacy, e, null);
@@ -2133,7 +2135,7 @@ public final class LegacyBlockCore {
                 ItemStack s = legacy.mcc$createStackedBlock(meta);
                 if (s != null) legacyDrops.add(s);
             } finally {
-                if (breaker instanceof Player) legacy.mcc$harvester(null);
+                legacy.mcc$harvester(null);
             }
         }
         return legacyDrops != null ? legacyDrops : List.of();

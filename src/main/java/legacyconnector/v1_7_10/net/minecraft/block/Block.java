@@ -1362,26 +1362,52 @@ public class Block {
     public void harvestBlock(World world, EntityPlayer player, int x, int y, int z, int meta) {
         // coremod hooks of 1.7.10's base harvestBlock (CoremodSitesWorld.HARVEST_START/END); a block's own harvest that calls this one reaches them here
         org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesWorld.harvest(false, this, world, player, x, y, z, meta);
-        mcc$countMined(player, meta);
-        player.addExhaustion(0.025F); // 1.7.10's; today's own harvest costs 0.005
-        if (canSilkHarvest(world, player, x, y, z, meta) && legacyconnector.v1_7_10.net.minecraft.enchantment.EnchantmentHelper.getSilkTouchModifier(player)) {
-            ArrayList<ItemStack> whole = new ArrayList<>();
-            ItemStack stack = createStackedBlock(meta);
-            if (stack != null) whole.add(stack);
-            legacyconnector.v1_7_10.net.minecraftforge.event.ForgeEventFactory.fireBlockHarvesting(whole, world, this, x, y, z, meta, 0, 1.0F, true, player);
-            for (ItemStack drop : whole) dropBlockAsItem(world, x, y, z, drop);
-        } else {
-            harvesters.set(player);
-            dropBlockAsItem(world, x, y, z, meta, legacyconnector.v1_7_10.net.minecraft.enchantment.EnchantmentHelper.getFortuneModifier(player));
-            harvesters.set(null);
-        }
+        mcc$countHarvest(player, meta);
+        if (!mcc$harvestSilk(world, player, x, y, z, meta)) mcc$harvestDrops(world, player, x, y, z, meta);
         org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesWorld.harvest(true, this, world, player, x, y, z, meta);
     }
 
-    /** 1.7.10's {@code mineBlockStatArray} count of a harvested block: this version keeps it per modern block. */
-    void mcc$countMined(EntityPlayer player, int meta) {
-        if (player.mcc$player() == null) return;
-        player.mcc$player().awardStat(net.minecraft.stats.Stats.BLOCK_MINED.get(BlockBridge.toModern(this, meta).getBlock()));
+    /** The first lines of 1.7.10's {@code harvestBlock}: the block counts as mined (this version counts per modern block), and the work makes hungry (0.025). */
+    protected final void mcc$countHarvest(EntityPlayer player, int meta) {
+        if (player == null) return;
+        if (player.mcc$player() != null) player.mcc$player().awardStat(net.minecraft.stats.Stats.BLOCK_MINED.get(BlockBridge.toModern(this, meta).getBlock()));
+        player.addExhaustion(0.025F);
+    }
+
+    /** The Silk Touch half of 1.7.10's {@code harvestBlock}: with the enchantment in hand the block itself drops ({@code createStackedBlock}); whether it did. */
+    protected final boolean mcc$harvestSilk(World world, EntityPlayer player, int x, int y, int z, int meta) {
+        if (!legacyconnector.v1_7_10.net.minecraft.enchantment.EnchantmentHelper.getSilkTouchModifier(player)) return false;
+        ArrayList<ItemStack> items = null;
+        if (mcc$vanilla != null) {
+            // a block of the game: its loot table knows what Silk Touch gives
+            if (player.mcc$entity instanceof net.minecraft.world.entity.player.Player modern) {
+                items = mcc$modernDrops(world, x, y, z, meta, modern.getMainHandItem(), false);
+            }
+        }
+        if (items == null) {
+            if (!canSilkHarvest(world, player, x, y, z, meta)) return false;
+            items = new ArrayList<>();
+            ItemStack block = createStackedBlock(meta);
+            if (block != null) items.add(block);
+        }
+        legacyconnector.v1_7_10.net.minecraftforge.event.ForgeEventFactory.fireBlockHarvesting(items, world, this, x, y, z, meta, 0, 1.0F, true, player);
+        for (ItemStack stack : items) dropBlockAsItem(world, x, y, z, stack);
+        return true;
+    }
+
+    /** The other half: the block's drops at the player's Fortune, with {@link #harvesters} set for the block's own code. */
+    protected final void mcc$harvestDrops(World world, EntityPlayer player, int x, int y, int z, int meta) {
+        harvesters.set(player);
+        try {
+            dropBlockAsItem(world, x, y, z, meta, legacyconnector.v1_7_10.net.minecraft.enchantment.EnchantmentHelper.getFortuneModifier(player));
+        } finally {
+            harvesters.set(null);
+        }
+    }
+
+    /** The player the drops being asked for are broken by (null: none), for the host's own way of asking. */
+    public final void mcc$harvester(EntityPlayer player) {
+        harvesters.set(player);
     }
 
     public boolean canHarvestBlock(EntityPlayer player, int meta) {
@@ -1665,6 +1691,23 @@ public class Block {
      * ore block a legacy mod compares its drops with, not the raw metal ({@code OldOreDrops}).
      */
     private ArrayList<ItemStack> mcc$modernDrops(World world, int x, int y, int z, int metadata, int fortune, boolean asBefore) {
+        if (mcc$vanilla == null || world == null) return null;
+        var tool = net.minecraft.world.item.ItemStack.EMPTY;
+        if (fortune > 0 && world.mcc$liveLevel() instanceof net.minecraft.server.level.ServerLevel level) {
+            // the loot table reads Fortune from the tool; the legacy caller passes the level alone
+            try {
+                tool = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.NETHERITE_PICKAXE);
+                tool.enchant(level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT)
+                        .getHolderOrThrow(net.minecraft.world.item.enchantment.Enchantments.FORTUNE), fortune);
+            } catch (RuntimeException | LinkageError e) {
+                return null; // fall back to the shell's own answer
+            }
+        }
+        return mcc$modernDrops(world, x, y, z, metadata, tool, asBefore);
+    }
+
+    /** What the modern block drops for that tool; null for a block of a mod or without a live level. */
+    private ArrayList<ItemStack> mcc$modernDrops(World world, int x, int y, int z, int metadata, net.minecraft.world.item.ItemStack tool, boolean asBefore) {
         // a mod's block in a vanilla one's place that says itself what it drops
         if (mcc$vanilla != null && !mcc$vanillaShell() && org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaSwap1710.ownDrops(this)) return null;
         // the live level only: while a chunk generates (a legacy generator's flowing liquid breaking a block) the real level must not be
@@ -1678,13 +1721,6 @@ public class Block {
                 var state = org.kylebeep.legacyconnector.v1_7_10.bridge.BlockBridge.toModern(this, metadata);
                 var current = serverLevel.getBlockState(pos);
                 if (current.getBlock() == state.getBlock() || mcc$showsAs(current, metadata)) state = current;
-                var tool = net.minecraft.world.item.ItemStack.EMPTY;
-                if (fortune > 0) {
-                    // the loot table reads Fortune from the tool; the legacy caller passes the level alone
-                    tool = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.NETHERITE_PICKAXE);
-                    tool.enchant(serverLevel.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT)
-                            .getHolderOrThrow(net.minecraft.world.item.enchantment.Enchantments.FORTUNE), fortune);
-                }
                 for (var drop : net.minecraft.world.level.block.Block.getDrops(state, serverLevel, pos, serverLevel.getBlockEntity(pos), null, tool)) {
                     var before = asBefore ? org.kylebeep.legacyconnector.core.OldOreDrops.asBefore(state, drop) : null;
                     ItemStack legacy = ItemStack.mcc$wrap(before != null ? before : drop);
@@ -1714,10 +1750,12 @@ public class Block {
 
     public void dropBlockAsItemWithChance(World world, int x, int y, int z, int meta, float chance, int fortune) {
         if (world.isRemote || world.restoringBlockSnapshots) return;
-        ArrayList<ItemStack> drops = mcc$modernDrops(world, x, y, z, meta, fortune, false); // these go into the world: raw metal stays raw metal
+        // the drops event sees iron and gold ore as the ore, as it does when a player breaks it; what is still that is spawned as raw metal
+        ArrayList<ItemStack> drops = mcc$modernDrops(world, x, y, z, meta, fortune, true);
         if (drops == null) drops = getDrops(world, x, y, z, meta, fortune);
-        // Forge: handlers edit the list and the chance (a player's harvest of a block without its own harvest code posts it from today's drops event)
-        chance = legacyconnector.v1_7_10.net.minecraftforge.event.ForgeEventFactory.fireBlockHarvesting(drops, world, this, x, y, z, meta, fortune, chance, false, harvesters.get());
+        if (drops == null) return;
+        chance = legacyconnector.v1_7_10.net.minecraftforge.event.ForgeEventFactory.fireBlockHarvesting(drops, world, this, x, y, z, meta, fortune, chance,
+                false, harvesters.get());
         for (ItemStack stack : drops) {
             if (world.rand.nextFloat() <= chance) dropBlockAsItem(world, x, y, z, stack);
         }
@@ -1747,6 +1785,7 @@ public class Block {
             capturedDrops.get().add(stack);
             return;
         }
+        if (stack.mcc$shownAsOre) stack = ItemStack.mcc$wrap(ItemStack.mcc$dropped(stack));
         float f = 0.7F;
         double dx = world.rand.nextFloat() * f + (1.0F - f) * 0.5D;
         double dy = world.rand.nextFloat() * f + (1.0F - f) * 0.5D;
@@ -1772,21 +1811,19 @@ public class Block {
         return this.renderAsNormalBlock() && !this.hasTileEntity(meta == null ? 0 : meta);
     }
 
+    /** A block that answers {@link #canSilkHarvest()} itself also decides for its tile entity. */
     public boolean canSilkHarvest(World world, EntityPlayer player, int x, int y, int z, int metadata) {
         // a block's own canSilkHarvest() decides alone, tile entity or not
         silk_check_meta.set(metadata);
-        boolean ret = canSilkHarvest();
-        silk_check_meta.set(null);
-        return ret;
+        try {
+            return canSilkHarvest();
+        } finally {
+            silk_check_meta.remove();
+        }
     }
 
     /** Forge: the player harvesting the block, set around getDrops/harvestBlock. */
     protected ThreadLocal<legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer> harvesters = new ThreadLocal<>();
-
-    /** The harvesting player for {@link #getDrops} while the game's own harvest asks it (null: nobody). */
-    public void mcc$harvester(EntityPlayer player) {
-        harvesters.set(player);
-    }
 
     protected ItemStack createStackedBlock(int meta) {
         Item item = Item.getItemFromBlock(this);

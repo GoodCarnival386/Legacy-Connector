@@ -61,7 +61,20 @@ public abstract class EntityLivingBase extends Entity {
      */
     public int newPosRotationIncrements;
     public double newPosX, newPosY, newPosZ, newRotationYaw, newRotationPitch;
+    /** Phantom field: the modern idle time, which a player nearby and damage set back to 0 and the despawn rules read. */
+    @Deprecated
     protected int entityAge;
+    private int mcc$idle;
+
+    public static int mcc$get$entityAge(EntityLivingBase e) {
+        return e.mcc$entity != null ? e.mcc$living().getNoActionTime() : e.mcc$idle;
+    }
+
+    public static void mcc$set$entityAge(EntityLivingBase e, int v) {
+        if (e.mcc$entity != null) e.mcc$living().setNoActionTime(v);
+        else e.mcc$idle = v;
+    }
+
     protected float randomYawVelocity;
     /** Phantom field: {@link #mcc$get$jumpTicks} (the modern jump cooldown; mods also reach it by field position). */
     @Deprecated
@@ -500,7 +513,7 @@ public abstract class EntityLivingBase extends Entity {
     }
 
     public int getAge() {
-        return mcc$entity == null ? 0 : mcc$living().getNoActionTime();
+        return mcc$get$entityAge(this);
     }
 
     public boolean isEntityUndead() {
@@ -738,7 +751,7 @@ public abstract class EntityLivingBase extends Entity {
      * turret looks for targets here) overrides it, and {@link #mcc$serverAiStep} is what the host calls.
      */
     protected void updateEntityActionState() {
-        mcc$forwardActionState();
+        if (!mcc$forwardActionState() && mcc$hosted()) mcc$set$entityAge(this, mcc$get$entityAge(this) + 1);
     }
 
     /**
@@ -1127,6 +1140,7 @@ public abstract class EntityLivingBase extends Entity {
     }
 
     protected void updateArmSwingProgress() {
+        if (mcc$host() instanceof org.kylebeep.legacyconnector.v1_7_10.entity.LegacyLivingHost h) h.mcc$superSwing();
     }
 
     // ------------------------------------------------------------------ collisions, pickups, teams

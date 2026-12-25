@@ -1,5 +1,6 @@
 package org.kylebeep.legacyconnector.v1_12_2.bridge;
 
+import org.kylebeep.legacyconnector.v1_12_2.entity.HorseHost1122;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -38,6 +39,7 @@ class EntitySearch1122Test {
                 case PROJECTILE -> ProjectileHost1122.class;
                 case ITEM -> ItemHost1122.class;
                 case MOB -> MobHost1122.class;
+                case HORSE -> HorseHost1122.class;
                 case MONSTER -> MonsterHost1122.class;
             };
             assertTrue(EntityBridge1122.modernBase(type).isAssignableFrom(host), type.getName());

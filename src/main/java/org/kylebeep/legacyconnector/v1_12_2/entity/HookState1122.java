@@ -106,8 +106,8 @@ final class HookState1122 {
 
     /** 1.8's vehicles override {@code updateRiderPosition}, the ones after it {@code updatePassenger}. */
     static boolean customRider(Class<?> c) {
-        return Hosts1122.overrides(c, "updatePassenger", Entity.class) || Hosts1122.overrides(c, "updateRiderPosition")
-                || Hosts1122.overrides(c, "getMountedYOffset");
+        return Hosts1122.answers(c, "updatePassenger", Entity.class) || Hosts1122.overrides(c, "updateRiderPosition")
+                || Hosts1122.answers(c, "getMountedYOffset");
     }
 
     /** Whether the legacy class interpolates the server position itself (boats and carts do). */
@@ -141,7 +141,7 @@ final class HookState1122 {
     }
 
     static boolean customWalking(Entity legacy) {
-        return Hosts1122.overrides(legacy.getClass(), "canTriggerWalking");
+        return Hosts1122.answers(legacy.getClass(), "canTriggerWalking");
     }
 
     static boolean customFallState(Entity legacy) {
@@ -167,7 +167,7 @@ final class HookState1122 {
     }
 
     static boolean customStepSound(Entity legacy) {
-        return Hosts1122.overrides(legacy.getClass(), "playStepSound", legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos.class,
+        return Hosts1122.answers(legacy.getClass(), "playStepSound", legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos.class,
                 legacyconnector.v1_12_2.net.minecraft.block.Block.class);
     }
 

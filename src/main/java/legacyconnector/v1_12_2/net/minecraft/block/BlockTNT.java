@@ -1,5 +1,7 @@
 package legacyconnector.v1_12_2.net.minecraft.block;
 
+import legacyconnector.v1_12_2.net.minecraft.entity.projectile.EntityArrow;
+import legacyconnector.v1_12_2.net.minecraft.entity.Entity;
 import legacyconnector.v1_12_2.net.minecraft.block.material.Material;
 import legacyconnector.v1_12_2.net.minecraft.block.properties.PropertyBool;
 import legacyconnector.v1_12_2.net.minecraft.block.state.BlockStateContainer;
@@ -105,5 +107,14 @@ public class BlockTNT extends Block {
     @Override
     protected BlockStateContainer createBlockState() {
         return new BlockStateContainer(this, EXPLODE);
+    }
+
+    /** A burning arrow lights it. */
+    @Override
+    public void onEntityCollision(World worldIn, BlockPos pos, IBlockState state, Entity entityIn) {
+        if (worldIn.isRemote || !(entityIn instanceof EntityArrow arrow) || !arrow.isBurning()) return;
+        explode(worldIn, pos, worldIn.getBlockState(pos).withProperty(EXPLODE, true),
+                EntityArrow.mcc$get$shootingEntity(arrow) instanceof EntityLivingBase shooter ? shooter : null);
+        worldIn.setBlockToAir(pos);
     }
 }

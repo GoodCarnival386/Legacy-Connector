@@ -26,14 +26,19 @@ public class BiomeGenMutated extends BiomeGenBase {
         this.spawnableWaterCreatureList.addAll(base.spawnableWaterCreatureList);
     }
 
-    /** The base biome's, asked at (x, y, y) as 1.7.10 did. */
+    /** The base biome's colour. 1.7.10 passed y in place of z, so it does here. */
     @Override
     public int getBiomeGrassColor(int x, int y, int z) {
-        return this.baseBiome.getBiomeGrassColor(x, y, y);
+        return baseBiome.getBiomeGrassColor(x, y, y);
     }
 
     @Override
     public int getBiomeFoliageColor(int x, int y, int z) {
-        return this.baseBiome.getBiomeFoliageColor(x, y, y);
+        return baseBiome.getBiomeFoliageColor(x, y, y);
+    }
+
+    @Override
+    public String mcc$grassModifier(java.util.function.Predicate<BiomeGenBase> own) {
+        return own.test(this) ? null : baseBiome.mcc$grassModifier(own);
     }
 }

@@ -58,27 +58,53 @@ public class EntitySkeletonHorse extends AbstractHorse {
     public void setTrap(boolean trap) {
         var h = mcc$self();
         if (h != null) h.setTrap(trap);
-        else mcc$trap = trap;
+        if (h != null || trap == mcc$trap) return;
+        mcc$trap = trap;
+        if (trap) tasks.addTask(1, mcc$trapAI = new legacyconnector.v1_12_2.net.minecraft.entity.ai.EntityAISkeletonRiders(this));
+        else tasks.removeTask(mcc$trapAI);
     }
 
     @Override
     protected SoundEvent getAmbientSound() {
+        if (mcc$hosted()) super.getAmbientSound();
         return legacy(SoundEvents.SKELETON_HORSE_AMBIENT);
     }
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
+        if (mcc$hosted()) super.getHurtSound(source);
         return legacy(SoundEvents.SKELETON_HORSE_HURT);
     }
 
     @Override
     protected SoundEvent getDeathSound() {
+        if (mcc$hosted()) super.getDeathSound();
         return legacy(SoundEvents.SKELETON_HORSE_DEATH);
     }
 
     @Override
-    public legacyconnector.v1_12_2.net.minecraft.entity.EntityAgeable createChild(legacyconnector.v1_12_2.net.minecraft.entity.EntityAgeable ageable) {
-        return new EntitySkeletonHorse(mcc$get$world(this));
+    protected void applyEntityAttributes() {
+        super.applyEntityAttributes();
+        getEntityAttribute(SharedMonsterAttributes.MAX_HEALTH).setBaseValue(15.0D);
+        getEntityAttribute(SharedMonsterAttributes.MOVEMENT_SPEED).setBaseValue(0.20000000298023224D);
+        getEntityAttribute(JUMP_STRENGTH).setBaseValue(getModifiedJumpStrength());
+    }
+
+    @Override
+    public boolean processInteract(EntityPlayer player, legacyconnector.v1_12_2.net.minecraft.util.EnumHand hand) {
+        return mcc$hosted() ? mcc$undeadInteract(player, hand) : super.processInteract(player, hand);
+    }
+
+    @Override
+    public double getMountedYOffset() {
+        return super.getMountedYOffset() - 0.1875D;
+    }
+
+    /** A trap nobody walks into goes away. */
+    @Override
+    public void onLivingUpdate() {
+        super.onLivingUpdate();
+        if (mcc$hosted() && isTrap() && mcc$local_skeletonTrapTime++ >= 18000) setDead();
     }
 
     @Override
@@ -87,6 +113,7 @@ public class EntitySkeletonHorse extends AbstractHorse {
     }
 
     private boolean mcc$trap;
+    private legacyconnector.v1_12_2.net.minecraft.entity.ai.EntityAISkeletonRiders mcc$trapAI;
 
     @Override
     public void writeEntityToNBT(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound tag) {

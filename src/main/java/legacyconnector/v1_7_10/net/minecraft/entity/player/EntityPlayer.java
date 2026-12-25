@@ -349,7 +349,16 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
     }
 
     public void destroyCurrentEquippedItem() {
-        mcc$player().getInventory().setItem(mcc$player().getInventory().selected, net.minecraft.world.item.ItemStack.EMPTY);
+        mcc$destroyCurrentEquippedItem(getCurrentEquippedItem());
+    }
+
+    /** {@link #destroyCurrentEquippedItem} of a stack that is known: once used up, the slot reads as empty and cannot name it any more. */
+    public void mcc$destroyCurrentEquippedItem(ItemStack destroyed) {
+        var modern = mcc$player();
+        var original = destroyed == null ? net.minecraft.world.item.ItemStack.EMPTY : destroyed.mcc$asOne();
+        modern.getInventory().setItem(modern.getInventory().selected, net.minecraft.world.item.ItemStack.EMPTY);
+        // the game's own event: EventBridge1710 hands it to 1.7.10 mods, and the mods of the other versions hear it too
+        if (!original.isEmpty()) net.neoforged.neoforge.event.EventHooks.onPlayerDestroyItem(modern, original, net.minecraft.world.InteractionHand.MAIN_HAND);
     }
 
     public ItemStack getCurrentArmor(int slot) {
@@ -576,17 +585,17 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
 
     /**
      * Shows a chest-style window over {@code inventory} (what a vanilla chest or a mod's storage calls on a player).
-     * The window is the modern generic chest menu, so only sizes that are a multiple of nine up to 54 can be shown.
+     * As in {@code ContainerChest} it has as many full rows of nine as the inventory (40 slots are four rows); the modern chest menu has six at most.
      */
     public void displayGUIChest(legacyconnector.v1_7_10.net.minecraft.inventory.IInventory inventory) {
         if (!(mcc$player() instanceof net.minecraft.server.level.ServerPlayer sp) || inventory == null) return;
         int size = inventory.getSizeInventory();
-        if (size < 9 || size > 54 || size % 9 != 0) {
+        if (size < 9) {
             org.slf4j.LoggerFactory.getLogger("LegacyConnector/Gui").warn("displayGUIChest: cannot show an inventory of {} slots", size);
             return;
         }
-        int rows = size / 9;
-        var view = org.kylebeep.legacyconnector.v1_7_10.gui.LegacyInventoryContainer.of(inventory);
+        int rows = Math.min(6, size / 9);
+        var view = org.kylebeep.legacyconnector.v1_7_10.gui.LegacyInventoryContainer.shown(inventory);
         var type = switch (rows) {
             case 1 -> net.minecraft.world.inventory.MenuType.GENERIC_9x1;
             case 2 -> net.minecraft.world.inventory.MenuType.GENERIC_9x2;
