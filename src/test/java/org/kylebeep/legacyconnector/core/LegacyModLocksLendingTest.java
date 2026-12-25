@@ -189,6 +189,42 @@ class LegacyModLocksLendingTest {
         assertEquals(1, most.get(), "generators ran at once while the server thread waited for one of them");
     }
 
+    /** The tick gave up on one worker that stood still; when that one is gone it waits for the next as always. */
+    @Test
+    void theNextWorkerIsWaitedForAgain() {
+        LegacyModLocks.lentNanos = TimeUnit.SECONDS.toNanos(1);
+        var goOn = new java.util.concurrent.CountDownLatch(1);
+        var inTurn = new java.util.concurrent.CountDownLatch(1);
+        var stuck = new Thread(() -> LegacyModLocks.generation(LegacyModLocks.of(getClass()), () -> {
+            inTurn.countDown();
+            try {
+                goOn.await(20, TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }));
+        var next = new Thread(() -> LegacyModLocks.generation(LegacyModLocks.of(getClass()), () -> {
+            running.incrementAndGet();
+            runs.incrementAndGet();
+            pause(300);
+            running.decrementAndGet();
+        }));
+        stuck.setDaemon(true);
+        next.setDaemon(true);
+        int[] beside = {-1};
+        LegacyTickTurns.run(getClass(), () -> {
+            stuck.start();
+            LegacyModLocks.lending(() -> inTurn.getCount() == 0, until -> assertTrue(waitFor(until, 8)));
+            goOn.countDown();
+            assertTrue(finished(List.of(stuck), 5));
+            next.start();
+            LegacyModLocks.lending(() -> runs.get() > 0, until -> assertTrue(waitFor(until, 8)));
+            beside[0] = running.get();
+        });
+        assertTrue(finished(List.of(next), 5));
+        assertEquals(0, beside[0], "the tick went on beside a worker it never waited for");
+    }
+
     /** A worker in a lent turn that waits for the tick itself costs the tick its full patience once, not at every chunk. */
     @Test
     void aBlockedWorkerIsWaitedForOncePerTick() {
