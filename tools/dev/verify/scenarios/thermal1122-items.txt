@@ -22,9 +22,11 @@ cmd /give @s thermalfoundation:tool.pickaxe_tin 1
 cmd /give @s thermalfoundation:tool.sword_copper 1
 cmd /give @s thermalfoundation:fertilizer 1
 cmd /give @s thermalfoundation:geode 1
-cmd /give @s thermalfoundation:util_1 1
+cmd /give @s thermalfoundation:wrench 1
+cmd /give @s thermalfoundation:meter 1
+cmd /give @s thermalfoundation:security 1
 cmd /give @s thermalfoundation:upgrade 1
-cmd /give @s thermalfoundation:horse_armor.iron 1
+cmd /give @s thermalfoundation:horse_armor_copper 1
 wait 20
 # a floor to stand on: the test player hangs in the air in creative and falls in survival
 cmd /fill -3 148 -3 3 148 3 minecraft:stone
@@ -35,7 +37,7 @@ inv
 wait 20
 mouse 2 2
 expect ^InventoryScreen$ :: mc.screen == null ? 'none' : mc.screen.getClass().getSimpleName()
-expect ^SLOTS 16$ :: (function(){var n=0,l=mc.screen.getMenu().slots;for(var i=9;i<45;i++)if(!l.get(i|0).getItem().isEmpty())n++;return 'SLOTS '+n;})()
+expect ^SLOTS 18$ :: (function(){var n=0,l=mc.screen.getMenu().slots;for(var i=9;i<45;i++)if(!l.get(i|0).getItem().isEmpty())n++;return 'SLOTS '+n;})()
 shot thermal1122-items
 logabsent Unable to load model
 logabsent block/block/
