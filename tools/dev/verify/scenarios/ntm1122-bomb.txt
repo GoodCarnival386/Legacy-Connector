@@ -46,3 +46,5 @@ expect ^FALLOUT blocks=(3[5-9]|[4-9][0-9]) of 1024 rad=0(\.0)? changed=[1-9][0-9
 cmd /tp @s 71.5 111 -22.5 0 40
 wait 100
 shot ntm1122-fallout
+# a cable asked for its shape by what is no World failed on a cast the height check had copied
+logabsent ClassCastException
