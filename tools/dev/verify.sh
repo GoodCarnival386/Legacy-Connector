@@ -205,7 +205,7 @@ run_suite() {
   if [ -n "$fabric" ] && [ "$launches" = 1 ] && [ -z "$timedout" ] && [ "$starts" -lt 8 ] && [ $((SECONDS-suite_start)) -lt "${VERIFY_DROP_BUDGET:-2100}" ] \
       && { ! grep -q 'Fabric 1.20.1 mods: ' "$glog" || [ -n "$(ls "$D/crash-reports" 2>/dev/null)" ]; } \
       && "$PY" tools/dev/verify/fabric_drop.py "$fabric" "$D/taken-out" "$D/logs/fabric-taken-out.json" "$glog" "$D"/crash-reports/*.txt > "build/devtools/verify-$s-taken-out-$starts.txt"; then
-    grep '^Fabric mod taken out' "build/devtools/verify-$s-taken-out-$starts.txt" >&2
+    head -n 120 "build/devtools/verify-$s-taken-out-$starts.txt" >&2  # with the trace: the start's own log is not kept by CI
     mv -f "$glog" "build/devtools/verify-$s-early-$starts.log"
     rm -rf "$D/crash-reports" "$D/world"; rm -f "build/devtools/verify-$s-exit.txt"
     starts=$((starts+1)); k=$((k-1)); continue
