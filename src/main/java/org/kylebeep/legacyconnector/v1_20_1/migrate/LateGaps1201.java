@@ -12,6 +12,8 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.world.level.gameevent.PositionSource;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.common.ClientboundResourcePackPushPacket;
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
@@ -154,6 +156,16 @@ public final class LateGaps1201 {
     /** {@code SetStewEffectFunction.Builder.withEffect(effect, duration)}. */
     public static SetStewEffectFunction.Builder withStewEffect(SetStewEffectFunction.Builder builder, MobEffect effect, NumberProvider duration) {
         return builder.withEffect(BuiltInRegistries.MOB_EFFECT.wrapAsHolder(effect), duration);
+    }
+
+    /** 1.20.1's {@code PositionSourceType.toNetwork(source, buf)}: the source with its type, as 1.21.1's stream codec writes it. */
+    public static void positionSourceToNetwork(PositionSource source, FriendlyByteBuf buf) {
+        PositionSource.STREAM_CODEC.encode(ExplosionCompat.registryBuf(buf), source);
+    }
+
+    /** 1.20.1's {@code PositionSourceType.fromNetwork(buf)}. */
+    public static PositionSource positionSourceFromNetwork(FriendlyByteBuf buf) {
+        return PositionSource.STREAM_CODEC.decode(ExplosionCompat.registryBuf(buf));
     }
 
     /** {@code GameTestHelper.makeMockSurvivalPlayer()}. */
