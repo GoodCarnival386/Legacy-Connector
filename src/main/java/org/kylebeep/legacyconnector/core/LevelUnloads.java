@@ -44,6 +44,8 @@ public final class LevelUnloads {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/Dimensions");
     private static final long SETTLE_LIMIT_NANOS = 30_000_000_000L;
     private static final long SLICE_NANOS = 50_000_000L;
+    /** The level whose chunks are all being let go now (server thread). */
+    private static ServerLevel settling;
 
     /** What became of a request. */
     public enum Result {
@@ -209,13 +211,23 @@ public final class LevelUnloads {
     private static boolean settle(ServerLevel level) {
         var chunks = level.getChunkSource();
         long end = System.nanoTime() + SETTLE_LIMIT_NANOS;
-        while (chunks.chunkMap.hasWork()) {
-            if (System.nanoTime() > end) return false;
-            chunks.removeTicketsOnClosing();
-            chunks.tick(slice(), false);
-            if (!chunks.pollTask()) LockSupport.parkNanos(100_000L);
+        settling = level;
+        try {
+            while (chunks.chunkMap.hasWork()) {
+                if (System.nanoTime() > end) return false;
+                chunks.removeTicketsOnClosing();
+                chunks.tick(slice(), false);
+                if (!chunks.pollTask()) LockSupport.parkNanos(100_000L);
+            }
+            return true;
+        } finally {
+            settling = null;
         }
-        return true;
+    }
+
+    /** Whether {@code level} is being emptied to be closed: {@code ChunkMapStaleUnloadMixin} then drops orders with nothing to do, as when the server stops. */
+    public static boolean settling(ServerLevel level) {
+        return settling == level;
     }
 
     /**

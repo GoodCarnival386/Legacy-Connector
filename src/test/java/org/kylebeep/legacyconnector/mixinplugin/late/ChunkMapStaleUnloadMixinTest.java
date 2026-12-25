@@ -15,7 +15,7 @@ class ChunkMapStaleUnloadMixinTest {
     @Test
     void theGameItselfNeverGetsToTheEndOfTheQueue(@TempDir Path dir) throws Exception {
         assertEquals(List.of("stale stopping queued 1 ended false left 1", "stale running queued 1 ended false left 1", "pending stopping queued 1 ended false left 1",
-                "stale flush hangs", "stale slice ended left 1", "sequences played true stuck true lost 0 twice 0"),
+                "stale flush hangs", "stale slice ended left 1", "stale settling queued 1 ended false left 1", "sequences played true stuck true lost 0 twice 0"),
                 orders(dir, null));
     }
 
@@ -23,7 +23,7 @@ class ChunkMapStaleUnloadMixinTest {
     void stoppingAndFlushingDropOnlyTheOrderWithNothingToDo(@TempDir Path dir) throws Exception {
         PutBackHooks1165MixinTest.applied(dir, "ChunkMapStaleUnloadMixin", "net.minecraft.server.level.ChunkMap");
         assertEquals(List.of("stale stopping queued 1 ended true left 0", "stale running queued 1 ended false left 1", "pending stopping queued 1 ended false left 1",
-                "stale flush ended at the worker true left 0, next order queued 1", "stale slice ended left 1", "sequences played true stuck false lost 0 twice 0"),
+                "stale flush ended at the worker true left 0, next order queued 1", "stale slice ended left 1", "stale settling queued 1 ended true left 0", "sequences played true stuck false lost 0 twice 0"),
                 orders(dir, dir.resolve("out.class")));
     }
 

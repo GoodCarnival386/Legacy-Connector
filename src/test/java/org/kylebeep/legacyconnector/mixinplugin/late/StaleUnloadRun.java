@@ -43,6 +43,7 @@ public final class StaleUnloadRun {
         out.println("pending stopping " + run(true, true, 1));
         out.println("stale flush " + flush());
         out.println("stale slice " + slice());
+        out.println("stale settling " + settling());
         out.println("sequences " + StaleUnloadSequences.run(Integer.parseInt(args[1]), Boolean.parseBoolean(args[2])));
         System.exit(0);
     }
@@ -91,9 +92,23 @@ public final class StaleUnloadRun {
         return (t.isAlive() ? "hangs" : "ended") + " left " + ((Queue<?>) get(map, "unloadQueue")).size();
     }
 
+    /** The level is being unloaded and the round has no end, which is what C2ME makes of it (2147483647 for the size of the queue). */
+    private static String settling() throws Exception {
+        ChunkMap map = map(false, false, 1);
+        set(org.kylebeep.legacyconnector.core.LevelUnloads.class, null, "settling", get(map, "level"));
+        try {
+            return ticked(map);
+        } finally {
+            set(org.kylebeep.legacyconnector.core.LevelUnloads.class, null, "settling", null);
+        }
+    }
+
     /** @param pending whether the chunk is still to be unloaded @param claims how many generation tasks hold the chunk */
     private static String run(boolean stopping, boolean pending, int claims) throws Exception {
-        ChunkMap map = map(stopping, pending, claims);
+        return ticked(map(stopping, pending, claims));
+    }
+
+    private static String ticked(ChunkMap map) throws Exception {
         Queue<?> queue = (Queue<?>) get(map, "unloadQueue");
         int queued = queue.size();
         int[] asked = {0};
