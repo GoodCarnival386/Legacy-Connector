@@ -963,6 +963,7 @@ public final class LegacyJarTransformer {
             // the fix renames a method: refresh the member index the link check reads
             if (org.kylebeep.legacyconnector.loader.transform.compat.UpdateCheckFix.apply(node) > 0) hierarchy.addLocal(ClassInfo.of(node));
         }
+        for (ClassNode node : nodes.values()) org.kylebeep.legacyconnector.loader.transform.compat.RedPowerIds.apply(node);
         for (ClassNode node : nodes.values()) CofhWorldProxyFix.apply(node);
         for (ClassNode node : nodes.values()) org.kylebeep.legacyconnector.loader.transform.compat.FatalErrorScreenFix.apply(node);
         for (ClassNode node : nodes.values()) Am2SpellIconFix.apply(node);
