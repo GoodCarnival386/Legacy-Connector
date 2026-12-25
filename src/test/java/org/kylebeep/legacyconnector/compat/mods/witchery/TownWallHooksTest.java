@@ -16,6 +16,10 @@ class TownWallHooksTest {
     }
 
     private static byte[][] plan(byte[][] grid, IntBinaryOperator height) {
+        return plan(grid, height, (i, j) -> TownWallHooks.UNKNOWN);
+    }
+
+    private static byte[][] plan(byte[][] grid, IntBinaryOperator height, IntBinaryOperator land) {
         TownWallHooks.plan(grid, new TownWallHooks.Ground() {
             @Override
             public int from(int i, int j) {
@@ -28,6 +32,11 @@ class TownWallHooksTest {
             @Override
             public boolean solid(int i, int j, int y) {
                 return y <= height.applyAsInt(i, j);
+            }
+
+            @Override
+            public int land(int i, int j) {
+                return land.applyAsInt(i, j);
             }
         });
         return grid;
@@ -71,6 +80,40 @@ class TownWallHooksTest {
         assertEquals(62 + 9, top(grid, 1));
         for (int i = 2; i <= 100; i++) assertTrue(Math.abs(top(grid, i) - top(grid, i - 1)) <= 1, "step at " + i);
         assertEquals(109 + 9, top(grid, 90));
+    }
+
+    @Test
+    void theMouthOfACaveIsCrossedFromRimToRim() {
+        // rims of 63 and 73 with a hole down to 10 between them
+        IntBinaryOperator land = (i, j) -> i <= 20 ? 63 : i >= 50 ? 73 : 66;
+        byte[][] grid = plan(line(70), (i, j) -> i > 20 && i < 50 ? 10 : land.applyAsInt(i, j), land);
+        for (int i = 2; i <= 70; i++) {
+            int foot = TownWallHooks.floor(grid, i, 2);
+            if (i > 21 && i < 49) {
+                assertTrue(foot >= 62 && foot <= 72, "foot " + foot + " at " + i);
+                assertEquals(foot + 1, TownWallHooks.start(null, grid, i, 2, 0, 0, 70));
+                assertTrue(top(grid, i) >= foot + 9 && top(grid, i) <= foot + 11, "top at " + i);
+            } else if (i < 20 || i > 50) {
+                assertEquals(1, foot, "the ground is searched at " + i);
+            }
+            assertTrue(Math.abs(top(grid, i) - top(grid, i - 1)) <= 1, "step at " + i);
+        }
+        assertTrue(TownWallHooks.floor(grid, 25, 2) < TownWallHooks.floor(grid, 45, 2));
+    }
+
+    @Test
+    void aValleyIsNoCave() {
+        IntBinaryOperator valley = (i, j) -> 63 - Math.max(0, 20 - Math.abs(i - 40));
+        byte[][] grid = plan(line(80), valley, (i, j) -> valley.applyAsInt(i, j) + 7);
+        for (int i = 1; i <= 80; i++) assertEquals(1, TownWallHooks.floor(grid, i, 2));
+        assertEquals(43 - 1 + 9, top(grid, 40), 1);
+    }
+
+    @Test
+    void aVillageDownInACaveKeepsItsGround() {
+        byte[][] grid = plan(line(20), (i, j) -> 10, (i, j) -> 63);
+        for (int i = 1; i <= 20; i++) assertEquals(1, TownWallHooks.floor(grid, i, 2));
+        assertEquals(9 + 9, top(grid, 10));
     }
 
     @Test

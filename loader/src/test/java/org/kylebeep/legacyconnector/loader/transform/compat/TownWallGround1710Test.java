@@ -15,7 +15,7 @@ import org.objectweb.asm.tree.VarInsnNode;
 import org.objectweb.asm.tree.analysis.Analyzer;
 import org.objectweb.asm.tree.analysis.BasicVerifier;
 
-/** The two places of the mod's placeWalls, with the local variables 0.24.1 has there. */
+/** The three places of the mod's placeWalls, with the local variables 0.24.1 has there. */
 class TownWallGround1710Test implements Opcodes {
     private static final String WORLD = "L" + LegacyVersion.V1_7_10.linkPrefix() + "net/minecraft/world/World;";
 
@@ -40,6 +40,14 @@ class TownWallGround1710Test implements Opcodes {
         }
         m.visitVarInsn(ILOAD, post);
         m.visitVarInsn(ISTORE, 34);
+        Label search = new Label(), found = new Label();
+        m.visitLabel(search);
+        m.visitVarInsn(ILOAD, 34);
+        m.visitInsn(ICONST_1);
+        m.visitJumpInsn(IF_ICMPLE, found);
+        m.visitIincInsn(34, -1);
+        m.visitJumpInsn(GOTO, search);
+        m.visitLabel(found);
         m.visitVarInsn(ILOAD, 34);
         m.visitIntInsn(BIPUSH, 9);
         m.visitInsn(IADD);
@@ -61,9 +69,9 @@ class TownWallGround1710Test implements Opcodes {
     }
 
     @Test
-    void bothValuesAreAskedOnEveryWay() throws Exception {
+    void theValuesAreAskedOnEveryWay() throws Exception {
         ClassNode node = wall(TownWallGround1710.OWNER, 3);
-        assertEquals(2, TownWallGround1710.apply(node, LegacyVersion.V1_7_10));
+        assertEquals(3, TownWallGround1710.apply(node, LegacyVersion.V1_7_10));
         var m = node.methods.get(0);
         new Analyzer<>(new BasicVerifier()).analyze(node.name, m);
         int calls = 0;
@@ -71,13 +79,18 @@ class TownWallGround1710Test implements Opcodes {
             if (!(insn instanceof MethodInsnNode c)) continue;
             calls++;
             assertEquals(TownWallGround1710.HOOKS, c.owner);
+            if (c.name.equals("floor")) {
+                assertEquals("([[BII)I", c.desc);
+                assertEquals(IF_ICMPLE, c.getNext().getOpcode());
+                continue;
+            }
             assertEquals(c.name.equals("start") ? 34 : 36, ((VarInsnNode) c.getNext()).var);
             assertEquals(c.name.equals("start") ? "(" + WORLD + "[[BIIIII)I" : "([[BIIII)I", c.desc);
         }
-        assertEquals(2, calls);
+        assertEquals(3, calls);
         // the jump over the correction of the top lands before the question, not behind it
         for (var insn : m.instructions) {
-            if (insn instanceof org.objectweb.asm.tree.JumpInsnNode j) {
+            if (insn instanceof org.objectweb.asm.tree.JumpInsnNode j && j.getOpcode() == IFLE) {
                 var next = j.label.getNext();
                 while (next.getOpcode() < 0) next = next.getNext();
                 assertEquals(ALOAD, next.getOpcode());

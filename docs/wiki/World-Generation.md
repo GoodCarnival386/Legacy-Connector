@@ -455,6 +455,7 @@ The mod begins every column of the wall at the height of that one post and goes 
 climb steeper than one block a step left gaps: 1.7.10's villages stood on flat land, modern ones also on hills. Here (a deliberate difference,
 `compat/mods/witchery/TownWallHooks`) a column begins above its own ground, and the tops of the whole ring are planned first: never less than the
 mod's nine blocks and always in steps of one block, so beside a cliff the wall is higher, as the mod's own is where it goes down. On flat land the wall is the mod's.
+The mouth of a cave (ground more than 8 blocks below the height the noise gives the land without caves) is crossed on the height of its rims.
 Water in a village that got legacy buildings is bearded: legacy components build anywhere around the village (walls, fences, outer
 paths) and their ground scans stop only at solid ground, so across a modern river (much deeper than 1.7.10's) they built down on the
 river bed, under the water. The village area (streets plus 11 blocks, legacy pieces plus 1; when a component keeps the village's start, as Witchery's town
