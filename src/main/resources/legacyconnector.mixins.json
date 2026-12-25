@@ -922,6 +922,7 @@
     "ScreenEffectOverlayHookMixin",
     "EffectScreenHidden1165Mixin",
     "LivingRenderPoseHookMixin1710",
+    "LivingRenderCarriedPoseMixin1710",
     "GameRendererLegacyFrameMixin1710",
     "LevelRendererLegacyRainMixin1710",
     "ItemRendererPerspectiveDrawMixin1122",

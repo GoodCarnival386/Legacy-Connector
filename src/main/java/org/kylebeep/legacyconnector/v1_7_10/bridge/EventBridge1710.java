@@ -1027,7 +1027,10 @@ public final class EventBridge1710 {
      * entity before the event) so the diagonal is no test; the translation either is the entity's offset from the camera or it is not.
      */
     private static double[] legacyRenderPos(com.mojang.blaze3d.vertex.PoseStack pose, net.minecraft.world.entity.Entity entity, float partial) {
-        var m = pose.last().pose();
+        return legacyRenderPos(pose.last().pose(), entity, partial);
+    }
+
+    private static double[] legacyRenderPos(org.joml.Matrix4f m, net.minecraft.world.entity.Entity entity, float partial) {
         var cam = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
         double x = net.minecraft.util.Mth.lerp(partial, entity.xOld, entity.getX()) - cam.x;
         double y = net.minecraft.util.Mth.lerp(partial, entity.yOld, entity.getY()) - cam.y;
@@ -1056,15 +1059,20 @@ public final class EventBridge1710 {
      */
     private static boolean postInWorld(legacyconnector.v1_7_10.cpw.mods.fml.common.eventhandler.Event event, com.mojang.blaze3d.vertex.PoseStack pose,
             net.minecraft.client.renderer.MultiBufferSource buffers, int light, double[] at, double[] shift) {
-        return postInWorld(event, pose, buffers, light, at, shift, null);
+        return postInWorld(event, pose, buffers, light, at, shift, null, null);
     }
 
-    /** Also reads the matrix before the handlers ran and as they left it into {@code frames} (null: not asked). */
+    /**
+     * Also reads the matrix before the handlers ran and as they left it into {@code frames} (null: not asked). {@code start}: the matrix the handlers find
+     * in place of the plain camera one, what an earlier event's handlers left (null: the camera).
+     */
     private static boolean postInWorld(legacyconnector.v1_7_10.cpw.mods.fml.common.eventhandler.Event event, com.mojang.blaze3d.vertex.PoseStack pose,
             net.minecraft.client.renderer.MultiBufferSource buffers, int light, double[] at, double[] shift,
-            org.kylebeep.legacyconnector.core.client.CarriedPoses.Frame[] frames) {
+            org.kylebeep.legacyconnector.core.client.CarriedPoses.Frame[] frames, org.kylebeep.legacyconnector.core.client.CarriedPoses.Frame start) {
         pose.pushPose();
-        if (at.length > 3 && at[3] != 0) {
+        if (start != null) {
+            start.put(pose);
+        } else if (at.length > 3 && at[3] != 0) {
             // back to the camera, unscaled and unrotated: 1.7.10 events were posted with the GL matrix at the camera
             pose.last().pose().identity();
             pose.last().normal().identity();
@@ -1200,12 +1208,14 @@ public final class EventBridge1710 {
     private static boolean postSpecials(net.minecraft.world.entity.LivingEntity entity, boolean pre, float partial, com.mojang.blaze3d.vertex.PoseStack pose,
             net.minecraft.client.renderer.MultiBufferSource buffers, int light) {
         if (!(EntityBridge.wrap(entity) instanceof EntityLivingBase living)) return false;
-        double[] at = legacyRenderPos(pose, entity, partial);
+        // still inside what a RenderLivingEvent.Pre handler left: the mob's place is the one before it, the matrix the one it left
+        var held = org.kylebeep.legacyconnector.core.client.CarriedPoses.held(pose);
+        double[] at = held == null ? legacyRenderPos(pose, entity, partial) : legacyRenderPos(held.own(), entity, partial);
         double[] shift = originShift(at, partial);
         double x = at[0] - shift[0], y = at[1] - shift[1], z = at[2] - shift[2];
         var renderer = livingRenderer(living);
         return postInWorld(pre ? new legacyconnector.v1_7_10.net.minecraftforge.client.event.RenderLivingEvent.Specials.Pre(living, renderer, x, y, z)
-                : new legacyconnector.v1_7_10.net.minecraftforge.client.event.RenderLivingEvent.Specials.Post(living, renderer, x, y, z), pose, buffers, light, at, shift);
+                : new legacyconnector.v1_7_10.net.minecraftforge.client.event.RenderLivingEvent.Specials.Post(living, renderer, x, y, z), pose, buffers, light, at, shift, null, held == null ? null : held.left());
     }
 
     /** Whether a legacy handler wants RenderPlayerEvent.Specials (so the specials layer does any work). */
@@ -1490,19 +1500,15 @@ public final class EventBridge1710 {
             var shown = legacy.renderer;
             if (shown != null) org.kylebeep.legacyconnector.core.client.LegacyShadows.remember(shown, shown.mcc$shadowSize());
             var frames = new org.kylebeep.legacyconnector.core.client.CarriedPoses.Frame[2];
-            boolean canceled = postInWorld(legacy, e.getPoseStack(), e.getMultiBufferSource(), e.getPackedLight(), at, shift, frames);
+            boolean canceled = postInWorld(legacy, e.getPoseStack(), e.getMultiBufferSource(), e.getPackedLight(), at, shift, frames, null);
             if (shown != null) org.kylebeep.legacyconnector.core.client.LegacyShadows.forward(e.getRenderer(), shown, shown.mcc$shadowSize());
             if (canceled) e.setCanceled(true);
-            else if (frames[1] != null) org.kylebeep.legacyconnector.core.client.CarriedPoses.carry(e.getEntity(), e.getPoseStack(), frames[0], frames[1]);
-        });
-        // another mod may cancel the draw after that; no Post comes then
-        gameBus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, true, (net.neoforged.neoforge.client.event.RenderLivingEvent.Pre<?, ?> e) -> {
-            if (e.isCanceled()) org.kylebeep.legacyconnector.core.client.CarriedPoses.drop(e.getEntity());
+            else if (frames[1] != null) org.kylebeep.legacyconnector.core.client.CarriedPoses.carry(e.getPoseStack(), frames[0], frames[1]);
         });
         gameBus.addListener(EventBridge1710::nameTag);
         gameBus.addListener((net.neoforged.neoforge.client.event.RenderLivingEvent.Post<?, ?> e) -> {
             if (specialsOpen != null) endSpecials(e);
-            org.kylebeep.legacyconnector.core.client.CarriedPoses.drop(e.getEntity());
+            org.kylebeep.legacyconnector.core.client.CarriedPoses.drop(e.getPoseStack());
             if (!wants(forge(), legacyconnector.v1_7_10.net.minecraftforge.client.event.RenderLivingEvent.Post.class)) return;
             double[] at = legacyRenderPos(e.getPoseStack(), e.getEntity(), e.getPartialTick());
             double[] shift = originShift(at, e.getPartialTick());

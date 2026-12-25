@@ -26,8 +26,8 @@ import org.kylebeep.legacyconnector.v1_12_2.adapter.ItemCallbacks1122;
  * {@code Blocks} constant, which Forge pointed at the mod's. So the item places the mod's block here too. Two kinds of redstone dust in one world
  * do not join and hold each other's signal up.
  *
- * <p>Not covered: a vanilla block the world itself holds (structures, commands, worlds from before the mod) stays vanilla's; doors, beds, signs,
- * skulls and banners, whose items had their own placement code.
+ * <p>Not covered: a vanilla block the world itself holds (structures, commands, worlds from before the mod) stays vanilla's; the items with
+ * placement code of their own: doors, beds, signs, skulls, banners, slabs (joined halves), snow layers, seeds, cocoa and the lily pad.
  */
 public final class ReplacedBlocks1122 {
     private static final Map<String, Block> BY_NAME = new ConcurrentHashMap<>();
@@ -75,7 +75,10 @@ public final class ReplacedBlocks1122 {
     private static boolean ownPlacement(net.minecraft.world.level.block.Block block) {
         return block instanceof net.minecraft.world.level.block.DoorBlock || block instanceof net.minecraft.world.level.block.BedBlock
                 || block instanceof net.minecraft.world.level.block.SignBlock || block instanceof net.minecraft.world.level.block.AbstractSkullBlock
-                || block instanceof net.minecraft.world.level.block.AbstractBannerBlock;
+                || block instanceof net.minecraft.world.level.block.AbstractBannerBlock || block instanceof net.minecraft.world.level.block.SlabBlock
+                || block instanceof net.minecraft.world.level.block.SnowLayerBlock || block instanceof net.minecraft.world.level.block.CropBlock
+                || block instanceof net.minecraft.world.level.block.StemBlock || block instanceof net.minecraft.world.level.block.NetherWartBlock
+                || block instanceof net.minecraft.world.level.block.CocoaBlock || block instanceof net.minecraft.world.level.block.WaterlilyBlock;
     }
 
     /** 1.12.2's {@code ItemBlock}/{@code ItemBlockSpecial} with the mod's block. */
@@ -105,7 +108,7 @@ public final class ReplacedBlocks1122 {
         public EnumActionResult onItemUse(EntityPlayer player, World world, BlockPos pos, EnumHand hand, EnumFacing facing, float hitX, float hitY, float hitZ) {
             BlockPos at = world.getBlockState(pos).getBlock().isReplaceable(world, pos) ? pos : pos.offset(facing);
             ItemStack stack = player.getHeldItem(hand);
-            if (!player.canPlayerEdit(at, facing, stack) || !world.mayPlace(world.getBlockState(at).getBlock(), at, false, facing, null)
+            if (!player.canPlayerEdit(at, facing, stack) || !world.mayPlace(world.getBlockState(at).getBlock(), at, false, facing, player)
                     || !dust.canPlaceBlockAt(world, at)) return EnumActionResult.FAIL;
             world.setBlockState(at, dust.getDefaultState());
             if (player instanceof legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayerMP placer) {

@@ -162,8 +162,10 @@ public final class LegacyBiomes {
         return feature.contains("tree") || feature.endsWith(":dark_forest_vegetation") || feature.endsWith(":birch_tall");
     }
 
-    private static boolean isGrass(String feature) {
-        return feature.contains("grass") || feature.contains("bamboo") || feature.contains("vines");
+    /** Grass, ferns and what else of the ground cover the mod's biome makes itself; not the sea's grass, which 1.7.10 did not have. */
+    static boolean isGrass(String feature) {
+        return feature.contains("patch_grass") || feature.contains("patch_tall_grass") || feature.contains("fern") || feature.contains("bamboo")
+                || feature.endsWith(":vines");
     }
 
     /** Whether the biome picks other trees than the game's biome it was built around. */

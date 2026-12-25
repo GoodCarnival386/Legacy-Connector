@@ -8,7 +8,8 @@ import org.joml.Matrix4f;
 /**
  * What a legacy {@code RenderLivingEvent.Pre} handler did to the GL matrix (pushed, then turned, moved or scaled) held for the model drawn after it, until
  * the mod's {@code Post} handler popped it: a villager laid down, a shrunk mob. The matrix the handlers left goes onto the modern pose stack between the
- * two events. Render thread only.
+ * two events. Every draw of a living entity is opened and closed around the renderer's own method, so a draw inside another one (the same mob too) and
+ * one that any mod cancels each end their own. Render thread only.
  */
 public final class CarriedPoses {
     /** The matrix of a legacy frame at one moment. */
@@ -16,33 +17,72 @@ public final class CarriedPoses {
         public static Frame of(PoseStack stack) {
             return new Frame(new Matrix4f(stack.last().pose()), new Matrix3f(stack.last().normal()));
         }
+
+        /** Makes the stack's current matrix this one. */
+        public void put(PoseStack stack) {
+            stack.last().pose().set(pose);
+            stack.last().normal().set(normal);
+        }
     }
 
-    private record Carried(Object entity, PoseStack stack) {}
+    /** A carried matrix: the entity's own before it, and the legacy frame as the handlers left it. */
+    public record Held(Matrix4f own, Frame left) {}
 
-    private static final ArrayDeque<Carried> OPEN = new ArrayDeque<>();
+    private static final class Draw {
+        final PoseStack stack;
+        Held held;
+
+        Draw(PoseStack stack) {
+            this.stack = stack;
+        }
+    }
+
+    private static final ArrayDeque<Draw> OPEN = new ArrayDeque<>();
 
     private CarriedPoses() {}
 
-    /**
-     * Pushes onto the entity's pose stack what the handlers changed between {@code before} and {@code left} (both in the legacy frame, whose origin is
-     * the camera); nothing when they changed nothing.
-     */
-    public static void carry(Object entity, PoseStack stack, Frame before, Frame left) {
-        if (left.pose().equals(before.pose(), 1e-5F)) return;
-        var pose = new Matrix4f(left.pose()).mul(new Matrix4f(before.pose()).invert()).mul(stack.last().pose());
-        var normal = new Matrix3f(left.normal()).mul(new Matrix3f(before.normal()).invert()).mul(stack.last().normal());
-        stack.pushPose();
-        stack.last().pose().set(pose);
-        stack.last().normal().set(normal);
-        OPEN.push(new Carried(entity, stack));
+    /** A living entity's draw begins. The answer goes to {@link #close}. */
+    public static Object open(PoseStack stack) {
+        var draw = new Draw(stack);
+        OPEN.push(draw);
+        return draw;
     }
 
-    /** The entity's model is drawn, or its draw was cancelled after all: its pose stack is as it was before {@link #carry}. */
-    public static void drop(Object entity) {
-        var top = OPEN.peek();
-        if (top == null || top.entity() != entity) return;
-        OPEN.pop();
-        top.stack().popPose();
+    /**
+     * Pushes onto the entity's pose stack what the handlers changed between {@code before} and {@code left} (both in the legacy frame, whose origin is
+     * the camera); nothing when they changed nothing, or when the event was not posted by a draw that is open.
+     */
+    public static void carry(PoseStack stack, Frame before, Frame left) {
+        var draw = OPEN.peek();
+        if (draw == null || draw.stack != stack || draw.held != null || left.pose().equals(before.pose(), 1e-5F)) return;
+        var own = new Matrix4f(stack.last().pose());
+        var pose = new Matrix4f(left.pose()).mul(new Matrix4f(before.pose()).invert()).mul(own);
+        var normal = new Matrix3f(left.normal()).mul(new Matrix3f(before.normal()).invert()).mul(stack.last().normal());
+        stack.pushPose();
+        new Frame(pose, normal).put(stack);
+        draw.held = new Held(own, left);
+    }
+
+    /** What is carried on this stack at the moment, or null. */
+    public static Held held(PoseStack stack) {
+        var draw = OPEN.peek();
+        return draw == null || draw.stack != stack ? null : draw.held;
+    }
+
+    /** The entity's model is drawn: its pose stack is as it was before {@link #carry}. */
+    public static void drop(PoseStack stack) {
+        if (held(stack) == null) return;
+        OPEN.peek().held = null;
+        stack.popPose();
+    }
+
+    /** The draw is over, drawn, cancelled or failed; what it still carries goes. */
+    public static void close(Object draw) {
+        while (!OPEN.isEmpty()) {
+            var top = OPEN.pop();
+            if (top != draw) continue;
+            if (top.held != null) top.stack.popPose();
+            return;
+        }
     }
 }
