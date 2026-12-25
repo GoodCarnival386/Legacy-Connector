@@ -133,7 +133,7 @@
     "PlayerPose1201Mixin",
     "LevelAddBlockEntity1165Mixin",
     "BucketUse1201Mixin",
-    "EntityTickSoftLinkGuardMixin",
+    "EntityTickSoftLinkGuardMixin", "EffectTickGuardMixin", "EntityRidesItselfMixin",
     "ItemStackComponentsReentryMixin",
     "ItemLegacyRarityMixin",
     "JukeboxLegacyTick1201Mixin",
