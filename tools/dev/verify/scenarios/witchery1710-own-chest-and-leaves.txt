@@ -2,7 +2,8 @@
 # original): a chest opens its window, tells a comparator how full it is, and spills its contents when it breaks; one leaf in twenty gives a sapling.
 # Before the fix (read in our classes, not run) Witchery's refilling chest did not open and its contents were gone when it broke, and every one of Twilight Forest's magic leaves dropped something.
 # judge: first picture: a chest that looks like the game's; second: its window with a diamond, sticks and coal in it; third: the same things on the ground and no chest.
-mods: 1.7.10 witchery-1.7.10-0.24.1 twilightforest-1.7.10-2.3.7
+mods: 1.7.10 witchery-1.7.10-0.24.1
+mods: 1.7.10 twilightforest-1.7.10-2.3.7
 world: minecraft:flat
 cmd /gamerule doMobSpawning false
 cmd /gamerule doDaylightCycle false
