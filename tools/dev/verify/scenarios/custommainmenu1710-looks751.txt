@@ -3,6 +3,7 @@
 # judge: -title: the mod's menu with its picture, seven buttons and the splash text; -singleplayer, -mods, -options: the screen of that button.
 mods: 1.7.10 CustomMainMenu-MC1.7.10-1.9.2
 js load(String(mc.gameDirectory.toPath().resolve("../../tools/dev/verify/scenarios/looks751.js").normalize().toAbsolutePath())); "loaded"
+expect ^LOADED 1 OF 1$ :: L751.loaded(["CustomMainMenu"])
 js function menu751() { return mc.screen && mc.screen.legacy ? mc.screen.legacy() : null; } "ok"
 js function press751(re) { var g = menu751(); if (!g) return "NO MENU " + mc.screen; var l = L751.field(g, ["buttonList"]), seen = []; for (var i = 0; i < l.size(); i++) { var b = l.get(i); seen.push(String(b.displayString)); if (re.test(String(b.displayString))) { mc.screen.mouseClicked(b.xPosition + 5, b.yPosition + 5, 0); if (mc.screen) mc.screen.mouseReleased(b.xPosition + 5, b.yPosition + 5, 0); return "CLICKED " + b.displayString; } } return "NOT FOUND in " + seen.join(","); } "ok"
 title

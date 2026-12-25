@@ -3,35 +3,48 @@
 # judge: -items-N: every item has its own picture; -land and -land-later: swamp ground, plants, water and fog, creatures with their own shapes.
 mods: 1.7.10 TheBetweenlands-1.0.6
 js load(String(mc.gameDirectory.toPath().resolve("../../tools/dev/verify/scenarios/looks751.js").normalize().toAbsolutePath())); "loaded"
+expect ^LOADED 1 OF 1$ :: L751.loaded(["thebetweenlands"])
 cmd /gamemode creative @s
 cmd /difficulty normal
 cmd /gamerule doMobSpawning true
 js mc.options.gamma().set(java.lang.Double.valueOf(0)); "ok"
 expect ^MISSING 0 OF [1-9] :: L751.missing("thebetweenlands")
-expect ^PAGE 0 HAS :: L751.fill(L751.stacks("thebetweenlands"), 0)
+expect ^PAGE 0 HAS [1-9] :: L751.fill(L751.stacks("thebetweenlands"), 0)
+cmd /gamemode survival @s
 wait 20
 inv
 wait 20
 shot betweenlands1710-looks751-items-0
+expect ^DRAWN .* ALL$ :: L751.drawn()
 close
-expect ^PAGE 1 HAS :: L751.fill(L751.stacks("thebetweenlands"), 1)
+cmd /gamemode creative @s
+expect ^PAGE 1 HAS [1-9] :: L751.fill(L751.stacks("thebetweenlands"), 1)
+cmd /gamemode survival @s
 wait 20
 inv
 wait 20
 shot betweenlands1710-looks751-items-1
+expect ^DRAWN .* ALL$ :: L751.drawn()
 close
-expect ^PAGE 2 HAS :: L751.fill(L751.stacks("thebetweenlands"), 2)
+cmd /gamemode creative @s
+expect ^PAGE 2 HAS [1-9] :: L751.fill(L751.stacks("thebetweenlands"), 2)
+cmd /gamemode survival @s
 wait 20
 inv
 wait 20
 shot betweenlands1710-looks751-items-2
+expect ^DRAWN .* ALL$ :: L751.drawn()
 close
-expect ^PAGE 3 HAS :: L751.fill(L751.stacks("thebetweenlands"), 3)
+cmd /gamemode creative @s
+expect ^PAGE 3 HAS [1-9] :: L751.fill(L751.stacks("thebetweenlands"), 3)
+cmd /gamemode survival @s
 wait 20
 inv
 wait 20
 shot betweenlands1710-looks751-items-3
+expect ^DRAWN .* ALL$ :: L751.drawn()
 close
+cmd /gamemode creative @s
 cmd /clear @s
 # the sounds the game is asked to play, by name, from here on
 js var heard751 = {}; mc.getSoundManager().addListener(new (Java.type("net.minecraft.client.sounds.SoundEventListener"))({onPlaySound: function (s, w, r) { var k = String(s.getLocation()); heard751[k] = (heard751[k] || 0) + 1; }})); "listening"
@@ -40,6 +53,7 @@ wait 400
 expect ^GROUND [0-9]+ :: L751.onServer(function(p){var l=p.serverLevel(),y=l.getHeight(Java.type('net.minecraft.world.level.levelgen.Heightmap').Types.MOTION_BLOCKING,p.getBlockX(),p.getBlockZ());p.teleportTo(l,p.getX(),y+3.0,p.getZ(),-45.0,15.0);return 'GROUND '+y;})
 wait 200
 shot betweenlands1710-looks751-land
+expect ^PURPLE \d{1,2}$ :: L751.pink()
 wait 2400
 expect ^BORN [1-9] :: L751.onServer(function(p){var n=0,old=0,t={},it=p.serverLevel().getAllEntities().iterator();while(it.hasNext()){var e=it.next();var k=String(Java.type('net.minecraft.core.registries.BuiltInRegistries').ENTITY_TYPE.getKey(e.getType()));if(k.indexOf('betweenlands')<0)continue;if(e.tickCount<2600){n++;t[k]=(t[k]||0)+1;}else old++;}return 'BORN '+n+' older '+old+' '+JSON.stringify(t);})
 expect ambientswamp :: "HEARD " + JSON.stringify(heard751).toLowerCase()

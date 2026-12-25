@@ -8,6 +8,8 @@
 # MISSING is a lookup of the models; the pictures decide.
 mods: 1.12.2 EnderCore-1.12.2-0.5.78
 mods: 1.12.2 EnderIO-1.12.2-5.3.72
+js load(String(mc.gameDirectory.toPath().resolve("../../tools/dev/verify/scenarios/looks751.js").normalize().toAbsolutePath())); "loaded"
+expect ^LOADED 3 OF 3$ :: L751.loaded(["endercore", "enderio", "enderioconduits"])
 cmd /gamerule doDaylightCycle false
 cmd /gamerule doMobSpawning false
 cmd /time set 6000
@@ -15,37 +17,53 @@ cmd /weather clear
 cmd /gamemode creative @s
 cmd /fill -20 148 -20 20 148 20 minecraft:stone
 cmd /fill -20 149 -20 20 156 20 minecraft:air
+cmd /tp @s 0.5 149 0.5 0 0
 js mc.options.gamma().set(java.lang.Double.valueOf(0)); mc.options.hideGui = false; "ok"
-js load(String(mc.gameDirectory.toPath().resolve("../../tools/dev/verify/scenarios/looks751.js").normalize().toAbsolutePath())); "loaded"
 expect ^MISSING 0 OF [1-9] :: L751.missing("enderio")
 js function paint751(re, colour) { var B = Java.type("org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122"), f = L751.find("enderio", re); if (!f.length) throw "no item " + re; var s = B.fromModern(f[0].copy()); Java.type("crazypants.enderio.base.paint.PaintUtil").setSourceBlock(s, Java.type("legacyconnector.v1_12_2.net.minecraft.init.Blocks")[colour].getDefaultState()); return B.toModern(s); } "ok"
 js function painted751() { return [[/:block_painted_fence[|_]/, "BRICK_BLOCK"], [/:block_painted_fence_gate/, "BRICK_BLOCK"], [/:block_painted_wall/, "DIAMOND_BLOCK"], [/:block_painted_stair/, "BRICK_BLOCK"], [/:block_painted_slab/, "GOLD_BLOCK"], [/:block_painted_stone[|]/, "DIAMOND_BLOCK"], [/:block_painted_glowstone/, "GOLD_BLOCK"], [/:block_painted_carpet/, "BRICK_BLOCK"], [/:block_painted_pressure_plate/, "GOLD_BLOCK"]].map(function (a) { return paint751(a[0], a[1]); }); } "ok"
 js function put751(list, x, z, dx) { var n = 0, bad = []; list.forEach(function (s, i) { var r = L751.use(s, x + i * dx, 149, z, 0); if (/minecraft:air|^error/.test(r)) bad.push(L751.label(s) + " " + r); else n++; }); return "PUT " + n + " OF " + list.length + " " + bad.join("; "); } "ok"
 js function conduits751() { var bad = []; [/:item_power_conduit[|]/, /:item_liquid_conduit[|]/, /:item_item_conduit[|]/].forEach(function (re) { var f = L751.find("enderio", re); if (!f.length) { bad.push("no " + re); return; } for (var x = -2; x < 3; x++) { var r = L751.use(f[0], x, 149, -8, 0); if (!/block_conduit_bundle/.test(r)) bad.push(x + " " + re + " " + r); } }); return "BAD " + bad.length + " " + bad.join("; "); } "ok"
-expect ^PAGE 0 HAS :: L751.fill(L751.stacks("enderio"), 0)
+expect ^PAGE 0 HAS [1-9] :: L751.fill(L751.stacks("enderio"), 0)
+cmd /gamemode survival @s
 wait 20
 inv
 wait 20
 shot enderio1122-looks751-items-0
+js L751.keep("items-0")
+expect ^DRAWN .* ALL$ :: L751.drawn()
 close
-expect ^PAGE 1 HAS :: L751.fill(L751.stacks("enderio"), 1)
+cmd /gamemode creative @s
+expect ^PAGE 1 HAS [1-9] :: L751.fill(L751.stacks("enderio"), 1)
+cmd /gamemode survival @s
 wait 20
 inv
 wait 20
 shot enderio1122-looks751-items-1
+js L751.keep("items-1")
+expect ^DRAWN .* ALL$ :: L751.drawn()
 close
-expect ^PAGE 2 HAS :: L751.fill(L751.stacks("enderio"), 2)
+cmd /gamemode creative @s
+expect ^PAGE 2 HAS [1-9] :: L751.fill(L751.stacks("enderio"), 2)
+cmd /gamemode survival @s
 wait 20
 inv
 wait 20
 shot enderio1122-looks751-items-2
+js L751.keep("items-2")
+expect ^DRAWN .* ALL$ :: L751.drawn()
 close
+cmd /gamemode creative @s
 expect ^PAGE 0 HAS 9 OF 9 :: L751.fill(painted751(), 0)
+cmd /gamemode survival @s
 wait 20
 inv
 wait 20
 shot enderio1122-looks751-painted-items
+js L751.keep("painted-items")
+expect ^DRAWN .* ALL$ :: L751.drawn()
 close
+cmd /gamemode creative @s
 cmd /clear @s
 # painted: one of each, then three fences and three walls in a line
 expect ^PUT 9 OF 9 :: put751(painted751(), -8, 5, 2)
@@ -59,46 +77,76 @@ expect ^PUT 5 OF 5 :: (function(){var q=L751.find("enderio",/[|]Fused Quartz$/)[
 cmd /tp @s 0.5 151 -1.5 0 28
 wait 80
 shot enderio1122-looks751-painted
+js L751.keep("painted")
+expect ^PURPLE \d{1,2}$ :: L751.pink()
 cmd /tp @s 0.5 151 -4.5 180 38
 wait 40
 shot enderio1122-looks751-conduits
+js L751.keep("conduits")
+expect ^PURPLE \d{1,2}$ :: L751.pink()
 cmd /tp @s 0.5 151 -9.5 180 30
 wait 40
 shot enderio1122-looks751-glass
+js L751.keep("glass")
+expect ^PURPLE \d{1,2}$ :: L751.pink()
+js L751.mark()
 js (function(){mc.execute(function(){mc.reloadResourcePacks();});return "reloading";})()
 wait 60
-expect within 180 ^RELOADED$ :: mc.getOverlay()==null?"RELOADED":"loading"
+expect within 180 ^RELOADED$ :: L751.reloaded()
 wait 60
 shot enderio1122-looks751-glass-again
+expect ^CHANGED [0-5]$ :: L751.changed("glass")
+expect ^PURPLE \d{1,2}$ :: L751.pink()
 cmd /tp @s 0.5 151 -4.5 180 38
 wait 40
 shot enderio1122-looks751-conduits-again
+expect ^CHANGED [0-5]$ :: L751.changed("conduits")
+expect ^PURPLE \d{1,2}$ :: L751.pink()
 cmd /tp @s 0.5 151 -1.5 0 28
 wait 40
 shot enderio1122-looks751-painted-again
+expect ^CHANGED [0-5]$ :: L751.changed("painted")
+expect ^PURPLE \d{1,2}$ :: L751.pink()
 expect ^MISSING 0 OF [1-9] :: L751.missing("enderio")
-expect ^PAGE 0 HAS :: L751.fill(L751.stacks("enderio"), 0)
+expect ^PAGE 0 HAS [1-9] :: L751.fill(L751.stacks("enderio"), 0)
+cmd /gamemode survival @s
 wait 20
 inv
 wait 20
 shot enderio1122-looks751-items-0-again
+expect ^CHANGED [0-5]$ :: L751.changed("items-0")
+expect ^DRAWN .* ALL$ :: L751.drawn()
 close
-expect ^PAGE 1 HAS :: L751.fill(L751.stacks("enderio"), 1)
+cmd /gamemode creative @s
+expect ^PAGE 1 HAS [1-9] :: L751.fill(L751.stacks("enderio"), 1)
+cmd /gamemode survival @s
 wait 20
 inv
 wait 20
 shot enderio1122-looks751-items-1-again
+expect ^CHANGED [0-5]$ :: L751.changed("items-1")
+expect ^DRAWN .* ALL$ :: L751.drawn()
 close
-expect ^PAGE 2 HAS :: L751.fill(L751.stacks("enderio"), 2)
+cmd /gamemode creative @s
+expect ^PAGE 2 HAS [1-9] :: L751.fill(L751.stacks("enderio"), 2)
+cmd /gamemode survival @s
 wait 20
 inv
 wait 20
 shot enderio1122-looks751-items-2-again
+expect ^CHANGED [0-5]$ :: L751.changed("items-2")
+expect ^DRAWN .* ALL$ :: L751.drawn()
 close
+cmd /gamemode creative @s
 expect ^PAGE 0 HAS 9 OF 9 :: L751.fill(painted751(), 0)
+cmd /gamemode survival @s
 wait 20
 inv
 wait 20
 shot enderio1122-looks751-painted-items-again
+expect ^CHANGED [0-5]$ :: L751.changed("painted-items")
+expect ^DRAWN .* ALL$ :: L751.drawn()
 close
+cmd /gamemode creative @s
 logabsent NoSuchMethodError|AbstractMethodError
+logabsent Unable to load model: '?enderio:

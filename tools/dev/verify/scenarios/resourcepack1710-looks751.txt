@@ -4,6 +4,8 @@
 # judge: -1-own and -4-own-again: the mod's own texture, alike; -2-red and -3-blue: the block and the item in the hotbar in that colour, no old one left.
 mods: 1.7.10 CoFHCore-[1.7.10]3.1.4
 mods: 1.7.10 ThermalFoundation-[1.7.10]1.2.6
+js load(String(mc.gameDirectory.toPath().resolve("../../tools/dev/verify/scenarios/looks751.js").normalize().toAbsolutePath())); "loaded"
+expect ^LOADED 2 OF 2$ :: L751.loaded(["CoFHCore", "ThermalFoundation"])
 cmd /gamerule doDaylightCycle false
 cmd /gamerule doMobSpawning false
 cmd /time set 6000
@@ -11,8 +13,8 @@ cmd /weather clear
 cmd /gamemode creative @s
 cmd /fill -20 148 -20 20 148 20 minecraft:stone
 cmd /fill -20 149 -20 20 156 20 minecraft:air
+cmd /tp @s 0.5 149 0.5 0 0
 js mc.options.gamma().set(java.lang.Double.valueOf(0)); mc.options.hideGui = false; "ok"
-js load(String(mc.gameDirectory.toPath().resolve("../../tools/dev/verify/scenarios/looks751.js").normalize().toAbsolutePath())); "loaded"
 expect ^FOUND :: (function(){var f=L751.find("thermalfoundation", /:storage\b.*Copper/);return f.length?"FOUND "+L751.label(f[0]):"none";})()
 expect ^WALL 25 :: (function(){var n=0;for(var x=-2;x<3;x++)for(var y=149;y<154;y++)if(!/minecraft:air|^error/.test(L751.use(L751.find("thermalfoundation", /:storage\b.*Copper/)[0],x,y,3,0)))n++;return "WALL "+n;})()
 expect ^PAGE 0 HAS 1 :: L751.onServer(function(p){p.getInventory().clearContent();p.getInventory().setItem(0,L751.find("thermalfoundation", /:storage\b.*Copper/)[0].copy());p.inventoryMenu.broadcastChanges();return "PAGE 0 HAS 1";})
@@ -25,26 +27,32 @@ js function select751(on) { var r = mc.getResourcePackRepository(); r.reload(); 
 js function f3t751() { var k = mc.keyboardHandler, m = k.getClass().getDeclaredMethod("handleDebugKeys", java.lang.Integer.TYPE); m.setAccessible(true); return "PRESSED " + m.invoke(k, 84 | 0); } "ok"
 expect ^OWN (?!RED|BLUE) :: "OWN " + centre751()
 shot resourcepack1710-looks751-1-own
+js L751.keep("own")
 expect ^WRITTEN :: pack751(0xFF0000)
 expect ^SELECTED true :: select751(true)
+js L751.mark()
 expect ^PRESSED true :: f3t751()
 wait 20
-expect within 180 ^RELOADED$ :: mc.getOverlay()==null?"RELOADED":"loading"
+expect within 180 ^RELOADED$ :: L751.reloaded()
 wait 60
 expect ^RED :: centre751()
 shot resourcepack1710-looks751-2-red
+expect ^CHANGED ([6-9]|[1-9][0-9]) :: L751.changed("own")
 expect ^WRITTEN :: pack751(0x0000FF)
+js L751.mark()
 expect ^PRESSED true :: f3t751()
 wait 20
-expect within 180 ^RELOADED$ :: mc.getOverlay()==null?"RELOADED":"loading"
+expect within 180 ^RELOADED$ :: L751.reloaded()
 wait 60
 expect ^BLUE :: centre751()
 shot resourcepack1710-looks751-3-blue
 expect ^SELECTED false :: select751(false)
+js L751.mark()
 expect ^PRESSED true :: f3t751()
 wait 20
-expect within 180 ^RELOADED$ :: mc.getOverlay()==null?"RELOADED":"loading"
+expect within 180 ^RELOADED$ :: L751.reloaded()
 wait 60
 expect ^OWN (?!RED|BLUE) :: "OWN " + centre751()
 shot resourcepack1710-looks751-4-own-again
+expect ^CHANGED [0-5]$ :: L751.changed("own")
 logabsent NoSuchMethodError|AbstractMethodError

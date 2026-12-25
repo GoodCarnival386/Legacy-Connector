@@ -5,7 +5,7 @@ var L751 = (function () {
     var Tabs = Java.type("net.minecraft.world.item.CreativeModeTabs"), Sup = Java.type("java.util.function.Supplier");
     var Hand = Java.type("net.minecraft.world.InteractionHand").MAIN_HAND, Dir = Java.type("net.minecraft.core.Direction");
     var BP = Java.type("net.minecraft.core.BlockPos"), Vec = Java.type("net.minecraft.world.phys.Vec3");
-    var Hit = Java.type("net.minecraft.world.phys.BlockHitResult"), cache = {};
+    var Hit = Java.type("net.minecraft.world.phys.BlockHitResult"), cache = {}, want = 0, kept = {}, model = 0;
 
     function onServer(f) {
         return server.submit(new Sup({ get: function () { try { return f(server.getPlayerList().getPlayers().get(0)); } catch (e) { return "error " + e; } } })).get();
@@ -31,6 +31,7 @@ var L751 = (function () {
     /** Fills the player's 36 slots with page n (from 0) of the namespace's items; or with the given stacks. */
     function fill(list, n) {
         var part = list.slice(n * 36, n * 36 + 36);
+        want = part.length;
         return onServer(function (p) {
             p.getInventory().clearContent();
             for (var i = 0; i < part.length; i++) p.getInventory().setItem((i + 9) % 36 | 0, part[i].copy());
@@ -94,6 +95,80 @@ var L751 = (function () {
         else if (g > 1.4 * r && g > 1.4 * b) name = "GREEN";
         return name + " " + c.join(",");
     }
+    /** The mods are there and none of them failed: a scene without its mod must not get as far as its first picture. */
+    function loaded(ids) {
+        var A = Java.type("org.kylebeep.legacyconnector.api.LegacyApi"), bad = ids.filter(function (i) { return !A.isLoaded(i); });
+        return "LOADED " + (ids.length - bad.length) + " OF " + ids.length + (bad.length ? " NOT " + bad.join(", ") : "");
+    }
+    /** The purple of the missing texture, in any light: no green, as much red as blue. */
+    function purple(c) { return c[0] > 50 && Math.abs(c[0] - c[2]) <= 3 && c[1] <= c[0] * 0.05; }
+    /** What a w x h part of a picture holds: EMPTY (all in the slot's grey), MISSING (purple and black by turns) or DRAWN. at(x, y) answers [r, g, b]. */
+    function part(at, x, y, w, h) {
+        var other = 0, pink = 0, black = 0, n = w * h;
+        for (var i = 0; i < w; i++) for (var j = 0; j < h; j++) {
+            var c = at(x + i, y + j);
+            if (Math.abs(c[0] - 139) > 6 || Math.abs(c[1] - 139) > 6 || Math.abs(c[2] - 139) > 6) other++;
+            if (purple(c)) pink++; else if (c[0] < 12 && c[1] < 12 && c[2] < 12) black++;
+        }
+        return other < n * 0.02 ? "EMPTY" : pink > n * 0.12 && black > n * 0.12 ? "MISSING" : "DRAWN";
+    }
+    function picture(f) {
+        var img = Java.type("net.minecraft.client.Screenshot").takeScreenshot(mc.getMainRenderTarget());
+        try {
+            return f(function (x, y) { var c = img.getPixelRGBA(x | 0, y | 0); return [c & 255, (c >> 8) & 255, (c >> 16) & 255]; }, img.getWidth(), img.getHeight());
+        } finally { img.close(); }
+    }
+    /** The 36 slots of the open inventory, read from the screen: "DRAWN n OF n" when every item of the last fill is there and drawn. */
+    function drawn() {
+        var s = mc.screen;
+        if (s === null || String(s.getClass().getName()).indexOf("InventoryScreen") < 0 || String(s.getClass().getName()).indexOf("Creative") >= 0) return "NO INVENTORY " + s;
+        var g = mc.getWindow().getGuiScale();
+        return picture(function (at) {
+            var ok = 0, bad = [], slots = s.getMenu().slots;
+            for (var i = 9; i < 45; i++) {
+                var slot = slots.get(i | 0);
+                if (slot.getItem().isEmpty()) continue;
+                var is = part(at, (s.getGuiLeft() + slot.x) * g, (s.getGuiTop() + slot.y) * g, 16 * g, 16 * g);
+                if (is === "DRAWN") ok++; else bad.push(is + " " + label(slot.getItem()));
+            }
+            return "DRAWN " + ok + " OF " + want + (ok === want && want > 0 ? " ALL" : " NOT " + bad.join("; "));
+        });
+    }
+    /** How many pixels of the whole screen are the missing texture's purple. */
+    function pink() {
+        return picture(function (at, w, h) { var n = 0; for (var x = 0; x < w; x++) for (var y = 0; y < h; y++) if (purple(at(x, y))) n++; return "PURPLE " + n; });
+    }
+    /** How many pixels of the whole screen are strongly red, and how many strongly blue (the sky's blue is not). */
+    function strong() {
+        return picture(function (at, w, h) {
+            var r = 0, b = 0;
+            for (var x = 0; x < w; x++) for (var y = 0; y < h; y++) {
+                var c = at(x, y);
+                if (c[0] > 60 && c[0] > 2 * c[1] && c[0] > 2 * c[2]) r++;
+                if (c[2] > 60 && c[2] > 2 * c[0] && c[2] > 2 * c[1]) b++;
+            }
+            return "RED " + r + " BLUE " + b;
+        });
+    }
+    /** Keeps the screen under a name, for changed(name). */
+    function keep(name) {
+        return kept[name] = picture(function (at, w, h) { var a = []; for (var y = 0; y < h; y += 2) for (var x = 0; x < w; x += 2) a.push(at(x, y)); return a; }), "KEPT " + name;
+    }
+    /** How much of the screen, in percent, differs from the kept one: "CHANGED 12". */
+    function changed(name) {
+        return picture(function (at, w, h) {
+            var a = kept[name], n = 0, i = 0;
+            for (var y = 0; y < h; y += 2) for (var x = 0; x < w; x += 2) {
+                var c = at(x, y), o = a[i++];
+                if (Math.abs(c[0] - o[0]) + Math.abs(c[1] - o[1]) + Math.abs(c[2] - o[2]) > 30) n++;
+            }
+            return "CHANGED " + Math.ceil(100 * n / a.length);
+        });
+    }
+    function models() { return Java.type("java.lang.System").identityHashCode(mc.getModelManager().getMissingModel()); }
+    /** Before the resources are loaded again; reloaded() then answers RELOADED only once other models are in place. */
+    function mark() { model = models(); return "MARKED"; }
+    function reloaded() { return mc.getOverlay() !== null ? "loading" : models() === model ? "old models" : "RELOADED"; }
     function field(o, names) {
         for (var c = o.getClass(); c !== null; c = c.getSuperclass()) {
             var fs = c.getDeclaredFields();
@@ -102,5 +177,6 @@ var L751 = (function () {
         return null;
     }
     return { onServer: onServer, stacks: stacks, find: find, label: label, fill: fill, use: use, row: row, missing: missing, pixels: pixels, hue: hue,
+        loaded: loaded, part: part, purple: purple, drawn: drawn, pink: pink, strong: strong, keep: keep, changed: changed, mark: mark, reloaded: reloaded,
         field: field, forget: function () { cache = {}; } };
 })();
