@@ -6,7 +6,7 @@
 # expect-log: Remove it and put Mantle for Minecraft 1\.20\.1 \(1\.11\.113 or newer\) into the mods folder instead
 # expect-log: mod tconstruct: its LivingJumpEvent handler \S+ is not called any more, because the class \S+ cannot be initialized
 # expect-log: SERVERSCRIPT: JUMPS 80, failed 0, mobs not ticking 0
-# reject-log: (mod \S+: its [^\n]*? is not called any more)[\s\S]*\1
+# reject-log: (LoadGuard/\]: Legacy \S+ mod \S+: its [^\n]*? is not called any more)[\s\S]*\1
 # reject-log: SERVERSCRIPT failed|a jump failed|Ticking entity|Exception ticking
 # control-log: Legacy 1\.20\.1 mods: \d+ loaded, \d+ failed
 # expected-failure: tconstruct /IllegalArgumentException/ - the installed Mantle is the 1.21.1 build, which is what this suite is about
