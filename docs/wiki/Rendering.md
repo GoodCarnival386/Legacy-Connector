@@ -66,6 +66,14 @@ Back to [Home](Home.md); see also [Entities](Entities.md). The GL emulation is c
   The render thread never waits for chunk meshing; captures still run one at a time among themselves, as block renderers were written for 1.7.10's
   single chunk thread. `-Dlegacyconnector.renderLock=true` makes the render thread take that lock as well (a mod whose block renderer shares static
   scratch state with its tile or item renderer); the loader sets it by itself when a 1.4 to 1.7 jar holds a `CCRenderState` (CodeChickenLib, or a repackaged copy such as CoFH Core's), whose static pipeline raced between a chunk thread and the render thread (RedNet cables, Thermal Expansion cells flickered or threw NullPointerExceptions).
+- **Baked models' own caches** (1.12.2 and 1.13.2 to 1.20.1): a map that a mod's baked model keeps for its quads, made in its constructor or static block, is made as a
+  locked one (loader `transform/ModelCaches`, maps in `core/client/ModelCacheMaps`). Chunk sections are meshed by several threads at once, and a plain
+  `HashMap` or fastutil map breaks when two of them add to it (`ArrayIndexOutOfBoundsException` in a rehash). Values are made outside the lock, so two threads may make the same one twice.
+  Not covered: a mod that walks through such a map while it fills, and caches kept in other classes than the model.
+- **Fluid stacks as cache keys** (1.13.2 to 1.20.1): Forge's `FluidStack` was equal to another of the same fluid and tag, whatever the amount; NeoForge 1.21.1's
+  compares by identity, so a cache keyed by stacks missed on every draw and grew without end, and filters in sets and records never matched. In translated mods `equals`, `hashCode`,
+  records and map calls with a stack as key compare as before (loader `transform/FluidEquality1201`, runtime `migrate/FluidEquality`); NeoForge's own class stays as it is for native mods.
+  Not covered: `List.contains`, a `Set<FluidStack>`, method references.
 - **Tile entity culling:** a legacy tile entity renderer draws while the camera is closer than its `getMaxRenderDistanceSquared()` (64 blocks by
   default; renderers of big structures return more) and while its `getRenderBoundingBox()` is in the view (infinite boxes always), as 1.7.10 culled
   (1.12.2: the box joined with the block and its neighbours).

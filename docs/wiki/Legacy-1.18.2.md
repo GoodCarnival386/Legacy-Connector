@@ -290,7 +290,10 @@ reference it.
 - `RegistryManager.getRegistry(name)` answers null for a vanilla registry Forge 40 had no Forge registry for (trunk placer types, ...), as Forge did: Architectury then registers such entries into the vanilla registry during the block event, instead of waiting for a `RegistryEvent.Register` of that type that 1.18.2 never posted (ATM 7: a rubber-tree mod's trunk placer, so its tree could not be written as data).
 - A mod's own subclass of `MultiNoiseBiomeSource` (1.18.2's `(ParameterList, Optional<PresetInstance>)` constructor and the `Preset` /
   `PresetInstance` classes) calls 1.21.1's constructor, which the layer opens, with its climate list (`BiomeSourceSuper1192Pass`,
-  `MultiNoisePresets1192`, `PresetInstance1192`). In ATM 7 the server makes Mythic Botany's Alfheim with it; nobody has walked through it yet.
+  `MultiNoisePresets1192`, `PresetInstance1192`). In ATM 7 the server makes Mythic Botany's Alfheim with it; a client showed its hills of livingrock with grass, sand, water and ores in the saved world (2026-12-25; its
+  pictures were black because the mod blinds a player without Kvasir's knowledge).
+- A `@ModifyVariable` that names a variable by its slot follows it into 1.21.1's slot (`slot` rows of `forward/1.20.1/mixin-targets.tsv`, by source version): Blue Skies limits
+  the light map's gamma through slot 16, which holds the block light in 1.21.1, so its dimensions were nearly black.
 - Textures a Forge 1.18.2 model listed in `getMaterials` no longer decide what is stitched: 1.19.3+ atlases list their own sources (all of
   `textures/block` and `textures/item` are in the block atlas).
 - Errors that are the same on Forge 1.18.2 and so are no loss (ATM 7, pack run f43): model files no blockstate refers to but 1.21.1 loads
