@@ -8,6 +8,8 @@ metadata:
   modified: 2026-11-03T21:55:19.795Z
 ---
 
+**Solved (checked in the code 2026-12-25):** the stripper recognises the 1.12.2 annotation too. On a dedicated server it removes the client-only members whose signature names a client type and keeps the rest. What follows is the state of 2026-11-03.
+
 Found 2026-11-03 by the orphan-lambda task: `loader/.../transform/SideOnlyStripper` only recognises `cpw/mods/fml/relauncher/SideOnly` (1.7.10), while 1.12.2 mods use `net/minecraftforge/fml/relauncher/SideOnly`, so 1.12.2 jars keep all client-only members on a dedicated server and the new orphan-lambda removal never runs for them. Teaching the stripper the 1.12.2 annotation removed 6,084 members over 116 jars and raised unresolved links from 54 to 354 (kept code still references the removed client members), so it was reverted.
 
 **Why:** a dedicated server can hit class-resolution errors from client-only code that 1.12.2 mods never stripped (1.12.2 relied on FML's own side stripping).
