@@ -125,7 +125,9 @@ class BrokenBlocks1710Test {
     @Test
     void iceLeavesWater() throws ReflectiveOperationException {
         var ice = new Broken1710.Ice();
-        ice.harvestBlock(yard, with(null, 0), 0, 64, 0, 0);
+        var miner = with(null, 0);
+        ice.harvestBlock(yard, miner, 0, 64, 0, 0);
+        assertEquals(0.025F, miner.exhaustion, "once");
         assertEquals(List.of(), Broken1710.DROPS);
         assertSame(Blocks.flowing_water, yard.getBlock(0, 64, 0));
         yard.setBlock(3, 63, 0, Blocks.air, 0, 3); // nothing below

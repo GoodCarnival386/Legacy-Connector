@@ -58,6 +58,33 @@ public final class ItemCallbacks {
         return InteractionResultHolder.pass(out);
     }
 
+    private static final ClassValue<Boolean> OWN_PLACE_CHECK = new ClassValue<>() {
+        @Override
+        protected Boolean computeValue(Class<?> type) {
+            for (Class<?> c = type; c != null && !c.getName().startsWith("legacyconnector."); c = c.getSuperclass()) {
+                if (org.kylebeep.legacyconnector.util.OwnMethods.declares(c, "func_150936_a", World.class, int.class, int.class, int.class, int.class,
+                        legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer.class, ItemStack.class)) return true;
+            }
+            return false;
+        }
+    };
+
+    /**
+     * {@code ItemBlock.func_150936_a}: 1.7.10's client asked it before it used a block item on a block and did not use it on a no (an item that only goes on
+     * some faces, or onto its own kind). Asked only of a mod's own answer: the vanilla one repeats what {@code onItemUse} checks itself.
+     */
+    static boolean placeOnSide(Item legacy, UseOnContext ctx) {
+        if (!(legacy instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemBlock block) || ctx.getPlayer() == null || !OWN_PLACE_CHECK.get(legacy.getClass())) return true;
+        try {
+            BlockPos pos = ctx.getClickedPos();
+            return block.func_150936_a(World.mcc$wrap(ctx.getLevel()), pos.getX(), pos.getY(), pos.getZ(), ctx.getClickedFace().get3DDataValue(), player(ctx.getPlayer()),
+                    ItemStack.mcc$wrap(ctx.getItemInHand()));
+        } catch (RuntimeException | LinkageError e) {
+            org.kylebeep.legacyconnector.core.degraded.LegacyCall.failed("func_150936_a", legacy, e, null);
+            return true;
+        }
+    }
+
     static InteractionResult useOn(Item legacy, UseOnContext ctx, boolean first) {
         ItemStack view = ItemStack.mcc$wrap(ctx.getItemInHand());
         if (view == null) return InteractionResult.PASS;

@@ -449,20 +449,14 @@ public class PlayerList {
     }
 
     /**
-     * Respawns the player as a new entity (1.12: after death or when leaving the End, {@code conqueredEnd} keeps everything): the modern
-     * respawn at the player's respawn point, then a move to {@code dimension} if that is another world.
+     * Makes the player anew in {@code dimension} (1.12: after death or when leaving the End, {@code conqueredEnd} keeps everything), at the bed they have
+     * there or at its spawn; the connection serves the new player from then on.
      */
     public EntityPlayerMP recreatePlayerEntity(EntityPlayerMP playerIn, int dimension, boolean conqueredEnd) {
         var m = modern();
         var sp = playerIn == null ? null : playerIn.mcc$serverPlayer();
         if (m == null || sp == null) return playerIn;
-        var fresh = m.respawn(sp, conqueredEnd, conqueredEnd ? net.minecraft.world.entity.Entity.RemovalReason.CHANGED_DIMENSION
-                : net.minecraft.world.entity.Entity.RemovalReason.KILLED);
-        var target = org.kylebeep.legacyconnector.v1_12_2.bridge.WorldBridge1122.levelOf(fresh.server, dimension);
-        if (target != null && target != fresh.serverLevel()) {
-            var spawn = target.getSharedSpawnPos();
-            fresh.teleportTo(target, spawn.getX() + 0.5D, spawn.getY(), spawn.getZ() + 0.5D, fresh.getYRot(), fresh.getXRot());
-        }
+        var fresh = org.kylebeep.legacyconnector.v1_12_2.bridge.DimensionHooks1122.respawn(sp.server, playerIn, dimension, conqueredEnd);
         EntityPlayerMP v = view(fresh);
         return v != null ? v : playerIn;
     }

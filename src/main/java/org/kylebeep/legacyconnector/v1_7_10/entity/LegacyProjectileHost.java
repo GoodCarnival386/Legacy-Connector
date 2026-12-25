@@ -596,6 +596,13 @@ public class LegacyProjectileHost extends net.minecraft.world.entity.projectile.
         if (!HostForwards1710.blockCollisions(legacy)) super.checkInsideBlocks();
     }
 
+    /** {@code shouldSetPosAfterLoading}: whether the position is set again after the mod's own data was read. */
+    @Override
+    protected boolean repositionEntityAfterLoad() {
+        Boolean again = HostForwards1710.setsPosAfterLoading(legacy);
+        return again != null ? again : super.repositionEntityAfterLoad();
+    }
+
     /** Forge's {@code canRiderInteract}: a rider may hit and use things around it. */
     @Override
     public boolean canRiderInteract() {

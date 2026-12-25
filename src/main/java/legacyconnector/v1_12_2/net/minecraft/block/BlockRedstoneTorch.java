@@ -154,20 +154,22 @@ public class BlockRedstoneTorch extends BlockTorch {
         }
     }
 
-    /** Lit: red dust around the tip. */
+    /** Red dust around the tip of a lit torch. */
     @Override
-    public void randomDisplayTick(IBlockState state, World world, BlockPos pos, Random random) {
+    public void randomDisplayTick(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState stateIn, legacyconnector.v1_12_2.net.minecraft.world.World worldIn,
+            legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, java.util.Random rand) {
+        if (org.kylebeep.legacyconnector.v1_12_2.bridge.VanillaSwap1122.superToVanilla(this)) return; // a swapped vanilla block's super call
         if (!isOn) return;
-        double x = pos.getX() + 0.5D + (random.nextDouble() - 0.5D) * 0.2D;
-        double y = pos.getY() + 0.7D + (random.nextDouble() - 0.5D) * 0.2D;
-        double z = pos.getZ() + 0.5D + (random.nextDouble() - 0.5D) * 0.2D;
-        EnumFacing facing = state.getValue(FACING);
+        double px = pos.getX() + 0.5D + (rand.nextDouble() - 0.5D) * 0.2D;
+        double py = pos.getY() + 0.7D + (rand.nextDouble() - 0.5D) * 0.2D;
+        double pz = pos.getZ() + 0.5D + (rand.nextDouble() - 0.5D) * 0.2D;
+        var facing = stateIn.getValue(FACING);
         if (facing.getAxis().isHorizontal()) {
-            EnumFacing wall = facing.getOpposite();
-            x += 0.27D * wall.getXOffset();
-            y += 0.22D;
-            z += 0.27D * wall.getZOffset();
+            var wall = facing.getOpposite();
+            px += 0.27D * wall.getXOffset();
+            py += 0.22D;
+            pz += 0.27D * wall.getZOffset();
         }
-        world.spawnParticle(legacyconnector.v1_12_2.net.minecraft.util.EnumParticleTypes.REDSTONE, x, y, z, 0.0D, 0.0D, 0.0D);
+        worldIn.spawnParticle(legacyconnector.v1_12_2.net.minecraft.util.EnumParticleTypes.REDSTONE, px, py, pz, 0.0D, 0.0D, 0.0D);
     }
 }

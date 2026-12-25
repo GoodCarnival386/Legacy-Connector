@@ -53,7 +53,7 @@ public class EntityAIMate extends EntityAIBase {
         theAnimal.getLookHelper().setLookPositionWithEntity(targetMate, 10.0F, theAnimal.getVerticalFaceSpeed());
         theAnimal.getNavigator().tryMoveToEntityLiving(targetMate, moveSpeed);
         ++spawnBabyDelay;
-        if (spawnBabyDelay == 60) spawnBaby();
+        if (spawnBabyDelay >= 60 && theAnimal.getDistanceSqToEntity(targetMate) < 9.0D) spawnBaby();
     }
 
     private EntityAnimal getNearbyMate() {

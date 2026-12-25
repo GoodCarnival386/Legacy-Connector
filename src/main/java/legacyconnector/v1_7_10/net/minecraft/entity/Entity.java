@@ -1779,7 +1779,7 @@ public abstract class Entity implements ICommandSender {
 
     /** Ticks before the entity can use a portal again: 900 in 1.7.10 (the modern game's 300 came later), 10 for players. */
     public int getPortalCooldown() {
-        return 900;
+        return 300;
     }
 
     /** Pushes the entity out of the blocks it is stuck in; true when it moved (the base asks the modern game to do it for a hosted entity). */
@@ -1892,10 +1892,22 @@ public abstract class Entity implements ICommandSender {
     }
 
     /** Forge: whether the entity counts as {@code type} for natural spawning limits. */
+    /** Whether the entity is put at its position once more after its own data was read (the hanging ones place themselves while reading). */
+    protected boolean shouldSetPosAfterLoading() {
+        return true;
+    }
+
+    public final boolean mcc$setsPosAfterLoading() {
+        return shouldSetPosAfterLoading();
+    }
+
     public boolean isCreatureType(EnumCreatureType type, boolean forSpawnCount) {
-        return type != null && (type.getCreatureClass() != null && type.getCreatureClass().isAssignableFrom(getClass())
-                // a modern mod's mob has no legacy class of its own: its category answers
-                || mcc$entity != null && getClass() == EntityBridge.LivingView.class && type.mcc$modern() == mcc$entity.getClassification(forSpawnCount));
+        if (type == null) return false;
+        // one of the game's four types (a type a mod added is told by its class alone)
+        if (type.ordinal() < 4 && mcc$entity != null && org.kylebeep.legacyconnector.core.MobKinds.view(getClass())) {
+            return org.kylebeep.legacyconnector.core.MobKinds.counts(type.mcc$modern(), mcc$entity.getClassification(forSpawnCount));
+        }
+        return type.getCreatureClass() != null && type.getCreatureClass().isAssignableFrom(getClass());
     }
 
     public boolean isInWater() {

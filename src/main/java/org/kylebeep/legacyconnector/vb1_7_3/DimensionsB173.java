@@ -194,7 +194,8 @@ public final class DimensionsB173 {
             boolean ignoreBed=force||!previousDimension.equals(target.dimension());
             if(ignoreBed)player.setRespawnPosition(target.dimension(),target.getSharedSpawnPos(),target.getSharedSpawnAngle(),true,false);
             ServerPlayer replacement;
-            try{replacement=player.server.getPlayerList().respawn(player,false,net.minecraft.world.entity.Entity.RemovalReason.KILLED);}
+            try{replacement=player.server.getPlayerList().respawn(player,false,net.minecraft.world.entity.Entity.RemovalReason.KILLED);
+                org.kylebeep.legacyconnector.core.AskedRespawn.takeOver(player,replacement);}
             finally{if(ignoreBed)player.setRespawnPosition(previousDimension,previousPosition,previousAngle,previousForced,false);}
             if(ignoreBed)replacement.setRespawnPosition(previousDimension,previousPosition,previousAngle,previousForced,false);
             if(replacement.serverLevel()!=target){

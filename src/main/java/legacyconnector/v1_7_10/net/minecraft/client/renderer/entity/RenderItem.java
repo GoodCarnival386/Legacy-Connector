@@ -33,8 +33,15 @@ public class RenderItem extends Render {
         ItemStack stack = entity.getEntityItem();
         var pose = RenderContext.pose();
         if (stack == null || pose == null) return;
-        // a mod's own item entity in the world: bobbing, spinning and drawn as often as its count says
-        if (!preview && !renderInFrame && shouldBob() && HostedVanillaDraw.item(entity, x, y, z, partialTicks)) return;
+        if (!preview) {
+            // a mod's own item entity in the world looks like any other, unless its renderer has a say in it
+            if (!renderInFrame && getClass() == RenderItem.class && HostedVanillaDraw.item(entity, x, y, z, partialTicks)) return;
+            var textures = legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft().getTextureManager();
+            bindEntityTexture(entity);
+            org.kylebeep.legacyconnector.v1_7_10.client.DroppedItemLook.draw(this, entity, x, y, z, partialTicks, textures, field_147909_c);
+            bindEntityTexture(entity);
+            return;
+        }
         var modern = stack.mcc$modern();
         if (modern.isEmpty()) return;
         var mc = Minecraft.getInstance();
@@ -43,8 +50,8 @@ public class RenderItem extends Render {
         pose.pushPose();
         try {
             pose.translate(x, y, z);
-            if (!renderInFrame && shouldBob()) pose.translate(0, Math.sin(((entity.mcc$entity == null ? 0 : entity.mcc$entity.tickCount) + partialTicks) / 10.0F) * 0.1F + 0.1F, 0);
-            if (preview && !model.isGui3d()) pose.mulPose(mc.gameRenderer.getMainCamera().rotation());
+            if (shouldBob()) pose.translate(0, Math.sin(((entity.mcc$entity == null ? 0 : entity.mcc$entity.tickCount) + partialTicks) / 10.0F) * 0.1F + 0.1F, 0);
+            if (!model.isGui3d()) pose.mulPose(mc.gameRenderer.getMainCamera().rotation());
             // The GROUND transform supplies the dropped size for both items and blocks.
             renderer.render(modern, ItemDisplayContext.GROUND, false, pose, RenderContext.buffers(), RenderContext.light(), RenderContext.overlay(), model);
         } finally {
@@ -54,7 +61,8 @@ public class RenderItem extends Render {
 
     @Override
     protected ResourceLocation getEntityTexture(Entity entity) {
-        return null;
+        if (!(entity instanceof EntityItem item) || item.getEntityItem() == null) return null;
+        return legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft().getTextureManager().getResourceLocation(item.getEntityItem().getItemSpriteNumber());
     }
 
     public void renderItemIntoGUI(FontRenderer font, TextureManager tm, ItemStack stack, int x, int y) {

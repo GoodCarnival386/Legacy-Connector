@@ -1,15 +1,15 @@
 package legacyconnector.v1_7_10.net.minecraft.block;
 
 import java.util.Random;
+import legacyconnector.v1_7_10.net.minecraft.block.material.Material;
 import legacyconnector.v1_7_10.net.minecraft.creativetab.CreativeTabs;
 import legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer;
 import legacyconnector.v1_7_10.net.minecraft.init.Blocks;
 import legacyconnector.v1_7_10.net.minecraft.world.EnumSkyBlock;
 import legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess;
 import legacyconnector.v1_7_10.net.minecraft.world.World;
-import legacyconnector.v1_7_10.net.minecraft.block.material.Material;
 
-/** Ice: slippery and melts to water. */
+/** Ice: slippery, melts to water beside a light and when mined, drops itself to silk touch only. Vanilla ice itself is the modern block. */
 public class BlockIce extends BlockBreakable {
     public BlockIce(org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaInfo info) {
         super(info);
@@ -27,15 +27,20 @@ public class BlockIce extends BlockBreakable {
         return 1;
     }
 
+    /** 1.7.10 asked for the opposite face here. */
     @Override
     public boolean shouldSideBeRendered(IBlockAccess world, int x, int y, int z, int side) {
-        return super.shouldSideBeRendered(world, x, y, z, 1 - side);
+        return super.shouldSideBeRendered(world, x, y, z, mcc$vanilla != null ? side : 1 - side);
     }
 
     /** Broken without Silk Touch it leaves water when something is below it (nothing where water boils away). */
     @Override
     public void harvestBlock(World world, EntityPlayer player, int x, int y, int z, int meta) {
-        mcc$countHarvest(player);
+        if (mcc$vanilla != null) {
+            super.harvestBlock(world, player, x, y, z, meta);
+            return;
+        }
+        mcc$countHarvest(player, meta);
         if (mcc$harvestSilk(world, player, x, y, z, meta)) return;
         if (World.mcc$get$provider(world).isHellWorld) {
             world.setBlockToAir(x, y, z);
@@ -48,10 +53,10 @@ public class BlockIce extends BlockBreakable {
 
     @Override
     public int quantityDropped(Random random) {
-        return 0;
+        return mcc$vanilla != null ? super.quantityDropped(random) : 0;
     }
 
-    /** Melts beside a bright lamp. */
+    /** Melts where the block light is above 11 less its own opacity. */
     @Override
     public void updateTick(World world, int x, int y, int z, Random random) {
         if (mcc$vanilla != null) {
@@ -69,6 +74,6 @@ public class BlockIce extends BlockBreakable {
 
     @Override
     public int getMobilityFlag() {
-        return 0;
+        return mcc$vanilla != null ? super.getMobilityFlag() : 0;
     }
 }

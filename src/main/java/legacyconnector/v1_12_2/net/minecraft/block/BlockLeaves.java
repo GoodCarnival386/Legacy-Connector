@@ -203,12 +203,14 @@ public abstract class BlockLeaves extends Block implements legacyconnector.v1_12
         return legacyconnector.v1_12_2.net.minecraft.world.ColorizerFoliage.getFoliageColor(0.5D, 1.0D);
     }
 
-    /** Drips in the rain where nothing solid is below. */
+    /** Rain drips through leaves with open space below. */
     @Override
-    public void randomDisplayTick(IBlockState state, World world, BlockPos pos, Random random) {
-        if (world.isRainingAt(pos.up()) && !world.getBlockState(pos.down()).isTopSolid() && random.nextInt(15) == 1) {
-            world.spawnParticle(legacyconnector.v1_12_2.net.minecraft.util.EnumParticleTypes.DRIP_WATER, pos.getX() + random.nextFloat(), pos.getY() - 0.05D,
-                    pos.getZ() + random.nextFloat(), 0.0D, 0.0D, 0.0D);
+    public void randomDisplayTick(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState stateIn, legacyconnector.v1_12_2.net.minecraft.world.World worldIn,
+            legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, java.util.Random rand) {
+        if (org.kylebeep.legacyconnector.v1_12_2.bridge.VanillaSwap1122.superToVanilla(this)) return; // a swapped vanilla block's super call
+        if (worldIn.isRainingAt(pos.up()) && !worldIn.getBlockState(pos.down()).isTopSolid() && rand.nextInt(15) == 1) {
+            worldIn.spawnParticle(legacyconnector.v1_12_2.net.minecraft.util.EnumParticleTypes.DRIP_WATER, pos.getX() + rand.nextFloat(), pos.getY() - 0.05D, pos.getZ() + rand.nextFloat(),
+                    0.0D, 0.0D, 0.0D);
         }
     }
 }

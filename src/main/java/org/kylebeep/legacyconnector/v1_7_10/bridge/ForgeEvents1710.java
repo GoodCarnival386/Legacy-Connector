@@ -37,8 +37,15 @@ public final class ForgeEvents1710 {
         return EntityBridge.wrap(p) instanceof EntityPlayer legacy ? legacy : null;
     }
 
+    /** 1.7.10 let nobody sleep near an EntityMob of any kind. */
+    static boolean keepsAwake(net.minecraft.world.entity.Entity mob) {
+        return mob instanceof org.kylebeep.legacyconnector.v1_7_10.entity.LegacyHost host
+                && host.mcc$legacy() instanceof legacyconnector.v1_7_10.net.minecraft.entity.monster.EntityMob;
+    }
+
     public static void register(IEventBus game) {
         org.kylebeep.legacyconnector.core.HostedBeds.install(game);
+        org.kylebeep.legacyconnector.core.HostedBeds.askMobs((mob, sleeper) -> keepsAwake(mob));
         game.addListener((net.neoforged.neoforge.event.entity.item.ItemExpireEvent e) -> {
             if (!wants(legacyconnector.v1_7_10.net.minecraftforge.event.entity.item.ItemExpireEvent.class)) return;
             if (!(EntityBridge.wrap(e.getEntity()) instanceof EntityItem item)) return;

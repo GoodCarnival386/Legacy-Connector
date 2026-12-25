@@ -93,12 +93,13 @@ public class BlockFalling extends Block {
         return canFallThrough(world.getBlockState(pos));
     }
 
-    /** Sheds dust where it could fall. */
+    /** Dust trickles down from a block that hangs over nothing. */
     @Override
-    public void randomDisplayTick(IBlockState state, World world, BlockPos pos, Random random) {
-        if (random.nextInt(16) == 0 && canFallThrough(world.getBlockState(pos.down()))) {
-            world.spawnParticle(legacyconnector.v1_12_2.net.minecraft.util.EnumParticleTypes.FALLING_DUST, pos.getX() + random.nextFloat(), pos.getY() - 0.05D,
-                    pos.getZ() + random.nextFloat(), 0.0D, 0.0D, 0.0D, Block.getStateId(state));
-        }
+    public void randomDisplayTick(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState stateIn, legacyconnector.v1_12_2.net.minecraft.world.World worldIn,
+            legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, java.util.Random rand) {
+        if (org.kylebeep.legacyconnector.v1_12_2.bridge.VanillaSwap1122.superToVanilla(this)) return; // a swapped vanilla block's super call
+        if (rand.nextInt(16) != 0 || !canFallThrough(worldIn.getBlockState(pos.down()))) return;
+        worldIn.spawnParticle(legacyconnector.v1_12_2.net.minecraft.util.EnumParticleTypes.FALLING_DUST, pos.getX() + rand.nextFloat(), pos.getY() - 0.05D, pos.getZ() + rand.nextFloat(),
+                0.0D, 0.0D, 0.0D, Block.getStateId(stateIn));
     }
 }

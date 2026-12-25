@@ -321,8 +321,7 @@ public class FluidUtil {
         boolean nonSolid = !material.isSolid();
         boolean replaceable = state.getBlock().isReplaceable(world, pos);
         if (!world.isAirBlock(pos) && !nonSolid && !replaceable) return false;
-        var level = world.mcc$level();
-        if (level != null && level.dimensionType().ultraWarm() && fluid.doesVaporize(resource)) {
+        if (legacyconnector.v1_12_2.net.minecraft.world.WorldProvider.mcc$waterVaporizes(world) && fluid.doesVaporize(resource)) {
             FluidStack result = fluidSource.drain(resource, true);
             if (result != null) {
                 result.getFluid().vaporize(player, world, pos, result);

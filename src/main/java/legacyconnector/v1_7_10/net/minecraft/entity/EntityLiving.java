@@ -250,6 +250,7 @@ public abstract class EntityLiving extends EntityLivingBase {
         targetTasks.onUpdateTasks();
         tasks.onUpdateTasks();
         updateAITick();
+        mcc$ownAi = false;
         if (moveHelper != null && moveHelper.getClass() != EntityMoveHelper.class) moveHelper.onUpdateMoveHelper();
         if (lookHelper != null && lookHelper.getClass() != EntityLookHelper.class) lookHelper.onUpdateLook();
         if (jumpHelper != null && jumpHelper.getClass() != EntityJumpHelper.class) jumpHelper.doJump();
@@ -715,10 +716,40 @@ public abstract class EntityLiving extends EntityLivingBase {
 
     // ------------------------------------------------------------------ bridges for the host
 
+    private boolean mcc$inAiStep;
+    /** The AI step has not reached the game's own updateAITasks yet, which runs the helpers. */
+    private boolean mcc$ownAi;
+    /** The helpers a mod ran itself in this AI step: 1 move, 2 look, 4 jump; 8, 16, 32: the same from its own helper class. */
+    private int mcc$ranHelpers;
+
+    public final boolean mcc$inAiStep() {
+        return mcc$inAiStep;
+    }
+
+    /** A mod runs one of the game's helpers (or the game's part of its own helper class): 1 move, 2 look, 4 jump. */
+    public final void mcc$ranHelper(int which, boolean ownClass) {
+        if (mcc$inAiStep) mcc$ranHelpers |= ownClass ? which << 3 : which;
+    }
+
+    /** Whether the host leaves out a helper after the AI step: the mod's own AI ran it instead of the game's. */
+    public final boolean mcc$helperDone(int which) {
+        boolean done = (mcc$ranHelpers & (which | which << 3)) != 0;
+        mcc$ranHelpers &= ~(which | which << 3);
+        return done;
+    }
+
     @Override
     public final void mcc$serverAiStep() {
-        if (isAIEnabled()) updateAITasks();
-        else updateEntityActionState();
+        mcc$inAiStep = true;
+        mcc$ownAi = true;
+        mcc$ranHelpers = 0;
+        try {
+            if (isAIEnabled()) updateAITasks();
+            else updateEntityActionState();
+        } finally {
+            mcc$inAiStep = false;
+            if (!mcc$ownAi) mcc$ranHelpers &= ~7; // the game's AI ran them too
+        }
         mcc$applyJump();
     }
 

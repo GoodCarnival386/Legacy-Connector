@@ -434,6 +434,7 @@ public final class LegacyConnector {
         });
         org.kylebeep.legacyconnector.core.LevelReleases.register(game);
         org.kylebeep.legacyconnector.core.WorldStateReset.register(game);
+        org.kylebeep.legacyconnector.core.LevelUnloads.register(game);
         org.kylebeep.legacyconnector.core.DimensionWeather.register(game);
         org.kylebeep.legacyconnector.core.pack.LegacyRecipeSync.register(game);
         EventBridge1710.register(game);

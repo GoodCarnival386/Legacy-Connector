@@ -184,38 +184,48 @@ public class BlockFire extends Block {
         return canCatchFire(world, pos, EnumFacing.UP);
     }
 
-    /** Crackles now and then; smoke at the sides that burn, or above the fire on solid ground. */
+    /** The crackle, and smoke from what burns: over a floor from the whole block, else at each side fire has caught. */
     @Override
-    public void randomDisplayTick(IBlockState state, World world, BlockPos pos, Random random) {
-        int x = pos.getX(), y = pos.getY(), z = pos.getZ();
-        if (random.nextInt(24) == 0) {
-            world.playSound(x + 0.5F, y + 0.5F, z + 0.5F, legacyconnector.v1_12_2.net.minecraft.init.SoundEvents.BLOCK_FIRE_AMBIENT,
-                    legacyconnector.v1_12_2.net.minecraft.util.SoundCategory.BLOCKS, 1.0F + random.nextFloat(), random.nextFloat() * 0.7F + 0.3F, false);
+    public void randomDisplayTick(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState stateIn, legacyconnector.v1_12_2.net.minecraft.world.World worldIn,
+            legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, java.util.Random rand) {
+        if (org.kylebeep.legacyconnector.v1_12_2.bridge.VanillaSwap1122.superToVanilla(this)) return; // a swapped vanilla block's super call
+        if (rand.nextInt(24) == 0) {
+            worldIn.playSound(pos.getX() + 0.5F, pos.getY() + 0.5F, pos.getZ() + 0.5F, legacyconnector.v1_12_2.net.minecraft.init.SoundEvents.BLOCK_FIRE_AMBIENT,
+                    legacyconnector.v1_12_2.net.minecraft.util.SoundCategory.BLOCKS, 1.0F + rand.nextFloat(), rand.nextFloat() * 0.7F + 0.3F, false);
         }
+        var smoke = legacyconnector.v1_12_2.net.minecraft.util.EnumParticleTypes.SMOKE_LARGE;
         BlockFire fire = legacyconnector.v1_12_2.net.minecraft.init.Blocks.FIRE;
-        if (world.getBlockState(pos.down()).isSideSolid(world, pos.down(), EnumFacing.UP) || fire.canCatchFire(world, pos.down(), EnumFacing.UP)) {
-            for (int i = 0; i < 3; i++) mcc$smoke(world, x + random.nextDouble(), y + random.nextDouble() * 0.5D + 0.5D, z + random.nextDouble());
+        if (worldIn.getBlockState(pos.down()).isSideSolid(worldIn, pos.down(), EnumFacing.UP) || fire.canCatchFire(worldIn, pos.down(), EnumFacing.UP)) {
+            for (int i = 0; i < 3; ++i) {
+                worldIn.spawnParticle(smoke, pos.getX() + rand.nextDouble(), pos.getY() + rand.nextDouble() * 0.5D + 0.5D, pos.getZ() + rand.nextDouble(), 0.0D, 0.0D, 0.0D);
+            }
             return;
         }
-        final double near = 0.10000000149011612D;
-        if (fire.canCatchFire(world, pos.west(), EnumFacing.EAST)) {
-            for (int i = 0; i < 2; i++) mcc$smoke(world, x + random.nextDouble() * near, y + random.nextDouble(), z + random.nextDouble());
+        double thin = 0.10000000149011612D;
+        if (fire.canCatchFire(worldIn, pos.west(), EnumFacing.EAST)) {
+            for (int i = 0; i < 2; ++i) {
+                worldIn.spawnParticle(smoke, pos.getX() + rand.nextDouble() * thin, pos.getY() + rand.nextDouble(), pos.getZ() + rand.nextDouble(), 0.0D, 0.0D, 0.0D);
+            }
         }
-        if (fire.canCatchFire(world, pos.east(), EnumFacing.WEST)) {
-            for (int i = 0; i < 2; i++) mcc$smoke(world, x + 1 - random.nextDouble() * near, y + random.nextDouble(), z + random.nextDouble());
+        if (fire.canCatchFire(worldIn, pos.east(), EnumFacing.WEST)) {
+            for (int i = 0; i < 2; ++i) {
+                worldIn.spawnParticle(smoke, pos.getX() + 1 - rand.nextDouble() * thin, pos.getY() + rand.nextDouble(), pos.getZ() + rand.nextDouble(), 0.0D, 0.0D, 0.0D);
+            }
         }
-        if (fire.canCatchFire(world, pos.north(), EnumFacing.SOUTH)) {
-            for (int i = 0; i < 2; i++) mcc$smoke(world, x + random.nextDouble(), y + random.nextDouble(), z + random.nextDouble() * near);
+        if (fire.canCatchFire(worldIn, pos.north(), EnumFacing.SOUTH)) {
+            for (int i = 0; i < 2; ++i) {
+                worldIn.spawnParticle(smoke, pos.getX() + rand.nextDouble(), pos.getY() + rand.nextDouble(), pos.getZ() + rand.nextDouble() * thin, 0.0D, 0.0D, 0.0D);
+            }
         }
-        if (fire.canCatchFire(world, pos.south(), EnumFacing.NORTH)) {
-            for (int i = 0; i < 2; i++) mcc$smoke(world, x + random.nextDouble(), y + random.nextDouble(), z + 1 - random.nextDouble() * near);
+        if (fire.canCatchFire(worldIn, pos.south(), EnumFacing.NORTH)) {
+            for (int i = 0; i < 2; ++i) {
+                worldIn.spawnParticle(smoke, pos.getX() + rand.nextDouble(), pos.getY() + rand.nextDouble(), pos.getZ() + 1 - rand.nextDouble() * thin, 0.0D, 0.0D, 0.0D);
+            }
         }
-        if (fire.canCatchFire(world, pos.up(), EnumFacing.DOWN)) {
-            for (int i = 0; i < 2; i++) mcc$smoke(world, x + random.nextDouble(), y + 1 - random.nextDouble() * near, z + random.nextDouble());
+        if (fire.canCatchFire(worldIn, pos.up(), EnumFacing.DOWN)) {
+            for (int i = 0; i < 2; ++i) {
+                worldIn.spawnParticle(smoke, pos.getX() + rand.nextDouble(), pos.getY() + 1 - rand.nextDouble() * thin, pos.getZ() + rand.nextDouble(), 0.0D, 0.0D, 0.0D);
+            }
         }
-    }
-
-    private static void mcc$smoke(World world, double x, double y, double z) {
-        world.spawnParticle(legacyconnector.v1_12_2.net.minecraft.util.EnumParticleTypes.SMOKE_LARGE, x, y, z, 0.0D, 0.0D, 0.0D);
     }
 }

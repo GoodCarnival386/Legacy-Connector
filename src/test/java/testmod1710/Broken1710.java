@@ -193,6 +193,7 @@ public final class Broken1710 {
         public EnumStatus answer;
         public List<String> told;
         public ChunkCoordinates slept;
+        public float exhaustion;
 
         private Sleeper() {
             super((World) null, null);
@@ -211,6 +212,12 @@ public final class Broken1710 {
         @Override
         public ItemStack getHeldItem() {
             return held;
+        }
+
+        /** No game player stands behind this one. */
+        @Override
+        public void addExhaustion(float amount) {
+            exhaustion += amount;
         }
 
         @Override

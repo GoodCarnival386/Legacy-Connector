@@ -1271,9 +1271,15 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     }
 
     public boolean isBlockLoaded(BlockPos pos, boolean allowEmpty) {
-        if (acc() == null || isOutsideBuildHeight(pos)) return false;
-        if (acc() instanceof ServerLevel sl) return sl.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) != null;
-        return org.kylebeep.legacyconnector.core.worldgen.RegionChunks.hasTerrain(acc(), pos.getX() >> 4, pos.getZ() >> 4);
+        if (acc() != null && isOutsideBuildHeight(pos)) return false;
+        return isChunkLoaded(pos.getX() >> 4, pos.getZ() >> 4, allowEmpty);
+    }
+
+    /** Asked for every chunk by the methods around it. Abstract in 1.12.2: a mod's own world (one behind no level of the game) answers itself. */
+    protected boolean isChunkLoaded(int x, int z, boolean allowEmpty) {
+        if (acc() == null) return false;
+        if (acc() instanceof ServerLevel sl) return sl.getChunkSource().getChunkNow(x, z) != null;
+        return org.kylebeep.legacyconnector.core.worldgen.RegionChunks.hasTerrain(acc(), x, z);
     }
 
     public boolean isAreaLoaded(BlockPos center, int radius) {
@@ -1302,12 +1308,10 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     }
 
     public boolean isAreaLoaded(int x1, int y1, int z1, int x2, int y2, int z2, boolean allowEmpty) {
-        if (acc() == null || y2 < acc().getMinBuildHeight() || y1 >= acc().getMaxBuildHeight()) return false;
+        if (y2 < (acc() == null ? 0 : acc().getMinBuildHeight()) || y1 >= (acc() == null ? 256 : acc().getMaxBuildHeight())) return false;
         for (int cx = x1 >> 4; cx <= x2 >> 4; cx++) {
             for (int cz = z1 >> 4; cz <= z2 >> 4; cz++) {
-                boolean has = acc() instanceof ServerLevel sl ? sl.getChunkSource().getChunkNow(cx, cz) != null
-                        : org.kylebeep.legacyconnector.core.worldgen.RegionChunks.hasTerrain(acc(), cx, cz);
-                if (!has) return false;
+                if (!isChunkLoaded(cx, cz, allowEmpty)) return false;
             }
         }
         return true;
@@ -2561,30 +2565,26 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     }
 
     public int countEntities(Class<?> type) {
+        return mcc$count(mcc$get$loadedEntityList(this), type);
+    }
+
+    /** Those of the class; a mob that never despawns does not count. */
+    public static int mcc$count(Iterable<?> entities, Class<?> type) {
         int n = 0;
-        for (Entity e : mcc$get$loadedEntityList(this)) if (type.isInstance(e)) n++;
+        for (Object o : entities) if (type.isInstance(o) && !(o instanceof legacyconnector.v1_12_2.net.minecraft.entity.EntityLiving l && l.isNoDespawnRequired())) n++;
+        return n;
+    }
+
+    /** Those that say they are of the type, as Forge asked each entity: a mod's may count as something else than its class says. */
+    public static int mcc$count(Iterable<?> entities, legacyconnector.v1_12_2.net.minecraft.entity.EnumCreatureType type, boolean forSpawnCount) {
+        int n = 0;
+        for (Object o : entities) if (o instanceof Entity e && e.isCreatureType(type, forSpawnCount)) n++;
         return n;
     }
 
     public int countEntities(legacyconnector.v1_12_2.net.minecraft.entity.EnumCreatureType type, boolean forSpawnCount) {
         if (!(mcc$liveLevel() instanceof ServerLevel sl) || !sl.getServer().isSameThread()) return 0;
-        // (by name only for the game's own four: a mod's type may be called like one of them)
-        var category = type.ordinal() > legacyconnector.v1_12_2.net.minecraft.entity.EnumCreatureType.WATER_CREATURE.ordinal() ? null : switch (type.name()) {
-            case "MONSTER" -> net.minecraft.world.entity.MobCategory.MONSTER;
-            case "CREATURE" -> net.minecraft.world.entity.MobCategory.CREATURE;
-            case "AMBIENT" -> net.minecraft.world.entity.MobCategory.AMBIENT;
-            case "WATER_CREATURE" -> net.minecraft.world.entity.MobCategory.WATER_CREATURE;
-            default -> null; // a type a mod added with EnumHelper.addCreatureType: Forge counts by its creature class
-        };
-        if (category == null) {
-            Class<?> creatureClass = type.getCreatureClass();
-            int n = 0;
-            if (creatureClass != null) for (Entity e : mcc$get$loadedEntityList(this)) if (creatureClass.isInstance(e)) n++;
-            return n;
-        }
-        int n = 0;
-        for (var e : sl.getAllEntities()) if (e.getType().getCategory() == category) n++;
-        return n;
+        return mcc$count(mcc$get$loadedEntityList(this), type, forSpawnCount);
     }
 
     public boolean checkNoEntityCollision(AxisAlignedBB bb) {
@@ -3389,6 +3389,13 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         }
     }
 
+    /** The world worked out the light of these blocks anew; the game redraws them itself. */
+    public void mcc$lightSet(Iterable<BlockPos> positions) {
+        mcc$dispatch(l -> {
+            for (BlockPos pos : positions) l.notifyLightSet(pos);
+        });
+    }
+
     /** Whether this thread is telling listeners of an event a world already plays (see {@link #mcc$dispatch}). */
     public static boolean mcc$dispatching() {
         return MCC_DISPATCH.get()[0] > 0;
@@ -3397,6 +3404,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     public void addEventListener(IWorldEventListener listener) {
         if (listener == null) return;
         mcc$anyListener = true;
+        org.kylebeep.legacyconnector.v1_12_2.client.LightSets1122.listening = true;
         synchronized (eventListeners) {
             eventListeners.add(listener);
         }
@@ -3532,8 +3540,29 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     /** The world's villages (the modern villages found through their meeting points). */
     public legacyconnector.v1_12_2.net.minecraft.village.VillageCollection getVillageCollection() {
-        if (mcc$villages == null) mcc$villages = new legacyconnector.v1_12_2.net.minecraft.village.VillageCollection(this);
+        if (mcc$villages == null) mcc$villages = mcc$loadVillages();
         return mcc$villages;
+    }
+
+    /** The world's villages as saved with it, or new ones that will be; clients and generation views keep theirs in memory. */
+    private legacyconnector.v1_12_2.net.minecraft.village.VillageCollection mcc$loadVillages() {
+        if (level instanceof ServerLevel s && s.getServer().isSameThread()) {
+            var storage = getPerWorldStorage();
+            String name = legacyconnector.v1_12_2.net.minecraft.village.VillageCollection.fileNameForProvider(mcc$get$provider(this));
+            if (storage.getOrLoadData(legacyconnector.v1_12_2.net.minecraft.village.VillageCollection.class, name) instanceof legacyconnector.v1_12_2.net.minecraft.village.VillageCollection saved) {
+                saved.setWorldsForAll(this);
+                return saved;
+            }
+            var villages = new legacyconnector.v1_12_2.net.minecraft.village.VillageCollection(this);
+            storage.setData(name, villages);
+            return villages;
+        }
+        return new legacyconnector.v1_12_2.net.minecraft.village.VillageCollection(this);
+    }
+
+    /** One tick of the world's villages, once something asked for them. */
+    public void mcc$tickVillages() {
+        if (mcc$villages != null) mcc$villages.tick();
     }
 
     public static legacyconnector.v1_12_2.net.minecraft.village.VillageCollection mcc$get$villageCollection(World w) {

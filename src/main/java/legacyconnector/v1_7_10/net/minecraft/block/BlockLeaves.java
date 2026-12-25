@@ -235,9 +235,13 @@ public class BlockLeaves extends legacyconnector.v1_7_10.net.minecraft.block.Blo
         }
     }
 
-    /** Drips in the rain where nothing solid is below. */
+    /** Rain drips through leaves with open space below. */
     @Override
     public void randomDisplayTick(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z, java.util.Random random) {
+        if (mcc$vanilla != null) {
+            super.randomDisplayTick(world, x, y, z, random); // the game's own block shows its own
+            return;
+        }
         if (world.canLightningStrikeAt(x, y + 1, z) && !legacyconnector.v1_7_10.net.minecraft.world.World.doesBlockHaveSolidTopSurface(world, x, y - 1, z)
                 && random.nextInt(15) == 1) {
             world.spawnParticle("dripWater", x + random.nextFloat(), y - 0.05D, z + random.nextFloat(), 0.0D, 0.0D, 0.0D);

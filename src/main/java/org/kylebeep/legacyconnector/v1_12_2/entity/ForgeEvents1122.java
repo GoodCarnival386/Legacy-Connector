@@ -64,6 +64,7 @@ public final class ForgeEvents1122 {
 
     public static void register(net.neoforged.bus.api.IEventBus game) {
         org.kylebeep.legacyconnector.core.HostedBeds.install(game);
+        org.kylebeep.legacyconnector.core.HostedBeds.askMobs((mob, sleeper) -> mob instanceof Host1122 host && HostForwards1122.keepsAwake(host.mcc$legacy(), player(sleeper)));
         org.kylebeep.legacyconnector.core.HostedBeds.askTime((player, pos, bed) -> {
             boolean otherVersions = bed.getBlock() instanceof org.kylebeep.legacyconnector.core.HostedBeds.Host
                     && !(bed.getBlock() instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122Block);

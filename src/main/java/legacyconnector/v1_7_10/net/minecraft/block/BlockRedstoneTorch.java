@@ -176,12 +176,18 @@ public class BlockRedstoneTorch extends BlockTorch {
         return other == Blocks.unlit_redstone_torch || other == Blocks.redstone_torch;
     }
 
-    /** Lit: red dust around the tip. */
+    /** Red dust around the tip of a lit torch. */
     @Override
-    public void randomDisplayTick(World world, int x, int y, int z, Random random) {
+    public void randomDisplayTick(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z, java.util.Random random) {
+        if (mcc$vanilla != null) {
+            super.randomDisplayTick(world, x, y, z, random); // the game's own block shows its own
+            return;
+        }
         if (!field_150113_a) return;
-        double[] tip = mcc$tip(world.getBlockMetadata(x, y, z), x + 0.5F + (random.nextFloat() - 0.5F) * 0.2D, y + 0.7F + (random.nextFloat() - 0.5F) * 0.2D,
-                z + 0.5F + (random.nextFloat() - 0.5F) * 0.2D);
+        double px = x + 0.5F + (random.nextFloat() - 0.5F) * 0.2D;
+        double py = y + 0.7F + (random.nextFloat() - 0.5F) * 0.2D;
+        double pz = z + 0.5F + (random.nextFloat() - 0.5F) * 0.2D;
+        double[] tip = mcc$tip(world.getBlockMetadata(x, y, z), px, py, pz);
         world.spawnParticle("reddust", tip[0], tip[1], tip[2], 0.0D, 0.0D, 0.0D);
     }
 }

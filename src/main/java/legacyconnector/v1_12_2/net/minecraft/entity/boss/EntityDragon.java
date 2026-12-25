@@ -248,6 +248,12 @@ public class EntityDragon extends legacyconnector.v1_12_2.net.minecraft.entity.E
         return mcc$get$world(this);
     }
 
+    /** It rides nothing. */
+    @Override
+    protected boolean canBeRidden(legacyconnector.v1_12_2.net.minecraft.entity.Entity vehicle) {
+        return false;
+    }
+
     @Override
     public void writeEntityToNBT(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound tag) {
         super.writeEntityToNBT(tag);

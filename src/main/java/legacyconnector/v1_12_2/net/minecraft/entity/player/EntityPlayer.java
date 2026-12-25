@@ -724,7 +724,11 @@ public abstract class EntityPlayer extends EntityLivingBase {
 
     @Override
     public void setDead() {
-        // a player view is never removed by legacy code
+        // the connected player stays in its world until the game takes it out: 1.12.2 dropped it from the ticking list at once, still connected
+        super.setDead();
+        mcc$get$inventoryContainer(this).onContainerClosed(this);
+        var open = mcc$get$openContainer(this);
+        if (open != null) open.onContainerClosed(this);
     }
 
     @Override
@@ -1371,6 +1375,13 @@ public abstract class EntityPlayer extends EntityLivingBase {
             e.setPos(player.getX(), player.getY() + 0.7D, player.getZ());
             level.addWithUUID(e);
         });
+    }
+
+    /** The game rule of the overworld. */
+    @Override
+    public boolean sendCommandFeedback() {
+        var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        return server != null && server.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_SENDCOMMANDFEEDBACK);
     }
 
     /** 1.12.2's player keys, for a mod that saves a player itself; the layer's own save leaves them to the modern player. */

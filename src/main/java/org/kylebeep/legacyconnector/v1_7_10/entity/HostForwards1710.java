@@ -54,6 +54,11 @@ public final class HostForwards1710 {
         return legacy != null && legacy.mcc$answers("isBurning") ? guarded(legacy, "isBurning", legacy::isBurning) : null;
     }
 
+    /** {@code shouldSetPosAfterLoading}: true but for the hanging entities, which place themselves while they read their data; null leaves it to the game. */
+    public static Boolean setsPosAfterLoading(Entity legacy) {
+        return legacy == null ? null : guarded(legacy, "shouldSetPosAfterLoading", legacy::mcc$setsPosAfterLoading);
+    }
+
     /** Forge's {@code canRiderInteract}: a rider may hit and use things around it. */
     public static Boolean riderInteract(Entity legacy) {
         return declares(legacy, "canRiderInteract") ? guarded(legacy, "canRiderInteract", legacy::canRiderInteract) : null;

@@ -106,6 +106,8 @@ public class ForgeChunkManager {
     }
 
     static {
+        // a level unloaded on a mod's request and made again: as Forge at every WorldEvent.Load
+        org.kylebeep.legacyconnector.core.LevelUnloads.onReopened(ForgeChunkManager::restoreTickets);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStartedEvent e) -> {
             for (var level : e.getServer().getAllLevels()) {
                 try {

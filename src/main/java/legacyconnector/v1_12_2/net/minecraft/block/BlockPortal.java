@@ -275,4 +275,32 @@ public class BlockPortal extends BlockBreakable {
             }
         }
     }
+
+    /** The portal hum now and then, and four particles drawn in from both sides of the sheet. */
+    @Override
+    public void randomDisplayTick(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState stateIn, legacyconnector.v1_12_2.net.minecraft.world.World worldIn,
+            legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, java.util.Random rand) {
+        if (org.kylebeep.legacyconnector.v1_12_2.bridge.VanillaSwap1122.superToVanilla(this)) return; // a swapped vanilla block's super call
+        if (rand.nextInt(100) == 0) {
+            worldIn.playSound(pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D, legacyconnector.v1_12_2.net.minecraft.init.SoundEvents.BLOCK_PORTAL_AMBIENT,
+                    legacyconnector.v1_12_2.net.minecraft.util.SoundCategory.BLOCKS, 0.5F, rand.nextFloat() * 0.4F + 0.8F, false);
+        }
+        for (int i = 0; i < 4; ++i) {
+            double px = pos.getX() + rand.nextFloat();
+            double py = pos.getY() + rand.nextFloat();
+            double pz = pos.getZ() + rand.nextFloat();
+            double vx = (rand.nextFloat() - 0.5D) * 0.5D;
+            double vy = (rand.nextFloat() - 0.5D) * 0.5D;
+            double vz = (rand.nextFloat() - 0.5D) * 0.5D;
+            int side = rand.nextInt(2) * 2 - 1;
+            if (worldIn.getBlockState(pos.west()).getBlock() != this && worldIn.getBlockState(pos.east()).getBlock() != this) {
+                px = pos.getX() + 0.5D + 0.25D * side;
+                vx = rand.nextFloat() * 2.0F * side;
+            } else {
+                pz = pos.getZ() + 0.5D + 0.25D * side;
+                vz = rand.nextFloat() * 2.0F * side;
+            }
+            worldIn.spawnParticle(legacyconnector.v1_12_2.net.minecraft.util.EnumParticleTypes.PORTAL, px, py, pz, vx, vy, vz);
+        }
+    }
 }
