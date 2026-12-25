@@ -1036,7 +1036,7 @@ public final class Mc1201Migration {
 
     /**
      * The question the dimensions put to the class's eye height. The dimensions knew nothing of the eyes up to 1.20.1, so the mod's method may ask for them
-     * ({@code getDimensions(pose).height * 3}): asked again from in there, the dimensions keep the eyes they have, else the two would call each other forever.
+     * ({@code getDimensions(pose).height * 3}): asked for the same pose again from in there, the dimensions keep the eyes they have, else the two would call each other forever.
      */
     private static void askEyeHeight(ClassNode node, MethodNode eyeHeight, String eyeDesc) {
         String guard = "org/kylebeep/legacyconnector/v1_20_1/migrate/EyeQuestions1201";
@@ -1046,7 +1046,8 @@ public final class Mc1201Migration {
                 failed = new org.objectweb.asm.tree.LabelNode();
         InsnList l = ask.instructions;
         l.add(new VarInsnNode(Opcodes.ALOAD, 0));
-        l.add(new MethodInsnNode(Opcodes.INVOKESTATIC, guard, "begin", "(Ljava/lang/Object;)Z", false));
+        l.add(new VarInsnNode(Opcodes.ALOAD, 2));
+        l.add(new MethodInsnNode(Opcodes.INVOKESTATIC, guard, "begin", "(Ljava/lang/Object;Ljava/lang/Object;)Z", false));
         l.add(new JumpInsnNode(Opcodes.IFNE, start));
         l.add(new VarInsnNode(Opcodes.ALOAD, 1));
         l.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, ENTITY_DIMENSIONS, "eyeHeight", "()F", false));
