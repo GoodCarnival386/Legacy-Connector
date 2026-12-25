@@ -46,6 +46,13 @@ class Tasks1710Test {
         mob.dice.clear();
     }
 
+    /** On the ground without asking the level, which has no chunks, for the block below. */
+    private void standing() throws ReflectiveOperationException {
+        var ground = net.minecraft.world.entity.Entity.class.getDeclaredField("onGround");
+        ground.setAccessible(true);
+        ground.setBoolean(mob.mcc$entity, true);
+    }
+
     private static Object field(Object task, String name) throws ReflectiveOperationException {
         var f = task.getClass().getDeclaredField(name);
         f.setAccessible(true);
@@ -89,20 +96,20 @@ class Tasks1710Test {
     }
 
     @Test
-    void theChancesAreTheOldOnes() {
+    void theChancesAreTheOldOnes() throws ReflectiveOperationException {
         new EntityAIWander(mob, 1.0D).shouldExecute();
         assertEquals(120, mob.dice.get(0));
         mob.dice.clear();
         mob.target = other;
-        Entity.mcc$set$onGround(mob, true);
+        standing();
         assertTrue(new EntityAILeapAtTarget(mob, 0.4F).shouldExecute());
         assertEquals(List.of(5), mob.dice);
     }
 
     @Test
-    void aLeapAddsToTheMotion() {
+    void aLeapAddsToTheMotion() throws ReflectiveOperationException {
         mob.target = other;
-        Entity.mcc$set$onGround(mob, true);
+        standing();
         var leap = new EntityAILeapAtTarget(mob, 0.4F);
         assertTrue(leap.shouldExecute());
         mob.setVelocity(0.1, 0.0, 0.0);

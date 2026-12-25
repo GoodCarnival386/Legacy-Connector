@@ -74,7 +74,9 @@ class Tasks1122Test {
         var other = HostedMob1122.of(Tasked1122.class);
         other.setLocationAndAngles(3.5, 64.0, 0.5, 0.0F, 0.0F);
         mob.target = other;
-        Entity.mcc$set$onGround(mob, true);
+        var ground = net.minecraft.world.entity.Entity.class.getDeclaredField("onGround"); // the level has no chunks to look below
+        ground.setAccessible(true);
+        ground.setBoolean(mob.mcc$entity, true);
         var leap = new EntityAILeapAtTarget(mob, 0.4F);
         assertTrue(leap.shouldExecute());
         assertEquals(List.of(5), mob.dice);

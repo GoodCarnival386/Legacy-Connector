@@ -181,7 +181,7 @@ class Casters1710Test {
 
     @Test
     void aModsSilverfishLikesStone() throws ReflectiveOperationException {
-        var fish = HostedMob1710.in(Casters1710.Silverfish.class, BlocksLevel.of(Map.of(new BlockPos(3, 63, 3), Blocks.STONE.defaultBlockState())).withWorldData());
+        var fish = HostedMob1710.in(Casters1710.Silverfish.class, BlocksLevel.of(Map.of(new BlockPos(3, 63, 3), Blocks.STONE.defaultBlockState())).withWorldData().withServer());
         assertEquals(10.0F, fish.getBlockPathWeight(3, 64, 3));
     }
 

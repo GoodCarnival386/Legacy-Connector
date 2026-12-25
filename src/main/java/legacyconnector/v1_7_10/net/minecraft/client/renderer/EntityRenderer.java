@@ -128,7 +128,7 @@ public class EntityRenderer implements legacyconnector.v1_7_10.net.minecraft.cli
         theShaderGroup = null;
         shaderIndex = (shaderIndex + 1) % (shaderResourceLocations.length + 1);
         if (shaderIndex == shaderCount) return;
-        func_147705_c(shaderResourceLocations[shaderIndex]);
+        activateNextShader(shaderResourceLocations[shaderIndex]);
         // a chain this game cannot load leaves none on, as the game's own failure did
         if (!theShaderGroup.mcc$loaded()) {
             theShaderGroup = null;
@@ -137,10 +137,15 @@ public class EntityRenderer implements legacyconnector.v1_7_10.net.minecraft.cli
     }
 
     /** Switches a post-processing chain ({@code shaders/post/<name>.json}) on, replacing the current one. Not a method of the game: it had none with a location. */
-    public void func_147705_c(legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation location) {
+    public void activateNextShader(legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation location) {
         if (theShaderGroup != null) theShaderGroup.deleteShaderGroup();
         theShaderGroup = new legacyconnector.v1_7_10.net.minecraft.client.shader.ShaderGroup(
                 legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.TextureManager.INSTANCE, null, null, location);
+    }
+
+    /** Its earlier name here, for jars translated before. */
+    public void func_147705_c(legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation location) {
+        activateNextShader(location);
     }
 
     /** How bright night vision makes the world, 0 to 1 (flashes when the effect is about to end). */

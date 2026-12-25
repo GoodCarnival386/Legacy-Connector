@@ -45,6 +45,12 @@ public class Tasked1710 extends EntityMob {
         return random;
     }
 
+    /** One place is as good as another: the test's level has no light. */
+    @Override
+    public float getBlockPathWeight(int x, int y, int z) {
+        return 0.0F;
+    }
+
     @Override
     public PathNavigate getNavigator() {
         if (paths == null) {

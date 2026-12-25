@@ -215,7 +215,7 @@ public class BlockChest extends legacyconnector.v1_7_10.net.minecraft.block.Bloc
     /** A chest of type 1 is a trapped one: power for each player who looks into it. */
     @Override
     public boolean canProvidePower() {
-        return mcc$modChest() ? field_149956_a == 1 : super.canProvidePower();
+        return mcc$modChest() ? chestType == 1 : super.canProvidePower();
     }
 
     @Override
