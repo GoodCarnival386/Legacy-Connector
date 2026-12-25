@@ -1024,7 +1024,8 @@ public final class EventBridge1710 {
     /**
      * Where a level render puts the entity: its offset from the camera and a flag (index 3) set when the pose is the entity's world pose,
      * or {0, 0, 0, 0} for any other render (the inventory's player, a model preview). The pose may carry a scale (other mods scale the
-     * entity before the event) so the diagonal is no test; the translation either is the entity's offset from the camera or it is not.
+     * entity before the event) so the diagonal is no test; the translation either is the entity's offset from the camera, with or without the
+     * renderer's own offset (a crouching player), or it is not. See {@link org.kylebeep.legacyconnector.v1_7_10.client.LegacyRenderPlace}.
      */
     private static double[] legacyRenderPos(com.mojang.blaze3d.vertex.PoseStack pose, net.minecraft.world.entity.Entity entity, float partial) {
         var m = pose.last().pose();
@@ -1032,8 +1033,16 @@ public final class EventBridge1710 {
         double x = net.minecraft.util.Mth.lerp(partial, entity.xOld, entity.getX()) - cam.x;
         double y = net.minecraft.util.Mth.lerp(partial, entity.yOld, entity.getY()) - cam.y;
         double z = net.minecraft.util.Mth.lerp(partial, entity.zOld, entity.getZ()) - cam.z;
-        boolean world = Math.abs(m.m30() - x) < 0.05 && Math.abs(m.m31() - y) < 0.05 && Math.abs(m.m32() - z) < 0.05;
-        return world ? new double[] {m.m30(), m.m31(), m.m32(), 1} : new double[] {0, 0, 0, 0};
+        double sink = entity instanceof net.minecraft.client.player.LocalPlayer own && own.isShiftKeyDown()
+                ? org.kylebeep.legacyconnector.v1_7_10.client.LegacyRenderPlace.OWN_PLAYER_SNEAK : 0;
+        return org.kylebeep.legacyconnector.v1_7_10.client.LegacyRenderPlace.find(new net.minecraft.world.phys.Vec3(m.m30(), m.m31(), m.m32()),
+                new net.minecraft.world.phys.Vec3(x, y, z), renderOffset(entity, partial), entity instanceof net.minecraft.client.player.AbstractClientPlayer, sink);
+    }
+
+    private static <T extends net.minecraft.world.entity.Entity> net.minecraft.world.phys.Vec3 renderOffset(T entity, float partial) {
+        // an enderman's is a new random shake at every call
+        if (entity instanceof net.minecraft.world.entity.monster.EnderMan) return net.minecraft.world.phys.Vec3.ZERO;
+        return net.minecraft.client.Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(entity).getRenderOffset(entity, partial);
     }
 
     /**
