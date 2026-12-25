@@ -964,9 +964,13 @@ public final class LegacyBlockCore {
         return null;
     }
 
-    /** The keys 1.7.10 named the block's metadata 0 by: its ItemBlock's key, then {@code unlocalizedName.0.name}. */
+    /**
+     * The keys 1.7.10 named the block's metadata 0 by: its ItemBlock's key, then {@code unlocalizedName.0.name}. Last, the name of what the
+     * block is when it is picked up whole ({@code createStackedBlock}, Silk Touch): the lit state of an ore the mod gave a name of its own but
+     * no text (Artifice's glowing ender ore, whose key 1.7.10 would have shown raw) is called what the ore is, as vanilla's lit redstone ore is.
+     */
     private java.util.List<String> subtypeNameCandidates() {
-        java.util.List<String> candidates = new ArrayList<>(2);
+        java.util.List<String> candidates = new ArrayList<>(3);
         try {
             legacyconnector.v1_7_10.net.minecraft.item.Item item = org.kylebeep.legacyconnector.v1_7_10.bridge.ItemBridge.fromBlock(legacy);
             if (item instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemBlock ib) {
@@ -978,6 +982,13 @@ public final class LegacyBlockCore {
             // falls through to the metadata key
         }
         candidates.add(legacy.getUnlocalizedName() + ".0.name");
+        try {
+            ItemStack whole = legacy.mcc$createStackedBlock(0);
+            String n = whole == null || whole.getItem() == null ? null : whole.getItem().getUnlocalizedNameInefficiently(whole);
+            if (n != null && !n.isEmpty()) candidates.add(n + ".name");
+        } catch (RuntimeException | LinkageError ignored) {
+            LegacyCall.failed("createStackedBlock", legacy, ignored, null);
+        }
         return candidates;
     }
 
