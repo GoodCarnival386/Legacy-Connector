@@ -11,6 +11,8 @@ cmd /fill -8 149 -8 8 149 8 minecraft:smooth_stone
 cmd /fill -8 150 -8 8 157 8 minecraft:air
 cmd /tp @s 0.5 150 0.5 180 10
 wait 20
+expect ^LOADED all$ :: (function(){var L=Java.type('net.neoforged.fml.ModList').get(),m=['sophisticatedbackpacks','immersiveengineering'].filter(function(i){return !L.isLoaded(i);});return 'LOADED '+(m.length?'without '+m.join(' '):'all');})()
+expect ^LAYERS (?=.*sophisticatedbackpacks)(?=.*blusunrize) :: (function(){var r=mc.getEntityRenderDispatcher().getRenderer(mc.player),c=r.getClass(),o=[];while(c!=null&&c.getSimpleName()!='LivingEntityRenderer')c=c.getSuperclass();var f=c.getDeclaredField('layers');f.setAccessible(true);f.get(r).forEach(function(l){o.push(l.getClass().getName());});return 'LAYERS '+o.join(' ')+' ';})()
 expect ^CAM ok$ :: (function(){var C=Java.type('net.minecraft.client.CameraType');mc.execute(function(){mc.options.setCameraType(C.THIRD_PERSON_BACK);});return 'CAM ok';})()
 wait 30
 shot layers1165-nothing-worn

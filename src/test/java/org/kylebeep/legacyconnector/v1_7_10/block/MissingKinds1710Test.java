@@ -46,6 +46,7 @@ class MissingKinds1710Test {
     @BeforeAll
     static void boot() {
         GameForTests.boot();
+        org.kylebeep.legacyconnector.core.data.TestComponents.bindLegacyMeta(); // the slab kinds are stacks with a metadata value
     }
 
     @BeforeEach

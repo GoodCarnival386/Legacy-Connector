@@ -565,7 +565,6 @@
     "FlowingFluidSpreadInvoker1192",
     "TreeFeatureDoPlaceInvoker1192",
     "BiomeSourcePossibleBiomesAccessor",
-    "MultiNoiseBiomeSourceLegacyBiomeMixin",
     "perf.BlockSlotMixin",
     "perf.BlockStateSlotMixin",
     "perf.LevelSlotMixin",
