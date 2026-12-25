@@ -152,6 +152,51 @@ class PlacementTests1122Test {
         }
     }
 
+    /** 1.12.2 asked a mod's block isAir, isLeaves and isWood before the list of vanilla blocks: under a roof of a mod's logs and leaves an oak has room. */
+    @Test
+    void anOakHasRoomBesideAModsLogsAndLeaves() {
+        var oak = new WorldGenTrees(false);
+        World w = new Ground(Blocks.DIRT.getDefaultState(), Blocks.AIR.getDefaultState());
+        assertTrue(oak.mcc$roomIn(new legacyconnector.v1_12_2.net.minecraft.block.BlockLog() {}.getDefaultState(), w, AT), "log");
+        assertTrue(oak.mcc$roomIn(ofMaterial(legacyconnector.v1_12_2.net.minecraft.block.material.Material.LEAVES), w, AT), "leaves");
+        assertFalse(oak.mcc$roomIn(ofMaterial(legacyconnector.v1_12_2.net.minecraft.block.material.Material.WOOD), w, AT), "planks");
+        assertFalse(oak.mcc$roomIn(ofMaterial(legacyconnector.v1_12_2.net.minecraft.block.material.Material.PLANTS), w, AT), "plant");
+        assertFalse(oak.mcc$roomIn(ofMaterial(legacyconnector.v1_12_2.net.minecraft.block.material.Material.VINE), w, AT), "tall grass");
+    }
+
+    private static IBlockState ofMaterial(legacyconnector.v1_12_2.net.minecraft.block.material.Material material) {
+        return new legacyconnector.v1_12_2.net.minecraft.block.Block(material) {}.getDefaultState();
+    }
+
+    @Test
+    void theVanillaBlocksATreeHasRoomIn() {
+        for (var b : List.of(net.minecraft.world.level.block.Blocks.AIR, net.minecraft.world.level.block.Blocks.OAK_LEAVES, net.minecraft.world.level.block.Blocks.OAK_SAPLING,
+                net.minecraft.world.level.block.Blocks.VINE, net.minecraft.world.level.block.Blocks.GRASS_BLOCK, net.minecraft.world.level.block.Blocks.DIRT,
+                net.minecraft.world.level.block.Blocks.PODZOL)) {
+            assertTrue(WorldGenAbstractTree.growsInto(b.defaultBlockState()), b.toString());
+        }
+        for (var b : List.of(net.minecraft.world.level.block.Blocks.WATER, net.minecraft.world.level.block.Blocks.SHORT_GRASS, net.minecraft.world.level.block.Blocks.SNOW,
+                net.minecraft.world.level.block.Blocks.POPPY, net.minecraft.world.level.block.Blocks.STONE)) {
+            assertFalse(WorldGenAbstractTree.growsInto(b.defaultBlockState()), b.toString());
+        }
+    }
+
+    /** A mod's soil is asked with the sapling. */
+    @Test
+    void aModsBlockDecidesWhetherItHoldsATree() {
+        var oak = new WorldGenTrees(false);
+        World w = new Ground(Blocks.DIRT.getDefaultState(), Blocks.AIR.getDefaultState());
+        assertFalse(oak.mcc$soil(ofMaterial(legacyconnector.v1_12_2.net.minecraft.block.material.Material.GROUND), w, AT.down()));
+        var soil = new legacyconnector.v1_12_2.net.minecraft.block.Block(legacyconnector.v1_12_2.net.minecraft.block.material.Material.ROCK) {
+            @Override
+            public boolean canSustainPlant(IBlockState state, legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world, BlockPos pos,
+                    legacyconnector.v1_12_2.net.minecraft.util.EnumFacing direction, legacyconnector.v1_12_2.net.minecraftforge.common.IPlantable plantable) {
+                return plantable == Blocks.SAPLING && direction == legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.UP;
+            }
+        };
+        assertTrue(oak.mcc$soil(soil.getDefaultState(), w, AT.down()));
+    }
+
     @Test
     void aTreeOnMyceliumIsRefused() throws Exception {
         withDirtTag(() -> {

@@ -2,6 +2,7 @@ package legacyconnector.v1_7_10.net.minecraft.world.gen.feature;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.lang.reflect.Proxy;
 import java.util.List;
@@ -63,6 +64,35 @@ class RefusedTrees1710Test {
     @Test
     void aSwampOakInWaterTwoBlocksDeep() {
         refused(ground(Blocks.DIRT, Blocks.WATER, 12), new WorldGenSwamp(), 13, r -> r.nextInt(4));
+    }
+
+    /** Whether a tree has room where the block stands. */
+    private static boolean room(legacyconnector.v1_7_10.net.minecraft.block.Block block) {
+        World world = new World((LevelAccessor) Proxy.newProxyInstance(LevelAccessor.class.getClassLoader(), new Class<?>[] {LevelAccessor.class},
+                (proxy, method, args) -> method.getReturnType() == boolean.class ? (Object) false : method.getReturnType() == int.class ? (Object) 0 : null)) {
+            @Override
+            public legacyconnector.v1_7_10.net.minecraft.block.Block getBlock(int x, int y, int z) {
+                return block;
+            }
+        };
+        return new WorldGenTrees(false).isReplaceable(world, 3, 11, 5);
+    }
+
+    private static legacyconnector.v1_7_10.net.minecraft.block.Block of(legacyconnector.v1_7_10.net.minecraft.block.material.Material material) {
+        return new legacyconnector.v1_7_10.net.minecraft.block.Block(material) {};
+    }
+
+    @Test
+    void aTreeHasRoomBesideAModsLogsAndLeaves() {
+        assertTrue(room(new legacyconnector.v1_7_10.net.minecraft.block.BlockLog() {}), "log");
+        assertTrue(room(of(legacyconnector.v1_7_10.net.minecraft.block.material.Material.leaves)), "leaves");
+        assertFalse(room(of(legacyconnector.v1_7_10.net.minecraft.block.material.Material.wood)), "planks");
+        assertFalse(room(of(legacyconnector.v1_7_10.net.minecraft.block.material.Material.plants)), "plant");
+        assertTrue(room(legacyconnector.v1_7_10.net.minecraft.init.Blocks.dirt));
+        assertTrue(room(legacyconnector.v1_7_10.net.minecraft.init.Blocks.vine));
+        assertFalse(room(legacyconnector.v1_7_10.net.minecraft.init.Blocks.water));
+        assertFalse(room(legacyconnector.v1_7_10.net.minecraft.init.Blocks.tallgrass));
+        assertFalse(room(legacyconnector.v1_7_10.net.minecraft.init.Blocks.stone));
     }
 
     @Test
