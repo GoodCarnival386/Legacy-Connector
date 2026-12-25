@@ -66,9 +66,16 @@ class Materials1122Test {
         assertFalse(is(new Solidity1122.Ghost(), "hasCollision"));
         assertFalse(is(new Solidity1122.Torch(), "hasCollision"));
         assertFalse(is(new Solidity1122.Layer(), "hasCollision"), "its host asks for its box");
+        assertFalse(is(new Solidity1122.Portal(), "hasCollision"), "an entity falls into an end portal");
         for (var block : new Block[] {new Solidity1122.Box(), new Solidity1122.Ghost(), new Solidity1122.Layer()}) assertTrue(is(block, "forceSolidOff"));
         assertFalse(is(new Solidity1122.Stone(), "forceSolidOff"));
         assertTrue(is(new Solidity1122.Stone(), "hasCollision"));
+    }
+
+    @Test
+    void stairsHaveTheColourOfTheirBlock() {
+        var steps = new Solidity1122.Steps(new Solidity1122.Painted());
+        assertSame(MapColor.BLUE_STAINED_HARDENED_CLAY, steps.getMapColor(steps.getDefaultState(), null, null));
     }
 
     @Test

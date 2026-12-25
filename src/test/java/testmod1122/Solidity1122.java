@@ -1,7 +1,9 @@
 package testmod1122;
 
 import legacyconnector.v1_12_2.net.minecraft.block.Block;
+import legacyconnector.v1_12_2.net.minecraft.block.BlockEndPortal;
 import legacyconnector.v1_12_2.net.minecraft.block.BlockSnow;
+import legacyconnector.v1_12_2.net.minecraft.block.BlockStairs;
 import legacyconnector.v1_12_2.net.minecraft.block.BlockTorch;
 import legacyconnector.v1_12_2.net.minecraft.block.material.MapColor;
 import legacyconnector.v1_12_2.net.minecraft.block.material.Material;
@@ -26,6 +28,15 @@ public final class Solidity1122 {
 
     public static class Torch extends BlockTorch {}
     public static class Layer extends BlockSnow {}
+
+    /** An end portal of the mod's own, which leaves everything to the game's class. */
+    public static class Portal extends BlockEndPortal {
+        public Portal() { super(Material.PORTAL); }
+    }
+
+    public static class Steps extends BlockStairs {
+        public Steps(Block of) { super(of.getDefaultState()); }
+    }
 
     public static class Stone extends Block {
         public Stone() { super(Material.ROCK); }

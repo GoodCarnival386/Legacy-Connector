@@ -9,14 +9,17 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.Random;
 import java.util.TreeSet;
 import legacyconnector.v1_12_2.net.minecraft.block.Block;
+import legacyconnector.v1_12_2.net.minecraft.block.BlockCommandBlock;
 import legacyconnector.v1_12_2.net.minecraft.block.BlockFlower;
 import legacyconnector.v1_12_2.net.minecraft.block.material.EnumPushReaction;
 import legacyconnector.v1_12_2.net.minecraft.block.material.MapColor;
 import legacyconnector.v1_12_2.net.minecraft.creativetab.CreativeTabs;
 import legacyconnector.v1_12_2.net.minecraft.entity.Entity;
+import legacyconnector.v1_12_2.net.minecraft.init.Blocks;
 import legacyconnector.v1_12_2.net.minecraft.init.Items;
 import legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound;
 import legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityCommandBlock;
+import legacyconnector.v1_12_2.net.minecraft.util.EnumFacing;
 import legacyconnector.v1_12_2.net.minecraft.util.math.AxisAlignedBB;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -117,6 +120,20 @@ class MissingKinds1122Test {
         assertEquals(-0.8D, Entity.mcc$get$motionZ(walker), 1.0E-9D);
         Block nothing = new MissingKinds1122.Nothing();
         assertNull(nothing.getCollisionBoundingBox(nothing.getDefaultState(), null, null));
+    }
+
+    /** A chain runs on along the facing of each of the game's own chain blocks. */
+    @Test
+    void theGamesCommandBlocksSayWhereTheyFace() {
+        for (Block b : new Block[] {Blocks.CHAIN_COMMAND_BLOCK, Blocks.REPEATING_COMMAND_BLOCK, Blocks.COMMAND_BLOCK}) {
+            for (int meta = 0; meta < 6; meta++) {
+                assertSame(EnumFacing.byIndex(meta), b.getStateFromMeta(meta).getValue(BlockCommandBlock.FACING), b.getRegistryName() + " " + meta);
+                assertEquals(true, b.getStateFromMeta(meta | 8).getValue(BlockCommandBlock.CONDITIONAL));
+            }
+        }
+        var placed = net.minecraft.world.level.block.Blocks.CHAIN_COMMAND_BLOCK.defaultBlockState()
+                .setValue(net.minecraft.world.level.block.CommandBlock.FACING, net.minecraft.core.Direction.EAST);
+        assertSame(EnumFacing.EAST, StatesBridge1122.toLegacy(placed).getValue(BlockCommandBlock.FACING));
     }
 
     @Test
