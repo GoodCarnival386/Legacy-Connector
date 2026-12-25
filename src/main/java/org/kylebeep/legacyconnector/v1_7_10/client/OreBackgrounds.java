@@ -279,7 +279,13 @@ public final class OreBackgrounds {
         return image.getRGB(x, y);
     }
 
-    private static boolean isHost(int argb, int host) {
+    /** The place of a host rock by the name of its 1.21.1 texture ({@code end_stone}), for {@link #isHost}. */
+    public static int hostIndex(String modern) {
+        return java.util.Arrays.asList(HOST_DEFAULTS).indexOf(modern);
+    }
+
+    /** Whether a pixel has the colour of this old host rock. */
+    public static boolean isHost(int argb, int host) {
         if ((argb >>> 24) < 200) return false;
         int dr = ((argb >> 16) & 255) - LEGACY_HOSTS[host][0];
         int dg = ((argb >> 8) & 255) - LEGACY_HOSTS[host][1];

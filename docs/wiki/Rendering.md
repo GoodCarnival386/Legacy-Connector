@@ -431,7 +431,9 @@ Legacy mods copy or paint on the vanilla art of their time. With `modernizeTextu
 generated pack replaces exact copies of old vanilla block, item and GUI textures by the modern 1.21.1 texture of the same thing, and
 the old vanilla base (stone, cobblestone, planks, furnace, wool...) under a mod's own painting by the modern base (the mod's pixels
 stay). The matching uses a table of fingerprints, never Mojang's pixels: `src/main/resources/legacyconnector/legacy/texture-fingerprints.txt`,
-written by `tools/gen_texture_fingerprints.py`. The log has a line per mod: `<mod>: modernized N textures (X exact copies, Y backgrounds)`.
+written by `tools/gen_texture_fingerprints.py`. Ore textures on stone, netherrack or end stone belong to `oreBackgrounds.*`; ores on any other old
+ground (sand, gravel) are matched here, and in 1.12.2 mods also ores on a rock in slightly other greys than the old stone, as long as it is light and
+dark in the same places (a planet's own rock is not). `oreBackgrounds.enabled = false` keeps all of them. The log has a line per mod: `<mod>: modernized N textures (X exact copies, Y backgrounds)`.
 
 Vanilla art covered (each version's textures that differ from the later ones are in the table, so a mod copying any of them is recognised):
 
@@ -446,6 +448,9 @@ Vanilla art covered (each version's textures that differ from the later ones are
 Regenerate the table with the client jars from the Mojang version manifest (`https://launchermeta.mojang.com/mc/game/version_manifest_v2.json`;
 download only from `launcher.mojang.com` / `piston-data.mojang.com` and check the sha1), extracted outside the repository:
 `tools/gen_texture_fingerprints.py <1.7.10 jar> <1.12.2 jar> <1.21.1 jar> --b173 <jar> --147 <jar> --152 <jar> --164 <jar>`.
+A mod that brings blocks of later versions often keeps their art in `assets/minecraft/textures` (the doors of the other woods in a 1.7.10 mod). Its own
+game had no such texture, today's has one for its own block, so the mod's file is not laid over it: only the mod's block shows it
+(`resource/vanilla-textures-added.tsv` lists the names). A vanilla texture the mod's game did have is still replaced, as it was there.
 Not covered: entity (mob) textures (their layouts changed), animated textures (water, lava, fire, portal keep their frames) and
 sheets of 1.5.2/1.6.4 mods that have no vanilla counterpart. Offline report: `./gradlew checkLegacyMod -PlegacyJar=... -PkeepDir=<dir>`
 keeps the translated jars, then `./gradlew textureReport -PlegacyJar=<dir>/a.translated.jar`. Pictures: `docs/screenshots/modernize/`.
