@@ -234,6 +234,109 @@ public class BlockStairs extends Block {
         return false;
     }
 
+    // ------------------------------------------------------------------ what 1.12's stairs leave to the block they are made of
+
+    @Override
+    public void randomDisplayTick(IBlockState state, World world, BlockPos pos, java.util.Random random) {
+        modelBlock.randomDisplayTick(state, world, pos, random);
+    }
+
+    @Override
+    public void onBlockClicked(World world, BlockPos pos, legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player) {
+        modelBlock.onBlockClicked(world, pos, player);
+    }
+
+    @Override
+    public void onPlayerDestroy(World world, BlockPos pos, IBlockState state) {
+        super.onPlayerDestroy(world, pos, state); // a mod's override under the older name
+        modelBlock.onPlayerDestroy(world, pos, state);
+    }
+
+    @Override
+    public void onExplosionDestroy(World world, BlockPos pos, legacyconnector.v1_12_2.net.minecraft.world.Explosion explosion) {
+        super.onExplosionDestroy(world, pos, explosion);
+        modelBlock.onExplosionDestroy(world, pos, explosion);
+    }
+
+    @Override
+    public float getExplosionResistance(Entity exploder) {
+        return modelBlock.getExplosionResistance(exploder);
+    }
+
+    @Override
+    public int tickRate(World world) {
+        return modelBlock.tickRate(world);
+    }
+
+    @Override
+    public Vec3d modifyAcceleration(World world, BlockPos pos, Entity entity, Vec3d motion) {
+        return modelBlock.modifyAcceleration(world, pos, entity, motion);
+    }
+
+    @Override
+    public legacyconnector.v1_12_2.net.minecraft.util.BlockRenderLayer getRenderLayer() {
+        return modelBlock.getRenderLayer();
+    }
+
+    /** The outline is the whole block's; clicks still go by the steps. */
+    @Override
+    public AxisAlignedBB getSelectedBoundingBox(IBlockState state, World world, BlockPos pos) {
+        return modelState.getSelectedBoundingBox(world, pos);
+    }
+
+    @Override
+    public boolean isCollidable() {
+        return modelBlock.isCollidable();
+    }
+
+    @Override
+    public boolean canCollideCheck(IBlockState state, boolean hitIfLiquid) {
+        // the game's own blocks answer from a table of their own states
+        return modelBlock.canCollideCheck(modelBlock.mcc$vanilla != null ? modelState : state, hitIfLiquid);
+    }
+
+    @Override
+    public boolean canPlaceBlockAt(World world, BlockPos pos) {
+        return modelBlock.canPlaceBlockAt(world, pos);
+    }
+
+    @Override
+    public void onBlockAdded(World world, BlockPos pos, IBlockState state) {
+        modelState.neighborChanged(world, pos, legacyconnector.v1_12_2.net.minecraft.init.Blocks.AIR, pos);
+        modelBlock.onBlockAdded(world, pos, modelState);
+    }
+
+    @Override
+    public void breakBlock(World world, BlockPos pos, IBlockState state) {
+        modelBlock.breakBlock(world, pos, modelState);
+    }
+
+    @Override
+    public void onEntityWalk(World world, BlockPos pos, Entity entity) {
+        modelBlock.onEntityWalk(world, pos, entity);
+    }
+
+    @Override
+    public void updateTick(World world, BlockPos pos, IBlockState state, java.util.Random random) {
+        modelBlock.updateTick(world, pos, state, random);
+    }
+
+    @Override
+    public boolean onBlockActivated(World world, BlockPos pos, IBlockState state, legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player,
+            legacyconnector.v1_12_2.net.minecraft.util.EnumHand hand, EnumFacing facing, float hitX, float hitY, float hitZ) {
+        return modelBlock.onBlockActivated(world, pos, modelState, player, hand, EnumFacing.DOWN, 0.0F, 0.0F, 0.0F);
+    }
+
+    @Override
+    public boolean isTopSolid(IBlockState state) {
+        return state.getValue(HALF) == EnumHalf.TOP;
+    }
+
+    @Override
+    public legacyconnector.v1_12_2.net.minecraft.block.material.MapColor getMapColor(IBlockState state, IBlockAccess world, BlockPos pos) {
+        return modelBlock.getMapColor(modelState, world, pos);
+    }
+
     /** Faces the placer, in the upper half when clicked under a block or on the upper half of a side. */
     @Override
     public IBlockState getStateForPlacement(legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos,
