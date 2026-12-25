@@ -367,6 +367,6 @@ public final class GapCompat {
         } catch (ReflectiveOperationException | RuntimeException e) {
             // falls through to the empty potion
         }
-        return org.kylebeep.legacyconnector.core.host.HostRegistries.get(net.minecraft.core.registries.BuiltInRegistries.POTION, net.minecraft.resources.ResourceLocation.withDefaultNamespace("empty"));
+        return RoundCompat.defaultEntry(net.minecraft.core.registries.BuiltInRegistries.POTION);
     }
 }
