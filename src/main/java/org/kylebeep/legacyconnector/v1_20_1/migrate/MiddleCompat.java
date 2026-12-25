@@ -843,9 +843,15 @@ public final class MiddleCompat {
         return net.minecraft.world.level.EmptyBlockGetter.INSTANCE;
     }
 
-    /** {@code Potion.byName(String)}. */
+    /**
+     * {@code Potion.byName(String)}: up to 1.20.1 the potion registry answered an unknown, empty or malformed name with the empty potion, never null (a mod
+     * reads the name from an item's tag, which has none on a plain stack, and asks the answer for its effects).
+     */
     public static net.minecraft.world.item.alchemy.Potion potionByName(String name) {
-        return org.kylebeep.legacyconnector.core.host.HostRegistries.get(net.minecraft.core.registries.BuiltInRegistries.POTION, net.minecraft.resources.ResourceLocation.parse(name));
+        net.minecraft.resources.ResourceLocation id = name == null ? null : net.minecraft.resources.ResourceLocation.tryParse(name);
+        net.minecraft.world.item.alchemy.Potion potion = id == null ? null
+                : org.kylebeep.legacyconnector.core.host.HostRegistries.get(net.minecraft.core.registries.BuiltInRegistries.POTION, id);
+        return potion != null ? potion : RoundCompat.defaultEntry(net.minecraft.core.registries.BuiltInRegistries.POTION);
     }
 
     // ------------------------------------------------------------------ registration codecs, goals, attributes, scores, loot

@@ -61,7 +61,12 @@ public final class RoundCompat {
     public static net.minecraft.resources.ResourceLocation defaultKey(net.minecraft.core.Registry<?> registry) {
         if (registry instanceof net.minecraft.core.DefaultedRegistry<?> d) return d.getDefaultKey();
         if (registry == null) return null;
-        Object key = registry.key();
+        return droppedDefault(registry.key());
+    }
+
+    /** The default id of the two registries 1.21.1 no longer gives one, by the registry's key; null for the others. */
+    public static net.minecraft.resources.ResourceLocation droppedDefault(net.minecraft.resources.ResourceKey<?> registry) {
+        Object key = registry;
         String name = key == net.minecraft.core.registries.Registries.POTION ? "empty" : key == net.minecraft.core.registries.Registries.PAINTING_VARIANT ? "kebab" : null;
         return name == null ? null : net.minecraft.resources.ResourceLocation.withDefaultNamespace(name);
     }
@@ -113,6 +118,14 @@ public final class RoundCompat {
                             case "equals" -> proxy == args[0];
                             default -> "registry view " + key.location();
                         };
+                    }
+                    if (args != null && args.length == 1 && (method.getName().equals("getKey") || method.getName().equals("getResourceKey"))) {
+                        // a mod's painting, which the world (and the game's own list before one) does not know as this object
+                        net.minecraft.resources.ResourceLocation inCode = DataDrivenEntries1201.registeredName(key, args[0]);
+                        if (inCode != null) {
+                            return method.getName().equals("getKey") ? inCode
+                                    : java.util.Optional.of(net.minecraft.resources.ResourceKey.create((net.minecraft.resources.ResourceKey) key, inCode));
+                        }
                     }
                     net.minecraft.core.Registry<?> real = registry.get();
                     try {

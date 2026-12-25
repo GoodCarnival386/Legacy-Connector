@@ -65,6 +65,33 @@ public final class DataDrivenEntries1201 {
         return null;
     }
 
+    /**
+     * The name a mod registered {@code value} under in code, whichever way (deferred register, registry event, the registry itself), or null; null for a
+     * registry not of {@link #EVENT_KEYS}. Asked before the world's registry: that one holds its own object, read from the written file, and does not know the mod's.
+     */
+    public static ResourceLocation registeredName(ResourceKey<?> registry, Object value) {
+        if (value == null || !EVENT_KEYS.contains(registry)) return null;
+        @SuppressWarnings({"unchecked", "rawtypes"})
+        ResourceLocation name = org.kylebeep.legacyconnector.v1_19_2.migrate.WorldgenData1192.idOf((ResourceKey) registry, value);
+        return name != null ? name : nameOf(registry, value);
+    }
+
+    /** What a registry of {@link #EVENT_KEYS} has under {@code id} while no world is loaded: a mod's entry registered in code so far, else the game's own; or null. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static Object beforeWorld(ResourceKey<?> registry, ResourceLocation id) {
+        if (id == null || !EVENT_KEYS.contains(registry)) return null;
+        Object own = org.kylebeep.legacyconnector.v1_19_2.migrate.WorldgenData1192.recordedValue((ResourceKey) registry, id);
+        if (own != null) return own;
+        Recorded recorded = RECORDED.get(registry.location() + "|" + id);
+        return recorded != null ? recorded.value().get() : MigrateContext.registryOrVanilla((ResourceKey) registry).get(id);
+    }
+
+    /** The game's own name of {@code value} in a registry of {@link #EVENT_KEYS} while no world is loaded, or null. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static ResourceLocation gameNameBeforeWorld(ResourceKey<?> registry, Object value) {
+        return value == null || !EVENT_KEYS.contains(registry) ? null : MigrateContext.registryOrVanilla((ResourceKey) registry).getKey(value);
+    }
+
     /** {@code GeneratedPack.Contributor}: one data file per recorded entry whose registry has an element codec. */
     public static void contribute(PackType type, Map<String, Supplier<byte[]>> out) {
         if (type != PackType.SERVER_DATA || RECORDED.isEmpty()) return;
