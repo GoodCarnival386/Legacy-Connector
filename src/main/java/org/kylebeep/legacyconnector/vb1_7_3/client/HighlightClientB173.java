@@ -28,6 +28,7 @@ final class HighlightClientB173 {
         if (installed) return;
         installed = true;
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(HighlightClientB173::onHighlight);
+        org.kylebeep.legacyconnector.v1_7_10.client.HostedOutline.register(org.kylebeep.legacyconnector.vb1_7_3.LegacyB173Block.class::isInstance);
     }
 
     private static void onHighlight(RenderHighlightEvent.Block event) {

@@ -28,6 +28,7 @@ public final class RenderEvents1710 {
         org.kylebeep.legacyconnector.client.WorldLastDepth.listens(() -> MinecraftForge.EVENT_BUS.mcc$hasListeners(RenderWorldLastEvent.class));
         NeoForge.EVENT_BUS.addListener(RenderEvents1710::onStage);
         NeoForge.EVENT_BUS.addListener(RenderEvents1710::onHighlight);
+        HostedOutline.register(org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter.class::isInstance);
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.RenderFrameEvent.Pre e) ->
                 legacyconnector.v1_7_10.net.minecraft.client.shader.ShaderGroup.mcc$newFrame());
         // legacy code reads the movement keys as plain fields of thePlayer.movementInput: mirror them before the client tick handlers run

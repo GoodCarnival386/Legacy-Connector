@@ -1965,14 +1965,34 @@ public final class RenderContext {
     }
 
     /**
-     * A tile entity's or entity's own renderer starts: the old game had GL_CULL_FACE on there. Its geometry is still drawn from both sides until it
-     * sets the state itself, but for model boxes without thickness: their two faces lie in one plane with different parts of the texture, and only
-     * culling decides which one is seen (drawn both, they flicker through each other). Blended model boxes are culled too: their far sides would
-     * shine through the near ones (The Betweenlands' fortress turret, a head added to what is behind it, was a white block without a face).
+     * A tile entity's or entity's own renderer starts: the old game had GL_CULL_FACE on there. Raw geometry (Tessellator, glBegin, display lists) is
+     * culled until the renderer sets the state itself: doors made of two cubes showed the inner sides of both through their see-through parts, and the
+     * two faces between the cubes flickered through each other (#667). Model boxes are drawn from both sides, but for those without thickness: their two
+     * faces lie in one plane with different parts of the texture, and only culling decides which one is seen. Blended model boxes are culled too: their
+     * far sides would shine through the near ones (The Betweenlands' fortress turret, a head added to what is behind it, was a white block without a face).
      */
     public static void startCulled() {
         State s = st();
         if (s.frames.size() == 1 && !s.cull) s.startCulled = true;
+    }
+
+    /** Whether raw geometry is drawn from its front only: GL_CULL_FACE as legacy code set it, or as the old game had it where the context started. */
+    private static boolean culled(State s) {
+        return s.cull || s.startCulled && gui(s) == null;
+    }
+
+    /** GL culls filled polygons only: the quads {@code draw} makes for a line or a point are drawn whichever way they are wound. */
+    static void unculled(Runnable draw) {
+        State s = st();
+        boolean cull = s.cull, started = s.startCulled;
+        s.cull = false;
+        s.startCulled = false;
+        try {
+            draw.run();
+        } finally {
+            s.cull = cull;
+            s.startCulled = started;
+        }
     }
 
     /** Whether boxes without thickness are drawn apart from the others, through {@link #flatModelBuffer}. */
@@ -2115,8 +2135,8 @@ public final class RenderContext {
         RenderType base;
         if (s.blend && s.additiveAlpha) base = LegacyRenderTypes.additiveAlpha(texture, s.depthTest);
         else if (s.blend && s.additive) base = LegacyRenderTypes.additiveCutout(texture);
-        else if (s.blend) base = s.cull ? RenderType.entityTranslucentCull(texture) : RenderType.entityTranslucent(texture);
-        else base = s.cull ? RenderType.entityCutout(texture) : RenderType.entityCutoutNoCull(texture);
+        else if (s.blend) base = culled(s) ? RenderType.entityTranslucentCull(texture) : RenderType.entityTranslucent(texture);
+        else base = culled(s) ? RenderType.entityCutout(texture) : RenderType.entityCutoutNoCull(texture);
         return program.apply(statedState(s, base, true));
     }
 
@@ -2144,7 +2164,7 @@ public final class RenderContext {
         // the depth function alone, where the write masks are not carried (the world): GL_GREATER, GL_EQUAL... were drawn as GL_LEQUAL
         int worldDepthFunc = !depthState && s.depthTest && s.depthFunc != 515 ? s.depthFunc : -1;
         // GL_CULL_FACE on: the types draw both sides
-        int cullFace = s.cull && cullable ? s.cullFace : -1;
+        int cullFace = cullable && culled(s) ? s.cullFace : -1;
         if (!depthState && !blendState && worldDepthFunc < 0 && cullFace < 0) return base;
         // -1: the part is not carried, the base type's own state stays
         Stated key = new Stated(base, depthState ? s.depthFunc : -1, !depthState || s.depthWrite, depthState ? s.colorWrite : 0xF,
