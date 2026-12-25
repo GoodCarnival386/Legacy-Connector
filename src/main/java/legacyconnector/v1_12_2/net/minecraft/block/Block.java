@@ -891,7 +891,7 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
             capturedDrops.get().add(stack);
             return;
         }
-        var level = world.mcc$level();
+        var level = world.mcc$levelObject(); // only to construct the entity: drops happen during generation too
         if (!(level instanceof net.minecraft.server.level.ServerLevel)) return;
         // the legacy world's own random, as 1.12 (worldIn.rand): drops happen during generation too, and the level's random throws when a
         // generation thread and the server thread draw from it together
