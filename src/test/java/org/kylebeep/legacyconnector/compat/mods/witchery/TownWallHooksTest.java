@@ -62,15 +62,15 @@ class TownWallHooksTest {
         IntBinaryOperator slope = (i, j) -> 63 + Math.min(20, Math.max(0, 2 * (i - 20)));
         byte[][] grid = plan(line(50), slope);
         for (int i = 1; i <= 50; i++) assertTrue(top(grid, i) >= slope.applyAsInt(i, 2) + 5, "column " + i);
-        for (int i = 2; i <= 50; i++) assertTrue(Math.abs(top(grid, i) - top(grid, i - 1)) <= 2, "step at " + i);
+        for (int i = 2; i <= 50; i++) assertTrue(Math.abs(top(grid, i) - top(grid, i - 1)) <= 1, "step at " + i);
     }
 
     @Test
-    void atACliffTheWallDoesNotBecomeATower() {
-        byte[][] grid = plan(line(60), (i, j) -> i < 30 ? 63 : 120);
+    void atACliffTheWallGoesDownBlockByBlock() {
+        byte[][] grid = plan(line(100), (i, j) -> i < 80 ? 63 : 110);
         assertEquals(62 + 9, top(grid, 1));
-        for (int i = 1; i < 28; i++) assertTrue(top(grid, i) <= 62 + 9 + TownWallHooks.EXTRA, "column " + i);
-        assertEquals(119 + 9, top(grid, 40));
+        for (int i = 2; i <= 100; i++) assertTrue(Math.abs(top(grid, i) - top(grid, i - 1)) <= 1, "step at " + i);
+        assertEquals(109 + 9, top(grid, 90));
     }
 
     @Test

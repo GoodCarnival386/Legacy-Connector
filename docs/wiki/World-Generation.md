@@ -454,7 +454,7 @@ gets no wall. The chunks the wall runs through are loaded once when it is built,
 The mod begins every column of the wall at the height of that one post and goes down from there, so ground above the post got no wall and a
 climb steeper than one block a step left gaps: 1.7.10's villages stood on flat land, modern ones also on hills. Here (a deliberate difference,
 `compat/mods/witchery/TownWallHooks`) a column begins above its own ground, and the tops of the whole ring are planned first: never less than the
-mod's nine blocks, steps of one block, and at a cliff a higher step rather than a tower (at most 12 blocks more than nine). On flat land the wall is the mod's.
+mod's nine blocks and always in steps of one block, so beside a cliff the wall is higher, as the mod's own is where it goes down. On flat land the wall is the mod's.
 Water in a village that got legacy buildings is bearded: legacy components build anywhere around the village (walls, fences, outer
 paths) and their ground scans stop only at solid ground, so across a modern river (much deeper than 1.7.10's) they built down on the
 river bed, under the water. The village area (streets plus 11 blocks, legacy pieces plus 1; when a component keeps the village's start, as Witchery's town
