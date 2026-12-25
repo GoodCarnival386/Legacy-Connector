@@ -4901,6 +4901,13 @@ final class Mixin1201 {
                 overwrites = true;
                 continue;
             }
+            // the old method such a body asks through a shadow is the new owner's too when an "overwrite" row names it
+            if (!copy && (find(m.visibleAnnotations, SHADOW) != null || find(m.invisibleAnnotations, SHADOW) != null)) {
+                String[] asked = rows.stream().filter(r -> r.length > 4 && List.of(r[4].split(",")).contains("overwrite") && r[0].equals(srgName(m.name, srg))).findFirst().orElse(null);
+                if (asked == null || newOwner != null && !newOwner.equals(asked[1])) return null;
+                newOwner = asked[1];
+                continue;
+            }
             if (!copy && (hasMemberAnnotation(m.visibleAnnotations) || hasMemberAnnotation(m.invisibleAnnotations))) return null;
             for (List<AnnotationNode> list : java.util.Arrays.asList(m.visibleAnnotations, m.invisibleAnnotations)) {
                 if (list == null) continue;

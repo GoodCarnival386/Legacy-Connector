@@ -363,7 +363,7 @@ public final class HolderCompat {
     }
 
     public static double getAttributeValue(LivingEntity e, Attribute a) {
-        return e.getAttributeValue(holder(a));
+        return ForgeReach1201.valueWithoutCreative(e, holder(a));
     }
 
     public static double getAttributeBaseValue(LivingEntity e, Attribute a) {
