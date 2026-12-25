@@ -115,12 +115,12 @@ public final class LegacyB173Arrow extends Arrow {
             discard();
         }
     }
+    private final EntityNbtB173 saved=new EntityNbtB173();
     @Override public void addAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         if (legacy == null) return;
         tag.putString("betaClass",legacy.getClass().getName());
-        var data=new legacyconnector.vb1_7_3.net.minecraft.nbt.NbtCompound();
-        legacy.writeNbt(data); tag.put("beta",NbtB173.toModern(data));
+        saved.write(tag,getType(),blockPosition(),legacy,data->legacy.writeNbt(data));
     }
     @Override public void readAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
         super.readAdditionalSaveData(tag);
@@ -131,7 +131,7 @@ public final class LegacyB173Arrow extends Arrow {
                 legacy.mcc$modern=this;
                 legacy.setPositionAndAngles(getX(),getY(),getZ(),getYRot(),getXRot());
                 legacy.velocityX=getDeltaMovement().x;legacy.velocityY=getDeltaMovement().y;legacy.velocityZ=getDeltaMovement().z;
-                legacy.readNbt(NbtB173.fromModern(tag.getCompound("beta")));
+                saved.read(tag,getType(),blockPosition(),legacy,()->legacy.readNbt(NbtB173.fromModern(tag.getCompound("beta"))));
                 entityData.set(TEXTURE,ProjectileTexturesB173.of(legacy.getClass()).toString());
                 entityData.set(SPRITE,ProjectileTexturesB173.sprite(legacy.getClass()));
             }

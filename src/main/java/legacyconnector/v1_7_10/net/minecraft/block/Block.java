@@ -225,7 +225,9 @@ public class Block {
     }
 
     public static Block getBlockById(int id) {
-        return BlockBridge.byId(id);
+        Block b = BlockBridge.byId(id);
+        // the game's registry answered air for a number nothing has (a saved number of a mod that is gone)
+        return b != null ? b : legacyconnector.v1_7_10.net.minecraft.init.Blocks.air;
     }
 
     public static Block getBlockFromItem(Item item) {

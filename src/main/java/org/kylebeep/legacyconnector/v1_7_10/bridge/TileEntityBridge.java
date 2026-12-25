@@ -139,6 +139,14 @@ public final class TileEntityBridge {
         }
     }
 
+    /** Whether a registered (or findable) tile entity class goes by this saved id. */
+    public static boolean knows(String id) {
+        synchronized (TileEntityBridge.class) {
+            if (BY_ID.containsKey(id)) return true;
+        }
+        return resolveFallback(id) != null;
+    }
+
     public static TileEntity createAndLoad(NBTTagCompound tag) {
         TileEntity te = create(tag.getString("id"));
         if (te == null) return null;
