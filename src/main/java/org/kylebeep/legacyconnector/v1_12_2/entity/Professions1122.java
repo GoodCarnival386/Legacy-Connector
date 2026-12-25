@@ -51,6 +51,17 @@ public final class Professions1122 {
         }
     }
 
+    /** Villagers saved while a numbered profession had its number for a name keep their job. */
+    public static void alias(String old, String now) {
+        ResourceLocation from = ResourceLocation.tryParse(old), to = ResourceLocation.tryParse(now);
+        if (from == null || to == null) return;
+        try {
+            BuiltInRegistries.VILLAGER_PROFESSION.addAlias(from, to);
+        } catch (RuntimeException e) {
+            LoggerFactory.getLogger("LegacyConnector/Villagers").debug("No alias {} for {}: {}", old, now, e.toString());
+        }
+    }
+
     private static ResourceLocation texture(legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation location) {
         return location == null || location.getPath().isEmpty() ? null : location.mcc$modern();
     }

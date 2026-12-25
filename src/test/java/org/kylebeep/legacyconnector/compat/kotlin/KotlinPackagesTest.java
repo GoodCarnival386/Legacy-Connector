@@ -67,6 +67,28 @@ class KotlinPackagesTest {
         assertEquals(0, KotlinPackages.show(layer, loader), "nothing left to show");
     }
 
+    /** What SecureJarHandler makes of a described module ({@code newOpenModule}): "exported" for every package, but the loader finds the declared ones only. */
+    @Test
+    void anOpenModulesHiddenPackageIsFoundToo() throws Throwable {
+        Path kotlin = module("kotlin.fixture", "open module kotlin.fixture { exports kotlin.fixture.shown; }", "kotlin.fixture.shown.Open,kotlin.fixture.internal.Hidden");
+        Path mod = module("mod.fixture", "module mod.fixture { requires kotlin.fixture; }", "mod.fixture.Mod", kotlin);
+        ModuleLayer boot = ModuleLayer.boot();
+        Configuration libraries = boot.configuration().resolve(ModuleFinder.of(kotlin), ModuleFinder.of(), Set.of("kotlin.fixture"));
+        ModuleLayer above = boot.defineModulesWithOneLoader(libraries, ClassLoader.getPlatformClassLoader());
+        Configuration game = libraries.resolve(ModuleFinder.of(mod), ModuleFinder.of(), Set.of("mod.fixture"));
+        ModuleClassLoader loader = new ModuleClassLoader("game", game, List.of(above));
+        ModuleLayer layer = above.defineModules(game, name -> loader);
+        Module library = above.findModule("kotlin.fixture").orElseThrow();
+
+        assertTrue(library.isExported("kotlin.fixture.internal"));
+        assertThrows(ClassNotFoundException.class, () -> loader.loadClass("kotlin.fixture.internal.Hidden"));
+
+        assertEquals(1, KotlinPackages.show(layer, loader));
+
+        assertSame(library, loader.loadClass("kotlin.fixture.internal.Hidden").getModule());
+        assertEquals(0, KotlinPackages.show(layer, loader), "nothing left to show");
+    }
+
     @Test
     void onlyKotlinsOwnModules() {
         assertTrue(KotlinPackages.kotlin("kotlin.reflect"));

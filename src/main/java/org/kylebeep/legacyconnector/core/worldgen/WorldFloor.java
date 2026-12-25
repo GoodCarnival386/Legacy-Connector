@@ -16,7 +16,19 @@ public final class WorldFloor {
     /** {@code getTopSolidOrLiquidBlock} and {@code getPrecipitationHeight} of a column without such a block, in both old games. */
     public static final int NO_BLOCK = -1;
 
+    /** The old generators' uneven floor: bedrock where {@code y <= nextInt(5)}. */
+    private static final int OLD_FLOOR = 5;
+
     private WorldFloor() {}
+
+    /**
+     * Whether bedrock an old surface routine puts at {@code y} is the floor of the old world, in a world that goes on below y=0: a mod that redoes a
+     * column's surface in Forge's surface event does it with a copy of the game's own routine, floor included (Forge's event had no other way to
+     * keep it). Here it would lie as a second bedrock layer in the middle of the rock; what is there stays.
+     */
+    public static boolean oldFloor(int y, int min) {
+        return min < 0 && y >= 0 && y < OLD_FLOOR;
+    }
 
     /** Where {@code y} is in a world whose lowest block is at {@code min}: {@link #INSIDE}, in the emulated {@link #FLOOR} or {@link #BELOW} (air). */
     public static int at(int y, int min, boolean generating) {

@@ -122,10 +122,7 @@ public final class TerrainEvents1710 {
         TerrainGen.populate(provider, world, rand, chunkX, chunkZ, false, PopulateChunkEvent.Populate.EventType.LAVA);
         if (!asked.test(DeniedKinds.Kind.DUNGEON)) TerrainGen.populate(provider, world, rand, chunkX, chunkZ, false, PopulateChunkEvent.Populate.EventType.DUNGEON);
         if (decorate) {
-            MinecraftForge.EVENT_BUS.post(new DecorateBiomeEvent.Pre(world, rand, x, z));
-            ores(world, rand, x, z);
-            for (var type : DECORATIONS) TerrainGen.decorate(world, rand, x, z, type);
-            MinecraftForge.EVENT_BUS.post(new DecorateBiomeEvent.Post(world, rand, x, z));
+            decoration(world, rand, x, z, true);
         }
         TerrainGen.populate(provider, world, rand, chunkX, chunkZ, false, PopulateChunkEvent.Populate.EventType.ANIMALS);
         if (!asked.test(DeniedKinds.Kind.ICE)) TerrainGen.populate(provider, world, rand, chunkX, chunkZ, false, PopulateChunkEvent.Populate.EventType.ICE);
@@ -140,6 +137,15 @@ public final class TerrainEvents1710 {
         MinecraftForge.EVENT_BUS.post(new PopulateChunkEvent.Pre(provider, world, rand, chunkX, chunkZ, false));
         if (ores) ores(world, rand, chunkX << 4, chunkZ << 4);
         MinecraftForge.EVENT_BUS.post(new PopulateChunkEvent.Post(provider, world, rand, chunkX, chunkZ, false));
+    }
+
+    /** What the game's biome decorator posted for the chunk at the block position; the End's ({@code kinds} false) posted only the ore events. */
+    public static void decoration(World world, Random rand, int x, int z, boolean kinds) {
+        if (kinds) MinecraftForge.EVENT_BUS.post(new DecorateBiomeEvent.Pre(world, rand, x, z));
+        ores(world, rand, x, z);
+        if (!kinds) return;
+        for (var type : DECORATIONS) TerrainGen.decorate(world, rand, x, z, type);
+        MinecraftForge.EVENT_BUS.post(new DecorateBiomeEvent.Post(world, rand, x, z));
     }
 
     private static void ores(World world, Random rand, int x, int z) {
@@ -241,6 +247,7 @@ public final class TerrainEvents1710 {
             if (blocks[i] == oldBlocks[i] && meta[i] == oldMeta[i]) continue;
             int y = i % height, column = i / height;
             if (y < from || y >= to) continue;
+            if (blocks[i] == Blocks.bedrock && org.kylebeep.legacyconnector.core.worldgen.WorldFloor.oldFloor(y, chunk.getMinBuildHeight())) continue;
             var state = blocks[i] == null ? null : BlockBridge.toModern(blocks[i], meta[i] & 15);
             if (state == null) state = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
             chunk.setBlockState(pos.set((cx << 4) + (column >> 4), y, (cz << 4) + (column & 15)), state, false);

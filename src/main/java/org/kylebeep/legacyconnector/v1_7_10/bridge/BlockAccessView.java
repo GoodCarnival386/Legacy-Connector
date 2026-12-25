@@ -50,8 +50,14 @@ public final class BlockAccessView implements IBlockAccess {
 
     public static int tint(BlockGetter getter, int x, int y, int z, int kind) {
         if (!(getter instanceof net.minecraft.world.level.BlockAndTintGetter tinted)) return 0xFFFFFF;
-        net.minecraft.world.level.ColorResolver resolver = kind == 0 ? (biome, bx, bz) -> biome.getGrassColor(bx, bz) : (biome, bx, bz) -> biome.getFoliageColor();
+        var resolver = resolver(kind, net.neoforged.fml.loading.FMLEnvironment.dist == net.neoforged.api.distmarker.Dist.CLIENT);
         return tinted.getBlockTint(new BlockPos(x, y, z), resolver) & 0xFFFFFF;
+    }
+
+    /** The client's level keeps a colour cache for each of the game's own resolvers and fails for any other, so the client asks with those; both give the same colours. */
+    static net.minecraft.world.level.ColorResolver resolver(int kind, boolean client) {
+        if (client) return ClientAccess.resolver(kind);
+        return kind == 0 ? net.minecraft.world.level.biome.Biome::getGrassColor : (biome, x, z) -> biome.getFoliageColor();
     }
 
     @Override
@@ -73,6 +79,10 @@ public final class BlockAccessView implements IBlockAccess {
 
     /** Isolated so the dedicated server never loads client classes. */
     private static final class ClientAccess {
+        static net.minecraft.world.level.ColorResolver resolver(int kind) {
+            return kind == 0 ? net.minecraft.client.renderer.BiomeColors.GRASS_COLOR_RESOLVER : net.minecraft.client.renderer.BiomeColors.FOLIAGE_COLOR_RESOLVER;
+        }
+
         static net.minecraft.world.level.LevelReader level() {
             return net.neoforged.fml.loading.FMLEnvironment.dist.isClient() && net.minecraft.client.Minecraft.getInstance() != null
                     ? net.minecraft.client.Minecraft.getInstance().level : null;

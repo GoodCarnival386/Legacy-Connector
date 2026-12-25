@@ -175,7 +175,7 @@ public final class LegacyBlockCore {
         final boolean explosionResistance;
         /** The mod overrides {@code canDropFromExplosion(explosion)}. */
         final boolean explosionDrops;
-        /** The mod overrides Forge's {@code getExpDrop(world, meta, fortune)}. */
+        /** The mod's class or the vanilla one it is built on has Forge's {@code getExpDrop(world, meta, fortune)}. */
         final boolean expDrop;
         /** The mod overrides Forge's {@code rotateBlock(world, x, y, z, axis)} (what wrenches call). */
         final boolean customRotate;
@@ -244,7 +244,8 @@ public final class LegacyBlockCore {
                     int.class, int.class, double.class, double.class, double.class)
                     || legacy instanceof legacyconnector.v1_6_4.net.minecraft.src.forge.ISpecialResistance;
             this.explosionDrops = overrides(legacy, "canDropFromExplosion", legacyconnector.v1_7_10.net.minecraft.world.Explosion.class);
-            this.expDrop = overrides(legacy, "getExpDrop", legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class);
+            // an ore built on the vanilla ones inherits their experience
+            this.expDrop = declaresBelowBlock(legacy, "getExpDrop", legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class);
             this.customRotate = overrides(legacy, "rotateBlock", World.class, int.class, int.class, int.class,
                     legacyconnector.v1_7_10.net.minecraftforge.common.util.ForgeDirection.class);
             this.rainFill = overrides(legacy, "fillWithRain", World.class, int.class, int.class, int.class);
@@ -874,7 +875,7 @@ public final class LegacyBlockCore {
 
     @HostOverride
     public String getDescriptionId() {
-        if (memberDescription != null) return memberDescription;
+        if (memberDescription != null) return shownKey(memberDescription);
         String shown = shownNameKey();
         String key = shown != null ? shown : legacy.getUnlocalizedName() + ".name";
         if (!aliased) {
@@ -882,7 +883,16 @@ public final class LegacyBlockCore {
             // a plain key no lang file has (a block named per metadata through its ItemBlock) shows the name of its metadata 0, as getName does
             org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyLang.alias(key, this::subtypeNameCandidates);
         }
-        return key;
+        return shownKey(key);
+    }
+
+    private String shownKey(String key) {
+        return host instanceof org.kylebeep.legacyconnector.core.CodeNames.Named named ? org.kylebeep.legacyconnector.core.CodeNames.blockKey(named, key) : key;
+    }
+
+    /** The name the block's item builds in code for this block's metadata, or null. */
+    String codeName() {
+        return org.kylebeep.legacyconnector.v1_7_10.bridge.ShownNames1710.byCode(legacy, keyMeta);
     }
 
     private volatile boolean aliased;
@@ -964,9 +974,13 @@ public final class LegacyBlockCore {
         return null;
     }
 
-    /** The keys 1.7.10 named the block's metadata 0 by: its ItemBlock's key, then {@code unlocalizedName.0.name}. */
+    /**
+     * The keys 1.7.10 named the block's metadata 0 by: its ItemBlock's key, then {@code unlocalizedName.0.name}. Last, the name of what the
+     * block is when it is picked up whole ({@code createStackedBlock}, Silk Touch): the lit state of an ore the mod gave a name of its own but
+     * no text (Artifice's glowing ender ore, whose key 1.7.10 would have shown raw) is called what the ore is, as vanilla's lit redstone ore is.
+     */
     private java.util.List<String> subtypeNameCandidates() {
-        java.util.List<String> candidates = new ArrayList<>(2);
+        java.util.List<String> candidates = new ArrayList<>(3);
         try {
             legacyconnector.v1_7_10.net.minecraft.item.Item item = org.kylebeep.legacyconnector.v1_7_10.bridge.ItemBridge.fromBlock(legacy);
             if (item instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemBlock ib) {
@@ -978,6 +992,13 @@ public final class LegacyBlockCore {
             // falls through to the metadata key
         }
         candidates.add(legacy.getUnlocalizedName() + ".0.name");
+        try {
+            ItemStack whole = legacy.mcc$createStackedBlock(0);
+            String n = whole == null || whole.getItem() == null ? null : whole.getItem().getUnlocalizedNameInefficiently(whole);
+            if (n != null && !n.isEmpty()) candidates.add(n + ".name");
+        } catch (RuntimeException | LinkageError ignored) {
+            LegacyCall.failed("createStackedBlock", legacy, ignored, null);
+        }
         return candidates;
     }
 
@@ -1100,6 +1121,17 @@ public final class LegacyBlockCore {
             legacyFailure("breakBlock", e);
         }
         host.mcc$super$onRemove(state, level, pos, newState, moving);
+    }
+
+    /** A block of a generator's run that is undone: 1.7.10's {@code Chunk.func_150807_a} called {@code breakBlock} for every block that went. */
+    void takenBack(net.minecraft.server.level.WorldGenRegion region, BlockPos pos, BlockState state) {
+        org.kylebeep.legacyconnector.core.LegacyModLocks.generation(org.kylebeep.legacyconnector.core.LegacyModLocks.of(legacy), () -> {
+            try {
+                legacy.breakBlock(world(region), pos.getX(), pos.getY(), pos.getZ(), legacy, meta(state));
+            } catch (RuntimeException | LinkageError e) {
+                legacyFailure("breakBlock", e);
+            }
+        });
     }
 
     /** A failing {@code onBlockPreDestroy} must not keep {@code breakBlock} from running. */
@@ -1437,7 +1469,10 @@ public final class LegacyBlockCore {
     }
 
     private boolean neighborLit() {
-        return legacy.getUseNeighborBrightness() && !legacy.isOpaqueCube();
+        if (legacy.isOpaqueCube()) return false;
+        // a half slab that keeps the opacity of its constructor: 1.7.10 lit it from the cell below without the flag (Block.getMixedBrightnessForBlock)
+        return legacy.getUseNeighborBrightness() || !bound.dynamicOpacity && legacy instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockSlab
+                && legacy.getLightOpacity() >= 15;
     }
 
     @HostOverride
@@ -2168,6 +2203,19 @@ public final class LegacyBlockCore {
         } catch (RuntimeException | LinkageError e) {
             LegacyCall.failed("isFireSource", legacy, e, null);
             return false;
+        }
+    }
+
+    /** The block's colour on maps, by metadata. */
+    @HostOverride
+    public net.minecraft.world.level.material.MapColor getMapColor(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos,
+            net.minecraft.world.level.material.MapColor defaultColor) {
+        try {
+            var color = legacy.getMapColor(meta(state));
+            return color == null ? defaultColor : color.mcc$modern();
+        } catch (RuntimeException | LinkageError e) {
+            LegacyCall.failed("getMapColor", legacy, e, null);
+            return defaultColor;
         }
     }
 

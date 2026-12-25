@@ -33,4 +33,10 @@ public class BiomeGenMesa extends BiomeGenBase {
     public int getBiomeFoliageColor(int x, int y, int z) {
         return mcc$FOLIAGE;
     }
+
+    /** Small oaks only. */
+    @Override
+    public legacyconnector.v1_7_10.net.minecraft.world.gen.feature.WorldGenAbstractTree func_150567_a(java.util.Random rand) {
+        return worldGeneratorTrees;
+    }
 }

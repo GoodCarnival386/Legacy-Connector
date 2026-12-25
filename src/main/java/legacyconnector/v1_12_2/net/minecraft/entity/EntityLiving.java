@@ -518,6 +518,18 @@ public abstract class EntityLiving extends EntityLivingBase {
         mcc$putChance(slot, chance);
     }
 
+    /** For the host: the game's chances as these arrays have them now. */
+    public final void mcc$showDropChances(Mob host) {
+        System.arraycopy(inventoryHandsDropChances, 0, host.handDropChances, 0, Math.min(2, inventoryHandsDropChances.length));
+        System.arraycopy(inventoryArmorDropChances, 0, host.armorDropChances, 0, Math.min(4, inventoryArmorDropChances.length));
+    }
+
+    /** For the host: the game set or read a chance. */
+    public final void mcc$takeDropChance(net.minecraft.world.entity.EquipmentSlot slot, float chance) {
+        float[] chances = slot.getType() == net.minecraft.world.entity.EquipmentSlot.Type.HAND ? inventoryHandsDropChances : inventoryArmorDropChances;
+        if (slot.getIndex() < chances.length) chances[slot.getIndex()] = chance;
+    }
+
     private void mcc$putChance(EntityEquipmentSlot slot, float chance) {
         if (slot.getSlotType() == EntityEquipmentSlot.Type.HAND) inventoryHandsDropChances[slot.getIndex()] = chance;
         else inventoryArmorDropChances[slot.getIndex()] = chance;

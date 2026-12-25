@@ -77,6 +77,47 @@ public final class LegacyLifecycle {
         return t != null && partly(t);
     }
 
+    /** Mods that lost a part of their loading and are not in {@link #FAILED}: a step cut short in another mod's code, a handler that threw while the mods loaded. */
+    private static final java.util.Set<LegacyModRecord> CUT_SHORT = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    /** Versions whose registry events stopped on the way. */
+    private static final java.util.Set<String> EVENTS_CUT_SHORT = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private static volatile boolean loading;
+
+    /** True when not everything the mod registers may be there, because its loading failed or was cut short somewhere: a name it lacks is no name it gave up. */
+    public static boolean isIncomplete(LegacyModRecord mod) {
+        return failures().containsKey(mod) || CUT_SHORT.contains(mod) || EVENTS_CUT_SHORT.contains(mod.version);
+    }
+
+    /** A handler of the mod with this {@link LegacyModRecord#platformData} threw. */
+    public static void handlerFailed(Object platformData) {
+        if (!loading || platformData == null) return;
+        for (LegacyModRecord m : LegacyMods.all()) if (m.platformData == platformData) CUT_SHORT.add(m);
+    }
+
+    static void registryEvents(Iterable<? extends LegacyPlatform> platforms) {
+        for (LegacyPlatform p : platforms) {
+            try {
+                p.registryEvents();
+            } catch (Throwable t) {
+                EVENTS_CUT_SHORT.add(p.version());
+                LOG.error("Legacy {} registry events failed", p.version(), t);
+            }
+        }
+    }
+
+    /** For tests. */
+    static void loading(boolean on) {
+        loading = on;
+    }
+
+    /** For tests. */
+    static void forgetIncomplete() {
+        FAILED.clear();
+        CUT_SHORT.clear();
+        EVENTS_CUT_SHORT.clear();
+        loading = false;
+    }
+
     /** The phase the mod stopped in, or null when it did not fail. */
     public static String failedPhase(LegacyModRecord mod) {
         return FAILED.get(mod) instanceof LegacyModException e ? e.phase() : null;
@@ -215,6 +256,7 @@ public final class LegacyLifecycle {
     }
 
     private static void runPhases(List<LegacyModRecord> mods, long start) {
+        loading = true;
 
         org.kylebeep.legacyconnector.api.internal.AddonHost.enter(org.kylebeep.legacyconnector.api.LegacyPhase.DISCOVERED);
         phase(mods, "construction", m -> LegacyMods.platform(m.version).construct(m));
@@ -222,13 +264,7 @@ public final class LegacyLifecycle {
         for (LegacyPlatform p : LegacyMods.platforms()) p.coreModPhase("preInit");
         phase(mods, "preInit", m -> LegacyMods.platform(m.version).preInit(m));
         org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter.refreshAll();
-        for (LegacyPlatform p : LegacyMods.platforms()) {
-            try {
-                p.registryEvents();
-            } catch (Throwable t) {
-                LOG.error("Legacy {} registry events failed", p.version(), t);
-            }
-        }
+        registryEvents(LegacyMods.platforms());
         for (LegacyPlatform p : LegacyMods.platforms()) p.coreModPhase("init");
         phase(mods, "init", m -> LegacyMods.platform(m.version).init(m));
         for (LegacyPlatform p : LegacyMods.platforms()) p.coreModPhase("initDone");
@@ -251,6 +287,7 @@ public final class LegacyLifecycle {
         }
         org.kylebeep.legacyconnector.v1_7_10.bridge.TwinOreItems1710.register(); // the ore dictionary is complete by now
         org.kylebeep.legacyconnector.api.internal.AddonHost.enter(org.kylebeep.legacyconnector.api.LegacyPhase.REGISTERED);
+        loading = false;
         LOG.info("Legacy mods loaded in {} ms ({} failed)", System.currentTimeMillis() - start, FAILED.size() - CLIENT_ONLY.size());
     }
 
@@ -407,7 +444,7 @@ public final class LegacyLifecycle {
         return null;
     }
 
-    private static void phase(List<LegacyModRecord> mods, String name, Phase phase) {
+    static void phase(List<LegacyModRecord> mods, String name, Phase phase) {
         long phaseStart = System.nanoTime();
         StringBuilder perMod = new StringBuilder();
         for (LegacyModRecord mod : new ArrayList<>(mods)) {
@@ -437,6 +474,8 @@ public final class LegacyLifecycle {
                     // the mod's previous version, run from the mod's init). Neither may cost this mod its postInit and loadComplete.
                     LOG.warn("{}: its {} stopped in the code of {}, which needs {}: {}; {} stays loaded, the rest of that step is skipped", mod.legacyId, name,
                             clash.user() == mod ? "its integration with another mod" : clash.user().legacyId, clash.missing(), clash.sentence(), mod.legacyId, t);
+                    CUT_SHORT.add(mod);
+                    CUT_SHORT.add(clash.user());
                     continue;
                 }
                 LegacyModException wrapped = new LegacyModException(mod, name, t);

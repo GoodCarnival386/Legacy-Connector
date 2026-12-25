@@ -73,6 +73,29 @@ class WorldProviderAnswers1710Test {
         assertEquals(8.0D, plain.getMovementFactor());
     }
 
+    /** Forge's DimensionManager.init: a class each for 0, -1 and 1, which mods ask for ("only in the overworld"); the world keeps its own biomes. */
+    @Test
+    void theGamesWorldsHaveTheirOwnProviderClass() throws ReflectiveOperationException {
+        var surface = WorldProvider.mcc$forLevel(net.minecraft.world.level.Level.OVERWORLD, true, false);
+        var hell = WorldProvider.mcc$forLevel(net.minecraft.world.level.Level.NETHER, false, true);
+        var end = WorldProvider.mcc$forLevel(net.minecraft.world.level.Level.END, false, false);
+        assertSame(legacyconnector.v1_7_10.net.minecraft.world.WorldProviderSurface.class, surface.getClass());
+        assertSame(legacyconnector.v1_7_10.net.minecraft.world.WorldProviderHell.class, hell.getClass());
+        assertSame(legacyconnector.v1_7_10.net.minecraft.world.WorldProviderEnd.class, end.getClass());
+        assertEquals("0 -1 1", surface.dimensionId + " " + hell.dimensionId + " " + end.dimensionId);
+        assertEquals("false true true", surface.hasNoSky + " " + hell.hasNoSky + " " + end.hasNoSky);
+        for (var p : new WorldProvider[] {hell, end}) {
+            p.registerWorld((legacyconnector.v1_7_10.net.minecraft.world.World) unsafe.allocateInstance(legacyconnector.v1_7_10.net.minecraft.world.World.class));
+            assertSame(null, p.worldChunkMgr);
+        }
+        var field = legacyconnector.v1_7_10.net.minecraftforge.common.DimensionManager.class.getDeclaredField("providers");
+        field.setAccessible(true);
+        var table = (java.util.Map<?, ?>) field.get(null);
+        assertSame(surface.getClass(), table.get(0));
+        assertSame(hell.getClass(), table.get(-1));
+        assertSame(end.getClass(), table.get(1));
+    }
+
     @Test
     void theWorldTypeSaysHowHighTheCloudsAre() throws ReflectiveOperationException {
         var provider = new HostHooks1710.SunnyProvider();

@@ -42,6 +42,8 @@ public final class LegacyBiomes {
     /** Decoration step "vegetal_decoration". */
     private static final int VEGETAL_DECORATION = 9;
     private static volatile Map<ResourceLocation, BiomeGenBase> byId = Map.of();
+    /** The mods' biomes in the place of vanilla ones, by the modern biome they generate as. */
+    private static volatile Map<ResourceLocation, BiomeGenBase> replaced = Map.of();
     private static boolean hooked;
     /** Chunks the legacy biome decoration ran in (diagnostics). */
     public static final java.util.concurrent.atomic.AtomicInteger DECORATED = new java.util.concurrent.atomic.AtomicInteger();
@@ -85,9 +87,11 @@ public final class LegacyBiomes {
             }
         }
         byId = map;
+        replaced = findReplaced();
         if (!hooked) {
             hooked = true;
             LegacyBiomeFeature.addHook(LegacyBiomes::decorate);
+            LegacyBiomeFeature.addVanillaHook(LegacyBiomes::decorateReplaced);
             WorldGenBridge.hook();
         }
         return out;
@@ -95,9 +99,85 @@ public final class LegacyBiomes {
 
     /** Whether the chunk is decorated as a legacy biome (by the biome at its centre, as {@link #decorate} picks it). */
     static boolean isLegacyChunk(WorldGenLevel level, int chunkX, int chunkZ) {
-        if (byId.isEmpty()) return false;
+        if (byId.isEmpty() && replaced.isEmpty()) return false;
         BlockPos center = new BlockPos((chunkX << 4) + 8, level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, (chunkX << 4) + 8, (chunkZ << 4) + 8), (chunkZ << 4) + 8);
-        return level.getBiome(center).unwrapKey().map(k -> byModernId(k.location()) != null).orElse(false);
+        return level.getBiome(center).unwrapKey().map(k -> byModernId(k.location()) != null || replaced.containsKey(k.location())).orElse(false);
+    }
+
+    /**
+     * The mods' biomes that took a vanilla biome's place, by its modern id. Where several legacy biomes generate as one modern biome (Forest and Forest
+     * Hills), the main one decides. Not the Nether's: 1.7.10's chunk provider there never asked the biome to decorate.
+     */
+    static Map<ResourceLocation, BiomeGenBase> findReplaced() {
+        Map<ResourceLocation, BiomeGenBase> out = new java.util.LinkedHashMap<>();
+        for (BiomeGenBase b : BiomeGenBase.getBiomeGenArray()) {
+            if (b == null || b.biomeID == 8 || !b.mcc$replacesVanilla()) continue;
+            ResourceLocation id = LegacyEntitySpawns.modernBiome(b);
+            if (id != null && id.getNamespace().equals("minecraft") && LegacyEntitySpawns.legacyBiome(id) == b) out.put(id, b);
+        }
+        return out;
+    }
+
+    /**
+     * A vanilla biome a mod replaced stays the modern biome and gets the mod's decorator as one more feature. A biome built around the game's own has the
+     * game decorate first, which the modern biome does; one that is all the mod's grows its trees and grass itself, so the modern ones are taken out.
+     */
+    public static void contributeReplaced(Map<String, Supplier<byte[]>> out) {
+        findReplaced().forEach((id, b) -> {
+            String file = "data/legacyconnector/neoforge/biome_modifier/vanilla_biome/" + id.getPath();
+            JsonObject add = new JsonObject();
+            add.addProperty("type", "neoforge:add_features");
+            add.addProperty("biomes", id.toString());
+            add.addProperty("features", "legacyconnector:legacy_vanilla_biome");
+            add.addProperty("step", "vegetal_decoration");
+            byte[] bytes = GSON.toJson(add).getBytes(StandardCharsets.UTF_8);
+            out.put(file + ".json", () -> bytes);
+            JsonArray gone = new JsonArray();
+            boolean around = b.mcc$gameBiomeWithin() != null;
+            // the game's decorator made the trees of every biome but the roofed forest, whose biome class did: a mod's biome around it brings its own
+            if (!around || b.biomeID == 29 && ownTrees(b)) {
+                JsonArray steps = template(id.getPath()).getAsJsonArray("features");
+                if (steps != null && steps.size() > VEGETAL_DECORATION) {
+                    for (JsonElement f : steps.get(VEGETAL_DECORATION).getAsJsonArray()) {
+                        String feature = f.isJsonPrimitive() ? f.getAsString() : "";
+                        if (isTrees(feature) || !around && isGrass(feature)) gone.add(feature);
+                    }
+                }
+            }
+            if (!gone.isEmpty()) {
+                JsonObject remove = new JsonObject();
+                remove.addProperty("type", "neoforge:remove_features");
+                remove.addProperty("biomes", id.toString());
+                remove.add("features", gone);
+                remove.addProperty("steps", "vegetal_decoration");
+                byte[] removed = GSON.toJson(remove).getBytes(StandardCharsets.UTF_8);
+                out.put(file + "_without_trees.json", () -> removed);
+            }
+            LOG.info("{} is decorated by {} of {} as well{}", id, b.getClass().getSimpleName(), b.mcc$owner, gone.isEmpty() ? "" : ", in place of " + gone);
+        });
+    }
+
+    private static boolean isTrees(String feature) {
+        return feature.contains("tree") || feature.endsWith(":dark_forest_vegetation") || feature.endsWith(":birch_tall");
+    }
+
+    private static boolean isGrass(String feature) {
+        return feature.contains("grass") || feature.contains("bamboo") || feature.contains("vines");
+    }
+
+    /** Whether the biome picks other trees than the game's biome it was built around. */
+    private static boolean ownTrees(BiomeGenBase b) {
+        BiomeGenBase game = b.mcc$gameBiomeWithin();
+        try {
+            for (int seed = 0; seed < 64; seed++) {
+                var mine = b.getRandomWorldGenForTrees(new Random(seed));
+                var its = game.getRandomWorldGenForTrees(new Random(seed));
+                if ((mine == null ? null : mine.getClass()) != (its == null ? null : its.getClass())) return true;
+            }
+        } catch (RuntimeException | LinkageError e) {
+            // cannot tell: the modern trees stay
+        }
+        return false;
     }
 
     public static BiomeGenBase byModernId(ResourceLocation id) {
@@ -462,20 +542,29 @@ public final class LegacyBiomes {
     // ------------------------------------------------------------------ decoration
 
     private static boolean decorate(FeaturePlaceContext<NoneFeatureConfiguration> ctx) {
+        return decorate(ctx, byId);
+    }
+
+    private static boolean decorateReplaced(FeaturePlaceContext<NoneFeatureConfiguration> ctx) {
+        return decorate(ctx, replaced);
+    }
+
+    private static boolean decorate(FeaturePlaceContext<NoneFeatureConfiguration> ctx, Map<ResourceLocation, BiomeGenBase> biomes) {
         WorldGenLevel level = ctx.level();
         BlockPos origin = ctx.origin();
         int chunkX = origin.getX() >> 4;
         int chunkZ = origin.getZ() >> 4;
         BlockPos center = new BlockPos((chunkX << 4) + 8, level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, (chunkX << 4) + 8, (chunkZ << 4) + 8), (chunkZ << 4) + 8);
-        BiomeGenBase legacy = level.getBiome(center).unwrapKey().map(k -> byModernId(k.location())).orElse(null);
+        BiomeGenBase legacy = level.getBiome(center).unwrapKey().map(k -> biomes.get(k.location())).orElse(null);
         if (legacy == null) {
-            if (SKIPPED_LOGGED.incrementAndGet() <= 5) {
+            if (biomes == byId && SKIPPED_LOGGED.incrementAndGet() <= 5) {
                 LOG.info("Legacy decoration skipped at chunk {} {}: biome at {} is {}", chunkX, chunkZ, center, level.getBiome(center).unwrapKey().orElse(null));
             }
             return false;
         }
         if (DECORATED.incrementAndGet() <= 5) LOG.info("Legacy decoration of chunk {} {} in {}", chunkX, chunkZ, legacy.mcc$modernId());
-        applySurface(level, chunkX, chunkZ, legacy);
+        // a biome built around the game's has the game's ground too
+        if (biomes == byId || legacy.mcc$gameBiomeWithin() == null) applySurface(level, chunkX, chunkZ, legacy, biomes);
         // 1.7.10 seeded each chunk's decoration from the world seed and chunk position.
         Random rand = new Random(level.getSeed());
         long a = rand.nextLong() / 2L * 2L + 1L;
@@ -495,7 +584,7 @@ public final class LegacyBiomes {
     }
 
     /** The legacy biome's topBlock/fillerBlock replace grass/dirt in its columns (what genTerrainBlocks did). */
-    private static void applySurface(WorldGenLevel level, int chunkX, int chunkZ, BiomeGenBase legacy) {
+    private static void applySurface(WorldGenLevel level, int chunkX, int chunkZ, BiomeGenBase legacy, Map<ResourceLocation, BiomeGenBase> biomes) {
         Block top = legacy.topBlock;
         Block filler = legacy.fillerBlock;
         if ((top == null || top == Blocks.grass) && (filler == null || filler == Blocks.dirt)) return;
@@ -508,7 +597,7 @@ public final class LegacyBiomes {
                 int z = (chunkZ << 4) + dz;
                 int y = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z) - 1;
                 pos.set(x, y, z);
-                if (level.getBiome(pos).unwrapKey().map(k -> byModernId(k.location()) != legacy).orElse(true)) continue;
+                if (level.getBiome(pos).unwrapKey().map(k -> biomes.get(k.location()) != legacy).orElse(true)) continue;
                 for (int depth = 0; depth < 4; depth++, pos.move(0, -1, 0)) {
                     BlockState s = level.getBlockState(pos);
                     if (depth == 0 && topState != null && s.is(net.minecraft.world.level.block.Blocks.GRASS_BLOCK)) {

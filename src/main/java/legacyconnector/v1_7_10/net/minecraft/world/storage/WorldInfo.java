@@ -337,7 +337,9 @@ public class WorldInfo {
         setSpawnPosition(getSpawnX(), getSpawnY(), z);
     }
 
-    /** Forge: extra level.dat compounds (FML's data); none are read from the modern save, mods may set their own. */
+    /** What the coremods' containers found in the level.dat of the running server's world ({@code WorldAccessContainer.readData}). */
+    public static volatile java.util.Map<String, legacyconnector.v1_7_10.net.minecraft.nbt.NBTBase> mcc$properties;
+
     private java.util.Map<String, legacyconnector.v1_7_10.net.minecraft.nbt.NBTBase> mcc$additional;
 
     public void setAdditionalProperties(java.util.Map<String, legacyconnector.v1_7_10.net.minecraft.nbt.NBTBase> properties) {
@@ -345,7 +347,8 @@ public class WorldInfo {
     }
 
     public legacyconnector.v1_7_10.net.minecraft.nbt.NBTBase getAdditionalProperty(String name) {
-        return mcc$additional == null ? null : mcc$additional.get(name);
+        var properties = mcc$additional == null && level() instanceof net.minecraft.server.level.ServerLevel ? mcc$properties : mcc$additional;
+        return properties == null ? null : properties.get(name);
     }
 
     private long mcc$sizeAt;

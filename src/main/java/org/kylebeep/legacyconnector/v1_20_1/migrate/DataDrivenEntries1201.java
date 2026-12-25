@@ -41,6 +41,30 @@ public final class DataDrivenEntries1201 {
         RECORDED.putIfAbsent(registry.location() + "|" + id, new Recorded(registry, id, value));
     }
 
+    /** The names recorded for {@code registry}. */
+    static java.util.Set<ResourceLocation> names(ResourceKey<?> registry) {
+        java.util.Set<ResourceLocation> out = new java.util.TreeSet<>();
+        for (Recorded r : RECORDED.values()) if (r.registry().equals(registry)) out.add(r.id());
+        return out;
+    }
+
+    static boolean has(ResourceKey<?> registry, ResourceLocation id) {
+        return RECORDED.containsKey(registry.location() + "|" + id);
+    }
+
+    /** The name {@code value} was recorded under (by identity), or null. */
+    static ResourceLocation nameOf(ResourceKey<?> registry, Object value) {
+        for (Recorded r : RECORDED.values()) {
+            if (!r.registry().equals(registry)) continue;
+            try {
+                if (r.value().get() == value) return r.id();
+            } catch (RuntimeException | LinkageError e) {
+                LOG.debug("{} entry {} cannot be made", registry.location(), r.id(), e);
+            }
+        }
+        return null;
+    }
+
     /** {@code GeneratedPack.Contributor}: one data file per recorded entry whose registry has an element codec. */
     public static void contribute(PackType type, Map<String, Supplier<byte[]>> out) {
         if (type != PackType.SERVER_DATA || RECORDED.isEmpty()) return;
@@ -72,7 +96,7 @@ public final class DataDrivenEntries1201 {
      * from the registry id, which 1.21.1 keeps in the pattern as its asset id and translation key. A painting variant made outside a deferred register's
      * supplier has the placeholder asset id of {@code RoundCompat.newPaintingVariant}: its picture is the registry id's too.
      */
-    static Object adapt(ResourceKey<? extends Registry<?>> registry, ResourceLocation id, Object value) {
+    public static Object adapt(ResourceKey<? extends Registry<?>> registry, ResourceLocation id, Object value) {
         if (value instanceof net.minecraft.world.level.block.entity.BannerPattern pattern && Registries.BANNER_PATTERN.equals(registry)
                 && "legacyconnector".equals(pattern.assetId().getNamespace())) {
             return new net.minecraft.world.level.block.entity.BannerPattern(id, "block.minecraft.banner." + id.toShortLanguageKey());
@@ -87,6 +111,11 @@ public final class DataDrivenEntries1201 {
     @SuppressWarnings("unchecked")
     static <T> JsonElement encode(Codec<T> codec, Object value, DynamicOps<JsonElement> ops) {
         return codec.encodeStart(ops, (T) value).getOrThrow(message -> new IllegalStateException(message));
+    }
+
+    /** The ids recorded for a registry. */
+    public static java.util.List<ResourceLocation> ids(ResourceKey<? extends Registry<?>> registry) {
+        return RECORDED.values().stream().filter(r -> r.registry().equals(registry)).map(Recorded::id).toList();
     }
 
     /** The entries recorded so far (tests). */

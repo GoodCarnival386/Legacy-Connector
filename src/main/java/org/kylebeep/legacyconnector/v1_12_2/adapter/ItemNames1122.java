@@ -30,6 +30,12 @@ final class ItemNames1122 {
         }
     }
 
+    /** The name the mod's own {@code getItemStackDisplayName} builds, or null when the item has none. */
+    static Component byCode(Item legacy, ItemStack stack, int meta) {
+        return Hosts1122.overrides(legacy.getClass(), "getItemStackDisplayName", legacyconnector.v1_12_2.net.minecraft.item.ItemStack.class)
+                ? plainName(legacy, stack, meta) : null;
+    }
+
     private static Component plainName(Item legacy, ItemStack stack, int fallbackMeta) {
         try {
             legacyconnector.v1_12_2.net.minecraft.item.ItemStack view = Stacks1122.fromModern(stack);

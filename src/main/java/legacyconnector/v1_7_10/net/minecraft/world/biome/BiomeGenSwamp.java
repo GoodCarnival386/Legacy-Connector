@@ -44,4 +44,10 @@ public class BiomeGenSwamp extends BiomeGenBase {
     public String mcc$grassModifier(java.util.function.Predicate<BiomeGenBase> own) {
         return own.test(this) || mcc$mixes() ? null : "swamp";
     }
+
+    /** The oaks with vines. */
+    @Override
+    public legacyconnector.v1_7_10.net.minecraft.world.gen.feature.WorldGenAbstractTree func_150567_a(java.util.Random rand) {
+        return worldGeneratorSwamp;
+    }
 }

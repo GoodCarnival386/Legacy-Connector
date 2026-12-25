@@ -16,7 +16,7 @@ import org.objectweb.asm.tree.ClassNode;
  * {@link org.kylebeep.legacyconnector.loader.transform.SoftLink1201} uses it to tell which references of a mod cannot link. Next to it {@code mc-static.index.gz}
  * lists the static methods only ({@code owner TAB name+desc SPACE name+desc...}), which the mixin repair needs (a handler must be static exactly when its target is),
  * and {@code mc-final.index.gz} the final methods (same shape): a method a class only inherits may be overridden there for a mod's injection only when it is
- * not final.
+ * not final. {@code mc-lambdas.index.gz} holds what every lambda does ({@link org.kylebeep.legacyconnector.loader.transform.mixin1201.LambdaPrints}).
  *
  * <p>usage: {@code java -cp asm.jar:asm-tree.jar McMembers1201Tool.java <neoforge-merged.jar> [out.gz]}
  */
@@ -25,12 +25,16 @@ public final class McMembers1201Tool {
 
     private static final String[] PREFIXES = {"net/minecraft/", "net/neoforged/neoforge/", "com/mojang/blaze3d/", "com/mojang/math/"};
 
+    /** The data generators and the data fixers: thousands of lambdas no mod hooks. */
+    private static final java.util.regex.Pattern DATA_ONLY = java.util.regex.Pattern.compile("^net/minecraft/(data/|util/datafix/|gametest/)");
+
     public static void main(String[] args) throws Exception {
         Path out = Path.of(args.length > 1 ? args[1] : "loader/src/main/resources/" + org.kylebeep.legacyconnector.loader.transform.ForwardStage.D_1201.resource("mc-members.index.gz"));
         TreeMap<String, String> lines = new TreeMap<>();
         TreeMap<String, String> statics = new TreeMap<>();
         TreeMap<String, String> hidden = new TreeMap<>();
         TreeMap<String, String> finals = new TreeMap<>();
+        TreeMap<String, String> lambdas = new TreeMap<>();
         try (ZipFile zip = new ZipFile(args[0])) {
             for (var en = zip.entries(); en.hasMoreElements(); ) {
                 var e = en.nextElement();
@@ -40,7 +44,12 @@ public final class McMembers1201Tool {
                 for (String p : PREFIXES) if (name.startsWith(p)) ok = true;
                 if (!ok) continue;
                 ClassNode n = new ClassNode();
-                new ClassReader(zip.getInputStream(e).readAllBytes()).accept(n, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+                byte[] bytes = zip.getInputStream(e).readAllBytes();
+                new ClassReader(bytes).accept(n, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+                ClassNode bodies = new ClassNode();
+                new ClassReader(bytes).accept(bodies, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+                String prints = org.kylebeep.legacyconnector.loader.transform.mixin1201.LambdaPrints.line(bodies);
+                if (prints != null && !DATA_ONLY.matcher(n.name).find()) lambdas.put(n.name, prints);
                 StringBuilder ms = new StringBuilder();
                 for (var m : n.methods) ms.append(ms.length() > 0 ? " " : "").append(m.name).append(m.desc);
                 StringBuilder fs = new StringBuilder();
@@ -76,6 +85,9 @@ public final class McMembers1201Tool {
         }
         try (OutputStream o = new GZIPOutputStream(Files.newOutputStream(out.resolveSibling("mc-final.index.gz")))) {
             o.write(String.join("\n", finals.values()).getBytes(StandardCharsets.UTF_8));
+        }
+        try (OutputStream o = new GZIPOutputStream(Files.newOutputStream(out.resolveSibling("mc-lambdas.index.gz")))) {
+            o.write(String.join("\n", lambdas.values()).getBytes(StandardCharsets.UTF_8));
         }
         System.out.println(lines.size() + " classes -> " + out + " (" + Files.size(out) + " bytes)");
     }

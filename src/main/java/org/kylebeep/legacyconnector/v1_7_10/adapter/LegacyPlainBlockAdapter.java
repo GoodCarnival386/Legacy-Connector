@@ -458,6 +458,12 @@ public class LegacyPlainBlockAdapter extends net.minecraft.world.level.block.Blo
     }
 
     @Override
+    public net.minecraft.world.level.material.MapColor getMapColor(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos, net.minecraft.world.level.material.MapColor defaultColor) {
+        LegacyBlockCore c = core;
+        return c == null ? super.getMapColor(state, level, pos, defaultColor) : c.getMapColor(state, level, pos, defaultColor);
+    }
+
+    @Override
     public boolean canEntityDestroy(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos, net.minecraft.world.entity.Entity entity) {
         LegacyBlockCore c = core;
         return c == null ? super.canEntityDestroy(state, level, pos, entity) : c.canEntityDestroy(state, level, pos, entity);
@@ -797,6 +803,11 @@ public class LegacyPlainBlockAdapter extends net.minecraft.world.level.block.Blo
     @Override
     public boolean mcc$super$isFireSource(BlockState state, net.minecraft.world.level.LevelReader level, BlockPos pos, net.minecraft.core.Direction side) {
         return super.isFireSource(state, level, pos, side);
+    }
+
+    @Override
+    public net.minecraft.world.level.material.MapColor mcc$super$getMapColor(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos, net.minecraft.world.level.material.MapColor defaultColor) {
+        return super.getMapColor(state, level, pos, defaultColor);
     }
 
     @Override

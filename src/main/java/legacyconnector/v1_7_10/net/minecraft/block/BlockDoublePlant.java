@@ -17,7 +17,7 @@ public class BlockDoublePlant extends legacyconnector.v1_7_10.net.minecraft.bloc
 
     /** As 1.7.10's constructor: breaks at once and sounds like grass. */
     public BlockDoublePlant() {
-        this(legacyconnector.v1_7_10.net.minecraft.block.material.Material.vine);
+        this(legacyconnector.v1_7_10.net.minecraft.block.material.Material.plants);
         setHardness(0.0F);
         setStepSound(soundTypeGrass);
         setBlockName("doublePlant");
@@ -126,5 +126,19 @@ public class BlockDoublePlant extends legacyconnector.v1_7_10.net.minecraft.bloc
     public legacyconnector.v1_7_10.net.minecraft.util.IIcon mcc$sunflowerIcon(int side) {
         if (sunflowerIcons != null && sunflowerIcons[side] != null) return sunflowerIcons[side];
         return mcc$vanillaIcon(side == 0 ? "double_plant_sunflower_front" : "double_plant_sunflower_back");
+    }
+
+    /** Picked as its plant type; the upper half has the type of the lower one. */
+    @Override
+    public int getDamageValue(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z) {
+        if (mcc$vanilla != null) return super.getDamageValue(world, x, y, z);
+        int meta = world.getBlockMetadata(x, y, z);
+        return func_149890_d(func_149887_c(meta) ? world.getBlockMetadata(x, y - 1, z) : meta);
+    }
+
+    @Override
+    public int damageDropped(int meta) {
+        if (mcc$vanilla != null) return super.damageDropped(meta);
+        return func_149887_c(meta) ? 0 : meta & 7;
     }
 }

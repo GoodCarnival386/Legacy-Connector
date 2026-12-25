@@ -35,9 +35,9 @@ public class ExtendedBlockStorage {
                 for (int x = 0; x < 16; x++) {
                     int i = y << 8 | z << 4 | x;
                     Block b = ownBlocks[i];
-                    if (b == null || b == Blocks.air) continue;
+                    if ((b == null || b == Blocks.air) && ownMeta[i] == 0) continue;
                     int at = (x * 16 + z) * (blocks.length / 256) + yBase + y;
-                    blocks[at] = b;
+                    blocks[at] = b == null ? Blocks.air : b; // a section keeps the metadata of its air
                     meta[at] = ownMeta[i];
                 }
             }

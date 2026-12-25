@@ -5,8 +5,8 @@
 #   tools/dev/bundle-server.sh <bundle.jar> <jar-dir-or-jar>... [-- <extra grep pattern>]
 # Env: NF_VERSION (default 21.1.268), NF_SERVER_DIR (installed server, default build/devtools/nf-server-$NF_VERSION; installed on first use from
 #      maven.neoforged.net), RUN_DIR (default build/devtools/bundle-run), PORT (default 25590), WAIT_SECONDS (default 420), MODS_SUBDIR (default "";
-#      e.g. 1.16.5 puts the legacy jars in mods/1.16.5), NATIVE_JARS (space separated 1.21.1 jars for mods/ itself; TerraBlender, which the bundle
-#      requires, has to be among them), JAVA_HOME (JDK 21).
+#      e.g. 1.16.5 puts the legacy jars in mods/1.16.5), NATIVE_JARS (space separated 1.21.1 jars for mods/ itself; TerraBlender is
+#      optional), JAVA_HOME (JDK 21).
 # Take a server lock slot first (see wiki Development): this script does not.
 # Prints the lines that matter (Done, "failed to load", exceptions) and exits 0 when the server reached "Done" and the log holds no line of the
 # default failure list.

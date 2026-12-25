@@ -116,6 +116,7 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     @Deprecated
     public int dimension;
     private int mcc$local_dimension;
+    private org.kylebeep.legacyconnector.core.WrittenDimension mcc$writtenDimension;
     @Deprecated
     public int hurtResistantTime;
     private int mcc$local_hurtResistantTime;
@@ -764,11 +765,12 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
 
     public static int mcc$get$dimension(Entity e) {
         var m = e.mcc$entity;
-        return m != null ? EntityBridge1122.dimensionId(m.level()) : e.mcc$local_dimension;
+        return m != null ? org.kylebeep.legacyconnector.core.WrittenDimension.read(e.mcc$writtenDimension, m, EntityBridge1122.dimensionId(m.level())) : e.mcc$local_dimension;
     }
 
     public static void mcc$set$dimension(Entity e, int v) {
         e.mcc$local_dimension = v;
+        if (e.mcc$entity != null) e.mcc$writtenDimension = org.kylebeep.legacyconnector.core.WrittenDimension.of(e.mcc$entity, v);
     }
 
     public static int mcc$get$hurtResistantTime(Entity e) {
@@ -2369,6 +2371,7 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
 
     public boolean isInsideOfMaterial(legacyconnector.v1_12_2.net.minecraft.block.material.Material material) {
         if (mcc$entity == null || material == null) return false;
+        if (mcc$entity.getVehicle() instanceof net.minecraft.world.entity.vehicle.Boat) return false; // as 1.12.2: the first thing it asks
         World world = mcc$get$world(this);
         double eyes = mcc$get$posY(this) + getEyeHeight();
         var state = world == null ? null : world.getBlockState(new BlockPos(mcc$get$posX(this), eyes, mcc$get$posZ(this)));

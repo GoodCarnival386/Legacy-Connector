@@ -41,7 +41,7 @@ In game they can be edited from Mods -> Legacy Connector -> Config: a toggle or 
 | `oreDictionary.rawOresAsOres` | `true` | Raw iron, gold and copper are in the 1.12.2 ore dictionary as `oreIron`, `oreGold`, `oreCopper`, so legacy machines process them like the ore block (a pulverizer makes 2 dust per raw ore, on top of the extra raw ores Fortune drops). `false`: raw ores only smelt 1:1 in legacy furnaces. Deepslate, copper and nether gold ores count as ores either way |
 | `oreDictionary.sameThings` | `false` | A legacy mod's plant, flower, sapling, leaves, log, planks, food or seed and another mod's (or vanilla's) with the same name share a tag (`legacyconnector:same/<kind>/<name>`) and legacy recipes take any of them ([Recipes](Recipes.md#the-same-thing-from-different-mods)). Tools, armor, machines, ores and materials are never joined. `false`: each mod's item stays its own. Off by default because a joined item can match two mods' recipes. |
 | `recipes.sameGrid` | `true` | A legacy recipe and another recipe with the same crafting grid get a fixed order, and an item that no grid makes any more is crafted from the item its grid makes now ([Recipes](Recipes.md#two-recipes-with-the-same-grid)). `false`: which of the two the grid makes is chance, and the other cannot be crafted |
-| `structures.locatable` | `true` | What legacy world generators build in place (shrines, towers, huts) is recorded as a modern structure start where it is built, so `/locate structure <mod>:legacy/<name>` finds it in chunks that have generated (see [World generation](World-Generation.md#locating-what-legacy-generators-build)); `false` records nothing |
+| `structures.locatable` | `true` | What legacy world generators build in place (shrines, towers, huts) is recorded as a modern structure start where it is built, so `/locate structure <mod>:<name>` finds it in chunks that have generated (see [World generation](World-Generation.md#locating-what-legacy-generators-build)); `false` records nothing |
 | `worldgen.deniedKinds` | `true` | A legacy mod that denies dungeons or ice for a chunk (Forge's `PopulateChunkEvent.Populate`, `DUNGEON` and `ICE`) stops the game's monster rooms or snow and ice there. `false`: the game makes them as well. See [World generation](World-Generation.md) |
 | `villagers.jobSites` | (empty) | Job site blocks for the villager professions of 1.7.10 mods, `<profession id>=<block id>,...` (for example `86=minecraft:ender_chest`). 1.7.10 professions declare no block, so a modded villager has none by default (it keeps its profession through its experience but does not work at a job site). The block must not be another profession's job site |
 | `legacyEmulation.enabled` | `false` | Legacy emulation mode: vanilla 1.21 features that 1.7.10 and 1.12.2 did not have, turned back for every mod. Each switch below needs it on; new chunks only, restart after a change. See [World generation](World-Generation.md#legacy-emulation-mode) |
@@ -66,7 +66,7 @@ In game they can be edited from Mods -> Legacy Connector -> Config: a toggle or 
 | `worldgen.dimensionRelief` | empty | Extra relief for 1.12.2 mod dimensions that keep their own terrain: the mod's terrain rises and falls by up to N blocks over smooth hills before its decoration runs, and water fills back to the water line. `default` is the built-in table (`legacyconnector/dimension-relief.tsv`); otherwise comma separated `<dimension id>=<blocks>` entries (modern ids, e.g. `mod:dim=4`) replace it, `0` turns one off, empty turns all off. New chunks only. |
 | `villages.legacyBuildings` | `true` | Legacy mods' village buildings join the vanilla village house pools (with their 1.7.10 share); `false` leaves villages vanilla |
 | `compat.rocketnautics.plasmaEveryTicks` | `4` | Rocketnautics (Create Aeronautics) rebuilds its star plasma sky texture every tick even with its custom sky off (about 11% of frame time); it is rebuilt every N ticks instead. `1` restores the original |
-| `legacyBiomeFrequency` | `1.0` | Scales how much land legacy mod biomes (Thaumcraft's Magical Forest...) take in the overworld: the weight of their TerraBlender region and their share of the vanilla biome they replace. `1.0` is about their 1.7.10 share, `0.5` half, `0` none in new chunks |
+| `legacyBiomeFrequency` | `1.0` | Scales how much land legacy mod biomes (Thaumcraft's Magical Forest...) take in the overworld: their weight and their share of the vanilla biome they replace. `1.0` is about their 1.7.10 share, `0.5` half, `0` none in new chunks |
 | `warnings.optionalMods` | `true` | Warns at startup when a legacy mod has wearable (Baubles) items and Curios is not installed. A client shows it on the loading-warnings screen, a server logs it. |
 | `quarantine.enabled` | `false` | Off by default. When set to `true`, a 1.16.5–1.20.1 mod that reports a loading error is written to `.legacyconnector/quarantine.tsv` when the game closes, and the next launch leaves that jar out (with a warning naming it and the error) so the rest of the pack starts. A new version of the jar or of Legacy Connector gets a new try automatically (a mod that still fails is left out again); missing-dependency errors are not recorded. Delete the file or leave this `false` to retry everything. |
 | `perf.lazyPackMetadata` | `true` | The generated legacy data and asset packs build no content when the game opens them only to read their metadata (once per pack scan; every scan built all files). See [Performance](Performance.md#world-load) |
@@ -142,6 +142,34 @@ Memory switches (`perf.*`, see [Performance](Performance.md#memory)); each can b
 See [Performance](Performance.md#client-memory-and-frame-time-switches) for what each `perf.*` switch saves.
 
 Ores (full blocks whose name has `ore` as a word) get a hidden `<name>_deepslate` twin automatically: the same legacy block (drops, hardness, behaviour) with its stone background replaced by deepslate. Where a generator places an ore into deepslate (the deep layer, and the deepslate band just above y=0) the twin is placed instead. Ores with tile entities are not duplicated. The ore texture of the normal block can also sit on a deepslate background (`oreBackgrounds.stone=deepslate`).
+
+## Worlds with missing mods
+
+Before a world opens, Legacy Connector compares the names it was saved with against the mods that are there now, as Forge did up to 1.15.2. If blocks or
+items of 1.2.5 to 1.12.2 mods or anything else of 1.8.9 to 1.15.2 mods that Forge kept the names of is gone, it asks first: the list names mods
+that are there but did not load, mods that are not installed, and names a newer version of a mod dropped. Nothing in the world is written before the answer.
+
+- **Back up and continue** makes a zip of the world and opens it without them (a client's zip is in `backups/`, a server's beside the world folder:
+  `world-<date>-<time>.zip`). They are asked about once. If the backup fails, the world stays closed.
+- **Cancel** leaves the world as it was.
+- When a mod itself refuses to open the world without its content, there is no choice: the world stays closed until that content is back. (Mods up to 1.11.2; Forge
+  1.12.2 to 1.15.2 opened the world all the same, so for those it is an error in the log that names what is lost.)
+
+A dedicated server waits at this point. Answer in its console with `/fml confirm` or `/fml cancel` (or `/stop`), or start it with
+`-Dfml.queryResult=confirm` or `-Dfml.queryResult=cancel`; `-Dfml.doNotBackup=true` leaves the backup out. These are Forge's own commands and options.
+Names a mod renamed itself, or that Legacy Connector names differently than an earlier version of it did, are carried over without a question. Mods of 1.16.5 and later
+are not asked about, as in their versions; what is missing is in the log. Worlds saved before this was added say nothing about 1.13.2 to 1.15.2 mods until they are saved again.
+
+For 1.13.2 to 1.15.2 mods the same holds, with the kinds their Forge saved: blocks, items, entities, effects, biomes, sounds, potions, enchantments, villager
+professions and the registries mods make themselves; from 1.14.4 on also fluids, paintings, statistics types, points of interest and memory types.
+
+For 1.12.2 mods this covers every registry Forge saved: also biomes, sounds, potions, enchantments, villager professions and the registries mods make
+themselves. Forge 1.8.9 to 1.11.2 asked about blocks and items only, so for their mods the rest (entities and effects too) is named in the log, one line per
+mod, without a question; worlds saved before this was added do not say which mods these are and are asked about everything. A registry that no installed mod makes any more is a question of its own, asked first. Forge made no backup for that one; here a yes to it is followed by
+the backup too. (Forge 1.8.9 and 1.9.4 closed the world over a missing registry; here there is the question.) Worlds saved before this was added say nothing about these kinds until they are saved again. A sound that a mod registers only on the client is
+missing on a dedicated server the world is moved to, and is asked about there, as in Forge.
+
+Known limit: a 1.13.2 to 1.15.2 mod's registry that makes stand-ins for missing entries itself (`MissingFactory`) gets none here, so its entries are asked about.
 
 ## Legacy HUD layout
 

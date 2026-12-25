@@ -23,14 +23,15 @@ import org.kylebeep.legacyconnector.core.client.LegacyHudIcons;
  * vanilla elements' layer events and {@code PLAYER_LIST}/{@code DEBUG} around the matching GUI layers, {@code TEXT}, {@code CHAT} and
  * {@code BOSSINFO} from the customize events. A cancelled 1.18.2 pre event cancels NeoForge's. The element types of Forge 36 and 37 (1.16, 1.17:
  * {@code HOTBAR}, {@code HEALTH}, {@code CROSSHAIRS}, ...) are posted around their GUI layers too: the pre event at the first layer of the element,
- * the post event after its last; a cancelled pre event cancels all its layers ({@code HELMET}, {@code PORTAL} and {@code VIGNETTE} share the camera
- * overlays layer, so cancelling one hides the three).
+ * the post event after its last; a cancelled pre event cancels all its layers. The parts of the camera
+ * overlays layer (vignette, spyglass, helmet, frost, portal) get theirs one by one from {@link CameraEvents1182}.
  */
 public final class GuiEvents1182 {
     private GuiEvents1182() {}
 
     public static void install(IEventBus layerBus) {
         layerBus.addListener(OverlayRegistry1182::registerLayers);
+        org.kylebeep.legacyconnector.core.client.CameraOverlays.add(NeoForge.EVENT_BUS, new CameraEvents1182(NeoForge.EVENT_BUS));
         NeoForge.EVENT_BUS.addListener(GuiEvents1182::onGuiPre);
         NeoForge.EVENT_BUS.addListener(GuiEvents1182::onGuiPost);
         NeoForge.EVENT_BUS.addListener(GuiEvents1182::onLayerPre);
@@ -56,9 +57,6 @@ public final class GuiEvents1182 {
 
     static {
         // in the order Forge 36 drew them
-        element(RenderGameOverlay1182.ElementType.VIGNETTE, VanillaGuiLayers.CAMERA_OVERLAYS);
-        element(RenderGameOverlay1182.ElementType.HELMET, VanillaGuiLayers.CAMERA_OVERLAYS);
-        element(RenderGameOverlay1182.ElementType.PORTAL, VanillaGuiLayers.CAMERA_OVERLAYS);
         element(RenderGameOverlay1182.ElementType.CROSSHAIRS, VanillaGuiLayers.CROSSHAIR);
         element(RenderGameOverlay1182.ElementType.HOTBAR, VanillaGuiLayers.HOTBAR);
         element(RenderGameOverlay1182.ElementType.JUMPBAR, VanillaGuiLayers.JUMP_METER);

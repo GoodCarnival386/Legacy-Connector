@@ -34,6 +34,12 @@ public class BlockEndPortal extends BlockContainer {
         return END_PORTAL_AABB;
     }
 
+    /** Empty in 1.12.2: nothing stands on the portal, an entity falls into its box and is taken away. */
+    @Override
+    public void addCollisionBoxToList(IBlockState state, World worldIn, BlockPos pos, AxisAlignedBB entityBox, java.util.List<AxisAlignedBB> collidingBoxes,
+            Entity entityIn, boolean isActualState) {
+    }
+
     @Override
     public boolean isOpaqueCube(IBlockState state) {
         return false;

@@ -634,6 +634,8 @@ event and hooks on `renderMenuBackground` still run. Lists have their dirt behin
 it was, and rows take the mouse only left of it. A mod's list on the game's key list has 252 wide rows again (340 today), one on the options list 400
 (310 today). 1.21.1's
 `block/dirt` stands for the old `options_background.png`: ten of its 256 pixels are another brown than up to 1.19.2.
+A mod of 1.16.5 to 1.19.2 that changes the dirt's brightness or tile size as constants of the old methods (KubeJS's menu background settings) changes it here
+too (`MenuDirt1192`, not seen in a client yet); the game's own menus have 1.21.1's background and no such numbers.
 1.13.2 screens and lists keep 1.21.1's look: they were not compared with the original.
 
 ## Legacy HUD overlays: automatic layout and the editor

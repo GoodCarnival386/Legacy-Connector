@@ -77,6 +77,7 @@ public abstract class RegistryDataLoaderContainmentMixin {
             try {
                 RegistryAccess.Frozen loaded = original.call(rm, access, data);
                 DataContainment1201.countUnresolvedOptionalTagEntries(rm, loaded, data);
+                org.kylebeep.legacyconnector.core.worldgen.LegacyStructureNames.addAliases(loaded);
                 return loaded;
             } catch (IllegalStateException e) {
                 if (attempt >= 5 || !DataContainment1201.prepareRetry(rm, data)) throw e;

@@ -1489,6 +1489,7 @@ public final class BlockBridge {
 
     /** {@code state} was already read through the read-as pairing ({@link #legacyMeta}): converted as it is, so a pairing applies once. */
     private static int vanillaMeta(BlockState state) {
+        if (state.isAir()) return org.kylebeep.legacyconnector.v1_7_10.adapter.AirWithMetadata.metadata(state);
         Block wrapper = rawLegacyBlock(state);
         if (wrapper.mcc$vanilla == null || wrapper.mcc$vanilla.legacyId() < 0) return 0;
         // a chest (single, or either half of a pair) has no state table: its metadata is the facing, 2 north, 3 south, 4 west, 5 east, as in 1.7.10
@@ -1554,6 +1555,8 @@ public final class BlockBridge {
         var equivalent = VanillaEquivalents.state(block, meta);
         if (equivalent != null) return equivalent;
         if (block.mcc$modern instanceof LegacyBlockAdapter a) return a.stateForMeta(meta);
+        // 1.7.10 kept the metadata written to air
+        if (meta != 0 && block.mcc$vanilla != null && block.mcc$vanilla.legacyId() == 0) return org.kylebeep.legacyconnector.v1_7_10.adapter.AirWithMetadata.of(meta);
         if (block.mcc$vanilla != null) return supported(stateOfVanilla(block.mcc$vanilla, meta));
         if (UNREGISTERED_WARNED.add(block)) LOG.warn("Legacy block {} used in the world before it was registered; placing air (logged once per block)", block);
         return Blocks.AIR.defaultBlockState();

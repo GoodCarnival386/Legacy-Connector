@@ -1187,6 +1187,8 @@ final class Mixin1201 {
         }
         CaptureSurrogates.add(node);
         if (libraryTargets(node, targets, h, st)) return 0;
+        // last: nothing after this reads the selectors. The number of a lambda is not the same in every NeoForge build a player may have
+        org.kylebeep.legacyconnector.loader.transform.mixin1201.LambdaPrints.pin(node, targets);
         return st.repair.handlersChanged - before;
     }
 
@@ -4899,6 +4901,13 @@ final class Mixin1201 {
                 if (newOwner != null && !newOwner.equals(whole[1])) return null;
                 newOwner = whole[1];
                 overwrites = true;
+                continue;
+            }
+            // the old method such a body asks through a shadow is the new owner's too when an "overwrite" row names it
+            if (!copy && (find(m.visibleAnnotations, SHADOW) != null || find(m.invisibleAnnotations, SHADOW) != null)) {
+                String[] asked = rows.stream().filter(r -> r.length > 4 && List.of(r[4].split(",")).contains("overwrite") && r[0].equals(srgName(m.name, srg))).findFirst().orElse(null);
+                if (asked == null || newOwner != null && !newOwner.equals(asked[1])) return null;
+                newOwner = asked[1];
                 continue;
             }
             if (!copy && (hasMemberAnnotation(m.visibleAnnotations) || hasMemberAnnotation(m.invisibleAnnotations))) return null;

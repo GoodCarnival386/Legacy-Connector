@@ -69,6 +69,14 @@ public class WorldInfo {
         initialized = !nbt.hasKey("initialized") || nbt.getBoolean("initialized");
         if (nbt.hasKey("Difficulty")) difficulty = EnumDifficulty.byId(nbt.getByte("Difficulty"));
         difficultyLocked = nbt.getBoolean("DifficultyLocked");
+        NBTTagCompound dimensions = nbt.getCompoundTag("DimensionData");
+        for (String id : dimensions.getKeySet()) {
+            try {
+                dimensionData.put(Integer.parseInt(id), dimensions.getCompoundTag(id));
+            } catch (NumberFormatException e) {
+                // not a dimension's
+            }
+        }
         if (nbt.hasKey("BorderCenterX")) mcc$borderCenterX = nbt.getDouble("BorderCenterX");
         if (nbt.hasKey("BorderCenterZ")) mcc$borderCenterZ = nbt.getDouble("BorderCenterZ");
         if (nbt.hasKey("BorderSize")) mcc$borderSize = nbt.getDouble("BorderSize");
@@ -509,14 +517,37 @@ public class WorldInfo {
         else mcc$borderWarningTime = value;
     }
 
-    /** Per-dimension data Forge kept in level.dat (by dimension id); kept for the session. */
+    /** What the coremods' containers found in the level.dat of the running server's world ({@code WorldAccessContainer.readData}). */
+    public static volatile java.util.Map<String, legacyconnector.v1_12_2.net.minecraft.nbt.NBTBase> mcc$properties;
+    private java.util.Map<String, legacyconnector.v1_12_2.net.minecraft.nbt.NBTBase> additionalProperties;
+
+    /** Forge: only the first map given is taken. */
+    public void setAdditionalProperties(java.util.Map<String, legacyconnector.v1_12_2.net.minecraft.nbt.NBTBase> properties) {
+        if (additionalProperties == null) additionalProperties = properties;
+    }
+
+    public legacyconnector.v1_12_2.net.minecraft.nbt.NBTBase getAdditionalProperty(String name) {
+        var properties = additionalProperties == null && mcc$saved() ? mcc$properties : additionalProperties;
+        return properties == null ? null : properties.get(name);
+    }
+
+    private boolean mcc$saved() {
+        return level instanceof net.minecraft.server.level.ServerLevel;
+    }
+
+    /** Per-dimension data kept in level.dat (by dimension id), one table for all worlds of the server. The tag is the one that is saved. */
     public synchronized NBTTagCompound getDimensionData(int dimension) {
+        if (mcc$saved()) {
+            var saved = org.kylebeep.legacyconnector.core.WorldNotes.dimension(dimension);
+            return saved == null ? new NBTTagCompound() : new NBTTagCompound(saved);
+        }
         NBTTagCompound tag = dimensionData.get(dimension);
         return tag == null ? new NBTTagCompound() : tag;
     }
 
     public synchronized void setDimensionData(int dimension, NBTTagCompound tag) {
-        dimensionData.put(dimension, tag);
+        if (mcc$saved()) org.kylebeep.legacyconnector.core.WorldNotes.dimension(dimension, tag == null ? null : tag.mcc$modern());
+        else dimensionData.put(dimension, tag);
     }
 
     public NBTTagCompound getDimensionData(legacyconnector.v1_12_2.net.minecraft.world.DimensionType type) {

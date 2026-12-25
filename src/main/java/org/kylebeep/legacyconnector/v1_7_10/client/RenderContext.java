@@ -187,6 +187,7 @@ public final class RenderContext {
         int forcedLight = -1;
         /** The overlay (hurt red, flash white) of the living model being drawn in place of the frame's, or -1 ({@link #beginTint}). */
         int tintOverlay = -1;
+        final ConstantMix constantMix = new ConstantMix();
         /** The emulated active texture unit, relative to GL_TEXTURE0. */
         int activeUnit;
         /** GL textures legacy code bound on units 1-31 (index = unit; 0 for none): what a bound legacy program's samplers read (see LegacyProgramDraw). */
@@ -1028,21 +1029,25 @@ public final class RenderContext {
     }
 
     /**
-     * Lays the ARGB colour of a living renderer's {@code getColorMultiplier} over what is drawn until {@link #endTint}; false (nothing to end) when the
-     * colour has no alpha. A hurt model keeps its red, which the overlay texture cannot mix with white.
+     * Lays the red of a hurt entity and the ARGB colour of a living renderer's {@code getColorMultiplier} over whatever is drawn until {@link #endTint};
+     * false (nothing to end) when there is neither. The entity is the one the renderer draws, which need not be the one the game asked to draw (a
+     * multipart boss drawn by one of its parts). A hurt model keeps its red, which the overlay texture cannot mix with white.
      */
-    public static boolean beginTint(int argb) {
+    public static boolean beginTint(int argb, boolean hurt) {
         var tint = org.kylebeep.legacyconnector.core.client.LivingTint.of(argb);
-        if (tint == null) return false;
-        int row = overlay() >> 16;
-        st().tintOverlay = OverlayTexture.pack(tint.white(), row);
-        if (tint.coloured()) color(tint.r(), tint.g(), tint.b(), 1.0F);
+        if (tint == null && !hurt) return false;
+        st().tintOverlay = OverlayTexture.pack(tint == null ? 0 : tint.white(), OverlayTexture.v(hurt));
+        if (tint != null && tint.coloured()) color(tint.r(), tint.g(), tint.b(), 1.0F);
         return true;
     }
 
     public static void endTint() {
         st().tintOverlay = -1;
         color(1.0F, 1.0F, 1.0F, 1.0F);
+    }
+
+    static ConstantMix constantMix() {
+        return st().constantMix;
     }
 
     /** This thread's glBegin/glEnd vertices (GL11's immediate mode). */
@@ -1927,7 +1932,8 @@ public final class RenderContext {
     /**
      * A tile entity's or entity's own renderer starts: the old game had GL_CULL_FACE on there. Its geometry is still drawn from both sides until it
      * sets the state itself, but for model boxes without thickness: their two faces lie in one plane with different parts of the texture, and only
-     * culling decides which one is seen (drawn both, they flicker through each other).
+     * culling decides which one is seen (drawn both, they flicker through each other). Blended model boxes are culled too: their far sides would
+     * shine through the near ones (The Betweenlands' fortress turret, a head added to what is behind it, was a white block without a face).
      */
     public static void startCulled() {
         State s = st();
@@ -1940,7 +1946,7 @@ public final class RenderContext {
         return s.startCulled && !s.cull && gui(s) == null;
     }
 
-    /** {@link #modelBuffer} for boxes without thickness: only the face turned to the viewer is drawn. Ends the use of a buffer taken before. */
+    /** {@link #modelBuffer} for boxes without thickness and blended ones: only the faces turned to the viewer are drawn. Ends the use of a buffer taken before. */
     public static VertexConsumer flatModelBuffer() {
         State s = st();
         boolean cull = s.cull;
@@ -2389,6 +2395,10 @@ public final class RenderContext {
 
     public static void resetState() {
         State s = st();
+        if (s.frames.size() <= 1) {   // a draw inside a tinted one leaves its tint
+            s.constantMix.clear();
+            s.tintOverlay = -1;
+        }
         s.lineWidth = 0;
         s.legacyDepthTest = true;
         s.alphaTest = true;
@@ -2600,6 +2610,7 @@ public final class RenderContext {
     /** Entity-style buffer for the bound texture, used by legacy models. */
     public static VertexConsumer modelBuffer() {
         State s = st();
+        if (s.startCulled && !s.cull && s.blend && gui(s) == null) return flatModelBuffer(); // see startCulled
         VertexConsumer buffer = modelBuffer(s);
         if (buffer == DISCARD) return buffer;
         // GL_LIGHTING off in the world: the boxes take the unlit normal raw geometry takes there (vertex emission above), not their face
@@ -2767,6 +2778,11 @@ public final class RenderContext {
                 s.legacyDepthTest, s.depthWrite, s.lineMode, s.armorLayering, f.exactDepthState, IrisState.overridingShaders(), s.forcedLight,
                 s.blendSrc, s.blendDst, s.depthFunc, s.colorWrite, f.light, overlay(s, f), f.kind, s.r, s.g, s.b, s.a, s.alphaTest, s.alphaFunc, s.alphaRef,
                 s.fog, s.cull, s.startCulled, s.cullFace, s.frontFace, s.flat, LegacyFog.worldFog());
+    }
+
+    /** Whether a legacy clip plane is on. */
+    static boolean clipped() {
+        return st().clip != null;
     }
 
     /** The caller's current pose (positions of a baked list are placed with it). */

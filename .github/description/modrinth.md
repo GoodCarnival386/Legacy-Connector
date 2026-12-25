@@ -30,20 +30,21 @@ Maturity differs per version (table below), so back up your worlds before you tr
 
 | Legacy version | Folder | Maturity | Known to work (examples) |
 | --- | --- | --- | --- |
-| **Forge 1.20.1** | `mods/1.20.1/` | 🧪 Alpha (remapped in place) | CoFH Core, Thermal Foundation, Terramity, Palladium, Another Furniture |
+| **Forge 1.20.1** | `mods/1.20.1/` | 🧪 Alpha (remapped in place) | An ATM9 pack reached a world in a real client; the pinned migration set still needs a gameplay smoke test |
 | 1.19.2 | `mods/1.19.2/` | 🧪 Alpha | Forge 1.19.2 mods translated onto the 1.20.1 pipeline (registries, creative tabs, GUIs, loot, recipes, worldgen, mixins); server-tested on ATM 8 subsets |
 | 1.18.2 | `mods/1.18.2/` | 🧪 Alpha | Forge 1.18.2 mods translated stage by stage up to 1.20.1; server-tested on ATM 7 subsets |
 | 1.17.1 | `mods/1.17.1/` | 🧪 Alpha | Forge 1.17.1 mods translated stage by stage up to 1.20.1; offline link-checked |
 | 1.16.5 | `mods/1.16.5/` | 🧪 Alpha | Forge 1.16.5 mods translated stage by stage up to 1.20.1; a dedicated server with 133 ATM 6 jars starts and generates the world |
 | 1.15.2 | `mods/1.15.2/` | 🧪 Alpha (started) | Five small mods load on a test server; untested in a game client. Use the nightly |
 | 1.14.4 | `mods/1.14.4/` | 🧪 Alpha (started), nightly only | Six mods load on a test server; untested in a game client |
-| 1.13.2 | `mods/1.13.2/` | 🚧 In development, nightly only | Groundwork only; no mod has been run in a game yet |
+| 1.13.2 | `mods/1.13.2/` | 🚧 In development, nightly only | Offline checks and limited client observations; not a verified mod set |
 | **1.12.2** | `mods/1.12.2/` | ✅ Beta | Atum 2, The Midnight, The Betweenlands, Scape and Run: Parasites, Abyssalcraft |
 | 1.11.2 | `mods/1.11.2/` | 🧪 Alpha | Translated as 1.12.2 with 1.11.2 names, signatures and registration calls on top |
 | 1.10.2 | `mods/1.10.2/` | 🧪 Alpha | Translated as 1.12.2 with the 1.11.2 tables and 1.10.2 ones (held-stack hooks, null-as-empty item stacks) on top |
 | 1.9.4 | `mods/1.9.4/` | 🧪 Alpha | Translated as 1.12.2 through the 1.9.4, 1.10.2 and 1.11.2 tables on top |
 | 1.8.9 | `mods/1.8.9/` | 🧪 Alpha | Translated as 1.12.2 with the 1.9.4 to 1.11.2 tables and 1.8.9 ones on top; some mods load on a headless server, untested in a game client |
 | **1.7.10** | `mods/1.7.10/` | ✅ Beta (the most complete) | Thaumcraft 4, Witchery, HBM's Nuclear Tech, the Reika mods, OreSpawn, Fisk's Superheroes, Morph, Galacticraft |
+| 1.7.2 | `mods/1.7.2/` | 🧪 Alpha | Hosted on the 1.7.10 shim; link-checked and tested on a dedicated server, with failures recorded; not played in a client |
 | **1.6.4** | `mods/1.6.4/` | ✅ Beta | Tinkers' Construct, Mo' Creatures, Twilight Forest, Forestry |
 | **1.5.2** | `mods/1.5.2/` | ✅ Beta | Twilight Forest, Applied Energistics 1, BuildCraft, ComputerCraft |
 | **1.4.7** | `mods/1.4.7/` | ✅ Beta | RedPower 2, BuildCraft, ComputerCraft, Applied Energistics |
@@ -66,7 +67,7 @@ Maturity differs per version (table below), so back up your worlds before you tr
 
 ## Installation
 
-1. Create a **Minecraft 1.21.1 / NeoForge 21.1.x** profile (Java 21) and install Legacy Connector. It requires [TerraBlender](https://modrinth.com/mod/terrablender); the CurseForge and Modrinth apps install it for you.
+1. Create a **Minecraft 1.21.1 / NeoForge 21.1.x** profile (Java 21) and install Legacy Connector. [TerraBlender](https://modrinth.com/mod/terrablender) is recommended: it places old mods' biomes next to other biome mods'. Without it Legacy Connector places them itself.
 2. Download the versions of the mods you want that match the table above from their CurseForge or Modrinth pages (Files tab, filter by game version).
    - The CurseForge app won't add old-version mods to a 1.21.1 profile, so add them by hand: in the app, open your profile, click **⋯ → Open Folder**, and drop the jars into `mods`.
 3. If a mod needs a library (CodeChickenLib, CoFH Core, etc.), add that library's jar for the same old version too.
@@ -92,7 +93,7 @@ The link figures are an offline check of release 0.4.14 (2026-11-13): how many o
 - **1.12.2 (beta; 578 of 645 jars link):** Atum 2, The Midnight, The Betweenlands, Scape and Run: Parasites and Abyssalcraft load and play with their own models, mobs, GUIs, dimensions and world generation. Mod fluids are real fluids with buckets, and items with subtypes become one item each. Modern containers and items are visible to old mods (pipes of an old mod can use a modern barrel), and blocks drawn by a mod's own renderer through CodeChickenLib work (Thermal Dynamics ducts). Some mods (Applied Energistics 2, EnderIO, Industrial Foregoing, Extra Utilities 2) still have rendering defects.
 - **1.6.4 (beta; 35 of 45):** a layer over the 1.7.10 support. Tinkers' Construct (smeltery included), Mo' Creatures, Twilight Forest, Forestry, IndustrialCraft 2 and others were played in survival. Thaumcraft 4 is missing.
 - **1.5.2 (beta; 35 of 38) and 1.4.7 (beta; 45 of 49):** small deltas over 1.6.4. Twilight Forest, Applied Energistics 1 and BuildCraft (1.5.2) and RedPower 2, BuildCraft, ComputerCraft and Applied Energistics (1.4.7) run in a real client. Mods that replace Minecraft's own classes in a patched `minecraft.jar` (Better Than Wolves) cannot work.
-- **Forge 1.20.1 (alpha; 99 of 494 jars of the ATM 9 pack, 152 in the nightly build):** mods are remapped in place onto NeoForge 1.21.1, with Forge API facades, data conversion and soft links for removed API. Mixins whose targets changed are repaired or dropped one by one instead of failing the mod, and item NBT in recipes and loot becomes data components. On a server a 108-mod subset of an ATM 9 pack loads with 0 failures. In a client single mods such as CoFH Core, Thermal Foundation, Redstone Arsenal and Ensorcellation reach a world, and Terramity, Palladium with its addon packs and Another Furniture run; the combined ATM 9 set does not reach a world in a client yet. 141 of the 506 mods of the pack link; most other 1.20.1 mods still have unresolved references, and most of the rest have a native 1.21.1 version anyway.
+- **Forge 1.20.1 (alpha):** mods are remapped in place onto NeoForge 1.21.1. An ATM9 pack reached a world in a real client on 2026-12-21; that is not a gameplay result for a version-pinned set of migration targets. See [Compatibility and status](https://github.com/KyleBeep/Legacy-Connector/blob/master/docs/wiki/Compatibility-and-Status.md#recent-evidence) for the build, set and evidence tiers.
 - **1.3.2 (alpha, on by default):** ModLoader / Forge 4 mods are translated to the 1.4.7 layer the same way as 1.2.5 ones; `versions.minecraft132=false` turns it off. On a headless test server Twilight Forest, Biomes O' Plenty, Elemental Creepers and five of BuildCraft's six modules load (505 items, 60 blocks, 51 entity types, Twilight Forest's dimension generates); IC2 and BuildCraft's energy module fail at start. Nothing was played in a game client, so expect mods that load and then do little.
 - **1.2.5 (alpha, on by default):** ModLoader / early Forge mods are translated to the 1.4.7 layer; `versions.minecraft125=false` in `config/legacyconnector.properties` turns it off (the release and nightly jars carry the needed name table). About a dozen small mods (Obsidian Hilt, BucketCraft, Magic Wands, Backpack, Elemental Creepers and others) register and draw their content in a real client; six small mods (Obsidian Hilt, BucketCraft, Craftable Mob Spawners, Magic Wands, Elemental Creepers, Backpack) were played in survival and keep their items and blocks across a save and restart; expect other mods to load and then do little.
 - **Beta 1.7.3 (alpha; 38 of 44 archives link, 20 of them through placeholder APIs):** ModLoader and Forge 1.0 era mods load with their own textures, block behaviour, tile entities and GUIs, and supported mob families run their original callbacks. Entities and world generation are still incomplete. Contributed by Zekken01.
@@ -257,6 +258,8 @@ Every key (textures, ore backgrounds, world height, coremods, energy rates, perf
 **Will mod X work?** Check the compatibility site. After a launch, `logs/legacyconnector-report.txt` lists each legacy jar, what was detected, and any references that could not be translated or are only stubbed. Mods that only patch the old engine are skipped on purpose, and coremods that patch Minecraft's own classes are only partly supported (see above).
 
 **Does it work on a dedicated server?** Yes. Legacy mods run on a dedicated server too; client-only mods are skipped there.
+
+**What happens to my world when I remove an old mod?** If the mod is one for 1.15.2 or older, you are asked before the world opens, as in Forge then: continue without its blocks and items, after a backup, or leave the world as it is. A server waits for `/fml confirm` or `/fml cancel` in its console.
 
 **Does it work on Fabric or Forge?** No. It is a NeoForge 1.21.1 mod. (Fabric mods on NeoForge are what Sinytra Connector does; Legacy Connector is the equivalent for old Forge versions.)
 

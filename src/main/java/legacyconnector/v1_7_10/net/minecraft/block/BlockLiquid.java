@@ -12,6 +12,7 @@ public class BlockLiquid extends legacyconnector.v1_7_10.net.minecraft.block.Blo
 
     protected BlockLiquid(legacyconnector.v1_7_10.net.minecraft.block.material.Material material) {
         super(material);
+        setTickRandomly(true);
     }
 
     public static float getLiquidHeightPercent(int meta) {

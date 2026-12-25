@@ -41,4 +41,17 @@ class LevelPose1201Test {
     void aModelViewThatCannotBeTurnedBackIsLeftOut() {
         assertTrue(LevelPose1201.pose(VIEW, new Matrix4f().scale(0)).last().pose().equals(VIEW, 1.0E-6F));
     }
+
+    @Test
+    void aHookCannotMutateTheHostViewOrTheRenderSystemMatrix() {
+        Matrix4f full = new Matrix4f(VIEW).translate(3, -1, 7);
+        Matrix4f system = new Matrix4f(VIEW);
+        Matrix4f originalFull = new Matrix4f(full);
+        PoseStack pose = LevelPose1201.pose(full, system);
+        pose.translate(2, 0, -1);
+        assertEquals(originalFull, full);
+        assertEquals(VIEW, system);
+        assertTrue(LevelPose1201.withPose(full, pose.last().pose(), system)
+                .equals(new Matrix4f(originalFull).translate(2, 0, -1), 1.0E-4F));
+    }
 }
