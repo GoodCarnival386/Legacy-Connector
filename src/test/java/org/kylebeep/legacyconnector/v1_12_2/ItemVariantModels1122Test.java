@@ -2,6 +2,7 @@ package org.kylebeep.legacyconnector.v1_12_2;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelResourceLocation;
@@ -40,6 +41,16 @@ class ItemVariantModels1122Test {
         var plain = com.google.gson.JsonParser.parseString("{\"variants\": {\"a=1,b=2\": {\"model\": \"variantmod:x\"}}}").getAsJsonObject();
         assertTrue(Assets1122.namesVariant(plain, "a=1,b=2"));
         assertFalse(Assets1122.namesVariant(plain, "a=1"));
+    }
+
+    /** An item's model per metadata: the variant when the file has it, or null, and then the model file is taken. */
+    @Test
+    void aModelPerMetadataComesFromTheNamedVariant() {
+        var out = new java.util.HashMap<String, java.util.function.Supplier<byte[]>>();
+        var solar = Assets1122.namedVariantModel(new ModelResourceLocation("variantmod:upgrade", "upgrade=solar"), out, file());
+        assertEquals("variantmod:items/solar", solar.getAsJsonObject("textures").get("layer0").getAsString());
+        assertNull(Assets1122.namedVariantModel(new ModelResourceLocation("variantmod:upgrade", "upgrade=other"), out, file()));
+        assertNull(Assets1122.namedVariantModel(new ModelResourceLocation("variantmod:upgrade", "inventory"), out, null));
     }
 
     @Test

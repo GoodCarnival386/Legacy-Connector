@@ -1117,6 +1117,22 @@ public final class Assets1122 implements GeneratedPack.Contributor {
                     target = ObjAssets1122.model(Ids.namespace(mrl.getNamespace()),
                             "item/" + Ids.normalizePath(mrl.getPath()), null, null, null, out);
                 }
+                // the blockstate file names the variant and there is a model file of that name too: Forge took the variant. Under a name of its own,
+                // as the variant's model is often that very file
+                if (!inspectedInventory && !ObjAssets1122.isObj(mrl.getPath()) && modelExists(Ids.namespace(mrl.getNamespace()), "item/" + Ids.normalizePath(mrl.getPath()))) {
+                    JsonObject named = namedVariantModel(mrl, out, readOriginal(ResourceLocation.fromNamespaceAndPath(
+                            Ids.namespace(mrl.getNamespace()), Ids.normalizePath(mrl.getPath()))));
+                    if (named != null) {
+                        if (named.has("parent") && shadowed.contains(named.get("parent").getAsString())) {
+                            named.addProperty("parent", named.get("parent").getAsString() + SHADOW);
+                        }
+                        String path = "item/legacy_variant/" + id.getNamespace() + "/" + id.getPath();
+                        byte[] bytes = GSON.toJson(named).getBytes(StandardCharsets.UTF_8);
+                        out.put("assets/legacyconnector/models/" + path + ".json", () -> bytes);
+                        COLLIDING_ITEM_MODELS.put(id, ResourceLocation.fromNamespaceAndPath("legacyconnector", path));
+                        continue;
+                    }
+                }
                 // the mod's own models/item file already has the id's name (an item whose model is an .obj file of that name has none to write over)
                 if (target.equals(id.getNamespace() + ":item/" + id.getPath()) && modelExists(id.getNamespace(), "item/" + id.getPath())) continue;
                 // Once the selected stack has been inspected, do not resurrect a
@@ -1174,6 +1190,12 @@ public final class Assets1122 implements GeneratedPack.Contributor {
     private static JsonObject blockstateItemModel(legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelResourceLocation mrl, String target,
             Map<String, Supplier<byte[]>> out) {
         return blockstateItemModel(mrl, out, null, false);
+    }
+
+    /** The model of the variant an item location names when the blockstate file really has it, whatever model files there are; else null. */
+    static JsonObject namedVariantModel(legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelResourceLocation mrl, Map<String, Supplier<byte[]>> out, JsonObject source) {
+        String variant = mrl.getVariant() == null || mrl.getVariant().isEmpty() ? "normal" : mrl.getVariant();
+        return source != null && namesVariant(source, variant) ? blockstateItemModel(mrl, out, source, true) : null;
     }
 
     /** The item model of {@code variant} of the blockstate file {@code file} (for tests). */
