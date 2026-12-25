@@ -505,10 +505,18 @@ public abstract class EntityLiving extends EntityLivingBase {
     org.kylebeep.legacyconnector.core.OldKeys.Held mcc$held() {
         Mob m = mcc$mob();
         if (m == null) return null;
-        for (var stack : m.getHandSlots()) {
-            return new org.kylebeep.legacyconnector.core.OldKeys.Held((net.minecraft.nbt.CompoundTag) stack.saveOptional(m.registryAccess()), mcc$dropChance(0));
-        }
-        return null;
+        return new org.kylebeep.legacyconnector.core.OldKeys.Held() {
+            @Override
+            public net.minecraft.nbt.CompoundTag item() {
+                for (var stack : m.getHandSlots()) return (net.minecraft.nbt.CompoundTag) stack.saveOptional(m.registryAccess());
+                return new net.minecraft.nbt.CompoundTag();
+            }
+
+            @Override
+            public float chance() {
+                return mcc$dropChance(0);
+            }
+        };
     }
 
     /** A mod's mob keeps its chances in the array (mods write it), a vanilla mob in the modern one. */

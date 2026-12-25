@@ -18,8 +18,15 @@ public final class OldKeys {
     /** Beside the written keys, only when some effect has no old number: the place of each old entry among the present ones. */
     private static final String PLACES = "LegacyConnectorPlaces";
 
-    /** What the mob that reads the tag has in its main hand (as saved) and that item's drop chance: both share a present list with the off hand's. */
-    public record Held(CompoundTag item, float chance) {}
+    /**
+     * What the mob that reads the tag has in its main hand (as saved) and that item's drop chance: both share a present list with the off hand's. Each is
+     * asked for only where the tag lacks it, as a stack too large to save throws.
+     */
+    public interface Held {
+        CompoundTag item();
+
+        float chance();
+    }
 
     private OldKeys() {}
 

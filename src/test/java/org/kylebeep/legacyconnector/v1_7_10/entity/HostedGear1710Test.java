@@ -79,6 +79,19 @@ class HostedGear1710Test {
         assertTrue(host.getHandSlots().iterator().next().isEmpty(), "in the hand");
     }
 
+    /** A stack too large to save does not stop a mob from reading a tag that says what it holds. */
+    @Test
+    void aStackTooLargeToSaveDoesNotStopReading() throws Exception {
+        var guard = new Guard1710();
+        var host = host(guard);
+        var tag = tagOf(guard);
+        tag.removeTag("DropChances");
+        host.setItemSlot(EquipmentSlot.MAINHAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STICK, 100));
+        assertEquals(100, host.getHandSlots().iterator().next().getCount());
+        guard.readEntityFromNBT(tag);
+        guard.readEntityFromNBT(new NBTTagCompound());
+    }
+
     private static void near(double expected, double actual, String what) {
         assertEquals(expected, actual, 1.0E-6, what);
     }
