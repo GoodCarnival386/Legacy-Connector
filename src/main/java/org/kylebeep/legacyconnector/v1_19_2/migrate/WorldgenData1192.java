@@ -64,10 +64,12 @@ public final class WorldgenData1192 {
     }
 
     /** The mod a loss of {@code id} is counted on: the mod whose code registered it, else the id's namespace. */
-    /** Whether a 1.16 (or 1.14/1.15) mod made this biome (its features are its own objects: {@link #ownFeatures1165}). */
+    /** Whether a mod of 1.17 or older made this biome: its features are its own objects ({@link #ownFeatures1165}; the order across biomes came with 1.18). */
     public static boolean madeBy1165(ResourceLocation biome) {
         try {
-            return org.kylebeep.legacyconnector.v1_20_1.Forge1201Runtime.upTo1165(lossOwner(biome));
+            String mod = lossOwner(biome);
+            return org.kylebeep.legacyconnector.v1_20_1.Forge1201Runtime.upTo1165(mod)
+                    || org.kylebeep.legacyconnector.v1_20_1.Forge1201Runtime.sourceVersion(mod).equals("1.17.1");
         } catch (RuntimeException | LinkageError e) {
             return false;
         }

@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import java.nio.charset.StandardCharsets;
@@ -86,6 +87,24 @@ class Worldgen1165Test {
         String carvers = biome.getAsJsonObject("carvers").toString();
         assertTrue(carvers.contains("minecraft:cave"), carvers);
         assertFalse(carvers.contains("underwater"), carvers);
+    }
+
+    /** The vanilla features of a mod's biome that 1.18 renamed or dropped: Twilight Forest's and Ars Nouveau's 1.16.5 biomes list the first six. */
+    @Test
+    void aBiomesRenamedAndDroppedVanillaFeaturesAreKept() {
+        Map<String, byte[]> m = new LinkedHashMap<>();
+        m.put("data/m/worldgen/biome/b.json", BIOME.replaceFirst("\"features\"\\s*:\\s*\\[", "\"features\": [[\"minecraft:lake_water\", \"minecraft:lake_lava\", "
+                + "\"minecraft:brown_mushroom_giant\", \"minecraft:red_mushroom_giant\", \"minecraft:forest_flower_vegetation\", "
+                + "\"minecraft:forest_flower_vegetation_common\", \"minecraft:swamp_tree\", \"minecraft:rare_small_dripstone\", "
+                + "\"minecraft:prototype_ore_gold\", \"minecraft:ore_deepslate\", \"minecraft:spring_lava_double\"], ").getBytes(StandardCharsets.UTF_8));
+        DataConverter1201.Stats stats = new DataConverter1201.Stats();
+        JsonArray first = json(Worldgen1165.applyAll(m, stats).get("data/m/worldgen/biome/b.json")).getAsJsonArray("features").get(0).getAsJsonArray();
+        String ids = first.toString();
+        assertEquals("minecraft:lake", first.get(0).getAsJsonObject().getAsJsonObject("feature").get("type").getAsString(), ids);
+        for (String id : new String[] {"lake_lava_underground", "brown_mushroom_old_growth", "red_mushroom_old_growth", "flower_forest_flowers", "forest_flowers",
+                "trees_swamp", "pointed_dripstone", "ore_gold"}) assertTrue(ids.contains("\"minecraft:" + id + "\""), id + " in " + ids);
+        assertTrue(ids.contains("\"minecraft:deepslate\"") && ids.contains("\"count\":40"), ids);
+        for (JsonElement f : first) if (f.isJsonPrimitive()) assertFalse(f.getAsString().contains("swamp_oak"), "a biome lists placed features");
     }
 
     @Test
