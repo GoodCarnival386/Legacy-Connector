@@ -4,13 +4,19 @@ import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.NoSuchElementException;
+import java.util.Optional;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.loading.LoadingModList;
+import net.neoforged.fml.loading.moddiscovery.ModInfo;
+import net.neoforged.neoforgespi.language.IModInfo;
 import org.kylebeep.legacyconnector.core.flags.Flags;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -45,6 +51,62 @@ public final class EarlyArchitectury {
     public static boolean isLoaded(String modId) {
         LoadingModList list = LoadingModList.get();
         return list != null && list.getModFileById(modId) != null;
+    }
+
+    /**
+     * {@code Platform.getMod} while there is no mod list yet: Architectury's {@code Mod} over the file FML found (its own class asks the mod's container).
+     * Not kept by Architectury, so later calls get its own. An unknown id fails as its own does.
+     */
+    public static Object mod(String modId, ClassLoader loader) {
+        LoadingModList list = LoadingModList.get();
+        var file = list == null ? null : list.getModFileById(modId);
+        ModInfo info = file == null ? null : file.getMods().stream().filter(IModInfo.class::isInstance).map(ModInfo.class::cast)
+                .filter(m -> m.getModId().equals(modId)).findFirst().orElse(null);
+        if (info == null) throw new NoSuchElementException("No mod " + modId);
+        return modView(info, loader, "dev.architectury.platform.Mod");
+    }
+
+    /** {@code Platform.getMods} at that time. */
+    public static List<Object> mods(ClassLoader loader) {
+        List<Object> out = new ArrayList<>();
+        LoadingModList list = LoadingModList.get();
+        if (list != null) list.getMods().forEach(m -> out.add(modView(m, loader, "dev.architectury.platform.Mod")));
+        return out;
+    }
+
+    static Object modView(IModInfo info, ClassLoader loader, String type) {
+        Class<?> face;
+        try {
+            face = Class.forName(type, false, loader);
+        } catch (ClassNotFoundException e) {
+            throw new IllegalStateException(e);
+        }
+        return Proxy.newProxyInstance(loader, new Class<?>[] {face}, (proxy, method, args) -> switch (method.getName()) {
+            case "getModId" -> info.getModId();
+            case "getVersion" -> info.getVersion().toString();
+            case "getName" -> info.getDisplayName();
+            case "getDescription" -> info.getDescription();
+            case "getLogoFile" -> info.getLogoFile();
+            case "getFilePaths" -> List.of(root(info));
+            case "getFilePath" -> root(info);
+            case "findResource" -> Optional.of(info.getOwningFile().getFile().findResource((String[]) args[0])).filter(Files::exists);
+            case "getAuthors" -> text(info.getConfig().getConfigElement("authors"));
+            case "getLicense" -> List.of(info.getOwningFile().getLicense());
+            case "getHomepage" -> info.getConfig().getConfigElement("displayURL").map(Object::toString);
+            case "getSources", "getIssueTracker" -> Optional.empty();
+            case "equals" -> proxy == args[0];
+            case "hashCode" -> System.identityHashCode(proxy);
+            case "toString" -> "mod " + info.getModId();
+            default -> null; // registerConfigurationScreen: there is no list of mods to offer it in yet
+        });
+    }
+
+    private static Path root(IModInfo info) {
+        return info.getOwningFile().getFile().getSecureJar().getRootPath();
+    }
+
+    private static List<String> text(Optional<Object> value) {
+        return value.map(v -> List.of(v.toString())).orElse(List.of());
     }
 
     public static List<String> modIds() {
