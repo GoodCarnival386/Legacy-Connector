@@ -38,6 +38,7 @@ them were there from the newer versions), 148 have none. Rows were written only 
 | `BlockEntityClientSerializable` | the loader adds the four methods 1.21.1 asks (`mc-defaults.tsv`) | 3 |
 | `TagRegistry` | tags by name, common tags under their 1.21.1 names | 3 |
 | `PlayerStream` | `PlayerLookup` | 2 |
+| a configured feature added to biomes by its id | the layer writes the placed feature of the same id (`FabricBiomes1165`) | 1 |
 | Mod Menu's old package (`io.github.prospector.modmenu.api`) | its present one, so the config button stays | 5 |
 
 The tag files `data/fabric/tags/items/{axes,hoes,pickaxes,shovels,swords,shears}.json` go to the tags of 1.21.1 in all Fabric versions (four of the 1.18.2 and
@@ -51,7 +52,7 @@ The rows are in `forward/fabric-1.16.5/`, the helpers in `org.kylebeep.legacycon
 for 1.16.5. All 35 are translated; 21 have no missing reference to Minecraft, NeoForge or Fabric API, the other 14 miss 35 symbols. Mixins are not counted: an injection
 without a place is taken out with a note, 64 notes in Redstone Tweaks alone.
 
-In a game: `tools/dev/verify.sh fabric1165-a` (seven mods, pinned) and the client scenario `fabric1165-blocks-a`.
+In a game: `tools/dev/verify.sh fabric1165-a` (six mods, pinned; Survival Additions is not among them: it uses Fabric Shield Lib without bringing it and is left out with that sentence) and the client scenario `fabric1165-blocks-a`.
 
 ## Left out: one or two mods each
 
