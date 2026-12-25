@@ -244,7 +244,8 @@ public final class LegacyBlockCore {
                     int.class, int.class, double.class, double.class, double.class)
                     || legacy instanceof legacyconnector.v1_6_4.net.minecraft.src.forge.ISpecialResistance;
             this.explosionDrops = overrides(legacy, "canDropFromExplosion", legacyconnector.v1_7_10.net.minecraft.world.Explosion.class);
-            this.expDrop = overrides(legacy, "getExpDrop", legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class);
+            this.expDrop = overrides(legacy, "getExpDrop", legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class)
+                    || legacy instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockMobSpawner; // a mod's spawner inherits the game's points
             this.customRotate = overrides(legacy, "rotateBlock", World.class, int.class, int.class, int.class,
                     legacyconnector.v1_7_10.net.minecraftforge.common.util.ForgeDirection.class);
             this.rainFill = overrides(legacy, "fillWithRain", World.class, int.class, int.class, int.class);

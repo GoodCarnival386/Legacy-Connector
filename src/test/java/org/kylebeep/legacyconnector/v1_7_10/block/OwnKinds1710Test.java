@@ -1,0 +1,241 @@
+package org.kylebeep.legacyconnector.v1_7_10.block;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+import legacyconnector.v1_7_10.net.minecraft.block.Block;
+import legacyconnector.v1_7_10.net.minecraft.block.material.Material;
+import legacyconnector.v1_7_10.net.minecraft.init.Blocks;
+import legacyconnector.v1_7_10.net.minecraft.init.Items;
+import legacyconnector.v1_7_10.net.minecraft.item.EnumAction;
+import legacyconnector.v1_7_10.net.minecraft.item.Item;
+import legacyconnector.v1_7_10.net.minecraft.item.ItemStack;
+import legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityChest;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.kylebeep.legacyconnector.BlocksLevel;
+import org.kylebeep.legacyconnector.GameForTests;
+import testmod1710.Broken1710;
+import testmod1710.OwnKinds1710;
+
+/** What a mod's leaves, crops, ores, chests, cakes, doors, tall plants and potions inherit from 1.7.10's classes (read from its bytecode). */
+class OwnKinds1710Test {
+    private final Broken1710.Yard yard = new Broken1710.Yard();
+
+    @BeforeAll
+    static void boot() {
+        GameForTests.entities();
+        org.kylebeep.legacyconnector.core.data.TestComponents.bindLegacyMeta();
+    }
+
+    @BeforeEach
+    void clear() {
+        OwnKinds1710.DROPS.clear();
+    }
+
+    private static long count(List<ItemStack> stacks, Item item) {
+        return stacks.stream().filter(s -> s.getItem() == item).mapToInt(ItemStack::mcc$count).sum();
+    }
+
+    @Test
+    void oneLeafInTwentyGivesASapling() {
+        var leaves = new OwnKinds1710.Leaves();
+        yard.rand = new OwnKinds1710.Dice(1);
+        assertEquals(List.of(), leaves.getDrops(yard, 0, 64, 0, 0, 0));
+        assertEquals(200, leaves.extra);
+        yard.rand = new OwnKinds1710.Dice(0);
+        assertEquals(1, count(leaves.getDrops(yard, 0, 64, 0, 0, 0), Items.stick));
+        leaves.getDrops(yard, 0, 64, 0, 0, 3);
+        assertEquals(120, leaves.extra);
+        assertEquals(20, leaves.func_150123_b(3));
+        assertEquals(40, new OwnKinds1710.JungleLeaves().func_150123_b(3));
+        assertEquals(20, new OwnKinds1710.JungleLeaves().func_150123_b(2));
+    }
+
+    @Test
+    void aRipeCropTellsItsSeeds() {
+        var crop = new OwnKinds1710.Crop();
+        yard.rand = new OwnKinds1710.Dice(0);
+        var ripe = crop.getDrops(yard, 0, 64, 0, 7, 2);
+        assertEquals(1, count(ripe, Items.coal));
+        assertEquals(5, count(ripe, Items.stick));
+        assertEquals(0, count(crop.getDrops(yard, 0, 64, 0, 7, 0), Items.poisonous_potato));
+        yard.rand = new OwnKinds1710.Dice(14);
+        assertEquals(0, count(crop.getDrops(yard, 0, 64, 0, 7, 2), Items.stick));
+    }
+
+    @Test
+    void breakingACropGivesThreeSeedsAtMost() {
+        yard.rand = new OwnKinds1710.Dice(0);
+        new OwnKinds1710.Crop().dropBlockAsItemWithChance(yard, 0, 64, 0, 7, 1.0F, 3);
+        assertEquals(3, count(OwnKinds1710.DROPS, Items.stick));
+        assertEquals(1, count(OwnKinds1710.DROPS, Items.coal));
+    }
+
+    @Test
+    void fortuneMultipliesAnOresDrops() {
+        var ore = new OwnKinds1710.Ore();
+        assertEquals(2, ore.quantityDroppedWithBonus(0, new OwnKinds1710.Dice(9)));
+        assertEquals(2, ore.quantityDroppedWithBonus(3, new OwnKinds1710.Dice(0)));
+        assertEquals(2, ore.quantityDroppedWithBonus(3, new OwnKinds1710.Dice(1)));
+        assertEquals(8, ore.quantityDroppedWithBonus(3, new OwnKinds1710.Dice(9)));
+        assertEquals(0, ore.getExpDrop(yard, 0, 0));
+    }
+
+    @Test
+    void aSpawnerGivesExperience() {
+        var spawner = new OwnKinds1710.Spawner();
+        for (int i = 0; i < 200; i++) {
+            int points = spawner.getExpDrop(yard, 0, 0);
+            assertTrue(points >= 15 && points <= 43, "points " + points);
+        }
+    }
+
+    private static OwnKinds1710.Room room() throws ReflectiveOperationException {
+        return new OwnKinds1710.Room(BlocksLevel.of(Map.of()).withWorldData());
+    }
+
+    @Test
+    void aBrokenChestSpillsAndTellsItsNeighbours() throws ReflectiveOperationException {
+        var room = room();
+        var chest = new OwnKinds1710.Chest(0);
+        var tile = new TileEntityChest();
+        tile.setInventorySlotContents(3, new ItemStack(Items.diamond, 64));
+        tile.setInventorySlotContents(8, new ItemStack(Items.stick, 5));
+        room.blocks.put(List.of(0, 64, 0), chest);
+        room.tiles.put(List.of(0, 64, 0), tile);
+        assertTrue(chest.hasComparatorInputOverride());
+        assertEquals(1, chest.getComparatorInputOverride(room, 0, 64, 0, 0));
+        chest.breakBlock(room, 0, 64, 0, chest, 0);
+        assertEquals(64, count(room.piles, Items.diamond));
+        assertEquals(5, count(room.piles, Items.stick));
+        assertTrue(room.piles.stream().allMatch(s -> s.mcc$count() <= 30), room.piles.stream().map(s -> "" + s.mcc$count()).collect(Collectors.joining(" ")));
+        assertEquals(1, room.told);
+        assertNull(room.getTileEntity(0, 64, 0));
+    }
+
+    @Test
+    void aTrappedChestGivesPowerForEachViewer() throws ReflectiveOperationException {
+        var room = room();
+        var tile = new TileEntityChest(1);
+        tile.numPlayersUsing = 2;
+        room.tiles.put(List.of(0, 64, 0), tile);
+        var trapped = new OwnKinds1710.Chest(1);
+        assertTrue(trapped.canProvidePower());
+        assertEquals(2, trapped.isProvidingWeakPower(room, 0, 64, 0, 4));
+        assertEquals(2, trapped.isProvidingStrongPower(room, 0, 64, 0, 1));
+        assertEquals(0, trapped.isProvidingStrongPower(room, 0, 64, 0, 2));
+        assertEquals(0, new OwnKinds1710.Chest(0).isProvidingWeakPower(room, 0, 64, 0, 4));
+    }
+
+    @Test
+    void chestsStandInPairsAndReachToEachOther() throws ReflectiveOperationException {
+        var room = room();
+        var chest = new OwnKinds1710.Chest(0);
+        assertEquals(22, chest.getRenderType());
+        assertFalse(chest.isOpaqueCube());
+        assertTrue(chest.canPlaceBlockAt(room, 0, 64, 0));
+        room.blocks.put(List.of(1, 64, 0), chest);
+        assertTrue(chest.canPlaceBlockAt(room, 0, 64, 0));
+        room.blocks.put(List.of(2, 64, 0), chest);
+        assertFalse(chest.canPlaceBlockAt(room, 0, 64, 0));
+        chest.setBlockBoundsBasedOnState(room, 1, 64, 0);
+        assertEquals(1.0D, chest.getBlockBoundsMaxX());
+        assertEquals(0.0625D, chest.getBlockBoundsMinX());
+        chest.setBlockBoundsBasedOnState(room, 2, 64, 0);
+        assertEquals(0.0D, chest.getBlockBoundsMinX());
+        assertEquals(0.875D, chest.getBlockBoundsMaxY());
+    }
+
+    @Test
+    void aCakeIsEatenWithEitherClickAndNeverDrops() throws ReflectiveOperationException {
+        var cake = new OwnKinds1710.Cake();
+        var guest = OwnKinds1710.Guest.make();
+        yard.setBlock(0, 64, 0, cake, 0, 3);
+        cake.onBlockClicked(yard, 0, 64, 0, guest);
+        assertEquals(1, yard.getBlockMetadata(0, 64, 0));
+        cake.setBlockBoundsBasedOnState(yard, 0, 64, 0);
+        assertEquals(0.1875D, cake.getBlockBoundsMinX());
+        assertEquals(0.5D, cake.getBlockBoundsMaxY());
+        assertEquals(64.4375D, cake.getCollisionBoundingBoxFromPool(yard, 0, 64, 0).maxY);
+        assertEquals(64.5D, cake.getSelectedBoundingBoxFromPool(yard, 0, 64, 0).maxY);
+        assertEquals(0, cake.quantityDropped(yard.rand));
+        assertNull(cake.getItemDropped(0, yard.rand, 0));
+        assertSame(Items.cake, cake.getItem(yard, 0, 64, 0));
+        yard.setBlock(0, 63, 0, Blocks.air, 0, 3);
+        cake.onNeighborBlockChange(yard, 0, 64, 0, Blocks.stone);
+        assertSame(Blocks.air, yard.getBlock(0, 64, 0));
+    }
+
+    @Test
+    void theLowerHalfOfADoorDropsTheDoor() {
+        var wood = new OwnKinds1710.Door(Material.wood);
+        assertSame(Items.wooden_door, wood.getItemDropped(0, yard.rand, 0));
+        assertNull(wood.getItemDropped(8, yard.rand, 0));
+        assertSame(Items.iron_door, new OwnKinds1710.Door(Material.iron).getItemDropped(0, yard.rand, 0));
+    }
+
+    @Test
+    void aTallPlantIsTwoBlocks() throws ReflectiveOperationException {
+        var plant = new OwnKinds1710.TallPlant();
+        yard.setBlock(0, 63, 0, Blocks.grass, 0, 3);
+        yard.setBlock(0, 64, 0, Blocks.air, 0, 3);
+        assertFalse(plant.canPlaceBlockAt(yard, 0, 64, 0), "stone above");
+        yard.setBlock(0, 65, 0, Blocks.air, 0, 3);
+        assertTrue(plant.canPlaceBlockAt(yard, 0, 64, 0));
+        yard.setBlock(0, 64, 0, plant, 5, 3);
+        assertFalse(plant.canBlockStay(yard, 0, 64, 0), "no upper half");
+        yard.setBlock(0, 65, 0, plant, 8, 2);
+        assertTrue(plant.canBlockStay(yard, 0, 64, 0));
+        assertTrue(plant.canBlockStay(yard, 0, 65, 0));
+        yard.setBlock(0, 63, 0, Blocks.stone, 0, 3);
+        plant.updateTick(yard, 0, 64, 0, yard.rand);
+        assertEquals(1, OwnKinds1710.DROPS.size());
+        assertEquals(5, plant.damageDropped(5));
+        assertEquals(0, plant.damageDropped(9));
+        assertSame(Blocks.air, yard.getBlock(0, 64, 0));
+        assertSame(Blocks.air, yard.getBlock(0, 65, 0));
+    }
+
+    @Test
+    void shearsMakeTwoSmallOnesOfATallGrass() throws ReflectiveOperationException {
+        var player = Broken1710.Sleeper.make(false);
+        player.held = new ItemStack(Items.shears);
+        new OwnKinds1710.TallPlant().harvestBlock(yard, player, 0, 64, 0, 3);
+        assertEquals(1, OwnKinds1710.DROPS.size());
+        assertSame(Item.getItemFromBlock((Block) Blocks.tallgrass), OwnKinds1710.DROPS.get(0).getItem());
+        assertEquals(2, OwnKinds1710.DROPS.get(0).mcc$count());
+    }
+
+    @Test
+    void aPotionIsDrunk() throws ReflectiveOperationException {
+        var potion = new OwnKinds1710.Potion();
+        var guest = OwnKinds1710.Guest.make();
+        var stack = new ItemStack(Items.stick, 1);
+        assertEquals(1, potion.getItemStackLimit(stack));
+        assertEquals(32, potion.getMaxItemUseDuration(stack));
+        assertSame(EnumAction.drink, potion.getItemUseAction(stack));
+        assertTrue(potion.hasEffect(stack));
+        assertSame(stack, potion.onItemRightClick(stack, yard, guest));
+        assertSame(stack, guest.used);
+        assertEquals(32, guest.useTicks);
+        assertSame(Items.glass_bottle, potion.onEaten(stack, yard, guest).getItem());
+        assertEquals(1, guest.effects.size());
+        assertEquals(1, guest.effects.get(0).getPotionID());
+        assertEquals(200, guest.effects.get(0).getDuration());
+    }
+
+    @Test
+    void aPotionTellsItsEffect() {
+        var potion = new OwnKinds1710.Potion();
+        var stack = new ItemStack(Items.iron_sword, 1, 2); // 2: speed among the brewing values; any item that keeps a damage
+        assertEquals("Potion of Swiftness", potion.getItemStackDisplayName(stack));
+        var lines = new java.util.ArrayList<String>();
+        potion.addInformation(stack, null, lines, false);
+        assertTrue(lines.get(0).startsWith("\u00a77Speed ("), lines.toString());
+        assertTrue(lines.contains("\u00a79+20% Speed"), lines.toString());
+    }
+}

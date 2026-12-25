@@ -117,29 +117,34 @@ public class BlockHopper extends BlockContainer {
         if (free != getActiveStateFromMetadata(meta)) world.setBlockMetadataWithNotify(x, y, z, facing | (free ? 0 : 8), 4);
     }
 
+    /** Drops what the inventory of a broken block holds, in piles of 10 to 30 that fly apart. */
+    static void mcc$spill(World world, int x, int y, int z, legacyconnector.v1_7_10.net.minecraft.inventory.IInventory inventory, Random random) {
+        for (int slot = 0; slot < inventory.getSizeInventory(); ++slot) {
+            ItemStack stack = inventory.getStackInSlot(slot);
+            if (stack == null) continue;
+            float dx = random.nextFloat() * 0.8F + 0.1F;
+            float dy = random.nextFloat() * 0.8F + 0.1F;
+            float dz = random.nextFloat() * 0.8F + 0.1F;
+            while (stack.mcc$count() > 0) {
+                int count = Math.min(random.nextInt(21) + 10, stack.mcc$count());
+                stack.mcc$setCount(stack.mcc$count() - count);
+                ItemStack pile = new ItemStack(stack.getItem(), count, stack.getItemDamage());
+                if (stack.hasTagCompound()) pile.setTagCompound((NBTTagCompound) stack.getTagCompound().copy());
+                EntityItem item = new EntityItem(world, x + dx, y + dy, z + dz, pile);
+                Entity.mcc$set$motionX(item, (float) random.nextGaussian() * 0.05F);
+                Entity.mcc$set$motionY(item, (float) random.nextGaussian() * 0.05F + 0.2F);
+                Entity.mcc$set$motionZ(item, (float) random.nextGaussian() * 0.05F);
+                world.spawnEntityInWorld(item);
+            }
+        }
+    }
+
     /** Spills the contents, in piles of 10 to 30. */
     @Override
     public void breakBlock(World world, int x, int y, int z, Block block, int meta) {
         TileEntityHopper hopper = mcc$vanilla != null ? null : func_149920_e(world, x, y, z);
         if (hopper != null) {
-            for (int slot = 0; slot < hopper.getSizeInventory(); ++slot) {
-                ItemStack stack = hopper.getStackInSlot(slot);
-                if (stack == null) continue;
-                float dx = field_149922_a.nextFloat() * 0.8F + 0.1F;
-                float dy = field_149922_a.nextFloat() * 0.8F + 0.1F;
-                float dz = field_149922_a.nextFloat() * 0.8F + 0.1F;
-                while (stack.mcc$count() > 0) {
-                    int count = Math.min(field_149922_a.nextInt(21) + 10, stack.mcc$count());
-                    stack.mcc$setCount(stack.mcc$count() - count);
-                    ItemStack pile = new ItemStack(stack.getItem(), count, stack.getItemDamage());
-                    if (stack.hasTagCompound()) pile.setTagCompound((NBTTagCompound) stack.getTagCompound().copy());
-                    EntityItem item = new EntityItem(world, x + dx, y + dy, z + dz, pile);
-                    Entity.mcc$set$motionX(item, (float) field_149922_a.nextGaussian() * 0.05F);
-                    Entity.mcc$set$motionY(item, (float) field_149922_a.nextGaussian() * 0.05F + 0.2F);
-                    Entity.mcc$set$motionZ(item, (float) field_149922_a.nextGaussian() * 0.05F);
-                    world.spawnEntityInWorld(item);
-                }
-            }
+            mcc$spill(world, x, y, z, hopper, field_149922_a);
             world.func_147453_f(x, y, z, block);
         }
         super.breakBlock(world, x, y, z, block, meta);

@@ -44,4 +44,12 @@ public class BlockMobSpawner extends BlockContainer {
     public Item getItem(World world, int x, int y, int z) {
         return null;
     }
+
+    private final Random mcc$rand = new Random();
+
+    /** 15 to 43 points, for a mod's spawner as for the game's. */
+    @Override
+    public int getExpDrop(legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess world, int metadata, int fortune) {
+        return 15 + mcc$rand.nextInt(15) + mcc$rand.nextInt(15);
+    }
 }
