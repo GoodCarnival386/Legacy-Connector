@@ -90,17 +90,20 @@ public final class Members1182 {
     public static void setPaintingMotive(Painting painting, PaintingVariant variant) {
         if (variant == null) return;
         Registry<PaintingVariant> registry = painting.level().registryAccess().registryOrThrow(Registries.PAINTING_VARIANT);
-        // a mod's own variant from its registry event: the world has a copy with the picture's id
-        var own = org.kylebeep.legacyconnector.v1_19_2.migrate.WorldgenData1192.idOf(Registries.PAINTING_VARIANT, variant);
-        Holder<PaintingVariant> holder = own != null && registry.containsKey(own)
-                ? registry.getHolderOrThrow(ResourceKey.create(Registries.PAINTING_VARIANT, own)) : holderOf(registry, variant);
+        Holder<PaintingVariant> holder = paintingHolder(registry, variant);
         if (holder != null) {
             painting.setVariant(holder);
         } else {
             // a variant the level does not have cannot be saved or synced (the painting's codec names registry entries)
-            warnOnce("painting:" + variant, "Legacy Connector: a 1.18.2 mod set a painting to a variant the world does not have ({}); the painting keeps its own",
+            warnOnce("painting:" + variant, "Legacy Connector: an older mod set a painting to a variant the world does not have ({}); the painting keeps its own",
                     variant);
         }
+    }
+
+    /** The world's entry of a variant (null: it has none). A mod's own variant from its registry event is not in the world, which has a copy with the picture's id. */
+    static Holder<PaintingVariant> paintingHolder(Registry<PaintingVariant> registry, PaintingVariant variant) {
+        var own = org.kylebeep.legacyconnector.v1_19_2.migrate.WorldgenData1192.idOf(Registries.PAINTING_VARIANT, variant);
+        return own != null && registry.containsKey(own) ? registry.getHolderOrThrow(ResourceKey.create(Registries.PAINTING_VARIANT, own)) : holderOf(registry, variant);
     }
 
     private static <T> Holder<T> holderOf(Registry<T> registry, T value) {

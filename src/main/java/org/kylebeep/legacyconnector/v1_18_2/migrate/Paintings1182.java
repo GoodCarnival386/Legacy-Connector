@@ -35,7 +35,7 @@ public final class Paintings1182 {
         }
         if (ids.isEmpty()) return;
         byte[] tag = tag(ids).toString().getBytes(StandardCharsets.UTF_8);
-        out.putIfAbsent(TAG, () -> tag);
+        out.put(TAG, () -> tag);   // the pack's map joins a tag that is written more than once
     }
 
     /** Entries that are not required: a painting that could not be written as data must not take the tag with it. */
