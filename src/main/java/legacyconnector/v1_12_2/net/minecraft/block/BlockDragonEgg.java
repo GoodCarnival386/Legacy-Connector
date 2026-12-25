@@ -16,7 +16,7 @@ public class BlockDragonEgg extends BlockFalling {
     protected static final AxisAlignedBB DRAGON_EGG_AABB = new AxisAlignedBB(0.0625D, 0.0D, 0.0625D, 0.9375D, 1.0D, 0.9375D);
 
     public BlockDragonEgg() {
-        super(Material.DRAGON_EGG);
+        super(Material.DRAGON_EGG, legacyconnector.v1_12_2.net.minecraft.block.material.MapColor.BLACK);
     }
 
     @Override
