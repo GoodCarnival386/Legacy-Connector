@@ -726,7 +726,8 @@ public final class Legacy1122BlockCore {
     private boolean keepsTileEntity(BlockState state, Level level, BlockPos pos, BlockState newState) {
         if (newState.is(block) || !state.hasBlockEntity() || !newState.hasBlockEntity()) return false;
         if (!(level.getBlockEntity(pos) instanceof Legacy1122BlockEntity host) || !host.getType().isValid(newState)) return false;
-        var tile = host.mcc$legacyIfPresent();
+        // on the client its data may have arrived without anything having asked for the tile entity yet: in 1.12 it was there from the packet on
+        var tile = level.isClientSide ? host.legacy() : host.mcc$legacyIfPresent();
         if (tile == null) return false;
         try {
             return !Legacy1122BlockEntity.replaces(tile, world(level), pos(pos), state(state), state(newState));
@@ -735,6 +736,13 @@ public final class Legacy1122BlockCore {
             failure("shouldRefresh", e);
             return false;
         }
+    }
+
+    /** The same question for the client, whose chunk drops the block entity of a changed block without {@code onRemove}; Forge's asked on both sides. */
+    public static boolean keepsTileEntityOnClient(BlockState state, Level level, BlockPos pos, BlockState newState) {
+        if (!(state.getBlock() instanceof Legacy1122Block block)) return false;
+        Legacy1122BlockCore core = block.mcc$core();
+        return core != null && core.keepsTileEntity(state, level, pos, newState);
     }
 
     @HostOverride
@@ -2007,9 +2015,21 @@ public final class Legacy1122BlockCore {
         }
     }
 
+    /**
+     * 1.12.2 dimmed light by the block's own light opacity (Block's constructor: 0 for every block that is no opaque cube, Forge's fluids too, unless the
+     * mod set one). The game's default goes by the shape and the fluid, so a full see-through block and a mod's water took light away.
+     */
     @HostOverride
     protected int getLightBlock(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos) {
-        if (!lightOpacity) return host.mcc$super$getLightBlock(state, level, pos);
+        if (!lightOpacity) {
+            int game = host.mcc$super$getLightBlock(state, level, pos);
+            try {
+                return ownLightBlock(game, legacy.getLightOpacity(state(state)));
+            } catch (RuntimeException | LinkageError e) {
+                LegacyCall.failed("getLightBlock", legacy, e, null);
+                return game;
+            }
+        }
         try {
             return Math.max(0, Math.min(15, legacy.getLightOpacity(state(state), WorldBridge1122.access(level), pos(pos))));
         } catch (RuntimeException | LinkageError e) {
@@ -2017,6 +2037,15 @@ public final class Legacy1122BlockCore {
             failure("getLightOpacity", e);
             return host.mcc$super$getLightBlock(state, level, pos);
         }
+    }
+
+    /**
+     * What a block takes from the light by its own opacity. An opaque cube keeps the game's answer. Stairs and half slabs are opaque to light yet lit by their
+     * neighbours in 1.12.2 (useNeighborBrightness); as with the game's own, light passes the empty part of the cell ({@code game} is 0 for such a shape).
+     */
+    static int ownLightBlock(int game, int own) {
+        if (game >= 15 || own >= 15 && game == 0) return game;
+        return Math.max(0, Math.min(15, own));
     }
 
     @HostOverride

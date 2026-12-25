@@ -1023,7 +1023,7 @@ public final class ClientEvents1122 {
     }
 
     /**
-     * 1.12's setupFog: FogDensity first (cancelled, the density makes exponential fog, drawn as linear fog reaching as far), then
+     * 1.12's setupFog: FogDensity first (cancelled, the density makes exponential fog), then
      * RenderFogEvent, whose handlers set the fog with GL fog calls (captured by {@link LegacyFog}).
      */
     private static void onFog(net.neoforged.neoforge.client.event.ViewportEvent.RenderFog e) {
@@ -1038,8 +1038,7 @@ public final class ClientEvents1122 {
             if (density) {
                 var event = new EntityViewRenderEvent.FogDensity(entityRenderer(), entity, state, e.getPartialTick(), 0.1F);
                 if (post(event, "fog density")) {
-                    e.setNearPlaneDistance(0.0F);
-                    e.setFarPlaneDistance(Math.min(e.getFarPlaneDistance(), LegacyFog.expEnd(event.getDensity())));
+                    LegacyFog.setExp(e, event.getDensity());
                     e.setCanceled(true);
                     return;
                 }
@@ -1056,8 +1055,7 @@ public final class ClientEvents1122 {
                 e.setFarPlaneDistance(LegacyFog.end);
                 changed = true;
             } else if (!Float.isNaN(LegacyFog.density) && (LegacyFog.mode == LegacyFog.GL_EXP || LegacyFog.mode == LegacyFog.GL_EXP2)) {
-                e.setNearPlaneDistance(0.0F);
-                e.setFarPlaneDistance(Math.min(e.getFarPlaneDistance(), LegacyFog.expEnd(LegacyFog.density)));
+                LegacyFog.setExp(e, LegacyFog.density);
                 changed = true;
             }
             if (changed) e.setCanceled(true);

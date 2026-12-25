@@ -601,8 +601,56 @@ public class RenderGlobal implements legacyconnector.v1_12_2.net.minecraft.clien
     public void renderSkyEnd() {
     }
 
-    /** Vanilla clouds: drawn by the modern level renderer at the dimension's cloud height (see {@link #renderSky}). */
+    private static final legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation CLOUDS_TEXTURES =
+            new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation("textures/environment/clouds.png");
+
+    /**
+     * 1.12.2's clouds, drawn where the caller is drawing. The game's own are the modern level renderer's, so only a mod asks for these: for a sky of its
+     * own seen through something. Like there, a dimension with a cloud renderer gets that one's and one that is no surface world none. {@code pass}: 2, or
+     * the half of a picture for red and cyan glasses.
+     */
     public void renderClouds(float partialTicks, int pass, double x, double y, double z) {
+        if (legacyconnector.v1_12_2.net.minecraftforge.fml.client.FMLClientHandler.instance().renderClouds(cloudTickCounter, partialTicks)) return;
+        World world = Minecraft.mcc$get$world(mc);
+        if (world == null || !World.mcc$get$provider(world).isSurfaceWorld()) return;
+        boolean fancy = Minecraft.mcc$get$gameSettings(mc).shouldRenderClouds() == 2;
+        GlStateManager.disableCull();
+        mc.getTextureManager().bindTexture(CLOUDS_TEXTURES);
+        GlStateManager.enableBlend();
+        GlStateManager.tryBlendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA,
+                GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
+        var colour = world.getCloudColour(partialTicks);
+        float r = (float) colour.x, g = (float) colour.y, b = (float) colour.z;
+        if (pass != 2) {
+            float red = (r * 30.0F + g * 59.0F + b * 11.0F) / 100.0F, green = (r * 30.0F + g * 70.0F) / 100.0F, blue = (r * 30.0F + b * 70.0F) / 100.0F;
+            r = red;
+            g = green;
+            b = blue;
+        }
+        float height = World.mcc$get$provider(world).getCloudHeight() - (float) y + 0.33F;
+        double drift = (float) cloudTickCounter + partialTicks;
+        if (fancy) {
+            GlStateManager.scale(12.0F, 1.0F, 12.0F);
+            // their depth first: of clouds behind clouds only the nearest is mixed with the sky
+            GlStateManager.colorMask(false, false, false, false);
+            mcc$clouds(true, x, z, drift, height, r, g, b);
+            GlStateManager.colorMask(pass != 0, pass != 1, pass != 1, true);
+        }
+        mcc$clouds(fancy, x, z, drift, height, r, g, b);
+        GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+        GlStateManager.disableBlend();
+        GlStateManager.enableCull();
+    }
+
+    private static void mcc$clouds(boolean fancy, double x, double z, double drift, float height, float r, float g, float b) {
+        Tessellator tessellator = Tessellator.getInstance();
+        BufferBuilder buffer = tessellator.getBuffer();
+        buffer.begin(7, DefaultVertexFormats.POSITION_TEX_COLOR);
+        org.kylebeep.legacyconnector.v1_12_2.client.CloudMesh1122.Corners out =
+                (px, py, pz, u, v, cr, cg, cb) -> buffer.pos(px, py, pz).tex(u, v).color(cr, cg, cb, 0.8F).endVertex();
+        if (fancy) org.kylebeep.legacyconnector.v1_12_2.client.CloudMesh1122.fancy(out, x, z, drift, height, r, g, b);
+        else org.kylebeep.legacyconnector.v1_12_2.client.CloudMesh1122.fast(out, x, z, drift, height, r, g, b);
+        tessellator.draw();
     }
 
     /**
