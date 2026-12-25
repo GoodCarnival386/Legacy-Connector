@@ -4,20 +4,23 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.File;
 import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.kylebeep.legacyconnector.loader.transform.mixin1201.LambdaPrints;
+import org.kylebeep.legacyconnector.mixinplugin.late.FixtureMixinService;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.tree.AnnotationNode;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.InsnNode;
 import org.objectweb.asm.tree.MethodNode;
-import org.spongepowered.asm.mixin.injection.selectors.ElementNode;
-import org.spongepowered.asm.mixin.injection.selectors.ITargetSelector;
-import org.spongepowered.asm.mixin.injection.selectors.TargetSelector;
 
 /** A hook into a numbered lambda finds that lambda in the loaded class by what it does, whatever number this build gave it, or is refused. */
 class LambdaSelectorTest {
@@ -103,14 +106,23 @@ class LambdaSelectorTest {
     }
 
     @Test
-    void mixinReadsTheSelectorAndMatchesOneMethod() throws Exception {
-        LambdaSelector.register();
-        LambdaSelector.register(); // every config of the layer loads the plugin
-        ITargetSelector selector = TargetSelector.parse(LambdaPrints.SELECTOR + "(" + pinned(PROPERTIES, ROD) + ")", null).validate().attach(null);
-        assertTrue(selector instanceof LambdaSelector, String.valueOf(selector));
-        ClassNode node = game(PROPERTIES);
-        List<String> hit = new ArrayList<>();
-        for (MethodNode m : node.methods) if (selector.match(ElementNode.of(node, m)).isExactMatch()) hit.add(m.name);
-        assertEquals(List.of(ROD), hit);
+    void mixinReadsTheSelectorAndMatchesOneMethod(@TempDir Path dir) throws Exception {
+        Path services = Files.createDirectories(dir.resolve("META-INF/services"));
+        Files.writeString(services.resolve("org.spongepowered.asm.service.IGlobalPropertyService"), FixtureMixinService.Properties.class.getName());
+        // the class path is longer than a Windows command line takes
+        Path argFile = dir.resolve("args"), log = dir.resolve("log.txt");
+        String cp = (dir + File.pathSeparator + System.getProperty("java.class.path")).replace('\\', '/');
+        Files.writeString(argFile, "-Xmx256m\n-Dmixin.service=" + FixtureMixinService.class.getName() + "\n-cp\n\"" + cp + "\"\n" + LambdaSelectorRun.class.getName()
+                + "\n" + PROPERTIES + "\n\"" + LambdaPrints.SELECTOR + "(" + pinned(PROPERTIES, ROD) + ")\"\n");
+        Process p = new ProcessBuilder(Path.of(System.getProperty("java.home"), "bin", "java").toString(), "@" + argFile)
+                .redirectErrorStream(true).redirectOutput(log.toFile()).start();
+        if (!p.waitFor(120, TimeUnit.SECONDS)) {
+            p.destroyForcibly();
+            throw new AssertionError("timed out: " + Files.readString(log));
+        }
+        String out = Files.readString(log);
+        assertEquals(0, p.exitValue(), out);
+        assertTrue(out.contains("selector=LambdaSelector"), out);
+        assertEquals(List.of("hit=" + ROD), out.lines().filter(l -> l.startsWith("hit=")).toList(), out);
     }
 }
