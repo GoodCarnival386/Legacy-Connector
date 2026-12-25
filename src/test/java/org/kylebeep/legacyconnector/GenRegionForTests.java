@@ -87,22 +87,7 @@ public class GenRegionForTests extends WorldGenRegion {
     public static GenRegionForTests readable() throws ReflectiveOperationException {
         var region = empty();
         Allocated.set(region, WorldGenRegion.class, "generatingStep", net.minecraft.world.level.chunk.status.ChunkPyramid.GENERATION_PYRAMID.getStepTo(ChunkStatus.FEATURES));
-        var holder = Allocated.of(Holder.class);
-        holder.chunk = region.chunk;
-        Allocated.set(region, WorldGenRegion.class, "cache", net.minecraft.util.StaticCache2D.<net.minecraft.server.level.GenerationChunkHolder>create(0, 0, 1, (x, z) -> holder));
         return region;
-    }
-
-    private static class Holder extends net.minecraft.server.level.GenerationChunkHolder {
-        private ChunkAccess chunk;
-
-        private Holder() {
-            super(null);
-        }
-
-        @Override public ChunkAccess getChunkIfPresentUnchecked(ChunkStatus status) { return chunk; }
-        @Override public int getTicketLevel() { return 0; }
-        @Override public int getQueueLevel() { return 0; }
     }
 
     @Override public ChunkPos getCenter() { return new ChunkPos(0, 0); }
