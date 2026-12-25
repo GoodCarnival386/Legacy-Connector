@@ -220,7 +220,10 @@ public final class PotionBridge {
      */
     private static final Map<AttributeMap, Owner> OWNERS = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
 
-    /** The entity, and the amplifier each potion last had on it: the game takes an effect off the entity before it asks for the removal of its changes. */
+    /**
+     * The entity, and the amplifier each potion's changes on it have: the game takes an effect off the entity before it asks for the removal of its changes.
+     * Written when the changes go on (a weaker dose that is refused changes nothing), and before an expiry or removal (an effect read from a save).
+     */
     private record Owner(java.lang.ref.WeakReference<LivingEntity> entity, Map<MobEffect, Integer> amplifiers) {}
 
     private static boolean listening;
@@ -229,15 +232,16 @@ public final class PotionBridge {
         if (listening) return;
         listening = true;
         var bus = net.neoforged.neoforge.common.NeoForge.EVENT_BUS;
-        bus.addListener(EventPriority.LOWEST, (MobEffectEvent.Added e) -> own(e.getEntity(), e.getEffectInstance()));
-        bus.addListener(EventPriority.LOWEST, (MobEffectEvent.Expired e) -> own(e.getEntity(), e.getEffectInstance()));
-        bus.addListener(EventPriority.LOWEST, (MobEffectEvent.Remove e) -> own(e.getEntity(), e.getEffectInstance()));
+        bus.addListener(EventPriority.LOWEST, (MobEffectEvent.Added e) -> own(e.getEntity(), e.getEffectInstance(), false));
+        bus.addListener(EventPriority.LOWEST, (MobEffectEvent.Expired e) -> own(e.getEntity(), e.getEffectInstance(), true));
+        bus.addListener(EventPriority.LOWEST, (MobEffectEvent.Remove e) -> own(e.getEntity(), e.getEffectInstance(), true));
     }
 
-    private static void own(LivingEntity entity, net.minecraft.world.effect.MobEffectInstance instance) {
+    private static void own(LivingEntity entity, net.minecraft.world.effect.MobEffectInstance instance, boolean leaving) {
         if (entity != null && instance != null && instance.getEffect().value() instanceof LegacyMobEffect) {
-            OWNERS.computeIfAbsent(entity.getAttributes(), map -> new Owner(new java.lang.ref.WeakReference<>(entity), new java.util.concurrent.ConcurrentHashMap<>()))
-                    .amplifiers().put(instance.getEffect().value(), instance.getAmplifier());
+            Owner owner = OWNERS.computeIfAbsent(entity.getAttributes(),
+                    map -> new Owner(new java.lang.ref.WeakReference<>(entity), new java.util.concurrent.ConcurrentHashMap<>()));
+            if (leaving) owner.amplifiers().put(instance.getEffect().value(), instance.getAmplifier());
         }
     }
 
@@ -298,6 +302,7 @@ public final class PotionBridge {
             }
             try {
                 if (!(EntityBridge.wrap(owner(map)) instanceof EntityLivingBase target)) return;
+                OWNERS.get(map).amplifiers().put(this, amplifier);
                 potion.applyAttributesModifiersToEntity(target, target.getAttributeMap(), amplifier);
             } catch (RuntimeException | LinkageError e) {
                 LOG.debug("Legacy potion {} failed", potion, e);

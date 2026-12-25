@@ -128,29 +128,36 @@ public final class Effects1122 {
      * the entity. NeoForge posts {@code MobEffectEvent.Added}, {@code Expired} and {@code Remove} with the entity just before the game
      * adds or removes an effect's changes, so those record the owner (weakly: the map belongs to the entity).
      */
-    private static final java.util.Map<net.minecraft.world.entity.ai.attributes.AttributeMap, java.lang.ref.WeakReference<net.minecraft.world.entity.LivingEntity>> OWNERS =
+    private static final java.util.Map<net.minecraft.world.entity.ai.attributes.AttributeMap, Owner> OWNERS =
             java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    /**
+     * The entity, and the amplifier each potion's changes on it have: the game takes an effect off the entity before it asks for the removal of its changes.
+     * Written when the changes go on (a weaker dose that is refused changes nothing), and before an expiry or removal (an effect read from a save).
+     */
+    private record Owner(java.lang.ref.WeakReference<net.minecraft.world.entity.LivingEntity> entity, Map<MobEffect, Integer> amplifiers) {}
 
     /** Registers the listeners that record the owners of attribute maps (once, with the first legacy potion). */
     private static void listen() {
         if (listening) return;
         listening = true;
         var bus = net.neoforged.neoforge.common.NeoForge.EVENT_BUS;
-        bus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, (net.neoforged.neoforge.event.entity.living.MobEffectEvent.Added e) -> own(e.getEntity(), e.getEffectInstance()));
-        bus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, (net.neoforged.neoforge.event.entity.living.MobEffectEvent.Expired e) -> own(e.getEntity(), e.getEffectInstance()));
-        bus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, (net.neoforged.neoforge.event.entity.living.MobEffectEvent.Remove e) -> own(e.getEntity(), e.getEffectInstance()));
+        bus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, (net.neoforged.neoforge.event.entity.living.MobEffectEvent.Added e) -> own(e.getEntity(), e.getEffectInstance(), false));
+        bus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, (net.neoforged.neoforge.event.entity.living.MobEffectEvent.Expired e) -> own(e.getEntity(), e.getEffectInstance(), true));
+        bus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, (net.neoforged.neoforge.event.entity.living.MobEffectEvent.Remove e) -> own(e.getEntity(), e.getEffectInstance(), true));
     }
 
     private static boolean listening;
 
-    private static void own(net.minecraft.world.entity.LivingEntity entity, net.minecraft.world.effect.MobEffectInstance instance) {
+    private static void own(net.minecraft.world.entity.LivingEntity entity, net.minecraft.world.effect.MobEffectInstance instance, boolean leaving) {
         if (entity == null || instance == null || !(instance.getEffect().value() instanceof LegacyEffect)) return;
-        OWNERS.put(entity.getAttributes(), new java.lang.ref.WeakReference<>(entity));
+        Owner owner = OWNERS.computeIfAbsent(entity.getAttributes(), map -> new Owner(new java.lang.ref.WeakReference<>(entity), new ConcurrentHashMap<>()));
+        if (leaving) owner.amplifiers().put(instance.getEffect().value(), instance.getAmplifier());
     }
 
     static net.minecraft.world.entity.LivingEntity owner(net.minecraft.world.entity.ai.attributes.AttributeMap map) {
-        var ref = OWNERS.get(map);
-        return ref == null ? null : ref.get();
+        Owner owner = OWNERS.get(map);
+        return owner == null ? null : owner.entity().get();
     }
 
     /** A modern effect that runs a legacy potion. */
@@ -244,6 +251,7 @@ public final class Effects1122 {
             }
             EntityLivingBase target = view(owner(map));
             if (target == null) return;
+            OWNERS.get(map).amplifiers().put(this, amplifier);
             try {
                 potion.applyAttributesModifiersToEntity(target, target.getAttributeMap(), amplifier);
             } catch (RuntimeException | LinkageError e) {
@@ -258,13 +266,10 @@ public final class Effects1122 {
                 super.removeAttributeModifiers(map);
                 return;
             }
-            var owner = owner(map);
-            EntityLivingBase target = view(owner);
+            EntityLivingBase target = view(owner(map));
             if (target == null) return;
-            var holder = holder(potion);
-            var active = holder == null ? null : owner.getEffect(holder);
             try {
-                potion.removeAttributesModifiersFromEntity(target, target.getAttributeMap(), active == null ? 0 : active.getAmplifier());
+                potion.removeAttributesModifiersFromEntity(target, target.getAttributeMap(), OWNERS.get(map).amplifiers().getOrDefault(this, 0));
             } catch (RuntimeException | LinkageError e) {
                 Hosts1122.failed(potion.getClass(), "removeAttributesModifiersFromEntity", e);
             }
