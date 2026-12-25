@@ -248,13 +248,11 @@ public final class BlockSelfTest {
         int baseX = spawn.getX() - 40, baseZ = spawn.getZ() - 40, y0 = level.getMaxBuildHeight() - 60;
         List<net.minecraft.world.level.block.Block> blocks = new ArrayList<>();
         // legacy fluid blocks: each cell is walled in (glass around and under it), or a denser neighbour's flow displaces it (Forge
-        // 1.7.10's BlockFluidBase.canDisplace) and the cell is air once that flow recedes, which the "gone" list then counts as lost
-        java.util.Set<net.minecraft.world.level.block.Block> fluidBlocks = new java.util.HashSet<>();
+        // 1.7.10's BlockFluidBase.canDisplace) and the cell is air once that flow recedes, which the "gone" list then counts as lost; a finite
+        // fluid (BlockFluidFinite) moves into a free cell below as a whole
         for (Block legacy : BlockBridge.modBlocks()) {
             if (legacy.mcc$modern == null) continue;
             blocks.add(legacy.mcc$modern);
-            if (legacy instanceof legacyconnector.v1_7_10.net.minecraftforge.fluids.BlockFluidBase
-                    || legacy instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockLiquid) fluidBlocks.add(legacy.mcc$modern);
         }
         for (var b : BuiltInRegistries.BLOCK) if (b instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122Block) blocks.add(b);
         java.util.List<String> leftOut = new java.util.ArrayList<>();
@@ -287,7 +285,7 @@ public final class BlockSelfTest {
                         if (leftOut.size() < 40) leftOut.add(name);
                         continue;
                     }
-                    if (fluidBlocks.contains(modernBlock)) {
+                    if (isFluid(modernBlock)) {
                         var glass = net.minecraft.world.level.block.Blocks.GLASS.defaultBlockState();
                         for (var d : new net.minecraft.core.Direction[] {net.minecraft.core.Direction.NORTH, net.minecraft.core.Direction.SOUTH,
                                 net.minecraft.core.Direction.EAST, net.minecraft.core.Direction.WEST, net.minecraft.core.Direction.DOWN}) {
