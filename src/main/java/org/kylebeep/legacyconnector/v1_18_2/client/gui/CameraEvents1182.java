@@ -12,7 +12,7 @@ import org.kylebeep.legacyconnector.v1_18_2.client.gui.RenderGameOverlay1182.Ele
 
 /**
  * The HUD events of Forge 36 to 40 for the five parts of 1.21.1's camera layer. Forge 40 posted a layer event around each of its five elements in every frame,
- * and none for one a mod disabled; Forge 36 and 37 posted {@code VIGNETTE} with fancy graphics, {@code HELMET} always and {@code PORTAL} unless the player is
+ * and none for one a mod disabled; Forge 36 posted {@code VIGNETTE} with fancy graphics, {@code HELMET} always (37 no longer) and {@code PORTAL} unless the player is
  * nauseous ({@code ForgeIngameGui}).
  */
 final class CameraEvents1182 implements CameraOverlays.Events {
