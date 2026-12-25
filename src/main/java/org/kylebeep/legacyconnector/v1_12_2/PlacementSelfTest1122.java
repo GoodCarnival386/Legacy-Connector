@@ -217,6 +217,7 @@ public final class PlacementSelfTest1122 {
             if (!finished) LOG.warn("1.12.2 item placement: the server stops after {} of {} items", next, items.size());
             LOG.info("1.12.2 item placement: {} of {} placed ({} only while sneaking: {}; {} only on soil or beside water: {}), failing: {}", placed, items.size(), sneaking.size(),
                     sneaking, onSoil.size(), onSoil, failing);
+            for (String one : failing) LOG.info("1.12.2 item not placed: {}", one);
             if (!replaced.isEmpty()) LOG.info("1.12.2 item placement: {} of the placed item(s) built something and removed their own block: {}", replaced.size(), replaced);
             if (!heavy.isEmpty()) LOG.info("1.12.2 item placement: {} item(s) wrote more than {} blocks and were stopped there: {}", heavy.size(), MAX_WRITES, heavy);
             if (!slow.isEmpty()) LOG.warn("1.12.2 item placement: {} item(s) took longer than {} s: {}", slow.size(), SLOW_NANOS / 1_000_000_000L, slow);
