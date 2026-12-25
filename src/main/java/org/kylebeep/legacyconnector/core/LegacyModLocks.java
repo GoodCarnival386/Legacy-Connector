@@ -28,7 +28,7 @@ public final class LegacyModLocks {
     /** Every lock made: one or two for each mod. */
     private static final List<OwnedLock> ALL = new CopyOnWriteArrayList<>();
     /** So long the lender, or a thread that holds another turn, waits for a lent one: two threads that want each other's must not stop the game. */
-    private static final long LENT_NANOS = TimeUnit.SECONDS.toNanos(5);
+    static long lentNanos = TimeUnit.SECONDS.toNanos(5); // the tests shorten it
 
     private LegacyModLocks() {}
 
@@ -51,6 +51,8 @@ public final class LegacyModLocks {
     private static final class OwnedLock extends ReentrantLock {
         /** A generator found the server thread waiting with the lock in hand: until that thread lets go, the others need not find it out again. */
         volatile boolean keptByServer;
+        /** The holder waited its full time for a lent turn: until it lets go it does not wait for this lock's again. */
+        volatile boolean spent;
         /** The workers' turns while the holder waits for a chunk: without it they would all run the mod's code at once. */
         final LentLock lent = new LentLock();
 
@@ -66,7 +68,10 @@ public final class LegacyModLocks {
 
         @Override
         public void unlock() {
-            if (keptByServer && getHoldCount() == 1) keptByServer = false;
+            if (getHoldCount() == 1) {
+                if (keptByServer) keptByServer = false;
+                if (spent) spent = false;
+            }
             super.unlock();
         }
     }
@@ -193,6 +198,8 @@ public final class LegacyModLocks {
     private static volatile Thread lender;
     /** The server thread when its chunk is there and it waits for the turns it lent: only a worker in the middle of one gets another. Else null. */
     private static volatile Thread closing;
+    /** The server thread while it waits in {@link #pause} for the worker in a lent turn: it goes on soon, nobody runs unlocked because of it. Else null. */
+    private static volatile Thread pausing;
 
     /**
      * Runs {@code wait}, in which this thread waits for a chunk: what it holds is lent to the workers that make the chunk. {@code wait} has to go on until
@@ -209,11 +216,14 @@ public final class LegacyModLocks {
             wait.accept(() -> {
                 if (!done.getAsBoolean()) return false;
                 if (until[0] == 0) {
-                    until[0] = System.nanoTime() + LENT_NANOS;
+                    until[0] = System.nanoTime() + lentNanos;
                     closing = self;
                     lender = null;
                 }
-                return !anyLentBy(self) || System.nanoTime() - until[0] >= 0;
+                if (!anyLentBy(self)) return true;
+                if (System.nanoTime() - until[0] < 0) return false;
+                for (OwnedLock lock : ALL) if (lock.isHeldByCurrentThread() && lock.lent.isLocked()) lock.spent = true;
+                return true;
             });
         } finally {
             lender = lentBefore;
@@ -222,7 +232,7 @@ public final class LegacyModLocks {
     }
 
     private static boolean anyLentBy(Thread owner) {
-        for (OwnedLock lock : ALL) if (lock.lent.isLocked() && lock.holder() == owner) return true;
+        for (OwnedLock lock : ALL) if (!lock.spent && lock.lent.isLocked() && lock.holder() == owner) return true;
         return false;
     }
 
@@ -235,13 +245,22 @@ public final class LegacyModLocks {
         lender = null;
         closing = null;
         long start = System.nanoTime(), parkedSince = 0;
-        while (lock.lent.isLocked() && System.nanoTime() - start < LENT_NANOS) {
-            // a worker that stands still may be waiting for this thread
-            Thread worker = lock.lent.holder();
-            if (worker == null || worker.getState() == Thread.State.RUNNABLE) parkedSince = 0;
-            else if (parkedSince == 0) parkedSince = System.nanoTime();
-            else if (System.nanoTime() - parkedSince > TimeUnit.MILLISECONDS.toNanos(200)) break;
-            LockSupport.parkNanos(100_000L);
+        pausing = Thread.currentThread();
+        try {
+            while (!lock.spent && lock.lent.isLocked()) {
+                if (System.nanoTime() - start >= lentNanos) {
+                    lock.spent = true;
+                    break;
+                }
+                // a worker that stands still may be waiting for this thread
+                Thread worker = lock.lent.holder();
+                if (worker == null || worker.getState() == Thread.State.RUNNABLE) parkedSince = 0;
+                else if (parkedSince == 0) parkedSince = System.nanoTime();
+                else if (System.nanoTime() - parkedSince > TimeUnit.MILLISECONDS.toNanos(200)) break;
+                LockSupport.parkNanos(100_000L);
+            }
+        } finally {
+            pausing = null;
         }
         return () -> {
             closing = closedBefore;
@@ -314,7 +333,7 @@ public final class LegacyModLocks {
                         if (lentToMe(lock, inside)) return lock.lent::unlock;
                         lock.lent.unlock();
                     }
-                    if (System.nanoTime() - start >= (holdsAny() ? Math.min(limit, LENT_NANOS) : limit)) break;
+                    if (System.nanoTime() - start >= (holdsAny() ? Math.min(limit, lentNanos) : limit)) break;
                     parked = 0;
                     continue;
                 }
@@ -324,7 +343,7 @@ public final class LegacyModLocks {
                 // a server thread that holds the lock and keeps waiting (parked: for a chunk, perhaps this one) is not
                 // going to release it; one that is running (building CustomOreGen's wireframes) will
                 Thread holder = lock.holder();
-                boolean waiting = holder != null && holder != lender && holder != closing && isServerThread(holder)
+                boolean waiting = holder != null && holder != lender && holder != closing && holder != pausing && isServerThread(holder)
                         && holder.getState() != Thread.State.RUNNABLE;
                 parked = waiting ? parked + 1 : 0;
                 if (parked >= 4) {
@@ -339,7 +358,11 @@ public final class LegacyModLocks {
         return null;
     }
 
+    /** Stands for the server thread in tests, which have no server. */
+    static Thread serverForTests;
+
     private static boolean isServerThread(Thread thread) {
+        if (serverForTests != null) return serverForTests == thread;
         var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
         return server != null && server.getRunningThread() == thread;
     }

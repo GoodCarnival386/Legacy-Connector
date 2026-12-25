@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -152,6 +153,68 @@ class LegacyModLocksLendingTest {
         }));
         assertTrue(inner[0], "the workers got no turn from the inner wait");
         assertEquals(1, most.get());
+    }
+
+    @AfterEach
+    void noServer() {
+        LegacyModLocks.serverForTests = null;
+        LegacyModLocks.lentNanos = TimeUnit.SECONDS.toNanos(5);
+    }
+
+    /** The others in line must not take the server thread, which waits for one long turn before its own handler, for one that stands still. */
+    @Test
+    void nobodyRunsBesideALongLentTurn() {
+        LegacyModLocks.serverForTests = Thread.currentThread();
+        var workers = new ArrayList<Thread>();
+        LegacyTickTurns.run(getClass(), () -> {
+            for (int i = 0; i < WORKERS; i++) {
+                var worker = new Thread(() -> LegacyModLocks.generation(LegacyModLocks.of(getClass()), () -> {
+                    most.accumulateAndGet(running.incrementAndGet(), Math::max);
+                    long end = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(600);
+                    while (System.nanoTime() - end < 0) Thread.onSpinWait();
+                    running.decrementAndGet();
+                    runs.incrementAndGet();
+                }));
+                worker.setDaemon(true);
+                worker.start();
+                workers.add(worker);
+            }
+            LegacyModLocks.lending(() -> runs.get() == WORKERS, until -> {
+                while (running.get() == 0) Thread.yield();
+                turn(this::slowHandler);
+                assertTrue(waitFor(until, 10));
+            });
+        });
+        assertTrue(finished(workers, 5));
+        assertEquals(1, most.get(), "generators ran at once while the server thread waited for one of them");
+    }
+
+    /** A worker in a lent turn that waits for the tick itself costs the tick its full patience once, not at every chunk. */
+    @Test
+    void aBlockedWorkerIsWaitedForOncePerTick() {
+        LegacyModLocks.lentNanos = TimeUnit.SECONDS.toNanos(1);
+        var tickOver = new java.util.concurrent.CountDownLatch(1);
+        var inTurn = new java.util.concurrent.CountDownLatch(1);
+        var worker = new Thread(() -> LegacyModLocks.generation(LegacyModLocks.of(getClass()), () -> {
+            inTurn.countDown();
+            try {
+                tickOver.await(20, TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }));
+        worker.setDaemon(true);
+        long[] took = new long[1];
+        LegacyTickTurns.run(getClass(), () -> {
+            worker.start();
+            long start = System.nanoTime();
+            for (int chunk = 0; chunk < 4; chunk++) LegacyModLocks.lending(() -> inTurn.getCount() == 0, until -> assertTrue(waitFor(until, 8)));
+            took[0] = System.nanoTime() - start;
+        });
+        tickOver.countDown();
+        assertTrue(finished(List.of(worker), 5));
+        assertTrue(took[0] >= TimeUnit.MILLISECONDS.toNanos(900), "the first wait gave the worker its time");
+        assertTrue(took[0] < TimeUnit.MILLISECONDS.toNanos(2500), "every chunk of the tick waited again: " + took[0] / 1_000_000 + " ms");
     }
 
     private void checkTickThatWaitsFor(Runnable event) {
