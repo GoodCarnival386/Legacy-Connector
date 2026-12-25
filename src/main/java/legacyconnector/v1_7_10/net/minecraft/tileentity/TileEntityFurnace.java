@@ -26,7 +26,7 @@ public class TileEntityFurnace extends TileEntity implements ISidedInventory, le
     public int furnaceBurnTime;
     public int currentItemBurnTime;
     public int furnaceCookTime;
-    private String field_145958_o;
+    private String furnaceCustomName;
     /** The modern furnace this views; null for a legacy furnace. */
     private final net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity mcc$furnace;
 
@@ -147,7 +147,7 @@ public class TileEntityFurnace extends TileEntity implements ISidedInventory, le
         furnaceBurnTime = tag.getShort("BurnTime");
         furnaceCookTime = tag.getShort("CookTime");
         currentItemBurnTime = getItemBurnTime(furnaceItemStacks[1]);
-        if (tag.hasKey("CustomName", 8)) field_145958_o = tag.getString("CustomName");
+        if (tag.hasKey("CustomName", 8)) furnaceCustomName = tag.getString("CustomName");
     }
 
     @Override
@@ -165,7 +165,7 @@ public class TileEntityFurnace extends TileEntity implements ISidedInventory, le
             list.appendTag(item);
         }
         tag.setTag("Items", list);
-        if (hasCustomInventoryName()) tag.setString("CustomName", field_145958_o);
+        if (hasCustomInventoryName()) tag.setString("CustomName", furnaceCustomName);
     }
 
     public boolean isBurning() {
@@ -253,7 +253,7 @@ public class TileEntityFurnace extends TileEntity implements ISidedInventory, le
     }
 
     public void setCustomInventoryName(String name) {
-        this.field_145958_o = name;
+        this.furnaceCustomName = name;
         org.kylebeep.legacyconnector.core.TileNames.set(mcc$furnace, name);
     }
 
@@ -336,13 +336,13 @@ public class TileEntityFurnace extends TileEntity implements ISidedInventory, le
 
     @Override
     public String getInventoryName() {
-        return hasCustomInventoryName() ? field_145958_o : "container.furnace";
+        return hasCustomInventoryName() ? furnaceCustomName : "container.furnace";
     }
 
     @Override
     public boolean hasCustomInventoryName() {
-        if (mcc$furnace != null) field_145958_o = org.kylebeep.legacyconnector.core.TileNames.get(mcc$furnace);
-        return field_145958_o != null && !field_145958_o.isEmpty();
+        if (mcc$furnace != null) furnaceCustomName = org.kylebeep.legacyconnector.core.TileNames.get(mcc$furnace);
+        return furnaceCustomName != null && !furnaceCustomName.isEmpty();
     }
 
     @Override

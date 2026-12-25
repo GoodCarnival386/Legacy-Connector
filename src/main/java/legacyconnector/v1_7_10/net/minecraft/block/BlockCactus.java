@@ -16,8 +16,8 @@ import legacyconnector.v1_7_10.net.minecraft.world.World;
  * The vanilla wrapper keeps the modern cactus' own behaviour; this logic runs for a mod's cactus subclass.
  */
 public class BlockCactus extends Block implements legacyconnector.v1_7_10.net.minecraftforge.common.IPlantable {
-    private IIcon field_150041_a;
-    private IIcon field_150040_b;
+    private IIcon iconTop;
+    private IIcon iconBottom;
 
     public BlockCactus(org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaInfo info) {
         super(info);
@@ -68,15 +68,15 @@ public class BlockCactus extends Block implements legacyconnector.v1_7_10.net.mi
 
     @Override
     public IIcon getIcon(int side, int meta) {
-        if (field_150041_a == null) return super.getIcon(side, meta);
-        return side == 1 ? field_150041_a : side == 0 ? field_150040_b : blockIcon;
+        if (iconTop == null) return super.getIcon(side, meta);
+        return side == 1 ? iconTop : side == 0 ? iconBottom : blockIcon;
     }
 
     @Override
     public void registerBlockIcons(IIconRegister register) {
         blockIcon = register.registerIcon(getTextureName() + "_side");
-        field_150041_a = register.registerIcon(getTextureName() + "_top");
-        field_150040_b = register.registerIcon(getTextureName() + "_bottom");
+        iconTop = register.registerIcon(getTextureName() + "_top");
+        iconBottom = register.registerIcon(getTextureName() + "_bottom");
     }
 
     @Override

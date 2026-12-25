@@ -57,6 +57,14 @@ class OwnSurface1710Test {
     }
 
     @Test
+    void theGroundKeepsTheMetadataTheBiomeChose() {
+        var ground = new FakeGround();
+        assertTrue(LegacyBiomes.ownSurface(new Biomes1710.PodzolGround(64), null, 7, 1, -2, ground));
+        assertEquals(Blocks.PODZOL, ground.block(16 + 3, FakeGround.TOP, -32 + 4));
+        assertEquals(Blocks.DIRT, ground.block(16 + 3, FakeGround.TOP - 1, -32 + 4));
+    }
+
+    @Test
     void theNoiseOfAnAreaIsTheOriginals() {
         var random = new Random(5);
         var octaves = new NoiseGeneratorSimplex[4];

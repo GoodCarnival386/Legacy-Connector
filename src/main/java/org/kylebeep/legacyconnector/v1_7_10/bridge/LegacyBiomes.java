@@ -659,7 +659,7 @@ public final class LegacyBiomes {
         Block top = legacy.topBlock;
         Block filler = legacy.fillerBlock;
         if ((top == null || top == Blocks.grass) && (filler == null || filler == Blocks.dirt)) return;
-        BlockState topState = top == null ? null : BlockBridge.toModern(top, legacy.field_150604_aj);
+        BlockState topState = top == null ? null : BlockBridge.toModern(top, legacy.topBlockMetadata);
         BlockState fillerState = filler == null ? null : BlockBridge.toModern(filler, 0);
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for (int dx = 0; dx < 16; dx++) {

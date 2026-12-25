@@ -143,7 +143,7 @@ class Forward152GapsTest {
             ForwardMembers t = ForwardMembers.forVersion(v);
             assertEquals("timeInPortal", t.field("net/minecraft/client/entity/EntityPlayerSP", "timeInPortal", null), v + ": the player's own timer");
             assertEquals("portalCounter", t.field("net/minecraft/entity/Entity", "timeInPortal", null), v + ": the entity's counter");
-            assertEquals("field_149956_a", t.field("net/minecraft/block/BlockChest", "isTrapped", null));
+            assertEquals("chestType", t.field("net/minecraft/block/BlockChest", "isTrapped", null));
             renamesMethod(v, "net/minecraft/client/gui/GuiScreen", "func_85041_a", "(IIIJ)V", "mouseClickMove");
             assertEquals("getLastAttacker", t.method("net/minecraft/entity/EntityLiving", "getLastAttackingEntity", "()Lnet/minecraft/entity/EntityLiving;", null));
             assertEquals("toolDamageVsEntity", t.fieldCallRules().get("net/minecraft/item/ItemTool.damageVsEntity")[6]);

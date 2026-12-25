@@ -50,6 +50,28 @@ class ForgeCommonMembers1122Test {
         GameForTests.boot();
     }
 
+    public static class LightSleeper {
+        @SubscribeEvent
+        public void sleep(legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.PlayerSleepInBedEvent event) {
+            if (event.getPos().getY() > 64) event.setResult(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer.SleepResult.NOT_SAFE);
+        }
+    }
+
+    /** A mod that lies a player down itself asks the handlers first; without an answer the game decides. */
+    @Test
+    void theHandlersSayWhetherAPlayerMaySleep() {
+        var bus = legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge.EVENT_BUS;
+        var handler = new LightSleeper();
+        bus.register(handler);
+        try {
+            assertNull(ForgeEventFactory.onPlayerSleepInBed(null, new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(0, 64, 0)));
+            assertEquals(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer.SleepResult.NOT_SAFE,
+                    ForgeEventFactory.onPlayerSleepInBed(null, new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(0, 65, 0)));
+        } finally {
+            bus.unregister(handler);
+        }
+    }
+
     public static class Ping extends Event {}
 
     public static class Failing {

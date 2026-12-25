@@ -104,6 +104,13 @@ public class ForgeEventFactory {
         return dropChance;
     }
 
+    /** Asks the handlers of {@code PlayerSleepInBedEvent} whether the player may sleep; null leaves it to the game. Called by code that lies a player down itself. */
+    public static EntityPlayer.SleepResult onPlayerSleepInBed(EntityPlayer player, BlockPos pos) {
+        var event = new legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.PlayerSleepInBedEvent(player, pos);
+        legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(event);
+        return event.getResultStatus();
+    }
+
     /** Whether an entity may change blocks (the mobGriefing rule, as other mods decide). */
     public static boolean getMobGriefingEvent(World world, Entity entity) {
         var level = world == null ? null : world.mcc$level();

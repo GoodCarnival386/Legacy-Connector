@@ -110,11 +110,35 @@ public class EntityRenderer implements legacyconnector.v1_7_10.net.minecraft.cli
             theShaderGroup.deleteShaderGroup();
             theShaderGroup = null;
         }
+        shaderIndex = shaderCount;
     }
 
-    /** Switches a post-processing chain ({@code shaders/post/<name>.json}) on, replacing the current one. */
+    /** The screen shaders {@link #activateNextShader()} goes through, in the game's order. */
+    private static final legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation[] shaderResourceLocations = java.util.stream.Stream.of(
+            "notch", "fxaa", "art", "bumpy", "blobs2", "pencil", "color_convolve", "deconverge", "flip", "invert", "ntsc", "outline",
+            "phosphor", "scan_pincushion", "sobel", "bits", "desaturate", "green", "blur", "wobble", "blobs", "antialias")
+            .map(name -> new legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation("shaders/post/" + name + ".json")).toArray(legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation[]::new);
+    /** The index that means no shader: one past the last. */
+    public static final int shaderCount = shaderResourceLocations.length;
+    private int shaderIndex = shaderCount;
+
+    /** The next screen shader of the game's list, after the last one none (the game's own debug key did this). */
+    public void activateNextShader() {
+        if (theShaderGroup != null) theShaderGroup.deleteShaderGroup();
+        theShaderGroup = null;
+        shaderIndex = (shaderIndex + 1) % (shaderResourceLocations.length + 1);
+        if (shaderIndex == shaderCount) return;
+        func_147705_c(shaderResourceLocations[shaderIndex]);
+        // a chain this game cannot load leaves none on, as the game's own failure did
+        if (!theShaderGroup.mcc$loaded()) {
+            theShaderGroup = null;
+            shaderIndex = shaderCount;
+        }
+    }
+
+    /** Switches a post-processing chain ({@code shaders/post/<name>.json}) on, replacing the current one. Not a method of the game: it had none with a location. */
     public void func_147705_c(legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation location) {
-        deactivateShader();
+        if (theShaderGroup != null) theShaderGroup.deleteShaderGroup();
         theShaderGroup = new legacyconnector.v1_7_10.net.minecraft.client.shader.ShaderGroup(
                 legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.TextureManager.INSTANCE, null, null, location);
     }

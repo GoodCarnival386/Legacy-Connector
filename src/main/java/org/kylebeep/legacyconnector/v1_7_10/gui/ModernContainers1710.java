@@ -470,7 +470,7 @@ public final class ModernContainers1710 {
         @Override
         public void mcc$sync() {
             MenuParts1710.addSlots(this, modern, own);
-            if (client != null) client.func_145938_d(modern.getBrewingTicks());
+            if (client != null) client.setBrewTime(modern.getBrewingTicks());
         }
 
         @Override

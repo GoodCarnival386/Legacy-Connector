@@ -11,7 +11,7 @@ import legacyconnector.v1_7_10.net.minecraft.util.IIcon;
 
 /** A melon (1.7.10 {@code BlockMelon}): gourd material, hardness 1; drops 3 to 7 slices (more with Fortune, at most 9). */
 public class BlockMelon extends Block {
-    private IIcon field_150201_a;
+    private IIcon melonTopIcon;
 
     public BlockMelon(org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaInfo info) {
         super(info);
@@ -26,8 +26,8 @@ public class BlockMelon extends Block {
 
     @Override
     public IIcon getIcon(int side, int meta) {
-        if (field_150201_a == null) return super.getIcon(side, meta);
-        return side != 1 && side != 0 ? blockIcon : field_150201_a;
+        if (melonTopIcon == null) return super.getIcon(side, meta);
+        return side != 1 && side != 0 ? blockIcon : melonTopIcon;
     }
 
     @Override
@@ -49,7 +49,7 @@ public class BlockMelon extends Block {
     @Override
     public void registerBlockIcons(IIconRegister register) {
         blockIcon = register.registerIcon(getTextureName() + "_side");
-        field_150201_a = register.registerIcon(getTextureName() + "_top");
+        melonTopIcon = register.registerIcon(getTextureName() + "_top");
     }
 
     @Override

@@ -278,7 +278,7 @@ public abstract class CommandBase implements ICommand {
      */
     public static void notifyOperators(ICommandSender sender, ICommand command, int flags, String message, Object... args) {
         // a mod's own announcer replaced the server's command manager in 1.7.10
-        if (theAdmin != null) theAdmin.func_152372_a(sender, command, flags, message, args);
+        if (theAdmin != null) theAdmin.notifyOperators(sender, command, flags, message, args);
         else mcc$announce(sender, command, flags, message, args);
     }
 
