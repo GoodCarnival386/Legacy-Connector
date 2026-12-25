@@ -884,6 +884,10 @@ public final class TargetRemap {
                     PINNED.put(f[1] + "." + f[2] + "|" + f[3].trim(), Integer.valueOf(f[4].trim()));
                     continue;
                 }
+                if (f[0].equals("Q") && f.length >= 4) {
+                    CALLED_OTHERWISE.put(f[1] + "|" + f[2].trim(), f[3].trim());
+                    continue;
+                }
                 if (f[0].equals("P") && f.length >= 6) {
                     COUNTED.put(f[1] + "." + f[2] + "|" + f[3].trim(), new String[] {f[4].trim(), f[5].trim(), f.length > 6 ? f[6].trim() : null});
                     continue;
@@ -1014,6 +1018,8 @@ public final class TargetRemap {
         return WHOLE.get(owner);
     }
     private static final Map<String, Integer> PINNED = new HashMap<>();
+    /** {@code Q} rows: {@code host class|@At target} to the {@code @At} target of the call that class makes instead. */
+    private static final Map<String, String> CALLED_OTHERWISE = new HashMap<>();
     /** {@code P} rows: {the call, its ordinal in 1.21.1, the {@code source=<version>} it holds for or null}. */
     private static final Map<String, String[]> COUNTED = new HashMap<>();
 
@@ -1033,6 +1039,11 @@ public final class TargetRemap {
      * of the same target to that method; null when there is no row. An injector without an ordinal matched only the 1.20.1 call; on 1.21.1 it
      * would match the added ones too.
      */
+    public static synchronized String calledOtherwise(String host, String atTarget) {
+        load();
+        return CALLED_OTHERWISE.get(host + "|" + atTarget);
+    }
+
     public static synchronized Integer pinnedOrdinal(String owner, String method, String atTarget) {
         load();
         return PINNED.isEmpty() ? null : PINNED.get(owner + "." + method + "|" + atTarget);
