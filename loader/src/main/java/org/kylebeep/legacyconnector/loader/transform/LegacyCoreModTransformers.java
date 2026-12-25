@@ -319,7 +319,7 @@ public final class LegacyCoreModTransformers {
             // what a plugin gives the class loader itself (Launch.classLoader.registerTransformer(...) in its constructor or injectData) runs like the named ones
             Method registered = lclClass.getMethod("getTransformers");
             Set<Object> collected = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
-            Map<LegacyJar, List<Object>> atConstruction = new java.util.IdentityHashMap<>();
+            Map<LegacyJar, List<Object>> atConstruction = new java.util.IdentityHashMap<>(), tweakers = new java.util.IdentityHashMap<>();
             for (LegacyJar jar : coremods) {
                 String pluginClass = jar.coreModClass.trim();
                 Plugin p = timed(pluginClass, jar, lcl, () -> {
@@ -334,6 +334,7 @@ public final class LegacyCoreModTransformers {
                 });
                 if (p != null) plugins.add(p);
                 atConstruction.put(jar, newlyRegistered(registered, lcl, collected));
+                tweakers.put(jar, queuedTweakers(blackboard, lcl));
                 // A plugin may add other plugins to FML's CoreModManager.loadPlugins while it is constructed (CodeChickenCore's deobfuscation plugin): they join the set
                 if (p != null) drainInjectedPlugins(apiLoader, fmlPkg, jar, plugins, pluginType);
             }
@@ -421,6 +422,20 @@ public final class LegacyCoreModTransformers {
                     own.addAll(newlyRegistered(registered, lcl, collected));
                     for (Object instance : own) {
                         created.add(new Transformer(instance.getClass().getName(), instance, p.index() > 1000, jar.version.id(), jar.path, srgSources.get(jar), mcpSources.get(jar), jar.sourceVersion == LegacyVersion.V1_3_2));
+                    }
+                    List<Object> queued = new ArrayList<>(tweakers.getOrDefault(jar, List.of()));
+                    tweakers.remove(jar);
+                    queued.addAll(queuedTweakers(blackboard, lcl));
+                    for (Object tweaker : queued) {
+                        int order = tweakerOrder(apiLoader, fmlPkg, tweaker.getClass().getName());
+                        try {
+                            runTweaker(tweaker, gameDir, lcl);
+                        } catch (Throwable e) {
+                            LOG.warn("Legacy Connector: tweaker {} of {} failed: {}", tweaker.getClass().getName(), jar.fileName(), rootChain(e));
+                        }
+                        for (Object instance : newlyRegistered(registered, lcl, collected)) {
+                            created.add(new Transformer(instance.getClass().getName(), instance, order > 1000, jar.version.id(), jar.path, srgSources.get(jar), mcpSources.get(jar), jar.sourceVersion == LegacyVersion.V1_3_2));
+                        }
                     }
                     return new Loaded(jar.fileName(), created);
                     } finally {
@@ -529,6 +544,56 @@ public final class LegacyCoreModTransformers {
     static boolean obfuscatedNames(LegacyJar jar, SourceCoremodNames.Kind kind) {
         if (kind == SourceCoremodNames.Kind.SRG_ID || jar.sourceVersion == null) return true;
         return !jar.sourceVersion.isSourceOn1122() && !(jar.sourceVersion == LegacyVersion.V1_7_2 && kind == SourceCoremodNames.Kind.NOTCH);
+    }
+
+    /**
+     * The tweakers coremod plugins queued since the last call, taken off LaunchWrapper's lists: class names in {@code TweakClasses}, instances in {@code Tweaks}.
+     * LaunchWrapper ran them once the plugins were set up; some register the coremod's class transformer there (Chocolate Quest Repoured). Mixin's and FML's
+     * own are left out: their work is done here.
+     */
+    static List<Object> queuedTweakers(Map<String, Object> blackboard, ClassLoader loader) {
+        List<Object> out = new ArrayList<>();
+        for (String key : new String[] {"Tweaks", "TweakClasses"}) {
+            if (!(blackboard.get(key) instanceof List<?> list) || list.isEmpty()) continue;
+            for (Object o : List.copyOf(list)) {
+                String name = o instanceof String n ? n : o.getClass().getName();
+                if (name.startsWith("org.spongepowered.") || name.startsWith("net.minecraftforge.fml.") || name.startsWith("cpw.mods.")) continue;
+                list.remove(o);
+                try {
+                    out.add(o instanceof String ? Class.forName(name, true, loader).getDeclaredConstructor().newInstance() : o);
+                } catch (ReflectiveOperationException | LinkageError | RuntimeException e) {
+                    LOG.warn("Legacy Connector: tweaker {} queued by a coremod could not be created: {}", name, rootChain(e));
+                }
+            }
+        }
+        return out;
+    }
+
+    /** LaunchWrapper's calls on a tweaker, in its order. */
+    static void runTweaker(Object tweaker, Path gameDir, ClassLoader loader) throws Throwable {
+        for (Method m : tweaker.getClass().getMethods()) {
+            if (!m.getName().equals("acceptOptions") || m.getParameterCount() != 4) continue;
+            m.setAccessible(true);
+            m.invoke(tweaker, new ArrayList<String>(), gameDir.toFile(), gameDir.resolve("assets").toFile(), null);
+            break;
+        }
+        for (Method m : tweaker.getClass().getMethods()) {
+            if (!m.getName().equals("injectIntoClassLoader") || m.getParameterCount() != 1) continue;
+            m.setAccessible(true);
+            m.invoke(tweaker, loader);
+            return;
+        }
+    }
+
+    /** The place a plugin gave its tweaker in FML's {@code CoreModManager.tweakSorting}; above 1000 it runs after the names are SRG names. */
+    private static int tweakerOrder(ClassLoader apiLoader, String fmlPkg, String tweaker) {
+        try {
+            java.lang.reflect.Field field = apiLoader.loadClass(fmlPkg + ".relauncher.CoreModManager").getDeclaredField("tweakSorting");
+            field.setAccessible(true);
+            return ((Map<?, ?>) field.get(null)).get(tweaker) instanceof Integer i ? i : 0;
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return 0; // this API flavour has no such list
+        }
     }
 
     private record Plugin(LegacyJar jar, int index, Object instance) {}

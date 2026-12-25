@@ -2,7 +2,6 @@ package legacyconnector.v1_12_2.net.minecraftforge.fml.common.asm.transformers.d
 
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import org.objectweb.asm.commons.Remapper;
@@ -18,7 +17,8 @@ public class FMLDeobfuscatingRemapper extends Remapper {
     private final Map<String, Map<String, String>> rawMethodMaps = new HashMap<>();
     private final Map<String, Map<String, String>> fieldNameMaps = new HashMap<>();
     private final Map<String, Map<String, String>> methodNameMaps = new HashMap<>();
-    private final Set<String> classNameBiMap = new HashSet<>();
+    /** FML's own type, an empty map in both directions: transformers cast it (Chocolate Quest Repoured, ReachFix). */
+    private final com.google.common.collect.BiMap<String, String> classNameBiMap = com.google.common.collect.HashBiMap.create();
 
     public void setupLoadOnly(String deobfFileName, boolean loadAll) {
     }
