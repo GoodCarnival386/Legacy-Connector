@@ -1126,6 +1126,14 @@ public final class Vanilla1122 {
             super(material);
         }
 
+        /** A block 1.12.2 never had (seagrass, crimson roots, a modern mod's grass) gives way as the game says; its material here is a guess. */
+        @Override
+        public boolean isReplaceable(legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
+            if (mcc$vanilla == null && mcc$modern instanceof net.minecraft.world.level.block.Block modern
+                    && !(modern instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122Block)) return modern.defaultBlockState().canBeReplaced();
+            return super.isReplaceable(world, pos);
+        }
+
         @Override
         protected legacyconnector.v1_12_2.net.minecraft.block.state.BlockStateContainer createBlockState() {
             return new legacyconnector.v1_12_2.net.minecraft.block.state.BlockStateContainer(this, META);

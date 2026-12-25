@@ -253,4 +253,79 @@ class GameRecipes1122Test {
         assertTrue(gray.matches(grid(new ItemStack(Items.DYE, 1, 0), new ItemStack(Items.DYE, 1, 15), ItemStack.EMPTY, ItemStack.EMPTY), null));
         assertFalse(gray.matches(grid(new ItemStack(Items.DYE, 1, 0), new ItemStack(Items.DYE, 1, 0), ItemStack.EMPTY, ItemStack.EMPTY), null));
     }
+
+    /** Fireworks are three recipes now, banner patterns none. */
+    @Test
+    void aSpecialRecipeOfSeveralNowGoesAsOne() {
+        game("fireworks");
+        game("banneraddpattern");
+        RECIPES.remove(new ResourceLocation("minecraft", "fireworks"));
+        RECIPES.remove(new ResourceLocation("minecraft", "banneraddpattern"));
+        assertEquals(java.util.Set.of("data/minecraft/recipe/firework_rocket.json", "data/minecraft/recipe/firework_star.json",
+                "data/minecraft/recipe/firework_star_fade.json"), written().keySet());
+    }
+
+    @Test
+    void fireworksAndBooksAreMadeAsIn1122() {
+        IRecipe fireworks = game("fireworks");
+        var star = grid(new ItemStack(Items.GUNPOWDER), new ItemStack(Items.DYE, 1, 1), new ItemStack(Items.FEATHER), new ItemStack(Items.DIAMOND));
+        assertTrue(fireworks.matches(star, null));
+        ItemStack made = fireworks.getCraftingResult(star);
+        assertSame(Items.FIREWORK_CHARGE, made.getItem());
+        var explosion = made.getTagCompound().getCompoundTag("Explosion");
+        assertEquals(4, explosion.getByte("Type"));
+        assertTrue(explosion.getBoolean("Trail"));
+        assertEquals(1, explosion.getIntArray("Colors").length);
+        var rocket = grid(new ItemStack(Items.PAPER), new ItemStack(Items.GUNPOWDER), new ItemStack(Items.GUNPOWDER), made);
+        assertTrue(fireworks.matches(rocket, null));
+        ItemStack three = fireworks.getCraftingResult(rocket);
+        assertEquals(3, three.getCount());
+        assertEquals(2, three.getTagCompound().getCompoundTag("Fireworks").getByte("Flight"));
+        assertFalse(fireworks.matches(grid(new ItemStack(Items.PAPER), new ItemStack(Items.GUNPOWDER), new ItemStack(Items.DIAMOND)), null));
+
+        IRecipe books = game("bookcloning");
+        ItemStack written = new ItemStack(Items.WRITTEN_BOOK);
+        var tag = new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound();
+        tag.setInteger("generation", 1);
+        written.setTagCompound(tag);
+        var copying = grid(written, new ItemStack(Items.WRITABLE_BOOK), new ItemStack(Items.WRITABLE_BOOK));
+        assertTrue(books.matches(copying, null));
+        ItemStack copies = books.getCraftingResult(copying);
+        assertEquals(2, copies.getCount());
+        assertEquals(2, copies.getTagCompound().getInteger("generation"));
+        assertSame(Items.WRITTEN_BOOK, books.getRemainingItems(copying).get(0).getItem());
+    }
+
+    /** Before the tags of a reload are bound, no recipe with a tag could be told from one a data pack took out. */
+    @Test
+    void nothingIsGoneBeforeTheTagsAreBound() {
+        IRecipe stick = game("stick");
+        try {
+            org.kylebeep.legacyconnector.core.ReloadRecipes.applied(new net.minecraft.world.item.crafting.RecipeManager(net.minecraft.core.RegistryAccess.EMPTY),
+                    net.minecraft.core.RegistryAccess.EMPTY);
+            assertFalse(GameRecipes1122.gone(stick));
+            GameRecipes1122.tagsBound();
+            assertTrue(GameRecipes1122.gone(stick));
+        } finally {
+            org.kylebeep.legacyconnector.core.ReloadRecipes.applied(null, null);
+            GameRecipes1122.tagsBound();
+        }
+    }
+
+    /** Forge's ore ingredient took whatever a mod gave the name, the game's own items too. */
+    @Test
+    void anItemOfTheGameAModGaveTheOreNameIsTaken() {
+        var ing = game("bucket").getIngredients().get(0);
+        var bone = new ItemStack(Items.BONE);
+        assertFalse(ing.apply(bone));
+        OreDictionary.registerOre("ingotIron", bone);
+        try {
+            assertTrue(ing.apply(bone));
+            // Forge's own list does not widen a recipe that names one wood today
+            assertFalse(OreDictionary.mcc$addedByMod("plankWood", planks(2)));
+        } finally {
+            OreDictionary.mcc$get$stackToId().remove(Item.getIdFromItem(Items.BONE) | 1 << 16);
+        }
+        assertFalse(ing.apply(bone));
+    }
 }

@@ -225,7 +225,7 @@ public final class LegacySoundSources {
             }
             ChannelAccess access = access();
             if (access == null) return;
-            if (listener == null) listener = camera();
+            if (listener == null || SOUNDING.isEmpty()) listener = camera(); // frames without a source leave it alone
             handle = access.createHandle(Library.Pool.STATIC);
             SOUNDING.add(this);
             URL u = url;

@@ -65,7 +65,8 @@ public class OreIngredient extends Ingredient {
         if (input == null || input.isEmpty()) return false;
         if (mcc$game != null) {
             Boolean taken = mcc$game.takes(input);
-            if (taken != null) return taken;
+            // of the game's own items the cell knows what the recipe takes now, but not what a mod gave the ore name
+            if (taken != null && (taken || !OreDictionary.mcc$addedByMod(ore, input))) return taken;
         }
         return OreDictionary.mcc$matches(ore, input);
     }
