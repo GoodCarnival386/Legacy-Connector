@@ -37,11 +37,43 @@ public class TileEntitySign extends TileEntity implements org.kylebeep.legacycon
         return mcc$sign;
     }
 
+    /** The text the lines were last read from: read again only when the sign has another one (a renderer asks for the view every frame). */
+    private net.minecraft.world.level.block.entity.SignText mcc$read;
+
+    /** 1.12.2 had one kind of sign: every wood's is its standing or its wall sign, which renderers tell apart by the block. */
+    @Override
+    public legacyconnector.v1_12_2.net.minecraft.block.Block getBlockType() {
+        if (blockType == null && mcc$sign != null) {
+            var block = mcc$sign.getBlockState().getBlock();
+            if (block instanceof net.minecraft.world.level.block.StandingSignBlock) blockType = legacyconnector.v1_12_2.net.minecraft.init.Blocks.STANDING_SIGN;
+            else if (block instanceof net.minecraft.world.level.block.WallSignBlock) blockType = legacyconnector.v1_12_2.net.minecraft.init.Blocks.WALL_SIGN;
+        }
+        return super.getBlockType();
+    }
+
+    /** A standing sign's sixteenth of a turn, a wall sign's side (2 to 5), whatever its wood. */
+    @Override
+    public int getBlockMetadata() {
+        if (mcc$sign != null) {
+            var state = mcc$sign.getBlockState();
+            if (state.hasProperty(net.minecraft.world.level.block.StandingSignBlock.ROTATION)) {
+                return blockMetadata = state.getValue(net.minecraft.world.level.block.StandingSignBlock.ROTATION);
+            }
+            if (state.hasProperty(net.minecraft.world.level.block.WallSignBlock.FACING)) {
+                return blockMetadata = state.getValue(net.minecraft.world.level.block.WallSignBlock.FACING).get3DDataValue();
+            }
+        }
+        return super.getBlockMetadata();
+    }
+
     @Override
     public void mcc$refresh() {
         if (mcc$sign == null) return;
-        var lookup = mcc$lookup(mcc$sign.getLevel());
+        isEditable = !mcc$sign.isWaxed();
         var text = mcc$sign.getFrontText();
+        if (text == mcc$read) return;
+        mcc$read = text;
+        var lookup = mcc$lookup(mcc$sign.getLevel());
         for (int i = 0; i < 4; i++) {
             try {
                 signText[i] = ITextComponent.Serializer.jsonToComponent(net.minecraft.network.chat.Component.Serializer.toJson(text.getMessage(i, false), lookup));
@@ -49,7 +81,6 @@ public class TileEntitySign extends TileEntity implements org.kylebeep.legacycon
                 signText[i] = new TextComponentString(text.getMessage(i, false).getString());
             }
         }
-        isEditable = !mcc$sign.isWaxed();
     }
 
     /** Writes the lines of a view back into the game sign. */
