@@ -17,6 +17,8 @@ public final class PlayerApiB173 {
         private final Map<Class<?>,PlayerBase> bases=new LinkedHashMap<>();
         private final Map<Class<?>,RuntimeException> failures=new LinkedHashMap<>();
         private final Set<String> reported=new HashSet<>();
+        /** Callbacks whose class can never be initialized: they fail as before, without being called again on every tick. */
+        private final Set<String> dead=new HashSet<>();
         private boolean constructing;
         private long callbackFailures;
         /** The bases whose reader threw: their writer is not asked, or their defaults would replace what was saved. */
@@ -93,11 +95,14 @@ public final class PlayerApiB173 {
     }
     private static boolean invoke(ClientPlayerEntity player,Class<?> type,String hook,Supplier<Boolean> callback){
         try{return withPlayer(player,callback);}
-        catch(RuntimeException|LinkageError error){report(player,type,hook,error);throw error;}
+        catch(RuntimeException|LinkageError error){
+            if(org.kylebeep.legacyconnector.core.event.DeadClass.of(error)!=null)player.mcc$playerApi.dead.add(type.getName()+"#"+hook);
+            report(player,type,hook,error);throw error;}
     }
     private static boolean dispatch(ClientPlayerEntity player,String hook,java.util.function.Function<PlayerBase,Boolean> callback){
         boolean replaced=false;
-        for(PlayerBase base:bases(player))try{replaced|=invoke(player,base.getClass(),hook,()->callback.apply(base));}
+        for(PlayerBase base:bases(player))if(player.mcc$playerApi.dead.contains(base.getClass().getName()+"#"+hook))player.mcc$playerApi.callbackFailures++;
+        else try{replaced|=invoke(player,base.getClass(),hook,()->callback.apply(base));}
         catch(RuntimeException|LinkageError error){player.mcc$playerApi.callbackFailures++;}
         return replaced;
     }

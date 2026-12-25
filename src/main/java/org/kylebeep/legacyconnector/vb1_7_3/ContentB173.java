@@ -300,6 +300,17 @@ public final class ContentB173 {
         }
     }
 
+    /** Callbacks of mods whose class can never be initialized: asked again every tick or for every fuel, they would throw the same each time. */
+    private static final java.util.Set<String> DEAD_CALLBACKS = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    static boolean deadCallback(BaseMod mod, String callback) {
+        return !DEAD_CALLBACKS.isEmpty() && DEAD_CALLBACKS.contains(mod.getClass().getName() + "#" + callback);
+    }
+
+    private static void noteFailure(BaseMod mod, String callback, Throwable error) {
+        if (org.kylebeep.legacyconnector.core.event.DeadClass.of(error) != null) DEAD_CALLBACKS.add(mod.getClass().getName() + "#" + callback);
+    }
+
     private static final java.util.Set<Class<?>> FAILED_TICKS = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     /** ModLoader's {@code OnTick} of a server: the hooks its mods' server builds set, those with the clock flag only when the time moved. */
@@ -309,8 +320,10 @@ public final class ContentB173 {
             for (var entry : TICK_HOOKS.entrySet()) if (entry.getValue()[0] && (!entry.getValue()[2] || clockAdvanced)) due.add(entry.getKey());
         }
         for (BaseMod mod : due) {
+            if (deadCallback(mod, "OnTickInGame")) continue;
             try { mod.OnTickInGame(server); }
             catch (RuntimeException | LinkageError error) {
+                noteFailure(mod, "OnTickInGame", error);
                 if (FAILED_TICKS.add(mod.getClass())) org.slf4j.LoggerFactory.getLogger("LegacyConnector/b1.7.3").warn(
                         "Beta server tick hook failed for {} (logged once)", mod.getClass().getName(), error);
             }
@@ -322,10 +335,12 @@ public final class ContentB173 {
     /** ModLoader asked every mod for the burn time of a fuel id; the hook is per mod ({@code BaseMod.AddFuel}), asked for the game's furnaces by {@link ItemEventsB173}. */
     public static synchronized int fuel(int id) {
         for (BaseMod mod : MODS) {
+            if (deadCallback(mod, "AddFuel")) continue;
             try {
                 int t = mod.AddFuel(id);
                 if (t != 0) return t;
             } catch (RuntimeException | LinkageError error) {
+                noteFailure(mod, "AddFuel", error);
                 if (FAILED_FUELS.add(mod.getClass())) org.slf4j.LoggerFactory.getLogger("LegacyConnector/b1.7.3").warn(
                         "Beta fuel callback failed for {} (logged once)", mod.getClass().getName(), error);
             }

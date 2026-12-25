@@ -443,17 +443,27 @@ public final class PlayerHooks implements SwapAdapter {
     }
 
     /** Runs one callback; its result in an array, or null when the base has none or it failed. */
+    /** Callbacks that are not called any more. */
+    private static final Set<String> DEAD = ConcurrentHashMap.newKeySet();
+
+    private static String key(Class<?> type, int kind, String name) {
+        return kind + type.getName() + "#" + name;
+    }
+
     private static Object[] callback(Object base, SwapSlot slot, int kind, Object[] args, Frame frame) {
         return callback(base, callbacks(base.getClass()).bySlot.get(slot), slot.legacy, kind, args, frame);
     }
 
     private static Object[] callback(Object base, MethodHandle[] at, String name, int kind, Object[] args, Frame frame) {
         if (at == null || at[kind] == null) return null;
+        if (!DEAD.isEmpty() && DEAD.contains(key(base.getClass(), kind, name))) return null;
         try {
             return new Object[] {(Object) at[kind].invokeExact(base, args)};
         } catch (Throwable t) {
             // a failure of the game's own code inside the callback's super call is the game's, not the add-on's
             if (frame != null && t == frame.gameFailure || t instanceof VirtualMachineError) throw PlayerHooks.<RuntimeException>sneaky(t);
+            // a class of it can never be initialized: the callback of every later tick would throw the same
+            if (org.kylebeep.legacyconnector.core.event.DeadClass.of(t) != null) DEAD.add(key(base.getClass(), kind, name));
             report(base.getClass(), (kind == BEFORE ? "before " : kind == AFTER ? "after " : "") + name, t);
             return null;
         }

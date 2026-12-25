@@ -9,6 +9,7 @@ import legacyconnector.v1_6_4.cpw.mods.fml.common.SingleIntervalHandler;
 import legacyconnector.v1_6_4.cpw.mods.fml.common.TickType;
 import legacyconnector.v1_7_10.cpw.mods.fml.relauncher.Side;
 import org.kylebeep.legacyconnector.core.LegacyTickTurns;
+import org.kylebeep.legacyconnector.core.event.DeadClass;
 
 /**
  * The registered 1.6.4 tick handlers and the rules of calling them (no game types, so it is unit tested): a handler gets the ticks it lists in
@@ -27,6 +28,8 @@ public final class TickDispatch {
         int countdown;
         boolean active = true;
         int errors;
+        /** Its class can never be initialized: every call would throw the same. */
+        volatile boolean dead;
         long fired;
         String firstError;
 
@@ -99,7 +102,7 @@ public final class TickDispatch {
     /** Calls the handlers of {@code side} that list {@code type}. */
     public void fire(Side side, TickType type, boolean end, Object... data) {
         for (Entry e : entries) {
-            if (e.side != side || !e.active || !listed(e.handler, type)) continue;
+            if (e.side != side || e.dead || !e.active || !listed(e.handler, type)) continue;
             // server and world ticks stay out of the chunks the same mod is generating on a worker
             if (side == Side.SERVER && type != TickType.PLAYER) LegacyTickTurns.run(owner(e.handler), () -> call(e, type, end, data));
             else call(e, type, end, data);
@@ -120,7 +123,13 @@ public final class TickDispatch {
             else e.handler.tickStart(set, data);
         } catch (RuntimeException | LinkageError ex) {
             if (e.firstError == null) e.firstError = ex.toString() + (ex.getStackTrace().length > 0 ? " at " + ex.getStackTrace()[0] : "");
-            if (e.errors++ < MAX_ERRORS_LOGGED) {
+            String broken = DeadClass.layer(owner(e.handler).getName()) ? null : DeadClass.of(ex);
+            if (broken != null) {
+                e.errors++;
+                e.dead = true;
+                LOG.log(System.Logger.Level.ERROR, "The 1.6.4 tick handler " + owner(e.handler).getName() + " is not called any more: the class " + broken
+                        + " cannot be initialized (first cause: " + DeadClass.reason(ex) + ")", ex);
+            } else if (e.errors++ < MAX_ERRORS_LOGGED) {
                 LOG.log(System.Logger.Level.ERROR, "The 1.6.4 tick handler " + label(e.handler) + " failed on " + type + " (" + (end ? "end" : "start") + ")", ex);
             }
         }

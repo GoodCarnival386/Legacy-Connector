@@ -43,6 +43,28 @@ class TickDispatchTest {
         }
     }
 
+    private static final class Broken {
+        static final Object VALUE = java.util.Objects.requireNonNull(null, "not there");
+    }
+
+    /** The class initializer of something the handler uses threw: every later tick would throw too. Any other failure keeps the handler. */
+    @Test
+    void aHandlerThatCanNeverWorkIsCalledOnce() {
+        TickDispatch d = new TickDispatch();
+        int[] calls = {0, 0};
+        d.add(new org.example.oldmod.OldTickHandler(() -> {
+            calls[0]++;
+            Broken.VALUE.hashCode();
+        }), Side.SERVER);
+        d.add(new org.example.oldmod.OldTickHandler(() -> {
+            calls[1]++;
+            throw new IllegalStateException("now and then");
+        }), Side.SERVER);
+        for (int i = 0; i < 5; i++) d.fire(Side.SERVER, TickType.SERVER, true);
+        assertEquals(1, calls[0]);
+        assertEquals(5, calls[1]);
+    }
+
     /** What a mod does with FML's private list to be called first: finds its handler behind the wrapper, puts it in front and sets the new list. */
     @Test
     void aReplacedListChangesTheCallingOrderOfItsSideOnly() throws Exception {
