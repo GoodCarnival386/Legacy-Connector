@@ -112,7 +112,7 @@ class VariantOrder1122Test {
         }
         assertNull(Assets1122.wholeTransform(arms("north").get(0)), "vanilla's x says it");
         assertEquals(-90, angle(arms("north").get(0), "x"));
-        assertNull(Assets1122.wholeTransform(arms("down").get(0)), "the core's state is not the arm's");
+        assertNull(Assets1122.wholeTransform(arms("down").get(0)), "forge:default-block is no turn of the block");
     }
 
     @Test
@@ -135,6 +135,48 @@ class VariantOrder1122Test {
         assertEquals(List.of("test:p", "test:q"), models(file, "b"));
         assertEquals(List.of("test:own"), models(file, "a"));
         assertEquals(90, angle(Assets1122.mergedVariant(file, Map.of("side", "a")), "y"), "beside named parts the turn is the variant's own");
+    }
+
+    /** BuildCraft's builder and the arms of a turned block: the part's own turn first, then the variant's. */
+    @Test
+    void partsTurnWithTheirVariant() {
+        JsonObject file = json("""
+                {"forge_marker": 1, "defaults": {"model": "test:m", "submodel": {"plain": {"model": "test:p"}, "up": {"model": "test:u", "x": 90},
+                   "z": {"model": "test:z", "transform": {"rotation": {"z": 90}, "translation": [0, 0.5, 0]}}}},
+                 "variants": {"facing": {"n": {}, "e": {"y": 90}, "t": {"transform": {"rotation": {"z": 90}}}}}}""");
+        List<JsonObject> north = Assets1122.mergedSubmodels(file, Map.of("facing", "n"), List.of()), east = Assets1122.mergedSubmodels(file, Map.of("facing", "e"), List.of());
+        assertEquals(0, angle(north.get(0), "y"));
+        assertEquals(90, angle(east.get(0), "y"));
+        assertEquals(90, angle(east.get(1), "x"));
+        assertEquals(90, angle(east.get(1), "y"));
+        Matrix4f part = new Matrix4f().translate(0, 0.5F, 0).rotateZ((float) Math.PI / 2);
+        assertTrue(Assets1122.trsr(Assets1122.wholeTransform(north.get(2))).equals(part, 1.0E-4F));
+        Matrix4f both = new Matrix4f().rotateY((float) -Math.PI / 2).mul(part);
+        assertTrue(Assets1122.trsr(Assets1122.wholeTransform(east.get(2))).equals(both, 1.0E-4F));
+        assertFalse(east.get(2).has("x") || east.get(2).has("y"), "the turn is said once");
+        assertEquals(json("{\"rotation\": {\"z\": 90}}"), Assets1122.wholeTransform(Assets1122.mergedSubmodels(file, Map.of("facing", "t"), List.of()).get(0)));
+    }
+
+    /** Bewitchment's fences: "normal" is the variant of a block without properties, not a second set of defaults. */
+    @Test
+    void normalSaysNothingAboutAStateThatIsNamed() {
+        JsonObject file = json("""
+                {"forge_marker": 1, "defaults": {"model": "test:post"}, "variants": {"normal": [{"model": "test:whole"}], "inventory": [{"model": "test:whole"}],
+                 "north": {"true": {"submodel": "test:side"}, "false": {}}}}""");
+        assertEquals("test:post", Assets1122.mergedVariant(file, Map.of("north", "false")).get("model").getAsString());
+        assertEquals("test:whole", Assets1122.mergedVariant(file, Map.of(), List.of("normal")).get("model").getAsString());
+        assertEquals("test:whole", Assets1122.mergedVariant(file, Map.of("other", "1")).get("model").getAsString());
+    }
+
+    /** Rustic's bushes: a named part in a table that is a list of models to pick from. */
+    @Test
+    void aPartOfAStateMayBeAList() {
+        JsonObject file = json("""
+                {"forge_marker": 1, "defaults": {"model": "test:bush", "submodel": {"fruit": {"model": "test:none"}}},
+                 "variants": {"berries": {"true": {"submodel": {"fruit": [{"model": "test:one"}, {"model": "test:two", "y": 90}]}}, "false": {}}}}""");
+        assertEquals(List.of("test:one", "test:two"), Assets1122.mergedSubmodels(file, Map.of("berries", "true"), List.of()).stream()
+                .map(o -> o.get("model").getAsString()).toList());
+        assertEquals(List.of("test:none"), Assets1122.mergedSubmodels(file, Map.of("berries", "false"), List.of()).stream().map(o -> o.get("model").getAsString()).toList());
     }
 
     private static List<String> models(JsonObject file, String side) {
