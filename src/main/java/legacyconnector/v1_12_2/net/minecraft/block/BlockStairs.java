@@ -48,6 +48,14 @@ public class BlockStairs extends Block {
         return new legacyconnector.v1_12_2.net.minecraft.block.state.BlockStateContainer(this, FACING, HALF, SHAPE);
     }
 
+    /** 1.12's stairs told the block they are made of that it was placed. The game's own blocks have nothing to do then. */
+    @Override
+    public void onBlockAdded(World world, BlockPos pos, IBlockState state) {
+        if (modelBlock == null || !(modelBlock.mcc$modern instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122Block)) return;
+        modelBlock.neighborChanged(modelState, world, pos, legacyconnector.v1_12_2.net.minecraft.init.Blocks.AIR, pos);
+        modelBlock.onBlockAdded(world, pos, modelState);
+    }
+
     /** Metadata as 1.12 stored it: bit 2 is the top half, the low two bits are 5 - the index of the facing (east, west, south, north). */
     @Override
     public IBlockState getStateFromMeta(int meta) {

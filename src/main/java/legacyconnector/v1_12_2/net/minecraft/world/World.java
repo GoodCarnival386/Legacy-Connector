@@ -1102,7 +1102,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     private void mcc$generatedBlockAdded(BlockPos pos, IBlockState state) {
         if (state == null) return;
         Block block = state.getBlock();
-        if (block == null || !mcc$addedInGeneration(block, state)) return;
+        if (block == null || !mcc$addedInGeneration(block, state) || mcc$besideUnknown(block, pos)) return;
         try {
             block.onBlockAdded(this, pos, state);
         } catch (RuntimeException | LinkageError e) {
@@ -1121,6 +1121,18 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         // a mod's falling block the one that schedules its fall; the game's own sand gets that tick from the shape update of the finished chunk
         return own || block instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockRailBase || mcc$modFrontBlock(block, state)
                 || block instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockFalling && !(block.mcc$modern instanceof net.minecraft.world.level.block.FallingBlock);
+    }
+
+    /**
+     * A torch or fire takes itself away in the game's {@code onBlockAdded} when nothing holds it. Beside a place past the generation region nobody knows
+     * yet what will stand there, so it stays; 1.12 populated eight blocks away from the unknown. A mod's own method is asked everywhere.
+     */
+    private boolean mcc$besideUnknown(Block block, BlockPos pos) {
+        if (!(block instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockTorch || block instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockFire)) return false;
+        if (org.kylebeep.legacyconnector.v1_12_2.adapter.LegacyOverrideLookup1122.overridesBeforeConnectorBase(block.getClass(), "onBlockAdded",
+                World.class, BlockPos.class, IBlockState.class)) return false;
+        for (EnumFacing side : EnumFacing.Plane.HORIZONTAL) if (outsideRegion(modern(pos.offset(side)))) return true;
+        return false;
     }
 
     /** The {@code onBlockAdded} of a mod block whose write waited for its chunk and was placed through that chunk's generation region. */

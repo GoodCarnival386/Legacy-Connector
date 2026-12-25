@@ -22,7 +22,7 @@ public class GenRegionForTests extends WorldGenRegion {
     public Map<BlockPos, BlockState> blocks;
     /** {@code x y z block delay}, in the order they were asked for. */
     public List<String> ticks;
-    private Chunk chunk;
+    private Map<ChunkPos, Chunk> chunks;
     private ServerLevel level;
 
     private GenRegionForTests() {
@@ -30,8 +30,8 @@ public class GenRegionForTests extends WorldGenRegion {
     }
 
     private static class Chunk extends ProtoChunk {
-        Chunk() {
-            super(new ChunkPos(0, 0), net.minecraft.world.level.chunk.UpgradeData.EMPTY, sections(), new net.minecraft.world.ticks.ProtoChunkTicks<>(),
+        Chunk(ChunkPos pos) {
+            super(pos, net.minecraft.world.level.chunk.UpgradeData.EMPTY, sections(), new net.minecraft.world.ticks.ProtoChunkTicks<>(),
                     new net.minecraft.world.ticks.ProtoChunkTicks<>(), net.minecraft.world.level.LevelHeightAccessor.create(0, 256), null, null);
         }
 
@@ -49,11 +49,30 @@ public class GenRegionForTests extends WorldGenRegion {
         @Override public void removeBlockEntity(BlockPos pos) { }
     }
 
+    /** A chunk's place in the region's cache, with its terrain done. */
+    private static class Holder extends net.minecraft.server.level.GenerationChunkHolder {
+        private final ChunkAccess chunk;
+
+        Holder(ChunkAccess chunk) {
+            super(chunk.getPos());
+            this.chunk = chunk;
+        }
+
+        @Override public ChunkAccess getChunkIfPresentUnchecked(ChunkStatus status) { return chunk; }
+        @Override public int getTicketLevel() { return 0; }
+        @Override public int getQueueLevel() { return 0; }
+    }
+
     public static GenRegionForTests empty() throws ReflectiveOperationException {
         var region = Allocated.of(GenRegionForTests.class);
         region.blocks = new HashMap<>();
         region.ticks = new ArrayList<>();
-        region.chunk = new Chunk();
+        region.chunks = new HashMap<>();
+        // what the features step may read: the terrain of the chunks beside the center
+        var dependencies = new net.minecraft.world.level.chunk.status.ChunkDependencies(com.google.common.collect.ImmutableList.of(ChunkStatus.CARVERS, ChunkStatus.CARVERS));
+        Allocated.set(region, WorldGenRegion.class, "generatingStep",
+                new net.minecraft.world.level.chunk.status.ChunkStep(ChunkStatus.FEATURES, dependencies, dependencies, 1, (context, step, cache, chunk) -> null));
+        Allocated.set(region, WorldGenRegion.class, "cache", net.minecraft.util.StaticCache2D.create(0, 0, 1, (x, z) -> new Holder(region.getChunk(x, z))));
         region.level = Allocated.of(ServerLevel.class);
         Allocated.set(region.level, net.minecraft.world.level.Level.class, "dimension", net.minecraft.world.level.Level.END); // its sea level needs no generator
         Allocated.set(region.level, ServerLevel.class, "server", Allocated.of(net.minecraft.server.dedicated.DedicatedServer.class));
@@ -70,12 +89,18 @@ public class GenRegionForTests extends WorldGenRegion {
     @Override public int getMinBuildHeight() { return 0; }
     @Override public int getMaxBuildHeight() { return 256; }
     @Override public int getHeight() { return 256; }
-    @Override public ChunkAccess getChunk(int x, int z) { return chunk; }
-    @Override public ChunkAccess getChunk(BlockPos pos) { return chunk; }
-    @Override public ChunkAccess getChunk(int x, int z, ChunkStatus status, boolean must) { return chunk; }
+    @Override public ChunkAccess getChunk(int x, int z) { return chunks.computeIfAbsent(new ChunkPos(x, z), Chunk::new); }
+    @Override public ChunkAccess getChunk(BlockPos pos) { return getChunk(pos.getX() >> 4, pos.getZ() >> 4); }
+    @Override public ChunkAccess getChunk(int x, int z, ChunkStatus status, boolean must) { return getChunk(x, z); }
     @Override public BlockState getBlockState(BlockPos pos) { return blocks.getOrDefault(pos, Blocks.AIR.defaultBlockState()); }
     @Override public FluidState getFluidState(BlockPos pos) { return getBlockState(pos).getFluidState(); }
-    @Override public boolean setBlock(BlockPos pos, BlockState state, int flags, int limit) { blocks.put(pos.immutable(), state); return true; }
+    @Override public boolean setBlock(BlockPos pos, BlockState state, int flags, int limit) {
+        blocks.put(pos.immutable(), state);
+        // generators' reads go past the region to the chunk's sections
+        ChunkAccess chunk = getChunk(pos);
+        chunk.getSection(chunk.getSectionIndex(pos.getY())).setBlockState(pos.getX() & 15, pos.getY() & 15, pos.getZ() & 15, state, false);
+        return true;
+    }
     @Override public boolean setBlock(BlockPos pos, BlockState state, int flags) { return setBlock(pos, state, flags, 512); }
     @Override public void scheduleTick(BlockPos pos, Block block, int delay) {
         ticks.add(pos.getX() + " " + pos.getY() + " " + pos.getZ() + " " + (block == getBlockState(pos).getBlock() ? "itself" : block) + " " + delay);
