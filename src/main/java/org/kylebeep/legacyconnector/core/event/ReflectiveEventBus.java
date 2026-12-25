@@ -592,7 +592,8 @@ public final class ReflectiveEventBus {
             // A handler that fails every tick would flood the log (and the disk) in seconds: say so a few times.
             org.kylebeep.legacyconnector.core.degraded.Ledgers.swallowed("legacy event handler " + l.name + " for " + eventClass.getSimpleName(), l.owner, t);
             String dead = DeadClass.of(t);
-            if (dead != null) {
+            // a listener of the layer may serve several mods (world extensions, ModLoaderMP): it goes by the rule for repeated failures below
+            if (dead != null && !(l.owner != null && DeadClass.layer(ownerClass(l).getName()))) {
                 String mod = l.owner == null ? org.kylebeep.legacyconnector.core.degraded.Degraded.OTHER : org.kylebeep.legacyconnector.core.degraded.DegradedOwners.of(ownerClass(l)), reason = DeadClass.reason(t);
                 org.kylebeep.legacyconnector.core.problems.LegacyProblems.record(org.kylebeep.legacyconnector.core.problems.LegacyProblems.Kind.RUNTIME_ERROR, mod,
                         eventClass.getSimpleName() + " handler removed", "class " + dead + " cannot be initialized: " + reason);

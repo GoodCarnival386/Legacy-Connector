@@ -82,6 +82,19 @@ class PlayerApiB173Test {
         long failures=PlayerApiB173.callbackFailures(player);assertDoesNotThrow(()->PlayerApiB173.tick(player));
         assertEquals(failures+1,PlayerApiB173.callbackFailures(player));assertTrue(CALLS.contains("second tick"));assertNull(PlayerApiB173.currentPlayer());
     }
+    private static final class Unusable{static final Object VALUE=java.util.Objects.requireNonNull(null,"not there");}
+    public static final class DeadTick extends PlayerBase{
+        static int calls;
+        public DeadTick(ClientPlayerEntity player){super(player);}
+        @Override public boolean onLivingUpdate(){calls++;return Unusable.VALUE!=null;}
+    }
+    @Test void aTickWhoseClassCanNeverStartIsCalledOnceAndStillCountsAsFailed(){
+        PlayerAPI.RegisterPlayerBase(DeadTick.class);PlayerAPI.RegisterPlayerBase(Second.class);
+        var player=new Player();PlayerApiB173.ensure(player);DeadTick.calls=0;long failures=PlayerApiB173.callbackFailures(player);
+        for(int i=0;i<3;i++)PlayerApiB173.tick(player);
+        assertEquals(1,DeadTick.calls);assertEquals(failures+3,PlayerApiB173.callbackFailures(player));
+        assertEquals(3,CALLS.stream().filter("second tick"::equals).count());
+    }
     @Test void originalSuppliedNbtAndNestedActorScopesRemainOwned(){
         PlayerAPI.RegisterPlayerBase(First.class);var player=new Player();var other=new Player();var tag=new NbtCompound();
         PlayerApiB173.write(player,tag);assertEquals(37,tag.getInt("owned"));

@@ -41,4 +41,37 @@ class ModFuelB173Test {
             mods.remove(fuel);
         }
     }
+
+    private static final class Unusable {
+        static final Object VALUE = java.util.Objects.requireNonNull(null, "not there");
+    }
+
+    static class Dead extends BaseMod {
+        int fuels, ticks;
+        @Override public String Version() { return "1"; }
+        @Override public int AddFuel(int id) { fuels++; return Unusable.VALUE.hashCode(); }
+        @Override public void OnTickInGame(legacyconnector.vb1_7_3.net.minecraft.server.MinecraftServer server) { ticks++; Unusable.VALUE.hashCode(); }
+    }
+
+    /** The class initializer of something the callback uses threw: the callback is not called again, for a fuel or on a server tick. */
+    @SuppressWarnings("unchecked")
+    @Test void aCallbackThatCanNeverWorkIsCalledOnce() throws Exception {
+        var field = ContentB173.class.getDeclaredField("MODS");
+        field.setAccessible(true);
+        var mods = (java.util.Collection<BaseMod>) field.get(null);
+        var dead = new Dead();
+        mods.add(dead);
+        ContentB173.setTickHook(dead, true, false, false);
+        try {
+            for (int i = 0; i < 3; i++) {
+                ContentB173.fuel(287);
+                ContentB173.serverTick(null, true);
+            }
+            assertEquals(1, dead.fuels);
+            assertEquals(1, dead.ticks);
+        } finally {
+            ContentB173.setTickHook(dead, false, false, false);
+            mods.remove(dead);
+        }
+    }
 }

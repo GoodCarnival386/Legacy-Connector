@@ -217,8 +217,9 @@ public final class LoadGuard1201 {
         if (!dropped.getAndSet(true)) {
             String name = event.getClass().getSimpleName(), reason = org.kylebeep.legacyconnector.core.event.DeadClass.reason(t);
             LegacyProblems.record(LegacyProblems.Kind.RUNTIME_ERROR, modId, name + " handler removed", "class " + dead + " cannot be initialized: " + reason);
-            LOG.error("Legacy {} mod {}: its {} handler is not called any more, because its class {} cannot be initialized (first cause: {}). That part of the "
-                    + "mod does nothing; look for an earlier error of this mod in the log", Forge1201Runtime.sourceVersion(modId), modId, name, dead, reason, t);
+            LOG.error("Legacy {} mod {}: its {} handler {} is not called any more, because the class {} cannot be initialized (first cause: {}). That part of the "
+                    + "mod does nothing; look for an earlier error of this mod in the log", Forge1201Runtime.sourceVersion(modId), modId, name,
+                    org.kylebeep.legacyconnector.core.event.DeadClass.handler(t), dead, reason, t);
         }
         skipAsForgeDid(event);
         return true;

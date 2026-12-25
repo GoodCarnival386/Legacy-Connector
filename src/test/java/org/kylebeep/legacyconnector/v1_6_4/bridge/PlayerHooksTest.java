@@ -78,6 +78,28 @@ class PlayerHooksTest {
         assertEquals(List.of("game"), LOG);
     }
 
+    private static final class Unusable {
+        static final Object VALUE = java.util.Objects.requireNonNull(null, "not there");
+    }
+
+    public static class DeadTick {
+        static int calls;
+
+        public void beforeOnUpdate() {
+            calls++;
+            Unusable.VALUE.hashCode();
+        }
+    }
+
+    /** The class initializer of something the callback uses threw: the next tick does not call it again. The game's own tick runs each time. */
+    @Test
+    void aCallbackThatCanNeverWorkIsCalledOnce() {
+        LOG.clear();
+        for (int i = 0; i < 3; i++) PlayerHooks.runForTest(List.of(new DeadTick()), SwapSlot.TICK, new Object[0], () -> game(null));
+        assertEquals(1, DeadTick.calls);
+        assertEquals(List.of("game", "game", "game"), LOG);
+    }
+
     @Test
     void callbacksWithoutAPlaceAreNamed() {
         assertEquals(java.util.Set.of("heal"), PlayerHooks.callbacks(First.class).noPlace);
