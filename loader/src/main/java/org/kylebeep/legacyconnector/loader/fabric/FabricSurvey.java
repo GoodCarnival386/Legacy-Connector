@@ -71,7 +71,7 @@ public final class FabricSurvey {
     public record Stubs(Set<String> symbols, Map<String, Set<String>> sites, Set<String> mixinSymbols) {}
 
     /** What the game itself, Connector and Forgified Fabric API answer to (after {@link FabricMetadata#hosted} made one of Fabric API's modules). */
-    private static final Set<String> PLATFORM = Set.of("minecraft", "java", "fabricloader", "fabric_api", "fabric", "mixinextras");
+    private static final Set<String> PLATFORM = Set.of("minecraft", "java", "fabricloader", "fabric_api", "fabric", "fabric_renderer_indigo", "mixinextras");
 
     private final FabricSource source;
     private final Path work;
