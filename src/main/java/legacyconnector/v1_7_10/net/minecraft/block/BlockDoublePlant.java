@@ -17,7 +17,7 @@ public class BlockDoublePlant extends legacyconnector.v1_7_10.net.minecraft.bloc
 
     /** As 1.7.10's constructor: breaks at once and sounds like grass. */
     public BlockDoublePlant() {
-        this(legacyconnector.v1_7_10.net.minecraft.block.material.Material.vine);
+        this(legacyconnector.v1_7_10.net.minecraft.block.material.Material.plants);
         setHardness(0.0F);
         setStepSound(soundTypeGrass);
         setBlockName("doublePlant");

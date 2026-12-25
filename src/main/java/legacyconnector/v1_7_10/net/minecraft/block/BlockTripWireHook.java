@@ -15,7 +15,7 @@ public class BlockTripWireHook extends legacyconnector.v1_7_10.net.minecraft.blo
     }
 
     public BlockTripWireHook() {
-        this(legacyconnector.v1_7_10.net.minecraft.block.material.Material.rock);
+        this(legacyconnector.v1_7_10.net.minecraft.block.material.Material.circuits);
     }
 
     /** 1.7.10: the hook hangs on the wall behind the clicked side when that block is a normal cube (0 south, 1 west, 2 north, 3 east). */

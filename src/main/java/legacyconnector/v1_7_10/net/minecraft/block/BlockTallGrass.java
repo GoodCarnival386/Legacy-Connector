@@ -15,7 +15,8 @@ public class BlockTallGrass extends legacyconnector.v1_7_10.net.minecraft.block.
     }
 
     protected BlockTallGrass() {
-        this(legacyconnector.v1_7_10.net.minecraft.block.material.Material.grass);
+        this(legacyconnector.v1_7_10.net.minecraft.block.material.Material.vine);
+        setBlockBounds(0.1F, 0.0F, 0.1F, 0.9F, 0.8F, 0.9F);
     }
 
     @Override
