@@ -1499,7 +1499,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         // the water just above the floor (mods test that for liquid to keep structures off the sea, Techguns among them)
         int x = pos.getX(), z = pos.getZ();
         int y = mcc$walkDown(x, z, surfaceModern(x, z, Heightmap.Types.OCEAN_FLOOR),
-                (below, p) -> below.blocksMotion() && !(below.getBlock() instanceof net.minecraft.world.level.block.LeavesBlock));
+                (below, p) -> org.kylebeep.legacyconnector.v1_7_10.bridge.SurfaceBlocks.blocksMovement(below) && !(below.getBlock() instanceof net.minecraft.world.level.block.LeavesBlock));
         return new BlockPos(x, mcc$topOrNone(y), z);
     }
 

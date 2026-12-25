@@ -1931,7 +1931,8 @@ public class World implements IBlockAccess {
                 var state = region.getBlockState(p.set(x, y, z));
                 if (state.isAir()) continue;
                 if (noLeaves && state.is(net.minecraft.tags.BlockTags.LEAVES)) continue;
-                if (state.blocksMotion() || !floor && !state.getFluidState().isEmpty()) return y + 1;
+                if (type == Heightmap.Types.WORLD_SURFACE || org.kylebeep.legacyconnector.v1_7_10.bridge.SurfaceBlocks.blocksMovement(state)
+                        || !floor && !state.getFluidState().isEmpty()) return y + 1;
             }
             return region.getMinBuildHeight();
         }
@@ -1949,17 +1950,48 @@ public class World implements IBlockAccess {
             BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
             for (int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) - 1; y >= min; y--) {
                 var state = level.getBlockState(p.set(x, y, z));
-                if (state.blocksMotion() && !state.is(net.minecraft.tags.BlockTags.LEAVES)) return y + 1;
+                if (org.kylebeep.legacyconnector.v1_7_10.bridge.SurfaceBlocks.blocksMovement(state) && !state.is(net.minecraft.tags.BlockTags.LEAVES)) return y + 1;
             }
             return min;
         }
-        return level.getHeight(type, x, z);
+        int top = level.getHeight(type, x, z);
+        if (type != Heightmap.Types.MOTION_BLOCKING) return top;
+        // the modern map also counts hosted blocks of a passable material that have a collision box
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int min = level.getMinBuildHeight(); top > min; top--) {
+            var state = level.getBlockState(p.set(x, top - 1, z));
+            if (org.kylebeep.legacyconnector.v1_7_10.bridge.SurfaceBlocks.blocksMovement(state) || !state.getFluidState().isEmpty()) break;
+        }
+        return top;
+    }
+
+    /**
+     * 1.7.10's {@code Chunk.heightMap} of a column, as a modern height: above the topmost block that takes light away. Glass, torches, flowers and a
+     * mod's clear blocks do not count, cobwebs do. The top block of any kind bounds it from above, so mostly one block is read.
+     */
+    private int mcc$modernLightHeight(int x, int z) {
+        LevelAccessor level = lvl();
+        int y = modernSurface(x, z, Heightmap.Types.WORLD_SURFACE);
+        if (level instanceof net.minecraft.server.level.WorldGenRegion region ? !org.kylebeep.legacyconnector.core.worldgen.RegionChunks.readable(region, x >> 4, z >> 4)
+                : level instanceof ServerLevel sl && !mcc$chunkReady(sl, x >> 4, z >> 4)) return y; // sea level, for a chunk that is not read
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int min = level.getMinBuildHeight(); y > min; y--) {
+            var state = level.getBlockState(p.set(x, y - 1, z));
+            if (org.kylebeep.legacyconnector.v1_7_10.bridge.SurfaceBlocks.dimsLight(this, level, state, p, legacyY(y - 1))) break;
+        }
+        return y;
+    }
+
+    private int mcc$lightHeight(int x, int z) {
+        int modern = mcc$modernLightHeight(x, z);
+        if (inDeepPass()) modern = Math.min(modern, deepCross()); // as surface(): the deep layer is buried
+        return legacyY(modern);
     }
 
     public int getHeightValue(int x, int z) {
         if (x < -30000000 || z < -30000000 || x >= 30000000 || z >= 30000000) return 64;
         if (lvl() instanceof ServerLevel sl && !mcc$chunkReady(sl, x >> 4, z >> 4) && !mcc$loadedBefore(sl, x >> 4, z >> 4)) return 0;
-        return surface(x, z, Heightmap.Types.MOTION_BLOCKING);
+        return mcc$lightHeight(x, z);
     }
 
     /**
@@ -2027,7 +2059,7 @@ public class World implements IBlockAccess {
         for (int y = start; y >= min; y--) {
             var state = level.getBlockState(p.setY(y));
             if (state.isAir()) continue; // air neither blocks movement nor is liquid: 1.7.10's loop passed it by
-            boolean stops = state.blocksMotion() || !state.getFluidState().isEmpty();
+            boolean stops = org.kylebeep.legacyconnector.v1_7_10.bridge.SurfaceBlocks.blocksMovement(state) || !state.getFluidState().isEmpty();
             Block block = org.kylebeep.legacyconnector.v1_7_10.bridge.BlockBridge.legacyBlock(state);
             if (block != null) stops = org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesGen.precipitationStops(chunk, block, x & 15, legacyY(y), z & 15, stops);
             if (stops) return legacyY(y + 1);
@@ -2044,7 +2076,7 @@ public class World implements IBlockAccess {
         boolean sky;
         // a chunk being generated has no light yet (the modern engine lights it after the features) and canSeeSky reads the sky light:
         // the heightmap answers, as the legacy height map did (#326: flowers of legacy decorators never generated)
-        if (lvl() instanceof net.minecraft.server.level.WorldGenRegion) sky = p.getY() >= lvl().getHeight(Heightmap.Types.MOTION_BLOCKING, p.getX(), p.getZ());
+        if (lvl() instanceof net.minecraft.server.level.WorldGenRegion) sky = p.getY() >= mcc$modernLightHeight(p.getX(), p.getZ());
         else sky = lvl().canSeeSky(p);
         // 1.7.10 asked the chunk (Chunk.canBlockSeeTheSky), a coremod place: the hook answers, its default being this answer
         if (org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesGen.CAN_SEE_SKY.listed()) {
