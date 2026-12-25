@@ -13,7 +13,9 @@ import legacyconnector.v1_20_1.net.minecraftforge.registries.ForgeRegistryWrappe
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.decoration.PaintingVariant;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.kylebeep.legacyconnector.GameForTests;
 import org.kylebeep.legacyconnector.v1_20_1.migrate.RoundCompat;
 
 /**
@@ -21,6 +23,11 @@ import org.kylebeep.legacyconnector.v1_20_1.migrate.RoundCompat;
  * are equal records and stay two paintings.
  */
 class PaintingsFromTheEvent1182Test {
+    @BeforeAll
+    static void boot() {
+        GameForTests.boot();
+    }
+
     @Test
     @SuppressWarnings({"unchecked", "rawtypes"})
     void eachIsWrittenWithItsOwnPicture() {
