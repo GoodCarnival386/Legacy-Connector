@@ -14,6 +14,7 @@ public class BlockEnchantmentTable extends BlockContainer {
         this(legacyconnector.v1_7_10.net.minecraft.block.material.Material.rock);
         setBlockBounds(0.0F, 0.0F, 0.0F, 1.0F, 0.75F, 1.0F);
         setLightOpacity(0);
+        setCreativeTab(legacyconnector.v1_7_10.net.minecraft.creativetab.CreativeTabs.tabDecorations);
     }
 
     /** Letters fly in from the bookshelves two blocks away, unless something stands between. */

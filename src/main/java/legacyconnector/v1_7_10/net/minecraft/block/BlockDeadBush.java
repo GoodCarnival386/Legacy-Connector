@@ -15,7 +15,7 @@ public class BlockDeadBush extends legacyconnector.v1_7_10.net.minecraft.block.B
     }
 
     protected BlockDeadBush() {
-        this(legacyconnector.v1_7_10.net.minecraft.block.material.Material.plants);
+        this(legacyconnector.v1_7_10.net.minecraft.block.material.Material.vine);
         setBlockBounds(0.1F, 0.0F, 0.1F, 0.9F, 0.8F, 0.9F);
     }
 
