@@ -17,6 +17,7 @@ wait 20
 cmd /setblock -4 150 -4 benched:bench
 cmd /setblock -1 150 -4 benched:acacia_bench
 wait 60
+expect ^LOADED all$ :: (function(){var L=Java.type('net.neoforged.fml.ModList').get(),m=['benched','supermartijn642corelib','supermartijn642configlib','illagers_plus'].filter(function(i){return !L.isLoaded(i);});return 'LOADED '+(m.length?'without '+m.join(' '):'all');})()
 expect ^BLOCKS ok 2$ :: mc.submit(new (Java.type('java.util.function.Supplier'))({get:function(){try{var miss=mc.getModelManager().getMissingModel();var bad=[];var B=[[-4,150,-4,'benched:bench'],[-1,150,-4,'benched:acacia_bench']];B.forEach(function(c){var s=mc.level.getBlockState(new (Java.type('net.minecraft.core.BlockPos'))(c[0],c[1],c[2]));var k=String(Java.type('net.minecraft.core.registries.BuiltInRegistries').BLOCK.getKey(s.getBlock()));if(k!=c[3])bad.push(c[3]+' is '+k);else{var m=mc.getBlockRenderer().getBlockModel(s);if(m===miss)bad.push(k+' missing model');var n=0;var R=Java.type('net.minecraft.util.RandomSource').create(1);var D=Java.type('net.minecraft.core.Direction').values();n+=m.getQuads(s,null,R).size();for(var i=0;i<6;i++)n+=m.getQuads(s,D[i],R).size();if(n==0)bad.push(k+' no quads');}});return 'BLOCKS '+(bad.length?bad.join(', '):'ok '+B.length);}catch(e){return 'ERR '+e;}}})).get()
 cmd /tp @s -2 151 -1 180 25
 wait 40
