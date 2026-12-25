@@ -62,3 +62,8 @@ org/kylebeep/legacyconnector/v1_19_2/migrate/PlayerInfoPacket1192$Action	java/la
 org/kylebeep/legacyconnector/v1_19_2/migrate/CustomSoundPacket1192	java/lang/Object
 org/kylebeep/legacyconnector/v1_19_2/migrate/LegacyDynamicDrop1192	java/lang/Object
 org/kylebeep/legacyconnector/v1_19_2/migrate/ServerChatPreview1192	net/neoforged/bus/api/Event
+org/kylebeep/legacyconnector/v1_19_2/migrate/LegacyRandomStroll1192	net/minecraft/world/entity/ai/behavior/Behavior
+org/kylebeep/legacyconnector/v1_19_2/migrate/LegacySetWalkTargetFromLookTarget1192	net/minecraft/world/entity/ai/behavior/Behavior
+org/kylebeep/legacyconnector/v1_19_2/migrate/LegacyDoNothing1192	net/minecraft/world/entity/ai/behavior/Behavior
+org/kylebeep/legacyconnector/v1_19_2/migrate/LegacyAcquirePoi1192	net/minecraft/world/entity/ai/behavior/Behavior
+org/kylebeep/legacyconnector/v1_19_2/migrate/LegacyValidateNearbyPoi1192	net/minecraft/world/entity/ai/behavior/Behavior

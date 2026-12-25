@@ -2232,3 +2232,9 @@ net/minecraft/network/chat/Component	keybind	(Ljava/lang/String;)Lnet/minecraft/
 net/minecraft/world/entity/Entity	wasKilled	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/LivingEntity;)Z	=	killedEntity	-
 # 1.19.2 SignBlockEntity.getMessages(filtered): the lines of the front text
 net/minecraft/world/level/block/entity/SignBlockEntity	getMessages	(Z)[Lnet/minecraft/network/chat/Component;	org/kylebeep/legacyconnector/v1_19_2/migrate/Stage1Blocks	getMessages
+# the 1.19.2 jukebox: its song player is what plays now
+net/minecraft/world/level/block/entity/JukeboxBlockEntity	playRecord	()V	=	tryForcePlaySong	-
+net/minecraft/world/level/block/entity/JukeboxBlockEntity	recordIsPlaying	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/block/entity/JukeboxBlockEntity;)Z	org/kylebeep/legacyconnector/v1_20_1/migrate/LateGaps1201	recordIsPlaying	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/block/entity/JukeboxBlockEntity;)Z
+net/minecraft/world/level/block/entity/JukeboxBlockEntity	$get$isPlaying	()Z	org/kylebeep/legacyconnector/v1_20_1/migrate/LateGaps1201	isPlaying	(Lnet/minecraft/world/level/block/entity/JukeboxBlockEntity;)Z
+net/minecraft/world/level/block/entity/JukeboxBlockEntity	$set$isPlaying	(Z)V	org/kylebeep/legacyconnector/v1_20_1/migrate/LateGaps1201	setPlaying	(Lnet/minecraft/world/level/block/entity/JukeboxBlockEntity;Z)V
+net/minecraft/world/damagesource/CombatTracker	isTakingDamage	()Z	org/kylebeep/legacyconnector/v1_20_1/migrate/LateGaps1201	isTakingDamage

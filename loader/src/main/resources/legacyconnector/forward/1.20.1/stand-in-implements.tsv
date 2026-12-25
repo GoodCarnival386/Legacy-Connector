@@ -39,3 +39,4 @@ org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyCheckbox	updateWidgetNarratio
 org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyImageButton	renderWidget(Lnet/minecraft/client/gui/GuiGraphics;IIF)V
 org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyTextAndImageButton	renderWidget(Lnet/minecraft/client/gui/GuiGraphics;IIF)V
 org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyWarningScreen	init()V
+org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyPopupScreen1201	init()V
