@@ -3084,6 +3084,8 @@ public final class InjectionRepair {
         if (natural < 0 && WRAP_OPERATION.equals(injector)) natural = bareNewNatural(idx, at, ha);
         if (natural < 0) return null;
         if (ha.length == natural) return Outcome.repair(selector, List.of());
+        // captured parameters named by their type (@Local(argsOnly = true)): Mixin finds them in the new method as in the old one
+        if (argumentsByType(handler, natural, ha, Type.getArgumentTypes(desc), Type.getArgumentTypes(re.newDesc()), re.argMap())) return Outcome.repair(selector, List.of());
         // a @Redirect or @WrapOperation whose handler also captures the target's old parameters (handed over after the call's values, and after the
         // Operation): a wrapper of the new shape rebuilds them from the row (TargetRemap.wrapCapture); only plain captures of a prefix of the old parameters, no sugar
         Type[] oldArgs = Type.getArgumentTypes(desc);
@@ -3091,6 +3093,31 @@ public final class InjectionRepair {
         if (!REDIRECT.equals(injector) && !WRAP_OPERATION.equals(injector) || captured > oldArgs.length || handler.invisibleParameterAnnotations != null || handler.visibleParameterAnnotations != null) return null;
         for (int i = 0; i < captured; i++) if (!ha[natural + i].equals(oldArgs[i])) return null;
         return Outcome.remap(selector, re.capturing(natural));
+    }
+
+    /**
+     * Whether every parameter of the handler from {@code first} on is a {@code @Local(argsOnly = true)} without index, name or ordinal whose type one old and
+     * one new parameter have, and the row passes that old parameter on as that new one: the annotation picks the same value in the new method.
+     */
+    private static boolean argumentsByType(MethodNode handler, int first, Type[] ha, Type[] old, Type[] now, List<String> argMap) {
+        for (int p = first; p < ha.length; p++) {
+            boolean named = false;
+            for (List<AnnotationNode>[] all : Arrays.asList(handler.invisibleParameterAnnotations, handler.visibleParameterAnnotations)) {
+                if (all == null) continue;
+                if (all.length != ha.length) return false;
+                if (all[p] == null) continue;
+                for (AnnotationNode a : all[p]) named |= SUGAR_LOCAL.equals(a.desc) && a.values != null && a.values.equals(List.of("argsOnly", Boolean.TRUE));
+            }
+            int from = onlyIndex(old, ha[p]), to = onlyIndex(now, ha[p]);
+            if (!named || from < 0 || to < 0 || from >= argMap.size() || !argMap.get(from).trim().equals(String.valueOf(to))) return false;
+        }
+        return true;
+    }
+
+    /** The index of the one parameter of that type; -1 when there is none or several. */
+    private static int onlyIndex(Type[] args, Type type) {
+        int i = Arrays.asList(args).indexOf(type);
+        return i == Arrays.asList(args).lastIndexOf(type) ? i : -1;
     }
 
     /**

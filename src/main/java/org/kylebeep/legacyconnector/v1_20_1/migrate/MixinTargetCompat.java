@@ -1325,6 +1325,11 @@ public final class MixinTargetCompat {
         return null;
     }
 
+    /** 1.20.1's lambda of {@code BlockStateBase.getOffset} took the offset function, 1.21.1's {@code getOffset} reads it itself: a hook of the offset gets none. */
+    public static net.minecraft.world.level.block.state.BlockBehaviour.OffsetFunction noOffsetFunction() {
+        return null;
+    }
+
     /** A parameter 1.21.1 dropped that the mod's code does not need to be real: no location (1.19.2 {@code BlockModel.bakeFace}, {@code MultiVariant.bake}). */
     public static net.minecraft.resources.ResourceLocation nullLocation() {
         return null;
