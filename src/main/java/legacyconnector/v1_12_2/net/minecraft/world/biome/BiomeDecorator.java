@@ -96,29 +96,32 @@ public class BiomeDecorator {
         lapisGen = mcc$ore("lapis_ore", c.lapisSize);
     }
 
-    /** Vanilla's ore pass for the chunk being decorated, with Forge's ore events (Pre, GenerateMinable per ore, Post). */
+    /** Vanilla's ore pass for the chunk being decorated, with Forge's ore events (Pre, GenerateMinable per ore, Post).
+     * A mod's overworld biome keeps the modern ores (each asks the ore event by itself): there only veins the mod put in their place are made. */
     protected void generateOres(legacyconnector.v1_12_2.net.minecraft.world.World worldIn, java.util.Random random) {
         mcc$initOres();
         var c = chunkProviderSettings;
         var bus = legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge.ORE_GEN_BUS;
         bus.post(new legacyconnector.v1_12_2.net.minecraftforge.event.terraingen.OreGenEvent.Pre(worldIn, random, chunkPos));
-        mcc$ore(worldIn, random, dirtGen, "DIRT", 1, c.dirtCount, c.dirtMinHeight, c.dirtMaxHeight);
-        mcc$ore(worldIn, random, gravelOreGen, "GRAVEL", 1, c.gravelCount, c.gravelMinHeight, c.gravelMaxHeight);
-        mcc$ore(worldIn, random, dioriteGen, "DIORITE", 1, c.dioriteCount, c.dioriteMinHeight, c.dioriteMaxHeight);
-        mcc$ore(worldIn, random, graniteGen, "GRANITE", 1, c.graniteCount, c.graniteMinHeight, c.graniteMaxHeight);
-        mcc$ore(worldIn, random, andesiteGen, "ANDESITE", 1, c.andesiteCount, c.andesiteMinHeight, c.andesiteMaxHeight);
-        mcc$ore(worldIn, random, coalGen, "COAL", 1, c.coalCount, c.coalMinHeight, c.coalMaxHeight);
-        mcc$ore(worldIn, random, ironGen, "IRON", 1, c.ironCount, c.ironMinHeight, c.ironMaxHeight);
-        mcc$ore(worldIn, random, goldGen, "GOLD", 1, c.goldCount, c.goldMinHeight, c.goldMaxHeight);
-        mcc$ore(worldIn, random, redstoneGen, "REDSTONE", 1, c.redstoneCount, c.redstoneMinHeight, c.redstoneMaxHeight);
-        mcc$ore(worldIn, random, diamondGen, "DIAMOND", 1, c.diamondCount, c.diamondMinHeight, c.diamondMaxHeight);
-        mcc$ore(worldIn, random, lapisGen, "LAPIS", 2, c.lapisCount, c.lapisCenterHeight, c.lapisSpread);
+        mcc$ore(worldIn, random, dirtGen, "dirt", "DIRT", 1, c.dirtCount, c.dirtMinHeight, c.dirtMaxHeight);
+        mcc$ore(worldIn, random, gravelOreGen, "gravel", "GRAVEL", 1, c.gravelCount, c.gravelMinHeight, c.gravelMaxHeight);
+        mcc$ore(worldIn, random, dioriteGen, "diorite", "DIORITE", 1, c.dioriteCount, c.dioriteMinHeight, c.dioriteMaxHeight);
+        mcc$ore(worldIn, random, graniteGen, "granite", "GRANITE", 1, c.graniteCount, c.graniteMinHeight, c.graniteMaxHeight);
+        mcc$ore(worldIn, random, andesiteGen, "andesite", "ANDESITE", 1, c.andesiteCount, c.andesiteMinHeight, c.andesiteMaxHeight);
+        mcc$ore(worldIn, random, coalGen, "coal_ore", "COAL", 1, c.coalCount, c.coalMinHeight, c.coalMaxHeight);
+        mcc$ore(worldIn, random, ironGen, "iron_ore", "IRON", 1, c.ironCount, c.ironMinHeight, c.ironMaxHeight);
+        mcc$ore(worldIn, random, goldGen, "gold_ore", "GOLD", 1, c.goldCount, c.goldMinHeight, c.goldMaxHeight);
+        mcc$ore(worldIn, random, redstoneGen, "redstone_ore", "REDSTONE", 1, c.redstoneCount, c.redstoneMinHeight, c.redstoneMaxHeight);
+        mcc$ore(worldIn, random, diamondGen, "diamond_ore", "DIAMOND", 1, c.diamondCount, c.diamondMinHeight, c.diamondMaxHeight);
+        mcc$ore(worldIn, random, lapisGen, "lapis_ore", "LAPIS", 2, c.lapisCount, c.lapisCenterHeight, c.lapisSpread);
         bus.post(new legacyconnector.v1_12_2.net.minecraftforge.event.terraingen.OreGenEvent.Post(worldIn, random, chunkPos));
     }
 
-    private void mcc$ore(legacyconnector.v1_12_2.net.minecraft.world.World world, java.util.Random random, legacyconnector.v1_12_2.net.minecraft.world.gen.feature.WorldGenerator gen, String type, int kind,
+    private void mcc$ore(legacyconnector.v1_12_2.net.minecraft.world.World world, java.util.Random random, legacyconnector.v1_12_2.net.minecraft.world.gen.feature.WorldGenerator gen, String vanilla, String type, int kind,
             int count, int a, int b) {
         if (gen == null) return;
+        if (org.kylebeep.legacyconnector.core.worldgen.LegacyBiomeFeature.running()
+                && gen instanceof legacyconnector.v1_12_2.net.minecraft.world.gen.feature.WorldGenMinable vein && vein.mcc$inStone(mcc$block(vanilla))) return;
         var eventType = legacyconnector.v1_12_2.net.minecraftforge.event.terraingen.OreGenEvent.GenerateMinable.EventType.valueOf(type);
         if (!legacyconnector.v1_12_2.net.minecraftforge.event.terraingen.TerrainGen.generateOre(world, random, gen, chunkPos, eventType)) return;
         if (kind == 1) genStandardOre1(world, random, count, gen, a, b);
@@ -291,7 +294,11 @@ public class BiomeDecorator {
         if (mcc$decorate(worldIn, random, cp, "CACTUS")) {
             for (int i = 0; i < cactiPerChunk; ++i) mcc$plant(worldIn, random, pos, cactusGen, 2);
         }
-        if (generateFalls) {
+        // the modern biome makes the springs of a mod's overworld biome (they reach the deep layer)
+        if (generateFalls && org.kylebeep.legacyconnector.core.worldgen.LegacyBiomeFeature.running()) {
+            mcc$decorate(worldIn, random, cp, "LAKE_WATER");
+            mcc$decorate(worldIn, random, cp, "LAKE_LAVA");
+        } else if (generateFalls) {
             if (mcc$decorate(worldIn, random, cp, "LAKE_WATER")) {
                 var water = new legacyconnector.v1_12_2.net.minecraft.world.gen.feature.WorldGenLiquids(legacyconnector.v1_12_2.net.minecraft.init.Blocks.FLOWING_WATER);
                 for (int i = 0; i < 50; ++i) {

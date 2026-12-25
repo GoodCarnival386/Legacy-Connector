@@ -90,24 +90,27 @@ public class BiomeDecorator {
 
     /**
      * Vanilla's ore pass (dirt, gravel, coal, iron, gold, redstone, diamond and lapis veins), each gated by Forge's ore event. The
-     * modern overworld has its own ores; mods call this from their dimensions' decorators.
+     * modern overworld has its own ores; mods call this from their dimensions' decorators. A mod's overworld biome keeps those modern ores (each
+     * asks the ore event by itself), so its decorator leaves the same veins out here and makes only the ones the mod put in their place.
      */
     protected void generateOres() {
         var bus = legacyconnector.v1_7_10.net.minecraftforge.common.MinecraftForge.ORE_GEN_BUS;
         bus.post(new legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.OreGenEvent.Pre(currentWorld, randomGenerator, chunk_X, chunk_Z));
-        if (ore(dirtGen, legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.OreGenEvent.GenerateMinable.EventType.DIRT)) genStandardOre1(20, dirtGen, 0, 256);
-        if (ore(gravelGen, legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.OreGenEvent.GenerateMinable.EventType.GRAVEL)) genStandardOre1(10, gravelGen, 0, 256);
-        if (ore(coalGen, legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.OreGenEvent.GenerateMinable.EventType.COAL)) genStandardOre1(20, coalGen, 0, 128);
-        if (ore(ironGen, legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.OreGenEvent.GenerateMinable.EventType.IRON)) genStandardOre1(20, ironGen, 0, 64);
-        if (ore(goldGen, legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.OreGenEvent.GenerateMinable.EventType.GOLD)) genStandardOre1(2, goldGen, 0, 32);
-        if (ore(redstoneGen, legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.OreGenEvent.GenerateMinable.EventType.REDSTONE)) genStandardOre1(8, redstoneGen, 0, 16);
-        if (ore(diamondGen, legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.OreGenEvent.GenerateMinable.EventType.DIAMOND)) genStandardOre1(1, diamondGen, 0, 16);
-        if (ore(lapisGen, legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.OreGenEvent.GenerateMinable.EventType.LAPIS)) genStandardOre2(1, lapisGen, 16, 16);
+        if (ore(dirtGen, legacyconnector.v1_7_10.net.minecraft.init.Blocks.dirt, legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.OreGenEvent.GenerateMinable.EventType.DIRT)) genStandardOre1(20, dirtGen, 0, 256);
+        if (ore(gravelGen, legacyconnector.v1_7_10.net.minecraft.init.Blocks.gravel, legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.OreGenEvent.GenerateMinable.EventType.GRAVEL)) genStandardOre1(10, gravelGen, 0, 256);
+        if (ore(coalGen, legacyconnector.v1_7_10.net.minecraft.init.Blocks.coal_ore, legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.OreGenEvent.GenerateMinable.EventType.COAL)) genStandardOre1(20, coalGen, 0, 128);
+        if (ore(ironGen, legacyconnector.v1_7_10.net.minecraft.init.Blocks.iron_ore, legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.OreGenEvent.GenerateMinable.EventType.IRON)) genStandardOre1(20, ironGen, 0, 64);
+        if (ore(goldGen, legacyconnector.v1_7_10.net.minecraft.init.Blocks.gold_ore, legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.OreGenEvent.GenerateMinable.EventType.GOLD)) genStandardOre1(2, goldGen, 0, 32);
+        if (ore(redstoneGen, legacyconnector.v1_7_10.net.minecraft.init.Blocks.redstone_ore, legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.OreGenEvent.GenerateMinable.EventType.REDSTONE)) genStandardOre1(8, redstoneGen, 0, 16);
+        if (ore(diamondGen, legacyconnector.v1_7_10.net.minecraft.init.Blocks.diamond_ore, legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.OreGenEvent.GenerateMinable.EventType.DIAMOND)) genStandardOre1(1, diamondGen, 0, 16);
+        if (ore(lapisGen, legacyconnector.v1_7_10.net.minecraft.init.Blocks.lapis_ore, legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.OreGenEvent.GenerateMinable.EventType.LAPIS)) genStandardOre2(1, lapisGen, 16, 16);
         bus.post(new legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.OreGenEvent.Post(currentWorld, randomGenerator, chunk_X, chunk_Z));
     }
 
-    private boolean ore(legacyconnector.v1_7_10.net.minecraft.world.gen.feature.WorldGenerator gen,
+    private boolean ore(legacyconnector.v1_7_10.net.minecraft.world.gen.feature.WorldGenerator gen, legacyconnector.v1_7_10.net.minecraft.block.Block vanilla,
             legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.OreGenEvent.GenerateMinable.EventType type) {
+        if (org.kylebeep.legacyconnector.core.worldgen.LegacyBiomeFeature.running()
+                && gen instanceof legacyconnector.v1_7_10.net.minecraft.world.gen.feature.WorldGenMinable vein && vein.mcc$inStone(vanilla)) return false;
         return gen != null && legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.TerrainGen.generateOre(currentWorld, randomGenerator, gen, chunk_X, chunk_Z, type);
     }
 

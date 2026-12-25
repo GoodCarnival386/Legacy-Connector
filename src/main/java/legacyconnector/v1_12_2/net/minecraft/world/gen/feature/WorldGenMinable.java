@@ -26,6 +26,11 @@ public class WorldGenMinable extends WorldGenerator {
         this.predicate = p_i45631_3_;
     }
 
+    /** Whether this makes veins of the block, as it is by default, in plain stone. */
+    public final boolean mcc$inStone(legacyconnector.v1_12_2.net.minecraft.block.Block block) {
+        return predicate == null && block != null && oreBlock == block.getDefaultState();
+    }
+
     private boolean replaceable(World world, BlockPos pos) {
         var modern = mcc$modernAt(world, pos);
         if (predicate == null) return isStone(modern);
