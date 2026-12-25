@@ -42,6 +42,20 @@ class VanillaFlatteningTest {
         assertEquals(VanillaFlattening.state(18, 4), OldLeaves.written(VanillaFlattening.state(18, 4)));
     }
 
+    /** A stack made with a leaf's metadata is the wood of that leaf, whatever its marks; the wildcard is no metadata. */
+    @Test
+    void leafItemsKeepTheirWoodWithTheMarks() {
+        var kinds = java.util.Map.of("minecraft:leaves", List.of(Blocks.OAK_LEAVES, Blocks.SPRUCE_LEAVES, Blocks.BIRCH_LEAVES, Blocks.JUNGLE_LEAVES),
+                "minecraft:leaves2", List.of(Blocks.ACACIA_LEAVES, Blocks.DARK_OAK_LEAVES));
+        kinds.forEach((name, blocks) -> {
+            for (int meta = 0; meta < blocks.size(); meta++) {
+                for (int mark = 0; mark < 16; mark += 4) assertEquals(blocks.get(meta).asItem(), VanillaFlattening.item(name, meta | mark), name + ":" + (meta | mark));
+                assertEquals(List.of(name, meta), List.of(VanillaFlattening.reverseItems(List.of(name)).get(blocks.get(meta).asItem())));
+            }
+            assertEquals(blocks.get(0).asItem(), VanillaFlattening.item(name, 32767));
+        });
+    }
+
     /** Metadata as 1.7.10 and 1.12.2 wrote it: 1 east, 2 west, 3 south, 4 north for what hangs on a wall. */
     @Test
     void wallTorchesLeversAndButtonsFaceAwayFromTheWallOfTheirMetadata() {

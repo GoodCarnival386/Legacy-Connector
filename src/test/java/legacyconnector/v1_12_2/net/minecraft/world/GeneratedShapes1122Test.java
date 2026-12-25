@@ -78,7 +78,7 @@ class GeneratedShapes1122Test {
         @Override public net.minecraft.world.level.chunk.ChunkAccess getChunk(int x, int z, net.minecraft.world.level.chunk.status.ChunkStatus status, boolean must) { return chunk; }
         @Override public BlockState getBlockState(net.minecraft.core.BlockPos pos) { return blocks.getOrDefault(pos, Blocks.AIR.defaultBlockState()); }
         @Override public net.minecraft.world.level.material.FluidState getFluidState(net.minecraft.core.BlockPos pos) { return getBlockState(pos).getFluidState(); }
-        @Override public boolean setBlock(net.minecraft.core.BlockPos pos, BlockState state, int flags, int limit) { blocks.put(pos.immutable(), state); return true; }
+        @Override public boolean setBlock(net.minecraft.core.BlockPos pos, BlockState state, int flags, int limit) { return blocks.put(pos.immutable(), state) != state; }
         @Override public boolean setBlock(net.minecraft.core.BlockPos pos, BlockState state, int flags) { return setBlock(pos, state, flags, 512); }
     }
 
@@ -129,6 +129,19 @@ class GeneratedShapes1122Test {
         assertEquals(Blocks.DARK_OAK_LEAVES.defaultBlockState().setValue(distance, 1), region.blocks.get(new net.minecraft.core.BlockPos(15, 60, 5)));
         assertEquals(Set.of(new net.minecraft.core.BlockPos(8, 60, 5), new net.minecraft.core.BlockPos(14, 60, 5)), region.ticks);
         assertEquals(Set.of(), region.chunk.marked);
+    }
+
+    /** beginLeavesDecay: the mark on a leaf that stands there already. */
+    @Test
+    void theMarkOnAStandingLeafHasItLookForWood() throws ReflectiveOperationException {
+        var region = region();
+        var world = over(region);
+        var leaves = legacyconnector.v1_12_2.net.minecraft.init.Blocks.LEAVES;
+        var pos = new BlockPos(3, 60, 5);
+        world.setBlockState(pos, leaves.getStateFromMeta(2), 2);
+        assertEquals(Set.of(), region.ticks);
+        world.setBlockState(pos, leaves.getStateFromMeta(2 | 8), 4);
+        assertEquals(Set.of(new net.minecraft.core.BlockPos(3, 60, 5)), region.ticks);
     }
 
     /** The same marks in a structure file of 1.12.2. */

@@ -501,7 +501,7 @@ public final class VanillaFlattening {
         String name = modernised(legacyName);
         Item slab = doubleSlab(name, meta);
         if (slab != null) return slab;
-        meta = canonicalDamage(name, meta);
+        meta = canonicalDamage(name, OldLeaves.isOldName(name) ? OldLeaves.kind(meta) : meta);
         String fixedKey = name + "|" + meta;
         Item cached = ITEMS.get(fixedKey);
         if (cached != null) return cached;

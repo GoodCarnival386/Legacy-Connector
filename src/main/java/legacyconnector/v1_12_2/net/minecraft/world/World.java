@@ -1042,7 +1042,6 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
             if (placed && rock != null && shifted()) WALLS.get().ask(p, new PlacedDeep(rock, modernState));
             if (placed) {
                 mcc$shapeWhenFinished(region, p, modernState);
-                mcc$lookForWood(p, state, modernState);
                 // 1.12's liquids scheduled their first flow tick in onBlockAdded, which a generation region does not run
                 legacyconnector.v1_7_10.net.minecraft.world.World.mcc$tickGeneratedFluid(region, p, modernState);
                 ensureGeneratedBlockEntity(region, p, modernState);
@@ -1052,6 +1051,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
                     mcc$generatedBlockAdded(pos, state);
                 }
             }
+            mcc$lookForWood(p, state, modernState);
             org.kylebeep.legacyconnector.core.worldgen.GenAudit.write(placed ? (modernState.isAir() ? org.kylebeep.legacyconnector.core.worldgen.GenAudit.Outcome.APPLIED_AIR : org.kylebeep.legacyconnector.core.worldgen.GenAudit.Outcome.APPLIED) : org.kylebeep.legacyconnector.core.worldgen.GenAudit.Outcome.DROPPED_UNCHANGED);
             return placed;
         }
@@ -1059,7 +1059,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122BlockEntity.mcc$placing(state);
         try {
             boolean placed = mcc$writeLevel(p, modernState, flags);
-            if (placed) mcc$lookForWood(p, state, modernState);
+            mcc$lookForWood(p, state, modernState);
             return placed;
         } finally {
             org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122BlockEntity.mcc$placing(null);
@@ -1195,12 +1195,13 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     /**
      * A vanilla leaf written with 1.12.2's "check decay" mark (the default state of {@code Blocks.LEAVES} has it, and {@code beginLeavesDecay} sets it) counts its
-     * distance to wood at once and decays without any. One written without the mark stays until something beside it changes.
+     * distance to wood at once and decays without any. One written without the mark stays until something beside it changes. The mark is no part of the modern
+     * state, so setting it on a leaf changes no block: asked after every write, whatever that answered.
      */
     private void mcc$lookForWood(net.minecraft.core.BlockPos p, IBlockState written, BlockState placed) {
         if (isRemote || !org.kylebeep.legacyconnector.core.flatten.OldLeaves.decays(placed)) return;
         var check = legacyconnector.v1_12_2.net.minecraft.block.BlockLeaves.CHECK_DECAY;
-        if (written.getPropertyKeys().contains(check) && written.getValue(check)) acc().scheduleTick(p, placed.getBlock(), 1);
+        if (written.getPropertyKeys().contains(check) && written.getValue(check) && acc().getBlockState(p) == placed) acc().scheduleTick(p, placed.getBlock(), 1);
     }
 
     /** A leaf of a template, placed as its modern state: see {@link #mcc$lookForWood}. */

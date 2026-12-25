@@ -26,6 +26,18 @@ public final class OldLeaves {
         return counted(state) ? state.setValue(LeavesBlock.PERSISTENT, true) : state;
     }
 
+    static boolean isOldName(String name) {
+        return name.equals("minecraft:leaves") || name.equals("minecraft:leaves2");
+    }
+
+    /**
+     * The wood of a leaf's metadata: both versions read an item's damage {@code & 3} too, so a stack made with the metadata of a leaf that never decays is
+     * still birch. Damages that are no metadata (the wildcard) stay as they are.
+     */
+    static int kind(int damage) {
+        return damage >= 0 && damage < 16 ? damage & 3 : damage;
+    }
+
     /** Whether the leaf can decay at all. */
     public static boolean decays(BlockState state) {
         return counted(state) && !state.getValue(LeavesBlock.PERSISTENT);
