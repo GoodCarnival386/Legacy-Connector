@@ -218,8 +218,10 @@ public final class PotionBridge {
      * Whose attribute map is whose: the modern effect is told only the map, a 1.7.10 potion the entity. NeoForge posts
      * {@code MobEffectEvent.Added}, {@code Expired} and {@code Remove} with the entity just before the game changes the attributes.
      */
-    private static final Map<AttributeMap, java.lang.ref.WeakReference<LivingEntity>> OWNERS =
-            java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+    private static final Map<AttributeMap, Owner> OWNERS = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    /** The entity, and the amplifier each potion last had on it: the game takes an effect off the entity before it asks for the removal of its changes. */
+    private record Owner(java.lang.ref.WeakReference<LivingEntity> entity, Map<MobEffect, Integer> amplifiers) {}
 
     private static boolean listening;
 
@@ -234,13 +236,14 @@ public final class PotionBridge {
 
     private static void own(LivingEntity entity, net.minecraft.world.effect.MobEffectInstance instance) {
         if (entity != null && instance != null && instance.getEffect().value() instanceof LegacyMobEffect) {
-            OWNERS.put(entity.getAttributes(), new java.lang.ref.WeakReference<>(entity));
+            OWNERS.computeIfAbsent(entity.getAttributes(), map -> new Owner(new java.lang.ref.WeakReference<>(entity), new java.util.concurrent.ConcurrentHashMap<>()))
+                    .amplifiers().put(instance.getEffect().value(), instance.getAmplifier());
         }
     }
 
     private static LivingEntity owner(AttributeMap map) {
-        var ref = OWNERS.get(map);
-        return ref == null ? null : ref.get();
+        Owner owner = OWNERS.get(map);
+        return owner == null ? null : owner.entity().get();
     }
 
     /** A legacy mod potion as a modern effect: ticking defers to the legacy isReady/performEffect. */
@@ -309,11 +312,8 @@ public final class PotionBridge {
                 return;
             }
             try {
-                LivingEntity owner = owner(map);
-                if (!(EntityBridge.wrap(owner) instanceof EntityLivingBase target)) return;
-                var holder = CUSTOM.get(potion.id);
-                var active = holder == null ? null : owner.getEffect(holder);
-                potion.removeAttributesModifiersFromEntity(target, target.getAttributeMap(), active == null ? 0 : active.getAmplifier());
+                if (!(EntityBridge.wrap(owner(map)) instanceof EntityLivingBase target)) return;
+                potion.removeAttributesModifiersFromEntity(target, target.getAttributeMap(), OWNERS.get(map).amplifiers().getOrDefault(this, 0));
             } catch (RuntimeException | LinkageError e) {
                 LOG.debug("Legacy potion {} failed", potion, e);
             }
