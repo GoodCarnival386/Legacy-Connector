@@ -1908,7 +1908,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         return META_ALIASES.get(id);
     }
 
-    static int[] metaAliases(Block block, Set<Integer> held) {
+    public static int[] metaAliases(Block block, Set<Integer> held) {
         int[] alias = new int[16];
         boolean any = false;
         for (int m = 0; m < 16; m++) {

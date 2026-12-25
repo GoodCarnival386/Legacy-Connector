@@ -87,8 +87,11 @@ public abstract class Container {
             ItemStack previous = inventoryItemStacks.get(i);
             boolean changed = !ItemStack.areItemStacksEqual(previous, current);
             if (changed) {
+                ItemStack before = previous;
                 previous = current.isEmpty() ? ItemStack.EMPTY : current.copy();
                 inventoryItemStacks.set(i, previous);
+                var site = org.kylebeep.legacyconnector.v1_12_2.bridge.CoremodSitesGame1122b.CONTAINER_CHANGE; // coremod hook site (no-op unless listed)
+                if (site.listed() && site.active()) site.fire(this, i, before, previous);
             }
             int slotIndex = i;
             ItemStack sent = previous;

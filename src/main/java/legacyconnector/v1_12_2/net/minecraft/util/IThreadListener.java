@@ -24,6 +24,7 @@ public interface IThreadListener {
                 com.google.common.util.concurrent.SettableFuture<Object> f = com.google.common.util.concurrent.SettableFuture.create();
                 loop.execute(() -> {
                     try {
+                        org.kylebeep.legacyconnector.v1_12_2.bridge.ChunkSections1122.settleAll();
                         task.run();
                         f.set(null);
                     } catch (Throwable t) {

@@ -85,6 +85,9 @@ and isolated (today: the DragonAPI crafting/smelting hooks in `CoremodHooks`).
   for clients), as 1.7.10 changed the array only (no neighbour updates, block-added callbacks, packets or relighting). Mods use it for bulk
   placement (MineFactory Reloaded's huge trees): two full block changes per block made that seconds of server time. Blocks with block
   entities, fluids or points of interest, writes off the server thread and generation keep the ordinary path (`RawStorageWrites`).
+- 1.12.2's `Chunk.getBlockStorageArray()` was the chunk's own array. A loaded server chunk keeps one for as long as it is loaded, and a section a mod stores in it
+  (also a copy made field by field, also from a thread of its own, as large explosions do) is written into the modern chunk on the server thread, without
+  asking any block, and shows the chunk from then on (`ChunkSections1122`). Not on the client: a section stored in a client chunk's array has no effect.
 - **Generation is server work.** Legacy code run by world generation on a worker thread (C2ME's or the integrated server's pool) sees `FMLCommonHandler.getEffectiveSide()` as SERVER (`core/ServerWork`, a per-thread marker set by the feature, structure-piece and region entry points). 1.7.10 generated on the server thread; answering CLIENT there made mods send their effects to the server as client packets, so every player heard them (ChromatiCraft crystals dinging hundreds of times while a world was created).
 - **`areAllPlayersAsleep`** is false for a world without players, as in 1.7.10: a mod that skips the night when it holds set the time every tick otherwise (`/time set` did nothing and the sun flickered).
 - Integrations with mods that are not installed: methods that need an absent API are replaced by a lazy

@@ -38,6 +38,7 @@ public final class RawStorageWrites {
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Post e) -> {
             flushLight();
             flushChunks();
+            flushBlockEntities();
         });
     }
 
@@ -115,8 +116,51 @@ public final class RawStorageWrites {
         if (old.hasBlockEntity() || state.hasBlockEntity() || !old.getFluidState().isEmpty() || !state.getFluidState().isEmpty()) return false;
         if (old.getBlock() != state.getBlock() && (net.minecraft.world.entity.ai.village.poi.PoiTypes.forState(old).isPresent()
                 || net.minecraft.world.entity.ai.village.poi.PoiTypes.forState(state).isPresent())) return false;
+        put(sl, chunk, chunk.getSection(chunk.getSectionIndex(pos.getY())), pos, old, state);
+        return true;
+    }
+
+    /** Positions of whole sections written by {@link #writeSection} whose block entity belongs to the old or the new block; put right once a tick. */
+    private static final java.util.Map<LevelChunk, it.unimi.dsi.fastutil.longs.LongOpenHashSet> BLOCK_ENTITIES = new java.util.IdentityHashMap<>();
+
+    /**
+     * A mod replaced a whole section of a loaded chunk by one of its own. As in the old game no block is asked and nothing drops: the block entities
+     * stay until the end of the tick, since such a mod calls {@code breakBlock} for the old blocks itself afterwards, which empties their inventories.
+     * {@code states} answers the new state for y << 8 | z << 4 | x. Server thread only.
+     */
+    public static void writeSection(ServerLevel sl, LevelChunk chunk, int bottom, java.util.function.IntFunction<BlockState> states) {
+        if (sl.isOutsideBuildHeight(bottom)) return;
+        LevelChunkSection section = chunk.getSection(chunk.getSectionIndex(bottom));
+        int x0 = chunk.getPos().getMinBlockX(), z0 = chunk.getPos().getMinBlockZ();
+        for (int i = 0; i < 4096; i++) {
+            BlockState old = section.getBlockState(i & 15, i >> 8, i >> 4 & 15), state = states.apply(i);
+            if (old == state) continue;
+            BlockPos pos = new BlockPos(x0 + (i & 15), bottom + (i >> 8), z0 + (i >> 4 & 15));
+            put(sl, chunk, section, pos, old, state);
+            sl.onBlockStateChange(pos, old, state); // points of interest
+            if (old.hasBlockEntity() || state.hasBlockEntity())
+                BLOCK_ENTITIES.computeIfAbsent(chunk, k -> new it.unimi.dsi.fastutil.longs.LongOpenHashSet()).add(pos.asLong());
+        }
+    }
+
+    /** A block entity whose block is gone goes too; a block that has one gets it. */
+    private static void flushBlockEntities() {
+        if (BLOCK_ENTITIES.isEmpty()) return;
+        var batch = new java.util.ArrayList<>(BLOCK_ENTITIES.entrySet());
+        BLOCK_ENTITIES.clear();
+        for (var e : batch) {
+            for (long at : e.getValue()) {
+                BlockPos pos = BlockPos.of(at);
+                BlockState state = e.getKey().getBlockState(pos);
+                var be = e.getKey().getBlockEntities().get(pos);
+                if (be != null && !be.getType().isValid(state)) e.getKey().removeBlockEntity(pos);
+                if (state.hasBlockEntity()) e.getKey().getBlockEntity(pos, LevelChunk.EntityCreationType.IMMEDIATE);
+            }
+        }
+    }
+
+    private static void put(ServerLevel sl, LevelChunk chunk, LevelChunkSection section, BlockPos pos, BlockState old, BlockState state) {
         listen();
-        LevelChunkSection section = chunk.getSection(chunk.getSectionIndex(pos.getY()));
         boolean wasEmpty = section.hasOnlyAir();
         section.setBlockState(pos.getX() & 15, pos.getY() & 15, pos.getZ() & 15, state, false);
         boolean empty = section.hasOnlyAir();
@@ -132,6 +176,5 @@ public final class RawStorageWrites {
         }
         // a bulk placement resends its chunk once at the end of the tick (as 1.7.10's mods did after writing storage) instead of a block update each
         if (CHANGES.computeIfAbsent(chunk, k -> new int[1])[0]++ < PER_BLOCK_UPDATES) sl.getChunkSource().blockChanged(pos);
-        return true;
     }
 }

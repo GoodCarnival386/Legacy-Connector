@@ -520,6 +520,7 @@
     "SlimeChunkHookMixin",
     "LivingEntitySlipperinessHookMixin",
     "InventoryDropAllHookMixin",
+    "InventorySetItemHookMixin",
     "InventoryLentHandMixin",
     "SlimePredicateHostMixin",
     "TrunkPlacerGroundHookMixin",
