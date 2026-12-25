@@ -9,6 +9,11 @@ import org.kylebeep.legacyconnector.core.pack.GeneratedTranslations;
 
 /** Biomes and spawn eggs under the keys modern lists ask for. */
 class OwnNamesTest {
+    @org.junit.jupiter.api.BeforeAll
+    static void boot() {
+        org.kylebeep.legacyconnector.GameForTests.boot();
+    }
+
     @Test
     void aBiomeShowsTheNameOfItsModsLangFileElseItsOwn() {
         assertEquals("example.biome.farMountains.name", LegacyLang.biomeKeys("example", "farMountains").get(0));

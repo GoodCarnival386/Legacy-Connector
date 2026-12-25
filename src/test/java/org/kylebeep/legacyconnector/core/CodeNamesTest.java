@@ -85,10 +85,10 @@ class CodeNamesTest {
             }
         };
         assertEquals(own, item.getDescriptionId());
-        assertEquals("Cover", CodeNames.text(own));
+        assertEquals("Codenames Cover", CodeNames.text(own));
         item.asMod = true;
         assertEquals(own, item.getDescriptionId());
-        assertEquals("Cover", CodeNames.text(own));
+        assertEquals("Codenames Cover", CodeNames.text(own));
         assertNull(CodeNames.forMod(() -> CodeNames.text(own)), "the mod gets its raw name back");
     }
 
