@@ -173,8 +173,31 @@ public final class CreativeTabBridge {
         if (twin != null) output.accept(twin);
     }
 
+    /** For an item in no list of its mod: the stacks the mods' recipes make of it. */
+    private static final java.util.Map<Item, List<ItemStack>> CRAFTED = new java.util.IdentityHashMap<>();
+
+    /** The stacks the recipes make, by item: one per metadata value. */
+    static java.util.Map<Item, List<ItemStack>> craftedStacks(List<?> recipes) {
+        java.util.Map<Item, List<ItemStack>> out = new java.util.IdentityHashMap<>();
+        for (Object o : recipes) {
+            try {
+                if (!(o instanceof legacyconnector.v1_7_10.net.minecraft.item.crafting.IRecipe r)) continue;
+                ItemStack made = r.getRecipeOutput();
+                if (made == null || made.getItem() == null) continue;
+                List<ItemStack> of = out.computeIfAbsent(made.getItem(), k -> new ArrayList<>());
+                if (of.stream().noneMatch(s -> s.getItemDamage() == made.getItemDamage())) of.add(made);
+            } catch (RuntimeException | LinkageError e) {
+                // a recipe that cannot say what it makes
+            }
+        }
+        for (List<ItemStack> of : out.values()) of.sort(java.util.Comparator.comparingInt(ItemStack::getItemDamage));
+        return out;
+    }
+
     private static void registerUnlistedTabs() {
         java.util.Map<String, List<Item>> groups = new java.util.LinkedHashMap<>();
+        java.util.Map<Item, List<ItemStack>> crafted = craftedStacks(legacyconnector.v1_7_10.net.minecraft.item.crafting.CraftingManager.getInstance().getRecipeList());
+        CRAFTED.clear();
         for (Item item : ItemBridge.modItems()) {
             try {
                 if (item.getCreativeTab() != null) continue;
@@ -188,7 +211,14 @@ public final class CreativeTabBridge {
                 if (rec == null || !(numericIdVersion(rec.version) || pre13)) continue;
                 Class<?> listing = item instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemBlock ib && ib.mcc$block() != null ? ib.mcc$block().getClass() : item.getClass();
                 // Minecraft 1.2.5 and older had no creative tabs for mods at all (NEI listed what the mod registered): every item of such a mod is findable
-                if (!pre13 && !modListsSubtypes(listing) && !modListsSubtypes(item.getClass())) continue;
+                if (!modListsSubtypes(listing) && !modListsSubtypes(item.getClass())) {
+                    // in no list of its mod, but a player can make it (Decoratives' 16 carpets): without an entry nothing in the game shows it exists
+                    List<ItemStack> made = crafted.get(item);
+                    // those older mods had every item listed, also one that is only crafted in other kinds
+                    if (made != null && pre13 && made.stream().noneMatch(m -> m.getItemDamage() == 0)) made.add(0, new ItemStack(item, 1, 0));
+                    if (made != null) CRAFTED.put(item, made);
+                    else if (!pre13) continue;
+                }
                 groups.computeIfAbsent(ns, k -> new ArrayList<>()).add(item);
             } catch (RuntimeException | LinkageError e) {
                 // an item whose tab or listing throws stays hidden
@@ -264,6 +294,8 @@ public final class CreativeTabBridge {
                     raw.addAll(own);
                 } else if (listsNothing(item)) {
                     continue;
+                } else if (CRAFTED.containsKey(item)) {
+                    raw.addAll(CRAFTED.get(item));
                 } else {
                     item.getSubItems(item, null, raw);
                 }

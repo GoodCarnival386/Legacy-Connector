@@ -47,7 +47,15 @@ public class GL11 extends GL11Guard {
      * height of "the bound texture" (mods compute UVs from them, Custom Main Menu's images) are read from the texture the legacy code bound.
      */
     public static int glGetTexLevelParameteri(int target, int level, int pname) {
-        if (target == org.lwjgl.opengl.GL11.GL_TEXTURE_2D && (pname == GL_TEXTURE_WIDTH || pname == GL_TEXTURE_HEIGHT) && RenderSystem.isOnRenderThread()) {
+        boolean size = target == org.lwjgl.opengl.GL11.GL_TEXTURE_2D && (pname == GL_TEXTURE_WIDTH || pname == GL_TEXTURE_HEIGHT);
+        // a texture made on this loader thread is no file and has no GL texture yet
+        if (size && (RenderSystem.isOnRenderThread() || org.kylebeep.legacyconnector.v1_7_10.client.PendingTextures.bound() == 0)) {
+            int[] known = org.kylebeep.legacyconnector.v1_7_10.client.BoundTextureSize.sheetOf(RenderContext.sheet(), org.kylebeep.legacyconnector.util.LegacyCallers::callerWrittenFor);
+            // mods load on a thread without a GL context, where GL cannot be asked
+            if (known == null && !RenderSystem.isOnRenderThread()) known = org.kylebeep.legacyconnector.v1_7_10.client.BoundTextureSize.ofFile(RenderContext.texture(), RenderContext.sheet());
+            if (known != null) return Math.max(1, (pname == GL_TEXTURE_WIDTH ? known[0] : known[1]) >> level);
+        }
+        if (size && RenderSystem.isOnRenderThread()) {
             var rl = RenderContext.texture();
             if (rl != null) {
                 try {
@@ -608,7 +616,11 @@ public class GL11 extends GL11Guard {
         if (DisplayLists.recording() && DisplayLists.record(() -> glBindTexture(target, texture))) return;
         if (!RenderSystem.isOnRenderThread()) {
             // a loader thread (mods' init ran with the GL context in 1.12): calls that follow target this texture (PendingTextures)
-            if (target == org.lwjgl.opengl.GL11.GL_TEXTURE_2D) org.kylebeep.legacyconnector.v1_7_10.client.PendingTextures.noteBind(texture);
+            if (target == org.lwjgl.opengl.GL11.GL_TEXTURE_2D) {
+                org.kylebeep.legacyconnector.v1_7_10.client.PendingTextures.noteBind(texture);
+                // the id getTexture(path) gave out on this thread: the texture a size query that follows asks about (chunk threads keep their own bind)
+                if (!RenderContext.capturing()) legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.TextureManager.INSTANCE.mcc$bindHandle(texture);
+            }
             return;
         }
         if (target == org.lwjgl.opengl.GL11.GL_TEXTURE_2D) {
