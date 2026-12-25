@@ -589,6 +589,8 @@ public final class RecipeBridge1122 {
         for (var e : OreDictionary.mcc$registrations().entrySet()) {
             Set<String> ids = tags.computeIfAbsent(e.getKey(), k -> new LinkedHashSet<>());
             for (ItemStack s : e.getValue()) {
+                // a tag holds items, not metadata: a kind without an item of its own would put the first kind's in
+                if (ItemBridge1122.unlistedSubtype(s.getItem(), s.getMetadata())) continue;
                 JsonElement ing = ingredient(Ingredient.fromStacks(s));
                 if (ing == null) continue;
                 if (ing.isJsonArray()) for (JsonElement x : ing.getAsJsonArray()) ids.add(x.getAsJsonObject().get("item").getAsString());

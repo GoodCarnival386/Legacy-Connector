@@ -171,10 +171,13 @@ final class IsbrhQuads {
         return max - min < SAME_PLANE ? (min + max) / 2 : Float.NaN;
     }
 
-    /** The block atlas sprite of a non-square 1.4.7 image (a model texture) the pack added whole; null for a tile sheet. */
+    /** The block atlas sprite of a non-square 1.4.7 image (a model texture) or an entity skin of the game the pack added whole; null for a tile sheet. */
     static TextureAtlasSprite wholeSprite(String sheet) {
-        net.minecraft.resources.ResourceLocation rl = WHOLE.computeIfAbsent(sheet, s -> net.minecraft.resources.ResourceLocation.parse(
-                "legacy147:blocks/whole/" + org.kylebeep.legacyconnector.v1_6_4.bridge.SpriteSheets147.slug(org.kylebeep.legacyconnector.v1_6_4.bridge.SpriteSheets147.normalize(s))));
+        net.minecraft.resources.ResourceLocation rl = WHOLE.computeIfAbsent(sheet, s -> {
+            var skin = org.kylebeep.legacyconnector.v1_6_4.bridge.EntitySheets147.sprite(s);
+            return skin != null ? skin : net.minecraft.resources.ResourceLocation.parse(
+                    "legacy147:blocks/whole/" + org.kylebeep.legacyconnector.v1_6_4.bridge.SpriteSheets147.slug(org.kylebeep.legacyconnector.v1_6_4.bridge.SpriteSheets147.normalize(s)));
+        });
         try {
             var atlas = org.kylebeep.legacyconnector.core.client.StitchedAtlases.blocks();
             TextureAtlasSprite found = atlas.getSprite(rl);

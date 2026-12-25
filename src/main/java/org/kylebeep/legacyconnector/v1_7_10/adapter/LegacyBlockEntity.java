@@ -95,7 +95,7 @@ public class LegacyBlockEntity extends BlockEntity implements org.kylebeep.legac
             refresh = legacy.shouldRefresh(block, block, oldMeta, newMeta, legacy.worldObj, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ());
             // Minecraft 1.4.7 sent the tile entity's own packet right after the block change, which gave the new one its state back. Here a mod's packet may not
             // (Railcraft's client track stayed plain when the rail turned, #323), so the tile is only replaced by one of another kind.
-            if (refresh && org.kylebeep.legacyconnector.v1_7_10.gui.LegacyMenu.isPreDragEraClass(legacy.getClass())) refresh = !sameKind(legacy, block, legacy.worldObj, newMeta);
+            if (refresh && org.kylebeep.legacyconnector.v1_7_10.gui.LegacyMenu.isPreDragEraClass(legacy.getClass())) refresh = !sameKind(legacy, block, legacy.worldObj, oldMeta, newMeta);
         } catch (RuntimeException | LinkageError e) {
             refresh = false;
         }
@@ -125,11 +125,12 @@ public class LegacyBlockEntity extends BlockEntity implements org.kylebeep.legac
         }
     }
 
-    /** Whether the block would make a tile entity of the class {@code now} has for the metadata, too. */
-    static boolean sameKind(TileEntity now, Block block, World world, int meta) {
+    /** Whether the block would make a tile entity of the class {@code now} has for the new metadata, too, and with the same values as for the old. */
+    static boolean sameKind(TileEntity now, Block block, World world, int oldMeta, int meta) {
         if (!block.hasTileEntity(meta)) return false;
         TileEntity next = block.createTileEntity(world, meta);
-        return next != null && next.getClass() == now.getClass();
+        return next != null && next.getClass() == now.getClass() && !(block.hasTileEntity(oldMeta)
+                && org.kylebeep.legacyconnector.util.TileKinds.differ(() -> block.createTileEntity(world, oldMeta), () -> block.createTileEntity(world, meta), TileEntity.class));
     }
 
     /** Client: a metadata change from the server is 1.7.10's client-side setBlock, which refreshes the tile entity as on the server. */
@@ -686,22 +687,18 @@ public class LegacyBlockEntity extends BlockEntity implements org.kylebeep.legac
         deliver(tag);
     }
 
-    private long lastRemesh = Long.MIN_VALUE;
+    /** Client: which of the packets are drawn at once (a client class, made there only). */
+    private Object remeshLimit;
 
     /**
      * 1.4.7 handlers of a description packet ended with {@code markBlockForRenderUpdate}, so the block is drawn again with what the packet changed (a copy block that now
-     * shows the block it stands for). The packet here is handled by the mod's own code, so the chunk section is rebuilt for it (at most every 20 ticks per
-     * tile; the last packet is always drawn).
+     * shows the block it stands for). The packet here is handled by the mod's own code, so the chunk section is rebuilt for it. A 1.2.5 handler need not have asked for
+     * it: the single world had drawn the block when the mod changed it (RedPower's covers on a tube).
      */
     private void remeshAfterDescription() {
         if (level == null || !level.isClientSide) return;
-        long now = level.getGameTime();
-        if (!org.kylebeep.legacyconnector.v1_7_10.client.DescriptionRedraw.due(lastRemesh, now)) {
-            org.kylebeep.legacyconnector.v1_7_10.client.DescriptionRedraw.later(this, lastRemesh);
-            return;
-        }
-        lastRemesh = now;
-        org.kylebeep.legacyconnector.v1_7_10.client.DescriptionRedraw.draw(this);
+        if (remeshLimit == null) remeshLimit = new org.kylebeep.legacyconnector.core.client.DescriptionRemesh.Limit();
+        org.kylebeep.legacyconnector.core.client.DescriptionRemesh.after(this, (org.kylebeep.legacyconnector.core.client.DescriptionRemesh.Limit) remeshLimit);
     }
 
     private void deliver(CompoundTag tag) {

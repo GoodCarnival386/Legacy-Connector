@@ -33,6 +33,21 @@ public final class SpawnRulesB173 {
                     raw.merge(new Key(spawn.clazz,group,biome),spawn.amount,Math::max);
             }
         }
+        /** A standard biome's own lists: what a mod added to them, changed or took out becomes a rule, as if it had asked ModLoader. */
+        synchronized void adopt(Biome biome){
+            for(var group:SpawnGroup.values()){
+                var before=weights(biome.mcc$gameSpawns(group));
+                var list=biome.getSpawnableEntities(group);
+                var now=weights(list==null?List.of():list);
+                now.forEach((type,weight)->{if(!weight.equals(before.get(type)))put(new Key(type,group,biome),weight);});
+                for(var type:before.keySet())if(!now.containsKey(type))put(new Key(type,group,biome),-1);
+            }
+        }
+        private static Map<Class<?>,Integer> weights(List<legacyconnector.vb1_7_3.net.minecraft.world.biome.EntitySpawnGroup> list){
+            var out=new LinkedHashMap<Class<?>,Integer>();
+            for(var spawn:new ArrayList<>(list))if(spawn!=null&&spawn.clazz!=null)out.merge(spawn.clazz,spawn.amount,Math::max);
+            return out;
+        }
         synchronized void add(Class<?> type,int weight,SpawnGroup group,Biome[] biomes) {
             Objects.requireNonNull(type,"entityClass cannot be null");Objects.requireNonNull(group,"spawnList cannot be null");
             for(Biome biome:biomes==null?Biome.mcc$standardBiomes():Arrays.asList(biomes)) {
@@ -70,12 +85,24 @@ public final class SpawnRulesB173 {
         }
     }
     private SpawnRulesB173() {}
-    public static void add(Class<?> type,int weight,SpawnGroup group,Biome[] biomes){RULES.add(type,weight,group,biomes);REVISION.incrementAndGet();}
-    public static void remove(Class<?> type,SpawnGroup group,Biome[] biomes){RULES.remove(type,group,biomes);REVISION.incrementAndGet();}
+    public static void add(Class<?> type,int weight,SpawnGroup group,Biome[] biomes){RULES.add(type,weight,group,biomes);show(type,weight,group,biomes);REVISION.incrementAndGet();}
+    public static void remove(Class<?> type,SpawnGroup group,Biome[] biomes){RULES.remove(type,group,biomes);show(type,-1,group,biomes);REVISION.incrementAndGet();}
+    /** ModLoader wrote into the biomes' lists; a mod that reads a standard biome's list finds the entry there (weight -1: gone). */
+    static void show(Class<?> type,int weight,SpawnGroup group,Biome[] biomes){
+        for(Biome biome:biomes==null?Biome.mcc$standardBiomes():Arrays.asList(biomes)){
+            var list=biome.mcc$modernBiome()==null?null:biome.getSpawnableEntities(group);if(list==null)continue;
+            var there=list.stream().filter(spawn->spawn!=null&&spawn.clazz==type).findFirst();
+            if(weight<0)list.removeIf(spawn->spawn!=null&&spawn.clazz==type);
+            else if(there.isPresent())there.get().amount=weight;
+            else list.add(new legacyconnector.vb1_7_3.net.minecraft.world.biome.EntitySpawnGroup(type,weight));
+        }
+    }
     static long revision(){return REVISION.get();}
     public static List<Entry> all(){return RULES.entries();}
     public static List<Entry> changes(){return RULES.changes();}
     public static void prepareCustomBiomes(){
+        for(var biome:Biome.mcc$standardBiomes())RULES.adopt(biome);
+        RULES.adopt(Biome.HELL);RULES.adopt(Biome.SKY);
         RULES.capture(org.kylebeep.legacyconnector.vb1_7_3.dimension.DimensionRegistrationsB173.customBiomes());REVISION.incrementAndGet();
     }
     static List<String> biomeIds(Biome biome){return org.kylebeep.legacyconnector.vb1_7_3.dimension.DimensionRegistrationsB173.biomeIds(biome);}

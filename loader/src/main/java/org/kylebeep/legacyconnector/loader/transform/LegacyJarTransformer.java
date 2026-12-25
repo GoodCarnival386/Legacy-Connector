@@ -963,6 +963,8 @@ public final class LegacyJarTransformer {
             // the fix renames a method: refresh the member index the link check reads
             if (org.kylebeep.legacyconnector.loader.transform.compat.UpdateCheckFix.apply(node) > 0) hierarchy.addLocal(ClassInfo.of(node));
         }
+        for (ClassNode node : nodes.values()) org.kylebeep.legacyconnector.loader.transform.compat.RedPowerIds.apply(node);
+        for (ClassNode node : nodes.values()) org.kylebeep.legacyconnector.loader.transform.compat.RedPowerAlloys.apply(node);
         for (ClassNode node : nodes.values()) CofhWorldProxyFix.apply(node);
         for (ClassNode node : nodes.values()) org.kylebeep.legacyconnector.loader.transform.compat.FatalErrorScreenFix.apply(node);
         for (ClassNode node : nodes.values()) Am2SpellIconFix.apply(node);
@@ -1022,6 +1024,7 @@ public final class LegacyJarTransformer {
                 hierarchy.addLocal(ClassInfo.of(node));
             }
             result.compatRedirects += JavaCompatRedirects.apply(node);
+            if (ModsFolderListing.handles(version)) result.compatRedirects += ModsFolderListing.apply(node, (jar.sourceVersion != null ? jar.sourceVersion : version).id());
             int superWrappers = SuperWrappers.apply(node);
             if (superWrappers > 0) result.notes.add(superWrappers + " SuperWrapper placeholder(s) in " + node.name.replace('/', '.') + " call the target class's own method");
             if (jar.sourceVersion != null && jar.sourceVersion.isPre13()) result.compatRedirects += SingleWorldRemote.apply(node);
@@ -1065,6 +1068,8 @@ public final class LegacyJarTransformer {
             org.kylebeep.legacyconnector.loader.transform.compat.AoaParticleAtlas1122.apply(node, version);
             floorClamps += WorldFloorClampRewriter.apply(node, hierarchy, version);
             EntityHeightAbsRewriter.apply(node, version);
+            int placeSearches = PlaceSearchFloor.apply(node, hierarchy, version);
+            if (placeSearches > 0) result.notes.add(placeSearches + " search(es) for a place above 1.7.10's ground now count from the world's bottom");
             // 1.7.10 first: it reaches the sections below 0 and above 255 too; the bounds-safe read then covers what is left (1.12.2)
             SectionArrayRewriter.apply(node, version);
             ChunkSectionIndexRewriter.apply(node, version);

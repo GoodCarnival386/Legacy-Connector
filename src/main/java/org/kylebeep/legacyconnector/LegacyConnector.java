@@ -267,6 +267,7 @@ public final class LegacyConnector {
         org.kylebeep.legacyconnector.vb1_7_3.SpawnOverrideModifierB173.REGISTER.register(modBus);
         org.kylebeep.legacyconnector.core.worldgen.LegacyClimateModifier.REGISTER.register(modBus);
         org.kylebeep.legacyconnector.vb1_7_3.BetaMetadataIngredient.REGISTER.register(modBus);
+        org.kylebeep.legacyconnector.vb1_7_3.CustomRecipeB173.REGISTER.register(modBus);
         org.kylebeep.legacyconnector.v1_20_1.migrate.PredicateIngredient1201.REGISTER.register(modBus);
         org.kylebeep.legacyconnector.core.recipe.OversizedCraftingRecipe.REGISTER.register(modBus);
         org.kylebeep.legacyconnector.core.recipe.StrictShapedRecipe.REGISTER.register(modBus);
@@ -392,6 +393,7 @@ public final class LegacyConnector {
         GeneratedPack.addContributor(new org.kylebeep.legacyconnector.v1_12_2.Data1122());
         GeneratedPack.addContributor(new org.kylebeep.legacyconnector.v1_12_2.Assets1122());
         GeneratedPack.addContributor(new Assets1710());
+        org.kylebeep.legacyconnector.v1_6_4.bridge.EntitySheets147.install();
         GeneratedPack.addContributor(new org.kylebeep.legacyconnector.vb1_7_3.AssetsB173());
         GeneratedPack.addContributor(new org.kylebeep.legacyconnector.vb1_7_3.MobTexturesB173());
         GeneratedPack.addContributor((type,out)->{if(type==net.minecraft.server.packs.PackType.SERVER_DATA){org.kylebeep.legacyconnector.vb1_7_3.SpawnRulesB173.contribute(out);org.kylebeep.legacyconnector.vb1_7_3.AdvancementsB173.contribute(out);org.kylebeep.legacyconnector.vb1_7_3.RecordsB173.contribute(out);org.kylebeep.legacyconnector.vb1_7_3.DimensionsB173.contribute(out);}});
@@ -413,6 +415,7 @@ public final class LegacyConnector {
             // recipes 1.12.2 mods took out of the registry, or put in the place of the game's
             org.kylebeep.legacyconnector.v1_12_2.bridge.GameRecipes1122.generate(out);
             org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaRecipes1710.generateRemovals(out);
+            org.kylebeep.legacyconnector.vb1_7_3.RecipesB173.generateRemovals(out);
             org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaSmeltingRemovals.generate(out);
         });
         org.kylebeep.legacyconnector.compat.Compat1710.register();
@@ -429,6 +432,8 @@ public final class LegacyConnector {
         org.kylebeep.legacyconnector.core.pack.LegacyRecipeSync.watch(org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaSmeltingRemovals::changedSinceGenerate);
         org.kylebeep.legacyconnector.core.pack.LegacyRecipeSync.watch(org.kylebeep.legacyconnector.v1_7_10.bridge.RecipeBridge::changedSinceGenerate);
         org.kylebeep.legacyconnector.core.pack.LegacyRecipeSync.watch(org.kylebeep.legacyconnector.v1_12_2.bridge.RecipeBridge1122::changedSinceGenerate);
+        org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaSmeltingRemovals.add(org.kylebeep.legacyconnector.vb1_7_3.RecipesB173::removedSmelting);
+        org.kylebeep.legacyconnector.core.pack.LegacyRecipeSync.watch(org.kylebeep.legacyconnector.vb1_7_3.RecipesB173::changedSinceGenerate);
         GeneratedPack.addRecipeContributor((type, out) -> {
             if (type == net.minecraft.server.packs.PackType.SERVER_DATA) org.kylebeep.legacyconnector.vb1_7_3.RecipesB173.generate(out);
         });

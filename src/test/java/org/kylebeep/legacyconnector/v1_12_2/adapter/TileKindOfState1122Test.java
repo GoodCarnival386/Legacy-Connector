@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import example.tiles.KindTiles.Kept;
 import example.tiles.KindTiles.Research;
 import example.tiles.KindTiles.Table;
+import example.tiles.KindTiles.Totem;
 import legacyconnector.v1_12_2.net.minecraft.block.Block;
 import legacyconnector.v1_12_2.net.minecraft.block.material.Material;
 import legacyconnector.v1_12_2.net.minecraft.block.properties.PropertyInteger;
@@ -58,6 +59,35 @@ class TileKindOfState1122Test {
         assertTrue(Legacy1122BlockEntity.replaces(new Research(), null, BlockPos.ORIGIN, t.of(7), t.of(12)));
         assertFalse(Legacy1122BlockEntity.replaces(new Kept(), null, BlockPos.ORIGIN, t.of(0), t.of(7)));
         assertTrue(Legacy1122BlockEntity.replaces(new Kept(), null, BlockPos.ORIGIN, t.of(0), new Tables().of(0)));
+    }
+
+    @Test void aTileMadeWithOtherValuesIsAnotherKind() {
+        var totems = new Totems();
+        assertTrue(Legacy1122BlockEntity.replaces(new Totem(1), null, BlockPos.ORIGIN, totems.of(2), totems.of(4)), "carved into another totem");
+        assertFalse(Legacy1122BlockEntity.replaces(new Totem(1), null, BlockPos.ORIGIN, totems.of(2), totems.of(3)), "turned: only its serial number would change");
+    }
+
+    /** The kind in the upper bits, a direction in the lowest. */
+    private static final class Totems extends Block {
+        Totems() {
+            super(Material.WOOD);
+        }
+
+        @Override public BlockStateContainer createBlockState() {
+            return new BlockStateContainer(this, Tables.KIND);
+        }
+
+        IBlockState of(int kind) {
+            return getDefaultState().withProperty(Tables.KIND, kind);
+        }
+
+        @Override public boolean hasTileEntity(IBlockState state) {
+            return true;
+        }
+
+        @Override public TileEntity createTileEntity(World world, IBlockState state) {
+            return new Totem(state.getValue(Tables.KIND) / 2);
+        }
     }
 
     @Test void forgesDefault() {

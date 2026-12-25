@@ -91,6 +91,11 @@ public final class ReflectionB173 {
 
     /** The field of that name on the class or the shim/synthesized classes above it (a field may live on a superclass here). */
     private static Field byName(Class<?> owner, String named) throws NoSuchFieldException {
+        // whoever reads the recipe lists this way sees them complete, as through their getters
+        if (named.equals("recipes")) {
+            if (owner == legacyconnector.vb1_7_3.net.minecraft.recipe.CraftingRecipeManager.class) legacyconnector.vb1_7_3.net.minecraft.recipe.CraftingRecipeManager.INSTANCE.mcc$fill();
+            if (owner == legacyconnector.vb1_7_3.net.minecraft.recipe.SmeltingRecipeManager.class) legacyconnector.vb1_7_3.net.minecraft.recipe.SmeltingRecipeManager.INSTANCE.mcc$fill();
+        }
         for (Class<?> c = owner; c != null && c != Object.class; c = c.getSuperclass()) {
             // a shim field whose reflected value differs from the declared one (the scoped Minecraft instance) publishes a stand-in
             try {

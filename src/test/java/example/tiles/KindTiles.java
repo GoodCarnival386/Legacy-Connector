@@ -16,6 +16,17 @@ public final class KindTiles {
     public static final class Research extends TileEntity {
     }
 
+    /** Its effect comes from the state through the constructor only (a carved totem); every one has a number of its own. */
+    public static final class Totem extends TileEntity {
+        private static int made;
+        private final int effect;
+        private final int serial = made++;
+
+        public Totem(int effect) {
+            this.effect = effect;
+        }
+    }
+
     /** One that wants to stay whatever the state. */
     public static final class Kept extends TileEntity {
         @Override

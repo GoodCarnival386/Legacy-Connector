@@ -200,6 +200,7 @@ public final class Assets1710 implements GeneratedPack.Contributor {
                 LOG.warn("Replacing ore backgrounds failed: {}", e.toString());
             }
             org.kylebeep.legacyconnector.v1_7_10.client.LegacyWater.contribute(out);
+            org.kylebeep.legacyconnector.v1_7_10.client.LegacyMapIcon.contribute(out);
             org.kylebeep.legacyconnector.v1_7_10.client.LegacyGuiTextures.contribute(out);
         }
     }
@@ -321,9 +322,10 @@ public final class Assets1710 implements GeneratedPack.Contributor {
             // Vanilla names may carry their folder ("blocks/stone") or not.
             String bare = name.startsWith("blocks/") || name.startsWith("items/") ? name.substring(name.indexOf('/') + 1) : name;
             String folder = name.startsWith("items/") ? "items/" : name.startsWith("blocks/") ? "blocks/" : block ? "blocks/" : "items/";
-            if (folder.equals("blocks/") && net.neoforged.fml.loading.FMLEnvironment.dist != null && net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) {
-                String water = org.kylebeep.legacyconnector.v1_7_10.client.LegacyWater.sprite(bare);
-                if (water != null) return water;
+            if (net.neoforged.fml.loading.FMLEnvironment.dist != null && net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) {
+                String own = folder.equals("blocks/") ? org.kylebeep.legacyconnector.v1_7_10.client.LegacyWater.sprite(bare)
+                        : org.kylebeep.legacyconnector.v1_7_10.client.LegacyMapIcon.sprite(bare);
+                if (own != null) return own;
             }
             String renamed = VANILLA_RENAMES.get(folder + bare);
             if (renamed == null && !folder.equals(block ? "blocks/" : "items/")) renamed = null;

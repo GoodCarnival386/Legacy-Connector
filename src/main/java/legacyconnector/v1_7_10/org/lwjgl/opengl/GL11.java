@@ -624,6 +624,11 @@ public class GL11 extends GL11Guard {
                 return;
             }
             int tex =legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.TextureManager.INSTANCE.mcc$resolve(texture);
+            // the block or item sheet of 1.4.7 by its id: its quads are tiles of the sheet, not places in the atlas (the liquid in Thaumcraft's crucible)
+            if (legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.TextureManager.INSTANCE.mcc$bindSheet(tex)) {
+                if (tex < 0x40000000) GlStateManager._bindTexture(tex);
+                return;
+            }
             // an id RenderEngine.getTexture(path) returned for a texture the game had not loaded yet: bind it by its location
             var named = legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.TextureManager.INSTANCE.mcc$handleLocation(tex);
             if (named != null) {
