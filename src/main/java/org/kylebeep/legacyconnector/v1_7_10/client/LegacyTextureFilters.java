@@ -35,6 +35,12 @@ public final class LegacyTextureFilters {
         else SET.put(texture, filters.clone());
     }
 
+    /** The bound texture, when it is one of the game's atlases, has no filter of a mod any more. */
+    public static void forgetBoundAtlas() {
+        if (SET.isEmpty() || !com.mojang.blaze3d.systems.RenderSystem.isOnRenderThread()) return;
+        if (RenderContext.bindCurrentTextureToGl() instanceof net.minecraft.client.renderer.texture.TextureAtlas atlas) SET.remove(atlas);
+    }
+
     /** After {@code setFilter} (the texture is bound): the legacy filters again. */
     public static void reapply(AbstractTexture texture) {
         if (SET.isEmpty()) return;
