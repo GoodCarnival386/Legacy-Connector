@@ -1364,7 +1364,8 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
             return;
         }
         try {
-            l.mcc$despawnEntity();
+            // the old game asked from the AI step (updateEntityActionState), which a mob without AI never reaches: a statue is not despawned
+            if (!l.isAIDisabled()) l.mcc$despawnEntity();
         } catch (RuntimeException | LinkageError e) {
             super.checkDespawn();
             return;
