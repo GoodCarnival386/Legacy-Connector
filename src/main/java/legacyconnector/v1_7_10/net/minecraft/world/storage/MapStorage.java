@@ -130,6 +130,11 @@ public class MapStorage {
         }
 
         @Override
+        public Object source() {
+            return legacy;
+        }
+
+        @Override
         public boolean dirty() {
             return legacy.isDirty();
         }
