@@ -225,3 +225,5 @@ net/minecraft/world/entity/monster/Enemy	field_82192_a	Ljava/util/function/Predi
 net/minecraft/world/entity/monster/Enemy	field_175450_e	Ljava/util/function/Predicate;	-	none	org/kylebeep/legacyconnector/v1_13_2/migrate/Entity1132.visibleEnemies
 # the direction particles are drawn towards
 net/minecraft/client/particle/Particle	field_190016_K	Lnet/minecraft/world/phys/Vec3;	-	none	org/kylebeep/legacyconnector/v1_13_2/migrate/ClientWorld1132.viewDirection
+# NBTBase.NBT_TYPES
+net/minecraft/nbt/Tag	TAG_NAMES	[Ljava/lang/String;	-	none	org/kylebeep/legacyconnector/v1_13_2/migrate/Members1132.TAG_NAMES

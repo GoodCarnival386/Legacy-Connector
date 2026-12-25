@@ -40,6 +40,9 @@ import org.kylebeep.legacyconnector.v1_19_2.migrate.Common1192;
 public final class Members1132 {
     private Members1132() {}
 
+    /** {@code NBTBase.NBT_TYPES}: the tag types' names, by their id. */
+    public static final String[] TAG_NAMES = {"END", "BYTE", "SHORT", "INT", "LONG", "FLOAT", "DOUBLE", "BYTE[]", "STRING", "LIST", "COMPOUND", "INT[]", "LONG[]"};
+
     // ------------------------------------------------------------------ positions and distances
 
     /** {@code entity.getDistance(x, y, z)}: from the feet, not squared. */
@@ -176,6 +179,37 @@ public final class Members1132 {
     public static ItemStack result(RecipeManager manager, Container container, Level level, RecipeType type) {
         Recipe found = recipe(manager, container, level, type);
         return found == null ? ItemStack.EMPTY : found.getResultItem(level.registryAccess()).copy();
+    }
+
+    /** {@code recipeManager.getRecipe(id)}: null for an unknown one. */
+    public static Recipe<?> byId(RecipeManager manager, ResourceLocation id) {
+        return manager.byKey(id).<Recipe<?>>map(net.minecraft.world.item.crafting.RecipeHolder::value).orElse(null);
+    }
+
+    /** {@code navigator.getPathToXYZ(x, y, z)}. */
+    public static net.minecraft.world.level.pathfinder.Path pathTo(net.minecraft.world.entity.ai.navigation.PathNavigation navigation, double x, double y, double z) {
+        return navigation.createPath(x, y, z, 1);
+    }
+
+    /** {@code Camera.getBlockStateAtEntityViewpoint(world, entity, partialTicks)}: the block the entity's eyes are in. */
+    public static BlockState stateAtEyes(net.minecraft.world.level.BlockGetter level, Entity entity, float partialTicks) {
+        return level.getBlockState(BlockPos.containing(entity.getEyePosition(partialTicks)));
+    }
+
+    /** {@code state.onBlockActivated(world, pos, player, hand, side, x, y, z)}. */
+    public static boolean activate(BlockState state, Level level, BlockPos pos, Player player, net.minecraft.world.InteractionHand hand,
+            net.minecraft.core.Direction side, float x, float y, float z) {
+        return org.kylebeep.legacyconnector.v1_14_4.migrate.Use1144.stateUse(state, level, player, hand, World1132.hit(pos, side, x, y, z));
+    }
+
+    /** {@code ownable.getOwner()}: any entity then, a living one now. */
+    public static Entity owner(net.minecraft.world.entity.OwnableEntity owned) {
+        return owned.getOwner();
+    }
+
+    /** {@code inventory.getDisplayName()}. */
+    public static Component displayName(Container container) {
+        return container instanceof net.minecraft.world.Nameable named ? named.getDisplayName() : Component.translatable("container.chest");
     }
 
     // ------------------------------------------------------------------ constructors, game
