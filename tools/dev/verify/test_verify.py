@@ -1,7 +1,12 @@
+import contextlib
+import glob
+import io
+import json
 import os
+import shutil
+import subprocess
 import sys
 import tempfile
-import os
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -420,7 +425,41 @@ class OwnChecksTest(unittest.TestCase):
         self.assertIn("no log line matches handler", verify.own_checks(self.SUITE, good, "nothing")[0])
         self.assertIn("log has [1-9] error", verify.own_checks(self.SUITE, good, "handler ready 3 error")[0])
         self.assertEqual([], verify.own_checks("1.6.4 A\n", {}, ""), "a suite without checks")
-        self.assertEqual([], verify.own_checks("# script: a 200 20\n# expect-log: said\n", {}, ""), "what a script prints is not judged here")
+
+    def test_a_suite_with_a_script(self):
+        suite = "# script: a 200 20\n# expect-log: DONE\n# reject-log: STUCK\n"
+        self.assertEqual([], verify.own_checks(suite, {}, "x"), "the script did not run: what it should print is not judged")
+        self.assertIn("(a 200 20)", verify.script_note(suite, "x"))
+        self.assertIn("log has STUCK", verify.own_checks(suite, {}, "world STUCK at 1 of 289")[0], "a refused line counts whoever printed it")
+        ran = "[Server thread/INFO] SERVERSCRIPT: "
+        self.assertIn("no log line matches DONE", verify.own_checks(suite, {}, ran + "started")[0])
+        self.assertEqual(([], ""), (verify.own_checks(suite, {}, ran + "DONE"), verify.script_note(suite, ran + "DONE")))
+        self.assertEqual("", verify.script_note("# reject-log: STUCK\n", "x"), "no script")
+
+    def test_verify_sh_fails_a_run_with_a_refused_line(self):
+        """Through verify.sh itself, in a copy of its files: it writes its results into the checkout it lies in."""
+        import ci_suite
+        with tempfile.TemporaryDirectory() as d:
+            here = os.path.dirname(os.path.abspath(__file__))
+            dev, logs, suites = (os.path.join(d, *n) for n in (("tools", "dev"), ("logs",), ("suites",)))
+            shutil.copytree(here, os.path.join(dev, "verify"), ignore=shutil.ignore_patterns("scenarios", "suites", "jars", "shaderpacks", "__pycache__", "test_*"))
+            for path in glob.glob(os.path.join(os.path.dirname(here), "*.py")) + [os.path.join(os.path.dirname(here), "verify.sh")]:
+                shutil.copy(path, dev)
+            os.makedirs(logs)
+            os.makedirs(suites)
+            for name, said in (("stuck", "WORLD FINGERPRINT STUCK"), ("fine", "nothing")):
+                with open(os.path.join(suites, name + ".txt"), "w", encoding="utf-8") as f:
+                    f.write("# script: world 200 20\n# expect-log: DONE\n# reject-log: FINGERPRINT STUCK\n1.7.10 A\n")
+                with open(os.path.join(logs, name + ".log"), "w", encoding="utf-8") as f:
+                    f.write(LOG.replace("java.lang.VerifyError: bad\n", "") + "[13Nov2026 13:25:56.000] [Server thread/INFO] [x]: " + said + "\n")
+            env = dict(os.environ, VERIFY_FAKE=logs.replace("\\", "/"), VERIFY_SUITES_DIR=suites.replace("\\", "/"), JAR_ROOT=d.replace("\\", "/"),
+                       PYTHON=sys.executable.replace("\\", "/"), VERIFY_OWN_CHECKS="1")
+            for name, code in (("stuck", 1), ("fine", 0)):
+                run = subprocess.run([ci_suite.owed_checks.bash(), os.path.join(dev, "verify.sh").replace("\\", "/"), name], env=env, capture_output=True, text=True,
+                                     encoding="utf-8", errors="replace", timeout=120)
+                self.assertEqual(code, run.returncode, run.stdout + run.stderr)
+                self.assertEqual(name == "stuck", "log has FINGERPRINT STUCK" in run.stdout, run.stdout)
+                self.assertIn("its script did not run (world 200 20)", run.stdout)
 
     def test_a_failed_check_fails_a_suite_without_a_baseline(self):
         with tempfile.TemporaryDirectory() as d:

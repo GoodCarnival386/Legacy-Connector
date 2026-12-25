@@ -4,7 +4,7 @@ tools/dev/verify.sh for it, judges the run and the notes' owed checks on it, and
 
 usage: MINECRAFT_EULA=true python3 tools/dev/verify/ci_suite.py <suite>        exit 0 only for a run that started, tested, saved and lost nothing
 
-Header lines of a suite file this script reads (verify.sh judges the last kind too, unless the suite has a script; it takes the others for comments):
+Header lines of a suite file this script reads (verify.sh judges the last kind too, of a suite whose script did not run only reject-log; it takes the others for comments):
   # script: [lib+]<name> <autostop ticks> <first tick>    a file of tools/dev/server-scripts (or its scenarios/), run on every server tick
   # answers: <note file> / <check>                        that owed check is judged on this run although the note names other jars (the header says which differ)
   # expect: | expect-log: | reject-log: | control-log:    a check of the suite itself, as in the notes' check blocks

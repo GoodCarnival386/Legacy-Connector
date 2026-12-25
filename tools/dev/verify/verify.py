@@ -632,13 +632,25 @@ def load(path, default):
         return default
 
 
+def script_note(suite_text, log):
+    """What to say of a suite whose `# script:` left no output in the log: its other checks measured nothing. Empty for a suite without one, or when it ran."""
+    import ci_suite
+    script = ci_suite.headers(suite_text, "script")
+    if not script or re.search(r"\bSERVERSCRIPT(?::| failed\b)", log):
+        return ""
+    return "its script did not run (%s): only its reject-log lines were judged; ci_suite.py, or GRADLE_EXTRA with -PserverTickScript, runs it" % script[0]
+
+
 def own_checks(suite_text, metrics, log):
-    """What the suite file's own checks (`# expect:`, `# expect-log:`, `# reject-log:`, `# control-log:`) say against a run. A suite with a `# script:` is judged
-    by ci_suite.py only: verify.sh runs no script, and the checks are about what it prints."""
+    """What the suite file's own checks (`# expect:`, `# expect-log:`, `# reject-log:`, `# control-log:`) say against a run. verify.sh does not
+    start a suite's `# script:` itself: without the script's output in the log only the `# reject-log:` lines are judged, a line that must not be there is wrong
+    whoever printed it (script_note says what was left out)."""
     import ci_suite  # it imports this module, so not at the top
     checks = {k: ci_suite.headers(suite_text, k) for k in ("expect", "expect-log", "reject-log", "control-log")}
     checks = {k: v for k, v in checks.items() if v}
-    if not checks or ci_suite.headers(suite_text, "script"):
+    if script_note(suite_text, log):
+        checks = {k: v for k, v in checks.items() if k == "reject-log"}
+    if not checks:
         return []
     status, detail = ci_suite.owed_checks.evaluate(checks, metrics, log, [])
     return [] if status == "PASS" else ["the suite's own check: " + detail]
@@ -650,9 +662,13 @@ def main(argv):
             with open(path, encoding="utf-8", errors="replace") as f:
                 return f.read()
         metrics = load(argv[3], {})
-        found = own_checks(whole(argv[2]), metrics, "\n".join(whole(p) for p in argv[4:] if os.path.isfile(p)))
+        suite_text, log = whole(argv[2]), "\n".join(whole(p) for p in argv[4:] if os.path.isfile(p))
+        found, note = own_checks(suite_text, metrics, log), script_note(suite_text, log)
         if found:
             metrics["launch_problems"] = (metrics.get("launch_problems") or []) + found
+        if note:
+            metrics["launch_notes"] = (metrics.get("launch_notes") or []) + [note]
+        if found or note:
             with open(argv[3], "w", encoding="utf-8") as f:
                 json.dump(metrics, f, indent=1, sort_keys=True)
         return 0

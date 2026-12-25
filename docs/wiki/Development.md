@@ -431,7 +431,8 @@ committed baseline (no argument runs every suite; about 2 to 5 minutes per suite
   roll `Math.random()` on every call). The village count itself is the blocks of mods each legacy village piece set while it was placed, not a
   scan of its box afterwards, which also holds what neighbouring chunks' features wrote into it (`core/worldgen/VillagePieceCount`).
 - **A suite's own checks.** `# expect: <metric> <op> <number>`, `# expect-log: <regex>`, `# reject-log: <regex>` and `# control-log: <regex>` lines of a suite file are judged by
-  `verify.sh` after the run and count like a regression, also without a baseline. A suite with a `# script:` is judged by `ci_suite.py` only.
+  `verify.sh` after the run and count like a regression, also without a baseline. `verify.sh` does not start a suite's
+  `# script:` itself: when the log has no output of the script, only the `# reject-log:` lines are judged and the table says so; `ci_suite.py` runs the script and judges all.
 - **Expected failures.** `# expected-failure: <mod id> /<regex of the cause>/ - <reason>` names an in-place mod (1.13.2 to 1.20.1) that cannot load on a
   dedicated server on its own loader either (`mc1132`: a main class that links a client class). Only that mod with that cause is taken out of
   `mods_failed_1201`; another failing mod, or that one with another cause, fails the suite. A line whose mod did not fail is reported, so it can be removed.
