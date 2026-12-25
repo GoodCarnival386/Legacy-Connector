@@ -88,8 +88,11 @@ Traps handled in `ConnectorMixins`:
   (`@Local`, `@Share`), a place named by a constant alone that NeoForge's code no longer has, a `@ModifyVariable` for a variable number the method does not have, and the use
   animation in `LivingEntity.isBlocking`.
 - A mixin config plugin runs before any game class may load. What the layer puts into a plugin's code calls `EarlyCalls1201`, which names no game class.
-- Simple Voice Chat finds plugins by an entry point on Fabric and by an annotation on NeoForge; the lane adds the annotation (`FabricPluginMarks`). EMI, REI and JEI pages of Fabric
-  mods need Connector Extras, like those of any Fabric mod under Connector.
+- Simple Voice Chat finds plugins by an entry point on Fabric and by an annotation on NeoForge; the lane adds the annotation (`FabricPluginMarks`). EMI, REI and JEI pages of
+  translated Fabric mods are taken from Fabric Loader's entry points and added to what the viewer finds (`compat/fabric/RecipeViewerPlugins`); with Connector Extras' bridge for a
+  viewer installed it is left to that. Not seen in a client.
+- Reach Entity Attributes and Step Height Entity Attribute, which mods up to 1.20.4 carry in their jars, add to distances 1.21.1 reads from its own attributes; their values are added
+  there (`compat/fabric/AddedAttributes`). Not seen in a game.
 - Two of the adapter's own changes name classes of the old Forge (`net.minecraftforge...`), and Mixin stops the game when a mixin names a class that is not there: the shield
   question in `Player.hurtCurrentlyUsedShield` and the table of keys in `KeyMapping.resetMapping`. Those injectors are taken off with a report line as well.
 - An injector into a method that 1.21.1's class only inherits or no longer has is made optional, with a report line. Its feature is missing.
