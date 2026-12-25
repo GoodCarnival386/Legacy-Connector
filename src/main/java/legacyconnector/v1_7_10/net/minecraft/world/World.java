@@ -1413,6 +1413,7 @@ public class World implements IBlockAccess {
         // lookup each, in legacy generators' tight loops
         LevelAccessor genLevel = lvl();
         boolean genDeep = inDeepPass();
+        if (mcc$pastTheEdge(genLevel, x, y, z)) return false;
         BlockState asked = BlockBridge.toModern(block, meta);
         BlockPos p = pos(x, y, z);
         // an addon's replacement of this block's placement (LegacyBlocks.onLegacyPlace); null placed nothing
@@ -1767,6 +1768,7 @@ public class World implements IBlockAccess {
 
     public boolean setBlockMetadataWithNotify(int x, int y, int z, int meta, int flags) {
         flags = mcc$flags(flags);
+        if (mcc$pastTheEdge(lvl(), x, y, z)) return false;
         BlockPos p = pos(x, y, z);
         if (outsideRegion(p)) {
             org.kylebeep.legacyconnector.core.worldgen.GenAudit.write(org.kylebeep.legacyconnector.core.worldgen.GenAudit.Outcome.DEFERRED);
@@ -1798,9 +1800,17 @@ public class World implements IBlockAccess {
         return setBlock(x, y, z, legacyconnector.v1_7_10.net.minecraft.init.Blocks.air, 0, 3);
     }
 
+    /**
+     * Where 1.7.10's setBlock, setBlockMetadataWithNotify and (through getBlock's air) breakBlock did nothing before they took the chunk: past 30000000
+     * blocks and above or below the world. The game's own calls look at the height only, and some of them (with Lithium) after they made the chunk.
+     */
+    private static boolean mcc$pastTheEdge(LevelAccessor level, int x, int y, int z) {
+        return level instanceof Level && (x < -30000000 || z < -30000000 || x >= 30000000 || z >= 30000000 || level.isOutsideBuildHeight(y));
+    }
+
     /** {@code func_147480_a}: break a block, optionally dropping its items. */
     public boolean breakBlock(int x, int y, int z, boolean drop) {
-        if (outsideRegion(pos(x, y, z))) return false;
+        if (outsideRegion(pos(x, y, z)) || mcc$pastTheEdge(lvl(), x, y, z)) return false;
         mcc$replacesWaiting(lvl(), pos(x, y, z));
         TileEntityBridge.beforeBlockChange(this, pos(x, y, z));
         return lvl().destroyBlock(pos(x, y, z), drop);

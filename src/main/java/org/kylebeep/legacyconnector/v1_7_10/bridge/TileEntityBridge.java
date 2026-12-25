@@ -207,6 +207,9 @@ public final class TileEntityBridge {
     }
 
     public static TileEntity legacyAt(World world, BlockPos pos) {
+        // as 1.7.10's World.getTileEntity, before anything takes the chunk: Lithium's Level.getBlockState takes it first and looks at the height
+        // afterwards, and a chunk made for a position that has run over (ChromatiCraft's lone pylon block: 2147483647) never gets ready
+        if (world.mcc$level() != null && world.mcc$level().isOutsideBuildHeight(pos)) return null;
         var be = blockEntityAt(world.mcc$level(), pos);
         if (be == null && world.mcc$level() instanceof net.minecraft.server.level.ServerLevel stopping && !stopping.getServer().isRunning()) return null;
         if (be == null && world.mcc$level() instanceof net.minecraft.world.level.Level live) {

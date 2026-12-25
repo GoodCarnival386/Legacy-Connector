@@ -2,6 +2,7 @@ package org.kylebeep.legacyconnector.v1_7_10.adapter;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -102,6 +103,14 @@ class TileTickReads1710Test {
         Object view;
         net.minecraft.resources.ResourceKey<Level> name;
         BlockPos spawn;
+        boolean chunkFirst;
+
+        /** Lithium's ({@code mixin.world.inline_block_access}) takes the chunk before it looks at the height; the game's own looks at the height first. */
+        @Override
+        public BlockState getBlockState(BlockPos pos) {
+            if (chunkFirst) getChunk(pos.getX() >> 4, pos.getZ() >> 4);
+            return super.getBlockState(pos);
+        }
 
         @Override
         public net.minecraft.resources.ResourceKey<Level> dimension() {
@@ -277,6 +286,28 @@ class TileTickReads1710Test {
         host.tick();
         assertSame(Blocks.air, tile.inTick);
         assertEquals(0, chunks.waits);
+    }
+
+    /**
+     * World.getTileEntity answered null below 0 and from 256 up before it took the chunk. A ChromatiCraft pylon block without another one beside it
+     * asks at the middle of an empty list, 2147483647, with a height that has run over: the chunk made there never got ready (the game's
+     * mineshafts count past the last number there), and the server stood still.
+     */
+    @Test
+    void noChunkIsMadeForATileEntityAboveOrBelowTheWorld() {
+        ((SlotLevel) level).chunkFirst = true;
+        for (int y : new int[] {Integer.MAX_VALUE, Integer.MAX_VALUE + 9, Integer.MIN_VALUE + 1, 320, -65}) {
+            assertNull(world.getTileEntity(Integer.MAX_VALUE, y, Integer.MAX_VALUE));
+        }
+        assertEquals(0, chunks.waits);
+        assertFalse(world.setBlock(40, 320, 5, Blocks.stone, 0, 3));
+        assertFalse(world.setBlock(30000000, 64, 5, Blocks.stone, 0, 3));
+        assertFalse(world.setBlockMetadataWithNotify(40, -65, 5, 1, 3));
+        assertFalse(world.setBlockMetadataWithNotify(5, 64, -30000001, 1, 3));
+        assertFalse(world.breakBlock(40, 400, 5, true));
+        assertEquals(0, chunks.waits);
+        assertNull(world.getTileEntity(40, 64, 5));
+        assertEquals(1, chunks.waits, "inside the world the chunk is loaded, as in the old game");
     }
 
     /** blockExists and chunkExists only looked in the old game, too. */
