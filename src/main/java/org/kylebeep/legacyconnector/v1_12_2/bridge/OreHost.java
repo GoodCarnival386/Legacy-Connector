@@ -1,10 +1,15 @@
 package org.kylebeep.legacyconnector.v1_12_2.bridge;
 
+import java.util.ArrayDeque;
 import java.util.Collection;
+import java.util.Deque;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.function.Function;
+import java.util.regex.Pattern;
+import net.minecraft.resources.ResourceLocation;
 
 /** Which ground an old ore sits in, told by its names and harvest tool (1.12 had no such notion beyond them). */
 public final class OreHost {
@@ -16,6 +21,44 @@ public final class OreHost {
         Set<String> out = new LinkedHashSet<>(subtypes.get(0));
         for (Set<String> tags : subtypes) out.retainAll(tags);
         return out;
+    }
+
+    private static final Pattern GAME_TEXTURE = Pattern.compile("\"(?:minecraft:)?blocks?/([a-z0-9_]+)\"");
+    private static final Pattern MODEL = Pattern.compile("\"(?:model|parent)\"\\s*:\\s*\"([^\"]+)\"");
+
+    /**
+     * The ground an ore's blockstate file and its models draw behind the ore when that is one of the game's own textures: {@code netherrack} or
+     * {@code end_stone}. Null when they show stone, or say nothing (an ore with a picture of its own).
+     *
+     * @param files the text of an asset path, or null
+     */
+    public static String drawnOn(ResourceLocation block, Function<String, String> files) {
+        Set<String> seen = new LinkedHashSet<>();
+        Deque<String> todo = new ArrayDeque<>(List.of("assets/" + block.getNamespace() + "/blockstates/" + block.getPath() + ".json"));
+        String ground = null;
+        while (!todo.isEmpty() && seen.size() < 16) {
+            String path = todo.poll();
+            if (!seen.add(path)) continue;
+            String text = files.apply(path);
+            if (text == null) continue;
+            text = text.toLowerCase(Locale.ROOT);
+            for (var m = GAME_TEXTURE.matcher(text); m.find(); ) {
+                String texture = m.group(1);
+                if (texture.equals("stone")) return null;
+                if (texture.startsWith("netherrack")) ground = "netherrack";
+                else if (texture.startsWith("end_stone")) ground = "end_stone";
+            }
+            for (var m = MODEL.matcher(text); m.find(); ) {
+                ResourceLocation model = ResourceLocation.tryParse(m.group(1));
+                if (model == null) continue;
+                String name = model.getPath();
+                // the game's own shapes name no ground; 1.12's blockstates leave the block/ folder out
+                if (model.getNamespace().equals("minecraft")) continue;
+                if (!name.startsWith("block/") && !name.startsWith("item/")) name = "block/" + name;
+                todo.add("assets/" + model.getNamespace() + "/models/" + name + ".json");
+            }
+        }
+        return ground;
     }
 
     /**

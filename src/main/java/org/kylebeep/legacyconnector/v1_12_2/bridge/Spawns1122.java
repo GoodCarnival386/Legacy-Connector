@@ -162,7 +162,7 @@ public final class Spawns1122 {
         int n = 0;
         for (var entry : adds.entrySet()) {
             AddKey k = entry.getKey();
-            if (k.modEntity()) adoptCategory(k.type(), mobCategory(k.creature()));
+            if (k.modEntity()) adoptCategory(k.type(), k.creature());
             ResourceLocation typeId = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(k.type());
             JsonObject json = new JsonObject();
             json.addProperty("type", "neoforge:add_spawns");
@@ -255,7 +255,7 @@ public final class Spawns1122 {
                         EntityType<?> et = info != null ? info.type() : VanillaEntities1122.mcc$modernTypeOf(entry.cls());
                         if (et == null) continue;
                         var category = mobCategory(type);
-                        if (info != null) adoptCategory(et, category);
+                        if (info != null) adoptCategory(et, type);
                         int min = Math.max(1, entry.min());
                         var data = new net.minecraft.world.level.biome.MobSpawnSettings.SpawnerData(et, entry.weight(), min, Math.max(min, entry.max()));
                         for (ResourceLocation id : modern) {
@@ -302,7 +302,13 @@ public final class Spawns1122 {
      * The natural spawner only spawns a mob in the category of its type, and a host type's category comes from the class
      * hierarchy: the kind the mod gave its spawn entry is authoritative (as in the 1.7.10 bridge). Vanilla types are left alone.
      */
-    static void adoptCategory(EntityType<?> type, net.minecraft.world.entity.MobCategory wanted) {
+    static void adoptCategory(EntityType<?> type, EnumCreatureType creature) {
+        if (type == null) return;
+        org.kylebeep.legacyconnector.v1_12_2.entity.SpawnPlaces1122.listed(type, creature);
+        adoptCategory(type, mobCategory(creature));
+    }
+
+    private static void adoptCategory(EntityType<?> type, net.minecraft.world.entity.MobCategory wanted) {
         if (type == null || wanted == null || type.getCategory() == wanted) return;
         try {
             java.lang.reflect.Field f = org.kylebeep.legacyconnector.compat.jdk.ReflectionCompat.getDeclaredField(EntityType.class, "category");

@@ -83,6 +83,8 @@ public class FurnaceBlockEntity extends BlockEntity implements Inventory {
         burnTime = nbt.getShort("BurnTime");
         cookTime = nbt.getShort("CookTime");
         fuelTime = getFuelTime(inventory[1]);
+        // loaded times are written to the modern furnace even where they equal the ones read from it: its new input starts its cooking over
+        if (mcc$view()) mcc$seenBurn = mcc$seenFuel = mcc$seenCook = -1;
     }
 
     @Override

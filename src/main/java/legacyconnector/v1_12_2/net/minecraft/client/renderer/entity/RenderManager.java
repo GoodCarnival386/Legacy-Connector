@@ -114,15 +114,30 @@ public class RenderManager {
         this.renderPosZ = renderPosZIn;
     }
 
-    /** Creates the renderers of factories registered since the last look (RenderingRegistry.registerEntityRenderingHandler). */
+    /** A factory failed before the block atlas was stitched and is asked again after that. */
+    private boolean mcc$askAgain;
+
+    /**
+     * Creates the renderers of factories registered since the last look (RenderingRegistry.registerEntityRenderingHandler). FML asked the factories when
+     * the atlas was stitched, and one may read a sprite's pixels (Primitive Mobs' lava skin); here the first look can come before that.
+     */
     private void mcc$loadFactories() {
         int count = ClientRegistrations1122.entityRendererCount();
-        if (count == mcc$loadedCount) return;
+        if (count == mcc$loadedCount && !mcc$askAgain) return;
+        boolean stitched = org.kylebeep.legacyconnector.core.client.StitchedAtlases.blocks() != null;
+        if (count == mcc$loadedCount && !stitched) return;
         mcc$loadedCount = count;
+        mcc$askAgain = false;
         for (var e : ClientRegistrations1122.entityRenderers().entrySet()) {
             if (!mcc$loaded.add(e.getKey())) continue;
-            Render<?> render = mcc$create(e.getValue());
-            if (render == null) continue;
+            Render<?> render = mcc$create(e.getValue(), stitched);
+            if (render == null) {
+                if (!stitched) {
+                    mcc$loaded.remove(e.getKey());
+                    mcc$askAgain = true;
+                }
+                continue;
+            }
             @SuppressWarnings("unchecked")
             Class<? extends Entity> cls = (Class<? extends Entity>) e.getKey();
             entityRenderMap.put(cls, render);
@@ -130,7 +145,7 @@ public class RenderManager {
     }
 
     /** A registered renderer: an IRenderFactory (called with this manager) or, through the deprecated overload, the renderer itself. */
-    private Render<?> mcc$create(Object factory) {
+    private Render<?> mcc$create(Object factory, boolean stitched) {
         if (factory instanceof Render<?> r) return r;
         try {
             // the factory's own method: IRenderFactory may be only synthesized, without the method (no renderer was ever created)
@@ -152,9 +167,9 @@ public class RenderManager {
                 }
             }
         } catch (java.lang.reflect.InvocationTargetException e) {
-            RenderErrors1122.report("creating the entity renderer of " + factory.getClass().getName(), e.getCause() == null ? e : e.getCause());
+            if (stitched) RenderErrors1122.report("creating the entity renderer of " + factory.getClass().getName(), e.getCause() == null ? e : e.getCause());
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
-            RenderErrors1122.report("creating the entity renderer of " + factory.getClass().getName(), e);
+            if (stitched) RenderErrors1122.report("creating the entity renderer of " + factory.getClass().getName(), e);
         }
         return null;
     }

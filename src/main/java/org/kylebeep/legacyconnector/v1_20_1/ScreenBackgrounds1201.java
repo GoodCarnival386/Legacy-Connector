@@ -27,6 +27,7 @@ public final class ScreenBackgrounds1201 {
     public static void addListener(IEventBus bus, EventPriority priority, boolean receiveCanceled, Class<? extends Event> type, Consumer<?> listener, Object owner) {
         EventCensus1201.subscribed(bus, type, owner);
         if (org.kylebeep.legacyconnector.core.client.HudShown.isHudEvent(type)) {
+            org.kylebeep.legacyconnector.core.client.HudParts.register(bus);
             Consumer<?> shown = org.kylebeep.legacyconnector.core.client.HudShown.listener(listener);
             bus.addListener(priority, receiveCanceled, (Class) type, (Consumer) shown);
             if (owner != null) synchronized (ADDED) {

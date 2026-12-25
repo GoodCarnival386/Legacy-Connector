@@ -33,6 +33,8 @@ import org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122;
 import org.kylebeep.legacyconnector.v1_12_2.bridge.StatesBridge1122;
 import org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122;
 import org.kylebeep.legacyconnector.v1_7_10.client.LegacyFog;
+import org.kylebeep.legacyconnector.core.client.CameraOverlays;
+import org.kylebeep.legacyconnector.core.client.HudParts;
 import org.kylebeep.legacyconnector.v1_7_10.client.RenderContext;
 
 /**
@@ -60,14 +62,15 @@ public final class ClientEvents1122 {
             Map.entry(VanillaGuiLayers.TAB_LIST, ElementType.PLAYER_LIST),
             Map.entry(VanillaGuiLayers.DEBUG_OVERLAY, ElementType.DEBUG),
             Map.entry(VanillaGuiLayers.EFFECTS, ElementType.POTION_ICONS),
-            Map.entry(VanillaGuiLayers.SUBTITLE_OVERLAY, ElementType.SUBTITLES),
-            Map.entry(VanillaGuiLayers.CAMERA_OVERLAYS, ElementType.HELMET));
+            Map.entry(VanillaGuiLayers.SUBTITLE_OVERLAY, ElementType.SUBTITLES));
 
     private ClientEvents1122() {}
 
     public static void register() {
         var bus = NeoForge.EVENT_BUS;
         org.kylebeep.legacyconnector.client.WorldLastDepth.listens(() -> wants(RenderWorldLastEvent.class));
+        HudParts.register(bus);
+        CameraOverlays.add(bus, new Camera());
         bus.addListener(ClientEvents1122::onHudPre);
         bus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, true, net.neoforged.neoforge.client.event.RenderGuiEvent.Pre.class, ClientEvents1122::onHudLeftOut);
         bus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, ClientEvents1122::onHudPost);
@@ -110,6 +113,7 @@ public final class ClientEvents1122 {
         bus.addListener(ClientEvents1122::onHighlight);
         // after the legacy highlight event: a handler that drew its own outline has canceled it
         bus.addListener(ClientEvents1122::onSelectedBox);
+        org.kylebeep.legacyconnector.v1_7_10.client.HostedOutline.register(org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122BlockHostBase.class::isInstance);
         bus.addListener(ClientEvents1122::onLivingPre);
         bus.addListener(ClientEvents1122::onNameTag);
         bus.addListener(ClientEvents1122::onLivingPost);
@@ -264,7 +268,11 @@ public final class ClientEvents1122 {
         }
     }
 
+    /** What Forge drew in this frame. */
+    private static HudParts.State hud = new HudParts.State(true, false, false, false, false, true, false);
+
     private static void onHudPre(net.neoforged.neoforge.client.event.RenderGuiEvent.Pre e) {
+        hud = HudParts.state();
         GuiIngameForge.left_height = 39;
         GuiIngameForge.right_height = 39;
         if (Hud1122.inUse()) return; // 1.12.2's event came from the game's HUD: only when the mod's draws that ({@link Hud1122#drawAll})
@@ -275,6 +283,11 @@ public final class ClientEvents1122 {
     static boolean hudStart(GuiGraphics graphics, float partial) {
         GuiIngameForge.left_height = 39;
         GuiIngameForge.right_height = 39;
+        // set each frame before the first event: a handler of that one switches them off, and none turned off before stays off
+        hud = HudParts.state();
+        GuiIngameForge.renderHealthMount = hud.mount();
+        GuiIngameForge.renderFood = !hud.mount();
+        GuiIngameForge.renderJumpBar = hud.jump();
         if (!wantsHud(RenderGameOverlayEvent.Pre.class)) return false;
         RenderContext.beginGui(graphics);
         try {
@@ -331,7 +344,7 @@ public final class ClientEvents1122 {
                 } finally {
                     RenderContext.end();
                 }
-                if (!cancelled) drawText(graphics, left, right);
+                if (!cancelled) HudParts.drawText(graphics, Minecraft.getInstance().font, left, right);
             }
             if (!wantsHud(RenderGameOverlayEvent.Post.class)) return;
             RenderContext.beginGui(graphics);
@@ -346,21 +359,6 @@ public final class ClientEvents1122 {
         });
     }
 
-    private static void drawText(GuiGraphics graphics, List<String> left, List<String> right) {
-        var font = Minecraft.getInstance().font;
-        int width = graphics.guiWidth();
-        int top = 2;
-        for (String line : left) {
-            if (line != null && !line.isEmpty()) graphics.drawString(font, line, 2, top, 0xE0E0E0);
-            top += font.lineHeight;
-        }
-        top = 2;
-        for (String line : right) {
-            if (line != null && !line.isEmpty()) graphics.drawString(font, line, width - 2 - font.width(line), top, 0xE0E0E0);
-            top += font.lineHeight;
-        }
-    }
-
     /** GuiIngameForge's switches: an element turned off is not drawn. */
     private static boolean switchedOff(ElementType type) {
         return switch (type) {
@@ -368,27 +366,16 @@ public final class ClientEvents1122 {
             case HOTBAR -> !GuiIngameForge.renderHotbar;
             case HEALTH -> !GuiIngameForge.renderHealth;
             case ARMOR -> !GuiIngameForge.renderArmor;
-            case FOOD -> !GuiIngameForge.renderFood;
+            case FOOD -> !GuiIngameForge.renderFood && !hud.mount();
             case AIR -> !GuiIngameForge.renderAir;
             case EXPERIENCE -> !GuiIngameForge.renderExperiance;
-            case HEALTHMOUNT -> !GuiIngameForge.renderHealthMount;
-            case JUMPBAR -> !GuiIngameForge.renderJumpBar;
+            case HEALTHMOUNT -> !GuiIngameForge.renderHealthMount && hud.mount();
+            case JUMPBAR -> !GuiIngameForge.renderJumpBar && hud.jump();
             case BOSSHEALTH -> !GuiIngameForge.renderBossHealth;
+            case VIGNETTE -> !GuiIngameForge.renderVignette;
             case HELMET -> !GuiIngameForge.renderHelmet;
+            case PORTAL -> !GuiIngameForge.renderPortal;
             default -> false;
-        };
-    }
-
-    /** GuiIngameForge only posted the survival elements when they were drawn for the game mode. */
-    private static boolean drawnForMode(ElementType type) {
-        var gameMode = Minecraft.getInstance().gameMode;
-        if (gameMode == null) return true;
-        return switch (type) {
-            case HEALTH, ARMOR, FOOD, AIR -> gameMode.canHurtPlayer();
-            // posted in every game mode (only the bar itself was survival-only), unless the jump bar of a ridden horse took its place: mods draw
-            // their own HUD on it (Techguns' ammo and armor display listens for EXPERIENCE and showed nothing in creative)
-            case EXPERIENCE -> Minecraft.getInstance().player == null || Minecraft.getInstance().player.jumpableVehicle() == null;
-            default -> true;
         };
     }
 
@@ -404,51 +391,94 @@ public final class ClientEvents1122 {
 
     private static void onLayerPre(net.neoforged.neoforge.client.event.RenderGuiLayerEvent.Pre e) {
         if (Hud1122.leavesOut(e.getName())) return;
+        // the sidebar had a switch and no event
+        if (VanillaGuiLayers.SCOREBOARD_SIDEBAR.equals(e.getName()) && !GuiIngameForge.renderObjective) {
+            e.setCanceled(true);
+            return;
+        }
         ElementType type = LAYERS.get(e.getName());
         // an element a mod's HUD draws itself, with its events
-        if ((type == null || !switchedOff(type)) && HudElements1122.replaces(legacyMc().ingameGUI, e.getName(), e.getGuiGraphics(), hudShown() && (type == null || drawnForMode(type)))) {
+        if ((type == null || !switchedOff(type)) && HudElements1122.replaces(legacyMc().ingameGUI, e.getName(), e.getGuiGraphics(), hudShown() && (type == null || hud.draws(type.name())))) {
             e.setCanceled(true);
             return;
         }
         if (type == null) return;
-        if (e.getName().equals(VanillaGuiLayers.SCOREBOARD_SIDEBAR) && !GuiIngameForge.renderObjective) {
+        float partial = e.getPartialTick().getGameTimeDeltaPartialTick(false);
+        if (switchedOff(type) || cancelled(e.getName(), e.getGuiGraphics(), partial, type)) {
             e.setCanceled(true);
+            if (type == ElementType.EXPERIENCE) HudParts.hideLevel();
             return;
         }
-        if (switchedOff(type)) {
+        if (type == ElementType.CROSSHAIRS && hudShown() && HudElements1122.hidesCrosshair(legacyMc().ingameGUI)) {
             e.setCanceled(true);
-            return;
+            after(e.getName(), e.getGuiGraphics(), partial, type); // the element's events come with or without a crosshair
         }
-        if (!wantsHud(RenderGameOverlayEvent.Pre.class) || !drawnForMode(type)) {
-            if (type == ElementType.CROSSHAIRS && hudShown() && HudElements1122.hidesCrosshair(legacyMc().ingameGUI)) e.setCanceled(true);
-            return;
-        }
-        RenderContext.beginGui(e.getGuiGraphics());
+    }
+
+    /** Posts an element's first event when Forge drew the element; whether a handler cancelled it. */
+    private static boolean cancelled(ResourceLocation layer, GuiGraphics graphics, float partial, ElementType type) {
+        // the chat's own event stands for its first one, and says where the chat goes
+        if (!wantsHud(type == ElementType.CHAT ? RenderGameOverlayEvent.Chat.class : RenderGameOverlayEvent.Pre.class) || !hud.draws(type.name())) return false;
+        RenderContext.beginGui(graphics);
         try {
-            bindIcons(e.getName());
-            var root = root(e.getPartialTick().getGameTimeDeltaPartialTick(false));
-            if (post(new RenderGameOverlayEvent.Pre(root, type), "HUD")) e.setCanceled(true);
-            else if (type == ElementType.CROSSHAIRS && HudElements1122.hidesCrosshair(legacyMc().ingameGUI)) {
-                e.setCanceled(true);
-                post(new RenderGameOverlayEvent.Post(root, type), "HUD"); // the element's events come with or without a crosshair
-            }
+            bindIcons(layer);
+            if (type != ElementType.CHAT) return post(new RenderGameOverlayEvent.Pre(root(partial), type), "HUD");
+            // 1.12.2 names the place 48 above the bottom edge, from which its chat goes 8 down; the modern event names the lower edge of the lines
+            int y = graphics.guiHeight() - 48;
+            var chat = new RenderGameOverlayEvent.Chat(root(partial), 0, y);
+            boolean cancelled = post(chat, "chat position");
+            chatX = chat.getPosX();
+            chatY = chat.getPosY() - y;
+            return cancelled;
         } finally {
             RenderContext.end();
         }
     }
+
+    /** How far handlers moved the chat in this frame. */
+    private static int chatX, chatY;
 
     private static void onLayerPost(net.neoforged.neoforge.client.event.RenderGuiLayerEvent.Post e) {
         if (Hud1122.leavesOut(e.getName())) return;
         ElementType type = LAYERS.get(e.getName());
         if (type == null) return;
         countRow(type);
-        if (!wantsHud(RenderGameOverlayEvent.Post.class) || !drawnForMode(type)) return;
-        RenderContext.beginGui(e.getGuiGraphics());
+        after(e.getName(), e.getGuiGraphics(), e.getPartialTick().getGameTimeDeltaPartialTick(false), type);
+    }
+
+    private static void after(ResourceLocation layer, GuiGraphics graphics, float partial, ElementType type) {
+        if (!wantsHud(RenderGameOverlayEvent.Post.class) || !hud.draws(type.name())) return;
+        RenderContext.beginGui(graphics);
         try {
-            if (type != ElementType.EXPERIENCE) bindIcons(e.getName()); // the level number left the font bound
-            post(new RenderGameOverlayEvent.Post(root(e.getPartialTick().getGameTimeDeltaPartialTick(false)), type), "HUD");
+            if (type != ElementType.EXPERIENCE) bindIcons(layer); // the level number left the font bound
+            post(new RenderGameOverlayEvent.Post(root(partial), type), "HUD");
         } finally {
             RenderContext.end();
+        }
+    }
+
+    /** The elements that are parts of one layer now. */
+    private static final class Camera implements CameraOverlays.Events {
+        private static ElementType type(CameraOverlays.Part part) {
+            return switch (part) {
+                case VIGNETTE -> ElementType.VIGNETTE;
+                case HELMET -> ElementType.HELMET;
+                case PORTAL -> ElementType.PORTAL;
+                case SPYGLASS, FROSTBITE -> null;
+            };
+        }
+
+        @Override
+        public boolean pre(CameraOverlays.Part part, GuiGraphics graphics, net.minecraft.client.DeltaTracker delta, net.minecraft.client.gui.LayeredDraw.Layer layer) {
+            ElementType type = type(part);
+            if (type == null || Hud1122.leavesOut(VanillaGuiLayers.CAMERA_OVERLAYS)) return false;
+            return switchedOff(type) || cancelled(VanillaGuiLayers.CAMERA_OVERLAYS, graphics, delta.getGameTimeDeltaPartialTick(false), type);
+        }
+
+        @Override
+        public void post(CameraOverlays.Part part, GuiGraphics graphics, net.minecraft.client.DeltaTracker delta, net.minecraft.client.gui.LayeredDraw.Layer layer) {
+            ElementType type = type(part);
+            if (type != null && !Hud1122.leavesOut(VanillaGuiLayers.CAMERA_OVERLAYS)) after(VanillaGuiLayers.CAMERA_OVERLAYS, graphics, delta.getGameTimeDeltaPartialTick(false), type);
         }
     }
 
@@ -489,12 +519,9 @@ public final class ClientEvents1122 {
     }
 
     private static void onChatPosition(net.neoforged.neoforge.client.event.CustomizeGuiOverlayEvent.Chat e) {
-        if (!wants(RenderGameOverlayEvent.Chat.class)) return;
-        // 1.12.2 names the place 48 above the bottom edge, from which its chat goes 8 down; the modern one names the lower edge of the lines
-        var legacy = new RenderGameOverlayEvent.Chat(root(e.getPartialTick().getGameTimeDeltaPartialTick(false)), e.getPosX(), e.getPosY() - 8);
-        post(legacy, "chat position");
-        e.setPosX(legacy.getPosX());
-        e.setPosY(legacy.getPosY() + 8);
+        e.setPosX(e.getPosX() + chatX);
+        e.setPosY(e.getPosY() + chatY);
+        chatX = chatY = 0;
     }
 
     private static void onBossBar(net.neoforged.neoforge.client.event.CustomizeGuiOverlayEvent.BossEventProgress e) {
@@ -605,8 +632,8 @@ public final class ClientEvents1122 {
         var box = host.mcc$core().mcc$selectedBox(state, mc.level, pos);
         if (box == null) return;
         var cam = e.getCamera().getPosition();
-        net.minecraft.client.renderer.LevelRenderer.renderLineBox(e.getPoseStack(), e.getMultiBufferSource().getBuffer(net.minecraft.client.renderer.RenderType.lines()),
-                box.move(-cam.x, -cam.y, -cam.z), 0.0F, 0.0F, 0.0F, 0.4F);
+        net.minecraft.client.renderer.LevelRenderer.renderLineBox(e.getPoseStack(),
+                e.getMultiBufferSource().getBuffer(org.kylebeep.legacyconnector.v1_7_10.client.HostedOutline.type(state)), box.move(-cam.x, -cam.y, -cam.z), 0.0F, 0.0F, 0.0F, 0.4F);
         e.setCanceled(true);
     }
 

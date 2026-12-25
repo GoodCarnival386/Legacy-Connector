@@ -22,7 +22,7 @@ public class ModernWorkbenchContainer1122 extends ContainerWorkbench implements 
     }
 
     private ModernWorkbenchContainer1122(CraftingMenu modern, ContainerLevelAccess access) {
-        super(MenuParts1122.world(modern, access), MenuParts1122.pos(access));
+        super(MenuParts1122.player(modern), MenuParts1122.world(modern, access), MenuParts1122.pos(access));
         this.modern = modern;
         this.windowId = modern.containerId;
         this.craftResult = new ModernGrid1122.Result(modern.slots.get(modern.getResultSlotIndex()).container);

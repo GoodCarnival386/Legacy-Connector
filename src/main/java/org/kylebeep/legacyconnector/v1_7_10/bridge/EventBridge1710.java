@@ -100,12 +100,7 @@ public final class EventBridge1710 {
         return bus.mcc$hasListeners(type);
     }
 
-    private static final java.util.Map<net.minecraft.world.level.Level, java.util.Set<Long>> EARLY = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
-
-    private static boolean consumeEarly(net.minecraft.world.level.Level level, long pos) {
-        java.util.Set<Long> set = EARLY.get(level);
-        return set != null && set.remove(pos);
-    }
+    private static final org.kylebeep.legacyconnector.core.worldgen.EarlyChunkLoads EARLY = new org.kylebeep.legacyconnector.core.worldgen.EarlyChunkLoads();
 
     /**
      * 1.7.10 populated a chunk after it was loaded: ChunkEvent.Load (a mod registers the chunk in its own storage there) preceded the
@@ -117,7 +112,6 @@ public final class EventBridge1710 {
         if (org.kylebeep.legacyconnector.core.worldgen.RegionChunks.preview(region)) return; // no chunk of the level is loaded by it
         if ("false".equals(org.kylebeep.legacyconnector.core.flags.Flags.EARLY_CHUNK_LOAD.get()) || !wants(forge(), legacyconnector.v1_7_10.net.minecraftforge.event.world.ChunkEvent.Load.class)) return;
         var level = region.getLevel();
-        java.util.Set<Long> set = EARLY.computeIfAbsent(level, k -> java.util.concurrent.ConcurrentHashMap.newKeySet());
         for (int dx = -1; dx <= 1; dx++) {
             for (int dz = -1; dz <= 1; dz++) {
                 int x = cx + dx, z = cz + dz;
@@ -129,7 +123,7 @@ public final class EventBridge1710 {
                     continue;
                 }
                 if (access == null || access instanceof net.minecraft.world.level.chunk.LevelChunk) continue;
-                if (!set.add(net.minecraft.world.level.ChunkPos.asLong(x, z))) continue;
+                if (!EARLY.post(level, net.minecraft.world.level.ChunkPos.asLong(x, z))) continue;
                 var event = new legacyconnector.v1_7_10.net.minecraftforge.event.world.ChunkEvent.Load(new legacyconnector.v1_7_10.net.minecraft.world.chunk.Chunk(World.mcc$wrap(level), access));
                 legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityChest.MCC_CHUNK_LOADING.set(Boolean.TRUE);
                 try {
@@ -556,7 +550,7 @@ public final class EventBridge1710 {
         });
         gameBus.addListener((net.neoforged.neoforge.event.level.ChunkEvent.Load e) -> {
             if (!wants(forge(), legacyconnector.v1_7_10.net.minecraftforge.event.world.ChunkEvent.Load.class) || !(e.getLevel() instanceof net.minecraft.world.level.Level level)) return;
-            if (consumeEarly(level, e.getChunk().getPos().toLong())) return; // posted before this chunk's decoration (earlyLoad)
+            if (EARLY.consume(level, e.getChunk().getPos().toLong())) return; // posted before this chunk's decoration (earlyLoad)
             // the chunk is not fetchable yet while its load event runs: chest views must not fill loot tables (setChanged would wait for it)
             legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityChest.MCC_CHUNK_LOADING.set(Boolean.TRUE);
             try {
@@ -567,7 +561,7 @@ public final class EventBridge1710 {
             }
         });
         gameBus.addListener((net.neoforged.neoforge.event.level.ChunkEvent.Unload e) -> {
-            if (e.getLevel() instanceof net.minecraft.world.level.Level ul) consumeEarly(ul, e.getChunk().getPos().toLong());
+            if (e.getLevel() instanceof net.minecraft.world.level.Level ul) EARLY.consume(ul, e.getChunk().getPos().toLong());
             if (!wants(forge(), legacyconnector.v1_7_10.net.minecraftforge.event.world.ChunkEvent.Unload.class) || !(e.getLevel() instanceof net.minecraft.world.level.Level level)) return;
             var event = new legacyconnector.v1_7_10.net.minecraftforge.event.world.ChunkEvent.Unload(new legacyconnector.v1_7_10.net.minecraft.world.chunk.Chunk(World.mcc$wrap(level), e.getChunk()));
             TerrainEvents1710.exclusive(() -> forge().post(event));
@@ -592,7 +586,9 @@ public final class EventBridge1710 {
                 () -> org.kylebeep.legacyconnector.core.worldgen.LegacyBiomeColors.add(org.kylebeep.legacyconnector.core.worldgen.LegacyBiomeColors.Kind.WATER, BiomeColors1710.LANE));
         // like Save: hook the modern event only once a 1.7.10 mod listens (other mods, ByePregen and C2ME among them, look for ChunkDataEvent listeners)
         forge().mcc$whenListened(legacyconnector.v1_7_10.net.minecraftforge.event.world.ChunkDataEvent.Load.class, () -> gameBus.addListener((net.neoforged.neoforge.event.level.ChunkDataEvent.Load e) -> {
-            if (!wants(forge(), legacyconnector.v1_7_10.net.minecraftforge.event.world.ChunkDataEvent.Load.class) || !(e.getLevel() instanceof net.minecraft.world.level.Level level)) return;
+            if (!(e.getLevel() instanceof net.minecraft.world.level.Level level)) return;
+            EARLY.forget(level, e.getChunk().getPos().toLong());
+            if (!wants(forge(), legacyconnector.v1_7_10.net.minecraftforge.event.world.ChunkDataEvent.Load.class)) return;
             org.kylebeep.legacyconnector.core.ChunkLevelTag.during(e.getData(), data -> forge().post(new legacyconnector.v1_7_10.net.minecraftforge.event.world.ChunkDataEvent.Load(
                     new legacyconnector.v1_7_10.net.minecraft.world.chunk.Chunk(World.mcc$wrap(level), e.getChunk()),
                     new legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound(data))));

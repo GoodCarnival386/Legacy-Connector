@@ -1117,7 +1117,9 @@ public class GL11Guard extends org.lwjgl.opengl.GL11 {
 
     public static void glPolygonOffset(float p0, float p1) {
         org.kylebeep.legacyconnector.v1_7_10.client.GuiHold.settle();
-        if (RenderSystem.isOnRenderThread()) org.lwjgl.opengl.GL11.glPolygonOffset(p0, p1);
+        // through the game's cache, which the game's own types ask before they set theirs
+        org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.mcc$beforePolygonOffset();
+        if (RenderSystem.isOnRenderThread()) RenderSystem.polygonOffset(p0, p1);
     }
 
     public static void glPolygonStipple(java.nio.ByteBuffer p0) {

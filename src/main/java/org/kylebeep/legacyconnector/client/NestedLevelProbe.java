@@ -70,6 +70,23 @@ final class NestedLevelProbe {
         return out;
     }
 
+    /**
+     * What should keep a view inside its opening, for the log: a view that covers the whole screen on one graphics card only (#727) had a stencil test
+     * that is off, a target without stencil bits, or a function that lets everything through, and a player's log cannot tell which.
+     */
+    static String stencil(Minecraft mc) {
+        int target = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
+        var main = mc.getMainRenderTarget();
+        int point = target == 0 ? GL11.GL_STENCIL : GL30.GL_STENCIL_ATTACHMENT;
+        int type = GL30.glGetFramebufferAttachmentParameteri(GL30.GL_DRAW_FRAMEBUFFER, point, GL30.GL_FRAMEBUFFER_ATTACHMENT_OBJECT_TYPE);
+        int bits = type == GL11.GL_NONE ? 0
+                : GL30.glGetFramebufferAttachmentParameteri(GL30.GL_DRAW_FRAMEBUFFER, point, GL30.GL_FRAMEBUFFER_ATTACHMENT_STENCIL_SIZE);
+        return "stencil test " + (GL11.glIsEnabled(GL11.GL_STENCIL_TEST) ? "on" : "off") + ", " + bits + " stencil bits, function 0x"
+                + Integer.toHexString(GL11.glGetInteger(GL11.GL_STENCIL_FUNC)) + " " + GL11.glGetInteger(GL11.GL_STENCIL_REF) + " mask "
+                + GL11.glGetInteger(GL11.GL_STENCIL_VALUE_MASK) + ", target " + (target == main.frameBufferId ? "main" : "" + target)
+                + " (main has a stencil: " + main.isStencilEnabled() + "), graphics " + mc.options.graphicsMode().get();
+    }
+
     private int masked() {
         int type = GL30.glGetFramebufferAttachmentParameteri(GL30.GL_DRAW_FRAMEBUFFER, target == 0 ? GL11.GL_STENCIL : GL30.GL_STENCIL_ATTACHMENT,
                 GL30.GL_FRAMEBUFFER_ATTACHMENT_OBJECT_TYPE);

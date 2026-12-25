@@ -259,6 +259,16 @@ class FieldAccessRows1201Test {
         for (String version : List.of("1.17.1", "1.18.2", "1.19.2", "1.20.1")) assertNull(FieldAccessRows1201.retyped(seenBy, FieldAccessRows1201.stageOf(version)), version);
     }
 
+    /** The buffer source's map kept its type and holds other values: a mod's reflective read casts them to builders, in every version. */
+    @Test
+    void theBufferSourcesMapAnswersBuildersToEveryOldCaller() throws ReflectiveOperationException {
+        var fixed = net.minecraft.client.renderer.MultiBufferSource.BufferSource.class.getDeclaredField("fixedBuffers");
+        for (String version : List.of("1.15.2", "1.16.5", "1.17.1", "1.18.2", "1.19.2", "1.20.1")) {
+            var accessor = FieldAccessRows1201.retyped(fixed, FieldAccessRows1201.stageOf(version));
+            assertEquals("bufferSourceFixed", info(accessor.getter()).getName(), version);
+        }
+    }
+
     @Test
     void fitsByName() {
         assertTrue(FieldAccessRows1201.fits(java.util.ArrayList.class, "Ljava/util/List;"));

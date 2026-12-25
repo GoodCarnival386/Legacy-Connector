@@ -7,8 +7,9 @@ import net.minecraft.client.renderer.RenderType;
 
 import java.lang.reflect.Field;
 import java.util.AbstractMap;
-import java.util.Collections;
+import java.util.AbstractSet;
 import java.util.Comparator;
+import java.util.Iterator;
 import java.util.Map;
 import java.util.Set;
 import java.util.SortedMap;
@@ -16,7 +17,8 @@ import java.util.SortedMap;
 /**
  * {@code RenderBuffers.fixedBuffers} of 1.20.1, a {@code SortedMap<RenderType, BufferBuilder>} mods put their own render types into
  * ({@code renderBuffers().fixedBuffers.put(type, new BufferBuilder(type.bufferSize()))}, Alex's Mobs, Quark, Create...). In 1.21.1 the map is a private
- * local of the constructor that ends up in the buffer source; this view puts the builder's memory there, which is what the old map did.
+ * local of the constructor that ends up in the buffer source; this view puts the builder's memory there, which is what the old map did, and answers each
+ * entry as a 1.20.1 builder over the game's memory: a mod makes a buffer source of its own from the entries, with its own render types as the keys.
  */
 public final class FixedBuffersView extends AbstractMap<Object, Object> implements SortedMap<Object, Object> {
     private static Field fixedBuffers;
@@ -114,9 +116,20 @@ public final class FixedBuffersView extends AbstractMap<Object, Object> implemen
         return null;
     }
 
+    private static CompatBufferBuilder builder(ByteBufferBuilder memory) {
+        return memory == null ? null : CompatBufferBuilder.over(memory);
+    }
+
     @Override
     public Object get(Object type) {
-        return null;
+        return builder(target.get(type));
+    }
+
+    @Override
+    public Object remove(Object type) {
+        synchronized (target) {
+            return builder(target.remove(type));
+        }
     }
 
     @Override
@@ -126,7 +139,34 @@ public final class FixedBuffersView extends AbstractMap<Object, Object> implemen
 
     @Override
     public Set<Entry<Object, Object>> entrySet() {
-        return Collections.emptySet();
+        return new AbstractSet<>() {
+            @Override
+            public int size() {
+                return target.size();
+            }
+
+            @Override
+            public Iterator<Entry<Object, Object>> iterator() {
+                Iterator<RenderType> types = target.keySet().iterator();
+                return new Iterator<>() {
+                    @Override
+                    public boolean hasNext() {
+                        return types.hasNext();
+                    }
+
+                    @Override
+                    public Entry<Object, Object> next() {
+                        RenderType type = types.next();
+                        return new SimpleImmutableEntry<>(type, builder(target.get(type)));
+                    }
+
+                    @Override
+                    public void remove() {
+                        types.remove();
+                    }
+                };
+            }
+        };
     }
 
     @Override
@@ -151,11 +191,14 @@ public final class FixedBuffersView extends AbstractMap<Object, Object> implemen
 
     @Override
     public Object firstKey() {
-        throw new java.util.NoSuchElementException();
+        return target.keySet().iterator().next();
     }
 
     @Override
     public Object lastKey() {
-        throw new java.util.NoSuchElementException();
+        Object last = null;
+        for (RenderType type : target.keySet()) last = type;
+        if (last == null) throw new java.util.NoSuchElementException();
+        return last;
     }
 }

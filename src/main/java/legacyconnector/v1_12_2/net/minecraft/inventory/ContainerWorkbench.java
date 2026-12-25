@@ -33,10 +33,10 @@ public class ContainerWorkbench extends Container {
     }
 
     /** A view of an open modern crafting table: its slots, grid and result are the view's. */
-    protected ContainerWorkbench(World worldIn, BlockPos posIn) {
+    protected ContainerWorkbench(EntityPlayer playerIn, World worldIn, BlockPos posIn) {
         this.world = worldIn;
         this.pos = posIn;
-        this.player = null;
+        this.player = playerIn;
     }
 
     @Override

@@ -209,7 +209,7 @@ public class ModelBlock {
             JsonObject r = o.getAsJsonObject("rotation");
             float[] origin = vec(r, "origin", 8.0F);
             EnumFacing.Axis axis = EnumFacing.Axis.byName(r.get("axis").getAsString().toLowerCase(java.util.Locale.ROOT));
-            rotation = new BlockPartRotation(new Vector3f(origin[0], origin[1], origin[2]), axis, r.get("angle").getAsFloat(),
+            rotation = new BlockPartRotation(new Vector3f(origin[0] / 16.0F, origin[1] / 16.0F, origin[2] / 16.0F), axis, r.get("angle").getAsFloat(),
                     r.has("rescale") && r.get("rescale").getAsBoolean());
         }
         Map<EnumFacing, BlockPartFace> faces = new EnumMap<>(EnumFacing.class);

@@ -1,10 +1,12 @@
 package org.kylebeep.legacyconnector.core.client;
 
+import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.gui.screens.inventory.EffectRenderingInventoryScreen;
 import net.minecraft.network.protocol.game.ServerboundContainerClosePacket;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 
 /**
@@ -25,8 +27,16 @@ public final class LeftWindow {
     /** Makes the inventory the client player's open window again when {@code left} still is, and closes {@code left} on the server. */
     public static void leave(AbstractContainerMenu left) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || left == null || left == mc.player.inventoryMenu || mc.player.containerMenu != left) return;
-        mc.player.containerMenu = mc.player.inventoryMenu;
-        if (left.containerId > 0 && mc.getConnection() != null) mc.getConnection().send(new ServerboundContainerClosePacket(left.containerId));
+        if (mc.player == null) return;
+        leave(mc.player, left, packet -> {
+            if (mc.getConnection() != null) mc.getConnection().send(packet);
+        });
+    }
+
+    /** {@link #leave(AbstractContainerMenu)} for a player; a window only the client knows (no id of the server's) is not closed there. */
+    static void leave(Player player, AbstractContainerMenu left, Consumer<ServerboundContainerClosePacket> server) {
+        if (left == null || left == player.inventoryMenu || player.containerMenu != left) return;
+        player.containerMenu = player.inventoryMenu;
+        if (left.containerId > 0) server.accept(new ServerboundContainerClosePacket(left.containerId));
     }
 }

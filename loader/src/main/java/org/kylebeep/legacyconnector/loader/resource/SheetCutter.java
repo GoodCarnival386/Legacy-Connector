@@ -67,7 +67,7 @@ public final class SheetCutter {
                         lastField = pngFields.get(field.owner + "." + field.name);
                         if (getter) for (String v : lastField) sheets.add(normalize(v));
                     } else if (insn instanceof MethodInsnNode call && call.getOpcode() != Opcodes.INVOKEDYNAMIC
-                            && (SHEET_CALLS.contains(call.name) || renderConstructor(call)) && (seen > 0 || lastField != null)) {
+                            && (SHEET_CALLS.contains(call.name) || renderConstructor(call) || contentConstructor(call)) && (seen > 0 || lastField != null)) {
                         int count = Math.min(seen, recent.length);
                         if (!arrayLiterals.isEmpty() && !call.name.equals("addOverride") && (!call.name.equals("bindTexture") && !call.name.equals("loadTexture") && !call.name.equals("changeTexture") || node.name.contains("Render"))) {
                             for (String v : arrayLiterals) sheets.add(normalize(v));
@@ -107,6 +107,16 @@ public final class SheetCutter {
     private static boolean renderConstructor(MethodInsnNode call) {
         return call.name.equals("<init>") && call.owner.contains("Render") && !call.owner.contains("Gui") && !call.owner.contains("GUI")
                 && (call.desc.contains("Ljava/lang/String;"));
+    }
+
+    /**
+     * A block or item built with the path of its sheet ({@code new ItemCustomTexture(id, 0, "/mod/items.png")}): the class may lie in another mod's jar
+     * (CodeChickenCore's, for Wireless Redstone's items), where the path is a parameter.
+     */
+    private static boolean contentConstructor(MethodInsnNode call) {
+        String name = call.owner.substring(call.owner.lastIndexOf('/') + 1);
+        return call.name.equals("<init>") && (name.contains("Item") || name.contains("Block")) && !name.contains("Gui") && !name.contains("GUI")
+                && call.desc.contains("Ljava/lang/String;");
     }
 
     /**

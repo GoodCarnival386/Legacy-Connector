@@ -10,7 +10,7 @@ net/minecraft/core/Registry	FLUID	Lnet/minecraft/core/Registry;	net/minecraft/co
 net/minecraft/core/Registry	BLOCK	Lnet/minecraft/core/Registry;	net/minecraft/core/registries/BuiltInRegistries.BLOCK	Lnet/minecraft/core/DefaultedRegistry;	-
 net/minecraft/core/Registry	ENTITY_TYPE	Lnet/minecraft/core/Registry;	net/minecraft/core/registries/BuiltInRegistries.ENTITY_TYPE	Lnet/minecraft/core/DefaultedRegistry;	-
 net/minecraft/core/Registry	ITEM	Lnet/minecraft/core/Registry;	net/minecraft/core/registries/BuiltInRegistries.ITEM	Lnet/minecraft/core/DefaultedRegistry;	-
-net/minecraft/core/Registry	POTION	Lnet/minecraft/core/Registry;	net/minecraft/core/registries/BuiltInRegistries.POTION	-	-
+net/minecraft/core/Registry	POTION	Lnet/minecraft/core/Registry;	net/minecraft/core/registries/BuiltInRegistries.POTION	Lnet/minecraft/core/Registry;	org/kylebeep/legacyconnector/v1_20_1/migrate/RoundCompat.defaulted
 # the rock an ore replaces (MinableConfig.IS_ROCK; an enum since 1.14)
 net/minecraft/world/level/levelgen/feature/configurations/OreConfiguration	field_202441_a	Ljava/util/function/Predicate;	-	none	org/kylebeep/legacyconnector/v1_13_2/migrate/World1132.IS_ROCK
 # 1.13 kept the decorators, carvers, surface builders and their configurations as fields of Biome (1.14: of FeatureDecorator, WorldCarver, SurfaceBuilder)

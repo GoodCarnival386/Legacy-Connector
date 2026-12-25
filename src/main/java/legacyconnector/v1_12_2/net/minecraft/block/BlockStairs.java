@@ -48,6 +48,12 @@ public class BlockStairs extends Block {
         return new legacyconnector.v1_12_2.net.minecraft.block.state.BlockStateContainer(this, FACING, HALF, SHAPE);
     }
 
+    /** Drawn as the block the stairs are made of. */
+    @Override
+    public legacyconnector.v1_12_2.net.minecraft.util.BlockRenderLayer getRenderLayer() {
+        return modelBlock == null ? super.getRenderLayer() : modelBlock.getRenderLayer();
+    }
+
     /** The colour of the block the stairs are made of. */
     @Override
     public legacyconnector.v1_12_2.net.minecraft.block.material.MapColor getMapColor(IBlockState state, legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess worldIn,

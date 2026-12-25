@@ -533,8 +533,8 @@ public final class Hosts1122 {
     // ------------------------------------------------------------------ spawn placements
 
     /**
-     * Spawn rules of legacy mobs: on the ground, monsters in the dark, others on a solid block (1.7.10/1.12 mobs checked light and the
-     * block below in getCanSpawnHere). Without a placement NeoForge lets them spawn anywhere, inside blocks and in the air.
+     * Spawn rules of legacy mobs: where the mod's placement says ({@link SpawnPlaces1122}), on a solid block when that is the ground (1.7.10/1.12
+     * mobs checked light and the block below in getCanSpawnHere). Without a placement NeoForge lets them spawn anywhere, inside blocks and in the air.
      */
     public static void onSpawnPlacements(net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent event) {
         for (EntityType<?> type : allTypes()) {
@@ -543,9 +543,11 @@ public final class Hosts1122 {
             boolean monster = i.kind() == Kind.MONSTER;
             @SuppressWarnings({"unchecked", "rawtypes"})
             EntityType<? extends net.minecraft.world.entity.Mob> mobType = (EntityType) type;
-            event.register(mobType, net.minecraft.world.entity.SpawnPlacementTypes.ON_GROUND, net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+            Class<?> cls = i.legacyClass();
+            event.register(mobType, SpawnPlaces1122.of(cls), net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                     (t, level, reason, pos, random) -> (!monster || level.getDifficulty() != net.minecraft.world.Difficulty.PEACEFUL)
-                            && net.minecraft.world.entity.Mob.checkMobSpawnRules(t, level, reason, pos, random),
+                            && (!SpawnPlaces1122.onGround(cls) || net.minecraft.world.entity.Mob.checkMobSpawnRules(t, level, reason, pos, random))
+                            && (reason != net.minecraft.world.entity.MobSpawnType.NATURAL || SpawnPlaces1122.belowOwnCap(t, level)),
                     net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent.Operation.REPLACE);
         }
     }

@@ -62,12 +62,17 @@ public class TileEntityChest extends TileEntity implements IInventory {
         }
         if (chestContents.length != mcc$inv.getContainerSize()) chestContents = new ItemStack[mcc$inv.getContainerSize()];
         for (int i = 0; i < chestContents.length; i++) chestContents[i] = ItemStack.mcc$wrap(mcc$inv.getItem(i));
+        mcc$seen = chestContents.clone();
     }
 
-    /** Writes array edits made through reflection back into the real chest. */
+    /** The entries as last read from the real chest. */
+    private ItemStack[] mcc$seen;
+
+    /** Writes array edits made through reflection back into the real chest; an entry nobody touched is left alone (players use the chest too). */
     public void mcc$flush() {
         if (mcc$inv == null) return;
         for (int i = 0; i < chestContents.length && i < mcc$inv.getContainerSize(); i++) {
+            if (mcc$seen == null ? chestContents[i] == null : i < mcc$seen.length && mcc$seen[i] == chestContents[i]) continue;
             net.minecraft.world.item.ItemStack want = ItemStack.mcc$toModern(chestContents[i]);
             if (mcc$inv.getItem(i) != want) mcc$inv.setItem(i, want);
         }

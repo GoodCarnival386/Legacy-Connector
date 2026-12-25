@@ -475,6 +475,7 @@ public final class RawPrograms1165 {
 
     /** A draw of the mod's own vertex arrays while one of these programs is bound: the real program draws it, the twin stays out of the way. */
     private static void rawDraw() {
+        org.kylebeep.legacyconnector.client.WorldLastDepth.using();
         int cur = current;
         if (cur == 0) return;
         Prog p = PROGRAMS.get(cur);

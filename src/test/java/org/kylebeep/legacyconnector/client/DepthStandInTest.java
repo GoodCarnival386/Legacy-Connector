@@ -10,12 +10,17 @@ import org.junit.jupiter.api.Test;
 /** How many full-screen depth copies the handlers of the world's last event cost, and in which order they come. */
 class DepthStandInTest {
     private final List<String> log = new ArrayList<>();
-    private boolean canKeep = true;
+    private boolean canKeep = true, onScreen = true;
     private final DepthStandIn depth = new DepthStandIn(new DepthStandIn.Copies() {
         @Override
         public boolean keep() {
             log.add("keep");
             return canKeep;
+        }
+
+        @Override
+        public boolean onScreen() {
+            return onScreen;
         }
 
         @Override
@@ -91,6 +96,23 @@ class DepthStandInTest {
             throw new IllegalStateException();
         }, () -> log.add("finish")));
         assertEquals(List.of("in", "finish", "back"), log);
+    }
+
+    @Test
+    void aDrawingInATargetOfTheModsWaitsForTheScreen() {
+        frame(true);
+        depth.frame(true);
+        log.clear();
+        depth.draw(() -> {
+            onScreen = false;
+            depth.drawing();
+            log.add("map");
+            onScreen = true;
+            depth.drawing();
+            depth.drawing();
+            log.add("beam");
+        }, () -> {});
+        assertEquals(List.of("map", "in", "beam", "back"), log);
     }
 
     @Test

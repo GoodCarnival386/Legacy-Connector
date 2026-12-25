@@ -137,18 +137,22 @@ public final class LegacyEntitySpawns {
     /** The legacy creature types each mob class is listed under (filled when the spawn modifiers are generated; read by the spawn placement). */
     private static final Map<Class<?>, Set<EnumCreatureType>> LISTED = new java.util.concurrent.ConcurrentHashMap<>();
 
-    /** Whether the mob class is on a spawn list of the given legacy creature type. */
-    public static boolean listedAs(Class<?> cls, EnumCreatureType type) {
+    /** Whether the mob class is on a spawn list of a type that spawns in water (the game's, or one a mod added with the water material). */
+    public static boolean listedInWater(Class<?> cls) {
         Set<EnumCreatureType> t = LISTED.get(cls);
-        return t != null && t.contains(type);
+        if (t != null) for (EnumCreatureType e : t) if (inWater(e)) return true;
+        return false;
     }
 
-    /** Whether the mob class is on a spawn list of any other type than the given one. */
-    public static boolean listedOtherThan(Class<?> cls, EnumCreatureType type) {
+    /** Whether the mob class is on a spawn list of a type that spawns on the ground. */
+    public static boolean listedOnGround(Class<?> cls) {
         Set<EnumCreatureType> t = LISTED.get(cls);
-        if (t == null) return false;
-        for (EnumCreatureType e : t) if (e != type) return true;
+        if (t != null) for (EnumCreatureType e : t) if (!inWater(e)) return true;
         return false;
+    }
+
+    private static boolean inWater(EnumCreatureType type) {
+        return type.getCreatureMaterial() == legacyconnector.v1_7_10.net.minecraft.block.material.Material.water;
     }
 
     private static volatile boolean collected;

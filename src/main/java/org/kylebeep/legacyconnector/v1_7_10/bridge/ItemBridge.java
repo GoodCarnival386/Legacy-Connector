@@ -1539,6 +1539,15 @@ public final class ItemBridge {
         return stack;
     }
 
+    /**
+     * A metadata value of a mod's item with subtypes that none of its modern items stands for: the mod lists no such kind (Thaumcraft's copper nugget
+     * while no mod has copper). A stack of it borrows the first kind's item, which must not be taken for it.
+     */
+    public static boolean missingSubtype(Item item, int meta) {
+        return item != null && item.mcc$vanilla == null && meta != Short.MAX_VALUE && !item.mcc$variants.isEmpty() && !item.mcc$variants.containsKey(meta)
+                && item.getHasSubtypes() && !wornByDamage(item);
+    }
+
     public static Item legacyItemOf(net.minecraft.world.item.ItemStack stack) {
         net.minecraft.world.item.Item modern = stack.getItem();
         if (modern instanceof LegacyItemHolder h) return (Item) h.legacyItem();

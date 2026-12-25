@@ -799,7 +799,18 @@ draw capture. Broader renderer APIs and mob families remain incomplete.
 A mob its mod registered no renderer for is hosted and drawn as Beta's `RenderManager` did: by the renderer of its nearest base-game class
 (`RenderersB173.family`: pig, chicken, cow, sheep, wolf, spider, creeper, zombie, skeleton, squid, slime, ghast), at the latest by the plain biped of `EntityLiving`, with the skin
 the mob names. A mob whose own renderer was not admitted, or whose mod failed in `AddRenderer`, does not pass for a biped and stays out. The shim has no giant
-class and `SquidEntity` does not swim by itself (its tilt and tentacle angles stay where the mod puts them). `CraftingManager.getRecipeList()` is empty.
+class and `SquidEntity` does not swim by itself (its tilt and tentacle angles stay where the mod puts them).
+
+Static lists of the base classes that mods read or change:
+
+| List | What it holds | What a change does |
+|---|---|---|
+| `CraftingManager.getRecipeList()` | the game's recipes whose result and ingredients Beta had (`ShapedRecipes` and `ShapelessRecipes` objects, shaped first, the larger first, as Beta sorted them), filled when a mod first asks; then the mods' in the order they came | a removed game recipe leaves the game, an added or replaced one goes into the recipe pack; a mod's own `IRecipe` class runs its `matches` and `getCraftingResult` at the table (`CustomRecipeB173`) |
+| `FurnaceRecipes.getSmeltingList()` | the game's smelting of Beta's items, and the mods' | a removed or replaced input no longer smelts as the game does (`VanillaSmeltingRemovals`) |
+| `Block.isBlockContainer`, `lightOpacity`, `requiresSelfNotify` | Beta's own numbers | read by the layer as before |
+| `EntityList`'s four maps | Beta's entities and the mods'; no Snowball and Giant (no class) | read back by mods; only `ModLoader.RegisterEntityID` hosts a new entity |
+| `BiomeGenBase` spawn lists of the game's biomes | Beta's mobs | the difference to Beta's list becomes the same rules `ModLoader.AddSpawn` and `RemoveSpawn` make; the lists themselves spawn nothing. A mod's own biome starts with empty lists (Beta filled those too) |
+
 
 ### Original animal renderers and native tracking
 

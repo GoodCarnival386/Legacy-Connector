@@ -24,6 +24,11 @@ public abstract class BlockLiquid extends Block {
         setTickRandomly(true);
     }
 
+    @Override
+    public legacyconnector.v1_12_2.net.minecraft.util.BlockRenderLayer getRenderLayer() {
+        return blockMaterial == Material.WATER ? legacyconnector.v1_12_2.net.minecraft.util.BlockRenderLayer.TRANSLUCENT : legacyconnector.v1_12_2.net.minecraft.util.BlockRenderLayer.SOLID;
+    }
+
     /** How much of the block a level leaves empty (0 is a source: 1/9). */
     public static float getLiquidHeightPercent(int meta) {
         if (meta >= 8) meta = 0;

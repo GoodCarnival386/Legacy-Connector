@@ -32,6 +32,11 @@ public final class AServerPlayer extends ServerPlayer implements org.kylebeep.le
         return player;
     }
 
+    /** A player of the level who is no server player: nothing is sent to him. */
+    public static Player source(Level level) {
+        return new Source(level);
+    }
+
     /** The mode alone: the game also tells every client. */
     @Override
     public boolean setGameMode(GameType mode) {

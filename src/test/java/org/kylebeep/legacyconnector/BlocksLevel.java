@@ -268,6 +268,14 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
         return teams;
     }
 
+    /** The recipes a test gives the level; none by default. */
+    public net.minecraft.world.item.crafting.RecipeManager recipes;
+
+    @Override
+    public net.minecraft.world.item.crafting.RecipeManager getRecipeManager() {
+        return recipes;
+    }
+
     /** Nobody is there to see or hear it. */
     @Override
     public void broadcastEntityEvent(net.minecraft.world.entity.Entity entity, byte state) {}

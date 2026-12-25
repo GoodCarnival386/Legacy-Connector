@@ -472,8 +472,34 @@ public final class TileEntityBridge {
             }
             var modern = piston.mcc$toModern(pos, level.getBlockState(pos));
             if (modern != null && modern != be && level instanceof net.minecraft.world.level.Level live) live.setBlockEntity(modern);
-        } else if (te != null) {
+        } else if (te != null && (be == null || !fill(be, te, world.mcc$level().registryAccess()))) {
             LOG.debug("Legacy setTileEntity at {} ignored: block there does not host legacy tile entities", pos);
+        }
+    }
+
+    /**
+     * A tile entity put on a block that has the game's own (or a modern mod's) block entity: that one takes over what the tile holds. The tile is the
+     * view of one taken away elsewhere (RedPower's frames carry a chest: pick up, remove, set the block, put the tile there), or a tile of its own
+     * that a mod filled or loaded from a tag ({@code createAndLoadEntity}). Whether anything was done.
+     */
+    static boolean fill(net.minecraft.world.level.block.entity.BlockEntity be, TileEntity te, net.minecraft.core.HolderLookup.Provider registries) {
+        if (te.mcc$host == be) return true;
+        try {
+            if (te instanceof legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityChest chest) chest.mcc$flush();
+            else if (te instanceof legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntitySign sign) sign.mcc$flush();
+            if (te.mcc$host != null && org.kylebeep.legacyconnector.core.MovedBlockEntities.copy(te.mcc$host, be, registries)) return true;
+            TileEntity view = VIEWS.computeIfAbsent(be, TileEntityBridge::view);
+            // a class of the mod's own is no tile of this block
+            if (view == null || view == te || view.getClass() != te.getClass()) return false;
+            NBTTagCompound tag = new NBTTagCompound();
+            te.writeToNBT(tag);
+            view.readFromNBT(tag);
+            if (view instanceof legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntitySign sign) sign.mcc$flush();
+            org.kylebeep.legacyconnector.core.MovedBlockEntities.changed(be);
+            return true;
+        } catch (RuntimeException | LinkageError e) {
+            LOG.warn("The contents of a legacy tile entity {} did not reach the block at {}", te.getClass().getName(), be.getBlockPos(), e);
+            return false;
         }
     }
 }

@@ -25,6 +25,9 @@ public class CoreModManager {
         return reparsedCoremods;
     }
 
+    /** FML's order of the tweakers (class name to index): a plugin that queues a tweaker of its own puts its place in here by reflection. */
+    private static java.util.Map<String, Integer> tweakSorting = new java.util.HashMap<>();
+
     /** FML's list of plugins to load (private there); the layer loads coremod plugins in the loader, so it only holds what a plugin adds reflectively. */
     private static final List<FMLPluginWrapper> loadPlugins = new ArrayList<>() {
         /** FML's list starts with its own two plugins and CodeChickenCore inserts its deobfuscation plugin at index 2: an index past the end appends. */

@@ -252,9 +252,9 @@ is not on Modrinth and run only on a machine that has it.
   the class. A search for a mod's own class among 400 other entities wraps none of them; before, each was looked up and tested.
 - **Entities out of view** (1.12.2, `client/EntityView1122`): legacy entities pass the game's view test unasked, because Sodium and Entity Culling add tests to
   it that cut large models off. 1.12's own test (the render box, half a block larger; the renderer's `shouldRender`) is made first, so mobs behind the player are not drawn.
-- **`RenderWorldLastEvent`** (`client/WorldLastDepth`, `DepthStandIn`): the depth without the translucent blocks is only copied while a handler has drawn
-  something in the last 100 frames, and only put in place when one begins to draw. Handlers of 1.7.10 and 1.12.2 mods that draw nothing cost no copy (four
-  full-screen copies a frame before); those of 1.13.2 and 1.14.4 mods still cost them, since nothing tells when they begin.
+- **`RenderWorldLastEvent`** (1.7.10 to 1.14.4; `client/WorldLastDepth`, `DepthStandIn`): the depth without the translucent blocks is only copied while a handler has drawn
+  something in the last 100 frames, and only put in place when one begins to draw. Handlers that draw nothing cost no copy (four full-screen copies a frame
+  before). A 1.13.2 or 1.14.4 handler begins with the first draw of a vertex buffer, client array or raw GL draw, or a clear. 1.15.2 to 1.20.1 draw against the real depth and never copied.
 - **Held stacks, equipment and inventory slots** (1.12.2, `entity/LiveStacks1122`): a slot keeps the legacy stack it handed out while it holds the same modern
   stack, across ticks; a second read converts, copies and compares nothing (the tag only when something was written to it: `NBTBase.mcc$writes`), and
   client and server each have their own lock. Before, each read compared the tag and every tick made all stacks anew; in a profile of a client with TF2 Stuff (#659) that was 29% of the

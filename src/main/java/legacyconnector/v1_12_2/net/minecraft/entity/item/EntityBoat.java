@@ -148,11 +148,45 @@ public class EntityBoat extends Entity {
         // as the modern boat: the side that steers it (the rider's client, else the server) moves it, the other follows
         if (!m.isControlledByLocalInstance()) {
             m.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+            mcc$turnPaddles();
             return;
         }
+        if (!(m.getFirstPassenger() instanceof net.minecraft.world.entity.player.Player)) setPaddleState(false, false);
         updateMotion();
         if (m.level().isClientSide && m.getControllingPassenger() != null) controlBoat();
         move(legacyconnector.v1_12_2.net.minecraft.entity.MoverType.SELF, mcc$get$motionX(this), mcc$get$motionY(this), mcc$get$motionZ(this));
+        mcc$turnPaddles();
+    }
+
+    /**
+     * The last part of 1.12's update: a rowing paddle goes round in 16 ticks and is heard once a round, one at rest starts anew. Without it the renderer went
+     * over the same sixteenth every tick, a paddle that trembles.
+     */
+    private void mcc$turnPaddles() {
+        for (int side = 0; side < 2; side++) {
+            float now = mcc$turned(paddlePositions[side], getPaddleState(side));
+            if (now != 0.0F && !isSilent() && mcc$dips(paddlePositions[side])) mcc$paddleSound(side);
+            paddlePositions[side] = now;
+        }
+    }
+
+    static float mcc$turned(float position, boolean rowing) {
+        return rowing ? (float) (position + Math.PI / 8.0D) : 0.0F;
+    }
+
+    static boolean mcc$dips(float position) {
+        return position % (2.0D * Math.PI) <= Math.PI / 4.0D && (position + Math.PI / 8.0D) % (2.0D * Math.PI) >= Math.PI / 4.0D;
+    }
+
+    private void mcc$paddleSound(int side) {
+        var level = mcc$entity.level();
+        var sound = getPaddleSound();
+        // the paddles of a mod's boat are known to its rider's client only
+        if (sound == null || !level.isClientSide) return;
+        var look = mcc$entity.getViewVector(1.0F);
+        double x = side == 1 ? -look.z : look.z, z = side == 1 ? look.x : -look.x;
+        level.playLocalSound(mcc$entity.getX() + x, mcc$entity.getY(), mcc$entity.getZ() + z, sound.mcc$event(), mcc$entity.getSoundSource(), 1.0F,
+                0.8F + 0.4F * level.random.nextFloat(), false);
     }
 
     @Override
@@ -195,7 +229,7 @@ public class EntityBoat extends Entity {
             for (int y = net.minecraft.util.Mth.floor(box.minY - 0.001D); y <= net.minecraft.util.Mth.floor(box.maxY); y++) {
                 for (int z = net.minecraft.util.Mth.floor(box.minZ); z <= net.minecraft.util.Mth.floor(box.maxZ); z++) {
                     var fluid = level.getFluidState(pos.set(x, y, z));
-                    if (fluid.is(net.minecraft.tags.FluidTags.WATER)) surface = Math.max(surface, y + fluid.getHeight(level, pos));
+                    if (fluid.is(net.minecraft.tags.FluidTags.WATER) || org.kylebeep.legacyconnector.v1_12_2.bridge.FluidBridge1122.carriesBoats(fluid)) surface = Math.max(surface, y + fluid.getHeight(level, pos));
                 }
             }
         }

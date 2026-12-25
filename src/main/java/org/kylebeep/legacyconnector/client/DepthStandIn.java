@@ -13,6 +13,9 @@ final class DepthStandIn {
         /** Keeps the depth as it is now, for the handlers; false when it cannot. */
         boolean keep();
 
+        /** Whether the game's own picture is drawn into, and not a target of the mod's. */
+        boolean onScreen();
+
         /** Puts the kept depth in place of the real one; false when it cannot. */
         boolean putIn();
 
@@ -37,8 +40,9 @@ final class DepthStandIn {
     /** A handler is about to draw. */
     void drawing() {
         if (!waiting) return;
-        waiting = false;
         quiet = 0;
+        if (kept && !copies.onScreen()) return; // a map in a target of the mod's: asked again at its next draw
+        waiting = false;
         in = kept && copies.putIn();
     }
 

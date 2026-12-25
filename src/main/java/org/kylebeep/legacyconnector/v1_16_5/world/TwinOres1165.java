@@ -56,6 +56,7 @@ import net.neoforged.neoforge.registries.RegisterEvent;
 import org.kylebeep.legacyconnector.core.LegacyConfig;
 import org.kylebeep.legacyconnector.core.pack.GeneratedPack;
 import org.kylebeep.legacyconnector.core.pack.ModAssetIndex;
+import org.kylebeep.legacyconnector.v1_12_2.bridge.OreHost;
 import org.kylebeep.legacyconnector.v1_20_1.Forge1201Runtime;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -159,6 +160,12 @@ public final class TwinOres1165 {
                 ResourceLocation deepslateSuffix = ResourceLocation.fromNamespaceAndPath(id.getNamespace(), id.getPath() + "_deepslate");
                 ResourceLocation deepslatePrefix = ResourceLocation.fromNamespaceAndPath(id.getNamespace(), "deepslate_" + id.getPath());
                 if (BuiltInRegistries.BLOCK.containsKey(deepslateSuffix) || BuiltInRegistries.BLOCK.containsKey(deepslatePrefix)) continue;
+                if (OreHost.drawnOn(id, path -> text(id.getNamespace(), path)) != null) {
+                    // worlds of an earlier build may hold the variant: it reads as the ore
+                    BuiltInRegistries.BLOCK.addAlias(deepslateSuffix, id);
+                    BuiltInRegistries.ITEM.addAlias(deepslateSuffix, id);
+                    continue;
+                }
                 candidates.add(Map.entry(id, entry.getValue()));
             }
             if (candidates.isEmpty()) return;
@@ -640,6 +647,11 @@ public final class TwinOres1165 {
         } catch (IOException e) {
             return null;
         }
+    }
+
+    private static String text(String namespace, String path) {
+        byte[] bytes = readModResource(namespace, path);
+        return bytes == null ? null : new String(bytes, StandardCharsets.UTF_8);
     }
 
     private static byte[] readBytes(String namespace, String path, Map<String, Supplier<byte[]>> out) {

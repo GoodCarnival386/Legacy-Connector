@@ -94,4 +94,83 @@ class RecipeListWriteThrough1112Test {
         assertSame(c, next.get(at + 2));
         for (int i = 0; i < 3; i++) next.remove(at);
     }
+
+    /**
+     * Each way ArrayList has to remove, with recipes registered another way just before, so that the list is out of date when the walk starts: Mekanism
+     * 1.11.2's {@code getRecipeList().removeAll(recipes)} in init ended in a ConcurrentModificationException. The list is one for 1.8.9 to 1.11.2.
+     */
+    @Test
+    void everyWayToRemoveWorksAsOnAnArrayList() {
+        List<IRecipe> list = Redirects1112.getRecipeList(null);
+        assertTrue(list instanceof java.util.ArrayList, "the old game's class");
+        int round = 0;
+        java.util.function.Predicate<IRecipe> picked = r -> r instanceof Dummy && r.getRegistryName().getPath().startsWith("pick");
+        for (var way : org.kylebeep.legacyconnector.core.ListRemovals.<IRecipe>ways(picked, named("added")).entrySet()) {
+            round++;
+            for (String name : new String[] {"pick1_", "stay1_", "pick2_", "pick3_", "stay2_"}) Redirects1112.addRecipe(named(name + round));
+            List<IRecipe> plain = new java.util.ArrayList<>(list);
+            Redirects1112.addRecipe(named("late" + round));
+            Dummy late = named("pick4_" + round);
+            Redirects1112.addRecipe(late);
+            plain.add(CraftingManager.REGISTRY.getObject(new ResourceLocation("lcwt", "late" + round)));
+            plain.add(late);
+            way.getValue().accept(list);
+            way.getValue().accept(plain);
+            org.junit.jupiter.api.Assertions.assertEquals(plain, list, way.getKey());
+            org.junit.jupiter.api.Assertions.assertNull(CraftingManager.REGISTRY.getObject(new ResourceLocation("lcwt", "pick4_" + round)), way.getKey());
+            for (IRecipe r : plain) if (r instanceof Dummy) assertSame(r, CraftingManager.REGISTRY.getObject(r.getRegistryName()), way.getKey());
+            list.removeIf(r -> r instanceof Dummy);
+        }
+    }
+
+    /** Mekanism's own calls: take the recipes of a machine out, put them back. */
+    @Test
+    void recipesTakenOutAndPutBackAreRegisteredAgain() {
+        List<IRecipe> list = Redirects1112.getRecipeList(null);
+        List<IRecipe> machine = List.of(named("machine_a"), named("machine_b"));
+        for (IRecipe r : machine) Redirects1112.addRecipe(r);
+        for (int i = 0; i < 2; i++) {
+            assertTrue(Redirects1112.getRecipeList(null).removeAll(machine));
+            assertNull(CraftingManager.REGISTRY.getObject(new ResourceLocation("lcwt", "machine_a")));
+            Redirects1112.getRecipeList(null).addAll(machine);
+            assertSame(machine.get(1), list.get(list.size() - 1));
+        }
+        list.removeAll(machine);
+    }
+
+    private static Dummy named(String name) {
+        Dummy d = new Dummy();
+        d.setRegistryName(new ResourceLocation("lcwt", name));
+        return d;
+    }
+
+    /** The list of 1.8.9 to 1.11.2 was one object: a mod keeps it, registers another way and goes on with the kept one. */
+    @Test
+    void aKeptListShowsAndTakesWhatIsRegisteredAnotherWay() {
+        List<IRecipe> kept = Redirects1112.getRecipeList(null);
+        assertSame(kept, Redirects1112.getRecipeList(null));
+        IRecipe game = kept.get(0);
+        assertTrue(game.getRecipeOutput().isEmpty(), "the game's own recipes stand in front, also before a world runs");
+        int at = kept.size();
+        Dummy a = named("kept_a"), b = named("kept_b"), c = named("kept_c"), d = named("kept_d");
+        Redirects1112.addRecipe(a);
+        assertSame(a, kept.get(kept.size() - 1));
+        Redirects1112.addRecipe(b);
+        kept.add(c);
+        assertSame(c, kept.get(at + 2));
+        kept.add(at, d);
+        assertSame(d, kept.get(at));
+        assertSame(c, kept.get(kept.size() - 1));
+        Dummy e = named("kept_e");
+        Redirects1112.addRecipe(e);
+        assertSame(d, kept.get(at), "a place given by the mod stays after a refresh");
+        assertSame(e, kept.get(at + 4));
+        org.junit.jupiter.api.Assertions.assertThrows(java.util.ConcurrentModificationException.class, () -> {
+            int n = 0;
+            for (IRecipe r : kept) Redirects1112.addRecipe(named("walk_" + n++));
+        });
+        for (var it = kept.iterator(); it.hasNext();) if (it.next() instanceof Dummy) it.remove();
+        assertSame(game, kept.get(0));
+        org.junit.jupiter.api.Assertions.assertFalse(CraftingManager.REGISTRY.containsKey(new ResourceLocation("lcwt", "kept_a")));
+    }
 }

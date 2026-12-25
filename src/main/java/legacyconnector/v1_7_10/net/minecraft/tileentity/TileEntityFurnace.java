@@ -129,8 +129,10 @@ public class TileEntityFurnace extends TileEntity implements ISidedInventory, le
     public void readFromNBT(NBTTagCompound tag) {
         super.readFromNBT(tag);
         if (mcc$furnace != null) {
-            if (!tag.hasKey("Items", 9)) return;
             org.kylebeep.legacyconnector.v1_7_10.bridge.ViewItems1710.read(this, mcc$furnace, tag);
+            // the times the furnace has now: a view kept for a while saw others, and a new input has just started its cooking over
+            mcc$refresh();
+            if (!tag.hasKey("BurnTime")) return;
             furnaceBurnTime = tag.getShort("BurnTime");
             furnaceCookTime = tag.getShort("CookTime");
             currentItemBurnTime = Math.max(furnaceBurnTime, getItemBurnTime(getStackInSlot(1)));

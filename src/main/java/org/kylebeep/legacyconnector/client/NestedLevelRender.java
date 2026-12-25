@@ -47,7 +47,7 @@ public final class NestedLevelRender {
     /** Mods bound their own recursion; this only stops one that does not. */
     private static final int MAX_DEPTH = 8;
 
-    private static boolean failed, packLogged;
+    private static boolean failed, packLogged, stencilLogged;
     private static long drawn;
     private static Frame current;
     private static String lastError;
@@ -136,6 +136,10 @@ public final class NestedLevelRender {
         var position = camera.getPosition();
         Frustum cull = frustum(rotation, forCulling(whole), position);
 
+        if (!stencilLogged && outer == null) {
+            stencilLogged = true;
+            LOG.info("First level view a mod draws inside the frame: {}", NestedLevelProbe.stencil(mc));
+        }
         Saved saved = new Saved(mc, lr);
         SodiumSecondView.Search sodium = null;
         NestedLevelProbe watched = null;

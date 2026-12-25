@@ -394,7 +394,7 @@ public final class Platform1710 implements LegacyPlatform {
         }
         legacyconnector.v1_7_10.cpw.mods.fml.common.Loader.mcc$postToCoreModBuses(switch (phase) {
             case "construct" -> new legacyconnector.v1_7_10.cpw.mods.fml.common.event.FMLConstructionEvent();
-            case "preInit" -> new FMLPreInitializationEvent(null);
+            case "preInit" -> new FMLPreInitializationEvent((LegacyModRecord) null);
             default -> new FMLPostInitializationEvent();
         });
         // every mod's init is done: the blocks whose mods gave them an item but never registered them become real now (see registerImplicitDeclared)

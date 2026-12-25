@@ -23,6 +23,7 @@ class GameTileNamesTest {
     @BeforeAll
     static void boot() {
         GameForTests.boot();
+        org.kylebeep.legacyconnector.core.data.TestComponents.bindLegacyMeta();
     }
 
     private static BarrelBlockEntity barrel() {
@@ -107,5 +108,60 @@ class GameTileNamesTest {
         assertEquals("Smelter", furnace.getCustomName().getString());
         view.readFromNBT(new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound());
         assertEquals(90, furnace.saveWithoutMetadata(net.minecraft.core.RegistryAccess.EMPTY).getShort("BurnTime"));
+    }
+
+    @Test
+    void furnaceTimes1710() {
+        new EnchantmentWorld().join();
+        try {
+            times1710();
+        } finally {
+            EnchantmentWorld.leave();
+        }
+    }
+
+    private static void times1710() {
+        var tag = new legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound();
+        var level = org.kylebeep.legacyconnector.FurnaceLevel.create(); // a new input asks for its recipe and starts the cooking over
+        var from = furnace();
+        from.setLevel(level);
+        from.setItem(0, new ItemStack(Items.IRON_ORE, 3));
+        TileEntityBridge.viewOf(from).writeToNBT(tag);
+        tag.setShort("BurnTime", (short) 90);
+        tag.setShort("CookTime", (short) 40);
+        tag.setString("CustomName", "Smelter");
+        var furnace = furnace();
+        furnace.setLevel(level);
+        var view = TileEntityBridge.viewOf(furnace);
+        view.readFromNBT(tag);
+        assertTimes(furnace, 90, 40);
+        assertEquals(3, furnace.getItem(0).getCount());
+        assertEquals("Smelter", furnace.getCustomName().getString());
+        // the game went on, the view kept its old numbers; the same data loaded again counts in full
+        furnace.setItem(0, ItemStack.EMPTY);
+        view.readFromNBT(tag);
+        assertTimes(furnace, 90, 40);
+        // a name alone
+        var named = new legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound();
+        named.setString("CustomName", "Oven");
+        view.readFromNBT(named);
+        assertEquals("Oven", furnace.getCustomName().getString());
+        assertTimes(furnace, 90, 40);
+    }
+
+    private static void assertTimes(net.minecraft.world.level.block.entity.FurnaceBlockEntity furnace, int burn, int cook) {
+        var saved = furnace.saveWithoutMetadata(net.minecraft.core.RegistryAccess.EMPTY);
+        assertEquals(burn, saved.getShort("BurnTime"));
+        assertEquals(cook, saved.getShort("CookTime"));
+    }
+
+    /** Mods of 1.8 to 1.10.2 carry the ids 1.11 renamed. */
+    @Test
+    void idsBefore111() {
+        for (String[] id : new String[][] {{"Chest", "chest"}, {"Trap", "dispenser"}, {"Cauldron", "brewing_stand"}, {"RecordPlayer", "jukebox"}}) {
+            var type = org.kylebeep.legacyconnector.v1_12_2.bridge.TileEntityBridge1122.classOf(id[0]);
+            assertNotNull(type, id[0]);
+            assertEquals(org.kylebeep.legacyconnector.v1_12_2.bridge.TileEntityBridge1122.classOf("minecraft:" + id[1]), type);
+        }
     }
 }

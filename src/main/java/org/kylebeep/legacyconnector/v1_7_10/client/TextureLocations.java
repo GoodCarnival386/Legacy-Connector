@@ -18,6 +18,7 @@ public final class TextureLocations {
             Map.entry("textures/gui/title/minecraft.png", LegacyGuiTextures.TITLE),
             Map.entry("textures/gui/container/furnace.png", LegacyGuiTextures.FURNACE),
             Map.entry("textures/gui/container/brewing_stand.png", LegacyGuiTextures.BREWING),
+            Map.entry("textures/gui/container/villager.png", LegacyGuiTextures.TRADING),
             Map.entry("textures/gui/container/generic_54.png", "textures/gui/container/generic_54.png"),
             // the chests in the layout of the old chest model (1.15 turned it over), composed by LegacyChestSheets
             Map.entry("textures/entity/chest/normal.png", "textures/entity/legacy_chest/normal.png"),

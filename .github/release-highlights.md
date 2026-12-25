@@ -1,2 +1,9 @@
 <!-- The biggest changes since the last stable release, as bullets. Both the nightly and the Release workflow print this file at the top of the release notes, -->
 <!-- in a section "Biggest changes", above the full commit list. Add a bullet when something big lands; empty the list (keep these comments) after a stable release. -->
+
+- **Chests moved by RedPower frames keep their contents** (1.4.7), and RedPower loads all of its parts in packs.
+- **1.12.2 mobs spawn where their mod wants them:** fish in water, lava mobs in lava, instead of always on the ground.
+- **Fisk's Superheroes (1.7.10):** you can walk into an open suit, sounds of hero packs load in a running game, and War Machine's shoulder gun points ahead.
+- **1.7.10 and 1.12.2 machines and doors no longer show their inner sides,** and 1.7.10 machines face the right way in the inventory.
+- **IC2 Classic (1.19.2) finishes its setup:** reactor planner, wiki and Curios support.
+- **Crash fixes:** PortalMod's antlines on walls, Crazy Diamond in Ripples of the Past, AcademyCraft at the start, and a freeze with Madoka Magica in superflat worlds.
