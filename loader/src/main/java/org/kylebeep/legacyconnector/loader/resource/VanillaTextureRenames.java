@@ -36,6 +36,33 @@ public final class VanillaTextureRenames {
 
     private VanillaTextureRenames() {}
 
+    /** The 1.21.1 textures the older games had not: path to the release that brought it (1.8: missing in 1.7.10, 1.13: missing in 1.12.2 too). */
+    private static final class Added {
+        static final Map<String, String> SINCE = new HashMap<>();
+
+        static {
+            try (InputStream in = VanillaTextureRenames.class.getResourceAsStream("/legacyconnector/resource/vanilla-textures-added.tsv")) {
+                if (in != null) {
+                    for (String line : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\\R")) {
+                        int tab = line.indexOf('\t');
+                        if (tab > 0 && line.charAt(0) != '#') SINCE.put(line.substring(tab + 1), line.substring(0, tab));
+                    }
+                }
+            } catch (IOException ignored) {
+                // without the table the mods' files win, as before
+            }
+        }
+    }
+
+    /**
+     * Whether the game has a texture of this 1.21.1 path ({@code block/jungle_door_top}, no extension) that it did not have in 1.7.10
+     * ({@code before18}) or in 1.12.2.
+     */
+    public static boolean addedLater(String path, boolean before18) {
+        String since = Added.SINCE.get(path);
+        return since != null && (before18 || since.equals("1.13"));
+    }
+
     /** The 1.21.1 path of a vanilla texture path without namespace or extension. */
     public static String modern(String path) {
         if (path.startsWith("blocks/")) path = "block/" + path.substring("blocks/".length());

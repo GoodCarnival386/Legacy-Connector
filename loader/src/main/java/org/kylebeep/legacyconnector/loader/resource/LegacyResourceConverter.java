@@ -68,6 +68,21 @@ public final class LegacyResourceConverter {
         return this;
     }
 
+    /** Set for jars before 1.13: whether their game was 1.7.10 or older; null for later ones. */
+    private Boolean before18;
+
+    /**
+     * A mod that brings blocks of later versions keeps their art in the {@code minecraft} namespace (Gany's Surface: the doors of the other woods,
+     * coarse dirt). Its own game had no texture of that name, so the file replaced nothing; today's game has one, for its own block. The file stays under
+     * its legacy name, where the mod's blocks find it, and is not copied over the game's. A texture the mod's game did have is replaced as it was there.
+     *
+     * @param before18 the jar is of 1.7.10 or older; false for one of 1.8 to 1.12.2
+     */
+    public LegacyResourceConverter keepLaterVanilla(boolean before18) {
+        this.before18 = before18;
+        return this;
+    }
+
     /** Set for jars written for 1.9 and later ({@link #convertSounds}). */
     public LegacyResourceConverter bareSoundsAreVanilla(boolean vanilla) {
         this.bareSoundsAreVanilla = vanilla;
@@ -211,7 +226,7 @@ public final class LegacyResourceConverter {
             String rest = modern.substring("assets/minecraft/textures/".length());
             String ext = rest.endsWith(".mcmeta") ? ".png.mcmeta" : ".png";
             String moved = VanillaTextureRenames.modern(rest.substring(0, rest.length() - ext.length())) + ext;
-            if (!moved.equals(rest)) output.putIfAbsent("assets/minecraft/textures/" + moved, data);
+            if (!moved.equals(rest) && !(before18 != null && VanillaTextureRenames.addedLater(moved.substring(0, moved.length() - ext.length()), before18))) output.putIfAbsent("assets/minecraft/textures/" + moved, data);
         }
         ctm.offer(modern, data);
         output.putIfAbsent(modern, data);
