@@ -151,4 +151,32 @@ class PlacementTests1122Test {
             for (var s : snow.set.values()) assertEquals(Blocks.PACKED_ICE, s.getBlock());
         }
     }
+
+    @Test
+    void aTreeOnMyceliumIsRefused() throws Exception {
+        withDirtTag(() -> {
+            var asks = new WorldGenBirchTree(false, false) {
+                @Override
+                public net.minecraft.world.level.block.state.BlockState mcc$modernAt(World world, BlockPos pos) {
+                    return (pos.getX() == 0 ? net.minecraft.world.level.block.Blocks.PODZOL : net.minecraft.world.level.block.Blocks.MYCELIUM).defaultBlockState();
+                }
+            };
+            assertTrue(asks.mcc$canSustain(null, new BlockPos(0, 10, 0)));
+            assertFalse(asks.mcc$canSustain(null, new BlockPos(1, 10, 0)));
+        });
+    }
+
+    /** The modern game counts mycelium as dirt; the tags are bound for this test only, or every soil tag would be empty and the test would prove nothing. */
+    private static void withDirtTag(Runnable test) throws Exception {
+        var bind = net.minecraft.core.Holder.Reference.class.getDeclaredMethod("bindTags", java.util.Collection.class);
+        bind.setAccessible(true);
+        var blocks = List.of(net.minecraft.world.level.block.Blocks.PODZOL, net.minecraft.world.level.block.Blocks.MYCELIUM);
+        var before = blocks.stream().map(b -> b.builtInRegistryHolder().tags().toList()).toList();
+        try {
+            for (var b : blocks) bind.invoke(b.builtInRegistryHolder(), List.of(net.minecraft.tags.BlockTags.DIRT));
+            test.run();
+        } finally {
+            for (int i = 0; i < blocks.size(); i++) bind.invoke(blocks.get(i).builtInRegistryHolder(), before.get(i));
+        }
+    }
 }

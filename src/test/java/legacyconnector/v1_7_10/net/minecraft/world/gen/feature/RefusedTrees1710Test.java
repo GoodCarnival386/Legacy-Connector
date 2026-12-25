@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
 import java.lang.reflect.Proxy;
+import java.util.List;
 import java.util.Random;
 import java.util.function.Consumer;
 import legacyconnector.v1_7_10.net.minecraft.world.World;
@@ -62,5 +63,24 @@ class RefusedTrees1710Test {
     @Test
     void aSwampOakInWaterTwoBlocksDeep() {
         refused(ground(Blocks.DIRT, Blocks.WATER, 12), new WorldGenSwamp(), 13, r -> r.nextInt(4));
+    }
+
+    @Test
+    void onMycelium() throws Exception {
+        withDirtTag(() -> refused(ground(Blocks.MYCELIUM, Blocks.AIR, 10), new WorldGenForest(false, false), 11, r -> r.nextInt(3)));
+    }
+
+    /** The modern game counts mycelium as dirt; the tags are bound for this test only, or every soil tag would be empty and the test would prove nothing. */
+    private static void withDirtTag(Runnable test) throws Exception {
+        var bind = net.minecraft.core.Holder.Reference.class.getDeclaredMethod("bindTags", java.util.Collection.class);
+        bind.setAccessible(true);
+        var blocks = List.of(net.minecraft.world.level.block.Blocks.PODZOL, net.minecraft.world.level.block.Blocks.MYCELIUM);
+        var before = blocks.stream().map(b -> b.builtInRegistryHolder().tags().toList()).toList();
+        try {
+            for (var b : blocks) bind.invoke(b.builtInRegistryHolder(), List.of(net.minecraft.tags.BlockTags.DIRT));
+            test.run();
+        } finally {
+            for (int i = 0; i < blocks.size(); i++) bind.invoke(blocks.get(i).builtInRegistryHolder(), before.get(i));
+        }
     }
 }
