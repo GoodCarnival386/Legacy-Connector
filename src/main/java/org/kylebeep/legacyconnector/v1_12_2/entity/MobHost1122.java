@@ -1325,8 +1325,8 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
             // 1.12's natural spawner checked the class's spawn placement (EntitySpawnPlacementRegistry) before getCanSpawnHere
             if ((reason == net.minecraft.world.entity.MobSpawnType.NATURAL || reason == net.minecraft.world.entity.MobSpawnType.CHUNK_GENERATION)
                     && level != null) {
-                Object placement = org.kylebeep.legacyconnector.v1_12_2.bridge.RuntimeApis1122.placementOf(l.getClass());
-                if (placement != null && !org.kylebeep.legacyconnector.v1_12_2.bridge.RuntimeApis1122.placementAllows(placement, org.kylebeep.legacyconnector.v1_12_2.bridge.WorldBridge1122.wrap(level),
+                var placement = legacyconnector.v1_12_2.net.minecraft.entity.EntitySpawnPlacementRegistry.getPlacementForEntity(l.getClass());
+                if (!org.kylebeep.legacyconnector.v1_12_2.bridge.RuntimeApis1122.placementAllows(placement, org.kylebeep.legacyconnector.v1_12_2.bridge.WorldBridge1122.wrap(level),
                         new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(l))) {
                     return false;
                 }
