@@ -1,6 +1,7 @@
 package org.kylebeep.legacyconnector.core;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.lang.reflect.Field;
@@ -51,6 +52,27 @@ class UnchangedChunkSavesTest {
         UnchangedChunkSaves.listen();
         UnchangedChunkSaves.unloading(chunk);
         assertTrue(chunk.isUnsaved());
+    }
+
+    /** Else a mod that marks its chunk while it is saved has it saved once more, after the unload and without the mod's data. */
+    @Test
+    void aMarkMadeInTheSavingEventIsGoneAfterIt() throws Exception {
+        LevelChunk chunk = bare(LevelChunk.class);
+        boolean[] seen = {false};
+        UnchangedChunkSaves.saving(chunk, () -> {
+            chunk.setUnsaved(true);
+            seen[0] = chunk.isUnsaved();
+        });
+        assertTrue(seen[0], "the event ran");
+        assertFalse(chunk.isUnsaved());
+        assertThrows(IllegalStateException.class, () -> UnchangedChunkSaves.saving(chunk, () -> {
+            chunk.setUnsaved(true);
+            throw new IllegalStateException();
+        }));
+        assertFalse(chunk.isUnsaved());
+        chunk.setUnsaved(true);
+        UnchangedChunkSaves.saving(chunk, () -> {});
+        assertTrue(chunk.isUnsaved(), "a chunk that was changed before stays so");
     }
 
     @Test

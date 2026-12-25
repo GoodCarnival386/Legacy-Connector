@@ -2,6 +2,7 @@ package org.kylebeep.legacyconnector.core;
 
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
@@ -38,6 +39,19 @@ public final class UnchangedChunkSaves {
     public static void unloading(LevelChunk chunk) {
         if (!listening || !(chunk.getLevel() instanceof ServerLevel)) return;
         chunk.setUnsaved(true);
+    }
+
+    /**
+     * Hands the saving event to mods for 1.12.2 and older. Their game took a chunk for unchanged once the event was over, today's does so before it: a chunk
+     * its mod marks in there was saved a second time right after its unload, when the mod had already dropped what it knew of it.
+     */
+    public static void saving(ChunkAccess chunk, Runnable event) {
+        boolean unsaved = chunk.isUnsaved();
+        try {
+            event.run();
+        } finally {
+            if (!unsaved) chunk.setUnsaved(false);
+        }
     }
 
     static boolean listening() {
