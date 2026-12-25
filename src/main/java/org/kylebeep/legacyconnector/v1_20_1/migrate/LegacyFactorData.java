@@ -40,6 +40,11 @@ public class LegacyFactorData {
         this.hadEffectLastTick = hadEffectLastTick;
     }
 
+    /** 1.20.1's {@code FactorData(paddingDuration)}. */
+    public LegacyFactorData(int paddingDuration) {
+        this(paddingDuration, 0.0F, 1.0F, 0.0F, 0, 0.0F, false);
+    }
+
     public LegacyFactorData() {
         this(0, 0.0F, 1.0F, 0.0F, 0, 0.0F, false);
     }

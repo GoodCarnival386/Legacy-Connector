@@ -415,6 +415,7 @@ public final class Mc1201Hierarchy {
             // 1.20.1's exact and ranged state property matchers: a mod's frame holding either kind merges at the matcher stand-in
             Map.entry(MIG + "LegacyPropertyMatcher1201$Exact", MIG + "LegacyPropertyMatcher1201"),
             Map.entry(MIG + "LegacyPropertyMatcher1201$Ranged", MIG + "LegacyPropertyMatcher1201"),
+            Map.entry(MIG + "LegacyPopupScreen1201", "net/minecraft/client/gui/screens/Screen"),
             Map.entry(MIG + "LegacyMeleeAttackGoal", "net/minecraft/world/entity/ai/goal/MeleeAttackGoal"),
             Map.entry(MIG + "LegacySpiderAttackGoal", MIG + "LegacyMeleeAttackGoal"),
             Map.entry(MIG + "LegacyZombieAttackGoal", "net/minecraft/world/entity/ai/goal/ZombieAttackGoal"),
