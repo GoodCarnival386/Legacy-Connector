@@ -264,6 +264,21 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
     }
 
     @Override
+    public java.util.List<net.minecraft.world.entity.Entity> getEntities(net.minecraft.world.entity.Entity except, net.minecraft.world.phys.AABB box,
+            java.util.function.Predicate<? super net.minecraft.world.entity.Entity> wanted) {
+        var out = new java.util.ArrayList<net.minecraft.world.entity.Entity>();
+        for (var e : entities) {
+            if (e != except && box.intersects(e.getBoundingBox()) && wanted.test(e)) out.add(e);
+        }
+        return out;
+    }
+
+    @Override
+    public net.minecraft.world.level.material.FluidState getFluidState(BlockPos pos) {
+        return getBlockState(pos).getFluidState();
+    }
+
+    @Override
     public net.minecraft.server.ServerScoreboard getScoreboard() {
         return teams;
     }
