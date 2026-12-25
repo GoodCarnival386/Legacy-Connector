@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test;
 import org.kylebeep.legacyconnector.GameForTests;
 import org.kylebeep.legacyconnector.Allocated;
 import testmod1710.GridWorld1710;
-import testmod1710.PlainKinds1710;
+import testmod1710.BareKinds1710;
 
 /**
  * What 1.7.10's constructors gave a mod's block that is built on a vanilla one and sets nothing itself: its creative tab, whether it ticks at random, its
@@ -35,25 +35,25 @@ class ConstructorValues1710Test {
 
     @Test
     void tabAndTicks() {
-        is(new PlainKinds1710.Bush(), CreativeTabs.tabDecorations, true);
-        is(new PlainKinds1710.Crop(), null, true);
-        is(new PlainKinds1710.Beacon(), CreativeTabs.tabMisc, false);
-        is(new PlainKinds1710.Colored(), CreativeTabs.tabBlock, false);
-        is(new PlainKinds1710.Glow(), CreativeTabs.tabBlock, false);
-        is(new PlainKinds1710.Grass(), CreativeTabs.tabBlock, true);
-        is(new PlainKinds1710.Mycelium(), CreativeTabs.tabBlock, true);
-        is(new PlainKinds1710.Log(), CreativeTabs.tabBlock, false);
-        is(new PlainKinds1710.Ore(), CreativeTabs.tabBlock, false);
-        is(new PlainKinds1710.Sand(), CreativeTabs.tabBlock, false);
-        is(new PlainKinds1710.Stairs(Blocks.stone), CreativeTabs.tabBlock, false);
-        is(new PlainKinds1710.Powered(), CreativeTabs.tabRedstone, false);
-        is(new PlainKinds1710.Hook(), CreativeTabs.tabRedstone, true);
-        is(new PlainKinds1710.Pane(), CreativeTabs.tabDecorations, false);
-        is(new PlainKinds1710.Vine(), CreativeTabs.tabDecorations, true);
-        is(new PlainKinds1710.Web(), CreativeTabs.tabDecorations, false);
-        is(new PlainKinds1710.Flowing(), null, true);
-        is(new PlainKinds1710.Fire(), null, true);
-        is(new PlainKinds1710.Portal(), null, true);
+        is(new BareKinds1710.Bush(), CreativeTabs.tabDecorations, true);
+        is(new BareKinds1710.Crop(), null, true);
+        is(new BareKinds1710.Beacon(), CreativeTabs.tabMisc, false);
+        is(new BareKinds1710.Colored(), CreativeTabs.tabBlock, false);
+        is(new BareKinds1710.Glow(), CreativeTabs.tabBlock, false);
+        is(new BareKinds1710.Grass(), CreativeTabs.tabBlock, true);
+        is(new BareKinds1710.Mycelium(), CreativeTabs.tabBlock, true);
+        is(new BareKinds1710.Log(), CreativeTabs.tabBlock, false);
+        is(new BareKinds1710.Ore(), CreativeTabs.tabBlock, false);
+        is(new BareKinds1710.Sand(), CreativeTabs.tabBlock, false);
+        is(new BareKinds1710.Stairs(Blocks.stone), CreativeTabs.tabBlock, false);
+        is(new BareKinds1710.Powered(), CreativeTabs.tabRedstone, false);
+        is(new BareKinds1710.Hook(), CreativeTabs.tabRedstone, true);
+        is(new BareKinds1710.Pane(), CreativeTabs.tabDecorations, false);
+        is(new BareKinds1710.Vine(), CreativeTabs.tabDecorations, true);
+        is(new BareKinds1710.Web(), CreativeTabs.tabDecorations, false);
+        is(new BareKinds1710.Flowing(), null, true);
+        is(new BareKinds1710.Fire(), null, true);
+        is(new BareKinds1710.Portal(), null, true);
     }
 
     private static void hard(Block block, float hardness, Block.SoundType sound) {
@@ -64,13 +64,13 @@ class ConstructorValues1710Test {
 
     @Test
     void hardnessAndSound() {
-        hard(new PlainKinds1710.Beacon(), 3, Block.soundTypeStone);
-        hard(new PlainKinds1710.PistonHead(), 0.5F, Block.soundTypePiston);
-        hard(new PlainKinds1710.Moving(), -1, Block.soundTypeStone);
-        hard(new PlainKinds1710.Hay(), 0, Block.soundTypeStone);
-        hard(new PlainKinds1710.Melon(), 0, Block.soundTypeStone);
-        hard(new PlainKinds1710.SandStone(), 0, Block.soundTypeStone);
-        hard(new PlainKinds1710.SoulSand(), 0, Block.soundTypeStone);
+        hard(new BareKinds1710.Beacon(), 3, Block.soundTypeStone);
+        hard(new BareKinds1710.PistonHead(), 0.5F, Block.soundTypePiston);
+        hard(new BareKinds1710.Moving(), -1, Block.soundTypeStone);
+        hard(new BareKinds1710.Hay(), 0, Block.soundTypeStone);
+        hard(new BareKinds1710.Melon(), 0, Block.soundTypeStone);
+        hard(new BareKinds1710.SandStone(), 0, Block.soundTypeStone);
+        hard(new BareKinds1710.SoulSand(), 0, Block.soundTypeStone);
         // the registration's values stay with the game's own
         hard(Blocks.soul_sand, 0.5F, Block.soundTypeSand);
         hard(Blocks.melon_block, 1, Block.soundTypeWood);
@@ -78,8 +78,8 @@ class ConstructorValues1710Test {
 
     @Test
     void bothSlabsStopTheLight() {
-        assertEquals(255, new PlainKinds1710.Slab(false).getLightOpacity());
-        assertEquals(255, new PlainKinds1710.Slab(true).getLightOpacity());
+        assertEquals(255, new BareKinds1710.Slab(false).getLightOpacity());
+        assertEquals(255, new BareKinds1710.Slab(true).getLightOpacity());
     }
 
     @Test
@@ -90,7 +90,7 @@ class ConstructorValues1710Test {
         assertSame(EnumPlantType.Water, ((BlockBush) Blocks.waterlily).getPlantType(null, 0, 0, 0));
         assertSame(EnumPlantType.Cave, ((BlockBush) Blocks.red_mushroom).getPlantType(null, 0, 0, 0));
         assertSame(EnumPlantType.Plains, ((BlockBush) Blocks.sapling).getPlantType(null, 0, 0, 0));
-        assertSame(EnumPlantType.Plains, new PlainKinds1710.Bush().getPlantType(null, 0, 0, 0));
+        assertSame(EnumPlantType.Plains, new BareKinds1710.Bush().getPlantType(null, 0, 0, 0));
     }
 
     /** A world with this much light everywhere. */
@@ -104,7 +104,7 @@ class ConstructorValues1710Test {
     void aModsMyceliumSpreadsAsItselfAndDiesInTheDark() {
         LitWorld world = Allocated.of(LitWorld.class);
         world.reset();
-        Block mycelium = new PlainKinds1710.Mycelium();
+        Block mycelium = new BareKinds1710.Mycelium();
         world.setBlock(0, 10, 0, mycelium);
         for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) if (x != 0 || z != 0) world.setBlock(x, 10, z, Blocks.dirt);
         world.light = 15;
