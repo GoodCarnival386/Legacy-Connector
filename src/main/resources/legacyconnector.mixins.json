@@ -894,6 +894,7 @@
     "LegacyMouseHelperMixin",
     "LegacyCameraPickMixin",
     "LegacyCameraHudMixin",
+    "GlStateManagerClearMixin",
     "Am2PlayerModelMixin",
     "ClientLevelSkyColorMixin",
     "ClientLevelDimensionSky1144Mixin",

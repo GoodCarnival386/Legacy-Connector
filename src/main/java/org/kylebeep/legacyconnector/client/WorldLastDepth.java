@@ -41,11 +41,15 @@ public final class WorldLastDepth {
         }
 
         @Override
+        public boolean onScreen() {
+            return bound(Minecraft.getInstance().getMainRenderTarget());
+        }
+
+        @Override
         public boolean putIn() {
             RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
-            if (SecondWorldView.drawingWholeView() || !fits(before, main) || !bound(main)) return false;
+            if (SecondWorldView.drawingWholeView() || !fits(before, main) || !fits(real, main)) return false;
             // the copy stays valid until the next frame: 1.7.10 and 1.12.2 mods in one pack each draw their own event
-            real = fitting(real, main);
             copy(main, real, main);
             copy(before, main, main);
             return true;
@@ -86,6 +90,7 @@ public final class WorldLastDepth {
     private static boolean copyBefore(RenderTarget main) {
         RenderTarget last = before;
         before = fitting(before, main);
+        real = fitting(real, main); // here, not at a handler's draw: making a target changes the bound texture
         // asked for a new target only: the answer makes some drivers wait for everything drawn so far
         boolean check = before != last;
         if (check) for (int i = 0; i < 16 && GL11.glGetError() != GL11.GL_NO_ERROR; i++) { /* errors made by others */ }
@@ -94,15 +99,20 @@ public final class WorldLastDepth {
         return !failed;
     }
 
-    /** Runs legacy handlers against the depth before this frame's translucent layer, when there is one. */
-    public static void draw(Runnable handlers) {
-        STAND_IN.draw(() -> {
-            STAND_IN.drawing(); // these draw without the emulated GL state, so nothing says when one of them begins
-            handlers.run();
-        }, () -> {});
+    /**
+     * Something is about to be drawn or cleared on the render thread: every way a mod has to draw comes here (the game's vertex buffers, the raw GL and
+     * the client arrays the layer draws for old mods). Outside the handlers it does nothing.
+     */
+    public static void using() {
+        STAND_IN.drawing();
     }
 
-    /** {@link #draw(Runnable)} for handlers that draw through the emulated GL state: the depth is only exchanged once one of them uses it. */
+    /** Runs legacy handlers against the depth before this frame's translucent layer, when there is one; it is exchanged once one of them draws ({@link #using}). */
+    public static void draw(Runnable handlers) {
+        STAND_IN.draw(handlers, () -> {});
+    }
+
+    /** {@link #draw(Runnable)} for handlers that draw through the emulated GL state: also exchanged when one of them uses that (it draws in batches, later). */
     public static void draw(Runnable handlers, Runnable finish) {
         STAND_IN.draw(() -> {
             RenderContext.onFirstUse(STAND_IN::drawing);
@@ -120,6 +130,7 @@ public final class WorldLastDepth {
     }
 
     private static void copy(RenderTarget from, RenderTarget to, RenderTarget main) {
+        WorldLastCount.copied();
         to.copyDepthFrom(from);
         main.bindWrite(false); // copyDepthFrom leaves no target bound
     }
