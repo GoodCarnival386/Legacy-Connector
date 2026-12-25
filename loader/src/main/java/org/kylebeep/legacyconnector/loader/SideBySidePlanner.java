@@ -227,7 +227,7 @@ public final class SideBySidePlanner {
 
     /**
      * A mod that depends on a library of the table whose native 1.21.1 build is installed and whose 1.20.1 copy is NOT in the pack, with classes of that build's
-     * packages that the build lacks: the note says that installing the 1.20.1 copy lets the mod load (a code-only library then runs side by side).
+     * packages that the build lacks: the note says that installing the 1.20.1 copy instead lets the mod load (a code-only library may stay in both versions and then runs side by side).
      */
     static void absentCopyNotes(List<LegacyJar> legacy, Set<String> modernIds, Map<LegacyJar, String> notes) {
         Set<String> legacyClasses = null;
@@ -236,12 +236,14 @@ public final class SideBySidePlanner {
         for (LegacyJar dep : legacy) {
             if (dep.version != LegacyVersion.V1_20_1 || dep.mods.isEmpty()) continue;
             List<String> libs = new ArrayList<>();
-            Set<String> libIds = new java.util.HashSet<>();
+            Set<String> libIds = new java.util.LinkedHashSet<>();
+            Map<String, String> libNames = new java.util.HashMap<>();
             for (String id : NativeLibraries1201.dependencies(dep).keySet()) {
                 NativeLibraries1201.Library lib = NativeLibraries1201.table().get(id);
                 if (lib != null && !lib.nativeOnly() && modernIds.contains(id) && !present.contains(id) && !"stateful".equals(lib.state())) {
                     libs.add(lib.name());
                     libIds.add(id.replace("_", ""));
+                    libNames.put(id.replace("_", ""), lib.name());
                 }
             }
             if (libs.isEmpty()) continue;
@@ -254,9 +256,19 @@ public final class SideBySidePlanner {
                     o -> !own.contains(o) && (org.kylebeep.legacyconnector.loader.transform.NativeClasses1201.inLibraryPackage(o)
                             || org.kylebeep.legacyconnector.loader.transform.NativeClasses1201.presence(o) != null && packageNames(o, libIds)));
             if (un.isEmpty()) continue;
-            notes.merge(dep, "  note: references into the installed native build of " + String.join(", ", libs) + " do not link (e.g. " + un.iterator().next()
-                    + "); installing the 1.20.1 copy of the library lets this mod load (a code-only library then runs side by side next to the native build)\n", (a, b) -> a + b);
+            // only the libraries whose package the references name: a screen helper of one library says nothing about the others the mod depends on
+            List<String> named = new ArrayList<>();
+            for (String lib : libIds) if (un.stream().anyMatch(u -> packageNames(ownerOf(u), Set.of(lib)))) named.add(libNames.get(lib));
+            notes.merge(dep, "  note: references into the installed native build of " + String.join(", ", named.isEmpty() ? libs : named) + " do not link (e.g. " + un.iterator().next()
+                    + "); installing the 1.20.1 copy of the library lets this mod load: in place of the 1.21.1 build, which is used when both are installed"
+                    + " (only a library that is code only runs side by side next to it)\n", (a, b) -> a + b);
         }
+    }
+
+    /** The class of a {@code LibraryApiCheck1201} reference: {@code class a/B} or {@code method a/B.m(desc)}. */
+    private static String ownerOf(String reference) {
+        String name = reference.substring(reference.indexOf(' ') + 1);
+        return name.indexOf('.') < 0 ? name : name.substring(0, name.indexOf('.'));
     }
 
     /** Whether a package segment of the class is one of the ids ({@code _} dropped, any case): {@code net/darkhax/bookshelf/api/Services} for {@code bookshelf}. */

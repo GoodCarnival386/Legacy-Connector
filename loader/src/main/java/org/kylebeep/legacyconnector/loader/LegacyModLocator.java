@@ -1384,7 +1384,8 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                     if (replacedBy == null && obsolete == null) LOG.warn("Legacy Connector skipped {}: {}", jar.fileName(), skip);
                     // both builds of a library or mod installed: which one runs
                     else if (replacedBy != null && "native1201".equals(replacedBy.configKey()))
-                        LOG.info("Legacy Connector: {} is left out, the installed NeoForge 1.21.1 build of {} runs instead", jar.fileName(), replacedBy.modernModId());
+                        LOG.info("Legacy Connector: {} is installed in two versions: the NeoForge 1.21.1 build is used and {} is left out. To use {}, remove the 1.21.1 build",
+                                replacedBy.modernModId(), jar.fileName(), jar.fileName());
                     else LOG.info("Legacy Connector: {} is left out: {}", jar.fileName(), skip);
                     continue;
                 }
