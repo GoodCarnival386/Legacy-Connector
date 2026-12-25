@@ -52,6 +52,30 @@ public final class TileViews1122 {
         return view;
     }
 
+    /**
+     * A tile entity put on a block that has the game's own (or a modern mod's) block entity: that one takes over what the tile holds. The tile is the
+     * view of one taken away elsewhere (a mod that carries blocks), or a tile of its own that a mod filled or loaded from a tag ({@code TileEntity.create}).
+     * Whether anything was done.
+     */
+    public static boolean fill(World world, BlockEntity be, TileEntity te, net.minecraft.core.HolderLookup.Provider registries) {
+        if (te.mcc$host == be) return true;
+        try {
+            if (te.mcc$host != null && org.kylebeep.legacyconnector.core.MovedBlockEntities.copy(te.mcc$host, be, registries)) return true;
+            TileEntity view = view(world, be);
+            // a class of the mod's own is no tile of this block
+            if (view == null || view == te || view.getClass() != te.getClass()) return false;
+            view.readFromNBT(te.writeToNBT(new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound()));
+            var p = be.getBlockPos();
+            view.mcc$bind(world, new BlockPos(p.getX(), p.getY(), p.getZ()), be);
+            org.kylebeep.legacyconnector.core.MovedBlockEntities.changed(be);
+            return true;
+        } catch (RuntimeException | LinkageError e) {
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/TileEntities").warn("The contents of a legacy tile entity {} did not reach the block at {}",
+                    te.getClass().getName(), be.getBlockPos(), e);
+            return false;
+        }
+    }
+
     /** The view already made for a block entity, or null (none is made). */
     static TileEntity existing(BlockEntity be) {
         synchronized (VIEWS) {
