@@ -3796,7 +3796,7 @@ public class World implements IBlockAccess {
                 avoidWater, swim);
         if (hooked != null) return (legacyconnector.v1_7_10.net.minecraft.pathfinding.PathEntity) hooked[0];
         if (target == null) return null;
-        return mcc$pathToXYZ(entity, (int) Math.floor(target.mcc$x()), (int) Math.floor(target.mcc$y()), (int) Math.floor(target.mcc$z()), distance,
+        return mcc$pathTo(entity, target.mcc$x(), target.mcc$y(), target.mcc$z(), distance,
                 passOpenDoors, openDoors, avoidWater, swim);
     }
 
@@ -4079,6 +4079,12 @@ public class World implements IBlockAccess {
     /** The path search itself, without the coremod place (the shim's PathFinder calls this: a hook that took the world's method over builds one). */
     public legacyconnector.v1_7_10.net.minecraft.pathfinding.PathEntity mcc$pathToXYZ(Entity entity, int x, int y, int z, float distance,
             boolean passOpenDoors, boolean openDoors, boolean avoidWater, boolean swim) {
+        return mcc$pathTo(entity, x + 0.5F, y + 0.5F, z + 0.5F, distance, passOpenDoors, openDoors, avoidWater, swim);
+    }
+
+    /** {@link #mcc$pathToXYZ} to a place in a block, which counts for where the path of a wide mob ends. */
+    public legacyconnector.v1_7_10.net.minecraft.pathfinding.PathEntity mcc$pathTo(Entity entity, double x, double y, double z, float distance,
+            boolean passOpenDoors, boolean openDoors, boolean avoidWater, boolean swim) {
         if (entity == null || !(entity.mcc$entity instanceof net.minecraft.world.entity.Mob mob) || !(mob.level() instanceof ServerLevel level)) return null;
         var navigation = new net.minecraft.world.entity.ai.navigation.GroundPathNavigation(mob, level) {
             net.minecraft.world.level.pathfinder.Path mcc$find(BlockPos target, float range) {
@@ -4088,7 +4094,7 @@ public class World implements IBlockAccess {
         navigation.setCanPassDoors(passOpenDoors);
         navigation.setCanOpenDoors(openDoors);
         navigation.setCanFloat(swim);
-        var path = navigation.mcc$find(new BlockPos(x, y, z), distance);
+        var path = navigation.mcc$find(legacyconnector.v1_7_10.net.minecraft.pathfinding.PathFinder.mcc$target(entity, x, y, z), distance);
         return path == null ? null : new legacyconnector.v1_7_10.net.minecraft.pathfinding.PathEntity(path);
     }
 
