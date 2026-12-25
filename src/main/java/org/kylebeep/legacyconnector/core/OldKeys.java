@@ -8,6 +8,8 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.FloatTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Mob;
 
 /**
  * What only the old game wrote about an entity, beside what the present game wrote about the same things: a mod finds the health, equipment and effects
@@ -15,17 +17,20 @@ import net.minecraft.nbt.Tag;
  */
 public final class OldKeys {
     private static final String WRITTEN = "LegacyConnectorOld", KEPT = "LegacyConnectorKept";
+    /** Beside the written keys, only when some effect has no old number: the place of each old entry among the present ones. */
+    private static final String PLACES = "LegacyConnectorPlaces";
 
     private OldKeys() {}
 
-    /** Adds the keys of {@code old} that {@code tag} does not have. */
-    public static void add(CompoundTag tag, CompoundTag old) {
+    /** Adds the keys of {@code old} that {@code tag} does not have. {@code places}: where each old effect is in the present list, null when the lists are alike. */
+    public static void add(CompoundTag tag, CompoundTag old, int[] places) {
         CompoundTag written = new CompoundTag();
         for (String key : old.getAllKeys()) {
             if (tag.contains(key)) continue;
             tag.put(key, old.get(key));
             written.put(key, old.get(key).copy());
         }
+        if (places != null) written.putIntArray(PLACES, places);
         tag.put(WRITTEN, written);
     }
 
@@ -39,9 +44,10 @@ public final class OldKeys {
     /**
      * The tag for a reader of both forms; the same one when {@link #add} did not write it. In the old game only the old keys counted, so what a mod changed
      * in them, added or took away goes, one by one, before the present form of the same thing. {@code attribute}: the present id of an old attribute's
-     * name, null for one the present game does not have.
+     * name, null for one the present game does not have. {@code reader}: the entity that is there already and reads the tag, null for one still to be
+     * made. The old game left alone what the tag did not name.
      */
-    public static CompoundTag present(CompoundTag tag, UnaryOperator<String> attribute) {
+    public static CompoundTag present(CompoundTag tag, UnaryOperator<String> attribute, Entity reader) {
         if (!(tag.get(WRITTEN) instanceof CompoundTag written)) return tag;
         CompoundTag out = new CompoundTag();
         for (String key : tag.getAllKeys()) {
@@ -49,17 +55,18 @@ public final class OldKeys {
             if (!key.equals(WRITTEN) && (key.equals("AttackTime") || !(written.contains(key) && same(written, tag, key)))) out.put(key, tag.get(key));
         }
         if (written.contains("CustomName") && out.contains("CustomName", Tag.TAG_STRING)) SavedName.plain(out);
-        if (!same(written, tag, "Equipment")) equipment(out, written.getList("Equipment", Tag.TAG_COMPOUND));
+        Mob mob = reader instanceof Mob m ? m : null;
+        if (!same(written, tag, "Equipment")) equipment(out, written.getList("Equipment", Tag.TAG_COMPOUND), mob);
         if (!same(written, tag, "DropChances")) {
             out.remove("ArmorDropChances");
             if (out.get("HandDropChances") instanceof ListTag now && now.size() > 1) {
                 ListTag hands = new ListTag();
-                hands.add(FloatTag.valueOf(0.085F));
+                hands.add(FloatTag.valueOf(mob == null ? 0.085F : mob.handDropChances[0]));
                 hands.add(now.get(1).copy());
                 out.put("HandDropChances", hands);
             }
         }
-        if (!same(written, tag, "ActiveEffects")) effects(out, written.getList("ActiveEffects", Tag.TAG_COMPOUND));
+        if (!same(written, tag, "ActiveEffects")) effects(out, written.getList("ActiveEffects", Tag.TAG_COMPOUND), written.contains(PLACES) ? written.getIntArray(PLACES) : null);
         if (!same(written, tag, "Leashed") || !same(written, tag, "Leash")) {
             out.remove("leash");
             for (String key : new String[] {"Leashed", "Leash"}) if (tag.contains(key)) out.put(key, tag.get(key));
@@ -75,7 +82,7 @@ public final class OldKeys {
     /** Whether a mod changed one of them, or there is something the present game does not read. */
     public static boolean changed(CompoundTag tag) {
         if (!(tag.get(WRITTEN) instanceof CompoundTag written)) return false;
-        for (String key : written.getAllKeys()) if (!same(written, tag, key)) return true;
+        for (String key : written.getAllKeys()) if (!key.equals(PLACES) && !same(written, tag, key)) return true;
         return !same(written, tag, "ActiveEffects") || !same(written, tag, "Leash") || tag.getShort("AttackTime") != 0;
     }
 
@@ -84,7 +91,17 @@ public final class OldKeys {
     }
 
     /** Held, feet, legs, chest, head: a slot a mod left alone is marked in the old list and stays in the present ones; the others are empty there. */
-    private static void equipment(CompoundTag out, ListTag written) {
+    private static void equipment(CompoundTag out, ListTag written, Mob mob) {
+        if (!out.contains("Equipment")) {
+            // taken away as a whole: nothing says what is held or worn; the off hand shares its list with the main hand
+            out.remove("ArmorItems");
+            if (out.get("HandItems") instanceof ListTag saved && !saved.isEmpty()) {
+                ListTag hands = saved.copy();
+                hands.set(0, mob == null ? new CompoundTag() : mob.getMainHandItem().saveOptional(mob.registryAccess()));
+                out.put("HandItems", hands);
+            }
+            return;
+        }
         ListTag old = out.get("Equipment") instanceof ListTag list ? list : null, marked = new ListTag();
         ListTag hands = out.getList("HandItems", Tag.TAG_COMPOUND).copy(), armour = out.getList("ArmorItems", Tag.TAG_COMPOUND).copy();
         for (int slot = 0; slot < 5; slot++) {
@@ -107,13 +124,17 @@ public final class OldKeys {
         return entry.getBoolean(KEPT);
     }
 
-    /** Both lists were written in one order, so each effect a mod left alone keeps its present form. */
-    private static void effects(CompoundTag out, ListTag written) {
+    /** Both lists were written in one order, so each effect a mod left alone keeps its present form, and so does one the old list could not name. */
+    private static void effects(CompoundTag out, ListTag written, int[] places) {
         ListTag old = out.getList("ActiveEffects", Tag.TAG_COMPOUND), now = out.getList("active_effects", Tag.TAG_COMPOUND);
         ListTag changed = new ListTag(), kept = new ListTag();
-        boolean pairs = now.size() == written.size();
+        boolean pairs = places == null ? now.size() == written.size() : places.length == written.size();
         for (Tag effect : old) if (!pairs || !written.contains(effect)) changed.add(effect);
-        if (pairs) for (int i = 0; i < now.size(); i++) if (old.contains(written.get(i))) kept.add(now.get(i));
+        if (pairs) {
+            Set<Integer> gone = new HashSet<>();
+            for (int i = 0; i < written.size(); i++) if (!old.contains(written.get(i))) gone.add(places == null ? i : places[i]);
+            for (int i = 0; i < now.size(); i++) if (!gone.contains(i)) kept.add(now.get(i));
+        }
         out.remove("ActiveEffects");
         out.remove("active_effects");
         if (!changed.isEmpty()) out.put("ActiveEffects", changed);
