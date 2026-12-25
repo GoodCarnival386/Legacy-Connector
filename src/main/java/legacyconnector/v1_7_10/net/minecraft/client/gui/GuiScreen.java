@@ -54,6 +54,11 @@ public class GuiScreen extends Gui implements GuiYesNoCallback {
         if (gui != null && stack != null) gui.renderTooltip(net.minecraft.client.Minecraft.getInstance().font, stack.mcc$modern(), x, y);
     }
 
+    /** {@link #renderToolTip} (a GUI's override) for the hosting screen. */
+    public final void mcc$renderToolTip(ItemStack stack, int x, int y) {
+        renderToolTip(stack, x, y);
+    }
+
     protected void drawCreativeTabHoveringText(String text, int x, int y) {
         drawHoveringText(java.util.Arrays.asList(text), x, y);
     }

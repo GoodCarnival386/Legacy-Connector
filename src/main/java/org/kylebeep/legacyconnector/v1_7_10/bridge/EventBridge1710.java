@@ -394,11 +394,26 @@ public final class EventBridge1710 {
         });
         gameBus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, Shears1710::beforeBreak);
         gameBus.addListener((net.neoforged.neoforge.event.level.BlockEvent.EntityPlaceEvent e) -> {
-            if (!wants(forge(), BlockEvent.PlaceEvent.class) || !(e.getEntity() instanceof net.minecraft.world.entity.player.Player pl)) return;
+            boolean multi = e instanceof net.neoforged.neoforge.event.level.BlockEvent.EntityMultiPlaceEvent;
+            if (!wants(forge(), BlockEvent.PlaceEvent.class) && !(multi && wants(forge(), BlockEvent.MultiPlaceEvent.class))) return;
+            if (!(e.getEntity() instanceof net.minecraft.world.entity.player.Player pl)) return;
             var p = e.getPos();
-            BlockEvent.PlaceEvent legacy = new BlockEvent.PlaceEvent(p.getX(), p.getY(), p.getZ(), World.mcc$wrap(e.getLevel()),
-                    BlockBridge.legacyBlock(e.getPlacedBlock()), BlockBridge.legacyMeta(e.getPlacedBlock()), BlockBridge.legacyBlock(e.getPlacedAgainst()),
-                    player(pl), ItemStack.mcc$wrap(pl.getMainHandItem()));
+            var world = World.mcc$wrap(e.getLevel());
+            BlockEvent.PlaceEvent legacy;
+            if (e instanceof net.neoforged.neoforge.event.level.BlockEvent.EntityMultiPlaceEvent parts) {
+                // beds, doors, tall plants: Forge posted one event with every replaced block
+                var snapshots = new java.util.ArrayList<legacyconnector.v1_7_10.net.minecraftforge.common.util.BlockSnapshot>();
+                for (var s : parts.getReplacedBlockSnapshots()) {
+                    var at = s.getPos();
+                    snapshots.add(new legacyconnector.v1_7_10.net.minecraftforge.common.util.BlockSnapshot(world, at.getX(), at.getY(), at.getZ(),
+                            BlockBridge.legacyBlock(s.getState()), BlockBridge.legacyMeta(s.getState()), (legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound) null));
+                }
+                legacy = new BlockEvent.MultiPlaceEvent(snapshots, BlockBridge.legacyBlock(e.getPlacedAgainst()), player(pl));
+            } else {
+                legacy = new BlockEvent.PlaceEvent(p.getX(), p.getY(), p.getZ(), world,
+                        BlockBridge.legacyBlock(e.getPlacedBlock()), BlockBridge.legacyMeta(e.getPlacedBlock()), BlockBridge.legacyBlock(e.getPlacedAgainst()),
+                        player(pl), ItemStack.mcc$wrap(pl.getMainHandItem()));
+            }
             if (forge().post(legacy)) e.setCanceled(true);
         });
         gameBus.addListener((net.neoforged.neoforge.event.level.BlockDropsEvent e) -> {

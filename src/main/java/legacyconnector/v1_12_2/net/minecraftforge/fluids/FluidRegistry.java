@@ -41,6 +41,9 @@ public abstract class FluidRegistry {
         var active = legacyconnector.v1_12_2.net.minecraftforge.fml.common.Loader.instance().activeModContainer();
         OWNERS.put(fluid.getName(), active == null || active.getModId() == null ? "minecraft" : active.getModId().toLowerCase(java.util.Locale.ROOT));
         IDS.put(fluid, IDS.size());
+        if (fluid != WATER && fluid != LAVA) {
+            legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new FluidRegisterEvent(fluid.getName()));
+        }
         return true;
     }
 
@@ -250,5 +253,17 @@ public abstract class FluidRegistry {
     /** Whether the fluid is the one registered under its name (another mod's fluid of the same name may have won). */
     public static boolean isFluidDefault(Fluid fluid) {
         return fluid != null && getFluid(fluid.getName()) == fluid;
+    }
+
+    public static class FluidRegisterEvent extends legacyconnector.v1_12_2.net.minecraftforge.fml.common.eventhandler.Event {
+        private final String fluidName;
+
+        public FluidRegisterEvent(String fluidName) {
+            this.fluidName = fluidName;
+        }
+
+        public String getFluidName() {
+            return fluidName;
+        }
     }
 }
