@@ -752,6 +752,35 @@ class FabricTranslatorTest {
         assertEquals("{\"tag\":\"c:axes\"}", out.get("assets/my/a.json"));
     }
 
+    @Test
+    void anOldModMenuEntryPointIsTheNewOne() throws Exception {
+        FabricNames names = new FabricNames(table());
+        assertEquals("com/terraformersmc/modmenu/api/ModMenuApi", names.map("io/github/prospector/modmenu/api/ModMenuApi"));
+        assertEquals("com/terraformersmc/modmenu/api/ConfigScreenFactory", names.map("io/github/prospector/modmenu/api/ConfigScreenFactory"));
+    }
+
+    @Test
+    void fabricsToolTagsAreVanillas() {
+        assertEquals("minecraft:pickaxes", FabricTags.map("item", "fabric:pickaxes"));
+        assertEquals("c:tools/shear", FabricTags.map("item", "fabric:shears"));
+        assertEquals("fabric:boots", FabricTags.map("item", "fabric:boots"));
+        assertEquals("fabric:pickaxes", FabricTags.map("fluid", "fabric:pickaxes"));
+
+        Map<String, byte[]> in = new LinkedHashMap<>();
+        in.put("data/fabric/tags/items/pickaxes.json", bytes("{\"values\":[\"my:pick\"]}"));
+        in.put("data/minecraft/tags/items/pickaxes.json", bytes("{\"values\":[\"#fabric:pickaxes\",\"my:pick2\"]}"));
+        in.put("data/fabric/tags/items/shears.json", bytes("{\"values\":[\"my:shears\"]}"));
+        in.put("data/fabric/tags/items/boots.json", bytes("{\"values\":[\"my:boots\"]}"));
+        in.put("data/my/recipes/a.json", bytes("{\"tool\":{\"tag\":\"fabric:axes\"}}"));
+        Map<String, String> out = new LinkedHashMap<>();
+        FabricTags.data(in).forEach((k, v) -> out.put(k, new String(v, StandardCharsets.UTF_8)));
+        String picks = out.get("data/minecraft/tags/items/pickaxes.json");
+        assertTrue(picks.contains("my:pick\"") && picks.contains("my:pick2") && !picks.contains("#"), picks);
+        assertTrue(out.containsKey("data/c/tags/items/tools/shear.json") && out.containsKey("data/fabric/tags/items/boots.json"));
+        assertFalse(out.containsKey("data/fabric/tags/items/pickaxes.json"));
+        assertEquals("{\"tool\":{\"tag\":\"minecraft:axes\"}}", out.get("data/my/recipes/a.json"));
+    }
+
     /** A class of {@code id}'s own package, calling into {@code other}. */
     private static byte[] small(String id, String other, String text) throws Exception {
         ClassWriter w = new ClassWriter(ClassWriter.COMPUTE_MAXS);
@@ -946,6 +975,9 @@ class FabricTranslatorTest {
         FabricMetadata oldest = FabricMetadata.parse(bytes("{\"id\":\"a\",\"depends\":{\"minecraft\":\"1.18.x\"}}"));
         assertTrue(oldest.isFor(FabricSource.MC_1_18_2, false));
         assertFalse(oldest.isFor(FabricSource.MC_1_19_2, true));
+        FabricMetadata nether = FabricMetadata.parse(bytes("{\"id\":\"a\",\"depends\":{\"minecraft\":\"1.16.x\"}}"));
+        assertTrue(nether.isFor(FabricSource.MC_1_16_5, false));
+        assertFalse(nether.isFor(FabricSource.MC_1_18_2, true));
     }
 
     @Test

@@ -27,12 +27,18 @@ import org.objectweb.asm.Opcodes;
 /**
  * Fabric's common tags changed their names between 1.20.1 and 1.21.1 ({@code c:iron_ingots} is {@code c:ingots/iron}): the tag files of a jar, the references in
  * its data and the keys its code makes all go through {@code c-tag-names.tsv} and, for item and block tags, the names the Forge 1.20.1 lane maps
- * ({@link DataConverter1201#mapTag}).
+ * ({@link DataConverter1201#mapTag}). So do Fabric API's own tool tags of 1.16 to 1.18 ({@code fabric:pickaxes}), which vanilla has itself since 1.19.4.
  */
 public final class FabricTags {
     private static final String TAGS = "data/c/tags/";
     private static final String HELPER = "org/kylebeep/legacyconnector/fabric/v1_20_1/FabricConventionTags";
     private static final String TAG_KEY = "net/minecraft/tags/TagKey";
+
+    /** Item tags of {@code fabric:} by path. */
+    private static final Map<String, String> TOOLS = Map.of("axes", "minecraft:axes", "hoes", "minecraft:hoes", "pickaxes", "minecraft:pickaxes",
+            "shovels", "minecraft:shovels", "swords", "minecraft:swords", "shears", "c:tools/shear");
+    private static final Pattern TOOL_FILE = Pattern.compile("data/fabric/tags/(items?)/(\\w+)\\.json");
+    private static final Pattern VANILLA_TOOL_FILE = Pattern.compile("data/minecraft/tags/items?/(\\w+)\\.json");
 
     private record Row(String kind, Pattern old, String now) {}
 
@@ -76,8 +82,12 @@ public final class FabricTags {
         return kind.equals("item") && !KEPT.containsKey(path) ? DataConverter1201.mapTag("forge:" + path).substring(2) : path;
     }
 
-    /** The 1.21.1 id of a tag id; one outside {@code c:} is returned as it is. The runtime's {@code FabricConventionTags} asks this for the keys mods make. */
+    /**
+     * The 1.21.1 id of a tag id; one outside {@code c:} that is no tool tag is returned as it is. The runtime's {@code FabricConventionTags} asks this for
+     * the keys mods make.
+     */
     public static String map(String registry, String id) {
+        if (id.startsWith("fabric:") && "item".equals(kind(registry))) return TOOLS.getOrDefault(id.substring(7), id);
         return id.startsWith("c:") ? "c:" + path(kind(registry), id.substring(2)) : id;
     }
 
@@ -100,6 +110,14 @@ public final class FabricTags {
                     self = "#c:" + to;
                     target = TAGS + rest.substring(0, cut) + "/" + to + ".json";
                 }
+            }
+            Matcher tool = TOOL_FILE.matcher(name), vanilla = VANILLA_TOOL_FILE.matcher(name);
+            if (tool.matches() && TOOLS.containsKey(tool.group(2))) {
+                String to = TOOLS.get(tool.group(2));
+                self = "#" + to;
+                target = "data/" + to.replace(":", "/tags/" + tool.group(1) + "/") + ".json";
+            } else if (vanilla.matches() && TOOLS.containsKey(vanilla.group(1))) {
+                self = "#minecraft:" + vanilla.group(1);   // it can name Fabric's tag, which is itself now
             }
             byte[] value = e.getValue();
             String text = new String(value, StandardCharsets.UTF_8);
@@ -174,6 +192,8 @@ public final class FabricTags {
     private static String reference(JsonElement v, String kind, boolean tag, Set<String> kept) {
         if (!v.isJsonPrimitive() || !v.getAsJsonPrimitive().isString()) return null;
         String s = v.getAsString();
+        String fabric = s.startsWith("#fabric:") ? s.substring(8) : tag && s.startsWith("fabric:") ? s.substring(7) : null;
+        if (fabric != null && "item".equals(kind) && TOOLS.containsKey(fabric)) return (s.startsWith("#") ? "#" : "") + TOOLS.get(fabric);
         String id = s.startsWith("#c:") ? s.substring(3) : tag && s.startsWith("c:") ? s.substring(2) : null;
         if (id == null) return null;
         if ("item".equals(kind) && KEPT.containsKey(id)) kept.add(id);

@@ -22,8 +22,29 @@ class FabricCallRowsTest {
     @Test
     void helpersHaveTheDescriptorOfTheirRow() throws Exception {
         int now = helpersHaveTheDescriptorOfTheirRow("1.20.1"), older = helpersHaveTheDescriptorOfTheirRow("1.19.2"),
-                oldest = helpersHaveTheDescriptorOfTheirRow("1.18.2");
-        assertTrue(now > 50 && older > 15 && oldest > 15, "rows read: " + now + ", " + older + ", " + oldest);
+                old = helpersHaveTheDescriptorOfTheirRow("1.18.2"), oldest = helpersHaveTheDescriptorOfTheirRow("1.16.5");
+        assertTrue(now > 50 && older > 15 && old > 15 && oldest > 10, "rows read: " + now + ", " + older + ", " + old + ", " + oldest);
+    }
+
+    /** A method the loader adds to a mod's class (mc-defaults.tsv) calls its helper with the receiver as Object. */
+    @Test
+    void helpersOfTheAddedMethodsExist() throws Exception {
+        List<String> wrong = new ArrayList<>();
+        int checked = 0;
+        for (String line : Files.readAllLines(Path.of("loader/src/main/resources/legacyconnector/forward/fabric-1.16.5/mc-defaults.tsv"))) {
+            if (line.isBlank() || line.startsWith("#")) continue;
+            String[] f = line.split("\t");
+            int dot = f[3].lastIndexOf('.');
+            boolean found = false;
+            for (Method m : Class.forName(f[3].substring(0, dot).replace('/', '.'), false, FabricCallRowsTest.class.getClassLoader()).getDeclaredMethods()) {
+                found |= Modifier.isStatic(m.getModifiers()) && m.getName().equals(f[3].substring(dot + 1))
+                        && MethodType.methodType(m.getReturnType(), m.getParameterTypes()).toMethodDescriptorString().equals("(Ljava/lang/Object;" + f[2].substring(1));
+            }
+            if (!found) wrong.add(line);
+            checked++;
+        }
+        assertEquals(List.of(), wrong);
+        assertEquals(4, checked);
     }
 
     private static int helpersHaveTheDescriptorOfTheirRow(String version) throws Exception {

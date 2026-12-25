@@ -36,7 +36,7 @@ final class FabricNames extends Remapper {
 
     /** {@code owner.name} of a method of Fabric API's own accessor mixins to its name in Forgified Fabric API (api-accessors.tsv). */
     private static final Map<String, String> API_ACCESSORS = new HashMap<>();
-    /** Types of Fabric API that are gone in 1.21.1 to the layer's own (api-classes.tsv). */
+    /** Types of Fabric API that are gone in 1.21.1 to the layer's own, and of Mod Menu's old package to its new one (api-classes.tsv). */
     private static final Map<String, String> API_CLASSES = new HashMap<>();
 
     static {
