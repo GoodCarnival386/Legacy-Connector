@@ -20,6 +20,7 @@ public class BlockVine extends Block implements legacyconnector.v1_7_10.net.mine
     public BlockVine() {
         super(Material.vine);
         setTickRandomly(true);
+        setCreativeTab(legacyconnector.v1_7_10.net.minecraft.creativetab.CreativeTabs.tabDecorations);
     }
 
     /** Forge: shears take the vine itself. */

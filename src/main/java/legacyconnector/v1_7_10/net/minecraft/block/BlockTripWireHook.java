@@ -12,6 +12,8 @@ public class BlockTripWireHook extends legacyconnector.v1_7_10.net.minecraft.blo
 
     protected BlockTripWireHook(legacyconnector.v1_7_10.net.minecraft.block.material.Material material) {
         super(material);
+        setCreativeTab(legacyconnector.v1_7_10.net.minecraft.creativetab.CreativeTabs.tabRedstone);
+        setTickRandomly(true);
     }
 
     public BlockTripWireHook() {

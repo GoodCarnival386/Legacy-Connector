@@ -10,5 +10,6 @@ public class BlockOre extends Block {
 
     public BlockOre() {
         super(Material.rock);
+        setCreativeTab(legacyconnector.v1_7_10.net.minecraft.creativetab.CreativeTabs.tabBlock);
     }
 }

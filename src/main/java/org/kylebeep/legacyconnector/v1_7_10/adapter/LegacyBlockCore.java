@@ -1437,7 +1437,10 @@ public final class LegacyBlockCore {
     }
 
     private boolean neighborLit() {
-        return legacy.getUseNeighborBrightness() && !legacy.isOpaqueCube();
+        if (legacy.isOpaqueCube()) return false;
+        // a half slab that keeps the opacity of its constructor: 1.7.10 lit it from the cell below without the flag (Block.getMixedBrightnessForBlock)
+        return legacy.getUseNeighborBrightness() || !bound.dynamicOpacity && legacy instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockSlab
+                && legacy.getLightOpacity() >= 15;
     }
 
     @HostOverride
