@@ -8,7 +8,7 @@ import net.minecraft.world.damagesource.DamageSource;
  * legacy object; the shim's legacy base classes, reached through {@code super}, call back into the host's vanilla implementations
  * ({@code mcc$super*}) so behaviour composes as it did on 1.12.2.
  */
-public interface Host1122 {
+public interface Host1122 extends org.kylebeep.legacyconnector.core.SolidBoxes.Owner {
     /** The legacy object (null on a client until its spawn data arrived). */
     Entity mcc$legacy();
 
@@ -57,6 +57,15 @@ public interface Host1122 {
 
     /** Vanilla handling of an entity event byte (handleEntityEvent). */
     void mcc$superHandleEntityEvent(byte id);
+
+    /** The box of a class with its own {@code getCollisionBoundingBox}. */
+    @Override
+    default net.minecraft.world.phys.AABB mcc$solidBox() {
+        Entity legacy = mcc$legacy();
+        if (legacy == null || !Hosts1122.overrides(legacy.getClass(), "getCollisionBoundingBox")) return null;
+        var box = legacy.getCollisionBoundingBox();
+        return box == null ? null : box.mcc$modern();
+    }
 
     default net.minecraft.world.entity.Entity mcc$self() {
         return (net.minecraft.world.entity.Entity) this;

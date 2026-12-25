@@ -504,6 +504,7 @@
     "ServerLevelLegacySleepFlagMixin",
     "LivingEntityHostedBedMixin",
     "LivingEntityBodyYawMixin",
+    "EntityGetterSolidBoxesMixin",
     "ServerLevelSleepHookMixin",
     "ServerLevelSleepStatusAccess",
     "ResourceLocationOldNames1201Mixin",
