@@ -1320,7 +1320,7 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
     }
 
     public boolean canBeReplacedByLeaves(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
-        return !state.isFullCube();
+        return isAir(state, world, pos) || isLeaves(state, world, pos);
     }
 
     public float getAmbientOcclusionLightValue(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state) {

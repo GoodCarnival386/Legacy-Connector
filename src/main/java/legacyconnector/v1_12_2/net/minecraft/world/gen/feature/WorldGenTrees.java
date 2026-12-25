@@ -44,7 +44,7 @@ public class WorldGenTrees extends WorldGenAbstractTree {
     public boolean generate(World worldIn, Random rand, BlockPos position) {
         int height = rand.nextInt(3) + minTreeHeight;
         IBlockState wood = metaWood != null ? metaWood : Blocks.LOG.getStateFromMeta(0), leaf = metaLeaves != null ? metaLeaves : Blocks.LEAVES.getStateFromMeta(0);
-        return OldSmallTree.generate(new TreeSite(this, worldIn, wood, leaf) {
+        TreeSite site = new TreeSite(this, worldIn, wood, leaf) {
             @Override
             public boolean takesLeaves(int x, int y, int z) {
                 return openForLeaves(worldIn, new BlockPos(x, y, z));
@@ -54,37 +54,7 @@ public class WorldGenTrees extends WorldGenAbstractTree {
             public boolean takesWood(int x, int y, int z) {
                 return openForLeaves(worldIn, new BlockPos(x, y, z));
             }
-        }, vinesGrow ? vines(worldIn) : null, rand, position.getX(), position.getY(), position.getZ(), height, worldIn.getHeight());
-    }
-
-    private OldSmallTree.Vines vines(World world) {
-        return new OldSmallTree.Vines() {
-            @Override
-            public boolean isAir(int x, int y, int z) {
-                return world.isAirBlock(new BlockPos(x, y, z));
-            }
-
-            @Override
-            public boolean isLeaves(int x, int y, int z) {
-                BlockPos pos = new BlockPos(x, y, z);
-                IBlockState state = world.getBlockState(pos);
-                return state.getBlock().isLeaves(state, world, pos);
-            }
-
-            @Override
-            public void vine(int x, int y, int z, int meta) {
-                setBlockAndNotifyAdequately(world, new BlockPos(x, y, z), Blocks.VINE.getStateFromMeta(meta));
-            }
-
-            @Override
-            public void cocoa(int x, int y, int z, int meta) {
-                setBlockAndNotifyAdequately(world, new BlockPos(x, y, z), Blocks.COCOA.getStateFromMeta(meta));
-            }
-
-            @Override
-            public int[] cocoaSides() {
-                return new int[] {2, 3, 0, 1}; // EnumFacing.Plane.HORIZONTAL: north, east, south, west
-            }
         };
+        return OldSmallTree.generate(site, vinesGrow ? site : null, rand, position.getX(), position.getY(), position.getZ(), height, worldIn.getHeight());
     }
 }

@@ -28,11 +28,6 @@ public class WorldGenBirchTree extends WorldGenAbstractTree {
                 IBlockState state = worldIn.getBlockState(pos);
                 return state.getBlock().isAir(state, worldIn, pos);
             }
-
-            @Override
-            public boolean takesWood(int x, int y, int z) {
-                return mcc$airOrLeaves(worldIn, new BlockPos(x, y, z));
-            }
         }, null, rand, position.getX(), position.getY(), position.getZ(), height, worldIn.getHeight());
     }
 }

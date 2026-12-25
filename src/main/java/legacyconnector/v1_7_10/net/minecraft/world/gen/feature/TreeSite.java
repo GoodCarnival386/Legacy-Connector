@@ -4,7 +4,7 @@ import legacyconnector.v1_7_10.net.minecraft.init.Blocks;
 import legacyconnector.v1_7_10.net.minecraft.world.World;
 import org.kylebeep.legacyconnector.core.worldgen.OldSmallTree;
 
-/** The place of a small tree, asked through the generator's own methods (not a legacy class). */
+/** The place of an old tree, asked through the generator's own methods (not a legacy class). */
 class TreeSite implements OldSmallTree.Site, OldSmallTree.Vines {
     private final WorldGenAbstractTree tree;
     private final World world;
@@ -15,6 +15,16 @@ class TreeSite implements OldSmallTree.Site, OldSmallTree.Vines {
         this.world = world;
         this.wood = woodMeta;
         this.leaves = leavesMeta;
+    }
+
+    /** For the trees that ask a block whether leaves may replace it (canBeReplacedByLeaves). */
+    static TreeSite replacing(WorldGenAbstractTree tree, World world, int meta) {
+        return new TreeSite(tree, world, meta, meta) {
+            @Override
+            public boolean takesLeaves(int x, int y, int z) {
+                return world.getBlock(x, y, z).canBeReplacedByLeaves(world, x, y, z);
+            }
+        };
     }
 
     @Override

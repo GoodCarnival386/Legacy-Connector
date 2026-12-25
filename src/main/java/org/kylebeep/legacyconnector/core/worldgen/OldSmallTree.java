@@ -78,11 +78,15 @@ public final class OldSmallTree {
                 if (random.nextInt(3) > 0 && vines.isAir(x + DX[s], y + j, z + DZ[s])) vines.vine(x + DX[s], y + j, z + DZ[s], VINE[s]);
             }
         }
-        if (vines != null) hang(vines, random, x, y, z, height);
+        if (vines != null) {
+            hang(vines, random, x, y, z, height);
+            cocoa(vines, random, x, y, z, height);
+        }
         return true;
     }
 
-    private static void hang(Vines vines, Random random, int x, int y, int z, int height) {
+    /** Vines from the leaves of the crown, up to five blocks long. */
+    static void hang(Vines vines, Random random, int x, int y, int z, int height) {
         for (int j = y - 3 + height; j <= y + height; j++) {
             int r = 2 - (j - (y + height)) / 2;
             for (int i = x - r; i <= x + r; i++) {
@@ -97,6 +101,9 @@ public final class OldSmallTree {
                 }
             }
         }
+    }
+
+    private static void cocoa(Vines vines, Random random, int x, int y, int z, int height) {
         if (random.nextInt(5) != 0 || height <= 5) return;
         for (int j = 0; j < 2; j++) {
             for (int side : vines.cocoaSides()) {
