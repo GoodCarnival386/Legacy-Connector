@@ -10,22 +10,20 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import legacyconnector.v1_20_1.net.minecraftforge.registries.IdMappingEvent;
-import net.minecraft.SharedConstants;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.Bootstrap;
 import net.minecraft.world.item.Items;
 import net.neoforged.bus.api.BusBuilder;
 import net.neoforged.bus.api.IEventBus;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.kylebeep.legacyconnector.GameForTests;
 import org.kylebeep.legacyconnector.v1_18_2.migrate.IdMapping1182;
 
 class IdMappings1201Test {
     @BeforeAll
     static void boot() {
-        SharedConstants.tryDetectVersion();
-        Bootstrap.bootStrap();
+        GameForTests.boot();
     }
 
     private static ResourceLocation rl(String name) {
