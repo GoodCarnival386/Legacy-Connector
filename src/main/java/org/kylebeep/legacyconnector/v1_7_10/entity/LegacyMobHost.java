@@ -1548,4 +1548,10 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
         return super.isInvulnerableTo(source)
                 || !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY) && HostForwards1710.invulnerable(legacy);
     }
+
+    @Override
+    public boolean shouldRenderAtSqrDistance(double distanceSq) {
+        Boolean own = HostForwards1710.inRenderRange(legacy, distanceSq);
+        return own != null ? own : super.shouldRenderAtSqrDistance(distanceSq);
+    }
 }

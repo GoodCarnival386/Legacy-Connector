@@ -1971,4 +1971,11 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
         EntityLivingBase l = living();
         if (l != null) l.setPartying(legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos.mcc$of(jukebox), playing);
     }
+
+    /** {@code isInRangeToRenderDist}, as the hosts of the other entity kinds ask it. */
+    @Override
+    public boolean shouldRenderAtSqrDistance(double distance) {
+        if (legacy != null && Hosts1122.overrides(legacy.getClass(), "isInRangeToRenderDist", double.class)) return legacy.isInRangeToRenderDist(distance);
+        return super.shouldRenderAtSqrDistance(distance);
+    }
 }
