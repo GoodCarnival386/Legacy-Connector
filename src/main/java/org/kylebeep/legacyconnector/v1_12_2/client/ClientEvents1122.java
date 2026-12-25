@@ -110,6 +110,7 @@ public final class ClientEvents1122 {
         bus.addListener(ClientEvents1122::onHighlight);
         // after the legacy highlight event: a handler that drew its own outline has canceled it
         bus.addListener(ClientEvents1122::onSelectedBox);
+        org.kylebeep.legacyconnector.v1_7_10.client.HostedOutline.register(org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122BlockHostBase.class::isInstance);
         bus.addListener(ClientEvents1122::onLivingPre);
         bus.addListener(ClientEvents1122::onNameTag);
         bus.addListener(ClientEvents1122::onLivingPost);
@@ -605,8 +606,8 @@ public final class ClientEvents1122 {
         var box = host.mcc$core().mcc$selectedBox(state, mc.level, pos);
         if (box == null) return;
         var cam = e.getCamera().getPosition();
-        net.minecraft.client.renderer.LevelRenderer.renderLineBox(e.getPoseStack(), e.getMultiBufferSource().getBuffer(net.minecraft.client.renderer.RenderType.lines()),
-                box.move(-cam.x, -cam.y, -cam.z), 0.0F, 0.0F, 0.0F, 0.4F);
+        net.minecraft.client.renderer.LevelRenderer.renderLineBox(e.getPoseStack(),
+                e.getMultiBufferSource().getBuffer(org.kylebeep.legacyconnector.v1_7_10.client.HostedOutline.type(state)), box.move(-cam.x, -cam.y, -cam.z), 0.0F, 0.0F, 0.0F, 0.4F);
         e.setCanceled(true);
     }
 
