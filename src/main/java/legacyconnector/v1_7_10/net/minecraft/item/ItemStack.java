@@ -88,14 +88,6 @@ public final class ItemStack {
         return mcc$deferredBlock;
     }
 
-    /**
-     * The game's own block of a stack whose item is gone: up to 1.7.10 nearly every block had one, also lava, water, fire and portals. Their legacy item
-     * has no modern one, so the modern stack is empty and draws nothing (Thaumcraft's book shows the lava inside a structure); null for every other stack.
-     */
-    public Block mcc$blockWithoutItem() {
-        return getItem() instanceof ItemBlock item && item.mcc$vanilla != null && ItemBridge.toModern(item, 1, 0).isEmpty() ? item.mcc$block() : null;
-    }
-
     /** Binds the item of a stack made from a block that had none yet, once the block's item exists. */
     private void mcc$resolveDeferred() {
         Block block = mcc$deferredBlock;

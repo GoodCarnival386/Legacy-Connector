@@ -22,6 +22,7 @@ import org.kylebeep.legacyconnector.GameForTests;
  * {@code blocksList}/{@code itemsList} arrays, ids of unclaimed objects, nulling an entry to replace a vanilla block, and the
  * "is this config id free" checks mods make before choosing an id.
  */
+@org.junit.jupiter.api.extension.ExtendWith(org.kylebeep.legacyconnector.NumberTablesReset.class)
 class IdsTest {
     private static final IdRegistry.Resolver NO_OBJECTS = new IdRegistry.Resolver() {
         public Object block(String n) { return null; }

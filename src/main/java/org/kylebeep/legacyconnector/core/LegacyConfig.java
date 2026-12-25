@@ -85,6 +85,11 @@ public final class LegacyConfig {
             # take any of them. Tools, armor, machines, ores and materials are never joined. false (default): each mod's item stays its own.
             oreDictionary.sameThings = false
 
+            # A legacy recipe and another recipe with the same crafting grid: a fixed order decides what the grid makes (vanilla's recipe first,
+            # then the older mod's), one log line names each case, and an item that no grid makes any more is crafted from the item its grid
+            # makes now. false: the order is the game's, which is chance, and the other item cannot be crafted.
+            recipes.sameGrid = true
+
             # The same thing from different mods counts as one, as packs did with the ore dictionary: a legacy mod's plant, flower, sapling,
             # leaves, log, planks, food or seed and another mod's (or vanilla's) with the same English name share a tag
             # (legacyconnector:same/<kind>/<name>), and legacy recipes take any of them. Tools, armor, machines, ores and materials are never
@@ -279,6 +284,15 @@ public final class LegacyConfig {
             # Pack maker switches, read by the loader at startup.
             # Legacy mods to leave out entirely (their legacy ids, comma separated; the whole jar is skipped when all its mods are listed).
             # mods.skip = examplemod, othermod
+            # Mods that only bring features of newer Minecraft versions to an old one are not loaded when Minecraft 1.21.1 has all of those features
+            # (the game's own versions are used). true loads them all, a comma separated list of legacy ids only those.
+            mods.loadBackports = false
+            # Et Futurum Requiem brings content of its own (deepslate and raw ores of other mods' metals, metal shulker boxes) beside copies of what
+            # Minecraft 1.21.1 has. true: it loads and the copies are off, the game's own blocks, items, mobs and rules are used. ONE WAY for a saved
+            # world: copies placed or stored in it become the game's when their chunk or player loads, and setting this to false later does not turn
+            # them back (the world still opens). false: both exist. A comma separated list of the mod's own switches (enableConcrete, enableBees) keeps
+            # only those on. Client and server need the same value. The mod's config files are not changed.
+            mods.disableBackportCopies = true
             # Treat a dependency on one legacy id as satisfied by another (ordering and the generated mod metadata), e.g. when a mod was
             # renamed or a library is provided under another id. One line per id.
             # mods.alias.oldid = newid
@@ -726,6 +740,11 @@ public final class LegacyConfig {
      */
     public static boolean sameThings() {
         return bool("oreDictionary.sameThings", false);
+    }
+
+    /** {@code recipes.sameGrid} (on): legacy recipes that share their crafting grid with another recipe get a fixed order and an exchange (SameGridRecipes). */
+    public static boolean sameGridRecipes() {
+        return bool("recipes.sameGrid", true);
     }
 
     /**

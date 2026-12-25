@@ -34,6 +34,7 @@ import org.kylebeep.legacyconnector.BlocksLevel;
 import org.kylebeep.legacyconnector.GameForTests;
 
 /** A mod's cart: what the server sets reaches the client's copy, each kind shows its own block, and pushable things stop it. */
+@org.junit.jupiter.api.extension.ExtendWith(org.kylebeep.legacyconnector.NumberTablesReset.class)
 class CartData1122Test {
     private static final World NONE = null;
 

@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import org.kylebeep.legacyconnector.core.worldgen.PackedChunkWrites;
 
 /** The mark "direction comes from the walls" of a waiting block write must not be taken for anything else: once it equalled the redstone update's, which places nothing. */
+@org.junit.jupiter.api.extension.ExtendWith(org.kylebeep.legacyconnector.NumberTablesReset.class)
 class WaitingWriteMarksTest {
     @BeforeAll
     static void bootstrap() throws Exception {

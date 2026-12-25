@@ -73,6 +73,15 @@ public final class RuntimeLevels {
         }
     }
 
+    /** The open world's folder. */
+    public static LevelStorageSource.LevelStorageAccess storage(MinecraftServer server) {
+        try {
+            return (LevelStorageSource.LevelStorageAccess) field(server, "storageSource");
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     static Object field(MinecraftServer server, String name) throws ReflectiveOperationException {
         var f = MinecraftServer.class.getDeclaredField(name);
         f.setAccessible(true);

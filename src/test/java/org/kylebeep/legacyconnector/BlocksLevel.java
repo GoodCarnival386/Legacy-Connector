@@ -15,6 +15,8 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
     /** The entities the level holds: what a search finds. */
     public java.util.List<net.minecraft.world.entity.Entity> entities;
     private net.minecraft.server.ServerScoreboard teams;
+    /** What was put into the world, in order: the same list. */
+    public java.util.List<net.minecraft.world.entity.Entity> added;
 
     private BlocksLevel() {
         super(null, null, null, null, null, null, null, false, 0, null, false, null);
@@ -31,6 +33,7 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
                 new net.minecraft.world.level.dimension.DimensionType(java.util.OptionalLong.empty(), true, false, false, true, 1.0, true, false, -64, 384, 384,
                         net.minecraft.tags.BlockTags.INFINIBURN_OVERWORLD, net.minecraft.world.level.dimension.BuiltinDimensionTypes.OVERWORLD_EFFECTS, 0.0F,
                         new net.minecraft.world.level.dimension.DimensionType.MonsterSettings(false, true, net.minecraft.util.valueproviders.ConstantInt.of(0), 0))));
+        level.added = level.entities;
         return level;
     }
 
@@ -138,7 +141,7 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
 
     @Override
     public net.minecraft.server.level.ServerChunkCache getChunkSource() {
-        return chunks;
+        return chunks != null ? chunks : super.getChunkSource(); // a test may set its own
     }
 
     /** The list of portals and the builder of new ones, for tests that need them. */
@@ -191,6 +194,15 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
         return net.minecraft.world.flag.FeatureFlags.DEFAULT_FLAGS;
     }
 
+    /** Nobody hears it: there is no server to send it. */
+    @Override
+    public void playSeededSound(net.minecraft.world.entity.player.Player except, double x, double y, double z, net.minecraft.core.Holder<net.minecraft.sounds.SoundEvent> sound,
+            net.minecraft.sounds.SoundSource source, float volume, float pitch, long seed) {}
+
+    @Override
+    public void playSeededSound(net.minecraft.world.entity.player.Player except, net.minecraft.world.entity.Entity at, net.minecraft.core.Holder<net.minecraft.sounds.SoundEvent> sound,
+            net.minecraft.sounds.SoundSource source, float volume, float pitch, long seed) {}
+
     @Override
     public java.util.List<net.minecraft.server.level.ServerPlayer> players() {
         return java.util.List.of();
@@ -214,6 +226,11 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
     @Override
     public BlockState getBlockState(BlockPos pos) {
         return blocks.getOrDefault(pos, Blocks.AIR.defaultBlockState());
+    }
+
+    @Override
+    public boolean addFreshEntity(net.minecraft.world.entity.Entity entity) {
+        return added.add(entity);
     }
 
     @Override
@@ -251,19 +268,6 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
         return teams;
     }
 
-    @Override
-    public boolean addFreshEntity(net.minecraft.world.entity.Entity entity) {
-        return entities.add(entity);
-    }
-
-    @Override
-    public void playSeededSound(net.minecraft.world.entity.player.Player except, double x, double y, double z,
-            net.minecraft.core.Holder<net.minecraft.sounds.SoundEvent> sound, net.minecraft.sounds.SoundSource source, float volume, float pitch, long seed) {}
-
-    @Override
-    public void playSeededSound(net.minecraft.world.entity.player.Player except, net.minecraft.world.entity.Entity entity,
-            net.minecraft.core.Holder<net.minecraft.sounds.SoundEvent> sound, net.minecraft.sounds.SoundSource source, float volume, float pitch, long seed) {}
-
     /** Nobody is there to see or hear it. */
     @Override
     public void broadcastEntityEvent(net.minecraft.world.entity.Entity entity, byte state) {}
@@ -271,4 +275,10 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
     @Override
     public void playSound(net.minecraft.world.entity.player.Player except, double x, double y, double z, net.minecraft.core.Holder<net.minecraft.sounds.SoundEvent> sound,
             net.minecraft.sounds.SoundSource source, float volume, float pitch) {}
+
+    /** Every chunk is there: an item frame tells the comparators beside it when it is turned. */
+    @Override
+    public boolean hasChunk(int x, int z) {
+        return true;
+    }
 }

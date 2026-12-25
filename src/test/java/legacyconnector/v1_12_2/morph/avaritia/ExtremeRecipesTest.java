@@ -77,7 +77,22 @@ class ExtremeRecipesTest {
 
     /** The numbers add-ons for the original write: 4 the neutronium ingot, 5 the catalyst, 6 the infinity ingot. */
     @Test
-    void theMaterialsAreSubtypesOfOneItem() {
+    void theMaterialsAreSubtypesOfOneItem() throws ReflectiveOperationException {
+        // two items 1.12.2 has nothing for; what is bound to them would stay for every test after this one
+        var first = net.minecraft.world.item.Items.HOST_ARMOR_TRIM_SMITHING_TEMPLATE;
+        var catalyst = net.minecraft.world.item.Items.RAISER_ARMOR_TRIM_SMITHING_TEMPLATE;
+        try {
+            materials(first, catalyst);
+        } finally {
+            var bound = org.kylebeep.legacyconnector.v1_12_2.bridge.Vanilla1122.class.getDeclaredField("BOUND_VARIANTS");
+            bound.setAccessible(true);
+            var map = (java.util.Map<?, ?>) bound.get(null);
+            map.remove(first);
+            map.remove(catalyst);
+        }
+    }
+
+    private static void materials(net.minecraft.world.item.Item first, net.minecraft.world.item.Item catalyst) {
         var resource = new legacyconnector.v1_12_2.morph.avaritia.item.ItemResource();
         assertEquals("avaritia:resource", String.valueOf(resource.getRegistryName()));
         assertTrue(resource.getHasSubtypes());
@@ -86,8 +101,8 @@ class ExtremeRecipesTest {
         assertEquals("infinity_catalyst", names.get(5));
         assertEquals("infinity_ingot", names.get(6));
         var items = new java.util.LinkedHashMap<Integer, net.minecraft.world.item.Item>();
-        items.put(0, net.minecraft.world.item.Items.HOST_ARMOR_TRIM_SMITHING_TEMPLATE); // nothing 1.12.2 has
-        items.put(5, net.minecraft.world.item.Items.RAISER_ARMOR_TRIM_SMITHING_TEMPLATE);
+        items.put(0, first);
+        items.put(5, catalyst);
         org.kylebeep.legacyconnector.v1_12_2.bridge.ItemBridge1122.bindVariants(resource, items);
         assertSame(items.get(5), org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.toModern(new ItemStack(resource, 1, 5)).getItem());
         ItemStack back = org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.fromModern(new net.minecraft.world.item.ItemStack(items.get(5)));

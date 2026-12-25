@@ -23,10 +23,25 @@ public final class GameForTests {
         LoadingModList.of(List.of(), List.of(), List.of(), List.of(), Map.of());
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
-        // the game numbers the block states when it closes the registries, which no unit test does: all of them in its order, so that 0 is air for every test
+        states();
+    }
+
+    /** Numbers the states of all blocks as the loader does when it closes the registries, which no unit test does; also after a test added single ones itself. */
+    static void states() {
         var numbers = net.minecraft.world.level.block.Block.BLOCK_STATE_REGISTRY;
-        for (var block : net.minecraft.core.registries.BuiltInRegistries.BLOCK) {
-            for (var state : block.getStateDefinition().getPossibleStates()) if (numbers.getId(state) < 0) numbers.add(state);
+        if (numbers.size() > 20000 && numbers.byId(0) == net.minecraft.world.level.block.Blocks.AIR.defaultBlockState()) return;
+        clearStates();
+        for (var block : net.minecraft.core.registries.BuiltInRegistries.BLOCK) block.getStateDefinition().getPossibleStates().forEach(numbers::add);
+    }
+
+    static void clearStates() {
+        var numbers = net.minecraft.world.level.block.Block.BLOCK_STATE_REGISTRY;
+        try {
+            var clear = numbers.getClass().getDeclaredMethod("clear");
+            clear.setAccessible(true);
+            clear.invoke(numbers);
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
         }
     }
 

@@ -5,20 +5,19 @@ import legacyconnector.v1_12_2.net.minecraft.entity.EntityLiving;
 import legacyconnector.v1_12_2.net.minecraft.pathfinding.PathNavigate;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.navigation.FlyingPathNavigation;
-import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.ai.navigation.WaterBoundPathNavigation;
 import net.minecraft.world.level.Level;
 
 /**
  * The game's navigations of a hosted mob, which ask the mob's 1.12.2 navigator where a mod decides: whether the mob can follow its path right now
- * ({@code canNavigate}) and when a point of the path is reached or may be skipped ({@code pathFollow}).
+ * ({@code canNavigate}) and when a point of the path is reached or may be skipped ({@code pathFollow}). They search as {@link Navigation1122} says.
  */
 public final class HostNavigations1122 {
     private HostNavigations1122() {}
 
     public static PathNavigation ground(Mob mob, Level level) {
-        return new GroundPathNavigation(mob, level) {
+        return new Navigation1122.Ground(mob, level) {
             @Override
             protected boolean canUpdatePath() {
                 return canNavigate(this.mob, super::canUpdatePath);
@@ -32,7 +31,7 @@ public final class HostNavigations1122 {
     }
 
     static FlyingPathNavigation flying(Mob mob, Level level) {
-        return new FlyingPathNavigation(mob, level) {
+        return new Navigation1122.Flying(mob, level) {
             @Override
             protected boolean canUpdatePath() {
                 return canNavigate(this.mob, super::canUpdatePath);
@@ -46,7 +45,7 @@ public final class HostNavigations1122 {
     }
 
     static WaterBoundPathNavigation water(Mob mob, Level level) {
-        return new WaterBoundPathNavigation(mob, level) {
+        return new Navigation1122.Water(mob, level) {
             @Override
             protected boolean canUpdatePath() {
                 return canNavigate(this.mob, super::canUpdatePath);

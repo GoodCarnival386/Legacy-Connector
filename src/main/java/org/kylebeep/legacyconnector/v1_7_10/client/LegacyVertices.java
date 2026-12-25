@@ -451,13 +451,16 @@ public final class LegacyVertices {
                 for (int i = 0; i + 3 < n; i += 2) emit(st, s, vertices.get(i), vertices.get(i + 1), vertices.get(i + 3), vertices.get(i + 2));
             }
             case GL_LINES -> {
-                for (int i = 0; i + 1 < n; i += 2) line(st, s, vertices.get(i), vertices.get(i + 1));
+                LineStrip strip = LineStrip.current(st);
+                for (int i = 0; i + 1 < n; i += 2) line(st, s, vertices.get(i), vertices.get(i + 1), strip);
             }
             case GL_LINE_STRIP -> {
-                for (int i = 0; i + 1 < n; i++) line(st, s, vertices.get(i), vertices.get(i + 1));
+                LineStrip strip = LineStrip.current(st);
+                for (int i = 0; i + 1 < n; i++) line(st, s, vertices.get(i), vertices.get(i + 1), strip);
             }
             case GL_LINE_LOOP -> {
-                for (int i = 0; i < n && n > 1; i++) line(st, s, vertices.get(i), vertices.get((i + 1) % n));
+                LineStrip strip = LineStrip.current(st);
+                for (int i = 0; i < n && n > 1; i++) line(st, s, vertices.get(i), vertices.get((i + 1) % n), strip);
             }
             case GL_POINTS -> {
                 // no point primitive in the modern pipelines: a square glPointSize window pixels wide around each point, facing the
@@ -479,6 +482,16 @@ public final class LegacyVertices {
         var gui = RenderContext.gui(st);
         if (gui == null || RenderContext.holdable(st) && GuiHold.hold(gui, st.drawType, depth)) return;
         GuiHold.white(gui::flush);
+    }
+
+    /** A line of the world with a texture along it is drawn as {@link LineStrip} says, every other one by its colour. */
+    static void line(RenderContext.State st, Snapshot s, double[] a, double[] b, LineStrip strip) {
+        if (strip == null || !LineStrip.textured(a, b)) {
+            line(st, s, a, b);
+            return;
+        }
+        double[][] c = strip.corners(a, b);
+        if (c != null) unculled(st, () -> emitFilled(st, s, c[0], c[1], c[2], c[3]));
     }
 
     /**

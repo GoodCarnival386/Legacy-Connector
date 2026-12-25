@@ -1377,13 +1377,6 @@ public abstract class EntityPlayer extends EntityLivingBase {
         });
     }
 
-    /** The game rule of the overworld. */
-    @Override
-    public boolean sendCommandFeedback() {
-        var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
-        return server != null && server.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_SENDCOMMANDFEEDBACK);
-    }
-
     /** 1.12.2's player keys, for a mod that saves a player itself; the layer's own save leaves them to the modern player. */
     @Override
     public void writeEntityToNBT(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound tag) {
@@ -1464,5 +1457,12 @@ public abstract class EntityPlayer extends EntityLivingBase {
         if (!(mcc$player() instanceof net.minecraft.server.level.ServerPlayer sp) || sp.getRespawnPosition() == null) return 0;
         var home = sp.server.getLevel(sp.getRespawnDimension());
         return home == null ? 0 : org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122.dimensionId(home);
+    }
+
+    /** The game rule of the overworld. */
+    @Override
+    public boolean sendCommandFeedback() {
+        var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        return server != null && server.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_SENDCOMMANDFEEDBACK);
     }
 }

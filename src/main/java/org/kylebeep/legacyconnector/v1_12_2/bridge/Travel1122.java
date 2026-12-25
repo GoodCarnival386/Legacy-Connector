@@ -41,7 +41,6 @@ public final class Travel1122 {
      * the player on the server (setLocationAndAngles); the modern server puts the player back to the last place it sent when the client confirms it.
      */
     public static void syncPosition(net.minecraft.world.entity.Entity traveller) {
-        if (traveller instanceof net.minecraft.server.level.ServerPlayer sp && sp.connection != null)
-            sp.connection.teleport(sp.getX(), sp.getY(), sp.getZ(), sp.getYRot(), sp.getXRot());
+        org.kylebeep.legacyconnector.core.LegacyTravel.tellPlace(traveller);
     }
 }

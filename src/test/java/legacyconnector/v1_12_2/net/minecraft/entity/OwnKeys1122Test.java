@@ -20,6 +20,7 @@ import org.kylebeep.legacyconnector.BlocksLevel;
 import org.kylebeep.legacyconnector.GameForTests;
 
 /** Every entity class writes and reads the keys 1.12.2's had: for a mod's own entity, and when a mod asks one of the game's with a tag of its own. */
+@org.junit.jupiter.api.extension.ExtendWith(org.kylebeep.legacyconnector.NumberTablesReset.class)
 class OwnKeys1122Test {
     @BeforeAll
     static void boot() {

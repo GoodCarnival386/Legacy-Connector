@@ -24,6 +24,7 @@ import org.kylebeep.legacyconnector.v1_7_10.bridge.BlockBridge;
  * phase constructed it, as FML 1.4.7-1.6.4 gave the id to the active mod. Several modules of one jar share a package, so the class's package
  * cannot tell them apart: the first module in discovery order took every module's blocks, and the order changed from launch to launch.
  */
+@org.junit.jupiter.api.extension.ExtendWith(org.kylebeep.legacyconnector.NumberTablesReset.class)
 class ImplicitOwnerTest {
     private static final IdRegistry.Resolver NO_OBJECTS = new IdRegistry.Resolver() {
         public Object block(String n) { return null; }

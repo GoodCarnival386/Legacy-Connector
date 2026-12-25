@@ -93,6 +93,11 @@ public class CraftingManager {
                 ItemStack out = mcc$craftReplacement(replaced, inv, world);
                 if (out != null) return out;
             } else if (r.matches(inv, world)) {
+                if (org.kylebeep.legacyconnector.core.recipe.SameGridRecipes.isBehind(RecipeBridge.idOf(r))) {
+                    // the game's own recipe for this grid goes first (vanilla's stood in front of the mods' in 1.7.10's list)
+                    ItemStack first = mcc$findModern(inv, world);
+                    if (first != null) return first;
+                }
                 return r.getCraftingResult(inv);
             }
         }

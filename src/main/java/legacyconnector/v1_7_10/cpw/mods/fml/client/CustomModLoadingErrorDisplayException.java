@@ -1,7 +1,7 @@
 package legacyconnector.v1_7_10.cpw.mods.fml.client;
 
 /** Thrown by a mod to show its own error screen when loading fails; the layer reports it like any load failure. */
-public abstract class CustomModLoadingErrorDisplayException extends legacyconnector.v1_7_10.cpw.mods.fml.common.EnhancedRuntimeException {
+public abstract class CustomModLoadingErrorDisplayException extends legacyconnector.v1_7_10.cpw.mods.fml.common.EnhancedRuntimeException implements legacyconnector.v1_7_10.cpw.mods.fml.common.IFMLHandledException {
     public CustomModLoadingErrorDisplayException() {
     }
 

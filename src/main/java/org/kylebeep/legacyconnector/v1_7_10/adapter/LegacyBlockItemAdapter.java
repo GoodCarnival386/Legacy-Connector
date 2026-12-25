@@ -138,6 +138,11 @@ public class LegacyBlockItemAdapter extends BlockItem implements LegacyItemHolde
     }
 
     @Override
+    public boolean canFitInsideContainerItems() {
+        return super.canFitInsideContainerItems() && org.kylebeep.legacyconnector.compat.backport.BackportBoxes.fitsInBox(this);
+    }
+
+    @Override
     public Component getName(ItemStack stack) {
         return ItemCallbacks.rarityName(binding.legacy(), stack, ItemCallbacks.name(binding.legacy(), stack, binding.customName()), binding.customRarity());
     }

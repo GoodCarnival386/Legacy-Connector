@@ -25,6 +25,7 @@ import org.kylebeep.legacyconnector.v1_7_10.bridge.ItemBridge;
  * {@code CoreProxy.registerBlock}), and an item object stored into {@code itemsList} directly. An item constructed on a taken id is no replacement. Once
  * registered, the replacement runs in the replaced item's modern items.
  */
+@org.junit.jupiter.api.extension.ExtendWith(org.kylebeep.legacyconnector.NumberTablesReset.class)
 class NumericIdItemSwapTest {
     private static final IdRegistry.Resolver NO_OBJECTS = new IdRegistry.Resolver() {
         public Object block(String n) { return null; }

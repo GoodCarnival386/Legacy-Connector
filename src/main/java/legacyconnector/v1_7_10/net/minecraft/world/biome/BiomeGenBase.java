@@ -624,6 +624,7 @@ public class BiomeGenBase {
         return own == 29 ? BiomeGenForest.mcc$roofed(color) : color;
     }
 
+    /** The leaves of this climate, as the game's colour map has them. */
     public int getBiomeFoliageColor(int x, int y, int z) {
         int own = mcc$ownColours();
         if (own == 6) return BiomeGenSwamp.mcc$FOLIAGE;

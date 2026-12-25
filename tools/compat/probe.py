@@ -15,7 +15,8 @@ All jars are translated as ONE mod set so mods that extend each other link. Per 
   gap_version built for another Minecraft version (obfuscation fits none of 1.4.7/1.5.2/1.6.4) -> status "fails"
   gap_dep     a required dependency mod is not in the set            -> "fails", or "loads" when the jar links apart from that
   obsolete    engine patch with nothing to do on 1.21.1 -> not listed
-  engine      an engine/performance mod the layer never hosts (loader/.../engine-mods.tsv, any version) -> status "engine", in no percentage
+  engine      an engine/performance mod the layer never hosts (loader/.../engine-mods.tsv, any version), or a back-port of what 1.21.1 has
+              (backport-mods.tsv, left out by default) -> status "engine", in no percentage
   native      no longer a category (since 2026-12-21): a mod with a NeoForge 1.21.1 version (Modrinth, cached in tools/compat/native-modrinth.tsv) is rated by
               its own link result like the rest and gets the nativeUrl hint; older runs in probe.json still carry "native" counts
   soft        1.20.1 only: unresolved references that all sit where nothing runs (classes no @Mod/mixin class reaches, or optional integrations that are
@@ -533,12 +534,16 @@ def cause(missing):
 
 
 def annotate_engine(records):
-    """Marks the records of engine/performance mods the layer never hosts (table loader/.../engine-mods.tsv, the one the loader skips jars by)."""
-    rows = engine_mods.load()
+    """Marks the records of engine/performance mods the layer never hosts and of back-ports it leaves out by default (tables loader/.../engine-mods.tsv and
+    backport-mods.tsv, the ones the loader skips jars by)."""
+    rows = engine_mods.load_all()
     for rec in records:
         if rec.get("mods") and not rec.get("engine"):
-            row = engine_mods.find(rec.get("mc", ""), [m["id"] for m in rec["mods"]], rows=rows)
+            row = engine_mods.find(rec.get("mc", ""), [m["id"] for m in rec["mods"]], rows=rows,
+                                   mod_versions=[str(m.get("version") or "") for m in rec["mods"]])
             if row:
+                if "checked" in row:
+                    rec["backport"] = True
                 rec["engine"] = row["id"]
                 rec["engineReplacement"] = row["replacement"]
                 rec["engineReason"] = row["reason"]
@@ -629,6 +634,8 @@ def note(rec, layer):
 def note_links(rec, layer):
     base = f"Automated check {layer}: " if layer else "Automated check: "
     k = kind(rec)
+    if k == "engine" and rec.get("backport"):
+        return "Not needed: " + rec.get("engineReason", "") + ". Not loaded by default; mods.loadBackports loads it."
     if k == "engine":
         text = "Engine mod: not needed. " + rec.get("engineReason", "").rstrip(".") + "."
         if rec.get("engineReplacement"):

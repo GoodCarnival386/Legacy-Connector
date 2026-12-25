@@ -130,8 +130,8 @@ public class Block {
         this.blockParticleGravity = 1.0F;
         this.slipperiness = 0.6F;
         this.unlocalizedName = org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaNames.unlocalized(true, info.legacyName());
-        // 1.7.10 named a few textures differently from the block (the brick block's is "brick"); mods read the field reflectively.
-        this.textureName = "brick_block".equals(info.legacyName()) || "minecraft:brick_block".equals(info.legacyName()) ? "brick" : info.legacyName();
+        // without a namespace, as 1.7.10 set it: mods read the field and build names of their own with it ("deepslate_" + the ore's)
+        this.textureName = org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaObjects1710.texture(info.legacyName());
         BlockBridge.initVanilla(this, info);
         this.blockIndexInTexture = mcc$vanillaTerrainIndex(info.legacyName());
         this.setBlockBounds(0.0F, 0.0F, 0.0F, 1.0F, 1.0F, 1.0F);
@@ -216,7 +216,7 @@ public class Block {
     }
 
     public static int getIdFromBlock(Block block) {
-        return BlockBridge.idOf(block);
+        return org.kylebeep.legacyconnector.v1_7_10.bridge.LevelEvents1710.asked(block, BlockBridge.idOf(block));
     }
 
     public static Block getBlockById(int id) {
@@ -1049,7 +1049,7 @@ public class Block {
 
     /** The icon of a vanilla block's face under its 1.7.10 name (see {@code VanillaIcons}). */
     protected final IIcon mcc$vanillaBlockIcon(int side, int meta) {
-        return mcc$vanillaIcon(org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaIcons.name(this, textureName, side, meta));
+        return mcc$vanillaIcon(org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaIcons.name(this, mcc$vanilla != null ? mcc$vanilla.legacyName() : textureName, side, meta));
     }
 
     private static final legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.TextureMap VANILLA_ICONS =

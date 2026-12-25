@@ -13,6 +13,7 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.EntityType;
+import org.kylebeep.legacyconnector.core.OldKeys;
 import org.kylebeep.legacyconnector.v1_20_1.migrate.MigrateContext;
 
 /**
@@ -30,10 +31,12 @@ public final class SpawnerEntities1710 {
 
     /** The entity as the modern spawn data names it: its id and its data. */
     public static CompoundTag entity(EntityType<?> type, CompoundTag properties) {
-        CompoundTag out = properties == null ? new CompoundTag() : properties.copy();
+        CompoundTag out = properties == null ? new CompoundTag() : legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$present(properties.copy());
         out.putString("id", EntityType.getKey(kind(type, out)).toString());
         if (!EntityType.getKey(type).getNamespace().equals("minecraft")) return out;
-        if (out.contains("CustomName", Tag.TAG_STRING)) {
+        if (org.kylebeep.legacyconnector.core.SavedName.isOld(out)) {
+            out = org.kylebeep.legacyconnector.core.SavedName.present(out, RegistryAccess.EMPTY);
+        } else if (out.contains("CustomName", Tag.TAG_STRING)) {
             String name = out.getString("CustomName");
             if (name.isEmpty()) out.remove("CustomName");
             else out.putString("CustomName", Component.Serializer.toJson(Component.literal(name), RegistryAccess.EMPTY));
@@ -45,16 +48,19 @@ public final class SpawnerEntities1710 {
         if (out.contains("Equipment", Tag.TAG_LIST)) {
             // held, feet, legs, chest, head
             ListTag old = out.getList("Equipment", Tag.TAG_COMPOUND), hands = new ListTag(), armour = new ListTag();
-            hands.add(item(old.getCompound(0)));
-            hands.add(new CompoundTag());
-            for (int i = 1; i <= 4; i++) armour.add(item(old.getCompound(i)));
+            // what a mod left alone, and the off hand, are in the present lists
+            ListTag nowHands = out.getList("HandItems", Tag.TAG_COMPOUND), nowArmour = out.getList("ArmorItems", Tag.TAG_COMPOUND);
+            hands.add(OldKeys.kept(old.getCompound(0)) ? nowHands.getCompound(0) : item(old.getCompound(0)));
+            hands.add(nowHands.getCompound(1));
+            for (int i = 1; i <= 4; i++) armour.add(OldKeys.kept(old.getCompound(i)) ? nowArmour.getCompound(i - 1) : item(old.getCompound(i)));
             out.put("HandItems", hands);
             out.put("ArmorItems", armour);
             out.remove("Equipment");
         }
         if (out.contains("DropChances", Tag.TAG_LIST)) {
             ListTag old = out.getList("DropChances", Tag.TAG_FLOAT), hands = new ListTag(), armour = new ListTag();
-            for (int i = 0; i < 6; i++) (i < 2 ? hands : armour).add(FloatTag.valueOf(i == 1 || i > old.size() ? 0.085F : old.getFloat(Math.max(0, i - 1))));
+            ListTag now = out.getList("HandDropChances", Tag.TAG_FLOAT);
+            for (int i = 0; i < 6; i++) (i < 2 ? hands : armour).add(FloatTag.valueOf(i == 1 && now.size() > 1 ? now.getFloat(1) : i == 1 || i > old.size() ? 0.085F : old.getFloat(Math.max(0, i - 1))));
             out.put("HandDropChances", hands);
             out.put("ArmorDropChances", armour);
             out.remove("DropChances");
@@ -94,7 +100,7 @@ public final class SpawnerEntities1710 {
 
     private static void list(CompoundTag entity, String old, String now, UnaryOperator<CompoundTag> form) {
         if (!entity.contains(old, Tag.TAG_LIST)) return;
-        ListTag from = entity.getList(old, Tag.TAG_COMPOUND), to = new ListTag();
+        ListTag from = entity.getList(old, Tag.TAG_COMPOUND), to = entity.getList(now, Tag.TAG_COMPOUND).copy();
         for (int i = 0; i < from.size(); i++) {
             CompoundTag made = form.apply(from.getCompound(i));
             if (made != null) to.add(made);

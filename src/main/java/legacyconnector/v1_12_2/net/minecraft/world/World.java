@@ -997,6 +997,13 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     public static final ThreadLocal<Boolean> mcc$inChunkLoad = new ThreadLocal<>();
 
     public boolean setBlockState(BlockPos pos, IBlockState state, int flags) {
+        if (org.kylebeep.legacyconnector.api.internal.LegacyPlacements.any1122() && !isOutsideBuildHeight(pos)) {
+            // an addon's replacement of this block's placement (LegacyBlocks.onLegacyPlace); null placed nothing
+            BlockState asked = StatesBridge1122.toModern(state);
+            BlockState placed = org.kylebeep.legacyconnector.api.internal.LegacyPlacements.placed1122(acc(), modern(pos), asked);
+            if (placed == null) return false;
+            if (placed != asked) return mcc$setModernState(pos, placed, mcc$inChunkLoad.get() != null ? (flags & ~1) | 16 : flags);
+        }
         return mcc$writeState(pos, state, flags, false);
     }
 
@@ -1708,10 +1715,12 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     /** The biome of a column of a chunk that is here ({@code LegacyBiomeSource1122.exact}), or null when the modern chunk says it. */
     private Biome mcc$exactBiome(net.minecraft.core.BlockPos p) {
         var level = acc() instanceof net.minecraft.server.level.WorldGenRegion r ? r.getLevel() : acc() instanceof ServerLevel sl ? sl : null;
-        if (level == null) return null;
+        if (level == null || org.kylebeep.legacyconnector.v1_12_2.dimension.LegacyBiomeSource1122.of(level) == null) return null;
         try {
             int qx = p.getX() >> 2, qy = p.getY() >> 2, qz = p.getZ() >> 2;
-            var cell = acc() instanceof ServerLevel sl ? sl.getChunk(p.getX() >> 4, p.getZ() >> 4).getNoiseBiome(qx, qy, qz) : acc().getNoiseBiome(qx, qy, qz);
+            var chunk = acc() instanceof ServerLevel sl ? sl.getChunkSource().getChunkNow(p.getX() >> 4, p.getZ() >> 4) : null;
+            if (chunk == null && acc() instanceof ServerLevel) return null; // not here: the caller asked the provider
+            var cell = chunk != null ? chunk.getNoiseBiome(qx, qy, qz) : acc().getNoiseBiome(qx, qy, qz);
             return org.kylebeep.legacyconnector.v1_12_2.dimension.LegacyBiomeSource1122.exact(level, cell, p.getX(), p.getZ());
         } catch (RuntimeException e) {
             return null;
@@ -3215,8 +3224,9 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         return org.kylebeep.legacyconnector.v1_12_2.bridge.Structures1122.nearest(this, structureName, position, findUnexplored);
     }
 
-    private volatile java.util.Map<legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation,
-            legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.ICapabilityProvider> mcc$worldCaps;
+    private volatile legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.CapabilityDispatcher mcc$worldCaps;
+    private volatile boolean mcc$worldCapsAsked;
+    private boolean mcc$worldCapsGathering;
 
     /** The view that owns the capabilities of this world: the level's own view (a generation region's view shares it). */
     private World mcc$capsOwner() {
@@ -3225,51 +3235,51 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         return w == null ? this : w;
     }
 
-    /** Forge: AttachCapabilitiesEvent for the world (mods keep per-world data in capabilities, e.g. The Midnight's biome layers), posted on first use. */
-    private java.util.Map<legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation,
-            legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.ICapabilityProvider> mcc$worldCaps() {
-        var caps = mcc$worldCaps;
-        if (caps != null) return caps;
+    /** The world's capabilities (mods keep per-world data in them, e.g. The Midnight's biome layers), or null when it has none. */
+    private legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.CapabilityDispatcher mcc$worldCaps() {
+        if (mcc$worldCapsAsked) return mcc$worldCaps;
+        if (Thread.holdsLock(this) && mcc$worldCapsGathering) return mcc$worldCaps; // a handler that asks its own world finds none yet, as in Forge
+        // Another thread that asks meanwhile waits for them. So a handler must not wait for a chunk whose generator asks the same world for a capability
+        // on a worker thread: both would wait for ever. The layer asks before the level's first terrain, when no such thread has the world yet.
         synchronized (this) {
-            caps = mcc$worldCaps;
-            if (caps != null) return caps;
-            caps = new java.util.LinkedHashMap<>();
-            mcc$worldCaps = caps; // set first: a handler asking for a capability of its own world must not recurse
-            var bus = legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge.EVENT_BUS;
-            if (!bus.mcc$hasListeners(legacyconnector.v1_12_2.net.minecraftforge.event.AttachCapabilitiesEvent.World.class)) return caps;
+            if (mcc$worldCapsAsked) return mcc$worldCaps;
+            mcc$worldCapsGathering = true;
             try {
-                var event = new legacyconnector.v1_12_2.net.minecraftforge.event.AttachCapabilitiesEvent.World(this);
-                bus.post(event);
-                caps.putAll(event.getCapabilities());
-            } catch (RuntimeException | LinkageError e) {
-                org.slf4j.LoggerFactory.getLogger("LegacyConnector/Worlds1122").warn("Attaching capabilities to the world failed: {}", e.toString());
+                var storage = org.kylebeep.legacyconnector.v1_12_2.bridge.WorldCapabilities1122.storage(level);
+                var caps = org.kylebeep.legacyconnector.v1_12_2.bridge.WorldCapabilities1122.live(storage);
+                if (caps != null) return mcc$worldCaps = caps;
+                caps = org.kylebeep.legacyconnector.v1_12_2.bridge.WorldCapabilities1122.gather(this);
+                mcc$worldCaps = caps; // before the saved data is read, as in Forge
+                org.kylebeep.legacyconnector.v1_12_2.bridge.WorldCapabilities1122.restore(storage, caps);
+                return caps;
+            } finally {
+                mcc$worldCapsGathering = false;
+                mcc$worldCapsAsked = true;
             }
-            return caps;
         }
     }
 
-    /** Forge: gathers the world's capabilities now; without the call the first question for one does it. */
+    /** Forge: gathers the world's capabilities. The layer calls it when a level loads, before {@code WorldEvent.Load}; a question asked earlier does it too. */
     protected void initCapabilities() {
         mcc$capsOwner().mcc$worldCaps();
+    }
+
+    public final void mcc$initCapabilities() {
+        initCapabilities();
     }
 
     public boolean hasCapability(legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.Capability<?> capability, EnumFacing facing) {
         World owner = mcc$capsOwner();
         if (owner != this) return owner.hasCapability(capability, facing);
-        for (var p : mcc$worldCaps().values()) {
-            if (p.hasCapability(capability, facing)) return true;
-        }
-        return false;
+        var caps = mcc$worldCaps();
+        return caps != null && caps.hasCapability(capability, facing);
     }
 
     public <T> T getCapability(legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.Capability<T> capability, EnumFacing facing) {
         World owner = mcc$capsOwner();
         if (owner != this) return owner.getCapability(capability, facing);
-        for (var p : mcc$worldCaps().values()) {
-            T t = p.getCapability(capability, facing);
-            if (t != null) return t;
-        }
-        return null;
+        var caps = mcc$worldCaps();
+        return caps == null ? null : caps.getCapability(capability, facing);
     }
 
     // ------------------------------------------------------------------ the server loop (run by the modern game)

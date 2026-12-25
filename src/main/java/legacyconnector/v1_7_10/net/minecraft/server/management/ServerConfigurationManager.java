@@ -176,7 +176,7 @@ public class ServerConfigurationManager {
      * Deep Dark room was built, the player stayed in the rock).
      */
     private static void mcc$syncPosition(net.minecraft.server.level.ServerPlayer sp) {
-        if (sp.connection != null) sp.connection.teleport(sp.getX(), sp.getY(), sp.getZ(), sp.getYRot(), sp.getXRot());
+        org.kylebeep.legacyconnector.core.LegacyTravel.tellPlace(sp);
     }
 
     public void transferEntityToWorld(legacyconnector.v1_7_10.net.minecraft.entity.Entity entity, int fromDimension,

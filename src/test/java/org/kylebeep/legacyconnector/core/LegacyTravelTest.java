@@ -95,6 +95,32 @@ class LegacyTravelTest {
         return false;
     }
 
+    /** The tick that touched the portal ends by putting the player back to the server's last good place, so the place sent has to be that one as well. */
+    @Test
+    void thePlaceSentIsTheOneTheServerGoesOnFrom() throws java.io.IOException {
+        assertEquals(List.of("teleport", "resetPosition"), called("org/kylebeep/legacyconnector/core/LegacyTravel", "tellPlace", "net/minecraft/server/network/ServerGamePacketListenerImpl"));
+        for (String[] route : new String[][] {{"org/kylebeep/legacyconnector/v1_12_2/bridge/Travel1122", "syncPosition"},
+                {"legacyconnector/v1_7_10/net/minecraft/server/management/ServerConfigurationManager", "mcc$syncPosition"},
+                {"org/kylebeep/legacyconnector/v1_13_2/migrate/Teleporters1132", "changeDimension"}, {"org/kylebeep/legacyconnector/vb1_7_3/DimensionsB173", "sync"},
+                {"org/kylebeep/legacyconnector/core/LegacyTravel", "onEndPlatform"}}) {
+            assertEquals(List.of("tellPlace"), called(route[0], route[1], "org/kylebeep/legacyconnector/core/LegacyTravel").stream().filter("tellPlace"::equals).toList(), route[0]);
+            assertEquals(List.of(), called(route[0], route[1], "net/minecraft/server/network/ServerGamePacketListenerImpl"), route[0] + " sends a place past it");
+        }
+    }
+
+    private static List<String> called(String type, String method, String owner) throws java.io.IOException {
+        var node = new org.objectweb.asm.tree.ClassNode();
+        try (var in = LegacyTravelTest.class.getClassLoader().getResourceAsStream(type + ".class")) {
+            new org.objectweb.asm.ClassReader(in).accept(node, 0);
+        }
+        List<String> out = new ArrayList<>();
+        for (var m : node.methods) {
+            if (!m.name.equals(method)) continue;
+            for (var i : m.instructions) if (i instanceof org.objectweb.asm.tree.MethodInsnNode call && call.owner.equals(owner)) out.add(call.name);
+        }
+        return out;
+    }
+
     @Test
     void theTeleporterDecidesWhereThePlayerEnds() {
         assertSame(player, go(player, "nether", b -> b.x = 7));

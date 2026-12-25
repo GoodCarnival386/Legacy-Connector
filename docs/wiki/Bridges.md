@@ -27,7 +27,7 @@ add-on needs others:
 | L_Ender's Cataclysm 1.20.1 (`cataclysm`) | [L_Ender's Cataclysm](https://modrinth.com/mod/l_enders-cataclysm) for NeoForge 1.21.1 | With the 1.21.1 build installed, 1.20.1 add-ons run on it and a 1.20.1 copy of the mod is skipped; its dropped `LazyTagLookup` has a stand-in. Without it the 1.20.1 mod is translated as usual. |
 | CoFH RF API (`cofh.api.energy` 1.6.4/1.7.10, shaded by most tech mods; Redstone Flux `cofh.redstoneflux` 1.12.2, a separate mod) | NeoForge Energy capability (built in) | Always on: RF tiles and items expose `IEnergyStorage` (1 RF = 1 FE), so modern cables and machines connect. The API is re-implemented in the shim of each version, so the Redstone Flux library jar is not loaded either (`bridges.cofhEnergy.enabled=false` loads it). See [Energy per version](#energy-per-version). |
 | MixinBooter 1.12.2 (`zone.rong.mixinbooter`) | NeoForge’s Mixin runtime | The shim exposes early and late loader interfaces, the configuration context and the hijacker API. Legacy Connector selects mixin resources during translation. MixinBooter’s dynamic queue and hijacking callbacks are not executed by that selector. |
-| GTNH Mixins API (`com.gtnewhorizon.gtnhmixins`: `IEarlyMixinLoader`, `ILateMixinLoader`, `LateMixin`, the `IMixins`/`ITransformers` catalogues and their builders; 90+ GTNH mods implement it) | none (the library is an engine mod, never loaded) | Always on (`bridges.gtnhmixins.enabled=false` leaves the references unresolved): the API lives in the 1.7.10 shim so the mods link and load; the layer does not apply their 1.7.10 mixins, so the catalogues only report which classes apply. |
+| GTNH Mixins API (`com.gtnewhorizon.gtnhmixins`: `IEarlyMixinLoader`, `ILateMixinLoader`, `LateMixin`, the `IMixins`/`ITransformers` catalogues and their builders; 90+ GTNH mods implement it) | none (the library is an engine mod, never loaded) | Always on (`bridges.gtnhmixins.enabled=false` leaves the references unresolved): the API lives in the 1.7.10 shim so the mods link and load; the layer does not apply their 1.7.10 mixins, so the catalogues only report which classes apply. Each coremod is still asked for its early mixins before the mods load, as the library did: mods read their config files in that call. |
 | Tinkers' Construct add-ons (1.12.2) | [Modern Foundry](https://www.curseforge.com/minecraft/mc-mods/modern-foundry) or [Neo Tinkers'](https://www.curseforge.com/minecraft/mc-mods/neotinkers) | Add-ons' Tinkers API calls (`TinkerFluids`, materials, the client render API) are bound to the installed mod's equivalents; the original Tinkers API classes come from the 1.12.2 Tinkers' Construct jar in `mods/1.12.2/api/`. If that jar is found anywhere in `mods` while Modern Foundry or Neo Tinkers' is installed, it is not loaded as a mod: Legacy Connector moves it to `mods/1.12.2/api/` (kept if a copy is already there) and maps the `tconstruct` id to `modernfoundry` (`mods.alias.tconstruct` overrides it) ([setup](#original-1122-apis-alongside-a-native-replacement)). What add-ons register in the old Tinkers registries is written as data for the installed mod (`compat/tinkers/FoundryTinkers1122`, toggle `bridges.tconstruct1122.enabled`, one summary line in the log): materials (definition, head/handle/grip/binding stats, bow stats as limb, bowstring materials), their traits as native modifiers of the same name and level, material items (`material` recipes), `material_fluid`/`material_melting` for castable materials, melting, table and basin casting (ingot, nugget, block, ore and dust shapes of every `MaterialIntegration` and `registerOredictMeltingCasting` call, as common tags guarded by `tag_filled`), alloys, smeltery fuels and entity melting. A material, alloy or fluid the installed mod already has keeps the native one. Not mapped: tool types built on the old `ToolCore` (they stay 1.12.2 items without a tool station recipe; a tool whose parts are the old mod's own content is not built at all, PlusTiC's laser gun), the drying rack, part melting and part casting (the native mod handles parts by material), and traits with no native modifier of that name (see the optional stand-in below). |
 | MixinBooter API (1.12.2: `zone.rong.mixinbooter`) | **NeoForge's Mixin** | Coremods that enqueue mixins through MixinBooter run on the mixin engine NeoForge already has; the MixinBooter jar is not loaded |
 | CraftTweaker 1.12 API (`crafttweaker.api`) | **CraftTweaker** (native) | Legacy add-on commands run in the native command tree; legacy ingredients and item stacks convert to native ones, and legacy actions go through native CraftTweaker |
@@ -1147,7 +1147,7 @@ changed, and taking a key or the tag away brings back what the item has by itsel
 | `pages` (book and quill) | `writable_book_content` |
 | `RepairCost`, `Unbreakable` | `repair_cost`, `unbreakable` |
 | `AttributeModifiers` | `attribute_modifiers`, in every slot, as 1.7.10 knew no slots; a weapon keeps its attack speed, which 1.7.10 has no name for |
-| `CustomPotionEffects` | the custom effects of `potion_contents`; the potion itself is the stack's damage |
+| `CustomPotionEffects` | the custom effects of `potion_contents`. In 1.7.10 they were all the potion did, so the contents name no potion of their own (the game would add its effect); the stack's damage is kept beside them (`legacy_meta`) and gives the liquid's colour, the first effect gives the name (`Brewing1710.customEffects`). Brewing and `setItemDamage` change the damage only, the tag stays (`Brewing1710.withValue`) |
 | `SkullOwner` (a name or a profile) | `profile` |
 | `Fireworks`, `Explosion` | `fireworks`, `firework_explosion` |
 
@@ -1589,3 +1589,24 @@ An add-on made for 1.12.2 can run on the 1.7.10 build of its mod (and the other 
 1.21.1. `legacy/vanilla-lang-keys.tsv` (written by `tools/gen_vanilla_lang_keys.py`) maps each to the modern key with the same text, so names follow the
 player's language; keys without one have a short text of this project. It is asked last: a mod's own text wins. Usage lines of old vanilla commands and
 the Twitch screens are left out.
+
+## Back-port mods with their copies off (1.7.10)
+
+`mods.disableBackportCopies` (Et Futurum Requiem) switches off what the mod copies from Minecraft 1.21.1 (`compat/backport`, tables in
+`legacyconnector/compat/backport/`). What other mods hand to the copies goes to the game's own content:
+
+- **Ores:** a deepslate form in the mod's `DeepslateOreRegistry` is placed when a legacy generator puts that ore over deepslate or below y=0, before
+  the layer's own deepslate form.
+- **Smoker and blast furnace:** entries of the mod's two lists, and other mods' furnace recipes its rule takes (foods; ores, ingots, nuggets), become
+  `minecraft:smoking` and `minecraft:blasting` recipes. Scripts that change the lists later are followed by a reload.
+- **Composter:** the mod's list becomes the data map `neoforge:compostables`. The game's own chances stand unless a script changed them.
+- **Bees:** flowers of the mod's list and of all 1.7.10 mods are in `minecraft:flowers`; crops and stems of 1.7.10 mods grow under the game's bee.
+- **Server and client** compare the key while connecting; when it differs the player reads which key it is and the server's value.
+
+Limits:
+
+- Ores a mod writes straight into chunk storage (`ExtendedBlockStorage`) keep their stone form, as without the back-port mod.
+- An item list entry with more than 100 percent in the composter counts as 100: the game adds one layer at a time.
+- The mod's blast furnace also took clay balls and netherrack (their results are called ingots); the game's does not.
+- A script that removes an entry from the mod's composter list does not take it from the game's.
+- The recipe viewer still shows the mod's dye recipe for shulker boxes with the mod's own plain box; crafting gives the game's.

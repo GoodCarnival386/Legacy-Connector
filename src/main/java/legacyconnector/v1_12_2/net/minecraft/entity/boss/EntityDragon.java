@@ -248,12 +248,6 @@ public class EntityDragon extends legacyconnector.v1_12_2.net.minecraft.entity.E
         return mcc$get$world(this);
     }
 
-    /** It rides nothing. */
-    @Override
-    protected boolean canBeRidden(legacyconnector.v1_12_2.net.minecraft.entity.Entity vehicle) {
-        return false;
-    }
-
     @Override
     public void writeEntityToNBT(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound tag) {
         super.writeEntityToNBT(tag);
@@ -267,5 +261,11 @@ public class EntityDragon extends legacyconnector.v1_12_2.net.minecraft.entity.E
         super.readEntityFromNBT(tag);
         if (mcc$self() != null && mcc$ownTag(tag)) return;
         if (tag.hasKey("DragonPhase")) getPhaseManager().setPhase(legacyconnector.v1_12_2.net.minecraft.entity.boss.dragon.phase.PhaseList.getById(tag.getInteger("DragonPhase")));
+    }
+
+    /** It rides nothing. */
+    @Override
+    protected boolean canBeRidden(legacyconnector.v1_12_2.net.minecraft.entity.Entity vehicle) {
+        return false;
     }
 }

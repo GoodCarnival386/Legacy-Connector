@@ -789,11 +789,18 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
     }
 
     /**
-     * Whether the block may be placed here: the block there now can be replaced. Read through the world view (its generation region
-     * while decorating: a read of the real level from a generation worker waited on the server thread for good).
+     * Whether the block may be placed here: the block there now says it can be replaced ({@link #isReplaceable}: a mod's own answer counts, a box that is
+     * being opened gives way to what is in it). A block 1.12.2 did not have is asked the modern way. Read through the world view (its generation region while
+     * decorating: a read of the real level from a generation worker waited on the server thread for good).
      */
     public boolean canPlaceBlockAt(legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
-        return world == null || world.mcc$state(pos.mcc$modern()).canBeReplaced();
+        if (world == null) return true;
+        var there = world.mcc$state(pos.mcc$modern());
+        if (there.getBlock() instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122Block) {
+            Block block = world.getBlockState(pos).getBlock();
+            if (block != null) return block.isReplaceable(world, pos);
+        }
+        return there.canBeReplaced();
     }
 
     /** Whether water next to this side falls faster (1.8's {@code isBlockSolid}, the same method). */
