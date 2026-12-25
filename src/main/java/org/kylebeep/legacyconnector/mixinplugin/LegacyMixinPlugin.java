@@ -54,6 +54,7 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
     public void onLoad(String mixinPackage) {
         this.mixinPackage = mixinPackage;
         LambdaSelector.register();
+        org.spongepowered.asm.mixin.Mixins.registerErrorHandlerClass(SugarRepair.class.getName());
         install();
         if (!System.getProperty(IN_PLACE_MODS_PROPERTY, "").isEmpty()) {
             org.kylebeep.legacyconnector.compat.kotlin.KotlinPackages.show(LegacyMixinPlugin.class);
