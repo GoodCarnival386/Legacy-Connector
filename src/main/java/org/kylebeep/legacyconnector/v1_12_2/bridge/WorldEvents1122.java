@@ -44,6 +44,14 @@ public final class WorldEvents1122 {
         }
     }
 
+    private static boolean listensToImpacts() {
+        return listens(legacyconnector.v1_12_2.net.minecraftforge.event.entity.ProjectileImpactEvent.class)
+                || listens(legacyconnector.v1_12_2.net.minecraftforge.event.entity.ProjectileImpactEvent.Arrow.class)
+                || listens(legacyconnector.v1_12_2.net.minecraftforge.event.entity.ProjectileImpactEvent.Throwable.class)
+                || listens(legacyconnector.v1_12_2.net.minecraftforge.event.entity.ProjectileImpactEvent.Fireball.class)
+                || listens(legacyconnector.v1_12_2.net.minecraftforge.event.entity.ThrowableImpactEvent.class);
+    }
+
     private static World world(net.minecraft.world.level.LevelAccessor level) {
         return level == null ? null : WorldBridge1122.wrap(level);
     }
@@ -170,11 +178,23 @@ public final class WorldEvents1122 {
                 if (post(legacy)) e.setCanceled(true);
                 return;
             }
-            if (!listens(BlockEvent.PlaceEvent.class)) return;
+            boolean multi = e instanceof net.neoforged.neoforge.event.level.BlockEvent.EntityMultiPlaceEvent;
+            if (!listens(BlockEvent.PlaceEvent.class) && !(multi && listens(BlockEvent.MultiPlaceEvent.class))) return;
             var hand = e.getEntity() instanceof net.minecraft.world.entity.LivingEntity living && living.getUsedItemHand() == net.minecraft.world.InteractionHand.OFF_HAND
                     ? legacyconnector.v1_12_2.net.minecraft.util.EnumHand.OFF_HAND : legacyconnector.v1_12_2.net.minecraft.util.EnumHand.MAIN_HAND;
-            var legacy = new BlockEvent.PlaceEvent(world(l), pos(e.getPos()), state(e.getPlacedBlock()), legacyconnector.v1_12_2.net.minecraftforge.common.util.BlockSnapshot.mcc$of(e.getBlockSnapshot()), state(e.getPlacedAgainst()),
-                    player(e.getEntity()), hand);
+            BlockEvent.PlaceEvent legacy;
+            if (e instanceof net.neoforged.neoforge.event.level.BlockEvent.EntityMultiPlaceEvent parts) {
+                // beds, doors, tall plants: Forge 1.12.2 posted one event with every replaced block
+                var snapshots = new ArrayList<legacyconnector.v1_12_2.net.minecraftforge.common.util.BlockSnapshot>();
+                for (var snapshot : parts.getReplacedBlockSnapshots()) {
+                    snapshots.add(legacyconnector.v1_12_2.net.minecraftforge.common.util.BlockSnapshot.mcc$of(snapshot));
+                }
+                legacy = new BlockEvent.MultiPlaceEvent(snapshots, state(e.getPlacedAgainst()), player(e.getEntity()), hand);
+            } else {
+                legacy = new BlockEvent.PlaceEvent(world(l), pos(e.getPos()), state(e.getPlacedBlock()),
+                        legacyconnector.v1_12_2.net.minecraftforge.common.util.BlockSnapshot.mcc$of(e.getBlockSnapshot()), state(e.getPlacedAgainst()),
+                        player(e.getEntity()), hand);
+            }
             if (post(legacy)) e.setCanceled(true);
         });
         b.addListener((net.neoforged.neoforge.event.level.BlockEvent.NeighborNotifyEvent e) -> {
@@ -188,6 +208,28 @@ public final class WorldEvents1122 {
             if (!listens(BlockEvent.FarmlandTrampleEvent.class) || !(e.getLevel() instanceof Level l)) return;
             var entity = e.getEntity() == null ? null : EntityBridge1122.wrap(e.getEntity());
             if (post(new BlockEvent.FarmlandTrampleEvent(world(l), pos(e.getPos()), state(e.getState()), e.getFallDistance(), entity))) e.setCanceled(true);
+        });
+        // water (or a fluid with that rule) turning into a source: ALLOW and DENY of a 1.12.2 handler decide it
+        b.addListener((net.neoforged.neoforge.event.level.block.CreateFluidSourceEvent e) -> {
+            if (!listens(BlockEvent.CreateFluidSourceEvent.class)) return;
+            var legacy = new BlockEvent.CreateFluidSourceEvent(world(e.getLevel()), pos(e.getPos()), state(e.getState()));
+            post(legacy);
+            if (legacy.getResult() != Event.Result.DEFAULT) e.setCanConvert(legacy.getResult() == Event.Result.ALLOW);
+        });
+        b.addListener((net.neoforged.neoforge.event.level.BlockEvent.PortalSpawnEvent e) -> {
+            if (!listens(BlockEvent.PortalSpawnEvent.class) || !(e.getLevel() instanceof Level l)) return;
+            World w = world(l);
+            var at = pos(e.getPos());
+            var size = new legacyconnector.v1_12_2.net.minecraft.block.BlockPortal.Size(w, at, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.Axis.X);
+            if (!size.isValid()) size = new legacyconnector.v1_12_2.net.minecraft.block.BlockPortal.Size(w, at, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.Axis.Z);
+            if (post(new BlockEvent.PortalSpawnEvent(w, at, state(e.getState()), size))) e.setCanceled(true);
+        });
+        // impacts of the game's own projectiles (arrows, fireballs, thrown items); the legacy ones post theirs as they fly
+        b.addListener((net.neoforged.neoforge.event.entity.ProjectileImpactEvent e) -> {
+            if (e.getProjectile() instanceof org.kylebeep.legacyconnector.v1_12_2.entity.Host1122 || !listensToImpacts()) return;
+            var projectile = EntityBridge1122.wrap(e.getProjectile());
+            var hit = legacyconnector.v1_12_2.net.minecraft.util.math.RayTraceResult.mcc$of(e.getRayTraceResult());
+            if (projectile != null && hit != null && org.kylebeep.legacyconnector.v1_12_2.entity.ProjectileEvents1122.impact(projectile, hit)) e.setCanceled(true);
         });
         b.addListener((net.neoforged.neoforge.event.level.ExplosionEvent.Start e) -> {
             if (!listens(ExplosionEvent.Start.class)) return;
