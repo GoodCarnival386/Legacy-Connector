@@ -620,9 +620,10 @@ public final class Misc1165 {
         return new java.util.ArrayList<>((java.util.List<Entity>) level.getEntities(test, (java.util.function.Predicate) predicate));
     }
 
-    /** {@code chunkSource.isEntityTickingChunk(pos)}: a server chunk that ticks; a client one always did. */
+    /** {@code chunkSource.isEntityTickingChunk(pos)}: a server chunk that ticks; a client one always did. One being saved that stays counts as ticking. */
     public static boolean isEntityTickingChunk(net.minecraft.world.level.chunk.ChunkSource source, ChunkPos pos) {
-        return !(source instanceof net.minecraft.server.level.ServerChunkCache cache) || cache.isPositionTicking(pos.toLong());
+        return !(source instanceof net.minecraft.server.level.ServerChunkCache cache) || cache.isPositionTicking(pos.toLong())
+                || org.kylebeep.legacyconnector.core.UnchangedChunkSaves.savedAndStays(source, pos);
     }
 
     // ---- batch 7 ------------------------------------------------------------------------------------------------------------------------------
