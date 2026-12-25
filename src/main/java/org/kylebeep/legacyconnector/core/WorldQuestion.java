@@ -44,6 +44,7 @@ public final class WorldQuestion {
     /** Why nothing has the names of a mod any more, in the order they are told. */
     private enum Why {
         FAILED("failed", "Mods that are there but did not load (do not continue if you want to keep their content):"),
+        PARTLY("partly", "Mods that did not load completely (do not continue if you want to keep their content):"),
         REMOVED("removed", "Mods that are not installed:"),
         DROPPED("dropped", "No longer in the installed version of their mod:");
 
@@ -161,15 +162,15 @@ public final class WorldQuestion {
 
     /** Whether a mod is there and may lack names because it did not load, or not all of it. */
     static boolean failed(String mod) {
-        if (why(mod) == Why.FAILED) return true;
-        for (LegacyModRecord m : LegacyMods.all()) if (is(m, mod) && LegacyLifecycle.isIncomplete(m)) return true;
-        for (LegacyModRecord m : LegacyLifecycle.failures().keySet()) if (is(m, mod)) return true;
-        return false;
+        Why why = why(mod);
+        return why == Why.FAILED || why == Why.PARTLY;
     }
 
     private static Why why(String mod) {
         for (LegacyModRecord m : LegacyLifecycle.failures().keySet()) if (is(m, mod) && !LegacyLifecycle.isPartlyLoaded(m)) return Why.FAILED;
         if (!mod.isEmpty()) for (LegacyPlatform p : LegacyMods.platforms()) if (LegacyMods.byLegacyId(mod, p.version()) == null && LegacyMods.presentOnDisk(mod, p.version())) return Why.FAILED;
+        for (LegacyModRecord m : LegacyLifecycle.failures().keySet()) if (is(m, mod)) return Why.PARTLY;
+        for (LegacyModRecord m : LegacyMods.all()) if (is(m, mod) && LegacyLifecycle.isIncomplete(m)) return Why.PARTLY;
         for (LegacyModRecord m : LegacyMods.ordered()) if (is(m, mod)) return Why.DROPPED;
         var list = net.neoforged.fml.ModList.get();
         return list != null && list.isLoaded(mod.toLowerCase(Locale.ROOT)) ? Why.DROPPED : Why.REMOVED;

@@ -39,6 +39,31 @@ class IncompleteModTest {
         }
     }
 
+    /** The question does not say of such a mod that its installed version has given the names up. */
+    @Test
+    void theQuestionNamesAModThatLoadedPartly() {
+        LegacyLifecycle.phase(List.of(mod, other), "init", m -> {
+            if (m == mod) throw new IllegalStateException("test");
+        });
+        String partly = asked("icmod:pipe");
+        assertTrue(partly.contains("Mods that did not load completely (do not continue if you want to keep their content):\n- icmod: pipe"), partly);
+        assertFalse(partly.contains("No longer in the installed version"), partly);
+        String removed = asked("icother:pipe");
+        assertFalse(removed.contains("did not load completely"), removed);
+        LegacyLifecycle.forgetIncomplete();
+        LegacyLifecycle.phase(List.of(mod), "preInit", m -> {
+            throw new IllegalStateException("test");
+        });
+        String failed = asked("icmod:pipe");
+        assertTrue(failed.contains("Mods that are there but did not load (do not continue"), failed);
+    }
+
+    private static String asked(String name) {
+        WorldQuestion.begin();
+        WorldQuestion.gone("item", name);
+        return WorldQuestion.take().message(false).getString();
+    }
+
     /** A handler of a registry event that throws is only logged: the rest of what it registers is missing. */
     @Test
     void aModWhoseHandlerThrewWhileLoadingIsNotComplete() throws Exception {

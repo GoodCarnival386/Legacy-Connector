@@ -163,6 +163,7 @@
   "legacyconnector.missing.refused.title": "This world cannot be opened",
   "legacyconnector.missing.refused": "%s of this world's blocks, items and other entries are gone, and their mods refuse to open it without them. You will not be able to open it until they are present again.",
   "legacyconnector.missing.failed": "Mods that are there but did not load (do not continue if you want to keep their content):",
+  "legacyconnector.missing.partly": "Mods that did not load completely (do not continue if you want to keep their content):",
   "legacyconnector.missing.removed": "Mods that are not installed:",
   "legacyconnector.missing.dropped": "No longer in the installed version of their mod:",
   "legacyconnector.missing.more": "and %s more"
