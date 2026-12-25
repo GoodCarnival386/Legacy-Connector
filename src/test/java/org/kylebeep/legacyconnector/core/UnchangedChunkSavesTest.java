@@ -1,15 +1,21 @@
 package org.kylebeep.legacyconnector.core;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.lang.reflect.Field;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.ProtoChunk;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.level.ChunkDataEvent;
+import net.neoforged.neoforge.event.level.ChunkEvent;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -94,6 +100,101 @@ class UnchangedChunkSavesTest {
         assertFalse(UnchangedChunkSaves.savedAndStays(bare(net.minecraft.server.level.ServerChunkCache.class), pos), "another dimension");
         chunk.loaded = false;
         assertFalse(UnchangedChunkSaves.savedAndStays(source, pos), "the save of the unload");
+    }
+
+    /** Keeps a number for one chunk, as old mods do: writes it when the chunk is saved, and drops it then if the chunk is no longer loaded. */
+    private static final class OldMod implements AutoCloseable {
+        LevelChunk chunk;
+        final List<String> seen = new ArrayList<>();
+        Integer held = 7;
+        private final boolean shut;
+        private final Consumer<ChunkDataEvent.Save> save = e -> {
+            if (e.getChunk() != chunk) return;
+            seen.add(chunk.loaded ? "save loaded" : "save unloaded");
+            if (held != null) e.getData().putInt("held", held);
+            if (!chunk.loaded) held = null;
+        };
+        private final Consumer<ChunkEvent.Unload> unload = e -> {
+            if (e.getChunk() == chunk) seen.add(chunk.loaded ? "unload loaded" : "unload");
+        };
+
+        OldMod() throws Exception {
+            chunk = bare(LevelChunk.class);
+            set(LevelChunk.class, "level", chunk, bare(ServerLevel.class));
+            set(net.minecraft.world.level.chunk.ChunkAccess.class, "chunkPos", chunk, new net.minecraft.world.level.ChunkPos(3, 4));
+            chunk.loaded = true;
+            shut = shutdown().getBoolean(NeoForge.EVENT_BUS);
+            NeoForge.EVENT_BUS.start();
+            UnchangedChunkSaves.listen();
+            NeoForge.EVENT_BUS.addListener(ChunkDataEvent.Save.class, save);
+            NeoForge.EVENT_BUS.addListener(ChunkEvent.Unload.class, unload);
+        }
+
+        private static Field shutdown() throws ReflectiveOperationException {
+            Field f = NeoForge.EVENT_BUS.getClass().getDeclaredField("shutdown");
+            f.setAccessible(true);
+            return f;
+        }
+
+        /** What the mixin and the game do in {@code LevelChunk.setLoaded}. */
+        void setLoaded(boolean loaded) {
+            if (loaded) UnchangedChunkSaves.loading(chunk);
+            else UnchangedChunkSaves.unloading(chunk);
+            chunk.loaded = loaded;
+        }
+
+        CompoundTag save() {
+            CompoundTag data = new CompoundTag();
+            NeoForge.EVENT_BUS.post(new ChunkDataEvent.Save(chunk, chunk.getLevel(), data));
+            return data;
+        }
+
+        void unload() {
+            NeoForge.EVENT_BUS.post(new ChunkEvent.Unload(chunk));
+        }
+
+        @Override
+        public void close() throws Exception {
+            NeoForge.EVENT_BUS.unregister(save);
+            NeoForge.EVENT_BUS.unregister(unload);
+            shutdown().setBoolean(NeoForge.EVENT_BUS, shut);
+        }
+    }
+
+    /** C2ME saves before the unload event; when a player comes back meanwhile it keeps the chunk and posts nothing. */
+    @Test
+    void anUnloadTakenBackAfterTheSaveLosesNothing() throws Exception {
+        try (OldMod mod = new OldMod()) {
+            mod.setLoaded(false);
+            assertEquals(7, mod.save().getInt("held"));
+            assertFalse(mod.chunk.loaded, "only the mods saw it as loaded");
+            mod.setLoaded(true);
+            assertEquals(7, mod.save().getInt("held"), "the next save has the data too");
+            assertEquals(List.of("save loaded", "save loaded"), mod.seen);
+        }
+    }
+
+    @Test
+    void aChunkSavedBeforeItsUnloadIsLetGoAfterIt() throws Exception {
+        try (OldMod mod = new OldMod()) {
+            mod.setLoaded(false);
+            assertEquals(7, mod.save().getInt("held"));
+            mod.unload();
+            assertEquals(List.of("save loaded", "unload", "save unloaded"), mod.seen);
+            assertEquals(null, mod.held);
+        }
+    }
+
+    /** The order of the game, today and in the old versions. */
+    @Test
+    void aChunkSavedAfterItsUnloadIsSavedOnce() throws Exception {
+        try (OldMod mod = new OldMod()) {
+            mod.setLoaded(false);
+            mod.unload();
+            assertEquals(7, mod.save().getInt("held"));
+            assertEquals(List.of("unload", "save unloaded"), mod.seen);
+            assertEquals(null, mod.held);
+        }
     }
 
     private static void set(Class<?> owner, String name, Object on, Object value) throws Exception {
