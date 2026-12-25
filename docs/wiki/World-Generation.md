@@ -401,7 +401,7 @@ does not change: the same generator builds at the same places in the same decora
 - Cost: one block read per legacy write while a generator runs (the replaced block), and per chunk one empty structure check per
   generator. `/locate` with spacing 1 reads every chunk's saved structure data out to the nearest find (vanilla's own path; slow only
   when nothing is found within the radius).
-- Structure classes (`core/worldgen/LegacyStructureClasses`, 1.7.10 family: `v1_7_10/bridge/StructureClasses1710`): one generator
+- Structure classes (`core/worldgen/LegacyStructureClasses`, families: `v1_7_10/bridge/StructureClasses1710`, `v1_12_2/bridge/StructureClasses1122`): one generator
   usually builds several kinds of structure, each by a class of its own. Every class of a legacy mod built on `WorldGenerator` itself
   (not on the API's tree, plant, ore or lake generators) or on `StructureComponent` (not village houses) is a structure of its own,
   `<mod>:<class>` (`ComponentWitchHut` -> `witch_hut`, `WorldGenMound` -> `mound`; generator string `class:<name>` in the
@@ -425,7 +425,7 @@ does not change: the same generator builds at the same places in the same decora
 
 ### Structure files of what old mods build
 
-Mods of 1.7.10 build their towers and shrines in code and ship no structure files. What such a mod builds (in generation, or by `/place structure`)
+Mods of 1.7.10, and many of 1.12.2, build their towers and shrines in code and ship no structure files. What such a mod builds (in generation, or by `/place structure`)
 is written as `data/<mod>/structure/<name>.nbt` into the data pack `old_mod_structures` of the world (`LegacyStructureFiles`), under the id `/locate structure`
 completes. The largest of the first eight builds of a session is kept; a file the mod brings itself is never replaced.
 - A structure whose class can be built by itself gets its file some seconds after the world opened: it is built once on a piece of throwaway ground

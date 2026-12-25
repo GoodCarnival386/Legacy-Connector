@@ -196,7 +196,8 @@ public final class LegacyStructureClasses {
     /** Block writes a generator class must make (call sites) to count as a structure without placing chests or spawners. */
     private static final int WRITE_SITES = 12;
     private static final java.util.Set<String> WRITES = java.util.Set.of("setBlock", "setBlockToAir", "setBlockMetadataWithNotify", "func_147449_b",
-            "func_147465_d", "func_147468_f", "func_72832_d", "func_72921_c", "func_94575_c");
+            "func_147465_d", "func_147468_f", "func_72832_d", "func_72921_c", "func_94575_c",
+            "setBlockState", "setBlockAndNotifyAdequately"); // 1.12.2, whose jars carry the readable names here
 
     /**
      * Whether a world generator class builds a structure: it places tile entities (chests, spawners: it fills or reads them back) or
@@ -217,7 +218,7 @@ public final class LegacyStructureClasses {
                         public void visitMethodInsn(int op, String owner, String m, String d, boolean itf) {
                             if (WRITES.contains(m)) writes[0]++;
                             if (m.equals("getTileEntity") || m.equals("func_147438_o") || m.equals("setTileEntity") || m.equals("func_147455_a")
-                                    || owner.endsWith("/ChestGenHooks") || owner.endsWith("/WeightedRandomChestContent")) tiles[0] = true;
+                                    || m.equals("setLootTable") || owner.endsWith("/structure/template/Template") || owner.endsWith("/ChestGenHooks") || owner.endsWith("/WeightedRandomChestContent")) tiles[0] = true;
                         }
 
                         @Override
