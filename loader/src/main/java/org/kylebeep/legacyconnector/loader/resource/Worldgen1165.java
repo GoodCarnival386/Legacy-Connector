@@ -1107,7 +1107,10 @@ final class Worldgen1165 {
             Map.entry("trees_mountain", "trees_windswept_hills"), Map.entry("trees_mountain_edge", "trees_windswept_forest"),
             Map.entry("trees_shattered_savanna", "trees_windswept_savanna"), Map.entry("rooted_azalea_trees", "rooted_azalea_tree"),
             Map.entry("rare_dripstone_cluster", "dripstone_cluster"), Map.entry("small_dripstone", "pointed_dripstone"),
-            Map.entry("rare_small_dripstone", "pointed_dripstone"));
+            Map.entry("rare_small_dripstone", "pointed_dripstone"),
+            // 1.17's trial stones, two veins of 64 up to y 79: 1.18's lower half alone
+            Map.entry("prototype_ore_granite", "ore_granite_lower"), Map.entry("prototype_ore_diorite", "ore_diorite_lower"),
+            Map.entry("prototype_ore_andesite", "ore_andesite_lower"));
 
     /**
      * A vanilla feature of 1.16 or 1.17 that 1.21.1 has no placed feature for, written out as the runtime makes it for code ({@code VanillaFeatures1171}):
@@ -1146,7 +1149,7 @@ final class Worldgen1165 {
         if (!id.startsWith("minecraft:")) return out;
         String n = id.substring(10);
         // 1.17's trial features of the deeper world are what 1.18 places under the plain name
-        if (!PLACED.contains(n) && n.startsWith("prototype_")) n = n.substring("prototype_".length());
+        if (!PLACED.contains(n) && !PLACED_AS.containsKey(n) && n.startsWith("prototype_")) n = n.substring("prototype_".length());
         String as = PLACED.contains(n) ? null : PLACED_AS.get(n);
         if (as != null && PLACED.contains(as)) n = as;
         if (!PLACED.contains(n) && RENAMED.containsKey(n)) n = RENAMED.get(n);

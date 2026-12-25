@@ -96,13 +96,15 @@ class Worldgen1165Test {
         m.put("data/m/worldgen/biome/b.json", BIOME.replaceFirst("\"features\"\\s*:\\s*\\[", "\"features\": [[\"minecraft:lake_water\", \"minecraft:lake_lava\", "
                 + "\"minecraft:brown_mushroom_giant\", \"minecraft:red_mushroom_giant\", \"minecraft:forest_flower_vegetation\", "
                 + "\"minecraft:forest_flower_vegetation_common\", \"minecraft:swamp_tree\", \"minecraft:rare_small_dripstone\", "
-                + "\"minecraft:prototype_ore_gold\", \"minecraft:ore_deepslate\", \"minecraft:spring_lava_double\"], ").getBytes(StandardCharsets.UTF_8));
+                + "\"minecraft:prototype_ore_gold\", \"minecraft:prototype_ore_granite\", "
+                + "\"minecraft:prototype_ore_diorite\", \"minecraft:prototype_ore_andesite\", \"minecraft:ore_deepslate\", \"minecraft:spring_lava_double\"], ").getBytes(StandardCharsets.UTF_8));
         DataConverter1201.Stats stats = new DataConverter1201.Stats();
         JsonArray first = json(Worldgen1165.applyAll(m, stats).get("data/m/worldgen/biome/b.json")).getAsJsonArray("features").get(0).getAsJsonArray();
         String ids = first.toString();
         assertEquals("minecraft:lake", first.get(0).getAsJsonObject().getAsJsonObject("feature").get("type").getAsString(), ids);
         for (String id : new String[] {"lake_lava_underground", "brown_mushroom_old_growth", "red_mushroom_old_growth", "flower_forest_flowers", "forest_flowers",
-                "trees_swamp", "pointed_dripstone", "ore_gold"}) assertTrue(ids.contains("\"minecraft:" + id + "\""), id + " in " + ids);
+                "trees_swamp", "pointed_dripstone", "ore_gold", "ore_granite_lower", "ore_diorite_lower", "ore_andesite_lower"}) assertTrue(ids.contains("\"minecraft:" + id + "\""), id + " in " + ids);
+        assertFalse(ids.contains("_upper"), ids);
         assertTrue(ids.contains("\"minecraft:deepslate\"") && ids.contains("\"count\":40"), ids);
         for (JsonElement f : first) if (f.isJsonPrimitive()) assertFalse(f.getAsString().contains("swamp_oak"), "a biome lists placed features");
     }
