@@ -2,9 +2,14 @@ package org.kylebeep.legacyconnector.core;
 
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.chunk.ChunkSource;
+import net.minecraft.world.level.chunk.ImposterProtoChunk;
 import net.minecraft.world.level.chunk.LevelChunk;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.level.ChunkDataEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 
 /**
@@ -20,6 +25,8 @@ public final class UnchangedChunkSaves {
     private static final int EVERY = 600;
     private static volatile boolean listening;
     private static boolean ticking;
+    /** The chunk whose saving event this thread is in. */
+    private static final ThreadLocal<LevelChunk> SAVED = new ThreadLocal<>();
 
     private UnchangedChunkSaves() {}
 
@@ -30,6 +37,25 @@ public final class UnchangedChunkSaves {
         NeoForge.EVENT_BUS.addListener((LevelTickEvent.Post e) -> {
             if (e.getLevel() instanceof ServerLevel level && level.getServer().getTickCount() % EVERY == 0) mark(level);
         });
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, UnchangedChunkSaves::saves);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (ChunkDataEvent.Save e) -> SAVED.remove());
+    }
+
+    static void saves(ChunkDataEvent.Save event) {
+        ChunkAccess chunk = event.getChunk() instanceof ImposterProtoChunk p ? p.getWrapped() : event.getChunk();
+        if (chunk instanceof LevelChunk loaded) SAVED.set(loaded);
+        else SAVED.remove();
+    }
+
+    /**
+     * Whether {@code pos} is the chunk this thread is saving and it stays in the world. Up to 1.16.5 a loaded chunk was saved every five minutes, and a mod that
+     * keeps data of its own for it asks in the saving event whether the chunk still ticks: if not, it takes this for the save of the unload and drops the data.
+     * Today every changed chunk is saved within seconds, also one at the edge of the view that is loaded and does not tick, and the data was gone while the
+     * chunk was still there.
+     */
+    public static boolean savedAndStays(ChunkSource source, ChunkPos pos) {
+        LevelChunk chunk = SAVED.get();
+        return chunk != null && chunk.loaded && chunk.getPos().equals(pos) && chunk.getLevel().getChunkSource() == source;
     }
 
     /**
@@ -60,6 +86,7 @@ public final class UnchangedChunkSaves {
 
     static void forget() {
         listening = false;
+        SAVED.remove();
     }
 
     private static void mark(ServerLevel level) {
