@@ -127,7 +127,7 @@ public class SharedMonsterAttributes {
         }
 
         @Override
-        public Collection<AttributeModifier> func_111130_a(int operation) {
+        public Collection<AttributeModifier> getModifiersByOperation(int operation) {
             List<AttributeModifier> out = new ArrayList<>();
             for (var m : modern.getModifiers()) if (m.operation().id() == operation) out.add(wrap(m));
             return out;

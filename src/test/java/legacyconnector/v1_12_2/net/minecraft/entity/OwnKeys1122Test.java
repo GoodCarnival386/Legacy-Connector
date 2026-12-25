@@ -175,4 +175,27 @@ class OwnKeys1122Test {
         ((Entity) potion).readEntityFromNBT(new NBTTagCompound());
         assertTrue(Entity.mcc$get$isDead(potion), "a potion without its item does not fly on");
     }
+
+    /** EntityPotion.getPotion of 1.12.2: only the game's own splash and lingering potion are potions. */
+    @Test
+    void whatIsNoThrownPotionIsAnEmptyOne() {
+        var potion = new legacyconnector.v1_12_2.net.minecraft.entity.projectile.EntityPotion((World) null);
+        var splash = legacyconnector.v1_12_2.net.minecraft.init.Items.SPLASH_POTION;
+        var lingering = legacyconnector.v1_12_2.net.minecraft.init.Items.LINGERING_POTION;
+        potion.setItem(new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(legacyconnector.v1_12_2.net.minecraft.init.Items.STICK));
+        assertSame(splash, potion.getPotion().getItem());
+        potion.setItem(new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(lingering));
+        assertSame(lingering, potion.getPotion().getItem());
+    }
+
+    @Test
+    void waterHurtsEndermenAndBlazes() throws ReflectiveOperationException {
+        assertTrue(waterHurts(legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityEnderman.class));
+        assertTrue(waterHurts(legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityBlaze.class));
+        assertFalse(waterHurts(legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityZombie.class));
+    }
+
+    private static boolean waterHurts(Class<? extends EntityLivingBase> mob) throws ReflectiveOperationException {
+        return legacyconnector.v1_12_2.net.minecraft.entity.projectile.EntityPotion.mcc$waterHurts(org.kylebeep.legacyconnector.Allocated.of(mob));
+    }
 }

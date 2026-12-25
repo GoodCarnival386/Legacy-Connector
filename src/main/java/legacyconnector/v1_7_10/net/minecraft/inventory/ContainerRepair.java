@@ -111,7 +111,7 @@ public class ContainerRepair extends Container {
     }
 
     private static boolean creative(EntityPlayer p) {
-        return legacyconnector.v1_7_10.net.minecraft.entity.player.PlayerCapabilities.mcc$get$isCreativeMode(p.capabilities);
+        return p != null && legacyconnector.v1_7_10.net.minecraft.entity.player.PlayerCapabilities.mcc$get$isCreativeMode(p.capabilities);
     }
 
     @Override
@@ -120,14 +120,14 @@ public class ContainerRepair extends Container {
         if (inv == inputSlots) updateRepairOutput();
     }
 
+    /** 1.7.10's own rules, step by step as in its bytecode; {@code baseCost} is what earlier work and the enchantments on the result add to the work done now. */
     public void updateRepairOutput() {
         ItemStack input = inputSlots.getStackInSlot(0);
-        maximumCost = 1;
+        maximumCost = 0;
         int cost = 0;
         int renameCost = 0;
         if (input == null) {
             outputSlot.setInventorySlotContents(0, null);
-            maximumCost = 0;
             return;
         }
         ItemStack result = input.copy();
@@ -171,7 +171,6 @@ public class ContainerRepair extends Container {
                     }
                 }
                 Map added = EnchantmentHelper.getEnchantments(material);
-                if (book) added = storedEnchantmentMap(material);
                 for (Object o : added.keySet()) {
                     int id = (Integer) o;
                     Enchantment enchantment = id >= 0 && id < Enchantment.enchantmentsList.length ? Enchantment.enchantmentsList[id] : null;
@@ -179,40 +178,46 @@ public class ContainerRepair extends Container {
                     int have = map.containsKey(id) ? (Integer) map.get(id) : 0;
                     int level = (Integer) added.get(id);
                     level = have == level ? level + 1 : Math.max(level, have);
+                    int gained = level - have;
                     boolean applies = enchantment.canApply(input);
                     if (creative(thePlayer) || input.getItem() == Items.enchanted_book) applies = true;
                     for (Object other : map.keySet()) {
                         int otherId = (Integer) other;
-                        if (otherId != id && !enchantment.canApplyTogether(Enchantment.enchantmentsList[otherId])) {
+                        Enchantment present = otherId >= 0 && otherId < Enchantment.enchantmentsList.length ? Enchantment.enchantmentsList[otherId] : null;
+                        if (otherId != id && present != null && !(enchantment.canApplyTogether(present) && present.canApplyTogether(enchantment))) {
                             applies = false;
-                            cost += renameCost;
+                            cost += gained;
                         }
                     }
                     if (applies) {
-                        if (level > enchantment.getMaxLevel()) level = enchantment.getMaxLevel();
-                        map.put(id, level);
-                        int weight = switch (enchantment.getWeight()) {
-                            case 1 -> 8;
-                            case 2 -> 4;
-                            case 5 -> 2;
-                            case 10 -> 1;
-                            default -> 0;
-                        };
-                        cost += weight * level;
+                        map.put(id, Math.min(level, enchantment.getMaxLevel()));
+                        cost += levelCost(enchantment, book) * gained;
                     }
                 }
             }
         }
-        if (repairedItemName == null || repairedItemName.trim().isEmpty()) {
+        if (org.apache.commons.lang3.StringUtils.isBlank(repairedItemName)) {
             if (input.hasDisplayName()) {
-                renameCost = 1;
+                renameCost = renameCost(input);
                 cost += renameCost;
                 result.func_135074_t();
             }
         } else if (!repairedItemName.equals(input.getDisplayName())) {
-            renameCost = 1;
+            renameCost = renameCost(input);
             cost += renameCost;
+            if (input.hasDisplayName()) baseCost += renameCost / 2;
             result.setStackDisplayName(repairedItemName);
+        }
+        int count = 0;
+        for (Object o : map.entrySet()) {
+            Map.Entry<?, ?> entry = (Map.Entry<?, ?>) o;
+            int id = (Integer) entry.getKey();
+            Enchantment enchantment = id >= 0 && id < Enchantment.enchantmentsList.length ? Enchantment.enchantmentsList[id] : null;
+            if (enchantment != null) baseCost += ++count + (Integer) entry.getValue() * levelCost(enchantment, book);
+        }
+        if (book) {
+            baseCost = Math.max(1, baseCost / 2);
+            if (!result.getItem().isBookEnchantable(result, material)) result = null;
         }
         maximumCost = baseCost + cost;
         if (cost <= 0) result = null;
@@ -230,25 +235,25 @@ public class ContainerRepair extends Container {
         detectAndSendChanges();
     }
 
-    private static legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagList stored(ItemStack book) {
-        return book.getTagCompound() == null ? null : book.getTagCompound().getTagList("StoredEnchantments", 10);
+    /** Levels one level of the enchantment costs: the rarer, the more; half from a book. */
+    private static int levelCost(Enchantment enchantment, boolean book) {
+        int cost = switch (enchantment.getWeight()) {
+            case 1 -> 8;
+            case 2 -> 4;
+            case 5 -> 2;
+            case 10 -> 1;
+            default -> 0;
+        };
+        return book ? Math.max(1, cost / 2) : cost;
+    }
+
+    /** What a new name, or taking the name away, costs. */
+    private static int renameCost(ItemStack stack) {
+        return stack.isItemStackDamageable() ? 7 : stack.mcc$count() * 5;
     }
 
     private static int storedEnchantments(ItemStack book) {
-        var list = stored(book);
-        return list == null ? 0 : list.tagCount();
-    }
-
-    private static Map storedEnchantmentMap(ItemStack book) {
-        Map<Integer, Integer> out = new java.util.LinkedHashMap<>();
-        var list = stored(book);
-        if (list != null) {
-            for (int i = 0; i < list.tagCount(); i++) {
-                var e = list.getCompoundTagAt(i);
-                out.put((int) e.getShort("id"), (int) e.getShort("lvl"));
-            }
-        }
-        return out;
+        return ((legacyconnector.v1_7_10.net.minecraft.item.ItemEnchantedBook) book.getItem()).func_92110_g(book).tagCount();
     }
 
     @Override

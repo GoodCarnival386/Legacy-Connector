@@ -104,7 +104,8 @@ most vanilla biomes). The world then still has `minecraft:forest`, and a biome m
 which runs the mod's decorator there (`LegacyBiomes.contributeReplaced`). A biome built around the game's own calls the game's decorator first; the modern
 biome is that part, so only its events go out, and all of the mod's own pass is made (1.7.10 made the ores twice in such a biome). A biome that does not
 hold the game's one brings its own trees and grass, and the modern ones are taken out. Its climate applies as above. The Nether is left out: 1.7.10's
-chunk provider there did not ask the biome to decorate.
+chunk provider there did not ask the biome to decorate. Limit: in both versions a vein of a vanilla ore in plain stone counts as the game's own
+whatever its size or heights, so an overworld biome that gives one another size or range gets the modern veins; none of the 424 test jars searched for it does.
 
 ### Legacy world types
 

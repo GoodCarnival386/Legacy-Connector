@@ -31,7 +31,15 @@ public class EntityPotion extends EntityThrowable {
         setItem(potion);
     }
 
+    /** The potion thrown; as in 1.12.2 anything but the game's own splash and lingering potion counts as an empty splash potion. */
     public legacyconnector.v1_12_2.net.minecraft.item.ItemStack getPotion() {
+        var thrown = mcc$thrown();
+        var item = thrown.getItem();
+        return item == legacyconnector.v1_12_2.net.minecraft.init.Items.SPLASH_POTION || item == legacyconnector.v1_12_2.net.minecraft.init.Items.LINGERING_POTION ? thrown
+                : new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(legacyconnector.v1_12_2.net.minecraft.init.Items.SPLASH_POTION);
+    }
+
+    private legacyconnector.v1_12_2.net.minecraft.item.ItemStack mcc$thrown() {
         if (!mcc$hosted() && mcc$entity instanceof net.minecraft.world.entity.projectile.ThrownPotion t) {
             return org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.fromModern(t.getItem());
         }
@@ -64,9 +72,24 @@ public class EntityPotion extends EntityThrowable {
         var stack = getPotion();
         var effects = legacyconnector.v1_12_2.net.minecraft.potion.PotionUtils.getEffectsFromStack(stack);
         var level = mcc$entity.level();
-        boolean lingering = stack.getItem() == legacyconnector.v1_12_2.net.minecraft.item.Item.getByNameOrId("minecraft:lingering_potion");
-        if (lingering) {
+        var type = legacyconnector.v1_12_2.net.minecraft.potion.PotionUtils.getPotionFromItem(stack);
+        boolean lingering = stack.getItem() == legacyconnector.v1_12_2.net.minecraft.init.Items.LINGERING_POTION;
+        boolean water = type == legacyconnector.v1_12_2.net.minecraft.init.PotionTypes.WATER && effects.isEmpty();
+        if (water && result.typeOfHit == RayTraceResult.Type.BLOCK) {
+            var at = result.getBlockPos().offset(result.sideHit);
+            mcc$extinguish(at, result.sideHit);
+            for (var side : legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.Plane.HORIZONTAL.facings()) mcc$extinguish(at.offset(side), side);
+        }
+        if (water) {
+            for (Object o : mcc$world().getEntitiesWithinAABB(EntityLivingBase.class, getEntityBoundingBox().grow(4.0D, 2.0D, 4.0D))) {
+                var near = (EntityLivingBase) o;
+                if (mcc$waterHurts(near) && getDistanceSq(near) < 16.0D) near.attackEntityFrom(DamageSource.DROWN, 1.0F);
+            }
+        } else if (effects.isEmpty()) {
+            // nothing in it: only the bottle breaks
+        } else if (lingering) {
             var cloud = new net.minecraft.world.entity.AreaEffectCloud(level, mcc$x(), mcc$y(), mcc$z());
+            if (getThrower() != null && getThrower().mcc$entity instanceof net.minecraft.world.entity.LivingEntity owner) cloud.setOwner(owner);
             cloud.setRadius(3.0F);
             cloud.setRadiusOnUse(-0.5F);
             cloud.setWaitTime(10);
@@ -76,7 +99,7 @@ public class EntityPotion extends EntityThrowable {
                 if (m != null) cloud.addEffect(m);
             }
             level.addFreshEntity(cloud);
-        } else if (!effects.isEmpty()) {
+        } else {
             var box = mcc$entity.getBoundingBox().inflate(4.0D, 2.0D, 4.0D);
             for (var living : level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, box)) {
                 if (!living.isAffectedByPotions()) continue;
@@ -97,8 +120,17 @@ public class EntityPotion extends EntityThrowable {
                 }
             }
         }
-        level.levelEvent(lingering ? 2007 : 2002, mcc$entity.blockPosition(), legacyconnector.v1_12_2.net.minecraft.potion.PotionUtils.getColor(stack));
+        level.levelEvent(type.hasInstantEffect() ? 2007 : 2002, mcc$entity.blockPosition(), legacyconnector.v1_12_2.net.minecraft.potion.PotionUtils.getColor(stack));
         setDead();
+    }
+
+    private void mcc$extinguish(legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos at, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing side) {
+        mcc$world().extinguishFire(null, at.offset(side), side.getOpposite());
+    }
+
+    /** The mobs a water bottle hurts. */
+    public static boolean mcc$waterHurts(EntityLivingBase mob) {
+        return mob instanceof legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityEnderman || mob instanceof legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityBlaze;
     }
 
     /** 1.8: made and thrown at once. */
@@ -141,7 +173,7 @@ public class EntityPotion extends EntityThrowable {
     protected void writeEntityToNBT(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound tag) {
         super.writeEntityToNBT(tag);
         if (!mcc$hosted() && mcc$entity instanceof net.minecraft.world.entity.projectile.ThrownPotion && mcc$ownTag(tag)) return;
-        var stack = getPotion();
+        var stack = mcc$thrown();
         if (!stack.isEmpty()) tag.setTag("Potion", stack.writeToNBT(new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound()));
     }
 

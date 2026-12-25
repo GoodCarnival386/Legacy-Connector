@@ -5,6 +5,7 @@ public class EntityAIWander extends GoalTask1122 {
     protected final legacyconnector.v1_12_2.net.minecraft.entity.EntityCreature entity;
     protected double speed;
     protected int executionChance;
+    protected boolean mustUpdate;
     /** The target of the last stroll 1.12's goal computed (kept for subclasses that read them; the modern goal picks its own). */
     protected double x;
     protected double y;
@@ -68,11 +69,24 @@ public class EntityAIWander extends GoalTask1122 {
         this.executionChance = chance;
     }
 
+    /** The next time it is asked it goes, without the dice. */
     public void makeUpdate() {
+        mustUpdate = true;
+        if (mcc$goal() instanceof net.minecraft.world.entity.ai.goal.RandomStrollGoal g) mcc$goalMade(g);
     }
 
     public void setExecutionChance(int chance) {
         this.executionChance = chance;
+        if (mcc$goal() instanceof net.minecraft.world.entity.ai.goal.RandomStrollGoal g) mcc$goalMade(g);
+    }
+
+    /** The modern goal halves its number, as it is asked every other tick; this task is asked as often as 1.12 asked it. */
+    @Override
+    protected void mcc$goalMade(net.minecraft.world.entity.ai.goal.Goal goal) {
+        if (!(goal instanceof net.minecraft.world.entity.ai.goal.RandomStrollGoal g)) return;
+        g.setInterval(2 * executionChance);
+        if (mustUpdate) g.trigger();
+        mustUpdate = false;
     }
 
     protected legacyconnector.v1_12_2.net.minecraft.util.math.Vec3d getPosition() {

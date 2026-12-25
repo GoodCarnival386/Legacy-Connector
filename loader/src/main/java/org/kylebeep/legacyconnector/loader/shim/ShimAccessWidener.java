@@ -228,16 +228,19 @@ public final class ShimAccessWidener {
         org.objectweb.asm.tree.MethodNode init = null;
         for (MethodNode m : node.methods) if (m.name.equals("<clinit>")) init = m;
         org.objectweb.asm.tree.InsnList code = new org.objectweb.asm.tree.InsnList();
+        var names = org.kylebeep.legacyconnector.loader.mapping.McpMappings.forVersion(org.kylebeep.legacyconnector.loader.LegacyVersion.V1_7_10);
         int n = 0;
         for (String[] row : rows) {
             String field = row[0], desc = row[1];
-            if (present.contains(field)) continue;
+            // mods' jars ask by the readable name: under the id the values were out of their reach, beside an empty array with the name
+            String name = names.field(field);
+            if (present.contains(field) || !present.add(name)) continue;
             org.objectweb.asm.tree.MethodNode tmp = new org.objectweb.asm.tree.MethodNode();
             if (!org.kylebeep.legacyconnector.loader.synth.StaticArrays.push(tmp, org.kylebeep.legacyconnector.loader.LegacyVersion.V1_7_10, legacyOwner,
                     field, desc)) continue;
-            node.fields.add(new FieldNode(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, field, desc, null, null));
+            node.fields.add(new FieldNode(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, name, desc, null, null));
             code.add(tmp.instructions);
-            code.add(new org.objectweb.asm.tree.FieldInsnNode(Opcodes.PUTSTATIC, node.name, field, desc));
+            code.add(new org.objectweb.asm.tree.FieldInsnNode(Opcodes.PUTSTATIC, node.name, name, desc));
             n++;
         }
         if (n == 0) return 0;

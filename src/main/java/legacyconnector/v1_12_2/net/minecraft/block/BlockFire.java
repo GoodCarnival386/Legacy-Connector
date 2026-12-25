@@ -17,7 +17,7 @@ import legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess;
 import legacyconnector.v1_12_2.net.minecraft.world.World;
 
 /**
- * 1.12.2 fire. Burning itself is the modern fire's; the flammability table mods fill through {@link #setFireInfo} is the modern fire's
+ * 1.12.2 fire. The game's own fire burns as the modern block, a mod's fire by the rules below; the flammability table mods fill through {@link #setFireInfo} is the modern fire's
  * table, so their blocks burn in game. Its state keeps the age (metadata) and the faces it burns on.
  */
 public class BlockFire extends Block {
@@ -227,5 +227,90 @@ public class BlockFire extends Block {
                 worldIn.spawnParticle(smoke, pos.getX() + rand.nextDouble(), pos.getY() + 1 - rand.nextDouble() * thin, pos.getZ() + rand.nextDouble(), 0.0D, 0.0D, 0.0D);
             }
         }
+    }
+
+    // ------------------------------------------------------------------ a mod's fire
+
+    @Override
+    public boolean requiresUpdates() {
+        return false;
+    }
+
+    @Override
+    public void neighborChanged(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, Block block, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos from) {
+        if (org.kylebeep.legacyconnector.v1_12_2.bridge.VanillaSwap1122.superToVanilla(this) || mcc$vanilla != null) return;
+        if (!world.getBlockState(pos.down()).isTopSolid() && !canNeighborCatchFire(world, pos)) world.setBlockToAir(pos);
+    }
+
+    /** It ages, goes out in rain, without fuel or by chance, eats what burns beside it and jumps up to four blocks high. */
+    @Override
+    public void updateTick(legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, java.util.Random random) {
+        if (org.kylebeep.legacyconnector.v1_12_2.bridge.VanillaSwap1122.superToVanilla(this) || mcc$vanilla != null) return;
+        if (!world.getGameRules().getBoolean("doFireTick") || !world.isAreaLoaded(pos, 2)) return;
+        if (!canPlaceBlockAt(world, pos)) world.setBlockToAir(pos);
+        boolean eternal = world.getBlockState(pos.down()).getBlock().isFireSource(world, pos.down(), legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.UP);
+        int age = state.getValue(AGE);
+        if (!eternal && world.isRaining() && canDie(world, pos) && random.nextFloat() < 0.2F + age * 0.03F) {
+            world.setBlockToAir(pos);
+            return;
+        }
+        if (age < 15) {
+            state = state.withProperty(AGE, age + random.nextInt(3) / 2);
+            world.setBlockState(pos, state, 4);
+        }
+        world.scheduleUpdate(pos, this, tickRate(world) + random.nextInt(10));
+        if (!eternal && !canNeighborCatchFire(world, pos)) {
+            if (!world.getBlockState(pos.down()).isSideSolid(world, pos.down(), legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.UP) || age > 3) world.setBlockToAir(pos);
+            return;
+        }
+        if (!eternal && !canCatchFire(world, pos.down(), legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.UP) && age == 15 && random.nextInt(4) == 0) {
+            world.setBlockToAir(pos);
+            return;
+        }
+        boolean humid = world.isBlockinHighHumidity(pos);
+        int less = humid ? -50 : 0;
+        mcc$tryCatchFire(world, pos.east(), 300 + less, random, age, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.WEST);
+        mcc$tryCatchFire(world, pos.west(), 300 + less, random, age, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.EAST);
+        mcc$tryCatchFire(world, pos.down(), 250 + less, random, age, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.UP);
+        mcc$tryCatchFire(world, pos.up(), 250 + less, random, age, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.DOWN);
+        mcc$tryCatchFire(world, pos.north(), 300 + less, random, age, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.SOUTH);
+        mcc$tryCatchFire(world, pos.south(), 300 + less, random, age, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.NORTH);
+        for (int x = -1; x <= 1; ++x) {
+            for (int z = -1; z <= 1; ++z) {
+                for (int y = -1; y <= 4; ++y) {
+                    if (x == 0 && y == 0 && z == 0) continue;
+                    legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos to = pos.add(x, y, z);
+                    int fuel = mcc$fuelAround(world, to);
+                    if (fuel <= 0) continue;
+                    int chance = (fuel + 40 + world.getDifficulty().getId() * 7) / (age + 30);
+                    if (humid) chance /= 2;
+                    if (chance > 0 && random.nextInt(y > 1 ? 100 + (y - 1) * 100 : 100) <= chance && !(world.isRaining() && canDie(world, to))) {
+                        world.setBlockState(to, state.withProperty(AGE, Math.min(15, age + random.nextInt(5) / 4)), 3);
+                    }
+                }
+            }
+        }
+    }
+
+    /** Vanilla's private {@code tryCatchFire}: the block there burns away or turns into this fire; TNT is lit. */
+    private void mcc$tryCatchFire(legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, int sides, java.util.Random random, int age, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing face) {
+        legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState burnt = world.getBlockState(pos);
+        if (random.nextInt(sides) >= burnt.getBlock().getFlammability(world, pos, face)) return;
+        if (random.nextInt(age + 10) < 5 && !world.isRainingAt(pos)) {
+            world.setBlockState(pos, getDefaultState().withProperty(AGE, Math.min(15, age + random.nextInt(5) / 4)), 3);
+        } else {
+            world.setBlockToAir(pos);
+        }
+        if (burnt.getBlock() == legacyconnector.v1_12_2.net.minecraft.init.Blocks.TNT) legacyconnector.v1_12_2.net.minecraft.init.Blocks.TNT.onPlayerDestroy(world, pos, burnt.withProperty(BlockTNT.EXPLODE, true));
+    }
+
+    /** Vanilla's private {@code getNeighborEncouragement}: how much the blocks around an empty place feed a fire there. */
+    private int mcc$fuelAround(legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
+        if (!world.isAirBlock(pos)) return 0;
+        int most = 0;
+        for (legacyconnector.v1_12_2.net.minecraft.util.EnumFacing side : legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.values()) {
+            most = Math.max(world.getBlockState(pos.offset(side)).getBlock().getFireSpreadSpeed(world, pos.offset(side), side.getOpposite()), most);
+        }
+        return most;
     }
 }

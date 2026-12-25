@@ -546,8 +546,8 @@ public final class ModernTerrain1710 {
                                 BiomeGenBase b = biomes[x + z * 16];
                                 if (b == null || !OWN_SURFACE.get(b.getClass())) continue;
                                 try {
-                                    // the legacy surface pass indexes its column as (z, x) of the coordinates it gets (the vanilla transposition)
-                                    b.genTerrainBlocks(world, rand, blocks, meta, (cz << 4) + z, (cx << 4) + x, shaper.surfaceNoise((cx << 4) + x, (cz << 4) + z));
+                                    // the game's own mix: the chunk's corner is right, the place inside the chunk is swapped, and the pass swaps it back
+                                    b.genTerrainBlocks(world, rand, blocks, meta, (cx << 4) + z, (cz << 4) + x, shaper.surfaceNoise((cx << 4) + x, (cz << 4) + z));
                                 } catch (RuntimeException | LinkageError e) {
                                     surfaceColumn(blocks, meta, x, z, (cx << 4) + x, (cz << 4) + z, b, 0.0, rand);
                                 }
@@ -607,7 +607,7 @@ public final class ModernTerrain1710 {
     /** Vanilla 1.7.10's surface pass for one column on the dimension's filler (the transposition fixed: column (x, z) is (x, z)). */
     private void surfaceColumn(Block[] blocks, byte[] meta, int x, int z, int wx, int wz, BiomeGenBase biome, double noise, Random rand) {
         Block topBlock = biome.topBlock == null ? filler : biome.topBlock;
-        byte topMeta = (byte) (biome.field_150604_aj & 15);
+        byte topMeta = (byte) (biome.topBlockMetadata & 15);
         Block fillerBlock = biome.fillerBlock == null ? filler : biome.fillerBlock;
         Block top = topBlock, fill = fillerBlock;
         byte tm = topMeta, fillMeta = 0;

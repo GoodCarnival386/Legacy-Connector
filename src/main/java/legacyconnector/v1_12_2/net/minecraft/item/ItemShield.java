@@ -45,4 +45,10 @@ public class ItemShield extends Item {
     public boolean isShield(ItemStack stack, EntityLivingBase entity) {
         return true;
     }
+
+    /** The patterns of its banner. */
+    @Override
+    public void addInformation(ItemStack stack, World world, java.util.List<String> tooltip, legacyconnector.v1_12_2.net.minecraft.client.util.ITooltipFlag flag) {
+        ItemBanner.appendHoverTextFromTileEntityTag(stack, tooltip);
+    }
 }

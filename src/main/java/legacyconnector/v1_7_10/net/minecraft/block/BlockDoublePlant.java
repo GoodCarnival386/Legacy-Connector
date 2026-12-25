@@ -109,7 +109,9 @@ public class BlockDoublePlant extends legacyconnector.v1_7_10.net.minecraft.bloc
 
     @Override
     public boolean canFertilize(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z, boolean isClient) {
-        return true;
+        if (mcc$vanilla != null) return true; // the modern block decides
+        int type = func_149885_e(world, x, y, z);
+        return type != 2 && type != 3;
     }
 
     @Override
@@ -119,7 +121,8 @@ public class BlockDoublePlant extends legacyconnector.v1_7_10.net.minecraft.bloc
 
     @Override
     public void fertilize(legacyconnector.v1_7_10.net.minecraft.world.World world, java.util.Random random, int x, int y, int z) {
-        // the vanilla block's own bone meal handling runs on the modern block
+        if (mcc$vanilla != null) return; // the vanilla block's own bone meal handling runs on the modern block
+        dropBlockAsItem(world, x, y, z, new legacyconnector.v1_7_10.net.minecraft.item.ItemStack(this, 1, func_149885_e(world, x, y, z)));
     }
 
     /** The sunflower head's front (0) and back (1) icons. */
@@ -128,17 +131,120 @@ public class BlockDoublePlant extends legacyconnector.v1_7_10.net.minecraft.bloc
         return mcc$vanillaIcon(side == 0 ? "double_plant_sunflower_front" : "double_plant_sunflower_back");
     }
 
-    /** Picked as its plant type; the upper half has the type of the lower one. */
+    // ------------------------------------------------------------------ what a mod's tall plant inherits; the game's are asked in their modern blocks
+
     @Override
-    public int getDamageValue(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z) {
-        if (mcc$vanilla != null) return super.getDamageValue(world, x, y, z);
+    public void setBlockBoundsBasedOnState(legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess world, int x, int y, int z) {
+        if (mcc$vanilla != null) super.setBlockBoundsBasedOnState(world, x, y, z);
+        else setBlockBounds(0.0F, 0.0F, 0.0F, 1.0F, 1.0F, 1.0F);
+    }
+
+    /** It needs the block above as well. */
+    @Override
+    public boolean canPlaceBlockAt(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z) {
+        return world.isAirBlock(x, y + 1, z) && super.canPlaceBlockAt(world, x, y, z);
+    }
+
+    /** The upper half stands on the lower one, the lower one on its ground and under the upper one. */
+    @Override
+    public boolean canBlockStay(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z) {
+        if (mcc$vanilla != null || world.getBlock(x, y, z) != this) return super.canBlockStay(world, x, y, z);
+        if (func_149887_c(world.getBlockMetadata(x, y, z))) return world.getBlock(x, y - 1, z) == this;
+        return world.getBlock(x, y + 1, z) == this && super.canBlockStay(world, x, y, z);
+    }
+
+    @Override
+    protected void checkAndDropBlock(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z) {
+        if (mcc$vanilla != null) {
+            super.checkAndDropBlock(world, x, y, z);
+            return;
+        }
+        if (canBlockStay(world, x, y, z)) return;
         int meta = world.getBlockMetadata(x, y, z);
-        return func_149890_d(func_149887_c(meta) ? world.getBlockMetadata(x, y - 1, z) : meta);
+        if (!func_149887_c(meta)) {
+            dropBlockAsItem(world, x, y, z, meta, 0);
+            if (world.getBlock(x, y + 1, z) == this) world.setBlock(x, y + 1, z, legacyconnector.v1_7_10.net.minecraft.init.Blocks.air, 0, 2);
+        }
+        world.setBlock(x, y, z, legacyconnector.v1_7_10.net.minecraft.init.Blocks.air, 0, 2);
+    }
+
+    /** The upper half, tall grass and large ferns drop nothing. */
+    @Override
+    public legacyconnector.v1_7_10.net.minecraft.item.Item getItemDropped(int meta, java.util.Random random, int fortune) {
+        if (mcc$vanilla != null) return super.getItemDropped(meta, random, fortune);
+        int type = func_149890_d(meta);
+        return func_149887_c(meta) || type == 3 || type == 2 ? null : legacyconnector.v1_7_10.net.minecraft.item.Item.getItemFromBlock(this);
     }
 
     @Override
     public int damageDropped(int meta) {
         if (mcc$vanilla != null) return super.damageDropped(meta);
         return func_149887_c(meta) ? 0 : meta & 7;
+    }
+
+    @Override
+    public int getDamageValue(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z) {
+        return mcc$vanilla != null ? super.getDamageValue(world, x, y, z) : func_149885_e(world, x, y, z);
+    }
+
+    /** The upper half goes on top, with the way the placer looks. */
+    @Override
+    public void onBlockPlacedBy(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z, legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase placer, legacyconnector.v1_7_10.net.minecraft.item.ItemStack stack) {
+        if (mcc$vanilla != null) {
+            super.onBlockPlacedBy(world, x, y, z, placer, stack);
+            return;
+        }
+        int facing = (((int) Math.floor(legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$rotationYaw(placer) * 4.0F / 360.0F + 0.5D) & 3) + 2) % 4;
+        world.setBlock(x, y + 1, z, this, 8 | facing, 2);
+    }
+
+    /** Breaking one half takes the other: the lower half's drops come with it, in creative mode none. */
+    @Override
+    public void onBlockHarvested(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z, int meta, legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer player) {
+        if (mcc$vanilla == null && player != null) {
+            boolean creative = legacyconnector.v1_7_10.net.minecraft.entity.player.PlayerCapabilities.mcc$get$isCreativeMode(player.capabilities);
+            if (func_149887_c(meta)) {
+                if (world.getBlock(x, y - 1, z) == this) {
+                    int lower = world.getBlockMetadata(x, y - 1, z);
+                    int type = func_149890_d(lower);
+                    if (creative) {
+                        world.setBlockToAir(x, y - 1, z);
+                    } else if (type != 3 && type != 2) {
+                        world.breakBlock(x, y - 1, z, true);
+                    } else {
+                        if (!world.isRemote && mcc$shears(player)) mcc$shorn(world, x, y, z, lower);
+                        world.setBlockToAir(x, y - 1, z);
+                    }
+                }
+            } else if (creative && world.getBlock(x, y + 1, z) == this) {
+                world.setBlock(x, y + 1, z, legacyconnector.v1_7_10.net.minecraft.init.Blocks.air, 0, 2);
+            }
+        }
+        super.onBlockHarvested(world, x, y, z, meta, player);
+    }
+
+    /** Shears turn the lower half of tall grass and large ferns into two of the small ones. */
+    @Override
+    public void harvestBlock(legacyconnector.v1_7_10.net.minecraft.world.World world, legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer player, int x, int y, int z, int meta) {
+        if (mcc$vanilla == null && !world.isRemote && player != null && mcc$shears(player) && !func_149887_c(meta) && mcc$shorn(world, x, y, z, meta)) return;
+        super.harvestBlock(world, player, x, y, z, meta);
+    }
+
+    private static boolean mcc$shears(legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer player) {
+        var held = player.getCurrentEquippedItem();
+        return held != null && held.getItem() == legacyconnector.v1_7_10.net.minecraft.init.Items.shears;
+    }
+
+    private boolean mcc$shorn(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z, int meta) {
+        int type = func_149890_d(meta);
+        if (type != 3 && type != 2) return false;
+        dropBlockAsItem(world, x, y, z, new legacyconnector.v1_7_10.net.minecraft.item.ItemStack(legacyconnector.v1_7_10.net.minecraft.init.Blocks.tallgrass, 2, type == 3 ? 2 : 1));
+        return true;
+    }
+
+    @Override
+    public void getSubBlocks(legacyconnector.v1_7_10.net.minecraft.item.Item item, legacyconnector.v1_7_10.net.minecraft.creativetab.CreativeTabs tab, java.util.List list) {
+        if (mcc$vanilla != null || doublePlantBottomIcons == null) super.getSubBlocks(item, tab, list);
+        else for (int i = 0; i < doublePlantBottomIcons.length; ++i) list.add(new legacyconnector.v1_7_10.net.minecraft.item.ItemStack(item, 1, i));
     }
 }

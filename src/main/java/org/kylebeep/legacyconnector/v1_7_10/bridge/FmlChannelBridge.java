@@ -121,7 +121,7 @@ public final class FmlChannelBridge {
         LegacyPayload p = payload(packet);
         var server = ServerLifecycleHooks.getCurrentServer();
         switch (target) {
-            case TOSERVER -> PacketDistributor.sendToServer(p);
+            case TOSERVER -> org.kylebeep.legacyconnector.core.network.LegacyClientPayloads.send(p);
             case ALL -> PacketDistributor.sendToAllPlayers(p);
             case PLAYER -> {
                 if (args instanceof EntityPlayerMP player) PacketDistributor.sendToPlayer(player.mcc$serverPlayer(), p);

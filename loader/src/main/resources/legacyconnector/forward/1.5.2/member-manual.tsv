@@ -143,7 +143,7 @@ M	net/minecraft/entity/monster/EntityMob	getAttackStrength	(Lnet/minecraft/entit
 # names of 1.4.7 and 1.5.2 without a pair (stand-in report, 2026-12-23)
 # the portal timer of the client player and Entity's portal counter were both called timeInPortal; the nearer one keeps the name
 F	net/minecraft/client/entity/EntityPlayerSP	timeInPortal	timeInPortal
-F	net/minecraft/block/BlockChest	isTrapped	field_149956_a
+F	net/minecraft/block/BlockChest	isTrapped	chestType
 M	net/minecraft/client/gui/GuiScreen	func_85041_a	(IIIJ)V	mouseClickMove
 M	net/minecraft/entity/EntityLiving	getLastAttackingEntity	()Lnet/minecraft/entity/EntityLiving;	getLastAttacker
 # the damage of a tool was an int up to 1.5.2

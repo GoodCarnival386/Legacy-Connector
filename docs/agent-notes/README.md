@@ -14,7 +14,7 @@ To give a new Claude Code session this memory: copy every file here except `READ
 - [Release process](release-process.md) — nightly and stable channels, versioning
 - [Shim completeness goal](shim-completeness-goal.md) — make as many legacy shims fully work as possible (no missing classes, no empty stubs); the probe measures it
 - [Shim gaps from the probe](shim-gaps-from-probe.md) — ranked missing/stubbed shim classes for 1.7.10 and 1.12.2 (2026-11-03 snapshot) = the worklist
-- [1.12.2 side-stripping gap](1122-side-stripping-gap.md) — SideOnlyStripper only knows the 1.7.10 annotation; naive fix adds 300 link errors, needs its own task
+- [1.12.2 side-stripping gap](1122-side-stripping-gap.md) — solved: SideOnlyStripper handles the 1.12.2 annotation (kept for its history)
 - [Unfinished 2026-12-13](unfinished-2026-12-13.md) — START HERE when resuming: handoff to a new computer, merge state, each worker's stop point, Extras, what a fresh clone lacks
 - [Unfinished 2026-12-18: 1.16.5](unfinished-2026-12-18-mc1165.md) — what is left of 1.16.5 hosting after three fix rounds: client, mixins, Forge client API, members, world generation, tooling
 - [Unfinished 2026-12-12](unfinished-2026-12-12.md) — superseded by 2026-12-13 (night pause state)
@@ -27,6 +27,7 @@ To give a new Claude Code session this memory: copy every file here except `READ
 - [1.7.10 stubbed shims](shim-gaps-1710-stubs.md) — members that are only empty stubs, to implement for real
 - [1.12.2 missing shims](shim-gaps-1122-missing.md) — same, 1.12.2
 - [1.12.2 stubbed shims](shim-gaps-1122-stubs.md) — same, 1.12.2
+- [Stubs that really run](shim-stubs-reached.md) — the short list to work from: stubs mods called in kept test logs (2026-12-25), and how to rank new logs
 - [Vanilla resource gaps](resource-gaps-vanilla.md) — vanilla textures/models 1.12/1.7 mods name that 1.21.1 lacks (rename tables / template models to add)
 - [1.20.1 support plan](1201-support-plan.md) — in-place remap lane (not shim), PortKit/RetroMod data imported, next steps
 - [Issue-worker agents](issue-worker-agents.md) — parallelize issues with the issue-worker subagent (opusplan), not general-purpose/opus/sonnet; needs session restart if missing

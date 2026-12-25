@@ -7,8 +7,7 @@ import org.kylebeep.legacyconnector.v1_7_10.client.RenderContext;
 
 public class RenderBiped extends RenderLiving {
     protected ModelBiped modelBipedMain;
-    protected float field_77071_a;
-    protected ModelBiped field_82423_g;
+    protected float field_77070_b;
     protected ModelBiped field_82425_h;
     protected ModelBiped modelArmourChestplate;
 
@@ -19,7 +18,7 @@ public class RenderBiped extends RenderLiving {
     public RenderBiped(ModelBiped model, float shadowSize, float scale) {
         super(model, shadowSize);
         this.modelBipedMain = model;
-        this.field_77071_a = scale;
+        this.field_77070_b = scale;
         func_82421_b();
     }
 
@@ -29,9 +28,8 @@ public class RenderBiped extends RenderLiving {
     }
 
     protected void func_82421_b() {
-        field_82423_g = new ModelBiped(1.0F);
+        modelArmourChestplate = new ModelBiped(1.0F);
         field_82425_h = new ModelBiped(0.5F);
-        modelArmourChestplate = field_82423_g;
     }
 
     private static final ResourceLocation STEVE = new ResourceLocation("textures/entity/player/wide/steve.png");
@@ -48,7 +46,7 @@ public class RenderBiped extends RenderLiving {
 
     @Override
     protected void preRenderCallback(legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase entity, float partialTicks) {
-        if (field_77071_a != 1.0F) RenderContext.scale(field_77071_a, field_77071_a, field_77071_a);
+        if (field_77070_b != 1.0F) RenderContext.scale(field_77070_b, field_77070_b, field_77070_b);
     }
 
     /** 1.7.10's armour texture prefixes by {@code ItemArmor.renderIndex}. */
@@ -92,7 +90,7 @@ public class RenderBiped extends RenderLiving {
         try {
             super.doRender(entity, x, y, z, yaw, partialTicks);
         } finally {
-            ModelBiped[] models = {modelBipedMain, field_82423_g, field_82425_h};
+            ModelBiped[] models = {modelBipedMain, modelArmourChestplate, field_82425_h};
             for (ModelBiped m : models) {
                 if (m == null) continue;
                 m.aimedBow = false;
@@ -106,7 +104,7 @@ public class RenderBiped extends RenderLiving {
     protected void func_82420_a(legacyconnector.v1_7_10.net.minecraft.entity.EntityLiving entity, legacyconnector.v1_7_10.net.minecraft.item.ItemStack stack) {
         int held = stack != null ? 1 : 0;
         boolean sneak = entity.isSneaking();
-        ModelBiped[] models = {modelBipedMain, field_82423_g, field_82425_h};
+        ModelBiped[] models = {modelBipedMain, modelArmourChestplate, field_82425_h};
         for (ModelBiped m : models) {
             if (m == null) continue;
             m.heldItemRight = held;
@@ -123,7 +121,7 @@ public class RenderBiped extends RenderLiving {
         legacyconnector.v1_7_10.net.minecraft.item.ItemStack stack = entity.getEquipmentInSlot(4 - pass);
         if (stack == null || !(stack.getItem() instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemArmor armor)) return -1;
         if (armor.armorType != pass) return -1;
-        ModelBiped model = pass == 2 ? field_82425_h : field_82423_g;
+        ModelBiped model = pass == 2 ? field_82425_h : modelArmourChestplate;
         if (model == null) return -1;
         bindTexture(getArmorResource(entity, stack, pass, null));
         model.bipedHead.showModel = pass == 0;

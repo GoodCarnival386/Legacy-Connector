@@ -85,6 +85,8 @@ public final class CommandBridge1122 {
             if (!(MinecraftServer.mcc$instance().getCommandManager() instanceof CommandHandler handler)) return;
             for (ICommand c : handler.mcc$commands()) register(e.getDispatcher(), c);
         });
+        org.kylebeep.legacyconnector.core.CommandAnswers.add(player -> MinecraftServer.mcc$instance().getCommandManager() instanceof CommandHandler handler
+                ? usable(player.createCommandSourceStack(), handler.mcc$commands()) : Set.of());
     }
 
     static void register(CommandDispatcher<CommandSourceStack> dispatcher, ICommand command) {
@@ -175,6 +177,13 @@ public final class CommandBridge1122 {
                         .executes(ctx -> run(ctx, command, StringArgumentType.getString(ctx, "args").trim().split(" +"))));
     }
 
+    /** The names of the commands the source may use now. */
+    static Set<String> usable(CommandSourceStack source, Iterable<ICommand> commands) {
+        Set<String> out = new java.util.HashSet<>();
+        for (ICommand c : commands) if (allowed(source, c)) out.add(c.getName());
+        return out;
+    }
+
     private static boolean allowed(CommandSourceStack src, ICommand command) {
         try {
             if (org.kylebeep.legacyconnector.core.permission.SourceRights.lessThanPlayer(src)) return command.checkPermission(MinecraftServer.mcc$instance(), new SourceSender(src));
@@ -190,7 +199,11 @@ public final class CommandBridge1122 {
 
     /** 1.12 loaded the chunks a command read (a teleport command looks for the ground far away). */
     private static int run(CommandContext<CommandSourceStack> ctx, ICommand command, String[] args) {
-        return LegacySearches.request(LegacySearches.asker(ctx.getSource()), () -> execute(ctx, command, args));
+        try {
+            return LegacySearches.request(LegacySearches.asker(ctx.getSource()), () -> execute(ctx, command, args));
+        } finally {
+            org.kylebeep.legacyconnector.core.CommandAnswers.recheck(ctx.getSource().getServer());
+        }
     }
 
     private static int execute(CommandContext<CommandSourceStack> ctx, ICommand command, String[] args) {

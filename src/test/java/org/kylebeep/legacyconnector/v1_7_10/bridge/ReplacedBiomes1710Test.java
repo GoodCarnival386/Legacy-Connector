@@ -80,6 +80,12 @@ class ReplacedBiomes1710Test {
     }
 
     @Test
+    void grassAndFernsAreTheModsAndSeagrassIsNot() {
+        for (String own : new String[] {"patch_grass_plain", "patch_tall_grass_2", "patch_large_fern", "vines"}) assertTrue(LegacyBiomes.isGrass("minecraft:" + own), own);
+        for (String games : new String[] {"seagrass_normal", "seagrass_river", "kelp_cold"}) assertFalse(LegacyBiomes.isGrass("minecraft:" + games), games);
+    }
+
+    @Test
     void theGamesPartIsLeftToTheModernBiomeAndTheModsIsMade() throws ReflectiveOperationException {
         var game = BiomeGenBase.getBiome(4);
         int trees = game.theBiomeDecorator.treesPerChunk;

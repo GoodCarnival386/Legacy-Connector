@@ -303,4 +303,37 @@ public class BlockPortal extends BlockBreakable {
             worldIn.spawnParticle(legacyconnector.v1_12_2.net.minecraft.util.EnumParticleTypes.PORTAL, px, py, pz, vx, vy, vz);
         }
     }
+
+    /** Now and then, in a world with a sky and the more the harder the game, a zombie pigman steps out at the foot of the portal. */
+    @Override
+    public void updateTick(legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, java.util.Random random) {
+        super.updateTick(world, pos, state, random);
+        if (mcc$vanilla != null || !legacyconnector.v1_12_2.net.minecraft.world.World.mcc$get$provider(world).isSurfaceWorld() || !world.getGameRules().getBoolean("doMobSpawning")
+                || random.nextInt(2000) >= world.getDifficulty().getId()) return;
+        legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos foot = pos;
+        while (!world.getBlockState(foot).isTopSolid() && foot.getY() > world.mcc$buildBottom()) foot = foot.down();
+        if (pos.getY() <= world.mcc$buildBottom() || world.getBlockState(foot.up()).isNormalCube()) return;
+        var pigman = legacyconnector.v1_12_2.net.minecraft.item.ItemMonsterPlacer.spawnCreature(world,
+                legacyconnector.v1_12_2.net.minecraft.entity.EntityList.getKey(legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityPigZombie.class), foot.getX() + 0.5D, foot.getY() + 1.1D, foot.getZ() + 0.5D);
+        if (pigman != null) legacyconnector.v1_12_2.net.minecraft.entity.Entity.mcc$set$timeUntilPortal(pigman, pigman.getPortalCooldown());
+    }
+
+    /** Only the two broad faces of the sheet, not the seams between its blocks. */
+    @Override
+    public boolean shouldSideBeRendered(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing side) {
+        if (mcc$vanilla != null) return super.shouldSideBeRendered(state, world, pos, side);
+        pos = pos.offset(side);
+        legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.Axis axis = null;
+        if (state.getBlock() == this) {
+            axis = state.getValue(AXIS);
+            if (axis == null || axis == legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.Axis.Z && side.getAxis() != legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.Axis.X || axis == legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.Axis.X && side.getAxis() != legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.Axis.Z) return false;
+        }
+        boolean west = mcc$edge(world, pos.west(), pos.west(2)), east = mcc$edge(world, pos.east(), pos.east(2));
+        boolean north = mcc$edge(world, pos.north(), pos.north(2)), south = mcc$edge(world, pos.south(), pos.south(2));
+        return side.getAxis() == legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.Axis.X && (west || east || axis == legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.Axis.X) || side.getAxis() == legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.Axis.Z && (north || south || axis == legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.Axis.Z);
+    }
+
+    private boolean mcc$edge(legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos near, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos far) {
+        return world.getBlockState(near).getBlock() == this && world.getBlockState(far).getBlock() != this;
+    }
 }

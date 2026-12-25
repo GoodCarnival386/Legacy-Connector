@@ -238,4 +238,46 @@ public class BlockDoublePlant extends BlockBush implements IGrowable, legacyconn
             for (EnumPlantType t : values()) META_LOOKUP[t.getMeta()] = t;
         }
     }
+
+    // ------------------------------------------------------------------ the two halves of a mod's plant go together; the game's is the modern block
+
+    @Override
+    protected void checkAndDropBlock(legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state) {
+        if (mcc$vanilla != null) {
+            super.checkAndDropBlock(world, pos, state);
+            return;
+        }
+        if (canBlockStay(world, pos, state)) return;
+        boolean upper = state.getValue(HALF) == EnumBlockHalf.UPPER;
+        legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos top = upper ? pos : pos.up();
+        legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos bottom = upper ? pos.down() : pos;
+        Block above = upper ? this : world.getBlockState(top).getBlock();
+        Block below = upper ? world.getBlockState(bottom).getBlock() : this;
+        if (!upper) dropBlockAsItem(world, pos, state, 0);
+        if (above == this) world.setBlockState(top, legacyconnector.v1_12_2.net.minecraft.init.Blocks.AIR.getDefaultState(), 2);
+        if (below == this) world.setBlockState(bottom, legacyconnector.v1_12_2.net.minecraft.init.Blocks.AIR.getDefaultState(), 3);
+    }
+
+    /** Whichever half is broken, the lower one drops; nothing in creative, and what shears took is not dropped again. */
+    @Override
+    public void onBlockHarvested(legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player) {
+        if (mcc$vanilla == null) {
+            if (state.getValue(HALF) != EnumBlockHalf.UPPER) {
+                if (world.getBlockState(pos.up()).getBlock() == this) world.setBlockState(pos.up(), legacyconnector.v1_12_2.net.minecraft.init.Blocks.AIR.getDefaultState(), 2);
+            } else if (world.getBlockState(pos.down()).getBlock() == this) {
+                EnumPlantType type = world.getBlockState(pos.down()).getValue(VARIANT);
+                boolean grass = type == EnumPlantType.FERN || type == EnumPlantType.GRASS;
+                legacyconnector.v1_12_2.net.minecraft.item.ItemStack held = player.getHeldItemMainhand();
+                if (legacyconnector.v1_12_2.net.minecraft.entity.player.PlayerCapabilities.mcc$get$isCreativeMode(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer.mcc$get$capabilities(player))) {
+                    world.setBlockToAir(pos.down());
+                } else if (grass && (world.isRemote || !held.isEmpty() && held.getItem() == legacyconnector.v1_12_2.net.minecraft.init.Items.SHEARS)) {
+                    if (!world.isRemote) player.addStat(legacyconnector.v1_12_2.net.minecraft.stats.StatList.getBlockStats(this));
+                    world.setBlockToAir(pos.down());
+                } else {
+                    world.destroyBlock(pos.down(), true);
+                }
+            }
+        }
+        super.onBlockHarvested(world, pos, state, player);
+    }
 }

@@ -53,7 +53,7 @@ public class ServerListEntryNormal implements GuiListExtended.IGuiListEntry {
         }
         mcc$copyStatus();
         var font = field_148300_d.fontRenderer;
-        boolean incompatible = data.field_82821_f != 5;
+        boolean incompatible = data.version != 5;
         font.drawString(data.serverName, x + 32 + 3, y + 1, 16777215);
         List lines = font.listFormattedStringToWidth(data.serverMOTD == null ? "" : data.serverMOTD, listWidth - 32 - 2);
         for (int i = 0; i < Math.min(lines.size(), 2); i++) {
@@ -117,7 +117,7 @@ public class ServerListEntryNormal implements GuiListExtended.IGuiListEntry {
             field_148301_e.populationInfo = mcc$legacyText(modern.status);
             field_148301_e.gameVersion = modern.version == null ? "" : modern.version.getString();
             // 1.7.10's protocol is 5: a modern server answering in its own protocol reads as compatible here when it is the game's own
-            field_148301_e.field_82821_f = modern.protocol == net.minecraft.SharedConstants.getCurrentVersion().getProtocolVersion() ? 5 : modern.protocol;
+            field_148301_e.version = modern.protocol == net.minecraft.SharedConstants.getCurrentVersion().getProtocolVersion() ? 5 : modern.protocol;
         } else if (state == net.minecraft.client.multiplayer.ServerData.State.UNREACHABLE) {
             field_148301_e.pingToServer = -1L;
             if (modern.motd != null && field_148301_e.serverMOTD != null && field_148301_e.serverMOTD.isEmpty()) field_148301_e.serverMOTD = mcc$legacyText(modern.motd);
@@ -135,7 +135,7 @@ public class ServerListEntryNormal implements GuiListExtended.IGuiListEntry {
             }
             mcc$icon.upload(com.mojang.blaze3d.platform.NativeImage.read(bytes));
             mcc$iconBytes = bytes;
-            field_148301_e.field_147412_i = java.util.Base64.getEncoder().encodeToString(bytes);
+            field_148301_e.playerList = java.util.Base64.getEncoder().encodeToString(bytes);
         } catch (Exception e) {
             logger.error("Invalid icon for server {} ({})", field_148301_e.serverName, field_148301_e.serverIP, e);
             mcc$iconBytes = bytes;

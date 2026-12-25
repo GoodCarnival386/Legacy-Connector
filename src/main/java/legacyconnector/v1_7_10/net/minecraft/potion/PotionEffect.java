@@ -21,6 +21,8 @@ public class PotionEffect {
     private boolean isPotionDurationMax;
     /** The entity this effect was read from (null for a new effect). */
     private LivingEntity mcc$owner;
+    /** While the game itself asks this effect to merge or tick: the game takes the change over, nothing is pushed. */
+    private boolean mcc$asked;
 
     public PotionEffect(int id, int duration) {
         this(id, duration, 0);
@@ -201,6 +203,10 @@ public class PotionEffect {
 
     /** A legacy view of an effect; with {@code owner}, changes to it are applied to the owner's effect. */
     public static PotionEffect mcc$wrap(MobEffectInstance modern, LivingEntity owner) {
+        if (org.kylebeep.legacyconnector.core.OwnEffectInstance.effectOf(modern) instanceof PotionEffect own) {
+            if (owner != null) own.mcc$owner = owner;
+            return own;
+        }
         int id = PotionBridge.idOf(modern.getEffect());
         if (id < 0) return null;
         PotionEffect e = new PotionEffect(id, modern.getDuration(), modern.getAmplifier(), modern.isAmbient());
@@ -210,7 +216,10 @@ public class PotionEffect {
     }
 
     public MobEffectInstance mcc$modern() {
-        MobEffectInstance instance = new MobEffectInstance(PotionBridge.effect(potionID), duration, amplifier, isAmbient, true);
+        // an object of a mod's own class stays on the entity and is asked itself
+        MobEffectInstance instance = getClass() == PotionEffect.class
+                ? new MobEffectInstance(PotionBridge.effect(potionID), duration, amplifier, isAmbient, true)
+                : new org.kylebeep.legacyconnector.core.OwnEffectInstance(PotionBridge.effect(potionID), new mcc$Own(this));
         // a mod's own class of effect may answer getCurativeItems instead of setting the list
         var curativeItems = this.curativeItems == null && getClass() != PotionEffect.class ? getCurativeItems() : this.curativeItems;
         if (curativeItems != null) {
@@ -226,9 +235,55 @@ public class PotionEffect {
     /** Pushes a change of an effect read from an entity to the entity. */
     private void mcc$apply() {
         LivingEntity owner = mcc$owner;
-        if (owner == null || owner.level().isClientSide()) return;
+        if (mcc$asked || owner == null || owner.level().isClientSide()) return;
         var holder = PotionBridge.effectOrNull(potionID);
         if (holder == null || !owner.hasEffect(holder)) return;
         owner.forceAddEffect(mcc$modern(), null);
+    }
+
+    /** A mod's own class of effect, asked by the game as 1.7.10 asked it. */
+    private record mcc$Own(PotionEffect effect) implements org.kylebeep.legacyconnector.core.OwnEffectInstance.Own {
+        @Override
+        public void merge(MobEffectInstance given) {
+            var other = mcc$wrap(given);
+            if (other == null) return;
+            effect.mcc$asked = true;
+            try {
+                effect.combine(other);
+            } finally {
+                effect.mcc$asked = false;
+            }
+        }
+
+        @Override
+        public boolean live(LivingEntity entity) {
+            effect.mcc$asked = true;
+            try {
+                return effect.onUpdate(org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge.wrap(entity)
+                        instanceof legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase l ? l : null);
+            } finally {
+                effect.mcc$asked = false;
+            }
+        }
+
+        @Override
+        public int duration() {
+            return effect.getDuration();
+        }
+
+        @Override
+        public int amplifier() {
+            return effect.getAmplifier();
+        }
+
+        @Override
+        public boolean ambient() {
+            return effect.getIsAmbient();
+        }
+
+        @Override
+        public boolean visible() {
+            return true;
+        }
     }
 }

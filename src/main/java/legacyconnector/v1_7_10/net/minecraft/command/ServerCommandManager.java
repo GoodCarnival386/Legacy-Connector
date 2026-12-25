@@ -15,8 +15,13 @@ public class ServerCommandManager extends CommandHandler implements IAdminComman
 
     /** Tells the operators about a command (mods that announce their own commands' use call it on the server's command manager). */
     @Override
-    public void func_152372_a(ICommandSender sender, ICommand command, int flags, String message, Object[] args) {
+    public void notifyOperators(ICommandSender sender, ICommand command, int flags, String message, Object[] args) {
         CommandBase.mcc$announce(sender, command, flags, message, args);
+    }
+
+    /** The SRG name of {@link #notifyOperators}. */
+    public void func_152372_a(ICommandSender sender, ICommand command, int flags, String message, Object[] args) {
+        notifyOperators(sender, command, flags, message, args);
     }
 
     /** The game's own commands, which mods look up by name or list. */
