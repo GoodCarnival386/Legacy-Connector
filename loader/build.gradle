@@ -1407,7 +1407,7 @@ tasks.register('auditForge1201InterfaceOwnerHierarchy1201To1211', JavaExec) {
     inputs.property('sourceForgeVersion', '47.3.0')
     inputs.property('sourceForgeGradleVersion', '6.0.24')
     inputs.property('targetMinecraftVersion', '1.21.1')
-    inputs.property('targetNeoForgeVersion', '21.1.258')
+    inputs.property('targetNeoForgeVersion', rootProject.property('neo_version'))
     outputs.file(forge1201InterfaceOwnerHierarchyReport)
     classpath = sourceSets.main.output + configurations.runtimeClasspath
     mainClass = 'org.kylebeep.legacyconnector.loader.tools.forge1201.Forge1201InterfaceOwnerHierarchyAudit'
@@ -1531,7 +1531,7 @@ tasks.register('auditSrgIntermediaryHierarchyOwner1201To1211', JavaExec) {
     inputs.property('sourceMinecraftVersion', '1.20.1')
     inputs.property('sourceForgeVersion', '47.3.0')
     inputs.property('targetMinecraftVersion', '1.21.1')
-    inputs.property('targetNeoForgeVersion', '21.1.258')
+    inputs.property('targetNeoForgeVersion', rootProject.property('neo_version'))
     outputs.file(forge1201SrgIntermediaryHierarchyOwnerReport)
     classpath = sourceSets.main.output + configurations.runtimeClasspath
     mainClass = 'org.kylebeep.legacyconnector.loader.mapping.Forge1201SrgIntermediaryHierarchyAudit'
@@ -1645,7 +1645,7 @@ tasks.register('auditForge1201MobFinalizeSpawnEvolution1201To1211', JavaExec) {
     inputs.property('sourceMinecraftVersion', '1.20.1')
     inputs.property('sourceForgeVersion', '47.3.0')
     inputs.property('targetMinecraftVersion', '1.21.1')
-    inputs.property('targetNeoForgeVersion', '21.1.258')
+    inputs.property('targetNeoForgeVersion', rootProject.property('neo_version'))
     outputs.file(forge1201MobFinalizeSpawnEvolutionReport)
     classpath = sourceSets.main.output + configurations.runtimeClasspath
     mainClass = 'org.kylebeep.legacyconnector.loader.tools.forge1201.Forge1201MobFinalizeSpawnEvolutionAudit'
