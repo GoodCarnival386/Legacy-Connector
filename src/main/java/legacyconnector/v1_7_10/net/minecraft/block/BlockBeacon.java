@@ -12,6 +12,8 @@ public class BlockBeacon extends legacyconnector.v1_7_10.net.minecraft.block.Blo
 
     protected BlockBeacon(legacyconnector.v1_7_10.net.minecraft.block.material.Material material) {
         super(material);
+        setCreativeTab(legacyconnector.v1_7_10.net.minecraft.creativetab.CreativeTabs.tabMisc);
+        setHardness(3.0F);
     }
 
     public BlockBeacon() {

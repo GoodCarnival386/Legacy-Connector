@@ -12,6 +12,7 @@ public class BlockStainedGlassPane extends legacyconnector.v1_7_10.net.minecraft
 
     protected BlockStainedGlassPane(legacyconnector.v1_7_10.net.minecraft.block.material.Material material) {
         super(material);
+        setCreativeTab(legacyconnector.v1_7_10.net.minecraft.creativetab.CreativeTabs.tabDecorations);
     }
 
     public BlockStainedGlassPane() {

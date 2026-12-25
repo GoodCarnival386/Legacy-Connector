@@ -175,7 +175,7 @@ public final class LegacyBlockCore {
         final boolean explosionResistance;
         /** The mod overrides {@code canDropFromExplosion(explosion)}. */
         final boolean explosionDrops;
-        /** The mod overrides Forge's {@code getExpDrop(world, meta, fortune)}. */
+        /** The mod's class or the vanilla one it is built on has Forge's {@code getExpDrop(world, meta, fortune)}. */
         final boolean expDrop;
         /** The mod overrides Forge's {@code rotateBlock(world, x, y, z, axis)} (what wrenches call). */
         final boolean customRotate;
@@ -244,7 +244,8 @@ public final class LegacyBlockCore {
                     int.class, int.class, double.class, double.class, double.class)
                     || legacy instanceof legacyconnector.v1_6_4.net.minecraft.src.forge.ISpecialResistance;
             this.explosionDrops = overrides(legacy, "canDropFromExplosion", legacyconnector.v1_7_10.net.minecraft.world.Explosion.class);
-            this.expDrop = overrides(legacy, "getExpDrop", legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class);
+            // an ore built on the vanilla ones inherits their experience
+            this.expDrop = declaresBelowBlock(legacy, "getExpDrop", legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class);
             this.customRotate = overrides(legacy, "rotateBlock", World.class, int.class, int.class, int.class,
                     legacyconnector.v1_7_10.net.minecraftforge.common.util.ForgeDirection.class);
             this.rainFill = overrides(legacy, "fillWithRain", World.class, int.class, int.class, int.class);
@@ -1437,7 +1438,10 @@ public final class LegacyBlockCore {
     }
 
     private boolean neighborLit() {
-        return legacy.getUseNeighborBrightness() && !legacy.isOpaqueCube();
+        if (legacy.isOpaqueCube()) return false;
+        // a half slab that keeps the opacity of its constructor: 1.7.10 lit it from the cell below without the flag (Block.getMixedBrightnessForBlock)
+        return legacy.getUseNeighborBrightness() || !bound.dynamicOpacity && legacy instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockSlab
+                && legacy.getLightOpacity() >= 15;
     }
 
     @HostOverride
@@ -2168,6 +2172,19 @@ public final class LegacyBlockCore {
         } catch (RuntimeException | LinkageError e) {
             LegacyCall.failed("isFireSource", legacy, e, null);
             return false;
+        }
+    }
+
+    /** The block's colour on maps, by metadata. */
+    @HostOverride
+    public net.minecraft.world.level.material.MapColor getMapColor(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos,
+            net.minecraft.world.level.material.MapColor defaultColor) {
+        try {
+            var color = legacy.getMapColor(meta(state));
+            return color == null ? defaultColor : color.mcc$modern();
+        } catch (RuntimeException | LinkageError e) {
+            LegacyCall.failed("getMapColor", legacy, e, null);
+            return defaultColor;
         }
     }
 
