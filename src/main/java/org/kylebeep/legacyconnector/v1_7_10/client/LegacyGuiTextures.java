@@ -84,6 +84,67 @@ public final class LegacyGuiTextures {
         compose(out, BREWING, "textures/gui/container/brewing_stand.png",
                 "textures/gui/sprites/container/brewing_stand/brew_progress.png", 176, 0,
                 "textures/gui/sprites/container/brewing_stand/bubbles.png", 185, 0);
+        try {
+            BufferedImage window = read("textures/gui/container/villager.png");
+            if (window != null) {
+                ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+                ImageIO.write(tradingSheet(window, read("textures/gui/sprites/container/villager/out_of_stock.png"),
+                        read("textures/gui/sprites/recipe_book/page_forward.png"), read("textures/gui/sprites/recipe_book/page_forward_highlighted.png"),
+                        read("textures/gui/sprites/recipe_book/page_backward.png"), read("textures/gui/sprites/recipe_book/page_backward_highlighted.png")), "png", bytes);
+                byte[] png = bytes.toByteArray();
+                out.put("assets/minecraft/" + TRADING, () -> png);
+            }
+        } catch (IOException | RuntimeException e) {
+            // trading windows of mods show the missing texture
+        }
+    }
+
+    /**
+     * The trading window up to 1.13.2: 176x166 on a 256x256 sheet, one trade at a time with an arrow button on each side, the trade shown above the slots
+     * that are paid into. Since 1.14 the sheet is 512x256 and starts with the list of trades, 100 pixels wide; a mod's trader that blits the old
+     * coordinates from it draws the whole new window squeezed to half its width.
+     */
+    static BufferedImage tradingSheet(BufferedImage window, BufferedImage outOfStock, BufferedImage next, BufferedImage nextOver, BufferedImage back, BufferedImage backOver) {
+        BufferedImage sheet = new BufferedImage(256, 256, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = sheet.createGraphics();
+        g.setComposite(java.awt.AlphaComposite.Src);
+        copy(g, window, 0, 0, 4, 166, 0, 0);          // the left border, then what lies right of the list
+        copy(g, window, 104, 0, 172, 166, 4, 0);
+        java.awt.Color panel = new java.awt.Color(window.getRGB(110, 20), true);
+        g.setColor(panel);
+        g.fillRect(4, 18, 168, 64);
+        copy(g, window, 130, 31, 116, 30, 30, 47);    // the slots, 16 pixels lower than today
+        copy(g, window, 184, 36, 27, 18, 84, 22);     // the second arrow, between the items of the trade shown
+        g.setComposite(java.awt.AlphaComposite.SrcOver);
+        if (outOfStock != null) g.drawImage(outOfStock, 212, 0, null);
+        arrow(g, next, nextOver, 176);
+        arrow(g, back, backOver, 188);
+        g.dispose();
+        return sheet;
+    }
+
+    /** A 12x19 arrow button: as it is, under the mouse, and (darkened) when there is no further trade. */
+    private static void arrow(Graphics2D g, BufferedImage normal, BufferedImage over, int x) {
+        if (normal == null) return;
+        g.drawImage(normal, x, 1, null);
+        g.drawImage(over == null ? normal : over, x, 20, null);
+        BufferedImage dark = new BufferedImage(normal.getWidth(), normal.getHeight(), BufferedImage.TYPE_INT_ARGB);
+        for (int py = 0; py < normal.getHeight(); py++) {
+            for (int px = 0; px < normal.getWidth(); px++) {
+                int c = normal.getRGB(px, py);
+                dark.setRGB(px, py, c & 0xFF000000 | (c >> 1 & 0x7F7F7F));
+            }
+        }
+        g.drawImage(dark, x, 39, null);
+    }
+
+    private static void copy(Graphics2D g, BufferedImage from, int sx, int sy, int w, int h, int x, int y) {
+        g.drawImage(from, x, y, x + w, y + h, sx, sy, sx + w, sy + h, null);
+    }
+
+    private static BufferedImage read(String path) throws IOException {
+        byte[] png = LegacySprites.vanillaTexture(path);
+        return png == null ? null : ImageIO.read(new ByteArrayInputStream(png));
     }
 
     private static void compose(Map<String, Supplier<byte[]>> out, String target, String base, Object... sprites) {
@@ -103,6 +164,8 @@ public final class LegacyGuiTextures {
     }
 
     static final String FURNACE = "textures/gui/legacy_furnace.png";
+    /** The one-trade window of 1.7.10 to 1.13.2 ({@code textures/gui/container/villager.png} then). */
+    static final String TRADING = "textures/gui/legacy_villager.png";
     static final String BREWING = "textures/gui/legacy_brewing_stand.png";
 
     /** 1.12's toast sheet, rebuilt from the modern toast sprites (also contributed by the 1.12.2 asset pack). */

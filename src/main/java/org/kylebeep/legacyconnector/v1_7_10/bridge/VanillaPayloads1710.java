@@ -30,6 +30,8 @@ public final class VanillaPayloads1710 {
                 if (sp.containerMenu instanceof net.minecraft.world.inventory.MerchantMenu merchant && merchant.stillValid(sp)) {
                     merchant.setSelectionHint(trade);
                     merchant.tryMoveItems(trade);
+                } else if (EntityPlayer.mcc$get$openContainer(player) instanceof legacyconnector.v1_7_10.net.minecraft.inventory.ContainerMerchant own) {
+                    own.setCurrentRecipeIndex(trade); // a mod's own trader
                 }
             }
             case "MC|Beacon" -> {
