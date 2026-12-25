@@ -167,7 +167,7 @@ class MovedLambda1201Test {
 
     @Test
     void theTestOfWhatTheCrosshairHitsHasAnotherNumber() {
-        for (String[] v : new String[][] {{"1.16.5", "0"}, {"1.17.1", "56"}, {"1.18.2", "56"}, {"1.19.2", "57"}, {"1.20.1", "61"}, {"fabric-1.20.1", "61"}}) {
+        for (String[] v : new String[][] {{"1.14.4", "0"}, {"1.15.2", "0"}, {"1.16.5", "0"}, {"1.17.1", "56"}, {"1.18.2", "56"}, {"1.19.2", "57"}, {"1.20.1", "61"}, {"fabric-1.20.1", "61"}}) {
             String now = followed(RENDERER, "lambda$pick$" + v[1], PICKED, v[0]);
             assertTrue(now.contains("lambda$pick$57" + PICKED), v[0] + ": " + now);
         }

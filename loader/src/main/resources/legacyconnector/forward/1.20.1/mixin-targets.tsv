@@ -912,11 +912,11 @@ M	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase	lambda$get
 # lambda TAB owner TAB old name TAB descriptor TAB its name in 1.21.1 TAB source versions, comma separated: the same lambda under another number (javac counts the
 # lambdas of a class). It goes before every other row, also where 1.21.1 has a lambda of the old name (that is another one then).
 # GameRenderer.pick: which entities the crosshair can hit
-lambda	net/minecraft/client/renderer/GameRenderer	lambda$pick$0	(Lnet/minecraft/world/entity/Entity;)Z	lambda$pick$57	1.16.5
+lambda	net/minecraft/client/renderer/GameRenderer	lambda$pick$0	(Lnet/minecraft/world/entity/Entity;)Z	lambda$pick$57	1.14.4,1.15.2,1.16.5
 lambda	net/minecraft/client/renderer/GameRenderer	lambda$pick$56	(Lnet/minecraft/world/entity/Entity;)Z	lambda$pick$57	1.17.1,1.18.2
 lambda	net/minecraft/client/renderer/GameRenderer	lambda$pick$61	(Lnet/minecraft/world/entity/Entity;)Z	lambda$pick$57	1.20.1
-# ItemProperties: the fishing rod's "cast" (1.20.1 has 1.21.1's number; in 1.21.1 14 is the crossbow's "pulling", 13 its "pull", 16 its "firework")
-lambda	net/minecraft/client/renderer/item/ItemProperties	lambda$static$13	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/client/multiplayer/ClientLevel;Lnet/minecraft/world/entity/LivingEntity;I)F	lambda$static$18	1.16.5
+# ItemProperties: the fishing rod's "cast" (1.20.1 has 1.21.1's number; in 1.21.1 14 is the crossbow's "pulling", 16 its "firework"; up to
+# 1.16.5 the properties took no seed, so that version's lambda has another descriptor and no row)
 lambda	net/minecraft/client/renderer/item/ItemProperties	lambda$static$14	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/client/multiplayer/ClientLevel;Lnet/minecraft/world/entity/LivingEntity;I)F	lambda$static$18	1.17.1,1.18.2
 lambda	net/minecraft/client/renderer/item/ItemProperties	lambda$static$16	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/client/multiplayer/ClientLevel;Lnet/minecraft/world/entity/LivingEntity;I)F	lambda$static$18	1.19.2
 # ParrotOnShoulderLayer: up to 1.19.2 the lambda that draws a shoulder's parrot took the buffers before the parrot's data, 1.20.1 and 1.21.1 after it
