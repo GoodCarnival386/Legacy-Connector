@@ -75,7 +75,7 @@ public class WorldGenTrees extends WorldGenAbstractTree {
         if (!flag) return false;
         BlockPos down = position.down();
         if (!mcc$canSustain(worldIn, down) || position.getY() >= top - i - 1) return false;
-        setDirtAt(worldIn, down);
+        mcc$plantGrows(worldIn, down, position);
         for (int i3 = position.getY() - 3 + i; i3 <= position.getY() + i; ++i3) {
             int i4 = i3 - (position.getY() + i);
             int j1 = 1 - i4 / 2;

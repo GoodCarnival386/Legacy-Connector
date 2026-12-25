@@ -42,10 +42,10 @@ public abstract class WorldGenHugeTrees extends WorldGenAbstractTree {
     private boolean ensureDirtsUnderneath(BlockPos pos, World worldIn) {
         BlockPos down = pos.down();
         if (!mcc$canSustain(worldIn, down) || pos.getY() < 2) return false;
-        setDirtAt(worldIn, down);
-        setDirtAt(worldIn, down.east());
-        setDirtAt(worldIn, down.south());
-        setDirtAt(worldIn, down.south().east());
+        mcc$plantGrows(worldIn, down, pos);
+        mcc$plantGrows(worldIn, down.east(), pos);
+        mcc$plantGrows(worldIn, down.south(), pos);
+        mcc$plantGrows(worldIn, down.south().east(), pos);
         return true;
     }
 
