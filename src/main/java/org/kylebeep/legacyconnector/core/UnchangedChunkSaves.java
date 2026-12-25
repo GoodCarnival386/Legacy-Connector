@@ -19,7 +19,10 @@ import net.neoforged.neoforge.event.tick.LevelTickEvent;
  * changed chunk is saved, and what such a mod had counted since was gone.
  *
  * <p>For all these versions alike, and a little more often than some of them did: every chunk when it is unloaded, and those with an entity (a player too)
- * every 600 ticks. When the world closes every chunk is unloaded. Nothing here runs before a mod for one of them listens to a chunk's data.
+ * every 600 ticks. When the world closes every chunk is unloaded. The marking with entities waits until a mod for one of them listens to a chunk's data.
+ *
+ * <p>A chunk with a hosted legacy tile entity ({@link Tile}) is saved when it is unloaded in any case: up to 1.12.2 a tile entity's fields reached the disk
+ * without {@code markDirty}, and many mods never call it for some of them.
  */
 public final class UnchangedChunkSaves {
     private static final int EVERY = 600;
@@ -29,6 +32,9 @@ public final class UnchangedChunkSaves {
     private static final ThreadLocal<LevelChunk> SAVED = new ThreadLocal<>();
 
     private UnchangedChunkSaves() {}
+
+    /** A modern block entity that hosts a tile entity of a version up to 1.12.2. */
+    public interface Tile {}
 
     public static synchronized void listen() {
         listening = true;
@@ -63,8 +69,12 @@ public final class UnchangedChunkSaves {
      * C2ME after that.
      */
     public static void unloading(LevelChunk chunk) {
-        if (!listening || !(chunk.getLevel() instanceof ServerLevel)) return;
-        chunk.setUnsaved(true);
+        if (chunk.getLevel() instanceof ServerLevel && (listening || holdsTile(chunk))) chunk.setUnsaved(true);
+    }
+
+    private static boolean holdsTile(LevelChunk chunk) {
+        for (var tile : chunk.getBlockEntities().values()) if (tile instanceof Tile) return true;
+        return false;
     }
 
     /**
