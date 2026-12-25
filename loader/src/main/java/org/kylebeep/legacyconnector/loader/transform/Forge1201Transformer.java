@@ -1319,7 +1319,7 @@ public final class Forge1201Transformer {
         try (ZipFile zip = new ZipFile(jar.existing().toFile())) {
             for (Enumeration<? extends ZipEntry> en = zip.entries(); en.hasMoreElements(); ) {
                 ZipEntry e = en.nextElement();
-                if (e.isDirectory()) continue;
+                if (e.isDirectory() || ClassRefs.isMacFile(e.getName())) continue;
                 byte[] data;
                 try (InputStream in = zip.getInputStream(e)) {
                     data = budget.read(in);
