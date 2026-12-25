@@ -20,12 +20,10 @@ Branch `b21-n721b` from c999f958e3. Unit tests only; nothing was run in a game.
 
 ## Server checks owed
 
-```checks
-check: nretest-721c-1132
-jar: 1.13.2 C:/Users/Kyleb/IdeaProjects/Legacy-Connector/.claude/worktrees/agent-a044ba463824daba1/test-mods-1132/xcraft-2.2.0-forge+1.13.2.jar
-expect: mods_failed == 0
-reject-log: LegacyHarvestDrops1132
+The check for the 1.13.2 `HarvestDropsEvent` was taken out on 2026-12-26: no block is broken in a server self test, so the report rightly lists the event as
+not posted. `LegacyHarvestDrops1132Test` covers it.
 
+```checks
 check: nretest-721c-1165
 jar: 1.16.5 C:/Users/Kyleb/IdeaProjects/Legacy-Connector/.claude/worktrees/agent-a7d38a779570e6693/test-mods-1165/top/curios-forge-1.16.5-4.1.0.0.jar
 expect: mods_failed == 0
