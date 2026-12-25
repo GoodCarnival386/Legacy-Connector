@@ -71,7 +71,13 @@ of the multi-noise biome source (`core/worldgen/BiomePlacement`, data from `v1_7
   made for 1.18.2 to 1.20.1 that use TerraBlender themselves still need it installed.
 - Earlier ways that did not work: cutting the points' humidity interval into one slice per biome showed as thin bands of many biomes side by side
   (#357), and points added to the `minecraft:overworld` parameter list landed in thin river-shaped bands with Tectonic and Terralith (#175).
-- `legacyBiomeFrequency` (config, default 1.0) scales the weights either way. Biomes in no `BiomeManager` list (Thaumcraft's Eerie and Eldritch) never
+- **Biomes that are in no list but on the map.** Two more ways lead into the old overworld. A mod may put layers of its own over the biome map
+  (Forge's `WorldTypeEvent.InitBiomeGens`; BuildCraft's oil desert and oil ocean): the layer reads that map once with and once without the mods'
+  layers, at 16,384 places far apart, and places what they added on the modern biome of what it replaced, with the share it took
+  (`core/worldgen/BiomeMapEdits`, 1.7.10 and 1.12.2 families). A coremod may add to the special places of the vanilla layer (DragonAPI's list;
+  ChromatiCraft's Luminous Cliffs): those are rare, as they were. Not covered: a layer that only moves vanilla biomes about, or changes its mind
+  while the world runs.
+- `legacyBiomeFrequency` (config, default 1.0) scales the weights either way. Biomes in no `BiomeManager` list and not on the map (Thaumcraft's Eerie and Eldritch) never
   generated in the 1.7.10 overworld and are not placed.
 - **Hill variants (1.16.5).** 1.16's hills layer turned the inside of a biome's areas into its hill variant; mods add theirs by hooking that layer
   (abnormals_core's `HillsLayerMixin`, which applies to the layer's 1.16 hills layer). The vanilla overworld runs no layer stack, so each placed 1.16
