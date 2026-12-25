@@ -843,7 +843,14 @@ public final class ClientEvents1122 {
     }
 
     private static void onPlayerPre(net.neoforged.neoforge.client.event.RenderPlayerEvent.Pre e) {
-        if (!wants(RenderPlayerEvent.Pre.class) && !wants(RenderPlayerEvent.Specials.Pre.class)) return;
+        if (!wants(RenderPlayerEvent.Pre.class) && !wants(RenderPlayerEvent.Specials.Pre.class)) {
+            // the legacy model keeps what a Post handler hid for the next player drawn (a mask that covers the head)
+            if ((wants(RenderPlayerEvent.Post.class) || wants(RenderPlayerEvent.Specials.Post.class)) && playerRenderer(e.getEntity()) instanceof
+                    legacyconnector.v1_12_2.net.minecraft.client.renderer.entity.RenderPlayer kept && kept.getMainModel() instanceof legacyconnector.v1_12_2.net.minecraft.client.model.ModelBiped biped) {
+                hideParts(biped, e.getRenderer().getModel());
+            }
+            return;
+        }
         if (!(EntityBridge1122.wrap(e.getEntity()) instanceof legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player)) return;
         float partial = e.getPartialTick();
         var renderer = playerRenderer(e.getEntity());

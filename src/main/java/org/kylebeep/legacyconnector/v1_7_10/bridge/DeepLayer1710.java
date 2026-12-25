@@ -141,9 +141,10 @@ public final class DeepLayer1710 {
         return LegacyConfig.deepLayerMode(null, generator.getClass().getName());
     }
 
-    /** Whether the generator's deep pass runs at all (config). */
+    /** Whether the generator's deep pass runs at all (config; never one that would use up the generator's one-time flags). */
     public static boolean allowed(Generator g) {
-        return LegacyConfig.deepLayerEnabled() && LegacyConfig.deepLayerAllows(g.className());
+        return LegacyConfig.deepLayerEnabled() && LegacyConfig.deepLayerAllows(g.className())
+                && !org.kylebeep.legacyconnector.core.worldgen.OneTimeFlags.has(g.generator.getClass());
     }
 
     /** Whether the generator's deep pass still runs: the config allows it and it did not turn out to build structures only. */

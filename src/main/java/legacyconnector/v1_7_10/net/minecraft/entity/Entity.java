@@ -1720,6 +1720,23 @@ public abstract class Entity implements ICommandSender {
         else e.mcc$local_distanceWalkedOnStepModified = v;
     }
 
+    /**
+     * Phantom field: the walked distance at which the next step sounds, the modern {@code nextStep}. Private in 1.7.10; armour with a step sound of its own
+     * reads it by reflection and plays when {@link #distanceWalkedOnStepModified} has passed it: without the field that was always so.
+     */
+    @Deprecated
+    public int nextStepDistance;
+    private int mcc$local_nextStepDistance = 1;
+
+    public static int mcc$get$nextStepDistance(Entity e) {
+        return e.mcc$entity instanceof org.kylebeep.legacyconnector.mixin.EntityNextStepAccess step ? (int) step.legacyconnector$nextStep() : e.mcc$local_nextStepDistance;
+    }
+
+    public static void mcc$set$nextStepDistance(Entity e, int v) {
+        if (e.mcc$entity instanceof org.kylebeep.legacyconnector.mixin.EntityNextStepAccess step) step.legacyconnector$nextStep(v);
+        else e.mcc$local_nextStepDistance = v;
+    }
+
     public float getShadowSize() {
         float size = mcc$get$height(this) / 2.0F;
         var hooks = org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSites.SHADOW_SIZE;

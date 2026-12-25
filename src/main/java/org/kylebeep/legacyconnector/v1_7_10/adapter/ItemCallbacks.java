@@ -161,7 +161,8 @@ public final class ItemCallbacks {
 
     static UseAnim useAnimation(Item legacy, net.minecraft.world.item.ItemStack stack) {
         ItemStack view = ItemStack.mcc$wrap(stack);
-        return view == null ? UseAnim.NONE : legacy.getItemUseAction(view).mcc$modern();
+        var action = view == null ? null : legacy.getItemUseAction(view);
+        return action == null ? UseAnim.NONE : action.mcc$modern(); // 1.7.10 only compared the answer: null posed nothing
     }
 
     static void releaseUsing(Item legacy, net.minecraft.world.item.ItemStack stack, Level level, LivingEntity entity, int timeLeft) {

@@ -227,14 +227,12 @@ public class GameSettings {
 
     public static boolean mcc$get$showDebugInfo(GameSettings s) {
         if (!net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) return false;
-        var overlay = net.minecraft.client.Minecraft.getInstance().getDebugOverlay();
-        return overlay != null && overlay.showDebugScreen();
+        return org.kylebeep.legacyconnector.core.client.DebugScreen.shown();
     }
 
     public static void mcc$set$showDebugInfo(GameSettings s, boolean v) {
         if (!net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) return;
-        var overlay = net.minecraft.client.Minecraft.getInstance().getDebugOverlay();
-        if (overlay != null && overlay.showDebugScreen() != v) overlay.toggleOverlay();
+        org.kylebeep.legacyconnector.core.client.DebugScreen.show(v);
     }
 
     /** Phantom field: the field of view in degrees (1.6.4 and older: see Forward164). */

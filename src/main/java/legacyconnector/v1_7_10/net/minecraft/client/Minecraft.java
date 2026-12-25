@@ -650,7 +650,7 @@ public class Minecraft {
 
     /** True while the F3 screen is shown (static, like {@code isGuiEnabled} and the other screen switches of 1.2.5's Minecraft). */
     public static boolean isDebugInfoEnabled() {
-        return mc().getDebugOverlay().showDebugScreen();
+        return org.kylebeep.legacyconnector.core.client.DebugScreen.shown();
     }
 
     // Members125 batch 3
