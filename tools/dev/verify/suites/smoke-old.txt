@@ -2,6 +2,8 @@
 # 1.2.5 jars need -Pmappings125 (verify.sh adds it); that run goes through Gradle.
 # Left out since 2026-12-24: CodeChickenLib 1.6.4-1.0.0.62 is not obtainable any more (its download page is gone, no other 1.6.4 build is published),
 # and with it the 1.6.4 mods that call it: CodeChickenCore 0.9.0.9, CoFHCore 2.0.0.5 and EnderStorage 1.4.3.6. Put the four back if the jar turns up.
+# No missing method is accepted here (the baseline alone lets two pass): 1.2.5 mods ask for ItemInWorldManager.getGameMode, which the layer has to answer.
+# expect: ledger_stub_hit == 0
 1.6.4 BiomesOPlenty-universal-1.6.4-1.2.1.416
 1.6.4 Natura_mc1.6.X_2.1.14
 1.5.2 CodeChickenCore 0.8.7.3.jar
