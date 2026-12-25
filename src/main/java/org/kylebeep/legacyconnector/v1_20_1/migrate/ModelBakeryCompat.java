@@ -62,8 +62,52 @@ public final class ModelBakeryCompat {
         net.minecraft.client.resources.model.UnbakedModel model = "inventory".equals(modern.variant())
                 ? access.legacyconnector$getModel(modern.id().withPrefix("item/"))
                 : access.legacyconnector$topLevelModels().get(modern);
+        if (model == null && !"inventory".equals(modern.variant())) model = blockState(bakery, modern);
         if (model == null) return;
         cacheAndQueueDependencies(bakery, location, model);
+    }
+
+    /** Block state variants mods asked for (Forge's {@code RegisterAdditional}) whose block does not exist, until the bakery being made has loaded its models. */
+    private static final java.util.Set<ModelResourceLocation> ASKED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /** A mod asks for the model of a block state variant. Those of registered blocks are loaded with the block's states. */
+    static void askForBlockState(ModelResourceLocation location) {
+        if (!net.minecraft.core.registries.BuiltInRegistries.BLOCK.containsKey(location.id())) ASKED.add(location);
+    }
+
+    /** Loads the block state variants mods asked for that belong to no block, as top-level models. */
+    public static void loadAskedBlockStates(ModelBakery bakery) {
+        var access = (org.kylebeep.legacyconnector.mixin.ModelBakeryModelsAccess) bakery;
+        for (ModelResourceLocation location : java.util.List.copyOf(ASKED)) {
+            ASKED.remove(location);
+            if (access.legacyconnector$topLevelModels().containsKey(location)) continue; // a static definition (the item frame's)
+            net.minecraft.client.resources.model.UnbakedModel model = blockState(bakery, location);
+            if (model == null) continue;
+            for (ResourceLocation dependency : model.getDependencies()) access.legacyconnector$getModel(dependency);
+            model.resolveParents(access::legacyconnector$getModel);
+            access.legacyconnector$topLevelModels().put(location, model);
+        }
+    }
+
+    private static net.minecraft.client.resources.model.UnbakedModel blockState(ModelBakery bakery, ModelResourceLocation location) {
+        if (net.minecraft.core.registries.BuiltInRegistries.BLOCK.containsKey(location.id())) return null;
+        var missing = ((org.kylebeep.legacyconnector.mixin.ModelBakeryModelsAccess) bakery).legacyconnector$topLevelModels().get(ModelBakery.MISSING_MODEL_VARIANT);
+        return missing == null ? null : blockState(blockStateResources(bakery), missing, location);
+    }
+
+    /**
+     * The model of a block state file whose block does not exist. Up to 1.20.1 {@code ModelBakery.loadModel} read the file for any location, with the state
+     * definition of {@code BLOCK.get(id)}: air's for an unknown block, whose only state is the variant {@code ""}. A file that is not there, or that has no
+     * such variant, gives the missing model; a location with another variant names no state of air (null).
+     */
+    static net.minecraft.client.resources.model.UnbakedModel blockState(Map<ResourceLocation, java.util.List<net.minecraft.client.resources.model.BlockStateModelLoader.LoadedJson>> files,
+            net.minecraft.client.resources.model.UnbakedModel missing, ModelResourceLocation location) {
+        Map<ModelResourceLocation, net.minecraft.client.resources.model.UnbakedModel> found = new java.util.HashMap<>();
+        // a loader of its own: the game's keeps the model groups of real blocks
+        new net.minecraft.client.resources.model.BlockStateModelLoader(files, net.minecraft.util.profiling.InactiveProfiler.INSTANCE, missing,
+                new net.minecraft.client.color.block.BlockColors(), found::put)
+                .loadBlockStateDefinitions(location.id(), net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(location.id()).getStateDefinition());
+        return found.get(location);
     }
 
     /**
