@@ -1683,3 +1683,6 @@ S	net/minecraft/world/level/block/ChorusFlowerBlock	randomTick	(Lnet/minecraft/w
 E	net/minecraft/world/level/Level	getSignal	(Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Direction;)I	public
 E	net/minecraft/world/level/Level	getDirectSignalTo	(Lnet/minecraft/core/BlockPos;)I	public
 E	net/minecraft/world/level/Level	getBestNeighborSignal	(Lnet/minecraft/core/BlockPos;)I	public
+# 1.20.1 GameRenderer.pick(partialTick) looked for the block and compared the distances of block and entity itself; 1.21.1 does both in pick(entity, blockRange, entityRange, partialTick)
+S	net/minecraft/client/renderer/GameRenderer	pick	(F)V	pick	(Lnet/minecraft/world/entity/Entity;DDF)Lnet/minecraft/world/phys/HitResult;	Lnet/minecraft/world/entity/Entity;pick(DFZ)Lnet/minecraft/world/phys/HitResult;	Lnet/minecraft/world/entity/Entity;pick(DFZ)Lnet/minecraft/world/phys/HitResult;
+S	net/minecraft/client/renderer/GameRenderer	pick	(F)V	pick	(Lnet/minecraft/world/entity/Entity;DDF)Lnet/minecraft/world/phys/HitResult;	Lnet/minecraft/world/phys/Vec3;distanceToSqr(Lnet/minecraft/world/phys/Vec3;)D	Lnet/minecraft/world/phys/Vec3;distanceToSqr(Lnet/minecraft/world/phys/Vec3;)D

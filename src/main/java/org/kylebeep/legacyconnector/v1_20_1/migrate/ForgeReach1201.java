@@ -99,6 +99,15 @@ public interface ForgeReach1201 extends IPlayerExtension {
         return LegacyHookTargets.hooksAny(HOOKED, Set.of("canReach", "isCloseEnough")) ? of(player).canReach(entity, 3.0D) : game;
     }
 
+    /**
+     * Whether an open menu's block is near enough: 1.20.1's menus asked {@code player.distanceToSqr(centre) <= 64}, which mods hook for blocks that are seen elsewhere
+     * than they lie; 1.21.1 measures from the eyes to the block's box. Asked beside the game's own question, only when an old mod hooks the distance.
+     */
+    static boolean menuInReach(Player player, BlockPos pos) {
+        return LegacyHookTargets.hooksAny("net/minecraft/world/entity/Entity", Set.of("distanceToSqr"))
+                && player.distanceToSqr(pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D) <= 64.0D;
+    }
+
     /** This interface as {@code LegacyHookTargets} names it. */
     String HOOKED = "org/kylebeep/legacyconnector/v1_20_1/migrate/ForgeReach1201";
 

@@ -394,4 +394,23 @@ class ScopedRetarget1201Test {
                 new InjectionRepair.Counts(), false));
         assertEquals(List.of("containerChanged()V"), value(loom, "method"));
     }
+
+    /** 1.21.1 looks for the block under the crosshair in pick(entity, blockRange, entityRange, partialTick); mods wrap the look and the distances in pick(partialTick). */
+    @Test
+    void theLookForTheCrosshairsBlockMovesWithItsCalls() {
+        String renderer = "net/minecraft/client/renderer/GameRenderer", moved = "pick(Lnet/minecraft/world/entity/Entity;DDF)Lnet/minecraft/world/phys/HitResult;";
+        String operation = "Lcom/llamalad7/mixinextras/injector/wrapoperation/Operation;", vec = "Lnet/minecraft/world/phys/Vec3;", hit = "Lnet/minecraft/world/phys/HitResult;";
+        for (String[] c : new String[][] {{"Lnet/minecraft/world/entity/Entity;pick(DFZ)" + hit, "(Lnet/minecraft/world/entity/Entity;DFZ" + operation + ")" + hit},
+                {vec + "distanceToSqr(" + vec + ")D", "(" + vec + vec + operation + ")D"}}) {
+            for (String selector : List.of("pick", "pick(F)V")) {
+                AnnotationNode at = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/At;");
+                at.values = new ArrayList<>(List.of("value", "INVOKE", "target", c[0]));
+                AnnotationNode a = new AnnotationNode("Lcom/llamalad7/mixinextras/injector/wrapoperation/WrapOperation;");
+                a.values = new ArrayList<>(List.of("method", new ArrayList<>(List.of(selector)), "at", at));
+                assertTrue(InjectionRepair.scopedRetarget(new MethodNode(1, "wrap", c[1], null, null), List.of(a), List.of(renderer), "test", new InjectionRepair.Counts()), selector);
+                assertEquals(List.of(moved), value(a, "method"));
+                assertEquals(c[0], value(at, "target"));
+            }
+        }
+    }
 }
