@@ -433,6 +433,7 @@ public final class LegacyConnectorJeiPlugin implements IModPlugin {
                         ? () -> gui.mouseClicked(target, key.getValue(), recipe.index())
                         : () -> gui.keyTyped(target, showRecipe ? 'r' : 'u', code, recipe.index());
                 boolean taken = input.isSimulate() ? NeiBridge.probing(send) : send.get();
+                if (!input.isSimulate()) logInput(recipe, mx, my, key.getName(), taken);
                 if (taken) return true;
                 // the handler drew the tank without a lookup of its own for it (Thermal's tabs answered nothing): the fluid it drew there is looked up
                 if (!mouse && !showRecipe && !showUses) return false;
@@ -446,6 +447,16 @@ public final class LegacyConnectorJeiPlugin implements IModPlugin {
                 return false;
             }
         }
+    }
+
+    private static final java.util.Set<String> INPUT_SEEN = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /** What became of a key or click on a fluid a handler drew, said once per handler, key and answer: "clicking the tank does nothing" is told apart by it. */
+    private static void logInput(NeiBridge.Recipe recipe, int x, int y, String key, boolean taken) {
+        var fluid = NeiBridge.fluidAt(recipe, x, y);
+        if (fluid == null || !INPUT_SEEN.add(recipe.handler().getClass().getName() + key + taken)) return;
+        LOG.info("{} on the {} drawn at {},{} of recipe {} of {}: {}", key, net.minecraft.core.registries.BuiltInRegistries.FLUID.getKey(fluid.getFluid()), x, y,
+                recipe.index(), recipe.handler().getClass().getName(), taken ? "looked up by the handler" : "looked up by the layer");
     }
 
     /** Per loaded handler, the stand-in handler of each NEI page (see {@link #pageHandler}). */
