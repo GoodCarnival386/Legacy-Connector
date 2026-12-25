@@ -1833,10 +1833,10 @@ public final class RenderContext {
         }
         if (!s.texture2d) {
             if (additive) return buffers.getBuffer(stated(s, RenderType.lightning(), LegacyFixedFunction.Kind.LIGHTNING));
-            return buffers.getBuffer(stated(s, s.blend ? RenderType.debugQuads() : LegacyRenderTypes.untexturedSolid(), LegacyFixedFunction.Kind.COLOR));
+            return buffers.getBuffer(stated(s, s.blend ? LegacyRenderTypes.untextured() : LegacyRenderTypes.untexturedSolid(), LegacyFixedFunction.Kind.COLOR));
         }
         if (additive) return buffers.getBuffer(stated(s, LegacyRenderTypes.additiveCutout(texture), LegacyFixedFunction.Kind.LIT));
-        return buffers.getBuffer(stated(s, s.blend ? RenderType.entityTranslucent(texture) : RenderType.entityCutoutNoCull(texture), LegacyFixedFunction.Kind.LIT));
+        return buffers.getBuffer(stated(s, s.blend ? LegacyRenderTypes.translucent(texture, false) : RenderType.entityCutoutNoCull(texture), LegacyFixedFunction.Kind.LIT));
     }
 
     /**
@@ -2080,7 +2080,7 @@ public final class RenderContext {
         RenderType base;
         if (s.blend && s.additiveAlpha) base = LegacyRenderTypes.additiveAlpha(texture, s.depthTest);
         else if (s.blend && s.additive) base = LegacyRenderTypes.additiveCutout(texture);
-        else if (s.blend) base = s.cull ? RenderType.entityTranslucentCull(texture) : RenderType.entityTranslucent(texture);
+        else if (s.blend) base = LegacyRenderTypes.translucent(texture, s.cull);
         else base = s.cull ? RenderType.entityCutout(texture) : RenderType.entityCutoutNoCull(texture);
         return program.apply(statedState(s, base, true));
     }
@@ -2691,7 +2691,7 @@ public final class RenderContext {
                 RenderType cutout = RenderType.entityCutoutNoCull(texture);
                 return buffers.getBuffer(programmed(s, cullable ? statedState(s, cutout, true) : cutout));
             }
-            return buffers.getBuffer(fixed(s, statedState(s, RenderType.entityTranslucent(texture), cullable), LegacyFixedFunction.Kind.LIT));
+            return buffers.getBuffer(fixed(s, statedState(s, LegacyRenderTypes.translucent(texture, false), cullable), LegacyFixedFunction.Kind.LIT));
         }
         RenderType solid = RenderType.entityCutoutNoCull(texture);
         return buffers.getBuffer(fixed(s, cullable ? statedState(s, solid, true) : solid, LegacyFixedFunction.Kind.LIT));
