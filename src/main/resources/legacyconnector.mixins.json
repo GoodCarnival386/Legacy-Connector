@@ -100,7 +100,7 @@
     "ToolMethodsLegacy1201Mixin",
     "ItemStackAttributeSlotsLegacy1201Mixin",
     "ItemStackSetTagLegacy1201Mixin",
-    "ChunkWaitLendsModLocksMixin",
+    "ChunkWaitLendsModLocksMixin", "ServerChunkCacheReadyOffThreadMixin",
     "ServerChunkCacheTickingLegacy1165Mixin",
     "LevelTickingBlocks1165Mixin",
     "ServerLevelScheduledTicks1165Mixin", "ServerLevelCopy1152Mixin", "ServerLevelProviderSave1122Mixin", "LevelEntitiesAccess",

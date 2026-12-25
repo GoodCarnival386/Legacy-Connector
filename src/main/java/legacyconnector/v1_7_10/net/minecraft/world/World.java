@@ -2373,6 +2373,11 @@ public class World implements IBlockAccess {
     @Override
     public net.minecraft.world.level.block.state.BlockState mcc$modernState(int x, int y, int z) {
         BlockPos p = pos(x, y, z);
+        if (lvl() instanceof ServerLevel sl && !sl.getServer().isSameThread()) {
+            // from a thread of the mod's own: the level would wait for the server thread, which may be waiting for that thread (#308)
+            var chunk = org.kylebeep.legacyconnector.core.ReadyChunks.now(sl, x >> 4, z >> 4);
+            return chunk == null ? null : chunk.getBlockState(p);
+        }
         return mcc$readable(p) ? lvl().getBlockState(p) : null;
     }
 
