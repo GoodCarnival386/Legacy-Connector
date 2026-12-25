@@ -1,0 +1,15 @@
+# 1.14.4 in a real client: Botania fills its table of stained glass colours only in Forge's id mapping event (FMLModIdMappingEvent), posted when a world's
+# ids were loaded. Without the event the table is empty.
+# Run: SEARCH_EXTRA=<test jars> tools/dev/verify-client.sh events1144-glass
+mods: 1.14.4 Botania+r1.11-379
+mods: 1.14.4 curios
+mods: 1.14.4 patchouli
+failures: all
+wait 40
+expect ^LOADED all$ :: (function(){var L=Java.type('net.neoforged.fml.ModList').get(),m=['botania','curios','patchouli'].filter(function(i){return !L.isLoaded(i);});return 'LOADED '+(m.length?'without '+m.join(' '):'all');})()
+expect ^GLASS 16 minecraft:red_stained_glass$ :: (function(){var C=Java.type('vazkii.botania.api.ColorHelper'),D=Java.type('net.minecraft.world.item.DyeColor');return 'GLASS '+C.STAINED_GLASS_MAP.size()+' '+Java.type('net.minecraft.core.registries.BuiltInRegistries').BLOCK.getKey(C.STAINED_GLASS_MAP.get(D.RED));})()
+js Java.type('vazkii.botania.api.ColorHelper').STAINED_GLASS_MAP.clear(); "emptied"
+reload
+wait 60
+# filled again: the event came at this world load too
+expect ^GLASS 16$ :: 'GLASS '+Java.type('vazkii.botania.api.ColorHelper').STAINED_GLASS_MAP.size()
