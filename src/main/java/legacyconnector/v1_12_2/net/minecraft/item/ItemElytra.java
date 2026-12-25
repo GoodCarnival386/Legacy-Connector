@@ -17,4 +17,9 @@ public class ItemElytra extends Item {
     public boolean getIsRepairable(ItemStack toRepair, ItemStack repair) {
         return repair.getItem() == legacyconnector.v1_12_2.net.minecraft.init.Items.LEATHER;
     }
+
+    @Override
+    public legacyconnector.v1_12_2.net.minecraft.util.ActionResult<ItemStack> onItemRightClick(legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player, legacyconnector.v1_12_2.net.minecraft.util.EnumHand hand) {
+        return ItemArmor.mcc$putOn(player, hand);
+    }
 }

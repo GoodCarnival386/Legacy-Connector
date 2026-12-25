@@ -1,5 +1,6 @@
 package testmod1122;
 
+import java.util.Map;
 import java.util.Random;
 import legacyconnector.v1_12_2.net.minecraft.block.Block;
 import legacyconnector.v1_12_2.net.minecraft.block.BlockCake;
@@ -17,9 +18,12 @@ import legacyconnector.v1_12_2.net.minecraft.block.properties.IProperty;
 import legacyconnector.v1_12_2.net.minecraft.block.properties.PropertyBool;
 import legacyconnector.v1_12_2.net.minecraft.block.state.BlockStateContainer;
 import legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState;
+import legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer;
+import legacyconnector.v1_12_2.net.minecraft.inventory.EntityEquipmentSlot;
 import legacyconnector.v1_12_2.net.minecraft.item.ItemStack;
 import legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntity;
 import legacyconnector.v1_12_2.net.minecraft.util.EnumFacing;
+import legacyconnector.v1_12_2.net.minecraft.util.EnumHand;
 import legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos;
 import legacyconnector.v1_12_2.net.minecraft.world.GameRules;
 import legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess;
@@ -90,6 +94,24 @@ public final class OwnKinds1122 {
         @Override public Comparable<?> getTypeForItem(ItemStack stack) { return false; }
         @Override public BlockStateContainer createBlockState() { return new BlockStateContainer(this, HALF, KIND); }
         @Override public int getMetaFromState(IBlockState state) { return state.getValue(HALF) == EnumBlockHalf.TOP ? 8 : 0; }
+    }
+
+    /** Wings a mod wears on the chest. */
+    public static class Wings extends legacyconnector.v1_12_2.net.minecraft.item.ItemElytra {
+        @Override public EntityEquipmentSlot getEquipmentSlot(ItemStack stack) { return EntityEquipmentSlot.CHEST; }
+    }
+
+    /** A player who is nothing but what they hold and wear. */
+    public static class Dresser extends EntityPlayer {
+        public Map<EntityEquipmentSlot, ItemStack> slots;
+
+        protected Dresser() { super(null, null); }
+
+        @Override public ItemStack getHeldItem(EnumHand hand) { return getItemStackFromSlot(EntityEquipmentSlot.MAINHAND); }
+        @Override public ItemStack getItemStackFromSlot(EntityEquipmentSlot slot) { return slots.getOrDefault(slot, ItemStack.EMPTY); }
+        @Override public void setItemStackToSlot(EntityEquipmentSlot slot, ItemStack stack) { slots.put(slot, stack); }
+        @Override public boolean isSpectator() { return false; }
+        @Override public boolean isCreative() { return false; }
     }
 
     public static Random always(int answer) {

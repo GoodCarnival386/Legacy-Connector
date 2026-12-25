@@ -67,4 +67,48 @@ public class ItemPotion extends Item {
             if (type != PotionType.mcc$vanilla("empty")) items.add(PotionUtils.addPotionToItemStack(new ItemStack(this), type));
         }
     }
+
+    /** A mod's potion is drunk like the game's. */
+    @Override
+    public legacyconnector.v1_12_2.net.minecraft.util.ActionResult<ItemStack> onItemRightClick(legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player, legacyconnector.v1_12_2.net.minecraft.util.EnumHand hand) {
+        player.setActiveHand(hand);
+        return new legacyconnector.v1_12_2.net.minecraft.util.ActionResult<>(legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult.SUCCESS, player.getHeldItem(hand));
+    }
+
+    /** The effects of the stack for who drank it, and the bottle back. */
+    @Override
+    public ItemStack onItemUseFinish(ItemStack stack, legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase drinker) {
+        legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player = drinker instanceof legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer p ? p : null;
+        boolean creative = player != null && legacyconnector.v1_12_2.net.minecraft.entity.player.PlayerCapabilities.mcc$get$isCreativeMode(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer.mcc$get$capabilities(player));
+        if (!creative) stack.shrink(1);
+        if (player instanceof legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayerMP server) {
+            legacyconnector.v1_12_2.net.minecraft.advancements.CriteriaTriggers.CONSUME_ITEM.trigger(server, stack);
+        }
+        if (!world.isRemote) {
+            for (var effect : PotionUtils.getEffectsFromStack(stack)) {
+                if (effect.getPotion().isInstant()) effect.getPotion().affectEntity(player, player, drinker, effect.getAmplifier(), 1.0D);
+                else drinker.addPotionEffect(new legacyconnector.v1_12_2.net.minecraft.potion.PotionEffect(effect));
+            }
+        }
+        if (player != null) player.addStat(legacyconnector.v1_12_2.net.minecraft.stats.StatList.getObjectUseStats(this));
+        if (creative) return stack;
+        if (stack.isEmpty()) return new ItemStack(legacyconnector.v1_12_2.net.minecraft.init.Items.GLASS_BOTTLE);
+        if (player != null) legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer.mcc$get$inventory(player).addItemStackToInventory(new ItemStack(legacyconnector.v1_12_2.net.minecraft.init.Items.GLASS_BOTTLE));
+        return stack;
+    }
+
+    /** What a click with a splash or lingering potion does. */
+    legacyconnector.v1_12_2.net.minecraft.util.ActionResult<ItemStack> mcc$throw(legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player, legacyconnector.v1_12_2.net.minecraft.util.EnumHand hand, legacyconnector.v1_12_2.net.minecraft.util.SoundEvent sound, legacyconnector.v1_12_2.net.minecraft.util.SoundCategory category) {
+        ItemStack held = player.getHeldItem(hand);
+        ItemStack thrown = legacyconnector.v1_12_2.net.minecraft.entity.player.PlayerCapabilities.mcc$get$isCreativeMode(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer.mcc$get$capabilities(player)) ? held.copy() : held.splitStack(1);
+        world.playSound(null, legacyconnector.v1_12_2.net.minecraft.entity.Entity.mcc$get$posX(player), legacyconnector.v1_12_2.net.minecraft.entity.Entity.mcc$get$posY(player), legacyconnector.v1_12_2.net.minecraft.entity.Entity.mcc$get$posZ(player), sound, category, 0.5F,
+                0.4F / (itemRand.nextFloat() * 0.4F + 0.8F));
+        if (!world.isRemote) {
+            var potion = new legacyconnector.v1_12_2.net.minecraft.entity.projectile.EntityPotion(world, player, thrown);
+            potion.shoot(player, legacyconnector.v1_12_2.net.minecraft.entity.Entity.mcc$get$rotationPitch(player), legacyconnector.v1_12_2.net.minecraft.entity.Entity.mcc$get$rotationYaw(player), -20.0F, 0.5F, 1.0F);
+            world.spawnEntity(potion);
+        }
+        player.addStat(legacyconnector.v1_12_2.net.minecraft.stats.StatList.getObjectUseStats(this));
+        return new legacyconnector.v1_12_2.net.minecraft.util.ActionResult<>(legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult.SUCCESS, held);
+    }
 }
