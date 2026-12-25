@@ -19,6 +19,8 @@ public final class PlayerApiB173 {
         private final Set<String> reported=new HashSet<>();
         private boolean constructing;
         private long callbackFailures;
+        /** The bases whose reader threw: their writer is not asked, or their defaults would replace what was saved. */
+        private final Set<PlayerBase> unread=Collections.newSetFromMap(new IdentityHashMap<>());
     }
     /** In the order of registration. Read without a lock or a copy: every distance to a player asks for it, in games without a Beta mod too. */
     private static final Set<Class<?>> REGISTERED=new java.util.concurrent.CopyOnWriteArraySet<>();
@@ -101,8 +103,18 @@ public final class PlayerApiB173 {
     }
     public static void init(ClientPlayerEntity player){ensure(player);}
     public static boolean tick(ClientPlayerEntity player){return dispatch(player,"onLivingUpdate",PlayerBase::onLivingUpdate);}
-    public static boolean read(ClientPlayerEntity player,NbtCompound tag){return dispatch(player,"readEntityFromNBT",base->base.readEntityFromNBT(tag));}
-    public static boolean write(ClientPlayerEntity player,NbtCompound tag){return dispatch(player,"writeEntityToNBT",base->base.writeEntityToNBT(tag));}
+    public static boolean read(ClientPlayerEntity player,NbtCompound tag){
+        player.mcc$playerApi.unread.clear();
+        return dispatch(player,"readEntityFromNBT",base->{
+            try{return base.readEntityFromNBT(tag);}
+            catch(RuntimeException|LinkageError error){player.mcc$playerApi.unread.add(base);throw error;}
+        });
+    }
+    public static boolean write(ClientPlayerEntity player,NbtCompound tag){
+        return dispatch(player,"writeEntityToNBT",base->!player.mcc$playerApi.unread.contains(base)&&base.writeEntityToNBT(tag));
+    }
+    /** Whether a base could not read its data, so that the keys nobody writes have to stay as they were saved. */
+    public static boolean hasUnread(ClientPlayerEntity player){return !player.mcc$playerApi.unread.isEmpty();}
     public static boolean death(ClientPlayerEntity player){return dispatch(player,"setEntityDead",PlayerBase::setEntityDead);}
     private static final ClassValue<java.util.Set<String>> ABILITIES=new ClassValue<>(){
         @Override protected java.util.Set<String> computeValue(Class<?> type){
