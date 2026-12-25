@@ -382,7 +382,8 @@ does not change: the same generator builds at the same places in the same decora
   air, water or plants (or removed), of which 8 or more are not natural, gets a start: one `legacyconnector:legacy_marker` piece
   whose box is the built area, in the chunk at the middle of the build. Natural blocks are ground, stone, sand, ores, logs, leaves,
   plants, vines, snow, ice and fluids (legacy blocks by their class and material), so trees, flowers, lakes and ores are not
-  structures. A run that puts 1500 or more solid blocks in at once is a structure whatever it is made of (a giant tree such as
+  structures. A block with a tile entity counts wherever it is put, stone too; the old block says so per state, not its class (Immersive Engineering's 1.7.10 ores are of a class with
+  tile entities and have none). A run that puts 1500 or more solid blocks in at once is a structure whatever it is made of (a giant tree such as
   ExtrabiomesXL's legend oak). The piece places nothing. The start is saved with the chunk and the structure check is refreshed, so `/locate`, maps
   and structure-aware mods see it like any modern structure.
 - A generator whose runs "build" in more than a quarter of 256 or more chunks is no structure generator; it is no longer recorded

@@ -12,4 +12,9 @@ public interface LegacyEntityHost extends LegacyBlockAdapter, EntityBlock, InPla
     default void mcc$takenBack(WorldGenRegion region, BlockPos pos, BlockState state) {
         mcc$core().takenBack(region, pos, state);
     }
+
+    @Override
+    default boolean mcc$holdsTileEntity(BlockState state) {
+        return mcc$core().movesTileEntity(state);
+    }
 }

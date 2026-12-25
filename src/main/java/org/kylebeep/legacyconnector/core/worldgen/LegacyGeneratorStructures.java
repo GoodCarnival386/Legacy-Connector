@@ -239,7 +239,7 @@ public final class LegacyGeneratorStructures {
             if (!InPlaceStructureGuard.isBuild(prev, next)) return;
             builds++;
             if (!next.isAir() && next.getFluidState().isEmpty()) solid++;
-            if (next.hasBlockEntity() || !next.isAir() && !natural(next)) {
+            if (InPlaceStructureGuard.holdsBlockEntity(next) || !next.isAir() && !natural(next)) {
                 made++;
                 if (!subChecked) {
                     subChecked = true;

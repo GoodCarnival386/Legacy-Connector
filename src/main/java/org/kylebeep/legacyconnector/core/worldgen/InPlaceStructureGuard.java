@@ -332,6 +332,16 @@ public final class InPlaceStructureGuard {
     /** A host of a legacy block that hears of its removal during generation, where the game calls nothing on the block. Never throws. */
     public interface TakenBack {
         void mcc$takenBack(WorldGenRegion region, BlockPos pos, BlockState state);
+
+        /** Has the old block a tile entity in this state? A class with tile entities also serves for blocks that say no (Immersive Engineering's ores). */
+        default boolean mcc$holdsTileEntity(BlockState state) {
+            return true;
+        }
+    }
+
+    /** {@link BlockState#hasBlockEntity} knows only the class of the host; an old block says per state whether it has a tile entity. */
+    static boolean holdsBlockEntity(BlockState state) {
+        return state.hasBlockEntity() && (!(state.getBlock() instanceof TakenBack host) || host.mcc$holdsTileEntity(state));
     }
 
     /** A write past the region (placed when that chunk generates): held until the guarded call is kept. False: run it now. */
@@ -343,7 +353,7 @@ public final class InPlaceStructureGuard {
     }
 
     static boolean isBuild(BlockState prev, BlockState next) {
-        if (next.hasBlockEntity()) return true;
+        if (holdsBlockEntity(next)) return true;
         if (next.isAir()) return !prev.isAir();
         return prev.isAir() || prev.canBeReplaced() || !prev.getFluidState().isEmpty();
     }

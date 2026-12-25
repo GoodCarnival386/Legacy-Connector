@@ -35,6 +35,7 @@ import org.kylebeep.legacyconnector.GenRegionForTests;
 class InPlaceStructureGuardTest {
     private static final List<String> GONE = new ArrayList<>();
     private static Told told;
+    private static Ore ore;
     private static Runnable onGone;
 
     /** A block with a tile entity that notes what it is told. */
@@ -55,6 +56,27 @@ class InPlaceStructureGuardTest {
         }
     }
 
+    /** Immersive Engineering's ore block (1.7.10): of a class with tile entities, and none in any state. */
+    private static final class Ore extends Block implements EntityBlock, InPlaceStructureGuard.TakenBack {
+        Ore() {
+            super(BlockBehaviour.Properties.of());
+        }
+
+        @Override
+        public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+            return null;
+        }
+
+        @Override
+        public void mcc$takenBack(WorldGenRegion region, BlockPos pos, BlockState state) {
+        }
+
+        @Override
+        public boolean mcc$holdsTileEntity(BlockState state) {
+            return false;
+        }
+    }
+
     private static final class House extends StructurePiece {
         House(BoundingBox box) {
             super(null, 0, box);
@@ -72,6 +94,21 @@ class InPlaceStructureGuardTest {
         GameForTests.boot();
         if (net.minecraft.core.registries.BuiltInRegistries.BLOCK instanceof net.minecraft.core.MappedRegistry<?> r) r.unfreeze();
         told = new Told();
+        ore = new Ore();
+    }
+
+    /** An ore vein in stone is no building, whatever class its block has: it became a place /locate finds in every chunk until recording stopped. */
+    @Test
+    void anOreOfAClassWithTileEntitiesIsNoBuildingInStone() {
+        var stone = Blocks.STONE.defaultBlockState();
+        assertTrue(ore.defaultBlockState().hasBlockEntity());
+        assertEquals(false, InPlaceStructureGuard.isBuild(stone, ore.defaultBlockState()));
+        assertTrue(InPlaceStructureGuard.isBuild(stone, told.defaultBlockState()));
+        assertTrue(InPlaceStructureGuard.isBuild(Blocks.AIR.defaultBlockState(), ore.defaultBlockState()));
+        var seen = new LegacyGeneratorStructures.Observation(null, null, null);
+        for (int x = 0; x < 110; x++) seen.record(new BlockPos(x, 10, 0), stone, ore.defaultBlockState());
+        assertEquals(0, seen.builds);
+        assertEquals(0, seen.made);
     }
 
     /** Gravel ground at y 9 under the whole chunk, a cobblestone path at x 0, and a village piece whose box takes in x 0-7 from y 5 to 40. */
