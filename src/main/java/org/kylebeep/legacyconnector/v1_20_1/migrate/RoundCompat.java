@@ -739,6 +739,13 @@ public final class RoundCompat {
                 net.minecraft.advancements.critereon.ItemEnchantmentsPredicate.enchantments(java.util.List.of(predicate)));
     }
 
+    /** {@code ItemPredicate.Builder.hasStoredEnchantment(predicate)}: the same on an enchanted book's stored enchantments. */
+    public static net.minecraft.advancements.critereon.ItemPredicate.Builder hasStoredEnchantment(
+            net.minecraft.advancements.critereon.ItemPredicate.Builder builder, net.minecraft.advancements.critereon.EnchantmentPredicate predicate) {
+        return builder.withSubPredicate(net.minecraft.advancements.critereon.ItemSubPredicates.STORED_ENCHANTMENTS,
+                net.minecraft.advancements.critereon.ItemEnchantmentsPredicate.storedEnchantments(java.util.List.of(predicate)));
+    }
+
     /** {@code CraftingBookCategory.CODEC} is typed as the plain codec now (the object is still the enum codec). */
     @SuppressWarnings("rawtypes")
     public static net.minecraft.util.StringRepresentable.EnumCodec craftingCategoryCodec(com.mojang.serialization.Codec codec) {

@@ -1264,6 +1264,10 @@ the classes of each source version (its docstring says which downloads it needs)
 Across the in-place stages (1.16.5 -> 1.17.1 -> 1.18.2 -> 1.19.2 -> 1.20.1) a row applies to its stage's source and every older one, because each
 chain holds every later stage: put a row in the newest stage whose source still has the shape. A copy of a later stage's row is redundant
 (`Mc1201TablesAuditTest.noForwardStageRepeatsARowOfALaterStage` fails on one; `python3 tools/dev/dedup_forward_tables.py --apply` removes them). A row in a too old stage is a gap for the newer sources:
+`python3 tools/compat/renamed_overrides.py` lists the rows that rename a method a mod can override (`mc-calls.tsv` "=" and `mc-members.tsv`) without the
+`mc-bridges.tsv` row that keeps an override called; `--jars <dir> --mappings <loader.jar>` shows which of them the jars' classes override.
+`check_forward_tables.py` prints the ones not yet in the reviewed list `tools/compat/renamed-overrides.txt` (`--update`), without failing.
+
 `python3 tools/compat/dead_overrides.py <version> <jar dir>` lists methods that the jars' classes override and 1.21.1 no longer has, without a bridge row: they link, load and are
 never called. A loader pass written in Java may still handle one, and a mixin class shows up as a false finding.
 
