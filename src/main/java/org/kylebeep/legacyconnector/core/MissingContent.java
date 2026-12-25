@@ -108,6 +108,16 @@ public final class MissingContent {
         /** The modern id of the target a mod named, or null. */
         ResourceLocation idOf(Kind kind, Object target, int meta);
 
+        /** The Minecraft version each of its mods was made for, by the namespace of the mod's names; empty for a version whose mods all asked alike. */
+        default Map<String, String> sources() {
+            return Map.of();
+        }
+
+        /** Whether the mod is there and did not load: what it has is not lost yet. */
+        default boolean failed(String namespace) {
+            return WorldQuestion.failed(namespace);
+        }
+
         /** Every other registry the version saved, and what its mods registered there. Nothing for a version that did not ask about them. */
         default void entries(Entries out) {}
 
@@ -145,6 +155,16 @@ public final class MissingContent {
     private static final Map<net.minecraft.resources.ResourceKey<? extends Registry<?>>, Map<ResourceLocation, ResourceLocation>> WORLDS = new LinkedHashMap<>();
     /** What closing the world takes off the versions' registries again. */
     private static final List<Runnable> UNDO = new ArrayList<>();
+
+    /**
+     * Versions hosted as 1.12.2 whose Forge asked about missing blocks and items alone ({@code PersistentRegistryManager.injectSnapshot} fired the event for
+     * those two): an entry of another registry was dropped without a word. About a whole registry that is gone 1.10.2 and 1.11.2 asked; 1.8.9 and 1.9.4
+     * closed the world with no choice, where the layer asks on purpose: that leaves the player one.
+     */
+    private static final java.util.Set<String> BLOCKS_AND_ITEMS_ONLY = java.util.Set.of("1.8.9", "1.9.4", "1.10.2", "1.11.2");
+    /** Beside the names: hosting version to namespace to the version the mod was made for. */
+    private static final String SOURCES = "sources";
+    private static CompoundTag sources;
 
     /** The open world's aliases. */
     private static final Map<Kind, Map<ResourceLocation, ResourceLocation>> ALIASES = new LinkedHashMap<>();
@@ -219,7 +239,11 @@ public final class MissingContent {
     static synchronized CompoundTag write(Map<String, Lane> lanes) {
         if (names == null) {
             names = new CompoundTag();
+            sources = new CompoundTag();
             lanes.forEach((version, lane) -> {
+                CompoundTag made = new CompoundTag();
+                lane.sources().forEach(made::putString);
+                if (!made.isEmpty()) sources.put(version, made);
                 CompoundTag kinds = new CompoundTag();
                 lane.collect((kind, modern, legacyName, meta) -> {
                     if (!kinds.contains(kind.key)) kinds.put(kind.key, new ListTag());
@@ -248,6 +272,7 @@ public final class MissingContent {
         }
         CompoundTag out = new CompoundTag();
         if (!names.isEmpty()) out.put("names", KEPT.isEmpty() ? names : withKept()); // only written to disk, never changed
+        if (!sources.isEmpty()) out.put(SOURCES, sources);
         ListTag moved = new ListTag();
         for (Moved m : MOVED) {
             CompoundTag e = entry(m.from, m.modern);
@@ -373,6 +398,8 @@ public final class MissingContent {
             if (lane != null) lane.ask(missing);
             int remapped = 0;
             List<String> left = new ArrayList<>();
+            Map<String, List<String>> dropped = new LinkedHashMap<>();
+            CompoundTag made = saved.getCompound(SOURCES).getCompound(version);
             for (Missing m : missing) {
                 boolean done = false;
                 if (m.kind == null) {
@@ -387,12 +414,16 @@ public final class MissingContent {
                 }
                 if (done) remapped++;
                 else if (m.refused) WorldQuestion.refused(m.kind == null ? m.registry : m.kind.key, m.name);
-                else if (!m.handled) {
+                else if (!m.handled && dropsQuietly(m, made, lane)) {
+                    dropped.computeIfAbsent(namespace(m), k -> new ArrayList<>()).add(m.name + " (" + (m.kind == null ? m.registry : m.kind.key) + ")");
+                } else if (!m.handled) {
                     left.add(m.name);
                     WorldQuestion.gone(m.kind == null ? m.registry : m.kind.key, m.name);
                 }
             }
             LOG.info("{} name(s) of this world's {} mods are gone, {} remapped by their mods", missing.size(), version, remapped);
+            dropped.forEach((mod, entries) -> LOG.warn("Gone from this world with {}, a mod for {}, whose Forge asked about blocks and items only: {}", mod, made.getString(mod),
+                    String.join(", ", entries)));
             if (!left.isEmpty()) LOG.warn("Missing from this world's {} mods (they load as nothing): {}", version, sample(left));
         });
         for (Moved m : open) {
@@ -400,6 +431,21 @@ public final class MissingContent {
                 if (n.version.equals(m.version) && n.registry.equals(m.registry) && n.from.equals(m.to)) move(lanes.get(m.version), new Moved(m.version, m.registry, m.from, n.to, m.modern));
             }
         }
+    }
+
+    private static String namespace(Missing m) {
+        return m.name.substring(0, Math.max(0, m.name.indexOf(':'))).toLowerCase(java.util.Locale.ROOT);
+    }
+
+    /**
+     * An entry the Forge of its mod dropped without a question. The world has to say which version the mod was made for; asked is all the same when the mod is
+     * one for 1.12.2 by now, whose Forge did ask, and when it is there and only did not load, which no Forge opened a world with.
+     */
+    private static boolean dropsQuietly(Missing m, CompoundTag made, Lane lane) {
+        String mod = namespace(m);
+        if (m.kind == Kind.BLOCK || m.kind == Kind.ITEM || !BLOCKS_AND_ITEMS_ONLY.contains(made.getString(mod))) return false;
+        String now = lane == null ? null : lane.sources().get(mod);
+        return (now == null || BLOCKS_AND_ITEMS_ONLY.contains(now)) && !(lane == null ? WorldQuestion.failed(mod) : lane.failed(mod));
     }
 
     private static ResourceLocation modernOf(CompoundTag entry) {

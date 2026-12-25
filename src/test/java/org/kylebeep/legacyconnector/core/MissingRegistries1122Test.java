@@ -292,6 +292,89 @@ class MissingRegistries1122Test {
         assertTrue(left(q).contains("refused item mqtest:needed"), left(q).toString());
     }
 
+    // ------------------------------------------------------------------ which version the mod was made for
+
+    private static final List<String> OLD = List.of("1.8.9", "1.9.4", "1.10.2", "1.11.2");
+
+    /** Opens a world saved with {@code saved} (null: the world does not say), its mod now being {@code now} (null: not installed). */
+    private static WorldQuestion openMade(CompoundTag world, String saved, String now, boolean failed) {
+        if (saved != null) {
+            CompoundTag of = new CompoundTag(), all = new CompoundTag();
+            of.putString("mqold", saved);
+            all.put("1.12.2", of);
+            world.put("sources", all);
+        }
+        WorldQuestion.begin();
+        MissingContent.read(world, Map.of("1.12.2", made(now, failed)));
+        return WorldQuestion.take();
+    }
+
+    private static MissingContent.Lane made(String now, boolean failed) {
+        MissingContent1122 lane = new MissingContent1122(e -> {}, e -> {});
+        return (MissingContent.Lane) java.lang.reflect.Proxy.newProxyInstance(MissingContent.Lane.class.getClassLoader(), new Class<?>[] {MissingContent.Lane.class}, (p, m, args) ->
+                m.getName().equals("sources") ? now == null ? Map.of() : Map.of("mqold", now) : m.getName().equals("failed") ? (Object) failed : m.invoke(lane, args));
+    }
+
+    private static CompoundTag kind(CompoundTag world, String kind, String name) {
+        CompoundTag e = new CompoundTag();
+        e.putString("K", name);
+        ListTag list = new ListTag();
+        list.add(e);
+        world.getCompound("names").getCompound("1.12.2").put(kind, list);
+        return world;
+    }
+
+    private CompoundTag others() {
+        CompoundTag world = with(with(save(), "minecraft:biomes", "mqold:hills"), "minecraft:soundevents", "mqold:hum");
+        return kind(kind(world, "entity", "mqold:beast"), "effect", "mqold:glow");
+    }
+
+    @Test
+    void otherEntriesOfModsUpTo1112AreDroppedWithoutAQuestion() {
+        for (String version : OLD) {
+            for (String now : new String[] {null, version}) assertNull(openMade(others(), version, now, false), version + ", installed: " + now);
+        }
+    }
+
+    @Test
+    void theirBlocksAndItemsAreAskedAbout() {
+        for (String version : OLD) {
+            WorldQuestion q = openMade(kind(kind(others(), "block", "mqold:ore"), "item", "mqold:gem"), version, null, false);
+            assertNotNull(q, version);
+            assertEquals(List.of("block mqold:ore", "item mqold:gem"), left(q), version);
+        }
+    }
+
+    /** 1.10.2 and 1.11.2 asked; 1.8.9 and 1.9.4 closed the world, the question is the layer's. */
+    @Test
+    void aWholeRegistryOfTheirsIsAskedAbout() {
+        for (String version : OLD) {
+            WorldQuestion q = openMade(with(save(), "mqold:runes", "mqold:rune"), version, null, false);
+            assertNotNull(q, version);
+            assertFalse(q.isRefusal(), version);
+            assertEquals(List.of("registry mqold:runes"), left(q), version);
+        }
+    }
+
+    @Test
+    void aWorldThatDoesNotSayTheVersionAndA1122ModAreAskedAboutAll() {
+        List<String> all = List.of("entity mqold:beast", "effect mqold:glow", "minecraft:biomes mqold:hills", "minecraft:soundevents mqold:hum");
+        for (String version : new String[] {null, "1.12.2"}) {
+            WorldQuestion q = openMade(others(), version, null, false);
+            assertNotNull(q, version);
+            assertEquals(java.util.Set.copyOf(all), java.util.Set.copyOf(left(q)), version);
+        }
+        assertNotNull(openMade(others(), null, "1.10.2", false), "the world does not say, the mod that is there is not asked");
+        assertNotNull(openMade(others(), "1.10.2", "1.12.2", false), "the mod is one for 1.12.2 now");
+        assertNotNull(openMade(others(), "1.10.2", "1.10.2", true), "it is there and did not load");
+    }
+
+    @Test
+    void theVersionIsSavedWithTheNames() {
+        CompoundTag world = MissingContent.write(Map.of("1.12.2", made("1.10.2", false)));
+        assertEquals("1.10.2", world.getCompound("sources").getCompound("1.12.2").getString("mqold"));
+    }
+
     @Test
     void aStandInOfTheRegistryIsNotAskedAbout() {
         CompoundTag world = with(save(), SPELLS, "mqtest:lost");

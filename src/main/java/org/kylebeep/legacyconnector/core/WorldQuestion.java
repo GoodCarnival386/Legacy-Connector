@@ -159,6 +159,10 @@ public final class WorldQuestion {
         return out;
     }
 
+    static boolean failed(String mod) {
+        return why(mod) == Why.FAILED;
+    }
+
     private static Why why(String mod) {
         for (LegacyModRecord m : LegacyLifecycle.failures().keySet()) if (is(m, mod) && !LegacyLifecycle.isPartlyLoaded(m)) return Why.FAILED;
         if (!mod.isEmpty()) for (LegacyPlatform p : LegacyMods.platforms()) if (LegacyMods.byLegacyId(mod, p.version()) == null && LegacyMods.presentOnDisk(mod, p.version())) return Why.FAILED;

@@ -195,6 +195,15 @@ public final class MissingContent1122 implements MissingContent.Lane {
     }
 
     @Override
+    public Map<String, String> sources() {
+        Map<String, String> out = new java.util.HashMap<>();
+        for (var mod : org.kylebeep.legacyconnector.core.LegacyMods.ordered()) {
+            if (mod.version.equals("1.12.2")) out.put(mod.legacyId.toLowerCase(java.util.Locale.ROOT), mod.minecraftVersion());
+        }
+        return out;
+    }
+
+    @Override
     public void entries(MissingContent.Entries out) {
         collected().forEach((registry, names) -> {
             if (!registry.startsWith("minecraft:")) out.registry(registry); // the game's are always there

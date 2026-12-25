@@ -163,9 +163,10 @@ are not asked about, as in their versions; what is missing is in the log. Worlds
 For 1.13.2 to 1.15.2 mods the same holds, with the kinds their Forge saved: blocks, items, entities, effects, biomes, sounds, potions, enchantments, villager
 professions and the registries mods make themselves; from 1.14.4 on also fluids, paintings, statistics types, points of interest and memory types.
 
-For 1.8.9 to 1.12.2 mods this covers every registry Forge saved: also biomes, sounds, potions, enchantments, villager professions and the registries mods make
-themselves. A registry that no installed mod makes any more is a question of its own, asked first. Forge made no backup for that one; here a yes to it is followed by
-the backup too. Worlds saved before this was added say nothing about these kinds until they are saved again. A sound that a mod registers only on the client is
+For 1.12.2 mods this covers every registry Forge saved: also biomes, sounds, potions, enchantments, villager professions and the registries mods make
+themselves. Forge 1.8.9 to 1.11.2 asked about blocks and items only, so for their mods the rest (entities and effects too) is named in the log, one line per
+mod, without a question; worlds saved before this was added do not say which mods these are and are asked about everything. A registry that no installed mod makes any more is a question of its own, asked first. Forge made no backup for that one; here a yes to it is followed by
+the backup too. (Forge 1.8.9 and 1.9.4 closed the world over a missing registry; here there is the question.) Worlds saved before this was added say nothing about these kinds until they are saved again. A sound that a mod registers only on the client is
 missing on a dedicated server the world is moved to, and is asked about there, as in Forge.
 
 Known limit: a 1.13.2 to 1.15.2 mod's registry that makes stand-ins for missing entries itself (`MissingFactory`) gets none here, so its entries are asked about.
