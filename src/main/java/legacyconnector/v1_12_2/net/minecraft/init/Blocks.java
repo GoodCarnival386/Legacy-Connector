@@ -235,7 +235,7 @@ public class Blocks {
     public static final legacyconnector.v1_12_2.net.minecraft.block.Block STRUCTURE_VOID = Vanilla1122.block("STRUCTURE_VOID");
     public static final legacyconnector.v1_12_2.net.minecraft.block.BlockTallGrass TALLGRASS = VanillaBlocks1122.block("TALLGRASS", new legacyconnector.v1_12_2.net.minecraft.block.BlockTallGrass() {});
     public static final legacyconnector.v1_12_2.net.minecraft.block.Block TNT = Vanilla1122.block("TNT");
-    public static final legacyconnector.v1_12_2.net.minecraft.block.Block TORCH = Vanilla1122.block("TORCH");
+    public static final legacyconnector.v1_12_2.net.minecraft.block.Block TORCH = VanillaBlocks1122.block("TORCH", new legacyconnector.v1_12_2.net.minecraft.block.BlockTorch() {});
     public static final legacyconnector.v1_12_2.net.minecraft.block.Block TRAPDOOR = VanillaBlocks1122.block("TRAPDOOR", new legacyconnector.v1_12_2.net.minecraft.block.BlockTrapDoor(legacyconnector.v1_12_2.net.minecraft.block.material.Material.WOOD) {});
     public static final legacyconnector.v1_12_2.net.minecraft.block.Block TRAPPED_CHEST = VanillaBlocks1122.block("TRAPPED_CHEST", new legacyconnector.v1_12_2.net.minecraft.block.BlockChest(legacyconnector.v1_12_2.net.minecraft.block.BlockChest.Type.TRAP) {});
     public static final legacyconnector.v1_12_2.net.minecraft.block.Block TRIPWIRE = Vanilla1122.block("TRIPWIRE");

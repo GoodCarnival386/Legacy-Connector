@@ -84,9 +84,7 @@ public abstract class BlockButton extends BlockDirectional {
     }
 
     protected static boolean isExceptionBlockForAttaching(Block attachBlock) {
-        var name = attachBlock == null ? null : attachBlock.getRegistryName();
-        return name != null && "minecraft".equals(name.getNamespace()) && name.getPath().endsWith("shulker_box")
-                || Block.mcc$named(attachBlock, "beacon", "cauldron", "glass", "stained_glass", "piston", "sticky_piston", "piston_head");
+        return Block.isExceptionBlockForAttaching(attachBlock);
     }
 
     @Override
