@@ -170,7 +170,7 @@ How they behave:
 | `legacyconnector.crossVersion` | toggle | `true` | both | false turns off the bridge between legacy versions: calls from one version's mods into another version's classes (game objects converted), the shared ore dictionary and inter-mod messages, and other-version mods whose API links counting as loaded. |
 | `legacyconnector.deserializationFilter` | string | `unset` | runtime | Java deserialization filter for hosted legacy mods: enforce, log (allow, but report what enforce would refuse) or off; unset reads legacy.deserializationFilter from legacyconnector.properties (default enforce). |
 | `legacyconnector.disableBackportCopies` | string | `unset` | loader | true, false or a comma list of a mod's own switches to keep on: whether legacy mods' copies of Minecraft 1.21.1 content are switched off, wins over the config key mods.disableBackportCopies. |
-| `legacyconnector.fabric1165` | string | `unset` | loader | true or false: translation of Fabric 1.16.5 mods for Sinytra Connector on or off, wins over the config key. |
+| `legacyconnector.fabric1165` | string | `unset` | loader | true or false: translation of Fabric 1.16.5 mods for Sinytra Connector on or off (on unless said otherwise), wins over the config key. |
 | `legacyconnector.fabric1182` | string | `unset` | loader | true or false: translation of Fabric 1.18.2 mods for Sinytra Connector on or off, wins over the config key. |
 | `legacyconnector.fabric1192` | string | `unset` | loader | true or false: translation of Fabric 1.19.2 mods for Sinytra Connector on or off, wins over the config key. |
 | `legacyconnector.fabric1201` | string | `unset` | loader | true or false: translation of Fabric 1.20.1 mods for Sinytra Connector on or off, wins over the config key. |

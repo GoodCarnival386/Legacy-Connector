@@ -72,7 +72,7 @@ public enum LoaderFlags {
     FABRIC1201("legacyconnector.fabric1201", Type.STRING, "unset", Category.COMPAT, "true or false: translation of Fabric 1.20.1 mods for Sinytra Connector on or off, wins over the config key."),
     FABRIC1192("legacyconnector.fabric1192", Type.STRING, "unset", Category.COMPAT, "true or false: translation of Fabric 1.19.2 mods for Sinytra Connector on or off, wins over the config key."),
     FABRIC1182("legacyconnector.fabric1182", Type.STRING, "unset", Category.COMPAT, "true or false: translation of Fabric 1.18.2 mods for Sinytra Connector on or off, wins over the config key."),
-    FABRIC1165("legacyconnector.fabric1165", Type.STRING, "unset", Category.COMPAT, "true or false: translation of Fabric 1.16.5 mods for Sinytra Connector on or off, wins over the config key."),
+    FABRIC1165("legacyconnector.fabric1165", Type.STRING, "unset", Category.COMPAT, "true or false: translation of Fabric 1.16.5 mods for Sinytra Connector on or off (on unless said otherwise), wins over the config key."),
     /** true or false: 1.7.2 hosting on or off, wins over the config key. */
     MC172("legacyconnector.mc172", Type.STRING, "unset", Category.COMPAT, "true or false: 1.7.2 hosting on or off, wins over the config key."),
     MC125("legacyconnector.mc125", Type.STRING, "unset", Category.COMPAT, "true or false: 1.2.5 hosting on or off, wins over the config key."),

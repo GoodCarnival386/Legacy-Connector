@@ -268,7 +268,7 @@ counterpart.
 
 1.19.2 has its first tables ([Fabric 1.19.2](Fabric-1.19.2-Estimate.md), `versions.fabric1192`, off by default, one server start), 1.18.2 too
 ([Fabric 1.18.2](Fabric-1.18.2.md), `versions.fabric1182`, off by default, not tried in a game), and so has 1.16.5
-([Fabric 1.16.5](Fabric-1.16.5.md), `versions.fabric1165`, off by default, not tried in a game). A further version (1.17.1, 1.19.4) takes the same way:
+([Fabric 1.16.5](Fabric-1.16.5.md), `versions.fabric1165`, on by default, a first set of six mods run on GitHub). A further version (1.17.1, 1.19.4) takes the same way:
 
 - the name table: intermediary of that version joined with its `client.txt` (`FabricNameTable` takes any version; add the Gradle task), and the comparison with
   the names the Minecraft stage's rows expect (the 1.19.2 page says why);

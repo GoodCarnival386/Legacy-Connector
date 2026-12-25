@@ -981,6 +981,41 @@ class FabricTranslatorTest {
     }
 
     @Test
+    void onlyFabric1165IsOnByDefaultAndItLeavesOtherJarsAlone(@TempDir Path mods) throws Exception {
+        FabricLane.configure(new Properties());
+        for (FabricSource s : FabricSource.values()) assertEquals(s == FabricSource.MC_1_16_5, s.enabled(), s.mc);
+        Properties off = new Properties();
+        off.setProperty(FabricSource.MC_1_16_5.configKey, "false");
+        FabricLane.configure(off);
+        assertFalse(FabricLane.enabled());
+
+        // no Fabric jar for the lane, no Connector: nothing is moved and nothing said, whatever else lies in mods/
+        FabricLane.configure(new Properties());
+        Files.write(mods.resolve("now.jar"), jar("1.21.1"));
+        Files.write(mods.resolve("open.jar"), jar(">=1.16.2"));
+        Files.write(mods.resolve("old.jar"), jar("1.20.1"));
+        Files.write(mods.resolve("forge.jar"), FabricTranslator.zip(Map.of("META-INF/mods.toml", bytes("modLoader=\"javafml\""),
+                "fabric.mod.json", bytes("{\"id\":\"both\",\"depends\":{\"minecraft\":\"1.16.5\"}}"))));
+        FabricLane quiet = new FabricLane();
+        quiet.collect(mods, true);
+        quiet.run(mods.resolve("cache"), ShimIndex.empty(), List.of(), "test");
+        assertEquals(List.of(), quiet.notLoaded);
+        assertEquals(List.of(), quiet.notices);
+        for (String name : List.of("now.jar", "open.jar", "old.jar", "forge.jar")) assertTrue(Files.exists(mods.resolve(name)), name);
+
+        // a 1.16.5 jar without Connector: moved, one line for the player, one report line per jar
+        Files.write(mods.resolve("a.jar"), jar("1.16.5"));
+        Files.write(mods.resolve("b.jar"), FabricTranslator.zip(Map.of("fabric.mod.json", bytes("{\"id\":\"other\",\"depends\":{\"minecraft\":\"1.16.x\"}}"))));
+        FabricLane lane = new FabricLane();
+        lane.collect(mods, true);
+        lane.run(mods.resolve("cache"), ShimIndex.empty(), List.of(), "test");
+        assertTrue(Files.exists(mods.resolve("fabric-1.16.5/a.jar")));
+        assertEquals(1, lane.notices.size(), lane.notices.toString());
+        assertTrue(lane.notices.get(0).contains("install Sinytra Connector and Forgified Fabric API"), lane.notices.get(0));
+        assertEquals(2, lane.notLoaded.size(), lane.notLoaded.toString());
+    }
+
+    @Test
     void handsTheTranslationToConnectorInTheSameLaunch(@TempDir Path mods) throws Exception {
         Files.write(mods.resolve("my, mod.jar"), jar("1.20.1"));
         installConnector(mods);

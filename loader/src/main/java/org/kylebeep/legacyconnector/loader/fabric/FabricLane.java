@@ -35,7 +35,7 @@ import org.slf4j.LoggerFactory;
 
 /**
  * Fabric mods of Minecraft 1.20.1, and first steps for 1.19.2, 1.18.2 and 1.16.5 ({@link FabricSource}), in the game (docs/wiki/Fabric-1.20.1.md; off unless
- * {@code versions.fabric1201=true}, {@code versions.fabric1192=true}, {@code versions.fabric1182=true}, {@code versions.fabric1165=true}). The jars of {@code mods/fabric-1.20.1/} (and {@code mods/fabric-1.19.2/}, {@code mods/fabric-1.18.2/}, {@code mods/fabric-1.16.5/}) are translated into the cache and handed to Sinytra Connector through its {@code connector.additionalModLocations} setting,
+ * {@code versions.fabric1201=true}, {@code versions.fabric1192=true}, {@code versions.fabric1182=true}, {@code versions.fabric1165}, on by default). The jars of {@code mods/fabric-1.20.1/} (and {@code mods/fabric-1.19.2/}, {@code mods/fabric-1.18.2/}, {@code mods/fabric-1.16.5/}) are translated into the cache and handed to Sinytra Connector through its {@code connector.additionalModLocations} setting,
  * which it reads after every mod locator has run, so in the same launch. Connector and Forgified Fabric API are the player's to install.
  */
 public final class FabricLane {
@@ -106,6 +106,7 @@ public final class FabricLane {
         if (!enabled()) return;
         String loader = FabricLibraryHints.connectorLoader(archives(modsDir));
         List<Path> open = new ArrayList<>(); // jars for 1.20.1 that admit 1.21.1 too
+        Map<Path, String> unreadable = new LinkedHashMap<>(); // jars Connector cannot load that are not the lane's
         for (Path jar : archives(modsDir)) {
             try (ZipFile zip = new ZipFile(jar.toFile())) {
                 if (text(zip, "META-INF/services/net.neoforged.neoforgespi.locating.IDependencyLocator").contains("org.sinytra.connector")) {
@@ -125,8 +126,7 @@ public final class FabricLane {
             String tooNew = FabricLibraryHints.tooNew(jar, meta, loader);
             if (tooNew != null) {
                 // Connector leaves it out with a line that names neither the jar nor the reason; it counts as not installed
-                refuse(jar, tooNew);
-                notices.add(tooNew);
+                unreadable.put(jar, tooNew);
                 continue;
             }
             FabricSource source = meta.source(true);
@@ -150,10 +150,17 @@ public final class FabricLane {
             }
             refuse(jar, "a Fabric mod for Minecraft " + source.mc + " is translated from mods/" + source.folder + "/ only; move it there yourself (" + why + ")");
         }
-        for (Path jar : open) olderNames(jar);
+        if (FabricSource.MC_1_20_1.enabled()) for (Path jar : open) olderNames(jar);
         Map<String, Path> byId = new HashMap<>();
         for (FabricSource source : FabricSource.values()) if (source.enabled()) collect(modsDir, source, loader, byId);
         for (Path jar : List.copyOf(jars)) libraries(jar);
+        // about Connector's own jars the lane speaks only where the player uses it: it has a jar of its own, or a version was switched on
+        if (!jars.isEmpty() || java.util.Arrays.stream(FabricSource.values()).anyMatch(s -> !s.byDefault && s.enabled())) {
+            unreadable.forEach((jar, why) -> {
+                refuse(jar, why);
+                notices.add(why);
+            });
+        }
     }
 
     /** The jars of one version's folder. */
@@ -282,7 +289,11 @@ public final class FabricLane {
         if (jars.isEmpty()) return;
         if (!connector || fabricApi == null) {
             String need = connector ? "Forgified Fabric API" : fabricApi != null ? "Sinytra Connector" : "Sinytra Connector and Forgified Fabric API";
-            for (Path jar : jars) refuse(jar, "a Fabric mod: install " + need + " for Minecraft 1.21.1 to load it");
+            List<String> names = jars.stream().map(j -> j.getFileName().toString()).toList();
+            for (Path jar : jars) notLoaded.add(jar.getFileName() + ": a Fabric mod: install " + need + " for Minecraft 1.21.1 to load it");
+            String line = "Fabric mods of an older Minecraft are not loaded: install " + need + " for Minecraft 1.21.1 (" + String.join(", ", names) + ")";
+            LOG.warn("Legacy Connector: {}", line);
+            notices.add(line);
             return;
         }
         if (leaveOutFailed) failedStarts(cacheDir.toAbsolutePath().getParent(), nativeMods, buildId);

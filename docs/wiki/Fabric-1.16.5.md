@@ -2,7 +2,10 @@
 
 [Home](Home.md) | [Fabric 1.20.1](Fabric-1.20.1.md) | [Fabric 1.19.2](Fabric-1.19.2-Estimate.md) | [Fabric 1.18.2](Fabric-1.18.2.md) | [Forge 1.16.5](Legacy-1.16.5.md)
 
-State (2026-12-23): **groundwork, off by default (`versions.fabric1165=true`), not run in a game.** The way of a jar, the names and the install are those of
+State (2026-12-25): **experimental, on by default (`versions.fabric1165=false` turns it off).** A first set of six mods is run by GitHub on a headless server
+and client (`fabric1165-a`); nobody has played with them. On by default, the lane only moves jars that admit 1.16 and not 1.21.1, leaves Forge, NeoForge and
+Connector's own jars alone, and without Sinytra Connector or Forgified Fabric API says in one line what to install. A 1.16 jar with an open range
+(`>=1.16.2`) stays Connector's: move it into `mods/fabric-1.16.5/` yourself. The way of a jar, the names and the install are those of
 [Fabric 1.20.1](Fabric-1.20.1.md); this page has only what differs.
 
 ## What it is worth

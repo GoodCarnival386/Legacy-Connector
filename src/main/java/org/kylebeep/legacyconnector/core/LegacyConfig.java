@@ -266,10 +266,10 @@ public final class LegacyConfig {
             # Fabric mods of Minecraft 1.18.2, 1.18.1 and 1.18 (mods/fabric-1.18.2/), the same way. First tables only, not tried in a game yet (read by
             # the loader at startup).
             versions.fabric1182 = false
-            # Fabric mods of Minecraft 1.16.5 to 1.16.2 (mods/fabric-1.16.5/), the same way. First tables only, not tried in a game yet (read by the
-            # loader at startup).
-            versions.fabric1165 = false
-            # A Fabric mod that ended a start of the game (Connector stops the whole game for one mod) is left out of the next one, unless it has worked
+            # Fabric mods of Minecraft 1.16.5 to 1.16.2 (mods/fabric-1.16.5/; 1.16 jars in mods/ that do not admit 1.21.1 are moved there), the same way.
+            # On by default; needs Sinytra Connector and Forgified Fabric API. Experimental, few mods tried (read by the loader at startup).
+            versions.fabric1165 = true
+            # A Fabric mod that ended a start of the game (Connector stops the whole game for one mod) is left out of the next one (of every Fabric version, despite the name), unless it has worked
             # in this game folder before (.legacyconnector/fabric-failed.tsv; read by the loader at startup).
             versions.fabric1201.leaveOutFailed = true
             # A reference to a missing Minecraft 1.21.1 class, method or field no longer keeps a Forge 1.20.1 mod from loading; the
