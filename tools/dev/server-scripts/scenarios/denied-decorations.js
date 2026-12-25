@@ -7,7 +7,7 @@
 // that lets the layer load and does not listen for the events itself ("listeners", part of the control).
 if (typeof DD === "undefined") {
   var DdKinds = Java.type("org.kylebeep.legacyconnector.core.worldgen.DeniedKinds"), DdMap = Java.type("java.util.concurrent.ConcurrentHashMap"), DdInt = Java.type("java.lang.Integer");
-  DD = { i: 0, done: false, asked: new DdMap(), at: null, even: { trunks: 0, grass: 0, flowers: 0 }, odd: { trunks: 0, grass: 0, flowers: 0 } };
+  DD = { i: 0, done: false, asked: new DdMap(), at: null, sources: {}, even: { trunks: 0, grass: 0, flowers: 0 }, odd: { trunks: 0, grass: 0, flowers: 0 } };
   var DdSource = Java.type("org.kylebeep.legacyconnector.core.worldgen.DeniedKinds.Source");
   var DdField = DdKinds.class.getDeclaredField("SOURCES"); DdField.setAccessible(true);
   DD.others = DdField.get(null).toArray(); // before ours
@@ -35,7 +35,12 @@ if (!DD.done && tick >= 20) {
         if (state.is(B.GRASS_BLOCK) || state.is(B.DIRT) || state.is(B.PODZOL) || state.is(B.STONE) || state.is(B.SAND) || state.is(B.WATER)) break;
         if (state.is(Tags.LOGS)) {
           var under = ch.getBlockState(mp.set((cx * 16 + x) | 0, (y - 1) | 0, (cz * 16 + z) | 0));
-          if (under.is(B.DIRT) || under.is(B.GRASS_BLOCK) || under.is(B.PODZOL)) side.trunks++;
+          if (under.is(B.DIRT) || under.is(B.GRASS_BLOCK) || under.is(B.PODZOL)) {
+            side.trunks++; // one per column: a 2x2 trunk counts four times, on both sides
+            var source = (side === DD.even ? "denied " : "allowed ") + String(state.getBlock().getDescriptionId()).replace("block.minecraft.", "") + " "
+              + String(over.getBiome(mp).unwrapKey().get().location());
+            DD.sources[source] = (DD.sources[source] || 0) + 1;
+          }
         } else if (middle && (state.is(B.SHORT_GRASS) || state.is(B.TALL_GRASS) || state.is(B.FERN) || state.is(B.LARGE_FERN))) side.grass++;
         else if (middle && (state.is(Tags.SMALL_FLOWERS) || state.is(B.LILAC) || state.is(B.ROSE_BUSH) || state.is(B.PEONY))) side.flowers++;
       }
@@ -52,5 +57,6 @@ if (!DD.done && tick >= 20) {
     var control = listeners === 0 && DD.odd.trunks > 100 && DD.odd.grass > 100 && DD.odd.flowers > 10;
     log.info("SERVERSCRIPT: DENIED DECORATIONS result=" + (ok ? "ok" : "BAD") + " control=" + (control ? "ok" : "BAD") + " denied=" + JSON.stringify(DD.even)
       + " allowed=" + JSON.stringify(DD.odd) + " asked=" + JSON.stringify(asked) + " more than once=" + twice + " listeners=" + listeners);
+    log.info("SERVERSCRIPT: DENIED DECORATIONS trunks by block and biome " + JSON.stringify(DD.sources));
   }
 }

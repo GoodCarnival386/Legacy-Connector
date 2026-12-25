@@ -11,6 +11,9 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.levelgen.feature.AbstractHugeMushroomFeature;
+import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
+import net.minecraft.world.level.levelgen.feature.TreeFeature;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 
 /**
@@ -108,11 +111,25 @@ public final class DeniedKinds {
     /** Whether a placed feature may run: false when it is of one of the kinds and a legacy mod denied that kind for this chunk. */
     public static boolean allow(PlacedFeature feature, WorldGenLevel level, BlockPos origin) {
         if (!wanted()) return true;
-        var kind = KINDS.computeIfAbsent(feature, f -> level.registryAccess().registry(Registries.PLACED_FEATURE)
-                .flatMap(r -> r.getResourceKey(f)).flatMap(k -> Optional.ofNullable(kindOf(k.location()))));
+        var kind = KINDS.computeIfAbsent(feature, f -> Optional.ofNullable(grownBy(f)).or(() -> level.registryAccess().registry(Registries.PLACED_FEATURE)
+                .flatMap(r -> r.getResourceKey(f)).flatMap(k -> Optional.ofNullable(kindOf(k.location())))));
         return kind.isEmpty() || allow(kind.get(), level, origin.getX() >> 4, origin.getZ() >> 4);
     }
 
+    /**
+     * Trees and huge mushrooms are told by what the feature builds, itself or through the features it nests (random selectors), so every biome's count,
+     * another mod's too: {@code TREE} when a tree is among them (a dark forest mixes both, as 1.12's tree step did), else {@code BIG_SHROOM}.
+     */
+    static Kind grownBy(PlacedFeature feature) {
+        boolean mushroom = false;
+        for (var configured : (Iterable<ConfiguredFeature<?, ?>>) feature.getFeatures()::iterator) {
+            if (configured.feature() instanceof TreeFeature) return Kind.TREE;
+            mushroom |= configured.feature() instanceof AbstractHugeMushroomFeature;
+        }
+        return mushroom ? Kind.BIG_SHROOM : null;
+    }
+
+    /** The other kinds, by the name of the game's placed feature: the same patch or vein feature serves many of them. */
     static Kind kindOf(ResourceLocation feature) {
         if (!feature.getNamespace().equals("minecraft")) return null;
         String path = feature.getPath();
@@ -125,8 +142,6 @@ public final class DeniedKinds {
             case "disk_sand" -> Kind.SAND;
             case "disk_clay" -> Kind.CLAY;
             case "disk_gravel" -> Kind.GRAVEL;
-            case "dark_forest_vegetation", "bamboo_vegetation" -> Kind.TREE;
-            case "mushroom_island_vegetation" -> Kind.BIG_SHROOM;
             case "forest_flowers" -> Kind.FLOWERS;
             case "patch_large_fern", "patch_taiga_grass" -> Kind.GRASS;
             case "patch_waterlily" -> Kind.LILYPAD;
@@ -138,7 +153,6 @@ public final class DeniedKinds {
             default -> null;
         };
         if (kind != null) return kind;
-        if (path.startsWith("trees_")) return Kind.TREE;
         if (path.startsWith("flower_")) return Kind.FLOWERS;
         if (path.startsWith("patch_grass_") || path.startsWith("patch_tall_grass")) return Kind.GRASS;
         if (path.startsWith("patch_dead_bush")) return Kind.DEAD_BUSH;
