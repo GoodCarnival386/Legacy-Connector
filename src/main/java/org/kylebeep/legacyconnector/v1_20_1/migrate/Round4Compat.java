@@ -207,8 +207,10 @@ public final class Round4Compat {
         return LazyRegistryView1201.of(net.minecraft.core.registries.Registries.BANNER_PATTERN);
     }
 
-    /** {@code AbstractArrow.setShotFromCrossbow(flag)}: 1.21.1 derives the flag from the weapon that fired the arrow; there is nothing to set (soft link). */
-    public static void setShotFromCrossbow(net.minecraft.world.entity.projectile.AbstractArrow arrow, boolean flag) {}
+    /** {@code AbstractArrow.setShotFromCrossbow(flag)}: 1.21.1 derives the flag from the weapon that fired the arrow; what a mod says counts ({@link CrossbowShot1201}). */
+    public static void setShotFromCrossbow(net.minecraft.world.entity.projectile.AbstractArrow arrow, boolean flag) {
+        CrossbowShot1201.set(arrow, flag);
+    }
 
     /** {@code CrossbowItem.containsChargedProjectile(crossbow, item)}. */
     public static boolean containsChargedProjectile(ItemStack crossbow, net.minecraft.world.item.Item item) {

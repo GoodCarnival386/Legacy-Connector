@@ -66,7 +66,8 @@ class LibraryMembers1152Test {
     @Test
     void aStateDefinitionOfAModGetsTheDefaultStateFunctionAndAFactoryWithTheCodec() {
         String factory = STATES + "$Factory";
-        String old = "(Ljava/lang/Object;Lcom/google/common/collect/ImmutableMap;)Ljava/lang/Object;";
+        // the interface's own shape in 1.14.4 and 1.15.2 (AbstractStateHolder there, renamed before the rows are read)
+        String old = "(Ljava/lang/Object;Lcom/google/common/collect/ImmutableMap;)Lnet/minecraft/world/level/block/state/StateHolder;";
         String state = "net/minecraft/world/level/block/state/BlockState";
         Handle metafactory = new Handle(Opcodes.H_INVOKESTATIC, "java/lang/invoke/LambdaMetafactory", "metafactory",
                 "(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;"

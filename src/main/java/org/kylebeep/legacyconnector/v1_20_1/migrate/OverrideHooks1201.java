@@ -18,7 +18,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
-import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.ItemAttributeModifierEvent;
 
 /**
@@ -166,18 +165,6 @@ public final class OverrideHooks1201 {
     /** The result adapter of the {@code getMobType} to {@code isInvertedHealAndHarm} bridge: only undead mobs were healed by harming and harmed by healing. */
     public static boolean invertsHealAndHarm(LegacyMobType type) {
         return type == LegacyMobType.UNDEAD;
-    }
-
-    // ------------------------------------------------------------------ riding offsets
-
-    /** The passenger attachment point 1.21.1 asks for: where the mod's {@code getPassengersRidingOffset()} put the seat above the vehicle's position. */
-    public static Vec3 seatAbove(double offset) {
-        return new Vec3(0.0D, offset, 0.0D);
-    }
-
-    /** The vehicle attachment point 1.21.1 asks of a passenger: the mod's {@code getMyRidingOffset()} moved the rider's feet by that much (positive = up). */
-    public static Vec3 vehiclePointBelow(double offset) {
-        return new Vec3(0.0D, -offset, 0.0D);
     }
 
     // ------------------------------------------------------------------ Entity.lerpTo, Mob.canBeLeashed

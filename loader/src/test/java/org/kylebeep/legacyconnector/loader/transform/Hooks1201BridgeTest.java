@@ -258,19 +258,13 @@ class Hooks1201BridgeTest implements Opcodes {
     }
 
     @Test
-    void ridingOffsetsBecomeAttachmentPoints() {
-        String vec = "Lnet/minecraft/world/phys/Vec3;";
+    void ridingOffsetsStayReachable() {
         ClassNode passengers = overriding("net/minecraft/world/entity/Entity", "getPassengersRidingOffset", "()D", DRETURN);
         apply(passengers);
-        MethodNode seat = bridge(passengers, "getPassengerAttachmentPoint",
-                "(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/entity/EntityDimensions;F)" + vec, "getPassengersRidingOffset");
-        assertEquals("(D)" + vec, call(seat, MIGRATE + "OverrideHooks1201", "seatAbove").desc);
         assertTrue(passengers.interfaces.contains(MIGRATE + "LegacyPassengerOffsetSource"));
 
         ClassNode mine = overriding("net/minecraft/world/entity/Entity", "getMyRidingOffset", "()D", DRETURN);
         apply(mine);
-        MethodNode vehicle = bridge(mine, "getVehicleAttachmentPoint", "(Lnet/minecraft/world/entity/Entity;)" + vec, "getMyRidingOffset");
-        assertEquals("(D)" + vec, call(vehicle, MIGRATE + "OverrideHooks1201", "vehiclePointBelow").desc);
         assertTrue(mine.interfaces.contains(MIGRATE + "LegacyMyRidingOffsetSource"));
     }
 
@@ -323,7 +317,7 @@ class Hooks1201BridgeTest implements Opcodes {
 
         assertNotNull(call(mobType, MIGRATE + "MiscCompat", "superMobType"));
         assertNull(call(mobType, MIGRATE + "MiscCompat", "getMobType"));
-        assertNotNull(call(offset, MIGRATE + "MiscCompat", "superMyRidingOffset"));
+        assertNotNull(call(offset, MIGRATE + "OldBody1201", "superMyRidingOffset"));
     }
 
     @Test
@@ -340,7 +334,6 @@ class Hooks1201BridgeTest implements Opcodes {
         String dims = "Lnet/minecraft/world/entity/EntityDimensions;";
         ClassNode node = overriding("net/minecraft/world/entity/Entity", "getEyeHeight", "(" + pose + dims + ")F", FRETURN);
         apply(node);
-        MethodNode bridge = bridge(node, "getDimensions", "(" + pose + ")" + dims, "getEyeHeight");
-        assertNotNull(call(bridge, MIGRATE + "Round16Compat", "withEyeHeight"));
+        assertTrue(node.interfaces.contains(MIGRATE + "LegacyEyeHeightSource")); // EntityOldBody1201Mixin asks it wherever the dimensions are read
     }
 }

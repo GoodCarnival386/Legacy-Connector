@@ -298,20 +298,25 @@ public final class Enchantments1710 {
      * What the mod enchantments of both sides do after a hit: the hurt entity's {@code func_151367_b}, then the attacker's {@code func_151368_a} (1.7.x;
      * 1.6.4 and older had no such hooks, their mods' enchantments do not override them).
      */
-    public static void afterHit(net.minecraft.world.entity.Entity target, net.minecraft.world.entity.LivingEntity attacker) {
+    public static void afterHit(net.minecraft.world.entity.Entity target, net.minecraft.world.entity.LivingEntity attacker, boolean askHurt, boolean askAttacker) {
         try {
-            if (EntityBridge.wrap(attacker) instanceof legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase by) afterHit(EntityBridge.wrap(target), by);
+            if (EntityBridge.wrap(attacker) instanceof legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase by) afterHit(EntityBridge.wrap(target), by, askHurt, askAttacker);
         } catch (RuntimeException | LinkageError ex) {
             failed("after-hit effects", ex);
         }
     }
 
     static void afterHit(legacyconnector.v1_7_10.net.minecraft.entity.Entity target, legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase attacker) {
-        if (target instanceof legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase hurt) {
+        afterHit(target, attacker, true, true);
+    }
+
+    private static void afterHit(legacyconnector.v1_7_10.net.minecraft.entity.Entity target, legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase attacker, boolean askHurt,
+            boolean askAttacker) {
+        if (askHurt && target instanceof legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase hurt) {
             org.kylebeep.legacyconnector.core.EnchantmentCalls.run(hurt,
                     () -> legacyconnector.v1_7_10.net.minecraft.enchantment.EnchantmentHelper.func_151384_a(hurt, attacker));
         }
-        org.kylebeep.legacyconnector.core.EnchantmentCalls.run(attacker,
+        if (askAttacker) org.kylebeep.legacyconnector.core.EnchantmentCalls.run(attacker,
                 () -> legacyconnector.v1_7_10.net.minecraft.enchantment.EnchantmentHelper.func_151385_b(attacker, target));
     }
 

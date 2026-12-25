@@ -237,9 +237,9 @@ public final class Enchantments1122 {
     }
 
     /** What the mod enchantments of both sides do after a hit: the hurt entity's {@code onUserHurt}, then the attacker's {@code onEntityDamaged}. */
-    public static void afterHit(net.minecraft.world.entity.Entity target, net.minecraft.world.entity.LivingEntity attacker) {
+    public static void afterHit(net.minecraft.world.entity.Entity target, net.minecraft.world.entity.LivingEntity attacker, boolean askHurt, boolean askAttacker) {
         try {
-            if (EntityBridge1122.wrap(attacker) instanceof legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase by) afterHit(EntityBridge1122.wrap(target), by);
+            if (EntityBridge1122.wrap(attacker) instanceof legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase by) afterHit(EntityBridge1122.wrap(target), by, askHurt, askAttacker);
         } catch (RuntimeException | LinkageError ex) {
             failed("after-hit effects", ex);
         } finally {
@@ -248,11 +248,16 @@ public final class Enchantments1122 {
     }
 
     static void afterHit(legacyconnector.v1_12_2.net.minecraft.entity.Entity target, legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase attacker) {
-        if (target instanceof legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase hurt) {
+        afterHit(target, attacker, true, true);
+    }
+
+    private static void afterHit(legacyconnector.v1_12_2.net.minecraft.entity.Entity target, legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase attacker, boolean askHurt,
+            boolean askAttacker) {
+        if (askHurt && target instanceof legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase hurt) {
             org.kylebeep.legacyconnector.core.EnchantmentCalls.run(hurt,
                     () -> legacyconnector.v1_12_2.net.minecraft.enchantment.EnchantmentHelper.applyThornEnchantments(hurt, attacker));
         }
-        org.kylebeep.legacyconnector.core.EnchantmentCalls.run(attacker,
+        if (askAttacker) org.kylebeep.legacyconnector.core.EnchantmentCalls.run(attacker,
                 () -> legacyconnector.v1_12_2.net.minecraft.enchantment.EnchantmentHelper.applyArthropodEnchantments(attacker, target));
     }
 

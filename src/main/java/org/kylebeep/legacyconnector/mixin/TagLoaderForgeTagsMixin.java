@@ -8,6 +8,7 @@ import net.minecraft.tags.TagLoader;
 import org.kylebeep.legacyconnector.v1_18_2.migrate.TagBuilder1182;
 import org.kylebeep.legacyconnector.v1_20_1.migrate.ConventionTags1201;
 import org.kylebeep.legacyconnector.v1_20_1.migrate.FoodMeat1201;
+import org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyDyeableLeatherItem;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -25,12 +26,13 @@ public abstract class TagLoaderForgeTagsMixin {
     @Final
     private String directory;
 
-    /** The foods legacy mods call meat, in the item tag that replaced the flag ({@link FoodMeat1201#addToTag}). */
+    /** The foods legacy mods call meat and their dyeable items, in the item tags that replaced the flag and the interface. */
     @Inject(method = "build(Ljava/util/Map;)Ljava/util/Map;", at = @At("HEAD"))
     private void legacyconnector$addMeat(Map<ResourceLocation, List<TagLoader.EntryWithSource>> tags, CallbackInfoReturnable<?> cir) {
         if (!TagBuilder1182.hosting() || !Registries.tagsDirPath(Registries.ITEM).equals(directory)) return;
         try {
             FoodMeat1201.addToTag(tags);
+            LegacyDyeableLeatherItem.addToTag(tags);
         } catch (UnsupportedOperationException e) {
             // an unmodifiable map handed in by another caller: built as it is
         }

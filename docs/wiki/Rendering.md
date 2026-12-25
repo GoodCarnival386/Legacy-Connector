@@ -624,6 +624,18 @@ mods that draw their own hearts blit from it without binding it. `core/client/Le
 1.20.1; `HudEvents1710` does the same for 1.7.10). `GuiEvents1182.drawn` posts Forge 36's element events only where Forge drew the element: no hearts
 event in creative, the mount's hearts instead of the food, the jump bar instead of the experience bar.
 
+### Backgrounds of old screens and lists (1.14.4 to 1.20.1)
+
+`Screen.renderBackground` drew the same in 1.14.4 to 1.20.1 (read in each version's bytecode): with a world loaded a gradient from `0xC0101010` to
+`0xD0101010` over it, without one the dirt tile at a quarter of its brightness. 1.21.1 draws a blur and a see-through texture, and its panorama without a
+world. A screen whose mod class right below the game's comes from an old jar gets the old background (`ScreenMenuBackground1201Mixin`,
+`LegacyScreenBackground1201`); the game's screens, native mods' screens and screens that draw their own background or none are not changed. The background
+event and hooks on `renderMenuBackground` still run. Lists have their dirt behind, above and below the rows (`LegacyListDirt1201`), the scroll bar where
+it was, and rows take the mouse only left of it. A mod's list on the game's key list has 252 wide rows again (340 today), one on the options list 400
+(310 today). 1.21.1's
+`block/dirt` stands for the old `options_background.png`: ten of its 256 pixels are another brown than up to 1.19.2.
+1.13.2 screens and lists keep 1.21.1's look: they were not compared with the original.
+
 ## Legacy HUD overlays: automatic layout and the editor
 
 Old mods drew their meters and readouts where the 1.7.10 or 1.12.2 HUD was empty, usually the top left corner, so a pack of them drew on
