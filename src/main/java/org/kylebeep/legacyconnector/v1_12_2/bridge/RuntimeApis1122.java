@@ -13,7 +13,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.function.BiPredicate;
 import legacyconnector.v1_12_2.net.minecraft.block.Block;
 import legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState;
 import legacyconnector.v1_12_2.net.minecraft.enchantment.Enchantment;
@@ -156,10 +155,6 @@ public final class RuntimeApis1122 {
     private static final Set<Object> INFO_NOTICE = Collections.newSetFromMap(new IdentityHashMap<>());
     /** BlockMatcher -> the block it matches. */
     private static final Map<Object, Block> BLOCK_MATCHERS = new IdentityHashMap<>();
-    /** EnumHelper.addSpawnPlacementType: the predicate of each added placement type. */
-    private static final Map<Object, BiPredicate<Object, Object>> PLACEMENT_PREDICATES = new IdentityHashMap<>();
-    /** EntitySpawnPlacementRegistry: entity class -> placement type. */
-    private static final Map<Class<?>, Object> PLACEMENTS = new HashMap<>();
     /** EntityParrot's mimic sounds: entity class -> sound. */
     private static final Map<Class<?>, Object> MIMIC_SOUNDS = new LinkedHashMap<>();
     /** EntityEnderman's carriable blocks (mods' additions and removals; vanilla's are the modern enderman_holdable tag). */
@@ -340,25 +335,9 @@ public final class RuntimeApis1122 {
         registerItems();
     }
 
-    /** Enum constants Forge added at runtime (spawn placement and horse armor types, plant types) and what they carry. */
+    /** Enum constants Forge added at runtime (horse armor types, plant types) and what they carry. */
     private static void registerEnums() {
         String helper = "net.minecraftforge.common.util.EnumHelper.";
-        String placement = "net.minecraft.entity.EntityLiving$SpawnPlacementType";
-        Synth.addStaticMethod(helper + "addSpawnPlacementType", args -> {
-            if (args.length < 1 || !(args[0] instanceof String name)) return Synth.NONE;
-            Object type = enumConstant(placement, name);
-            if (type == null) return Synth.NONE;
-            if (args.length > 1 && args[1] instanceof BiPredicate<?, ?> p) {
-                @SuppressWarnings("unchecked")
-                BiPredicate<Object, Object> predicate = (BiPredicate<Object, Object>) p;
-                synchronized (PLACEMENT_PREDICATES) {
-                    PLACEMENT_PREDICATES.put(type, predicate);
-                }
-            }
-            return type;
-        });
-        Synth.addInstanceMethod(placement + ".canSpawnAt", (self, args) -> args.length < 2 ? Synth.NONE : placementAllows(self, args[0], args[1]));
-
         String horse = "net.minecraft.entity.passive.HorseArmorType";
         Synth.addStaticMethod(helper + "addHorseArmor", args -> {
             if (args.length < 3 || !(args[0] instanceof String name)) return Synth.NONE;
@@ -420,30 +399,20 @@ public final class RuntimeApis1122 {
     }
 
     /**
-     * EntitySpawnPlacementRegistry.getPlacementForEntity: the type registered for the class, else ON_GROUND (as in 1.12); null only
-     * when the placement enum is unavailable.
-     */
-    public static Object placementOf(Class<?> cls) {
-        synchronized (PLACEMENTS) {
-            Object type = PLACEMENTS.get(cls);
-            if (type != null) return type;
-        }
-        return enumConstant("net.minecraft.entity.EntityLiving$SpawnPlacementType", "ON_GROUND");
-    }
-
-    /**
      * SpawnPlacementType.canSpawnAt (WorldEntitySpawner.canCreatureTypeSpawnBody): the predicate EnumHelper gave an added type, else
      * the 1.12 water rule for IN_WATER (water here and below, no full block above) and the ground rule for the others, both through
      * the modern placement checks.
      */
     public static boolean placementAllows(Object type, Object world, Object pos) {
-        BiPredicate<Object, Object> p;
-        synchronized (PLACEMENT_PREDICATES) {
-            p = PLACEMENT_PREDICATES.get(type);
-        }
-        if (p != null) return p.test(world, pos);
         if (!(world instanceof legacyconnector.v1_12_2.net.minecraft.world.World w) || !(pos instanceof legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos bp)) {
             return false;
+        }
+        if (type instanceof legacyconnector.v1_12_2.net.minecraft.entity.EntityLiving.SpawnPlacementType t && t.mcc$hasCustomRule()) {
+            try {
+                return t.canSpawnAt(w, bp);
+            } catch (RuntimeException | LinkageError e) {
+                return false;
+            }
         }
         var access = w.mcc$access();
         if (access == null) return false;
@@ -468,24 +437,8 @@ public final class RuntimeApis1122 {
         return type instanceof Enum<?> e ? VANILLA_HORSE_ARMOR.get(e.name()) : null;
     }
 
-    /** Entity registries mods add to: spawn placements, parrot mimic sounds, enderman-carriable blocks. */
+    /** Entity registries mods add to: parrot mimic sounds, enderman-carriable blocks. */
     private static void registerEntities() {
-        String spawn = "net.minecraft.entity.EntitySpawnPlacementRegistry.";
-        Synth.addStaticMethod(spawn + "setPlacementType", args -> {
-            if (args.length > 1 && args[0] instanceof Class<?> c) {
-                synchronized (PLACEMENTS) {
-                    if (args[1] == null) PLACEMENTS.remove(c);
-                    else PLACEMENTS.put(c, args[1]);
-                }
-            }
-            return null;
-        });
-        Synth.addStaticMethod(spawn + "getPlacementForEntity", args -> {
-            if (args.length < 1 || !(args[0] instanceof Class<?> c)) return Synth.NONE;
-            Object type = placementOf(c);
-            return type != null ? type : Synth.NONE;
-        });
-
         Synth.addStaticMethod("net.minecraft.entity.passive.EntityParrot.registerMimicSound", args -> {
             if (args.length > 1 && args[0] instanceof Class<?> c && args[1] != null) {
                 synchronized (MIMIC_SOUNDS) {

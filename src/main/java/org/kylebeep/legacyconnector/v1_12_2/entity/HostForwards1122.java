@@ -142,10 +142,13 @@ public final class HostForwards1122 {
     /**
      * Where a rider that answers {@code getYOffset} itself sits on {@code vehicle}: 1.12.2 put its feet at the vehicle's y plus the vehicle's mounted offset
      * plus the rider's own offset, whatever the vehicle was (a kite worn by a player sits at the player's feet). The game takes this point off the seat.
+     *
+     * <p>On a player this holds for every rider: 1.12.2 had it at three quarters of his height, around his eyes, where each of his blows hit it; the game puts
+     * it on top of his head, and a player cannot aim at his own rider there.
      */
     public static net.minecraft.world.phys.Vec3 seat(Entity legacy, net.minecraft.world.entity.Entity host, net.minecraft.world.entity.Entity vehicle,
             net.minecraft.world.phys.Vec3 modern) {
-        if (vehicle == null || !declares(legacy, "getYOffset")) return modern;
+        if (legacy == null || vehicle == null || !(vehicle instanceof net.minecraft.world.entity.player.Player) && !declares(legacy, "getYOffset")) return modern;
         Entity mount = EntityBridge1122.wrap(vehicle);
         if (mount == null) return modern;
         Object y = run(legacy, "getYOffset", () -> mount.getMountedYOffset() + legacy.getYOffset());

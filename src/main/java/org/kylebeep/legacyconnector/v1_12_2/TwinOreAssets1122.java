@@ -61,11 +61,20 @@ final class TwinOreAssets1122 {
         if (state != null) put("assets/" + twin.getNamespace() + "/blockstates/" + twin.getPath() + ".json", repoint(state));
         for (var item : t.items().values()) {
             ResourceLocation id = BuiltInRegistries.ITEM.getKey(item);
-            String baseModel = id.getNamespace() + ":item/" + id.getPath().substring(0, id.getPath().length() - "_deepslate".length());
             JsonObject model = new JsonObject();
-            model.addProperty("parent", deep(baseModel));
+            model.addProperty("parent", deep(baseModel(id, Assets1122.collidingItemModels())));
             put("assets/" + id.getNamespace() + "/models/item/" + id.getPath() + ".json", model);
         }
+    }
+
+    /**
+     * What the ore's own item draws: the model written for it elsewhere (from the "inventory" variant of its blockstate file, which is no
+     * {@code models/item} file; {@code Assets1122.COLLIDING_ITEM_MODELS}), else the file of its name.
+     */
+    static String baseModel(ResourceLocation twinItem, Map<ResourceLocation, ResourceLocation> elsewhere) {
+        ResourceLocation base = twinItem.withPath(p -> p.substring(0, p.length() - "_deepslate".length()));
+        ResourceLocation own = elsewhere.get(base);
+        return own != null ? own.toString() : base.withPrefix("item/").toString();
     }
 
     private JsonElement repoint(JsonElement e) {

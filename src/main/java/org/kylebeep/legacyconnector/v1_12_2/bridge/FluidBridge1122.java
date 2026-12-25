@@ -789,6 +789,17 @@ public final class FluidBridge1122 {
 
     // ------------------------------------------------------------------ the modern fluid objects
 
+    /** 1.12.2's boats float on every block of the water material, whatever fluid it is. */
+    static boolean carriesBoats(legacyconnector.v1_12_2.net.minecraftforge.fluids.Fluid legacy) {
+        var placed = legacy == null ? null : legacy.getBlock();
+        return placed != null && placed.getDefaultState().getMaterial() == legacyconnector.v1_12_2.net.minecraft.block.material.Material.WATER;
+    }
+
+    /** Whether the fluid in a block is one of a legacy mod that boats float on. */
+    public static boolean carriesBoats(net.minecraft.world.level.material.FluidState state) {
+        return !state.isEmpty() && state.getFluidType() instanceof LegacyFluidType type && type.supportsBoating(null);
+    }
+
     /** The fluid type of a legacy fluid: its physical properties, name and sounds. */
     private static final class LegacyFluidType extends FluidType {
         private final String name;
@@ -813,6 +824,12 @@ public final class FluidBridge1122 {
 
         private legacyconnector.v1_12_2.net.minecraftforge.fluids.Fluid legacy() {
             return FluidRegistry.getFluid(name);
+        }
+
+        /** The block is mostly made after the fluid was registered, so it is asked each time. */
+        @Override
+        public boolean supportsBoating(net.minecraft.world.entity.vehicle.Boat boat) {
+            return carriesBoats(legacy());
         }
 
         // what a legacy script set on the legacy fluid after it was built (core/scripts/ScriptLegacyProperties): every reading asks it

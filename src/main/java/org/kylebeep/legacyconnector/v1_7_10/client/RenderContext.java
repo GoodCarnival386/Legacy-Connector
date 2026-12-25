@@ -178,6 +178,9 @@ public final class RenderContext {
         /** Additive with the source weighted by alpha (GL_SRC_ALPHA, GL_ONE) rather than GL_ONE, GL_ONE. */
         boolean additiveAlpha;
         boolean lighting = true;
+        /** GL_RESCALE_NORMAL, and a glNormal shorter than one set while it is on (x, y, z, length 0..1), else null: see {@link #currentNormal}. */
+        boolean rescaleNormal;
+        float[] shortNormal;
         /** In a slot: the lights it is drawn with (see {@link #beginSlotItem}), else null. */
         SlotLight slotLight;
         /** The old lights as RenderHelper set them under a matrix of the item or screen being drawn; null: those of the item's slot. */
@@ -287,7 +290,7 @@ public final class RenderContext {
      * This thread's state. The render thread asks for it several times per emulated GL call (a wireframe is thousands of calls per frame) and a
      * ThreadLocal lookup in a crowded thread map was the biggest single cost of drawing one: the last thread's state is kept beside it.
      */
-    private static State st() {
+    static State st() {
         if (firstUse != null) firstUse();
         Thread t = Thread.currentThread();
         Cached c = cached;
@@ -749,6 +752,11 @@ public final class RenderContext {
         };
         if (part == 0) mcc$beforeGlChange(cap);
         else beforeChange(s, part, cap, true);
+    }
+
+    /** {@code glPolygonOffset}: what is batched keeps the offset it was drawn with. While the offset is off there is nothing to keep. */
+    public static void mcc$beforePolygonOffset() {
+        if (RenderSystem.isOnRenderThread() && com.mojang.blaze3d.platform.GlStateManager.POLY_OFFSET.fill.enabled) mcc$beforeGlChange(32823);
     }
 
     /** glBlendColor: a blend function with the constant adds light only while the constant is zero. */
@@ -1678,6 +1686,33 @@ public final class RenderContext {
         s.oldLights = slotLights ? SlotLight.Lights.underGui(m) : SlotLight.Lights.under(m);
     }
 
+    /** GL_RESCALE_NORMAL. */
+    public static void setRescaleNormal(boolean on) {
+        State s = st();
+        s.rescaleNormal = on;
+        s.shortNormal = null;
+    }
+
+    /**
+     * GL's current normal, which lights a draw that brings none. Only one shorter than one under GL_RESCALE_NORMAL is kept: the arrow renderer and
+     * all that copy it (IC2 Classic's laser) scale by 0.05625 and set a normal of that length, which rescaling leaves as short as it is, so the
+     * arrow took the ambient light only, the same on every side. By its faces' own normals one side came out bright, and its two crossed sheets,
+     * each drawn from both sides, flickered between bright and dark (#233).
+     */
+    public static void currentNormal(float x, float y, float z) {
+        State s = st();
+        float length = (float) Math.sqrt(x * x + y * y + z * z);
+        s.shortNormal = s.rescaleNormal && length > 1.0E-4F && length < 0.95F ? new float[] {x / length, y / length, z / length, length} : null;
+    }
+
+    /** The normal, as long as GL had it, of a draw without one of its own; null for the usual way. */
+    static org.joml.Vector3f shortNormal(State s, PoseStack.Pose pose) {
+        float[] n = s.shortNormal;
+        // a baked list is drawn again under another normal
+        if (n == null || !s.noOwnNormal || s.bakeColor != 0) return null;
+        return pose.transformNormal(n[0], n[1], n[2], new org.joml.Vector3f()).normalize(n[3]);
+    }
+
     public static void setLighting(boolean on) {
         State s = st();
         s.lighting = on;
@@ -2389,7 +2424,11 @@ public final class RenderContext {
                     vc.setNormal(n[0], n[1], n[2]);
                 }
             }
-            else vc.setNormal(last, nx, ny, nz);
+            else {
+                org.joml.Vector3f n = shortNormal(s, last);
+                if (n != null) vc.setNormal(n.x, n.y, n.z);
+                else vc.setNormal(last, nx, ny, nz);
+            }
         }
     }
 
@@ -2417,6 +2456,8 @@ public final class RenderContext {
         s.additive = false;
         s.additiveAlpha = false;
         s.lighting = true;
+        s.rescaleNormal = false;
+        s.shortNormal = null;
         s.guiLighting = false;
         s.oldLights = null;
         s.forcedLight = -1;

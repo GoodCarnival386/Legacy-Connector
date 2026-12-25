@@ -33,4 +33,30 @@ class CoremodSelfRegisteredTest {
         loader.transformers.add(new String("a"));
         assertEquals(1, LegacyCoreModTransformers.newlyRegistered(get, loader, collected).size());
     }
+
+    /** A tweaker as Chocolate Quest Repoured's plugin queues one: it registers the coremod's class transformer. */
+    public static final class Tweaker {
+        public void acceptOptions(List<String> args, java.io.File gameDir, java.io.File assetsDir, String profile) {
+            args.add("--mine");
+        }
+
+        public void injectIntoClassLoader(Object loader) {
+            ran = true;
+        }
+
+        static boolean ran;
+    }
+
+    @Test
+    void aQueuedTweakerRunsOnce() throws Throwable {
+        java.util.Map<String, Object> blackboard = new java.util.HashMap<>();
+        blackboard.put("TweakClasses", new ArrayList<>(List.of("org.spongepowered.asm.launch.MixinTweaker", Tweaker.class.getName(), "no.such.Tweaker")));
+        blackboard.put("Tweaks", new ArrayList<>());
+        List<Object> queued = LegacyCoreModTransformers.queuedTweakers(blackboard, getClass().getClassLoader());
+        assertEquals(1, queued.size());
+        Tweaker.ran = false;
+        LegacyCoreModTransformers.runTweaker(queued.get(0), java.nio.file.Path.of("."), getClass().getClassLoader());
+        assertEquals(true, Tweaker.ran);
+        assertEquals(List.of(), LegacyCoreModTransformers.queuedTweakers(blackboard, getClass().getClassLoader()));
+    }
 }

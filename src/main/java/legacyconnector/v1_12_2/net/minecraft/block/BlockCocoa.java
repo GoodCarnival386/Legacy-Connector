@@ -117,4 +117,9 @@ public class BlockCocoa extends BlockHorizontal implements IGrowable {
     protected BlockStateContainer createBlockState() {
         return new BlockStateContainer(this, FACING, AGE);
     }
+
+    @Override
+    public legacyconnector.v1_12_2.net.minecraft.util.BlockRenderLayer getRenderLayer() {
+        return legacyconnector.v1_12_2.net.minecraft.util.BlockRenderLayer.CUTOUT;
+    }
 }

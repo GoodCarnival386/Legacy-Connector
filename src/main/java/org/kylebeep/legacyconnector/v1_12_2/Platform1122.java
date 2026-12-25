@@ -96,6 +96,7 @@ public final class Platform1122 implements LegacyPlatform {
             if (!any) {
                 Loader.mcc$setState(state);
                 any = true;
+                Loader.mcc$postToCoreModBuses(event.get());
             }
             try {
                 dispatch(mod, event.get());

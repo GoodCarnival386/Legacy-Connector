@@ -122,6 +122,61 @@ public class ModernContainer1122 extends Container implements ModernMenuView1122
     public void onContainerClosed(EntityPlayer player) {
     }
 
+    /** The result slot of a crafting window: mods cast it to {@code SlotCrafting} and read the crafting player from it. Taking the result is the modern slot's. */
+    static final class ResultView extends legacyconnector.v1_12_2.net.minecraft.inventory.SlotCrafting {
+        private final ViewSlot view;
+
+        ResultView(EntityPlayer player, legacyconnector.v1_12_2.net.minecraft.inventory.InventoryCrafting grid, ViewSlot view) {
+            super(player, grid, view.inventory, view.getSlotIndex(), view.xPos, view.yPos);
+            this.view = view;
+        }
+
+        @Override
+        public ItemStack getStack() {
+            return view.getStack();
+        }
+
+        @Override
+        public void putStack(ItemStack stack) {
+            view.putStack(stack);
+        }
+
+        @Override
+        public void onSlotChanged() {
+            view.onSlotChanged();
+        }
+
+        @Override
+        public int getSlotStackLimit() {
+            return view.getSlotStackLimit();
+        }
+
+        @Override
+        public int getItemStackLimit(ItemStack stack) {
+            return view.getItemStackLimit(stack);
+        }
+
+        @Override
+        public ItemStack decrStackSize(int amount) {
+            return view.decrStackSize(amount);
+        }
+
+        @Override
+        public boolean canTakeStack(EntityPlayer player) {
+            return view.canTakeStack(player);
+        }
+
+        @Override
+        public boolean isEnabled() {
+            return view.isEnabled();
+        }
+
+        @Override
+        public ItemStack onTake(EntityPlayer player, ItemStack stack) {
+            return view.onTake(player, stack);
+        }
+    }
+
     /** A modern slot as a 1.12.2 slot: its stack (a live view), validity, limits and the background sprite of empty armour slots. */
     public static class ViewSlot extends Slot {
         private final net.minecraft.world.inventory.Slot modern;

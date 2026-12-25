@@ -91,7 +91,10 @@ public class ChunkProviderServer implements IChunkProvider {
     public Chunk getLoadedChunk(int x, int z) {
         // while a mod's own chunk provider populates, a chunk 1.12 would have made later is not loaded yet
         if (access() instanceof net.minecraft.server.level.WorldGenRegion region
-                && !org.kylebeep.legacyconnector.core.worldgen.RegionChunks.generatedBefore(region, x, z)) return null;
+                && !org.kylebeep.legacyconnector.core.worldgen.RegionChunks.generatedBefore(region, x, z)) {
+            org.kylebeep.legacyconnector.v1_12_2.bridge.WorldEvents1122.refused(region.getLevel(), x, z);
+            return null;
+        }
         return mcc$chunkInView(x, z);
     }
 

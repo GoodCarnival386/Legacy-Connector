@@ -179,12 +179,17 @@ public final class CoremodSitesServer {
 
     /**
      * Around the 1.21 crafting table's recipe lookup: a legacy crafting table container view of that menu (built once per menu, hooks run on it as on
-     * a new 1.7.10 container), which legacy recipes see as their grid's container. Returns the previous view, for {@link #endCrafting}.
+     * a new 1.7.10 container), which legacy recipes see as their grid's container; none for the player's own 2x2 grid. Returns the previous view, for {@link #endCrafting}.
      */
     public static ContainerWorkbench beginCrafting(net.minecraft.world.inventory.AbstractContainerMenu menu, net.minecraft.world.entity.player.Player player,
             net.minecraft.world.level.Level level) {
         ContainerWorkbench previous = CRAFTING.get();
         if (!WORKBENCH_INIT.active() || menu == null || player == null || level == null) return previous;
+        // the player's own grid was no crafting table: its recipes see the ContainerPlayer (InventoryCrafting, through CraftingWindow)
+        if (menu instanceof net.minecraft.world.inventory.InventoryMenu) {
+            CRAFTING.remove();
+            return previous;
+        }
         // the game's crafting table: the one container player.openContainer answers too, its hook run when it was made
         if (menu instanceof net.minecraft.world.inventory.CraftingMenu
                 && org.kylebeep.legacyconnector.v1_7_10.gui.ModernContainers1710.of(menu) instanceof ContainerWorkbench open) {

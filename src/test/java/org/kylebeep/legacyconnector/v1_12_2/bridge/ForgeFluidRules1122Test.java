@@ -41,6 +41,19 @@ class ForgeFluidRules1122Test {
         assertFalse(slag.doesVaporize(null));
     }
 
+    /** Swamp water is a fluid of its own: a boat floated on it because its block is of the water material (#732). */
+    @Test
+    void boatsFloatOnTheWaterMaterial() {
+        var swamp = fluid("swamp");
+        assertFalse(FluidBridge1122.carriesBoats(swamp), "no block yet");
+        new BlockFluidClassic(swamp, Material.WATER);
+        assertTrue(FluidBridge1122.carriesBoats(swamp));
+        var tar = fluid("tar");
+        new BlockFluidClassic(tar, Material.LAVA);
+        assertFalse(FluidBridge1122.carriesBoats(tar));
+        assertFalse(FluidBridge1122.carriesBoats(null));
+    }
+
     @Test
     void aFluidBlockDropsNothingAndHoldsNothing() {
         var block = new BlockFluidClassic(fluid("ink"), Material.WATER);

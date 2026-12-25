@@ -25,6 +25,8 @@ public class CoreModManager {
     private static final List<String> loadedCoremods = new ArrayList<>();
     private static final Map<String, List<String>> transformers = new HashMap<>();
     private static List<FMLPluginWrapper> loadPlugins = new ArrayList<>();
+    /** FML's order of the tweakers (class name to index): a plugin that queues a tweaker of its own puts its place in here by reflection. */
+    private static Map<String, Integer> tweakSorting = new HashMap<>();
 
     static {
         // FML's list starts with its own plugins; plugins that add theirs reflectively count on those positions

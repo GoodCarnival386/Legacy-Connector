@@ -87,7 +87,7 @@ public final class CommandBridge1122 {
         });
     }
 
-    private static void register(CommandDispatcher<CommandSourceStack> dispatcher, ICommand command) {
+    static void register(CommandDispatcher<CommandSourceStack> dispatcher, ICommand command) {
         List<String> names = new ArrayList<>();
         try {
             names.add(command.getName());
@@ -99,8 +99,11 @@ public final class CommandBridge1122 {
         for (String name : names) {
             if (name == null || name.isEmpty() || name.indexOf(' ') >= 0) continue;
             if (dispatcher.getRoot().getChild(name) != null && !OURS.contains(name)) {
-                LOG.info("Legacy command /{} ({}) is not added: a modern command has that name", name, command.getClass().getName());
-                continue;
+                // in 1.12.2 the mod's command took the place of the game's (LucraftCore's /locate, which knows its add-ons' structures)
+                var owner = org.kylebeep.legacyconnector.v1_7_10.entity.LegacyHosts.ownerOf(command.getClass());
+                String own = (owner == null ? "legacyconnector" : owner.legacyId.toLowerCase(java.util.Locale.ROOT).replace(' ', '_')) + ":" + name;
+                LOG.info("Legacy command /{} ({}) is added as /{}: a modern command has that name", name, command.getClass().getName(), own);
+                name = own;
             }
             OURS.add(name);
             dispatcher.register(literal(name, command));

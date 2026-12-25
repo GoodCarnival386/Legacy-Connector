@@ -367,7 +367,14 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
     }
 
     public void markDirty() {
-        if (access != null) access.setUnsaved(true);
+        if (access == null) return;
+        access.setUnsaved(true);
+        // a view a mod kept from the time the chunk was generated: the game made a new chunk of it since, and that one is saved
+        if (access instanceof net.minecraft.world.level.chunk.ProtoChunk && world != null && world.mcc$levelObject() instanceof net.minecraft.server.level.ServerLevel level
+                && level.getServer().isSameThread()) {
+            var full = level.getChunkSource().getChunkNow(x, z);
+            if (full != null) full.setUnsaved(true);
+        }
     }
 
     public void setModified(boolean modified) {
@@ -536,7 +543,7 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
     }
 
     public boolean isLoaded() {
-        if (!loaded) return false;
+        if (!loaded && !(access instanceof net.minecraft.world.level.chunk.ProtoChunk)) return false;
         if (access != null && world != null && world.mcc$access() instanceof net.minecraft.world.level.Level level && level.isClientSide()) {
             synchronized (UNLOADED_CLIENT_LEVELS) {
                 if (UNLOADED_CLIENT_LEVELS.contains(level)) return false;
@@ -545,7 +552,17 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
             return level.getChunkSource().getChunk(x, z, net.minecraft.world.level.chunk.status.ChunkStatus.EMPTY, false) == access;
         }
         // the server marks a chunk unloaded before its unload event and save: mods free what they keep per chunk then
-        return !(access instanceof net.minecraft.world.level.chunk.LevelChunk chunk) || chunk.loaded;
+        if (access instanceof net.minecraft.world.level.chunk.LevelChunk chunk && chunk.loaded) return true;
+        if (access == null) return true;
+        // Mods ask late (the Betweenlands at the end of the tick) or when the chunk is saved, and drop what they keep for the chunk on "no". By then the
+        // game may have read the chunk again, and one that is still generated, or not needed by a player yet, was loaded to 1.12 too.
+        return world != null && world.mcc$levelObject() instanceof net.minecraft.server.level.ServerLevel level && mcc$inMemory(level, x, z);
+    }
+
+    /** Whether the game keeps this chunk, at whatever stage, and is not about to drop it. */
+    private static boolean mcc$inMemory(net.minecraft.server.level.ServerLevel level, int x, int z) {
+        var holder = level.getChunkSource().getVisibleChunkIfPresent(net.minecraft.world.level.ChunkPos.asLong(x, z));
+        return holder != null && net.minecraft.server.level.ChunkLevel.isLoaded(holder.getTicketLevel());
     }
 
     public void markLoaded(boolean value) {

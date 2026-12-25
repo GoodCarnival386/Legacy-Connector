@@ -86,6 +86,8 @@ final class Forge1201Client {
         org.kylebeep.legacyconnector.v1_16_5.migrate.Client1165.install(modBus);
         // Forge 28's event before a living entity's name (forward stage Z0)
         org.kylebeep.legacyconnector.v1_14_4.migrate.Specials1144.install();
+        // from a mod's window straight back to the inventory, up to 1.18.2; last, when no handler puts another screen in its place
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, org.kylebeep.legacyconnector.v1_18_2.client.InventoryReturn1182::onOpening);
         // before every handler: 1.18.2 and 1.19.2 mods draw their own hearts from the sheet Forge left bound
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, (RenderGuiLayerEvent.Pre e) -> org.kylebeep.legacyconnector.core.client.LegacyHudIcons.bind(e.getName()));
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, (RenderGuiLayerEvent.Post e) -> org.kylebeep.legacyconnector.core.client.LegacyHudIcons.bind(e.getName()));

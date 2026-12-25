@@ -12,6 +12,7 @@ import java.util.Set;
 public class FMLDeobfuscatingRemapper extends org.objectweb.asm.commons.Remapper {
     public static final FMLDeobfuscatingRemapper INSTANCE = new FMLDeobfuscatingRemapper();
 
+    private com.google.common.collect.BiMap<String, String> classNameBiMap = com.google.common.collect.HashBiMap.create();
     private Map<String, Map<String, String>> rawFieldMaps = new HashMap<>();
     private Map<String, Map<String, String>> rawMethodMaps = new HashMap<>();
     private Map<String, Map<String, String>> fieldNameMaps = new HashMap<>();

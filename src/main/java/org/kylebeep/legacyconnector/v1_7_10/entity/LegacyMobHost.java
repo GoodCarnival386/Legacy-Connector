@@ -1067,8 +1067,7 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
             mcc$spawnerAllowed = false;
             return true;
         }
-        if (org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyEntitySpawns.listedAs(legacy.getClass(),
-                legacyconnector.v1_7_10.net.minecraft.entity.EnumCreatureType.waterCreature)) {
+        if (org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyEntitySpawns.listedInWater(legacy.getClass())) {
             return level.isUnobstructed(this);
         }
         return super.checkSpawnObstruction(level);

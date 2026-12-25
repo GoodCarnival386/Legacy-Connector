@@ -52,6 +52,12 @@ public final class LegacyFluidType1182 extends FluidType {
         return multiplies;
     }
 
+    /** Until 1.18.2 boats floated on every fluid of the water tag. */
+    @Override
+    public boolean supportsBoating(FluidState state, net.minecraft.world.entity.vehicle.Boat boat) {
+        return state.is(net.minecraft.tags.FluidTags.WATER);
+    }
+
     public FluidAttributes1182 attributes() {
         return attributes;
     }

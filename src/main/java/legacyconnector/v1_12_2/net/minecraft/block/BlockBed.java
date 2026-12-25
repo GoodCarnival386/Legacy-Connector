@@ -294,4 +294,9 @@ public class BlockBed extends BlockHorizontal implements ITileEntityProvider {
         if (!(entityIn instanceof EntityLivingBase)) motion *= 0.8D;
         Entity.mcc$set$motionY(entityIn, motion);
     }
+
+    @Override
+    public legacyconnector.v1_12_2.net.minecraft.util.BlockRenderLayer getRenderLayer() {
+        return legacyconnector.v1_12_2.net.minecraft.util.BlockRenderLayer.CUTOUT;
+    }
 }
