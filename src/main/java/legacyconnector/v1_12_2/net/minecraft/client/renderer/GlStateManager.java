@@ -292,6 +292,7 @@ public class GlStateManager {
         if (org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.on) org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.op("GSM.doPolygonOffset", factor, units);
         polygonOffsetState.factor = factor;
         polygonOffsetState.units = units;
+        org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.mcc$beforePolygonOffset();
         if (RenderSystem.isOnRenderThread()) RenderSystem.polygonOffset(factor, units);
     }
 

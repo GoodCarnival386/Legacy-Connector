@@ -754,6 +754,11 @@ public final class RenderContext {
         else beforeChange(s, part, cap, true);
     }
 
+    /** {@code glPolygonOffset}: what is batched keeps the offset it was drawn with. While the offset is off there is nothing to keep. */
+    public static void mcc$beforePolygonOffset() {
+        if (RenderSystem.isOnRenderThread() && com.mojang.blaze3d.platform.GlStateManager.POLY_OFFSET.fill.enabled) mcc$beforeGlChange(32823);
+    }
+
     /** glBlendColor: a blend function with the constant adds light only while the constant is zero. */
     public static void mcc$blendConstant(float r, float g, float b, float a) {
         mcc$beforeGlChange(0x8009);
