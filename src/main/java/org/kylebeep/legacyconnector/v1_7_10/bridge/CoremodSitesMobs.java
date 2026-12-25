@@ -259,7 +259,7 @@ public final class CoremodSitesMobs {
     }
 
     private static SoundEvent soundOr(String legacyName, SoundEvent fallback) {
-        SoundEvent s = SoundBridge.sound(legacyName);
+        SoundEvent s = SoundBridge.soundOrSilence(legacyName);
         // an unknown vanilla-style name falls back to a guessed id that no sound has: keep the game's sound then
         return s != null && (BuiltInRegistries.SOUND_EVENT.containsKey(s.getLocation()) || !"minecraft".equals(s.getLocation().getNamespace())) ? s : fallback;
     }

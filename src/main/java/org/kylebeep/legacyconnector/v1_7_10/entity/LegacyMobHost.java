@@ -939,7 +939,7 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
 
     @Override
     protected SoundEvent getSwimSound() {
-        SoundEvent own = legacy != null && LegacyHosts.overrides(legacy.getClass(), "getSwimSound") ? SoundBridge.sound(legacy.mcc$swimSound()) : null;
+        SoundEvent own = legacy != null && LegacyHosts.overrides(legacy.getClass(), "getSwimSound") ? SoundBridge.soundOrSilence(legacy.mcc$swimSound()) : null;
         return own != null ? own : super.getSwimSound();
     }
 
@@ -957,7 +957,7 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
     }
 
     private SoundEvent splashSound() {
-        return legacy != null && LegacyHosts.overrides(legacy.getClass(), "getSplashSound") ? SoundBridge.sound(legacy.mcc$splashSound()) : null;
+        return legacy != null && LegacyHosts.overrides(legacy.getClass(), "getSplashSound") ? SoundBridge.soundOrSilence(legacy.mcc$splashSound()) : null;
     }
 
     /**

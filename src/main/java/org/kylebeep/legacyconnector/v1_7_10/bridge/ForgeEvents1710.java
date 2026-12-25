@@ -97,7 +97,7 @@ public final class ForgeEvents1710 {
                 return;
             }
             if (!legacy.name.equals(name)) {
-                var replaced = SoundBridge.sound(legacy.name);
+                var replaced = SoundBridge.soundOrSilence(legacy.name);
                 if (replaced != null) e.setSound(net.minecraft.core.Holder.direct(replaced));
             }
             e.setNewVolume(legacy.newVolume);

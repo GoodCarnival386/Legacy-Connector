@@ -594,9 +594,9 @@ public final class LegacyBlockCore {
         if (legacy.getClass() == Block.SoundType.class || legacy == Block.soundTypeGlass || legacy == Block.soundTypeLadder
                 || legacy == Block.soundTypeAnvil) return null;
         try {
-            var breaking = org.kylebeep.legacyconnector.v1_7_10.bridge.SoundBridge.sound(legacy.getBreakSound());
-            var step = org.kylebeep.legacyconnector.v1_7_10.bridge.SoundBridge.sound(legacy.getStepResourcePath());
-            var place = org.kylebeep.legacyconnector.v1_7_10.bridge.SoundBridge.sound(legacy.getPlaceSound());
+            var breaking = org.kylebeep.legacyconnector.v1_7_10.bridge.SoundBridge.soundOrSilence(legacy.getBreakSound());
+            var step = org.kylebeep.legacyconnector.v1_7_10.bridge.SoundBridge.soundOrSilence(legacy.getStepResourcePath());
+            var place = org.kylebeep.legacyconnector.v1_7_10.bridge.SoundBridge.soundOrSilence(legacy.getPlaceSound());
             if (breaking == null || step == null || place == null) return null;
             return new SoundType(legacy.volume, legacy.frequency, breaking, step, place, step, step);
         } catch (RuntimeException | LinkageError e) {
