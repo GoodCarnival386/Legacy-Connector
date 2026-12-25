@@ -2,6 +2,10 @@
 <!-- in a section "Biggest changes", above the full commit list. Add a bullet when something big lands; empty the list (keep these comments) after a stable release. -->
 
 - **Worlds with old mods are safer:** when a mod cannot read its saved data, a copy is kept before anything replaces it, and a mod that fails while saving keeps what it saved last and no longer stops the rest (1.7.10, 1.12.2 and the versions that run on them; data on players, creatures and machines up to 1.20.1).
+- **Portal Gun for 1.4.7 loads**, with its crosshair.
+- **SignPicture (1.12.2) places its picture signs**, and mods with a sign renderer of their own draw the game's signs.
+- **Everything craftable from mods for 1.6.4 and older is in the creative tab**, also what the mod itself never listed there.
+- **Player poses of mods using Render Player API** (1.8.9 to 1.11.2), such as the Skateboarding Mod, show on the player.
 - **Fabric 1.20.1 mods built on Architectury start:** they no longer stop the game while it loads.
 - **1.12.2 mods hear of more that happens in the game:** drawn tooltips (food values, for example), nether portals, arrow and fireball hits, beds and doors being placed.
 - **More 1.16.5 to 1.20.1 functions work** that were missing before, used by Vampirism, The Bumblezone, Minecraft Transit Railway, Ice and Fire, Goety and others.
