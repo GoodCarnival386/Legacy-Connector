@@ -41,7 +41,7 @@ class LitBlockName1710Test {
         }
 
         @Override
-        protected ItemStack createStackedBlock(int meta) {
+        public ItemStack createStackedBlock(int meta) {
             return new ItemStack(Blocks.redstone_ore);
         }
     }
