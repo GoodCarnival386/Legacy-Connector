@@ -2227,10 +2227,12 @@ public class World implements IBlockAccess {
     /**
      * The usable build height: 128 under a ceiling (the Nether) and otherwise the world's height, which the provider cannot know
      * (it answers 256): a modern overworld builds to 320, and mods cap their growth and spawning scans with this value.
-     * In a generation pass and in dimensions that are 256 high {@link #getHeight()} is 256 as well.
+     * In dimensions that are 256 high {@link #getHeight()} is 256 as well. In every generation pass it is what the provider says, as in 1.7.10:
+     * mods scale the heights of their ores by it, and the passes of the deep layer have to make the same veins.
      */
     public int getActualHeight() {
         int provided = mcc$get$provider(this).getActualHeight();
+        if (mcc$legacyRange(lvl())) return provided;
         return provided >= 256 && !mcc$get$provider(this).hasNoSky ? getHeight() : provided;
     }
 

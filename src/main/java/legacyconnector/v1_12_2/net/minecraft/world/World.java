@@ -3117,8 +3117,15 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         return shifted();
     }
 
+    /**
+     * What the provider says, as in 1.12.2 (256, 128 in the Nether), while the world generates: a mod scales the heights of
+     * its ores by it (Forestry), and with another answer in every pass of the deep layer the passes made different veins. The limit of the column that
+     * is generated is {@link #getHeight()}. Where players act, the modern top.
+     */
     public int getActualHeight() {
-        return mcc$get$provider(this).isNether() ? 128 : getHeight();
+        int provided = mcc$get$provider(this).getActualHeight();
+        if (shifted() || !(acc() instanceof Level)) return provided;
+        return provided >= 256 ? getHeight() : provided;
     }
 
     private boolean mcc$askingSpawn;
