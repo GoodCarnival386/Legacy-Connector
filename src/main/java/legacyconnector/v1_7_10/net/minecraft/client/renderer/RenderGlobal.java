@@ -200,7 +200,7 @@ public class RenderGlobal implements legacyconnector.v1_7_10.net.minecraft.world
             y2 = Math.min(y2, level.getMaxBuildHeight() - 1);
             if (x1 > x2 || y1 > y2 || z1 > z2) return;
         }
-        renderer.setBlocksDirty(x1, y1, z1, x2, y2, z2);
+        org.kylebeep.legacyconnector.core.client.DirtySections.mark(renderer, x1, y1, z1, x2, y2, z2);
     }
 
     /** Rebuilds every chunk's geometry (mods call it after changing how their blocks draw, e.g. a config toggle). */

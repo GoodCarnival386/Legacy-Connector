@@ -2,6 +2,7 @@ package org.kylebeep.legacyconnector.v1_7_10.client;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
@@ -36,18 +37,18 @@ class CaptureTurnsTest {
     }
 
     @Test
-    void aFrameWaitsForOneMesherNotForAll() throws InterruptedException {
+    void aFrameWaitsForTheBlockBeingDrawnAndForNoOther() throws InterruptedException {
         List<Thread> all = new ArrayList<>();
         turns.lock();
         for (int i = 0; i < 6; i++) {
             all.add(start("mesher" + i, false));
-            until(1, i);
+            until(0, i + 1);
         }
         all.add(start("frame", true));
-        until(2, 5);
+        until(1, 6);
         turns.unlock();
         for (Thread t : all) t.join();
-        assertEquals(List.of("mesher0", "frame"), order.subList(0, 2));
+        assertEquals("frame", order.get(0));
         assertEquals(7, order.size());
         assertArrayEquals(new int[] {0, 0}, turns.waiting());
     }
@@ -55,17 +56,68 @@ class CaptureTurnsTest {
     @Test
     void whoHasTheTurnTakesItAgainWhileOthersWait() throws InterruptedException {
         turns.lock();
-        Thread next = start("next", false);
-        until(1, 0);
-        Thread after = start("after", false);
+        Thread mesher = start("mesher", false);
+        until(0, 1);
+        Thread frame = start("frame", true);
         until(1, 1);
         turns.lock(); // a frame inside a frame: must not queue behind the two
         order.add("nested");
         turns.unlock();
-        assertTrue(next.isAlive() && after.isAlive());
+        assertEquals(List.of("nested"), List.copyOf(order));
+        assertTrue(mesher.isAlive() && frame.isAlive());
         turns.unlock();
-        next.join();
-        after.join();
-        assertEquals(List.of("nested", "next", "after"), order);
+        mesher.join();
+        frame.join();
+        assertEquals(List.of("nested", "frame", "mesher"), order);
+    }
+
+    @Test
+    void onlyWhoHasTheTurnMayGiveItBack() throws InterruptedException {
+        assertThrows(IllegalMonitorStateException.class, turns::unlock);
+        turns.lock();
+        List<Throwable> thrown = Collections.synchronizedList(new ArrayList<>());
+        Thread other = new Thread(() -> {
+            try {
+                turns.unlock();
+            } catch (IllegalMonitorStateException e) {
+                thrown.add(e);
+            }
+        });
+        other.start();
+        other.join();
+        assertEquals(1, thrown.size());
+        turns.unlock();
+    }
+
+    /** Eight meshers and a frame on one unguarded counter: never two at a time, nobody is left waiting. */
+    @Test
+    void manyThreadsNeverShareATurnAndAllFinish() throws InterruptedException {
+        int[] count = new int[2];
+        List<Thread> all = new ArrayList<>();
+        for (int i = 0; i < 9; i++) {
+            boolean render = i == 0;
+            Thread t = new Thread(() -> {
+                RENDER.set(render);
+                for (int n = 0; n < 20_000; n++) {
+                    turns.lock();
+                    try {
+                        if (++count[1] != 1) order.add("two at a time");
+                        turns.lock();
+                        count[0]++;
+                        turns.unlock();
+                        count[1]--;
+                    } finally {
+                        turns.unlock();
+                    }
+                }
+            });
+            t.setDaemon(true);
+            all.add(t);
+            t.start();
+        }
+        for (Thread t : all) t.join();
+        assertEquals(List.of(), order);
+        assertEquals(180_000, count[0]);
+        assertArrayEquals(new int[] {0, 0}, turns.waiting());
     }
 }
