@@ -4,7 +4,7 @@
 # fresh-world: yes
 # env: LC_POPULATE_AUDIT=1
 # env: LC_FINGERPRINT_PLAYER=1
-# script: world-fingerprint 24000 200
+# script: lib+world-fingerprint 24000 200
 # expect-log: WORLD FINGERPRINT DONE
 # reject-log: WORLD FINGERPRINT STUCK
 # reject-log: SERVERSCRIPT failed

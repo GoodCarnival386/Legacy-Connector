@@ -21,6 +21,8 @@ if (typeof WF === "undefined") {
       server.tickRateManager().setFrozen(true);
     }
     WF.watcher.teleportTo(level, WF.CENTRE * 16 + 8.5, 200, WF.CENTRE * 16 + 8.5, 0, 0);
+    // within one dimension a client's next step tells the chunk map where the player is; this one has no client
+    level.getChunkSource().move(WF.watcher);
   };
   WF.name = function (level) { return String(level.dimension().location()); };
   WF.pick = function () {
