@@ -92,10 +92,43 @@ public final class CodeNames {
         }
     }
 
-    /** The text of a key made here, or null for any other. O(1). */
+    /**
+     * The keys whose text is being looked up on this thread. A mod's own name may have the form of a key made here (Thermal Dynamics' cover is
+     * {@code item.thermaldynamics.cover}): its item translates that name to answer with its key, which asks for the same text again.
+     */
+    private static final ThreadLocal<java.util.Set<String>> LOOKING = ThreadLocal.withInitial(java.util.HashSet::new);
+
+    /** Set while a legacy mod itself translates. */
+    private static final ThreadLocal<Boolean> MOD_ASKS = new ThreadLocal<>();
+
+    /**
+     * Runs a lookup of a legacy mod: it finds none of the texts made here, as in the old game. Mods build names from their raw one ("item.x.cover" +
+     * ".name"), which must come back as it is when no lang file has it.
+     */
+    public static <T> T forMod(java.util.function.Supplier<T> lookup) {
+        if (MOD_ASKS.get() != null) return lookup.get();
+        MOD_ASKS.set(Boolean.TRUE);
+        try {
+            return lookup.get();
+        } finally {
+            MOD_ASKS.remove();
+        }
+    }
+
+    /** The text of a key made here, or null for any other, also for a key asked again while its own text is looked up. O(1). */
     public static String text(String key) {
+        if (MOD_ASKS.get() != null || !key.startsWith("item.") && !key.startsWith("block.")) return null;
+        java.util.Set<String> looking = LOOKING.get();
+        if (!looking.add(key)) return null;
+        try {
+            return find(key);
+        } finally {
+            looking.remove(key);
+        }
+    }
+
+    private static String find(String key) {
         boolean item = key.startsWith("item.");
-        if (!item && !key.startsWith("block.")) return null;
         String raw = NAMELESS.get(key);
         if (raw != null) return words(raw);
         int start = item ? 5 : 6, dot = key.indexOf('.', start);
