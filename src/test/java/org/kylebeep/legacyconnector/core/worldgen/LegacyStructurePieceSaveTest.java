@@ -36,6 +36,7 @@ class LegacyStructurePieceSaveTest {
     private static final class Source implements LegacyStructureSource {
         final CountDownLatch between = new CountDownLatch(1);
         final CountDownLatch goOn = new CountDownLatch(1);
+        final CountDownLatch reading = new CountDownLatch(1);
         volatile boolean stops;
         volatile boolean givesUp;
         volatile boolean saveFailsWhileBuilding;
@@ -95,6 +96,8 @@ class LegacyStructurePieceSaveTest {
 
         @Override
         public Object load(WorldGenLevel level, CompoundTag legacy) {
+            reading.countDown();
+            LegacyModLocks.generation(lock(), () -> { }); // as laying out a start does
             Component c = new Component();
             c.left = legacy.getInt("left");
             c.right = legacy.getInt("right");
@@ -237,6 +240,36 @@ class LegacyStructurePieceSaveTest {
             release.countDown();
             server.join(10_000);
         }
+    }
+
+    /** The mod's generator asks for its structures while the game places the same piece, which was read from a save: both need the mod's lock and the piece. */
+    @Test
+    void aPieceReachedFromInsideTheModsLockIsReadBackOnce() throws InterruptedException {
+        CompoundTag tag = new CompoundTag();
+        tag.putString("Src", KEY);
+        tag.put("L", marks(3, 3));
+        tag.putIntArray("BB", new int[] {0, 60, 0, 15, 70, 15});
+        var piece = new LegacyStructurePiece(tag);
+        CountDownLatch holds = new CountDownLatch(1);
+        Thread generator = new Thread(() -> LegacyModLocks.generation(source.lock(), () -> {
+            holds.countDown();
+            try {
+                source.reading.await(700, TimeUnit.MILLISECONDS); // the other thread is in the piece by then, or waits for the mod's lock
+            } catch (InterruptedException e) {
+                throw new IllegalStateException(e);
+            }
+            piece.placeNow(level, BOX, 1);
+        }));
+        generator.setDaemon(true);
+        generator.start();
+        assertTrue(holds.await(10, TimeUnit.SECONDS));
+        Thread game = new Thread(() -> piece.placeNow(level, BOX, 2));
+        game.setDaemon(true);
+        game.start();
+        generator.join(4000);
+        game.join(4000);
+        assertFalse(generator.isAlive() || game.isAlive(), "the two wait for each other");
+        assertEquals(marks(5, 5), save(piece));
     }
 
     private static Object handle(LegacyStructurePiece piece) {

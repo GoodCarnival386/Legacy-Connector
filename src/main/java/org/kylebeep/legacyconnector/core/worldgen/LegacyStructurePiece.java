@@ -163,10 +163,16 @@ public final class LegacyStructurePiece extends StructurePiece {
     }
 
     private Object resolve(LegacyStructureSource source, WorldGenLevel level) {
-        Object h = handle;
-        if (h != null) return h;
+        if (handle != null) return handle;
+        // the mod's lock first, as in build(): laying a start out again takes it, and the mod's own generator comes here with it in hand
+        LegacyModLocks.generation(source.lock(), () -> readBack(source, level));
+        return handle;
+    }
+
+    private void readBack(LegacyStructureSource source, WorldGenLevel level) {
         synchronized (this) {
-            if (handle != null) return handle;
+            if (handle != null) return;
+            Object h = null;
             CompoundTag legacy = saved;
             if (legacy != null) {
                 try {
@@ -180,7 +186,6 @@ public final class LegacyStructurePiece extends StructurePiece {
                 if (h != null) saved = null; // begun again
             }
             if (h != null) handle = h;
-            return h;
         }
     }
 }
