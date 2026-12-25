@@ -2086,7 +2086,11 @@ public final class LegacyBlockCore {
             }
         }
         host.mcc$super$playerDestroy(level, player, pos, state, be, tool);
+        player.causeFoodExhaustion(HARVEST_EXHAUSTION - 0.005F); // the game's own playerDestroy took 0.005
     }
+
+    /** What 1.7.10's {@code Block.harvestBlock} added to the player's exhaustion for every block, five times what the game takes now. */
+    private static final float HARVEST_EXHAUSTION = 0.025F;
 
     @HostOverride
     protected List<net.minecraft.world.item.ItemStack> getDrops(BlockState state, LootParams.Builder params) {
