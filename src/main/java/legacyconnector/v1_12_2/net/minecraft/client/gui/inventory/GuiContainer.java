@@ -126,7 +126,18 @@ public abstract class GuiContainer extends GuiScreen {
 
     /** The tooltip of the stack under the mouse when nothing is carried. */
     protected void renderHoveredToolTip(int mouseX, int mouseY) {
-        if (mcc$host != null) mcc$host.mcc$renderTooltip(mouseX, mouseY);
+        if (mcc$host == null) return;
+        // 1.12 drew it through renderToolTip: a GUI that overrides that shows its own lines for the slot
+        if (org.kylebeep.legacyconnector.v1_12_2.gui.LegacyMenu1122.overrides(this, "renderToolTip",
+                legacyconnector.v1_12_2.net.minecraft.item.ItemStack.class, int.class, int.class)) {
+            Slot hovered = mcc$host.mcc$hoveredSlot();
+            var player = net.minecraft.client.Minecraft.getInstance().player;
+            if (hovered != null && hovered.getHasStack() && player != null && player.containerMenu.getCarried().isEmpty()) {
+                renderToolTip(hovered.getStack(), mouseX, mouseY);
+                return;
+            }
+        }
+        mcc$host.mcc$renderTooltip(mouseX, mouseY);
     }
 
     protected void drawGuiContainerForegroundLayer(int mouseX, int mouseY) {

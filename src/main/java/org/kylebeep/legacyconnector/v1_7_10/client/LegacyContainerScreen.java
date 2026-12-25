@@ -23,6 +23,8 @@ public class LegacyContainerScreen extends AbstractContainerScreen<LegacyMenu> {
     private final boolean customSlotDraw;
     /** The legacy GUI overrides the tooltip methods NEI added to GuiContainer. */
     private final boolean customTooltip, customItemTooltip;
+    /** The GUI overrides {@code renderToolTip}: 1.7.10's drawScreen drew the hovered slot's tooltip through it. */
+    private final boolean customRenderToolTip;
 
     public LegacyContainerScreen(LegacyMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
@@ -35,6 +37,9 @@ public class LegacyContainerScreen extends AbstractContainerScreen<LegacyMenu> {
         this.customTooltip = legacy != null && ClientGui.overrides(legacy, "handleTooltip", int.class, int.class, java.util.List.class);
         this.customItemTooltip = legacy != null && ClientGui.overrides(legacy, "handleItemTooltip",
                 legacyconnector.v1_7_10.net.minecraft.item.ItemStack.class, int.class, int.class, java.util.List.class);
+        this.customRenderToolTip = legacy != null && (ClientGui.overrides(legacy, "renderToolTip",
+                legacyconnector.v1_7_10.net.minecraft.item.ItemStack.class, int.class, int.class)
+                || ClientGui.overrides(legacy, "func_146285_a", legacyconnector.v1_7_10.net.minecraft.item.ItemStack.class, int.class, int.class));
         this.customKeys = legacy != null && (ClientGui.overrides(legacy, "keyTyped", char.class, int.class) || ClientGui.overrides(legacy, "handleKeyboardInput"));
     }
 
@@ -125,6 +130,7 @@ public class LegacyContainerScreen extends AbstractContainerScreen<LegacyMenu> {
             sidePanels.end();
         }
         if (!failed && modTooltip(graphics, mouseX, mouseY)) return;
+        if (!failed && screenTooltip(graphics, mouseX, mouseY)) return;
         renderTooltip(graphics, mouseX, mouseY);
     }
 
@@ -136,6 +142,22 @@ public class LegacyContainerScreen extends AbstractContainerScreen<LegacyMenu> {
     }
 
     private boolean tooltipFailed;
+
+    /** The hovered slot's tooltip through the GUI's own {@code renderToolTip}. True when the GUI has one and there is a stack to show. */
+    private boolean screenTooltip(GuiGraphics graphics, int mouseX, int mouseY) {
+        if (tooltipFailed || !customRenderToolTip || !menu.getCarried().isEmpty() || hoveredSlot == null || !hoveredSlot.hasItem()) return false;
+        var stack = legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$wrap(hoveredSlot.getItem());
+        graphics.pose().pushPose();
+        graphics.pose().translate(0.0F, 0.0F, FOREGROUND_Z);
+        RenderContext.beginGui(graphics);
+        try {
+            tooltipFailed = !ScreenGuard.run(this, () -> legacy.mcc$renderToolTip(stack, mouseX, mouseY));
+        } finally {
+            RenderContext.end();
+            graphics.pose().popPose();
+        }
+        return !tooltipFailed;
+    }
 
     /** NEI's tooltip order: the screen's own lines for the pointer, else the stack's tooltip as the screen changes it. True when drawn. */
     private boolean modTooltip(GuiGraphics graphics, int mouseX, int mouseY) {
