@@ -1,0 +1,36 @@
+# The pose of 1.20.1's RenderLevelStageEvent (docs/wiki/Legacy-1.20.1-Client-Events.md, point 1): in 1.20.1 it held the camera's rotation, in 1.21.1 it does not.
+# Building Gadgets 2 draws its preview from that event through vertex buffers. The gadget's block (red wool) and its anchor (the gold block in the wall) are set
+# with the mod's own methods, so the preview is a row of red wool from the gold block towards the player, and only the camera turns between the shots.
+# Look at the shots: stagepose1201-ahead, -left, -right, -down: the row starts AT the gold block's front and stands still against the floor's stripes, in every
+# picture; a wrong pose moves or tilts it as the camera turns.
+# Run: SEARCH_EXTRA=<test jars> tools/dev/verify-client.sh stagepose1201-preview (with the performance mods; NOPERF=1 for a second run without them)
+mods: 1.20.1 buildinggadgets2-1.0.8
+failures: all
+cmd /gamerule doMobSpawning false
+cmd /gamerule doDaylightCycle false
+cmd /time set 6000
+cmd /weather clear
+wait 40
+cmd /fill -8 149 -8 8 149 4 minecraft:smooth_stone
+cmd /fill -8 149 -6 8 149 -6 minecraft:black_concrete
+cmd /fill -8 149 -4 8 149 -4 minecraft:black_concrete
+cmd /fill -8 149 -2 8 149 -2 minecraft:black_concrete
+cmd /fill -8 150 -8 8 153 -8 minecraft:white_concrete
+cmd /setblock 0 151 -8 minecraft:gold_block
+cmd /item replace entity @s weapon.mainhand with buildinggadgets2:gadget_building
+cmd /tp @s 3.5 150 0.5 157 5
+wait 20
+expect ^SET red_wool$ :: (function(){var o='';server.executeBlocking(function(){try{var G=Java.type('com.direwolf20.buildinggadgets2.util.GadgetNBT'),s=server.getPlayerList().getPlayers().get(0).getMainHandItem();G.setGadgetBlockState(s,Java.type('net.minecraft.world.level.block.Blocks').RED_WOOL.defaultBlockState());G.setAnchorPos(s,new (Java.type('net.minecraft.core.BlockPos'))(0,151,-8));G.setAnchorSide(s,Java.type('net.minecraft.core.Direction').SOUTH);o='SET '+Java.type('net.minecraft.core.registries.BuiltInRegistries').BLOCK.getKey(G.getGadgetBlockState(s).getBlock()).getPath();}catch(x){o='js error '+x;}});return o;})()
+wait 40
+expect ^PREVIEW [1-9] :: (function(){var f=Java.type('com.direwolf20.buildinggadgets2.client.renderer.VBORenderer').class.getDeclaredField('statePosCache');f.setAccessible(true);var l=f.get(null);return 'PREVIEW '+(l==null?0:l.size());})()
+shot stagepose1201-ahead
+look 185 5
+wait 10
+shot stagepose1201-left
+look 125 5
+wait 10
+shot stagepose1201-right
+look 157 40
+wait 10
+shot stagepose1201-down
+logabsent (?i)buildinggadgets2.*(?:exception|error)
