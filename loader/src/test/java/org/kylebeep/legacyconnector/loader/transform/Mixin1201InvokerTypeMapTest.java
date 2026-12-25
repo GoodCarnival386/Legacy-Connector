@@ -295,6 +295,23 @@ class Mixin1201InvokerTypeMapTest {
         assertEquals(java.util.List.of("org/kylebeep/legacyconnector/v1_20_1/migrate/LaterNames1201.gameRule" + desc), calls);
     }
 
+    /** The codec types' {@code register(name, codec)} (1.20.5: a map codec): a mod's invoker of a private one asks the helper, in every stage. */
+    @Test
+    void codecTypeRegisterInvokersCallTheHelper() {
+        String[][] types = {{"feature/trunkplacers/TrunkPlacerType", "trunkPlacer"}, {"feature/foliageplacers/FoliagePlacerType", "foliagePlacer"},
+                {"feature/treedecorators/TreeDecoratorType", "treeDecorator"}, {"placement/PlacementModifierType", "placementModifier"}};
+        for (String source : new String[] {"1.16.5", "1.18.2", "1.19.2", "1.20.1"}) for (String[] t : types) {
+            String owner = "net/minecraft/world/level/levelgen/" + t[0];
+            String desc = "(Ljava/lang/String;Lcom/mojang/serialization/Codec;)L" + owner + ";";
+            var m = invoker(org.objectweb.asm.Opcodes.ACC_PUBLIC | org.objectweb.asm.Opcodes.ACC_STATIC, "register", desc, "register");
+            org.junit.jupiter.api.Assertions.assertTrue(Mixin1201.standInRemovedStaticMember(m, owner, "m/TypeMixin", new Mixin1201.Stats(),
+                    source.equals("1.20.1") ? Mc1201Tables.get() : Mc1201Tables.forSource(source)), source + " " + owner);
+            java.util.List<String> calls = new java.util.ArrayList<>();
+            for (var in : m.instructions) if (in instanceof org.objectweb.asm.tree.MethodInsnNode mi) calls.add(mi.owner + "." + mi.name + mi.desc);
+            assertEquals(java.util.List.of("org/kylebeep/legacyconnector/v1_20_1/migrate/CodecTypes1201." + t[1] + desc), calls);
+        }
+    }
+
     /** 1.20.1's static {@code MapItem.createAndStoreSavedData}: the static invoker's body calls the helper, which stores the map and names it on the stack. */
     @Test
     void createAndStoreSavedDataInvokerCallsTheHelper() {
