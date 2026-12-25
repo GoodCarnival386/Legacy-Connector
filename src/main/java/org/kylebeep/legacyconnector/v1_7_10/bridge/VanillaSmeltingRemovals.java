@@ -27,14 +27,26 @@ public final class VanillaSmeltingRemovals {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/Recipes");
     private static final Gson GSON = new Gson();
     private static volatile String generated;
+    /** Other versions' furnace lists: the ids of the modern items they no longer smelt as the game does. */
+    private static final List<Supplier<Set<String>>> OTHERS = new java.util.concurrent.CopyOnWriteArrayList<>();
 
     private VanillaSmeltingRemovals() {}
+
+    public static void add(Supplier<Set<String>> removed) {
+        OTHERS.add(removed);
+    }
+
+    private static Set<String> removed() {
+        Set<String> all = new java.util.LinkedHashSet<>(FurnaceRecipes.smelting().mcc$removedVanillaInputs());
+        for (var other : OTHERS) all.addAll(other.get());
+        return all;
+    }
 
     public static void generate(Map<String, Supplier<byte[]>> out) {
         Set<String> removed;
         List<FurnaceRecipes.ChangedVanilla> changed;
         try {
-            removed = FurnaceRecipes.smelting().mcc$removedVanillaInputs();
+            removed = removed();
             changed = FurnaceRecipes.smelting().mcc$changedVanilla();
         } catch (RuntimeException | LinkageError e) {
             LOG.debug("Removed vanilla smelting inputs could not be read: {}", e.toString());
@@ -58,7 +70,7 @@ public final class VanillaSmeltingRemovals {
         String last = generated;
         if (last == null) return false;
         try {
-            return !(FurnaceRecipes.smelting().mcc$removedVanillaInputs() + "|" + FurnaceRecipes.smelting().mcc$changedVanilla()).equals(last);
+            return !(removed() + "|" + FurnaceRecipes.smelting().mcc$changedVanilla()).equals(last);
         } catch (RuntimeException | LinkageError e) {
             return false; // looked at again on the next check
         }

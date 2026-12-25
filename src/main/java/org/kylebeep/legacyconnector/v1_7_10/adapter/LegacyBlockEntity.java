@@ -95,7 +95,7 @@ public class LegacyBlockEntity extends BlockEntity implements org.kylebeep.legac
             refresh = legacy.shouldRefresh(block, block, oldMeta, newMeta, legacy.worldObj, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ());
             // Minecraft 1.4.7 sent the tile entity's own packet right after the block change, which gave the new one its state back. Here a mod's packet may not
             // (Railcraft's client track stayed plain when the rail turned, #323), so the tile is only replaced by one of another kind.
-            if (refresh && org.kylebeep.legacyconnector.v1_7_10.gui.LegacyMenu.isPreDragEraClass(legacy.getClass())) refresh = !sameKind(legacy, block, legacy.worldObj, newMeta);
+            if (refresh && org.kylebeep.legacyconnector.v1_7_10.gui.LegacyMenu.isPreDragEraClass(legacy.getClass())) refresh = !sameKind(legacy, block, legacy.worldObj, oldMeta, newMeta);
         } catch (RuntimeException | LinkageError e) {
             refresh = false;
         }
@@ -108,11 +108,12 @@ public class LegacyBlockEntity extends BlockEntity implements org.kylebeep.legac
         tickerMayChange();
     }
 
-    /** Whether the block would make a tile entity of the class {@code now} has for the metadata, too. */
-    static boolean sameKind(TileEntity now, Block block, World world, int meta) {
+    /** Whether the block would make a tile entity of the class {@code now} has for the new metadata, too, and with the same values as for the old. */
+    static boolean sameKind(TileEntity now, Block block, World world, int oldMeta, int meta) {
         if (!block.hasTileEntity(meta)) return false;
         TileEntity next = block.createTileEntity(world, meta);
-        return next != null && next.getClass() == now.getClass();
+        return next != null && next.getClass() == now.getClass() && !(block.hasTileEntity(oldMeta)
+                && org.kylebeep.legacyconnector.util.TileKinds.differ(() -> block.createTileEntity(world, oldMeta), () -> block.createTileEntity(world, meta), TileEntity.class));
     }
 
     /** Client: a metadata change from the server is 1.7.10's client-side setBlock, which refreshes the tile entity as on the server. */
