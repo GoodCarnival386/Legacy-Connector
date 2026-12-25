@@ -19,6 +19,21 @@ public final class ChunkLevelTag {
 
     private ChunkLevelTag() {}
 
+    /**
+     * The tag a chunk is read from, as this reading's own. The game reads a chunk that is still waiting to be written from a copy, but C2ME gives out the very
+     * tag another thread is writing: {@code Level} put into it for the loading event broke that off, and what had been saved last never reached the disk.
+     * What is not the game's own is copied, as a mod may keep what it gets and go on changing it, and so are the block entities: {@link #during} hands them to
+     * mods as {@code TileEntities}, and a mod's block entity may keep the tag it is read from. The rest is only read.
+     */
+    public static CompoundTag own(CompoundTag read) {
+        CompoundTag own = new CompoundTag();
+        for (String key : read.getAllKeys()) {
+            Tag value = read.get(key);
+            own.put(key, OldChunkFormat.TODAYS.contains(key) && !key.equals("block_entities") ? value : value.copy());
+        }
+        return own;
+    }
+
     /** Hands {@code root} to listeners of 1.12.2 and older with {@code Level} in it, and leaves only what they put into that. */
     public static void during(CompoundTag root, Consumer<CompoundTag> listeners) {
         CompoundTag level = open(root);
