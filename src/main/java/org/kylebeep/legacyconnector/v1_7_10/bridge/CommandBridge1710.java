@@ -100,6 +100,18 @@ public final class CommandBridge1710 {
             }
         });
         bus.addListener(net.neoforged.neoforge.event.server.ServerStoppedEvent.class, e -> REGISTERED.clear());
+        org.kylebeep.legacyconnector.core.CommandAnswers.add(player -> usable(player.createCommandSourceStack(), REGISTERED));
+    }
+
+    /** The names of the commands the source may use now. */
+    static Set<String> usable(CommandSourceStack source, Set<ICommand> commands) {
+        List<ICommand> all;
+        synchronized (commands) {
+            all = new java.util.ArrayList<>(commands);
+        }
+        Set<String> out = new java.util.HashSet<>();
+        for (ICommand c : all) if (canUse(source, c)) out.add(c.getCommandName());
+        return out;
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> build(String name, ICommand command) {
@@ -227,6 +239,8 @@ public final class CommandBridge1710 {
             LoggerFactory.getLogger("LegacyConnector/Commands").error("Legacy command /{} failed", command.getCommandName(), e);
             ctx.getSource().sendFailure(Component.literal("An error occurred while executing legacy command: " + e));
             return 0;
+        } finally {
+            org.kylebeep.legacyconnector.core.CommandAnswers.recheck(ctx.getSource().getServer());
         }
     }
 
