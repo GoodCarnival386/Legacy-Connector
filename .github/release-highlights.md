@@ -1,6 +1,7 @@
 <!-- The biggest changes since the last stable release, as bullets. Both the nightly and the Release workflow print this file at the top of the release notes, -->
 <!-- in a section "Biggest changes", above the full commit list. Add a bullet when something big lands; empty the list (keep these comments) after a stable release. -->
 
+- **Worlds with old mods are safer:** when a mod cannot read its saved data, a copy is kept before anything replaces it, and a mod that fails while saving keeps what it saved last and no longer stops the rest (1.7.10, 1.12.2 and the versions that run on them; data on players, creatures and machines up to 1.20.1).
 - **Chests moved by RedPower frames keep their contents** (1.4.7), and RedPower loads all of its parts in packs.
 - **1.12.2 mobs spawn where their mod wants them:** fish in water, lava mobs in lava, instead of always on the ground.
 - **Fisk's Superheroes (1.7.10):** you can walk into an open suit, sounds of hero packs load in a running game, and War Machine's shoulder gun points ahead.
