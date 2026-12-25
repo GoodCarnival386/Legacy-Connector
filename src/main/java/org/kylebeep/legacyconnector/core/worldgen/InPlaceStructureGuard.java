@@ -216,9 +216,11 @@ public final class InPlaceStructureGuard {
         boolean journaled = j != null && j.region == level && next != null;
         if (!journaled) {
             // not near a modern structure: the write goes ahead; a generator run being observed (LegacyGeneratorStructures) still sees it
-            if (next != null && LegacyGeneratorStructures.observing(level)) {
+            if (next != null && (LegacyGeneratorStructures.observing(level) || LegacyStructureFiles.noting(level))) {
                 try {
-                    LegacyGeneratorStructures.observeWrite(level, pos, level.getBlockState(pos), next);
+                    BlockState prev = level.getBlockState(pos);
+                    LegacyGeneratorStructures.observeWrite(level, pos, prev, next);
+                    LegacyStructureFiles.wrote(level, pos, prev, next);
                 } catch (RuntimeException e) {
                     // a position the region cannot read: not observed
                 }
@@ -241,6 +243,7 @@ public final class InPlaceStructureGuard {
             if (build) j.builds++;
             stopIfSettled(j);
             LegacyGeneratorStructures.observeWrite(level, pos, prev, next);
+            LegacyStructureFiles.wrote(level, pos, prev, next);
             if (!j.old.containsKey(pos)) {
                 CompoundTag be = null;
                 if (prev.hasBlockEntity()) {

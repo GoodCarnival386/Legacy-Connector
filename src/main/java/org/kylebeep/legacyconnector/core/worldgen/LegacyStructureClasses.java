@@ -77,6 +77,11 @@ public final class LegacyStructureClasses {
         if (!FAMILIES.contains(family)) FAMILIES.add(family);
     }
 
+    /** The structure id of a structure class, or null. */
+    static ResourceLocation idOf(String className) {
+        return BY_CLASS.get(className);
+    }
+
     /** The structure class the current generator run is building (outermost on the stack), or null. */
     static ResourceLocation attribute() {
         Map<String, ResourceLocation> m = BY_CLASS;

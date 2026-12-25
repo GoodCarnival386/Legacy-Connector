@@ -419,9 +419,20 @@ does not change: the same generator builds at the same places in the same decora
   generator's own id (running the whole generator again would also add its ores and plants), components that take other constructor
   forms, and a structure that refuses the ground there (as it would in its own generation; logged "built nothing").
 - Limits: a generator that builds without classes of its own (ChromatiCraft's dungeon generator) keeps one id for all it builds; runs undone by `InPlaceStructureGuard` are not recorded; generators without a placed feature (registered after
-  the data was built) and mod dimensions are not observed; 1.12.2 generators are not observed yet (their world does not report writes).
+  the data was built) and mod dimensions are not observed.
   Thresholds: `-Dlegacyconnector.locatable.buildMin`, `...madeMin`. Off: `structures.locatable=false` ([Configuration](Configuration.md)),
   which keeps the structures defined without biomes (so recorded starts still load) and records nothing.
+
+### Structure files of what old mods build
+
+Mods of 1.7.10 build their towers and shrines in code and ship no structure files. What such a mod builds (in generation, or by `/place structure`)
+is written as `data/<mod>/structure/<name>.nbt` into the data pack `old_mod_structures` of the world (`LegacyStructureFiles`), under the id `/locate structure`
+completes. The largest of the first eight builds of a session is kept; a file the mod brings itself is never replaced.
+- A structure has a file once it was built in that world; `/place structure <id>` is the quick way to one that did not come up yet.
+- The game reads the pack from the next start of the world on (`/reload` does it at once), then `/place template <mod>:<name>` works.
+- Not in the file: natural blocks the builder set in place of others (stone, ores), and entities. A generator that builds several things in one run
+  gets them in one file.
+- Off: `structures.files=false`.
 
 ### Legacy structure code
 

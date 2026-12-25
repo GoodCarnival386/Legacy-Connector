@@ -226,6 +226,8 @@ public final class LegacyGeneratorStructures {
         int made;
         int solid;
         boolean undone;
+        /** What it sets, for the structure's file. */
+        LegacyStructureFiles.Run file;
         int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE;
         int maxX = Integer.MIN_VALUE, maxY = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;
 
@@ -272,6 +274,7 @@ public final class LegacyGeneratorStructures {
         if (s != null && s.off) return null;
         Observation o = new Observation(region, id, outer);
         OBSERVATION.set(o);
+        o.file = LegacyStructureFiles.begin(region, null);
         return o;
     }
 
@@ -285,6 +288,7 @@ public final class LegacyGeneratorStructures {
         if (o == null) return;
         if (o.outer == null) OBSERVATION.remove();
         else OBSERVATION.set(o.outer);
+        LegacyStructureFiles.end(o.file);
         try {
             Stats s = STATS.computeIfAbsent(o.structure, k -> new Stats());
             int calls = s.calls.incrementAndGet();
@@ -330,11 +334,13 @@ public final class LegacyGeneratorStructures {
      */
     public static void observeDeferred(LevelAccessor level, BlockPos pos, BlockState next) {
         Observation o = OBSERVATION.get();
+        if (next != null && LegacyStructureFiles.noting(level)) LegacyStructureFiles.wrote(level, pos, Blocks.AIR.defaultBlockState(), next);
         if (o != null && o.region == level && next != null && !next.isAir()) o.record(pos, Blocks.AIR.defaultBlockState(), next);
     }
 
     /** The guard undid the current call in {@code region}: nothing of it stays, nothing is recorded. */
     static void undone(LevelAccessor region) {
+        LegacyStructureFiles.undone(region);
         for (Observation o = OBSERVATION.get(); o != null; o = o.outer) if (o.region == region) o.undone = true;
     }
 
@@ -389,6 +395,7 @@ public final class LegacyGeneratorStructures {
         if (!LegacyStructureRegistry.generatesIn(level, id)) return; // no such set here (superflat, a mod dimension)
         Structure structure = region.registryAccess().registry(Registries.STRUCTURE).map(r -> r.get(id)).orElse(null);
         if (structure == null) return;
+        LegacyStructureFiles.keep(o.file, id, null);
         BoundingBox box = new BoundingBox(o.minX, o.minY, o.minZ, o.maxX, o.maxY, o.maxZ);
         ChunkPos centre = region.getCenter();
         // the start sits in the chunk at the middle of what was built (legacy generators build at +8, often across chunk borders),

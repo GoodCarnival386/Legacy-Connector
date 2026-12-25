@@ -125,6 +125,7 @@ public final class LegacyStructurePiece extends StructurePiece {
         boolean keep;
         // placed from inside a legacy generator's run (the mod's call): its blocks belong to this structure, not to the generator's
         var observed = LegacyGeneratorStructures.suspend();
+        var file = LegacyStructureFiles.begin(level, source.id());
         try {
             // checked against the other modern structures like an in-place legacy generator (undone in this chunk when it builds into one)
             keep = InPlaceStructureGuard.guarded(level, generator, () -> build(source, h, level, box, seed));
@@ -134,8 +135,10 @@ public final class LegacyStructurePiece extends StructurePiece {
             LegacyStructureRegistry.failed(generator, "placing a piece", LegacyStructureRegistry.contained(e));
             keep = false;
         } finally {
+            LegacyStructureFiles.end(file);
             LegacyGeneratorStructures.resume(observed);
         }
+        LegacyStructureFiles.keep(file, source.id(), level.getLevel().dimension().location() + " " + startX + " " + startZ);
         if (!keep) off = true;
         VillageBuildingMemory.changed(level, new ChunkPos(startX, startZ)); // what the component remembers is saved with its start
     }
