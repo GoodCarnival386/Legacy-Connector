@@ -119,8 +119,35 @@ class InjectorTargetsKeepThisTest {
         return false;
     }
 
+    /** Mixin's pattern selectors: {@code name=/regex/ desc=/regex/ owner=/regex/}, each part optional, a slash inside written {@code \\/}. */
+    private static final java.util.regex.Pattern PART = java.util.regex.Pattern.compile("(name|desc|owner)\\s*=\\s*/((?:[^/\\\\]|\\\\.)*)/");
+
+    private static List<MethodNode> matchingPattern(ClassNode t, String selector) {
+        List<MethodNode> out = new ArrayList<>(t.methods);
+        var part = PART.matcher(selector);
+        while (part.find()) {
+            String kind = part.group(1);
+            var regex = java.util.regex.Pattern.compile(part.group(2));
+            out.removeIf(m -> !regex.matcher(kind.equals("name") ? m.name : kind.equals("desc") ? m.desc : t.name).find());
+        }
+        return out;
+    }
+
+    @Test
+    void patternSelectorsAreRead() {
+        ClassNode t = new ClassNode();
+        t.name = "a/B";
+        t.methods.add(new MethodNode(Opcodes.ACC_STATIC, "lambda$x$4", "(Lnet/x/Event;)V", null, null));
+        t.methods.add(new MethodNode(Opcodes.ACC_STATIC, "lambda$x$5", "(Lnet/x/Event;I)V", null, null));
+        org.junit.jupiter.api.Assertions.assertEquals(List.of(t.methods.get(0)), matching(t, "desc=/^\\(Lnet\\/x\\/Event;\\)V$/"));
+        org.junit.jupiter.api.Assertions.assertEquals(List.of(t.methods.get(1)), matching(t, "name=/^lambda/ desc=/I\\)V$/"));
+        assertTrue(matching(t, "desc=/^\\(Lnet\\/y\\/Event;\\)V$/").isEmpty());
+        assertTrue(matching(t, "owner=/^c\\/D$/").isEmpty());
+    }
+
     static List<MethodNode> matching(ClassNode t, String selector) {
         String s = selector.trim();
+        if (PART.matcher(s).lookingAt()) return matchingPattern(t, s);
         if (s.startsWith("L") && s.indexOf(';') > 0) s = s.substring(s.indexOf(';') + 1);
         int paren = s.indexOf('(');
         String name = paren < 0 ? s : s.substring(0, paren);
