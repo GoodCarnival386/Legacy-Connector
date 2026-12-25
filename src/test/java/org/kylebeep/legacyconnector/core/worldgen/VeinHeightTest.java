@@ -168,6 +168,63 @@ class VeinHeightTest {
         for (String answer : answers) assertTrue(answer.endsWith(answer.startsWith("1.7.10") && end ? " 128" : " 256"), answers.toString());
     }
 
+    /**
+     * Thaumcraft starts amber at {@code getHeightValue - nextInt(25)} and crystals at {@code nextInt(getHeightValue - 5)}. The passes saw the ground as much
+     * higher as they lie lower, drew different veins, and those above y=64 were kept by none.
+     */
+    @Test
+    void everyPassIsToldTheHeightOfTheRealGround() throws ReflectiveOperationException {
+        var region = org.kylebeep.legacyconnector.GenRegionForTests.readable();
+        for (int y = 0; y < 45; y++) region.setBlock(new net.minecraft.core.BlockPos(5, y, 6), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 2);
+        for (int y = 45; y < 63; y++) region.setBlock(new net.minecraft.core.BlockPos(5, y, 6), net.minecraft.world.level.block.Blocks.WATER.defaultBlockState(), 2);
+        var w12 = org.kylebeep.legacyconnector.v1_12_2.bridge.WorldBridge1122.wrap(region);
+        var w7 = legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(region);
+        var at = new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(5, 0, 6);
+        for (int shift : new int[] {0, -16, -32, -48, -64}) {
+            if (shift != 0) legacyconnector.v1_12_2.net.minecraft.world.World.mcc$enterShifted(shift);
+            try {
+                assertEquals("63 45 63", w12.getHeight(5, 6) + " " + w12.getTopSolidOrLiquidBlock(at).getY() + " " + w12.getPrecipitationHeight(at).getY(), "1.12.2, pass at " + shift);
+            } finally {
+                if (shift != 0) legacyconnector.v1_12_2.net.minecraft.world.World.mcc$leaveShifted();
+            }
+            if (shift != 0) legacyconnector.v1_7_10.net.minecraft.world.World.mcc$enterShiftedPass(shift);
+            try {
+                assertEquals("63 45 63", w7.getHeightValue(5, 6) + " " + w7.getTopSolidOrLiquidBlock(5, 6) + " " + w7.getPrecipitationHeight(5, 6), "1.7.10, pass at " + shift);
+            } finally {
+                if (shift != 0) legacyconnector.v1_7_10.net.minecraft.world.World.mcc$leaveDeepPass();
+            }
+        }
+        assertEquals(45, RegionChunks.ground(region, 5, 6), "the ground of an ocean is its floor");
+        assertEquals(Integer.MAX_VALUE, RegionChunks.ground(null, 5, 6));
+    }
+
+    private static int gameVein(int x, int y, OreSpread.Ground ground) {
+        return OreSpread.vein(x, y, 7, () -> OreSpread.veinPass(x + 9, y, 15, PASSES, ground));
+    }
+
+    /** Copper at y 40-75 over a sea floor at 45: the old game put most of it into water, where no stone is. A deeper pass found stone for it. */
+    @Test
+    void aVeinAboveItsGroundIsMadeByNoDeeperPass() {
+        OreSpread.Ground sea = (x, z) -> x < 100 ? 45 : Integer.MAX_VALUE;
+        Set<Integer> below = new HashSet<>();
+        for (int i = 0; i < 80; i++) {
+            int x = i, y = 45 + i % 19;
+            assertEquals(0, gameVein(x, y, sea), "the game's vein at y " + y);
+            OreSpread.reset();
+            assertEquals(0, OreSpread.veinPass(x, y, 7, PASSES, sea), "a mod's own vein at y " + y);
+            OreSpread.reset();
+            int deep = i % 45;
+            int kept = gameVein(x, deep, sea);
+            assertEquals(OreSpread.decide(x, deep, 7, PASSES), kept, "under the floor nothing changes");
+            below.add(kept);
+            assertEquals(OreSpread.decide(x + 200, y, 7, PASSES), gameVein(x + 200, y, sea), "nor where the ground is not known");
+        }
+        assertEquals(PASSES + 1, below.size());
+        // the middle of the game's veins lies 8 blocks from their start: a vein on the coast goes by the ground under it
+        assertEquals(OreSpread.decide(95, 50, 7, PASSES), gameVein(95, 50, sea));
+        OreSpread.running(true, () -> assertEquals(PASSES, OreSpread.veinPass(5, 50, 7, PASSES, sea), "the pure shift moves the whole column"));
+    }
+
     /** Longer than the reach of a first write: still one vein. */
     @Test
     void anAnnouncedVeinIsWholeHoweverLongItIs() {

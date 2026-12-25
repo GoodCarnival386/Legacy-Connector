@@ -12,6 +12,8 @@ package org.kylebeep.legacyconnector.core.worldgen;
  * </ul>
  * The game's own vein generator says where a vein starts ({@link #vein}). For a mod's own generator a vein is the run of ore writes that stay within
  * {@link #REACH} blocks of its first write (the generator writes a vein in one go); which write is the first depends on what stands there.
+ * A vein whose own height lies above the ground there ({@link Ground}: over a valley, in the water of an ocean) is nobody's: the old game put it into air or
+ * water, where no stone was, and a deeper pass would find some (Thermal Foundation's copper, y 40-75, was more than five times as common under oceans).
  * Bedrock-floor ores are not spread: they always land on the real floor (the pass at the world bottom).
  */
 public final class OreSpread {
@@ -21,6 +23,16 @@ public final class OreSpread {
     public static final int REACH = 10;
     /** The height a legacy world had below sea level: the largest shift. */
     public static final int FLOOR = 64;
+
+    /** What a generator's own column looks like at the mod's own heights; every pass gets the same answer. */
+    @FunctionalInterface
+    public interface Ground {
+        /** One above the topmost solid block of the terrain before anything was generated on it; {@code Integer.MAX_VALUE} when it cannot be told. */
+        int above(int x, int z);
+    }
+
+    /** The game's vein generator puts the middle of a vein this far from the start it is given. */
+    private static final int MIDDLE = 8;
 
     private OreSpread() {}
 
@@ -112,17 +124,27 @@ public final class OreSpread {
      * The pass that keeps the vein this ore write (legacy coordinates) belongs to; 0 = stays at its legacy height. Never throws.
      */
     public static int veinPass(int x, int y, int z, int deepPasses) {
+        return veinPass(x, y, z, deepPasses, null);
+    }
+
+    /** The same where the ground is known: a vein that starts above it stays at its own height, where the old game had nothing to put it into. */
+    public static int veinPass(int x, int y, int z, int deepPasses, Ground ground) {
         if (deepPasses <= 0) return 0;
-        if (!enabled()) return deepPasses;
+        if (!enabled()) return deepPasses; // the pure shift moves the whole column, whatever stands there
         int[] a = ANCHOR.get();
         if (a == null) ANCHOR.set(a = new int[5]);
-        else if (a[3] == 2) return a[4] >= 0 ? a[4] : (a[4] = decide(a[0], a[1], a[2], deepPasses));
+        else if (a[3] == 2) return a[4] >= 0 ? a[4] : (a[4] = choose(a[0], a[1], a[2], MIDDLE, deepPasses, ground));
         else if (a[3] == 1 && Math.abs(x - a[0]) <= REACH && Math.abs(y - a[1]) <= REACH && Math.abs(z - a[2]) <= REACH) return a[4];
         a[0] = x;
         a[1] = y;
         a[2] = z;
         a[3] = 1;
-        return a[4] = decide(x, y, z, deepPasses);
+        return a[4] = choose(x, y, z, 0, deepPasses, ground);
+    }
+
+    private static int choose(int x, int y, int z, int middle, int deepPasses, Ground ground) {
+        if (ground != null && y >= ground.above(x + middle, z + middle)) return 0;
+        return decide(x, y, z, deepPasses);
     }
 
     /**
@@ -169,8 +191,12 @@ public final class OreSpread {
 
     /** Whether an ore written past the generation region (legacy coordinates) belongs to another pass than the one with legacy y=0 at {@code shift} (0: the normal pass). */
     public static boolean farOreOfOtherPass(int x, int y, int z, int shift, int min) {
+        return farOreOfOtherPass(x, y, z, shift, min, null);
+    }
+
+    public static boolean farOreOfOtherPass(int x, int y, int z, int shift, int min, Ground ground) {
         int passes = deepPasses(min);
-        return refuse(true, false, passIndex(shift, min, passes), shift != 0 && shift == min, veinPass(x, y, z, passes));
+        return refuse(true, false, passIndex(shift, min, passes), shift != 0 && shift == min, veinPass(x, y, z, passes, ground));
     }
 
     /** Forgets the vein being tracked on this thread (start of a pass, tests). */
