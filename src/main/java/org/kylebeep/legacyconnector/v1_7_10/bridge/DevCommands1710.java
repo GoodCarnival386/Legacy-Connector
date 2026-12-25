@@ -219,6 +219,22 @@ public final class DevCommands1710 {
         return 1;
     }
 
+    /** A legacy item's stack of one metadata value: that subtype's own item, or the item with the value beside it. */
+    static ItemStack ofKind(net.minecraft.world.item.Item item, int meta, int count) {
+        if (meta != 0 && item instanceof org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyItemHolder h
+                && h.legacyItem() instanceof legacyconnector.v1_7_10.net.minecraft.item.Item legacy && legacy.mcc$variants.get(0) == item) {
+            return ItemBridge.toModern(legacy, count, meta);
+        }
+        var of1122 = item instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122Item i ? i.legacy()
+                : item instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122BlockItem b ? b.legacy() : null;
+        if (meta != 0 && of1122 != null && org.kylebeep.legacyconnector.v1_12_2.bridge.ItemBridge1122.modern(of1122, 0) == item) {
+            ItemStack made = org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.toModern(
+                    new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(of1122, count, meta));
+            if (!made.isEmpty()) return made;
+        }
+        return new ItemStack(item, count);
+    }
+
     private static int give(CommandSourceStack source, ResourceLocation id, int meta, int count) throws CommandSyntaxException {
         ServerPlayer player = source.getPlayerOrException();
         if (!BuiltInRegistries.ITEM.containsKey(id)) {
@@ -234,7 +250,7 @@ public final class DevCommands1710 {
             source.sendFailure(Component.literal("Unknown item " + id));
             return 0;
         }
-        ItemStack stack = new ItemStack(item, count);
+        ItemStack stack = ofKind(item, meta, count);
         player.getInventory().add(stack);
         source.sendSuccess(() -> Component.literal("Gave " + count + " x " + BuiltInRegistries.ITEM.getKey(stack.getItem())), false);
         return 1;
