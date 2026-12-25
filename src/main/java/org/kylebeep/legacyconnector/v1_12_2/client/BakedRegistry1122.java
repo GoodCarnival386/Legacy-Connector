@@ -99,8 +99,22 @@ public final class BakedRegistry1122 extends legacyconnector.v1_12_2.net.minecra
      * 1.12's registry had nothing there, and a mod that then bakes the model itself and puts it (the models its item overrides name) must see that.
      */
     private boolean known(ModelResourceLocation name, net.minecraft.client.resources.model.ModelResourceLocation modern) {
-        return !org.kylebeep.legacyconnector.core.client.ModelSteps.onDemand(models) || org.kylebeep.legacyconnector.core.client.ModelSteps.registered(modern)
-                || Models1122.allLocations().containsKey(name.toString());
+        // a map that bakes on demand has any location one asks for and lists none
+        boolean onDemand = models.size() == 0 && !models.isEmpty();
+        return !onDemand || registered(modern) || Models1122.allLocations().containsKey(name.toString());
+    }
+
+    /** Whether a full bake has a model at this location in any case: an item's, or a block state's. */
+    private static boolean registered(net.minecraft.client.resources.model.ModelResourceLocation modern) {
+        if (net.minecraft.client.resources.model.ModelResourceLocation.INVENTORY_VARIANT.equals(modern.variant())) {
+            return net.minecraft.core.registries.BuiltInRegistries.ITEM.containsKey(modern.id());
+        }
+        var block = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getOptional(modern.id()).orElse(null);
+        if (block == null) return false;
+        for (var state : block.getStateDefinition().getPossibleStates()) {
+            if (net.minecraft.client.renderer.block.BlockModelShaper.stateToModelLocation(state).equals(modern)) return true;
+        }
+        return false;
     }
 
     private final Map<ModelResourceLocation, java.util.List<legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ItemOverride>> listings = new java.util.HashMap<>();
