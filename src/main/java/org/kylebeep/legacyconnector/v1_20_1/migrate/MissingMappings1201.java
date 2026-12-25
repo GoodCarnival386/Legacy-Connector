@@ -81,7 +81,7 @@ public final class MissingMappings1201 {
                 ResourceLocation key = ResourceLocation.tryParse(ids.getCompound(i).getString("K"));
                 if (key == null || !asking.contains(key.getNamespace()) || registry.containsKey(registry.resolve(key))) continue;
                 if (newer.test(key.getNamespace()) || HANDLED.getOrDefault(rn, Set.of()).contains(key)) continue;
-                org.kylebeep.legacyconnector.core.WorldQuestion.add(kind, key.toString(), REFUSED.getOrDefault(rn, Set.of()).contains(key));
+                org.kylebeep.legacyconnector.core.WorldQuestion.add(kind.key, key.toString(), REFUSED.getOrDefault(rn, Set.of()).contains(key));
             }
         }
     }

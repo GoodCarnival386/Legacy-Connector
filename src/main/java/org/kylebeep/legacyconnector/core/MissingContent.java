@@ -17,7 +17,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Blocks, items, entities and potion effects a world was saved with that its legacy mods (1.7.10 to 1.12.2) do not register any more. FML kept the names in {@code level.dat} and asked
+ * Blocks, items, entities and potion effects a world was saved with that its legacy mods (1.7.10 to 1.12.2) do not register any more, and for 1.12.2 the
+ * entries of every other registry Forge saved (biomes, sounds, potions, enchantments, villager professions, mods' own). FML kept the names in {@code level.dat} and asked
  * the mods when the world was opened ({@code FMLMissingMappingsEvent}, 1.12 {@code RegistryEvent.MissingMappings}); what was renamed stayed in the world
  * (entities and effects: 1.12 only, the older event knew blocks and items).
  *
@@ -27,6 +28,9 @@ import org.slf4j.LoggerFactory;
  *
  * <p>A name no mod answers for is one the player is asked about before the world opens ({@link WorldQuestion}); one that a mod still has under another
  * modern id (the layer named it differently in an earlier version) gets an alias instead.</p>
+ *
+ * <p>The other registries go by the name they had in Forge ({@code minecraft:biomes}) and are compared by the mods' own names; a world that was saved before
+ * they were written down says nothing about them. A registry no mod makes any more was a question of its own.</p>
  */
 public final class MissingContent {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/MissingMappings");
@@ -37,7 +41,7 @@ public final class MissingContent {
         BLOCK(BuiltInRegistries.BLOCK), ITEM(BuiltInRegistries.ITEM), ENTITY(BuiltInRegistries.ENTITY_TYPE), EFFECT(BuiltInRegistries.MOB_EFFECT);
 
         final Registry<?> registry;
-        final String key = name().toLowerCase(java.util.Locale.ROOT);
+        public final String key = name().toLowerCase(java.util.Locale.ROOT);
 
         Kind(Registry<?> registry) {
             this.registry = registry;
@@ -50,7 +54,10 @@ public final class MissingContent {
 
     /** One name that is gone; {@link #target} is what a mod named instead (its version's block, item, entity entry or potion). */
     public static final class Missing {
+        /** Null for an entry of another {@link #registry}. */
         public final Kind kind;
+        /** The registry's name in its version; null for one of a {@link #kind}. */
+        public final String registry;
         public final String name;
         public final int id;
         public Object target;
@@ -58,9 +65,20 @@ public final class MissingContent {
         public boolean handled;
         /** A mod does not want the world opened without it. */
         public boolean refused;
+        /** The registry made something to stand in for it: its name stays in the world. */
+        public boolean kept;
 
         public Missing(Kind kind, String name, int id) {
+            this(kind, null, name, id);
+        }
+
+        public Missing(String registry, String name, int id) {
+            this(null, registry, name, id);
+        }
+
+        private Missing(Kind kind, String registry, String name, int id) {
             this.kind = kind;
+            this.registry = registry;
             this.name = name;
             this.id = id;
         }
@@ -69,6 +87,16 @@ public final class MissingContent {
     public interface Names {
         void add(Kind kind, ResourceLocation modern, String legacyName, int meta);
     }
+
+    /** The other registries a version saved; {@code modern}: the id of the entry in the modern game, null when it has none. */
+    public interface Entries {
+        void registry(String registry);
+
+        void add(String registry, String name, ResourceLocation modern);
+    }
+
+    /** The registries Forge itself made and saved, besides those of a {@link Kind}: there with or without mods. */
+    private static final List<String> FORGES = List.of("minecraft:biomes", "minecraft:soundevents", "minecraft:potiontypes", "minecraft:enchantments", "minecraft:villagerprofessions");
 
     /** What a legacy version's platform knows of its own content. */
     public interface Lane {
@@ -79,7 +107,44 @@ public final class MissingContent {
 
         /** The modern id of the target a mod named, or null. */
         ResourceLocation idOf(Kind kind, Object target, int meta);
+
+        /** Every other registry the version saved, and what its mods registered there. Nothing for a version that did not ask about them. */
+        default void entries(Entries out) {}
+
+        default boolean hasRegistry(String registry) {
+            return FORGES.contains(registry);
+        }
+
+        default boolean has(String registry, String name) {
+            return false;
+        }
+
+        /** The name of the entry a mod named instead, in the registry of {@code missing}; null for none. */
+        default String nameOf(Missing missing) {
+            return null;
+        }
+
+        /** Lets the old name find the entry of the new one in the version's own registry until {@code undo} is run; the entry's modern id, or null. */
+        default ResourceLocation alias(String registry, String from, String to, java.util.function.Consumer<Runnable> undo) {
+            return null;
+        }
+
+        /** The modern registry the entries are in, or null. */
+        default net.minecraft.resources.ResourceKey<? extends Registry<?>> modern(String registry) {
+            return null;
+        }
     }
+
+    /** A name of the open world that is another entry's now; {@code modern}: the id it had in the modern game, or null. */
+    private record Moved(String version, String registry, String from, String to, ResourceLocation modern) {}
+
+    private static final List<Moved> MOVED = new ArrayList<>();
+    /** Names of the open world with a stand-in, by version and registry. */
+    private static final Map<String, Map<String, List<CompoundTag>>> KEPT = new LinkedHashMap<>();
+    /** Modern aliases for the registries that come with the world. */
+    private static final Map<net.minecraft.resources.ResourceKey<? extends Registry<?>>, Map<ResourceLocation, ResourceLocation>> WORLDS = new LinkedHashMap<>();
+    /** What closing the world takes off the versions' registries again. */
+    private static final List<Runnable> UNDO = new ArrayList<>();
 
     /** The open world's aliases. */
     private static final Map<Kind, Map<ResourceLocation, ResourceLocation>> ALIASES = new LinkedHashMap<>();
@@ -108,8 +173,36 @@ public final class MissingContent {
         }
     }
 
-    public static void onServerStopped() {
+    /** The world's own registries (biomes, enchantments) are there, no chunk or stack is read yet. */
+    public static void onServerStarting(net.minecraft.core.RegistryAccess registries) {
+        WORLDS.forEach((key, aliases) -> registries.registry(key).ifPresent(registry -> aliases.forEach((from, to) -> alias(registry, from, to))));
+    }
+
+    static void alias(Registry<?> registry, ResourceLocation from, ResourceLocation to) {
+        if (from.equals(to) || registry.containsKey(from) || !registry.containsKey(registry.resolve(to))) return;
+        try {
+            registry.addAlias(from, to);
+        } catch (IllegalArgumentException e) {
+            LOG.debug("Alias {} -> {} of {} not added: {}", from, to, registry.key().location(), e.getMessage());
+        }
+    }
+
+    /** What a version changed for the open world alone, taken back when it closes. */
+    public static void undo(Runnable run) {
+        UNDO.add(run);
+    }
+
+    private static void clear() {
         ALIASES.clear();
+        MOVED.clear();
+        KEPT.clear();
+        WORLDS.clear();
+        UNDO.forEach(Runnable::run);
+        UNDO.clear();
+    }
+
+    public static void onServerStopped() {
+        clear();
         MissingMappings1201.clear();
     }
 
@@ -135,11 +228,34 @@ public final class MissingContent {
                     if (meta != 0) e.putInt("M", meta);
                     ((ListTag) kinds.get(kind.key)).add(e);
                 });
+                CompoundTag registries = new CompoundTag();
+                lane.entries(new Entries() {
+                    @Override
+                    public void registry(String registry) {
+                        if (!registries.contains(registry)) registries.put(registry, new ListTag());
+                    }
+
+                    @Override
+                    public void add(String registry, String name, ResourceLocation modern) {
+                        registry(registry);
+                        ((ListTag) registries.get(registry)).add(entry(name, modern));
+                    }
+                });
+                if (!registries.isEmpty()) kinds.put(REGISTRIES, registries);
                 if (!kinds.isEmpty()) names.put(version, kinds);
             });
         }
         CompoundTag out = new CompoundTag();
-        if (!names.isEmpty()) out.put("names", names); // only written to disk, never changed
+        if (!names.isEmpty()) out.put("names", KEPT.isEmpty() ? names : withKept()); // only written to disk, never changed
+        ListTag moved = new ListTag();
+        for (Moved m : MOVED) {
+            CompoundTag e = entry(m.from, m.modern);
+            e.putString("Version", m.version);
+            e.putString("Registry", m.registry);
+            e.putString("To", m.to);
+            moved.add(e);
+        }
+        if (!moved.isEmpty()) out.put("moved", moved);
         CompoundTag aliases = new CompoundTag();
         ALIASES.forEach((kind, map) -> {
             ListTag list = new ListTag();
@@ -155,10 +271,36 @@ public final class MissingContent {
         return out;
     }
 
+    /** Beside the kinds of a version: its other registries. */
+    private static final String REGISTRIES = "registries";
+
+    private static CompoundTag entry(String name, ResourceLocation modern) {
+        CompoundTag e = new CompoundTag();
+        e.putString("N", name);
+        if (modern != null && !modern.toString().equals(name)) e.putString("K", modern.toString());
+        return e;
+    }
+
+    private static CompoundTag withKept() {
+        CompoundTag all = names.copy();
+        KEPT.forEach((version, registries) -> registries.forEach((registry, entries) -> {
+            CompoundTag saved = all.getCompound(version).getCompound(REGISTRIES);
+            if (saved.get(registry) instanceof ListTag list) list.addAll(entries);
+        }));
+        return all;
+    }
+
     private record Saved(ResourceLocation modern, int meta) {}
 
     static void read(CompoundTag saved, Map<String, Lane> lanes) {
-        ALIASES.clear();
+        clear();
+        ListTag moves = saved.getList("moved", Tag.TAG_COMPOUND);
+        List<Moved> open = new ArrayList<>(); // the name it moved to is gone as well by now
+        for (int i = 0; i < moves.size(); i++) {
+            CompoundTag e = moves.getCompound(i);
+            Moved m = new Moved(e.getString("Version"), e.getString("Registry"), e.getString("N"), e.getString("To"), modernOf(e));
+            if (!move(lanes.get(m.version), m)) open.add(m);
+        }
         CompoundTag aliases = saved.getCompound("aliases");
         for (Kind kind : Kind.values()) {
             ListTag list = aliases.getList(kind.key, Tag.TAG_COMPOUND);
@@ -207,6 +349,22 @@ public final class MissingContent {
                     gone.computeIfAbsent(m, k -> new ArrayList<>()).add(new Saved(key, e.getInt("M")));
                 }
             }
+            CompoundTag registries = kinds.getCompound(REGISTRIES);
+            Map<Missing, CompoundTag> others = new LinkedHashMap<>();
+            for (String registry : registries.getAllKeys()) {
+                if (lane == null ? !FORGES.contains(registry) : !lane.hasRegistry(registry)) {
+                    WorldQuestion.registry(registry);
+                    continue; // its entries went with it, without a question of their own
+                }
+                ListTag list = registries.getList(registry, Tag.TAG_COMPOUND);
+                for (int i = 0; i < list.size(); i++) {
+                    String name = list.getCompound(i).getString("N");
+                    if (lane != null && lane.has(registry, name) || MOVED.stream().anyMatch(m -> m.version.equals(version) && m.registry.equals(registry) && m.from.equals(name))) continue;
+                    Missing m = new Missing(registry, name, i);
+                    missing.add(m);
+                    others.put(m, list.getCompound(i));
+                }
+            }
             int copies = version.equals("1.7.10") ? takeBackports(missing, gone) : 0;
             if (copies > 0) LOG.info("{} name(s) of this world are the game's own blocks and items now (mods.disableBackportCopies)", copies);
             if (renamed > 0) LOG.info("{} saved id(s) of this world's {} mods have another name now", renamed, version);
@@ -216,22 +374,48 @@ public final class MissingContent {
             List<String> left = new ArrayList<>();
             for (Missing m : missing) {
                 boolean done = false;
-                if (m.target != null) {
+                if (m.kind == null) {
+                    String to = m.target == null ? null : lane.nameOf(m);
+                    done = to != null && move(lane, new Moved(version, m.registry, m.name, to, modernOf(others.get(m))));
+                    if (m.kept) KEPT.computeIfAbsent(version, k -> new LinkedHashMap<>()).computeIfAbsent(m.registry, k -> new ArrayList<>()).add(others.get(m));
+                } else if (m.target != null) {
                     for (Saved s : gone.get(m)) {
                         ResourceLocation to = lane.idOf(m.kind, m.target, s.meta());
                         done |= to != null && alias(m.kind, s.modern(), to);
                     }
                 }
                 if (done) remapped++;
-                else if (m.refused) WorldQuestion.refused(m.kind, m.name);
+                else if (m.refused) WorldQuestion.refused(m.kind == null ? m.registry : m.kind.key, m.name);
                 else if (!m.handled) {
                     left.add(m.name);
-                    WorldQuestion.gone(m.kind, m.name);
+                    WorldQuestion.gone(m.kind == null ? m.registry : m.kind.key, m.name);
                 }
             }
             LOG.info("{} name(s) of this world's {} mods are gone, {} remapped by their mods", missing.size(), version, remapped);
             if (!left.isEmpty()) LOG.warn("Missing from this world's {} mods (they load as nothing): {}", version, sample(left));
         });
+        for (Moved m : open) {
+            for (Moved n : List.copyOf(MOVED)) {
+                if (n.version.equals(m.version) && n.registry.equals(m.registry) && n.from.equals(m.to)) move(lanes.get(m.version), new Moved(m.version, m.registry, m.from, n.to, m.modern));
+            }
+        }
+    }
+
+    private static ResourceLocation modernOf(CompoundTag entry) {
+        return ResourceLocation.tryParse(entry.getString(entry.contains("K") ? "K" : "N"));
+    }
+
+    /** The world's old name finds the new entry, in the version's registry and in the modern one. */
+    private static boolean move(Lane lane, Moved m) {
+        if (lane == null || !lane.hasRegistry(m.registry) || !lane.has(m.registry, m.to)) return false;
+        ResourceLocation to = lane.alias(m.registry, m.from, m.to, UNDO::add);
+        MOVED.add(m);
+        var key = lane.modern(m.registry);
+        if (key == null || m.modern == null || to == null || to.equals(m.modern)) return true;
+        Registry<?> registry = BuiltInRegistries.REGISTRY.get(key.location());
+        if (registry == null) WORLDS.computeIfAbsent(key, k -> new LinkedHashMap<>()).put(m.modern, to);
+        else if (!registry.containsKey(m.modern) && registry.containsKey(registry.resolve(to))) MissingMappings1201.alias(key.location(), registry, m.modern, to);
+        return true;
     }
 
     /** What the version's mods have now: the modern id of every subtype, by legacy name. */

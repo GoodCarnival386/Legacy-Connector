@@ -81,6 +81,22 @@ public abstract class ForgeRegistry<V extends IForgeRegistryEntry<V>> implements
         return java.util.Map.copyOf(aliases);
     }
 
+    /** An open world's name for what is called {@code to} now (Forge: {@code addAlias}); a name with an entry of its own keeps it. */
+    public boolean mcc$alias(ResourceLocation from, ResourceLocation to) {
+        if (from.equals(to) || from.equals(mcc$dealias(to))) return false;
+        aliases.put(from, to);
+        return true;
+    }
+
+    public void mcc$unalias(ResourceLocation from) {
+        aliases.remove(from);
+    }
+
+    /** Whether Forge kept the names of its entries in the world ({@code RegistryBuilder.disableSaving}). */
+    public boolean mcc$saved = true;
+    /** The builder's missing factory: what stands in for a name of the world that no mod registers. */
+    public IForgeRegistry.MissingFactory<V> mcc$missing;
+
     /** Entries replaced by a later registration under the same name. */
     private final com.google.common.collect.Multimap<ResourceLocation, V> overrides =
             com.google.common.collect.Multimaps.synchronizedMultimap(com.google.common.collect.ArrayListMultimap.create());
