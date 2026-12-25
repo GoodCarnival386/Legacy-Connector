@@ -133,9 +133,27 @@ public class BiomeDecorator {
         return count - used;
     }
 
+    /** Whether the modern ores stand for this decorator's: not once the game's own pass, which they are, has been asked for in the chunk. */
+    private static boolean mcc$modernOres() {
+        var vanilla = org.kylebeep.legacyconnector.core.worldgen.LegacyBiomeFeature.vanillaPass();
+        return org.kylebeep.legacyconnector.core.worldgen.LegacyBiomeFeature.running() && (vanilla == null || !vanilla.made);
+    }
+
+    /**
+     * A mod's biome in the place of a vanilla one first has the game's biome it was built around decorate the chunk, then
+     * itself. The modern biome makes what that first pass made, so of it only the events go out. True when this was that pass.
+     */
+    private boolean mcc$gamesPass(World world, Random rand, BiomeGenBase biome, int cx, int cz) {
+        var vanilla = org.kylebeep.legacyconnector.core.worldgen.LegacyBiomeFeature.vanillaPass();
+        if (vanilla == null || vanilla.made || biome == null || biome.mcc$owner != null || biome.theBiomeDecorator != this) return false;
+        vanilla.made = true;
+        org.kylebeep.legacyconnector.v1_7_10.bridge.TerrainEvents1710.decoration(world, rand, cx, cz, !(this instanceof BiomeEndDecorator));
+        return true;
+    }
+
     /** Which of the game's veins this is, made by the modern ores of the mod's overworld biome being decorated; -1 for a mod's own and in another dimension. */
     private static int mcc$gamesOwn(legacyconnector.v1_7_10.net.minecraft.world.gen.feature.WorldGenerator gen) {
-        if (!org.kylebeep.legacyconnector.core.worldgen.LegacyBiomeFeature.running()
+        if (!mcc$modernOres()
                 || !(gen instanceof legacyconnector.v1_7_10.net.minecraft.world.gen.feature.WorldGenMinable vein)) return -1;
         legacyconnector.v1_7_10.net.minecraft.block.Block[] own = {legacyconnector.v1_7_10.net.minecraft.init.Blocks.dirt, legacyconnector.v1_7_10.net.minecraft.init.Blocks.gravel, legacyconnector.v1_7_10.net.minecraft.init.Blocks.coal_ore, legacyconnector.v1_7_10.net.minecraft.init.Blocks.iron_ore,
                 legacyconnector.v1_7_10.net.minecraft.init.Blocks.gold_ore, legacyconnector.v1_7_10.net.minecraft.init.Blocks.redstone_ore, legacyconnector.v1_7_10.net.minecraft.init.Blocks.diamond_ore, legacyconnector.v1_7_10.net.minecraft.init.Blocks.lapis_ore};
@@ -145,7 +163,7 @@ public class BiomeDecorator {
 
     private boolean ore(legacyconnector.v1_7_10.net.minecraft.world.gen.feature.WorldGenerator gen, legacyconnector.v1_7_10.net.minecraft.block.Block vanilla,
             legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.OreGenEvent.GenerateMinable.EventType type) {
-        if (org.kylebeep.legacyconnector.core.worldgen.LegacyBiomeFeature.running()
+        if (mcc$modernOres()
                 && gen instanceof legacyconnector.v1_7_10.net.minecraft.world.gen.feature.WorldGenMinable vein && vein.mcc$inStone(vanilla)) {
             mcc$left(gen, Integer.MAX_VALUE); // the modern ores make them, and ask the event themselves
             return false;
@@ -160,6 +178,7 @@ public class BiomeDecorator {
      */
     public synchronized void decorateChunk(World world, Random random, BiomeGenBase biome, int chunkX, int chunkZ) {
         if (currentWorld != null) throw new RuntimeException("Already decorating!!");
+        if (mcc$gamesPass(world, random, biome, chunkX, chunkZ)) return;
         this.currentWorld = world;
         this.randomGenerator = random;
         this.chunk_X = chunkX;
@@ -215,7 +234,9 @@ public class BiomeDecorator {
         // vanilla's ore pass came next; the modern biome makes the ores, but mods generate theirs from its events (Fisk's ores)
         // A mod dimension's generator never runs the modern biome's own features (ores, sand and clay discs, flowers, springs...): the
         // legacy decorator makes them as 1.7.10 did. The vanilla dimensions and the overworld presets still get them from the modern biome.
-        boolean own = ownsDecoration(world);
+        // The same goes for a biome in a vanilla one's place whose first pass was the game's (mcc$gamesPass): this second one is all its own.
+        var vanilla = org.kylebeep.legacyconnector.core.worldgen.LegacyBiomeFeature.vanillaPass();
+        boolean own = ownsDecoration(world) || vanilla != null && vanilla.made;
         if (own) {
             generateOres();
             sandAndClay(world, rand, cx, cz);

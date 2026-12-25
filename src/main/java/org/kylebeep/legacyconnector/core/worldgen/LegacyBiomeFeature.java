@@ -10,7 +10,8 @@ import org.slf4j.LoggerFactory;
 
 /**
  * Feature listed in every generated legacy biome (vegetal decoration step): lets the legacy family apply the legacy
- * biome's surface blocks and run its own decorator for the chunk.
+ * biome's surface blocks and run its own decorator for the chunk. A second one ({@code legacy_vanilla_biome}) is added to the vanilla biomes a mod put
+ * its own biome in the place of; a feature of its own, since a chunk can hold both kinds.
  */
 public class LegacyBiomeFeature extends Feature<NoneFeatureConfiguration> {
     public interface Hook {
@@ -18,10 +19,46 @@ public class LegacyBiomeFeature extends Feature<NoneFeatureConfiguration> {
     }
 
     private static final List<Hook> HOOKS = new CopyOnWriteArrayList<>();
+    private static final List<Hook> VANILLA_HOOKS = new CopyOnWriteArrayList<>();
     private static final ThreadLocal<Boolean> RUNNING = new ThreadLocal<>();
+    private static final ThreadLocal<VanillaPass> VANILLA = new ThreadLocal<>();
+
+    /** The decoration of a vanilla biome a mod replaced: {@code made} once the game's own part of it, which the modern biome makes, was asked for. */
+    public static final class VanillaPass {
+        public boolean made;
+    }
+
+    private final boolean vanilla;
 
     public LegacyBiomeFeature(Codec<NoneFeatureConfiguration> codec) {
+        this(codec, false);
+    }
+
+    public LegacyBiomeFeature(Codec<NoneFeatureConfiguration> codec, boolean vanilla) {
         super(codec);
+        this.vanilla = vanilla;
+    }
+
+    /** The replaced vanilla biome's decoration this thread is in, or null. */
+    public static VanillaPass vanillaPass() {
+        return VANILLA.get();
+    }
+
+    /** Runs the decoration of a vanilla biome a mod replaced. */
+    public static <T> T decoratingVanilla(java.util.function.Supplier<T> work) {
+        VanillaPass before = VANILLA.get();
+        VANILLA.set(new VanillaPass());
+        try {
+            return decorating(work);
+        } finally {
+            if (before == null) VANILLA.remove();
+            else VANILLA.set(before);
+        }
+    }
+
+    /** A hook of the vanilla biomes mods replaced. */
+    public static void addVanillaHook(Hook hook) {
+        VANILLA_HOOKS.add(hook);
     }
 
     /**
@@ -53,9 +90,9 @@ public class LegacyBiomeFeature extends Feature<NoneFeatureConfiguration> {
         try {
             org.kylebeep.legacyconnector.core.SafeLog.repair(); // a thread whose log4j state broke (see SafeLog)
             boolean any = false;
-            for (Hook h : HOOKS) {
+            for (Hook h : vanilla ? VANILLA_HOOKS : HOOKS) {
                 try {
-                    any |= decorating(() -> h.decorate(ctx));
+                    any |= vanilla ? decoratingVanilla(() -> h.decorate(ctx)) : decorating(() -> h.decorate(ctx));
                 } catch (RuntimeException | LinkageError e) {
                     GenerationFailures.report(LoggerFactory.getLogger("LegacyConnector/WorldGen"), "biome decoration", null, ctx.origin().toShortString(), e);
                 }

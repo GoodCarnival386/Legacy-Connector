@@ -86,6 +86,13 @@ rainfall, precipitation and water colour. Where several legacy biomes generate a
 Biomes no legacy mod changed, and every modded biome, are left alone; the client gets the change with the synced biome registry. The server log names
 each changed biome ("A legacy mod (1710) changed the climate of ..."). Config: `legacy.biomeClimate`.
 
+A 1.7.10 mod could also put a biome of its own in a vanilla one's place (`BiomeGenBase.getBiomeGenArray()[id] = mine`; Biomes O' Plenty does this to
+most vanilla biomes). The world then still has `minecraft:forest`, and a biome modifier adds the feature `legacyconnector:legacy_vanilla_biome` to it,
+which runs the mod's decorator there (`LegacyBiomes.contributeReplaced`). A biome built around the game's own calls the game's decorator first; the modern
+biome is that part, so only its events go out, and all of the mod's own pass is made (1.7.10 made the ores twice in such a biome). A biome that does not
+hold the game's one brings its own trees and grass, and the modern ones are taken out. Its climate applies as above. The Nether is left out: 1.7.10's
+chunk provider there did not ask the biome to decorate.
+
 ### Legacy world types
 
 Since 0.5.3 the world types of 1.12.2 mods are listed as well. A type with its own `getChunkGenerator` generates with the mod's terrain (below legacy y=0 the overworld is deepslate over a bedrock floor), the others use vanilla terrain with the mod's biomes; the layered chain below is for 1.7.10.
