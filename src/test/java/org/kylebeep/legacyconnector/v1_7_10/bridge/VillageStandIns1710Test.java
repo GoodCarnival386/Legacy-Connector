@@ -105,4 +105,19 @@ class VillageStandIns1710Test {
         saved.remove("on_ground");
         assertEquals(72, LegacyVillagePoolElement.CODEC.codec().parse(ops, saved).getOrThrow().average(71));
     }
+
+    /** The same paths, for the land under a wall that follows them. */
+    @Test
+    void thePathsForTheLandAreThoseOfTheList() throws Exception {
+        BoundingBox street = new BoundingBox(0, 64, 0, 30, 66, 2), house = new BoundingBox(5, 64, 3, 13, 70, 22);
+        var paths = new LegacyVillagePoolElement("none", "plains", List.of(street), List.of(house), StructureTemplatePool.Projection.RIGID).paths();
+        List<String> listed = new ArrayList<>();
+        for (StructureComponent c : standIns(20, true)) {
+            StructureBoundingBox b = c.getBoundingBox();
+            if (c instanceof StructureVillagePieces.Path) listed.add(new BoundingBox(b.minX, b.minY, b.minZ, b.maxX, b.maxY, b.maxZ).toString());
+        }
+        assertEquals(listed, paths.stream().map(BoundingBox::toString).toList());
+        // 20 blocks across from there are 8 behind the building, as behind 1.7.10's deepest house at the street
+        assertEquals(22 + 8 - ACROSS, paths.stream().mapToInt(BoundingBox::maxZ).max().orElseThrow());
+    }
 }

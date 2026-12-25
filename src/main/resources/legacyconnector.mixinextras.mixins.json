@@ -21,7 +21,9 @@
     "LegacyShield1165Mixin",
     "MappedRegistryOverrideMixin",
     "MultiNeighbourUpdateEdgeMixin",
+    "MultiNoiseBiomeSourceLegacyBiomeMixin",
     "OutputSignalEdgeMixin",
+    "OverworldSurface1165Mixin",
     "ShapeUpdateEdgeMixin",
     "SimpleNeighbourUpdateEdgeMixin",
     "PlacedStackNewItemMixin",
@@ -37,6 +39,7 @@
   "client": [
     "FallingDustColor1122Mixin",
     "FramedLegacyMapMixin",
+    "GlintOfItemsInOrderMixin",
     "HeldLegacyMapMixin",
     "DimensionEffects1165Mixin",
     "RenderLayer1165FallingMixin",

@@ -319,12 +319,12 @@ public final class MiddleCompat {
 
     /** {@code Player.canReach(BlockPos, double)}. */
     public static boolean canReach(Player player, BlockPos pos, double padding) {
-        return player.canInteractWithBlock(pos, padding);
+        return ForgeReach1201.of(player).canReach(pos, padding);
     }
 
     /** {@code Player.canReach(Entity, double)}. */
     public static boolean canReach(Player player, Entity entity, double padding) {
-        return player.canInteractWithEntity(entity, padding);
+        return ForgeReach1201.of(player).canReach(entity, padding);
     }
 
     // ------------------------------------------------------------------ block entities

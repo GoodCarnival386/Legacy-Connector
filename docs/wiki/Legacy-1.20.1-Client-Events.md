@@ -28,12 +28,14 @@ layer's own tables.
 
 | | before | now | open |
 |---|---|---|---|
-| class resolves to an existing 1.21.1 class (package move, curated row, facade) | 126 | 126 | 2 |
+| class resolves to a 1.21.1 class (package move, curated row) or a shim class | 126 | 128 | 0 |
 | event with changed members (method gone, retyped or renamed) | 21 events, 6 had a call rewrite | 21, all covered | 0 (constructors aside) |
 | events on a different bus than in 1.20.1 | 0 | 0 | 0 |
 | `@Cancelable` in Forge but not cancellable in NeoForge (concrete events) | 0 | 0 | 0 |
 
-The open counts above describe the original scan. `RegisterTextureAtlasSpriteLoadersEvent` has a stand-in since 2026-12-18 (see below); a legacy listener typed as the base `TextureStitchEvent` is not equivalent to one typed as the mapped `TextureStitchEvent.Post`. The 4 "facade" lines are `RegisterGuiOverlaysEvent`, `RenderGuiOverlayEvent` and its `Pre`/`Post`.
+The two classes that were open at the audit have a target now: `TextureStitchEvent` (the base class) is renamed to `TextureAtlasStitchedEvent` by a curated row, as its `Post` is, and
+`RegisterTextureAtlasSpriteLoadersEvent` (removed in 1.21) is a shim stand-in since 2026-12-18, see below. `RegisterGuiOverlaysEvent` is a shim class; `RenderGuiOverlayEvent` and its
+`Pre`/`Post` are `RenderGuiLayerEvent` in a mod (curated row), and `getOverlay()` answers the overlay of the layer.
 
 Added by this audit (22 call rewrite rows and their helpers in `ForgeApiTailClient1201`, checked by `ClientEventRewriteHelpersTest`):
 
@@ -79,9 +81,15 @@ Added by this audit (22 call rewrite rows and their helpers in `ForgeApiTailClie
    XyCraft's procedural clouds evolve that way.
 3. **Constructors.** Mods that post these events themselves (rare: `RenderGuiEvent`, `RenderLevelStageEvent`, `ScreenEvent.MouseScrolled`, `InputEvent.MouseScrollingEvent`,
    `ViewportEvent.ComputeCameraAngles`, `ModelEvent.ModifyBakingResult`, `CustomizeGuiOverlayEvent`, `RenderHighlightEvent`) construct them with 1.20.1 argument lists; 1.21.1 takes a `DeltaTracker` instead
-   of a float, two scroll axes, ... Proposal: `<init>` rewrite rows to static factories, only when a mod needs one.
-4. **Custom overlays.** `RenderGuiOverlayEvent` is posted for the layers `VanillaGuiOverlay.byLayer` knows; overlays a mod registers itself through `RegisterGuiOverlaysEvent` render as GUI layers
-   but do not get their own Pre/Post. Proposal: wrap each registered overlay in a layer that posts the pair around the mod's `IGuiOverlay` (the facade already knows the registration).
+   of a float, two scroll axes, ... Open on purpose: none of the jars of an ATM9 pack (406) and of the 1.20.1 test
+   collection constructs one of them (scan of the method references, 2026-12-25, jars inside jars left out). `<init>` rewrite rows to static factories when a mod needs one.
+4. **One event per overlay.** Changed 2026-12-25, not seen in a client yet. An overlay that a mod registers is a layer, and NeoForge posts its `Pre` and `Post` (`getOverlay()` answers the
+   registered object). The vignette, the spyglass, what a helmet shows, the frost and the portal are ONE layer in 1.21.1: only the vignette had an event, a mod that asks for one of the other four
+   (Alex's Mobs, L_Ender's Cataclysm, Supplementaries, Just Enough Guns and others do) never got it, and cancelling the vignette took all five away. Each has its own
+   pair under Forge's id now, in Forge's order (Pre, the overlay, Post, then the next: `ForgeGui.render`): `CameraOverlays` walks through the five while the game draws the layer
+   (`GuiCameraOverlaysMixin`) and leaves out what was cancelled; `OverlayEvents1201` posts the events, `CameraEvents1182` those of Forge 36 to 40. `VanillaGuiOverlay.id()` is Forge's id again
+   (`minecraft:mount_health`); `RegisterGuiOverlaysEvent` finds the layer to order against. **Left:** an overlay that a mod registers between two
+   of the five lies below or above all of them; `FPS_GRAPH` shares the debug text's layer and has no event of its own; the renderer of one of the five that a mod's mixin replaces wraps the whole layer.
 
 ## Found by the same scan outside the client package (not part of this audit, listed for a follow-up)
 
@@ -141,7 +149,7 @@ Bus is the 1.20.1 bus; "same members" means the public methods (name, parameter 
 | RegisterColorHandlersEvent$Item | RegisterColorHandlersEvent$Item | mod bus | package move | same members |
 | RegisterDimensionSpecialEffectsEvent | RegisterDimensionSpecialEffectsEvent | mod bus | package move | same members |
 | RegisterEntitySpectatorShadersEvent | RegisterEntitySpectatorShadersEvent | mod bus | package move | same members |
-| RegisterGuiOverlaysEvent | RegisterGuiLayersEvent | mod bus | facade in the shim (`legacyconnector/v1_20_1/net/minecraftforge/client/event`), posted from `RenderGuiLayerEvent` | same members |
+| RegisterGuiOverlaysEvent | RegisterGuiLayersEvent | mod bus | facade in the shim (`legacyconnector/v1_20_1/net/minecraftforge/client/event`), posted from `RegisterGuiLayersEvent` | same members |
 | RegisterItemDecorationsEvent | RegisterItemDecorationsEvent | mod bus | package move | same members |
 | RegisterKeyMappingsEvent | RegisterKeyMappingsEvent | mod bus | package move | same members |
 | RegisterNamedRenderTypesEvent | RegisterNamedRenderTypesEvent | mod bus | package move | members: `register(String,RenderType,RenderType)V` changed (params); `register(String,RenderType,RenderType,RenderType)V` changed (params) -> call rewrite row |
@@ -155,9 +163,9 @@ Bus is the 1.20.1 bus; "same members" means the public methods (name, parameter 
 | RenderGuiEvent | RenderGuiEvent | game bus | package move | members: `getWindow()Window` gone; `getPartialTick()F` changed (return) -> call rewrite row |
 | RenderGuiEvent$Post | RenderGuiEvent$Post | game bus | package move | members: `getWindow()Window` gone; `getPartialTick()F` changed (return) -> call rewrite row (existed) |
 | RenderGuiEvent$Pre | RenderGuiEvent$Pre | game bus | package move | members: `getWindow()Window` gone; `getPartialTick()F` changed (return) -> call rewrite row (existed) |
-| RenderGuiOverlayEvent | RenderGuiOverlayEvent | game bus | facade in the shim (`legacyconnector/v1_20_1/net/minecraftforge/client/event`), posted from `RenderGuiLayerEvent` | same members |
-| RenderGuiOverlayEvent$Post | - | game bus | facade in the shim (`legacyconnector/v1_20_1/net/minecraftforge/client/event`), posted from `RenderGuiLayerEvent` | same members |
-| RenderGuiOverlayEvent$Pre | - | game bus | facade in the shim (`legacyconnector/v1_20_1/net/minecraftforge/client/event`), posted from `RenderGuiLayerEvent` | same members |
+| RenderGuiOverlayEvent | RenderGuiLayerEvent | game bus | renamed to `RenderGuiLayerEvent` (curated row) | members: `getOverlay()`, `getPartialTick()F`, `getWindow()` -> call rewrite rows |
+| RenderGuiOverlayEvent$Post | RenderGuiLayerEvent$Post | game bus | renamed to `RenderGuiLayerEvent` (curated row) | members: `getOverlay()`, `getPartialTick()F`, `getWindow()` -> call rewrite rows |
+| RenderGuiOverlayEvent$Pre | RenderGuiLayerEvent$Pre | game bus | renamed to `RenderGuiLayerEvent` (curated row) | members: `getOverlay()`, `getPartialTick()F`, `getWindow()` -> call rewrite rows |
 | RenderHandEvent | RenderHandEvent | game bus | package move | same members |
 | RenderHighlightEvent | RenderHighlightEvent | game bus | package move | members: `getPartialTick()F` gone -> call rewrite row |
 | RenderHighlightEvent$Block | RenderHighlightEvent$Block | game bus | package move | members: `getPartialTick()F` gone -> call rewrite row (existed) |
@@ -209,7 +217,7 @@ Bus is the 1.20.1 bus; "same members" means the public methods (name, parameter 
 | ScreenEvent$Render$Pre | ScreenEvent$Render$Pre | game bus | package move | same members |
 | ScreenEvent$RenderInventoryMobEffects | ScreenEvent$RenderInventoryMobEffects | game bus | package move | same members |
 | ScreenshotEvent | ScreenshotEvent | game bus | package move | same members |
-| TextureStitchEvent | - | mod bus | no 1.21.1 class; `TextureAtlasStitchedEvent` (the `$Post` row exists); base class mapped on branch worktree-agent-a715b2d3204d130d2 |  |
+| TextureStitchEvent | TextureAtlasStitchedEvent | mod bus | renamed to `TextureAtlasStitchedEvent` (curated row), as `$Post` |  |
 | TextureStitchEvent$Post | TextureAtlasStitchedEvent | mod bus | renamed to `TextureAtlasStitchedEvent` (curated row) | same members |
 | ToastAddEvent | ToastAddEvent | game bus | package move | same members |
 | ViewportEvent | ViewportEvent | game bus | package move | same members |

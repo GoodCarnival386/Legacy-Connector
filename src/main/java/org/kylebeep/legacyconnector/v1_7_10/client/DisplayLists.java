@@ -33,6 +33,10 @@ public final class DisplayLists {
         bake = on;
     }
 
+    static boolean baking() {
+        return bake;
+    }
+
     /** A compiled list: its actions and what {@link BakedLists} keeps of it. */
     static final class Entry {
         final Runnable[] actions;

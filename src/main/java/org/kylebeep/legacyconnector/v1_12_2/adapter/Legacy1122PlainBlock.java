@@ -404,6 +404,12 @@ public class Legacy1122PlainBlock extends net.minecraft.world.level.block.Block 
     }
 
     @Override
+    public net.minecraft.world.level.material.MapColor getMapColor(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos, net.minecraft.world.level.material.MapColor defaultColor) {
+        Legacy1122BlockCore c = core;
+        return c == null ? super.getMapColor(state, level, pos, defaultColor) : c.getMapColor(state, level, pos, defaultColor);
+    }
+
+    @Override
     public boolean canEntityDestroy(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos, Entity entity) {
         Legacy1122BlockCore c = core;
         return c == null ? super.canEntityDestroy(state, level, pos, entity) : c.canEntityDestroy(state, level, pos, entity);
@@ -793,6 +799,11 @@ public class Legacy1122PlainBlock extends net.minecraft.world.level.block.Block 
     @Override
     public float mcc$super$getEnchantPowerBonus(BlockState state, LevelReader level, BlockPos pos) {
         return super.getEnchantPowerBonus(state, level, pos);
+    }
+
+    @Override
+    public net.minecraft.world.level.material.MapColor mcc$super$getMapColor(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos, net.minecraft.world.level.material.MapColor defaultColor) {
+        return super.getMapColor(state, level, pos, defaultColor);
     }
 
     @Override

@@ -46,13 +46,31 @@ public final class LegacyCallers {
             if (!fromTranslatedJar(c)) return "";
             try (java.io.InputStream in = m.getResourceAsStream("META-INF/legacyconnector/provenance.json")) {
                 if (in == null) return "";
-                var o = com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
-                if (o.has("sourceVersionDetail")) return o.get("sourceVersionDetail").getAsString();
-                return o.has("sourceVersion") ? o.get("sourceVersion").getAsString() : "";
+                return exactSource(com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject());
             } catch (java.io.IOException | RuntimeException e) {
                 return "";
             }
         });
+    }
+
+    /** The version of a provenance file, to the patch where the loader noted it: a 1.18 or 1.18.1 jar is hosted through the 1.18.2 stage. */
+    static String exactSource(com.google.gson.JsonObject provenance) {
+        if (provenance.has("sourceVersionDetail")) return provenance.get("sourceVersionDetail").getAsString();
+        return provenance.has("sourceVersion") ? provenance.get("sourceVersion").getAsString() : "";
+    }
+
+    /** {@link #exactSource} of the mod's jar, or {@code otherwise} when the mod or its provenance file is not found. Reads the file: for rare paths. */
+    public static String exactSource(String modId, String otherwise) {
+        var mods = net.neoforged.fml.ModList.get();
+        var file = mods == null ? null : mods.getModFileById(modId);
+        var path = file == null ? null : file.getFile().findResource("META-INF/legacyconnector/provenance.json");
+        if (path == null || !java.nio.file.Files.isRegularFile(path)) return otherwise;
+        try (var in = java.nio.file.Files.newBufferedReader(path)) {
+            String version = exactSource(com.google.gson.JsonParser.parseReader(in).getAsJsonObject());
+            return version.isEmpty() ? otherwise : version;
+        } catch (java.io.IOException | RuntimeException e) {
+            return otherwise;
+        }
     }
 
     private static final java.util.Map<Object, String> BUILT_BY = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());

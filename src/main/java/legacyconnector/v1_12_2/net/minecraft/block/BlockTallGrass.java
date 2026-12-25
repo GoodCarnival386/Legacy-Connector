@@ -27,7 +27,6 @@ public class BlockTallGrass extends BlockBush implements IGrowable, IShearable {
     protected BlockTallGrass() {
         super(Material.VINE);
         setDefaultState(blockState.getBaseState().withProperty(TYPE, EnumType.DEAD_BUSH));
-        setSoundType(SoundType.PLANT);
     }
 
     @Override

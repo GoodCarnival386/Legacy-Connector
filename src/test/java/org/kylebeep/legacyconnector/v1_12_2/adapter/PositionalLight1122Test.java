@@ -68,6 +68,17 @@ class PositionalLight1122Test {
         assertEquals(0, ask(new Plain(), pos));
     }
 
+    /** The first number is the game's answer: 15 for an opaque cube, 1 for a full shape or a fluid, 0 for any other shape. */
+    @Test
+    void aBlockTakesItsOwnOpacityFromTheLight() {
+        assertEquals(0, Legacy1122BlockCore.ownLightBlock(1, 0), "a mod's water, a full see-through block: 1.12.2 lets all light through");
+        assertEquals(3, Legacy1122BlockCore.ownLightBlock(1, 3), "setLightOpacity(3)");
+        assertEquals(1, Legacy1122BlockCore.ownLightBlock(0, 1), "setLightOpacity(1) on a shape that is not full");
+        assertEquals(15, Legacy1122BlockCore.ownLightBlock(1, 255), "a full see-through block set to 255");
+        assertEquals(0, Legacy1122BlockCore.ownLightBlock(0, 255), "stairs and half slabs");
+        assertEquals(15, Legacy1122BlockCore.ownLightBlock(15, 0), "an opaque cube");
+    }
+
     private static int ask(Block block, BlockPos pos) {
         // none of these reads the world
         return block.getLightValue(block.getDefaultState(), null, pos);

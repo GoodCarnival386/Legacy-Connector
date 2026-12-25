@@ -406,7 +406,7 @@ empty `.legacyconnector` folder, again with what the first start kept, and with 
 The repository's own 1.7.10 fixture mod (`testmods`) is in `mods`, so a legacy jar is translated by the packaged loader too.
 It fails when the server does not come up or save, on a crash report, when the unpacked runtime is missing, not loaded or unpacked again on
 the second start, when the fixture mod does not load, and on errors of the loader. It prints the start times and the unpacking time. `SMOKE_JAR=<jar>` tests a jar built before.
-TerraBlender, the required dependency, is installed next to it from the jar Gradle resolves for the build (task `syncRequiredMods`).
+TerraBlender, which players are advised to install, is next to it, from the jar Gradle resolves for the build (task `syncOptionalMods`).
 
 ## Dimension tour (would the watchdog have fired?)
 
@@ -565,6 +565,11 @@ after a pause (at most 4 tries); a compile error, a missing artifact and everyth
   What the control run differs in is recorded with `world_compare.py record <its metrics.json>` in `tools/dev/verify/world-control.json`; reports then say whether more
   chunks differ than without mods (5 % margin) and list only blocks that never differed there. Record again after a NeoForge update. `# env: LC_NAME=value` (here
   `LC_POPULATE_AUDIT=1`) sets a diagnostic variable for the game.
+- **A village, and coming back, on a fixed seed**: `samegen-village1122` (`# env: LC_FINGERPRINT_VILLAGE=1`) makes two worlds of one seed around the village nearest to
+  0,0 and lists every building and street with its place; it says whether they agree, not whether the village is the old game's (the hosted overworld has other
+  ground). `samegen-return1122` and `samegen-return1710` (`# env: LC_FINGERPRINT_RETURN=1`, two launches with one world) let the chunks of the mods' dimensions be
+  saved and unloaded, ask for them again and compare every block, state and tile entity place, then once more after the restart: a difference fails the suite. No
+  player goes there, so what a player's arrival does is not covered.
 - **Fabric mods**: suite lines `fabric-1.20.1 <jar>`, with Sinytra Connector and Forgified Fabric API as `lib` lines ([Fabric 1.20.1](Fabric-1.20.1.md), "More mods").
 - **Published** per job: `metrics.json`, `report.md`, and `log.txt` (the layer's lines, errors, first frames of each trace; no full log).
 - **A new or changed suite**: `tools/dev/verify.sh --list <suite> > list.txt`, `python tools/dev/verify/suite_jars.py pin list.txt` (asks Modrinth by file

@@ -91,6 +91,30 @@ class ModelBoxCullTest {
         }
     }
 
+    /** The far side of a blended box would shine through its near one; a renderer that switched culling off (a living entity's) keeps both. */
+    @Test
+    void blendedBoxesShowTheirNearFacesOnly() {
+        for (Runnable part : PARTS) {
+            for (int dst : new int[] {1 /* GL_ONE */, 771 /* GL_ONE_MINUS_SRC_ALPHA */}) {
+                Runnable blended = () -> {
+                    RenderContext.setBlend(true);
+                    RenderContext.setBlendFunc(770, dst);
+                    part.run();
+                    RenderContext.setBlend(false);
+                };
+                assertEquals(Map.of("culled", 48), drawn(() -> {
+                    RenderContext.startCulled();
+                    blended.run();
+                }));
+                assertEquals(Map.of("both", 48), drawn(() -> {
+                    RenderContext.startCulled();
+                    RenderContext.setCull(false);
+                    blended.run();
+                }));
+            }
+        }
+    }
+
     private record Counter(Map<String, Integer> count, String key) implements VertexConsumer {
         @Override
         public VertexConsumer addVertex(float x, float y, float z) {

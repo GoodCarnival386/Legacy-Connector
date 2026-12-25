@@ -22,14 +22,11 @@ public final class LegacyScreenBackground1201 {
         return LegacyListDirt1201.era(screen) != LegacyListDirt1201.NONE;
     }
 
-    /** How bright the dirt was in that version: the colour was a byte up to 1.19.2 and a fraction in 1.20.1. */
-    static float shade(int era) {
-        return era == LegacyListDirt1201.CLIPPED ? 0.25F : 64 / 255.0F;
-    }
-
+    /** The background of the screen's version. The colour of the dirt was a byte up to 1.19.2, which a mod can change, and a fraction in 1.20.1. */
     public static void draw(Screen screen, GuiGraphics graphics) {
         if (MixinTargets1165.dirtDrawn(screen)) {
-            MenuBackgrounds1201.drawDirt(graphics, screen.width, screen.height, 0, shade(LegacyListDirt1201.era(screen.getClass())));
+            if (LegacyListDirt1201.era(screen.getClass()) == LegacyListDirt1201.CLIPPED) MenuBackgrounds1201.drawDirt(graphics, screen.width, screen.height, 0, 0.25F);
+            else MenuBackgrounds1201.drawDirt(graphics, screen.width, screen.height, 0, MenuDirt1192.of(screen));
         } else {
             graphics.fillGradient(0, 0, screen.width, screen.height, GRADIENT_TOP, GRADIENT_BOTTOM);
         }

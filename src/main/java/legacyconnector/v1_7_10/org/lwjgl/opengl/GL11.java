@@ -307,7 +307,7 @@ public class GL11 extends GL11Guard {
 
     public static void glTexEnv(int target, int pname, FloatBuffer params) {
         if (org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.on) org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.op("GL11.glTexEnv", target, pname, params);
-        GlNotes.unemulated("glTexEnv");
+        org.kylebeep.legacyconnector.v1_7_10.client.ConstantMix.set(target, pname, params);
     }
 
     public static void glTexEnv(int target, int pname, java.nio.IntBuffer params) {

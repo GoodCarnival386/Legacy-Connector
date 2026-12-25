@@ -70,4 +70,22 @@ class LegacyChunkStatus1201Test {
         List<ChunkAccess> starts = LegacyChunkStatus1201.chunks(ChunkPyramid.GENERATION_PYRAMID.getStepTo(ChunkStatus.STRUCTURE_STARTS), cache, self, pos);
         assertSame(self, starts.get(starts.size() / 2));
     }
+
+    /** The list a put-back lambda gets carries the 1.21.1 task: run by the lambda's body, left out when a hook cancelled it. */
+    @Test
+    void aStageRunsItsTaskFromThePutBack() throws Exception {
+        ChunkAccess self = chunk(), other = chunk();
+        int[] runs = {0};
+        var stage = new LegacyChunkStatus1201.Stage(List.of(self), () -> {
+            runs[0]++;
+            return java.util.concurrent.CompletableFuture.completedFuture(self);
+        });
+        assertSame(self, stage.get(stage.size() / 2));
+        assertEquals(0, runs[0]);
+        var answer = LegacyChunkStatus1201.either(LegacyChunkStatus1201.run(stage)).join();
+        assertEquals(1, runs[0]);
+        assertSame(self, LegacyChunkStatus1201.chunkOf(answer, other));
+        assertSame(other, LegacyChunkStatus1201.chunkOf(com.mojang.datafixers.util.Either.right("unloaded"), other));
+        assertSame(other, LegacyChunkStatus1201.chunkOf(null, other));
+    }
 }

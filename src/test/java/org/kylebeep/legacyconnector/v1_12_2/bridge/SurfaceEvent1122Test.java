@@ -97,4 +97,31 @@ class SurfaceEvent1122Test {
     void aDeniedSurfaceIsReported() {
         assertEquals(true, post(terrain(), true));
     }
+
+    public static final class Floor {
+        @SubscribeEvent
+        public void surface(ChunkGeneratorEvent.ReplaceBiomeBlocks e) {
+            for (int y = 0; y < 8; y++) e.getPrimer().setBlockState(1, y, 2, legacyconnector.v1_12_2.net.minecraft.init.Blocks.BEDROCK.getDefaultState());
+        }
+    }
+
+    /** A handler that redoes a column with a copy of the old routine lays the old floor too: not in a world that goes on below it. */
+    @Test
+    void theOldFloorIsNotLaidInADeepWorld() {
+        ProtoChunk chunk = terrain();
+        var handler = new Floor();
+        MinecraftForge.EVENT_BUS.register(handler);
+        try {
+            World world = new World((LevelAccessor) Proxy.newProxyInstance(LevelAccessor.class.getClassLoader(), new Class<?>[] {LevelAccessor.class},
+                    (proxy, method, args) -> method.getReturnType() == boolean.class ? (Object) false : method.getReturnType() == int.class ? (Object) 0
+                            : method.getReturnType() == long.class ? (Object) 0L : null)) {};
+            TerrainEvents1122.postSurface(world, chunk, 2, 3, null);
+        } finally {
+            MinecraftForge.EVENT_BUS.unregister(handler);
+        }
+        for (int y = 0; y < 8; y++) {
+            assertSame(y < 5 ? net.minecraft.world.level.block.Blocks.STONE : net.minecraft.world.level.block.Blocks.BEDROCK,
+                    chunk.getBlockState(new BlockPos(33, y, 50)).getBlock(), "y " + y);
+        }
+    }
 }

@@ -38,4 +38,10 @@ public class BiomeGenForest extends BiomeGenBase {
     public String mcc$grassModifier(java.util.function.Predicate<BiomeGenBase> own) {
         return this.field_150632_aF == 3 && !own.test(this) ? "dark_forest" : null;
     }
+
+    /** Oaks and birches, birches alone, or the roofed forest's dark oaks. */
+    @Override
+    public legacyconnector.v1_7_10.net.minecraft.world.gen.feature.WorldGenAbstractTree func_150567_a(java.util.Random rand) {
+        return org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaTrees1710.forest(field_150632_aF, rand, worldGeneratorTrees);
+    }
 }

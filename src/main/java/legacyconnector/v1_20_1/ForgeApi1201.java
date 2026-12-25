@@ -627,7 +627,7 @@ public final class ForgeApi1201 {
         }
         try {
             bus.register(target);
-            org.kylebeep.legacyconnector.v1_20_1.ScreenBackgrounds1201.registered(target);
+            org.kylebeep.legacyconnector.v1_20_1.ScreenBackgrounds1201.registered(bus, target);
             onModBus(bus, target);
         } catch (IllegalArgumentException e) {
             String message = e.getCause() != null && e.getCause().getMessage() != null ? e.getCause().getMessage() : e.getMessage();
@@ -2158,9 +2158,9 @@ public final class ForgeApi1201 {
         return ForgeApiClient1201.categoriesCreate(name, icons);
     }
 
-    /** Forge 1.20.1's MavenVersionStringHelper implementation; the NeoForge 1.21.1 class no longer exposes this helper. */
+    /** Moved to {@link Early1201#artifactVersionToString}; kept for jars translated before. */
     public static String artifactVersionToString(org.apache.maven.artifact.versioning.ArtifactVersion artifactVersion) {
-        return artifactVersion.toString();
+        return Early1201.artifactVersionToString(artifactVersion);
     }
 
     // ---- Forge 1.20.1 ResourcePackLoader -------------------------------------------------------------------------------

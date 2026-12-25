@@ -143,11 +143,19 @@ public class ModelLoader extends legacyconnector.v1_12_2.net.minecraft.client.re
         return set == null ? java.util.Set.of() : java.util.Collections.unmodifiableSet(new java.util.LinkedHashSet<>(set));
     }
 
-    /** Every extra item model any item registered (ModelBakery.registerItemVariants), as modern "namespace:item/path" model ids. */
+    /**
+     * Every extra item model any item registered (ModelBakery.registerItemVariants), as modern model ids: the model written for a blockstate variant
+     * (Forge asked the blockstate file first and the model file only when it had no such variant), else "namespace:item/path".
+     */
     public static synchronized java.util.Map<String, net.minecraft.resources.ResourceLocation> mcc$allItemVariantModels() {
         java.util.Map<String, net.minecraft.resources.ResourceLocation> out = new java.util.LinkedHashMap<>();
         for (var set : VARIANTS.values()) {
             for (ResourceLocation v : set) {
+                var written = v instanceof ModelResourceLocation ? org.kylebeep.legacyconnector.v1_12_2.Assets1122.variantModel(v.toString()) : null;
+                if (written != null) {
+                    out.put(v.toString(), written);
+                    continue;
+                }
                 String path = v.getPath().toLowerCase(java.util.Locale.ROOT);
                 String ns = v.getNamespace().toLowerCase(java.util.Locale.ROOT);
                 try {
@@ -156,6 +164,20 @@ public class ModelLoader extends legacyconnector.v1_12_2.net.minecraft.client.re
                     // not a valid model name
                 }
             }
+        }
+        return out;
+    }
+
+    /**
+     * Those of {@link #mcc$allItemVariantModels} the game is to bake from a file. A model a mod's own loader makes under that name (Applied
+     * Energistics' memory card: "models/item/builtin/memory_card") has none and is put in its place after the baking; asked for it too, the game
+     * reported a missing file. A name with neither a file nor a loader stays: that model is missing, and 1.12.2 reported it as well.
+     */
+    public static java.util.Set<net.minecraft.resources.ResourceLocation> mcc$itemVariantFiles(net.minecraft.server.packs.resources.ResourceManager resources) {
+        java.util.Set<net.minecraft.resources.ResourceLocation> out = new java.util.LinkedHashSet<>();
+        for (var model : mcc$allItemVariantModels().values()) {
+            boolean file = resources.getResource(model.withPath("models/" + model.getPath() + ".json")).isPresent();
+            if (file || ModelLoaderRegistry.mcc$loaderFor(new ResourceLocation(model.getNamespace(), "models/" + model.getPath())) == null) out.add(model);
         }
         return out;
     }

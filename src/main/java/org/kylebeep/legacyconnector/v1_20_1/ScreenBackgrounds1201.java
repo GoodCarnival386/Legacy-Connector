@@ -25,6 +25,7 @@ public final class ScreenBackgrounds1201 {
     /** {@code bus.addListener(...)}, and the background listener where the type asks for it; a listener of the HUD's events only runs while the HUD is shown. {@code owner}: what the mod would unregister. */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static void addListener(IEventBus bus, EventPriority priority, boolean receiveCanceled, Class<? extends Event> type, Consumer<?> listener, Object owner) {
+        EventCensus1201.subscribed(bus, type, owner);
         if (org.kylebeep.legacyconnector.core.client.HudShown.isHudEvent(type)) {
             Consumer<?> shown = org.kylebeep.legacyconnector.core.client.HudShown.listener(listener);
             bus.addListener(priority, receiveCanceled, (Class) type, (Consumer) shown);
@@ -38,12 +39,13 @@ public final class ScreenBackgrounds1201 {
     }
 
     /** After {@code bus.register(target)}, which reads the handlers itself. */
-    public static void registered(Object target) {
+    public static void registered(IEventBus bus, Object target) {
         boolean isClass = target instanceof Class<?>;
         for (var m : (isClass ? (Class<?>) target : target.getClass()).getMethods()) {
             var sub = m.getAnnotation(SubscribeEvent.class);
-            if (sub == null || m.getParameterCount() != 1 || !m.getParameterTypes()[0].getName().equals(EVENT)) continue;
-            if (java.lang.reflect.Modifier.isStatic(m.getModifiers()) != isClass) continue;
+            if (sub == null || m.getParameterCount() != 1 || java.lang.reflect.Modifier.isStatic(m.getModifiers()) != isClass) continue;
+            if (Event.class.isAssignableFrom(m.getParameterTypes()[0])) EventCensus1201.subscribed(bus, m.getParameterTypes()[0].asSubclass(Event.class), target);
+            if (!m.getParameterTypes()[0].getName().equals(EVENT)) continue;
             m.setAccessible(true);
             also(sub.priority(), m.getParameterTypes()[0], event -> {
                 try {

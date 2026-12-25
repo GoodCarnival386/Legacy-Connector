@@ -64,16 +64,18 @@ public final class WorldgenData1192 {
     }
 
     /** The mod a loss of {@code id} is counted on: the mod whose code registered it, else the id's namespace. */
-    /** Whether a 1.16 (or 1.14/1.15) mod made this biome (its features are its own objects: {@link #ownFeatures1165}). */
+    /** Whether a mod of 1.17 or older made this biome: its features are its own objects ({@link #ownFeatures1165}; the order across biomes came with 1.18). */
     public static boolean madeBy1165(ResourceLocation biome) {
         try {
-            return org.kylebeep.legacyconnector.v1_20_1.Forge1201Runtime.upTo1165(lossOwner(biome));
+            String mod = lossOwner(biome);
+            return org.kylebeep.legacyconnector.v1_20_1.Forge1201Runtime.upTo1165(mod)
+                    || org.kylebeep.legacyconnector.v1_20_1.Forge1201Runtime.sourceVersion(mod).equals("1.17.1");
         } catch (RuntimeException | LinkageError e) {
             return false;
         }
     }
 
-    static String lossOwner(ResourceLocation id) {
+    public static String lossOwner(ResourceLocation id) {
         String mod = REGISTERED_BY.get(id);
         return mod != null ? mod : id.getNamespace();
     }
@@ -302,7 +304,8 @@ public final class WorldgenData1192 {
             loss(id, other.registry().location().getPath(), "registered in code, no data form in 1.21.1: left out");
             return null;
         }
-        DataResult<JsonElement> result = encode(codec, other.value());
+        // a painting made with a size alone has the picture of its id
+        DataResult<JsonElement> result = encode(codec, org.kylebeep.legacyconnector.v1_20_1.migrate.DataDrivenEntries1201.adapt(other.registry(), id, other.value()));
         if (result.error().isPresent()) {
             if (WARNED.add(id)) LOG.warn("1.19.2 {} {} registered in code cannot be written as data and is left out of the world registries: {}{}",
                     other.registry().location(), id, result.error().get().message(), registryState(result.error().get().message()));

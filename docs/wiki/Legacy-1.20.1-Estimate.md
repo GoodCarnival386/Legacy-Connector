@@ -892,7 +892,8 @@ Batch of 13 content mods (no native Architectury): the server now loads past reg
 `Mixin1201` used to rename strings and drop `require`; an injection whose 1.21.1 target gained a parameter then failed with "Invalid descriptor ... Expected (...)"
 (issue #250: `ItemStack.getTooltipLines` gained `Item.TooltipContext`), and one whose target is gone cost the whole mixin. The new package
 `loader/.../transform/mixin1201/` (algorithm after Retromod's `AutomaticMixinTranslator`, MIT, see `THIRD_PARTY_NOTICES.md`) proves every injector against the
-member index the gap report uses (`mc-members.index.gz` + `mc-hierarchy.tsv.gz`, plus `mc-static.index.gz` for static methods; `McMembers1201Tool` writes all three):
+member index the gap report uses (`mc-members.index.gz` + `mc-hierarchy.tsv.gz`, plus `mc-static.index.gz` for static methods; `McMembers1201Tool` writes all of them, and
+`mc-lambdas.index.gz`: what each lambda of 1.21.1 does, by which a hook into a numbered lambda finds it in the NeoForge build that is running, or is refused with a log line):
 
 - **Exact**: the method exists as written, or (name only) the handler's captured parameters are a prefix of one overload. Untouched.
 - **Signature changed, parameters added**: the old parameters (the selector's descriptor, else the refmap's, else the handler's captured list) reappear in order in

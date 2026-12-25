@@ -194,7 +194,7 @@ public final class ForgeApiTailClient1201 {
      * id (both what {@code GuiOverlayManager.findOverlay} answers); a layer of a 1.21.1 mod gets a no-op wrapper carrying its id.
      */
     public static legacyconnector.v1_20_1.net.minecraftforge.client.gui.overlay.NamedGuiOverlay layerOverlay(RenderGuiLayerEvent event) {
-        var overlay = legacyconnector.v1_20_1.net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.byLayer(event.getName());
+        var overlay = legacyconnector.v1_20_1.net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.mcc$byEvent(event.getName());
         if (overlay != null) return overlay.type();
         var registered = legacyconnector.v1_20_1.net.minecraftforge.client.gui.overlay.GuiOverlayManager.mcc$registered(event.getName());
         return registered != null ? registered
@@ -218,13 +218,18 @@ public final class ForgeApiTailClient1201 {
      */
     public static RenderGuiLayerEvent.Pre layerPre(com.mojang.blaze3d.platform.Window window, net.minecraft.client.gui.GuiGraphics graphics, float partialTick,
             legacyconnector.v1_20_1.net.minecraftforge.client.gui.overlay.NamedGuiOverlay overlay) {
-        return new RenderGuiLayerEvent.Pre(graphics, Minecraft.getInstance().getTimer(), overlay.id(), layerOf(overlay));
+        return new RenderGuiLayerEvent.Pre(graphics, Minecraft.getInstance().getTimer(), eventName(overlay), layerOf(overlay));
     }
 
     /** {@link #layerPre}'s Post. */
     public static RenderGuiLayerEvent.Post layerPost(com.mojang.blaze3d.platform.Window window, net.minecraft.client.gui.GuiGraphics graphics, float partialTick,
             legacyconnector.v1_20_1.net.minecraftforge.client.gui.overlay.NamedGuiOverlay overlay) {
-        return new RenderGuiLayerEvent.Post(graphics, Minecraft.getInstance().getTimer(), overlay.id(), layerOf(overlay));
+        return new RenderGuiLayerEvent.Post(graphics, Minecraft.getInstance().getTimer(), eventName(overlay), layerOf(overlay));
+    }
+
+    private static net.minecraft.resources.ResourceLocation eventName(legacyconnector.v1_20_1.net.minecraftforge.client.gui.overlay.NamedGuiOverlay overlay) {
+        var vanilla = legacyconnector.v1_20_1.net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.mcc$byId(overlay.id());
+        return vanilla != null ? vanilla.mcc$eventName() : overlay.id();
     }
 
     private static net.minecraft.client.gui.LayeredDraw.Layer layerOf(legacyconnector.v1_20_1.net.minecraftforge.client.gui.overlay.NamedGuiOverlay overlay) {

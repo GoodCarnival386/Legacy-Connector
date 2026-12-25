@@ -91,6 +91,7 @@ final class Forge1201Client {
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, (RenderGuiLayerEvent.Post e) -> org.kylebeep.legacyconnector.core.client.LegacyHudIcons.bind(e.getName()));
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, Forge1201Client::onLayerPre);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOW, Forge1201Client::onLayerPost);
+        org.kylebeep.legacyconnector.v1_20_1.client.OverlayEvents1201.register(NeoForge.EVENT_BUS);
     }
 
     private static void onKeyInput(InputEvent.Key event) {
@@ -180,7 +181,7 @@ final class Forge1201Client {
     }
 
     private static void onLayerPre(RenderGuiLayerEvent.Pre e) {
-        VanillaGuiOverlay overlay = VanillaGuiOverlay.byLayer(e.getName());
+        VanillaGuiOverlay overlay = VanillaGuiOverlay.mcc$byEvent(e.getName());
         if (overlay == null || !org.kylebeep.legacyconnector.core.client.HudShown.now()) return;
         var window = Minecraft.getInstance().getWindow();
         var old = new RenderGuiOverlayEvent.Pre(window, e.getGuiGraphics(), e.getPartialTick().getGameTimeDeltaPartialTick(false), overlay.type());
@@ -191,7 +192,7 @@ final class Forge1201Client {
     }
 
     private static void onLayerPost(RenderGuiLayerEvent.Post e) {
-        VanillaGuiOverlay overlay = VanillaGuiOverlay.byLayer(e.getName());
+        VanillaGuiOverlay overlay = VanillaGuiOverlay.mcc$byEvent(e.getName());
         if (overlay == null || !org.kylebeep.legacyconnector.core.client.HudShown.now()) return;
         NeoForge.EVENT_BUS.post(new RenderGuiOverlayEvent.Post(Minecraft.getInstance().getWindow(), e.getGuiGraphics(), e.getPartialTick().getGameTimeDeltaPartialTick(false), overlay.type()));
         legacyconnector.v1_20_1.net.minecraftforge.client.gui.overlay.ForgeGui.mcc$flush();

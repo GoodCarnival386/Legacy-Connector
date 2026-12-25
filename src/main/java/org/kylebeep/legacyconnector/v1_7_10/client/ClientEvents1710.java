@@ -132,8 +132,7 @@ public final class ClientEvents1710 {
     }
 
     /**
-     * 1.7.10's setupFog: FogDensity first (cancelled, the handler's density makes exponential fog, drawn here as linear fog
-     * reaching as far), then, for the plain fog outside fluids and blindness, RenderFogEvent, whose handlers set the fog
+     * 1.7.10's setupFog: FogDensity first (cancelled, the handler's density makes exponential fog), then, for the plain fog outside fluids and blindness, RenderFogEvent, whose handlers set the fog
      * with glFogf (captured by {@link LegacyFog}).
      */
     private static void onFog(net.neoforged.neoforge.client.event.ViewportEvent.RenderFog e) {
@@ -146,8 +145,7 @@ public final class ClientEvents1710 {
             if (density) {
                 var event = new EntityViewRenderEvent.FogDensity(living, e.getPartialTick(), 0.1F);
                 if (MinecraftForge.EVENT_BUS.post(event)) {
-                    e.setNearPlaneDistance(0.0F);
-                    e.setFarPlaneDistance(Math.min(e.getFarPlaneDistance(), LegacyFog.expEnd(event.density)));
+                    LegacyFog.setExp(e, event.density);
                     e.setCanceled(true);
                     return;
                 }
@@ -167,8 +165,7 @@ public final class ClientEvents1710 {
                 e.setFarPlaneDistance(LegacyFog.end);
                 changed = true;
             } else if (!Float.isNaN(LegacyFog.density) && (LegacyFog.mode == LegacyFog.GL_EXP || LegacyFog.mode == LegacyFog.GL_EXP2)) {
-                e.setNearPlaneDistance(0.0F);
-                e.setFarPlaneDistance(Math.min(e.getFarPlaneDistance(), LegacyFog.expEnd(LegacyFog.density)));
+                LegacyFog.setExp(e, LegacyFog.density);
                 changed = true;
             }
             if (changed) e.setCanceled(true);

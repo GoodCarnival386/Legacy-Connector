@@ -25,8 +25,6 @@ public class BlockEnderChest extends BlockContainer {
         super(Material.ROCK, MapColor.STONE);
         setDefaultState(blockState.getBaseState().withProperty(FACING, EnumFacing.NORTH));
         setCreativeTab(CreativeTabs.DECORATIONS);
-        setHardness(22.5F);
-        setResistance(1000.0F);
     }
 
     @Override
