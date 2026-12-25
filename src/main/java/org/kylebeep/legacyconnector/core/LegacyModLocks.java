@@ -290,11 +290,11 @@ public final class LegacyModLocks {
         return false;
     }
 
-    /** The thread that lends {@code lock} to this one now, or null. */
-    private static Thread lenderOf(OwnedLock lock) {
+    /** Whether {@code lock} is lent to this thread now, which had a lent turn already or not ({@code inside}) before it asked for this one. */
+    private static boolean lentToMe(OwnedLock lock, boolean inside) {
         Thread holder = lock.holder();
-        if (holder == null || holder == Thread.currentThread()) return null;
-        return holder == lender || holder == closing && inLentTurn() ? holder : null;
+        if (holder == null || holder == Thread.currentThread()) return false;
+        return holder == lender || holder == closing && inside;
     }
 
     /** Stands in line for {@code lock}, {@code limit} nanoseconds at most: what gives it back, or null when the caller runs without one. */
@@ -306,11 +306,12 @@ public final class LegacyModLocks {
                 return lock.lent::unlock;
             }
             int parked = 0;
+            boolean inside = inLentTurn();
             while (true) {
-                if (lenderOf(lock) != null) {
+                if (lentToMe(lock, inside)) {
                     if (lock.lent.tryLock(50, TimeUnit.MILLISECONDS)) {
                         // the chunk may have come while this one stood in line: then the turn is the holder's again
-                        if (lenderOf(lock) != null) return lock.lent::unlock;
+                        if (lentToMe(lock, inside)) return lock.lent::unlock;
                         lock.lent.unlock();
                     }
                     if (System.nanoTime() - start >= (holdsAny() ? Math.min(limit, LENT_NANOS) : limit)) break;
