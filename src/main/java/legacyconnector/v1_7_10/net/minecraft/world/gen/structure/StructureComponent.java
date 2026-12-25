@@ -125,6 +125,15 @@ public abstract class StructureComponent {
      */
     protected int mcc$yBias;
 
+    /** The shift, for a piece kept with the world: a component that saved its ground does not ask for it again. */
+    public int mcc$yBias() {
+        return mcc$yBias;
+    }
+
+    public void mcc$yBias(int shift) {
+        mcc$yBias = shift;
+    }
+
     protected int getYWithOffset(int y) {
         return this.coordBaseMode == -1 ? y : y + this.boundingBox.minY - this.mcc$yBias;
     }
