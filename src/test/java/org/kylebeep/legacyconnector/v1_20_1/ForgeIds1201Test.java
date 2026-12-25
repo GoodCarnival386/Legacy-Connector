@@ -29,6 +29,8 @@ class ForgeIds1201Test {
         ForgeIds1201.aliasAttributes();
         var reach = BuiltInRegistries.ATTRIBUTE.holderByNameCodec().parse(JsonOps.INSTANCE, JsonParser.parseString("\"forge:entity_reach\"")).getOrThrow();
         assertTrue(reach.is(Attributes.ENTITY_INTERACTION_RANGE.unwrapKey().orElseThrow()));
+        assertEquals(Attributes.BLOCK_INTERACTION_RANGE.value(), BuiltInRegistries.ATTRIBUTE.get(net.minecraft.resources.ResourceLocation.parse("forge:reach_distance")));
+        assertEquals(Attributes.ENTITY_INTERACTION_RANGE.value(), BuiltInRegistries.ATTRIBUTE.get(net.minecraft.resources.ResourceLocation.parse("forge:attack_range")));
         // registered by the layer in the game only
         assertEquals("legacyconnector:step_height_addition", BuiltInRegistries.ATTRIBUTE.resolve(net.minecraft.resources.ResourceLocation.parse("forge:step_height_addition")).toString());
     }

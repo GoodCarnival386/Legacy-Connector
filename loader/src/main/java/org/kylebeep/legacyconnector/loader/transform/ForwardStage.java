@@ -69,10 +69,16 @@ public record ForwardStage(String source, String target, String dir, String help
     /** What Fabric API changed between 1.18.2 and 1.19.2, in front of stage B (docs/wiki/Fabric-1.18.2.md). */
     public static final ForwardStage F_1182 = new ForwardStage("fabric-1.18.2", "1.18.2", "fabric-1.18.2", "org/kylebeep/legacyconnector/fabric/v1_18_2/");
 
+    /**
+     * What Fabric API changed between 1.16.5 and 1.18.2, in front of stage A1 (docs/wiki/Fabric-1.16.5.md); 1.17.1 has no Fabric stage of its own. The jar has
+     * Mojang's 1.16.5 names from the start ({@code FabricNames}), so {@link Mcp1165Names} has nothing to do.
+     */
+    public static final ForwardStage F_1165 = new ForwardStage("fabric-1.16.5", "1.16.5", "fabric-1.16.5", "org/kylebeep/legacyconnector/fabric/v1_16_5/");
+
     private static final String FABRIC = "fabric-";
 
     /** All known stages, oldest first. */
-    public static final List<ForwardStage> ALL = List.of(Y0_1132, Z0_1144, A0_1152, A1_1165, A2_1171, F_1182, B_1182, F_1192, C_1192, F_1201, D_1201);
+    public static final List<ForwardStage> ALL = List.of(Y0_1132, Z0_1144, A0_1152, F_1165, A1_1165, A2_1171, F_1182, B_1182, F_1192, C_1192, F_1201, D_1201);
 
     /** Resource path of a table file of this stage, e.g. {@code legacyconnector/forward/1.20.1/mc-classes.tsv}. */
     public String resource(String file) {

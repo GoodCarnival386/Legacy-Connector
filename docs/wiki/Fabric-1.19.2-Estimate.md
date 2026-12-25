@@ -107,4 +107,4 @@ On a client: scenario `fabric1192-blocks-a` (the same mods), not run yet.
 2. Fabric Language Kotlin, Cloth Config, Trinkets and Farmer's Delight are used in their 1.21.1 builds. The test mods need no
    rows for Cloth Config, Trinkets and Kotlin ([comparison](Fabric-1.18.2.md#libraries)); Farmer's Delight was not compared.
 3. 1.18.2 has the same three pieces now: [Fabric 1.18.2](Fabric-1.18.2.md).
-4. 1.16.5: `Forge1201Transformer.mcpNames` must leave Fabric jars out (their names are Mojang's already).
+4. 1.16.5 too: [Fabric 1.16.5](Fabric-1.16.5.md).

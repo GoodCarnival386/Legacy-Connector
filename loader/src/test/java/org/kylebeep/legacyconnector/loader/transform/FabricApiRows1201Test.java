@@ -18,7 +18,7 @@ import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
 import org.objectweb.asm.tree.VarInsnNode;
 
-/** The rows of {@code forward/fabric-1.20.1}, {@code forward/fabric-1.19.2} and {@code forward/fabric-1.18.2}: Fabric API callbacks and calls of an old mod in the shape of the 1.21.1 API. */
+/** The rows of {@code forward/fabric-1.20.1}, {@code -1.19.2}, {@code -1.18.2} and {@code -1.16.5}: Fabric API callbacks and calls of an old mod in the shape of the 1.21.1 API. */
 class FabricApiRows1201Test {
     private static final String HELPERS = "org/kylebeep/legacyconnector/fabric/v1_20_1/";
     private static final Mc1201Tables OWN = Mc1201Tables.load(ForwardStage.F_1201);
@@ -27,6 +27,7 @@ class FabricApiRows1201Test {
     private static final Mc1201Tables CHAIN_1192 = Mc1201Tables.forSource("fabric-1.19.2");
     private static final Mc1201Tables OWN_1182 = Mc1201Tables.load(ForwardStage.F_1182);
     private static final Mc1201Tables CHAIN_1182 = Mc1201Tables.forSource("fabric-1.18.2");
+    private static final Mc1201Tables CHAIN_1165 = Mc1201Tables.forSource("fabric-1.16.5");
     private static final Handle METAFACTORY = new Handle(Opcodes.H_INVOKESTATIC, "java/lang/invoke/LambdaMetafactory", "metafactory",
             "(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;"
                     + "Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;", false);
@@ -72,6 +73,7 @@ class FabricApiRows1201Test {
         everyLambdaRowGivesTheNewShape(OWN_1192, CHAIN_1192);
         everyLambdaRowGivesTheNewShape(OWN, CHAIN_1192);
         everyLambdaRowGivesTheNewShape(OWN_1192, CHAIN_1182);
+        everyLambdaRowGivesTheNewShape(OWN_1192, CHAIN_1165);
     }
 
     private static void everyLambdaRowGivesTheNewShape(Mc1201Tables own, Mc1201Tables chain) {
@@ -146,7 +148,7 @@ class FabricApiRows1201Test {
 
     @Test
     void theApisDeprecatedBefore1201HaveStandInsInEveryLane() {
-        for (Mc1201Tables chain : List.of(CHAIN, CHAIN_1192, CHAIN_1182)) {
+        for (Mc1201Tables chain : List.of(CHAIN, CHAIN_1192, CHAIN_1182, CHAIN_1165)) {
             assertEquals(HELPERS + "LegacyLootLoadingCallback", chain.classes.get("net/fabricmc/fabric/api/loot/v1/event/LootTableLoadingCallback"));
             assertEquals(HELPERS + "LegacyCommandCallback", chain.classes.get("net/fabricmc/fabric/api/command/v1/CommandRegistrationCallback"));
             assertEquals(HELPERS + "LegacyServerPacketRegistry", chain.classes.get("net/fabricmc/fabric/api/network/ServerSidePacketRegistry"));
@@ -175,6 +177,24 @@ class FabricApiRows1201Test {
         migrate(CHAIN_1182, n);
         assertTrue(calls(m, "org/kylebeep/legacyconnector/fabric/v1_18_2/FabricTransfer1182", "variant"));
         assertTrue(n.methods.stream().anyMatch(b -> b.name.equals("getCapacity") && b.desc.equals("(L" + api + "storage/TransferVariant;)J")));
+    }
+
+    @Test
+    void aBlockEntityOf1165WithClientDataSendsAndReadsIt() {
+        String tag = "Lnet/minecraft/nbt/CompoundTag;", helpers = "org/kylebeep/legacyconnector/fabric/v1_16_5/";
+        ClassNode n = cls(CHAIN_1165.classes.get("net/fabricmc/fabric/api/block/entity/BlockEntityClientSerializable"));
+        assertEquals(List.of(helpers + "ClientSerializable"), n.interfaces);
+        n.superName = "net/minecraft/world/level/block/entity/BlockEntity";
+        body(method(n, Opcodes.ACC_PUBLIC, "toClientTag", "(" + tag + ")" + tag));
+        body(method(n, Opcodes.ACC_PUBLIC, "fromClientTag", "(" + tag + ")V"));
+        migrate(CHAIN_1165, n);
+        for (String[] added : new String[][] {{"getUpdatePacket", "updatePacket"}, {"getUpdateTag", "updateTag"}, {"handleUpdateTag", "handleUpdateTag"}, {"onDataPacket", "dataPacket"}}) {
+            assertTrue(n.methods.stream().anyMatch(m -> m.name.equals(added[0]) && calls(m, helpers + "FabricObjects1165", added[1])), added[0]);
+        }
+        ClassNode plain = cls();
+        plain.superName = n.superName;
+        migrate(CHAIN_1165, plain);
+        assertTrue(plain.methods.isEmpty(), "a block entity without client data stays as it is");
     }
 
     @Test

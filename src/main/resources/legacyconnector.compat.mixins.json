@@ -27,7 +27,10 @@
     "UniversalTweaksDimensionUnloadMixin",
     "AstralCollision1165Mixin",
     "AstralCollisionLithium1165Mixin",
-    "FabricTagsLoadedOnceMixin"
+    "FabricTagsLoadedOnceMixin",
+    "PlayerAddedReachFabricMixin",
+    "LivingEntityAddedStepHeightFabricMixin",
+    "ReiFabricPluginsMixin"
   ],
   "client": [
     "BetterQuestingStencilBootstrapMixin",
@@ -53,7 +56,9 @@
     "SodiumReplacedPolygonsMixin",
     "IrisExpFogMixin",
     "IrisSecondViewCameraMixin",
-    "IrisSecondViewMatrixMixin"
+    "IrisSecondViewMatrixMixin",
+    "JeiFabricPluginsMixin",
+    "EmiFabricPluginsMixin"
   ],
   "injectors": {
     "defaultRequire": 0

@@ -43,6 +43,8 @@ class ForwardStageTest {
         assertEquals(List.of(ForwardStage.F_1192, ForwardStage.C_1192, ForwardStage.F_1201, ForwardStage.D_1201), ForwardStage.chainFrom("fabric-1.19.2"));
         assertEquals(List.of(ForwardStage.F_1182, ForwardStage.B_1182, ForwardStage.F_1192, ForwardStage.C_1192, ForwardStage.F_1201, ForwardStage.D_1201),
                 ForwardStage.chainFrom("fabric-1.18.2"));
+        assertEquals(List.of(ForwardStage.F_1165, ForwardStage.A1_1165, ForwardStage.A2_1171, ForwardStage.F_1182, ForwardStage.B_1182, ForwardStage.F_1192, ForwardStage.C_1192,
+                ForwardStage.F_1201, ForwardStage.D_1201), ForwardStage.chainFrom("fabric-1.16.5"));
         assertEquals(List.of(ForwardStage.B_1182, ForwardStage.C_1192, ForwardStage.D_1201), ForwardStage.chainFrom("1.18.2"), "a Forge jar gets no Fabric stage");
     }
 

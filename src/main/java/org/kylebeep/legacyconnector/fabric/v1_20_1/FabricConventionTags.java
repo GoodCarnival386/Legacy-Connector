@@ -11,7 +11,7 @@ import org.kylebeep.legacyconnector.v1_20_1.migrate.ConventionTags1201;
 
 /**
  * {@code TagKey.create} of a Fabric 1.20.1 mod: a common tag ({@code c:iron_ingots}) under its 1.21.1 name, by the loader's table the mod's data went through
- * ({@code FabricTags}), so code and data agree. Everything else goes the way of the 1.20.1 lane.
+ * ({@code FabricTags}, also for Fabric API's old tool tags), so code and data agree. Everything else goes the way of the 1.20.1 lane.
  */
 public final class FabricConventionTags {
     private static final MethodHandle MAP = find();
@@ -28,7 +28,7 @@ public final class FabricConventionTags {
     }
 
     public static <T> TagKey<T> create(ResourceKey<? extends Registry<T>> registry, ResourceLocation location) {
-        if (MAP != null && location != null && location.getNamespace().equals("c")) {
+        if (MAP != null && location != null && (location.getNamespace().equals("c") || location.getNamespace().equals("fabric"))) {
             try {
                 ResourceLocation now = ResourceLocation.tryParse((String) MAP.invokeExact(registry.location().getPath(), location.toString()));
                 if (now != null) location = now;

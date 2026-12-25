@@ -88,8 +88,11 @@ Traps handled in `ConnectorMixins`:
   (`@Local`, `@Share`), a place named by a constant alone that NeoForge's code no longer has, a `@ModifyVariable` for a variable number the method does not have, and the use
   animation in `LivingEntity.isBlocking`.
 - A mixin config plugin runs before any game class may load. What the layer puts into a plugin's code calls `EarlyCalls1201`, which names no game class.
-- Simple Voice Chat finds plugins by an entry point on Fabric and by an annotation on NeoForge; the lane adds the annotation (`FabricPluginMarks`). EMI, REI and JEI pages of Fabric
-  mods need Connector Extras, like those of any Fabric mod under Connector.
+- Simple Voice Chat finds plugins by an entry point on Fabric and by an annotation on NeoForge; the lane adds the annotation (`FabricPluginMarks`). EMI, REI and JEI pages of
+  translated Fabric mods are taken from Fabric Loader's entry points and added to what the viewer finds (`compat/fabric/RecipeViewerPlugins`); with Connector Extras' bridge for a
+  viewer installed it is left to that. Not seen in a client.
+- Reach Entity Attributes and Step Height Entity Attribute, which mods up to 1.20.4 carry in their jars, add to distances 1.21.1 reads from its own attributes; their values are added
+  there (`compat/fabric/AddedAttributes`). Not seen in a game.
 - Two of the adapter's own changes name classes of the old Forge (`net.minecraftforge...`), and Mixin stops the game when a mixin names a class that is not there: the shield
   question in `Player.hurtCurrentlyUsedShield` and the table of keys in `KeyMapping.resetMapping`. Those injectors are taken off with a report line as well.
 - An injector into a method that 1.21.1's class only inherits or no longer has is made optional, with a report line. Its feature is missing.
@@ -264,14 +267,15 @@ counterpart.
 ## Older versions
 
 1.19.2 has its first tables ([Fabric 1.19.2](Fabric-1.19.2-Estimate.md), `versions.fabric1192`, off by default, one server start), 1.18.2 too
-([Fabric 1.18.2](Fabric-1.18.2.md), `versions.fabric1182`, off by default, not tried in a game). 1.16.5 would take the same way with a longer chain:
+([Fabric 1.18.2](Fabric-1.18.2.md), `versions.fabric1182`, off by default, not tried in a game), and so has 1.16.5
+([Fabric 1.16.5](Fabric-1.16.5.md), `versions.fabric1165`, off by default, not tried in a game). A further version (1.17.1, 1.19.4) takes the same way:
 
 - the name table: intermediary of that version joined with its `client.txt` (`FabricNameTable` takes any version; add the Gradle task), and the comparison with
   the names the Minecraft stage's rows expect (the 1.19.2 page says why);
-- a stage of its own (`fabric-1.16.5`, in front of `1.16.5`) for what Fabric API changed up to the next version. `ForwardStage.chainFrom` puts the Fabric stage
-  of every later version into the chain, and the passes that ask "does the chain contain `B_1182`" then apply by themselves. 1.16.5 needs no MCP name step (its
-  stage's rows are keyed by Mojang's 1.16.5 names already), so the check for `A1_1165` in `Forge1201Transformer.mcpNames` must leave Fabric jars out;
+- a stage of its own (`fabric-<version>`, in front of the Minecraft stage) for what Fabric API changed up to the next version. `ForwardStage.chainFrom` puts the Fabric stage
+  of every later version into the chain, and the passes that ask "does the chain contain `B_1182`" then apply by themselves. Fabric jars need no
+  MCP name step (`Forge1201Transformer.mcpNames` leaves them out);
 - recognition, switch and folder: a constant of `FabricSource`.
 
-Most of the remaining work per version is the Fabric API rows: 1.19.2 has the registry and item group changes of 1.19.3 in front of it, 1.18.2 also the
+Most of the work per version is the Fabric API rows: 1.19.2 has the registry and item group changes of 1.19.3 in front of it, 1.18.2 also the
 text and command changes of 1.19, 1.16.5 the 1.17 rendering and the old networking and tag modules.
