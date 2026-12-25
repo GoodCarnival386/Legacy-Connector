@@ -726,7 +726,8 @@ public final class Legacy1122BlockCore {
     private boolean keepsTileEntity(BlockState state, Level level, BlockPos pos, BlockState newState) {
         if (newState.is(block) || !state.hasBlockEntity() || !newState.hasBlockEntity()) return false;
         if (!(level.getBlockEntity(pos) instanceof Legacy1122BlockEntity host) || !host.getType().isValid(newState)) return false;
-        var tile = host.mcc$legacyIfPresent();
+        // on the client its data may have arrived without anything having asked for the tile entity yet: in 1.12 it was there from the packet on
+        var tile = level.isClientSide ? host.legacy() : host.mcc$legacyIfPresent();
         if (tile == null) return false;
         try {
             return !Legacy1122BlockEntity.replaces(tile, world(level), pos(pos), state(state), state(newState));
@@ -735,6 +736,13 @@ public final class Legacy1122BlockCore {
             failure("shouldRefresh", e);
             return false;
         }
+    }
+
+    /** The same question for the client, whose chunk drops the block entity of a changed block without {@code onRemove}; Forge's asked on both sides. */
+    public static boolean keepsTileEntityOnClient(BlockState state, Level level, BlockPos pos, BlockState newState) {
+        if (!(state.getBlock() instanceof Legacy1122Block block)) return false;
+        Legacy1122BlockCore core = block.mcc$core();
+        return core != null && core.keepsTileEntity(state, level, pos, newState);
     }
 
     @HostOverride
