@@ -8,6 +8,7 @@
 # expect-log: SERVERSCRIPT: JUMPS 80, failed 0, mobs not ticking 0
 # reject-log: (mod \S+: its [^\n]*? is not called any more)[\s\S]*\1
 # reject-log: SERVERSCRIPT failed|a jump failed|Ticking entity|Exception ticking
-# control-log: Loading \d+ legacy mod
+# control-log: Legacy 1\.20\.1 mods: \d+ loaded, \d+ failed
+# expected-failure: tconstruct /IllegalArgumentException/ - the installed Mantle is the 1.21.1 build, which is what this suite is about
 lib Mantle-1.21.1-1.12.35.jar
 1.20.1 TConstruct-1.20.1-3.12.1.231.jar
