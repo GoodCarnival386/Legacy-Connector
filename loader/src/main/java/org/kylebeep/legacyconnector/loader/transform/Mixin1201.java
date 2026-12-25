@@ -1186,6 +1186,7 @@ final class Mixin1201 {
             st.repair.droppedTargets.add("method\t" + f[0] + "\tan installed mod replaces that method; Mixin allows other mods only its start and its returns\t" + f[1]);
         }
         CaptureSurrogates.add(node);
+        StaticTargets1201.apply(node, targets, new McHostIndex1201(h, t.classes::get), st.repair.notes);
         if (libraryTargets(node, targets, h, st)) return 0;
         // last: nothing after this reads the selectors. The number of a lambda is not the same in every NeoForge build a player may have
         org.kylebeep.legacyconnector.loader.transform.mixin1201.LambdaPrints.pin(node, targets);
