@@ -594,12 +594,16 @@ SHIM_PREFIXES = ("legacyconnector.v1_", "net.minecraft.", "net.minecraftforge.",
                  "codechicken.nei.", "codechicken.lib.", "baubles.", "mcp.mobius.waila.")
 
 
+INTERMEDIARY = re.compile(r"net\.minecraft\.(.*\.)?class_\d+")
+
+
 def cause(missing, fabric=False):
     """gap_shim (needs old Minecraft/Forge functionality), gap_mod (another mod's API) or gap_lib (removed Java/library code).
     A class the game cannot define (it overrides a final method or extends a final class, whoever owns that) is the layer's to look at, not missing code."""
     if any("<final" in m for m in missing):
         return "gap_shim"
-    if any(m.startswith(SHIM_PREFIXES + (("net.fabricmc.",) if fabric else ())) for m in missing):   # an old Fabric API member is the lane's to translate
+    ours = missing if fabric else [m for m in missing if not INTERMEDIARY.match(m)]   # a Forge jar naming Fabric's intermediary classes: no Forge had them either
+    if any(m.startswith(SHIM_PREFIXES + (("net.fabricmc.",) if fabric else ())) for m in ours):   # an old Fabric API member is the lane's to translate
         return "gap_shim"
     if any(not m.startswith(LIB_PREFIXES) for m in missing):
         return "gap_mod"

@@ -1051,6 +1051,7 @@ public final class LegacyJarTransformer {
             result.virtualFieldRedirects += ShimLinker.apply(node, hierarchy, result.links, shim.size() == 0 ? null : result.demand);
             result.compatRedirects += Wildcard147.apply(node, version);
             if (jar.sourceVersion == LegacyVersion.V1_2_5 || jar.sourceVersion == LegacyVersion.V1_3_2) result.compatRedirects += Torches125Pass.apply(node);
+            if (jar.sourceVersion != null && jar.sourceVersion.isNotchSource()) result.compatRedirects += DrawnBounds132.apply(node, hierarchy, version);
             buildHeightChecks += BuildHeightRewriter.apply(node, hierarchy, version);
             buildHeightChecks += PosHeightChecks.apply1122(node, version);
             floorReads += WorldFloorReadRewriter.apply(node, hierarchy, version);

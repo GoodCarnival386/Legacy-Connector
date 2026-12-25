@@ -1,0 +1,44 @@
+package org.kylebeep.legacyconnector;
+
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+/**
+ * A legacy event that mods subscribe to and nothing posts links and does nothing. Each row names an event, what posts it for the game's own
+ * actions and the text that must be there.
+ */
+class LegacyEventSourcesTest {
+    private static final String ORG = "src/main/java/org/kylebeep/legacyconnector/";
+    private static final String SHIM = "src/main/java/legacyconnector/";
+
+    private record Source(String file, String... texts) {
+    }
+
+    private static final List<Source> SOURCES = List.of(
+            new Source(ORG + "v1_12_2/client/ClientEvents1122.java", "new RenderTooltipEvent.PostBackground(", "new RenderTooltipEvent.PostText(",
+                    "Tooltips1165.activate()"),
+            new Source(ORG + "v1_12_2/bridge/WorldEvents1122.java", "new BlockEvent.MultiPlaceEvent(", "new BlockEvent.CreateFluidSourceEvent(",
+                    "new BlockEvent.PortalSpawnEvent(", "event.entity.ProjectileImpactEvent e)"),
+            new Source(ORG + "v1_12_2/entity/ProjectileEvents1122.java", "new ProjectileImpactEvent.Fireball("),
+            new Source(ORG + "v1_7_10/bridge/EventBridge1710.java", "new BlockEvent.MultiPlaceEvent("),
+            new Source(SHIM + "v1_12_2/net/minecraftforge/fluids/FluidRegistry.java", "post(new FluidRegisterEvent("));
+
+    @Test
+    void theEventsAreStillPosted() throws IOException {
+        List<String> missing = new ArrayList<>();
+        for (Source source : SOURCES) {
+            String code = Files.readString(Path.of(source.file()), StandardCharsets.UTF_8);
+            for (String text : source.texts()) {
+                if (!code.contains(text)) missing.add(source.file() + ": " + text);
+            }
+        }
+        assertTrue(missing.isEmpty(), "no longer posted: " + missing);
+    }
+}

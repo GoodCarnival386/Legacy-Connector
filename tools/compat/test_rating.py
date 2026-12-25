@@ -115,6 +115,13 @@ class Reachability(unittest.TestCase):
         self.assertEqual(soft_links.soft_verdict(e)[:2], (False, 1))
 
 
+class Cause(unittest.TestCase):
+    def test_intermediary_names_in_a_forge_jar_are_not_ours(self):
+        self.assertEqual("gap_mod", probe.cause(["net.minecraft.class_1041"]))
+        self.assertEqual("gap_shim", probe.cause(["net.minecraft.class_1041", "net.minecraft.world.level.Level.gone"]))
+        self.assertEqual("gap_shim", probe.cause(["net.minecraft.class_1041"], fabric=True))
+
+
 class FabricOnlyMixins(unittest.TestCase):
     """A multi-loader jar whose Forge side names no mixin config: the mixins fabric.mod.json's configs list are Fabric's (FallingTree 2.11.7)."""
 

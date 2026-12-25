@@ -20,4 +20,19 @@ public class MobSpawnEvent$AllowDespawn extends MobSpawnEvent {
     public ServerLevelAccessor getLevel() {
         return super.getLevel();
     }
+
+    @Override
+    public double getX() {
+        return super.getX();
+    }
+
+    @Override
+    public double getY() {
+        return super.getY();
+    }
+
+    @Override
+    public double getZ() {
+        return super.getZ();
+    }
 }

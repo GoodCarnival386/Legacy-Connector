@@ -2229,3 +2229,6 @@ net/minecraft/client/KeyMapping	getTranslatedKeyMessage	()Lnet/minecraft/network
 com/mojang/blaze3d/platform/InputConstants$Key	getDisplayName	()Lnet/minecraft/network/chat/Component;@virtual	org/kylebeep/legacyconnector/v1_19_2/migrate/KeyNames1192	displayName	-
 net/minecraft/client/KeyMapping	getTranslatedKeyMessage	()Lnet/minecraft/network/chat/Component;@special	org/kylebeep/legacyconnector/v1_19_2/migrate/KeyNames1192	superMessage	-
 net/minecraft/network/chat/Component	keybind	(Ljava/lang/String;)Lnet/minecraft/network/chat/MutableComponent;	org/kylebeep/legacyconnector/v1_19_2/migrate/KeyText1192	keybind	-
+net/minecraft/world/entity/Entity	wasKilled	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/LivingEntity;)Z	=	killedEntity	-
+# 1.19.2 SignBlockEntity.getMessages(filtered): the lines of the front text
+net/minecraft/world/level/block/entity/SignBlockEntity	getMessages	(Z)[Lnet/minecraft/network/chat/Component;	org/kylebeep/legacyconnector/v1_19_2/migrate/Stage1Blocks	getMessages

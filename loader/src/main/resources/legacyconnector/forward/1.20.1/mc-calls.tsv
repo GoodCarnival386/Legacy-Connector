@@ -3132,3 +3132,14 @@ net/minecraft/world/level/levelgen/feature/rootplacers/RootPlacerType	register	(
 net/minecraft/world/level/levelgen/feature/foliageplacers/FoliagePlacerType	register	(Ljava/lang/String;Lcom/mojang/serialization/Codec;)Lnet/minecraft/world/level/levelgen/feature/foliageplacers/FoliagePlacerType;	CodecTypes1201	foliagePlacer	-
 net/minecraft/world/level/levelgen/feature/trunkplacers/TrunkPlacerType	register	(Ljava/lang/String;Lcom/mojang/serialization/Codec;)Lnet/minecraft/world/level/levelgen/feature/trunkplacers/TrunkPlacerType;	CodecTypes1201	trunkPlacer	-
 net/minecraft/world/level/levelgen/feature/treedecorators/TreeDecoratorType	register	(Ljava/lang/String;Lcom/mojang/serialization/Codec;)Lnet/minecraft/world/level/levelgen/feature/treedecorators/TreeDecoratorType;	CodecTypes1201	treeDecorator	-
+# sweep of the late lanes' probe failures (2026-12-25)
+net/minecraft/util/Mth	intFloorDiv	(II)I	org/kylebeep/legacyconnector/v1_16_5/migrate/Misc1165	intFloorDiv
+net/minecraft/client/gui/screens/worldselection/WorldCreationUiState	isAllowCheats	()Z	=	isAllowCommands	-
+net/minecraft/client/gui/screens/worldselection/WorldCreationUiState	setAllowCheats	(Z)V	=	setAllowCommands	-
+net/minecraft/data/BlockFamily	shouldGenerateRecipe	(Lnet/minecraft/world/flag/FeatureFlagSet;)Z	=pop	shouldGenerateRecipe	()Z
+net/minecraft/gametest/framework/GameTestHelper	makeMockSurvivalPlayer	()Lnet/minecraft/world/entity/player/Player;	org/kylebeep/legacyconnector/v1_20_1/migrate/LateGaps1201	mockSurvivalPlayer
+com/mojang/blaze3d/systems/RenderSystem	setupLevelDiffuseLighting	(Lorg/joml/Vector3f;Lorg/joml/Vector3f;Lorg/joml/Matrix4f;)V	org/kylebeep/legacyconnector/v1_20_1/migrate/LateGapsClient1201	setupLevelDiffuseLighting
+net/minecraft/world/entity/npc/VillagerType	registerBiomeType	(Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/world/entity/npc/VillagerType;)V	org/kylebeep/legacyconnector/v1_20_1/migrate/LateGaps1201	registerBiomeType
+net/minecraft/world/entity/animal/Cat	getVariant	()Lnet/minecraft/world/entity/animal/CatVariant;	org/kylebeep/legacyconnector/v1_20_1/migrate/LateGaps1201	catVariant	-
+net/minecraft/network/protocol/game/ClientboundAddEntityPacket	<init>	(Lnet/minecraft/world/entity/player/Player;)V	org/kylebeep/legacyconnector/v1_20_1/migrate/LateGaps1201	addPlayer
+net/minecraft/network/protocol/common/ClientboundResourcePackPushPacket	<init>	(Ljava/lang/String;Ljava/lang/String;ZLnet/minecraft/network/chat/Component;)V	org/kylebeep/legacyconnector/v1_20_1/migrate/LateGaps1201	resourcePack

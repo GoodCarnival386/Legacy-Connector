@@ -12,6 +12,9 @@ Nothing here was run in a game client: results are the offline link probe and on
 - **Toggle** `versions.minecraft132` (default true) or `-Dlegacyconnector.mc132`; off: jars are reported "support is switched off", never hosted. It is on by default like the other alphas: a 1.3.2 jar was never loadable before, a wrong guess costs one report line, and the join covers 98% of the game's members. The risk that remains is hosted-but-inert mods (the 1.2.5 note applies: "expect a mod that loads and then does little").
 - **Not copied from 1.2.5 on purpose:** `SingleWorldRemote` and `Mc125Host` (1.3 merged client and server, so `isRemote` is right), `Mc125Builds` (one build, not two). 1.3.1 has its own obfuscation: not a 1.3.2 jar; a table for it is the same task with other inputs.
 
+- Block bounds: up to 1.3.2 a block was drawn, hit and outlined by its one set of bounds. `transform/DrawnBounds132` copies them into `RenderBlocks` before each draw of a 1.3.2 or older jar, and `LegacyBlockCore.settleBounds` keeps what the renderer leaves as the block's shape.
+- Tiles by number (`overrideBlockTexture`) belong to the drawn block's sheet; an index past 255 that ModLoader did not hand out starts over (`SpriteSheets147.drawnTile`).
+
 ## Offline link probe (2026-12-21, `tools/compat/probe.py test-mods-132 --mc 1.3.2`, 43 MCArchive files)
 
 26 link (no unresolved reference), 1 unresolved, 17 not legacy mods (libraries and distributions: Forge 1.3.2 universal/src/javadoc, ModLoader, ModLoaderMP client and server, `fmllibs`, NEI plugins, GuiAPI, MOAPI, AudioMod, SinglePlayerCommands, Tropicraft v4.0a: no mod class the layer can host, most of them jar mods that replace game classes). "Links" is weak evidence (see the 1.2.5 note): the join leaves a few game members as empty placeholders.

@@ -222,11 +222,17 @@ def main(argv):
     return run(names, scs)
 
 
+def name_tables(doc):
+    """A development build has no name tables of 1.0 to 1.3.2 and leaves the mods of those versions out; verify.sh asks for them the same way."""
+    return {"VERIFY_EXTRA": "-Pmappings125"} if {e["line"][0] for e in doc["jars"]} & {"1.0", "1.1", "1.2.5", "1.3.2"} else {}
+
+
 def run(names, scs):
     jars = os.path.join(ROOT, "test-mods-ci", "client-" + names[0])  # gitignored
     settings = dict(NOPERF="1", JAR_ROOT=ROOT, SEARCH_EXTRA=jars, ALSOFT_DRIVERS="null", PYTHONUNBUFFERED="1")
     for key in ("VERIFY_EXTRA", "VERIFY_KEEP_SAVES", "VERIFY_CLIENT_DIR", "VERIFY_CLIENT_GRADLE", "VERIFY_NO_GROUP", "LAUNCH_FILE"):
         os.environ.pop(key, None)
+    settings.update(name_tables(manifest(names[0])))
     env = dict(os.environ, **settings)
     shutil.rmtree(OUT, ignore_errors=True)
     os.makedirs(OUT)

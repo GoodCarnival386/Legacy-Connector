@@ -41,6 +41,23 @@ public class StructureFeature1182<C extends FeatureConfiguration> extends Featur
     public static final StructureFeature1182<JigsawConfiguration1182> PILLAGER_OUTPOST = org.kylebeep.legacyconnector.v1_20_1.migrate.StandInNames.named(jigsaw(0, false, true), "pillager_outpost");
     public static final StructureFeature1182<JigsawConfiguration1182> BASTION_REMNANT = org.kylebeep.legacyconnector.v1_20_1.migrate.StandInNames.named(jigsaw(33, false, false), "bastion_remnant");
 
+    /** 1.18.2's other vanilla features: views of 1.21.1's structure types (the same objects as in the registry's listing). */
+    public static final StructureFeature1182<?> MINESHAFT = Structures1182.feature(StructureType.MINESHAFT);
+    public static final StructureFeature1182<?> WOODLAND_MANSION = Structures1182.feature(StructureType.WOODLAND_MANSION);
+    public static final StructureFeature1182<?> JUNGLE_TEMPLE = Structures1182.feature(StructureType.JUNGLE_TEMPLE);
+    public static final StructureFeature1182<?> DESERT_PYRAMID = Structures1182.feature(StructureType.DESERT_PYRAMID);
+    public static final StructureFeature1182<?> IGLOO = Structures1182.feature(StructureType.IGLOO);
+    public static final StructureFeature1182<?> RUINED_PORTAL = Structures1182.feature(StructureType.RUINED_PORTAL);
+    public static final StructureFeature1182<?> SHIPWRECK = Structures1182.feature(StructureType.SHIPWRECK);
+    public static final StructureFeature1182<?> SWAMP_HUT = Structures1182.feature(StructureType.SWAMP_HUT);
+    public static final StructureFeature1182<?> STRONGHOLD = Structures1182.feature(StructureType.STRONGHOLD);
+    public static final StructureFeature1182<?> OCEAN_MONUMENT = Structures1182.feature(StructureType.OCEAN_MONUMENT);
+    public static final StructureFeature1182<?> OCEAN_RUIN = Structures1182.feature(StructureType.OCEAN_RUIN);
+    public static final StructureFeature1182<?> NETHER_BRIDGE = Structures1182.feature(StructureType.FORTRESS);
+    public static final StructureFeature1182<?> END_CITY = Structures1182.feature(StructureType.END_CITY);
+    public static final StructureFeature1182<?> BURIED_TREASURE = Structures1182.feature(StructureType.BURIED_TREASURE);
+    public static final StructureFeature1182<?> NETHER_FOSSIL = Structures1182.feature(StructureType.NETHER_FOSSIL);
+
     private static StructureFeature1182<JigsawConfiguration1182> jigsaw(int startY, boolean expansionHack, boolean projectToHeightmap) {
         return new StructureFeature1182<>(JigsawConfiguration1182.CODEC, context -> JigsawPlacement1182.addPieces(context, null,
                 new net.minecraft.core.BlockPos(context.chunkPos().getMinBlockX(), startY, context.chunkPos().getMinBlockZ()), expansionHack, projectToHeightmap));
