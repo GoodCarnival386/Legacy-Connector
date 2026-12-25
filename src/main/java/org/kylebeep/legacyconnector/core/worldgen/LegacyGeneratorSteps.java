@@ -6,7 +6,10 @@ import java.util.concurrent.CompletionException;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.kylebeep.legacyconnector.core.problems.LegacyProblems;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -14,9 +17,10 @@ import org.slf4j.LoggerFactory;
 /**
  * The never-throw guard around the steps of chunk generation ({@code ChunkStatusTasksLegacyGuardMixin}): structure starts and references, biomes,
  * noise, surface, carvers, features and the first mobs. An exception that escapes a step leaves the chunk's future unfinished, and 1.21.1 then waits
- * for that chunk for ever: the server freezes on the teleport or the walk that needs it, with every worker idle. When the generator belongs to a
- * hosted legacy mod, or the exception comes from a hosted legacy mod's code, the step ends with what it produced and the chunk goes on (logged with
- * its stack the first time per generator and step, then counted). Any other exception stays as the game has it.
+ * for that chunk for ever: the server freezes on the teleport or the walk that needs it, with every worker idle. So while legacy mods are hosted,
+ * no step's exception escapes: the step ends with what it produced and the chunk goes on (logged with its stack the first time per generator and
+ * step, then counted). The log names the mod where it can ({@link #legacyMod}); an error of a mod's object can show none of the mod's code (a
+ * lambda built for another signature, a value the game trips over later). Without legacy mods every exception stays as the game has it.
  */
 public final class LegacyGeneratorSteps {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/GeneratorGuard");
@@ -24,10 +28,58 @@ public final class LegacyGeneratorSteps {
 
     private LegacyGeneratorSteps() {}
 
-    /** The hosted legacy mod a failure of {@code generator}'s step belongs to (the generator's own mod, else the mod whose code threw), or null. */
+    /** What the log says when nothing of the failure names a mod. */
+    static final String UNNAMED = "(unnamed: no legacy mod's code in the stack)";
+
+    /**
+     * The hosted legacy mod a failure of {@code generator}'s step belongs to: the generator's own mod, else the mod whose code threw, else the mod
+     * of a class the message names, else {@link #UNNAMED}; null when no legacy mod is hosted (the failure is not the layer's to catch).
+     */
     static String legacyMod(Object generator, Throwable error) {
         if (LegacyFeatureGuard.isLegacy(generator)) return generator.getClass().getModule().getName();
-        return LegacyFeatureGuard.legacyModIn(error);
+        String mod = LegacyFeatureGuard.legacyModIn(error);
+        if (mod != null) return mod;
+        java.util.Set<String> hosted;
+        try {
+            hosted = org.kylebeep.legacyconnector.v1_20_1.Forge1201Runtime.modIds();
+        } catch (RuntimeException | LinkageError e) {
+            return null;
+        }
+        if (hosted.isEmpty()) return null;
+        mod = namedInMessage(error, LegacyGeneratorSteps::moduleOf, hosted::contains);
+        return mod != null ? mod : UNNAMED;
+    }
+
+    /** A dotted class name, as the JVM's linkage messages spell one (a lambda's class is cut at its {@code $$Lambda}). */
+    private static final Pattern CLASS_NAME = Pattern.compile("(?:[a-z_][\\w]*\\.)+[A-Z][\\w]*(?:\\$[\\w]+)*");
+
+    /** The hosted mod of the first class the messages of {@code error} and its causes name, or null. */
+    static String namedInMessage(Throwable error, Function<String, String> moduleOfClass, Predicate<String> hosted) {
+        java.util.Set<Throwable> seen = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        for (Throwable t = error; t != null && seen.add(t); t = t.getCause()) {
+            if (t.getMessage() == null) continue;
+            Matcher m = CLASS_NAME.matcher(t.getMessage());
+            while (m.find()) {
+                String name = m.group();
+                int lambda = name.indexOf("$$");
+                String mod = moduleOfClass.apply(lambda < 0 ? name : name.substring(0, lambda));
+                if (mod != null && hosted.test(mod)) return mod;
+            }
+        }
+        return null;
+    }
+
+    private static String moduleOf(String className) {
+        try {
+            return Class.forName(className, false, LegacyGeneratorSteps.class.getClassLoader()).getModule().getName();
+        } catch (ClassNotFoundException | RuntimeException | LinkageError e) {
+            return null;
+        }
+    }
+
+    /** The errors no step may swallow: the VM's own, except a recursion that ran out of stack (that one is over once it has unwound). */
+    private static boolean fatal(Throwable error) {
+        return error instanceof VirtualMachineError && !(error instanceof StackOverflowError);
     }
 
     /** Runs a step that changes the chunk in place. */
@@ -38,9 +90,8 @@ public final class LegacyGeneratorSteps {
     static void run(Object generator, String step, Runnable call, Function<Throwable, String> mods) {
         try {
             call.run();
-        } catch (VirtualMachineError e) {
-            throw e;
-        } catch (RuntimeException | LinkageError e) {
+        } catch (RuntimeException | Error e) {
+            if (fatal(e)) throw e;
             String mod = mods.apply(e);
             if (mod == null) throw e;
             failed(mod, generator, step, e);
@@ -56,9 +107,8 @@ public final class LegacyGeneratorSteps {
         CompletableFuture<T> started;
         try {
             started = call.get();
-        } catch (VirtualMachineError e) {
-            throw e;
-        } catch (RuntimeException | LinkageError e) {
+        } catch (RuntimeException | Error e) {
+            if (fatal(e)) throw e;
             String mod = mods.apply(e);
             if (mod == null) throw e;
             failed(mod, generator, step, e);
@@ -68,7 +118,7 @@ public final class LegacyGeneratorSteps {
         return started.handle((done, error) -> {
             if (error == null) return done;
             Throwable cause = error instanceof CompletionException && error.getCause() != null ? error.getCause() : error;
-            String mod = cause instanceof VirtualMachineError ? null : mods.apply(cause);
+            String mod = fatal(cause) ? null : mods.apply(cause);
             if (mod == null) throw error instanceof CompletionException c ? c : new CompletionException(cause);
             failed(mod, generator, step, cause);
             return chunk;

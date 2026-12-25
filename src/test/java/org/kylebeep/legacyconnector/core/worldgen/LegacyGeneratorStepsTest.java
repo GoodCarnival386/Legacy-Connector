@@ -42,6 +42,27 @@ class LegacyGeneratorStepsTest {
         }, LEGACY);
     }
 
+    /** A lambda built for another signature throws with no frame of the mod: the class the message names still says whose it is. */
+    @Test
+    void theModOfAnErrorWithoutItsCodeIsReadFromTheMessage() {
+        Error lambda = new AbstractMethodError("Receiver class net.example.entity.Raccoon$$Lambda/0x0001 does not define or inherit an "
+                + "implementation of the resolved method 'abstract boolean test(net.minecraft.world.entity.EntityType)'");
+        Function<String, String> modules = name -> name.equals("net.example.entity.Raccoon") ? "oldmod" : "minecraft";
+        assertEquals("oldmod", LegacyGeneratorSteps.namedInMessage(lambda, modules, "oldmod"::equals));
+        assertEquals("oldmod", LegacyGeneratorSteps.namedInMessage(new RuntimeException(lambda), modules, "oldmod"::equals));
+        assertEquals(null, LegacyGeneratorSteps.namedInMessage(new IllegalStateException("no class here"), modules, "oldmod"::equals));
+    }
+
+    @Test
+    void aRunawayRecursionStillCompletesTheStep() throws Exception {
+        LegacyGeneratorSteps.run(GENERATOR, "spawnOriginalMobs", () -> {
+            throw new StackOverflowError();
+        }, LEGACY);
+        assertThrows(OutOfMemoryError.class, () -> LegacyGeneratorSteps.run(GENERATOR, "spawnOriginalMobs", () -> {
+            throw new OutOfMemoryError("test");
+        }, LEGACY));
+    }
+
     @Test
     void anythingElseStaysAsTheGameHasIt() {
         assertThrows(IllegalStateException.class, () -> LegacyGeneratorSteps.run(GENERATOR, "buildSurface", () -> {
