@@ -2175,6 +2175,19 @@ public final class LegacyBlockCore {
         }
     }
 
+    /** The block's colour on maps, by metadata. */
+    @HostOverride
+    public net.minecraft.world.level.material.MapColor getMapColor(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos,
+            net.minecraft.world.level.material.MapColor defaultColor) {
+        try {
+            var color = legacy.getMapColor(meta(state));
+            return color == null ? defaultColor : color.mcc$modern();
+        } catch (RuntimeException | LinkageError e) {
+            LegacyCall.failed("getMapColor", legacy, e, null);
+            return defaultColor;
+        }
+    }
+
     @HostOverride
     public boolean canEntityDestroy(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos, net.minecraft.world.entity.Entity entity) {
         boolean dragon = bound.dragonDestroy && level instanceof Level && entity instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon;
