@@ -129,3 +129,5 @@ net/minecraft/tags/ItemTags	OCCLUDES_VIBRATION_SIGNALS	:Lnet/minecraft/tags/TagK
 net/minecraft/world/entity/Entity	getBrightness	()F	getLightLevelDependentMagicValue	hand
 net/minecraft/world/entity/Entity	occludesVibrations	()Z	dampensVibrations	hand
 net/minecraft/world/entity/Entity	getOnPos	()Lnet/minecraft/core/BlockPos;	getOnPosLegacy	hand
+# 1.19 renamed the glow lichen feature (multiface growth)
+net/minecraft/world/level/levelgen/feature/Feature	GLOW_LICHEN	:Lnet/minecraft/world/level/levelgen/feature/Feature;	MULTIFACE_GROWTH	hand

@@ -21,6 +21,11 @@ public final class Stage1Blocks {
         return sign.getFrontText().getMessage(line, filtered);
     }
 
+    /** {@code SignBlockEntity.getMessages(boolean filtered)}: the four lines of the front text. */
+    public static Component[] getMessages(SignBlockEntity sign, boolean filtered) {
+        return sign.getFrontText().getMessages(filtered);
+    }
+
     /** {@code SignBlockEntity.getRenderMessages(boolean filtered, Function)}: the formatted lines of the front text, cached by the text as before. */
     public static net.minecraft.util.FormattedCharSequence[] getRenderMessages(SignBlockEntity sign, boolean filtered,
             java.util.function.Function<Component, net.minecraft.util.FormattedCharSequence> formatter) {
