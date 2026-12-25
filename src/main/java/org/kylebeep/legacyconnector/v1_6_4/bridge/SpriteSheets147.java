@@ -180,11 +180,18 @@ public final class SpriteSheets147 {
         return next;
     }
 
-    /** {@code ModLoader.addOverride(sheet, file)}: a new tile of the sheet, drawn from the (16x16) image {@code file} of the mod. */
+    private static final Map<String, Integer> OVERRIDE_INDEX = new ConcurrentHashMap<>();
+
+    /**
+     * {@code ModLoader.addOverride(sheet, file)}: a tile of the sheet, drawn from the (16x16) image {@code file} of the mod. The same file keeps the tile it
+     * has: a mod may ask in its block's texture method, for every face that is drawn (ModLoader ran out of tiles then).
+     */
     public static int override(String sheet, String file) {
-        int index = uniqueIndex(sheet);
-        override(sheet, file, index);
-        return index;
+        return OVERRIDE_INDEX.computeIfAbsent(normalize(sheet) + "#" + normalize(file), k -> {
+            int index = uniqueIndex(sheet);
+            override(sheet, file, index);
+            return index;
+        });
     }
 
     public static void override(String sheet, String file, int index) {
