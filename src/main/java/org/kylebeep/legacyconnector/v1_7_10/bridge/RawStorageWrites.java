@@ -37,8 +37,8 @@ public final class RawStorageWrites {
         listening = true;
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Post e) -> {
             flushLight();
+            flushBlockEntities(); // before the chunks: a chunk's packet carries the data of its block entities
             flushChunks();
-            flushBlockEntities();
         });
     }
 
