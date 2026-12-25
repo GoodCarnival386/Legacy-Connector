@@ -84,6 +84,18 @@ public class FMLCommonHandler {
         return null;
     }
 
+    /** The client's connection to its server; null on a dedicated server and while not connected. */
+    public legacyconnector.v1_12_2.net.minecraft.network.NetworkManager getClientToServerNetworkManager() {
+        return FMLEnvironment.dist.isClient() ? ClientConnection.get() : null;
+    }
+
+    /** Only loaded on the client. */
+    private static final class ClientConnection {
+        static legacyconnector.v1_12_2.net.minecraft.network.NetworkManager get() {
+            return legacyconnector.v1_12_2.net.minecraftforge.fml.client.FMLClientHandler.instance().getClientToServerNetworkManager();
+        }
+    }
+
     public legacyconnector.v1_12_2.net.minecraft.server.MinecraftServer getMinecraftServerInstance() {
         return legacyconnector.v1_12_2.net.minecraft.server.MinecraftServer.mcc$instance();
     }
