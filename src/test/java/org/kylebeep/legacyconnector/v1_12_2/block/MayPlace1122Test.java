@@ -53,6 +53,29 @@ class MayPlace1122Test {
         }
     }
 
+    /** What came after 1.12.2 has only a guessed material here: the game's own word counts. */
+    @Test
+    void aBlockThatCameLaterGivesWayAsTheGameSays() throws ReflectiveOperationException {
+        var gives = java.util.List.of(net.minecraft.world.level.block.Blocks.SEAGRASS, net.minecraft.world.level.block.Blocks.CRIMSON_ROOTS,
+                net.minecraft.world.level.block.Blocks.NETHER_SPROUTS, net.minecraft.world.level.block.Blocks.HANGING_ROOTS, net.minecraft.world.level.block.Blocks.GLOW_LICHEN);
+        var stays = java.util.List.of(net.minecraft.world.level.block.Blocks.BARREL, net.minecraft.world.level.block.Blocks.AZALEA, net.minecraft.world.level.block.Blocks.WITHER_ROSE);
+        var there = new java.util.ArrayList<>(gives);
+        there.addAll(stays);
+        var states = new java.util.HashMap<net.minecraft.core.BlockPos, net.minecraft.world.level.block.state.BlockState>();
+        for (int x = 0; x < there.size(); x++) states.put(new net.minecraft.core.BlockPos(x, 64, 0), there.get(x).defaultBlockState());
+        var level = BlocksLevel.of(states).withServer();
+        var world = WorldBridge1122.wrap(level);
+        var block = new Block(Material.ROCK);
+        var item = new legacyconnector.v1_12_2.net.minecraft.item.ItemBlock(block);
+        var player = Allocated.of(EntityPlayerMP.class);
+        for (int x = 0; x < there.size(); x++) {
+            boolean way = x < gives.size();
+            assertEquals(way, block.canPlaceBlockAt(world, new BlockPos(x, 64, 0)), "canPlaceBlockAt " + there.get(x));
+            assertEquals(way, world.mayPlace(block, new BlockPos(x, 64, 0), true, EnumFacing.UP, player), "mayPlace " + there.get(x));
+            assertEquals(way, BlockItemsForTests.agrees(item, level, new net.minecraft.core.BlockPos(x, 64, 0)), "item " + there.get(x));
+        }
+    }
+
     @Test
     void theBlocksAreAsked() throws ReflectiveOperationException {
         var world = WorldBridge1122.wrap(BlocksLevel.of(Map.of(
