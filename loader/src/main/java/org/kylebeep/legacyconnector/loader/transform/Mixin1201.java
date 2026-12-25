@@ -2668,10 +2668,7 @@ final class Mixin1201 {
         for (MethodNode m : node.methods) own.add(m.name + m.desc);
         int added = 0;
         for (String iface : node.interfaces) {
-            ClassNode lib = h.modClass(iface);
-            if (lib == null || (lib.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) == 0) continue;
-            for (MethodNode d : lib.methods) {
-                if ((d.access & (org.objectweb.asm.Opcodes.ACC_ABSTRACT | org.objectweb.asm.Opcodes.ACC_STATIC | org.objectweb.asm.Opcodes.ACC_PRIVATE)) != 0) continue;
+            for (MethodNode d : h.interfaceDefaults(iface)) {
                 if (d.name.startsWith("<") || !own.add(d.name + d.desc)) continue;
                 if (!inheritsInterfaceMethod(target, d.name + d.desc, h)) continue;
                 MethodNode bridge = new MethodNode(org.objectweb.asm.Opcodes.ACC_PUBLIC, d.name, d.desc, d.signature, null);

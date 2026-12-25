@@ -73,6 +73,16 @@ class MixinDefaultConflict1201Test {
     }
 
     @Test
+    void theInterfaceMayComeFromAnotherJarOfTheSet() {
+        var peer = new org.kylebeep.legacyconnector.loader.shim.ClassInfo("test/lib/IFormattable", "java/lang/Object", List.of(), ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT);
+        peer.defaultMethods = java.util.Set.of("toBaseComponent" + BASE_DESC);
+        Mc1201Hierarchy h = new Mc1201Hierarchy().peers(java.util.Map.of(peer.name, peer));
+        ClassNode mixin = mixin();
+        h.add(mixin);
+        assertEquals(1, Mixin1201.resolveDefaultConflicts(mixin, "net/minecraft/world/entity/ai/attributes/Attribute", h));
+    }
+
+    @Test
     void nothingIsAddedForATargetWithoutTheClash() {
         Mc1201Hierarchy h = new Mc1201Hierarchy();
         ClassNode lib = libraryInterface();

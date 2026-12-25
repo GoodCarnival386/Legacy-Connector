@@ -338,6 +338,24 @@ public final class Mc1201Hierarchy {
         return mod.get(name);
     }
 
+    /**
+     * The default methods (name, descriptor, signature) of a mod's interface, of this jar or of another jar of the set (a library's interface is often in
+     * another nested jar than the mixin that adds it: Porting Lib's {@code BlockStateExtensions}); empty for anything else.
+     */
+    List<org.objectweb.asm.tree.MethodNode> interfaceDefaults(String name) {
+        int not = Opcodes.ACC_ABSTRACT | Opcodes.ACC_STATIC | Opcodes.ACC_PRIVATE;
+        ClassNode own = mod.get(name);
+        if (own != null) {
+            return (own.access & Opcodes.ACC_INTERFACE) == 0 ? List.of() : own.methods.stream().filter(m -> (m.access & not) == 0).toList();
+        }
+        var peer = peers.get(name);
+        if (peer == null) return List.of();
+        return peer.defaultMethods.stream().map(key -> {
+            int paren = key.indexOf('(');
+            return new org.objectweb.asm.tree.MethodNode(Opcodes.ACC_PUBLIC, key.substring(0, paren), key.substring(paren), null, null);
+        }).toList();
+    }
+
     /** Direct supertypes of a 1.21.1 game class (super class first, the NeoForge extension interfaces included); empty for any other class. */
     static List<String> gameSupers(String name) {
         McClass c = name == null ? null : mc().get(name);
