@@ -3039,6 +3039,10 @@ public class World implements IBlockAccess {
         out.addAll(lvl().getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(EntityBridge.modernBase(type)), box.mcc$modern(), asked));
         org.kylebeep.legacyconnector.core.EntityViewSearch.keep(out, type, EntityBridge.wanted(type), EntityBridge.SEARCH, null,
                 selector == null ? null : e -> selector.isEntityApplicable((Entity) e));
+        if (lvl() instanceof net.minecraft.server.level.WorldGenRegion region && !inDeepPass()) { // the region itself finds no entity at all
+            org.kylebeep.legacyconnector.v1_7_10.bridge.GeneratedEntities1710.answer(region.getLevel(), type, box.mcc$modern(),
+                    selector == null ? null : selector::isEntityApplicable, out);
+        }
         return out;
     }
 

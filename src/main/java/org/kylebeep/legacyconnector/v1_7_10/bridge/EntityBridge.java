@@ -312,6 +312,7 @@ public final class EntityBridge {
         if (target instanceof net.minecraft.world.level.WorldGenLevel region && !(target instanceof ServerLevel) && level instanceof ServerLevel sl
                 && !org.kylebeep.legacyconnector.core.worldgen.RegionChunks.readable(region, net.minecraft.core.SectionPos.blockToSectionCoord(entity.mcc$entity.getBlockX()),
                         net.minecraft.core.SectionPos.blockToSectionCoord(entity.mcc$entity.getBlockZ()))) {
+            if (GeneratedEntities1710.spawnedFar(sl, entity)) return true; // the generator looked for one there first
             var e = entity.mcc$entity;
             sl.getServer().execute(() -> {
                 if (!e.isRemoved() && sl.getEntity(e.getUUID()) == null) sl.addFreshEntity(e);
@@ -332,6 +333,7 @@ public final class EntityBridge {
         }
         if (added && target instanceof net.minecraft.world.level.WorldGenLevel region && !(target instanceof ServerLevel)) {
             DeferredGenWrites.entityAdded(region, entity.mcc$entity);
+            GeneratedEntities1710.spawned(region.getLevel(), entity);
         }
         return added;
     }
