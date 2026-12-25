@@ -145,8 +145,8 @@ net/minecraft/client/model/EntityModel	render	(Lnet/minecraft/world/entity/Entit
 net/minecraft/client/model/HumanoidModel	setupAnim	(Lnet/minecraft/world/entity/LivingEntity;FFFFFF)V	org/kylebeep/legacyconnector/v1_14_4/migrate/Model1144	callHumanoidSetupAnim	-
 net/minecraft/client/model/HumanoidModel	render	(Lnet/minecraft/world/entity/LivingEntity;FFFFFF)V	org/kylebeep/legacyconnector/v1_14_4/migrate/Model1144	callHumanoidRender	-
 # the elytra model of the game, animated and drawn by a mod's own elytra layer
-net/minecraft/client/model/ElytraModel	setupAnim	(Lnet/minecraft/world/entity/LivingEntity;FFFFFF)V	org/kylebeep/legacyconnector/v1_14_4/migrate/Model1144	callSetupAnim	(Lnet/minecraft/client/model/EntityModel;Lnet/minecraft/world/entity/Entity;FFFFFF)V
-net/minecraft/client/model/ElytraModel	render	(Lnet/minecraft/world/entity/LivingEntity;FFFFFF)V	org/kylebeep/legacyconnector/v1_14_4/migrate/Model1144	callRender	(Lnet/minecraft/client/model/EntityModel;Lnet/minecraft/world/entity/Entity;FFFFFF)V
+net/minecraft/client/model/ElytraModel	setupAnim	(Lnet/minecraft/world/entity/LivingEntity;FFFFFF)V	org/kylebeep/legacyconnector/v1_14_4/migrate/Model1144	callElytraSetupAnim	-
+net/minecraft/client/model/ElytraModel	render	(Lnet/minecraft/world/entity/LivingEntity;FFFFFF)V	org/kylebeep/legacyconnector/v1_14_4/migrate/Model1144	callElytraRender	-
 
 # item renderer in the item properties, renderers by entity class, small members of 1.14 renderers
 net/minecraft/world/item/Item$Properties	setTEISR	(Ljava/util/function/Supplier;)Lnet/minecraft/world/item/Item$Properties;	org/kylebeep/legacyconnector/v1_16_5/migrate/Isters1165	setISTER	-
