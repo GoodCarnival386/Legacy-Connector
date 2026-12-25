@@ -1064,6 +1064,10 @@ public final class InjectionRepair {
                 continue;
             }
             if (MODIFY_VARIABLE.equals(a.desc)) {
+                if (movedSlot(a, handler, hosts, id, counts)) {
+                    changed = true;
+                    continue;
+                }
                 // only into a put-back with the old method's own parameters: the handler may capture them, and argsOnly reads them
                 List<String> hs = hints.getOrDefault(a, List.of());
                 if (!STORE.equals(point(a)) || Type.getArgumentTypes(handler.desc).length == 1) changed |= scopedVariable(a, hosts, hs.size() == 1 ? hs.get(0) : null, id, counts);
@@ -1563,6 +1567,28 @@ public final class InjectionRepair {
             }
         }
         return scopedCall(a, hosts, hint, id, counts);
+    }
+
+    /**
+     * A {@code @ModifyVariable} that names a variable of the method's body by its slot ({@code index}), where 1.21.1's body holds that variable in another one
+     * ({@code slot} rows): often a variable of the same type stands in the old slot, and the handler would quietly change that one.
+     */
+    static boolean movedSlot(AnnotationNode a, MethodNode handler, List<String> hosts, String id, Counts counts) {
+        Integer slot = intValue(a, "index");
+        List<Object> methods = stringList(a, "method");
+        Type[] args = Type.getArgumentTypes(handler.desc);
+        if (slot == null || args.length == 0 || methods == null || methods.size() != 1 || !(methods.get(0) instanceof String sel)) return false;
+        Matcher m = SELECTOR.matcher(sel);
+        if (!m.matches()) return false;
+        List<String> owners = m.group(1) != null ? List.of(m.group(1).substring(1, m.group(1).length() - 1)) : hosts;
+        for (String owner : owners) {
+            Integer now = TargetRemap.movedSlot(owner, m.group(2), slot, args[0].getDescriptor(), counts.source);
+            if (now == null) continue;
+            a.values.set(a.values.indexOf("index") + 1, now);
+            counts.notes.add("Mixin " + id + ": @ModifyVariable in " + sel + ": the variable in slot " + slot + " of " + counts.source + " is in slot " + now + " in 1.21.1");
+            return true;
+        }
+        return false;
     }
 
     /** How an {@code S} row names an {@code @At("JUMP")}: its opcode and ordinal ({@code @JUMP166#0}); null for another point or an incomplete one. */
