@@ -1074,7 +1074,7 @@ final class Mixin1201 {
         // a split copy, or a mixin of a layer stand-in (a loot manager mixin that extends the 1.19.2 manager's JSON reload listener parent only to
         // compile): the stand-in extends Object, and a mixin that uses nothing of its parent but the constructor extends Object too
         // (or a mixin moved by a C row to the very class it extended for the constructor: MobRenderer's leash hooks to EntityRenderer)
-        if (lostParent != null && (st.splitCopies.contains(node.name) || MIXIN_TARGET_STAND_INS.containsAll(targets) || targets.equals(List.of(node.superName)))) {
+        if (lostParent != null && (st.splitCopies.contains(node.name) || targets.stream().allMatch(Mixin1201::takesMixins) || targets.equals(List.of(node.superName)))) {
             String was = node.superName;
             if (reparentSplitCopy(node)) {
                 st.repair.notes.add("Mixin " + node.name + ": extended " + was + " (not a parent of " + lostParent + " in 1.21.1) and used none of it; it extends Object now");
@@ -4657,7 +4657,7 @@ final class Mixin1201 {
     static String lostSuperClass(ClassNode node, List<String> targets, Mc1201Hierarchy h, java.util.function.Function<String, List<String>> parentMixin) {
         if ((node.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) != 0 || node.superName == null || node.superName.equals("java/lang/Object") || targets.isEmpty()) return null;
         for (String target : targets) {
-            if (!h.isMinecraft(target) && !MIXIN_TARGET_STAND_INS.contains(target)) return null;
+            if (!h.isMinecraft(target) && !takesMixins(target)) return null;
         }
         List<String> parentTargets = parentMixin.apply(node.superName);
         List<String> wanted = parentTargets != null ? parentTargets : List.of(node.superName);
@@ -4678,7 +4678,7 @@ final class Mixin1201 {
             if (c.equals(wanted)) return true;
             if (c.equals("java/lang/Object") || c.equals("java/lang/Record") || c.equals("java/lang/Enum")) return false;
             // the layer's mixin target stand-ins extend Object
-            if (MIXIN_TARGET_STAND_INS.contains(c)) {
+            if (takesMixins(c)) {
                 c = "java/lang/Object";
                 continue;
             }
@@ -4692,13 +4692,16 @@ final class Mixin1201 {
 
     /**
      * Stand-ins that keep the 1.20.1 members mods mix into, so a mixin of the removed class applies to them: the loot data manager keeps its
-     * {@code elements}/{@code typeKeys} maps and its {@code apply} step, run at each 1.21.1 loot load (a library adding loot tables it built in code), and
-     * the advancement reader ({@code Advancement.Builder.fromJson}) is asked for each advancement read.
+     * {@code elements}/{@code typeKeys} maps and its {@code apply} step, run at each 1.21.1 loot load (a library adding loot tables it built in code).
+     * The classes rows move mixins into (the advancement reader, an atlas's sprite names, Forge's step height) are known from the table ({@link #takesMixins}).
      */
-    static final java.util.Set<String> MIXIN_TARGET_STAND_INS = java.util.Set.of("org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyLootData",
-            "org/kylebeep/legacyconnector/v1_20_1/migrate/AdvancementJson1201",
-            // the names of an atlas's sprites, collected by TextureAtlas.prepareToStitch up to 1.19.2 (Watut's icons)
-            "org/kylebeep/legacyconnector/v1_20_1/migrate/AtlasStitch1201");
+    private static final java.util.Set<String> MIXIN_TARGET_STAND_INS = java.util.Set.of("org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyLootData");
+
+    /** Whether mixins apply to this class of the layer: a stand-in with the old members, or a class a row of mixin-targets.tsv moves them into. */
+    static boolean takesMixins(String target) {
+        return MIXIN_TARGET_STAND_INS.contains(target) || target.startsWith("org/kylebeep/legacyconnector/v1_20_1/migrate/")
+                && org.kylebeep.legacyconnector.loader.transform.mixin1201.TargetRemap.movesInto(target);
+    }
 
     /**
      * The enchantment stand-ins ({@code Enchantment}, {@code DamageEnchantment}...: data in 1.21.1). A mixin into one applies to the stand-in, whose objects
@@ -4809,7 +4812,7 @@ final class Mixin1201 {
     static boolean isMissing(String target, Mc1201Hierarchy h) {
         // a Minecraft class 1.21.1 removed that the class table already points at the layer's own stand-in (PotionUtils -> LegacyPotionUtils): nothing to mix into; class stand-ins that
         // keep the members a mixin reaches are let through by the caller (StandInTargets1201)
-        if (target.startsWith("org/kylebeep/legacyconnector/v1_20_1/migrate/")) return !MIXIN_TARGET_STAND_INS.contains(target) && !enchantmentStandIn(target);
+        if (target.startsWith("org/kylebeep/legacyconnector/v1_20_1/migrate/")) return !takesMixins(target) && !enchantmentStandIn(target);
         if (target.startsWith("net/minecraftforge/")) return true; // mapClass would have moved it to NeoForge or a facade
         if (target.startsWith("net/minecraft/") || target.startsWith("com/mojang/blaze3d/") || target.startsWith("com/mojang/math/")
                 || target.startsWith("net/neoforged/neoforge/")) return !h.isMinecraft(target);

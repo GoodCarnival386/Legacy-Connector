@@ -1070,6 +1070,13 @@ public final class TargetRemap {
         return MOVED.get(owner);
     }
 
+    /** Whether a C or H row moves mixins into this class: one of the layer's then has what they reach, although 1.21.1 has no such class. */
+    public static synchronized boolean movesInto(String owner) {
+        load();
+        return MOVED.values().stream().flatMap(List::stream).anyMatch(row -> row[1].equals(owner))
+                || WHOLE.values().stream().flatMap(List::stream).anyMatch(row -> row[1].equals(owner));
+    }
+
     /** The {@code this=} helper of a C row as {owner, name} (owner an internal name of the layer's migrate package), or null. */
     public static String[] receiverHelper(String[] row) {
         if (row.length < 5) return null;

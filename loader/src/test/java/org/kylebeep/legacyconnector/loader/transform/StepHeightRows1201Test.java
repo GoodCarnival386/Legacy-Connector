@@ -48,6 +48,35 @@ class StepHeightRows1201Test {
         assertEquals(List.of(STEP), Mixin1201.targetsOf(node));
     }
 
+    /** Through the whole translation: the moved class was dropped afterwards, its new target passed for a class 1.21.1 lost (Apotheosis: a player's step was 1.2). */
+    @Test
+    void theMovedMixinIsKept() {
+        ClassNode node = mixin(overwrite("getStepHeight"));
+        Mixin1201.Stats st = new Mixin1201.Stats();
+        Mixin1201.apply(node, java.util.Map.of(), new Mc1201Hierarchy(), Mc1201Tables.forSource("1.19.2"), st);
+        assertEquals(List.of(), List.copyOf(st.dropped));
+        assertEquals(List.of(STEP), Mixin1201.targetsOf(node));
+        assertEquals(1, node.methods.size());
+    }
+
+    /** Every class of the layer a row moves mixins to is one a mixin may have as its target. */
+    @Test
+    void noRowMovesAMixinToAClassThatCountsAsGone() throws Exception {
+        List<String> gone = new ArrayList<>();
+        int seen = 0;
+        try (var in = new java.io.BufferedReader(new java.io.InputStreamReader(
+                Mixin1201.class.getResourceAsStream("/legacyconnector/forward/1.20.1/mixin-targets.tsv"), java.nio.charset.StandardCharsets.UTF_8))) {
+            for (String line; (line = in.readLine()) != null; ) {
+                String[] c = line.split("\t");
+                if (c.length < 4 || !c[0].equals("C") || !c[3].startsWith("org/kylebeep/")) continue;
+                seen++;
+                if (Mixin1201.isMissing(c[3], new Mc1201Hierarchy()) && !StandInTargets1201.listed(c[3])) gone.add(c[1] + " -> " + c[3]);
+            }
+        }
+        org.junit.jupiter.api.Assertions.assertTrue(seen > 5, "rows read: " + seen);
+        assertEquals(List.of(), gone);
+    }
+
     @Test
     void anotherOverwriteOfTheInterfaceStays() {
         ClassNode node = mixin(overwrite("getClassification"));
