@@ -627,7 +627,7 @@ public final class ForgeApi1201 {
         }
         try {
             bus.register(target);
-            org.kylebeep.legacyconnector.v1_20_1.ScreenBackgrounds1201.registered(target);
+            org.kylebeep.legacyconnector.v1_20_1.ScreenBackgrounds1201.registered(bus, target);
             onModBus(bus, target);
         } catch (IllegalArgumentException e) {
             String message = e.getCause() != null && e.getCause().getMessage() != null ? e.getCause().getMessage() : e.getMessage();

@@ -94,6 +94,16 @@ writes `<jar>.audit.json` next to every translated jar (`GAP1201_TRANSLATED_DIR`
 | `reflection-unresolved` | An SRG name string (`m_123_` / `f_123_`) with no mapping or whose Mojang name no 1.21.1 class has as a method or field. |
 | `data-not-converted` | Data files left in a 1.20.1 layout (plural folders `recipes`, `loot_tables`, `tags/items`...) or with `forge:` types in recipes. |
 
+The log of a session says which of these a mod really reached, each under its own heading of the ledgers below, so the two can be read side by side:
+
+| Link report | Ledger heading (`logs/legacyconnector-degraded.txt`) | Written by |
+|---|---|---|
+| `soft-link`, `soft-link-hot` | "member missing in 1.21.1 answered by a stand-in" (`no-op`, `default`; a member that throws also logs "Soft-linked symbol executed", one that hands its object back "Soft-linked symbol ignored") | `SoftLink1201Runtime` |
+| `facade-stub` | "call reached a stub or default return of the legacy API"; only the stubs whose missing effect a mod can notice say so, a stub that is the right answer in 1.21.1 stays silent | `Stubs1201` |
+| `event-never-posted` | "legacy event with subscribers that the layer never posted": handlers of the layer's own event classes that did not come in this session, so also of an event whose cause did not happen | `EventCensus1201` |
+
+`LinkReportAndLogTest` takes one class with all three faults through both.
+
 The allowlist (`audit-allowlist.tsv`) holds the reviewed benign shapes (for example VertexConsumer overrides, which `VertexConsumerBridge1201` bridges).
 The ranked fix packages of the first measurement are in `docs/agent-notes/audit-worklist-1201-2026-12-13.md`.
 
