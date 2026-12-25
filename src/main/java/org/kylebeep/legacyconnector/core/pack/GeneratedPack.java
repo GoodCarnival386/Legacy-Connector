@@ -89,7 +89,7 @@ public final class GeneratedPack implements PackResources {
         if (!recipes) all.addAll(LATE_CONTRIBUTORS);
         // a data pack holds no textures and is built on the server thread while the game draws: it must not put off what is drawn
         boolean resources = type == PackType.CLIENT_RESOURCES;
-        if (resources) BUILDING.incrementAndGet();
+        if (resources && BUILDING.getAndIncrement() == 0) ChosenPacks.reopen();
         StringBuilder slow = new StringBuilder();
         long started = System.nanoTime();
         try {

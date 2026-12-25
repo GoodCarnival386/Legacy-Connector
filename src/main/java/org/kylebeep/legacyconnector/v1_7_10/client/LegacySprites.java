@@ -127,6 +127,9 @@ public final class LegacySprites {
             // packs mods added at run time come first (reloadResourcePack, defaultResourcePacks)
             IResource added = LegacyResourcePacks.find(location);
             if (added != null) return added;
+            // then the resource packs the player chose, above the mods' jars and the game
+            IResource chosen = chosen(ns, path);
+            if (chosen != null) return chosen;
             for (var file : ModList.get().getModFiles()) {
                 // Legacy resource names are case sensitive (structures/ntmruinsA.nbt); the generated pack lower-cases.
                 Path p = file.getFile().findResource("assets", ns, rawPath);
@@ -195,6 +198,52 @@ public final class LegacySprites {
                         location.getResourcePath(), ns, path, ModList.get().getModFiles().size());
             }
             throw new java.io.FileNotFoundException(location.getResourceDomain() + ":" + location.getResourcePath());
+        }
+
+        /** The file from a resource pack the player chose, or null; a vanilla texture may have its 1.7.10 name there or today's. */
+        private static IResource chosen(String ns, String path) {
+            var found = org.kylebeep.legacyconnector.core.pack.ChosenPacks.find(net.minecraft.resources.ResourceLocation.tryBuild(ns, path));
+            if (found == null && ns.equals("minecraft")) {
+                var moved = TextureLocations.modern(ns, path);
+                if (!moved.getPath().equals(path)) found = org.kylebeep.legacyconnector.core.pack.ChosenPacks.find(moved);
+                String renamed = renamedTexture(path);
+                if (found == null && renamed != null) found = org.kylebeep.legacyconnector.core.pack.ChosenPacks.find(net.minecraft.resources.ResourceLocation.tryParse(renamed));
+            }
+            if (found == null) return null;
+            byte[] bytes = legacyFontPixels(ns, path, found.bytes());
+            byte[] meta = found.mcmeta();
+            String pack = found.pack();
+            return new IResource() {
+                @Override
+                public InputStream getInputStream() {
+                    return new java.io.ByteArrayInputStream(bytes);
+                }
+
+                @Override
+                public boolean hasMetadata() {
+                    return meta != null;
+                }
+
+                @Override
+                public legacyconnector.v1_7_10.net.minecraft.client.resources.data.IMetadataSection getMetadata(String section) {
+                    return meta == null ? null : legacyconnector.v1_7_10.net.minecraft.client.resources.data.IMetadataSerializer.mcc$parse(meta, section);
+                }
+
+                @Override
+                public String getResourcePackName() {
+                    return pack;
+                }
+            };
+        }
+
+        /** Today's file of a vanilla texture named as in 1.7.10 (textures/blocks/planks_oak.png), with its namespace; null for another path. */
+        private static String renamedTexture(String path) {
+            boolean block = path.startsWith("textures/blocks/");
+            if (!path.endsWith(".png") || !block && !path.startsWith("textures/items/")) return null;
+            String legacyName = path.substring(path.indexOf('/', "textures/".length()) + 1, path.length() - 4);
+            String modern = org.kylebeep.legacyconnector.v1_7_10.Assets1710.texture((block ? "blocks/" : "items/") + legacyName, block);
+            int colon = modern.indexOf(':');
+            return modern.substring(0, colon) + ":textures/" + modern.substring(colon + 1) + ".png";
         }
 
         private static final java.util.Map<String, byte[]> LEGACY_FONTS = new java.util.concurrent.ConcurrentHashMap<>();
@@ -269,15 +318,11 @@ public final class LegacySprites {
                 }
             }
             // Vanilla textures under their 1.7.10 names (textures/blocks/planks_oak.png) live under other names now.
-            if (ns.equals("minecraft") && path.endsWith(".png")) {
-                boolean block = path.startsWith("textures/blocks/");
-                if (block || path.startsWith("textures/items/")) {
-                    String legacyName = path.substring(path.indexOf('/', "textures/".length()) + 1, path.length() - 4);
-                    String modern = org.kylebeep.legacyconnector.v1_7_10.Assets1710.texture((block ? "blocks/" : "items/") + legacyName, block);
-                    int colon = modern.indexOf(':');
-                    byte[] renamed = readModern(modern.substring(0, colon), "textures/" + modern.substring(colon + 1) + ".png");
-                    if (renamed != null) return renamed;
-                }
+            String today = ns.equals("minecraft") ? renamedTexture(path) : null;
+            if (today != null) {
+                int colon = today.indexOf(':');
+                byte[] renamed = readModern(today.substring(0, colon), today.substring(colon + 1));
+                if (renamed != null) return renamed;
             }
             // Mantle's book font and others read these when they start, before the generated pack is loaded.
             if (ns.equals("minecraft") && path.equals("font/glyph_sizes.bin")) return LegacyFontPages.glyphSizes();
