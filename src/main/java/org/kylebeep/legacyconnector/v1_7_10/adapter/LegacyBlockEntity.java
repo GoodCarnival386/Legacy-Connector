@@ -24,7 +24,7 @@ import org.slf4j.LoggerFactory;
  * Modern block entity hosting a 1.7.10 {@link TileEntity}. Persists the legacy NBT verbatim under {@code "legacy"},
  * so the legacy tile entity sees exactly the data it wrote, and forwards ticking and description packets.
  */
-public class LegacyBlockEntity extends BlockEntity implements org.kylebeep.legacyconnector.core.perf.StaticTickers.Host {
+public class LegacyBlockEntity extends BlockEntity implements org.kylebeep.legacyconnector.core.perf.StaticTickers.Host, org.kylebeep.legacyconnector.core.UnchangedChunkSaves.Tile {
     private TileEntity legacy;
     private CompoundTag pending;
     private boolean tickFailed;

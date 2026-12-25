@@ -25,7 +25,8 @@ import org.slf4j.LoggerFactory;
  * ({@code updateEntity}) when its class has a tick of its own; a tile entity that throws while ticking stops ticking. Clients get the same
  * NBT (block entity data packet), so GUIs and renderers find the state there.
  */
-public class LegacyB173BlockEntity extends net.minecraft.world.level.block.entity.BlockEntity {
+public class LegacyB173BlockEntity extends net.minecraft.world.level.block.entity.BlockEntity
+        implements org.kylebeep.legacyconnector.core.UnchangedChunkSaves.Tile {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/b1.7.3");
     private static final Map<Class<?>, Boolean> TICKS = new ConcurrentHashMap<>();
     private static final Map<Level, java.util.Set<LegacyB173BlockEntity>> LOADED = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
