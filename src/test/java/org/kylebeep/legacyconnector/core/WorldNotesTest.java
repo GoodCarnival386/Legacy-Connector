@@ -26,6 +26,7 @@ import org.junit.jupiter.api.Test;
 class WorldNotesTest {
     private static final Path WORLD = Path.of("saves", "one"), OTHER = Path.of("saves", "two");
     private Predicate<String> installed;
+    private final Predicate<Path> there = WorldNotes.there;
 
     @BeforeAll
     static void boot() throws Exception {
@@ -36,6 +37,7 @@ class WorldNotesTest {
     void start() {
         installed = WorldNotes.installed;
         WorldNotes.installed = version -> true;
+        WorldNotes.there = world -> true;
         WorldNotes.clear();
     }
 
@@ -43,6 +45,7 @@ class WorldNotesTest {
     void end() {
         WorldNotes.clear();
         WorldNotes.installed = installed;
+        WorldNotes.there = there;
         WorldNotes.lane("test", new WorldNotes.Lane() {});
         legacyconnector.v1_12_2.net.minecraftforge.common.DimensionManager.mcc$used(null);
         legacyconnector.v1_7_10.net.minecraftforge.common.DimensionManager.mcc$used(null);
@@ -150,6 +153,65 @@ class WorldNotesTest {
         list.putIntArray("UsedIDs", new int[] {100, 2});
         assertArrayEquals(new int[] {2, 100}, WorldNotes.forgeDimensions(list));
         assertNull(WorldNotes.forgeDimensions(new CompoundTag()));
+    }
+
+    /** Forge's compound has its mod id for a name: {@code Forge} in 1.7.10, {@code forge} in 1.12.2. */
+    @Test
+    void theNumbersOfBothForgesAreRead() {
+        for (String forge : new String[] {"Forge", "forge"}) {
+            int[][] given = {null};
+            WorldNotes.lane("test", new WorldNotes.Lane() {
+                @Override
+                public void usedDimensions(int[] ids) {
+                    given[0] = ids;
+                }
+            });
+            CompoundTag ids = new CompoundTag(), own = new CompoundTag(), root = new CompoundTag(), out = new CompoundTag();
+            if (forge.equals("Forge")) ids.putIntArray("DimensionArray", new int[] {1 | 1 << 7});
+            else ids.putIntArray("UsedIDs", new int[] {0, 7});
+            own.put("DimensionData", ids);
+            root.put(forge, own);
+            WorldNotes.onLevelRead(root, WORLD);
+            WorldNotes.onLevelWrite(out, WORLD, false);
+            assertFalse(out.contains(forge), "Forge's own is no coremod's");
+            WorldNotes.onServerStarting();
+            assertArrayEquals(new int[] {0, 7}, given[0], forge);
+        }
+    }
+
+    @Test
+    void aNewWorldInTheFolderOfADeletedOneStartsEmpty(@org.junit.jupiter.api.io.TempDir Path saves) throws Exception {
+        WorldNotes.there = there;
+        Path folder = java.nio.file.Files.createDirectory(saves.resolve("one"));
+        CompoundTag file = new CompoundTag(), notes = new CompoundTag(), rules = new CompoundTag();
+        rules.putString("wnFire", "true");
+        notes.put("GameRules", rules);
+        file.put(WorldNotes.KEY, notes);
+        for (String left : new String[] {"level.dat", "level.dat_old", null}) {
+            WorldNotes.onLevelRead(file, folder);
+            if (left != null) java.nio.file.Files.createFile(folder.resolve(left));
+            CompoundTag out = new CompoundTag();
+            WorldNotes.onLevelWrite(out, folder, false);
+            assertEquals(left != null, out.contains(WorldNotes.KEY), String.valueOf(left));
+            if (left != null) java.nio.file.Files.delete(folder.resolve(left));
+        }
+    }
+
+    @Test
+    void aTagThatCannotBeCopiedDoesNotStopTheFile() {
+        CompoundTag good = new CompoundTag(), first = new CompoundTag(), second = new CompoundTag();
+        good.putInt("boss", 3);
+        WorldNotes.dimension(7, good);
+        WorldNotes.onLevelWrite(first, WORLD, true);
+        WorldNotes.dimension(7, new CompoundTag() {
+            @Override
+            public CompoundTag copy() {
+                throw new java.util.ConcurrentModificationException("test");
+            }
+        });
+        WorldNotes.onLevelWrite(second, WORLD, true);
+        assertEquals(first, second, "what was saved last stays");
+        assertEquals(3, second.getCompound(WorldNotes.KEY).getCompound("DimensionData").getCompound("7").getInt("boss"));
     }
 
     @Test

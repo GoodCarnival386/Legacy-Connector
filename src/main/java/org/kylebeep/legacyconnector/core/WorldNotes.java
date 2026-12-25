@@ -11,7 +11,7 @@ import org.slf4j.LoggerFactory;
 
 /**
  * What the old versions kept in {@code level.dat} for mods and the modern game does not: game rules mods add ({@code Data.GameRules}), 1.12.2's tag for each
- * dimension ({@code Data.DimensionData}), the dimension numbers ever used ({@code Forge.DimensionData}) and the compound of each coremod that is a
+ * dimension ({@code Data.DimensionData}), the dimension numbers ever used ({@code DimensionData} in Forge's own compound) and the compound of each coremod that is a
  * {@code WorldAccessContainer} (beside {@code Data}, under its mod id). The first three are written under {@link #KEY}, the last where Forge had it. A world
  * last saved by the old version itself is read from Forge's places.
  */
@@ -50,6 +50,8 @@ public final class WorldNotes {
     /** All that was read, until the server starts. */
     private static CompoundTag file;
     private static Path open;
+    /** What was written last. */
+    private static CompoundTag written;
 
     private WorldNotes() {}
 
@@ -61,6 +63,7 @@ public final class WorldNotes {
         notes = new CompoundTag();
         file = null;
         open = null;
+        written = null;
         LANES.values().forEach(Lane::clear);
     }
 
@@ -77,6 +80,7 @@ public final class WorldNotes {
         try {
             if (root.contains(KEY, Tag.TAG_COMPOUND)) {
                 notes = root.getCompound(KEY).copy();
+                written = notes.copy();
                 return;
             }
             CompoundTag data = root.getCompound("Data");
@@ -89,7 +93,10 @@ public final class WorldNotes {
                     rules.remove(key.getId()); // the game keeps its own
                 }
             });
-            int[] used = forgeDimensions(root.getCompound("Forge").getCompound("DimensionData"));
+            int[] used = null;
+            for (String forge : new String[] {"forge", "Forge"}) { // its mod id: 1.12.2's, 1.7.10's
+                if (used == null) used = forgeDimensions(root.getCompound(forge).getCompound("DimensionData"));
+            }
             if (used != null) for (String version : lanes().keySet()) used().putIntArray(version, used);
         } catch (RuntimeException e) {
             LOG.error("The data of old mods in level.dat could not be read", e);
@@ -145,6 +152,8 @@ public final class WorldNotes {
     public static void onLevelWrite(CompoundTag root, Path world, boolean running) {
         Map<String, Lane> lanes;
         synchronized (WorldNotes.class) {
+            // a world that was read, never started and deleted since: this is a new one of the same name
+            if (!running && world.equals(open) && !there.test(world)) clear();
             if (!world.equals(open)) {
                 if (!running) clear(); // another world, not read: a new one
                 else if (open != null) return;
@@ -168,17 +177,32 @@ public final class WorldNotes {
         });
         else if (file != null) for (String key : file.getAllKeys()) if (container(key) && !root.contains(key)) root.put(key, file.get(key));
         synchronized (WorldNotes.class) {
-            CompoundTag out = notes.copy();
-            CompoundTag dimensions = out.getCompound(DIMENSIONS);
-            for (String id : java.util.List.copyOf(dimensions.getAllKeys())) if (dimensions.getCompound(id).isEmpty()) dimensions.remove(id); // as 1.12.2
-            for (String key : java.util.List.copyOf(out.getAllKeys())) if (out.getCompound(key).isEmpty()) out.remove(key);
-            if (!out.isEmpty()) root.put(KEY, out);
+            for (int i = 0; i < 3; i++) {
+                try {
+                    written = snapshot();
+                    break;
+                } catch (RuntimeException e) { // mods hold these tags and may change them on another thread; the file is written in any case
+                    LOG.error("The data of old mods for level.dat could not be copied{}", i < 2 ? ", trying again" : written == null ? "" : ", what was saved last stays", e);
+                }
+            }
+            if (written != null && !written.isEmpty()) root.put(KEY, written.copy());
         }
     }
 
+    private static CompoundTag snapshot() {
+        CompoundTag out = notes.copy();
+        CompoundTag dimensions = out.getCompound(DIMENSIONS);
+        for (String id : java.util.List.copyOf(dimensions.getAllKeys())) if (dimensions.getCompound(id).isEmpty()) dimensions.remove(id); // as 1.12.2
+        for (String key : java.util.List.copyOf(out.getAllKeys())) if (out.getCompound(key).isEmpty()) out.remove(key);
+        return out;
+    }
+
+    /** Whether the folder has a world; the game falls back on the older file (replaced by tests). */
+    static java.util.function.Predicate<Path> there = world -> java.nio.file.Files.exists(world.resolve("level.dat")) || java.nio.file.Files.exists(world.resolve("level.dat_old"));
+
     /** Whether a compound beside {@code Data} may be a coremod's; the game's, the loader's and this mod's are written by their owners. */
     private static boolean container(String key) {
-        return !key.equals("Data") && !key.equals("fml") && !key.equals("FML") && !key.equals("Forge") && !key.equalsIgnoreCase("neoforge")
+        return !key.equals("Data") && !key.equalsIgnoreCase("fml") && !key.equalsIgnoreCase("forge") && !key.equalsIgnoreCase("neoforge")
                 && !key.toLowerCase(java.util.Locale.ROOT).startsWith("legacyconnector");
     }
 
