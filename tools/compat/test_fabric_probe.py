@@ -166,6 +166,7 @@ class Fetching(unittest.TestCase):
         rows = [row("small", here=5), row("big", here=50), row("lib", "library", 20), row("hud", "client", 99), row("ported", here=99, sister=True),
                 row("no", here=99), row("kotlin", "library", 99, project="Ha28R6CL")]
         self.assertEqual(["big", "lib"], [r["slug"] for r in fetch_probe_mods.lane_mods(rows, 2, {"no"})])
+        self.assertEqual(["lib", "small"], [r["slug"] for r in fetch_probe_mods.lane_mods(rows, 2, {"no"}, lambda r: "original" if r["slug"] == "big" else "")])
 
     def test_an_id_is_answered_by_the_jar_or_a_jar_in_it(self):
         data = jar(meta("outer", provides=["old_id"], jars=[{"file": "i.jar"}]), {"i.jar": jar(meta("inner"))})

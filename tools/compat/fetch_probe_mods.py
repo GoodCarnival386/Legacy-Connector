@@ -61,17 +61,30 @@ def for_version(version, mc):
     return mc in (version.get("game_versions") or [])
 
 
-def lane_mods(rows, limit, skip=()):
+def lane_mods(rows, limit, skip=(), twin=lambda row: ""):
     """The rows of fabric_only_mods.judge the Fabric probe downloads: content mods and libraries without a build for 1.21 or 1.21.1, by the downloads of
-    their files for the version."""
+    their files for the version. twin(row): the project of the same name that has one (the original of a Fabric port): such a mod is left out too."""
     rows = [r for r in rows if r["kind"] in ("content", "library") and not r["sister"] and r["slug"].lower() not in skip and r["id"] not in fabric_probe.REPLACED_PROJECTS]
-    return sorted(rows, key=lambda r: -r["here"])[:limit]
+    found = []
+    for r in sorted(rows, key=lambda r: -r["here"]):
+        if len(found) == limit:
+            break
+        if not twin(r):
+            found.append(r)
+    return found
 
 
 def fetch_fabric(a):
     mc = fabric_probe.game(a.mc)
     with tempfile.TemporaryDirectory(prefix="fabric-fetch-") as work:
         cache = fabric_only_mods.Cache(work)
+
+        def twin(row):
+            try:
+                return fabric_only_mods.twin(cache, row, "1.21.1")
+            except Exception as e:
+                print(f"{row['slug']}: {e}", file=sys.stderr)
+                return ""
         hits, total = fabric_only_mods.search(cache, mc, a.depth)
         rows, failed = [], 0
         for h in hits:
@@ -80,7 +93,7 @@ def fetch_fabric(a):
             except Exception as e:
                 print(f"{h['slug']}: {e}", file=sys.stderr)
                 failed += 1
-        found = lane_mods([r for r in rows if r], a.limit, excluded_slugs())
+        found = lane_mods([r for r in rows if r], a.limit, excluded_slugs(), twin)
         print(f"{a.mc}: {len(found)} mod(s) and libraries without another build among the first {len(hits)} of {total} projects" + (f", {failed} not answered" if failed else ""), flush=True)
         fabric_only_mods.download(cache, found, mc, a.dest, fabric_probe.REPLACED_PROJECTS)
 
