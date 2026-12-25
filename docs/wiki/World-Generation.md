@@ -195,6 +195,10 @@ described below (for 1.12.2 it means no ores below y=0, as before this mode exis
 generator, `<modid>:legacy_worldgen_deep/<name>` (type `legacyconnector:legacy_generator_deep` for 1.12.2; `legacyconnector:legacy_worldgen_deep` for
 1.7.10), step `underground_ores`, placed `above_bottom 0`.
 
+**Generators that build once per world.** The deep passes run before the normal pass. A generator that builds a landmark once and notes that in a static flag of its own
+(Dragon Block C's Kami Lookout) used the flag up in a deep pass, where its blocks are refused, and the landmark was never built. Such a generator
+(`core/worldgen/OneTimeFlags`, read from its class) has no deep pass; its ores stay at their old heights.
+
 **Height and floor of the shifted pass.** The shift is the dimension's own bottom (`above_bottom 0` of the placed feature, clamped to the level's
 minimum build height), not a constant -64: the Nether and the End (bottom 0) run no shifted pass, a mod dimension with another floor shifts by that
 floor, and a data pack can move it per generator. Legacy y=0 is the floor, so the top the generator may use is the modern top minus the shift
