@@ -57,6 +57,8 @@ public final class NetworkBridge1122 {
         private final Map<Class<?>, IMessageHandler<IMessage, IMessage>> serverByType = new ConcurrentHashMap<>();
         private final Map<Class<?>, IMessageHandler<IMessage, IMessage>> clientByType = new ConcurrentHashMap<>();
 
+        private final org.kylebeep.legacyconnector.core.network.PeerNames unhandled = new org.kylebeep.legacyconnector.core.network.PeerNames();
+
         Channel(String name) {
             this.name = name;
         }
@@ -84,7 +86,14 @@ public final class NetworkBridge1122 {
             var handler = (toServer ? serverHandlers : clientHandlers).get(payload.discriminator());
             Class<? extends IMessage> type = types.get(payload.discriminator());
             if (handler == null && type != null) handler = (toServer ? serverByType : clientByType).get(type);
-            if (handler == null || type == null) return;
+            if (handler == null || type == null) {
+                org.kylebeep.legacyconnector.core.degraded.Ledgers.packetDropped(toServer ? "no server handler" : "no client handler", name, "#" + payload.discriminator());
+                if (unhandled.first(toServer + ":" + payload.discriminator())) {
+                    LOG.warn("Legacy message #{} ({}) arrived {} on channel {}, which has no handler for it: dropped (logged once)", payload.discriminator(),
+                            type == null ? "unknown type" : type.getName(), toServer ? "at the server" : "at the client", name);
+                }
+                return;
+            }
             try {
                 var ctor = type.getDeclaredConstructor();
                 ctor.setAccessible(true);
