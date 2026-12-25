@@ -535,7 +535,9 @@ public final class LoadGuard1201 {
      */
     public static java.util.Set<Object> containUnregistered(String registry, java.util.Collection<Object> pending) {
         if (Forge1201Runtime.modIds().isEmpty()) return java.util.Set.of();
-        return containUnregistered(registry, pending, LoadGuard1201::builderOf, Forge1201Runtime::sourceVersion);
+        return containUnregistered(registry, pending, LoadGuard1201::builderOf,
+                // the pipeline's own version says 1.18.2 for a 1.18 or 1.18.1 jar too, whose game had no intrusive holders yet
+                mod -> org.kylebeep.legacyconnector.util.LegacyCallers.exactSource(mod, Forge1201Runtime.sourceVersion(mod)));
     }
 
     static java.util.Set<Object> containUnregistered(String registry, java.util.Collection<Object> pending, java.util.function.Function<Object, String> modOf) {
