@@ -4,7 +4,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 
 class OreHostTest {
@@ -30,6 +32,27 @@ class OreHostTest {
         assertEquals("netherrack", OreHost.of(List.of("oreClathrateGlowstone", "Energized Netherrack"), "pickaxe"));
         assertEquals("end_stone", OreHost.of(List.of("oreClathrateEnder", "Resonant End Stone"), "pickaxe"));
         assertEquals("", OreHost.of(List.of("oreSomething", "Something"), "shovel"));
+    }
+
+    /** Metallurgy's nether ores (#746): no name says so, the blockstate file draws the vein on netherrack. */
+    @Test
+    void thePictureTellsTheGround() {
+        String ore = "{\"forge_marker\":1,\"defaults\":{\"textures\":{\"filler\":\"minecraft:blocks/%s\",\"vein\":\"metals:blocks/x\"}},"
+                + "\"variants\":{\"normal\":{\"model\":\"metals:ore\"}}}";
+        assertEquals("netherrack", drawnOn(Map.of("blockstates/x", ore.formatted("netherrack"))));
+        assertEquals("end_stone", drawnOn(Map.of("blockstates/x", ore.formatted("end_stone"))));
+        assertNull(drawnOn(Map.of("blockstates/x", ore.formatted("stone"))));
+        assertNull(drawnOn(Map.of()));
+        // through the models; a model that is its own parent ends
+        String state = "{\"variants\":{\"normal\":{\"model\":\"metals:deep_x\"}}}";
+        String model = "{\"parent\":\"metals:block/deep_x\",\"textures\":{\"all\":\"blocks/netherrack\"}}";
+        assertEquals("netherrack", drawnOn(Map.of("blockstates/x", state, "models/block/deep_x", model)));
+        assertNull(drawnOn(Map.of("blockstates/x", state, "models/block/deep_x", model.replace("blocks/netherrack", "metals:blocks/x"))));
+    }
+
+    private static String drawnOn(Map<String, String> files) {
+        return OreHost.drawnOn(ResourceLocation.fromNamespaceAndPath("metals", "x"),
+                path -> files.get(path.replaceFirst("^assets/metals/", "").replaceFirst("\\.json$", "")));
     }
 
     @Test
