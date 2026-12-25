@@ -149,7 +149,7 @@ public class DimensionManager {
         dimensionMap.clear();
         if (compound == null) {
             synchronized (DIMENSIONS) {
-                for (int id : DIMENSIONS.keySet()) if (id >= 0) dimensionMap.set(id);
+                for (int id : DIMENSIONS.keySet()) mcc$use(id);
             }
             return;
         }
@@ -159,6 +159,24 @@ public class DimensionManager {
                 if ((words[i] & 1 << j) != 0) dimensionMap.set(i * 32 + j);
             }
         }
+    }
+
+    /** The numbers this world used so far (null: only the registered ones); Forge read them from {@code level.dat} before it made the worlds. */
+    public static void mcc$used(int[] ids) {
+        synchronized (DIMENSIONS) {
+            loadDimensionDataMap(null);
+            if (ids != null) for (int id : ids) mcc$use(id);
+        }
+    }
+
+    public static int[] mcc$used() {
+        synchronized (DIMENSIONS) {
+            return dimensionMap.stream().toArray();
+        }
+    }
+
+    private static void mcc$use(int id) {
+        if (id >= 0 && id < org.kylebeep.legacyconnector.v1_7_10.dimension.DimensionIds.HIDDEN_BASE) dimensionMap.set(id);
     }
 
     public static void init() {
@@ -221,6 +239,7 @@ public class DimensionManager {
                 org.kylebeep.legacyconnector.v1_7_10.dimension.DimensionIds.DIMENSIONS.first(id, owner);
             }
             DIMENSIONS.put(internal, type);
+            mcc$use(internal);
         }
         if (owner != null) OWNERS.putIfAbsent(internal, owner);
         org.kylebeep.legacyconnector.v1_7_10.dimension.LegacyDimensions.registered(internal, type);

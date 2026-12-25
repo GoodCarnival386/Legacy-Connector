@@ -252,6 +252,8 @@ public final class LegacyConnector {
         org.kylebeep.legacyconnector.core.SelfTestStalls.register();
         LegacyMods.registerPlatform(new Platform1710());
         LegacyMods.registerPlatform(new org.kylebeep.legacyconnector.v1_12_2.Platform1122());
+        org.kylebeep.legacyconnector.core.WorldNotes.lane("1.7.10", new org.kylebeep.legacyconnector.v1_7_10.bridge.WorldNotes1710());
+        org.kylebeep.legacyconnector.core.WorldNotes.lane("1.12.2", new org.kylebeep.legacyconnector.v1_12_2.bridge.WorldNotes1122());
         LegacyMods.registerPlatform(new org.kylebeep.legacyconnector.vb1_7_3.PlatformB173());
         org.kylebeep.legacyconnector.vb1_7_3.GameHookNetworkB173.install();
         org.kylebeep.legacyconnector.v1_12_2.bridge.ChunkCapabilities1122.register(modBus);
@@ -469,6 +471,8 @@ public final class LegacyConnector {
                 org.kylebeep.legacyconnector.core.NameMappings.Kind.BIOME, e.getServer().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME)));
         // the same for biomes and enchantments a mod renamed itself (core/MissingContent)
         game.addListener((net.neoforged.neoforge.event.server.ServerAboutToStartEvent e) -> org.kylebeep.legacyconnector.core.MissingContent.onServerStarting(e.getServer().registryAccess()));
+        // what old mods keep in level.dat (core/WorldNotes): after their own handlers of this event and before the first level is made, as in Forge
+        game.addListener(net.neoforged.bus.api.EventPriority.LOWEST, (net.neoforged.neoforge.event.server.ServerAboutToStartEvent e) -> org.kylebeep.legacyconnector.core.WorldNotes.onServerStarting());
         // subtypes renamed since an earlier start keep their former ids as aliases (core/LearnedNames), before any level reads a stack
         game.addListener((net.neoforged.neoforge.event.server.ServerAboutToStartEvent e) -> org.kylebeep.legacyconnector.core.NameMappings.aliasRenamedSubtypes());
         // the names legacy content resolved to (core/NameMappings), for the player to look up instead of guessing numbers

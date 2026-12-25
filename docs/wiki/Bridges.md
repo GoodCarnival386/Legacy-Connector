@@ -474,6 +474,11 @@ translated in place) meet through that modern object. One copy of a mod serves t
   saved as `data/legacyconnector_weather.dat` in the dimension's folder). The level's own weather cycle runs on it, legacy world info
   writes in that dimension reach it, sleeping there clears it, and `/weather` run there sets it. A new dimension starts with the
   overworld's current weather. Config `dimensions.ownWeather` (on); off = vanilla's shared weather.
+- **What old mods keep in `level.dat` (1.7.10, 1.12.2; `core/WorldNotes`).** Game rules added by mods, 1.12.2's `WorldInfo.setDimensionData` (one table for all
+  worlds; the tag handed over is the one that is saved), and the dimension numbers used so far (`getNextFreeDimId` never gives one twice) are saved in `level.dat`
+  under `legacyconnector_world`; a world last saved by the old version is read from Forge's own places. A coremod whose container is a `WorldAccessContainer` has its
+  compound beside `Data` under its mod id, as in Forge; `readData` runs before the first world is made and not for a new world. If it fails to write, its last data
+  stays. 1.12.2's `WorldProvider.onWorldSave` is asked for every dimension but the overworld before the overworld is saved. 1.7.10's `getChunkSaveLocation` is the dimension's own folder.
 - **Mods' own game rules (1.7.10).** Rules a mod creates with `addGameRule` are shared by every dimension of the server, as 1.7.10's
   were. The modern `/gamerule` cannot reach them, so a mod's rule named after a vanilla one (`<prefix>_doWeatherCycle`, ...) also
   answers false while that vanilla rule is off: `/gamerule doWeatherCycle false` stops a mod's own weather cycle (seasonal rain

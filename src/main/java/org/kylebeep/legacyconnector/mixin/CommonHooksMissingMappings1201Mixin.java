@@ -22,6 +22,7 @@ public abstract class CommonHooksMissingMappings1201Mixin {
         org.kylebeep.legacyconnector.core.WorldQuestion.begin();
         MissingMappings1201.onLevelRead(rootTag);
         org.kylebeep.legacyconnector.core.MissingContent.onLevelRead(rootTag);
+        org.kylebeep.legacyconnector.core.WorldNotes.onLevelRead(rootTag, levelDirectory.path());
         org.kylebeep.legacyconnector.core.numbers.SavedNumbers.onLevelRead(rootTag, levelDirectory.dataFile());
     }
 

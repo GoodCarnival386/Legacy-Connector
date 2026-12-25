@@ -225,6 +225,7 @@ public final class MissingContent {
     public static void onServerStopped() {
         clear();
         MissingMappings1201.clear();
+        WorldNotes.clear();
     }
 
     private static Map<String, Lane> lanes() {
