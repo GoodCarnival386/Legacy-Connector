@@ -205,7 +205,6 @@ public final class RenderContext {
         /** Set while a quad the legacy code gave no normal is emitted (LegacyVertices). */
         boolean noOwnNormal;
         /** Set while RenderBlocks draws a standard block's faces (see {@link Capture#smooth}). */
-        boolean standardFaces;
         boolean armorLayering;
         final ArrayDeque<Attribs> attribs = new ArrayDeque<>();
         int matrixMode = GL_MODELVIEW;
@@ -375,14 +374,6 @@ public final class RenderContext {
             }
             return quads++;
         }
-    }
-
-    /** Marks the faces drawn until the matching call with false as a standard block's (smooth lit in 1.7.10); returns the previous value. */
-    public static boolean standardFaces(boolean on) {
-        State s = st();
-        boolean was = s.standardFaces;
-        s.standardFaces = on;
-        return was;
     }
 
     static State state() {
@@ -2251,7 +2242,7 @@ public final class RenderContext {
             org.joml.Matrix4f m = p.last().pose();
             int q = capture.add();
             capture.textures[q] = s.texture;
-            capture.smooth[q] = s.standardFaces;
+            capture.smooth[q] = LegacyVertices.standard(v0) && LegacyVertices.standard(v1) && LegacyVertices.standard(v2) && LegacyVertices.standard(v3);
             // a quad whose UVs came from an atlas icon is drawn against the atlas whatever sheet is bound by name: mapping its UVs as positions in the
             // sheet lands on a wrong tile (leaves drawn by renderStandardBlock next to a fruit overlay drawn by tile index of the block's sheet)
             boolean atlas = defaultSheets && (atlasUv(v0) || atlasUv(v1) || atlasUv(v2) || atlasUv(v3));
