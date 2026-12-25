@@ -607,7 +607,7 @@ def reusable(d, suite, run, rev):
     return bool(r.get("metrics")) and not r.get("note")
 
 
-SKIPPED = 3  # exit code of a run that failed nothing but did not run everything it was asked for (a missing jar): no pass
+SKIPPED = 3  # exit code of a run that failed nothing but did not run everything it was asked for (a missing jar, a suite's script): no pass
 
 
 def tally(asked, failed, skipped, what, new=0):
@@ -646,7 +646,8 @@ def script_note(suite_text, log):
     """What to say of a suite whose `# script:` left no output in the log: its other checks measured nothing. Empty for a suite without one, or when it ran."""
     import ci_suite
     script = ci_suite.headers(suite_text, "script")
-    if not script or re.search(r"\bSERVERSCRIPT(?::| failed\b)", log):
+    # a script that prints through `log` itself has no SERVERSCRIPT in front; the logger's name is there either way, and only when a script was given
+    if not script or re.search(r"\bSERVERSCRIPT(?::| failed\b)|\bLegacyConnector/ServerTickScript\b", log):
         return ""
     return "its script did not run (%s): only its reject-log lines were judged; ci_suite.py, or GRADLE_EXTRA with -PserverTickScript, runs it" % script[0]
 
@@ -678,6 +679,7 @@ def main(argv):
             metrics["launch_problems"] = (metrics.get("launch_problems") or []) + found
         if note:
             metrics["launch_notes"] = (metrics.get("launch_notes") or []) + [note]
+            metrics["script_not_run"] = 1  # the report calls the suite SKIP: what it is for was not measured
         if found or note:
             with open(argv[3], "w", encoding="utf-8") as f:
                 json.dump(metrics, f, indent=1, sort_keys=True)
@@ -759,6 +761,9 @@ def main(argv):
                 rows.append({"suite": r["suite"], "status": "SKIP", "note": "missing jar: " + r["skipped"]})
                 continue
             r = dict(r, metrics=without_expected_failures(r["metrics"], r["suite"]))
+            if r["metrics"].get("script_not_run") and not r.get("note") and compare(base.get(r["suite"]), r["metrics"], unstable_metrics(r["suite"]), r["suite"])[0] != "FAIL":
+                rows.append({"suite": r["suite"], "status": "SKIP", "metrics": r["metrics"]})  # its note is one of the launch notes
+                continue
             # never record a server that ran out of memory or lost a jar: it falls through to the comparison and fails
             if update and r["metrics"].get("reached_selftest") and not r["metrics"].get("out_of_memory") and not r["metrics"].get("jars_not_located") \
                     and not r["metrics"].get("launch_problems") and not r["metrics"].get("discovery_failed"):
