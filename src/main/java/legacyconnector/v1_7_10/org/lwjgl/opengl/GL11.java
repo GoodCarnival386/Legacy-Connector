@@ -806,6 +806,7 @@ public class GL11 extends GL11Guard {
             case 2884 -> org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.setCull(on); // GL_CULL_FACE
             case 2896 -> org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.setLighting(on); // GL_LIGHTING
             case 2912 -> org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.setFog(on); // GL_FOG
+            case 32826 -> RenderContext.setRescaleNormal(on); // GL_RESCALE_NORMAL
             case 0x0C60, 0x0C61, 0x0C62, 0x0C63 -> org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.mcc$texGenEnable(cap - 0x0C60, on); // GL_TEXTURE_GEN_S..Q
             case 0x3000, 0x3001, 0x3002, 0x3003, 0x3004, 0x3005 -> RenderContext.mcc$clipEnable(cap - 0x3000, on); // GL_CLIP_PLANE0..5
             default -> {
@@ -949,6 +950,7 @@ public class GL11 extends GL11Guard {
         if (org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.on) org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.op("GL11.glNormal3f", x, y, z);
         if (DisplayLists.recording() && DisplayLists.record(() -> glNormal3f(x, y, z))) return;
         RenderContext.immediate().normal(x, y, z);
+        RenderContext.currentNormal(x, y, z);
     }
 
     public static void glLightModel(int pname, FloatBuffer params) {
