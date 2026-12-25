@@ -425,7 +425,7 @@
 
   // ---------- search view (the landing page) ----------
   var VERSION_STAGE = { "1.7.10": "Beta", "1.12.2": "Beta", "1.6.4": "Beta", "1.5.2": "Beta", "1.4.7": "Beta", "1.2.5": "Alpha", "1.11.2": "Alpha", "1.10.2": "Alpha", "1.9.4": "Alpha", "1.8.9": "Alpha", "b1.7.3": "Alpha", "1.20.1": "Alpha", "1.19.2": "Alpha", "1.18.2": "Alpha", "1.17.1": "Alpha", "1.16.5": "Alpha",
-                        "1.15.2": "Alpha", "1.14.4": "Alpha", "1.13.2": "Started", "1.3.2": "Alpha", "1.1": "Alpha", "1.0": "Alpha",
+                        "1.15.2": "Alpha", "1.14.4": "Alpha", "1.13.2": "Alpha", "1.3.2": "Alpha", "1.1": "Alpha", "1.0": "Alpha",
                         "1.20.1 Fabric": "Alpha", "1.19.2 Fabric": "Started", "1.18.2 Fabric": "Started", "1.16.5 Fabric": "Started" };
   // Versions that are being built: in no release, nothing to install yet. The note says how far each one is.
   var FABRIC_HOW = " Needs Sinytra Connector and Forgified Fabric API for 1.21.1. Off by default: set ";
@@ -436,7 +436,7 @@
     "1.16.5 Fabric": "Being written, in no build yet. It will work like Fabric 1.20.1, with more stages in front. No mod has been run in a game yet.",
     "1.15.2": "Forge 1.15.2 mods are remapped in place like 1.16.5 to 1.20.1, as one more stage in front of 1.16.5; put jars in mods/1.15.2/. Early alpha: the first mods load on a test server; not tried in a game client yet.",
     "1.14.4": "In the nightly builds only. Forge 1.14.4 mods pass one stage in front of 1.15.2; put jars in mods/1.14.4/. Early alpha: the first six mods load on a test server; not tried in a game client yet.",
-    "1.13.2": "In the nightly builds only, groundwork. Forge 1.13.2 mods pass one stage in front of 1.14.4; put jars in mods/1.13.2/. No mod has been run in a game yet. Many files offered for 1.13.2 are data packs or cover many versions and hold no 1.13.2 code, which lifts the percentage; of the mods with 1.13.2 code of their own, about half translate completely.",
+    "1.13.2": "In the nightly builds only. Forge 1.13.2 mods pass one stage in front of 1.14.4; put jars in mods/1.13.2/. Early alpha: mostly checked offline, with a few looks in a game client. Many files offered for 1.13.2 are data packs or cover many versions and hold no 1.13.2 code, which lifts the percentage; of the mods with 1.13.2 code of their own, about half translate completely.",
     "1.1": "In the nightly builds only. Small ModLoader mods for 1.1 are renamed to 1.4.7 names like 1.2.5 ones; put jars in mods/1.1/. Early alpha: the first mods load on a test server; not tried in a game client yet.",
     "1.0": "In the nightly builds only. Small ModLoader mods for 1.0 are renamed to 1.4.7 names like 1.2.5 ones; put jars in mods/1.0/. Early alpha: the first mods load on a test server; not tried in a game client yet."
   };

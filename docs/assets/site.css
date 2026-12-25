@@ -266,7 +266,7 @@ h1.sec { font-family: var(--display); font-size: 1.6rem; letter-spacing: -.02em;
 
 /* never let long words or wide children force horizontal scroll */
 main, .card, .entry, .hit, .vcard, .mhead, .vhead, .vsec { min-width: 0; overflow-wrap: anywhere; }
-.vtop b { white-space: nowrap; } .vtop { flex-wrap: nowrap; }
+.vtop b { white-space: nowrap; } .vtop { flex-wrap: wrap; }
 .stage { white-space: nowrap; }
 .mhead h1 { min-width: 0; }
 .entry .top { min-width: 0; }
