@@ -1,3 +1,5 @@
 # Library bridges for 1.19.2 mods (stage C), read after mc-calls.tsv of this stage; skipped when the library runs translated.
 # Architectury 6 -> native Architectury 13
 dev/architectury/registry/CreativeTabRegistry	create	(Lnet/minecraft/resources/ResourceLocation;Ljava/util/function/Supplier;)Lorg/kylebeep/legacyconnector/v1_19_2/migrate/LegacyCreativeModeTab1192;	org/kylebeep/legacyconnector/v1_19_2/migrate/Architectury1192	createTab	-
+# the layer's 1.19.2 RepositorySource is one of 1.21.1's too
+dev/architectury/hooks/PackRepositoryHooks	addSource	(Lnet/minecraft/server/packs/repository/PackRepository;Lorg/kylebeep/legacyconnector/v1_19_2/migrate/RepositorySource1192;)V	=args	0,1	(Lnet/minecraft/server/packs/repository/PackRepository;Lnet/minecraft/server/packs/repository/RepositorySource;)V
