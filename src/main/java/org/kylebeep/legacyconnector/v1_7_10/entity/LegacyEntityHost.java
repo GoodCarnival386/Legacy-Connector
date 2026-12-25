@@ -639,4 +639,18 @@ public class LegacyEntityHost extends net.minecraft.world.entity.Entity implemen
         Boolean own = HostForwards1710.inRenderRange(legacy, distanceSq);
         return own != null ? own : super.shouldRenderAtSqrDistance(distanceSq);
     }
+
+    @Override
+    public boolean shouldBlockExplode(net.minecraft.world.level.Explosion explosion, net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos,
+            net.minecraft.world.level.block.state.BlockState state, float power) {
+        Boolean own = HostForwards1710.explosionDestroys(legacy, level(), explosion, pos, power);
+        return own != null ? own : super.shouldBlockExplode(explosion, level, pos, state, power);
+    }
+
+    @Override
+    public float getBlockExplosionResistance(net.minecraft.world.level.Explosion explosion, net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos,
+            net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.material.FluidState fluid, float resistance) {
+        Float own = HostForwards1710.explosionResistance(legacy, level(), explosion, pos);
+        return own != null ? own : super.getBlockExplosionResistance(explosion, level, pos, state, fluid, resistance);
+    }
 }
