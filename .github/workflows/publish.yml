@@ -89,7 +89,7 @@ jobs:
           game-versions: 1.21.1
           java: 21
           dependencies: |
-            terrablender(required){modrinth:terrablender}{curseforge:terrablender-neoforge}
+            terrablender(optional){modrinth:terrablender}{curseforge:terrablender-neoforge}
             jei(optional)
             jade(optional)
             curios(optional)
