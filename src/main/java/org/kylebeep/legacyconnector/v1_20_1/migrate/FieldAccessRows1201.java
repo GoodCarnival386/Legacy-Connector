@@ -91,7 +91,8 @@ public final class FieldAccessRows1201 {
     static final String FIELD_HELPERS = "org.kylebeep.legacyconnector.v1_20_1.migrate.";
 
     /** Fields that kept their erased type while their elements changed: the type says nothing, the caller's version decides (the loader's {@code Mixin1201.REKEYED_FIELDS}). */
-    static final java.util.Set<String> REKEYED = java.util.Set.of("net/minecraft/server/level/ChunkMap$TrackedEntity.seenBy");
+    static final java.util.Set<String> REKEYED = java.util.Set.of("net/minecraft/server/level/ChunkMap$TrackedEntity.seenBy",
+            "net/minecraft/client/renderer/MultiBufferSource$BufferSource.fixedBuffers");
 
     private static volatile Map<String, Row[]> rows;
     private static final Map<String, java.util.Optional<Accessor>> ACCESSORS = new java.util.concurrent.ConcurrentHashMap<>();
