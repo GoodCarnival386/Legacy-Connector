@@ -129,4 +129,18 @@ class ModernContainers1710Test {
         ModernContainers1710.tick(menu);
         assertEquals(List.of(4), changed);
     }
+
+    /** Recipe tweakers cast slot 0 to {@code SlotCrafting} and read the crafting player from it. */
+    @Test
+    void resultSlot() {
+        CraftingMenu menu = new CraftingMenu(1, new Inventory(null));
+        ContainerWorkbench view = view(ContainerWorkbench.class, menu, 46);
+        var slot = assertInstanceOf(legacyconnector.v1_7_10.net.minecraft.inventory.SlotCrafting.class, view.getSlot(0));
+        menu.slots.get(1).container.setItem(0, new ItemStack(net.minecraft.world.item.Items.STICK, 2));
+        menu.slots.get(0).container.setItem(0, new ItemStack(net.minecraft.world.item.Items.DIAMOND, 4));
+        assertEquals(4, slot.getStack().mcc$count());
+        slot.putStack(null);
+        assertEquals(true, menu.slots.get(0).getItem().isEmpty());
+        assertEquals(2, menu.slots.get(1).getItem().getCount());
+    }
 }

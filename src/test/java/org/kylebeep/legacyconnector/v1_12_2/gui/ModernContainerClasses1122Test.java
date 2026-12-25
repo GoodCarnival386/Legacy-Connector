@@ -109,4 +109,26 @@ class ModernContainerClasses1122Test {
         assertEquals(9, view.enchantLevels[1]);
         assertEquals(-1, view.enchantClue[0]);
     }
+
+    /** Recipe tweakers cast slot 0 to {@code SlotCrafting} and read the crafting player from it. */
+    @Test
+    void resultSlot() throws ReflectiveOperationException {
+        var menu = new CraftingMenu(1, new Inventory(null));
+        ContainerWorkbench view = view(ContainerWorkbench.class, menu, 46);
+        var slot = assertInstanceOf(legacyconnector.v1_12_2.net.minecraft.inventory.SlotCrafting.class, view.inventorySlots.get(0));
+        menu.slots.get(1).container.setItem(0, new ItemStack(Items.STICK, 2));
+        menu.slots.get(0).container.setItem(0, new ItemStack(Items.DIAMOND, 4));
+        assertEquals(4, slot.getStack().getCount());
+        slot.putStack(legacyconnector.v1_12_2.net.minecraft.item.ItemStack.EMPTY);
+        assertEquals(true, menu.slots.get(0).getItem().isEmpty());
+        assertEquals(2, menu.slots.get(1).getItem().getCount());
+    }
+
+    /** A crafting table hook stores on the game's menu, the mod reads on {@code player.openContainer}. */
+    @Test
+    void addedFieldOfTheWorkbench() {
+        var menu = new CraftingMenu(1, new Inventory(null));
+        org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodFields.put(menu, "owner", "test$added");
+        assertEquals("owner", org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodFields.get(ModernContainer1122.of(menu), "test$added"));
+    }
 }

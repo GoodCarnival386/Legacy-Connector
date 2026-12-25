@@ -4,7 +4,10 @@ import java.util.List;
 import legacyconnector.v1_12_2.net.minecraft.enchantment.Enchantment;
 import legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer;
 import legacyconnector.v1_12_2.net.minecraft.inventory.Container;
+import legacyconnector.v1_12_2.net.minecraft.inventory.ContainerPlayer;
+import legacyconnector.v1_12_2.net.minecraft.inventory.ContainerWorkbench;
 import legacyconnector.v1_12_2.net.minecraft.inventory.IInventory;
+import legacyconnector.v1_12_2.net.minecraft.inventory.InventoryCrafting;
 import legacyconnector.v1_12_2.net.minecraft.inventory.InventoryLargeChest;
 import legacyconnector.v1_12_2.net.minecraft.potion.Potion;
 import legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos;
@@ -20,6 +23,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.inventory.PlayerEnderChestContainer;
+import net.minecraft.world.inventory.ResultSlot;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -92,8 +96,13 @@ final class MenuParts1122 {
 
     /** Adds the views of slots the menu has and the container does not; {@code own} is the inventory of the slots that are not the player's. */
     static void addSlots(Container view, AbstractContainerMenu menu, IInventory own) {
+        InventoryCrafting grid = view instanceof ContainerWorkbench w ? w.craftMatrix : view instanceof ContainerPlayer p ? p.craftMatrix : null;
         for (int i = view.inventorySlots.size(); i < menu.slots.size(); i++) {
             Slot slot = menu.slots.get(i);
+            if (grid != null && slot instanceof ResultSlot) {
+                view.mcc$addSlot(new ModernContainer1122.ResultView(player(menu), grid, new ModernContainer1122.ViewSlot(slot)));
+                continue;
+            }
             boolean mine = own != null && !(slot.container instanceof Inventory) && i < own.getSizeInventory();
             view.mcc$addSlot(mine ? new ModernContainer1122.ViewSlot(slot, own, i) : new ModernContainer1122.ViewSlot(slot));
         }
