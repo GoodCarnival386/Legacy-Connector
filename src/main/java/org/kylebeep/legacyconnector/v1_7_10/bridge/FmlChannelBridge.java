@@ -17,7 +17,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
+import org.kylebeep.legacyconnector.core.network.LegacyClientPayloads;
 import org.kylebeep.legacyconnector.core.network.LegacyNetwork;
+import org.kylebeep.legacyconnector.core.network.LegacyServerSends;
 import org.kylebeep.legacyconnector.core.network.LegacyPayload;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -121,10 +123,10 @@ public final class FmlChannelBridge {
         LegacyPayload p = payload(packet);
         var server = ServerLifecycleHooks.getCurrentServer();
         switch (target) {
-            case TOSERVER -> PacketDistributor.sendToServer(p);
-            case ALL -> PacketDistributor.sendToAllPlayers(p);
+            case TOSERVER -> LegacyClientPayloads.send(p);
+            case ALL -> LegacyServerSends.toAll(p);
             case PLAYER -> {
-                if (args instanceof EntityPlayerMP player) PacketDistributor.sendToPlayer(player.mcc$serverPlayer(), p);
+                if (args instanceof EntityPlayerMP player) LegacyServerSends.toPlayer(player.mcc$serverPlayer(), p);
             }
             case DIMENSION -> {
                 ServerLevel level = server == null || !(args instanceof Integer dim) ? null : DimensionBridge.loaded(server, dim);
@@ -202,7 +204,7 @@ public final class FmlChannelBridge {
                     if (netHandler instanceof NetHandlerPlayServer s) send(event.reply, FMLOutboundHandler.OutboundTarget.PLAYER, s.playerEntity);
                     else send(event.reply, FMLOutboundHandler.OutboundTarget.TOSERVER, null);
                 }
-            } catch (RuntimeException e) {
+            } catch (RuntimeException | LinkageError | AssertionError e) {
                 LOG.error("Legacy event channel {} failed to handle a packet", channelName, e);
             }
             return;
@@ -230,7 +232,7 @@ public final class FmlChannelBridge {
             while (channel.readInbound() != null) {
                 // drop
             }
-        } catch (RuntimeException e) {
+        } catch (RuntimeException | LinkageError | AssertionError e) {
             LOG.error("Legacy channel {} failed to handle a message", channelName, e);
         }
     }

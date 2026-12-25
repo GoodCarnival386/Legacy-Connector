@@ -16,7 +16,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
+import org.kylebeep.legacyconnector.core.network.LegacyClientPayloads;
 import org.kylebeep.legacyconnector.core.network.LegacyNetwork;
+import org.kylebeep.legacyconnector.core.network.LegacyServerSends;
 import org.kylebeep.legacyconnector.core.network.LegacyPayload;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -127,7 +129,7 @@ public final class NetworkBridge {
                 IMessage message = ctor.newInstance();
                 message.fromBytes(org.kylebeep.legacyconnector.core.network.LegacyBuffers.message(payload.discriminator(), payload.data()));
                 handler.onMessage(message, new MessageContext(Side.CLIENT, null));
-            } catch (Exception e) {
+            } catch (Exception | LinkageError | AssertionError e) {
                 org.kylebeep.legacyconnector.core.degraded.Ledgers.swallowed("legacy network message handler", type, e);
                 LOG.error("Legacy description message {} on channel {} failed", type.getName(), name, e);
             }
@@ -163,7 +165,7 @@ public final class NetworkBridge {
                 else reply0[0] = handler.onMessage(message, ctx);
                 IMessage reply = reply0[0];
                 if (reply != null) context.reply(encode(reply));
-            } catch (Exception e) {
+            } catch (Exception | LinkageError | AssertionError e) {
                 org.kylebeep.legacyconnector.core.degraded.Ledgers.swallowed("legacy network message handler", type, e);
                 LOG.error("Legacy message {} on channel {} failed", type.getName(), name, e);
             }
@@ -176,12 +178,17 @@ public final class NetworkBridge {
             // integrated server looped such a message back through the client's channel; the modern client-to-server send throws on the server.
             var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
             if (server != null && server.isSameThread()) {
-                var players = server.getPlayerList().getPlayers();
-                if (players.isEmpty()) return;
-                handleLocally(payload, players.get(0));
+                // a dedicated server has no client connection: FML sent nothing. Handling it here would act as whichever player is first.
+                if (server.isDedicatedServer()) return;
+                for (ServerPlayer host : server.getPlayerList().getPlayers()) {
+                    if (server.isSingleplayerOwner(host.getGameProfile())) {
+                        handleLocally(payload, host);
+                        return;
+                    }
+                }
                 return;
             }
-            PacketDistributor.sendToServer(payload);
+            LegacyClientPayloads.send(payload);
         }
 
         private void handleLocally(LegacyPayload payload, ServerPlayer player) {
@@ -195,18 +202,18 @@ public final class NetworkBridge {
                 IMessage message = ctor.newInstance();
                 message.fromBytes(org.kylebeep.legacyconnector.core.network.LegacyBuffers.message(payload.discriminator(), payload.data()));
                 handler.onMessage(message, new MessageContext(Side.SERVER, EntityPlayerMP.mcc$get$playerNetServerHandler((EntityPlayerMP) EntityBridge.wrap(player))));
-            } catch (Exception e) {
+            } catch (Exception | LinkageError | AssertionError e) {
                 org.kylebeep.legacyconnector.core.degraded.Ledgers.swallowed("legacy network message handler", type, e);
                 LOG.error("Legacy message {} on channel {} failed", type.getName(), name, e);
             }
         }
 
         public void sendTo(IMessage message, ServerPlayer player) {
-            PacketDistributor.sendToPlayer(player, encode(message));
+            LegacyServerSends.toPlayer(player, encode(message));
         }
 
         public void sendToAll(IMessage message) {
-            PacketDistributor.sendToAllPlayers(encode(message));
+            LegacyServerSends.toAll(encode(message));
         }
 
         public void sendToDimension(IMessage message, int dimension) {
