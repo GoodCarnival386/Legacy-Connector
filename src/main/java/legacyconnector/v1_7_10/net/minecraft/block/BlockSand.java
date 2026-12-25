@@ -17,4 +17,9 @@ public class BlockSand extends legacyconnector.v1_7_10.net.minecraft.block.Block
     public BlockSand() {
         this(legacyconnector.v1_7_10.net.minecraft.block.material.Material.sand);
     }
+
+    @Override
+    public int damageDropped(int meta) {
+        return meta;
+    }
 }
