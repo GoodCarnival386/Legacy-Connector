@@ -100,6 +100,7 @@ public final class Client1710 {
                     VanillaModelIcons.clear();
                     ClasspathTextures.reloaded();
                     LegacyParticleSheets.reloaded();
+                    BoundTextureSize.reloaded();
                 }));
         modBus.addListener(Client1710::onRegisterExtensions);
         modBus.addListener(Client1710::onRegisterItemColors);

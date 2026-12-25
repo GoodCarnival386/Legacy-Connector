@@ -23,6 +23,11 @@ public final class BoundTextureSize {
 
     private BoundTextureSize() {}
 
+    /** Resources were reloaded: a pack may give a file another size now (or no longer). */
+    static void reloaded() {
+        SIZES.clear();
+    }
+
     /** Width and height of the vanilla sheet when one is bound and {@code writtenFor} (the caller's Minecraft version) draws it by tile position, else null. */
     public static int[] sheetOf(String sheet, java.util.function.Supplier<String> writtenFor) {
         return Textures152.isVanillaSheet(sheet) && Textures152.drawsSheetTiles(writtenFor.get()) ? new int[] {SHEET, SHEET} : null;
