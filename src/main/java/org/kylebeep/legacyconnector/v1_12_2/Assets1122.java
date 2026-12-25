@@ -1067,6 +1067,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
     /** Item models registered in code (ModelLoader): each subtype's modern item points at the model file the mod named. */
     private static void itemModels(Map<String, Supplier<byte[]>> out) {
         meshIds = meshItemIds();
+        VARIANT_MODELS.clear();
         findCollidingItemModels();
         Set<String> shadowed = shadowCollidingModels(out);
         for (legacyconnector.v1_12_2.net.minecraft.item.Item item : org.kylebeep.legacyconnector.v1_12_2.bridge.ItemBridge1122.modItems()) { try {
@@ -3132,6 +3133,18 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         return ns + ":" + moved;
     }
 
+    /** Legacy location ("mod:item#upgrade=solar") to the model {@link #variantItemModel} wrote for that variant. */
+    private static final Map<String, ResourceLocation> VARIANT_MODELS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** The model written for a blockstate variant an item registered, or null: the location then names a model file. */
+    public static ResourceLocation variantModel(String legacyLocation) {
+        return legacyLocation == null ? null : VARIANT_MODELS.get(legacyLocation);
+    }
+
+    static void noteVariantModel(String legacyLocation, ResourceLocation model) {
+        VARIANT_MODELS.put(legacyLocation, model);
+    }
+
     /**
      * The model written for one variant of a blockstate file that an item's mesh definition returns (see {@link #blockstateItemModel}), or null when
      * the location has no variant or the mod has a model file of that name.
@@ -3152,6 +3165,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         String file = "item/lc1122/mesh/" + path + "_" + Ids.normalizePath(variant.replace('=', '_').replace(',', '_'));
         byte[] bytes = GSON.toJson(model).getBytes(StandardCharsets.UTF_8);
         out.put("assets/" + ns + "/models/" + file + ".json", () -> bytes);
+        noteVariantModel(mrl.toString(), ResourceLocation.fromNamespaceAndPath(ns, file));
         return ns + ":" + file;
     }
 

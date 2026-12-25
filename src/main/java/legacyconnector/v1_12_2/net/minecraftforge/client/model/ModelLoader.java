@@ -143,11 +143,19 @@ public class ModelLoader extends legacyconnector.v1_12_2.net.minecraft.client.re
         return set == null ? java.util.Set.of() : java.util.Collections.unmodifiableSet(new java.util.LinkedHashSet<>(set));
     }
 
-    /** Every extra item model any item registered (ModelBakery.registerItemVariants), as modern "namespace:item/path" model ids. */
+    /**
+     * Every extra item model any item registered (ModelBakery.registerItemVariants), as modern model ids: the model written for a blockstate variant
+     * (Forge asked the blockstate file first and the model file only when it had no such variant), else "namespace:item/path".
+     */
     public static synchronized java.util.Map<String, net.minecraft.resources.ResourceLocation> mcc$allItemVariantModels() {
         java.util.Map<String, net.minecraft.resources.ResourceLocation> out = new java.util.LinkedHashMap<>();
         for (var set : VARIANTS.values()) {
             for (ResourceLocation v : set) {
+                var written = v instanceof ModelResourceLocation ? org.kylebeep.legacyconnector.v1_12_2.Assets1122.variantModel(v.toString()) : null;
+                if (written != null) {
+                    out.put(v.toString(), written);
+                    continue;
+                }
                 String path = v.getPath().toLowerCase(java.util.Locale.ROOT);
                 String ns = v.getNamespace().toLowerCase(java.util.Locale.ROOT);
                 try {
