@@ -355,6 +355,14 @@ public final class Degraded {
         return new long[] {keys, n};
     }
 
+    /** The {@code n} most frequent keys of a category over all owners, as {@code "121x owner: key"}. */
+    public static List<String> top(Category category, int n) {
+        List<Map.Entry<String, Entry>> all = new java.util.ArrayList<>();
+        BY_CATEGORY[category.ordinal()].forEach((owner, c) -> c.entries.values().forEach(e -> all.add(Map.entry(owner, e))));
+        all.sort(java.util.Comparator.<Map.Entry<String, Entry>>comparingLong(e -> -e.getValue().count()).thenComparing(e -> e.getValue().key));
+        return all.stream().limit(n).map(e -> e.getValue().count() + "x " + e.getKey() + ": " + e.getValue().key).toList();
+    }
+
     /** Distinct events plus overflowed ones over everything. */
     public static long totalEvents() {
         long t = 0;

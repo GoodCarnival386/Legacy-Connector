@@ -43,10 +43,21 @@ public final class LedgerSummary {
         NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> {
             try {
                 LOG.info(line(org.kylebeep.legacyconnector.core.report.ProbeCommand.selfTestProbes()));
+                top(10).forEach(LOG::info);
             } catch (RuntimeException | LinkageError ex) {
                 LOG.warn("LEDGER SUMMARY: could not be built: {}", ex.toString());
             }
         });
+    }
+
+    /** Which swallowed exceptions and stubs the totals are made of: a line each, the most frequent first (tools/dev/verify/ci_suite.py reports them). */
+    public static java.util.List<String> top(int n) {
+        java.util.List<String> lines = new java.util.ArrayList<>();
+        for (Item i : ITEMS) {
+            if (i.category() != Category.SWALLOWED && i.category() != Category.STUB_HIT) continue;
+            for (String one : Degraded.top(i.category(), n)) lines.add("LEDGER TOP " + i.name() + " " + (one.length() > 400 ? one.substring(0, 400) : one));
+        }
+        return lines;
     }
 
     /** The summary line as it is logged. */
