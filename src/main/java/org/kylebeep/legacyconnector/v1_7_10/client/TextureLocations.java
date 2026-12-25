@@ -60,9 +60,11 @@ public final class TextureLocations {
      */
     public static ResourceLocation modern(legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation legacy) {
         ResourceLocation cached = legacy.mcc$texture;
-        if (cached != null) return cached;
+        int generation = ClasspathTextures.generation();
+        if (cached != null && legacy.mcc$textureGeneration == generation) return cached;
         ResourceLocation modern = modern(legacy.getResourceDomain(), legacy.getResourcePath());
         if (CACHE && legacy.getClass() == legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation.class && !modern.getNamespace().equals("minecraft")) {
+            legacy.mcc$textureGeneration = generation;
             legacy.mcc$texture = modern;
         }
         return modern;

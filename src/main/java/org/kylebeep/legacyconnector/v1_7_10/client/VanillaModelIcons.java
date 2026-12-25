@@ -20,6 +20,13 @@ public final class VanillaModelIcons {
 
     private VanillaModelIcons() {}
 
+    /** A resource reload: a pack may draw a vanilla block or item with other textures now. */
+    public static void clear() {
+        CACHE.clear();
+        ITEM_CACHE.clear();
+        SPRITE_CACHE.clear();
+    }
+
     public static String name(BlockState state, int side) {
         if (state == null || state.isAir()) return null;
         long key = (long) net.minecraft.world.level.block.Block.getId(state) << 3 | (side & 7);

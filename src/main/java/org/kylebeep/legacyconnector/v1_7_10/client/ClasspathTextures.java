@@ -191,6 +191,34 @@ public final class ClasspathTextures {
         return null;
     }
 
+    private static volatile int generation;
+
+    /** Changes whenever a served texture's answer may have changed: a modern location remembered for a legacy one is asked again. */
+    public static int generation() {
+        return generation;
+    }
+
+    /**
+     * A resource reload (F3+T, the resource pack screen): which files the game has is asked again, so a pack switched on or off since counts,
+     * and textures read from legacy packs are read again (1.7.10 loaded every texture anew).
+     */
+    public static void reloaded() {
+        GAME_HAS.clear();
+        NOT_IN_PACKS.clear();
+        generation++;
+        Set<String> domains = new java.util.HashSet<>();
+        for (String key : LOCATIONS.keySet()) {
+            int colon = key.indexOf(':');
+            if (colon > 0 && !key.startsWith("/")) domains.add(key.substring(0, colon)); // the others are class path files of mod jars
+        }
+        domains.forEach(ClasspathTextures::forgetDomain);
+    }
+
+    /** Test access: the answer to "does the game have this file" that is remembered for {@code key}, or null. */
+    static Boolean mcc$gameHas(String key) {
+        return GAME_HAS.get(key);
+    }
+
     /**
      * A pack was added to {@code domain} at run time: the game is asked again which files it has, and the domain's textures that were
      * read from packs already are read again, under the same names (legacy locations keep the modern name they map to), from the packs
@@ -198,6 +226,7 @@ public final class ClasspathTextures {
      */
     public static void forgetDomain(String domain) {
         String prefix = domain + ":";
+        generation++;
         GAME_HAS.keySet().removeIf(k -> k.startsWith(prefix));
         NOT_IN_PACKS.keySet().removeIf(k -> k.startsWith(prefix));
         for (var e : LOCATIONS.entrySet()) {
