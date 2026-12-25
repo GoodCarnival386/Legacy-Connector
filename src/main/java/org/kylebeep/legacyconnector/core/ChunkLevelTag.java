@@ -67,4 +67,30 @@ public final class ChunkLevelTag {
         CompoundTag root = data1165(event);
         return event instanceof ChunkDataEvent.Load ? root.getCompound(LEVEL) : root;
     }
+
+    // a mod's call names the event class it listens to, and the translated call asks for a helper that takes exactly that class
+
+    public static CompoundTag data(ChunkDataEvent.Load event) {
+        return data((ChunkDataEvent) event);
+    }
+
+    public static CompoundTag data(ChunkDataEvent.Save event) {
+        return data((ChunkDataEvent) event);
+    }
+
+    public static CompoundTag data1165(ChunkDataEvent.Load event) {
+        return data1165((ChunkDataEvent) event);
+    }
+
+    public static CompoundTag data1165(ChunkDataEvent.Save event) {
+        return data1165((ChunkDataEvent) event);
+    }
+
+    public static CompoundTag dataTo1152(ChunkDataEvent.Load event) {
+        return dataTo1152((ChunkDataEvent) event);
+    }
+
+    public static CompoundTag dataTo1152(ChunkDataEvent.Save event) {
+        return dataTo1152((ChunkDataEvent) event);
+    }
 }

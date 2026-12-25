@@ -97,4 +97,15 @@ class ChunkLevelTagTest {
         assertEquals(5, read.getInt("xPos"));
         assertFalse(read.contains("Level"));
     }
+
+    /** The translated call takes the class the mod's call named, so each helper of the tables is there for the event and both of its kinds. */
+    @Test
+    void everyHelperTakesTheClassTheModNamed() throws Exception {
+        for (String helper : new String[] {"data", "data1165", "dataTo1152"}) {
+            for (Class<?> event : new Class<?>[] {net.neoforged.neoforge.event.level.ChunkDataEvent.class, net.neoforged.neoforge.event.level.ChunkDataEvent.Load.class,
+                    net.neoforged.neoforge.event.level.ChunkDataEvent.Save.class}) {
+                assertSame(CompoundTag.class, ChunkLevelTag.class.getMethod(helper, event).getReturnType());
+            }
+        }
+    }
 }
