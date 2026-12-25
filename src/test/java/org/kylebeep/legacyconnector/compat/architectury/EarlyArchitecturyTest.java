@@ -25,6 +25,24 @@ class EarlyArchitecturyTest {
         }
     }
 
+    public interface SomeMod {
+        String getModId();
+
+        String getName();
+
+        java.util.Optional<String> getSources();
+    }
+
+    @Test
+    void aModIsDescribedByWhatFmlFound() {
+        var info = (net.neoforged.neoforgespi.language.IModInfo) java.lang.reflect.Proxy.newProxyInstance(getClass().getClassLoader(),
+                new Class<?>[] {net.neoforged.neoforgespi.language.IModInfo.class}, (p, method, args) -> method.getName().equals("getModId") ? "man" : "The Man");
+        SomeMod mod = (SomeMod) EarlyArchitectury.modView(info, getClass().getClassLoader(), SomeMod.class.getName());
+        assertEquals("man", mod.getModId());
+        assertEquals("The Man", mod.getName());
+        assertTrue(mod.getSources().isEmpty());
+    }
+
     @Test
     void onlyHostedFabricModsBeforeTheModList() {
         assertTrue(EarlyArchitectury.tooEarly(false, "man"));
