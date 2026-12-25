@@ -32,7 +32,7 @@ public class LegacyRandomStroll1192 extends Behavior<PathfinderMob> {
         this(speed, horizontal, vertical, true);
     }
 
-    private LegacyRandomStroll1192(float speed, int horizontal, int vertical, boolean mayStrollFromWater) {
+    public LegacyRandomStroll1192(float speed, int horizontal, int vertical, boolean mayStrollFromWater) {
         super(ImmutableMap.of(MemoryModuleType.WALK_TARGET, MemoryStatus.VALUE_ABSENT));
         this.speedModifier = speed;
         this.maxHorizontalDistance = horizontal;

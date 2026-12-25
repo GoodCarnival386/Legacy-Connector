@@ -691,7 +691,7 @@ public final class Mc1201Migration {
     }
 
     /** The brain behaviors 1.19.3 (and before it) left as factories, which a mod's subclass extends: factory class to the stand-in with its old shape. */
-    private static final java.util.Map<String, String> FORMER_BEHAVIORS = java.util.Map.of(
+    static final java.util.Map<String, String> FORMER_BEHAVIORS = java.util.Map.of(
             "net/minecraft/world/entity/ai/behavior/RandomStroll", "org/kylebeep/legacyconnector/v1_19_2/migrate/LegacyRandomStroll1192",
             "net/minecraft/world/entity/ai/behavior/SetWalkTargetFromLookTarget",
             "org/kylebeep/legacyconnector/v1_19_2/migrate/LegacySetWalkTargetFromLookTarget1192",
