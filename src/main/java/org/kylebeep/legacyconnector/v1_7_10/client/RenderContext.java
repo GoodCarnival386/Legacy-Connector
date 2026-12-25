@@ -1932,7 +1932,8 @@ public final class RenderContext {
     /**
      * A tile entity's or entity's own renderer starts: the old game had GL_CULL_FACE on there. Its geometry is still drawn from both sides until it
      * sets the state itself, but for model boxes without thickness: their two faces lie in one plane with different parts of the texture, and only
-     * culling decides which one is seen (drawn both, they flicker through each other).
+     * culling decides which one is seen (drawn both, they flicker through each other). Blended model boxes are culled too: their far sides would
+     * shine through the near ones (The Betweenlands' fortress turret, a head added to what is behind it, was a white block without a face).
      */
     public static void startCulled() {
         State s = st();
@@ -1945,7 +1946,7 @@ public final class RenderContext {
         return s.startCulled && !s.cull && gui(s) == null;
     }
 
-    /** {@link #modelBuffer} for boxes without thickness: only the face turned to the viewer is drawn. Ends the use of a buffer taken before. */
+    /** {@link #modelBuffer} for boxes without thickness and blended ones: only the faces turned to the viewer are drawn. Ends the use of a buffer taken before. */
     public static VertexConsumer flatModelBuffer() {
         State s = st();
         boolean cull = s.cull;
@@ -2609,6 +2610,7 @@ public final class RenderContext {
     /** Entity-style buffer for the bound texture, used by legacy models. */
     public static VertexConsumer modelBuffer() {
         State s = st();
+        if (s.startCulled && !s.cull && s.blend && gui(s) == null) return flatModelBuffer(); // see startCulled
         VertexConsumer buffer = modelBuffer(s);
         if (buffer == DISCARD) return buffer;
         // GL_LIGHTING off in the world: the boxes take the unlit normal raw geometry takes there (vertex emission above), not their face
