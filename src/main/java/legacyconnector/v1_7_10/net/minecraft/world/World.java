@@ -1496,6 +1496,7 @@ public class World implements IBlockAccess {
         if (placed && genLevel instanceof net.minecraft.server.level.WorldGenRegion region) {
             mcc$fixSnowy(region, p, before, state);
             mcc$tickGeneratedFluid(region, p, state);
+            if (before != state) mcc$tickGeneratedFall(region, p, state);
             ensureGeneratedBlockEntity(region, p, state);
             org.kylebeep.legacyconnector.v1_7_10.bridge.DeferredGenWrites.updateRedstoneWhenLoaded(region.getLevel(), p, state);
             if (before != state) org.kylebeep.legacyconnector.core.worldgen.LegacyRailShapes.connect(region, p, state);
@@ -1527,6 +1528,17 @@ public class World implements IBlockAccess {
         if (open) region.scheduleTick(p, fluid.getType(), fluid.getType().getTickDelay(region));
     }
 
+    /**
+     * The game's own sand, gravel and anvils scheduled their fall in {@code onBlockAdded}, in world generation too, so what a generator set
+     * into the air came down. A generation region runs no {@code onPlace}; the tick waits in the chunk, with 1.7.10's delays (2, a dragon
+     * egg 5). A mod's falling block does this through its own {@code onBlockAdded} ({@link #mcc$ownBlockAdded}).
+     */
+    public static void mcc$tickGeneratedFall(LevelAccessor region, BlockPos p, BlockState state) {
+        if (state.getBlock() instanceof net.minecraft.world.level.block.FallingBlock falling) {
+            region.scheduleTick(p, falling, falling instanceof net.minecraft.world.level.block.DragonEggBlock ? 5 : 2);
+        }
+    }
+
     private static final java.util.Map<Class<?>, Boolean> GENERATED_ON_ADDED = new java.util.concurrent.ConcurrentHashMap<>();
     private static final java.util.Set<Class<?>> FAILED_GENERATED_ADDED = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
@@ -1539,8 +1551,10 @@ public class World implements IBlockAccess {
         return true;
     }
 
-    /** Whether the block's class has an {@code onBlockAdded} of its own (a mod's, or a Forge fluid's). */
+    /** Whether the block's class has an {@code onBlockAdded} of its own (a mod's, or a Forge fluid's), or a mod's block inherits the one that lets it fall. */
     public static boolean mcc$ownBlockAdded(Block block) {
+        if (block.mcc$vanilla == null && (block instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockFalling
+                || block instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockDragonEgg)) return true;
         return GENERATED_ON_ADDED.computeIfAbsent(block.getClass(), c -> block instanceof legacyconnector.v1_7_10.net.minecraftforge.fluids.BlockFluidBase
                 || org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter.overrides(block, "onBlockAdded", World.class, int.class, int.class, int.class));
     }
