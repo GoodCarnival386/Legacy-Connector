@@ -875,7 +875,7 @@ public final class LegacyBlockCore {
 
     @HostOverride
     public String getDescriptionId() {
-        if (memberDescription != null) return memberDescription;
+        if (memberDescription != null) return shownKey(memberDescription);
         String shown = shownNameKey();
         String key = shown != null ? shown : legacy.getUnlocalizedName() + ".name";
         if (!aliased) {
@@ -883,7 +883,16 @@ public final class LegacyBlockCore {
             // a plain key no lang file has (a block named per metadata through its ItemBlock) shows the name of its metadata 0, as getName does
             org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyLang.alias(key, this::subtypeNameCandidates);
         }
-        return key;
+        return shownKey(key);
+    }
+
+    private String shownKey(String key) {
+        return host instanceof org.kylebeep.legacyconnector.core.CodeNames.Named named ? org.kylebeep.legacyconnector.core.CodeNames.blockKey(named, key) : key;
+    }
+
+    /** The name the block's item builds in code for this block's metadata, or null. */
+    String codeName() {
+        return org.kylebeep.legacyconnector.v1_7_10.bridge.ShownNames1710.byCode(legacy, keyMeta);
     }
 
     private volatile boolean aliased;

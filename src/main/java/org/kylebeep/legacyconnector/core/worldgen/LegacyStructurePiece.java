@@ -128,6 +128,8 @@ public final class LegacyStructurePiece extends StructurePiece {
         try {
             // checked against the other modern structures like an in-place legacy generator (undone in this chunk when it builds into one)
             keep = InPlaceStructureGuard.guarded(level, generator, () -> build(source, h, level, box, seed));
+        } catch (StoppedRun stop) {
+            throw stop; // of the generator whose call placed this piece: no failure of the piece
         } catch (RuntimeException | Error e) {
             LegacyStructureRegistry.failed(generator, "placing a piece", LegacyStructureRegistry.contained(e));
             keep = false;

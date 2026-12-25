@@ -25,7 +25,7 @@ import net.minecraft.world.item.BlockItem;
  * code (which calls {@code onBlockPlaced}/{@code onBlockPlacedBy} and decrements the stack itself) instead of the
  * modern {@link BlockItem#place} logic.
  */
-public class LegacyBlockItemAdapter extends BlockItem implements LegacyItemHolder {
+public class LegacyBlockItemAdapter extends BlockItem implements LegacyItemHolder, org.kylebeep.legacyconnector.core.CodeNames.Named {
     /** The legacy item and its overrides, replaced whole by {@link #rebind}. */
     private volatile LegacyItemBinding binding;
     private final int meta;
@@ -149,8 +149,14 @@ public class LegacyBlockItemAdapter extends BlockItem implements LegacyItemHolde
     }
 
     @Override
+    public Component mcc$codeName(ItemStack stack) {
+        return binding.customName() ? ItemCallbacks.name(binding.legacy(), stack, true) : null;
+    }
+
+    @Override
     public String getDescriptionId() {
-        return binding.legacy().getUnlocalizedName() + ".name";
+        String key = binding.legacy().getUnlocalizedName() + ".name";
+        return org.kylebeep.legacyconnector.core.CodeNames.itemKey(this, new ItemStack(this), key);
     }
 
     /** The stack's key as 1.7.10's getItemStackDisplayName looked it up (getUnlocalizedNameInefficiently: a subtype's own key), so native code translating the stack finds the mod's text. */
@@ -159,7 +165,9 @@ public class LegacyBlockItemAdapter extends BlockItem implements LegacyItemHolde
         try {
             var view = legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$wrap(stack);
             String name = view == null ? null : binding.legacy().getUnlocalizedNameInefficiently(view);
-            if (name != null && !name.isEmpty()) return name + ".name";
+            if (name != null && !name.isEmpty()) {
+                return org.kylebeep.legacyconnector.core.CodeNames.itemKey(this, stack, name + ".name");
+            }
         } catch (RuntimeException | LinkageError e) {
             // the stack-free key below, as before
         }

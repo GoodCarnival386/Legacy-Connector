@@ -5,7 +5,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 
 /** The modern item of a 1.12.2 ItemBlock: places its modern block. */
-public class Legacy1122BlockItem extends net.minecraft.world.item.BlockItem implements org.kylebeep.legacyconnector.util.HeldStackSwap.Hosted {
+public class Legacy1122BlockItem extends net.minecraft.world.item.BlockItem implements org.kylebeep.legacyconnector.util.HeldStackSwap.Hosted, org.kylebeep.legacyconnector.core.CodeNames.Named {
     /** Volatile: a registry override rebinds it ({@link #mcc$rebind}). */
     private volatile Item legacy;
     private final int meta;
@@ -37,10 +37,16 @@ public class Legacy1122BlockItem extends net.minecraft.world.item.BlockItem impl
     }
 
     @Override
+    public net.minecraft.network.chat.Component mcc$codeName(ItemStack stack) {
+        return ItemNames1122.byCode(legacy, stack, meta);
+    }
+
+    @Override
     public String getDescriptionId(ItemStack stack) {
         // as Legacy1122Item: the stack's own key (an ItemBlock that adds the mod's namespace, a subtype's key); else the block's, as vanilla
         String key = Legacy1122Item.stackKey(legacy, stack);
-        return key != null ? key : super.getDescriptionId(stack);
+        if (key != null) return org.kylebeep.legacyconnector.core.CodeNames.itemKey(this, stack, key);
+        return super.getDescriptionId(stack);
     }
 
     @Override

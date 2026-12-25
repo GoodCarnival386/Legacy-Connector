@@ -83,8 +83,8 @@ public final class InPlaceStructureGuard {
         int heldMark;
         int builds;
         int refusedBuilds;
-        /** Set for the run of one generator: its on/off fields, put back when the run is stopped. */
-        StoppedRun.Switches switches;
+        /** Only while the mod's own call runs ({@link #generating}): what the layer does around it is never cut short. */
+        boolean stoppable;
         /** A stop the mod caught itself is not tried again. */
         boolean stopped;
 
@@ -110,6 +110,24 @@ public final class InPlaceStructureGuard {
             body.run();
             return true;
         });
+    }
+
+    /**
+     * The mod's own call inside {@link #run}, the only part of it that may be stopped ({@link StoppedRun#generating}: call this under the mod's lock).
+     */
+    public static void generating(Object generator, Runnable call) {
+        Journal j = JOURNAL.get();
+        if (j == null || !j.afterStructures) {
+            call.run();
+            return;
+        }
+        boolean before = j.stoppable;
+        j.stoppable = true;
+        try {
+            StoppedRun.generating(generator, call);
+        } finally {
+            j.stoppable = before;
+        }
     }
 
     /** As {@link #run}, for a body with a result (false when the call was undone). */
@@ -150,7 +168,6 @@ public final class InPlaceStructureGuard {
             }
         }
         Journal j = new Journal(region, boxes, afterStructures);
-        if (afterStructures && owner != null) j.switches = new StoppedRun.Switches(owner);
         countEntities(j, false);
         // one run around the call and its verdict: an undone call drops what it placed past the region before it is queued
         j.heldMark = org.kylebeep.legacyconnector.v1_7_10.bridge.DeferredGenWrites.beginRun();
@@ -158,18 +175,19 @@ public final class InPlaceStructureGuard {
         boolean result;
         try {
             result = body.getAsBoolean();
-        } catch (StoppedRun stop) {
-            if (!stop.ends(j)) throw stop;
-            j.switches.restore();
-            result = false;
         } catch (RuntimeException | Error e) {
-            JOURNAL.set(outer);
-            try {
-                finish(j, owner);
-            } finally {
-                org.kylebeep.legacyconnector.v1_7_10.bridge.DeferredGenWrites.endRun();
+            // the stop of a run around this one passes on like any failure: this call is finished first
+            if (!(e instanceof StoppedRun stop && stop.ends(j))) {
+                if (outer == null) JOURNAL.remove();
+                else JOURNAL.set(outer);
+                try {
+                    finish(j, owner);
+                } finally {
+                    org.kylebeep.legacyconnector.v1_7_10.bridge.DeferredGenWrites.endRun();
+                }
+                throw e;
             }
-            throw e;
+            result = false;
         }
         if (outer == null) JOURNAL.remove();
         else JOURNAL.set(outer);
@@ -347,7 +365,7 @@ public final class InPlaceStructureGuard {
     }
 
     private static void stopIfSettled(Journal j) {
-        if (j.switches == null || j.stopped || !undone(j)) return;
+        if (!j.stoppable || j.stopped || !undone(j)) return;
         j.stopped = true;
         throw new StoppedRun(j);
     }
