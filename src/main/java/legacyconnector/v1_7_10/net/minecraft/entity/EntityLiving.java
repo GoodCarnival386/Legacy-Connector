@@ -500,6 +500,17 @@ public abstract class EntityLiving extends EntityLivingBase {
         tag.setTag("Leash", leash);
     }
 
+    /** What is really in the hand: a mod's {@code getHeldItem} may answer with an item it only shows. */
+    @Override
+    org.kylebeep.legacyconnector.core.OldKeys.Held mcc$held() {
+        Mob m = mcc$mob();
+        if (m == null) return null;
+        for (var stack : m.getHandSlots()) {
+            return new org.kylebeep.legacyconnector.core.OldKeys.Held((net.minecraft.nbt.CompoundTag) stack.saveOptional(m.registryAccess()), mcc$dropChance(0));
+        }
+        return null;
+    }
+
     /** A mod's mob keeps its chances in the array (mods write it), a vanilla mob in the modern one. */
     private float mcc$dropChance(int slot) {
         Mob m = mcc$mob();

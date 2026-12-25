@@ -8,8 +8,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.FloatTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.Mob;
 
 /**
  * What only the old game wrote about an entity, beside what the present game wrote about the same things: a mod finds the health, equipment and effects
@@ -19,6 +17,9 @@ public final class OldKeys {
     private static final String WRITTEN = "LegacyConnectorOld", KEPT = "LegacyConnectorKept";
     /** Beside the written keys, only when some effect has no old number: the place of each old entry among the present ones. */
     private static final String PLACES = "LegacyConnectorPlaces";
+
+    /** What the mob that reads the tag has in its main hand (as saved) and that item's drop chance: both share a present list with the off hand's. */
+    public record Held(CompoundTag item, float chance) {}
 
     private OldKeys() {}
 
@@ -44,10 +45,10 @@ public final class OldKeys {
     /**
      * The tag for a reader of both forms; the same one when {@link #add} did not write it. In the old game only the old keys counted, so what a mod changed
      * in them, added or took away goes, one by one, before the present form of the same thing. {@code attribute}: the present id of an old attribute's
-     * name, null for one the present game does not have. {@code reader}: the entity that is there already and reads the tag, null for one still to be
+     * name, null for one the present game does not have. {@code held}: of the mob that is there already and reads the tag, null for one still to be
      * made. The old game left alone what the tag did not name.
      */
-    public static CompoundTag present(CompoundTag tag, UnaryOperator<String> attribute, Entity reader) {
+    public static CompoundTag present(CompoundTag tag, UnaryOperator<String> attribute, Held held) {
         if (!(tag.get(WRITTEN) instanceof CompoundTag written)) return tag;
         CompoundTag out = new CompoundTag();
         for (String key : tag.getAllKeys()) {
@@ -55,13 +56,12 @@ public final class OldKeys {
             if (!key.equals(WRITTEN) && (key.equals("AttackTime") || !(written.contains(key) && same(written, tag, key)))) out.put(key, tag.get(key));
         }
         if (written.contains("CustomName") && out.contains("CustomName", Tag.TAG_STRING)) SavedName.plain(out);
-        Mob mob = reader instanceof Mob m ? m : null;
-        if (!same(written, tag, "Equipment")) equipment(out, written.getList("Equipment", Tag.TAG_COMPOUND), mob);
+        if (!same(written, tag, "Equipment")) equipment(out, written.getList("Equipment", Tag.TAG_COMPOUND), held);
         if (!same(written, tag, "DropChances")) {
             out.remove("ArmorDropChances");
             if (out.get("HandDropChances") instanceof ListTag now && now.size() > 1) {
                 ListTag hands = new ListTag();
-                hands.add(FloatTag.valueOf(mob == null ? 0.085F : mob.handDropChances[0]));
+                hands.add(FloatTag.valueOf(held == null ? 0.085F : held.chance()));
                 hands.add(now.get(1).copy());
                 out.put("HandDropChances", hands);
             }
@@ -91,13 +91,13 @@ public final class OldKeys {
     }
 
     /** Held, feet, legs, chest, head: a slot a mod left alone is marked in the old list and stays in the present ones; the others are empty there. */
-    private static void equipment(CompoundTag out, ListTag written, Mob mob) {
+    private static void equipment(CompoundTag out, ListTag written, Held held) {
         if (!out.contains("Equipment")) {
             // taken away as a whole: nothing says what is held or worn; the off hand shares its list with the main hand
             out.remove("ArmorItems");
             if (out.get("HandItems") instanceof ListTag saved && !saved.isEmpty()) {
                 ListTag hands = saved.copy();
-                hands.set(0, mob == null ? new CompoundTag() : mob.getMainHandItem().saveOptional(mob.registryAccess()));
+                hands.set(0, held == null ? new CompoundTag() : held.item());
                 out.put("HandItems", hands);
             }
             return;
