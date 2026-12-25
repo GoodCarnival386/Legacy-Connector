@@ -113,6 +113,7 @@ public final class Mc1201Migration {
         swapChatSerializerSuper(node);
         swapBiomeSourceSuper(node);
         swapDamageSourceSuper(node, c);
+        swapBehaviorSuper(node, c);
         swapLootContextSuper(node);
         swapProcessingRecipeSuper(node);
         swapItemPredicateSuper(node, c);
@@ -679,6 +680,37 @@ public final class Mc1201Migration {
                 if (in instanceof MethodInsnNode call && call.getOpcode() == Opcodes.INVOKESPECIAL && call.owner.equals(source)) {
                     call.owner = standIn;
                     if (!call.name.equals("<init>")) counts.standInSuperCalls.add(call);
+                }
+            }
+        }
+        node.superName = standIn;
+    }
+
+    /** The brain behaviors 1.19.3 (and before it) left as factories, which a mod's subclass extends: factory class to the stand-in with its old shape. */
+    private static final java.util.Map<String, String> FORMER_BEHAVIORS = java.util.Map.of(
+            "net/minecraft/world/entity/ai/behavior/RandomStroll", "org/kylebeep/legacyconnector/v1_19_2/migrate/LegacyRandomStroll1192",
+            "net/minecraft/world/entity/ai/behavior/SetWalkTargetFromLookTarget",
+            "org/kylebeep/legacyconnector/v1_19_2/migrate/LegacySetWalkTargetFromLookTarget1192",
+            "net/minecraft/world/entity/ai/behavior/DoNothing", "org/kylebeep/legacyconnector/v1_19_2/migrate/LegacyDoNothing1192",
+            "net/minecraft/world/entity/ai/behavior/AcquirePoi", "org/kylebeep/legacyconnector/v1_19_2/migrate/LegacyAcquirePoi1192",
+            "net/minecraft/world/entity/ai/behavior/ValidateNearbyPoi", "org/kylebeep/legacyconnector/v1_19_2/migrate/LegacyValidateNearbyPoi1192");
+
+    /**
+     * A class extending a behavior that is a factory today (a villager mod's stroll, wait or point-of-interest task): it extends the stand-in, a
+     * {@code Behavior} with the old constructors and methods; its super calls follow. Only the superclass: {@code new RandomStroll(..)} elsewhere
+     * stays with the constructor rows of {@code mc-calls.tsv}.
+     */
+    static void swapBehaviorSuper(ClassNode node, Counts counts) {
+        String factory = node.superName;
+        String standIn = factory == null ? null : FORMER_BEHAVIORS.get(factory);
+        if (standIn == null) return;
+        for (MethodNode m : node.methods) {
+            for (AbstractInsnNode in : m.instructions.toArray()) {
+                if (in instanceof MethodInsnNode call && call.getOpcode() == Opcodes.INVOKESPECIAL && call.owner.equals(factory)) {
+                    call.owner = standIn;
+                    if (!call.name.equals("<init>")) counts.standInSuperCalls.add(call);
+                } else if (in instanceof FieldInsnNode field && field.owner.equals(factory) && field.getOpcode() != Opcodes.GETSTATIC) {
+                    field.owner = standIn;
                 }
             }
         }
