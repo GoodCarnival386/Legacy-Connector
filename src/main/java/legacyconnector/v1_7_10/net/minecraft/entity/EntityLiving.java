@@ -646,6 +646,21 @@ public abstract class EntityLiving extends EntityLivingBase {
         mcc$putChance(slot, chance);
     }
 
+    /** For the host: the game's chances as this array has them now. */
+    public final void mcc$showDropChances(Mob host) {
+        for (int slot = 0; slot < Math.min(5, equipmentDropChances.length); slot++) {
+            if (slot == 0) host.handDropChances[0] = equipmentDropChances[0];
+            else host.armorDropChances[slot - 1] = equipmentDropChances[slot];
+        }
+    }
+
+    /** For the host: the game set or read a chance; 1.7.10 had none for the off hand. */
+    public final void mcc$takeDropChance(net.minecraft.world.entity.EquipmentSlot modern, float chance) {
+        if (modern == net.minecraft.world.entity.EquipmentSlot.OFFHAND) return;
+        int slot = modern == net.minecraft.world.entity.EquipmentSlot.MAINHAND ? 0 : modern.getIndex() + 1;
+        if (slot < equipmentDropChances.length) equipmentDropChances[slot] = chance;
+    }
+
     private void mcc$putChance(int slot, float chance) {
         if (slot >= 0 && slot < equipmentDropChances.length) equipmentDropChances[slot] = chance;
         Mob m = mcc$mob();
