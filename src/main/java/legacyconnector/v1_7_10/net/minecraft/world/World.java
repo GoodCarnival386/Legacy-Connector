@@ -785,6 +785,11 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         DEEP_PASSES.decrementAndGet();
     }
 
+    /** The height legacy code of the running pass knows a modern height by (the passes of the deep layer read the ground lower down). */
+    public static int mcc$legacyY(int y) {
+        return DEEP_PASSES.get() == 0 ? y : y - deepShift();
+    }
+
     private static int deepShift() {
         int[] s = DEEP_SHIFT.get();
         return s == null ? 0 : s[0];
