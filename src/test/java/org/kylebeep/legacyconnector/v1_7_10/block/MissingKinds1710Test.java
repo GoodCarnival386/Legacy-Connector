@@ -49,7 +49,7 @@ class MissingKinds1710Test {
     }
 
     @BeforeEach
-    void empty() {
+    void empty() throws Exception {
         world = Allocated.of(GridWorld1710.class).reset();
         world.rand = new Random(5);
     }
@@ -135,7 +135,7 @@ class MissingKinds1710Test {
     }
 
     @Test
-    void aDispenserTakesEachPulseOnce() {
+    void aDispenserTakesEachPulseOnce() throws Exception {
         List<String> asked = new ArrayList<>();
         MissingKinds1710.Dispenser dispenser = new MissingKinds1710.Dispenser();
         Ticking ticking = Allocated.of(Ticking.class);

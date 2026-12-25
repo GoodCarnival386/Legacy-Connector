@@ -101,7 +101,7 @@ class ConstructorValues1710Test {
     }
 
     @Test
-    void aModsMyceliumSpreadsAsItselfAndDiesInTheDark() {
+    void aModsMyceliumSpreadsAsItselfAndDiesInTheDark() throws Exception {
         LitWorld world = Allocated.of(LitWorld.class);
         world.reset();
         Block mycelium = new BareKinds1710.Mycelium();
