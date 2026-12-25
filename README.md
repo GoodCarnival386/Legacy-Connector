@@ -221,6 +221,12 @@ Yes. Legacy mods run on a dedicated server too; client-only mods are skipped the
 </details>
 
 <details>
+<summary><b>What happens to my world when I remove an old mod?</b></summary>
+
+If the mod is one for 1.15.2 or older, you are asked before the world opens, as in Forge then: continue without its blocks and items, after a backup, or leave the world as it is. A server waits for `/fml confirm` or `/fml cancel` ([details](docs/wiki/Configuration.md#worlds-with-missing-mods)).
+</details>
+
+<details>
 <summary><b>Does it work on Fabric or Forge?</b></summary>
 
 No. It is a NeoForge 1.21.1 mod. Fabric mods on NeoForge are what Sinytra Connector does; Legacy Connector is the equivalent for old Forge versions.

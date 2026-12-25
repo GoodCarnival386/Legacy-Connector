@@ -203,6 +203,60 @@ class OwnSave1710Test {
         }, (mob, how) -> assertNull(mob.pig.getLeashData(), how));
     }
 
+    /** A mob that is there already keeps what the tag does not name, as EntityLiving.readEntityFromNBT asked hasKey first. */
+    @Test
+    void aMobThatIsThereKeepsWhatTheTagDoesNotName() throws Exception {
+        for (boolean own : new boolean[] {false, true}) {
+            var tag = new NBTTagCompound();
+            full().writeToNBT(tag);
+            tag.removeTag("Equipment");
+            tag.removeTag("DropChances");
+            var there = Mob.make();
+            there.setCurrentItemOrArmor(0, new ItemStack(Items.diamond));
+            there.setCurrentItemOrArmor(4, new ItemStack(Items.iron_helmet));
+            there.setEquipmentDropChance(0, 2F);
+            there.setEquipmentDropChance(4, 1F);
+            if (own) there.readEntityFromNBT(tag);
+            else there.readFromNBT(tag);
+            assertSame(Items.diamond, there.getEquipmentInSlot(0).getItem());
+            assertSame(Items.iron_helmet, there.getEquipmentInSlot(4).getItem());
+            assertEquals(2F, there.pig.handDropChances[0]);
+            assertEquals(1F, there.pig.armorDropChances[3]);
+        }
+    }
+
+    /** An effect 1.7.10 has no number for is not in its list: no mod can have taken it away. */
+    @Test
+    void anEffectTheOldListCannotNameStays() throws Exception {
+        for (boolean first : new boolean[] {true, false}) {
+            var mob = full();
+            mob.pig.getActiveEffectsMap().clear();
+            if (first) mob.pig.getActiveEffectsMap().put(MobEffects.SLOW_FALLING, new MobEffectInstance(MobEffects.SLOW_FALLING, 500, 0));
+            mob.pig.getActiveEffectsMap().put(MobEffects.POISON, new MobEffectInstance(MobEffects.POISON, 300, 1));
+            mob.pig.getActiveEffectsMap().put(MobEffects.MOVEMENT_SPEED, new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 200, 0));
+            if (!first) mob.pig.getActiveEffectsMap().put(MobEffects.SLOW_FALLING, new MobEffectInstance(MobEffects.SLOW_FALLING, 500, 0));
+            after(mob, tag -> {
+                var list = tag.getTagList("ActiveEffects", 10);
+                assertEquals(2, list.tagCount());
+                var left = new legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagList();
+                for (int i = 0; i < 2; i++) if (list.getCompoundTagAt(i).getByte("Id") != legacyconnector.v1_7_10.net.minecraft.potion.Potion.poison.id) left.appendTag(list.getCompoundTagAt(i));
+                assertEquals(1, left.tagCount());
+                tag.setTag("ActiveEffects", left);
+            }, (back, how) -> assertEquals(java.util.Set.of(MobEffects.SLOW_FALLING, MobEffects.MOVEMENT_SPEED), back.pig.getActiveEffectsMap().keySet(), how));
+            after(mob, tag -> tag.removeTag("ActiveEffects"), (back, how) -> assertEquals(java.util.Set.of(MobEffects.SLOW_FALLING), back.pig.getActiveEffectsMap().keySet(), how));
+        }
+    }
+
+    /** Nothing changed in the tag: the places are no change either. */
+    @Test
+    void anEffectTheOldListCannotNameIsNoChange() throws Exception {
+        var mob = full();
+        mob.pig.getActiveEffectsMap().put(MobEffects.SLOW_FALLING, new MobEffectInstance(MobEffects.SLOW_FALLING, 500, 0));
+        var tag = new NBTTagCompound();
+        mob.writeToNBT(tag);
+        assertFalse(org.kylebeep.legacyconnector.core.OldKeys.changed(tag.mcc$modern()));
+    }
+
     /** Effects given to a mob without any, more health than it could have, the time to its next attack. */
     @Test
     void whatAModAddsIsThere() throws Exception {

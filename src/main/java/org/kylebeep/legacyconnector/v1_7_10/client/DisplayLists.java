@@ -118,6 +118,28 @@ public final class DisplayLists {
         release(put(r.id, new Entry(r.actions.toArray(EMPTY))));
     }
 
+    /** Compiles what {@code body} draws as list {@code id}; a list this thread is compiling at the moment is set aside and goes on afterwards. */
+    public static void compile(int id, Runnable body) {
+        Recording outer = RECORDING.get();
+        if (outer != null) {
+            RECORDING.remove();
+            COMPILING.decrementAndGet();
+        }
+        try {
+            begin(id, GL_COMPILE);
+            try {
+                body.run();
+            } finally {
+                end();
+            }
+        } finally {
+            if (outer != null) {
+                COMPILING.incrementAndGet();
+                RECORDING.set(outer);
+            }
+        }
+    }
+
     /** {@code glIsList}: a list that was compiled (or is being compiled) under this id and not deleted since. */
     public static boolean exists(int list) {
         if (get(list) != null) return true;

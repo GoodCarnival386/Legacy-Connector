@@ -253,6 +253,14 @@ neoForge {
             if (project.hasProperty('vanillaClean')) systemProperty 'connector.clean.path', vanillaCleanJar.get().asFile.absolutePath
             if (project.hasProperty('embeddedLibs')) systemProperty 'legacyconnector.libsDir', layout.buildDirectory.dir('legacy-libs').get().asFile.absolutePath
             systemProperty 'forge.logging.markers', 'REGISTRIES'
+            // Test runs answer the question about a world's missing blocks and items beforehand, without a backup; -PworldQuestion=ask|confirm|cancel: ask as in
+            // a game, or that answer with a backup
+            def runName = delegate.name
+            if (!(runName in ['client', 'server']) || project.hasProperty('worldQuestion')) {
+                def answer = project.findProperty('worldQuestion') ?: 'confirm'
+                if (answer != 'ask') systemProperty 'fml.queryResult', answer
+                if (!project.hasProperty('worldQuestion')) systemProperty 'fml.doNotBackup', 'true'
+            }
             // optional translation cache shared between worktrees (see docs/wiki/Development.md)
             if (System.getenv('LEGACYCONNECTOR_SHARED_CACHE')) systemProperty 'legacyconnector.sharedCache', System.getenv('LEGACYCONNECTOR_SHARED_CACHE')
             // -PclassOnlyCache=false: whole translated jars (the class-only cache is on by default; docs/wiki/Development.md, "Class-only cache")

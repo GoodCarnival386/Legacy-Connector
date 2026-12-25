@@ -277,7 +277,7 @@ public class LegacyChunkGenerator extends ChunkGenerator {
                     Block block = blocks[column | y];
                     if (block == null) continue;
                     BlockState state = BlockBridge.toModern(block, meta[column | y] & 15);
-                    if (state.isAir()) continue;
+                    if (state.isAir() && org.kylebeep.legacyconnector.v1_7_10.adapter.AirWithMetadata.metadata(state) == 0) continue;
                     pos.set((cx << 4) + x, y, (cz << 4) + z);
                     if (additive && !chunk.getBlockState(pos).isAir()) continue;
                     chunk.setBlockState(pos, state, false);

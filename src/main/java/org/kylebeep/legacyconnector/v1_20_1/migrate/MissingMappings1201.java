@@ -32,13 +32,18 @@ import org.slf4j.LoggerFactory;
  * ({@code IRegistryExtension.addAlias}), which every lookup by name follows. On saving: the names of the translated mods' namespaces and the aliases are
  * written back in Forge's format. Aliases are taken off again when the server stops, so the next world starts from its own save.</p>
  *
- * <p>Differences: {@code fail()} is logged as an error and the world still opens (Forge refused to load it); names left unhandled are logged as a warning
- * (Forge offered to continue on a screen). Only the translated mods' namespaces are written to the snapshot (Forge wrote every registry).</p>
+ * <p>{@code fail()} is logged as an error and the world opens, names left unhandled are logged as a warning, as Forge 1.16.5 to 1.20.1 did. Up to 1.15.2
+ * Forge asked the player, and kept a refused world closed: the mods of those versions are named beside the snapshot, and what is gone of them goes to
+ * {@link org.kylebeep.legacyconnector.core.WorldQuestion}. Only the translated mods' namespaces are written to the snapshot (Forge wrote every registry).</p>
  */
 public final class MissingMappings1201 {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/MissingMappings");
     public static final String FML = "fml";
     public static final String REGISTRIES = "Registries";
+    /** Beside {@link #REGISTRIES}: the namespaces of the mods made for a version that asked, with that version. */
+    static final String ASKING = "LegacyConnectorAsking";
+    /** What the mods answered with ignore or warn, and with fail, by registry; only while a world is read. */
+    private static final Map<ResourceLocation, Set<ResourceLocation>> HANDLED = new java.util.HashMap<>(), REFUSED = new java.util.HashMap<>();
     private static final Set<String> GAME_NAMESPACES = Set.of("minecraft", "forge", "neoforge");
 
     /** Aliases this class put into registries for the open world, taken off when it closes. */
@@ -53,6 +58,35 @@ public final class MissingMappings1201 {
 
     /** {@code CommonHooks.readAdditionalLevelSaveData}: the world's {@code level.dat} root, read before any chunk loads. */
     public static void onLevelRead(CompoundTag root) {
+        HANDLED.clear();
+        REFUSED.clear();
+        read(root);
+        try {
+            question(root.getCompound(FML), id -> net.neoforged.fml.ModList.get().isLoaded(id)
+                    && !org.kylebeep.legacyconnector.v1_20_1.Forge1201Runtime.before1165(org.kylebeep.legacyconnector.v1_20_1.Forge1201Runtime.sourceVersion(id)));
+        } catch (Throwable t) {
+            LOG.error("Reading the missing names of the world failed", t);
+        }
+    }
+
+    /** {@code newer}: whether the namespace is now that of a mod for a version that did not ask. */
+    static void question(CompoundTag fml, java.util.function.Predicate<String> newer) {
+        CompoundTag asking = fml.getCompound(ASKING);
+        if (asking.isEmpty()) return;
+        for (var kind : org.kylebeep.legacyconnector.core.MissingContent.Kind.values()) {
+            Registry<?> registry = kind.registry();
+            ResourceLocation rn = registry.key().location();
+            ListTag ids = fml.getCompound(REGISTRIES).getCompound(rn.toString()).getList("ids", Tag.TAG_COMPOUND);
+            for (int i = 0; i < ids.size(); i++) {
+                ResourceLocation key = ResourceLocation.tryParse(ids.getCompound(i).getString("K"));
+                if (key == null || !asking.contains(key.getNamespace()) || registry.containsKey(registry.resolve(key))) continue;
+                if (newer.test(key.getNamespace()) || HANDLED.getOrDefault(rn, Set.of()).contains(key)) continue;
+                org.kylebeep.legacyconnector.core.WorldQuestion.add(kind, key.toString(), REFUSED.getOrDefault(rn, Set.of()).contains(key));
+            }
+        }
+    }
+
+    private static void read(CompoundTag root) {
         if (!org.kylebeep.legacyconnector.v1_20_1.Forge1201Runtime.active()) return;
         try {
             clear();
@@ -73,6 +107,13 @@ public final class MissingMappings1201 {
             if (!root.contains(FML, Tag.TAG_COMPOUND)) root.put(FML, new CompoundTag());
             root.getCompound(FML).put(REGISTRIES, snapshot(contentNamespaces(org.kylebeep.legacyconnector.v1_20_1.Forge1201Runtime.modIds(),
                     legacyconnector.v1_20_1.ForgeApi1201::originalNamespace, id -> net.neoforged.fml.ModList.get().isLoaded(id))));
+            CompoundTag asking = new CompoundTag();
+            for (String id : org.kylebeep.legacyconnector.v1_20_1.Forge1201Runtime.modIds()) {
+                String source = org.kylebeep.legacyconnector.v1_20_1.Forge1201Runtime.sourceVersion(id);
+                if (!org.kylebeep.legacyconnector.v1_20_1.Forge1201Runtime.before1165(source)) continue;
+                for (String ns : contentNamespaces(Set.of(id), legacyconnector.v1_20_1.ForgeApi1201::originalNamespace, i -> net.neoforged.fml.ModList.get().isLoaded(i))) asking.putString(ns, source);
+            }
+            if (!asking.isEmpty()) root.getCompound(FML).put(ASKING, asking);
         } catch (Throwable t) {
             LOG.error("Writing the registry snapshot of the world failed", t);
         }
@@ -123,7 +164,10 @@ public final class MissingMappings1201 {
                         ResourceLocation to = registry.getKey(m.getTarget());
                         if (to != null && alias(rn, registry, m.getKey(), to)) remapped++;
                     }
-                    case FAIL -> failed.add(m.getKey());
+                    case FAIL -> {
+                        failed.add(m.getKey());
+                        REFUSED.computeIfAbsent(rn, k -> new HashSet<>()).add(m.getKey());
+                    }
                     // the game's own renames between versions are its data fixers' work, not a mod's
                     case DEFAULT, WARN -> {
                         if (!GAME_NAMESPACES.contains(m.getKey().getNamespace())) left.add(m.getKey());
@@ -131,10 +175,11 @@ public final class MissingMappings1201 {
                     case IGNORE -> {
                     }
                 }
+                if (m.getAction() == MissingMappingsEvent.Action.IGNORE || m.getAction() == MissingMappingsEvent.Action.WARN) HANDLED.computeIfAbsent(rn, k -> new HashSet<>()).add(m.getKey());
             }
             LOG.info("World registry snapshot: {} name(s) of {} are gone, {} remapped by their mods", missing.size(), rn, remapped);
             if (!left.isEmpty()) LOG.warn("Entries of {} missing from this world's mods (they load as nothing): {}", rn, sample(left));
-            if (!failed.isEmpty()) LOG.error("Mods asked to refuse this world for missing entries of {} (it opens anyway): {}", rn, sample(failed));
+            if (!failed.isEmpty()) LOG.error("Mods asked to refuse this world for missing entries of {}: {}", rn, sample(failed));
         }
     }
 

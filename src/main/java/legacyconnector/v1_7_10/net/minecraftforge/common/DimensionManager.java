@@ -32,9 +32,9 @@ public class DimensionManager {
     private static final java.util.BitSet dimensionMap = new java.util.BitSet();
 
     static {
-        providers.put(0, WorldProvider.class);
-        providers.put(-1, WorldProvider.class);
-        providers.put(1, WorldProvider.class);
+        providers.put(0, legacyconnector.v1_7_10.net.minecraft.world.WorldProviderSurface.class);
+        providers.put(-1, legacyconnector.v1_7_10.net.minecraft.world.WorldProviderHell.class);
+        providers.put(1, legacyconnector.v1_7_10.net.minecraft.world.WorldProviderEnd.class);
         DIMENSIONS.put(0, 0);
         DIMENSIONS.put(-1, -1);
         DIMENSIONS.put(1, 1);

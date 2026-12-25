@@ -997,6 +997,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     public static final ThreadLocal<Boolean> mcc$inChunkLoad = new ThreadLocal<>();
 
     public boolean setBlockState(BlockPos pos, IBlockState state, int flags) {
+        if (mcc$aboveOrBelow(pos)) return false;
         if (org.kylebeep.legacyconnector.api.internal.LegacyPlacements.any1122() && !isOutsideBuildHeight(pos)) {
             // an addon's replacement of this block's placement (LegacyBlocks.onLegacyPlace); null placed nothing
             BlockState asked = StatesBridge1122.toModern(state);
@@ -1262,8 +1263,13 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     public boolean destroyBlock(BlockPos pos, boolean dropBlock) {
         var p = modern(pos);
-        if (outsideRegion(p)) return false;
+        if (outsideRegion(p) || mcc$aboveOrBelow(pos)) return false;
         return acc().destroyBlock(p, dropBlock);
+    }
+
+    /** Above or below the running level: 1.12.2 wrote nothing there and did not take the chunk, which Lithium's Level.getBlockState does first. */
+    private boolean mcc$aboveOrBelow(BlockPos pos) {
+        return acc() instanceof net.minecraft.world.level.Level level && level.isOutsideBuildHeight(modern(pos));
     }
 
     @Override

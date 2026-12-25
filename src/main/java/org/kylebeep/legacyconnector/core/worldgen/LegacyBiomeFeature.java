@@ -18,9 +18,29 @@ public class LegacyBiomeFeature extends Feature<NoneFeatureConfiguration> {
     }
 
     private static final List<Hook> HOOKS = new CopyOnWriteArrayList<>();
+    private static final ThreadLocal<Boolean> RUNNING = new ThreadLocal<>();
 
     public LegacyBiomeFeature(Codec<NoneFeatureConfiguration> codec) {
         super(codec);
+    }
+
+    /**
+     * Whether this thread decorates a chunk for this feature. The biomes that list it also list the ores and springs of the vanilla biome they stand
+     * for, so a legacy decorator that runs here must not make those a second time.
+     */
+    public static boolean running() {
+        return RUNNING.get() != null;
+    }
+
+    /** Runs a decoration as this feature does. */
+    public static <T> T decorating(java.util.function.Supplier<T> work) {
+        Boolean before = RUNNING.get();
+        RUNNING.set(Boolean.TRUE);
+        try {
+            return work.get();
+        } finally {
+            if (before == null) RUNNING.remove();
+        }
     }
 
     public static void addHook(Hook hook) {
@@ -35,7 +55,7 @@ public class LegacyBiomeFeature extends Feature<NoneFeatureConfiguration> {
             boolean any = false;
             for (Hook h : HOOKS) {
                 try {
-                    any |= h.decorate(ctx);
+                    any |= decorating(() -> h.decorate(ctx));
                 } catch (RuntimeException | LinkageError e) {
                     GenerationFailures.report(LoggerFactory.getLogger("LegacyConnector/WorldGen"), "biome decoration", null, ctx.origin().toShortString(), e);
                 }

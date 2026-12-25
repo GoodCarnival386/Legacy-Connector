@@ -82,6 +82,11 @@ public class BlockFence extends Block {
         return false;
     }
 
+    /** Its own list: what nothing hangs on, and the barrier, melons and pumpkins. */
+    protected static boolean isExcepBlockForAttachWithPiston(Block block) {
+        return isExceptBlockForAttachWithPiston(block) || Block.mcc$named(block, "barrier", "melon_block", "pumpkin", "lit_pumpkin");
+    }
+
     /** Whether the fence joins the block on that side: solid faces (not pistons and such) and other fences of its material. */
     public boolean canConnectTo(IBlockAccess worldIn, BlockPos pos, EnumFacing facing) {
         IBlockState iblockstate = worldIn.getBlockState(pos);
@@ -89,7 +94,7 @@ public class BlockFence extends Block {
         Block block = iblockstate.getBlock();
         boolean pole = shape == BlockFaceShape.MIDDLE_POLE && (iblockstate.getMaterial() == getMaterialLegacy() || block instanceof BlockFenceGate || Block.mcc$named(block, "fence_gate",
                 "spruce_fence_gate", "birch_fence_gate", "jungle_fence_gate", "dark_oak_fence_gate", "acacia_fence_gate"));
-        return !isExceptBlockForAttachWithPiston(block) && shape == BlockFaceShape.SOLID || pole || block instanceof BlockFence && iblockstate.getMaterial() == getMaterialLegacy();
+        return !isExcepBlockForAttachWithPiston(block) && shape == BlockFaceShape.SOLID || pole || block instanceof BlockFence && iblockstate.getMaterial() == getMaterialLegacy();
     }
 
     @Override

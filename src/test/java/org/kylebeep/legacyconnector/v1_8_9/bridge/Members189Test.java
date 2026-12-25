@@ -121,6 +121,38 @@ class Members189Test {
         assertSame(held, p.held);
     }
 
+    /** {@code item.onItemUse} and {@code item.onItemRightClick} on another item work on the stack the caller passed. */
+    @Test
+    void aCallOnAnotherItemUsesThePassedStack() throws Exception {
+        ItemStack held = stick(), passed = new ItemStack(Item.getByNameOrId("minecraft:apple"), 3);
+        CopyingPlayer p = CopyingPlayer.of(held);
+        Item item = new Item() {
+            @Override
+            public legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult onItemUse(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player,
+                    legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, EnumHand hand, EnumFacing facing,
+                    float hitX, float hitY, float hitZ) {
+                player.getHeldItem(hand).shrink(1);
+                return legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult.SUCCESS;
+            }
+
+            @Override
+            public legacyconnector.v1_12_2.net.minecraft.util.ActionResult<ItemStack> onItemRightClick(legacyconnector.v1_12_2.net.minecraft.world.World world,
+                    legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player, EnumHand hand) {
+                ItemStack s = player.getHeldItem(hand);
+                s.shrink(1);
+                return new legacyconnector.v1_12_2.net.minecraft.util.ActionResult<>(legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult.SUCCESS,
+                        s.isEmpty() ? new ItemStack(Item.getByNameOrId("minecraft:bowl")) : s);
+            }
+        };
+        assertTrue(Members189.itemUse(item, passed, p, null, null, EnumFacing.UP, 0, 0, 0));
+        assertEquals(2, passed.getCount());
+        assertSame(passed, Members189.itemRightClick(item, passed, null, p));
+        assertEquals(1, passed.getCount());
+        assertSame(Item.getByNameOrId("minecraft:bowl"), Members189.itemRightClick(item, passed, null, p).getItem());
+        assertSame(held.getItem(), p.held.getItem());
+        assertEquals(1, p.held.getCount());
+    }
+
     /** The slot hands out other objects than it was given: the caller's stack still gets what is left, and the player the held stack. */
     @Test
     void whatIsLeftOfAPassedStackGoesBackToIt() throws Exception {
