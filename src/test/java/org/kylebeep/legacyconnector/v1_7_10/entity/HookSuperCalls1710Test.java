@@ -44,6 +44,25 @@ class HookSuperCalls1710Test {
         assertEquals(Map.of("getPickedResult", 1), legacy.asked);
     }
 
+    /** A mod's picture places itself while it reads its data; the position must not be set over that. */
+    static class Picture extends SuperCaller1710 {
+        Picture(net.minecraft.world.entity.Entity modern) {
+            super(modern);
+        }
+
+        @Override
+        public boolean shouldSetPosAfterLoading() {
+            return false;
+        }
+    }
+
+    @Test
+    void thePositionAfterLoading() throws ReflectiveOperationException {
+        var legacy = at(0);
+        assertTrue(((Host) legacy.mcc$entity).repositionEntityAfterLoad());
+        assertEquals(false, HostForwards1710.setsPosAfterLoading(new Picture(legacy.mcc$entity)));
+    }
+
     @Test
     void theRiderIsPlaced() throws ReflectiveOperationException {
         var mount = at(0);

@@ -53,7 +53,7 @@ public class EntityAIMate extends EntityAIBase {
         theAnimal.getLookHelper().setLookPositionWithEntity(targetMate, 10.0F, theAnimal.getVerticalFaceSpeed());
         theAnimal.getNavigator().tryMoveToEntityLiving(targetMate, moveSpeed);
         ++spawnBabyDelay;
-        if (spawnBabyDelay == 60) spawnBaby();
+        if (spawnBabyDelay >= 60 && theAnimal.getDistanceSqToEntity(targetMate) < 9.0D) spawnBaby();
     }
 
     private EntityAnimal getNearbyMate() {
@@ -76,6 +76,12 @@ public class EntityAIMate extends EntityAIBase {
         if (child == null) return;
         EntityPlayer cause = theAnimal.func_146083_cb();
         if (cause == null && targetMate.func_146083_cb() != null) cause = targetMate.func_146083_cb();
+        if (cause != null) {
+            cause.triggerAchievement(legacyconnector.v1_7_10.net.minecraft.stats.StatList.animalsBredStat);
+            if (theAnimal instanceof legacyconnector.v1_7_10.net.minecraft.entity.passive.EntityCow) {
+                cause.triggerAchievement(legacyconnector.v1_7_10.net.minecraft.stats.AchievementList.breedCow);
+            }
+        }
         theAnimal.setGrowingAge(6000);
         targetMate.setGrowingAge(6000);
         theAnimal.resetInLove();

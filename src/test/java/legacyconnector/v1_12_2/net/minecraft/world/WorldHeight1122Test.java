@@ -36,6 +36,7 @@ import org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122PlainBlock;
  * 1.12.2's height map, which {@code World.getHeight} and {@code Chunk.getHeightValue} both answer: above the topmost block whose light opacity is
  * not 0. Plants, torches, snow layers, glass and fences do not count, leaves, cobwebs, water, ice and slabs do, and a mod's block decides itself.
  */
+@org.junit.jupiter.api.extension.ExtendWith(org.kylebeep.legacyconnector.NumberTablesReset.class)
 class WorldHeight1122Test {
     @BeforeAll
     static void boot() {

@@ -393,7 +393,7 @@ public class MinecraftServer implements legacyconnector.v1_12_2.net.minecraft.co
 
     public boolean getAllowNether() {
         var server = mcc$modern();
-        return server == null || server.getLevel(net.minecraft.world.level.Level.NETHER) != null;
+        return server == null || org.kylebeep.legacyconnector.core.LevelUnloads.exists(server, net.minecraft.world.level.Level.NETHER);
     }
 
     public boolean isFlightAllowed() {

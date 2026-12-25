@@ -310,6 +310,11 @@ public class WorldProvider {
     }
 
     /** The height the horizon is drawn at: the world type's (63, flat worlds 0). */
+    /** Forge: whether a map's marker turns at random here instead of pointing. */
+    public boolean shouldMapSpin(String entity, double x, double y, double z) {
+        return dimensionId < 0;
+    }
+
     public double getHorizon() {
         return terrainType == null ? 63.0D : terrainType.getHorizon(worldObj);
     }

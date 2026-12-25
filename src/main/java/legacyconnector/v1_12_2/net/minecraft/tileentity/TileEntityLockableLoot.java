@@ -43,6 +43,11 @@ public abstract class TileEntityLockableLoot extends TileEntityLockable implemen
 
     /** Rolls the loot table into the inventory (once; the table is cleared), luck and killer from the player when one opens it. */
     public void fillWithLoot(EntityPlayer player) {
+        // a view of a game container: the table is the container's own
+        if (lootTable == null && mcc$host instanceof net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity r) {
+            r.unpackLootTable(player != null && player.mcc$entity instanceof net.minecraft.world.entity.player.Player p ? p : null);
+            return;
+        }
         if (lootTable == null || world == null) return;
         // during generation (the world reads and writes through a generation region) the table stays on the container, as vanilla's
         // RandomizableContainer keeps it: the first look into the inventory on the running level rolls it, with that level and its player
@@ -53,7 +58,7 @@ public abstract class TileEntityLockableLoot extends TileEntityLockable implemen
         ResourceLocation table = lootTable;
         lootTable = null;
         org.kylebeep.legacyconnector.v1_12_2.bridge.LootFill1122.fill(server, table, lootTableSeed,
-                net.minecraft.world.phys.Vec3.atCenterOf(new net.minecraft.core.BlockPos(pos.getX(), pos.getY(), pos.getZ())), player, getItems());
+                net.minecraft.world.phys.Vec3.atCenterOf(new net.minecraft.core.BlockPos(pos.getX(), pos.getY(), pos.getZ())), player, getItems().subList(0, Math.min(getSizeInventory(), getItems().size())));
         markDirty();
     }
 

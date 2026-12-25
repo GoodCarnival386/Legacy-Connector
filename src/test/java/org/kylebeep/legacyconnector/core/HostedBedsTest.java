@@ -28,4 +28,27 @@ class HostedBedsTest {
         HostedBeds.askTime((player, pos, bed) -> false);
         assertFalse(isTime(false));
     }
+
+    /** A vanilla bed: the game has counted its own monsters already, around the middle of the bed, and has the last word on them. */
+    @Test
+    void theGamesMonstersAreNotCountedAsAMods() throws Exception {
+        org.kylebeep.legacyconnector.GameForTests.boot();
+        var zombie = org.kylebeep.legacyconnector.Allocated.of(net.minecraft.world.entity.monster.Zombie.class);
+        HostedBeds.askMobs((mob, player) -> mob == zombie);
+        assertFalse(HostedBeds.keepsAwake(zombie, null, false));
+        assertTrue(HostedBeds.keepsAwake(zombie, null, true));
+        // ends 7.8 blocks west of the bed's corner: in the old game's box, not in the game's
+        var at = new net.minecraft.world.phys.AABB(-8.4, 0, 0, -7.8, 1.9, 0.6);
+        assertTrue(HostedBeds.around(net.minecraft.world.phys.Vec3.atLowerCornerOf(BlockPos.ZERO)).intersects(at));
+        assertFalse(HostedBeds.around(net.minecraft.world.phys.Vec3.atBottomCenterOf(BlockPos.ZERO)).intersects(at));
+    }
+
+    @Test
+    void oneVersionsMonsterIsEnough() {
+        assertFalse(HostedBeds.hostedKeepsAwake(null, null));
+        HostedBeds.askMobs((mob, player) -> false);
+        assertFalse(HostedBeds.hostedKeepsAwake(null, null));
+        HostedBeds.askMobs((mob, player) -> mob == null);
+        assertTrue(HostedBeds.hostedKeepsAwake(null, null));
+    }
 }

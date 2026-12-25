@@ -247,7 +247,9 @@ public final class EntityEvents1122 {
             if (!wants(legacyconnector.v1_12_2.net.minecraftforge.event.entity.EntityStruckByLightningEvent.class)) return;
             Entity entity = entity(e.getEntity());
             if (entity == null || !(entity(e.getLightning()) instanceof legacyconnector.v1_12_2.net.minecraft.entity.effect.EntityLightningBolt bolt)) return;
-            if (post(new legacyconnector.v1_12_2.net.minecraftforge.event.entity.EntityStruckByLightningEvent(entity, bolt))) e.setCanceled(true);
+            boolean goneBefore = e.getEntity().isRemoved();
+            if (post(new legacyconnector.v1_12_2.net.minecraftforge.event.entity.EntityStruckByLightningEvent(entity, bolt)) || org.kylebeep.legacyconnector.core.StruckByLightning.leaveOut(e.getEntity(), goneBefore,
+                    e.getEntity() instanceof org.kylebeep.legacyconnector.v1_12_2.entity.Host1122, false)) e.setCanceled(true);
         });
     }
 

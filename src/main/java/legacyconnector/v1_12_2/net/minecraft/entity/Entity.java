@@ -1276,11 +1276,17 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         return tag;
     }
 
+    private static net.minecraft.world.item.ItemStack mcc$readStack(net.minecraft.nbt.CompoundTag old) {
+        return org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.toModern(new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(new NBTTagCompound(old)));
+    }
+
     public void readFromNBT(NBTTagCompound tag) {
         if (mcc$entity != null) {
             // converted here, so that load passes this very tag on (the host's callback is known by it)
             var modernTag = org.kylebeep.legacyconnector.v1_20_1.migrate.OldEntityTags.present(tag.mcc$modern().copy());
             if (modernTag.contains("attributes")) modernTag.remove("Attributes");
+            if (!mcc$hosted()) modernTag = org.kylebeep.legacyconnector.core.OldStackTags.present(mcc$entity, modernTag, Entity::mcc$readStack,
+                    old -> new legacyconnector.v1_12_2.net.minecraft.village.MerchantRecipeList(new NBTTagCompound(old)).mcc$toModern());
             boolean emptyName = tag.hasKey("CustomName", 8) && tag.getString("CustomName").isEmpty();
             if (emptyName) {
                 modernTag.remove("CustomName");
@@ -1570,7 +1576,7 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     public final void mcc$loadExtended(NBTTagCompound tag) {
         if (mcc$extended == null) return;
         mcc$extended.forEach((id, p) -> {
-            Throwable e = mcc$unread.readShared(id, tag.mcc$modern(), () -> p.loadNBTData(tag), t -> p.saveNBTData(new NBTTagCompound(t)));
+            Throwable e = mcc$unread.readShared(id, tag.mcc$modern(), t -> p.loadNBTData(t == tag.mcc$modern() ? tag : new NBTTagCompound(t)), t -> p.saveNBTData(new NBTTagCompound(t)));
             if (e != null) org.slf4j.LoggerFactory.getLogger("LegacyConnector/Entities").warn("Extended properties {} failed to load: {}", id, e.toString());
         });
     }
@@ -1625,7 +1631,11 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         if (!mcc$hasCaps() || !tag.hasKey("ForgeCaps", 10)) return;
         NBTTagCompound caps = tag.getCompoundTag("ForgeCaps");
         mcc$caps.forEach((key, p) -> {
-            if (!(p instanceof legacyconnector.v1_12_2.net.minecraftforge.common.util.INBTSerializable s) || !caps.hasKey(key.toString())) return;
+            if (!(p instanceof legacyconnector.v1_12_2.net.minecraftforge.common.util.INBTSerializable s)) return;
+            if (!caps.hasKey(key.toString())) {
+                mcc$unread.forget(key.toString());
+                return;
+            }
             var saved = caps.getTag(key.toString());
             Throwable e = mcc$unread.read(key.toString(), saved.mcc$modern(), () -> s.deserializeNBT(saved), () -> mcc$saved(s));
             if (e != null) org.slf4j.LoggerFactory.getLogger("LegacyConnector/Entities").warn("Capability {} failed to load: {}", key, e.toString());
@@ -2017,17 +2027,17 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     public boolean isInRangeToRenderDist(double distanceSq) {
         double size = getEntityBoundingBox().getAverageEdgeLength();
         if (Double.isNaN(size)) size = 1.0D;
-        size = size * 64.0D * renderDistanceWeight;
+        size = size * 64.0D * getRenderDistanceWeight();
         return distanceSq < size * size;
     }
 
-    private double renderDistanceWeight = 1.0D;
-
+    /** The factor the render distance puts on how far entities are drawn (1 to 2.5, from 8 chunks on); the modern game keeps it too, with the entity distance setting in it. */
     public static double getRenderDistanceWeight() {
-        return 1.0D;
+        return net.minecraft.world.entity.Entity.getViewScale();
     }
 
     public static void setRenderDistanceWeight(double weight) {
+        net.minecraft.world.entity.Entity.setViewScale(weight);
     }
 
     public int getBrightnessForRender() {
@@ -3063,10 +3073,24 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         }
     }
 
+    /** Whether the entity is put at its position once more after its own data was read (the hanging ones place themselves while reading). */
+    protected boolean shouldSetPosAfterLoading() {
+        return true;
+    }
+
+    public final boolean mcc$setsPosAfterLoading() {
+        return shouldSetPosAfterLoading();
+    }
+
     /** Forge: whether this entity counts as the creature type (spawn caps skip persistent mobs when {@code forSpawnCount}). */
     public boolean isCreatureType(EnumCreatureType type, boolean forSpawnCount) {
         if (type == null) return false;
         if (forSpawnCount && this instanceof EntityLiving l && l.isNoDespawnRequired()) return false;
+        // one of the game's four types (a type a mod added is told by its class alone)
+        if (type.ordinal() < 4 && mcc$entity != null && org.kylebeep.legacyconnector.core.MobKinds.view(getClass())) {
+            return org.kylebeep.legacyconnector.core.MobKinds.counts(org.kylebeep.legacyconnector.v1_12_2.bridge.Spawns1122.mobCategory(type),
+                    mcc$entity.getClassification(forSpawnCount));
+        }
         return type.getCreatureClass().isAssignableFrom(getClass());
     }
 

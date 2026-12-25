@@ -22,6 +22,19 @@ public final class LegacyTextureFilters {
         SET.computeIfAbsent(texture, t -> new int[2])[pname == MIN ? 0 : 1] = param;
     }
 
+    /** A copy of what the legacy code set for the texture, null for nothing. */
+    public static int[] of(AbstractTexture texture) {
+        int[] f = SET.get(texture);
+        return f == null ? null : f.clone();
+    }
+
+    /** Puts back what {@link #of} answered. */
+    public static void restore(AbstractTexture texture, int[] filters) {
+        if (texture == null) return;
+        if (filters == null) SET.remove(texture);
+        else SET.put(texture, filters.clone());
+    }
+
     /** After {@code setFilter} (the texture is bound): the legacy filters again. */
     public static void reapply(AbstractTexture texture) {
         if (SET.isEmpty()) return;

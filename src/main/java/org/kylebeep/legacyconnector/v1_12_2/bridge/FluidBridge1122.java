@@ -868,7 +868,7 @@ public final class FluidBridge1122 {
         @Override
         public boolean isVaporizedOnPlacement(Level level, BlockPos pos, FluidStack stack) {
             var legacy = legacy();
-            if (legacy == null || !level.dimensionType().ultraWarm()) return false;
+            if (legacy == null || !legacyconnector.v1_12_2.net.minecraft.world.WorldProvider.mcc$waterVaporizes(WorldBridge1122.wrap(level))) return false;
             try {
                 return legacy.doesVaporize(new legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidStack(legacy, Math.max(1, stack.getAmount())));
             } catch (RuntimeException | LinkageError e) {

@@ -15,9 +15,14 @@ public class ChunkPrimer {
     private final IBlockState[] mcc$states = new IBlockState[65536];
     private final char[] mcc$codes = new char[65536];
     /** States by legacy id, filled as ids are read. */
-    private static final IBlockState[] BY_ID = new IBlockState[65536];
+    private static volatile IBlockState[] BY_ID = new IBlockState[65536];
     /** The id of a state whose block id does not fit (never decoded). */
     private static final char WIDE = (char) 0xFFFF;
+
+    /** The blocks' numbers changed: another world was opened, or the open one was left. */
+    public static void mcc$forgetNumbers() {
+        BY_ID = new IBlockState[65536]; // a chunk thread that is still at it fills the old one
+    }
 
     public ChunkPrimer() {
     }
@@ -36,12 +41,13 @@ public class ChunkPrimer {
 
     private static IBlockState decode(char c) {
         if (c == 0 || c == WIDE) return air();
-        IBlockState s = BY_ID[c];
+        IBlockState[] known = BY_ID;
+        IBlockState s = known[c];
         if (s == null) {
             Block block = Block.getBlockById(c >> 4);
             s = block == null ? air() : block.getStateFromMeta(c & 15);
             if (s == null) s = air();
-            BY_ID[c] = s;
+            known[c] = s;
         }
         return s;
     }

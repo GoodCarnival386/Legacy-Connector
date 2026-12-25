@@ -132,6 +132,15 @@ public final class LegacyStructureRegistry {
         return key == null ? null : SOURCES.get(key);
     }
 
+    /** The namespace of the structures of a mod's generator class: its mod's, else the layer's. */
+    public static String namespaceOf(Class<?> generator) {
+        String owner = org.kylebeep.legacyconnector.core.degraded.DegradedOwners.ofMod(generator);
+        if (owner != null) {
+            for (var mod : org.kylebeep.legacyconnector.core.LegacyMods.all()) if (owner.equals(mod.legacyId) && mod.modernId != null) return mod.modernId;
+        }
+        return "legacyconnector";
+    }
+
     // ------------------------------------------------------------------ generated data
 
     private static void contribute(PackType type, Map<String, Supplier<byte[]>> out) {
@@ -147,7 +156,7 @@ public final class LegacyStructureRegistry {
             structure.addProperty("generator", s.key());
             structure.addProperty("biomes", "#" + tag);
             structure.add("spawn_overrides", new JsonObject());
-            structure.addProperty("step", "top_layer_modification");
+            structure.addProperty("step", s.ofTheGame() ? "surface_structures" : "top_layer_modification");
             structure.addProperty("terrain_adaptation", "none");
             put(out, "data/" + ns + "/worldgen/structure/" + path + ".json", structure);
 
@@ -297,6 +306,11 @@ public final class LegacyStructureRegistry {
 
     /** The game places a piece in a chunk: now if the mod asked for its structures in this chunk, else when it does. */
     static void place(LegacyStructurePiece piece, WorldGenLevel level, BoundingBox box, long seed) {
+        LegacyStructureSource source = source(piece.generator());
+        if (source != null && source.ofTheGame()) {
+            piece.placeNow(level, box, seed);
+            return;
+        }
         Decoration d = decoration(level);
         if (d.active.contains(piece.generator())) piece.placeNow(level, box, seed);
         else if (d.pending.size() < 4096) d.pending.add(new Pending(piece, box, seed));

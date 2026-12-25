@@ -15,6 +15,7 @@ import legacyconnector.v1_7_10.net.minecraft.item.Item;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.ItemStack;
 import org.kylebeep.legacyconnector.core.MissingContent;
+import org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter;
 
 /** {@link MissingContent} for the mods hosted on the 1.7.10 shim. */
 public final class MissingContent1710 implements MissingContent.Lane {
@@ -31,6 +32,10 @@ public final class MissingContent1710 implements MissingContent.Lane {
             var modern = block.mcc$modern;
             if (name != null && modern != null && BuiltInRegistries.BLOCK.getResourceKey(modern).isPresent()) {
                 out.add(MissingContent.Kind.BLOCK, BuiltInRegistries.BLOCK.getKey(modern), name, 0);
+                // the subtypes that are blocks of their own: their ids are not always those of the items (a leaf block's metadata 5 is placed by item 1)
+                if (modern instanceof LegacyBlockAdapter base) {
+                    for (LegacyBlockAdapter member : base.members()) out.add(MissingContent.Kind.BLOCK, BuiltInRegistries.BLOCK.getKey(member.block()), name, member.keyMeta());
+                }
             }
         }
         Set<Item> ours = Collections.newSetFromMap(new IdentityHashMap<>());

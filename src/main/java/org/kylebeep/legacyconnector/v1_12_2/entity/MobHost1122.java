@@ -134,6 +134,11 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
         syncNavigation();
     }
 
+    @Override
+    protected net.minecraft.world.entity.ai.navigation.PathNavigation createNavigation(Level level) {
+        return HostNavigations1122.ground(this, level);
+    }
+
     /** The legacy navigator the modern navigation was last chosen for. */
     private Object boundNavigator;
 
@@ -152,7 +157,7 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
         switch (navigationKind(legacyNav, legacy)) {
             case FLYING -> {
                 if (current instanceof net.minecraft.world.entity.ai.navigation.FlyingPathNavigation) return;
-                var control = new net.minecraft.world.entity.ai.navigation.FlyingPathNavigation(this, level());
+                var control = HostNavigations1122.flying(this, level());
                 if (processor != null) {
                     control.setCanFloat(processor.getCanSwim());
                     control.setCanOpenDoors(processor.getCanOpenDoors());
@@ -162,7 +167,7 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
             }
             case WATER -> {
                 if (!(current instanceof net.minecraft.world.entity.ai.navigation.WaterBoundPathNavigation)) {
-                    navigation = new net.minecraft.world.entity.ai.navigation.WaterBoundPathNavigation(this, level());
+                    navigation = HostNavigations1122.water(this, level());
                 }
             }
             default -> {
@@ -679,7 +684,7 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
         if (legacy != null && (legacy instanceof legacyconnector.v1_12_2.net.minecraft.entity.passive.AbstractHorse
                 || Hosts1122.overrides(legacy.getClass(), "getControllingPassenger"))) {
             Entity rider = legacy.getControllingPassenger();
-            if (rider != null && rider.mcc$entity instanceof LivingEntity living) return living;
+            if (rider != null && rider.mcc$entity instanceof LivingEntity living && HostForwards1122.steers(legacy, living)) return living;
             return null;
         }
         return super.getControllingPassenger();
@@ -799,6 +804,7 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
     // ------------------------------------------------------------------ collisions, effects, kills
 
     private static final Class<?>[] DAMAGE_PARAMS = {legacyconnector.v1_12_2.net.minecraft.util.DamageSource.class, float.class};
+    private static final Class<?>[] FLOAT_PARAM = {float.class};
 
     @Override
     protected void doPush(net.minecraft.world.entity.Entity other) {
@@ -926,6 +932,34 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
         boolean was = inEquipment;
         inEquipment = own;
         return was;
+    }
+
+    /**
+     * Both were virtual: healing by an effect or a command, damage and loading all went through a mob's own {@code heal} and {@code setHealth} (a boss
+     * that cannot be healed while it appears or limits what one hit takes, a mob that shows its damage from a value it keeps there).
+     */
+    @Override
+    public void setHealth(float health) {
+        EntityLivingBase l = living();
+        if (l != null && Hosts1122.overrides(legacy.getClass(), "setHealth", FLOAT_PARAM)) l.setHealth(health);
+        else super.setHealth(health);
+    }
+
+    @Override
+    public void mcc$superSetHealth(float health) {
+        super.setHealth(health);
+    }
+
+    @Override
+    public void heal(float amount) {
+        EntityLivingBase l = living();
+        if (l != null && Hosts1122.overrides(legacy.getClass(), "heal", FLOAT_PARAM)) l.heal(amount);
+        else super.heal(amount);
+    }
+
+    @Override
+    public void mcc$superHeal(float amount) {
+        super.heal(amount);
     }
 
     @Override
@@ -1462,6 +1496,13 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
     @Override
     public void onPassengerTurned(net.minecraft.world.entity.Entity passenger) {
         if (!HostForwards1122.riderTurned(legacy, passenger)) super.onPassengerTurned(passenger);
+    }
+
+    /** {@code shouldSetPosAfterLoading}: whether the position is set again after the mod's own data was read. */
+    @Override
+    protected boolean repositionEntityAfterLoad() {
+        Boolean again = HostForwards1122.setsPosAfterLoading(legacy);
+        return again != null ? again : super.repositionEntityAfterLoad();
     }
 
     @Override

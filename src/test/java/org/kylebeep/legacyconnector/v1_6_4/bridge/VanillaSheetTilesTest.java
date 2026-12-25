@@ -8,6 +8,12 @@ import org.junit.jupiter.api.Test;
 
 /** Which mods draw the two vanilla sheets by tile position, and which tile a position is. */
 class VanillaSheetTilesTest {
+    /** The texture lookup makes the 1.7.10 client object, which asks for the game folder: without one every later test of the run fails on it. */
+    @org.junit.jupiter.api.BeforeAll
+    static void gameFolder(@org.junit.jupiter.api.io.TempDir java.nio.file.Path gameDir) {
+        if (net.neoforged.fml.loading.FMLPaths.GAMEDIR.get() == null) net.neoforged.fml.loading.FMLPaths.loadAbsolutePaths(gameDir);
+    }
+
     @Test
     void bothSheetsAreKnownByPath() {
         assertTrue(Textures152.isVanillaSheet("/terrain.png"));

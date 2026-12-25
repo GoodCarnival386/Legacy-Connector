@@ -285,9 +285,17 @@ public abstract class EntityLiving extends EntityLivingBase {
         despawnEntity();
     }
 
+    private boolean mcc$inAiStep;
+
+    /** Whether the mob's tasks run right now. */
+    public final boolean mcc$inAiStep() {
+        return mcc$inAiStep;
+    }
+
     /** The AI step: the legacy target tasks and tasks, then updateAITasks (the host's server AI step). */
     public final void mcc$serverAiStep() {
         if (isAIDisabled()) return;
+        mcc$inAiStep = true;
         try {
             senses.clearSensingCache();
             targetTasks.onUpdateTasks();
@@ -295,6 +303,7 @@ public abstract class EntityLiving extends EntityLivingBase {
             if (navigator != null && navigator.getClass() != legacyconnector.v1_12_2.net.minecraft.pathfinding.PathNavigateGround.class) navigator.mcc$tickCustom();
             updateAITasks();
         } finally {
+            mcc$inAiStep = false;
             org.kylebeep.legacyconnector.v1_12_2.entity.LiveStacks1122.flushAll();
         }
     }
@@ -387,6 +396,11 @@ public abstract class EntityLiving extends EntityLivingBase {
 
     public boolean canBeSteered() {
         return false;
+    }
+
+    @Override
+    public boolean canPassengerSteer() {
+        return (mcc$host() == null || canBeSteered()) && super.canPassengerSteer();
     }
 
     /** 1.12's own keys, for a mod's own tag (see {@link EntityLivingBase#writeEntityToNBT}). */

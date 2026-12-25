@@ -137,7 +137,17 @@ public final class ClientEvents1122 {
         bus.addListener((net.neoforged.neoforge.client.event.ClientTickEvent.Post e) -> ClientGui1122.tickManual());
         bus.addListener((net.neoforged.neoforge.client.event.ScreenEvent.Opening e) -> ClientGui1122.leaveAssigned(e.getNewScreen()));
         bus.addListener((net.neoforged.neoforge.client.event.SelectMusicEvent e) -> {
-            if (replacedMusic() != null) e.setMusic(null);
+            if (replacedMusic() != null) {
+                e.setMusic(null);
+                return;
+            }
+            try {
+                var music = Minecraft1122.providerMusic();
+                if (music != null) e.setMusic(music);
+            } catch (RuntimeException | LinkageError ex) {
+                if (!providerMusicFailed) LOG.warn("The music of the dimension's provider was not read: {}", ex.toString());
+                providerMusicFailed = true;
+            }
         });
     }
 
@@ -1193,6 +1203,8 @@ public final class ClientEvents1122 {
     // ---------------------------------------------------------------- music
 
     private static boolean musicFailed;
+
+    private static boolean providerMusicFailed;
 
     private static legacyconnector.v1_12_2.net.minecraft.client.audio.MusicTicker replacedMusic() {
         return musicFailed || !Client1122.present() ? null : legacyMc().mcc$replacedMusicTicker();

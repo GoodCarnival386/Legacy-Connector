@@ -79,4 +79,33 @@ public class BlockPortal extends legacyconnector.v1_7_10.net.minecraft.block.Blo
     public boolean func_150000_e(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z) {
         return tryToCreatePortal(world, x, y, z);
     }
+
+    /** The portal hum now and then, and four particles drawn in from both sides of the sheet. */
+    @Override
+    public void randomDisplayTick(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z, java.util.Random random) {
+        if (mcc$vanilla != null) {
+            super.randomDisplayTick(world, x, y, z, random); // the game's own block shows its own
+            return;
+        }
+        if (random.nextInt(100) == 0) {
+            world.playSound(x + 0.5D, y + 0.5D, z + 0.5D, "portal.portal", 0.5F, random.nextFloat() * 0.4F + 0.8F, false);
+        }
+        for (int i = 0; i < 4; ++i) {
+            double px = x + random.nextFloat();
+            double py = y + random.nextFloat();
+            double pz = z + random.nextFloat();
+            int side = random.nextInt(2) * 2 - 1;
+            double vx = (random.nextFloat() - 0.5D) * 0.5D;
+            double vy = (random.nextFloat() - 0.5D) * 0.5D;
+            double vz = (random.nextFloat() - 0.5D) * 0.5D;
+            if (world.getBlock(x - 1, y, z) != this && world.getBlock(x + 1, y, z) != this) {
+                px = x + 0.5D + 0.25D * side;
+                vx = random.nextFloat() * 2.0F * side;
+            } else {
+                pz = z + 0.5D + 0.25D * side;
+                vz = random.nextFloat() * 2.0F * side;
+            }
+            world.spawnParticle("portal", px, py, pz, vx, vy, vz);
+        }
+    }
 }

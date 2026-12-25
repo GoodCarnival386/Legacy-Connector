@@ -376,12 +376,14 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
     }
 
     public String getHarvestTool(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state) {
-        return mcc$harvestTool[Math.max(0, mcc$harvestMeta(state))];
+        String set = mcc$harvestTool[Math.max(0, mcc$harvestMeta(state))];
+        return set != null || mcc$vanilla == null ? set : org.kylebeep.legacyconnector.v1_12_2.bridge.VanillaTools1122.tool(mcc$vanilla.name);
     }
 
     public int getHarvestLevel(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state) {
         int meta = Math.max(0, mcc$harvestMeta(state));
-        return mcc$harvestTool[meta] == null ? -1 : mcc$harvestLevel[meta];
+        if (mcc$harvestTool[meta] != null) return mcc$harvestLevel[meta];
+        return mcc$vanilla == null ? -1 : org.kylebeep.legacyconnector.v1_12_2.bridge.VanillaTools1122.level(mcc$vanilla.name);
     }
 
 
@@ -786,11 +788,18 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
     }
 
     /**
-     * Whether the block may be placed here: the block there now can be replaced. Read through the world view (its generation region
-     * while decorating: a read of the real level from a generation worker waited on the server thread for good).
+     * Whether the block may be placed here: the block there now says it can be replaced ({@link #isReplaceable}: a mod's own answer counts, a box that is
+     * being opened gives way to what is in it). A block 1.12.2 did not have is asked the modern way. Read through the world view (its generation region while
+     * decorating: a read of the real level from a generation worker waited on the server thread for good).
      */
     public boolean canPlaceBlockAt(legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
-        return world == null || world.mcc$state(pos.mcc$modern()).canBeReplaced();
+        if (world == null) return true;
+        var there = world.mcc$state(pos.mcc$modern());
+        if (there.getBlock() instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122Block) {
+            Block block = world.getBlockState(pos).getBlock();
+            if (block != null) return block.isReplaceable(world, pos);
+        }
+        return there.canBeReplaced();
     }
 
     /** Whether water next to this side falls faster (1.8's {@code isBlockSolid}, the same method). */
@@ -904,6 +913,10 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
     /** What a player who breaks the block gets: the silk touch stack or the drops (the modern block handles harvesting itself). */
     public void harvestBlock(legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state,
             legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntity te, legacyconnector.v1_12_2.net.minecraft.item.ItemStack stack) {
+        if (this instanceof BlockContainer container && container.mcc$namesDrop(te)) {
+            container.mcc$harvestNamed(world, player, pos, state, te, stack);
+            return;
+        }
         harvesters.set(player);
         try {
             if (mcc$modern instanceof net.minecraft.world.level.block.Block

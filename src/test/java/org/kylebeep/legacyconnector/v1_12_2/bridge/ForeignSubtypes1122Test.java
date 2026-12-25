@@ -57,6 +57,17 @@ class ForeignSubtypes1122Test {
         assertSame(dust, Stacks1122.toModern(other).getItem());
     }
 
+    /** A 1.12.2 machine that holds them still does after the world was opened again. */
+    @Test
+    void savedOnesComeBackAsTheirSubtype() {
+        for (var item : new LegacyItemAdapter[] {ingot, dust, plain}) {
+            var tag = Stacks1122.fromModern(new ItemStack(item, 2)).writeToNBT(new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound());
+            var back = Stacks1122.toModern(new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(tag));
+            assertSame(item, back.getItem(), tag.toString());
+            assertEquals(2, back.getCount());
+        }
+    }
+
     @Test
     void anItemWithoutSubtypesHasNone() {
         assertFalse(Stacks1122.fromModern(new ItemStack(plain)).getItem().getHasSubtypes());

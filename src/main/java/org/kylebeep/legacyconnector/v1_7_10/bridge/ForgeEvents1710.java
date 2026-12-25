@@ -37,8 +37,15 @@ public final class ForgeEvents1710 {
         return EntityBridge.wrap(p) instanceof EntityPlayer legacy ? legacy : null;
     }
 
+    /** 1.7.10 let nobody sleep near an EntityMob of any kind. */
+    static boolean keepsAwake(net.minecraft.world.entity.Entity mob) {
+        return mob instanceof org.kylebeep.legacyconnector.v1_7_10.entity.LegacyHost host
+                && host.mcc$legacy() instanceof legacyconnector.v1_7_10.net.minecraft.entity.monster.EntityMob;
+    }
+
     public static void register(IEventBus game) {
         org.kylebeep.legacyconnector.core.HostedBeds.install(game);
+        org.kylebeep.legacyconnector.core.HostedBeds.askMobs((mob, sleeper) -> keepsAwake(mob));
         game.addListener((net.neoforged.neoforge.event.entity.item.ItemExpireEvent e) -> {
             if (!wants(legacyconnector.v1_7_10.net.minecraftforge.event.entity.item.ItemExpireEvent.class)) return;
             if (!(EntityBridge.wrap(e.getEntity()) instanceof EntityItem item)) return;
@@ -246,7 +253,9 @@ public final class ForgeEvents1710 {
             if (!wants(legacyconnector.v1_7_10.net.minecraftforge.event.entity.EntityStruckByLightningEvent.class)) return;
             var entity = EntityBridge.wrap(e.getEntity());
             if (entity == null || !(EntityBridge.wrap(e.getLightning()) instanceof legacyconnector.v1_7_10.net.minecraft.entity.effect.EntityLightningBolt bolt)) return;
-            if (forge().post(new legacyconnector.v1_7_10.net.minecraftforge.event.entity.EntityStruckByLightningEvent(entity, bolt))) e.setCanceled(true);
+            boolean goneBefore = e.getEntity().isRemoved();
+            if (forge().post(new legacyconnector.v1_7_10.net.minecraftforge.event.entity.EntityStruckByLightningEvent(entity, bolt)) || org.kylebeep.legacyconnector.core.StruckByLightning.leaveOut(e.getEntity(), goneBefore,
+                    e.getEntity() instanceof org.kylebeep.legacyconnector.v1_7_10.entity.LegacyHost, true)) e.setCanceled(true);
         });
 
         game.addListener((net.neoforged.neoforge.event.tick.EntityTickEvent.Post e) -> {

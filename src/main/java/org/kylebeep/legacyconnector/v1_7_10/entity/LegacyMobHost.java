@@ -46,6 +46,18 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
     public LegacyMobHost(EntityType<? extends LegacyMobHost> type, Level level, Entity adopted) {
         super(type, level);
         this.moveControl = new LegacyMoveControl(this);
+        this.lookControl = new net.minecraft.world.entity.ai.control.LookControl(this) {
+            @Override
+            public void tick() {
+                if (!helperDone(2)) super.tick();
+            }
+        };
+        this.jumpControl = new net.minecraft.world.entity.ai.control.JumpControl(this) {
+            @Override
+            public void tick() {
+                if (!helperDone(4)) super.tick();
+            }
+        };
         if (adopted != null) {
             legacy = adopted;
         } else {
@@ -299,6 +311,11 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
             // the old AI drives the walk by writing moveForward itself (the Travelling Trunk, slimes, mods' own AI)
             if (zza != before) legacyDrivesForward = zza != 0.0F;
         }
+    }
+
+    /** The mob's own AI ran this helper in the AI step just over (1.7.10: 2 look, 4 jump). */
+    private boolean helperDone(int which) {
+        return legacy instanceof legacyconnector.v1_7_10.net.minecraft.entity.EntityLiving l && l.mcc$helperDone(which);
     }
 
     /** The legacy AI wrote the forward input and relies on it staying: the move control that runs after the AI step would reset it. */
@@ -684,6 +701,7 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
     // hooks asked every tick: one parameter array each (no varargs array per call)
     private static final Class<?>[] COLLIDE_PARAMS = {Entity.class};
     private static final Class<?>[] INT_PARAM = {int.class};
+    private static final Class<?>[] FLOAT_PARAM = {float.class};
     private static final Class<?>[] POTION_PARAMS = {legacyconnector.v1_7_10.net.minecraft.potion.PotionEffect.class};
 
     @Override
@@ -726,6 +744,34 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
     @Override
     public float mcc$superMagicAbsorb(DamageSource source, float amount) {
         return super.getDamageAfterMagicAbsorb(source, amount);
+    }
+
+    /**
+     * Both were virtual: healing by an effect or a command, damage and loading all went through a mob's own {@code heal} and {@code setHealth} (a boss
+     * that cannot be healed while it appears or limits what one hit takes, a mob that shows its damage from a value it keeps there).
+     */
+    @Override
+    public void setHealth(float health) {
+        EntityLivingBase l = living();
+        if (l != null && LegacyHosts.overrides(legacy.getClass(), "setHealth", FLOAT_PARAM)) l.setHealth(health);
+        else super.setHealth(health);
+    }
+
+    @Override
+    public void mcc$superSetHealth(float health) {
+        super.setHealth(health);
+    }
+
+    @Override
+    public void heal(float amount) {
+        EntityLivingBase l = living();
+        if (l != null && LegacyHosts.overrides(legacy.getClass(), "heal", FLOAT_PARAM)) l.heal(amount);
+        else super.heal(amount);
+    }
+
+    @Override
+    public void mcc$superHeal(float amount) {
+        super.heal(amount);
     }
 
     @Override
@@ -1236,6 +1282,13 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
     @Override
     protected void checkInsideBlocks() {
         if (!HostForwards1710.blockCollisions(legacy)) super.checkInsideBlocks();
+    }
+
+    /** {@code shouldSetPosAfterLoading}: whether the position is set again after the mod's own data was read. */
+    @Override
+    protected boolean repositionEntityAfterLoad() {
+        Boolean again = HostForwards1710.setsPosAfterLoading(legacy);
+        return again != null ? again : super.repositionEntityAfterLoad();
     }
 
     /** Forge's {@code canRiderInteract}: a rider may hit and use things around it. */
