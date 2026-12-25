@@ -272,7 +272,28 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
 
     @Override
     public void mcc$superTick() {
+        if (!level().isClientSide()) reportEquipment();
         super.tick();
+    }
+
+    /** What a mod's own slots held at the last look; null until the mob ticks, or if it leaves its slots to the game. */
+    private org.kylebeep.legacyconnector.core.EquipmentReports equipmentReports;
+
+    @Override
+    public boolean isSilent() {
+        return org.kylebeep.legacyconnector.core.EquipmentReports.quiet(equipmentReports) || super.isSilent();
+    }
+
+    @Override
+    protected boolean doesEmitEquipEvent(net.minecraft.world.entity.EquipmentSlot slot) {
+        return !org.kylebeep.legacyconnector.core.EquipmentReports.quiet(equipmentReports) && super.doesEmitEquipEvent(slot);
+    }
+
+    /** Before the game's own look at the slots, which {@code super.tick()} takes: the held item is the one slot a mod answers for here. */
+    void reportEquipment() {
+        if (!LegacyHosts.overrides(legacy.getClass(), "getHeldItem")) return;
+        if (equipmentReports == null) equipmentReports = new org.kylebeep.legacyconnector.core.EquipmentReports();
+        equipmentReports.look(this, net.minecraft.world.entity.EquipmentSlot.MAINHAND);
     }
 
     @Override
