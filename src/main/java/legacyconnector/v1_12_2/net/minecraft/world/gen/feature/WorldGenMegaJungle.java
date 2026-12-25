@@ -14,4 +14,9 @@ public class WorldGenMegaJungle extends WorldGenHugeTrees {
     public boolean generate(World worldIn, Random rand, BlockPos position) {
         return mcc$modernTree(worldIn, net.minecraft.data.worldgen.features.TreeFeatures.MEGA_JUNGLE_TREE, rand, position);
     }
+
+    @Override
+    protected void mcc$drawHeight(Random rand) {
+        getHeight(rand);
+    }
 }

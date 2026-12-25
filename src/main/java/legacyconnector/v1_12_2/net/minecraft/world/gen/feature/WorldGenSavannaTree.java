@@ -14,4 +14,10 @@ public class WorldGenSavannaTree extends WorldGenAbstractTree {
     public boolean generate(World worldIn, Random rand, BlockPos position) {
         return mcc$modernTree(worldIn, net.minecraft.data.worldgen.features.TreeFeatures.ACACIA, rand, position);
     }
+
+    @Override
+    protected void mcc$drawHeight(Random rand) {
+        rand.nextInt(3);
+        rand.nextInt(3);
+    }
 }

@@ -78,20 +78,61 @@ class PlacementTests1122Test {
         }
     }
 
+    /** The original's space test accepts water at the foot of the trunk only. */
     @Test
-    void theBigOakTakesOneLongOfTheModsRandom() {
-        Random rand = new Random(7L), original = new Random(7L);
-        assertFalse(new WorldGenBigTree(false).generate(new Ground(Blocks.LEAVES.getDefaultState(), Blocks.AIR.getDefaultState()), rand, AT));
-        original.nextLong();
-        assertEquals(original.nextInt(), rand.nextInt());
+    void theSwampOakStandsInWaterOneBlockDeepAndNoDeeper() {
+        for (int deep = 0; deep <= 3; deep++) {
+            int top = 10 + deep;
+            List<BlockPos> asked = new ArrayList<>();
+            var tree = new WorldGenSwamp() { @Override public boolean mcc$canSustain(World w, BlockPos p) { asked.add(p); return false; } };
+            World lake = new Ground(Blocks.DIRT.getDefaultState(), Blocks.AIR.getDefaultState()) {
+                @Override
+                public IBlockState getBlockState(BlockPos pos) {
+                    return pos.getY() > 10 && pos.getY() <= top ? Blocks.WATER.getDefaultState() : super.getBlockState(pos);
+                }
+            };
+            Random rand = new Random(9L), original = new Random(9L);
+            assertFalse(tree.generate(lake, rand, new BlockPos(3, top + 1, 5)));
+            assertEquals(deep <= 1 ? List.of(AT.down()) : List.of(), asked, "water " + deep + " deep");
+            original.nextInt(4);
+            assertEquals(original.nextInt(), rand.nextInt());
+        }
     }
 
+    /** Read from the bytecode: every tree takes its size from the mod's random before it looks at the place. */
     @Test
-    void theSwampOakStandsOnTheBedOfTheWater() {
-        List<BlockPos> asked = new ArrayList<>();
-        var tree = new WorldGenSwamp() { @Override public boolean mcc$canSustain(World w, BlockPos p) { asked.add(p); return false; } };
-        tree.generate(new Ground(Blocks.DIRT.getDefaultState(), Blocks.WATER.getDefaultState()), new Random(1L), AT.up(3));
-        assertEquals(List.of(AT.down()), asked);
+    void aRefusedTreeHasTakenTheNumbersOfItsSize() {
+        World leaves = new Ground(Blocks.LEAVES.getDefaultState(), Blocks.AIR.getDefaultState());
+        refused(leaves, new WorldGenBirchTree(false, false), r -> r.nextInt(3));
+        refused(leaves, new WorldGenBirchTree(false, true), r -> { r.nextInt(3); r.nextInt(7); });
+        refused(leaves, new WorldGenCanopyTree(false), r -> { r.nextInt(3); r.nextInt(2); });
+        refused(leaves, new WorldGenSavannaTree(false), r -> { r.nextInt(3); r.nextInt(3); });
+        refused(leaves, new WorldGenSwamp(), r -> r.nextInt(4));
+        refused(leaves, new WorldGenTaiga1(), r -> { int h = r.nextInt(5) + 7, bare = h - r.nextInt(2) - 3; r.nextInt(h - bare + 1); });
+        refused(leaves, new WorldGenTaiga2(false), r -> { r.nextInt(4); r.nextInt(2); r.nextInt(2); });
+        refused(leaves, new WorldGenMegaPineTree(false, true), r -> { r.nextInt(3); r.nextInt(15); });
+        refused(leaves, new WorldGenMegaJungle(false, 10, 20, null, null), r -> { r.nextInt(3); r.nextInt(20); });
+        refused(leaves, new WorldGenBigTree(false), Random::nextLong);
+    }
+
+    private static void refused(World world, WorldGenAbstractTree tree, java.util.function.Consumer<Random> original) {
+        for (long seed = 0; seed < 6; seed++) {
+            Random rand = new Random(seed), expected = new Random(seed);
+            assertFalse(tree.generate(world, rand, AT));
+            original.accept(expected);
+            assertEquals(expected.nextLong(), rand.nextLong(), tree.getClass().getSimpleName());
+        }
+    }
+
+    /** A mod's block is asked with the sapling, as 1.12.2 did; one that overrides nothing holds no tree, whatever its material. */
+    @Test
+    void theSaplingCanBeAskedFor() {
+        var sapling = org.junit.jupiter.api.Assertions.assertInstanceOf(legacyconnector.v1_12_2.net.minecraftforge.common.IPlantable.class, Blocks.SAPLING);
+        World w = new Ground(Blocks.DIRT.getDefaultState(), Blocks.AIR.getDefaultState());
+        var up = legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.UP;
+        var plain = new legacyconnector.v1_12_2.net.minecraft.block.Block(legacyconnector.v1_12_2.net.minecraft.block.material.Material.GROUND) {};
+        assertFalse(plain.canSustainPlant(plain.getDefaultState(), w, AT.down(), up, sapling));
+        assertTrue(Blocks.DIRT.canSustainPlant(Blocks.DIRT.getDefaultState(), w, AT.down(), up, sapling));
     }
 
     @Test

@@ -14,4 +14,10 @@ public class WorldGenCanopyTree extends WorldGenAbstractTree {
     public boolean generate(World worldIn, Random rand, BlockPos position) {
         return mcc$modernTree(worldIn, net.minecraft.data.worldgen.features.TreeFeatures.DARK_OAK, rand, position);
     }
+
+    @Override
+    protected void mcc$drawHeight(Random rand) {
+        rand.nextInt(3);
+        rand.nextInt(2);
+    }
 }

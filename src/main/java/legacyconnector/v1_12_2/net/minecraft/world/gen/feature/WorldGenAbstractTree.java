@@ -50,13 +50,14 @@ public abstract class WorldGenAbstractTree extends WorldGenerator {
         return growsInto(s);
     }
 
-    /** Whether the block under a tree can hold it (grass, dirt, podzol, farmland; a mod's soil by its legacy material). */
+    /** Whether the block under a tree can hold it: grass, dirt, podzol, farmland (not mycelium); a mod's block is asked, as 1.12.2 asked every block. */
     protected boolean mcc$canSustain(World world, BlockPos pos) {
         var s = mcc$modernAt(world, pos);
-        if (s.is(net.minecraft.tags.BlockTags.DIRT) || s.is(net.minecraft.world.level.block.Blocks.FARMLAND)) return true;
+        if (s.is(net.minecraft.tags.BlockTags.DIRT) && !s.is(net.minecraft.world.level.block.Blocks.MYCELIUM) || s.is(net.minecraft.world.level.block.Blocks.FARMLAND)) return true;
         if (s.getBlock() instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122Block) {
             IBlockState legacy = world.getBlockState(pos);
-            return legacy != null && (legacy.getMaterial() == Material.GRASS || legacy.getMaterial() == Material.GROUND);
+            return legacy != null && legacy.getBlock().canSustainPlant(legacy, world, pos, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.UP,
+                    (legacyconnector.v1_12_2.net.minecraftforge.common.IPlantable) legacyconnector.v1_12_2.net.minecraft.init.Blocks.SAPLING);
         }
         return false;
     }
@@ -67,7 +68,15 @@ public abstract class WorldGenAbstractTree extends WorldGenerator {
      */
     protected final boolean mcc$modernTree(World world, net.minecraft.resources.ResourceKey<net.minecraft.world.level.levelgen.feature.ConfiguredFeature<?, ?>> tree,
             Random rand, BlockPos pos) {
-        return mcc$canSustain(world, pos.down()) && org.kylebeep.legacyconnector.v1_12_2.bridge.ModernFeatures1122.place(world, tree, rand, pos);
+        if (!mcc$canSustain(world, pos.down())) {
+            mcc$drawHeight(rand);
+            return false;
+        }
+        return org.kylebeep.legacyconnector.v1_12_2.bridge.ModernFeatures1122.place(world, tree, rand, pos);
+    }
+
+    /** The numbers 1.12.2's tree takes for its size before it looks at the place: a tree that is refused has taken them, and what follows depends on it. */
+    protected void mcc$drawHeight(Random rand) {
     }
 
     /** The trunk or leaves, placed so that modern leaves do not decay before their distance is computed. */

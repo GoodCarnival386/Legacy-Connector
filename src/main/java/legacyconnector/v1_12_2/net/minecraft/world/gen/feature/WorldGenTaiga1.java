@@ -14,4 +14,11 @@ public class WorldGenTaiga1 extends WorldGenAbstractTree {
     public boolean generate(World worldIn, Random rand, BlockPos position) {
         return mcc$modernTree(worldIn, net.minecraft.data.worldgen.features.TreeFeatures.PINE, rand, position);
     }
+
+    @Override
+    protected void mcc$drawHeight(Random rand) {
+        int height = rand.nextInt(5) + 7;
+        int bare = height - rand.nextInt(2) - 3;
+        rand.nextInt(height - bare + 1);
+    }
 }

@@ -17,4 +17,10 @@ public class WorldGenBirchTree extends WorldGenAbstractTree {
     public boolean generate(World worldIn, Random rand, BlockPos position) {
         return mcc$modernTree(worldIn, useExtraRandomHeight ? net.minecraft.data.worldgen.features.TreeFeatures.SUPER_BIRCH_BEES_0002 : net.minecraft.data.worldgen.features.TreeFeatures.BIRCH, rand, position);
     }
+
+    @Override
+    protected void mcc$drawHeight(Random rand) {
+        rand.nextInt(3);
+        if (useExtraRandomHeight) rand.nextInt(7);
+    }
 }
