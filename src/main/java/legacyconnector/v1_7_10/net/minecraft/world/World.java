@@ -1475,7 +1475,7 @@ public class World implements IBlockAccess {
         if (!(genLevel instanceof net.minecraft.server.level.WorldGenRegion) && genLevel.getBlockState(p) == state) return false;
         TileEntityBridge.beforeBlockChange(this, p);
         TileEntityBridge.beforeSetBlock(this, p, state);
-        if (connectsToNeighbours(state)) {
+        if (mcc$connectsToNeighbours(state)) {
             if (genLevel instanceof net.minecraft.server.level.WorldGenRegion region) {
                 // Neighbours may still be missing; the game fixes the shape when the chunk is finished, as for structures.
                 BlockState replaced = region.getBlockState(p);
@@ -1761,7 +1761,7 @@ public class World implements IBlockAccess {
      * them out while drawing, so legacy code (structure generators) only places the block and it would stand alone.
      * Doors are left out: their shape update removes a half placed before its partner.
      */
-    private static boolean connectsToNeighbours(BlockState state) {
+    public static boolean mcc$connectsToNeighbours(BlockState state) {
         var b = state.getBlock();
         return b instanceof net.minecraft.world.level.block.CrossCollisionBlock || b instanceof net.minecraft.world.level.block.WallBlock
                 || b instanceof net.minecraft.world.level.block.StairBlock;
