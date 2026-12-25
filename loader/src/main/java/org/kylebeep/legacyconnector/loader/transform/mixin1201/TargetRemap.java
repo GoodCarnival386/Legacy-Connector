@@ -996,14 +996,21 @@ public final class TargetRemap {
                 // flag at=HEAD: the row is for injections at the head of the old method only (its body moved elsewhere than its other points)
                 if (f[0].equals("M") && f.length > 7 && List.of(f[7].trim().split(",")).contains("at=HEAD")) HEAD_ROWS.computeIfAbsent(f[1] + "." + f[2] + f[3], k -> new ArrayList<>()).add(new Entry(f[4], (f[5].isBlank() ? List.<String>of() : List.of(f[5].split(","))), f.length > 6 ? f[6].trim() : "",
                         List.of(f[7].trim().split(","))));
-                else if (f[0].equals("M")) METHODS.put(f[1] + "." + f[2] + f[3], new Entry(f[4], (f[5].isBlank() ? List.<String>of() : List.of(f[5].split(","))), f.length > 6 ? f[6].trim() : "",
-                        f.length > 7 && !f[7].isBlank() ? List.of(f[7].trim().split(",")) : List.of()));
+                else if (f[0].equals("M")) {
+                    Entry row = new Entry(f[4], (f[5].isBlank() ? List.<String>of() : List.of(f[5].split(","))), f.length > 6 ? f[6].trim() : "",
+                            f.length > 7 && !f[7].isBlank() ? List.of(f[7].trim().split(",")) : List.of());
+                    METHODS.put(f[1] + "." + f[2] + f[3], row);
+                    OLD_DESCS.put(row, f[3]);
+                }
                 else if (f[0].equals("A")) AT.put(f[1] + "." + f[2] + f[3], new String[] {f[4], f[5], f.length > 6 && !f[6].isEmpty() ? f[6] : f[1]});
             }
         } catch (IOException e) {
             throw new IllegalStateException(e);
         }
     }
+
+    /** The old descriptor of an {@code M} row's entry: what a handler that captures none of the old parameters can still read one of. */
+    private static final Map<Entry, String> OLD_DESCS = new java.util.IdentityHashMap<>();
 
     private static final Map<String, List<String[]>> MOVED = new HashMap<>();
     /** {@code H} rows: {the old method that tells the old class, the stand-in}. */
@@ -1755,12 +1762,27 @@ public final class TargetRemap {
 
     private static final String SUGAR = "Lcom/llamalad7/mixinextras/sugar/";
 
+    /** The sugar annotation's simple descriptor ({@code Local;}, {@code Share;}), also of a MixinExtras a mod carries under a package of its own; else null. */
+    static String sugarName(String desc) {
+        if (desc.startsWith(SUGAR)) return desc.substring(SUGAR.length());
+        int at = desc.indexOf("/llamalad7/mixinextras/sugar/");
+        return at < 0 ? null : desc.substring(at + "/llamalad7/mixinextras/sugar/".length());
+    }
+
     /**
      * Per handler parameter after the callback, the old parameter a {@code @Local(argsOnly = true)} there reads (the one old parameter of its type; no
-     * index, ordinal or name), else -1; null when there is none or the handler does not capture every old parameter (the row's argmap covers them all).
+     * index, ordinal or name), else -1; null when there is none or the old parameters are not known (a handler that captures all of them shows them,
+     * else the row's old descriptor).
      */
     static int[] argsOnlyFromOld(MethodNode handler, int cb, Type[] ha, Entry e) {
-        if (cb != e.argMap().size()) return null;
+        Type[] old;
+        if (cb == e.argMap().size()) old = java.util.Arrays.copyOf(ha, cb);
+        else {
+            String desc = OLD_DESCS.get(e);
+            if (desc == null) return null;
+            old = Type.getArgumentTypes(desc);
+            if (old.length != e.argMap().size()) return null;
+        }
         int[] out = new int[ha.length - cb - 1];
         boolean any = false;
         for (int p = cb + 1; p < ha.length; p++) {
@@ -1768,7 +1790,7 @@ public final class TargetRemap {
             for (List<AnnotationNode>[] all : java.util.Arrays.asList(handler.invisibleParameterAnnotations, handler.visibleParameterAnnotations)) {
                 if (all == null || p >= all.length || all[p] == null) continue;
                 for (AnnotationNode a : all[p]) {
-                    if (!a.desc.equals(SUGAR + "Local;") || a.values == null) continue;
+                    if (!"Local;".equals(sugarName(a.desc)) || a.values == null) continue;
                     boolean argsOnly = false, chosen = false;
                     for (int i = 0; i + 1 < a.values.size(); i += 2) {
                         Object key = a.values.get(i);
@@ -1777,8 +1799,8 @@ public final class TargetRemap {
                     }
                     if (!argsOnly || chosen) continue;
                     int found = -1;
-                    for (int j = 0; j < cb; j++) {
-                        if (!ha[j].equals(ha[p])) continue;
+                    for (int j = 0; j < old.length; j++) {
+                        if (!old[j].equals(ha[p])) continue;
                         if (found >= 0) return null;
                         found = j;
                     }
@@ -1808,8 +1830,9 @@ public final class TargetRemap {
             for (List<AnnotationNode>[] all : java.util.Arrays.asList(handler.invisibleParameterAnnotations, handler.visibleParameterAnnotations)) {
                 if (all == null || p >= all.length || all[p] == null) continue;
                 for (AnnotationNode a : all[p]) {
-                    if (!a.desc.startsWith(SUGAR)) continue;
-                    if (a.desc.equals(SUGAR + "Local;") && a.values != null) {
+                    String sugar = sugarName(a.desc);
+                    if (sugar == null) continue;
+                    if (sugar.equals("Local;") && a.values != null) {
                         for (int i = 0; i + 1 < a.values.size(); i += 2) {
                             if ("index".equals(a.values.get(i)) || "argsOnly".equals(a.values.get(i)) && Boolean.TRUE.equals(a.values.get(i + 1))) return false;
                         }
