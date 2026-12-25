@@ -2,7 +2,7 @@
 """Link probe: translates a directory of legacy mod jars offline (no game) and adds the result to docs/data/mods.json,
 like the Sinytra Connector compatibility checker does for Fabric.
 
-usage: probe.py <jar-dir> [--mc 1.0|1.1|1.2.5|1.3.2|1.7.2|1.7.10|1.8.9|1.9.4|1.10.2|1.11.2|1.12.2|1.14.4|1.15.2|1.16.5|1.17.1|1.18.2|1.19.2|1.20.1] [--date YYYY-MM-DD] [--version <layer version>] [--json out.json] [--dry-run] [--no-history] [--fail-on-regression]
+usage: probe.py <jar-dir> [--mc b1.7.3|1.0|1.1|1.2.5|1.3.2|1.4.7|1.5.2|1.6.4|1.7.2|1.7.10|1.8.9|1.9.4|1.10.2|1.11.2|1.12.2|1.13.2|1.14.4|1.15.2|1.16.5|1.17.1|1.18.2|1.19.2|1.20.1|"1.16.5 Fabric"|"1.18.2 Fabric"|"1.19.2 Fabric"|"1.20.1 Fabric"] [--date YYYY-MM-DD] [--version <layer version>] [--json out.json] [--dry-run] [--no-history] [--fail-on-regression]
        probe.py --from-json probe.json [...]     (convert an earlier run without translating again)
 
 The jars are only read (test-mods/ stays gitignored, never commit or redistribute them); only results are written.
@@ -25,6 +25,10 @@ All jars are translated as ONE mod set so mods that extend each other link. Per 
 Mojang and Forge to NeoForge renames, then every reference is resolved against Minecraft 1.21.1 + NeoForge + the other jars) and turns the unresolved symbols into the
 same records, so a jar is "loads" when nothing is left unresolved (a link check of the renamed jar, like the others). It needs build/moddev/artifacts/neoforge-*-merged.jar
 (any ./gradlew build) and the gradle cache libraries; GAP1201_TARGETS (comma separated jars) replaces that target list.
+A jar whose translation failed counts as gap_shim, never as "links", also when nothing else is known about it.
+--mc "1.20.1 Fabric" (and the other Fabric versions) runs ./gradlew gapFabric: the Fabric mods go through the lane's translator as one set and are checked
+against 1.21.1, NeoForge, Forgified Fabric API and Sinytra Connector (fabric_probe.py downloads the two). A mod whose fabric.mod.json needs a mod that
+is not there is gap_dep, because Connector stops the game at it.
 A probe proves "translates and links", never "works in game": entries get source "probe", which the site ranks below
 maintainer, client and corpus entries (a real run of the same mod always wins) and which never overwrites them.
 Every run is also appended to docs/data/probe.json (counts + per-mod list), which the pie chart page docs/probe.html shows.
@@ -33,7 +37,7 @@ import sys as _sys; [_s.reconfigure(encoding="utf-8", errors="replace") for _s i
 import argparse, datetime, glob, io, json, os, pathlib, re, subprocess, sys, tempfile, zipfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-import compact_mods, engine_mods, load_path, native_lookup, soft_links  # noqa: E402
+import compact_mods, engine_mods, fabric_probe, load_path, native_lookup, soft_links  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 NATIVE = {"lookup": None}   # set by main(): the native_lookup.Lookup used for the mc versions in native_lookup.NATIVE_MC
@@ -418,13 +422,67 @@ def run_gap1201(jar_dir, out, keep_detail=None, mc="1.20.1"):
     if keep_detail:   # the full per-jar symbol list (records keep only 20): tools/compat/atm9_run.py ranks the blockers from it
         import shutil
         shutil.copyfile(detail, keep_detail)
+        shutil.copyfile(status_file(detail), status_file(keep_detail))
     records_1201(jars, detail, out, keep_detail, translated, mc=mc)
+
+
+def run_gap_fabric(jar_dir, out, keep_detail=None, mc="1.20.1 Fabric"):
+    """run_gap1201 for Fabric jars: ./gradlew gapFabric, with the native mods Connector needs beside the set."""
+    if not fabric_probe.lane(mc):
+        sys.exit(f"the loader of this checkout translates no Fabric mods for {fabric_probe.game(mc)}")
+    jars = sorted(pathlib.Path(jar_dir).glob("*.jar"))
+    if not jars:
+        sys.exit(f"no jars in {jar_dir}")
+    tmp = scratch_dir("gapfabric-")
+    report, listing = tmp / "gapfabric.txt", tmp / "targets.txt"
+    listing.write_text(gap1201_targets(), encoding="utf-8")
+    translated = os.environ.get("GAP1201_TRANSLATED_DIR") or str(tmp / "translated")
+    installed = ";".join(p.resolve().as_posix() for p in fabric_probe.installed_mods())
+    gradlew = [str(ROOT / ("gradlew.bat" if sys.platform == "win32" else "gradlew")), "-q"]
+    clean = ["-PvanillaClean"] if os.environ.get("FABRIC_PROBE_CLEAN", "1") != "0" else []   # Minecraft without NeoForge's patches: Connector's mixins are held against it
+    if clean and subprocess.run([*gradlew, *clean, "createMinecraftArtifacts"], cwd=ROOT).returncode != 0:
+        print("no Minecraft jar without patches: injections that have no place in 1.21.1 are not looked for", flush=True)
+        clean = []
+    cmd = [*gradlew, *clean, "gapFabric", f"-PfabricMc={fabric_probe.game(mc)}", f"-PtargetJars=@{listing.as_posix()}", f"-PgapJars={pathlib.Path(jar_dir).resolve()}",
+           f"-PgapReport={report}", f"-PfabricInstalled={installed}", "-Pgap.translated.dir=" + translated]
+    if os.environ.get("GAP_HEAP"):
+        cmd.append("-Pgap.heap=" + os.environ["GAP_HEAP"])
+    print(f"gap report for {len(jars)} jar(s) of {mc} ...", flush=True)
+    r = subprocess.run(cmd, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")
+    detail = pathlib.Path(str(report) + ".detail.tsv")
+    if r.returncode != 0 or not detail.exists():
+        sys.exit(r.stdout[-3000:] + "\nprobe failed")
+    for line in r.stdout.splitlines():
+        if line.startswith(("without game=", "not translated")) or line.endswith("translated and checked"):
+            print(line, flush=True)
+    if keep_detail:
+        import shutil
+        shutil.copyfile(detail, keep_detail)
+        shutil.copyfile(status_file(detail), status_file(keep_detail))
+    records_1201(jars, detail, out, keep_detail, translated, mc=mc)
+
+
+def status_file(detail):
+    """The list the gap tools write beside <report>.detail.tsv: jar, kind (refused, version, failed, needs, lost), text."""
+    detail = pathlib.Path(detail)
+    return detail.with_name(re.sub(r"(\.detail)?\.tsv$", "", detail.name) + ".status.tsv")
+
+
+def read_status(detail):
+    """{jar: {kind: [text]}} of status_file(detail); empty when an older report has none."""
+    out, f = {}, status_file(detail)
+    for line in f.read_text(encoding="utf-8").splitlines() if f.exists() else ():
+        c = line.split("\t", 2)
+        if len(c) == 3:
+            out.setdefault(c[0], {}).setdefault(c[1], []).append(c[2])
+    return out
 
 
 def records_1201(jars, detail, out, keep_detail=None, translated=None, mc="1.20.1"):
     """The records of a forward-pipeline gap report (detail.tsv: <jar, kind, symbol>) over `jars`: link result, native 1.21.1 version (Modrinth, cached), engine/library
     replacement and, for jars with unresolved references, the soft/hard verdict (tools/compat/soft_links.py). Needs the jars again (class files are scanned)."""
     detail = pathlib.Path(detail)
+    fabric, status = fabric_probe.is_fabric(mc), read_status(detail)
     missing, refs, symbols = {}, {}, {}
     for line in detail.read_text(encoding="utf-8").splitlines():
         jar, k, sym = line.split("\t", 2)
@@ -457,7 +515,8 @@ def records_1201(jars, detail, out, keep_detail=None, translated=None, mc="1.20.
         miss = sorted(set(missing.get(j.name, [])))
         # the telling ones first: Forge and Minecraft symbols before the other mods' (cause() looks at all of them)
         miss.sort(key=lambda m: (not m.startswith(("net.minecraftforge.", "net.neoforged.", "net.minecraft.", "com.mojang.")), m))
-        info = mod_info(j)
+        info = fabric_probe.info(j) if fabric else mod_info(j)
+        state = status.get(j.name, {})
         rec = {"jar": j.name, "mc": mc, "mods": info, "classes": classes, "synthesizedMembers": 0, "references": refs.get(j.name, 0)}
         if j.name in suspects:
             rec["engineSuspect"] = suspects[j.name]
@@ -469,22 +528,29 @@ def records_1201(jars, detail, out, keep_detail=None, translated=None, mc="1.20.
             if row and row["native"]:
                 rec["hasNative"] = True
                 rec["nativeUrl"] = native_lookup.url_of(row)
-        if (info and all(m["id"].lower() in native_libraries() for m in info)) or language_provider(j):
+        if not fabric and ((info and all(m["id"].lower() in native_libraries() for m in info)) or language_provider(j)):
             rec["result"] = "obsolete"   # a library with a native 1.21.1 build of the same mod id: the layer skips this jar (NativeLibraries1201), the native build is what runs
             rec["hasNative"] = True
             rec["nativeLibrary"] = True
-        elif not_translated(j):
+        elif "failed" in state or fabric and not state.get("refused") and not state.get("version") and j.name not in refs:
+            why = (state.get("failed") or ["the link check has no answer for it"])[0]
+            rec.update({"result": "unresolved", "failed": True, "reason": why, "unresolved": 0, "missing": []})   # never "links": nothing of it was checked
+        elif "refused" in state:
+            rec.update({"result": "obsolete", "notTranslated": state["refused"][0]})
+        elif "version" in state:
+            rec.update({"result": "other-version", "reason": state["version"][0]})
+        elif not fabric and not_translated(j):
             rec.update({"result": "obsolete", "notTranslated": not_translated(j)})   # the layer never touches it: its unresolved names (Fabric intermediary...) are not gaps
         elif miss:
             rec.update({"result": "unresolved", "unresolved": len(miss), "missing": miss[:20]})
             try:   # soft or hard: does anything that runs hold an unresolved reference?
                 target = pathlib.Path(translated) / j.name if translated and (pathlib.Path(translated) / j.name).exists() else j   # report names are post-layer names
-                entry = soft_links.scan_entry(target, sorted(symbols.get(j.name, [])))
+                entry = soft_links.scan_entry(target, sorted(symbols.get(j.name, [])), fabric)
                 soft, hard, off = soft_links.soft_verdict(entry)
                 rec.update({"soft": soft, "hardSymbols": hard, "softOff": off})
                 try:   # which hard references sit on the LOAD path (clinit/constructors/registration/setup events): they kill loading, the rest only fails when played
                     hard_syms = [(sym["k"], sym["s"]) for sym in entry["syms"] if soft_links.sym_is_hard(sym, entry["deps"])]
-                    verdicts, holders = load_path.analyse_load_path(target, hard_syms) if hard_syms else ({}, {})
+                    verdicts, holders = load_path.analyse_load_path(target, hard_syms, fabric) if hard_syms else ({}, {})
                     onload = sorted(s for (k, s), v in verdicts.items() if v == "load")
                     rec["loadPath"] = len(onload)
                     rec["loadPathSymbols"] = [f"{x.replace('/', '.')} (in {holders[next(kk for kk in holders if kk[1] == x)][0][0].replace('/', '.').rsplit('.', 1)[-1]})" for x in onload[:5]]
@@ -499,6 +565,13 @@ def records_1201(jars, detail, out, keep_detail=None, translated=None, mc="1.20.
                 print(f"  soft scan of {j.name} failed: {e}", flush=True)
         else:
             rec["result"] = "links"
+        if state.get("needs") and rec["result"] in ("links", "unresolved") and not rec.get("failed"):   # Fabric: ids nothing in the set and no installed mod answers to
+            name = info[0]["name"] if info else j.name
+            rec["missingDependencies"] = [f"{name} requires {i} (not installed)" for i in state["needs"]]
+            if rec["result"] == "links" or rec.get("soft"):   # Connector stops the game at it, so the rest of the result does not matter yet
+                rec["result"] = "missing-dependency"
+        if state.get("lost"):
+            rec["lost"] = [x for x in state["lost"] if not x.endswith(" is used")]   # a library of the jar whose installed 1.21.1 build answers is no loss
         if rec.get("result") == "unresolved":
             annotate_mod_defects(rec, defects)
         audit_file = pathlib.Path(translated) / (j.name + ".audit.json") if translated else None
@@ -521,12 +594,12 @@ SHIM_PREFIXES = ("legacyconnector.v1_", "net.minecraft.", "net.minecraftforge.",
                  "codechicken.nei.", "codechicken.lib.", "baubles.", "mcp.mobius.waila.")
 
 
-def cause(missing):
+def cause(missing, fabric=False):
     """gap_shim (needs old Minecraft/Forge functionality), gap_mod (another mod's API) or gap_lib (removed Java/library code).
     A class the game cannot define (it overrides a final method or extends a final class, whoever owns that) is the layer's to look at, not missing code."""
     if any("<final" in m for m in missing):
         return "gap_shim"
-    if any(m.startswith(SHIM_PREFIXES) for m in missing):
+    if any(m.startswith(SHIM_PREFIXES + (("net.fabricmc.",) if fabric else ())) for m in missing):   # an old Fabric API member is the lane's to translate
         return "gap_shim"
     if any(not m.startswith(LIB_PREFIXES) for m in missing):
         return "gap_mod"
@@ -584,7 +657,7 @@ def kind(rec):
     if rec["result"] == "other-version":
         return "gap_version"
     if rec["result"] == "unresolved":
-        return cause(rec.get("missing") or [])
+        return "gap_shim" if rec.get("failed") else cause(rec.get("missing") or [], fabric_probe.is_fabric(rec.get("mc") or ""))
     return rec["result"]
 
 
@@ -627,8 +700,17 @@ def conflict_note(rec):
             f"{one['members'][0]}." + (f" The same kind of conflict exists with {len(found) - 1} other mod(s)." if len(found) > 1 else ""))
 
 
+def lost_note(rec):
+    """What the translation of a Fabric jar took out (mixins without a place in 1.21.1, nested jars), or ''."""
+    lost = rec.get("lost") or []
+    if not lost:
+        return ""
+    one = lost[0] if len(lost[0]) <= 200 else lost[0][:200] + "..."
+    return f" The translation left out or made optional {len(lost)} part(s) of the jar, e.g. {one.rstrip('.')}."
+
+
 def note(rec, layer):
-    return note_links(rec, layer) + stub_note(rec) + conflict_note(rec) + asset_note(rec)
+    return note_links(rec, layer) + stub_note(rec) + lost_note(rec) + conflict_note(rec) + asset_note(rec)
 
 
 def note_links(rec, layer):
@@ -671,6 +753,8 @@ def note_links(rec, layer):
         return f"{base}{'; '.join(rec.get('missingDependencies', [])[:3])}."
     if k == "gap_version":
         return f"{base}{rec.get('reason') or GAP_TEXT['gap_version']}."
+    if rec.get("failed"):
+        return f"{base}the layer could not translate the jar: {rec.get('reason', '')[:300]}."
     miss = ", ".join(rec.get("missing", [])[:5])
     more = f" (+{rec['unresolved'] - 5} more)" if rec.get("unresolved", 0) > 5 else ""
     reason = GAP_TEXT.get(k, "has missing pieces")
@@ -948,7 +1032,7 @@ def main():
         return
     ap = argparse.ArgumentParser()
     ap.add_argument("jar_dir", nargs="?")
-    ap.add_argument("--mc", default="1.7.10")
+    ap.add_argument("--mc", default="1.7.10", help='Minecraft version; "1.20.1 Fabric", with the space, for Fabric mods')
     ap.add_argument("--date", default=datetime.date.today().isoformat())
     ap.add_argument("--version", default="", help="layer version shown in the notes")
     ap.add_argument("--json", help="keep the raw probe records here")
@@ -972,11 +1056,13 @@ def main():
         path = a.from_json
     elif a.jar_dir:
         path = a.json or tempfile.mktemp(suffix=".json")
-        if a.mc in FORWARD_GAP_TASKS and a.detail_in:
+        if (a.mc in FORWARD_GAP_TASKS or fabric_probe.is_fabric(a.mc)) and a.detail_in:
             records_1201(sorted(pathlib.Path(a.jar_dir).glob("*.jar")), a.detail_in, path, a.detail, a.translated_dir, mc=a.mc)
         else:
             def probe_once():
-                if a.mc in FORWARD_GAP_TASKS:
+                if fabric_probe.is_fabric(a.mc):
+                    run_gap_fabric(a.jar_dir, path, a.detail, mc=a.mc)
+                elif a.mc in FORWARD_GAP_TASKS:
                     run_gap1201(a.jar_dir, path, a.detail, mc=a.mc)
                 else:
                     run_probe(a.jar_dir, path, zips=old_zip_era(a.mc), mc=a.mc, only=a.only, all_builds=a.all_builds)
