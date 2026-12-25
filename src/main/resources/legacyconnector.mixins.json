@@ -646,6 +646,8 @@
     "LivingAttackEvent1201Mixin", "PlayerAttackEvent1201Mixin"
   ],
   "client": [
+    "ClientPayloadHandlerIdMapping1201Mixin",
+    "MinecraftLeaveIdMapping1201Mixin",
     "WorldOpenFlowsMissingContentMixin",
     "ClientPlayerAttackEvent1201Mixin",
     "BabyShadowOldBody1201Mixin",

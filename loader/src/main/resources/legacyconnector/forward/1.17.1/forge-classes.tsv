@@ -185,3 +185,5 @@ net/minecraftforge/client/model/animation/Animation	org/kylebeep/legacyconnector
 net/minecraftforge/common/model/animation/IAnimationStateMachine	org/kylebeep/legacyconnector/v1_16_5/client/IAnimationStateMachine1165	hand
 net/minecraftforge/common/crafting/StackList	net/minecraftforge/common/crafting/MultiItemValue	hand
 net/minecraftforge/fmllegacy/util/ThreeConsumer	org/kylebeep/legacyconnector/v1_16_5/migrate/ThreeConsumer1165	hand
+# the client's "a player's game mode changed" event of Forge 36 and 37, named after the game's class in Forge 38 (same moment, three members)
+net/minecraftforge/client/event/ClientPlayerChangeGameModeEvent	net/minecraftforge/client/event/ClientPlayerChangeGameTypeEvent	hand

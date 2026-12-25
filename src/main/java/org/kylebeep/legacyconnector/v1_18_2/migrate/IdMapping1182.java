@@ -1,39 +1,19 @@
 package org.kylebeep.legacyconnector.v1_18_2.migrate;
 
-import com.google.common.collect.ImmutableList;
-import com.google.common.collect.ImmutableSet;
+import java.util.Map;
+import legacyconnector.v1_20_1.net.minecraftforge.registries.IdMappingEvent;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.bus.api.Event;
 
 /**
- * Forge 1.18.2's {@code RegistryEvent.IdMappingEvent}: "numeric ids were remapped" after a save or a server's ids were loaded. A game-bus event; Forge 41
- * removed it and NeoForge 1.21.1 has no such step, so it links and is never posted ({@link NeverPosted1182}: listeners on either bus are dropped).
+ * Forge 38-40's {@code RegistryEvent.IdMappingEvent}, {@code FMLModIdMappingEvent} before that (Forge 25-37): 1.20.1's {@link IdMappingEvent} with
+ * {@code isFrozen} as a public field. It is the class {@code IdMappings1201} posts, so one post reaches the listeners of both. Forge 25-37 declared it a
+ * lifecycle event but posted it on the game bus as well; a listener on a mod bus never got it.
  */
-public class IdMapping1182 extends Event implements NeverPosted1182 {
-    public ImmutableSet<ResourceLocation> getRegistries() {
-        return ImmutableSet.of();
-    }
+public class IdMapping1182 extends IdMappingEvent {
+    public final boolean isFrozen;
 
-    public ImmutableList<ModRemapping> getRemaps(ResourceLocation registry) {
-        return ImmutableList.of();
-    }
-
-    public boolean isFrozen() {
-        return false;
-    }
-
-    /** Forge 1.18.2's {@code IdMappingEvent.ModRemapping}. */
-    public static class ModRemapping {
-        public final ResourceLocation registry;
-        public final ResourceLocation key;
-        public final int oldId;
-        public final int newId;
-
-        public ModRemapping(ResourceLocation registry, ResourceLocation key, int oldId, int newId) {
-            this.registry = registry;
-            this.key = key;
-            this.oldId = oldId;
-            this.newId = newId;
-        }
+    public IdMapping1182(Map<ResourceLocation, Map<ResourceLocation, IdRemapping>> remaps, boolean isFrozen) {
+        super(remaps, isFrozen);
+        this.isFrozen = isFrozen;
     }
 }

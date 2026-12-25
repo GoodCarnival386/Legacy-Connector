@@ -177,3 +177,5 @@ net/minecraftforge/client/event/DrawSelectionEvent$HighlightEntity	getBuffers	ge
 net/minecraftforge/client/event/DrawSelectionEvent$HighlightEntity	getContext	getLevelRenderer	hand
 net/minecraftforge/client/event/DrawSelectionEvent$HighlightEntity	getInfo	getCamera	hand
 net/minecraftforge/client/event/DrawSelectionEvent$HighlightEntity	getMatrix	getPoseStack	hand
+net/minecraftforge/client/event/ClientPlayerChangeGameModeEvent	getCurrentGameMode	getCurrentGameType	hand
+net/minecraftforge/client/event/ClientPlayerChangeGameModeEvent	getNewGameMode	getNewGameType	hand

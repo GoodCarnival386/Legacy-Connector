@@ -360,8 +360,8 @@ public final class Forge1201MappingProfileValidator {
         if (targetLoaderId != null && !"neoforge".equalsIgnoreCase(targetLoaderId)) {
             warnings.add("Target loader id is not 'neoforge'.");
         }
-        if (targetLoaderVersion != null && !"21.1.258".equals(targetLoaderVersion)) {
-            warnings.add("Target NeoForge version differs from the analyzer's pinned 21.1.258 target.");
+        if (targetLoaderVersion != null && !Forge1201PreflightAnalyzer.TARGET_NEOFORGE_VERSION.equals(targetLoaderVersion)) {
+            warnings.add("Target NeoForge version differs from the analyzer's pinned " + Forge1201PreflightAnalyzer.TARGET_NEOFORGE_VERSION + " target.");
         }
 
         List<ContextPathFinding> contextPaths = evaluateContextPaths(
@@ -370,7 +370,7 @@ public final class Forge1201MappingProfileValidator {
         boolean targetMismatch = targetVersion != null && !"1.21.1".equals(targetVersion);
         boolean sourceLoaderMismatch = sourceLoaderId != null && !"forge".equalsIgnoreCase(sourceLoaderId);
         boolean targetLoaderMismatch = targetLoaderId != null && !"neoforge".equalsIgnoreCase(targetLoaderId);
-        boolean targetLoaderVersionMismatch = targetLoaderVersion != null && !"21.1.258".equals(targetLoaderVersion);
+        boolean targetLoaderVersionMismatch = targetLoaderVersion != null && !Forge1201PreflightAnalyzer.TARGET_NEOFORGE_VERSION.equals(targetLoaderVersion);
         boolean unsupportedSchema = schemaVersion != null && schemaVersion != 1;
         boolean badDigest = artifacts.stream().anyMatch(value ->
                 value.status() == ArtifactStatus.DIGEST_MISMATCH);

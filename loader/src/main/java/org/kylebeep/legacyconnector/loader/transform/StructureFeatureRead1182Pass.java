@@ -99,6 +99,37 @@ final class StructureFeatureRead1182Pass {
         return n;
     }
 
+    /**
+     * Last: every cast to the stand-in still there asks {@code Structures1182.cast}, which gives a structure that is no stand-in (vanilla's, a native
+     * mod's) as its view, where the cast threw: Alex's Mobs takes the end city from the structure registry, keeps it and replaces its
+     * {@code spawnOverrides} to add its mobs. That field's reads and writes go through helpers, so a write to a view reaches the structure.
+     * Returns the instructions changed.
+     */
+    static int viewCasts(ClassNode node) {
+        if (node.name.startsWith("org/kylebeep/")) return 0;
+        int n = 0;
+        for (MethodNode m : node.methods) {
+            if (m.instructions == null) continue;
+            for (AbstractInsnNode in = m.instructions.getFirst(); in != null; in = in.getNext()) {
+                MethodInsnNode call = null;
+                if (in instanceof TypeInsnNode cast && cast.getOpcode() == Opcodes.CHECKCAST && cast.desc.equals(STAND_IN)) {
+                    call = new MethodInsnNode(Opcodes.INVOKESTATIC, HELPER, "cast", "(Ljava/lang/Object;)L" + STAND_IN + ";", false);
+                } else if (in instanceof FieldInsnNode f && f.owner.equals(STAND_IN) && f.name.equals("spawnOverrides") && f.desc.equals("Ljava/util/Map;")) {
+                    if (f.getOpcode() == Opcodes.GETFIELD) {
+                        call = new MethodInsnNode(Opcodes.INVOKESTATIC, HELPER, "spawnOverrides", "(L" + STAND_IN + ";)Ljava/util/Map;", false);
+                    } else if (f.getOpcode() == Opcodes.PUTFIELD) {
+                        call = new MethodInsnNode(Opcodes.INVOKESTATIC, HELPER, "setSpawnOverrides", "(L" + STAND_IN + ";Ljava/util/Map;)V", false);
+                    }
+                }
+                if (call == null) continue;
+                m.instructions.set(in, call);
+                in = call;
+                n++;
+            }
+        }
+        return n;
+    }
+
     private static boolean isPlainPush(int op) {
         return op >= Opcodes.ACONST_NULL && op <= Opcodes.ALOAD || op == Opcodes.GETSTATIC;
     }

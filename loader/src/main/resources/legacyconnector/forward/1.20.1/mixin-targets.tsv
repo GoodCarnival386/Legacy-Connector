@@ -1516,6 +1516,13 @@ S	net/minecraft/client/MouseHandler	turnPlayer	()V	turnPlayer	(D)V	@STORE	@STORE
 S	net/minecraft/client/MouseHandler	turnPlayer	()V	turnPlayer	(D)V	@STORE	@STORE	3			3			source=1.16.5
 S	net/minecraft/client/MouseHandler	turnPlayer	()V	turnPlayer	(D)V	@STORE	@STORE	3			3			source=1.15.2
 S	net/minecraft/client/MouseHandler	turnPlayer	()V	turnPlayer	(D)V	@STORE	@STORE	3			3			source=1.14.4
+# slot TAB owner TAB method name TAB old slot TAB new slot TAB variable type TAB source=<version>: a @ModifyVariable that names a variable of the body by its slot (index)
+# (Forge recompiled the classes it patched, so its slots are not the ones of the vanilla jar: LightTexture has one alias variable less there)
+# the gamma of the light map (and the largest part under night vision, same slot): 16 up to 1.18.2, 20 from 1.19.2, as in 1.21.1; slot 16 holds the block light now
+slot	net/minecraft/client/renderer/LightTexture	updateLightTexture	16	20	F	source=1.18.2
+slot	net/minecraft/client/renderer/LightTexture	updateLightTexture	16	20	F	source=1.16.5
+# the state a structure places: 1.17 added a list before it
+slot	net/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplate	placeInWorld	21	22	Lnet/minecraft/world/level/block/state/BlockState;	source=1.16.5
 W	net/minecraft/client/Options	sensitivity	:D	java/lang/Double	doubleValue	()D	OptionReads1201.options@0	OptionReads1201.sensitivity@0	in=turnPlayer,ordinal=0
 W	net/minecraft/client/Options	gamma	:D	net/minecraft/client/OptionInstance	get	()Ljava/lang/Object;	-	-	in=updateLightTexture,ordinal=1,val=OptionReads1201.number,back=OptionReads1201.boxed
 # GameRenderer.render(partialTick, nanoTime, renderLevel) takes the delta tracker for the first two

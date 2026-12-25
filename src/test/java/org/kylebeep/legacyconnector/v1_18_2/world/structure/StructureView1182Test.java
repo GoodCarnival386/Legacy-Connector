@@ -73,4 +73,33 @@ class StructureView1182Test {
         assertEquals("start", new java.util.HashMap<Structure, String>(Map.of(structure, "start")).get(seen));
         assertNull(Structures1182.configured(null));
     }
+
+    /** A mod takes a structure of the game from the registry and replaces its spawn overrides (Alex's Mobs): the structure itself has them, before and after modifiers ran. */
+    @Test
+    void spawnOverridesWrittenToAViewReachTheStructure() throws Exception {
+        Plain structure = new Plain();
+        ConfiguredStructureFeature1182<?> seen = Structures1182.cast(structure);
+        assertSame(Structures1182.configured(structure), seen);
+        assertSame(seen, Structures1182.cast(seen));
+        assertNull(Structures1182.cast(null));
+        org.junit.jupiter.api.Assertions.assertThrows(ClassCastException.class, () -> Structures1182.cast("no structure"));
+        assertEquals(Map.of(), Structures1182.spawnOverrides(seen));
+
+        var pieces = net.minecraft.world.level.levelgen.structure.StructureSpawnOverride.BoundingBoxType.PIECE;
+        var first = Map.of(net.minecraft.world.entity.MobCategory.MONSTER,
+                new net.minecraft.world.level.levelgen.structure.StructureSpawnOverride(pieces, net.minecraft.util.random.WeightedRandomList.create()));
+        Structures1182.setSpawnOverrides(seen, first);
+        assertEquals(first, structure.getModifiedStructureSettings().spawnOverrides());
+        assertEquals(first, structure.modifiableStructureInfo().getOriginalStructureInfo().structureSettings().spawnOverrides());
+
+        // structure modifiers start from it; a write after them changes what they made
+        structure.modifiableStructureInfo().applyStructureModifiers(net.minecraft.core.Holder.direct(structure), List.of());
+        assertEquals(first, structure.getModifiedStructureSettings().spawnOverrides());
+        var second = Map.of(net.minecraft.world.entity.MobCategory.CREATURE,
+                new net.minecraft.world.level.levelgen.structure.StructureSpawnOverride(pieces, net.minecraft.util.random.WeightedRandomList.create()));
+        Structures1182.setSpawnOverrides(seen, second);
+        assertEquals(second, structure.getModifiedStructureSettings().spawnOverrides());
+        assertEquals(structure.step(), structure.getModifiedStructureSettings().step());
+        assertSame(structure.biomes(), structure.getModifiedStructureSettings().biomes());
+    }
 }
