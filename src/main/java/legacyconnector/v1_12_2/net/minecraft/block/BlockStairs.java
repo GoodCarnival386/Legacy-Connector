@@ -51,7 +51,7 @@ public class BlockStairs extends Block {
     /** Drawn as the block the stairs are made of. */
     @Override
     public legacyconnector.v1_12_2.net.minecraft.util.BlockRenderLayer getRenderLayer() {
-        return modelBlock == null ? super.getRenderLayer() : modelBlock.getRenderLayer();
+        return mcc$vanilla != null || modelBlock == null ? super.getRenderLayer() : modelBlock.getRenderLayer();
     }
 
     /** The colour of the block the stairs are made of. */
@@ -304,12 +304,6 @@ public class BlockStairs extends Block {
     public Vec3d modifyAcceleration(World world, BlockPos pos, Entity entity, Vec3d motion) {
         if (mcc$vanilla != null) return super.modifyAcceleration(world, pos, entity, motion);
         return modelBlock.modifyAcceleration(world, pos, entity, motion);
-    }
-
-    @Override
-    public legacyconnector.v1_12_2.net.minecraft.util.BlockRenderLayer getRenderLayer() {
-        if (mcc$vanilla != null) return super.getRenderLayer();
-        return modelBlock.getRenderLayer();
     }
 
     /** The outline is the whole block's; clicks still go by the steps. */
