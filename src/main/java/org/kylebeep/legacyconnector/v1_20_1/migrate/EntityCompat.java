@@ -239,6 +239,10 @@ public final class EntityCompat {
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static Holder<MobEffect> effectHolder(Supplier<MobEffect> effect) {
         if (effect instanceof Holder holder) return holder;
+        // not asked while the mod's effect event is still to come (a memoizing supplier would keep the null)
+        if (org.kylebeep.legacyconnector.v1_18_2.Registry1182.legacyEventPending(net.minecraft.core.registries.Registries.MOB_EFFECT)) {
+            return new LateHolder<>(net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT, effect);
+        }
         MobEffect now = effect.get();
         return now == null ? new LateHolder<>(net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT, effect) : HolderCompat.holder(now);
     }
