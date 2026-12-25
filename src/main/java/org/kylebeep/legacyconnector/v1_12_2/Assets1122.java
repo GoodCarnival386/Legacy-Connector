@@ -1193,6 +1193,12 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         return acc.alts.isEmpty() ? null : fluidName(acc.alts.get(0));
     }
 
+    /** What a named variant of {@code file} comes to over the file's defaults (for tests). */
+    static JsonObject merged(JsonObject file, String variant) {
+        Acc acc = merge(file, new TreeMap<>(), List.of(variant));
+        return acc.alts.isEmpty() ? null : acc.alts.get(0);
+    }
+
     private static String fluidName(JsonObject alt) {
         if (!alt.has("model") || !alt.get("model").isJsonPrimitive() || !"forge:fluid".equalsIgnoreCase(alt.get("model").getAsString())) return null;
         JsonObject custom = alt.has("custom") && alt.get("custom").isJsonObject() ? alt.getAsJsonObject("custom") : null;
@@ -1215,7 +1221,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             keys.add(variant);
             keys.add(keyOf(props));
             Acc acc = merge(file, props, keys);
-            boolean inventoryKey = variant.equals("inventory") || variant.startsWith("inventory,") || variant.contains(",inventory");
+            boolean inventoryKey = isInventory(variant);
             if (inventoryKey && file.has("variants") && file.get("variants").isJsonObject() && file.getAsJsonObject("variants").has(variant)) {
                 apply(acc, file.getAsJsonObject("variants").get(variant));
             }
@@ -1246,7 +1252,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         // (the controller of a smeltery names its front texture only there)
         // a fully named inventory variant ("inventory,type=blast_furnace") is the item's own as well: Forge drew the item from it (its model, textures
         // and transform: Immersive Engineering's machine items scale a block of three cubes down to one); the property variants under it stay
-        boolean inventoryKey = variant.equals("inventory") || variant.startsWith("inventory,") || variant.contains(",inventory");
+        boolean inventoryKey = isInventory(variant);
         if (inventoryKey && file.has("variants") && file.get("variants").isJsonObject() && file.getAsJsonObject("variants").has(variant)) {
             apply(acc, file.getAsJsonObject("variants").get(variant));
         }
@@ -1521,6 +1527,14 @@ public final class Assets1122 implements GeneratedPack.Contributor {
      */
     public static org.joml.Matrix4f trsr(JsonObject t) {
         org.joml.Matrix4f m = new org.joml.Matrix4f();
+        if (t.has("matrix") && t.get("matrix").isJsonArray() && t.getAsJsonArray("matrix").size() == 3) {
+            // three rows of four, and no other key beside it
+            for (int row = 0; row < 3; row++) {
+                JsonArray cells = t.getAsJsonArray("matrix").get(row).getAsJsonArray();
+                for (int column = 0; column < 4; column++) m.set(column, row, cells.get(column).getAsFloat());
+            }
+            return m.determineProperties(); // set(column, row) leaves the matrix marked as the identity, and a product would skip it
+        }
         if (t.has("translation") && t.get("translation").isJsonArray() && t.getAsJsonArray("translation").size() == 3) {
             var a = t.getAsJsonArray("translation");
             m.translate(a.get(0).getAsFloat(), a.get(1).getAsFloat(), a.get(2).getAsFloat());
@@ -1745,8 +1759,9 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         } catch (RuntimeException | LinkageError e) {
             LOG.debug("No models for the states the metadata of {} does not hold: {}", id, e.toString());
         }
-        // a block nobody sees the model of has none in its jar (a portal its tile entity draws): nothing is missing
-        if (original == null && mapper == null && drawnWithoutModel(block, def)) reasons.clear();
+        // a block nobody sees the model of has none in its jar (a portal its tile entity draws), or a file that names none ({"forge_marker": 1}
+        // of a machine): nothing is missing
+        if (!namesModel(original) && mapper == null && drawnWithoutModel(block, def)) reasons.clear();
         boolean anyParts = false;
         for (Res r : results.values()) anyParts |= !r.parts.isEmpty();
         JsonObject result = new JsonObject();
@@ -2010,6 +2025,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         } else {
             file = new JsonObject();
             file.addProperty("parent", first); // the particle texture and the item transforms
+            file.addProperty("transform", "identity"); // the first piece's own root transform is not the other pieces'
             file.addProperty("loader", "neoforge:composite");
             JsonObject children = new JsonObject();
             for (int i = 0; i < pieces.size(); i++) {
@@ -2249,6 +2265,20 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         return state.isAir() ? null : state;
     }
 
+    /** Whether a blockstate file (null: there is none) names any model at all: in its variants, its parts or Forge's defaults. */
+    static boolean namesModel(JsonElement file) {
+        if (file == null) return false;
+        if (file.isJsonArray()) {
+            for (JsonElement e : file.getAsJsonArray()) if (namesModel(e)) return true;
+            return false;
+        }
+        if (!file.isJsonObject()) return false;
+        for (var e : file.getAsJsonObject().entrySet()) {
+            if (e.getKey().equals("model") && e.getValue().isJsonPrimitive() || namesModel(e.getValue())) return true;
+        }
+        return false;
+    }
+
     /** Whether the game never draws the block's model (render type INVISIBLE: a tile entity renderer shows the block, or nothing does). */
     static boolean drawnWithoutModel(Block block, IBlockState state) {
         try {
@@ -2297,18 +2327,13 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         List<JsonElement> pieces = new ArrayList<>();
         pieces.add(base);
         int n = 0;
-        JsonObject textures = alt.has("textures") && alt.get("textures").isJsonObject() ? alt.getAsJsonObject("textures") : null;
         for (JsonElement e : alt.getAsJsonArray(ALT_SUBS)) {
             JsonElement pick = e;
             if (e.isJsonArray()) pick = e.getAsJsonArray().isEmpty() ? null : e.getAsJsonArray().get(Math.min(choice, e.getAsJsonArray().size() - 1));
             if (pick == null || !pick.isJsonObject()) continue;
-            JsonObject sub = pick.getAsJsonObject();
-            if (textures != null) {
-                JsonObject merged = textures.deepCopy();
-                if (sub.has("textures") && sub.get("textures").isJsonObject()) for (var t : sub.getAsJsonObject("textures").entrySet()) merged.add(t.getKey(), t.getValue());
-                sub = sub.deepCopy();
-                sub.add("textures", merged);
-            }
+            JsonObject sub = pick.getAsJsonObject().deepCopy();
+            setState(sub, pick.getAsJsonObject()); // an entry of a list still has it as the file does
+            sub = ofVariant(alt, sub);
             JsonObject m = sub.has("model") ? blockModels(sub, id, key + "_sub" + n++, out) : null;
             if (m != null) pieces.add(m);
         }
@@ -2362,8 +2387,13 @@ public final class Assets1122 implements GeneratedPack.Contributor {
                     if (common > 1) m.addProperty("weight", (m.has("weight") && m.get("weight").isJsonPrimitive() ? Math.max(1, m.get("weight").getAsInt()) : 1) * common);
                     // the Forge "transform" travels with the variant (ignored by the game's blockstate reader) to become the display of the
                     // render-type wrapper model, see withRenderType
-                    if (a.has(ITEM_TRANSFORM)) m.add(ITEM_TRANSFORM, a.get(ITEM_TRANSFORM).deepCopy());
-                    else if (a.has("transform")) m.add(ITEM_TRANSFORM, a.get("transform").deepCopy());
+                    JsonElement transform = a.get(a.has(ITEM_TRANSFORM) ? ITEM_TRANSFORM : "transform");
+                    if (transform != null) {
+                        transform = transform.deepCopy();
+                        // a base that is in the model itself by now (blockModels) is not part of its views as well
+                        if (transform.isJsonObject() && wholeTransform(forge) != null) transform.getAsJsonObject().keySet().removeIf(k -> !isView(k));
+                        m.add(ITEM_TRANSFORM, transform);
+                    }
                     alts.add(m);
                 }
                 resolved++;
@@ -2373,14 +2403,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             i++;
         }
         for (JsonObject sub : acc.subs) {
-            // a submodel draws with the textures of the variant it belongs to (RS' cable extensions use the file's "cable" and "border"), its own on top
-            JsonObject base = acc.alts.get(0);
-            if (base.has("textures") && base.get("textures").isJsonObject()) {
-                JsonObject textures = base.getAsJsonObject("textures").deepCopy();
-                if (sub.has("textures") && sub.get("textures").isJsonObject()) for (var t : sub.getAsJsonObject("textures").entrySet()) textures.add(t.getKey(), t.getValue());
-                sub = sub.deepCopy();
-                sub.add("textures", textures);
-            }
+            sub = ofVariant(acc.alts.get(0), sub);
             JsonObject m = sub.has("model") ? blockModels(sub, id, key + "_sub" + r.parts.size(), out) : null;
             if (m != null) r.parts.add(m);
         }
@@ -2400,44 +2423,58 @@ public final class Assets1122 implements GeneratedPack.Contributor {
     // ------------------------------------------------------------------------------------------------------------------------------
     // Forge blockstate v1: merging
 
-    /** The variant of a state: defaults, "normal", the exact keys, then each property's table entry in file order. */
+    /**
+     * The variant Forge drew a block's item from: "inventory", alone or with properties beside it. A name that only holds the word
+     * ("inventory_oak", named by a mod's setCustomModelResourceLocation) is a variant like any other.
+     */
+    static boolean isInventory(String variant) {
+        return variant.equals("inventory") || variant.startsWith("inventory,") || variant.contains(",inventory");
+    }
+
+    /**
+     * The variant of a state as Forge puts it together (ForgeBlockStateV1's Deserializer and Variant.sync): the first one that says something wins, asked in
+     * the order the full key, the properties' tables by the properties' names, the defaults. Here the last one applied wins, so they are applied the other
+     * way round. (Two leniencies of the layer: "normal" lies under the tables, a key of some of the properties above them.)
+     */
     private static Acc merge(JsonObject file, Map<String, String> props, List<String> exactKeys) {
         Acc acc = new Acc();
         JsonObject defaults = file.has("defaults") && file.get("defaults").isJsonObject() ? file.getAsJsonObject("defaults") : null;
-        acc.alts.add(defaults == null ? new JsonObject() : defaults.deepCopy());
+        JsonObject base = new JsonObject();
+        if (defaults != null) mergeInto(base, defaults, acc, true);
+        acc.alts.add(base);
         JsonObject variants = file.has("variants") && file.get("variants").isJsonObject() ? file.getAsJsonObject("variants") : null;
         if (variants == null) return acc;
         boolean applied = false;
         String used = null;
         for (String key : exactKeys) {
-            if (variants.has(key) && !key.contains("inventory")) {
-                apply(acc, variants.get(key));
-                applied = true;
+            if (variants.has(key) && !isInventory(key)) {
                 used = key;
                 break;
             }
         }
-        if (!applied && variants.has("normal")) {
+        if (used == null && variants.has("normal")) {
             apply(acc, variants.get("normal"));
             applied = true;
         }
-        for (var e : variants.entrySet()) {
-            String k = e.getKey();
-            if (k.equals("normal") || k.equals(used) || k.contains("inventory")) continue;
-            if (k.contains("=")) {
-                if (subsetMatches(k, props)) {
-                    apply(acc, e.getValue());
-                    applied = true;
-                }
-                continue;
-            }
-            String value = props.get(k);
-            if (value == null || !e.getValue().isJsonObject()) continue;
-            JsonElement sub = e.getValue().getAsJsonObject().get(value);
+        for (var value : new TreeMap<>(props).descendingMap().entrySet()) {
+            String k = value.getKey();
+            if (k.equals("normal") || k.equals(used) || isInventory(k) || k.contains("=")) continue;
+            if (!variants.has(k) || !variants.get(k).isJsonObject()) continue;
+            JsonElement sub = variants.getAsJsonObject(k).get(value.getValue());
             if (sub != null) {
                 apply(acc, sub);
                 applied = true;
             }
+        }
+        for (var e : variants.entrySet()) {
+            String k = e.getKey();
+            if (k.equals(used) || isInventory(k) || !k.contains("=") || !subsetMatches(k, props)) continue;
+            apply(acc, e.getValue());
+            applied = true;
+        }
+        if (used != null) {
+            apply(acc, variants.get(used));
+            applied = true;
         }
         if (!applied) {
             // Forge also took the bare value of a block's only varying property as the variant name ("variants": {"array": ...} for variation=array)
@@ -2454,6 +2491,15 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             if (!props.containsKey(only.getKey()) || !only.getValue().isJsonObject() || only.getValue().getAsJsonObject().has("model")) apply(acc, only.getValue());
         }
         return acc;
+    }
+
+    /** The merged variant of a state's properties (its first alternative), before its model is looked up. */
+    static JsonObject mergedVariant(JsonObject file, Map<String, String> props) {
+        return mergedVariant(file, props, List.of());
+    }
+
+    static JsonObject mergedVariant(JsonObject file, Map<String, String> props, List<String> exactKeys) {
+        return merge(file, props, exactKeys).alts.get(0);
     }
 
     private static boolean subsetMatches(String key, Map<String, String> props) {
@@ -2495,49 +2541,52 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         for (int i = 0; i < acc.alts.size(); i++) mergeInto(acc.alts.get(i), over.getAsJsonObject(), acc, i == 0);
     }
 
-    /** Textures and custom data merge, rotations add, submodels accumulate, every other key replaces. */
+    /** Textures and custom data merge, submodels go by the name of their part, every other key replaces; x, y and "transform" are one key (Forge's state). */
     private static void mergeInto(JsonObject into, JsonObject over, Acc acc, boolean collectSubs) {
-        boolean sub = over.has("submodel");
-        if (sub && !collectSubs && !over.get("submodel").isJsonNull()) {
-            // a weighted alternative's own submodels (a list is a random pick among its entries): drawn with that alternative only
-            JsonArray own = into.has(ALT_SUBS) ? into.getAsJsonArray(ALT_SUBS) : new JsonArray();
-            JsonElement sm = over.get("submodel");
-            if (sm.isJsonPrimitive()) {
-                JsonObject entry = new JsonObject();
-                entry.addProperty("model", sm.getAsString());
-                copyRotation(entry, over);
-                if (over.has("uvlock")) entry.add("uvlock", over.get("uvlock"));
-                if (over.has("textures")) entry.add("textures", over.get("textures").deepCopy());
+        JsonElement sm = over.get("submodel");
+        if (sm != null && sm.isJsonPrimitive()) {
+            // a simple submodel: all the variant says is the submodel's (its turn, its textures), the variant itself says nothing else
+            JsonObject entry = new JsonObject();
+            for (var e : over.entrySet()) if (!e.getKey().equals("submodel") && !isStateKey(e.getKey())) entry.add(e.getKey(), e.getValue().deepCopy());
+            entry.addProperty("model", sm.getAsString());
+            entry.addProperty(SIMPLE_SUB, true);
+            setState(entry, over);
+            if (collectSubs) {
+                acc.subs.add(entry);
+            } else {
+                JsonArray own = into.has(ALT_SUBS) ? into.getAsJsonArray(ALT_SUBS) : new JsonArray();
                 own.add(entry);
-            } else if (sm.isJsonObject()) {
-                for (var e : sm.getAsJsonObject().entrySet()) {
-                    if (e.getValue().isJsonObject() || e.getValue().isJsonArray()) own.add(e.getValue().deepCopy());
+                into.add(ALT_SUBS, own);
+            }
+            return;
+        }
+        if (sm != null && sm.isJsonObject()) {
+            // a weighted alternative's own submodels (a list is a random pick among its entries) are drawn with that alternative only
+            JsonArray own = into.has(ALT_SUBS) ? into.getAsJsonArray(ALT_SUBS) : new JsonArray();
+            for (var e : sm.getAsJsonObject().entrySet()) {
+                JsonElement part = e.getValue();
+                if (collectSubs) {
+                    acc.subs.removeIf(sub -> sub.has(PART) && sub.get(PART).getAsString().equals(e.getKey()));
+                    if (!part.isJsonObject()) continue; // null: the part the defaults have is left out
+                    JsonObject entry = part.getAsJsonObject().deepCopy();
+                    setState(entry, part.getAsJsonObject());
+                    entry.addProperty(PART, e.getKey());
+                    acc.subs.add(entry);
+                } else if (part.isJsonObject()) {
+                    JsonObject entry = part.getAsJsonObject().deepCopy();
+                    setState(entry, part.getAsJsonObject());
+                    own.add(entry);
+                } else if (part.isJsonArray()) {
+                    own.add(part.deepCopy());
                 }
             }
             if (own.size() > 0) into.add(ALT_SUBS, own);
         }
-        if (sub && collectSubs) {
-            JsonElement sm = over.get("submodel");
-            if (sm.isJsonPrimitive()) {
-                JsonObject entry = new JsonObject();
-                entry.addProperty("model", sm.getAsString());
-                copyRotation(entry, over);
-                if (over.has("uvlock")) entry.add("uvlock", over.get("uvlock"));
-                if (over.has("textures")) entry.add("textures", over.get("textures").deepCopy());
-                acc.subs.add(entry);
-            } else if (sm.isJsonObject()) {
-                for (var e : sm.getAsJsonObject().entrySet()) {
-                    if (!e.getValue().isJsonObject()) continue;
-                    JsonObject entry = e.getValue().getAsJsonObject().deepCopy();
-                    acc.subs.add(entry);
-                }
-            }
-        }
+        setState(into, over);
         for (var e : over.entrySet()) {
             String k = e.getKey();
             JsonElement v = e.getValue();
-            if (k.equals("submodel")) continue;
-            if (sub && (k.equals("x") || k.equals("y") || k.equals("transform"))) continue; // they turn the submodel
+            if (k.equals("submodel") || isStateKey(k)) continue;
             switch (k) {
                 case "textures", "custom" -> {
                     if (!v.isJsonObject()) break;
@@ -2545,20 +2594,61 @@ public final class Assets1122 implements GeneratedPack.Contributor {
                     for (var t : v.getAsJsonObject().entrySet()) target.add(t.getKey(), t.getValue());
                     into.add(k, target);
                 }
-                case "x", "y" -> addAngle(into, k, v.isJsonPrimitive() ? v.getAsInt() : 0);
-                case "transform" -> {
-                    JsonObject rot = new JsonObject();
-                    JsonObject only = new JsonObject();
-                    only.add("transform", v);
-                    copyRotation(rot, only);
-                    for (var r : rot.entrySet()) addAngle(into, r.getKey(), r.getValue().getAsInt());
-                    // kept for the item model made from the variant (its display transforms, or a preset such as "forge:default-block")
-                    into.add(ITEM_TRANSFORM, v.deepCopy());
-                }
                 default -> into.add(k, v.deepCopy());
             }
         }
     }
+
+    private static boolean isStateKey(String key) {
+        return key.equals("x") || key.equals("y") || key.equals("transform");
+    }
+
+    /**
+     * The state (Forge's word for how a model is turned and moved) {@code from} names, in place of the one {@code into} has: turns never add up. A
+     * "transform" beside x and y replaces them. It is kept whole under {@link #ITEM_TRANSFORM}, and as x/y where vanilla's variant can say it.
+     */
+    private static void setState(JsonObject into, JsonObject from) {
+        if (!from.has("x") && !from.has("y") && !from.has("transform")) return;
+        for (String key : new String[] {"x", "y", "transform", ITEM_TRANSFORM}) into.remove(key);
+        if (from.has("transform") && !from.get("transform").isJsonNull()) {
+            JsonObject only = new JsonObject();
+            only.add("transform", from.get("transform").deepCopy());
+            copyRotation(into, only);
+            into.add(ITEM_TRANSFORM, only.get("transform"));
+        } else {
+            copyRotation(into, from);
+        }
+    }
+
+    /**
+     * A submodel with what Forge gives it of the variant {@code base} it belongs to: the textures it does not name itself (RS' cable extensions use the
+     * file's "cable" and "border"), and for a simple submodel also the custom data (an OBJ model's flip-v) and uvlock.
+     */
+    private static JsonObject ofVariant(JsonObject base, JsonObject sub) {
+        JsonObject out = sub.deepCopy();
+        boolean simple = out.remove(SIMPLE_SUB) != null;
+        out.remove(PART);
+        for (String key : simple ? new String[] {"textures", "custom"} : new String[] {"textures"}) {
+            if (!base.has(key) || !base.get(key).isJsonObject()) continue;
+            JsonObject all = base.getAsJsonObject(key).deepCopy();
+            if (out.has(key) && out.get(key).isJsonObject()) for (var t : out.getAsJsonObject(key).entrySet()) all.add(t.getKey(), t.getValue());
+            out.add(key, all);
+        }
+        if (simple && base.has("uvlock") && !out.has("uvlock")) out.add("uvlock", base.get("uvlock"));
+        return out;
+    }
+
+    /** The submodels of a state's variant, each as {@link #ofVariant} (for tests). */
+    static List<JsonObject> mergedSubmodels(JsonObject file, Map<String, String> props, List<String> exactKeys) {
+        Acc acc = merge(file, props, exactKeys);
+        return acc.subs.stream().map(sub -> ofVariant(acc.alts.get(0), sub)).toList();
+    }
+
+    /** Marks a simple submodel ({@code "submodel": "model"}). */
+    private static final String SIMPLE_SUB = "mcc$simple";
+
+    /** The name of the part a submodel is. */
+    private static final String PART = "mcc$part";
 
     /** The submodels of one weighted alternative, while the variant is merged (objects, or arrays of the objects one is picked from). */
     private static final String ALT_SUBS = "mcc$subs";
@@ -2566,14 +2656,34 @@ public final class Assets1122 implements GeneratedPack.Contributor {
     /** The Forge transform of a merged variant, for its item model only (no block variant key). */
     private static final String ITEM_TRANSFORM = "mcc$transform";
 
+    /**
+     * A merged variant as Forge's variant loader handed it to a mod's own model loader: with the transform the variant itself names in place of
+     * the defaults' one, whole (Immersive Engineering's connectors turn about z, which vanilla's x/y rotation cannot say), and without the x/y
+     * rotation that was made of it for json models, which would turn the model a second time.
+     */
+    static JsonObject loaderSource(JsonObject merged) {
+        JsonObject source = merged.deepCopy();
+        if (!source.has(ITEM_TRANSFORM)) return source;
+        JsonObject own = new JsonObject();
+        own.add("transform", source.remove(ITEM_TRANSFORM));
+        source.add("transform", own.get("transform"));
+        JsonObject turned = new JsonObject();
+        copyRotation(turned, own);
+        for (var axis : turned.entrySet()) {
+            addAngle(source, axis.getKey(), -axis.getValue().getAsInt());
+            if (source.get(axis.getKey()).getAsInt() == 0) source.remove(axis.getKey());
+        }
+        return source;
+    }
+
     private static void addAngle(JsonObject into, String axis, int angle) {
         int sum = (into.has(axis) ? into.get(axis).getAsInt() : 0) + angle;
         into.addProperty(axis, sum);
     }
 
     /**
-     * The x/y rotation of a variant as vanilla names it: its own "x"/"y", or a Forge transform {@code {"rotation": {"y": 90}}} (counter-clockwise,
-     * so vanilla's y is its negative).
+     * The x/y rotation of a variant as vanilla names it: its own "x"/"y", or a Forge transform {@code {"rotation": {"y": 90}}} (counter-clockwise
+     * about either axis, while ModelRotation turns by the negated angles, so vanilla's x and y are its negatives).
      */
     private static void copyRotation(JsonObject to, JsonObject from) {
         int x = from.has("x") && from.get("x").isJsonPrimitive() ? from.get("x").getAsInt() : 0;
@@ -2581,7 +2691,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         if (from.has("transform") && from.get("transform").isJsonObject() && from.getAsJsonObject("transform").has("rotation")
                 && from.getAsJsonObject("transform").get("rotation").isJsonObject()) {
             JsonObject rot = from.getAsJsonObject("transform").getAsJsonObject("rotation");
-            if (rot.has("x") && rot.get("x").isJsonPrimitive()) x += (int) Math.round(rot.get("x").getAsDouble());
+            if (rot.has("x") && rot.get("x").isJsonPrimitive()) x -= (int) Math.round(rot.get("x").getAsDouble());
             if (rot.has("y") && rot.get("y").isJsonPrimitive()) y -= (int) Math.round(rot.get("y").getAsDouble());
         }
         if (x != 0) to.addProperty("x", x);
@@ -2657,15 +2767,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
                 models.add(layerAcc.alts.get(0).deepCopy());
             }
             JsonObject own = layerAcc.alts.isEmpty() ? new JsonObject() : layerAcc.alts.get(0);
-            for (JsonObject sub : layerAcc.subs) {
-                JsonObject copy = sub.deepCopy();
-                if (own.has("textures") && own.get("textures").isJsonObject()) {
-                    JsonObject textures = own.getAsJsonObject("textures").deepCopy();
-                    if (copy.has("textures") && copy.get("textures").isJsonObject()) for (var t : copy.getAsJsonObject("textures").entrySet()) textures.add(t.getKey(), t.getValue());
-                    copy.add("textures", textures);
-                }
-                models.add(copy);
-            }
+            for (JsonObject sub : layerAcc.subs) models.add(ofVariant(own, sub));
             int n = 0;
             for (JsonObject piece : models) {
                 // the state's rotation (facing) turns every layer
@@ -2675,6 +2777,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
                 JsonObject rot = new JsonObject();
                 copyRotation(rot, a);
                 for (var r : rot.entrySet()) if (!a.has(r.getKey())) addAngle(piece, r.getKey(), r.getValue().getAsInt());
+                if (a.has(ITEM_TRANSFORM) && !piece.has(ITEM_TRANSFORM) && !piece.has("transform")) piece.add(ITEM_TRANSFORM, a.get(ITEM_TRANSFORM).deepCopy());
                 JsonObject resolved = piece.has("model") ? blockModels(piece, id, key + "_L" + layer + n++, out) : null;
                 if (resolved == null || !resolved.has("model")) continue;
                 String type = layerRenderType(layer);
@@ -2730,6 +2833,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             JsonObject rot = new JsonObject();
             copyRotation(rot, a);
             for (var r : rot.entrySet()) if (!a.has(r.getKey())) addAngle(b, r.getKey(), r.getValue().getAsInt());
+            if (a.has(ITEM_TRANSFORM) && !b.has(ITEM_TRANSFORM) && !b.has("transform")) b.add(ITEM_TRANSFORM, a.get(ITEM_TRANSFORM).deepCopy());
             return b;
         }
         return null;
@@ -3429,7 +3533,111 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         return element;
     }
 
+    /**
+     * The model of a variant or submodel. A Forge transform that says more than the quarter turns about x and y of a vanilla variant (a turn about
+     * z, several turns, a post-rotation, a translation, a scale) stays whole and becomes a wrapper model's root transform: without it Tinkers'
+     * slime channels, EnderIO's dialing device and Blood Magic's routing nodes stood in their unturned pose.
+     */
     private static JsonObject blockModels(JsonObject source, ResourceLocation blockId, String key, Map<String, Supplier<byte[]>> out) {
+        JsonObject base = wholeTransform(source);
+        if (base == null) return plainModels(source, blockId, key, out);
+        JsonObject resolved = plainModels(loaderSource(source), blockId, key, out);
+        if (resolved == null || !resolved.has("model")) return resolved;
+        String model = resolved.get("model").getAsString();
+        if (model.contains("_fallback_")) return resolved; // a plain cube, or the stand-in of a loader's model, which is baked with the transform
+        JsonObject file = transformedModel(model, base, ownsGeometry(model, out));
+        String json = GSON.toJson(file);
+        String path = "block/lc1122/turned/" + blockId.getPath() + "_" + Ids.normalizePath(key);
+        String same = SHARE_MODELS ? GENERATED_MODELS.putIfAbsent(blockId.getNamespace() + "|" + json, path) : null;
+        if (same != null) {
+            path = same;
+        } else {
+            byte[] bytes = json.getBytes(StandardCharsets.UTF_8);
+            out.put("assets/" + blockId.getNamespace() + "/models/" + path + ".json", () -> bytes);
+        }
+        resolved.addProperty("model", blockId.getNamespace() + ":" + path);
+        return resolved;
+    }
+
+    /**
+     * The part of a variant's Forge transform that moves the model itself, when vanilla's x/y rotation does not already say it; null otherwise. A
+     * transform still under its own name ({@code "transform"}: a submodel's, or the defaults' when the variant has none) was never made into x/y.
+     */
+    static JsonObject wholeTransform(JsonObject source) {
+        boolean folded = source.has(ITEM_TRANSFORM);
+        JsonElement transform = source.get(folded ? ITEM_TRANSFORM : "transform");
+        if (transform == null || !transform.isJsonObject()) return null;
+        JsonObject base = new JsonObject();
+        for (var e : transform.getAsJsonObject().entrySet()) if (!isView(e.getKey())) base.add(e.getKey(), e.getValue());
+        if (base.size() == 0 || trsr(base).equals(new org.joml.Matrix4f(), 1.0E-5F)) return null;
+        return folded && isQuarterTurn(base) ? null : base;
+    }
+
+    /** Whether a transform is one turn about x or y by a multiple of 90 degrees, which a vanilla variant says as x/y. */
+    private static boolean isQuarterTurn(JsonObject base) {
+        if (base.size() != 1 || !base.has("rotation") || !base.get("rotation").isJsonObject()) return false;
+        for (var axis : base.getAsJsonObject("rotation").entrySet()) {
+            if (axis.getKey().equals("z") || !axis.getValue().isJsonPrimitive() || axis.getValue().getAsDouble() % 90 != 0) return false;
+        }
+        return true;
+    }
+
+    private static boolean isView(String key) {
+        return key.equals("thirdperson") || key.equals("firstperson") || java.util.Arrays.asList(PERSPECTIVES).contains(key);
+    }
+
+    /**
+     * A model drawing {@code model} moved by a Forge 1.12 transform, about the block centre (NeoForge reads the same keys). A json model takes it as
+     * the root transform of a child; NeoForge's OBJ loader ignores root transforms, so such a model goes through {@code variant1122}.
+     */
+    static JsonObject transformedModel(String model, JsonObject base, boolean ownGeometry) {
+        JsonObject file = new JsonObject();
+        file.addProperty("parent", model);
+        if (ownGeometry) {
+            file.addProperty("loader", "legacyconnector:variant1122");
+            file.addProperty("model", model);
+        }
+        JsonObject transform = base.deepCopy();
+        if (transform.has("matrix")) {
+            // NeoForge takes no origin beside a matrix: the matrix about the block centre, said about the corner
+            org.joml.Matrix4f m = new org.joml.Matrix4f().translation(0.5F, 0.5F, 0.5F).mul(trsr(base)).translate(-0.5F, -0.5F, -0.5F);
+            JsonArray rows = new JsonArray();
+            for (int row = 0; row < 3; row++) {
+                JsonArray cells = new JsonArray();
+                for (int column = 0; column < 4; column++) cells.add(m.get(column, row));
+                rows.add(cells);
+            }
+            transform.add("matrix", rows);
+        } else {
+            transform.addProperty("origin", "center");
+        }
+        file.add("transform", transform);
+        return file;
+    }
+
+    /** Whether a model draws with a root transform, its own or its parent's. */
+    private static boolean isMoved(String model, Map<String, Supplier<byte[]>> out) {
+        for (int depth = 0; model != null && depth < 16; depth++) {
+            JsonObject json = modelJson(model.indexOf(':') < 0 ? "minecraft:" + model : model, out);
+            if (json == null) return false;
+            if (json.has("transform")) return true;
+            model = json.has("parent") && json.get("parent").isJsonPrimitive() ? json.get("parent").getAsString() : null;
+        }
+        return false;
+    }
+
+    /** Whether a model's geometry comes from a model loader and not from json elements. */
+    private static boolean ownsGeometry(String model, Map<String, Supplier<byte[]>> out) {
+        for (int depth = 0; model != null && depth < 16; depth++) {
+            JsonObject json = modelJson(model.indexOf(':') < 0 ? "minecraft:" + model : model, out);
+            if (json == null) return false;
+            if (json.has("loader")) return true;
+            model = json.has("parent") && json.get("parent").isJsonPrimitive() ? json.get("parent").getAsString() : null;
+        }
+        return false;
+    }
+
+    private static JsonObject plainModels(JsonObject source, ResourceLocation blockId, String key, Map<String, Supplier<byte[]>> out) {
         String defaultNamespace = blockId.getNamespace();
         JsonObject copy = new JsonObject();
         String model = null;
@@ -3505,10 +3713,10 @@ public final class Assets1122 implements GeneratedPack.Contributor {
                     int index = Integer.parseInt(meta.group(5));
                     if (LOADER_SUBS.stream().noneMatch(v -> v.block().equals(blockId) && v.meta() == n && v.index() == index
                             && java.util.Objects.equals(v.state(), ofState))) {
-                        LOADER_SUBS.add(new LoaderSub(blockId, n, index, modelNs, modelPath, source.deepCopy(), ofState));
+                        LOADER_SUBS.add(new LoaderSub(blockId, n, index, modelNs, modelPath, loaderSource(source), ofState));
                     }
                 } else if (LOADER_VARIANTS.stream().noneMatch(v -> v.block().equals(blockId) && v.meta() == n && java.util.Objects.equals(v.state(), ofState))) {
-                    LOADER_VARIANTS.add(new LoaderVariant(blockId, n, modelNs, modelPath, source.deepCopy(), ofState));
+                    LOADER_VARIANTS.add(new LoaderVariant(blockId, n, modelNs, modelPath, loaderSource(source), ofState));
                 }
                 return fallbackModel(blockId, source, key, out) instanceof JsonObject placeholder ? placeholder : null;
             }
@@ -3525,7 +3733,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
                 boolean ofLoaderVariant = LOADER_VARIANTS.stream().anyMatch(v -> v.block().equals(blockId) && v.meta() == n && java.util.Objects.equals(v.state(), ofState));
                 if (ofLoaderVariant && LOADER_SUBS.stream().noneMatch(v -> v.block().equals(blockId) && v.meta() == n && v.index() == index
                         && java.util.Objects.equals(v.state(), ofState))) {
-                    LOADER_SUBS.add(new LoaderSub(blockId, n, index, modelNs, modelPath, source.deepCopy(), ofState));
+                    LOADER_SUBS.add(new LoaderSub(blockId, n, index, modelNs, modelPath, loaderSource(source), ofState));
                 }
             }
         }
@@ -3739,6 +3947,8 @@ public final class Assets1122 implements GeneratedPack.Contributor {
                     }
                     applyItemTransform(model, alt, out);
                 }
+                // the views above hold the base of the item's own variant; the placed block's (its facing) is not the item's
+                if (isMoved(m, out)) model.addProperty("transform", "identity");
             }
             String json = GSON.toJson(model);
             byte[] bytes = json.getBytes(StandardCharsets.UTF_8);

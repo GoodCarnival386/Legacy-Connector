@@ -445,6 +445,22 @@ public class EntityArrow extends Entity implements IProjectile {
 
     @Override
     protected void writeEntityToNBT(NBTTagCompound tag) {
+        if (mcc$arrow() != null) {
+            if (mcc$ownTag(tag)) return;
+            var saved = mcc$saved();
+            boolean stuck = saved.getBoolean("inGround");
+            var at = mcc$entity.blockPosition();
+            tag.setInteger("xTile", stuck ? at.getX() : -1);
+            tag.setInteger("yTile", stuck ? at.getY() : -1);
+            tag.setInteger("zTile", stuck ? at.getZ() : -1);
+            var in = saved.contains("inBlockState", 10) ? org.kylebeep.legacyconnector.v1_12_2.bridge.StatesBridge1122.toLegacy(net.minecraft.nbt.NbtUtils.readBlockState(
+                    net.minecraft.core.registries.BuiltInRegistries.BLOCK.asLookup(), saved.getCompound("inBlockState"))) : null;
+            var name = in == null ? null : in.getBlock().getRegistryName();
+            tag.setString("inTile", name == null ? "" : name.toString());
+            tag.setByte("inData", (byte) (in == null ? 0 : in.getBlock().getMetaFromState(in)));
+            mcc$writeKept(tag, "life", "shake", "inGround", "pickup", "damage", "crit");
+            return;
+        }
         tag.setInteger("xTile", xTile);
         tag.setInteger("yTile", yTile);
         tag.setInteger("zTile", zTile);
@@ -461,17 +477,31 @@ public class EntityArrow extends Entity implements IProjectile {
 
     @Override
     protected void readEntityFromNBT(NBTTagCompound tag) {
+        var game = mcc$arrow();
+        if (game != null && mcc$ownTag(tag)) return;
         xTile = tag.getInteger("xTile");
         yTile = tag.getInteger("yTile");
         zTile = tag.getInteger("zTile");
         ticksInGround = tag.getShort("life");
         String tile = tag.getString("inTile");
-        inTile = tile.isEmpty() ? null : legacyconnector.v1_12_2.net.minecraft.block.Block.getBlockFromName(tile);
+        if (tag.hasKey("inTile", 8)) inTile = tile.isEmpty() ? null : legacyconnector.v1_12_2.net.minecraft.block.Block.getBlockFromName(tile);
+        else inTile = legacyconnector.v1_12_2.net.minecraft.block.Block.getBlockById(tag.getByte("inTile") & 255);
         inData = tag.getByte("inData") & 255;
         arrowShake = tag.getByte("shake") & 255;
         inGround = tag.getByte("inGround") == 1;
         if (tag.hasKey("damage", 99)) damage = tag.getDouble("damage");
         if (tag.hasKey("pickup", 99)) pickupStatus = PickupStatus.getByOrdinal(tag.getByte("pickup"));
+        else if (tag.hasKey("player", 99)) pickupStatus = tag.getBoolean("player") ? PickupStatus.ALLOWED : PickupStatus.DISALLOWED;
+        if (game != null) mcc$reload(saved -> {
+            saved.putShort("life", (short) ticksInGround);
+            saved.putByte("shake", (byte) arrowShake);
+            saved.putBoolean("inGround", inGround);
+            if (tag.hasKey("damage", 99)) saved.putDouble("damage", damage);
+            if (tag.hasKey("pickup", 99) || tag.hasKey("player", 99)) saved.putByte("pickup", (byte) pickupStatus.ordinal());
+            var in = inTile == null ? null : org.kylebeep.legacyconnector.v1_12_2.bridge.StatesBridge1122.toModern(inTile.getStateFromMeta(inData));
+            if (in == null) saved.remove("inBlockState");
+            else saved.put("inBlockState", net.minecraft.nbt.NbtUtils.writeBlockState(in));
+        });
         setIsCritical(tag.getBoolean("crit"));
     }
 

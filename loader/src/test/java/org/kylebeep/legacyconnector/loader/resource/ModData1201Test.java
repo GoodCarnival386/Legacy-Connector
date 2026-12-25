@@ -20,7 +20,7 @@ class ModData1201Test {
     @BeforeEach
     void installed() {
         before = DataConverter1201.nativeBuild;
-        DataConverter1201.nativeBuild = id -> id.equals("irons_spellbooks") || id.equals("patchouli") || id.equals("farmersdelight");
+        DataConverter1201.nativeBuild = id -> id.equals("citadel") || id.equals("irons_spellbooks") || id.equals("patchouli") || id.equals("farmersdelight");
     }
 
     @AfterEach
@@ -42,6 +42,31 @@ class ModData1201Test {
             {"type":"irons_spellbooks:alchemist_cauldron_brew","base_fluid":{"Amount":500,"Tag":{"irons_spellbooks:bottle_type":"REGULAR",
              "Potion":"irons_spellbooks:instant_mana_one"},"FluidName":"irons_spellbooks:potion"},"input":{"item":"a:beetroot"},
              "results":[{"Amount":250,"FluidName":"a:tequila"}]}""";
+
+    /** The icons of Alex's Caves' advancements (its jar's own files): Citadel 2.7 reads the picture, the effect and the shown item from components of its own. */
+    @Test
+    void anAdvancementsCitadelIconCarriesWhatItShows() {
+        same("{\"id\":\"citadel:icon_item\",\"components\":{\"citadel:icon_location\":\"a:textures/icon/stomp.png\"}}",
+                icon("citadel:icon_item", "{IconLocation:\\\"a:textures/icon/stomp.png\\\"}"));
+        same("{\"id\":\"citadel:effect_item\",\"components\":{\"citadel:display_effect\":\"a:deepsight\"}}",
+                icon("citadel:effect_item", "{DisplayEffect:\\\"a:deepsight\\\"}"));
+        same("""
+                {"id":"citadel:fancy_item","components":{"citadel:custom_render_display":
+                 {"item":"minecraft:warped_fungus","bob":false,"zoom":false,"scale":1,"spin":false,"shake":true}}}""",
+                icon("citadel:fancy_item", "{DisplayItem:\\\"minecraft:warped_fungus\\\", DisplayBob:0, DisplayZoom:0, DisplayScale:1, DisplaySpin:0, DisplayShake:1}"));
+    }
+
+    @Test
+    void theSameKeysOfAnotherModsItemOrWithoutAShownItemStayItsOwn() {
+        same("{\"id\":\"a:stand\",\"components\":{\"minecraft:custom_data\":\"{DisplayItem:\\\"a:b\\\"}\"}}", icon("a:stand", "{DisplayItem:\\\"a:b\\\"}"));
+        // a component without its item could not be read, and the whole advancement would be lost with it
+        same("{\"id\":\"citadel:fancy_item\",\"components\":{\"minecraft:custom_data\":\"{DisplayShake:1}\"}}", icon("citadel:fancy_item", "{DisplayShake:1}"));
+    }
+
+    private static JsonElement icon(String item, String nbt) {
+        return one("data/a/advancements/i.json", "{\"display\":{\"icon\":{\"item\":\"" + item + "\",\"nbt\":\"" + nbt + "\"},\"title\":\"t\"},\"criteria\":{}}")
+                .getAsJsonObject("display").get("icon");
+    }
 
     @Test
     void aFluidStackOfARecipeIsWrittenAsTheGamesCodecReadsIt() {

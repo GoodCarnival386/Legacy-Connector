@@ -442,6 +442,18 @@ public final class LegacyJarTransformer {
         }
     }
 
+    /**
+     * The bundled libraries (package roots) of which a jar with these class names holds fewer than 20 classes: a patch, not a copy of the library.
+     * Those classes do not stay in the translated jar.
+     */
+    public static List<String> partialLibraryCopies(java.util.Collection<String> classNames) {
+        List<String> out = new java.util.ArrayList<>();
+        for (String lib : List.of("com/typesafe/config/", "akka/")) {
+            if (classNames.stream().filter(n -> n.startsWith(lib)).count() < 20) out.add(lib);
+        }
+        return out;
+    }
+
     int relocateBundled(LegacyJar jar, Map<String, byte[]> classes, LegacyRemapper remapper) {
         String privateRoot = "legacyconnector_extra/" + (jar.hasMods() ? jar.mods.get(0).modernId() : LegacyModDecl.toModernId(stripJar(jar.fileName()))) + "/";
         boolean bundlesBetaTwl = jar.version == LegacyVersion.VB1_7_3
@@ -449,13 +461,8 @@ public final class LegacyJarTransformer {
         int dropped = 0;
         // Forge 1.12.2 shipped typesafe config and akka; the runtime bundles them. A mod that overrides a class or two of them (OpenComputers
         // patches one in com.typesafe.config.impl) would split the package with that module: its few classes go, a full shaded copy stays.
-        List<String> partial = new java.util.ArrayList<>();
-        // (Any legacy version: OpenComputers 1.7.10 patches it the same way.)
-        {
-            for (String lib : List.of("com/typesafe/config/", "akka/")) {
-                if (classes.keySet().stream().filter(n -> n.startsWith(lib)).count() < 20) partial.add(lib);
-            }
-        }
+        // (Any legacy version: OpenComputers 1.7.10 patches it the same way.) The loader puts the dropped ones into its library copy (BundledLibraries).
+        List<String> partial = partialLibraryCopies(classes.keySet());
         for (String name : List.copyOf(classes.keySet())) {
             if (partial.stream().anyMatch(name::startsWith)) {
                 classes.remove(name);
@@ -542,10 +549,7 @@ public final class LegacyJarTransformer {
         names.removeAll(jar.droppedClasses);
         // Translation drops these bundled copies in favor of the host's libraries. They must
         // not convince another jar's signature scan that a legacy provider is actually present.
-        for (String root : List.of("com/typesafe/config/", "akka/")) {
-            if (names.stream().filter(name -> name.startsWith(root)).count() < 20)
-                names.removeIf(name -> name.startsWith(root));
-        }
+        for (String root : partialLibraryCopies(names)) names.removeIf(name -> name.startsWith(root));
         names.removeIf(name -> isProvidedLibrary(name) || isPlatformLibrary(name));
         return names;
     }
@@ -1040,6 +1044,7 @@ public final class LegacyJarTransformer {
             intPools += IntArrayPools.apply(node);
             int entityLookups = EntityInstanceRegistry1122.apply(node, version);
             if (entityLookups > 0) result.notes.add(entityLookups + " instance-aware entity registry lookup(s)");
+            result.compatRedirects += StackCopies.apply(node);
             result.virtualFieldRedirects += ShimLinker.apply(node, hierarchy, result.links, shim.size() == 0 ? null : result.demand);
             result.compatRedirects += Wildcard147.apply(node, version);
             if (jar.sourceVersion == LegacyVersion.V1_2_5 || jar.sourceVersion == LegacyVersion.V1_3_2) result.compatRedirects += Torches125Pass.apply(node);

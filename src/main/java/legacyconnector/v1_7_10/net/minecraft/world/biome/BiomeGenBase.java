@@ -597,12 +597,37 @@ public class BiomeGenBase {
                 legacyconnector.v1_7_10.net.minecraft.init.Blocks.tallgrass, 1);
     }
 
+    /** The grass of this climate, as the game's colour map has it. */
     public int getBiomeGrassColor(int x, int y, int z) {
-        return getModdedBiomeGrassColor(0x91BD59);
+        // the game's own swamp and mesa are no BiomeGenSwamp and BiomeGenMesa here
+        if (this == swampland) return mcc$swampGrass(x, z);
+        if (mcc$isMesa()) return MCC_MESA_GRASS;
+        int color = getModdedBiomeGrassColor(legacyconnector.v1_7_10.net.minecraft.world.ColorizerGrass.getGrassColor(
+                Math.max(0.0F, Math.min(1.0F, getFloatTemperature(x, y, z))), Math.max(0.0F, Math.min(1.0F, getFloatRainfall()))));
+        return this == roofedForest ? mcc$roofedGrass(color) : color;
     }
 
+    static final int MCC_SWAMP_FOLIAGE = 6975545, MCC_MESA_GRASS = 9470285, MCC_MESA_FOLIAGE = 10387789;
+
+    static int mcc$swampGrass(int x, int z) {
+        return plantNoise.func_151601_a(x * 0.0225D, z * 0.0225D) < -0.1D ? 5011004 : 6975545;
+    }
+
+    /** The roofed forest's grass is darker than its climate's. */
+    static int mcc$roofedGrass(int color) {
+        return (color & 16711422) + 2634762 >> 1;
+    }
+
+    private boolean mcc$isMesa() {
+        return this == mesa || this == mesaPlateau || this == mesaPlateau_F;
+    }
+
+    /** The leaves of this climate, as the game's colour map has them. */
     public int getBiomeFoliageColor(int x, int y, int z) {
-        return getModdedBiomeFoliageColor(0x77AB2F);
+        if (this == swampland) return MCC_SWAMP_FOLIAGE;
+        if (mcc$isMesa()) return MCC_MESA_FOLIAGE;
+        return getModdedBiomeFoliageColor(legacyconnector.v1_7_10.net.minecraft.world.ColorizerFoliage.getFoliageColor(
+                Math.max(0.0F, Math.min(1.0F, getFloatTemperature(x, y, z))), Math.max(0.0F, Math.min(1.0F, getFloatRainfall()))));
     }
 
     public int getSkyColorByTemp(float temp) {

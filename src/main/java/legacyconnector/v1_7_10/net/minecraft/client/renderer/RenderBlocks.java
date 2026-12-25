@@ -462,7 +462,7 @@ public class RenderBlocks {
         // a type 1.7.10 had an item shape for never reached the handler
         var handler = mcc$hasItemShape(renderType) ? null : legacyconnector.v1_7_10.cpw.mods.fml.client.registry.RenderingRegistry.mcc$blockHandler(renderType);
         if (handler != null) {
-            handler.renderInventoryBlock(block, meta, renderType, this);
+            legacyconnector.v1_7_10.cpw.mods.fml.client.registry.RenderingRegistry.mcc$renderInventory(handler, this, block, meta, renderType);
             return;
         }
         // 1.7.10 drew nothing for a render type it had no shape for: -1 (a TileEntitySpecialRenderer block) and a mod render
@@ -5701,6 +5701,7 @@ public class RenderBlocks {
     /** Forge's hook for render types no vanilla renderer handles: the ISBRH registered for the id draws the block. */
     private boolean mcc$renderModBlock(Block block, int x, int y, int z, int renderType) {
         var handler = legacyconnector.v1_7_10.cpw.mods.fml.client.registry.RenderingRegistry.mcc$blockHandler(renderType);
-        return handler != null && handler.renderWorldBlock(this.blockAccess, x, y, z, block, renderType, this);
+        return handler != null
+                && legacyconnector.v1_7_10.cpw.mods.fml.client.registry.RenderingRegistry.mcc$renderWorld(handler, this, this.blockAccess, x, y, z, block, renderType);
     }
 }

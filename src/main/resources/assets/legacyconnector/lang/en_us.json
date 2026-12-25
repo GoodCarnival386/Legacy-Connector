@@ -1,4 +1,7 @@
 {
+  "attribute.name.legacyconnector.hitbox_width": "Hitbox Width",
+  "attribute.name.legacyconnector.hitbox_height": "Hitbox Height",
+  "attribute.name.legacyconnector.eye_height": "Eye Height",
   "block.legacyconnector.deepslate_ore": "Deepslate %s",
   "key.mouseButton": "Button %1$s",
   "key.legacyconnector.probe": "Legacy Connector probe (what you look at and hold)",

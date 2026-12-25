@@ -137,9 +137,24 @@ public abstract class EntityLivingBase extends Entity {
         } catch (RuntimeException | LinkageError e) {
             org.slf4j.LoggerFactory.getLogger("LegacyConnector/Entities").warn("applyEntityAttributes of {} failed: {}", getClass().getName(), e.toString());
         }
-        // the base value, not the overridable setHealth: mods mirror health into data keys they only add later in their constructor
-        if (mcc$entity instanceof LivingEntity l && mcc$hosted()) l.setHealth(l.getMaxHealth());
+        if (mcc$entity instanceof LivingEntity && mcc$hosted()) mcc$startHealth();
         mcc$set$preventEntitySpawning(this, true);
+    }
+
+    private static final java.util.Set<String> mcc$startHealthFailed = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /**
+     * The original constructor's {@code setHealth(getMaxHealth())}: the mob's own override runs in it. One that fails there (it would have ended the
+     * original game) does not keep the mob from being made.
+     */
+    private void mcc$startHealth() {
+        try {
+            setHealth(getMaxHealth());
+        } catch (RuntimeException | LinkageError e) {
+            if (mcc$startHealthFailed.add(getClass().getName()))
+                org.slf4j.LoggerFactory.getLogger("LegacyConnector/Entities").warn("setHealth of {} failed in its constructor (reported once)", getClass().getName(), e);
+            if (mcc$entity instanceof org.kylebeep.legacyconnector.v1_12_2.entity.LivingHost1122 h) h.mcc$superSetHealth(getMaxHealth());
+        }
     }
 
     protected EntityLivingBase(LivingEntity modern) {
@@ -1268,12 +1283,14 @@ public abstract class EntityLivingBase extends Entity {
 
     public void setHealth(float health) {
         var l = mcc$living();
-        if (l != null) l.setHealth(health);
+        if (l instanceof org.kylebeep.legacyconnector.v1_12_2.entity.LivingHost1122 h) h.mcc$superSetHealth(health);
+        else if (l != null) l.setHealth(health);
     }
 
     public void heal(float amount) {
         var l = mcc$living();
-        if (l != null) l.heal(amount);
+        if (l instanceof org.kylebeep.legacyconnector.v1_12_2.entity.LivingHost1122 h) h.mcc$superHeal(amount);
+        else if (l != null) l.heal(amount);
     }
 
     public float getAbsorptionAmount() {
@@ -1716,6 +1733,27 @@ public abstract class EntityLivingBase extends Entity {
     public ItemStack getItemStackFromSlot(EntityEquipmentSlot slot) {
         if (slot == null) return ItemStack.EMPTY;
         return mcc$slotView(mcc$slot(slot));
+    }
+
+    /**
+     * Held or worn items of a loaded tag that the modern host could not read: a mod's own tag, given to {@code readFromNBT} or a command, has them as
+     * 1.12.2 wrote them. The host has read the others.
+     */
+    protected final void mcc$olderSlots(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound tag, String key, EntityEquipmentSlot... slots) {
+        if (!tag.hasKey(key, 9)) return;
+        var list = tag.getTagList(key, 10);
+        for (int i = 0; i < Math.min(slots.length, list.tagCount()); i++) {
+            var item = list.getCompoundTagAt(i);
+            if (org.kylebeep.legacyconnector.core.SavedLiving.older(item.mcc$modern())) mcc$putLoaded(slots[i], item);
+        }
+    }
+
+    /** A loaded stack, of the old shape or the present one: into the slot itself, as the original's reader did, past a mod's {@link #setItemStackToSlot}. */
+    protected final void mcc$putLoaded(EntityEquipmentSlot slot, legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound item) {
+        LivingEntity l = mcc$living();
+        if (l == null) return;
+        var stack = org.kylebeep.legacyconnector.core.SavedLiving.stack(l, item.mcc$modern());
+        org.kylebeep.legacyconnector.core.SavedLiving.put(l, mcc$slot(slot), stack != null ? stack : org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.toModern(new ItemStack(item)));
     }
 
     @Override

@@ -799,6 +799,7 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
     // ------------------------------------------------------------------ collisions, effects, kills
 
     private static final Class<?>[] DAMAGE_PARAMS = {legacyconnector.v1_12_2.net.minecraft.util.DamageSource.class, float.class};
+    private static final Class<?>[] FLOAT_PARAM = {float.class};
 
     @Override
     protected void doPush(net.minecraft.world.entity.Entity other) {
@@ -926,6 +927,34 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
         boolean was = inEquipment;
         inEquipment = own;
         return was;
+    }
+
+    /**
+     * Both were virtual: healing by an effect or a command, damage and loading all went through a mob's own {@code heal} and {@code setHealth} (a boss
+     * that cannot be healed while it appears or limits what one hit takes, a mob that shows its damage from a value it keeps there).
+     */
+    @Override
+    public void setHealth(float health) {
+        EntityLivingBase l = living();
+        if (l != null && Hosts1122.overrides(legacy.getClass(), "setHealth", FLOAT_PARAM)) l.setHealth(health);
+        else super.setHealth(health);
+    }
+
+    @Override
+    public void mcc$superSetHealth(float health) {
+        super.setHealth(health);
+    }
+
+    @Override
+    public void heal(float amount) {
+        EntityLivingBase l = living();
+        if (l != null && Hosts1122.overrides(legacy.getClass(), "heal", FLOAT_PARAM)) l.heal(amount);
+        else super.heal(amount);
+    }
+
+    @Override
+    public void mcc$superHeal(float amount) {
+        super.heal(amount);
     }
 
     @Override
@@ -1450,6 +1479,12 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
     @Override
     protected void checkInsideBlocks() {
         if (!HostForwards1122.blockCollisions(legacy)) super.checkInsideBlocks();
+    }
+
+    @Override
+    protected void onInsideBlock(net.minecraft.world.level.block.state.BlockState state) {
+        super.onInsideBlock(state);
+        HostForwards1122.insideBlock(legacy, state);
     }
 
     /** {@code applyOrientationToEntity}: a rider turned its view. */

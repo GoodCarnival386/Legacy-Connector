@@ -21,6 +21,11 @@ they are changed like any mod's recipes:
   the server starts (after data packs loaded), so the data packs are reloaded once when a script changed the recipes;
   `/minetweaker reload` is picked up the same way within a few seconds. For 1.12.2, recipes removed from the legacy recipe
   registry or smelting list are left out the same way (CraftTweaker 1.12 itself is not tested yet).
+- **Vanilla crafting recipes a 1.12.2 mod replaces or removes:** when `RegistryEvent.Register<IRecipe>` runs, the recipe registry holds the
+  game's recipes under their 1.12.2 names, and the recipe files of all mods are loaded already, as in Forge for 1.12.2. A recipe registered
+  under a `minecraft:` name takes the place of the game's (a data pack addresses it at the modern recipe's id), and a removed one is disabled
+  as described below. Mods that look for the game's recipes standing in the way of theirs therefore find them (`GameRecipes1122`; names in
+  `game-recipes.tsv`). Book cloning, map extending, fireworks, shulker box colouring and banner patterns have no entry of their own in it.
 - **Vanilla crafting recipes a legacy mod removes (1.7.10 and older):** `CraftingManager.getRecipeList()` holds the vanilla crafting
   recipes as views. A mod that removes one (TConstruct 1.6.4 takes out the sticky piston recipe and adds its own) takes it out of the
   game: the generated pack overrides that recipe's file with `{"neoforge:conditions":[{"type":"neoforge:false"}]}`, and a removal

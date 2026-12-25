@@ -110,6 +110,8 @@ public enum Flags implements Switch {
     RENDER_ORACLE_DIR("legacyconnector.renderOracleDir", Type.PATH, "<game dir>/render-oracle", Category.TEST, "Where the render oracle writes report.txt and the reference/emulated/diff images of failing scenarios."),
     /** Comma list of mod ids whose blocks and items the screenshot test shows. */
     SHOT_MODS("legacyconnector.shotMods", Type.STRING, "unset", Category.TEST, "Comma list of mod ids whose blocks and items the screenshot test shows."),
+    /** The {@code every} scenario only uses items, from this number on (after a crash on the one before). */
+    SHOT_USES_FROM("legacyconnector.shotUsesFrom", Type.STRING, "unset", Category.TEST, "The every scenario only uses items, from this number on (after a crash on the one before)."),
     /** Comma list of mod ids or block/item ids the screenshot test leaves out (content that cannot be shown outside its normal placement). */
     SHOT_SKIP("legacyconnector.shotSkip", Type.STRING, "", Category.TEST, "Comma list of mod ids or block/item ids the screenshot test leaves out."),
     /** Comma list of mod ids whose block showcase the screenshot test leaves out (their items and armor stands are still shown). */

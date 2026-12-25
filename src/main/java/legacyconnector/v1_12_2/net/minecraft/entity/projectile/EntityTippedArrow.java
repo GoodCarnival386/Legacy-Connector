@@ -46,14 +46,12 @@ public class EntityTippedArrow extends EntityArrow {
             if (contents != null) for (var e : contents.getAllEffects()) a.addEffect(new net.minecraft.world.effect.MobEffectInstance(e));
             return;
         }
-        customPotionEffects.clear();
-        mcc$color = -1;
-        if (contents != null) {
-            for (var e : contents.getAllEffects()) {
-                var legacy = PotionEffect.mcc$fromModern(e);
-                if (legacy != null) customPotionEffects.add(legacy);
-            }
-            if (contents.hasEffects()) mcc$color = contents.getColor();
+        if (modern.is(net.minecraft.world.item.Items.TIPPED_ARROW)) {
+            mcc$take(mcc$contents(modern));
+        } else if (modern.is(net.minecraft.world.item.Items.ARROW)) {
+            potion = legacyconnector.v1_12_2.net.minecraft.init.PotionTypes.EMPTY;
+            customPotionEffects.clear();
+            mcc$color = -1;
         }
     }
 
@@ -66,6 +64,7 @@ public class EntityTippedArrow extends EntityArrow {
             return;
         }
         customPotionEffects.add(effect);
+        mcc$color = legacyconnector.v1_12_2.net.minecraft.potion.PotionUtils.getPotionColorFromEffectList(legacyconnector.v1_12_2.net.minecraft.potion.PotionUtils.mergeEffects(potion, customPotionEffects));
     }
 
     public int getColor() {
@@ -82,6 +81,9 @@ public class EntityTippedArrow extends EntityArrow {
     @Override
     protected void arrowHit(EntityLivingBase living) {
         super.arrowHit(living);
+        if (potion != null) for (PotionEffect e : potion.getEffects()) {
+            living.addPotionEffect(new PotionEffect(e.getPotion(), Math.max(e.getDuration() / 8, 1), e.getAmplifier(), e.getIsAmbient(), e.doesShowParticles()));
+        }
         for (PotionEffect e : customPotionEffects) living.addPotionEffect(new PotionEffect(e));
     }
 
@@ -89,23 +91,21 @@ public class EntityTippedArrow extends EntityArrow {
     protected ItemStack getArrowStack() {
         var a = mcc$modernArrow();
         if (a != null) return Stacks1122.fromModern(a.getPickupItemStackOrigin());
-        if (customPotionEffects.isEmpty()) return new ItemStack(legacyconnector.v1_12_2.net.minecraft.init.Items.ARROW);
-        var modern = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.TIPPED_ARROW);
-        java.util.List<net.minecraft.world.effect.MobEffectInstance> effects = new java.util.ArrayList<>();
-        for (PotionEffect e : customPotionEffects) {
-            var m = e.mcc$toModern();
-            if (m != null) effects.add(m);
-        }
-        modern.set(net.minecraft.core.component.DataComponents.POTION_CONTENTS, new net.minecraft.world.item.alchemy.PotionContents(java.util.Optional.empty(),
-                mcc$color == -1 ? java.util.Optional.empty() : java.util.Optional.of(mcc$color), effects));
-        return Stacks1122.fromModern(modern);
+        if (customPotionEffects.isEmpty() && potion == legacyconnector.v1_12_2.net.minecraft.init.PotionTypes.EMPTY) return new ItemStack(legacyconnector.v1_12_2.net.minecraft.init.Items.ARROW);
+        return Stacks1122.fromModern(mcc$tipped());
     }
 
     @Override
     protected void writeEntityToNBT(NBTTagCompound tag) {
         super.writeEntityToNBT(tag);
-        if (mcc$modernArrow() != null) return;
-        if (mcc$color != -1) tag.setInteger("Color", mcc$color);
+        if (mcc$modernArrow() != null && mcc$ownTag(tag)) return;
+        if (mcc$modernArrow() != null) {
+            customPotionEffects.clear();
+            mcc$take(mcc$contents(mcc$modernArrow().getPickupItemStackOrigin()));
+        }
+        var id = potion == null || potion == legacyconnector.v1_12_2.net.minecraft.init.PotionTypes.EMPTY ? null : legacyconnector.v1_12_2.net.minecraft.potion.PotionType.REGISTRY.getNameForObject(potion);
+        if (id != null) tag.setString("Potion", id.toString());
+        if (fixedColor) tag.setInteger("Color", getColor());
         if (!customPotionEffects.isEmpty()) {
             var list = new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagList();
             for (PotionEffect e : customPotionEffects) list.appendTag(e.writeCustomPotionEffectToNBT(new NBTTagCompound()));
@@ -116,12 +116,56 @@ public class EntityTippedArrow extends EntityArrow {
     @Override
     protected void readEntityFromNBT(NBTTagCompound tag) {
         super.readEntityFromNBT(tag);
-        if (mcc$modernArrow() != null) return;
-        if (tag.hasKey("Color", 99)) mcc$color = tag.getInteger("Color");
-        var list = tag.getTagList("CustomPotionEffects", 10);
-        for (int i = 0; i < list.tagCount(); ++i) {
-            PotionEffect e = PotionEffect.readCustomPotionEffectFromNBT(list.getCompoundTagAt(i));
-            if (e != null) customPotionEffects.add(e);
+        if (mcc$modernArrow() != null && mcc$ownTag(tag)) return;
+        if (mcc$modernArrow() != null) customPotionEffects.clear();
+        if (tag.hasKey("Potion", 8)) potion = legacyconnector.v1_12_2.net.minecraft.potion.PotionUtils.getPotionTypeFromNBT(tag);
+        customPotionEffects.addAll(legacyconnector.v1_12_2.net.minecraft.potion.PotionUtils.getFullEffectsFromTag(tag));
+        if (tag.hasKey("Color", 99)) setFixedColor(tag.getInteger("Color"));
+        else refreshColor();
+        if (mcc$modernArrow() == null) return;
+        boolean plain = customPotionEffects.isEmpty() && (potion == null || potion == legacyconnector.v1_12_2.net.minecraft.init.PotionTypes.EMPTY);
+        var item = plain ? new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ARROW) : mcc$tipped();
+        mcc$reload(saved -> saved.put("item", item.save(mcc$entity.registryAccess())));
+    }
+
+    private legacyconnector.v1_12_2.net.minecraft.potion.PotionType potion = legacyconnector.v1_12_2.net.minecraft.init.PotionTypes.EMPTY;
+    private boolean fixedColor;
+
+    private void refreshColor() {
+        fixedColor = false;
+        mcc$color = legacyconnector.v1_12_2.net.minecraft.potion.PotionUtils.getPotionColorFromEffectList(legacyconnector.v1_12_2.net.minecraft.potion.PotionUtils.mergeEffects(potion, customPotionEffects));
+    }
+
+    private void setFixedColor(int color) {
+        fixedColor = true;
+        mcc$color = color;
+    }
+
+    /** What the arrow in the game or an arrow item carries. */
+    private static net.minecraft.world.item.alchemy.PotionContents mcc$contents(net.minecraft.world.item.ItemStack stack) {
+        return stack.getOrDefault(net.minecraft.core.component.DataComponents.POTION_CONTENTS, net.minecraft.world.item.alchemy.PotionContents.EMPTY);
+    }
+
+    private void mcc$take(net.minecraft.world.item.alchemy.PotionContents contents) {
+        potion = legacyconnector.v1_12_2.net.minecraft.potion.PotionType.mcc$of(contents.potion().orElse(null));
+        for (var e : contents.customEffects()) {
+            var legacy = PotionEffect.mcc$fromModern(e);
+            if (legacy != null) customPotionEffects.add(legacy);
         }
+        if (contents.customColor().isPresent()) setFixedColor(contents.customColor().get());
+        else refreshColor();
+    }
+
+    private net.minecraft.world.item.ItemStack mcc$tipped() {
+        var modern = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.TIPPED_ARROW);
+        java.util.List<net.minecraft.world.effect.MobEffectInstance> effects = new java.util.ArrayList<>();
+        for (PotionEffect e : customPotionEffects) {
+            var m = e.mcc$toModern();
+            if (m != null) effects.add(m);
+        }
+        modern.set(net.minecraft.core.component.DataComponents.POTION_CONTENTS, new net.minecraft.world.item.alchemy.PotionContents(
+                potion == null || potion == legacyconnector.v1_12_2.net.minecraft.init.PotionTypes.EMPTY ? java.util.Optional.empty() : java.util.Optional.ofNullable(potion.mcc$modern()),
+                fixedColor ? java.util.Optional.of(mcc$color) : java.util.Optional.empty(), effects));
+        return modern;
     }
 }

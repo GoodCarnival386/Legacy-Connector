@@ -442,7 +442,7 @@ final class ItemTagKeys {
 
     private static Component component(String json, HolderLookup.Provider provider) {
         try {
-            return Component.Serializer.fromJson(json, provider);
+            return Component.Serializer.fromJson(MiscCompat.legacyText(com.google.gson.JsonParser.parseString(json)), provider);
         } catch (RuntimeException malformed) {
             return null;
         }

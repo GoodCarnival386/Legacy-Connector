@@ -413,6 +413,7 @@ public abstract class AbstractHorse extends EntityAnimal implements legacyconnec
     protected void initEntityAI() {
         tasks.addTask(0, new legacyconnector.v1_12_2.net.minecraft.entity.ai.EntityAISwimming(this));
         tasks.addTask(1, new legacyconnector.v1_12_2.net.minecraft.entity.ai.EntityAIPanic(this, 1.2D));
+        tasks.addTask(1, new legacyconnector.v1_12_2.net.minecraft.entity.ai.EntityAIRunAroundLikeCrazy(this, 1.2D));
         tasks.addTask(2, new legacyconnector.v1_12_2.net.minecraft.entity.ai.EntityAIMate(this, 1.0D, AbstractHorse.class));
         tasks.addTask(4, new legacyconnector.v1_12_2.net.minecraft.entity.ai.EntityAIFollowParent(this, 1.0D));
         tasks.addTask(6, new legacyconnector.v1_12_2.net.minecraft.entity.ai.EntityAIWanderAvoidWater(this, 0.7D));
@@ -591,6 +592,10 @@ public abstract class AbstractHorse extends EntityAnimal implements legacyconnec
     public void handleStopJump() {
     }
 
+    public boolean canEatGrass() {
+        return true;
+    }
+
     public boolean canBeSaddled() {
         return true;
     }
@@ -611,6 +616,9 @@ public abstract class AbstractHorse extends EntityAnimal implements legacyconnec
     }
 
     public void onInventoryChanged(legacyconnector.v1_12_2.net.minecraft.inventory.IInventory inventory) {
+        boolean saddled = isHorseSaddled();
+        updateHorseSlots();
+        if (mcc$get$ticksExisted(this) > 20 && !saddled && isHorseSaddled()) playSound(legacyconnector.v1_12_2.net.minecraft.init.SoundEvents.ENTITY_HORSE_SADDLE, 0.5F, 1.0F);
     }
 
     @Override
@@ -626,26 +634,57 @@ public abstract class AbstractHorse extends EntityAnimal implements legacyconnec
     @Override
     public void writeEntityToNBT(NBTTagCompound tag) {
         super.writeEntityToNBT(tag);
-        if (mcc$horse() != null) return;
+        if (mcc$horse() != null && mcc$ownTag(tag)) return;
         tag.setBoolean("EatingHaystack", isEatingHaystack());
         tag.setBoolean("Bred", isBreeding());
         tag.setInteger("Temper", getTemper());
         tag.setBoolean("Tame", isTame());
         if (getOwnerUniqueId() != null) tag.setString("OwnerUUID", getOwnerUniqueId().toString());
-        tag.setBoolean("Saddle", isHorseSaddled());
+        var saddle = mcc$chestSlot(0);
+        if (!saddle.isEmpty()) tag.setTag("SaddleItem", saddle.writeToNBT(new NBTTagCompound()));
+        // not a key of 1.12.2: the layer's builds before SaddleItem know only this one, and a player may go back to one
+        if (mcc$ownTag(tag)) tag.setBoolean("Saddle", !saddle.isEmpty());
     }
 
     @Override
     public void readEntityFromNBT(NBTTagCompound tag) {
         super.readEntityFromNBT(tag);
-        if (mcc$horse() != null) return;
+        if (mcc$horse() != null && mcc$ownTag(tag)) return;
         setEatingHaystack(tag.getBoolean("EatingHaystack"));
         setBreeding(tag.getBoolean("Bred"));
         setTemper(tag.getInteger("Temper"));
         setHorseTamed(tag.getBoolean("Tame"));
-        String owner = tag.getString("OwnerUUID");
+        String owner = mcc$ownerId(tag);
         if (!owner.isEmpty()) setOwnerUniqueId(java.util.UUID.fromString(owner));
-        setHorseSaddled(tag.getBoolean("Saddle"));
+        // a horse that has the attribute of the first horse saves ("Speed") runs by a quarter of it
+        var speed = getAttributeMap().getAttributeInstanceByName("Speed");
+        if (speed != null) getEntityAttribute(legacyconnector.v1_12_2.net.minecraft.entity.SharedMonsterAttributes.MOVEMENT_SPEED).setBaseValue(speed.getBaseValue() * 0.25D);
+        var saddle = tag.hasKey("SaddleItem", 10) ? new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(tag.getCompoundTag("SaddleItem"))
+                : tag.getBoolean("Saddle") ? new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(legacyconnector.v1_12_2.net.minecraft.init.Items.SADDLE) // the layer's saves had this
+                : legacyconnector.v1_12_2.net.minecraft.item.ItemStack.EMPTY;
+        if (saddle.getItem() == legacyconnector.v1_12_2.net.minecraft.init.Items.SADDLE) mcc$chestSlot(0, saddle);
+        updateHorseSlots();
+    }
+
+    /** A stack of the horse's inventory: 0 the saddle, 1 the armour or the carpet, from 2 on the chest. The game's own horse is asked for what it has now. */
+    final legacyconnector.v1_12_2.net.minecraft.item.ItemStack mcc$chestSlot(int slot) {
+        var h = mcc$horse();
+        if (h != null) {
+            return org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.fromModern(slot == 1 ? h.getBodyArmorItem() : h.getSlot(slot == 0 ? 400 : 498 + slot).get());
+        }
+        if (horseChest == null) initHorseChest();
+        return slot < horseChest.getSizeInventory() ? horseChest.getStackInSlot(slot) : legacyconnector.v1_12_2.net.minecraft.item.ItemStack.EMPTY;
+    }
+
+    final void mcc$chestSlot(int slot, legacyconnector.v1_12_2.net.minecraft.item.ItemStack stack) {
+        var h = mcc$horse();
+        if (h != null) {
+            var modern = org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.toModern(stack);
+            if (slot == 1) h.setBodyArmorItem(modern);
+            else h.getSlot(slot == 0 ? 400 : 498 + slot).set(modern);
+        }
+        if (horseChest == null) initHorseChest();
+        if (slot < horseChest.getSizeInventory()) horseChest.setInventorySlotContents(slot, stack);
     }
 
     /** The sound of a gallop step on a block of this sound type (now and then a breath on top). */

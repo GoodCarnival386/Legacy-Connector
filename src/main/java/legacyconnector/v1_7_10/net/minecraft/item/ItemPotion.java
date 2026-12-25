@@ -97,6 +97,9 @@ public class ItemPotion extends legacyconnector.v1_7_10.net.minecraft.item.Item 
 
     @Override
     public legacyconnector.v1_7_10.net.minecraft.util.IIcon getIconFromDamage(int damage) {
+        // vanilla's potion: the bottle, never the liquid (the modern model's first layer)
+        if (mcc$vanilla != null && iconIndex < 0 && net.neoforged.fml.loading.FMLEnvironment.dist.isClient())
+            return func_94589_d(isSplash(damage) ? "bottle_splash" : "bottle_drinkable");
         if (mcc$drinkable == null || iconIndex >= 0) return super.getIconFromDamage(damage);
         return isSplash(damage) ? mcc$splash : mcc$drinkable;
     }
@@ -104,7 +107,11 @@ public class ItemPotion extends legacyconnector.v1_7_10.net.minecraft.item.Item 
     /** The first pass is the liquid, which {@link #getColorFromItemStack} tints, the second the bottle. */
     @Override
     public legacyconnector.v1_7_10.net.minecraft.util.IIcon getIconFromDamageForRenderPass(int damage, int pass) {
-        return pass == 0 && mcc$liquid != null && iconIndex < 0 ? mcc$liquid : super.getIconFromDamageForRenderPass(damage, pass);
+        if (pass == 0 && iconIndex < 0) {
+            if (mcc$liquid != null) return mcc$liquid;
+            if (mcc$vanilla != null && net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) return func_94589_d("overlay");
+        }
+        return pass > 0 && mcc$vanilla != null ? getIconFromDamage(damage) : super.getIconFromDamageForRenderPass(damage, pass);
     }
 
     /** {@code field_77835_b}: one potion value per distinct effect list, in 1.7.10's order. */

@@ -196,12 +196,17 @@ public class RenderBiped extends RenderLiving {
                 RenderContext.translate(0.0F, -0.25F, 0.0F);
                 RenderContext.rotate(180.0F, 0.0F, 1.0F, 0.0F);
                 RenderContext.scale(0.625F, -0.625F, -0.625F);
-                mc.getItemRenderer().renderStatic(modern, net.minecraft.world.item.ItemDisplayContext.HEAD,
-                        RenderContext.light(), RenderContext.overlay(), pose, RenderContext.buffers(), (net.minecraft.world.level.Level) (Object) mc.level, 0);
+                mc.getItemRenderer().renderStatic(mcc$holder(entity), modern, net.minecraft.world.item.ItemDisplayContext.HEAD, false, pose,
+                        RenderContext.buffers(), (net.minecraft.world.level.Level) (Object) mc.level, RenderContext.light(), RenderContext.overlay(), 0);
             }
         } finally {
             RenderContext.pop();
         }
+    }
+
+    /** The entity the item renderer names as the holder (a mod's IItemRenderer is told it). */
+    private static net.minecraft.world.entity.LivingEntity mcc$holder(legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase entity) {
+        return entity.mcc$entity instanceof net.minecraft.world.entity.LivingEntity living ? living : null;
     }
 
     /**
@@ -222,8 +227,8 @@ public class RenderBiped extends RenderLiving {
             RenderContext.rotate(-90.0F, 1.0F, 0.0F, 0.0F);
             RenderContext.rotate(180.0F, 0.0F, 1.0F, 0.0F);
             RenderContext.translate(1.0F / 16.0F, 0.125F, -0.625F);
-            mc.getItemRenderer().renderStatic(modern, net.minecraft.world.item.ItemDisplayContext.THIRD_PERSON_RIGHT_HAND,
-                    RenderContext.light(), RenderContext.overlay(), pose, RenderContext.buffers(), (net.minecraft.world.level.Level) (Object) mc.level, 0);
+            mc.getItemRenderer().renderStatic(mcc$holder(entity), modern, net.minecraft.world.item.ItemDisplayContext.THIRD_PERSON_RIGHT_HAND, false,
+                    pose, RenderContext.buffers(), (net.minecraft.world.level.Level) (Object) mc.level, RenderContext.light(), RenderContext.overlay(), 0);
         } finally {
             RenderContext.pop();
         }

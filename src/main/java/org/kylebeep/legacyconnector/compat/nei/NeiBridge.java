@@ -240,7 +240,16 @@ public final class NeiBridge {
         if (result != null) {
             List<Slot> kept = new ArrayList<>(inputs.size());
             List<Slot> extra = new ArrayList<>(outputs);
-            for (Slot s : inputs) (s.x() >= result.relx ? extra : kept).add(s);
+            String asked = null; // the recipe as the handler's own lookups show it
+            for (Slot s : inputs) {
+                boolean product = s.x() >= result.relx;
+                if (product && !s.stacks().isEmpty()) {
+                    // unless the handler itself says it is used up: a machine may draw its result between its two inputs (Gany's centrifuge)
+                    if (asked == null) asked = signature(new Recipe(inputs, slots(List.of(result)), List.of(), h, i));
+                    product = !finds(h, s.stacks().get(0), true, asked) || finds(h, s.stacks().get(0), false, asked);
+                }
+                (product ? extra : kept).add(s);
+            }
             if (extra.size() > outputs.size()) {
                 inputs = kept;
                 outputs = extra;

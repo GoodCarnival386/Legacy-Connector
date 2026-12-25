@@ -602,8 +602,6 @@ public final class Vanilla1122 {
     public static legacyconnector.v1_12_2.net.minecraft.enchantment.Enchantment enchantment(String field) {
         var e = new VanillaEnchantment1122(field);
         e.setRegistryName("minecraft", field.toLowerCase(java.util.Locale.ROOT));
-        // the translation key the game has (a name left null made every tooltip line of a vanilla enchantment "enchantment.null")
-        e.setName("minecraft." + (field.equals("SWEEPING") ? "sweeping_edge" : field.toLowerCase(java.util.Locale.ROOT)));
         Registries1122.ENCHANTMENTS.registerVanilla(e);
         return e;
     }
@@ -1004,6 +1002,21 @@ public final class Vanilla1122 {
             Class.forName("legacyconnector.v1_12_2.net.minecraft.init.Items", true, Vanilla1122.class.getClassLoader());
         } catch (ClassNotFoundException | LinkageError e) {
             // the lookups simply find nothing
+        }
+    }
+
+    /**
+     * The vanilla enchantments and potions go into their registries before the first mod is made, as {@code Bootstrap.register} did: a mod that walks
+     * {@code Enchantment.REGISTRY} or {@code Potion.REGISTRY} found only what others had asked for. Called outside the registries' locks, because the
+     * constants register themselves while their holder class loads.
+     */
+    public static void loadEffectsAndEnchantments() {
+        for (String holder : new String[] {"Enchantments", "MobEffects"}) {
+            try {
+                Class.forName("legacyconnector.v1_12_2.net.minecraft.init." + holder, true, Vanilla1122.class.getClassLoader());
+            } catch (ClassNotFoundException e) {
+                throw new IllegalStateException(e);
+            }
         }
     }
 

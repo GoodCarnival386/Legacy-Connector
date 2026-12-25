@@ -100,6 +100,33 @@ class OreSpreadTest {
         }
     }
 
+    /** A vein of a hundred blocks, written in one go: spread it lands at several heights in pieces, moved as one piece only the bottom pass keeps it. */
+    @Test
+    void aLongVeinOfAnUnspreadModMovesAsOnePiece() {
+        java.util.Set<Integer> spread = new java.util.HashSet<>(), whole = new java.util.HashSet<>();
+        for (int i = 0; i < 100; i++) spread.add(OreSpread.veinPass(i, 30 + i / 4, 5, OreSpread.deepPasses(-64)));
+        assertTrue(spread.size() > 1, "ten blocks from its first write a new piece begins");
+        OreSpread.running(true, () -> {
+            OreSpread.reset();
+            assertEquals(1, OreSpread.deepPasses(-64), "one deep pass, at the world bottom");
+            assertEquals(1, OreSpread.passIndex(-64, -64, 1));
+            for (int i = 0; i < 100; i++) whole.add(OreSpread.veinPass(i, 30 + i / 4, 5, 1));
+            whole.add(OreSpread.veinPass(0, 200, 0, 1)); // also what lies above sea level
+        });
+        assertEquals(java.util.Set.of(1), whole);
+        assertEquals(1, OreSpread.featureCount(true));
+        assertEquals(4, OreSpread.deepPasses(-64), "the next generator is spread again");
+        assertEquals(4, OreSpread.featureCount(false));
+    }
+
+    @Test
+    void onlyAModOfConfiguredVeinsMovesAsOnePieceByDefault() {
+        assertTrue(org.kylebeep.legacyconnector.core.LegacyConfig.deepUnspread("CustomOreGen", "x.Y"));
+        assertTrue(org.kylebeep.legacyconnector.core.LegacyConfig.deepUnspread("customoregen", "x.Y"), "a generator's namespace");
+        assertFalse(org.kylebeep.legacyconnector.core.LegacyConfig.deepUnspread("thermalfoundation", "x.Y"));
+        assertFalse(org.kylebeep.legacyconnector.core.LegacyConfig.deepUnspread(null, "x.Y"));
+    }
+
     @Test
     void aVeinStartingHighIsNaturalWholeEvenWhereItReachesDown() {
         OreSpread.reset();

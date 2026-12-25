@@ -67,11 +67,29 @@ public final class LegacyRuntimePacks1122 extends AbstractPackResources {
         try {
             if (!legacyconnector.v1_12_2.net.minecraft.client.Minecraft.getMinecraft().mcc$runtimeExtraPackExists(legacy, forced)) return null;
         } catch (RuntimeException | LinkageError e) { return null; }
-        return () -> {
+        IoSupplier<InputStream> raw = () -> {
             InputStream in = legacyconnector.v1_12_2.net.minecraft.client.Minecraft.getMinecraft().mcc$runtimeExtraPackStream(legacy, forced);
             if (in == null) throw new java.io.FileNotFoundException(location.toString());
             return in;
         };
+        return location.getPath().startsWith("blockstates/") ? blockstate(location, raw) : raw;
+    }
+
+    /**
+     * These packs lie above the generated one, whose filter only hides the files below it. The game lists blockstate files, and these packs list
+     * nothing; whoever asks for one by its name (models loaded on demand) got the 1.12 file on top of its translation, and a file that cannot be
+     * read drops the whole stack: the block drew as the missing model. The translation was made from this file, so it stands alone. A pack may also
+     * claim a name it has no file for (its own block names are asked with a prefix only): that is no file.
+     */
+    static IoSupplier<InputStream> blockstate(ResourceLocation location, IoSupplier<InputStream> raw) {
+        if (GeneratedPack.hasBlockstate(location)) return null;
+        byte[] bytes;
+        try (InputStream in = raw.get()) {
+            bytes = in.readAllBytes();
+        } catch (IOException | RuntimeException e) {
+            return null;
+        }
+        return () -> new ByteArrayInputStream(bytes);
     }
 
     private static boolean clientReady() {
