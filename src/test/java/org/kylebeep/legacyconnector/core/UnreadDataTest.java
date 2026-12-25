@@ -126,4 +126,30 @@ class UnreadDataTest {
         unread.writeShared("mana", out, t -> t.put("Mana", write()));
         assertEquals(7, out.getInt("Mana"));
     }
+
+    @org.junit.jupiter.api.Test
+    void aWriterThatThrowsSavesWhatItReadOrWroteLast() {
+        var data = new UnreadData();
+        var saved = new net.minecraft.nbt.CompoundTag();
+        saved.putInt("day", 5);
+        data.read("cap", saved, () -> {}, () -> saved);
+        java.util.function.Supplier<net.minecraft.nbt.Tag> broken = () -> {
+            throw new IllegalStateException("a mod's writer");
+        };
+        org.junit.jupiter.api.Assertions.assertEquals(saved, data.write("cap", broken));
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalStateException.class, () -> data.write("never written", broken));
+
+        // an extended property in the tag it shares with others
+        var tag = new net.minecraft.nbt.CompoundTag();
+        tag.putInt("other", 1);
+        data.writeShared("mana", tag, t -> t.putInt("Mana", 40));
+        var next = new net.minecraft.nbt.CompoundTag();
+        data.writeShared("mana", next, t -> {
+            t.putInt("HalfWritten", 1);
+            throw new IllegalStateException("a mod's writer");
+        });
+        var expected = new net.minecraft.nbt.CompoundTag();
+        expected.putInt("Mana", 40);
+        org.junit.jupiter.api.Assertions.assertEquals(expected, next);
+    }
 }

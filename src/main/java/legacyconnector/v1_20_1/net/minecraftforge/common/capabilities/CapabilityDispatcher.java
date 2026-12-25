@@ -69,7 +69,9 @@ public final class CapabilityDispatcher implements ICapabilityProvider, ICapabil
 
     private Tag write(int x) {
         var writer = writers.get(x);
-        return unread == null ? writer.serializeNBT() : unread.write(names.get(x), writer::serializeNBT);
+        // also keeps what was written last, for a provider that throws
+        if (unread == null) unread = new org.kylebeep.legacyconnector.core.UnreadData();
+        return unread.write(names.get(x), writer::serializeNBT);
     }
 
     /**
@@ -97,6 +99,8 @@ public final class CapabilityDispatcher implements ICapabilityProvider, ICapabil
                 Tag tag = write(x);
                 if (tag != null) last.put(names.get(x), tag);
                 else last.remove(names.get(x));
+                Throwable kept = unread.takeFailure();
+                if (first == null) first = kept;
             } catch (RuntimeException | LinkageError e) {
                 if (first == null) first = e;
             }
