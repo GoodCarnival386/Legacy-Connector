@@ -13,6 +13,8 @@ public class TextureManager implements ITickable, legacyconnector.v1_7_10.net.mi
     public void bindTexture(ResourceLocation location) {
         if (org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.on) org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.op("TM.bindTexture", location);
         if (location == null) return; // legacy renderers with an unset texture keep the previous one
+        // a texture a mod made earlier on this loader thread is no longer the bound one
+        if (org.kylebeep.legacyconnector.v1_7_10.client.PendingTextures.bound() != 0) org.kylebeep.legacyconnector.v1_7_10.client.PendingTextures.noteBind(0);
         mcc$flush();
         var modern = TextureLocations.modern(location);
         // a mod's own atlas: its sprites are in the modern block atlas
