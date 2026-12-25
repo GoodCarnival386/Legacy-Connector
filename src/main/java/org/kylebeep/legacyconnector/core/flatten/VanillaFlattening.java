@@ -496,12 +496,27 @@ public final class VanillaFlattening {
         };
     }
 
+    /**
+     * The kind in a block's metadata, which also says how the block lies, grows or decays: a stack made with the metadata of a lying spruce log (5) or an upper
+     * sandstone slab (9) is spruce and sandstone in both versions, while the flattening lists the kinds alone and takes the rest for the first. Damages that are
+     * no metadata (the wildcard) stay as they are.
+     */
+    private static int kind(String name, int damage) {
+        if (damage < 0 || damage > 15) return damage;
+        return switch (name) {
+            case "minecraft:log", "minecraft:log2", "minecraft:leaves", "minecraft:leaves2" -> damage & 3;
+            case "minecraft:sapling", "minecraft:stone_slab", "minecraft:wooden_slab" -> damage & 7;
+            case "minecraft:quartz_block" -> damage == 3 || damage == 4 ? 2 : damage; // the lying pillars
+            default -> damage;
+        };
+    }
+
     /** Modern item for a legacy vanilla item (or block-item) name and metadata/damage. */
     public static synchronized Item item(String legacyName, int meta) {
         String name = modernised(legacyName);
         Item slab = doubleSlab(name, meta);
         if (slab != null) return slab;
-        meta = canonicalDamage(name, OldLeaves.isOldName(name) ? OldLeaves.kind(meta) : meta);
+        meta = canonicalDamage(name, kind(name, meta));
         String fixedKey = name + "|" + meta;
         Item cached = ITEMS.get(fixedKey);
         if (cached != null) return cached;

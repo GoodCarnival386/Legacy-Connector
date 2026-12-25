@@ -42,6 +42,29 @@ class VanillaFlatteningTest {
         assertEquals(VanillaFlattening.state(18, 4), OldLeaves.written(VanillaFlattening.state(18, 4)));
     }
 
+    /** Read from getIcon, damageDropped and getStateFromMeta of the blocks in 1.7.10 and 1.12.2: how a block lies, grows or hangs does not change what it is made of. */
+    @Test
+    void blockItemsKeepTheirKindWithTheRestOfTheMetadata() {
+        kinds("log", 4, Blocks.OAK_LOG, Blocks.SPRUCE_LOG, Blocks.BIRCH_LOG, Blocks.JUNGLE_LOG);
+        kinds("log2", 4, Blocks.ACACIA_LOG, Blocks.DARK_OAK_LOG);
+        kinds("sapling", 8, Blocks.OAK_SAPLING, Blocks.SPRUCE_SAPLING, Blocks.BIRCH_SAPLING, Blocks.JUNGLE_SAPLING, Blocks.ACACIA_SAPLING, Blocks.DARK_OAK_SAPLING);
+        kinds("stone_slab", 8, Blocks.SMOOTH_STONE_SLAB, Blocks.SANDSTONE_SLAB, Blocks.PETRIFIED_OAK_SLAB, Blocks.COBBLESTONE_SLAB, Blocks.BRICK_SLAB, Blocks.STONE_BRICK_SLAB,
+                Blocks.NETHER_BRICK_SLAB, Blocks.QUARTZ_SLAB);
+        kinds("wooden_slab", 8, Blocks.OAK_SLAB, Blocks.SPRUCE_SLAB, Blocks.BIRCH_SLAB, Blocks.JUNGLE_SLAB, Blocks.ACACIA_SLAB, Blocks.DARK_OAK_SLAB);
+        kinds("quartz_block", 16, Blocks.QUARTZ_BLOCK, Blocks.CHISELED_QUARTZ_BLOCK, Blocks.QUARTZ_PILLAR);
+        for (int lying : new int[] {3, 4}) assertEquals(Blocks.QUARTZ_PILLAR.asItem(), VanillaFlattening.item("quartz_block", lying));
+        for (int none : new int[] {5, 32767}) assertEquals(Blocks.QUARTZ_BLOCK.asItem(), VanillaFlattening.item("quartz_block", none));
+    }
+
+    /** Every kind with every step of the metadata above it; the item reads back as the kind alone, and the wildcard is no metadata. */
+    private static void kinds(String name, int step, net.minecraft.world.level.block.Block... blocks) {
+        for (int kind = 0; kind < blocks.length; kind++) {
+            for (int rest = 0; rest < 16; rest += step) assertEquals(blocks[kind].asItem(), VanillaFlattening.item(name, kind | rest), name + ":" + (kind | rest));
+            assertEquals(List.of(name, kind), List.of(VanillaFlattening.reverseItems(List.of(name)).get(blocks[kind].asItem())));
+        }
+        assertEquals(blocks[0].asItem(), VanillaFlattening.item(name, 32767));
+    }
+
     /** A stack made with a leaf's metadata is the wood of that leaf, whatever its marks; the wildcard is no metadata. */
     @Test
     void leafItemsKeepTheirWoodWithTheMarks() {
