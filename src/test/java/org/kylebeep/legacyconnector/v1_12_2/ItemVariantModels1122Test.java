@@ -53,6 +53,34 @@ class ItemVariantModels1122Test {
         assertNull(Assets1122.namedVariantModel(new ModelResourceLocation("variantmod:upgrade", "inventory"), out, null));
     }
 
+    /** The item names variant "solar" of a file that is there twice, as blockstate file and as model file: it draws the variant, another one keeps the file. */
+    @Test
+    void theNamedVariantIsWrittenBesideTheModelFile(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws Exception {
+        var assets = java.nio.file.Files.createDirectories(dir.resolve("assets/variantfiles"));
+        java.nio.file.Files.createDirectories(assets.resolve("blockstates"));
+        java.nio.file.Files.createDirectories(assets.resolve("models/item"));
+        java.nio.file.Files.writeString(assets.resolve("blockstates/both.json"), file().toString());
+        java.nio.file.Files.writeString(assets.resolve("models/item/both.json"), "{\"parent\": \"item/generated\"}");
+        var thread = Thread.currentThread();
+        var before = thread.getContextClassLoader();
+        try (var loader = new java.net.URLClassLoader(new java.net.URL[] {dir.toUri().toURL()}, before)) {
+            thread.setContextClassLoader(loader);
+            var out = new java.util.HashMap<String, java.util.function.Supplier<byte[]>>();
+            var named = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("variantfiles", "named");
+            assertTrue(Assets1122.writeNamedVariant(new ModelResourceLocation("variantfiles:both", "upgrade=solar"), named, java.util.Set.of(), out));
+            var model = com.google.gson.JsonParser.parseString(new String(out.get("assets/legacyconnector/models/item/legacy_variant/variantfiles/named.json").get(),
+                    java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+            assertEquals("variantmod:items/solar", model.getAsJsonObject("textures").get("layer0").getAsString());
+            assertEquals("legacyconnector:item/legacy_variant/variantfiles/named", Assets1122.collidingItemModels().get(named).toString());
+
+            var other = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("variantfiles", "other");
+            assertFalse(Assets1122.writeNamedVariant(new ModelResourceLocation("variantfiles:both", "upgrade=other"), other, java.util.Set.of(), out));
+            assertNull(Assets1122.collidingItemModels().get(other));
+        } finally {
+            thread.setContextClassLoader(before);
+        }
+    }
+
     @Test
     void aBlockstateVariantIsItsOwnModel() {
         var solar = new ModelResourceLocation("variantmod:upgrade", "upgrade=solar");
