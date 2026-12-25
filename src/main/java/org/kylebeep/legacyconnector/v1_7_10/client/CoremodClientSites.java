@@ -132,6 +132,8 @@ public final class CoremodClientSites {
                 } finally {
                     drawingArm = false;
                 }
+                // a modern mod poses the arm inside the game's own method (Palladium's animations): what the end hooks draw over the arm (a suit) goes with it
+                followArm(e.getPoseStack(), RenderContext.pose());
             }
             if (CoremodSites.Client.FIRST_PERSON_ARM_END.active()) CoremodSites.Client.FIRST_PERSON_ARM_END.fire(renderer, legacy);
         } catch (RuntimeException | LinkageError ex) {
@@ -140,6 +142,12 @@ public final class CoremodClientSites {
             RenderContext.endModernSkin();
             RenderContext.end();
         }
+    }
+
+    /** The hooks' matrix becomes the one the game's arm was drawn with. */
+    static void followArm(com.mojang.blaze3d.vertex.PoseStack arm, com.mojang.blaze3d.vertex.PoseStack hooks) {
+        hooks.last().pose().set(arm.last().pose());
+        hooks.last().normal().set(arm.last().normal());
     }
 
     /**
