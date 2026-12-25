@@ -143,6 +143,8 @@ public final class Forge1201Runtime {
         // 1.13.2 was the last version whose blocks posted the harvest drops event
         if (modIds.stream().anyMatch(id -> sourceVersion(id).equals("1.13.2"))) {
             NeoForge.EVENT_BUS.addListener(org.kylebeep.legacyconnector.v1_13_2.migrate.LegacyHarvestDrops1132::onDrops);
+            // and the last with an event of its own for a dead player's drops
+            NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, org.kylebeep.legacyconnector.v1_13_2.migrate.PlayerDrops1132::onDrops);
         }
         // custom stats legacy mods make in common setup: their constant ids into the stat registry while it is open
         modBus.addListener(org.kylebeep.legacyconnector.v1_20_1.migrate.CustomStats1201::onRegister);
