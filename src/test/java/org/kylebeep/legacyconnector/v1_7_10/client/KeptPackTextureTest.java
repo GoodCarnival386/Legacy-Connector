@@ -1,6 +1,7 @@
 package org.kylebeep.legacyconnector.v1_7_10.client;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 import net.minecraft.resources.ResourceLocation;
@@ -25,5 +26,15 @@ class KeptPackTextureTest {
     void aFileTheGameHasIsTheGames() {
         ClasspathTextures.mcc$loadedForTest("keptpack:textures/own.png", SERVED.withSuffix("x"), true);
         assertNull(ClasspathTextures.kept("keptpack:textures/own.png"));
+    }
+
+    @Test
+    void aResourceReloadAsksTheGameAgainAndKeepsTheTextureRead() {
+        ClasspathTextures.mcc$loadedForTest("reloadpack:textures/own.png", SERVED.withSuffix("y"), true);
+        int before = ClasspathTextures.generation();
+        ClasspathTextures.reloaded();
+        assertNull(ClasspathTextures.mcc$gameHas("reloadpack:textures/own.png"), "the resource packs may be others now");
+        assertNotEquals(before, ClasspathTextures.generation(), "remembered modern locations are asked again");
+        assertEquals(SERVED.withSuffix("y"), ClasspathTextures.kept("reloadpack:textures/own.png"), "what was read from a mod's pack is still there");
     }
 }

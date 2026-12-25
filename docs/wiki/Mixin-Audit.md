@@ -4,7 +4,35 @@ Part of [Development](Development.md). Written 2026-11-16 after a boot crash in 
 `StateHolderPropertyEqualsMixin` used a `@Redirect` on `Reference2ObjectArrayMap.get(...)` inside `StateHolder` with a handler parameter typed
 `Reference2ObjectArrayMap`; FerriteCore retypes the `values` field to `Reference2ObjectMap`, so the handler failed JVM verification at bootstrap.
 
-## Method (offline, nothing was run in a game)
+## Current inventory of exclusive injectors (2026-12-25)
+
+Reviewed on `master` at `1c47ae311f` plus the UniDict correction below. **Offline evidence only**: `check_exclusive_injectors.py` (8 found, all
+listed with a reason; its unit tests pass), the sources, and `javap` of the target jars where one was at hand. None of this shows that an injector
+applied or ran in a game.
+
+All sources are under `src/main/java/org/kylebeep/legacyconnector/mixin/`. `GameEventIdentityMixin` is listed in `legacyconnector.mixins.json`
+(required); the others are in `compat/` and `legacyconnector.compat.mixins.json` (`require = 0`, `@Pseudo`).
+
+| Mixin and handler | Kind | Target class and method | Why it stays exclusive | Target checked against |
+|---|---|---|---|---|
+| `GameEventIdentityMixin.equals` | `@Overwrite` | `GameEvent.equals(Object)` (vanilla) | identity instead of the record's radius; nothing of the generated body is kept | NeoForge 21.1.268 jar |
+| `GameEventIdentityMixin.hashCode` | `@Overwrite` | `GameEvent.hashCode()` | must change with `equals` | NeoForge 21.1.268 jar |
+| `KubeJSConsoleExecutorShutdownRaceMixin` | `@Redirect` | `ConsoleJS.resetFile()`, `flush(boolean)`: `Executor.execute` | KubeJS' own class; no other mod's hook known | KubeJS 2101.7.2-build.381, one call in each |
+| `SodiumMeshingLegacyBlockEntityMixin` | `@Redirect` | `ChunkBuilderMeshingTask.execute(..)`: `BuiltSectionInfo$Builder.addBlockEntity` | Sodium's own class, receiver type not on the compile class path | Sodium 0.8.15 (inner jar) |
+| `ThermalDuctSubtypeMixin` | `@Redirect` | `DuctItem.getDenseItemStack`, `getVacuumItemStack`: `ItemStack.copy` | a hosted 1.12.2 mod's class | Thermal Dynamics 2.5.6.1 |
+| `UniDictIeIntegrationGuardMixin` | `@Redirect` | `IntegrationModule.init()`: `AbstractModule$Manager.add` | a hosted 1.12.2 mod's class | UniDict 3.0.10 |
+| `UniDictVillagerTradeGuardMixin` | `@Redirect` | `VillagerIntegration.prepareReflectionFromMods()`: `Loader.isModLoaded` | a hosted 1.12.2 mod's class | UniDict 3.0.3, 3.0.8, 3.0.10 |
+| `ZenNativeWrapperCasterMixin` | `@Redirect` | `CraftTweakerBridge.refresh()`: every `String.startsWith` (three in 1.28.7; other prefixes answer as before) | a hosted 1.12.2 mod's class | ZenUtils 1.28.7 |
+
+Found in this review: the `isModLoaded` redirect named `prepareReflectionFromMods` in `IntegrationModule`, which has no such method, so
+`require = 0` skipped it silently. It now sits on `VillagerIntegration`. The checker compares annotations with the list only; it does not look
+for the targets (`check_mixin_targets.py` skips the classes of `@Pseudo` mixins too).
+
+## Historical audit of 2026-11-16
+
+The sections "Method" to "Classes" and the "Full table" describe the 150 mixin classes of that day and are not kept up to date.
+
+### Method (offline, nothing was run in a game)
 
 1. Every mixin of the layer (`org/kylebeep/legacyconnector/mixin/**`, 150 classes, two configs: `legacyconnector.mixins.json` with
    `defaultRequire: 1`, `legacyconnector.compat.mixins.json` with `defaultRequire: 0`) was read for its `@Mixin` target, every injector
@@ -18,7 +46,7 @@ Part of [Development](Development.md). Written 2026-11-16 after a boot crash in 
 The mixin library is MixinExtras (`WrapOperation`, `WrapMethod`, `ModifyExpressionValue`, `@Local` are already used in 31 places (24 `WrapOperation`, 5 `ModifyExpressionValue`, 2 `WrapMethod`)), so the
 type-agnostic style is available everywhere.
 
-## Classes
+### Classes
 
 * (a) handler or `@Shadow` names a type or member a perf mod retypes, replaces or removes: **0 left**. `StateHolderPropertyEqualsMixin` was the only one and
   is already rewritten (inject at the not-found paths, public accessors only). All remaining `@Shadow`s are on plain vanilla fields of unchanged
@@ -44,7 +72,7 @@ type-agnostic style is available everywhere.
 Counts: (a) 0, (b) 4 (converted), (c) 97 (listed), (d) 49 = 150 mixin classes, 186 injectors (122 `@Inject`, 28 `@WrapOperation` after the change, 13 `@ModifyArg`,
 12 `@ModifyConstant`, 5 `@ModifyExpressionValue`, 3 `@ModifyVariable`, 2 `@WrapMethod`, 1 `@ModifyArgs`).
 
-## Exclusive injectors (2026-12-23, #720)
+## Exclusive injectors: why they were converted (2026-12-23, #720)
 
 One `@Redirect` or `@ModifyConstant` holds per instruction. The second is skipped ("conflict. Skipping ..."), or stops the game when it is required, and an
 `@Overwrite` replaces the whole method. The layer's anvil hooks met a modern mod's this way. Every such injector on the game's and NeoForge's own classes is now one
@@ -58,8 +86,8 @@ What changes when another mod hooks the same code: the packet limits keep the la
 keeps that list instead of the emulated one. Two replacements still leave another mod's hook out, by their purpose: loot tables go through the legacy step
 one by one instead of the game's `forEach`, and a mod class's own 1.20.1 override (boat, splash, melee effects, effect modifiers) answers instead of the game.
 
-The ones that stay are in `tools/dev/exclusive-injectors.tsv` with their reasons: `GameEventIdentityMixin` (the answer is replaced as a whole) and five
-mixins on single mods' own classes. `tools/dev/check_exclusive_injectors.py` (part of `./gradlew check` and `quick_check.py`) refuses a new one without a line there.
+The ones that stay are in `tools/dev/exclusive-injectors.tsv` with their reasons: `GameEventIdentityMixin` (the answer is replaced as a whole) and six
+handlers in five mixins on single mods' own classes (since 2026-12-25 in six mixins; current list above). `tools/dev/check_exclusive_injectors.py` (part of `./gradlew check` and `quick_check.py`) refuses a new one without a line there.
 
 ## Overlaps worth knowing (all coexist; verified by reading both injectors)
 
