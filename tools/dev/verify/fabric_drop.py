@@ -31,6 +31,9 @@ BY_ID = [r"due to errors, provided by '([^']+)'",
 FRAME = re.compile(r"(?m)^\s+at TRANSFORMER/([\w-]+)@[^\n(]*?(?:\w+\$[a-z]{3}\w{3}\$([\w-]+?)\$[\w$]+)?\(")
 
 
+NOT_FATAL = ("loaded too early, modded registry-based materials",)
+
+
 def mods(folder):
     """{jar file name: the ids in it, its own first, those of its nested jars after it}"""
     out = {}
@@ -136,7 +139,11 @@ def culprits(texts, jars, notes=None):
             for hit in FRAME.finditer(text):
                 name = owner.get((hit.group(2) or hit.group(1)).replace("-", "_"))
                 if name:
-                    entries.setdefault(entry(text, hit.start()), name)
+                    at = entry(text, hit.start())
+                    end = text.find("\n", at)
+                    # NeoForge only logs this one and goes on: the mod in it ended no start
+                    if not any(n in text[at:len(text) if end < 0 else end] for n in NOT_FATAL):
+                        entries.setdefault(at, name)
             if entries:
                 fatal = [at for at in entries if text.startswith("Exception in thread", at) or "/FATAL]" in text[at:text.find("\n", at)]]
                 at = max(fatal or entries)
