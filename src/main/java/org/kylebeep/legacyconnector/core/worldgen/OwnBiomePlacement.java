@@ -24,7 +24,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Places the legacy biomes in the overworld when TerraBlender is not installed (with it they are TerraBlender regions, and this does nothing).
+ * Places the legacy biomes in the overworld unless they are TerraBlender regions: when TerraBlender is not installed, or no region could be registered.
  *
  * <p>The world's own biome is looked up first and only replaced where a legacy biome wins the area ({@link LegacyBiomeLayout}). Everything else stays as
  * the world has it: the biomes of world mods such as Terralith, and all oceans, rivers, shores, peaks and caves.
@@ -74,7 +74,7 @@ public final class OwnBiomePlacement {
     /** Before the server's worlds are made: sets up the placement for every dimension of the overworld's type. */
     static void bind(MinecraftServer server) {
         clear();
-        if (NativeMods.isLoaded("terrablender")) return;
+        if (BiomePlacement.hasTerraBlenderRegion()) return;
         try {
             double frequency = LegacyConfig.legacyBiomeFrequency();
             Registry<Biome> biomes = server.registryAccess().registryOrThrow(Registries.BIOME);
@@ -90,7 +90,8 @@ public final class OwnBiomePlacement {
                 sources.add(source);
             }
             placement = new Placement(List.copyOf(sources), new BiomeAreas(server.getWorldData().worldGenOptions().seed()), layout);
-            LOG.info("Legacy biomes: {} biome(s) placed by Legacy Connector (no TerraBlender), in {} dimension(s)", entries.size(), sources.size());
+            LOG.info("Legacy biomes: {} biome(s) placed by Legacy Connector ({}), in {} dimension(s)", entries.size(),
+                    NativeMods.isLoaded("terrablender") ? "no TerraBlender region" : "no TerraBlender", sources.size());
         } catch (RuntimeException | LinkageError e) {
             LOG.error("Legacy biomes could not be placed; the overworld keeps its own biomes only", e);
         }
