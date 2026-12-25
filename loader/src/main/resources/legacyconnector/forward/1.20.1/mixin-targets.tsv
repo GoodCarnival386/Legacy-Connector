@@ -1705,3 +1705,10 @@ E	net/minecraft/world/level/Level	getBestNeighborSignal	(Lnet/minecraft/core/Blo
 # 1.20.1 GameRenderer.pick(partialTick) looked for the block and compared the distances of block and entity itself; 1.21.1 does both in pick(entity, blockRange, entityRange, partialTick)
 S	net/minecraft/client/renderer/GameRenderer	pick	(F)V	pick	(Lnet/minecraft/world/entity/Entity;DDF)Lnet/minecraft/world/phys/HitResult;	Lnet/minecraft/world/entity/Entity;pick(DFZ)Lnet/minecraft/world/phys/HitResult;	Lnet/minecraft/world/entity/Entity;pick(DFZ)Lnet/minecraft/world/phys/HitResult;
 S	net/minecraft/client/renderer/GameRenderer	pick	(F)V	pick	(Lnet/minecraft/world/entity/Entity;DDF)Lnet/minecraft/world/phys/HitResult;	Lnet/minecraft/world/phys/Vec3;distanceToSqr(Lnet/minecraft/world/phys/Vec3;)D	Lnet/minecraft/world/phys/Vec3;distanceToSqr(Lnet/minecraft/world/phys/Vec3;)D
+# constant TAB owner TAB method TAB old descriptor TAB the layer's method TAB the constants it holds: a @ModifyConstant hook of one of them goes to that method,
+# because the layer does there what the old method did (its own E row says the method exists).
+# The dirt behind menus and lists, 1.16.5 to 1.19.2: colour 64 (list strips and screens), 32 (behind a list's rows), tiles of 32 pixels (MenuDirt1192)
+E	net/minecraft/client/gui/screens/Screen	legacyconnector$dirt	()Lorg/kylebeep/legacyconnector/v1_20_1/migrate/MenuDirt1192;	public
+E	net/minecraft/client/gui/components/AbstractSelectionList	legacyconnector$dirt	()Lorg/kylebeep/legacyconnector/v1_20_1/migrate/MenuDirt1192;	public
+constant	net/minecraft/client/gui/screens/Screen	renderDirtBackground	(I)V	legacyconnector$dirt()Lorg/kylebeep/legacyconnector/v1_20_1/migrate/MenuDirt1192;	64,32.0F
+constant	net/minecraft/client/gui/components/AbstractSelectionList	render	(Lcom/mojang/blaze3d/vertex/PoseStack;IIF)V	legacyconnector$dirt()Lorg/kylebeep/legacyconnector/v1_20_1/migrate/MenuDirt1192;	64,32,32.0F

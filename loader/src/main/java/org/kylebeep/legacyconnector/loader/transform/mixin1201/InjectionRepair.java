@@ -218,8 +218,41 @@ public final class InjectionRepair {
         return changed;
     }
 
+    /**
+     * A {@code @ModifyConstant} of a constant that 1.21.1's method does not have, because the layer draws or computes there what the old method did: it goes to
+     * the layer's method that holds the constant ({@code constant} rows). The slice named places of the old body around the constant and goes. Only for a
+     * hook of one method that takes nothing but the constant.
+     */
+    private static boolean movedConstants(ClassNode node, MethodNode handler, List<String> hosts, Map<AnnotationNode, List<String>> hints, Counts counts) {
+        if (hosts.size() != 1 || Type.getArgumentTypes(handler.desc).length != 1) return false;
+        boolean changed = false;
+        for (AnnotationNode a : injectorAnnotations(handler)) {
+            List<Object> methods = stringList(a, "method");
+            if (!a.desc.equals(MODIFY_CONSTANT) || methods == null || methods.size() != 1) continue;
+            Matcher m = SELECTOR.matcher(String.valueOf(methods.get(0)));
+            if (!m.matches()) continue;
+            List<String> hs = hints.getOrDefault(a, List.of());
+            String desc = m.group(3) != null ? m.group(3) : hs.isEmpty() ? null : hs.get(0);
+            if (desc == null || !(value(a, "constant") instanceof List<?> constants) || constants.isEmpty()) continue;
+            String now = null;
+            for (Object c : constants) {
+                Object value = c instanceof AnnotationNode k && k.values != null && k.values.size() == 2 ? k.values.get(1) : null;
+                now = value == null ? null : TargetRemap.constantAt(hosts.get(0), m.group(2) + desc, value);
+                if (now == null) break;
+            }
+            if (now == null) continue;
+            setList(a, "method", new ArrayList<>(List.of(now)));
+            int slice = a.values.indexOf("slice");
+            if (slice >= 0) a.values.subList(slice, slice + 2).clear();
+            counts.notes.add("Mixin " + node.name + "." + handler.name + ": the constant of " + m.group(2) + " is asked of the layer's " + now.substring(0, now.indexOf('(')));
+            changed = true;
+        }
+        return changed;
+    }
+
     private static boolean repair(ClassNode node, MethodNode handler, List<String> hosts, HostIndex idx, Map<AnnotationNode, List<String>> hints, Counts counts) {
-        boolean changed = renumberedLambdas(node, handler, injectorAnnotations(handler), hosts, hints, counts);
+        boolean changed = movedConstants(node, handler, hosts, hints, counts);
+        changed |= renumberedLambdas(node, handler, injectorAnnotations(handler), hosts, hints, counts);
         changed |= headCaptures(node, handler, injectorAnnotations(handler), hosts, idx, hints, counts);
         List<AnnotationNode> injectors = injectorAnnotations(handler);
         if (injectors.isEmpty()) return changed;

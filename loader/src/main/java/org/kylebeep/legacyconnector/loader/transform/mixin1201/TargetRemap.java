@@ -888,6 +888,10 @@ public final class TargetRemap {
                     COUNTED.put(f[1] + "." + f[2] + "|" + f[3].trim(), new String[] {f[4].trim(), f[5].trim(), f.length > 6 ? f[6].trim() : null});
                     continue;
                 }
+                if (f[0].equals("constant") && f.length >= 6) {
+                    CONSTANTS.put(f[1].trim() + "." + f[2].trim() + f[3].trim(), new String[] {f[4].trim(), f[5].trim()});
+                    continue;
+                }
                 if (f[0].equals("lambda") && f.length >= 6) {
                     for (String v : f[5].split(",")) RENUMBERED.put(v.trim() + "|" + f[1].trim() + "." + f[2].trim() + f[3].trim(), f[4].trim());
                     continue;
@@ -1034,6 +1038,19 @@ public final class TargetRemap {
         return PINNED.isEmpty() ? null : PINNED.get(owner + "." + method + "|" + atTarget);
     }
     private static final Map<String, String> CONSTRUCTORS = new HashMap<>();
+    /** {@code constant} rows: owner, method and old descriptor to the layer's method and the constants it holds. */
+    private static final Map<String, String[]> CONSTANTS = new HashMap<>();
+
+    /**
+     * A {@code constant} row: where the constant {@code value} of the old {@code method} (descriptor included) stands now, a method the layer adds to the
+     * class; null when there is no row, or the row's method does not hold that constant.
+     */
+    static synchronized String constantAt(String owner, String method, Object value) {
+        load();
+        String[] row = CONSTANTS.get(owner + "." + method);
+        return row != null && List.of(row[1].split(",")).contains(value instanceof Float ? value + "F" : String.valueOf(value)) ? row[0] : null;
+    }
+
     /** {@code lambda} rows: version, owner, lambda and descriptor to the lambda's name in 1.21.1. */
     private static final Map<String, String> RENUMBERED = new HashMap<>();
 
