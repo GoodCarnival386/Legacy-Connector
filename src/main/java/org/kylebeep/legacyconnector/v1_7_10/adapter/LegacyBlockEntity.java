@@ -704,8 +704,21 @@ public class LegacyBlockEntity extends BlockEntity implements org.kylebeep.legac
         org.kylebeep.legacyconnector.v1_7_10.client.DescriptionRedraw.draw(this);
     }
 
+    /**
+     * Whether the client's chunk of this place is not in its world yet: a new chunk's tile entity data is read before the chunk is stored. 1.7.10 sent the
+     * data after the chunk, so a mod's {@code onDataPacket} found the blocks around it; here it read air (a gate that takes the look of the fences beside
+     * it kept its own after every world load, #667). A render copy of the block ({@code virtual}) has no chunk and gets its data at once.
+     */
+    static boolean beforeItsChunk(boolean client, boolean virtual, net.minecraft.world.level.chunk.ChunkSource chunks, BlockPos pos) {
+        return client && !virtual && chunks != null && !chunks.hasChunk(pos.getX() >> 4, pos.getZ() >> 4);
+    }
+
+    private boolean beforeItsChunk() {
+        return level != null && beforeItsChunk(level.isClientSide, org.kylebeep.legacyconnector.core.VirtualLevels.isVirtual(level), level.getChunkSource(), worldPosition);
+    }
+
     private void deliver(CompoundTag tag) {
-        if (ownPacket(tag) && level != null && level.isClientSide && level.getBlockEntity(worldPosition) != this) {
+        if (ownPacket(tag) ? level != null && level.isClientSide && level.getBlockEntity(worldPosition) != this : beforeItsChunk()) {
             // An executor task can run after newer custom-channel updates and overwrite them with this older chunk snapshot.
             pendingDescription = tag.copy();
             listenForDescriptions();
