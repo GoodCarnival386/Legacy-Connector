@@ -37,6 +37,18 @@ class NullStacks1201Test {
         assertEquals(1, MiddleCompat.newStack(Items.APPLE).getCount());
     }
 
+    /** An empty stack was 64 high and stackable up to 1.20.4; 1.21.1 answers 1, and a machine slot that asks the stack it holds took one item. */
+    @Test
+    void anEmptyStackIsAsHighAsAir() {
+        assertEquals(1, ItemStack.EMPTY.getMaxStackSize(), "what 1.21.1 answers itself");
+        assertEquals(64, MiddleCompat.stackMaxStackSize(ItemStack.EMPTY));
+        assertEquals(64, MiddleCompat.stackMaxStackSize(new ItemStack(Items.SNOWBALL, 0)), "a stack used up counts as air");
+        assertEquals(16, MiddleCompat.stackMaxStackSize(new ItemStack(Items.SNOWBALL)));
+        assertEquals(1, MiddleCompat.stackMaxStackSize(new ItemStack(Items.IRON_SWORD)));
+        assertTrue(MiddleCompat.stackIsStackable(ItemStack.EMPTY));
+        assertEquals(false, MiddleCompat.stackIsStackable(new ItemStack(Items.IRON_SWORD)));
+    }
+
     /** {@code getItemRaw()} of a thrown item: 1.20.1 did not store a plain stack of the default item. */
     @Test
     void aThrownItemsPlainDefaultIsNoStoredStack() {

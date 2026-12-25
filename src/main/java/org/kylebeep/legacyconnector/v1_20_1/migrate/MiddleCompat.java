@@ -138,6 +138,19 @@ public final class MiddleCompat {
         return item.getDefaultMaxStackSize();
     }
 
+    /**
+     * {@code ItemStack.getMaxStackSize()}. 1.20.1 asked the item, and an empty stack's item is air: 64 (its bytecode, {@code Item$Properties}). 1.21.1 reads a
+     * component an empty stack does not have and answers 1, so a slot or tank that takes its limit from the stack it holds accepted one item.
+     */
+    public static int stackMaxStackSize(ItemStack stack) {
+        return stack.isEmpty() ? 64 : stack.getMaxStackSize();
+    }
+
+    /** {@code ItemStack.isStackable()}: true for an empty stack, see {@link #stackMaxStackSize}. */
+    public static boolean stackIsStackable(ItemStack stack) {
+        return stack.isEmpty() || stack.isStackable();
+    }
+
     /** {@code Item.getRarity(ItemStack)}. */
     public static Rarity getRarity(Item item, ItemStack stack) {
         return stack.getRarity();

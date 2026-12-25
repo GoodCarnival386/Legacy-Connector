@@ -398,6 +398,9 @@ net/minecraft/world/item/Item	verifyTagAfterLoad	(Lnet/minecraft/nbt/CompoundTag
 net/minecraft/world/item/Item	getDefaultTooltipHideFlags	(Lnet/minecraft/world/item/ItemStack;)I	MiddleCompat	getDefaultTooltipHideFlags
 net/minecraft/world/item/Item	canBeDepleted	()Z	MiddleCompat	canBeDepleted
 net/minecraft/world/item/Item	getMaxStackSize	()I	MiddleCompat	itemMaxStackSize
+# an empty stack is air: 64 up to 1.20.4, 1 since the size is a component an empty stack does not have (a slot that asks the stack it holds took one item)
+net/minecraft/world/item/ItemStack	getMaxStackSize	()I	MiddleCompat	stackMaxStackSize
+net/minecraft/world/item/ItemStack	isStackable	()Z	MiddleCompat	stackIsStackable
 net/minecraft/world/item/Item	getRarity	(Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/item/Rarity;	MiddleCompat	getRarity
 net/minecraft/world/item/Item	isFireResistant	()Z	MiddleCompat	isFireResistant
 net/minecraft/world/item/Item	getUseDuration	(Lnet/minecraft/world/item/ItemStack;)I	MiddleCompat	getUseDuration
