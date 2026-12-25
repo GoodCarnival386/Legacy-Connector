@@ -1496,6 +1496,7 @@ public class World implements IBlockAccess {
         if (placed && genLevel instanceof net.minecraft.server.level.WorldGenRegion region) {
             mcc$fixSnowy(region, p, before, state);
             mcc$tickGeneratedFluid(region, p, state);
+            if (before != state) mcc$tickGeneratedFall(region, p, state);
             ensureGeneratedBlockEntity(region, p, state);
             org.kylebeep.legacyconnector.v1_7_10.bridge.DeferredGenWrites.updateRedstoneWhenLoaded(region.getLevel(), p, state);
             if (before != state) org.kylebeep.legacyconnector.core.worldgen.LegacyRailShapes.connect(region, p, state);
@@ -1527,6 +1528,17 @@ public class World implements IBlockAccess {
         if (open) region.scheduleTick(p, fluid.getType(), fluid.getType().getTickDelay(region));
     }
 
+    /**
+     * The game's own sand, gravel and anvils scheduled their fall in {@code onBlockAdded}, in world generation too, so what a generator set
+     * into the air came down. A generation region runs no {@code onPlace}; the tick waits in the chunk, with 1.7.10's delays (2, a dragon
+     * egg 5). A mod's falling block does this through its own {@code onBlockAdded} ({@link #mcc$ownBlockAdded}).
+     */
+    public static void mcc$tickGeneratedFall(LevelAccessor region, BlockPos p, BlockState state) {
+        if (state.getBlock() instanceof net.minecraft.world.level.block.FallingBlock falling) {
+            region.scheduleTick(p, falling, falling instanceof net.minecraft.world.level.block.DragonEggBlock ? 5 : 2);
+        }
+    }
+
     private static final java.util.Map<Class<?>, Boolean> GENERATED_ON_ADDED = new java.util.concurrent.ConcurrentHashMap<>();
     private static final java.util.Set<Class<?>> FAILED_GENERATED_ADDED = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
@@ -1539,8 +1551,28 @@ public class World implements IBlockAccess {
         return true;
     }
 
-    /** Whether the block's class has an {@code onBlockAdded} of its own (a mod's, or a Forge fluid's). */
+    private static final java.util.Map<Class<?>, Boolean> GENERATED_INHERITED_ADDED = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * Whether a mod's block takes over an {@code onBlockAdded} that does something from the game's class it extends: sand schedules its fall, fire its
+     * spreading, a torch falls off, TNT looks for power. {@code Block} and {@code BlockContainer} have an empty one.
+     */
+    private static boolean mcc$inheritsBlockAdded(Block block) {
+        return block.mcc$vanilla == null && GENERATED_INHERITED_ADDED.computeIfAbsent(block.getClass(), c ->
+                org.kylebeep.legacyconnector.v1_12_2.adapter.LegacyOverrideLookup1122.declaredBelow(c,
+                        java.util.Set.of(Block.class, legacyconnector.v1_7_10.net.minecraft.block.BlockContainer.class), "onBlockAdded", World.class, int.class, int.class, int.class));
+    }
+
+    /**
+     * Whether a write that waited runs the block's {@code onBlockAdded}: its own (a mod's, or a Forge fluid's) or one it inherits. Fronts and chests were
+     * turned when the write was settled ({@link #mcc$deferredFrontAdded}).
+     */
     public static boolean mcc$ownBlockAdded(Block block) {
+        return mcc$declaresBlockAdded(block) || mcc$inheritsBlockAdded(block) && !(block instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockFurnace
+                || block instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockDispenser || block instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockChest);
+    }
+
+    private static boolean mcc$declaresBlockAdded(Block block) {
         return GENERATED_ON_ADDED.computeIfAbsent(block.getClass(), c -> block instanceof legacyconnector.v1_7_10.net.minecraftforge.fluids.BlockFluidBase
                 || org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter.overrides(block, "onBlockAdded", World.class, int.class, int.class, int.class));
     }
@@ -1553,17 +1585,19 @@ public class World implements IBlockAccess {
     /**
      * 1.7.10 ran {@code onBlockAdded} for every block written, in world generation too: a Forge fluid schedules its first flow
      * tick there, a mod's crystal takes the side it grows from, a mod's placeholder block replaces itself. A generation region
-     * calls nothing, so it runs here for fluids and for mod blocks that have their own.
+     * calls nothing, so it runs here for fluids and for mod blocks, whether the method is their own or the one of the game's class they extend.
      */
     private void mcc$generatedBlockAdded(Block block, int x, int y, int z) {
-        boolean own = mcc$ownBlockAdded(block);
-        // mod torches and rails inherit theirs from the game's classes: a torch without a direction finds its wall, a rail its neighbours
-        // a furnace, dispenser or chest faces away from the walls
-        if (!own && !(block instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockRailBase)
-                && !(block instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockFurnace)
-                && !(block instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockDispenser)
-                && !(block instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockChest)
-                && !(block instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockTorch && getBlockMetadata(x, y, z) == 0)) return;
+        if (!mcc$declaresBlockAdded(block)) {
+            boolean torch = block instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockTorch;
+            boolean undirected = torch && getBlockMetadata(x, y, z) == 0; // finds its wall
+            // the game's own (the write itself did the rest for them)
+            boolean game = block instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockRailBase || block instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockFurnace
+                    || block instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockDispenser || block instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockChest;
+            if (!undirected && !game && !mcc$inheritsBlockAdded(block)) return;
+            // these take themselves away when what holds them is missing; past the region nobody knows yet
+            if (!undirected && (torch || block instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockFire) && mcc$besideUnknown(pos(x, y, z))) return;
+        }
         try {
             block.onBlockAdded(this, x, y, z);
         } catch (RuntimeException | LinkageError e) {
@@ -1574,6 +1608,12 @@ public class World implements IBlockAccess {
         }
     }
 
+
+    /** Whether a neighbour of the place lies past the generation region: written by a later run, or waiting. */
+    private boolean mcc$besideUnknown(BlockPos p) {
+        for (net.minecraft.core.Direction d : net.minecraft.core.Direction.Plane.HORIZONTAL) if (outsideRegion(p.relative(d))) return true;
+        return false;
+    }
 
     /** A furnace, dispenser or lone chest faces away from the walls, whatever metadata came with the block ({@link org.kylebeep.legacyconnector.core.LegacyFrontFacing}). */
     private BlockState mcc$turnFromWalls(BlockPos p, BlockState state) {
