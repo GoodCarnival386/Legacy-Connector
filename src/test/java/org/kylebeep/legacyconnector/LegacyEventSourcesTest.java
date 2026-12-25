@@ -29,6 +29,7 @@ class LegacyEventSourcesTest {
             new Source(ORG + "v1_12_2/entity/ProjectileEvents1122.java", "new ProjectileImpactEvent.Fireball("),
             new Source(ORG + "v1_7_10/bridge/EventBridge1710.java", "new BlockEvent.MultiPlaceEvent("),
             new Source(ORG + "mixin/mixinextras/ZombieSummonAidLegacyMixin.java", "ZombieAid1710.ask(", "ZombieAid1122.ask("),
+            new Source(ORG + "v1_7_10/bridge/PotionBridge.java", "potion.affectEntity(", "potion.applyAttributesModifiersToEntity(", "potion.removeAttributesModifiersFromEntity("),
             new Source(SHIM + "v1_12_2/net/minecraftforge/fluids/FluidRegistry.java", "post(new FluidRegisterEvent("));
 
     @Test
