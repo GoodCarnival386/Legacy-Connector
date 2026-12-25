@@ -106,10 +106,10 @@ public final class InPlaceStructureGuard {
      */
     public static void run(WorldGenLevel level, Object owner, Runnable body) {
         // a generator runs after the game's structures; the events (named by a string) may come before them
-        guarded(level, owner, !(owner instanceof String), () -> {
+        RegionChunks.previewing(level, () -> guarded(level, owner, !(owner instanceof String), () -> {
             body.run();
             return true;
-        });
+        }));
     }
 
     /**

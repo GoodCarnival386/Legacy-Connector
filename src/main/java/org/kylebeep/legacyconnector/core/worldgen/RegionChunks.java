@@ -28,9 +28,54 @@ public final class RegionChunks {
             ChunkStatus required = dependencies.get(distance);
             if (required == null) return false;
             GenerationChunkHolder holder = region.cache.get(cx, cz);
-            return holder != null && holder.getChunkIfPresentUnchecked(required) != null;
+            if (holder != null && holder.getChunkIfPresentUnchecked(required) != null) return true;
+            return preview(region) && previewed(region, cx, cz);
         } catch (RuntimeException e) {
             return false;
+        }
+    }
+
+    /**
+     * Whether the region generates copies that never become the level's chunks: a mod that draws land far away before anyone goes there runs the
+     * generator on chunks it keeps itself (Distant Horizons). Such a region is a class of its own over holders without chunks, while the holder of the
+     * center has its chunk in every region of the game. Legacy code run on one reads and writes the copies as usual, but nothing of it may reach the
+     * level: neither blocks past the region nor the blocks that wait for the level's own chunk.
+     */
+    public static boolean preview(net.minecraft.world.level.LevelReader level) {
+        if (!(level instanceof WorldGenRegion region) || region.getClass() == WorldGenRegion.class) return false;
+        try {
+            var center = region.getCenter();
+            GenerationChunkHolder holder = region.cache.get(center.x, center.z);
+            return holder == null || holder.getChunkIfPresentUnchecked(ChunkStatus.EMPTY) == null;
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
+    /** Whether a preview has the chunk with its terrain. It is asked without the wish to load, which it answers with null instead of an error. */
+    private static boolean previewed(WorldGenRegion region, int cx, int cz) {
+        var chunk = region.getChunk(cx, cz, ChunkStatus.EMPTY, false);
+        return chunk != null && chunk.getPersistedStatus().isOrAfter(ChunkStatus.NOISE);
+    }
+
+    private static final ThreadLocal<Boolean> PREVIEWING = new ThreadLocal<>();
+
+    /** Whether this thread generates a preview ({@link #preview}), inside {@link #previewing}. */
+    public static boolean inPreview() {
+        return PREVIEWING.get() != null;
+    }
+
+    /** Runs a generation step of {@code level}. When it is a preview, what the step wants to do outside its own chunks is dropped with it. */
+    public static void previewing(net.minecraft.world.level.LevelReader level, Runnable step) {
+        if (inPreview() || !preview(level)) {
+            step.run();
+            return;
+        }
+        PREVIEWING.set(Boolean.TRUE);
+        try {
+            org.kylebeep.legacyconnector.v1_7_10.bridge.DeferredGenWrites.dropped(step);
+        } finally {
+            PREVIEWING.remove();
         }
     }
 
