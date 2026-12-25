@@ -237,6 +237,11 @@ public final class LegacyEntitySpawns {
         return presentWeight(entry.itemWeight, true, present, true);
     }
 
+    /** {@link #presentWeight(int, boolean, boolean, boolean)} for a mob a mod put on a biome's list while the world runs. */
+    static int presentWeight(Class<?> cls, int weight, EnumCreatureType type, ResourceLocation biome) {
+        return presentWeight(weight, type == EnumCreatureType.monster && LegacyHosts.info(cls) != null, biome == null || overworld(biome.toString()), oldWeights(cls));
+    }
+
     private static boolean overworld(String biome) {
         return !biome.equals("minecraft:nether_wastes") && !biome.equals("minecraft:the_end");
     }
@@ -269,6 +274,7 @@ public final class LegacyEntitySpawns {
             }
             addSpawns(out, info, s, weight, biomes, n++);
         }
+        LateSpawnEdits1710.built();
     }
 
     private static void addSpawns(Map<String, Supplier<byte[]>> out, LegacyHosts.Info info, EntityRegistry.Spawn s, int weight, Set<String> biomes, int n) {

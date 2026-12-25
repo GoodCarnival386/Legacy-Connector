@@ -430,7 +430,7 @@
     "PistonPushHookMixin",
     "BucketPlaceHookMixin",
     "BaseSpawnerSpawnedHookMixin",
-    "NaturalSpawnerHeightHookMixin", "NaturalSpawnerPackSizeMixin",
+    "NaturalSpawnerHeightHookMixin", "NaturalSpawnerPackSizeMixin", "MobCategoryCapMixin",
     "MonsterLightHookMixin",
     "SpiderLightHookMixin",
     "CreeperCreatedHookMixin",
