@@ -176,9 +176,10 @@ public final class MissingContent {
     /** The world's own registries (biomes, enchantments) are there, no chunk or stack is read yet. */
     public static void onServerStarting(net.minecraft.core.RegistryAccess registries) {
         WORLDS.forEach((key, aliases) -> registries.registry(key).ifPresent(registry -> aliases.forEach((from, to) -> alias(registry, from, to))));
+        MissingMappings1201.onServerStarting(registries);
     }
 
-    static void alias(Registry<?> registry, ResourceLocation from, ResourceLocation to) {
+    public static void alias(Registry<?> registry, ResourceLocation from, ResourceLocation to) {
         if (from.equals(to) || registry.containsKey(from) || !registry.containsKey(registry.resolve(to))) return;
         try {
             registry.addAlias(from, to);

@@ -146,7 +146,7 @@ Ores (full blocks whose name has `ore` as a word) get a hidden `<name>_deepslate
 ## Worlds with missing mods
 
 Before a world opens, Legacy Connector compares the names it was saved with against the mods that are there now, as Forge did up to 1.15.2. If blocks or
-items of 1.2.5 to 1.12.2 mods (and every other kind Forge kept the names of, for 1.8.9 to 1.12.2 ones) or content of 1.13.2 to 1.15.2 mods is gone, it asks first: the list names mods
+items of 1.2.5 to 1.12.2 mods or anything else of 1.8.9 to 1.15.2 mods that Forge kept the names of is gone, it asks first: the list names mods
 that are there but did not load, mods that are not installed, and names a newer version of a mod dropped. Nothing in the world is written before the answer.
 
 - **Back up and continue** makes a zip of the world and opens it without them (a client's zip is in `backups/`, a server's beside the world folder:
@@ -160,12 +160,15 @@ A dedicated server waits at this point. Answer in its console with `/fml confirm
 Names a mod renamed itself, or that Legacy Connector names differently than an earlier version of it did, are carried over without a question. Mods of 1.16.5 and later
 are not asked about, as in their versions; what is missing is in the log. Worlds saved before this was added say nothing about 1.13.2 to 1.15.2 mods until they are saved again.
 
+For 1.13.2 to 1.15.2 mods the same holds, with the kinds their Forge saved: blocks, items, entities, effects, biomes, sounds, potions, enchantments, villager
+professions and the registries mods make themselves; from 1.14.4 on also fluids, paintings, statistics types, points of interest and memory types.
+
 For 1.8.9 to 1.12.2 mods this covers every registry Forge saved: also biomes, sounds, potions, enchantments, villager professions and the registries mods make
 themselves. A registry that no installed mod makes any more is a question of its own, asked first. Forge made no backup for that one; here a yes to it is followed by
 the backup too. Worlds saved before this was added say nothing about these kinds until they are saved again. A sound that a mod registers only on the client is
 missing on a dedicated server the world is moved to, and is asked about there, as in Forge.
 
-Known limit: for 1.13.2 to 1.15.2 mods only blocks, items, entities and effects are compared, and there is no question about missing registries.
+Known limit: a 1.13.2 to 1.15.2 mod's registry that makes stand-ins for missing entries itself (`MissingFactory`) gets none here, so its entries are asked about.
 
 ## Legacy HUD layout
 
