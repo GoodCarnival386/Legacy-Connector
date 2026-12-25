@@ -16,6 +16,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
 import org.kylebeep.legacyconnector.core.network.LegacyNetwork;
 import org.kylebeep.legacyconnector.core.network.LegacyPayload;
+import org.kylebeep.legacyconnector.core.network.LegacyServerSends;
 import org.kylebeep.legacyconnector.core.network.LegacyClientPayloads;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -97,7 +98,7 @@ public final class NetworkBridge1122 {
                 IMessage reply = toServer ? org.kylebeep.legacyconnector.core.worldgen.LegacySearches.request(
                         context.player(), () -> answering.onMessage(message, ctx)) : handler.onMessage(message, ctx);
                 if (reply != null) context.reply(encode(reply));
-            } catch (Exception e) {
+            } catch (Exception | LinkageError | AssertionError e) {
                 org.kylebeep.legacyconnector.core.degraded.Ledgers.swallowed("legacy network message handler", type, e);
                 LOG.error("Legacy message {} on channel {} failed", type.getName(), name, e);
             }
@@ -108,11 +109,11 @@ public final class NetworkBridge1122 {
         }
 
         public void sendTo(IMessage message, ServerPlayer player) {
-            PacketDistributor.sendToPlayer(player, encode(message));
+            LegacyServerSends.toPlayer(player, encode(message));
         }
 
         public void sendToAll(IMessage message) {
-            PacketDistributor.sendToAllPlayers(encode(message));
+            LegacyServerSends.toAll(encode(message));
         }
 
         public void sendToDimension(IMessage message, int dimension) {
@@ -123,7 +124,7 @@ public final class NetworkBridge1122 {
 
         /** To every player tracking the entity (and the entity itself when it is a player). */
         public void sendToAllTracking(IMessage message, net.minecraft.world.entity.Entity entity) {
-            if (entity != null) PacketDistributor.sendToPlayersTrackingEntityAndSelf(entity, encode(message));
+            LegacyServerSends.toTracking(entity, encode(message), true);
         }
 
         /** To every player tracking the chunk the point is in. */

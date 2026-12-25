@@ -83,6 +83,18 @@ public class FMLCommonHandler {
         return getSide();
     }
 
+    /** The client's connection to its server; null on a dedicated server and while not connected. */
+    public legacyconnector.v1_7_10.net.minecraft.network.NetworkManager getClientToServerNetworkManager() {
+        return FMLEnvironment.dist.isClient() ? ClientConnection.get() : null;
+    }
+
+    /** Only loaded on the client. */
+    private static final class ClientConnection {
+        static legacyconnector.v1_7_10.net.minecraft.network.NetworkManager get() {
+            return legacyconnector.v1_7_10.cpw.mods.fml.client.FMLClientHandler.instance().getClientToServerNetworkManager();
+        }
+    }
+
     public MinecraftServer getMinecraftServerInstance() {
         var server = ServerLifecycleHooks.getCurrentServer();
         // while mods load 1.6.4/1.7.10 mods already had a server object (the stand-in), and read it in postInit
