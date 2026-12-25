@@ -328,4 +328,23 @@ class OwnKinds1710Test {
         assertTrue(item.getUnlocalizedName(new ItemStack(item, 1, 1)).endsWith(".b"));
         assertTrue(item.getUnlocalizedName(new ItemStack(item, 1, 7)).endsWith(".a"));
     }
+
+    /** 1.7.10's BlockCrops.dropBlockAsItemWithChance passed 0 on, and a broken block went through it. */
+    @Test
+    void fortuneIsNotForCropsThatAreBroken() {
+        assertEquals(0, org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockCore.dropFortune(new OwnKinds1710.Crop(), 3));
+        assertEquals(3, org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockCore.dropFortune(new OwnKinds1710.Pictured(), 3));
+    }
+
+    @Test
+    void boneMealOnTallGrassNeedsRoomAbove() {
+        var grass = new OwnKinds1710.Grass();
+        yard.setBlock(0, 63, 0, Blocks.grass, 0, 2);
+        yard.setBlock(0, 64, 0, grass, 1, 2);
+        yard.setBlock(0, 65, 0, Blocks.stone, 0, 2);
+        assertFalse(Blocks.double_plant.canPlaceBlockAt(yard, 0, 64, 0));
+        grass.fertilize(yard, new OwnKinds1710.Dice(0), 0, 64, 0);
+        assertSame(grass, yard.getBlock(0, 64, 0));
+        assertSame(Blocks.stone, yard.getBlock(0, 65, 0));
+    }
 }

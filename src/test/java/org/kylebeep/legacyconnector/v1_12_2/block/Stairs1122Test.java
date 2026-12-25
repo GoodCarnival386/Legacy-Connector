@@ -65,4 +65,11 @@ class Stairs1122Test {
         assertFalse(stairs.isTopSolid(state));
         assertTrue(stairs.isTopSolid(state.withProperty(BlockStairs.HALF, BlockStairs.EnumHalf.TOP)));
     }
+
+    @Test
+    void theGamesOwnStairsKeepTheirOwnAnswers() throws Exception {
+        World world = Allocated.of(PlainKinds1122.Notes.class).reset();
+        assertEquals(3.0F, Blocks.OAK_STAIRS.getExplosionResistance((Entity) null), 1.0E-4F);
+        assertEquals(legacyconnector.v1_12_2.net.minecraft.block.material.MapColor.WOOD, Blocks.OAK_STAIRS.getMapColor(Blocks.OAK_STAIRS.getDefaultState(), world, POS));
+    }
 }

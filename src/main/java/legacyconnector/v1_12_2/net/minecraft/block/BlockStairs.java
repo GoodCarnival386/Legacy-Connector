@@ -234,96 +234,129 @@ public class BlockStairs extends Block {
         return false;
     }
 
-    // ------------------------------------------------------------------ what 1.12's stairs leave to the block they are made of
+    // ------------------------------------------------------------------ what 1.12's stairs leave to the block they are made of (the game's own answer from their table)
 
     @Override
     public void randomDisplayTick(IBlockState state, World world, BlockPos pos, java.util.Random random) {
+        if (mcc$vanilla != null) {
+            super.randomDisplayTick(state, world, pos, random);
+            return;
+        }
         modelBlock.randomDisplayTick(state, world, pos, random);
     }
 
     @Override
     public void onBlockClicked(World world, BlockPos pos, legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player) {
+        if (mcc$vanilla != null) {
+            super.onBlockClicked(world, pos, player);
+            return;
+        }
         modelBlock.onBlockClicked(world, pos, player);
     }
 
     @Override
     public void onPlayerDestroy(World world, BlockPos pos, IBlockState state) {
         super.onPlayerDestroy(world, pos, state); // a mod's override under the older name
-        modelBlock.onPlayerDestroy(world, pos, state);
+        if (mcc$vanilla == null) modelBlock.onPlayerDestroy(world, pos, state);
     }
 
     @Override
     public void onExplosionDestroy(World world, BlockPos pos, legacyconnector.v1_12_2.net.minecraft.world.Explosion explosion) {
         super.onExplosionDestroy(world, pos, explosion);
-        modelBlock.onExplosionDestroy(world, pos, explosion);
+        if (mcc$vanilla == null) modelBlock.onExplosionDestroy(world, pos, explosion);
     }
 
     @Override
     public float getExplosionResistance(Entity exploder) {
+        if (mcc$vanilla != null) return super.getExplosionResistance(exploder);
         return modelBlock.getExplosionResistance(exploder);
     }
 
     @Override
     public int tickRate(World world) {
+        if (mcc$vanilla != null) return super.tickRate(world);
         return modelBlock.tickRate(world);
     }
 
     @Override
     public Vec3d modifyAcceleration(World world, BlockPos pos, Entity entity, Vec3d motion) {
+        if (mcc$vanilla != null) return super.modifyAcceleration(world, pos, entity, motion);
         return modelBlock.modifyAcceleration(world, pos, entity, motion);
     }
 
     @Override
     public legacyconnector.v1_12_2.net.minecraft.util.BlockRenderLayer getRenderLayer() {
+        if (mcc$vanilla != null) return super.getRenderLayer();
         return modelBlock.getRenderLayer();
     }
 
     /** The outline is the whole block's; clicks still go by the steps. */
     @Override
     public AxisAlignedBB getSelectedBoundingBox(IBlockState state, World world, BlockPos pos) {
+        if (mcc$vanilla != null) return super.getSelectedBoundingBox(state, world, pos);
         return modelState.getSelectedBoundingBox(world, pos);
     }
 
     @Override
     public boolean isCollidable() {
+        if (mcc$vanilla != null) return super.isCollidable();
         return modelBlock.isCollidable();
     }
 
     @Override
     public boolean canCollideCheck(IBlockState state, boolean hitIfLiquid) {
+        if (mcc$vanilla != null) return super.canCollideCheck(state, hitIfLiquid);
         // the game's own blocks answer from a table of their own states
         return modelBlock.canCollideCheck(modelBlock.mcc$vanilla != null ? modelState : state, hitIfLiquid);
     }
 
     @Override
     public boolean canPlaceBlockAt(World world, BlockPos pos) {
+        if (mcc$vanilla != null) return super.canPlaceBlockAt(world, pos);
         return modelBlock.canPlaceBlockAt(world, pos);
     }
 
     @Override
     public void onBlockAdded(World world, BlockPos pos, IBlockState state) {
+        if (mcc$vanilla != null) {
+            super.onBlockAdded(world, pos, state);
+            return;
+        }
         modelState.neighborChanged(world, pos, legacyconnector.v1_12_2.net.minecraft.init.Blocks.AIR, pos);
         modelBlock.onBlockAdded(world, pos, modelState);
     }
 
     @Override
     public void breakBlock(World world, BlockPos pos, IBlockState state) {
+        if (mcc$vanilla != null) {
+            super.breakBlock(world, pos, state);
+            return;
+        }
         modelBlock.breakBlock(world, pos, modelState);
     }
 
     @Override
     public void onEntityWalk(World world, BlockPos pos, Entity entity) {
+        if (mcc$vanilla != null) {
+            super.onEntityWalk(world, pos, entity);
+            return;
+        }
         modelBlock.onEntityWalk(world, pos, entity);
     }
 
     @Override
     public void updateTick(World world, BlockPos pos, IBlockState state, java.util.Random random) {
+        if (mcc$vanilla != null) {
+            super.updateTick(world, pos, state, random);
+            return;
+        }
         modelBlock.updateTick(world, pos, state, random);
     }
 
     @Override
     public boolean onBlockActivated(World world, BlockPos pos, IBlockState state, legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player,
             legacyconnector.v1_12_2.net.minecraft.util.EnumHand hand, EnumFacing facing, float hitX, float hitY, float hitZ) {
+        if (mcc$vanilla != null) return super.onBlockActivated(world, pos, state, player, hand, facing, hitX, hitY, hitZ);
         return modelBlock.onBlockActivated(world, pos, modelState, player, hand, EnumFacing.DOWN, 0.0F, 0.0F, 0.0F);
     }
 
@@ -334,6 +367,7 @@ public class BlockStairs extends Block {
 
     @Override
     public legacyconnector.v1_12_2.net.minecraft.block.material.MapColor getMapColor(IBlockState state, IBlockAccess world, BlockPos pos) {
+        if (mcc$vanilla != null) return super.getMapColor(state, world, pos);
         return modelBlock.getMapColor(modelState, world, pos);
     }
 

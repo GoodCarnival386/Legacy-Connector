@@ -22,7 +22,7 @@ js lcR1=lcOn(function(p,e){var LS=lcT("legacyconnector.v1_12_2.net.minecraft.ite
 expect ^fangs 2$ :: lcR1
 slot 0
 wait 10
-use
+useitem
 wait 10
 expect ^ill true fangs left 1$ :: lcOn(function(p,e){return "ill "+e.isPotionActive(lcSick)+" fangs left "+p.getInventory().getItem(0).getCount();})
 js lcR5=lcOn(function(p,e){var a=e.getActivePotionEffect(lcSick);lcLeft=a.getDuration();lcSame=a instanceof lcT(lcV+"potion.PotionSanguinareEffect");e.addPotionEffect(new (lcT(lcV+"potion.PotionSanguinareEffect"))(lcSick,99999));return "own effect "+lcSame+" kept "+(e.getActivePotionEffect(lcSick).getDuration()<=lcLeft);}); lcR5

@@ -83,16 +83,19 @@ public final class ReplacedBlocks1122 {
 
     /** 1.12.2's {@code ItemBlock}/{@code ItemBlockSpecial} with the mod's block. */
     static final class Placer extends ItemBlockSpecial {
+        private final Block block;
         final int meta;
 
         Placer(Block block, int meta) {
             super(block);
+            this.block = block;
             this.meta = meta;
         }
 
         @Override
         protected int mcc$placedMeta(ItemStack stack) {
-            return meta;
+            // 1.12.2's ItemLeaves: leaves a player placed do not decay
+            return block instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockLeaves ? meta | 4 : meta;
         }
     }
 

@@ -119,4 +119,11 @@ class ReplacedBlocks1122Test {
             return true;
         }
     }
+
+    /** ItemLeaves.getMetadata of 1.12.2 adds 4: what a player places does not decay. */
+    @Test
+    void leavesAPlayerPlacesDoNotDecay() {
+        assertEquals(6, new ReplacedBlocks1122.Placer(new testmod1122.Trodden1122.Leaves(), 2).mcc$placedMeta(null));
+        assertEquals(2, new ReplacedBlocks1122.Placer(new Block(Material.ROCK), 2).mcc$placedMeta(null));
+    }
 }

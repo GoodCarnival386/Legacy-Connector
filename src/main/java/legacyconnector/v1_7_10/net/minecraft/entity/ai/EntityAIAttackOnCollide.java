@@ -15,6 +15,8 @@ import legacyconnector.v1_7_10.net.minecraft.util.MathHelper;
 public class EntityAIAttackOnCollide extends GoalTask {
     EntityCreature attacker;
     int attackTick;
+    /** Ticks since which a raised shield, which 1.7.10 did not have, was not hit again; the modern game wears it down with every hit. */
+    private int mcc$shieldTicks;
     double speedTowardsTarget;
     boolean longMemory;
     PathEntity entityPathEntity;
@@ -108,8 +110,11 @@ public class EntityAIAttackOnCollide extends GoalTask {
         }
         attackTick = Math.max(attackTick - 1, 0);
         // the count never held a hit back in 1.7.10 (it is at most 20): the time the target cannot be hurt again does
-        if (distance <= reach && attackTick <= 20) {
+        if (mcc$shieldTicks > 0) --mcc$shieldTicks;
+        boolean shielded = target.mcc$entity instanceof net.minecraft.world.entity.LivingEntity living && living.isBlocking();
+        if (distance <= reach && attackTick <= 20 && !(shielded && mcc$shieldTicks > 0)) {
             attackTick = 20;
+            mcc$shieldTicks = 20;
             if (attacker.getHeldItem() != null) attacker.swingItem();
             attacker.attackEntityAsMob(target);
         }

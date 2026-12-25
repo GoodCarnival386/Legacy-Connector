@@ -142,7 +142,7 @@ public class BlockDoublePlant extends legacyconnector.v1_7_10.net.minecraft.bloc
     /** It needs the block above as well. */
     @Override
     public boolean canPlaceBlockAt(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z) {
-        return super.canPlaceBlockAt(world, x, y, z) && (mcc$vanilla != null || world.isAirBlock(x, y + 1, z));
+        return world.isAirBlock(x, y + 1, z) && super.canPlaceBlockAt(world, x, y, z);
     }
 
     /** The upper half stands on the lower one, the lower one on its ground and under the upper one. */

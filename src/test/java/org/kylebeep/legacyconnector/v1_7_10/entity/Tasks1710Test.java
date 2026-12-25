@@ -157,4 +157,25 @@ class Tasks1710Test {
         panic.startExecuting();
         assertEquals(List.of(1.25), mob.speeds);
     }
+
+    /** The modern game wears a raised shield down with every hit, also while its holder cannot be hurt; 1.7.10 had no shields. */
+    @Test
+    void aRaisedShieldIsHitOnceASecond() throws ReflectiveOperationException {
+        var held = net.minecraft.world.entity.LivingEntity.class;
+        Allocated.set(other.mcc$entity, held, "useItem", new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.SHIELD));
+        var using = held.getDeclaredMethod("setLivingEntityFlag", int.class, boolean.class);
+        using.setAccessible(true);
+        using.invoke(other.mcc$entity, 1, true);
+        assertTrue(((net.minecraft.world.entity.LivingEntity) other.mcc$entity).isBlocking());
+        mob.target = other;
+        other.setPosition(1.0, 64.0, 0.5);
+        var task = new EntityAIAttackOnCollide(mob, 1.0D, true);
+        for (int i = 0; i < 20; ++i) task.updateTask();
+        assertEquals(1, mob.hits);
+        task.updateTask();
+        assertEquals(2, mob.hits);
+        using.invoke(other.mcc$entity, 1, false);
+        for (int i = 0; i < 3; ++i) task.updateTask();
+        assertEquals(5, mob.hits, "without the shield every tick again");
+    }
 }

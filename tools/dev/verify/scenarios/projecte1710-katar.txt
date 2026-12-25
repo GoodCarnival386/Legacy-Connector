@@ -21,26 +21,33 @@ js lcT=Java.type; lcS=lcT("net.minecraft.world.item.ItemStack"); lcI=lcT("net.mi
 expect ^given, charge 0$ :: lcOn(function(p){var it=null;for(var k of lcBR.ITEM.keySet())if(/katar$/.test(String(k)))it=lcBR.ITEM.get(k);if(it==null)return "no katar";var s=lcLS.mcc$wrap(new lcS(it));var t=new (lcT("legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound"))();t.setByte("Charge",0);s.setTagCompound(t);p.getInventory().setItem(0,lcLS.mcc$toModern(s));p.inventoryMenu.broadcastChanges();var b=lcLS.mcc$wrap(p.getInventory().getItem(0)).getTagCompound();return "given, charge "+(b==null?"none":b.getByte("Charge"));})
 wait 10
 shot pe1710-katar-before
-useat 0 150 3
+look 0 0
+wait 5
+useitem
 wait 20
 # as in the original: no charge, no area work
 expect ^logs 15, leaves 15$ :: lcOn(function(p){var l=0,f=0;for(var x=-2;x<=2;x++)for(var y=149;y<152;y++){if(lcId(server.overworld(),x,y,3)=="minecraft:oak_log")l++;if(lcId(server.overworld(),x,y,4)=="minecraft:oak_leaves")f++;}return "logs "+l+", leaves "+f;})
 expect ^given, charge 2$ :: lcOn(function(p){var it=null;for(var k of lcBR.ITEM.keySet())if(/katar$/.test(String(k)))it=lcBR.ITEM.get(k);if(it==null)return "no katar";var s=lcLS.mcc$wrap(new lcS(it));var t=new (lcT("legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound"))();t.setByte("Charge",2);s.setTagCompound(t);p.getInventory().setItem(0,lcLS.mcc$toModern(s));p.inventoryMenu.broadcastChanges();var b=lcLS.mcc$wrap(p.getInventory().getItem(0)).getTagCompound();return "given, charge "+(b==null?"none":b.getByte("Charge"));})
 wait 10
-useat 0 150 3
+look 0 0
+wait 5
+useitem
 wait 20
 expect ^logs 0, leaves 15$ :: lcOn(function(p){var l=0,f=0;for(var x=-2;x<=2;x++)for(var y=149;y<152;y++){if(lcId(server.overworld(),x,y,3)=="minecraft:oak_log")l++;if(lcId(server.overworld(),x,y,4)=="minecraft:oak_leaves")f++;}return "logs "+l+", leaves "+f;})
 shot pe1710-katar-logs
-useat 0 150 4
+look 0 0
+wait 5
+useitem
 wait 20
 expect ^logs 0, leaves 0$ :: lcOn(function(p){var l=0,f=0;for(var x=-2;x<=2;x++)for(var y=149;y<152;y++){if(lcId(server.overworld(),x,y,3)=="minecraft:oak_log")l++;if(lcId(server.overworld(),x,y,4)=="minecraft:oak_leaves")f++;}return "logs "+l+", leaves "+f;})
 cmd /summon minecraft:sheep 1.5 149 3.5 {NoAI:1b,Tags:["lcsheep"]}
 wait 20
 look 0 -60
-use
+useitem
 wait 20
 look 0 20
 wait 10
-expect ^shorn 1 of 1$ :: lcOn(function(p){var n=0,s=0;for(var e of server.overworld().getAllEntities())if(e.getTags().contains("lcsheep")){n++;if(e.isSheared())s++;}return "shorn "+s+" of "+n;})
+# one time in a hundred the katar makes a second sheep
+expect ^shorn [1-9] of [12]$ :: lcOn(function(p){var n=0,s=0;for(var e of server.overworld().getAllEntities())if(e.getTags().contains("lcsheep")){n++;if(e.isSheared())s++;}return "shorn "+s+" of "+n;})
 shot pe1710-katar-sheep
 logabsent NullPointerException

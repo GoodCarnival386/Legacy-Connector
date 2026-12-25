@@ -11,6 +11,7 @@ import legacyconnector.v1_7_10.cpw.mods.fml.common.network.simpleimpl.IMessageHa
 import legacyconnector.v1_7_10.cpw.mods.fml.common.network.simpleimpl.MessageContext;
 import legacyconnector.v1_7_10.cpw.mods.fml.common.network.simpleimpl.SimpleNetworkWrapper;
 import legacyconnector.v1_7_10.cpw.mods.fml.relauncher.Side;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.kylebeep.legacyconnector.GameForTests;
@@ -37,9 +38,28 @@ class SendWithoutServer1710Test {
         }
     }
 
+    private static net.neoforged.api.distmarker.Dist before;
+
+    /** Only a client sends to a server; an earlier test can have left the other side, or none. */
     @BeforeAll
-    static void boot() {
+    static void boot() throws ReflectiveOperationException {
         GameForTests.boot();
+        before = net.neoforged.fml.loading.FMLEnvironment.dist;
+        side(net.neoforged.api.distmarker.Dist.CLIENT);
+    }
+
+    @AfterAll
+    static void restore() throws ReflectiveOperationException {
+        side(before);
+    }
+
+    @SuppressWarnings("removal")
+    private static void side(net.neoforged.api.distmarker.Dist dist) throws ReflectiveOperationException {
+        var f = sun.misc.Unsafe.class.getDeclaredField("theUnsafe");
+        f.setAccessible(true);
+        var unsafe = (sun.misc.Unsafe) f.get(null);
+        var field = net.neoforged.fml.loading.FMLEnvironment.class.getDeclaredField("dist");
+        unsafe.putObjectVolatile(unsafe.staticFieldBase(field), unsafe.staticFieldOffset(field), dist);
     }
 
     @Test
