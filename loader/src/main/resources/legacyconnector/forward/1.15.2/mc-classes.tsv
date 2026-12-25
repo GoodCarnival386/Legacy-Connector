@@ -176,3 +176,4 @@ net/minecraft/world/entity/projectile/Projectile	org/kylebeep/legacyconnector/v1
 net/minecraft/core/dispenser/AbstractProjectileDispenseBehavior	org/kylebeep/legacyconnector/v1_15_2/migrate/LegacyProjectileDispense1152	hand
 # the callback a vehicle places its rider with
 net/minecraft/world/entity/Entity$MoveCallback	net/minecraft/world/entity/Entity$MoveFunction	hand
+net/minecraft/world/entity/ai/goal/MoveBackToVillage	net/minecraft/world/entity/ai/goal/MoveBackToVillageGoal	hand

@@ -28,4 +28,20 @@ public final class SmallMembers1152 {
     public static Entity attacker(LivingKnockBackEvent event) {
         return event.getEntity().getLastHurtByMob();
     }
+
+    /** 1.15's {@code MoveBackToVillage} walked back only after the mob had been idle, today's {@code checkNoActionTime}. */
+    public static boolean checkIdle() {
+        return true;
+    }
+
+    /** {@code SquidEntity.func_223365_b}: squids spawned above y 45 and below the sea level. */
+    public static boolean squidSpawns(net.minecraft.world.entity.EntityType<?> type, net.minecraft.world.level.LevelAccessor level,
+            net.minecraft.world.entity.MobSpawnType reason, net.minecraft.core.BlockPos pos, java.util.Random random) {
+        return pos.getY() > 45 && pos.getY() < level.getSeaLevel();
+    }
+
+    /** The partial tick a 1.15 name plate event did not carry. */
+    public static float partialTick() {
+        return 1.0F;
+    }
 }

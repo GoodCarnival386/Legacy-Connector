@@ -11,6 +11,11 @@ import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
 public final class ChatPacket1182 {
     private ChatPacket1182() {}
 
+    /** 1.15's constructor, without a sender. */
+    public static ClientboundSystemChatPacket chatPacket(Component message, LegacyChatType1182 type) {
+        return chatPacket(message, type, null);
+    }
+
     public static ClientboundSystemChatPacket chatPacket(Component message, LegacyChatType1182 type, UUID sender) {
         return new ClientboundSystemChatPacket(message, type == LegacyChatType1182.GAME_INFO);
     }

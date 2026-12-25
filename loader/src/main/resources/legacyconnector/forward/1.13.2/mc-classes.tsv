@@ -3,3 +3,4 @@ net/minecraft/block/state/BlockFaceShape	org/kylebeep/legacyconnector/v1_13_2/mi
 net/minecraft/world/IInteractionObject	org/kylebeep/legacyconnector/v1_13_2/migrate/InteractionObject1132	hand
 net/minecraft/item/ItemFood	org/kylebeep/legacyconnector/v1_13_2/migrate/Food1132	hand
 net/minecraft/entity/IEntityMultiPart	org/kylebeep/legacyconnector/v1_13_2/migrate/MultiPart1132	hand
+net/minecraft/entity/IEntityOwnable	net/minecraft/world/entity/OwnableEntity	hand
