@@ -82,7 +82,29 @@ class CoremodMixinStandInTest {
     private static byte[] transformer() {
         ClassWriter w = type("my/Transformer", "net/minecraft/launchwrapper/IClassTransformer");
         MethodVisitor m = method(w, "transform", "(Ljava/lang/String;Ljava/lang/String;[B)[B");
+        String writer = ASM + "transformers/MixinClassWriter", visitor = "org/objectweb/asm/ClassVisitor", reader = "org/objectweb/asm/ClassReader";
+        m.visitTypeInsn(Opcodes.NEW, writer);
+        m.visitInsn(Opcodes.DUP);
+        m.visitInsn(Opcodes.ICONST_0);
+        m.visitMethodInsn(Opcodes.INVOKESPECIAL, writer, "<init>", "(I)V", false);
+        m.visitVarInsn(Opcodes.ASTORE, 4);
+        m.visitTypeInsn(Opcodes.NEW, reader);
+        m.visitInsn(Opcodes.DUP);
         m.visitVarInsn(Opcodes.ALOAD, 3);
+        m.visitMethodInsn(Opcodes.INVOKESPECIAL, reader, "<init>", "([B)V", false);
+        m.visitVarInsn(Opcodes.ALOAD, 4);
+        m.visitInsn(Opcodes.ICONST_0);
+        m.visitMethodInsn(Opcodes.INVOKEVIRTUAL, reader, "accept", "(L" + visitor + ";I)V", false);
+        m.visitVarInsn(Opcodes.ALOAD, 4);
+        m.visitInsn(Opcodes.ICONST_1);
+        m.visitLdcInsn("added");
+        m.visitLdcInsn("I");
+        m.visitInsn(Opcodes.ACONST_NULL);
+        m.visitInsn(Opcodes.ACONST_NULL);
+        m.visitMethodInsn(Opcodes.INVOKEVIRTUAL, visitor, "visitField", "(ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Object;)Lorg/objectweb/asm/FieldVisitor;", false);
+        m.visitInsn(Opcodes.POP);
+        m.visitVarInsn(Opcodes.ALOAD, 4);
+        m.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "org/objectweb/asm/ClassWriter", "toByteArray", "()[B", false);
         m.visitInsn(Opcodes.ARETURN);
         m.visitMaxs(0, 0);
         m.visitEnd();
@@ -103,7 +125,18 @@ class CoremodMixinStandInTest {
         jar.version = LegacyVersion.V1_12_2;
         jar.coreModClass = "my.Plugin";
         Path cache = Files.createDirectories(dir.resolve("cache"));
-        assertFalse(LegacyCoreModTransformers.load(List.of(jar), cache, dir, "CLIENT", null, LegacyVersion.V1_12_2).isEmpty());
+        LegacyCoreModTransformers transformers = LegacyCoreModTransformers.load(List.of(jar), cache, dir, "CLIENT", null, LegacyVersion.V1_12_2);
+        assertFalse(transformers.isEmpty());
+        // the transformer writes the class with Mixin's ClassWriter: a coremod that catches its own errors would lose its patch without a word
+        ClassWriter shown = type("net/minecraft/inventory/Container", "java/lang/Runnable");
+        shown.visitEnd();
+        List<Integer> fields = new java.util.ArrayList<>();
+        transformers.applyToVanilla("net.minecraft.inventory.Container", "net.minecraft.inventory.Container", shown.toByteArray(), false, "1.12.2", false, (name, result) -> {
+            ClassNode node = new ClassNode();
+            new org.objectweb.asm.ClassReader(result).accept(node, 0);
+            fields.add(node.fields.size());
+        });
+        assertEquals(List.of(1), fields);
     }
 
     @Test
