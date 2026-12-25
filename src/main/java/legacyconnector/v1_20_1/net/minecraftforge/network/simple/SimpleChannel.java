@@ -514,6 +514,12 @@ public class SimpleChannel {
             this.id = id;
         }
 
+        /** The direction as a step of the builder (the same as the third argument of {@code messageBuilder}). */
+        public MessageBuilder<MSG> direction(NetworkDirection direction) {
+            this.direction = direction;
+            return this;
+        }
+
         public MessageBuilder<MSG> encoder(BiConsumer<MSG, FriendlyByteBuf> encoder) {
             this.encoder = encoder;
             return this;
