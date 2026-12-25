@@ -229,9 +229,24 @@ public final class CreativeTabBridge {
         if (LISTING_FAILED.add(item)) org.slf4j.LoggerFactory.getLogger("LegacyConnector/Tabs").warn("{} is not in the creative tabs: its getSubItems failed", item, e);
     }
 
+    /**
+     * The item's own {@code addCreativeItems} adds nothing and it has no {@code getSubItems}: its mod keeps it out of the lists (an id of an older version of the mod
+     * that only turns into the new item). {@code Item.getSubItems} would list the item itself then.
+     */
+    static boolean listsNothing(Item item) {
+        if (!declaresAddCreativeItems(item.getClass()) || declares(item.getClass(), "getSubItems")) return false;
+        java.util.ArrayList<Object> own = new java.util.ArrayList<>();
+        item.addCreativeItems(own);
+        return own.isEmpty();
+    }
+
     private static boolean declaresAddCreativeItems(Class<?> c) {
+        return declares(c, "addCreativeItems");
+    }
+
+    private static boolean declares(Class<?> c, String method) {
         for (; c != null && c != Object.class && !c.getName().startsWith("legacyconnector."); c = c.getSuperclass()) {
-            if (org.kylebeep.legacyconnector.util.OwnMethods.declaresAny(c, m -> m.name().equals("addCreativeItems"))) return true;
+            if (org.kylebeep.legacyconnector.util.OwnMethods.declaresAny(c, m -> m.name().equals(method))) return true;
         }
         return false;
     }
@@ -247,6 +262,8 @@ public final class CreativeTabBridge {
                     java.util.ArrayList<Object> own = new java.util.ArrayList<>();
                     ib.mcc$block().addCreativeItems(own);
                     raw.addAll(own);
+                } else if (listsNothing(item)) {
+                    continue;
                 } else {
                     item.getSubItems(item, null, raw);
                 }

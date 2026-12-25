@@ -1033,16 +1033,24 @@ public final class BlockBridge {
     /** Storage-named rock blocks already logged (a block is considered again for each generator its mod registers). */
     private static final java.util.Set<ResourceLocation> STORAGE_NAMED_LOGGED = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
-    private static void considerHiddenOre(Block block, String ns) {
+    private static boolean rockOfOreHardness(Block block) {
+        if (block.hasTileEntity() || block.getMaterial() != Material.rock || block.getRenderType() != 0) return false;
+        float hardness = block.getHardness(0);
+        return hardness >= 2.0F && hardness <= 5.0F;
+    }
+
+    static void considerHiddenOre(Block block, String ns) {
         if (!(block.mcc$modern instanceof LegacyBlockAdapter adapter) || adapter.deepVariant() != null || adapter.isDeepVariant()
                 || adapter instanceof org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyEntityHost) return;
         ResourceLocation id = BuiltInRegistries.BLOCK.getKey(adapter.block());
         if (id == null || !id.getNamespace().equals(ns)) return;
         if (nonStoneHost(block) || groundByName(block, id.getPath()) != null) return;
         try {
-            if (block.hasTileEntity() || block.getMaterial() != Material.rock || block.getRenderType() != 0) return;
-            float hardness = block.getHardness(0);
-            if (hardness < 2.0F || hardness > 5.0F) return;
+            if (!rockOfOreHardness(block)) return;
+            if (!block.isOpaqueCube()) {
+                skippedTwin(id); // an ore fills its place in the rock; a hearth or a pedestal of stone does not
+                return;
+            }
         } catch (RuntimeException | LinkageError e) {
             return;
         }

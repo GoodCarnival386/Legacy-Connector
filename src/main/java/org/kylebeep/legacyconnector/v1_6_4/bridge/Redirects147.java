@@ -192,9 +192,9 @@ public final class Redirects147 {
                 new int[] {16, 8, 4, 2}[Math.max(0, Math.min(3, level))]);
     }
 
-    /** 1.4.7 {@code renderBlocks.overrideBlockTexture = index}: draw every face with that tile of terrain.png (-1 for the block's own). */
+    /** 1.4.7 {@code renderBlocks.overrideBlockTexture = index}: draw every face with that tile of the sheet in use, the drawn block's own (-1: no override). */
     public static void setOverrideBlockTexture(legacyconnector.v1_7_10.net.minecraft.client.renderer.RenderBlocks rb, int index) {
-        rb.overrideBlockTexture = index < 0 ? null : SpriteSheets147.icon(SpriteSheets147.TERRAIN, index, true);
+        rb.overrideBlockTexture = index < 0 ? null : new SpriteSheets147.OverrideTile(index);
     }
 
     /** 1.4.7 {@code spawner.yaw} / {@code yaw2}: the cage's spin angle and its previous value. */

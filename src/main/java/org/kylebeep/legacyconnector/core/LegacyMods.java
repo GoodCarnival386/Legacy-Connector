@@ -58,6 +58,11 @@ public final class LegacyMods {
         return "1.2.5".equals(sourceVersion) || "1.1".equals(sourceVersion) || "1.0".equals(sourceVersion);
     }
 
+    /** Whether the mod is for Minecraft 1.3.2 or older, where a block was drawn, hit and outlined by the one set of bounds it had at that moment. */
+    public static boolean isPre14(LegacyModRecord mod) {
+        return isPre13(mod) || mod != null && "1.3.2".equals(mod.minecraftVersion());
+    }
+
     public static synchronized LegacyPlatform platform(String version) {
         LegacyPlatform p = PLATFORMS.get(family(version));
         if (p == null) throw new IllegalStateException("No legacy platform for Minecraft " + version);
