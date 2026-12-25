@@ -103,7 +103,7 @@
     "ChunkWaitLendsModLocksMixin",
     "ServerChunkCacheTickingLegacy1165Mixin",
     "LevelTickingBlocks1165Mixin",
-    "ServerLevelScheduledTicks1165Mixin", "ServerLevelCopy1152Mixin", "LevelEntitiesAccess",
+    "ServerLevelScheduledTicks1165Mixin", "ServerLevelCopy1152Mixin", "ServerLevelProviderSave1122Mixin", "LevelEntitiesAccess",
     "MapPacketDecorations1165Mixin",
     "DiggerItemTierLegacy1201Mixin",
     "BookUseOnLegacy1201Mixin",

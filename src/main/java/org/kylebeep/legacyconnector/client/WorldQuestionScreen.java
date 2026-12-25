@@ -31,14 +31,15 @@ public final class WorldQuestionScreen extends Screen {
         Minecraft minecraft = Minecraft.getInstance();
         boolean backup = WorldQuestion.backs();
         Runnable confirmed = () -> {
-            if (!backup || backup(world)) open.run();
+            if (question.next() != null) ask(question.next(), world, open, close);
+            else if (!backup || backup(world)) open.run();
             else minecraft.setScreen(new WorldQuestionScreen(Component.translatable("selectWorld.edit.backupFailed"),
                     Component.translatableWithFallback("legacyconnector.missing.nobackup", "The world stays closed, nothing in it was changed."), false, null, close));
         };
         WorldQuestion.Answer answer = question.preset();
         if (answer == WorldQuestion.Answer.CONFIRM) confirmed.run();
         else if (answer == WorldQuestion.Answer.CANCEL) close.run();
-        else minecraft.setScreen(new WorldQuestionScreen(question.title(), question.message(backup), backup, question.isRefusal() ? null : confirmed, close));
+        else minecraft.setScreen(new WorldQuestionScreen(question.title(), question.message(backup), backup && question.next() == null, question.isRefusal() ? null : confirmed, close));
     }
 
     private static boolean backup(LevelStorageSource.LevelStorageAccess world) {

@@ -94,7 +94,9 @@ public class WorldServer extends World {
     }
 
     public java.io.File getChunkSaveLocation() {
-        return getSaveHandler().getWorldDirectory();
+        if (!(mcc$fullLevel() instanceof ServerLevel s)) return getSaveHandler().getWorldDirectory();
+        return net.minecraft.world.level.dimension.DimensionType.getStorageFolder(s.dimension(),
+                s.getServer().getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT)).toFile(); // each dimension's own, as DIM-1 in the old game
     }
 
     /**

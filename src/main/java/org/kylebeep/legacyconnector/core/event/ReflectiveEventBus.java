@@ -586,6 +586,7 @@ public final class ReflectiveEventBus {
             }
         } catch (Throwable t) {
             org.kylebeep.legacyconnector.core.SafeLog.repairAfter("legacy event handler " + l.name);
+            org.kylebeep.legacyconnector.core.LegacyLifecycle.handlerFailed(l.ownerToken);
             FailureHandler own = failureHandler;
             if (own != null) own.failed(event, listenersFor(eventClass), index, t);
             // A handler that fails every tick would flood the log (and the disk) in seconds: say so a few times.
