@@ -168,6 +168,20 @@ public class ModelLoader extends legacyconnector.v1_12_2.net.minecraft.client.re
         return out;
     }
 
+    /**
+     * Those of {@link #mcc$allItemVariantModels} the game is to bake from a file. A model a mod's own loader makes under that name (Applied
+     * Energistics' memory card: "models/item/builtin/memory_card") has none and is put in its place after the baking; asked for it too, the game
+     * reported a missing file. A name with neither a file nor a loader stays: that model is missing, and 1.12.2 reported it as well.
+     */
+    public static java.util.Set<net.minecraft.resources.ResourceLocation> mcc$itemVariantFiles(net.minecraft.server.packs.resources.ResourceManager resources) {
+        java.util.Set<net.minecraft.resources.ResourceLocation> out = new java.util.LinkedHashSet<>();
+        for (var model : mcc$allItemVariantModels().values()) {
+            boolean file = resources.getResource(model.withPath("models/" + model.getPath() + ".json")).isPresent();
+            if (file || ModelLoaderRegistry.mcc$loaderFor(new ResourceLocation(model.getNamespace(), "models/" + model.getPath())) == null) out.add(model);
+        }
+        return out;
+    }
+
     /** The models an item may show, in registration order (the order {@link #mcc$mesh} results are numbered in). */
     public static synchronized java.util.List<ResourceLocation> mcc$variantList(Item item) {
         var set = VARIANTS.get(item);
