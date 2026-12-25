@@ -186,7 +186,7 @@ replays what the patch did instead. State: experimental; it is keyed by Minecraf
    written for ASM4 that overrides the old 4-argument `visitMethodInsn` would then never see a method call (ASM5+ calls the 5-argument form); it gets
    a 5-argument override that calls its own, and its `super` calls of the old form go to the new one. Before this, Player API's constructor visitor
    lost its insertion after the super call without a trace.
-   **In-place swaps** (`CoremodInPlaceSwaps`, 1.7.10 shim): a transformer that *replaced* a method the shim class declares, rather than inserting a call
+   **In-place swaps** (`CoremodInPlaceSwaps`, both shims): a transformer that *replaced* a method the shim class declares, rather than inserting a call
    into it, is applied in the same mixin. Player API turns `EntityPlayerSP.onUpdate()` into `ClientPlayerAPI.onUpdate(this)` and keeps the original body
    as an added `localOnUpdate()`. The shim method gets a HEAD injection that runs the transformer's new body (copied as `mcc$api$<name>`) and returns its
    result. The added method that carries the original body, instruction for instruction, arms a one-shot guard (`CoremodSwapGuard`) and calls the shim
@@ -255,7 +255,10 @@ method; obfuscated names are not. `SourceCoremodNames` reads the string constant
   version's obfuscated names is left out and logged; names it got from FML's remapper (`unmap`) are the hosting version's and are read back.
 - **Names them otherwise** (Render Player API, issue 704; also a coremod with more than twice as many obfuscated descriptors as SRG ids, Customizable Player
   Models): told `false`, as in a development environment, and shown 1.12.2's classes under its version's MCP names (since batch 21). Patches that only add code are
-  taken; from one that renames or replaces methods only the members it adds are, as before.
+  taken, and since 2026-12-25 those that keep every body of the game's: Render Player API moves `setRotationAngles` as it was to `localSetRotationAngles` and gives
+  the old name a dispatch to the mods, which is swapped in place on the shim's `ModelPlayer` (see "In-place swaps"). From one that loses a body only the members it adds are.
+  The modern player renderer runs the swapped `setRotationAngles` and `render` around its own (`CoremodSitesRender1122.playerPosed`, `playerBody`); the shim's `RenderPlayer`
+  is not asked, so a mod's `RenderPlayerBase` and its pose of the first-person arm are not reached yet.
 
 Both kinds see the class names of their own version (`VertexBuffer`, `ServerConfigurationManager`) and the old SRG id of a method that only got a new one
 (`forward/1.11.2/coremod-methods.tsv`); the result is read back into 1.12.2's names (`SourceCoremodView`).

@@ -48,6 +48,13 @@ public final class ClasspathTextures {
         return rl;
     }
 
+    /** The class path file {@link #location} gave this name to, as the mod wrote it; null for any other texture. */
+    static String pathOf(ResourceLocation rl) {
+        if (rl == null || !rl.getNamespace().equals("legacyconnector") || !rl.getPath().startsWith("classpath/")) return null;
+        for (var e : LOCATIONS.entrySet()) if (e.getValue().equals(rl)) return e.getKey();
+        return null;
+    }
+
     private static ResourceLocation name(String path) {
         ArrayDeque<String> parts = new ArrayDeque<>();
         for (String part : Ids.normalizePath(path).split("/")) {

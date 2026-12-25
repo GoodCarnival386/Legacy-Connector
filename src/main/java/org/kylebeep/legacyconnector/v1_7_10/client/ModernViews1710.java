@@ -260,6 +260,7 @@ public final class ModernViews1710 {
             // IC2 puts a chooser for its own volume sliders in front of it and goes on to it from there
             else if (s instanceof net.minecraft.client.gui.screens.options.SoundOptionsScreen) named = new GuiScreenOptionsSounds(null, settings);
             else if (s instanceof net.minecraft.client.gui.screens.worldselection.SelectWorldScreen) named = new legacyconnector.v1_7_10.net.minecraft.client.gui.GuiSelectWorld(null);
+            else if (s instanceof net.minecraft.client.gui.screens.inventory.SignEditScreen editor) named = signEditor(editor);
             else if (s instanceof net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen) named = new legacyconnector.v1_7_10.net.minecraft.client.gui.GuiMultiplayer(null);
         } catch (RuntimeException | LinkageError e) {
             LoggerFactory.getLogger("LegacyConnector/Gui").debug("No 1.7.10 screen for {}: {}", s.getClass().getName(), e.toString());
@@ -269,6 +270,26 @@ public final class ModernViews1710 {
             OPENED.put(named, s);
         }
         return named;
+    }
+
+    /** The editor of a sign's front (all 1.7.10's sign had), with the sign: mods take that field by its type, write the lines and send them themselves. */
+    private static GuiScreen signEditor(net.minecraft.client.gui.screens.inventory.SignEditScreen editor) {
+        try {
+            var owner = net.minecraft.client.gui.screens.inventory.AbstractSignEditScreen.class;
+            var front = owner.getDeclaredField("isFrontText");
+            var edited = owner.getDeclaredField("sign");
+            front.setAccessible(true);
+            edited.setAccessible(true);
+            if (!front.getBoolean(editor) || !(edited.get(editor) instanceof net.minecraft.world.level.block.entity.SignBlockEntity sign) || sign.getLevel() == null) return null;
+            if (!(org.kylebeep.legacyconnector.v1_7_10.bridge.TileEntityBridge.viewOf(sign) instanceof legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntitySign tile)) return null;
+            tile.worldObj = legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(sign.getLevel());
+            tile.xCoord = sign.getBlockPos().getX();
+            tile.yCoord = sign.getBlockPos().getY();
+            tile.zCoord = sign.getBlockPos().getZ();
+            return new legacyconnector.v1_7_10.net.minecraft.client.gui.inventory.GuiEditSign(tile);
+        } catch (ReflectiveOperationException e) {
+            return null;
+        }
     }
 
     /** What the player finds in the line of a chat window that is opening ("/" after that key). */
@@ -288,7 +309,8 @@ public final class ModernViews1710 {
      * game's ({@link #drawDressed}). One that never calls it drew nothing of the game's in 1.7.10 either and is a screen of its own.
      */
     static boolean dresses(GuiScreen screen, GuiScreen original, Screen modern) {
-        if (original instanceof View || original instanceof GuiMainMenu || original instanceof legacyconnector.v1_7_10.net.minecraft.client.gui.GuiChat || !original.getClass().isInstance(screen)) return false;
+        if (original instanceof View || original instanceof GuiMainMenu || original instanceof legacyconnector.v1_7_10.net.minecraft.client.gui.GuiChat
+                || original instanceof legacyconnector.v1_7_10.net.minecraft.client.gui.inventory.GuiEditSign || !original.getClass().isInstance(screen)) return false;
         boolean container = original instanceof legacyconnector.v1_7_10.net.minecraft.client.gui.inventory.GuiContainer;
         if (container ? ClientGui.overrides(screen, "drawGuiContainerBackgroundLayer", float.class, int.class, int.class)
                 : !SuperCalls.made(screen.getClass(), "drawScreen", "(IIF)V")) return false;

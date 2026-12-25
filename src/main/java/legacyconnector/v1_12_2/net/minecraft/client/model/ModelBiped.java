@@ -57,6 +57,7 @@ public class ModelBiped extends ModelBase {
 
     @Override
     public void render(Entity entityIn, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch, float scale) {
+        if (org.kylebeep.legacyconnector.v1_12_2.client.CoremodSitesRender1122.drawsModernBody(this, netHeadYaw, headPitch)) return; // the call of a coremod's dispatch
         setRotationAngles(limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch, scale, entityIn);
         GlStateManager.pushMatrix();
         if (isChild) {
@@ -90,6 +91,7 @@ public class ModelBiped extends ModelBase {
 
     @Override
     public void setRotationAngles(float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch, float scaleFactor, Entity entityIn) {
+        if (org.kylebeep.legacyconnector.v1_12_2.client.CoremodSitesRender1122.keepsModernPose(this)) return; // posed like the modern model already
         boolean flying = EntityPose1122.elytraTicks(entityIn) > 4;
         var pointsSite = org.kylebeep.legacyconnector.v1_12_2.client.CoremodSitesRender1122.BIPED_POINTS; // coremod hook site (no-op unless listed)
         if (pointsSite.listed() && pointsSite.active()) pointsSite.fire(this, entityIn);

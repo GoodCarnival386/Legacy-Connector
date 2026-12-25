@@ -147,7 +147,7 @@ public final class Textures152 {
      * Whether a mod written for this version draws a vanilla sheet by tile position. 1.5 bound its stitched atlases by the same two paths and drew
      * with the UVs of an {@code Icon}, which are atlas positions already; 1.6 no longer binds by path. Empty (no translated jar): as 1.4.7.
      */
-    static boolean drawsSheetTiles(String writtenFor) {
+    public static boolean drawsSheetTiles(String writtenFor) {
         return writtenFor == null || !(writtenFor.startsWith("1.5") || writtenFor.startsWith("1.6") || writtenFor.startsWith("1.7"));
     }
 
@@ -192,8 +192,22 @@ public final class Textures152 {
         };
     }
 
+    /**
+     * The file a texture path names: up to 1.5.2 a path could start with {@code %blur%} and {@code %clamp%}, which told the render engine how to
+     * sample the image and were cut off before it was read.
+     */
+    public static String file(String path) {
+        while (path != null && path.startsWith("%")) {
+            if (path.startsWith("%blur%")) path = path.substring("%blur%".length());
+            else if (path.startsWith("%clamp%")) path = path.substring("%clamp%".length());
+            else break;
+        }
+        return path;
+    }
+
     public static ResourceLocation location(String path) {
         if (path == null) return null;
+        path = file(path);
         int colon = path.indexOf(':');
         if (colon > 0 && path.indexOf('/') != 0) return new ResourceLocation(path.substring(0, colon), path.substring(colon + 1));
         String p = path.replace('\\', '/');
