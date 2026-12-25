@@ -21,6 +21,27 @@ class VanillaFlatteningTest {
         Bootstrap.bootStrap();
     }
 
+    /** Metadata 4 of a leaf is "never decays"; it is read back wherever the leaf stands, near wood (a distance) or in water. */
+    @Test
+    void leavesThatNeverDecayKeepThatMark() {
+        var persistent = BlockStateProperties.PERSISTENT;
+        for (int id : new int[] {18, 161}) {
+            for (int meta = 0; meta < (id == 18 ? 4 : 2); meta++) {
+                for (int mark = 0; mark < 16; mark += 4) {
+                    var state = VanillaFlattening.state(id, meta | mark);
+                    assertEquals((mark & 4) != 0, state.getValue(persistent), id + ":" + (meta | mark));
+                    for (int distance = 1; distance <= 7; distance++) {
+                        var stands = state.setValue(BlockStateProperties.DISTANCE, distance).setValue(BlockStateProperties.WATERLOGGED, distance == 3);
+                        assertEquals(id << 4 | meta | mark & 4, VanillaFlattening.legacyKey(stands));
+                        assertEquals(id << 4 | meta | mark & 4, VanillaFlattening.nearestLegacyKey(stands));
+                    }
+                }
+            }
+        }
+        assertEquals(1, OldLeaves.written(VanillaFlattening.state(18, 0)).getValue(BlockStateProperties.DISTANCE));
+        assertEquals(VanillaFlattening.state(18, 4), OldLeaves.written(VanillaFlattening.state(18, 4)));
+    }
+
     /** Metadata as 1.7.10 and 1.12.2 wrote it: 1 east, 2 west, 3 south, 4 north for what hangs on a wall. */
     @Test
     void wallTorchesLeversAndButtonsFaceAwayFromTheWallOfTheirMetadata() {

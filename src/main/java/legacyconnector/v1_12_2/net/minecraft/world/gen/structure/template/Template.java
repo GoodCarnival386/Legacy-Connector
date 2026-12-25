@@ -164,6 +164,7 @@ public class Template {
                 // the vanilla state, turned like the placement, straight into the modern world
                 var state = processed.mcc$modern.mirror(modernMirror(placementIn.getMirror())).rotate(modernRotation(placementIn.getRotation()));
                 placed = worldIn.mcc$setModernState(at, state, flags);
+                if (placed) worldIn.mcc$templateLeaf(at, processed.blockState, state);
             } else {
                 IBlockState state = turned(processed.blockState, placementIn);
                 placed = state != null && worldIn.setBlockState(at, state, flags);
@@ -567,11 +568,17 @@ public class Template {
             if (list.size() != count) return null;
             List<net.minecraft.world.level.block.state.BlockState> out = new ArrayList<>();
             var blocks = net.minecraft.core.registries.BuiltInRegistries.BLOCK.asLookup();
-            for (int i = 0; i < list.size(); i++) out.add(net.minecraft.nbt.NbtUtils.readBlockState(blocks, list.getCompound(i)));
+            for (int i = 0; i < list.size(); i++) out.add(leaves(net.minecraft.nbt.NbtUtils.readBlockState(blocks, list.getCompound(i)), list.getCompound(i)));
             return out;
         } catch (RuntimeException e) {
             return null;
         }
+    }
+
+    /** The upgrade leaves 1.12.2's {@code decayable} on a leaf's entry, a property the modern leaf does not have. */
+    private static net.minecraft.world.level.block.state.BlockState leaves(net.minecraft.world.level.block.state.BlockState state, net.minecraft.nbt.CompoundTag entry) {
+        if ("false".equals(entry.getCompound("Properties").getString("decayable"))) state = org.kylebeep.legacyconnector.core.flatten.OldLeaves.lasting(state);
+        return org.kylebeep.legacyconnector.core.flatten.OldLeaves.written(state);
     }
 
     /** One block of a template. */

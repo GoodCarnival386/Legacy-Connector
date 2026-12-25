@@ -122,6 +122,10 @@ public final class VanillaFlattening {
                     built[key] = built[key].setValue(net.minecraft.world.level.block.VineBlock.UP, (key & 15) == 0);
                 }
             }
+            // The upgrade table forgets that metadata 4 is a leaf that never decays (LeavesFix reads it from the chunk, not from the state).
+            for (int id : new int[] {18, 161}) {
+                for (int meta = 0; meta < 16; meta++) if ((meta & 4) != 0 && built[id << 4 | meta] != null) built[id << 4 | meta] = OldLeaves.lasting(built[id << 4 | meta]);
+            }
             // The flattening turns every head (id 144) into air: the head type came from its block entity, which the block state fixers
             // never read. A head is a block of its own in 1.7.10 (and 1.12): metadata 1 on the ground, 2-5 on a wall (the face it hangs on).
             // Witchery's vampire ritual compares the block of its skull with Blocks.skull.
@@ -281,7 +285,7 @@ public final class VanillaFlattening {
         initBlocks();
         int head = skullKey(state);
         if (head >= 0) return head;
-        Integer exact = reverseStates.get(state);
+        Integer exact = reverseStates.get(OldLeaves.plain(state));
         if (exact != null) return exact;
         if (state.getBlock() instanceof net.minecraft.world.level.block.VineBlock) {
             // a modern vine's "up" does not change which walls it hangs on

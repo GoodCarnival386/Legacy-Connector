@@ -1042,6 +1042,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
             if (placed && rock != null && shifted()) WALLS.get().ask(p, new PlacedDeep(rock, modernState));
             if (placed) {
                 mcc$shapeWhenFinished(region, p, modernState);
+                mcc$lookForWood(p, state, modernState);
                 // 1.12's liquids scheduled their first flow tick in onBlockAdded, which a generation region does not run
                 legacyconnector.v1_7_10.net.minecraft.world.World.mcc$tickGeneratedFluid(region, p, modernState);
                 ensureGeneratedBlockEntity(region, p, modernState);
@@ -1057,7 +1058,9 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         if (org.kylebeep.legacyconnector.core.PlacementBudget.refuses(acc(), p)) return false;
         org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122BlockEntity.mcc$placing(state);
         try {
-            return mcc$writeLevel(p, modernState, flags);
+            boolean placed = mcc$writeLevel(p, modernState, flags);
+            if (placed) mcc$lookForWood(p, state, modernState);
+            return placed;
         } finally {
             org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122BlockEntity.mcc$placing(null);
         }
@@ -1188,6 +1191,21 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
             org.kylebeep.legacyconnector.v1_7_10.bridge.DeferredGenWrites.ore(r.getLevel(), p, modernState,
                     org.kylebeep.legacyconnector.v1_7_10.bridge.GenerationFarReads.state(r, p));
         else org.kylebeep.legacyconnector.v1_7_10.bridge.DeferredGenWrites.block(r.getLevel(), p, modernState);
+    }
+
+    /**
+     * A vanilla leaf written with 1.12.2's "check decay" mark (the default state of {@code Blocks.LEAVES} has it, and {@code beginLeavesDecay} sets it) counts its
+     * distance to wood at once and decays without any. One written without the mark stays until something beside it changes.
+     */
+    private void mcc$lookForWood(net.minecraft.core.BlockPos p, IBlockState written, BlockState placed) {
+        if (isRemote || !org.kylebeep.legacyconnector.core.flatten.OldLeaves.decays(placed)) return;
+        var check = legacyconnector.v1_12_2.net.minecraft.block.BlockLeaves.CHECK_DECAY;
+        if (written.getPropertyKeys().contains(check) && written.getValue(check)) acc().scheduleTick(p, placed.getBlock(), 1);
+    }
+
+    /** A leaf of a template, placed as its modern state: see {@link #mcc$lookForWood}. */
+    public void mcc$templateLeaf(BlockPos pos, IBlockState written, BlockState placed) {
+        if (written != null) mcc$lookForWood(modern(pos), written, placed);
     }
 
     /** Has a generated block shaped by its neighbours when its chunk is finished, if {@link #mcc$shapedByNeighbours it needs that}. */
