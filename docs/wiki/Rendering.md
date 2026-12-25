@@ -376,8 +376,8 @@ set only what differs from the defaults, so a leftover depth or colour mask made
   context starts with it off, as the emulation always drew both sides, except `RenderWorldLastEvent` (1.7.10 and 1.12.2), which starts with it on
   as both games posted it; an item drawn by an `IItemRenderer` or a block handler
   starts with 1.7.10's state (on in slots, first person, dropped and framed; in third person and on the head only for blocks of render pass 1).
-  In a tile entity's or entity's renderer that has not set the state, model boxes without thickness are culled all the same, as the old game
-  did: their two faces share one plane with different texture areas and flickered through each other.
+  In a tile entity's or entity's renderer that has not set the state, raw geometry is culled as in the old game, and so are blended model boxes and
+  those without thickness: two faces that share one plane flickered through each other. Other model boxes are drawn from both sides there.
 - *Lighting off*: with `GL_LIGHTING` off in the world, model boxes (`ModelRenderer`) take the same normal as raw geometry (straight up, or
   the slot's normal for an item), which the entity shader lights fully. With their face normals the shader darkened the faces turned away
   from its lights, though GL drew them unshaded (Advanced Lightsabers' white blade core had a grey side).
