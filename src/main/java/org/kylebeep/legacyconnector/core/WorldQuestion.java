@@ -84,9 +84,8 @@ public final class WorldQuestion {
     }
 
     /** For the in-place versions, whose registries are named. */
-    public static void add(String kind, String name, boolean refuse) {
-        if (refuse) refused(kind, name);
-        else gone(kind, name);
+    public static void add(String kind, String name) {
+        gone(kind, name);
     }
 
     /** What is to be asked about the world just read, or null; asked once. */

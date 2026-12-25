@@ -41,4 +41,20 @@ class MissingMappingsQuestionTest {
         assertFalse(text.contains("noise"), text);
         assertNull(ask(",LegacyConnectorAsking:{oldmod:\"1.14.4\"}", true), "its mod is one for a later version now");
     }
+
+    /** Forge 1.13.2 to 1.15.2 noted such a name in a list nothing read: neither a question nor a closed world. */
+    @Test
+    void aModThatAnswersWithFailKeepsNoWorldClosed() throws Exception {
+        CompoundTag world = TagParser.parseTag("{Registries:{\"minecraft:item\":{ids:[{K:\"oldmod:needed\",V:1},{K:\"oldmod:other\",V:2}]}},LegacyConnectorAsking:{oldmod:\"1.15.2\"}}");
+        WorldQuestion.begin();
+        MissingMappings1201.apply(world.getCompound("Registries"), event -> event.getAllMappings(net.minecraft.core.registries.Registries.ITEM).stream()
+                .filter(m -> m.getKey().getPath().equals("needed")).forEach(legacyconnector.v1_20_1.net.minecraftforge.registries.MissingMappingsEvent.Mapping::fail));
+        MissingMappings1201.question(world, ns -> false);
+        WorldQuestion q = WorldQuestion.take();
+        assertNotNull(q, "the other one has no answer");
+        assertFalse(q.isRefusal());
+        String text = q.message(true).getString();
+        assertTrue(text.contains("oldmod: other"), text);
+        assertFalse(text.contains("needed"), text);
+    }
 }
