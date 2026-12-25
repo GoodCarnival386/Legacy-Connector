@@ -1800,10 +1800,32 @@ public final class DataConverter1201 {
         return tag.isJsonObject() ? tag.getAsJsonObject() : null;
     }
 
-    /** Item stack strings in Patchouli book contents: a potion with a legacy {@code {Potion:"id"}} tag gets the {@code potion_contents} component. */
+    /**
+     * Fields of Patchouli's books, categories, entries, pages and template components that never hold an item stack. An entity keeps its {@code id{nbt}} form on
+     * 1.21.1 ({@code EntityUtil}), a multiblock names block states; the rest are ids, flags, links, conditions and prose. One page that does not parse empties
+     * the whole book, so nothing here may be taken for a stack. The other fields (a template's own variables among them) can be one.
+     */
+    private static final java.util.Set<String> PATCHOULI_NO_STACK = java.util.Set.of("entity", "multiblock", "multiblock_id", "mapping", "pattern",
+            "recipe", "recipe2", "advancement", "trigger", "flag", "guard", "group", "anchor", "type", "class", "processor", "category", "parent", "link",
+            "url", "link_text", "link_recipe", "image", "images", "text", "title", "name", "header", "description", "landing_text", "subtitle", "version",
+            "macros", "color");
+
+    /**
+     * Item stack strings in Patchouli book contents: a legacy tag ({@code id#count{nbt}}) becomes components ({@code id[components]#count}), in the stack
+     * fields and in the keys of {@code extra_recipe_mappings}.
+     */
     private static JsonElement patchouliBookContents(JsonElement value, Ctx c) {
         if (value.isJsonObject()) {
             for (var entry : value.getAsJsonObject().entrySet()) {
+                if (PATCHOULI_NO_STACK.contains(entry.getKey())) continue;
+                if (entry.getKey().equals("extra_recipe_mappings") && entry.getValue().isJsonObject()) {
+                    JsonObject mappings = new JsonObject();
+                    for (var mapping : entry.getValue().getAsJsonObject().entrySet()) {
+                        mappings.add(patchouliBookContents(new JsonPrimitive(mapping.getKey()), c).getAsString(), mapping.getValue());
+                    }
+                    entry.setValue(mappings);
+                    continue;
+                }
                 JsonElement converted = patchouliBookContents(entry.getValue(), c);
                 if (converted != entry.getValue()) entry.setValue(converted);
             }
@@ -1819,11 +1841,11 @@ public final class DataConverter1201 {
             String text = value.getAsString();
             List<String> stacks = topLevelCommaSplit(text);
             // a list only when every part is an item stack (prose with a comma stays as it is)
-            if (stacks.size() > 1 && !stacks.stream().allMatch(s -> STACK_STRING.matcher(s).matches())) return value;
+            if (stacks.size() > 1 && !stacks.stream().allMatch(s -> STACK_LIST_PART.matcher(s.trim()).matches())) return value;
             StringBuilder out = new StringBuilder();
             boolean changed = false;
             for (String stack : stacks) {
-                String converted = patchouliPotionStack(stack);
+                String converted = patchouliPotionStack(stack.trim());
                 changed |= converted != null;
                 if (out.length() > 0) out.append(',');
                 out.append(converted != null ? converted : stack);
@@ -1835,27 +1857,38 @@ public final class DataConverter1201 {
         return value;
     }
 
-    /** A legacy potion stack string ({@code minecraft:potion{Potion:"id"}}) as its 1.21.1 component form, or null when it is not one. */
+    /** A stack string with a legacy tag ({@code minecraft:potion{Potion:"id"}}, {@code mod:item#2{Key:1}}) in its 1.21.1 component form, or null when it is not one. */
     private static String patchouliPotionStack(String stack) {
         int tagStart = stack.indexOf('{');
         if (tagStart < 0 || !stack.endsWith("}")) return null;
-        String item = stack.substring(0, tagStart);
-        switch (item) {
-            case "minecraft:potion", "minecraft:splash_potion", "minecraft:lingering_potion", "minecraft:tipped_arrow" -> { }
-            default -> { return patchouliStack(item, stack.substring(tagStart)); }
+        String item = stack.substring(0, tagStart), nbt = stack.substring(tagStart), count = "";
+        int hash = item.indexOf('#');
+        if (hash >= 0) {
+            // the count stood before the tag, 1.21.1 reads it after the components
+            count = item.substring(hash);
+            item = item.substring(0, hash);
+            if (!count.matches("#\\d+")) return null;
         }
-        JsonObject tag = legacyTagObject(new JsonPrimitive(stack.substring(tagStart)));
-        if (tag == null || tag.size() != 1) return null;
-        JsonElement potion = tag.get("Potion");
-        if (potion == null || !potion.isJsonPrimitive() || !potion.getAsJsonPrimitive().isString()) return null;
-        return item + "[minecraft:potion_contents={potion:" + GSON.toJson(potion) + "}]";
+        String converted = null;
+        if (item.equals("minecraft:potion") || item.equals("minecraft:splash_potion") || item.equals("minecraft:lingering_potion") || item.equals("minecraft:tipped_arrow")) {
+            JsonObject tag = legacyTagObject(new JsonPrimitive(nbt));
+            JsonElement potion = tag == null || tag.size() != 1 ? null : tag.get("Potion");
+            if (potion != null && potion.isJsonPrimitive() && potion.getAsJsonPrimitive().isString()) {
+                converted = item + "[minecraft:potion_contents={potion:" + GSON.toJson(potion) + "}]";
+            }
+        }
+        if (converted == null) converted = patchouliStack(item, nbt);
+        return converted == null ? null : converted + count;
     }
 
     /** Any other stack string with a legacy tag, as {@code item[component=value,...]}; null when it is no item id with a tag that reads as one. */
     private static String patchouliStack(String item, String nbt) {
         Snbt1201.Compound tag = STACK_STRING.matcher(item).matches() ? Snbt1201.parseCompound(nbt) : null;
-        JsonObject components = tag == null || tag.entries().isEmpty() ? null : ItemComponents1201.toComponents(item, tag);
-        if (components == null || components.size() == 0) return null;
+        if (tag == null) return null;
+        JsonObject components = tag.entries().isEmpty() ? new JsonObject() : ItemComponents1201.toComponents(item, tag);
+        if (components == null) return null;
+        // nothing to carry over: the plain item, a tag left behind would not parse and would empty the book
+        if (components.size() == 0) return item;
         StringBuilder out = new StringBuilder(item).append('[');
         for (var en : components.entrySet()) {
             if (out.charAt(out.length() - 1) != '[') out.append(',');
@@ -1866,6 +1899,8 @@ public final class DataConverter1201 {
     }
 
     private static final Pattern STACK_STRING = Pattern.compile("[a-z0-9_.-]+:[a-z0-9_./-]+([{\\[].*)?", Pattern.DOTALL);
+    /** One part of a comma-separated ingredient: a stack, with a count before (legacy) or after its data, or {@code tag:<id>}. */
+    private static final Pattern STACK_LIST_PART = Pattern.compile("(tag:)?[a-z0-9_.-]+:[a-z0-9_./-]+(#\\d+)?([{\\[].*)?", Pattern.DOTALL);
 
     /** Splits at commas outside braces, brackets and quotes (the separators of a stack list, not those inside a stack's tag). */
     static List<String> topLevelCommaSplit(String text) {

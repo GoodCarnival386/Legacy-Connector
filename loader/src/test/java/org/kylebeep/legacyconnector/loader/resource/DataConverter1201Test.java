@@ -355,6 +355,41 @@ class DataConverter1201Test {
                                    "text":"Brew it, minecraft:potion{Potion:'m:a'}"}]}""", path));
     }
 
+    /** Patchouli 1.21.1 still parses {@code id{nbt}} for an entity; a component form there (or anywhere else that is no stack) empties the whole book. */
+    @Test
+    void patchouliFieldsThatAreNoStackStayAsTheyAre() {
+        withNativePatchouli(() -> {
+            String json = """
+                    {"name":"m:entry{a:1}","category":"m:cat","advancement":"m:adv","flag":"mod:x{a:1}","icon":"minecraft:stick",
+                     "pages":[{"type":"patchouli:entity","entity":"minecraft:armor_stand{ArmorItems:[{id:'m:boots',Count:1b},{id:'m:legs',Count:1b}],NoBasePlate:1b}"},
+                              {"type":"patchouli:entity","entity":"m:keeper","text":"m:keeper{a:1}"},
+                              {"type":"m:sacrifice","entity":"m:cat{variant:all_black}"},
+                              {"type":"patchouli:multiblock","multiblock_id":"m:altar{a:1}","multiblock":{"mapping":{"A":"minecraft:chest[facing=north]{Lock:1b}"},"pattern":[["A","0"]]}},
+                              {"type":"patchouli:crafting","recipe":"m:r{a:1}","recipe2":"m:s"},
+                              {"type":"patchouli:link","url":"https://example.org/a{b:1}","link_text":"m:l{a:1}"},
+                              {"type":"patchouli:quest","trigger":"m:adv{a:1}"}]}""";
+            for (String path : new String[] {"assets/m/patchouli_books/guide/en_us/entries/mob.json", "data/m/patchouli_books/guide/en_us/entries/mob.json"}) {
+                same(json, one(path, json, path));
+            }
+        });
+    }
+
+    /** The count stood before the tag and stands after the components now; extra_recipe_mappings has its stacks in the keys. */
+    @Test
+    void patchouliStacksWithACountAndRecipeMappingKeysConvert() {
+        String path = "assets/m/patchouli_books/guide/en_us/entries/cards.json";
+        withNativePatchouli(() -> same("""
+                {"icon":"m:card[minecraft:custom_data={Reversed:1b}]#1","extra_recipe_mappings":{"m:jar[minecraft:custom_data={Drowned:1b}]":2,"m:plain":0},
+                 "pages":[{"type":"spotlight","item":"minecraft:potion[minecraft:potion_contents={potion:\\"m:drink\\"}]#3"},
+                          {"type":"spotlight","item":"tag:m:cards,m:card[minecraft:custom_data={Reversed:1b}]#2,m:empty"},
+                          {"type":"m:show","input1":"m:card[minecraft:custom_data={Reversed:1b}]"}]}""",
+                one(path, """
+                        {"icon":"m:card#1{Reversed:1b}","extra_recipe_mappings":{"m:jar{Drowned: 1b}":2,"m:plain":0},
+                         "pages":[{"type":"spotlight","item":"minecraft:potion#3{Potion:'m:drink'}"},
+                                  {"type":"spotlight","item":"tag:m:cards, m:card#2{Reversed:1b},m:empty{}"},
+                                  {"type":"m:show","input1":"m:card{Reversed:1b}"}]}""", path)));
+    }
+
     @Test
     void modRecipeTypesKeepTheirFormat() {
         same("{\"type\":\"othermod:milling\",\"ingredients\":[{\"item\":\"a:b\"}],\"results\":[{\"item\":\"c:d\"}],\"neoforge:conditions\":[{\"type\":\"neoforge:mod_loaded\",\"modid\":\"x\"}]}",
