@@ -20,12 +20,16 @@ public final class Biomes1122 {
 
     /** Chooses its ground in its surface pass only, as many do: clay in the one place whose x is 5 and z is 2, mycelium elsewhere. */
     public static class OwnGround extends Biome {
+        /** The place each call was for, as the pass was given it. */
+        public final java.util.List<String> asked = new java.util.ArrayList<>();
+
         public OwnGround() {
             super(new BiomeProperties("Own Ground"));
         }
 
         @Override
         public void genTerrainBlocks(World world, Random rand, ChunkPrimer primer, int x, int z, double noise) {
+            asked.add(x + " " + z);
             int px = z & 15, pz = x & 15; // the game's own order
             for (int y = 255; y > 5; y--) {
                 if (primer.getBlockState(px, y, pz).getBlock() != Blocks.STONE) continue;

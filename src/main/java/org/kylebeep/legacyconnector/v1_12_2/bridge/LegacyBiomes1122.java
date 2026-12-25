@@ -281,13 +281,13 @@ public final class LegacyBiomes1122 {
         if (legacy == null) return false;
         if (DECORATED.incrementAndGet() <= 5) LOG.info("1.12.2 overworld decoration of chunk {} {} in {}", chunkX, chunkZ, BiomeBridge1122.modernId(legacy));
         legacyconnector.v1_12_2.net.minecraft.world.World world = WorldBridge1122.wrap(level);
-        var own = new boolean[1];
+        var own = new byte[1][];
         if (hasOwnSurface(legacy)) {
             var ground = OwnSurface.of(level, p -> level.getBiome(p).unwrapKey().map(k -> byModernId(k.location()) == legacy).orElse(false));
             org.kylebeep.legacyconnector.core.LegacyModLocks.generation(org.kylebeep.legacyconnector.core.LegacyModLocks.of(legacy),
                     () -> own[0] = ownSurface(legacy, world, level.getSeed(), chunkX, chunkZ, ground));
         }
-        if (!own[0]) applySurface(level, chunkX, chunkZ, legacy);
+        applySurface(level, chunkX, chunkZ, legacy, own[0]);
         legacyconnector.v1_12_2.net.minecraft.world.chunk.Chunk.mcc$beginPopulating(chunkX, chunkZ);
         try {
             // ChunkGeneratorOverworld.populate's seeding
@@ -329,14 +329,18 @@ public final class LegacyBiomes1122 {
 
     /**
      * Runs the biome's own {@code genTerrainBlocks} over its columns of the chunk, as ChunkGeneratorOverworld.replaceBiomeBlocks did: many biomes choose their
-     * ground only there. False when it failed: the ground of its fields is used then.
+     * ground only there. Answers the columns it did, as {@link OwnSurface#has} reads them, null for none: the others (the pass failed, or a mountain above the
+     * old height) get the ground of the biome's fields.
      */
-    static boolean ownSurface(Biome legacy, legacyconnector.v1_12_2.net.minecraft.world.World world, long seed, int chunkX, int chunkZ, OwnSurface.Ground ground) {
+    static byte[] ownSurface(Biome legacy, legacyconnector.v1_12_2.net.minecraft.world.World world, long seed, int chunkX, int chunkZ, OwnSurface.Ground ground) {
         byte[] bare = OwnSurface.bare(ground, chunkX, chunkZ);
-        if (bare == null) return true;
+        if (bare == null) return null;
         var noise = surfaceNoise;
         if (noise == null || noise.seed() != seed) {
-            surfaceNoise = noise = new SurfaceNoise(seed, new legacyconnector.v1_12_2.net.minecraft.world.gen.NoiseGeneratorPerlin(new java.util.Random(seed), 4));
+            var seeded = new java.util.Random(seed);
+            // the generator made three other noises from the same numbers first
+            for (int octaves : new int[] {16, 16, 8}) new legacyconnector.v1_12_2.net.minecraft.world.gen.NoiseGeneratorOctaves(seeded, octaves);
+            surfaceNoise = noise = new SurfaceNoise(seed, new legacyconnector.v1_12_2.net.minecraft.world.gen.NoiseGeneratorPerlin(seeded, 4));
         }
         var stone = legacyconnector.v1_12_2.net.minecraft.init.Blocks.STONE;
         var water = legacyconnector.v1_12_2.net.minecraft.init.Blocks.WATER;
@@ -348,18 +352,18 @@ public final class LegacyBiomes1122 {
         }
         var rand = new java.util.Random(chunkX * 341873128712L + chunkZ * 132897987541L);
         try {
-            for (int dx = 0; dx < 16; dx++) {
-                for (int dz = 0; dz < 16; dz++) {
+            for (int dz = 0; dz < 16; dz++) {
+                for (int dx = 0; dx < 16; dx++) {
                     if (!OwnSurface.has(bare, dx, dz)) continue;
                     int x = (chunkX << 4) + dx, z = (chunkZ << 4) + dz;
                     double depth = noise.noise().getRegion(null, x, z, 1, 1, 0.0625D, 0.0625D, 1.0D)[0];
-                    // the pass takes its column as (z, x) of the coordinates it gets
-                    legacy.genTerrainBlocks(world, rand, primer, z, x, depth);
+                    // the game's own mix: the chunk's corner is right, the place inside the chunk is swapped, and the pass swaps it back
+                    legacy.genTerrainBlocks(world, rand, primer, (chunkX << 4) + dz, (chunkZ << 4) + dx, depth);
                 }
             }
         } catch (RuntimeException | LinkageError e) {
             if (SURFACE_FAILED.add(legacy.getClass())) LOG.warn("The surface pass of biome {} failed, its top and filler blocks are used: {}", BiomeBridge1122.modernId(legacy), e.toString());
-            return false;
+            return null;
         }
         OwnSurface.write(ground, chunkX, chunkZ, bare, (dx, y, dz) -> {
             byte was = bare[OwnSurface.index(dx, y, dz)];
@@ -372,11 +376,11 @@ public final class LegacyBiomes1122 {
                     || was == OwnSurface.WATER && block == water) return null;
             return StatesBridge1122.toModern(state);
         });
-        return true;
+        return bare;
     }
 
     /** The legacy biome's topBlock/fillerBlock replace the vanilla grass/dirt in its columns: genTerrainBlocks of a biome that does not override it. */
-    private static void applySurface(net.minecraft.world.level.WorldGenLevel level, int chunkX, int chunkZ, Biome legacy) {
+    private static void applySurface(net.minecraft.world.level.WorldGenLevel level, int chunkX, int chunkZ, Biome legacy, byte[] done) {
         var top = legacy.topBlock == null ? null : StatesBridge1122.toModern(legacy.topBlock);
         var filler = legacy.fillerBlock == null ? null : StatesBridge1122.toModern(legacy.fillerBlock);
         var grass = net.minecraft.world.level.block.Blocks.GRASS_BLOCK;
@@ -385,6 +389,7 @@ public final class LegacyBiomes1122 {
         var pos = new net.minecraft.core.BlockPos.MutableBlockPos();
         for (int dx = 0; dx < 16; dx++) {
             for (int dz = 0; dz < 16; dz++) {
+                if (done != null && OwnSurface.has(done, dx, dz)) continue;
                 int x = (chunkX << 4) + dx;
                 int z = (chunkZ << 4) + dz;
                 int y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE_WG, x, z) - 1;

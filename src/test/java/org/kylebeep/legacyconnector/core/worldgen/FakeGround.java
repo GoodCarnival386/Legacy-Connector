@@ -11,6 +11,13 @@ import net.minecraft.world.level.block.state.BlockState;
 public class FakeGround implements OwnSurface.Ground {
     public static final int TOP = 69;
     private final Map<BlockPos, BlockState> blocks = new HashMap<>();
+    private final java.util.Set<BlockPos> high = new java.util.HashSet<>();
+
+    /** A mountain above the old height in one column. */
+    public FakeGround raise(int x, int z) {
+        high.add(new BlockPos(x, 0, z));
+        return this;
+    }
 
     public FakeGround put(int x, int y, int z, Block block) {
         blocks.put(new BlockPos(x, y, z), block.defaultBlockState());
@@ -23,12 +30,12 @@ public class FakeGround implements OwnSurface.Ground {
 
     @Override
     public int surface(int x, int z) {
-        return TOP + 1;
+        return high.contains(new BlockPos(x, 0, z)) ? 300 : TOP + 1;
     }
 
     @Override
     public int floor(int x, int z) {
-        return TOP + 1;
+        return surface(x, z);
     }
 
     /** The biome ends at x 8 of a chunk. */

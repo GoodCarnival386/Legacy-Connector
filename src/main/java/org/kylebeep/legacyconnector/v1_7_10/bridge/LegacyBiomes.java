@@ -570,12 +570,12 @@ public final class LegacyBiomes {
         // a biome built around the game's has the game's ground too
         if (biomes == byId || legacy.mcc$gameBiomeWithin() == null) {
             var ground = org.kylebeep.legacyconnector.core.worldgen.OwnSurface.of(level, p -> level.getBiome(p).unwrapKey().map(k -> biomes.get(k.location()) == legacy).orElse(false));
-            var own = new boolean[1];
+            var own = new byte[1][];
             if (hasOwnSurface(legacy)) {
                 org.kylebeep.legacyconnector.core.LegacyModLocks.generation(org.kylebeep.legacyconnector.core.LegacyModLocks.of(legacy),
                         () -> world.mcc$reading(() -> own[0] = ownSurface(legacy, world, level.getSeed(), chunkX, chunkZ, ground)));
             }
-            if (!own[0]) applySurface(level, chunkX, chunkZ, legacy, biomes);
+            applySurface(level, chunkX, chunkZ, legacy, biomes, own[0]);
         }
         // 1.7.10 seeded each chunk's decoration from the world seed and chunk position.
         Random rand = new Random(level.getSeed());
@@ -611,14 +611,18 @@ public final class LegacyBiomes {
 
     /**
      * Runs the biome's own {@code genTerrainBlocks} over its columns of the chunk, as ChunkProviderGenerate.replaceBlocksForBiome did. Many biomes choose their
-     * ground only there (a moor's own grass, patches by noise). False when it failed: the ground of its fields is used then.
+     * ground only there (a moor's own grass, patches by noise). Answers the columns it did, as {@link org.kylebeep.legacyconnector.core.worldgen.OwnSurface#has} reads them, null for none:
+     * the others (the pass failed, or a mountain above the old height) get the ground of the biome's fields.
      */
-    static boolean ownSurface(BiomeGenBase legacy, World world, long seed, int chunkX, int chunkZ, org.kylebeep.legacyconnector.core.worldgen.OwnSurface.Ground ground) {
+    static byte[] ownSurface(BiomeGenBase legacy, World world, long seed, int chunkX, int chunkZ, org.kylebeep.legacyconnector.core.worldgen.OwnSurface.Ground ground) {
         byte[] bare = org.kylebeep.legacyconnector.core.worldgen.OwnSurface.bare(ground, chunkX, chunkZ);
-        if (bare == null) return true;
+        if (bare == null) return null;
         var noise = surfaceNoise;
         if (noise == null || noise.seed() != seed) {
-            surfaceNoise = noise = new SurfaceNoise(seed, new legacyconnector.v1_7_10.net.minecraft.world.gen.NoiseGeneratorPerlin(new Random(seed), 4));
+            var seeded = new Random(seed);
+            // the generator made three other noises from the same numbers first
+            for (int octaves : new int[] {16, 16, 8}) new legacyconnector.v1_7_10.net.minecraft.world.gen.NoiseGeneratorOctaves(seeded, octaves);
+            surfaceNoise = noise = new SurfaceNoise(seed, new legacyconnector.v1_7_10.net.minecraft.world.gen.NoiseGeneratorPerlin(seeded, 4));
         }
         Block[] blocks = new Block[bare.length];
         byte[] meta = new byte[bare.length];
@@ -628,18 +632,18 @@ public final class LegacyBiomes {
         }
         Random rand = new Random(chunkX * 341873128712L + chunkZ * 132897987541L);
         try {
-            for (int dx = 0; dx < 16; dx++) {
-                for (int dz = 0; dz < 16; dz++) {
+            for (int dz = 0; dz < 16; dz++) {
+                for (int dx = 0; dx < 16; dx++) {
                     if (!org.kylebeep.legacyconnector.core.worldgen.OwnSurface.has(bare, dx, dz)) continue;
                     int x = (chunkX << 4) + dx, z = (chunkZ << 4) + dz;
                     double depth = noise.noise().func_151599_a(null, x, z, 1, 1, 0.0625D, 0.0625D, 1.0D)[0];
-                    // the pass takes its column as (z, x) of the coordinates it gets
-                    legacy.genTerrainBlocks(world, rand, blocks, meta, z, x, depth);
+                    // the game's own mix: the chunk's corner is right, the place inside the chunk is swapped, and the pass swaps it back
+                    legacy.genTerrainBlocks(world, rand, blocks, meta, (chunkX << 4) + dz, (chunkZ << 4) + dx, depth);
                 }
             }
         } catch (RuntimeException | LinkageError e) {
             if (SURFACE_FAILED.add(legacy.getClass())) LOG.warn("The surface pass of biome {} failed, its top and filler blocks are used: {}", legacy.biomeName, e.toString());
-            return false;
+            return null;
         }
         org.kylebeep.legacyconnector.core.worldgen.OwnSurface.write(ground, chunkX, chunkZ, bare, (dx, y, dz) -> {
             int i = org.kylebeep.legacyconnector.core.worldgen.OwnSurface.index(dx, y, dz);
@@ -651,11 +655,11 @@ public final class LegacyBiomes {
                     || b == Blocks.water && bare[i] == org.kylebeep.legacyconnector.core.worldgen.OwnSurface.WATER) return null;
             return BlockBridge.toModern(b, meta[i] & 15);
         });
-        return true;
+        return bare;
     }
 
     /** The legacy biome's topBlock/fillerBlock replace grass/dirt in its columns: what genTerrainBlocks did for a biome that does not override it. */
-    private static void applySurface(WorldGenLevel level, int chunkX, int chunkZ, BiomeGenBase legacy, Map<ResourceLocation, BiomeGenBase> biomes) {
+    private static void applySurface(WorldGenLevel level, int chunkX, int chunkZ, BiomeGenBase legacy, Map<ResourceLocation, BiomeGenBase> biomes, byte[] done) {
         Block top = legacy.topBlock;
         Block filler = legacy.fillerBlock;
         if ((top == null || top == Blocks.grass) && (filler == null || filler == Blocks.dirt)) return;
@@ -664,6 +668,7 @@ public final class LegacyBiomes {
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for (int dx = 0; dx < 16; dx++) {
             for (int dz = 0; dz < 16; dz++) {
+                if (done != null && org.kylebeep.legacyconnector.core.worldgen.OwnSurface.has(done, dx, dz)) continue;
                 int x = (chunkX << 4) + dx;
                 int z = (chunkZ << 4) + dz;
                 int y = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z) - 1;

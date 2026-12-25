@@ -546,8 +546,8 @@ public final class ModernTerrain1710 {
                                 BiomeGenBase b = biomes[x + z * 16];
                                 if (b == null || !OWN_SURFACE.get(b.getClass())) continue;
                                 try {
-                                    // the legacy surface pass indexes its column as (z, x) of the coordinates it gets (the vanilla transposition)
-                                    b.genTerrainBlocks(world, rand, blocks, meta, (cz << 4) + z, (cx << 4) + x, shaper.surfaceNoise((cx << 4) + x, (cz << 4) + z));
+                                    // the game's own mix: the chunk's corner is right, the place inside the chunk is swapped, and the pass swaps it back
+                                    b.genTerrainBlocks(world, rand, blocks, meta, (cx << 4) + z, (cz << 4) + x, shaper.surfaceNoise((cx << 4) + x, (cz << 4) + z));
                                 } catch (RuntimeException | LinkageError e) {
                                     surfaceColumn(blocks, meta, x, z, (cx << 4) + x, (cz << 4) + z, b, 0.0, rand);
                                 }
