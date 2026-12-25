@@ -57,6 +57,7 @@ public class LegacyBlockItemAdapter extends BlockItem implements LegacyItemHolde
 
     @Override
     public InteractionResult useOn(UseOnContext context) {
+        if (!ItemCallbacks.placeOnSide(binding.legacy(), context)) return InteractionResult.PASS;
         return ItemCallbacks.useOn(binding.legacy(), context, false);
     }
 
@@ -134,6 +135,11 @@ public class LegacyBlockItemAdapter extends BlockItem implements LegacyItemHolde
     @Override
     public boolean shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack, boolean slotChanged) {
         return ItemCallbacks.reequip(oldStack, newStack, slotChanged);
+    }
+
+    @Override
+    public boolean canFitInsideContainerItems() {
+        return super.canFitInsideContainerItems() && org.kylebeep.legacyconnector.compat.backport.BackportBoxes.fitsInBox(this);
     }
 
     @Override

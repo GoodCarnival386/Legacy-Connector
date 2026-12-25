@@ -19,9 +19,17 @@ public final class TestComponents {
 
     private TestComponents() {}
 
+    private static final DataComponentType<net.minecraft.nbt.CompoundTag> FORGE_CAPS_STAND_IN =
+            DataComponentType.<net.minecraft.nbt.CompoundTag>builder().persistent(net.minecraft.nbt.CompoundTag.CODEC).build();
+
     /** Binds {@link CompatComponents#LEGACY_META} unless something bound it already. */
     public static synchronized void bindLegacyMeta() {
         bind(CompatComponents.LEGACY_META, LEGACY_META_STAND_IN);
+    }
+
+    /** Binds {@link CompatComponents#FORGE_CAPS} unless something bound it already. */
+    public static synchronized void bindForgeCaps() {
+        bind(CompatComponents.FORGE_CAPS, FORGE_CAPS_STAND_IN);
     }
 
     /** Binds {@link CompatComponents#FORGE_CAPS_1122} unless something bound it already. */

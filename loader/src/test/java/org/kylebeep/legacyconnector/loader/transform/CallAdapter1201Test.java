@@ -71,6 +71,28 @@ class CallAdapter1201Test implements Opcodes {
     }
 
     @Test
+    void theTagOfAProcessorRuleBecomesTheChangeThatAddsIt() {
+        String rule = "net/minecraft/world/level/levelgen/structure/templatesystem/ProcessorRule", state = "Lnet/minecraft/world/level/block/state/BlockState;";
+        String modifier = "net/minecraft/world/level/levelgen/structure/templatesystem/rule/blockentity/RuleBlockEntityModifier";
+        String now = "(" + state + "L" + modifier + ";)V";
+        var l = lookup(Map.of(rule + ".<init>", List.of(now)), Set.of());
+        // a subclass's super(...) call: only the argument can be converted
+        MethodInsnNode call = call(INVOKESPECIAL, rule, "<init>", "(" + state + "Ljava/util/Optional;)V");
+        var p = CallAdapter1201.plan(call, l);
+        assertNotNull(p);
+        MethodNode m = new MethodNode(ACC_PUBLIC, "<init>", "()V", null, null);
+        m.instructions.add(call);
+        CallAdapter1201.apply(m, call, p);
+        assertEquals(now, call.desc);
+        boolean helper = false;
+        for (var i : m.instructions) {
+            helper |= i instanceof MethodInsnNode c && c.name.equals("tagModifier");
+            if (i.getOpcode() == CHECKCAST) throw new AssertionError("the tag is cast to the change");
+        }
+        assertEquals(true, helper);
+    }
+
+    @Test
     void aFieldThatBecameAHolderIsReadThroughItsGet() {
         var l = lookup(Map.of(), Set.of("net/neoforged/neoforge/registries/DeferredHolder>java/util/function/Supplier"));
         assertEquals(CallAdapter1201.Conv.UNWRAP_SUPPLIER, CallAdapter1201.fieldConv(org.objectweb.asm.Type.getType("Lnet/minecraft/advancements/critereon/PlayerTrigger;"),

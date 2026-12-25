@@ -17,6 +17,11 @@ public class EntityMinecartTNT extends EntityMinecart {
     }
 
     @Override
+    public legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState getDefaultDisplayTile() {
+        return legacyconnector.v1_12_2.net.minecraft.init.Blocks.TNT.getDefaultState();
+    }
+
+    @Override
     public Type getType() {
         return Type.TNT;
     }

@@ -222,6 +222,19 @@ public final class ItemStack {
         return mcc$stack.getCount();
     }
 
+    /** A modern copy of this stack that is not empty: one item where the stack is used up. */
+    public net.minecraft.world.item.ItemStack mcc$asOne() {
+        var modern = mcc$modern();
+        if (modern == net.minecraft.world.item.ItemStack.EMPTY || modern.getCount() > 0) return modern.copy();
+        int count = modern.getCount();
+        modern.setCount(1);
+        try {
+            return modern.copy();
+        } finally {
+            modern.setCount(count);
+        }
+    }
+
     public void mcc$setCount(int count) {
         if (count <= 0 && mcc$stack.isEmpty()) return;
         if (count <= 0) {
@@ -410,6 +423,20 @@ public final class ItemStack {
 
     public boolean attemptDamageItem(int amount, Random random) {
         if (!isItemStackDamageable()) return false;
+        if (amount > 0) {
+            // each point on its own, as 1.7.10; no more points are asked for than it takes to break the item (a huge amount asked billions of times)
+            int unbreaking = legacyconnector.v1_7_10.net.minecraft.enchantment.EnchantmentHelper.getEnchantmentLevel(
+                    legacyconnector.v1_7_10.net.minecraft.enchantment.Enchantment.unbreaking.effectId, this);
+            if (unbreaking > 0) {
+                long left = (long) getMaxDamage() - getItemDamage() + 1;
+                int taken = 0;
+                for (int i = 0; i < amount && taken < left; i++) {
+                    if (!org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesWorld.sparesPoint(this, unbreaking, random)) taken++;
+                }
+                amount = taken;
+            }
+            if (amount <= 0) return false;
+        }
         // added as a long and stopped just past breaking: a huge amount wrapped negative and repaired the item
         int damage = (int) Math.min((long) getItemDamage() + amount, (long) getMaxDamage() + 1);
         setItemDamage(damage);
@@ -420,7 +447,15 @@ public final class ItemStack {
         if (entity instanceof EntityPlayer player && player.capabilities.mcc$creative()) return;
         if (isItemStackDamageable() && attemptDamageItem(amount, entity.getRNG())) {
             entity.renderBrokenItemStack(this);
+            net.minecraft.world.item.Item broken = mcc$modern().getItem();
             mcc$setCount(mcc$count() - 1);
+            if (entity instanceof EntityPlayer player) {
+                // the "times broken" statistic (1.7.10 had one for each item with durability and no subtypes)
+                if (mcc$item != null && mcc$item.isDamageable() && player.mcc$player() instanceof net.minecraft.server.level.ServerPlayer sp) {
+                    sp.awardStat(net.minecraft.stats.Stats.ITEM_BROKEN.get(broken));
+                }
+                if (mcc$count() == 0 && mcc$item instanceof ItemBow) player.mcc$destroyCurrentEquippedItem(this);
+            }
             if (mcc$count() < 0) mcc$setCount(0);
             setItemDamage(0);
         }

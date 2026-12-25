@@ -59,13 +59,14 @@ public class EntityPlayerMP extends EntityPlayer implements legacyconnector.v1_1
     /**
      * Opens the horse's inventory window. The game's window works on the horse's own inventory and closes itself over any other, so the inventory that is
      * given only says that one is wanted. Whether the horse is tamed or ridden is the caller's question, as in 1.12.2 ({@code AbstractHorse.openGUI} asks
-     * it). A mod's own horse has no window of the game.
+     * it). A mod's own horse opens 1.12's.
      */
     @Override
     public void openGuiHorseInventory(legacyconnector.v1_12_2.net.minecraft.entity.passive.AbstractHorse horse,
             legacyconnector.v1_12_2.net.minecraft.inventory.IInventory inventoryIn) {
         var p = mcc$serverPlayer();
         if (p != null && horse != null && horse.mcc$modern() instanceof net.minecraft.world.entity.animal.horse.AbstractHorse h) p.openHorseInventory(h, h.getInventory());
+        else if (p != null && horse != null && inventoryIn != null) org.kylebeep.legacyconnector.v1_12_2.gui.HorseWindow1122.open(p, this, horse, inventoryIn);
     }
 
     /** The settings a client sent: language, chat, skin parts and main hand. */
@@ -459,10 +460,6 @@ public class EntityPlayerMP extends EntityPlayer implements legacyconnector.v1_1
         mcc$serverPlayer().resetLastActionTime();
     }
 
-    public boolean hasSpawnDimension() {
-        return true;
-    }
-
     /** Forge: moves the player to another dimension; the teleporter places it (or the same position when it is a vanilla teleporter). */
     @Override
     public legacyconnector.v1_12_2.net.minecraft.entity.Entity changeDimension(int dimension,
@@ -581,5 +578,47 @@ public class EntityPlayerMP extends EntityPlayer implements legacyconnector.v1_1
     public void addSelfToInternalCraftingInventory() {
         var sp = mcc$serverPlayer();
         if (sp != null) sp.initInventoryMenu();
+    }
+
+    private static final org.kylebeep.legacyconnector.v1_12_2.entity.ModernField1122 mcc$SEEN_CREDITS =
+            new org.kylebeep.legacyconnector.v1_12_2.entity.ModernField1122(net.minecraft.server.level.ServerPlayer.class, "seenCredits");
+
+    /**
+     * The server player's own keys beside those of every player; the layer's own save leaves them to the modern player. {@code RootVehicle}, which only
+     * the login read, is not among them.
+     */
+    @Override
+    public void writeEntityToNBT(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound tag) {
+        super.writeEntityToNBT(tag);
+        var sp = mcc$serverPlayer();
+        if (sp == null || mcc$ownTag(tag)) return;
+        tag.setInteger("playerGameType", sp.gameMode.getGameModeForPlayer().getId());
+        tag.setBoolean("seenCredits", mcc$SEEN_CREDITS.getBoolean(sp));
+        var entered = getEnteredNetherPosition();
+        if (entered != null) {
+            var at = new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound();
+            at.setDouble("x", entered.x);
+            at.setDouble("y", entered.y);
+            at.setDouble("z", entered.z);
+            tag.setTag("enteredNetherPosition", at);
+        }
+        var book = getRecipeBook();
+        if (book != null) tag.setTag("recipeBook", book.write());
+    }
+
+    @Override
+    public void readEntityFromNBT(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound tag) {
+        super.readEntityFromNBT(tag);
+        var sp = mcc$serverPlayer();
+        if (sp == null || mcc$ownTag(tag)) return; // the layer's own load applies the game mode itself
+        org.kylebeep.legacyconnector.core.LegacyPlayerGameType.apply(sp, tag.mcc$modern());
+        if (tag.hasKey("enteredNetherPosition", 10)) {
+            var at = tag.getCompoundTag("enteredNetherPosition");
+            net.neoforged.fml.util.ObfuscationReflectionHelper.setPrivateValue(net.minecraft.server.level.ServerPlayer.class, sp,
+                    new net.minecraft.world.phys.Vec3(at.getDouble("x"), at.getDouble("y"), at.getDouble("z")), "enteredNetherPosition");
+        }
+        mcc$SEEN_CREDITS.setBoolean(sp, tag.getBoolean("seenCredits"));
+        var book = getRecipeBook();
+        if (book != null && tag.hasKey("recipeBook", 10)) book.read(tag.getCompoundTag("recipeBook"));
     }
 }

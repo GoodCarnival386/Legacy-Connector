@@ -148,6 +148,7 @@ public final class Damage1192 {
             Map.entry(DamageTypeTags.IS_EXPLOSION, s -> s.isExplosion),
             Map.entry(DamageTypeTags.IS_FALL, s -> s.isFall),
             Map.entry(DamageTypeTags.WITCH_RESISTANT_TO, s -> s.isMagic),
+            Map.entry(DamageTypeTags.AVOIDS_GUARDIAN_THORNS, s -> s.isMagic), // Guardian.hurt: no thorns for magic damage
             Map.entry(DamageTypeTags.NO_ANGER, s -> s.noAggro));
 
     /** Whether the 1.19.2 flags of a source put it in a tag (the tags above; any other tag: no). */

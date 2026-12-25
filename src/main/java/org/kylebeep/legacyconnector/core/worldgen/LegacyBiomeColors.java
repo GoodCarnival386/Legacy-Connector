@@ -95,6 +95,41 @@ public final class LegacyBiomeColors {
         return true;
     }
 
+    /** The grass colour of a climate without the game's colour map (a dedicated server loads none): the same blend of the map's three corners. */
+    public static int unloadedGrass(double temperature, double humidity) {
+        return gradient(temperature, humidity, 0x47CD33, 0xBFB755, 0x80B497);
+    }
+
+    /** As {@link #unloadedGrass}, for leaves. */
+    public static int unloadedFoliage(double temperature, double humidity) {
+        return gradient(temperature, humidity, 0x1ABF00, 0xAEA42A, 0x60A17B);
+    }
+
+    private static int gradient(double temperature, double humidity, int hotWet, int hotDry, int cold) {
+        double t = Math.max(0.0, Math.min(1.0, temperature)), wet = Math.max(0.0, Math.min(1.0, humidity)) * t, dry = t - wet, chill = 1.0 - t;
+        int out = 0;
+        for (int shift = 16; shift >= 0; shift -= 8) {
+            double c = wet * (hotWet >> shift & 255) + dry * (hotDry >> shift & 255) + chill * (cold >> shift & 255);
+            out |= (int) Math.round(c) << shift;
+        }
+        return out;
+    }
+
+    /**
+     * Writes a legacy biome's grass and foliage colour into the effects of its modern biome. A colour that is the colour map's own for the climate is
+     * left out: the client then reads its map (and a resource pack's), and a dedicated server, which has no map, sends no colour made up without one.
+     *
+     * @param modifier the game's own modifier that works the grass out per block as the legacy class did ({@code swamp}, {@code dark_forest}), or null
+     */
+    public static void write(com.google.gson.JsonObject effects, int grass, int mapGrass, int foliage, int mapFoliage, String modifier) {
+        effects.remove("grass_color_modifier");
+        effects.remove("grass_color");
+        effects.remove("foliage_color");
+        if (modifier != null) effects.addProperty("grass_color_modifier", modifier);
+        else if ((grass & 0xFFFFFF) != (mapGrass & 0xFFFFFF)) effects.addProperty("grass_color", grass & 0xFFFFFF);
+        if ((foliage & 0xFFFFFF) != (mapFoliage & 0xFFFFFF)) effects.addProperty("foliage_color", foliage & 0xFFFFFF);
+    }
+
     static synchronized void clear() {
         lanes = LANES.clone();
     }

@@ -17,6 +17,16 @@ public class EntityMinecartChest extends EntityMinecartContainer {
     }
 
     @Override
+    public legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState getDefaultDisplayTile() {
+        return legacyconnector.v1_12_2.net.minecraft.init.Blocks.CHEST.getDefaultState().withProperty(legacyconnector.v1_12_2.net.minecraft.block.BlockChest.FACING, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.NORTH);
+    }
+
+    @Override
+    public int getDefaultDisplayTileOffset() {
+        return 8;
+    }
+
+    @Override
     public Type getType() {
         return Type.CHEST;
     }

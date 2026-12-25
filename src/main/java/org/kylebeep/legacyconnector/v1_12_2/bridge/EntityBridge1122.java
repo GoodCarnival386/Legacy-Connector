@@ -341,6 +341,11 @@ public final class EntityBridge1122 {
             Entity view = ENTITIES.get(modern);
             if (view != null && !view.mcc$hosted()) readSaved(view, modern);
         });
+        // only one that a mod knows has anything to take along
+        org.kylebeep.legacyconnector.core.EntityLegacyData.keepTravelling((old, copy) -> {
+            Entity view = existing(old);
+            if (view != null && wrap(copy) instanceof Entity arrived) arrived.mcc$copyPortal(view);
+        });
         bus.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent e) -> saveCaps(e.getEntity()));
         bus.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.SaveToFile e) -> saveCaps(e.getEntity()));
         bus.addListener((net.neoforged.neoforge.event.server.ServerStoppingEvent e) -> saveAllCaps());

@@ -39,6 +39,16 @@ public final class BlockBridge1122 {
         return ResourceLocation.fromNamespaceAndPath(Ids.modernModId(name.getNamespace()), Ids.normalizePath(name.getPath()).replace('/', '_'));
     }
 
+    static boolean fullBright(Block block, net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.BlockGetter getter,
+            net.minecraft.core.BlockPos pos) {
+        try {
+            var ls = StatesBridge1122.toLegacy(state);
+            return ls != null && block.getPackedLightmapCoords(ls, WorldBridge1122.access(getter), legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos.mcc$of(pos)) == 15728880;
+        } catch (RuntimeException | LinkageError e) {
+            return false; // drawn in the light around it
+        }
+    }
+
     static void register(Block block) {
         var id = modernId(block.getRegistryName());
         if ("minecraft".equals(id.getNamespace()) && BuiltInRegistries.BLOCK.containsKey(id)) {
@@ -84,6 +94,11 @@ public final class BlockBridge1122 {
             }
         };
         p.isSuffocating(suffocates).isViewBlocking(suffocates);
+        // a block that answers getPackedLightmapCoords with full light is drawn in it whatever the light around (magma, glowing ores)
+        if (Legacy1122Block.overrides(block, "getPackedLightmapCoords", legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState.class,
+                legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess.class, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos.class)) {
+            p.emissiveRendering((state, getter, pos) -> fullBright(block, state, getter, pos));
+        }
         // 1.12: rock, iron and the like drop nothing without the right tool (Forge's canHarvestBlock; the tags of ToolTags1122 say which tool)
         if (m != null && !m.isToolNotRequired()) p.requiresCorrectToolForDrops();
         if (m != null) {

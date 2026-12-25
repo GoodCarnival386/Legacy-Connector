@@ -48,7 +48,18 @@ public class ForgeModContainer extends legacyconnector.v1_12_2.net.minecraftforg
         return mcc$universalBucket;
     }
 
+    /** Forge's config: the ticks a dimension waits on the list before it is unloaded ({@code DimensionManager.unloadWorld}). */
+    public static int dimensionUnloadQueueDelay = 0;
+
     private static Configuration config;
+
+    static {
+        try {
+            dimensionUnloadQueueDelay = getConfig().get(Configuration.CATEGORY_GENERAL, "dimensionUnloadQueueDelay", 0).getInt(0);
+        } catch (RuntimeException | LinkageError e) {
+            // no config folder (tools, tests): Forge's default
+        }
+    }
     private static volatile ForgeModContainer instance;
 
     public ForgeModContainer() {

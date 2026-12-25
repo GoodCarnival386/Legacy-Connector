@@ -1,5 +1,7 @@
 package legacyconnector.v1_12_2.net.minecraft.block;
 
+import legacyconnector.v1_12_2.net.minecraft.entity.projectile.EntityArrow;
+import legacyconnector.v1_12_2.net.minecraft.entity.Entity;
 import java.util.Random;
 import legacyconnector.v1_12_2.net.minecraft.block.material.Material;
 import legacyconnector.v1_12_2.net.minecraft.block.properties.PropertyBool;
@@ -175,6 +177,10 @@ public abstract class BlockButton extends BlockDirectional {
     @Override
     public void updateTick(World worldIn, BlockPos pos, IBlockState state, Random rand) {
         if (worldIn.isRemote || !state.getValue(POWERED)) return;
+        if (wooden) {
+            checkPressed(state, worldIn, pos);
+            return;
+        }
         worldIn.setBlockState(pos, state.withProperty(POWERED, false));
         notifyNeighbors(worldIn, pos, state.getValue(FACING));
         playReleaseSound(worldIn, pos);
@@ -231,5 +237,30 @@ public abstract class BlockButton extends BlockDirectional {
     @Override
     public BlockFaceShape getBlockFaceShape(IBlockAccess worldIn, IBlockState state, BlockPos pos, EnumFacing face) {
         return BlockFaceShape.UNDEFINED;
+    }
+
+    /** An arrow presses a wooden button. */
+    @Override
+    public void onEntityCollision(World worldIn, BlockPos pos, IBlockState state, Entity entityIn) {
+        if (!worldIn.isRemote && wooden && !state.getValue(POWERED)) checkPressed(state, worldIn, pos);
+    }
+
+    /** A wooden button is down as long as an arrow sticks in it. */
+    private void checkPressed(IBlockState state, World worldIn, BlockPos pos) {
+        boolean hit = !worldIn.getEntitiesWithinAABB(EntityArrow.class, state.getBoundingBox(worldIn, pos).offset(pos)).isEmpty();
+        boolean pressed = state.getValue(POWERED);
+        if (hit && !pressed) {
+            worldIn.setBlockState(pos, state.withProperty(POWERED, true));
+            notifyNeighbors(worldIn, pos, state.getValue(FACING));
+            worldIn.markBlockRangeForRenderUpdate(pos, pos);
+            playClickSound(null, worldIn, pos);
+        }
+        if (!hit && pressed) {
+            worldIn.setBlockState(pos, state.withProperty(POWERED, false));
+            notifyNeighbors(worldIn, pos, state.getValue(FACING));
+            worldIn.markBlockRangeForRenderUpdate(pos, pos);
+            playReleaseSound(worldIn, pos);
+        }
+        if (hit) worldIn.scheduleUpdate(new BlockPos(pos), this, tickRate(worldIn));
     }
 }

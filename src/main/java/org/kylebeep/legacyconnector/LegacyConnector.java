@@ -178,6 +178,8 @@ public final class LegacyConnector {
     static {
         LOOT_FUNCTIONS.register("copy_nbt", () -> org.kylebeep.legacyconnector.v1_20_1.migrate.OldTagLoot1201.Types.COPY);
         LOOT_FUNCTIONS.register("set_nbt", () -> org.kylebeep.legacyconnector.v1_20_1.migrate.OldTagLoot1201.Types.SET);
+        // the explorer maps of 1.13 to 1.17 loot, whose destination is a structure's name
+        LOOT_FUNCTIONS.register("exploration_map_1171", () -> org.kylebeep.legacyconnector.v1_17_1.migrate.ExplorationMap1171.Types.MAP);
     }
 
     static {
@@ -238,6 +240,8 @@ public final class LegacyConnector {
                 // 1.16/1.17 ParticleTypes.BARRIER (1.18 draws barriers as a block marker): a synced particle type, so keyed by the switch too
                 org.kylebeep.legacyconnector.v1_17_1.world.BarrierParticle1171.register(modBus);
                 if (FMLEnvironment.dist.isClient()) org.kylebeep.legacyconnector.v1_17_1.client.BarrierParticle1171Client.register(modBus);
+                // forge:step_height_addition of 1.18.2 to 1.20.1, a synced attribute
+                org.kylebeep.legacyconnector.v1_20_1.migrate.StepHeightAddition1201.register(modBus);
                 // ParticleTypes.ENTITY_EFFECT of 1.20.1 and older: the speeds are the colour (1.21.1's takes a colour option)
                 org.kylebeep.legacyconnector.v1_20_1.migrate.EffectParticles1201.register(modBus);
                 if (FMLEnvironment.dist.isClient()) org.kylebeep.legacyconnector.v1_20_1.client.EffectParticles1201Client.register(modBus);
@@ -312,6 +316,7 @@ public final class LegacyConnector {
         modBus.addListener(org.kylebeep.legacyconnector.v1_12_2.bridge.ItemBridge1122::onModifyDefaultComponents);
         modBus.addListener(org.kylebeep.legacyconnector.v1_12_2.entity.Hosts1122::onAttributeCreation);
         modBus.addListener(org.kylebeep.legacyconnector.v1_15_2.migrate.Attributes1152::onAttributeCreation);
+        modBus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, org.kylebeep.legacyconnector.v1_15_2.migrate.OwnAttributes1152::onRegister);
         modBus.addListener(org.kylebeep.legacyconnector.v1_7_10.entity.LegacyHosts::onSpawnPlacements);
         modBus.addListener(org.kylebeep.legacyconnector.v1_12_2.entity.Hosts1122::onSpawnPlacements);
         MENUS.register(modBus);
@@ -359,6 +364,10 @@ public final class LegacyConnector {
         modBus.addListener(org.kylebeep.legacyconnector.core.pack.GameResourcesFolderPack::onAddPackFinders);
         modBus.addListener(org.kylebeep.legacyconnector.v1_7_10.LegacyModPacks::onAddPackFinders);
         modBus.addListener(LegacyNetwork::onRegisterPayloads);
+        modBus.addListener(org.kylebeep.legacyconnector.core.numbers.NumbersSync::onRegisterPayloads);
+        modBus.addListener(org.kylebeep.legacyconnector.core.numbers.NumbersSync::onConfigurationTasks);
+        modBus.addListener(org.kylebeep.legacyconnector.compat.backport.BackportHandshake::onRegisterPayloads);
+        modBus.addListener(org.kylebeep.legacyconnector.compat.backport.BackportHandshake::onConfigurationTasks);
         org.kylebeep.legacyconnector.core.network.LightRecheck.install();
         // per-mod work that hooks the game itself (compat/mods)
         org.kylebeep.legacyconnector.compat.mods.ModHooks.install();
@@ -435,8 +444,10 @@ public final class LegacyConnector {
         });
         org.kylebeep.legacyconnector.core.LevelReleases.register(game);
         org.kylebeep.legacyconnector.core.WorldStateReset.register(game);
+        org.kylebeep.legacyconnector.core.LevelUnloads.register(game);
         org.kylebeep.legacyconnector.core.DimensionWeather.register(game);
         org.kylebeep.legacyconnector.core.pack.LegacyRecipeSync.register(game);
+        org.kylebeep.legacyconnector.core.recipe.SameGridRecipes.register(game);
         EventBridge1710.register(game);
         org.kylebeep.legacyconnector.v1_7_10.bridge.ForgeEvents1710.register(game);
         org.kylebeep.legacyconnector.v1_7_10.bridge.DimensionPhysics1710.register(game);
@@ -477,6 +488,15 @@ public final class LegacyConnector {
         });
         game.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e) -> org.kylebeep.legacyconnector.core.StackHolders.clearEncoderCache());
         game.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e) -> org.kylebeep.legacyconnector.core.MissingContent.onServerStopped());
+        game.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e) -> org.kylebeep.legacyconnector.core.numbers.SavedNumbers.onServerStopped());
+        game.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Post e) -> {
+            var server = e.getServer();
+            // numbers a mod asked for since the file was written: a chunk may be saved with one long before the game saves the file
+            if (server.getTickCount() % 100 == 0 && org.kylebeep.legacyconnector.core.numbers.SavedNumbers.unwritten())
+                org.kylebeep.legacyconnector.core.RuntimeLevels.storage(server).saveDataTag(server.registryAccess(), server.getWorldData(), server.getPlayerList().getSingleplayerData());
+        });
+        game.addListener((net.neoforged.neoforge.registries.IdMappingEvent e) -> org.kylebeep.legacyconnector.core.numbers.SavedNumbers.onPlacesChanged());
+        if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) org.kylebeep.legacyconnector.client.NumbersClient.register(game);
         game.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e) -> {
             if (!e.getServer().isDedicatedServer()) return;
             // Legacy mods start non-daemon thread pools (IC2 and others) they never stop, which keep a stopped dedicated server's JVM alive.

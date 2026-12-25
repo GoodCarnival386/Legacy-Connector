@@ -343,7 +343,7 @@ public final class ItemCallbacks1122 {
         }
     }
 
-    private void failure(String callback, Throwable e) {
+    void failure(String callback, Throwable e) {
         if (failures++ < 3) {
             org.slf4j.LoggerFactory.getLogger("LegacyConnector/Items").error("{} of {} threw; the call is skipped{}", callback, legacy.getClass().getName(),
                     failures == 3 ? " (further failures of this item are not logged)" : "", e);

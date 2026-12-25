@@ -253,6 +253,27 @@ The same comparison against a reference copy of 1.7.10's terrain algorithm (`Mod
 hills, 3 seeds): border jump mean 1.84 -> 0.72 blocks, p95 4 -> 2, max 8 -> 2, with the same mean height (75.3 / 75.9)
 and roughness inside the biomes (mean jump 0.19 / 0.21; a rough biome alone: relief 12.0 / 14.5).
 
+## Unloading a dimension
+
+`DimensionManager.unloadWorld` works in 1.7.10 and 1.12.2 as Forge had it: the request goes on a list, and at the end of the server tick the level's
+chunks and data are saved, the unload event is posted, the files are closed and the level leaves the server (`core/LevelUnloads`). Whoever asks for
+it next (a portal, a command, a modern mod) gets it made again, with everything in it; `DimensionManager.getWorld` answers null until then.
+
+- Unloaded can be the dimensions the layer made while the server runs, and the Nether and the End with `legacy.unloadGameDimensions` (on by
+  default). The overworld and the dimensions of the data pack (a mod's fixed ones) stay loaded.
+- Only a mod's request unloads one. The layer itself never does, and Forge 1.12.2's own unloading of empty dimensions is left out.
+- Never with a player inside. Chunk loading tickets of any mod and the game's `/forceload` also hold a request back; in 1.7.10 Forge did not look at
+  either, which left players in a world the server no longer had. A 1.7.10 request waits, until a player enters after it: then the world is in use again and the request is dropped; a 1.12.2 request is dropped, as in Forge, which asked
+  `canUnloadWorld` when the request came and again when its turn came. `dimensionUnloadQueueDelay` of 1.12.2's `forge.cfg` is read.
+- A level that cannot be saved stays loaded.
+
+**A mod may then delete the dimension.** Some mods reset the End or the Nether: they have it unloaded and delete `DIM1` or `DIM-1`, with everything
+that was built there. With `legacy.unloadGameDimensions = true` that works as it did, and it cannot be undone. `core/DimensionFolders` stands in for the
+file calls these mods use: the folder is moved aside in one step and deleted then, so a failure leaves all of the old chunks; it goes only if a mod had
+that dimension unloaded in this session and nobody is inside. An End reset that got stuck under an older version of the layer stays stopped when the
+world is opened, and operators are told to hold the ritual again. After the End is gone its dragon fight starts fresh. A mod that only unloads loses nothing.
+With `false` nothing is unloaded or deleted, and the log says so once per dimension.
+
 ## A replaced End
 
 A mod that takes the End over (it unregisters provider type 1 and registers its own `WorldProvider` with its own chunk

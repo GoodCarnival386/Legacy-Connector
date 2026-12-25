@@ -108,7 +108,7 @@ public final class LevelChunks1165 {
         return be.getPersistentData();
     }
 
-    /** Forge 36's {@code IForgeTileEntity.mirror}/{@code rotate} default: nothing (1.21.1 has no such hook; a mod's override is kept but not called). */
+    /** Forge 36's {@code IForgeTileEntity.mirror}/{@code rotate} default: nothing. A mod's override is called by {@link Turned1165}. */
     public static void noTransform(BlockEntity be, Object transform) {
     }
 

@@ -358,6 +358,15 @@ public final class Platform1710 implements LegacyPlatform {
     }
 
     @Override
+    public java.util.List<? extends org.kylebeep.legacyconnector.core.numbers.SavedNumbers.Lane> savedNumbers() {
+        java.util.List<org.kylebeep.legacyconnector.core.numbers.SavedNumbers.Lane> out = new java.util.ArrayList<>();
+        out.add(new org.kylebeep.legacyconnector.v1_7_10.bridge.Numbers1710(event -> dispatchAll(mod -> event)));
+        // the older versions' mods have number tables of their own
+        for (String version : legacyconnector.v1_6_4.net.minecraft.util.Ids.versions()) out.add(new org.kylebeep.legacyconnector.v1_7_10.bridge.NumbersIdEra(version));
+        return out;
+    }
+
+    @Override
     public org.kylebeep.legacyconnector.core.MissingContent.Lane missingContent() {
         return new org.kylebeep.legacyconnector.v1_7_10.bridge.MissingContent1710(event -> dispatchAll(mod -> {
             event.applyModContainer((LegacyModContainer1710) mod.platformData);
@@ -370,6 +379,7 @@ public final class Platform1710 implements LegacyPlatform {
         if (FMLEnvironment.dist.isClient()) legacyconnector.v1_7_10.cpw.mods.fml.client.FMLClientHandler.mcc$addModPacks();
         // content holders of libraries a native successor replaces, read by add-ons in their preInit
         org.kylebeep.legacyconnector.compat.Compat1710.beforePreInit();
+        org.kylebeep.legacyconnector.v1_7_10.bridge.MapGenStructures1710.provide();
         org.kylebeep.legacyconnector.v1_7_10.bridge.VersionBridges1710.beforePreInit(); // declared bridges' old names (findItem/findBlock)
     }
 
@@ -504,6 +514,7 @@ public final class Platform1710 implements LegacyPlatform {
         org.kylebeep.legacyconnector.core.ArrivalUnstick.register();
         org.kylebeep.legacyconnector.core.FarChunks.install();
         org.kylebeep.legacyconnector.v1_7_10.bridge.SneakUse1710.register();
+        org.kylebeep.legacyconnector.compat.backport.BackportBoxes.register();
         org.kylebeep.legacyconnector.v1_7_10.bridge.ImcHooks.runAfterLoad();
         LOG.info("1.7.10: {} block(s), {} item(s), {} recipe(s) translated", adapters.size(),
                 org.kylebeep.legacyconnector.v1_7_10.bridge.ItemBridge.modItems().size(), org.kylebeep.legacyconnector.v1_7_10.bridge.RecipeBridge.count());

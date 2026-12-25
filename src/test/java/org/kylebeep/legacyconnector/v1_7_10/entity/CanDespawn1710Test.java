@@ -11,6 +11,7 @@ import org.kylebeep.legacyconnector.Allocated;
 import testmod1710.Despawners1710;
 
 /** Which of 1.7.10's mobs go when no player is near, for the mods' mobs that extend them. */
+@org.junit.jupiter.api.extension.ExtendWith(org.kylebeep.legacyconnector.NumberTablesReset.class)
 class CanDespawn1710Test {
     @BeforeAll
     static void boot() {

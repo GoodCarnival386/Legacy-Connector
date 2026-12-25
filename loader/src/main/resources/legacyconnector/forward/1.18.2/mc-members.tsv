@@ -128,3 +128,4 @@ net/minecraft/tags/BlockTags	CARPETS	:Lnet/minecraft/tags/TagKey;	WOOL_CARPETS	h
 net/minecraft/tags/ItemTags	OCCLUDES_VIBRATION_SIGNALS	:Lnet/minecraft/tags/TagKey;	DAMPENS_VIBRATIONS	hand
 net/minecraft/world/entity/Entity	getBrightness	()F	getLightLevelDependentMagicValue	hand
 net/minecraft/world/entity/Entity	occludesVibrations	()Z	dampensVibrations	hand
+net/minecraft/world/entity/Entity	getOnPos	()Lnet/minecraft/core/BlockPos;	getOnPosLegacy	hand

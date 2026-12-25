@@ -11,6 +11,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
+import org.kylebeep.legacyconnector.compat.backport.BackportWorlds;
 import org.kylebeep.legacyconnector.v1_20_1.migrate.MissingMappings1201;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -81,6 +82,7 @@ public final class MissingContent {
     public static void onLevelRead(CompoundTag root) {
         try {
             if (!org.kylebeep.legacyconnector.v1_20_1.Forge1201Runtime.active()) MissingMappings1201.clear();
+            BackportWorlds.opened(root.getCompound(KEY));
             read(root.getCompound(KEY), lanes());
         } catch (Throwable t) {
             LOG.error("Reading the legacy names of the world failed; renamed content is not remapped", t);
@@ -90,6 +92,7 @@ public final class MissingContent {
     public static void onLevelWrite(CompoundTag root) {
         try {
             CompoundTag out = write(lanes());
+            BackportWorlds.saved(out);
             if (!out.isEmpty()) root.put(KEY, out);
         } catch (Throwable t) {
             LOG.error("Writing the legacy names of the world failed", t);
@@ -182,6 +185,8 @@ public final class MissingContent {
                     gone.computeIfAbsent(m, k -> new ArrayList<>()).add(new Saved(key, e.getInt("M")));
                 }
             }
+            int copies = version.equals("1.7.10") ? takeBackports(missing, gone) : 0;
+            if (copies > 0) LOG.info("{} name(s) of this world are the game's own blocks and items now (mods.disableBackportCopies)", copies);
             if (missing.isEmpty()) return;
             lane.ask(missing);
             int remapped = 0;
@@ -200,6 +205,21 @@ public final class MissingContent {
             LOG.info("{} name(s) of this world's {} mods are gone, {} remapped by their mods", missing.size(), version, remapped);
             if (!left.isEmpty()) LOG.warn("Missing from this world's {} mods (they load as nothing): {}", version, sample(left));
         });
+    }
+
+    /** Copies of the game's content that are switched off now: aliases to the game's, without asking the mods. */
+    private static int takeBackports(List<Missing> missing, Map<Missing, List<Saved>> gone) {
+        int before = missing.size();
+        missing.removeIf(m -> {
+            if (m.kind != Kind.BLOCK && m.kind != Kind.ITEM) return false;
+            boolean done = false;
+            for (Saved s : gone.get(m)) {
+                ResourceLocation to = BackportWorlds.idOf(m.kind == Kind.BLOCK, m.name, s.meta());
+                done |= to != null && alias(m.kind, s.modern(), to);
+            }
+            return done;
+        });
+        return before - missing.size();
     }
 
     private static String nameOf(CompoundTag saved) {

@@ -155,6 +155,10 @@ class OpenedScreens1710Test {
         };
         assertFalse(ModernViews1710.compose(fails, () -> {}, 0, 0, 0), "the game still has to draw its screen");
         assertTrue(ModernViews1710.compose(fails, () -> {}, 1, 0, 0), "it is drawn already");
+        var fault = new IllegalStateException("the game's");
+        assertSame(fault, assertThrows(IllegalStateException.class, () -> ModernViews1710.compose(new AroundOptions(), () -> {
+            throw fault;
+        }, 0, 0, 0)), "not the mod's fault");
     }
 
     @Test

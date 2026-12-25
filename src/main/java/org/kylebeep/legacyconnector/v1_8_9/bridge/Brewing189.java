@@ -15,7 +15,6 @@ import legacyconnector.v1_12_2.net.minecraftforge.common.brewing.IBrewingRecipe;
  * game's recipes. Numbers that differed in 1.8 but name the same type now ("mundane" had several) brew nothing.
  */
 public final class Brewing189 implements IBrewingRecipe {
-    static final int SPLASH = 16384;
     private static boolean registered;
 
     private Brewing189() {}
@@ -43,7 +42,7 @@ public final class Brewing189 implements IBrewingRecipe {
     @Override
     public ItemStack getOutput(ItemStack input, ItemStack ingredient) {
         if (!isInput(input) || !isIngredient(ingredient)) return ItemStack.EMPTY;
-        int before = meta(input);
+        int before = Redirects189.itemMeta(input);
         int after = applyIngredient(before, ingredient.getItem().getPotionEffect(ingredient));
         if (before == after || !brews(before, after)) return ItemStack.EMPTY;
         boolean splash = ItemPotion.isSplash(after);
@@ -71,14 +70,6 @@ public final class Brewing189 implements IBrewingRecipe {
             if (x.getPotion() != y.getPotion() || x.getDuration() != y.getDuration() || x.getAmplifier() != y.getAmplifier()) return false;
         }
         return true;
-    }
-
-    /** The 1.8 number of a potion stack. The splash potion is an item of its own now; {@code itemMeta} answers for the drinkable one. */
-    private static int meta(ItemStack stack) {
-        if (stack.getItem().mcc$vanillaModern != net.minecraft.world.item.Items.SPLASH_POTION) return Redirects189.itemMeta(stack);
-        ItemStack drinkable = PotionUtils.addPotionToItemStack(new ItemStack(legacyconnector.v1_12_2.net.minecraft.init.Items.POTIONITEM),
-                PotionUtils.getPotionFromItem(stack));
-        return Redirects189.itemMeta(drinkable) & ~8192 | SPLASH;
     }
 
     /**

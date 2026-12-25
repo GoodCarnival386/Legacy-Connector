@@ -534,6 +534,18 @@ public final class CoremodSitesWorld {
         return left;
     }
 
+    /**
+     * EnchantmentDurability.negateDamage: whether Unbreaking spares a 1.7.10 stack one point of wear ({@code ItemStack.attemptDamageItem}); a
+     * coremod's hook in its place ({@link #SPARES_DAMAGE}) answers instead.
+     */
+    public static boolean sparesPoint(legacyconnector.v1_7_10.net.minecraft.item.ItemStack stack, int unbreaking, java.util.Random random) {
+        if (SPARES_DAMAGE.active()) {
+            Object[] a = SPARES_DAMAGE.answer(stack, unbreaking, random);
+            if (a != null && a[0] instanceof Boolean spared) return spared;
+        }
+        return legacyconnector.v1_7_10.net.minecraft.enchantment.EnchantmentDurability.negateDamage(stack, unbreaking, random);
+    }
+
     /** The neighbour a fence or wall is about to ask about (set by the sturdy-face check the game runs just before). */
     private static final ThreadLocal<Object[]> NEIGHBOUR = new ThreadLocal<>();
 

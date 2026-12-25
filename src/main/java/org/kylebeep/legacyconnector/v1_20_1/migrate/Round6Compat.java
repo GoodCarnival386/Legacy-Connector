@@ -699,8 +699,7 @@ public final class Round6Compat {
 
     /** {@code MobCategory.byName(name)} (static). */
     public static net.minecraft.world.entity.MobCategory mobCategoryByName(String name) {
-        for (net.minecraft.world.entity.MobCategory c : net.minecraft.world.entity.MobCategory.values()) if (c.getName().equals(name)) return c;
-        return null;
+        return MobCategoryNames1201.byName(name);
     }
 
     /** {@code FoodData.eat(item, stack)}: the food of the stack (nothing when it has none). */

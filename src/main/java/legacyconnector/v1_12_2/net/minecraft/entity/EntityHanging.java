@@ -293,4 +293,9 @@ public abstract class EntityHanging extends Entity {
         return mcc$hangingPosition != null ? mcc$hangingPosition : new BlockPos(mcc$x(), mcc$y(), mcc$z());
     }
 
+    /** It places itself while it reads its data. */
+    @Override
+    protected boolean shouldSetPosAfterLoading() {
+        return false;
+    }
 }

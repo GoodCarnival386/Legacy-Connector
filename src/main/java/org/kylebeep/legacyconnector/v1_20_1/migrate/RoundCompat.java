@@ -668,9 +668,9 @@ public final class RoundCompat {
 
     // ---- loot, spawning, capabilities, arrows ----
 
-    /** {@code ItemStack.areCapsCompatible(provider)}: capabilities are not attached to stacks here, so two stacks always agree. */
+    /** {@code ItemStack.areCapsCompatible(provider)}: whether the capabilities mods attached to the two stacks would save the same. */
     public static boolean areCapsCompatible(ItemStack stack, Object other) {
-        return true;
+        return !(other instanceof ItemStack second) || legacyconnector.v1_20_1.Caps1201.capsCompatible(stack, second);
     }
 
     /** {@code NaturalSpawner.isSpawnPositionOk(type, level, pos, entityType)}: a method of the placement type now. */
@@ -858,9 +858,11 @@ public final class RoundCompat {
             EnumBind.set(declared, "despawnDistance", despawn);
             return declared;
         }
-        return EnumBind.undeclared(net.minecraft.world.entity.MobCategory.class, name,
+        net.minecraft.world.entity.MobCategory standIn = EnumBind.undeclared(net.minecraft.world.entity.MobCategory.class, name,
                 friendly ? (persistent ? net.minecraft.world.entity.MobCategory.CREATURE : net.minecraft.world.entity.MobCategory.AMBIENT)
                         : net.minecraft.world.entity.MobCategory.MONSTER);
+        MobCategoryNames1201.standIn(key, standIn); // the biomes' lists of this category go where its mobs are counted
+        return standIn;
     }
 
     /** {@code SpawnPlacements.Type}-style custom placement: a placement type that asks the predicate. */

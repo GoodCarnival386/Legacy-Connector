@@ -55,6 +55,21 @@ class VanillaFeatures1171Test {
         assertEquals(2, twice.placement().stream().filter(m -> m instanceof CountPlacement).count());
     }
 
+    /** 1.16.5's SWAMP_TREE has maxWaterDepth(1), 1.17.1's TREES_SWAMP a water depth threshold of 1; 1.21.1 places them in water two deep. */
+    @Test
+    void theSwampsTreesStandInWaterOneDeep() {
+        Map.of("SWAMP_TREE", 1, "TREES_SWAMP", 1, "TREES_WATER", 0).forEach((name, depth) -> {
+            var config = (DecoratedFeature1171.Config) VanillaFeatures1171.field(name).config();
+            var placement = net.minecraft.world.level.levelgen.placement.PlacementModifier.CODEC.listOf()
+                    .encodeStart(com.mojang.serialization.JsonOps.INSTANCE, config.placement()).getOrThrow().getAsJsonArray();
+            List<Integer> depths = new ArrayList<>();
+            placement.forEach(m -> {
+                if (m.getAsJsonObject().has("max_water_depth")) depths.add(m.getAsJsonObject().get("max_water_depth").getAsInt());
+            });
+            assertEquals(List.of(depth), depths, name + " " + placement);
+        });
+    }
+
     /** 1.18 split the ores by height and count; a biome that lists 1.16's field gets the veins 1.16 placed (its Features class). */
     @Test
     void anOverworldOrePlacesAsManyVeinsAs1165() {

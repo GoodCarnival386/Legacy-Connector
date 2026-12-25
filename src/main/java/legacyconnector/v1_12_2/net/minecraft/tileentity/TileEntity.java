@@ -115,8 +115,11 @@ public abstract class TileEntity implements legacyconnector.v1_12_2.net.minecraf
         return pass == 0;
     }
 
+    /** Whether the block's model shows no cracks while it is broken: chests, signs and skulls are drawn by their tile entity's renderer. */
     public boolean canRenderBreaking() {
-        return false;
+        Block block = getBlockType();
+        return block instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockChest || block instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockEnderChest
+                || block instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockSign || block instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockSkull;
     }
 
     public boolean hasFastRenderer() {
@@ -427,7 +430,11 @@ public abstract class TileEntity implements legacyconnector.v1_12_2.net.minecraf
     @SuppressWarnings({"unchecked", "rawtypes"})
     private void mcc$readCaps(NBTTagCompound caps) {
         mcc$caps().forEach((key, p) -> {
-            if (!(p instanceof legacyconnector.v1_12_2.net.minecraftforge.common.util.INBTSerializable s) || !caps.hasKey(key.toString())) return;
+            if (!(p instanceof legacyconnector.v1_12_2.net.minecraftforge.common.util.INBTSerializable s)) return;
+            if (!caps.hasKey(key.toString())) {
+                mcc$unread.forget(key.toString());
+                return;
+            }
             var saved = caps.getTag(key.toString());
             Throwable e = mcc$unread.read(key.toString(), saved.mcc$modern(), () -> s.deserializeNBT(saved), () -> mcc$saved(s));
             if (e != null) org.slf4j.LoggerFactory.getLogger("LegacyConnector/TileEntities").warn("Loading capability {} of {} failed: {}", key, getClass().getName(), e.toString());

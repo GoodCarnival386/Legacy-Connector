@@ -131,13 +131,17 @@ run_suite() {
   mkdir -p "$D/mods" "$D/logs"
   cp -f "$chosen" "$D/logs/verify-jars.txt"
   # `# launches: N` starts the same folder N times; `# place: root` puts the jars directly into mods/, so the layer's sorting is tested
-  local launches place k logs=() lm
+  local launches place k logs=() glogs=() lm
   launches="$(tr -d '\r' < "$file" | sed -n 's/^# launches:[[:space:]]*//p' | head -1)"; launches="${launches:-1}"
   place="$(tr -d '\r' < "$file" | sed -n 's/^# place:[[:space:]]*//p' | head -1)"
   # `# fresh-world: yes` gives every launch a new world (their fingerprints are compared: world_compare.py), `# env: LC_NAME=value` switches a diagnostic on
   local fresh envs
   fresh="$(tr -d '\r' < "$file" | sed -n 's/^# fresh-world:[[:space:]]*//p' | head -1)"
   envs="$(tr -d '\r' < "$file" | sed -nE 's/^# env:[[:space:]]*(LC_[A-Z_]+=[A-Za-z0-9._-]+)[[:space:]]*$/\1/p')"
+  # `# property: legacyconnector.<name>=<value>` sets one switch of the layer (loadBackports for a suite about a mod that is left out by default)
+  local prop
+  prop="$(tr -d '\r' < "$file" | sed -nE 's/^# property:[[:space:]]*(legacyconnector\.[A-Za-z0-9._]+=[A-Za-z0-9._,-]+)[[:space:]]*$/\1/p' | head -1)"
+  [ -n "$prop" ] && envs="${envs:+$envs$'\n'}JAVA_TOOL_OPTIONS=-D$prop"
   rm -rf "$D/fingerprint"
   # such a suite tests a first launch: nothing left from an earlier run (only Mojang's downloaded files are kept), no shared cache
   if [ "$launches" -gt 1 ] || [ "$place" = root ]; then
@@ -207,6 +211,7 @@ run_suite() {
     starts=$((starts+1)); k=$((k-1)); continue
   fi
 
+  glogs+=("$glog")
   # latest.log rotates at midnight; the per-launch capture retains every startup and self-test line.
   "$PY" tools/dev/verify/verify.py parse "$glog" "$D/crash-reports" "$D/logs/legacyconnector-degraded.txt" \
     "$D/logs/verify-jars.txt" "$D/logs/legacyconnector-report.txt" "$D/logs/fabric-taken-out.json" > "build/devtools/verify-$s-metrics.json"
@@ -221,6 +226,8 @@ run_suite() {
   if [ ${#logs[@]} -gt 0 ]; then
     "$PY" tools/dev/verify/verify.py launches "$D/logs/verify-jars.txt" "$D/mods" "$place" "${logs[@]}" > "build/devtools/verify-$s-metrics.json"
   fi
+  # the suite file's own checks (# expect:, # expect-log:, ...) count like a regression; ci_suite.py judges them itself and turns this off
+  [ "${VERIFY_OWN_CHECKS:-1}" = 1 ] && "$PY" tools/dev/verify/verify.py own-checks "$SUITES_DIR/$s.txt" "build/devtools/verify-$s-metrics.json" ${glogs[@]+"${glogs[@]}"} "$D/logs/legacyconnector-report.txt"
   note=""; [ -n "$timedout" ] && note="$timedout"
   "$PY" - "$s" "build/devtools/verify-$s-metrics.json" "$note" > "$RESULTS.$s.tmp" <<'PYEOF'
 import json, sys

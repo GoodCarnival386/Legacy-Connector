@@ -327,36 +327,28 @@ public final class Redirects189 {
         return legacyconnector.v1_12_2.net.minecraft.potion.Potion.getPotionById(id);
     }
 
-    /** 1.8 potion metadata, by the low four bits: the effect id, the base duration in ticks, the extended one, the tier II one (0: none, instant). */
-    private static final int[][] POTION_DATA18 = new int[16][];
-    static {
-        POTION_DATA18[1] = new int[] {10, 900, 1800, 450};
-        POTION_DATA18[2] = new int[] {1, 3600, 9600, 1800};
-        POTION_DATA18[3] = new int[] {12, 3600, 9600, 0};
-        POTION_DATA18[4] = new int[] {19, 900, 1800, 432};
-        POTION_DATA18[5] = new int[] {6, 0, 0, 0};
-        POTION_DATA18[6] = new int[] {16, 3600, 9600, 0};
-        POTION_DATA18[8] = new int[] {18, 1800, 4800, 0};
-        POTION_DATA18[9] = new int[] {5, 3600, 9600, 1800};
-        POTION_DATA18[10] = new int[] {2, 1800, 4800, 0};
-        POTION_DATA18[11] = new int[] {8, 3600, 9600, 1800};
-        POTION_DATA18[12] = new int[] {7, 0, 0, 0};
-        POTION_DATA18[13] = new int[] {13, 3600, 9600, 0};
-        POTION_DATA18[14] = new int[] {14, 3600, 9600, 0};
-    }
+    /**
+     * 1.8 potion metadata, by the low four bits: the effect id, a hundredth part of the duration it has (0: instant), and whether it has a tier II
+     * ({@code PotionHelper.potionAmplifiers}).
+     */
+    private static final int[][] POTION_DATA18 = {null, {10, 25, 1}, {1, 100, 1}, {12, 100, 0}, {19, 25, 1}, {6, 0, 1}, {16, 100, 0}, null, {18, 50, 0}, {5, 100, 1},
+            {2, 50, 0}, {8, 100, 1}, {7, 0, 1}, {13, 100, 0}, {14, 100, 0}, null};
 
     /**
      * {@code PotionHelper.getPotionEffects(int meta, boolean)}: the effects of a 1.8 potion's damage value (bits 0-3 the effect, bit 5 tier II,
-     * bit 6 extended). Null for water and the bottles that carry no effect, as in 1.8.
+     * bit 6 extended, both at once possible; bit 14 a splash potion, whose effects are a quarter shorter). Null for water and the bottles that carry no effect, as in 1.8.
      */
     public static java.util.List<legacyconnector.v1_12_2.net.minecraft.potion.PotionEffect> potionEffects(int meta, boolean ignored) {
         int[] d = POTION_DATA18[meta & 15];
         if (d == null) return null;
         var potion = legacyconnector.v1_12_2.net.minecraft.potion.Potion.getPotionById(d[0]);
         if (potion == null) return null;
-        boolean tier2 = (meta & 32) != 0 && d[3] > 0 || (meta & 32) != 0 && d[1] == 0;
-        int amp = (meta & 32) != 0 ? 1 : 0;
-        int duration = d[1] == 0 ? 1 : (meta & 64) != 0 ? d[2] : tier2 ? d[3] : d[1];
+        int amp = (meta & 32) != 0 ? d[2] : 0;
+        int duration = 1;
+        if (d[1] != 0) {
+            duration = (int) Math.round((((meta & 64) != 0 ? 9600 : 3600) >> amp) * (d[1] / 100D));
+            if ((meta & 16384) != 0) duration = (int) Math.round(duration * 0.75D + 0.5D);
+        }
         java.util.List<legacyconnector.v1_12_2.net.minecraft.potion.PotionEffect> out = new java.util.ArrayList<>();
         out.add(new legacyconnector.v1_12_2.net.minecraft.potion.PotionEffect(potion, duration, amp));
         return out;
@@ -364,13 +356,17 @@ public final class Redirects189 {
 
     /**
      * {@code stack.getMetadata()} / {@code getItemDamage()} of 1.8: a vanilla potion carried its kind in the damage value (8193 regeneration,
-     * 8225 its tier II, 8257 its extended form); the modern potion keeps it in its contents, so the value is rebuilt from them.
+     * 8225 its tier II, 8257 its extended form; 16385 to throw, without bit 13, which gunpowder takes away); the modern potion keeps it in its contents, so the value is rebuilt from them.
      */
     public static int itemMeta(Object receiver) {
         ItemStack stack = (ItemStack) receiver;
         int damage = stack.getItemDamage();
-        if (damage != 0 || stack.isEmpty() || stack.getItem() == null
-                || stack.getItem().mcc$vanillaModern != net.minecraft.world.item.Items.POTION) return damage;
+        if (damage != 0 || stack.isEmpty() || stack.getItem() == null) return damage;
+        if (stack.getItem().mcc$vanillaModern == net.minecraft.world.item.Items.SPLASH_POTION) return drinkableMeta(stack) & ~8192 | 16384;
+        return stack.getItem().mcc$vanillaModern == net.minecraft.world.item.Items.POTION ? drinkableMeta(stack) : damage;
+    }
+
+    private static int drinkableMeta(ItemStack stack) {
         try {
             var contents = legacyconnector.v1_12_2.net.minecraft.item.ItemStack.class.isInstance(stack)
                     ? org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.toModern(stack).get(net.minecraft.core.component.DataComponents.POTION_CONTENTS) : null;
@@ -384,7 +380,7 @@ public final class Redirects189 {
             return switch (name) {
                 case "awkward" -> 16;
                 case "thick" -> 32;
-                case "mundane" -> 64;
+                case "mundane" -> 8192; // or 64, by redstone: only the first could be made a splash potion
                 case "regeneration" -> 8192 | 1 | flags;
                 case "swiftness" -> 8192 | 2 | flags;
                 case "fire_resistance" -> 8192 | 3 | flags;
@@ -944,5 +940,16 @@ public final class Redirects189 {
     public static int liquidLevel(legacyconnector.v1_12_2.net.minecraft.block.BlockLiquid block, legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world, BlockPos pos) {
         IBlockState state = world.getBlockState(pos);
         return state.getMaterial() == block.getDefaultState().getMaterial() ? state.getValue(legacyconnector.v1_12_2.net.minecraft.block.BlockLiquid.LEVEL) : -1;
+    }
+
+    /** {@code Block.canBeReplacedByLeaves(world, pos)} of Forge for 1.8: everything that is not a full block. A block whose class has its own answer is asked. */
+    public static boolean canBeReplacedByLeaves(Object block, legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world, BlockPos pos) {
+        if (org.kylebeep.legacyconnector.v1_9_4.bridge.Redirects194.answersLeaves((Block) block)) return ((Block) block).canBeReplacedByLeaves(world.getBlockState(pos), world, pos);
+        return superCanBeReplacedByLeaves(block, world, pos);
+    }
+
+    /** {@code super.canBeReplacedByLeaves(world, pos)} in a 1.8 block. */
+    public static boolean superCanBeReplacedByLeaves(Object block, legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world, BlockPos pos) {
+        return !((Block) block).isFullBlock();
     }
 }

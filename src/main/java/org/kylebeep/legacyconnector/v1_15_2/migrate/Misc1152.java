@@ -248,11 +248,6 @@ public final class Misc1152 {
         };
     }
 
-    /** 1.15's {@code modifier.setSerialize(false)} (kept out of saves); 1.16 saves every modifier the mod keeps on the entity. */
-    public static net.minecraft.world.entity.ai.attributes.AttributeModifier setSerialize(net.minecraft.world.entity.ai.attributes.AttributeModifier modifier, boolean save) {
-        return modifier;
-    }
-
     /** 1.15's {@code block.getTickDelay(level)} (MCP tickRate) on a block that does not declare it: the vanilla default. */
     public static int tickDelay(net.minecraft.world.level.block.Block block, net.minecraft.world.level.LevelReader level) {
         return 10;

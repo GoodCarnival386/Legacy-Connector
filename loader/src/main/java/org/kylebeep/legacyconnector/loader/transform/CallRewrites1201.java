@@ -526,24 +526,23 @@ public final class CallRewrites1201 {
 
     private static final java.util.regex.Pattern OBJECT_TYPE = java.util.regex.Pattern.compile("L([^;<]+)([;<])");
 
+    /** The descriptor or signature with every type {@code types} names replaced by {@code target}; {@code d} itself when it names none. */
+    static String retyped(String d, java.util.function.Predicate<String> types, String target) {
+        if (d == null || d.indexOf('L') < 0) return d;
+        java.util.regex.Matcher m = OBJECT_TYPE.matcher(d);
+        StringBuilder out = null;
+        int last = 0;
+        while (m.find()) {
+            if (!types.test(m.group(1))) continue;
+            if (out == null) out = new StringBuilder(d.length());
+            out.append(d, last, m.start()).append('L').append(target).append(m.group(2));
+            last = m.end();
+        }
+        return out == null ? d : out.append(d, last, d.length()).toString();
+    }
+
     static int retypeCompoundSubclasses(ClassNode node, java.util.function.Predicate<String> compoundSubclasses) {
         int[] n = {0};
-        java.util.function.UnaryOperator<String> desc = d -> {
-            if (d == null || d.indexOf('L') < 0) return d;
-            java.util.regex.Matcher m = OBJECT_TYPE.matcher(d);
-            StringBuilder out = null;
-            int last = 0;
-            while (m.find()) {
-                if (!compoundSubclasses.test(m.group(1))) continue;
-                if (out == null) out = new StringBuilder(d.length());
-                out.append(d, last, m.start()).append('L').append(INGREDIENT).append(m.group(2));
-                last = m.end();
-            }
-            if (out == null) return d;
-            n[0]++;
-            return out.append(d, last, d.length()).toString();
-        };
-        java.util.function.UnaryOperator<Object> frameType = t -> t instanceof String s && compoundSubclasses.test(s) ? INGREDIENT : t;
         if (COMPOUND.equals(node.superName)) {
             node.superName = "java/lang/Object";
             for (MethodNode m : node.methods) {
@@ -561,6 +560,18 @@ public final class CallRewrites1201 {
                 }
             }
         }
+        return n[0] + retype(node, compoundSubclasses, INGREDIENT);
+    }
+
+    /** Every place of the class that names one of {@code types} as a type names {@code target}; {@code new} and {@code instanceof} keep the class. */
+    static int retype(ClassNode node, java.util.function.Predicate<String> types, String target) {
+        int[] n = {0};
+        java.util.function.UnaryOperator<String> desc = d -> {
+            String now = retyped(d, types, target);
+            if (now != d) n[0]++;
+            return now;
+        };
+        java.util.function.UnaryOperator<Object> frameType = t -> t instanceof String s && types.test(s) ? target : t;
         for (org.objectweb.asm.tree.FieldNode f : node.fields) {
             f.desc = desc.apply(f.desc);
             f.signature = desc.apply(f.signature);
@@ -581,10 +592,10 @@ public final class CallRewrites1201 {
                 } else if (in instanceof org.objectweb.asm.tree.FieldInsnNode field) {
                     field.desc = desc.apply(field.desc);
                 } else if (in instanceof TypeInsnNode type && type.getOpcode() != Opcodes.NEW) {
-                    if (compoundSubclasses.test(type.desc)) {
-                        // instanceof Sub stays: nothing is a Sub any more, as nothing built through the factory was one
+                    if (types.test(type.desc)) {
+                        // instanceof Sub stays: no compound ingredient is a Sub any more, as nothing built through the factory was one
                         if (type.getOpcode() != Opcodes.INSTANCEOF) {
-                            type.desc = INGREDIENT;
+                            type.desc = target;
                             n[0]++;
                         }
                     } else {

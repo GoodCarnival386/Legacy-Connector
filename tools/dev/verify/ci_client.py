@@ -93,7 +93,8 @@ def load(name):
 def chosen(text):
     """(the scenarios an input names that can run, none twice; an entry for each that cannot, as suite_jars.chosen)."""
     out, left, names = [], {}, known()
-    versions = {v: [n for n in names if v in {e["line"][0] for e in manifest(n)["jars"]}] for v in client.MC_VERSIONS}
+    of = {n: {e["line"][0] for e in manifest(n)["jars"]} for n in names}  # read once each, not once per version
+    versions = {v: [n for n in names if v in of[n]] for v in client.MC_VERSIONS}
     for w in [w for w in re.split(r"[\s,]+", text.strip()) if w] or ["default"]:
         for name in names if w == "all" else group(w) if w in GROUPS else versions.get(w) or [w]:
             if name in out or name in left:

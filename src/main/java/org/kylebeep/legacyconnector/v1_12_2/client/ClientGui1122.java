@@ -65,6 +65,21 @@ public final class ClientGui1122 {
         }
     }
 
+    /** The inventory of a mod's own horse (see {@code HorseWindow1122}), over an empty chest of the server's size. */
+    public static LegacyMenu1122 horse(MenuType<LegacyMenu1122> type, int windowId, Inventory inv, int entity, int slots, String title) {
+        try {
+            var modern = inv.player.level().getEntity(entity);
+            if (modern != null && EntityBridge1122.wrap(modern) instanceof legacyconnector.v1_12_2.net.minecraft.entity.passive.AbstractHorse horse) {
+                var gui = new legacyconnector.v1_12_2.net.minecraft.client.gui.inventory.GuiScreenHorseInventory(EntityPlayer.mcc$get$inventory(player(inv.player)),
+                        new legacyconnector.v1_12_2.net.minecraft.inventory.ContainerHorseChest(title, slots), horse);
+                return new LegacyMenu1122(type, windowId, inv, gui.inventorySlots, gui);
+            }
+        } catch (RuntimeException | LinkageError e) {
+            LoggerFactory.getLogger("LegacyConnector/Gui").error("The 1.12.2 horse screen failed to construct", e);
+        }
+        return new LegacyMenu1122(type, windowId, inv, new Empty(), null);
+    }
+
     public static LegacyMenu1122 createMenu(MenuType<LegacyMenu1122> type, IGuiHandler handler, int windowId, Inventory inv, int id, int x, int y, int z) {
         Object gui = null;
         if (handler != null) {

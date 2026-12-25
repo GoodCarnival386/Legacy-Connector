@@ -60,10 +60,8 @@ class OldEntityTagsTest {
         CompoundTag upgraded = (CompoundTag) DataFixers.getDataFixer().update(net.minecraft.util.datafix.fixes.References.ENTITY,
                 new com.mojang.serialization.Dynamic<>(net.minecraft.nbt.NbtOps.INSTANCE, saved), 3465, net.minecraft.SharedConstants.getCurrentVersion().getDataVersion().getVersion()).getValue();
         assertTrue(upgraded.getList("attributes", 10).stream().anyMatch(t -> ((CompoundTag) t).getString("id").equals("forge:step_height_addition")), upgraded.toString());
-        ListTag read = OldEntityTags.present(upgraded).getList("attributes", 10);
-        assertEquals(1, read.size());
-        assertEquals("minecraft:generic.max_health", read.getCompound(0).getString("id"));
-        assertEquals(2, upgraded.getList("attributes", 10).size()); // the given data stays
+        upgraded.remove("Attributes"); // the fixer called alone leaves the old list beside its own
+        assertSame(upgraded, OldEntityTags.present(upgraded)); // Forge's name is an alias of the layer's addition, the height itself stays the game's
         CompoundTag now = TagParser.parseTag("{attributes:[{id:\"minecraft:generic.step_height\",base:1.0d}]}");
         assertSame(now, OldEntityTags.present(now));
     }

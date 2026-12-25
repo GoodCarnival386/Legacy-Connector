@@ -39,7 +39,7 @@ public final class ForgeIds1201 {
     private ForgeIds1201() {}
 
     static final Map<String, String> ATTRIBUTES = Map.of(
-            "forge:step_height_addition", "minecraft:generic.step_height",
+            "forge:step_height_addition", org.kylebeep.legacyconnector.v1_20_1.migrate.StepHeightAddition1201.ID,
             "forge:entity_gravity", "minecraft:generic.gravity",
             "forge:swim_speed", "neoforge:swim_speed",
             "forge:block_reach", "minecraft:player.block_interaction_range",
@@ -80,7 +80,12 @@ public final class ForgeIds1201 {
             for (var e : INGREDIENTS.entrySet()) alias(NeoForgeRegistries.INGREDIENT_TYPES, ResourceLocation.parse(e.getKey()), e.getValue());
         } else if (event.getRegistryKey().equals(net.minecraft.core.registries.Registries.ATTRIBUTE)) {
             aliasAttributes();
+        } else if (event.getRegistryKey().equals(net.minecraft.core.registries.Registries.LOOT_FUNCTION_TYPE)) {
+            event.register(net.minecraft.core.registries.Registries.LOOT_FUNCTION_TYPE, ResourceLocation.fromNamespaceAndPath("legacyconnector", "old_attributes"),
+                    () -> org.kylebeep.legacyconnector.v1_20_1.migrate.OldAttributesLoot1201.TYPE);
         } else if (event.getRegistryKey().equals(net.minecraft.core.registries.Registries.LOOT_CONDITION_TYPE)) {
+            event.register(net.minecraft.core.registries.Registries.LOOT_CONDITION_TYPE, ResourceLocation.fromNamespaceAndPath("legacyconnector", "old_place"),
+                    () -> org.kylebeep.legacyconnector.v1_18_2.migrate.OldPlace1182.TYPE);
             for (var e : LOOT_CONDITIONS.entrySet()) alias(BuiltInRegistries.LOOT_CONDITION_TYPE, ResourceLocation.parse(e.getKey()), ResourceLocation.parse(e.getValue()));
         }
     }

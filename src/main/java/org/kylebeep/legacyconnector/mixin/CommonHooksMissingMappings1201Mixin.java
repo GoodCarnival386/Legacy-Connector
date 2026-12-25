@@ -21,6 +21,7 @@ public abstract class CommonHooksMissingMappings1201Mixin {
     private static void legacyconnector$missingMappings(CompoundTag rootTag, LevelStorageSource.LevelDirectory levelDirectory, CallbackInfo ci) {
         MissingMappings1201.onLevelRead(rootTag);
         org.kylebeep.legacyconnector.core.MissingContent.onLevelRead(rootTag);
+        org.kylebeep.legacyconnector.core.numbers.SavedNumbers.onLevelRead(rootTag, levelDirectory.dataFile());
     }
 
     @Inject(method = "writeAdditionalLevelSaveData", at = @At("TAIL"))

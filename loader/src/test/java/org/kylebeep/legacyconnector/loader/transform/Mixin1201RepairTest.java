@@ -964,8 +964,8 @@ class Mixin1201RepairTest implements Opcodes {
         MethodNode w2 = n2.methods.stream().filter(m -> m.desc.equals(post)).findFirst().orElse(null);
         assertNotNull(w1);
         assertNotNull(w2);
-        assertEquals(List.of("hasLivingAttacker", "livingAttackerOf", "onDamage"), callNames(w1));
-        assertEquals(List.of("isLiving", "hasLivingAttacker", "livingOf", "attackerOf", "onHurt"), callNames(w2), "both tests of onlyIf run before the handler");
+        assertEquals(List.of("asksAttacker", "livingAttackerOf", "onDamage"), callNames(w1));
+        assertEquals(List.of("isLiving", "asksHurt", "livingOf", "attackerOf", "onHurt"), callNames(w2), "both tests of onlyIf run before the handler");
     }
 
     @Test

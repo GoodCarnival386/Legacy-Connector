@@ -211,7 +211,7 @@ public final class Biomes1182 {
     }
 
     /** The holder of a biome key, or null when no world is loaded. */
-    static Holder<Biome> holder(ResourceKey<Biome> key) {
+    public static Holder<Biome> holder(ResourceKey<Biome> key) {
         RegistryAccess access = access();
         if (access == null) access = clientAccess();
         if (access == null) return null;

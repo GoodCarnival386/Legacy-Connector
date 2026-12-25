@@ -23,9 +23,19 @@ public class BiomeGenForest extends BiomeGenBase {
         if (type == 3) this.theBiomeDecorator.treesPerChunk = -999;
     }
 
+    /** The dark grass of the roofed forest. */
+    static int mcc$roofed(int color) {
+        return (color & 16711422) + 2634762 >> 1;
+    }
+
     @Override
     public int getBiomeGrassColor(int x, int y, int z) {
         int color = super.getBiomeGrassColor(x, y, z);
-        return this.field_150632_aF == 3 ? mcc$roofedGrass(color) : color;
+        return this.field_150632_aF == 3 ? mcc$roofed(color) : color;
+    }
+
+    @Override
+    public String mcc$grassModifier(java.util.function.Predicate<BiomeGenBase> own) {
+        return this.field_150632_aF == 3 && !own.test(this) ? "dark_forest" : null;
     }
 }

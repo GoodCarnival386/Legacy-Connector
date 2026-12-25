@@ -541,7 +541,7 @@ public final class ReflectiveEventBus {
             boolean canceledBefore = adapter.isCanceled(event);
             if (!l.receiveCanceled && canceledBefore) continue;
             if (l.generic != null && event instanceof GenericEventType g && g.mcc$genericType() != l.generic) continue;
-            java.util.concurrent.locks.ReentrantLock modLock = null;
+            org.kylebeep.legacyconnector.core.LegacyModLocks.Turn modLock = null;
             if (tick && l.owner != null) {
                 org.kylebeep.legacyconnector.core.LegacyTickTurns.run(ownerClass(l), () -> dispatch(l, index, event, eventClass, null, canceledBefore));
                 continue;

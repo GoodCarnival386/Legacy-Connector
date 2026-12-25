@@ -40,6 +40,32 @@ public final class Redirects194 {
 
     private Redirects194() {}
 
+    // ------------------------------------------------------------------ trees
+
+    private static final Class<?>[] LEAVES_ARGS = {legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState.class, legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess.class,
+            legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos.class};
+
+    /**
+     * {@code Block.canBeReplacedByLeaves(state, world, pos)} up to Forge for 1.9.4: everything that is not a full block (Forge for 1.10 and later: only air
+     * and leaves, which the 1.12.2 shim answers). A block whose class has its own answer is asked.
+     */
+    public static boolean canBeReplacedByLeaves(Object block, legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state,
+            legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
+        if (answersLeaves((Block) block)) return ((Block) block).canBeReplacedByLeaves(state, world, pos);
+        return superCanBeReplacedByLeaves(block, state, world, pos);
+    }
+
+    /** {@code super.canBeReplacedByLeaves(state, world, pos)} in a 1.9.4 block. */
+    public static boolean superCanBeReplacedByLeaves(Object block, legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state,
+            legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
+        return !state.isFullBlock();
+    }
+
+    /** Whether the block's class has its own {@code canBeReplacedByLeaves} (a 1.8 one carries the 1.12.2 shape through its bridge method). */
+    public static boolean answersLeaves(Block block) {
+        return org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122BlockCore.overrides(block, "canBeReplacedByLeaves", LEAVES_ARGS);
+    }
+
     // ------------------------------------------------------------------ chat
 
     /** 1.9/1.10 {@code EntityPlayer.addChatComponentMessage(component)}: the message went to the action bar (1.11: {@code sendStatusMessage(component, actionBar)}). */

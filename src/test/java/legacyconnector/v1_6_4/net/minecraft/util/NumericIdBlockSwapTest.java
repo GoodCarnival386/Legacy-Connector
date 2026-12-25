@@ -27,6 +27,7 @@ import org.kylebeep.legacyconnector.v1_7_10.bridge.ItemBridge;
  * taken id without clearing it is no replacement (1.6.4 threw; here it moves to a free id). Once registered, the replacement runs in the replaced
  * block's modern hosts and its item block.
  */
+@org.junit.jupiter.api.extension.ExtendWith(org.kylebeep.legacyconnector.NumberTablesReset.class)
 class NumericIdBlockSwapTest {
     private static final IdRegistry.Resolver NO_OBJECTS = new IdRegistry.Resolver() {
         public Object block(String n) { return null; }

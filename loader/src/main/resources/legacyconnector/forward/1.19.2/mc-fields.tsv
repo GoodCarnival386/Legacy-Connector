@@ -1000,3 +1000,5 @@ net/minecraft/data/worldgen/StructureSets	NETHER_COMPLEXES	Lnet/minecraft/core/H
 net/minecraft/data/worldgen/StructureSets	NETHER_FOSSILS	Lnet/minecraft/core/Holder;	-	none-name	org/kylebeep/legacyconnector/v1_19_2/migrate/DataRegistries1192.structureSet
 net/minecraft/data/worldgen/StructureSets	END_CITIES	Lnet/minecraft/core/Holder;	-	none-name	org/kylebeep/legacyconnector/v1_19_2/migrate/DataRegistries1192.structureSet
 net/minecraft/data/worldgen/StructureSets	STRONGHOLDS	Lnet/minecraft/core/Holder;	-	none-name	org/kylebeep/legacyconnector/v1_19_2/migrate/DataRegistries1192.structureSet
+# up to 1.19.2 the wood types were a set, which mods of 1.16 (no public register yet) added to; a map by name since
+net/minecraft/world/level/block/state/properties/WoodType	VALUES	Ljava/util/Set;	-	none	org/kylebeep/legacyconnector/v1_19_2/migrate/Blocks1192.woodTypes

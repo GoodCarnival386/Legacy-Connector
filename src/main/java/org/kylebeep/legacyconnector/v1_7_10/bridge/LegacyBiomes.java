@@ -302,22 +302,7 @@ public final class LegacyBiomes {
             effects = new JsonObject();
             json.add("effects", effects);
         }
-        // The colours are the legacy biome's own, never the template's: a wet warm biome took the swamp template, whose swamp grass
-        // modifier and foliage colour painted LOTR's Shire (and every other wet biome) in swamp greys over its own colours. Only a
-        // legacy swamp keeps vanilla's swamp colouring, which its 1.7.10 class had too.
-        if (!(b instanceof legacyconnector.v1_7_10.net.minecraft.world.biome.BiomeGenSwamp)) {
-            effects.remove("grass_color_modifier");
-            effects.remove("grass_color");
-            effects.remove("foliage_color");
-        }
-        // only a colour of its own: what the climate gives comes from the game's (or a resource pack's) colour map, which is not loaded yet here
-        double temperature = Math.max(0.0F, Math.min(1.0F, b.temperature)), rainfall = Math.max(0.0F, Math.min(1.0F, b.rainfall));
-        int climateGrass = legacyconnector.v1_7_10.net.minecraft.world.ColorizerGrass.getGrassColor(temperature, rainfall);
-        int climateFoliage = legacyconnector.v1_7_10.net.minecraft.world.ColorizerFoliage.getFoliageColor(temperature, rainfall);
-        int grass = safeColor(() -> b.getBiomeGrassColor(0, 64, 0), climateGrass);
-        int foliage = safeColor(() -> b.getBiomeFoliageColor(0, 64, 0), climateFoliage);
-        if (((grass ^ climateGrass) & 0xFFFFFF) != 0) effects.addProperty("grass_color", grass & 0xFFFFFF);
-        if (((foliage ^ climateFoliage) & 0xFFFFFF) != 0) effects.addProperty("foliage_color", foliage & 0xFFFFFF);
+        colours(effects, b);
         effects.addProperty("water_color", waterColor(safeColor(b::getWaterColorMultiplier, b.waterColorMultiplier)));
         effects.addProperty("sky_color", safeColor(() -> b.getSkyColorByTemp(b.temperature), 0x78A7FF) & 0xFFFFFF);
         JsonArray steps = json.getAsJsonArray("features");
@@ -402,6 +387,19 @@ public final class LegacyBiomes {
             if (id == null || !id.getNamespace().equals("minecraft") || LegacyEntitySpawns.legacyBiome(id) != legacy) return;
             org.kylebeep.legacyconnector.core.worldgen.LegacyClimateModifier.contribute(out, "1710", id, change);
         });
+    }
+
+    /**
+     * The colours are the legacy biome's own, never the template's: a wet warm biome took the swamp template, whose swamp grass modifier and foliage
+     * colour painted every wet biome in swamp greys over its own colours. Only a biome whose grass is the 1.7.10 swamp's or
+     * roofed forest's takes the game's modifier for it.
+     */
+    static void colours(JsonObject effects, BiomeGenBase b) {
+        int mapGrass = b.mcc$mapGrass(0, 64, 0), mapFoliage = b.mcc$mapFoliage(0, 64, 0);
+        String modifier = b.mcc$grassModifier(biome -> org.kylebeep.legacyconnector.v1_7_10.entity.LegacyHosts.overrides(biome.getClass(), "getBiomeGrassColor",
+                int.class, int.class, int.class));
+        org.kylebeep.legacyconnector.core.worldgen.LegacyBiomeColors.write(effects, safeColor(() -> b.getBiomeGrassColor(0, 64, 0), mapGrass), mapGrass,
+                safeColor(() -> b.getBiomeFoliageColor(0, 64, 0), mapFoliage), mapFoliage, modifier);
     }
 
     private static int safeColor(Supplier<Integer> s, int fallback) {

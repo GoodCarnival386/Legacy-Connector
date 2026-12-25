@@ -70,12 +70,18 @@ class LegacyTravelTest {
     @Test
     void everyRouteAsksForTheSameArrival() throws java.io.IOException {
         assertTrue(calls("org/kylebeep/legacyconnector/v1_12_2/bridge/EntityBridge1122", "changeDimension",
-                "legacyconnector/v1_12_2/net/minecraft/server/management/PlayerList"));
-        assertTrue(calls("org/kylebeep/legacyconnector/v1_7_10/bridge/EntityBridge", "travelToDimension",
-                "legacyconnector/v1_7_10/net/minecraft/server/management/ServerConfigurationManager"));
+                "legacyconnector/v1_12_2/net/minecraft/server/management/PlayerList", "mcc$arrival"));
+        // 1.7.10: with the target world's teleporter by the player list's transfers, without one by the bridge itself
+        String bridge = "org/kylebeep/legacyconnector/v1_7_10/bridge/EntityBridge", list = "legacyconnector/v1_7_10/net/minecraft/server/management/ServerConfigurationManager";
+        for (String transfer : List.of("transferPlayerToDimension", "transferEntityToWorld")) {
+            assertTrue(calls(bridge, "travelToDimension", list, transfer), transfer);
+            assertTrue(calls(list, transfer, list, "mcc$arrival"), transfer);
+        }
+        assertTrue(calls(bridge, "travelToDimension", bridge, "moveToDimension"));
+        assertTrue(calls(bridge, "moveToDimension", list, "mcc$arrival"));
     }
 
-    private static boolean calls(String type, String method, String owner) throws java.io.IOException {
+    private static boolean calls(String type, String method, String owner, String name) throws java.io.IOException {
         var node = new org.objectweb.asm.tree.ClassNode();
         try (var in = LegacyTravelTest.class.getClassLoader().getResourceAsStream(type + ".class")) {
             new org.objectweb.asm.ClassReader(in).accept(node, 0);
@@ -83,7 +89,7 @@ class LegacyTravelTest {
         for (var m : node.methods) {
             if (!m.name.equals(method)) continue;
             for (var i : m.instructions) {
-                if (i instanceof org.objectweb.asm.tree.MethodInsnNode call && call.owner.equals(owner) && call.name.equals("mcc$arrival")) return true;
+                if (i instanceof org.objectweb.asm.tree.MethodInsnNode call && call.owner.equals(owner) && call.name.equals(name)) return true;
             }
         }
         return false;

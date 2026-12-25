@@ -49,7 +49,14 @@ public final class HostForwards1710 {
 
     /** {@code canRenderOnFire}: whether flames are drawn on the entity. */
     public static Boolean rendersOnFire(Entity legacy) {
-        return declares(legacy, "canRenderOnFire") ? guarded(legacy, "canRenderOnFire", legacy::canRenderOnFire) : null;
+        if (declares(legacy, "canRenderOnFire")) return guarded(legacy, "canRenderOnFire", legacy::canRenderOnFire);
+        // 1.7.10 drew the flames by isBurning(), which a blaze answers by its attack and not by a fire it cannot catch
+        return legacy != null && legacy.mcc$answers("isBurning") ? guarded(legacy, "isBurning", legacy::isBurning) : null;
+    }
+
+    /** {@code shouldSetPosAfterLoading}: true but for the hanging entities, which place themselves while they read their data; null leaves it to the game. */
+    public static Boolean setsPosAfterLoading(Entity legacy) {
+        return legacy == null ? null : guarded(legacy, "shouldSetPosAfterLoading", legacy::mcc$setsPosAfterLoading);
     }
 
     /** Forge's {@code canRiderInteract}: a rider may hit and use things around it. */
@@ -100,12 +107,12 @@ public final class HostForwards1710 {
 
     /** {@code getMaxSafePointTries}: how deep a drop the mob's paths take. */
     public static Integer maxFall(Entity legacy) {
-        return declares(legacy, "getMaxSafePointTries") ? guarded(legacy, "getMaxSafePointTries", legacy::getMaxSafePointTries) : null;
+        return declares(legacy, "getMaxSafePointTries") || legacy != null && legacy.mcc$answers("getMaxSafePointTries") ? guarded(legacy, "getMaxSafePointTries", legacy::getMaxSafePointTries) : null;
     }
 
     /** {@code allowLeashing}: whether a lead can be put on the mob. */
     public static Boolean leashable(Entity legacy) {
-        return legacy instanceof EntityLiving living && declares(legacy, "allowLeashing") ? guarded(legacy, "allowLeashing", living::allowLeashing) : null;
+        return legacy instanceof EntityLiving living ? guarded(legacy, "allowLeashing", living::allowLeashing) : null;
     }
 
     /** Whether the mod's class has a {@code collideWithNearbyEntities} of its own. */
@@ -124,7 +131,7 @@ public final class HostForwards1710 {
 
     /** {@code setRevengeTarget}: true when the mod's method took the attacker (null: forgotten). */
     public static boolean revenge(Entity legacy, net.minecraft.world.entity.LivingEntity attacker) {
-        if (!(legacy instanceof EntityLivingBase living) || !declares(legacy, "setRevengeTarget", LIVING)) return false;
+        if (!(legacy instanceof EntityLivingBase living) || !declares(legacy, "setRevengeTarget", LIVING) && !legacy.mcc$answers("setRevengeTarget")) return false;
         var view = attacker == null ? null : EntityBridge.wrap(attacker) instanceof EntityLivingBase l ? l : null;
         if (attacker != null && view == null) return false;
         return guarded(legacy, "setRevengeTarget", () -> {

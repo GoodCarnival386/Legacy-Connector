@@ -80,9 +80,9 @@ Added by this audit (22 call rewrite rows and their helpers in `ForgeApiTailClie
 
 ## Found by the same scan outside the client package (not part of this audit, listed for a follow-up)
 
-Forge events with no class in 1.21.1 and no facade: `EntityEvent.EyeHeight`, `LivingMakeBrainEvent`, `LivingPackSizeEvent`, `PotionColorCalculationEvent`, `ZombieEvent` and
-`ZombieEvent.SummonAidEvent`, `BlockEvent.CreateFluidSourceEvent`, `BlockEvent.CropGrowEvent` (+ `Pre`, `Post`). (`TickEvent.*` and `NetworkEvent.*` nested classes show up in a naive scan but are
-inside facades.)
+The Forge events the scan listed without a class in 1.21.1 are all posted by now: `EntityEvent.EyeHeight`, `LivingPackSizeEvent` (NeoForge's `SpawnClusterSizeEvent`),
+`PotionColorCalculationEvent`, `ZombieEvent.SummonAidEvent`, `BlockEvent.CreateFluidSourceEvent`, `BlockEvent.CropGrowEvent` (+ `Pre`, `Post`) and, since 2026-12-24, `LivingMakeBrainEvent`
+with its `BrainBuilder`.
 
 ## Table (client events)
 

@@ -3,7 +3,6 @@ package org.kylebeep.legacyconnector.v1_15_2.migrate;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeMap;
-import org.kylebeep.legacyconnector.v1_20_1.migrate.MiddleCompat;
 
 /**
  * Entities of Minecraft 1.15.2 on 1.21.1 ({@code forward/1.15.2/mc-calls.tsv}). 1.15 built an entity's attribute map while the entity was constructed:
@@ -15,11 +14,10 @@ public final class Mobs1152 {
     private Mobs1152() {}
 
     /**
-     * {@code attributeMap.registerAttribute(attribute)}: 1.21.1 maps hold exactly the attributes of the type's supplier, so this answers the existing
-     * instance (null when the supplier does not have the attribute, which the mod then cannot set either).
+     * {@code attributeMap.registerAttribute(attribute)}: 1.21.1 maps hold exactly the attributes of the type's supplier; one it lacks is added to this map.
      */
     public static AttributeInstance registerAttribute(AttributeMap map, Attribute attribute) {
-        return MiddleCompat.mapGetInstance(map, attribute);
+        return OwnAttributes1152.register(map, attribute);
     }
 
     private static final java.util.Set<Object> REGISTERED = java.util.Collections.newSetFromMap(java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>()));
@@ -101,11 +99,11 @@ public final class Mobs1152 {
 
     public static boolean checkMonsterSpawnRules(net.minecraft.world.entity.EntityType<? extends net.minecraft.world.entity.monster.Monster> type,
             net.minecraft.world.level.LevelAccessor level, net.minecraft.world.entity.MobSpawnType reason, net.minecraft.core.BlockPos pos, java.util.Random random) {
-        return net.minecraft.world.entity.monster.Monster.checkMonsterSpawnRules(type, serverAccessor(level), reason, pos, source(random));
+        return org.kylebeep.legacyconnector.v1_17_1.migrate.MonsterLight1171.checkMonsterSpawnRules(type, serverAccessor(level), reason, pos, org.kylebeep.legacyconnector.v1_18_2.migrate.Random1182.source(random));
     }
 
     public static boolean isDarkEnoughToSpawn(net.minecraft.world.level.LevelAccessor level, net.minecraft.core.BlockPos pos, java.util.Random random) {
-        return net.minecraft.world.entity.monster.Monster.isDarkEnoughToSpawn(serverAccessor(level), pos, source(random));
+        return org.kylebeep.legacyconnector.v1_17_1.migrate.MonsterLight1171.isDarkEnoughToSpawn(serverAccessor(level), pos, org.kylebeep.legacyconnector.v1_18_2.migrate.Random1182.source(random));
     }
 
     public static <T extends net.minecraft.world.entity.Entity> boolean checkSpawnRules(net.minecraft.world.entity.EntityType<T> type,

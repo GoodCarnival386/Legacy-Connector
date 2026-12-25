@@ -262,4 +262,10 @@ public class EntityDragon extends legacyconnector.v1_12_2.net.minecraft.entity.E
         if (mcc$self() != null && mcc$ownTag(tag)) return;
         if (tag.hasKey("DragonPhase")) getPhaseManager().setPhase(legacyconnector.v1_12_2.net.minecraft.entity.boss.dragon.phase.PhaseList.getById(tag.getInteger("DragonPhase")));
     }
+
+    /** It rides nothing. */
+    @Override
+    protected boolean canBeRidden(legacyconnector.v1_12_2.net.minecraft.entity.Entity vehicle) {
+        return false;
+    }
 }

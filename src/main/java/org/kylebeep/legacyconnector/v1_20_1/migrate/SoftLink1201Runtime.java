@@ -146,7 +146,7 @@ public final class SoftLink1201Runtime {
     }
 
     /** The mod whose translated code called the runtime (first mod frame, a mixin handler merged into a game class included), else "?". */
-    private static String callerMod() {
+    public static String callerMod() {
         try {
             return StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE).walk(frames -> frames
                     .map(f -> ModOwners1201.of(f.getDeclaringClass(), f.getMethodName())).filter(m -> m != null).findFirst().orElse("?"));

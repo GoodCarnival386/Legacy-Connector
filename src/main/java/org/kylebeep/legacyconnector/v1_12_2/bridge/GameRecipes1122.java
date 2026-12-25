@@ -16,14 +16,18 @@ import java.util.function.Supplier;
 import legacyconnector.v1_12_2.net.minecraft.item.ItemStack;
 import legacyconnector.v1_12_2.net.minecraft.item.crafting.IRecipe;
 import legacyconnector.v1_12_2.net.minecraft.item.crafting.Ingredient;
+import legacyconnector.v1_12_2.net.minecraft.item.crafting.RecipeBookCloning;
+import legacyconnector.v1_12_2.net.minecraft.item.crafting.RecipeFireworks;
 import legacyconnector.v1_12_2.net.minecraft.item.crafting.RecipeRepairItem;
 import legacyconnector.v1_12_2.net.minecraft.item.crafting.RecipeTippedArrow;
 import legacyconnector.v1_12_2.net.minecraft.item.crafting.RecipesArmorDyes;
 import legacyconnector.v1_12_2.net.minecraft.item.crafting.RecipesBanners;
 import legacyconnector.v1_12_2.net.minecraft.item.crafting.RecipesMapCloning;
+import legacyconnector.v1_12_2.net.minecraft.item.crafting.RecipesMapExtending;
 import legacyconnector.v1_12_2.net.minecraft.item.crafting.ShapedRecipes;
 import legacyconnector.v1_12_2.net.minecraft.item.crafting.ShapelessRecipes;
 import legacyconnector.v1_12_2.net.minecraft.item.crafting.ShieldRecipes;
+import legacyconnector.v1_12_2.net.minecraft.item.crafting.ShulkerBoxRecipes;
 import legacyconnector.v1_12_2.net.minecraft.util.NonNullList;
 import legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation;
 import legacyconnector.v1_12_2.net.minecraftforge.oredict.OreIngredient;
@@ -45,8 +49,11 @@ import org.slf4j.LoggerFactory;
 public final class GameRecipes1122 {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/Recipes");
 
-    /** The game's recipe behind an entry; {@code recipe} is null for a special one. */
-    private record Game(net.minecraft.resources.ResourceLocation id, ModernCrafting.Recipe recipe) {}
+    /**
+     * The game's recipe behind an entry; {@code recipe} is null for a special one, which may be several now (fireworks) or none (banner patterns are the
+     * loom's).
+     */
+    private record Game(List<net.minecraft.resources.ResourceLocation> ids, ModernCrafting.Recipe recipe) {}
 
     private static final Map<IRecipe, Game> GAME = Collections.synchronizedMap(new IdentityHashMap<>());
     /** By registry name, in 1.12's order. */
@@ -55,6 +62,9 @@ public final class GameRecipes1122 {
     private static final Map<String, Supplier<IRecipe>> SPECIAL = Map.of(
             "armordye", RecipesArmorDyes::new, "mapcloning", RecipesMapCloning::new, "repairitem", RecipeRepairItem::new, "tippedarrow", RecipeTippedArrow::new,
             "bannerduplicate", RecipesBanners.RecipeDuplicatePattern::new, "shielddecoration", ShieldRecipes.Decoration::new);
+    private static final Map<String, Supplier<IRecipe>> MORE_SPECIAL = Map.of(
+            "bookcloning", RecipeBookCloning::new, "mapextending", RecipesMapExtending::new, "fireworks", RecipeFireworks::new,
+            "banneraddpattern", RecipesBanners.RecipeAddPattern::new, "shulkerboxcoloring", ShulkerBoxRecipes.ShulkerBoxColoring::new);
 
     private GameRecipes1122() {}
 
@@ -71,14 +81,16 @@ public final class GameRecipes1122 {
             String now = row.length > 1 ? row[1] : path;
             try {
                 var recipe = special ? null : modern.get(now);
-                IRecipe entry = special ? SPECIAL.get(path).get() : recipe == null ? null : view(recipe, ores);
+                IRecipe entry = special ? SPECIAL.getOrDefault(path, MORE_SPECIAL.get(path)).get() : recipe == null ? null : view(recipe, ores);
                 if (entry == null) {
                     failed++;
                     continue;
                 }
                 var name = new ResourceLocation("minecraft", path);
                 entry.setRegistryName(name);
-                GAME.put(entry, new Game(net.minecraft.resources.ResourceLocation.withDefaultNamespace(now), recipe));
+                List<net.minecraft.resources.ResourceLocation> ids = new ArrayList<>();
+                if (!now.equals("-")) for (String id : now.split(",")) ids.add(net.minecraft.resources.ResourceLocation.withDefaultNamespace(id));
+                GAME.put(entry, new Game(ids, recipe));
                 made.put(name, entry);
             } catch (RuntimeException | LinkageError e) {
                 failed++;
@@ -90,7 +102,7 @@ public final class GameRecipes1122 {
         made.values().forEach(registry::registerVanilla);
     }
 
-    /** The rows of the name table: a 1.12.2 name, marked with a star when special, and the present name where it is another. */
+    /** The rows of the name table: a 1.12.2 name, marked with a star when special, and the present name where it is another (several with commas, - for none). */
     static List<String[]> names() {
         List<String[]> out = new ArrayList<>();
         try (var in = GameRecipes1122.class.getClassLoader().getResourceAsStream("legacyconnector/v1_12_2/game-recipes.tsv")) {
@@ -256,24 +268,33 @@ public final class GameRecipes1122 {
         for (var e : byName.entrySet()) {
             IRecipe now = Registries1122.RECIPES.registered(e.getKey());
             if (now == e.getValue()) continue;
-            var id = GAME.get(e.getValue()).id();
+            var ids = GAME.get(e.getValue()).ids();
             byte[] written = now == null ? null : RecipeBridge1122.inPlace(now);
-            (written == null ? removed : replaced).add(id.getPath());
-            byte[] bytes = written == null ? disabled : written;
-            out.put("data/" + id.getNamespace() + "/recipe/" + id.getPath() + ".json", () -> bytes);
+            (written == null ? removed : replaced).add(ids.isEmpty() ? e.getKey().getPath() : ids.get(0).getPath());
+            for (var id : ids) out.put("data/" + id.getNamespace() + "/recipe/" + id.getPath() + ".json", () -> disabled);
+            String at = ids.isEmpty() ? e.getKey().getPath() : ids.get(0).getPath();
+            if (written != null) out.put("data/minecraft/recipe/" + at + ".json", () -> written);
         }
         if (!removed.isEmpty()) LOG.info("1.12.2 mods removed {} recipe(s) of the game: {}", removed.size(), removed);
         if (!replaced.isEmpty()) LOG.info("1.12.2 mods put their own in the place of {} recipe(s) of the game: {}", replaced.size(), replaced);
     }
 
+    /** The recipe manager whose reload has bound its tags: before that a tag ingredient takes nothing, and would keep that answer. */
+    private static volatile RecipeManager bound;
     private static volatile RecipeManager goneIn;
     private static volatile Set<IRecipe> gone = Set.of();
+
+    /** Tags are bound (again): what the game's recipes take may be another now. */
+    static void tagsBound() {
+        goneIn = null;
+        bound = ReloadRecipes.manager();
+    }
 
     /** Whether a data pack or script took the game's recipe behind the entry out, or made another of it: a grid must not craft by the old one. */
     static boolean gone(IRecipe recipe) {
         if (!isGame(recipe)) return false;
         RecipeManager manager = ReloadRecipes.manager();
-        if (manager == null) return false;
+        if (manager == null || manager != bound) return false;
         if (goneIn != manager) {
             Set<IRecipe> out = Collections.newSetFromMap(new IdentityHashMap<>());
             synchronized (GAME) {
@@ -288,10 +309,10 @@ public final class GameRecipes1122 {
     }
 
     private static boolean holds(RecipeManager manager, Game game) {
-        var holder = manager.byKey(game.id()).orElse(null);
-        if (holder == null) return false;
         var was = game.recipe();
-        if (was == null) return holder.value().isSpecial();
+        if (was == null) return game.ids().stream().anyMatch(id -> manager.byKey(id).filter(h -> h.value().isSpecial()).isPresent());
+        var holder = manager.byKey(game.ids().get(0)).orElse(null);
+        if (holder == null) return false;
         List<net.minecraft.world.item.crafting.Ingredient> cells;
         if (was.shaped()) {
             if (!(holder.value() instanceof ShapedRecipe s) || s.getWidth() != was.width() || s.getHeight() != was.height()) return false;

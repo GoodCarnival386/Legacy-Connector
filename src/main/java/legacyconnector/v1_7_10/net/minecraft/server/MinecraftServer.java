@@ -280,7 +280,7 @@ public class MinecraftServer implements ICommandSender, Runnable {
     }
 
     public boolean getAllowNether() {
-        return mcc$server.getLevel(net.minecraft.world.level.Level.NETHER) != null;
+        return org.kylebeep.legacyconnector.core.LevelUnloads.exists(mcc$server, net.minecraft.world.level.Level.NETHER);
     }
 
     public boolean isServerStopped() {

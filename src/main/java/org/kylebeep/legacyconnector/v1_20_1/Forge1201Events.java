@@ -1,8 +1,6 @@
 package org.kylebeep.legacyconnector.v1_20_1;
 
-import legacyconnector.v1_20_1.net.minecraftforge.event.entity.living.LivingDamageEvent;
 import legacyconnector.v1_20_1.net.minecraftforge.event.entity.living.LivingEvent$LivingTickEvent;
-import legacyconnector.v1_20_1.net.minecraftforge.event.entity.living.LivingHurtEvent;
 import legacyconnector.v1_20_1.net.minecraftforge.event.entity.living.LootingLevelEvent;
 import legacyconnector.v1_20_1.net.minecraftforge.event.entity.living.ShieldBlockEvent;
 import legacyconnector.v1_20_1.net.minecraftforge.event.entity.player.PlayerSleepInBedEvent;
@@ -10,8 +8,6 @@ import legacyconnector.v1_20_1.net.minecraftforge.eventbus.api.Event$Result;
 import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Pre;
-import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingShieldBlockEvent;
 import net.neoforged.neoforge.event.entity.player.CanPlayerSleepEvent;
 import net.neoforged.neoforge.event.level.block.CreateFluidSourceEvent;
@@ -23,8 +19,8 @@ import net.neoforged.neoforge.event.tick.EntityTickEvent;
  * mods listen) from the event that replaces it, and the outcome (cancelled, changed amount, result) is applied to the new event.
  * <ul>
  *   <li>{@code LivingAttackEvent} at the start of {@code hurt}, where Forge had it ({@code LivingAttackEvent1201Mixin} and the two for players);</li>
- *   <li>{@code LivingHurtEvent} from {@code LivingIncomingDamageEvent};</li>
- *   <li>{@code LivingDamageEvent} (1.20.1: after armor) from {@code LivingDamageEvent.Pre};</li>
+ *   <li>{@code LivingHurtEvent} at the start of {@code actuallyHurt}, before armor ({@code LivingEntityHurtEvents1201Mixin} and the one for players);</li>
+ *   <li>{@code LivingDamageEvent} in the same method, after armor and absorption (the same mixins);</li>
  *   <li>{@code LivingSetAttackTargetEvent} (removed) from {@code LivingChangeTargetEvent};</li>
  *   <li>{@code LivingTickEvent} from {@code EntityTickEvent.Pre}; {@code ShieldBlockEvent} from {@code LivingShieldBlockEvent};</li>
  *   <li>{@code EntityItemPickupEvent}, {@code PlayerEvent.ItemPickupEvent} and {@code BonemealEvent}: {@link PlayerItemEvents1201}; {@code PlayerSleepInBedEvent} from {@code CanPlayerSleepEvent};</li>
@@ -41,8 +37,7 @@ final class Forge1201Events {
     static void init() {
         // Legacy slot-only and stack-sensitive attribute overrides replace the prototype's modifiers before other event listeners run.
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, org.kylebeep.legacyconnector.v1_20_1.migrate.OverrideHooks1201::onItemAttributes);
-        NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, Forge1201Events::onIncomingDamage);
-        NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, Forge1201Events::onDamagePre);
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, org.kylebeep.legacyconnector.v1_20_1.migrate.AttributeSlots1201::postForge);
         Looting.register();
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, org.kylebeep.legacyconnector.v1_20_1.migrate.EntityTickSwitch1201::onTick);
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, Forge1201Events::onEntityTick);
@@ -67,6 +62,9 @@ final class Forge1201Events {
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (net.neoforged.neoforge.event.entity.living.MobDespawnEvent e) -> NativeResults1201.apply(e));
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (net.neoforged.neoforge.event.entity.living.MobEffectEvent.Applicable e) -> NativeResults1201.apply(e));
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (net.neoforged.neoforge.event.entity.player.PlayerSpawnPhantomsEvent e) -> NativeResults1201.apply(e));
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (net.neoforged.neoforge.event.entity.player.CriticalHitEvent e) -> NativeResults1201.apply(e));
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (net.neoforged.neoforge.event.entity.EntityMobGriefingEvent e) -> NativeResults1201.apply(e));
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, Forge1201Events::onGrowFeature);
     }
 
     private static final ThreadLocal<Boolean> IN_SET_TARGET = new ThreadLocal<>();
@@ -139,32 +137,25 @@ final class Forge1201Events {
         }
     }
 
-    private static void onIncomingDamage(LivingIncomingDamageEvent e) {
-        LivingHurtEvent hurt = new LivingHurtEvent(e.getEntity(), e.getSource(), e.getAmount());
-        NeoForge.EVENT_BUS.post(hurt);
-        if (hurt.isCanceled()) e.setCanceled(true);
-        else if (hurt.getAmount() != e.getAmount()) e.setAmount(hurt.getAmount());
-    }
-
-    private static void onDamagePre(Pre e) {
-        LivingDamageEvent damage = new LivingDamageEvent(e.getEntity(), e.getSource(), e.getNewDamage());
-        NeoForge.EVENT_BUS.post(damage);
-        e.setNewDamage(damage.isCanceled() ? 0 : damage.getAmount());
-    }
-
     private static void onEntityTick(EntityTickEvent.Pre e) {
         if (!(e.getEntity() instanceof LivingEntity living)) return;
         if (NeoForge.EVENT_BUS.post(new LivingEvent$LivingTickEvent(living)).isCanceled()) e.setCanceled(true);
     }
 
-    private static void onShieldBlock(LivingShieldBlockEvent e) {
+    /** NeoForge posts its event for every hit, Forge only when a shield takes it. The shield wears by the whole hit, however much of it a mod lets through. */
+    static void onShieldBlock(LivingShieldBlockEvent e) {
+        if (!e.getBlocked()) return;
+        float wear = e.shieldDamage();
         ShieldBlockEvent old = new ShieldBlockEvent(e.getEntity(), e.getDamageSource(), e.getBlockedDamage());
         NeoForge.EVENT_BUS.post(old);
         if (old.isCanceled()) {
             e.setBlocked(false);
             return;
         }
-        e.setBlockedDamage(old.getBlockedDamage());
+        if (old.getBlockedDamage() != old.getOriginalBlockedDamage()) {
+            e.setBlockedDamage(old.getBlockedDamage());
+            e.setShieldDamage(wear);
+        }
         if (!old.shieldTakesDamage()) e.setShieldDamage(0);
     }
 
@@ -182,10 +173,52 @@ final class Forge1201Events {
         else if (result == Event$Result.DENY) e.setResult(net.neoforged.neoforge.event.entity.living.MobDespawnEvent.Result.DENY);
     }
 
+    /** Forge's {@code SaplingGrowTreeEvent} from {@code BlockGrowFeatureEvent}, posted at the same places: DENY stops the growth, another feature takes its place. */
+    static void onGrowFeature(net.neoforged.neoforge.event.level.BlockGrowFeatureEvent e) {
+        var feature = e.getFeature();
+        var old = new legacyconnector.v1_20_1.net.minecraftforge.event.level.SaplingGrowTreeEvent(e.getLevel(), e.getRandom(), e.getPos(), feature);
+        NeoForge.EVENT_BUS.post(old);
+        if (old.getFeature() != feature) e.setFeature(old.getFeature());
+        if (legacyconnector.v1_20_1.ForgeApi1201.eventGetResult(old) == Event$Result.DENY) e.setCanceled(true);
+    }
+
+    /**
+     * Lying down. Forge asked {@code PlayerSleepInBedEvent} before the game's rules, and {@code SleepingTimeCheckEvent} in place of the rule "not by day",
+     * which stands after the dimension, the distance and the blocked bed and before the monsters. NeoForge asks once, after all of them.
+     */
     private static void onCanSleep(CanPlayerSleepEvent e) {
         PlayerSleepInBedEvent old = new PlayerSleepInBedEvent(e.getEntity(), e.getPos());
         NeoForge.EVENT_BUS.post(old);
-        if (old.getResultStatus() != null) e.setProblem(old.getResultStatus());
+        if (old.getResultStatus() != null) {
+            e.setProblem(old.getResultStatus());
+            return;
+        }
+        var problem = e.getProblem();
+        if (!reachesTimeRule(problem)) return;
+        var time = new legacyconnector.v1_20_1.net.minecraftforge.event.entity.player.SleepingTimeCheckEvent(e.getEntity(), java.util.Optional.of(e.getPos()));
+        NeoForge.EVENT_BUS.post(time);
+        e.setProblem(afterTimeRule(problem, time.getResult(), () -> !e.getEntity().isCreative() && monstersNear(e.getEntity(), e.getPos())));
+    }
+
+    /** Whether the game got as far as the time of day with this answer. */
+    static boolean reachesTimeRule(net.minecraft.world.entity.player.Player.BedSleepingProblem problem) {
+        return problem == null || problem == net.minecraft.world.entity.player.Player.BedSleepingProblem.NOT_POSSIBLE_NOW
+                || problem == net.minecraft.world.entity.player.Player.BedSleepingProblem.NOT_SAFE;
+    }
+
+    /** The game's answer with a mod's say in the time: DENY is "not now", ALLOW lifts "not now" and leaves the monsters. */
+    static net.minecraft.world.entity.player.Player.BedSleepingProblem afterTimeRule(net.minecraft.world.entity.player.Player.BedSleepingProblem problem,
+            Event$Result time, java.util.function.BooleanSupplier monsters) {
+        if (time == Event$Result.DENY) return net.minecraft.world.entity.player.Player.BedSleepingProblem.NOT_POSSIBLE_NOW;
+        if (time != Event$Result.ALLOW || problem != net.minecraft.world.entity.player.Player.BedSleepingProblem.NOT_POSSIBLE_NOW) return problem;
+        return monsters.getAsBoolean() ? net.minecraft.world.entity.player.Player.BedSleepingProblem.NOT_SAFE : null;
+    }
+
+    /** The game's own look for monsters ({@code ServerPlayer.startSleepInBed}, 1.16.5 to 1.21.1). */
+    private static boolean monstersNear(net.minecraft.server.level.ServerPlayer player, net.minecraft.core.BlockPos bed) {
+        var at = net.minecraft.world.phys.Vec3.atBottomCenterOf(bed);
+        var around = new net.minecraft.world.phys.AABB(at.x() - 8, at.y() - 5, at.z() - 8, at.x() + 8, at.y() + 5, at.z() + 8);
+        return !player.level().getEntitiesOfClass(net.minecraft.world.entity.monster.Monster.class, around, m -> m.isPreventingPlayerRest(player)).isEmpty();
     }
 
     private static void onSleepingTime(net.neoforged.neoforge.event.entity.player.CanContinueSleepingEvent e) {
