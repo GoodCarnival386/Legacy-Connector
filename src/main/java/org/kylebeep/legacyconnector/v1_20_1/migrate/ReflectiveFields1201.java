@@ -16,6 +16,7 @@ import org.kylebeep.legacyconnector.util.Declared;
  *   <li>{@code PoiType.TYPE_BY_STATE} (1.16-1.18): a live view of the state-to-POI map in the old value type ({@link PoiStates1201}).</li>
  *   <li>{@code holders} of a registry (Forge 1.18.2's wrapper, then its holder helper): the registry's unregistered intrusive holders
  *   ({@link org.kylebeep.legacyconnector.v1_18_2.migrate.RegistryHolders1182}).</li>
+ *   <li>{@code ModContainer.configs} (Forge): the mod's configs by type, from FML's config tracker.</li>
  *   <li>Any other field 1.21.1 lacks that an access row answers: that row's helper ({@link FieldAccessRows1201}).</li>
  * </ul>
  */
@@ -104,6 +105,13 @@ public final class ReflectiveFields1201 {
         return false;
     }
 
+    /** The mod's configs by type, the last registered of a type as in Forge's {@code ModContainer.addConfig}. */
+    static java.util.EnumMap<net.neoforged.fml.config.ModConfig.Type, net.neoforged.fml.config.ModConfig> byType(Iterable<net.neoforged.fml.config.ModConfig> configs) {
+        java.util.EnumMap<net.neoforged.fml.config.ModConfig.Type, net.neoforged.fml.config.ModConfig> out = new java.util.EnumMap<>(net.neoforged.fml.config.ModConfig.Type.class);
+        for (net.neoforged.fml.config.ModConfig config : configs) out.put(config.getType(), config);
+        return out;
+    }
+
     private static Object view(Class<?> cls, Object instance, String name) {
         java.lang.reflect.Field component = legacyconnector.v1_20_1.ComponentFields1201.find(cls, name);
         if (component != null) return ItemComponentFields1201.get(component, instance);
@@ -116,6 +124,10 @@ public final class ReflectiveFields1201 {
         if ("value".equals(name) && instance instanceof net.neoforged.neoforge.registries.DeferredHolder<?, ?> holder && cls != null
                 && cls.isAssignableFrom(net.neoforged.neoforge.registries.DeferredHolder.class)) {
             return holder.isBound() ? holder.get() : null;
+        }
+        // Forge's ModContainer.configs (type -> config): FML's tracker keeps them by mod id now; config screens list every mod's configs from it
+        if ("configs".equals(name) && instance instanceof net.neoforged.fml.ModContainer container && !hasField(instance.getClass(), name)) {
+            return byType(net.neoforged.fml.config.ModConfigs.getModConfigs(container.getModId()));
         }
         // Forge 1.18.2's registry wrapper field holders (a helper whose own holders field mapped objects to their holders)
         if ("holders".equals(name) && instance instanceof net.minecraft.core.MappedRegistry<?> registry && !hasField(instance.getClass(), name)) {

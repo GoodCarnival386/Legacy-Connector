@@ -133,7 +133,7 @@
     "PlayerPose1201Mixin",
     "LevelAddBlockEntity1165Mixin",
     "BucketUse1201Mixin",
-    "EntityTickSoftLinkGuardMixin",
+    "EntityTickSoftLinkGuardMixin", "EffectTickGuardMixin", "EntityRidesItselfMixin",
     "ItemStackComponentsReentryMixin",
     "ItemLegacyRarityMixin",
     "JukeboxLegacyTick1201Mixin",
@@ -964,7 +964,9 @@
     "SectionCompilerHeldFluidHook1122r9DMixin",
     "BlockModelShaperRebuild1201Mixin",
     "VanillaSwapAnimate1122Mixin",
-    "VanillaSwapClientBreak1710Mixin"
+    "VanillaSwapClientBreak1710Mixin",
+    "EntityRendererNullTypeMixin",
+    "BlockEntityRendererNullTypeMixin"
   ],
   "legacyconnector_guarded": [
     "ConfigValueUnloadedMixin",

@@ -472,6 +472,35 @@ public final class CallRewrites1201 {
         return n;
     }
 
+    /**
+     * The same two as method references ({@code Codec.STRING.xmap(Operation::valueOf, Operation::name)}, a codec of a mod's data files: every file with an old name
+     * was left out): the reference goes to a helper of the enum's own type, {@code name} to {@code enumName}.
+     */
+    private static int rewriteEnumReferences(ClassNode node) {
+        int n = 0;
+        for (MethodNode m : node.methods) {
+            if (m.instructions == null) continue;
+            for (AbstractInsnNode in : m.instructions) {
+                if (!(in instanceof org.objectweb.asm.tree.InvokeDynamicInsnNode indy) || !"java/lang/invoke/LambdaMetafactory".equals(indy.bsm.getOwner())) continue;
+                for (int i = 0; i < indy.bsmArgs.length; i++) {
+                    if (!(indy.bsmArgs[i] instanceof org.objectweb.asm.Handle h)) continue;
+                    if (h.getTag() == Opcodes.H_INVOKESTATIC && "valueOf".equals(h.getName()) && RENAMED_ENUMS.contains(h.getOwner())
+                            && ("(Ljava/lang/String;)L" + h.getOwner() + ";").equals(h.getDesc())) {
+                        String helper = ATTRIBUTE_MODIFIER_OPERATION.equals(h.getOwner()) ? "operationValueOf"
+                                : EQUIPMENT_SLOT_TYPE.equals(h.getOwner()) ? "slotTypeValueOf" : "entityTargetValueOf";
+                        indy.bsmArgs[i] = new org.objectweb.asm.Handle(Opcodes.H_INVOKESTATIC, HELPERS, helper, h.getDesc(), false);
+                        n++;
+                    } else if (h.getTag() == Opcodes.H_INVOKEVIRTUAL && "name".equals(h.getName()) && "()Ljava/lang/String;".equals(h.getDesc())
+                            && ("java/lang/Enum".equals(h.getOwner()) || RENAMED_ENUMS.contains(h.getOwner()))) {
+                        indy.bsmArgs[i] = new org.objectweb.asm.Handle(Opcodes.H_INVOKESTATIC, HELPERS, "enumName", "(Ljava/lang/Enum;)Ljava/lang/String;", false);
+                        n++;
+                    }
+                }
+            }
+        }
+        return n;
+    }
+
     /** The vanilla enums whose constants 1.21.1 renamed ({@code Compat1201.ENUM_RENAMES}). */
     private static final java.util.Set<String> RENAMED_ENUMS = java.util.Set.of(ATTRIBUTE_MODIFIER_OPERATION, EQUIPMENT_SLOT_TYPE,
             "net/minecraft/world/level/storage/loot/LootContext$EntityTarget");
@@ -670,6 +699,7 @@ public final class CallRewrites1201 {
                 + rewriteInventoryEntityPreview(node)
                 + rewriteProjectileImpactResult(node)
                 + rewriteEnumValueOf(node)
+                + rewriteEnumReferences(node)
                 + rewriteEnumName(node);
         for (MethodNode m : node.methods) {
             if (m.instructions == null || m.instructions.size() == 0) continue;

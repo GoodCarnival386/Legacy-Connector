@@ -355,6 +355,48 @@ public final class LegacyBrewing {
         return b != null && b.isBrewablePotion(BuiltInRegistries.POTION.wrapAsHolder(potion));
     }
 
+    /** {@code PotionBrewing.isIngredient(stack)} (static in 1.20.1). */
+    public static boolean isIngredient(ItemStack stack) {
+        PotionBrewing b = current();
+        return b != null && b.isIngredient(stack);
+    }
+
+    /** {@code PotionBrewing.isContainerIngredient(stack)} (static in 1.20.1). */
+    public static boolean isContainerIngredient(ItemStack stack) {
+        PotionBrewing b = current();
+        return b != null && b.isContainerIngredient(stack);
+    }
+
+    /** {@code PotionBrewing.isPotionIngredient(stack)} (static in 1.20.1). */
+    public static boolean isPotionIngredient(ItemStack stack) {
+        PotionBrewing b = current();
+        return b != null && b.isPotionIngredient(stack);
+    }
+
+    /** {@code PotionBrewing.hasMix(input, ingredient)} (static in 1.20.1). */
+    public static boolean hasMix(ItemStack input, ItemStack ingredient) {
+        PotionBrewing b = current();
+        return b != null && b.hasMix(input, ingredient);
+    }
+
+    /** {@code PotionBrewing.hasContainerMix(input, ingredient)} (static in 1.20.1). */
+    public static boolean hasContainerMix(ItemStack input, ItemStack ingredient) {
+        PotionBrewing b = current();
+        return b != null && b.hasContainerMix(input, ingredient);
+    }
+
+    /** {@code PotionBrewing.hasPotionMix(input, ingredient)} (static in 1.20.1). */
+    public static boolean hasPotionMix(ItemStack input, ItemStack ingredient) {
+        PotionBrewing b = current();
+        return b != null && b.hasPotionMix(input, ingredient);
+    }
+
+    /** {@code PotionBrewing.mix(ingredient, input)} (static in 1.20.1): the input itself when nothing brews. */
+    public static ItemStack mix(ItemStack ingredient, ItemStack input) {
+        PotionBrewing b = current();
+        return b == null ? input : b.mix(ingredient, input);
+    }
+
     // ---- writes -----------------------------------------------------------------------------------------------------------------------------
 
     /**
