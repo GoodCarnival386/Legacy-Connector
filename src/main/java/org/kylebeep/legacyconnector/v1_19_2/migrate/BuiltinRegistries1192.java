@@ -455,6 +455,46 @@ public final class BuiltinRegistries1192 {
         return value == null ? null : VANILLA_NAMES.get(value);
     }
 
+    /** Per bootstrap lookup and registry: its objects, by identity, and their ids. */
+    private static final Map<Object, Map<ResourceKey<?>, Map<Object, ResourceLocation>>> BOOTSTRAP_NAMES = new ConcurrentHashMap<>();
+
+    /**
+     * The id of one of the game's own objects as a holder read before a world ({@link #reference}, bound by {@link #bindVanilla}) or a lookup by id
+     * handed it out, or null. The bootstrap is not built for the question: before it was, nobody can hold an object of it.
+     */
+    static ResourceLocation bootstrapName(ResourceKey<? extends Registry<?>> registry, Object value) {
+        ResourceLocation id = vanillaName(value);
+        if (id == null) id = nameIn(vanillaData, registry, value);
+        return id != null ? id : nameIn(vanilla, registry, value);
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    static ResourceLocation nameIn(net.minecraft.core.HolderLookup.Provider data, ResourceKey<? extends Registry<?>> registry, Object value) {
+        if (data == null || value == null) return null;
+        return BOOTSTRAP_NAMES.computeIfAbsent(data, d -> new ConcurrentHashMap<>()).computeIfAbsent(registry, r -> {
+            Map<Object, ResourceLocation> names = new java.util.IdentityHashMap<>();
+            Optional<net.minecraft.core.HolderLookup.RegistryLookup<Object>> lookup = data.lookup((ResourceKey) registry);
+            lookup.ifPresent(l -> l.listElements().filter(Holder.Reference::isBound).forEach(h -> names.put(h.value(), h.key().location())));
+            return names;
+        }).get(value);
+    }
+
+    /**
+     * The id of a world generation object however a 1.18.2/1.19.2 mod came by it: registered in code, one of the game's own read before a world, or the
+     * running world's (a holder constant read while a world runs is the world's holder, {@link #reference}). Null for an object of no registry.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static ResourceLocation nameOf(ResourceKey<? extends Registry<?>> registry, Object value) {
+        if (value == null) return null;
+        ResourceLocation id = keyBeforeWorld(registry, value);
+        if (id == null) id = bootstrapName(registry, value);
+        if (id != null) return id;
+        RegistryAccess world = worldAccess();
+        if (world == null) return null;
+        Optional<Registry<Object>> entries = world.registry((ResourceKey) registry);
+        return entries.map(r -> r.getKey(value)).orElse(null);
+    }
+
     /**
      * Ops to write what mods registered in code as data: references into the stand-in registries (and the built-in registries) are written by id,
      * as in 1.19.2's data; direct holders are written whole.
@@ -656,14 +696,14 @@ public final class BuiltinRegistries1192 {
             return method.getReturnType().isInstance(vanilla) ? vanilla : null;
         }
 
-        /** {@code getKey(value)} or {@code getResourceKey(value)} of one of the game's own objects {@link #vanillaValue} handed out: its id. Null otherwise. */
+        /** {@code getKey(value)} or {@code getResourceKey(value)} of one of the game's own objects read before a world ({@link #bootstrapName}): its id. Null otherwise. */
         @SuppressWarnings({"unchecked", "rawtypes"})
         private Object vanillaKeyOf(Method method, Object[] args) {
             if (args == null || args.length != 1 || args[0] instanceof ResourceKey<?> || args[0] instanceof ResourceLocation) return null;
             boolean getKey = method.getName().equals("getKey") && method.getReturnType() == ResourceLocation.class;
             boolean getResourceKey = method.getName().equals("getResourceKey") && method.getReturnType() == Optional.class;
             if (!getKey && !getResourceKey) return null;
-            ResourceLocation id = vanillaName(args[0]);
+            ResourceLocation id = bootstrapName(key, args[0]);
             if (id == null) return null;
             return getKey ? id : Optional.of(ResourceKey.create((ResourceKey) key, id));
         }
