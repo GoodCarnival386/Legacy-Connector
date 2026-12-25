@@ -98,16 +98,16 @@ final class NeutralEntityStateB173 {
     void pickup(net.minecraft.world.entity.player.Player player){callback(()->{
         var view=PlayerViewB173.of(player);original.onPlayerInteraction(view);view.writeBack();
     });}
+    private final EntityNbtB173 saved=new EntityNbtB173();
     void save(CompoundTag tag){
         if(original==null)return;
         tag.putString("betaClass",original.getClass().getName());
-        var custom=new legacyconnector.vb1_7_3.net.minecraft.nbt.NbtCompound();
-        callback(()->original.writeNbt(custom));tag.put("beta",NbtB173.toModern(custom));
+        saved.write(tag,nativeEntity.getType(),nativeEntity.blockPosition(),original,custom->callback(()->original.writeNbt(custom)));
     }
     void load(CompoundTag tag){
         attach(NeutralEntitiesB173.restore(tag.getString("betaClass"),nativeEntity.level()));
         if(original==null){nativeEntity.discard();return;}
-        sync();callback(()->original.readNbt(NbtB173.fromModern(tag.getCompound("beta"))));
+        sync();saved.read(tag,nativeEntity.getType(),nativeEntity.blockPosition(),original,()->callback(()->original.readNbt(NbtB173.fromModern(tag.getCompound("beta")))));
     }
     Entity render(String className,CompoundTag snapshot,float partial){
         if(className.isEmpty()||!snapshot.getBoolean("$ready"))return null;

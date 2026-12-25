@@ -124,15 +124,16 @@ public final class LegacyB173Cow extends Cow {
         }catch(ReflectiveOperationException e){throw new IllegalStateException("Beta mob sound callback failed",e);}
     }
     @Override public Cow getBreedOffspring(net.minecraft.server.level.ServerLevel level,AgeableMob other){return (Cow)getType().create(level);}
+    private final EntityNbtB173 saved=new EntityNbtB173();
     @Override public void addAdditionalSaveData(CompoundTag tag){
         super.addAdditionalSaveData(tag);if(legacy==null)return;pull();
-        var data=new legacyconnector.vb1_7_3.net.minecraft.nbt.NbtCompound();legacy.writeNbt(data);tag.put("beta",NbtB173.toModern(data));
+        saved.write(tag,getType(),blockPosition(),legacy,data->legacy.writeNbt(data));
         tag.putFloat("betaWidth",legacy.width);tag.putFloat("betaHeight",legacy.height);tag.putString("betaTexture",texturePath());
     }
     @Override public void readAdditionalSaveData(CompoundTag tag){
         super.readAdditionalSaveData(tag);if(legacy==null)return;pull();
         if(tag.contains("betaWidth"))legacy.width=tag.getFloat("betaWidth");if(tag.contains("betaHeight"))legacy.height=tag.getFloat("betaHeight");
-        if(tag.contains("beta"))legacy.readNbt(NbtB173.fromModern(tag.getCompound("beta")));push();
+        saved.read(tag,getType(),blockPosition(),legacy,()->legacy.readNbt(NbtB173.fromModern(tag.getCompound("beta"))));push();
         if(tag.contains("betaTexture"))entityData.set(TEXTURE,tag.getString("betaTexture"));
     }
 }
