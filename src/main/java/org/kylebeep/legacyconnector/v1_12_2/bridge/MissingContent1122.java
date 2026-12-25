@@ -58,6 +58,12 @@ public final class MissingContent1122 implements MissingContent.Lane {
     }
 
     @Override
+    public boolean registers(Kind kind, String name) {
+        ResourceLocation key = new ResourceLocation(name);
+        return kind == Kind.ENTITY && Registries1122.ENTITIES.containsKey(key) || kind == Kind.EFFECT && Registries1122.POTIONS.containsKey(key);
+    }
+
+    @Override
     public void ask(List<MissingContent.Missing> missing) {
         ArrayListMultimap<String, MissingMapping> byMod = ArrayListMultimap.create();
         Map<MissingContent.Missing, MissingMapping> asked = new IdentityHashMap<>();

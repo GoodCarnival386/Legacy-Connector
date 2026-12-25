@@ -159,8 +159,12 @@ public final class WorldQuestion {
         return out;
     }
 
+    /** Whether a mod is there and may lack names because it did not load, or not all of it. */
     static boolean failed(String mod) {
-        return why(mod) == Why.FAILED;
+        if (why(mod) == Why.FAILED) return true;
+        for (LegacyModRecord m : LegacyMods.all()) if (is(m, mod) && LegacyLifecycle.isIncomplete(m)) return true;
+        for (LegacyModRecord m : LegacyLifecycle.failures().keySet()) if (is(m, mod)) return true;
+        return false;
     }
 
     private static Why why(String mod) {

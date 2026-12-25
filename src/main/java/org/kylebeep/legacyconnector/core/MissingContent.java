@@ -113,7 +113,12 @@ public final class MissingContent {
             return Map.of();
         }
 
-        /** Whether the mod is there and did not load: what it has is not lost yet. */
+        /** Whether a mod still registers an entry that is not in the modern game: the layer lost it, the mod did not give it up. */
+        default boolean registers(Kind kind, String name) {
+            return false;
+        }
+
+        /** Whether the mod is there and did not load, or not all of it: what it has is not lost yet. */
         default boolean failed(String namespace) {
             return WorldQuestion.failed(namespace);
         }
@@ -151,6 +156,8 @@ public final class MissingContent {
     private static final List<Moved> MOVED = new ArrayList<>();
     /** Names of the open world with a stand-in, by version and registry. */
     private static final Map<String, Map<String, List<CompoundTag>>> KEPT = new LinkedHashMap<>();
+    /** The version each stand-in's mod was made for, as in {@link #SOURCES}: that mod may be gone. */
+    private static final Map<String, Map<String, String>> KEPT_SOURCES = new LinkedHashMap<>();
     /** Modern aliases for the registries that come with the world. */
     private static final Map<net.minecraft.resources.ResourceKey<? extends Registry<?>>, Map<ResourceLocation, ResourceLocation>> WORLDS = new LinkedHashMap<>();
     /** What closing the world takes off the versions' registries again. */
@@ -217,6 +224,7 @@ public final class MissingContent {
         ALIASES.clear();
         MOVED.clear();
         KEPT.clear();
+        KEPT_SOURCES.clear();
         WORLDS.clear();
         UNDO.forEach(Runnable::run);
         UNDO.clear();
@@ -272,7 +280,13 @@ public final class MissingContent {
         }
         CompoundTag out = new CompoundTag();
         if (!names.isEmpty()) out.put("names", KEPT.isEmpty() ? names : withKept()); // only written to disk, never changed
-        if (!sources.isEmpty()) out.put(SOURCES, sources);
+        CompoundTag of = KEPT_SOURCES.isEmpty() ? sources : sources.copy();
+        KEPT_SOURCES.forEach((version, mods) -> mods.forEach((mod, from) -> {
+            CompoundTag made = of.getCompound(version);
+            if (!made.contains(mod)) made.putString(mod, from); // an installed mod says it itself
+            of.put(version, made);
+        }));
+        if (!of.isEmpty()) out.put(SOURCES, of);
         ListTag moved = new ListTag();
         for (Moved m : MOVED) {
             CompoundTag e = entry(m.from, m.modern);
@@ -405,7 +419,10 @@ public final class MissingContent {
                 if (m.kind == null) {
                     String to = m.target == null ? null : lane.nameOf(m);
                     done = to != null && move(lane, new Moved(version, m.registry, m.name, to, modernOf(others.get(m))));
-                    if (m.kept) KEPT.computeIfAbsent(version, k -> new LinkedHashMap<>()).computeIfAbsent(m.registry, k -> new ArrayList<>()).add(others.get(m));
+                    if (m.kept) {
+                        KEPT.computeIfAbsent(version, k -> new LinkedHashMap<>()).computeIfAbsent(m.registry, k -> new ArrayList<>()).add(others.get(m));
+                        if (made.contains(namespace(m))) KEPT_SOURCES.computeIfAbsent(version, k -> new LinkedHashMap<>()).put(namespace(m), made.getString(namespace(m)));
+                    }
                 } else if (m.target != null) {
                     for (Saved s : gone.get(m)) {
                         ResourceLocation to = lane.idOf(m.kind, m.target, s.meta());
@@ -444,6 +461,7 @@ public final class MissingContent {
     private static boolean dropsQuietly(Missing m, CompoundTag made, Lane lane) {
         String mod = namespace(m);
         if (m.kind == Kind.BLOCK || m.kind == Kind.ITEM || !BLOCKS_AND_ITEMS_ONLY.contains(made.getString(mod))) return false;
+        if (lane != null && m.kind != null && lane.registers(m.kind, m.name)) return false;
         String now = lane == null ? null : lane.sources().get(mod);
         return (now == null || BLOCKS_AND_ITEMS_ONLY.contains(now)) && !(lane == null ? WorldQuestion.failed(mod) : lane.failed(mod));
     }
