@@ -1,7 +1,7 @@
 # 1.12.2 tooltip drawing events (KyleBeep/Legacy-Connector#751): RenderTooltipEvent.PostText was never posted, so AppleSkin's hunger and saturation
-# icons under a food's tooltip text were missing (its ItemTooltipEvent only leaves the blank lines for them). Every inventory slot holds bread, so
+# icons for a food were missing. The mod draws them on a dark strip of its own directly below the tooltip box. Every inventory slot holds bread, so
 # the mouse is over one of them.
-# judge: the tooltip of the bread has a row of hunger shanks and a row of saturation icons inside it, under the name.
+# judge: directly below the tooltip "Bread" is a dark strip with a row of hunger shanks and, under it, a row of smaller saturation icons.
 #   SEARCH_EXTRA=<folder with AppleSkin-mc1.12-1.0.14.jar> VERIFY_CLIENT_DIR=<scratch dir> tools/dev/verify-client.sh appleskin1122-tooltip
 mods: 1.12.2 AppleSkin-mc1.12
 cmd /gamerule fallDamage false
