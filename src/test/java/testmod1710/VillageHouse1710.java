@@ -40,7 +40,7 @@ public class VillageHouse1710 extends StructureVillagePieces.Village {
     }
 
     @Override
-    protected void writeStructureToNBT(NBTTagCompound tag) {
+    public void writeStructureToNBT(NBTTagCompound tag) {
         super.writeStructureToNBT(tag);
         tag.setInteger("Look", look);
         tag.setInteger("Ground", ground);
@@ -48,7 +48,7 @@ public class VillageHouse1710 extends StructureVillagePieces.Village {
     }
 
     @Override
-    protected void readStructureFromNBT(NBTTagCompound tag) {
+    public void readStructureFromNBT(NBTTagCompound tag) {
         super.readStructureFromNBT(tag);
         look = tag.getInteger("Look");
         ground = tag.getInteger("Ground");
