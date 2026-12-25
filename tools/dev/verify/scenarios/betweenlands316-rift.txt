@@ -195,3 +195,4 @@ shot betweenlands316-rift-wide-on
 cmd /tp @s ~ 200 ~ 0 -60
 wait 10
 shot betweenlands316-rift-same-view
+expect ^LENS :: (function(){var m=Java.type('com.mojang.blaze3d.systems.RenderSystem').getProjectionMatrix(),r='LENS option '+mc.options.fov().get()+' modifier '+mc.player.getFieldOfViewModifier()+' effects '+mc.options.fovEffectScale().get()+' flying '+mc.player.getAbilities().flying+' fluid '+mc.gameRenderer.getMainCamera().getFluidInCamera()+' tan '+(1/m.m11());log.info(r);return r;})()
