@@ -1042,6 +1042,40 @@ tasks.register('translateFabric', JavaExec) {
             + (project.findProperty('fabricJars') ?: '').toString().split(',').findAll { it } } as CommandLineArgumentProvider)
 }
 
+// Gap report of Fabric mods, the probe's "1.20.1 Fabric" (tools/compat/probe.py; docs/wiki/Development.md, "Link probe"): ./gradlew gapFabric -PfabricMc=1.20.1
+// -PtargetJars=<NeoForge's merged jar,libraries>|@list -PgapJars=<dir> -PfabricInstalled=<Sinytra Connector;Forgified Fabric API;other native mods>
+// [-PgapReport=file] [-Pgap.translated.dir=<dir>] [-Pgap.heap=8g] [-PvanillaClean: after createMinecraftArtifacts wrote the clean jar, mixins are held against it]
+tasks.register('gapFabric', JavaExec) {
+    dependsOn 'classes', generateShimIndex
+    classpath = configurations.loaderTools + sourceSets.main.runtimeClasspath
+    mainClass = 'org.kylebeep.legacyconnector.loader.tools.GapFabric'
+    maxHeapSize = (project.findProperty('gap.heap') ?: '3g').toString()
+    systemProperty 'legacyconnector.check.layerClasses', sourceSets.main.java.classesDirectory.get().asFile.absolutePath
+    if (project.findProperty('gap.limit')) systemProperty 'gap.limit', project.findProperty('gap.limit').toString()
+    if (project.findProperty('gap.threads')) systemProperty 'gap.threads', project.findProperty('gap.threads').toString()
+    def runtimeList = layout.buildDirectory.file('gapFabric-runtime-classpath.txt').get().asFile
+    def jarList = layout.buildDirectory.file('gapFabric-jars.txt').get().asFile
+    systemProperty 'gap.runtimeClasspath', runtimeList.absolutePath
+    doFirst {
+        runtimeList.parentFile.mkdirs()
+        runtimeList.text = sourceSets.main.runtimeClasspath.files.findAll { it.name.endsWith('.jar') }.collect { it.absolutePath }.sort().join(System.lineSeparator())
+    }
+    argumentProviders.add({
+        def jars = fileTree(dir: project.findProperty('gapJars') ?: 'test-mods-1201-corpus-fabric', include: '*.jar').files.collect { it.absolutePath }.sort()
+        jarList.parentFile.mkdirs()
+        jarList.text = jars.join(System.lineSeparator()) // a list file: the Windows command line is limited
+        def args = [shimIndexFile.get().asFile.absolutePath, "mc=${project.findProperty('fabricMc') ?: '1.20.1'}",
+                "report=${project.findProperty('gapReport') ?: layout.buildDirectory.file('reports/gapFabric.txt').get().asFile.absolutePath}",
+                "out=${project.findProperty('gap.translated.dir') ?: layout.buildDirectory.dir('gapFabric-translated').get().asFile.absolutePath}",
+                "installed=${project.findProperty('fabricInstalled') ?: ''}",
+                "targets=${gapTargets(project.findProperty('targetJars').toString(), sourceSets.main.output.classesDirs.files.collect { it.absolutePath }.join(','))}"]
+        def clean = vanillaCleanJar.get().asFile
+        def patched = new File(clean.parentFile, "neoforge-${neo_version}-merged.jar")
+        if (project.hasProperty('vanillaClean') && clean.exists() && patched.exists()) args << "game=${clean.absolutePath};${patched.absolutePath}"
+        (args + ['@' + jarList.absolutePath]).collect { it.toString() }
+    } as CommandLineArgumentProvider)
+}
+
 // How many stubs could the old game's own code fill (offline measurement, docs/wiki/Development.md, "Copy survey")? Called by tools/compat/copy_survey.py:
 // -PsurveyMc=1.12.2 -PsurveyClient=<old client jar> -PsurveyForge=<Forge universal jar or -> -PsurveyMembers=<list> -PsurveyOut=<tsv> [-PsurveyLimit=40]
 tasks.register('copySurvey', JavaExec) {

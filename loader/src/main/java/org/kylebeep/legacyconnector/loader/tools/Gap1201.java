@@ -94,6 +94,12 @@ public final class Gap1201 {
             } else mods.add(Path.of(args[i]));
         }
         surveyedMods = List.copyOf(mods);
+        gap.loadTargets(targets);
+        gap.run(mods, Path.of(args[3]));
+    }
+
+    /** Indexes what the jars are checked against: the comma separated {@code targets} and what the game has besides them. */
+    void loadTargets(String targets) throws IOException {
         // what the game has besides the targets, found by itself: its runtime libraries (FML, mergetool's Dist, NeoForge's libraries: -Dgap.runtimeClasspath,
         // a list file the build writes) and the native mods installed beside the set (JEI, Jade...: their API is what the mods call)
         // the jars beside the set come first: of a library both provide, the pack's copy is the one the game loads (the bundled legacy libraries, such
@@ -113,16 +119,16 @@ public final class Gap1201 {
             System.out.println("indexed as present: " + (present.size() - nativeJars) + " runtime librar(ies), " + nativeJars + " native mod jar(s) beside the set");
         }
         nestedMode = 1;
-        for (String j : targets.split(",")) if (!j.isBlank()) gap.index(Path.of(j.trim()), gap.target);
+        for (String j : targets.split(",")) if (!j.isBlank()) index(Path.of(j.trim()), target);
         // jar-in-jar libraries last: a mod carrying an old copy of a library must not shadow the library jar the pack installs
         nestedMode = 2;
-        for (String j : targets.split(",")) if (!j.isBlank()) gap.index(Path.of(j.trim()), gap.target);
+        for (String j : targets.split(",")) if (!j.isBlank()) index(Path.of(j.trim()), target);
         nestedMode = 0;
         // FML among the targets (its loader jar): its package is indexed, so a reference to an FML class it lacks (a Forge 36 class renamed there) is a gap
-        fmlIndexed = gap.target.containsKey("net/neoforged/fml/ModList");
+        fmlIndexed = target.containsKey("net/neoforged/fml/ModList");
         // the layer's own classes, for the audit: a reflected field of a class the layer stands in for is a real field of the stand-in
         Map<String, Set<String>> layerFields = new HashMap<>();
-        for (Cls c : gap.target.values()) {
+        for (Cls c : target.values()) {
             if (!c.name.startsWith("org/kylebeep/legacyconnector/")) continue;
             Set<String> names = new HashSet<>();
             for (String f : c.fields) names.add(f.substring(0, f.indexOf(':')));
@@ -140,7 +146,6 @@ public final class Gap1201 {
             org.kylebeep.legacyconnector.loader.transform.NativeClasses1201.setPlainJars(plain);
             targetNativeMods = List.copyOf(nativeMods);
         }
-        gap.run(mods, Path.of(args[3]));
     }
 
     private void loadSrg(Path p) throws IOException {
@@ -710,6 +715,7 @@ public final class Gap1201 {
             String lost = ids.stream().filter(id -> best.get(id) != m).findFirst().orElse(null);
             // a jar is left out only when every mod it holds has a newer copy (a jar that alone holds a mod stays, as in the game)
             if (lost != null && ids.stream().allMatch(id -> best.get(id) != m)) {
+                leftOut(m, "an older copy of the mod " + lost + " (" + best.get(lost).getFileName() + " is used)");
                 System.out.println("left out (older copy of the mod " + lost + "): " + m.getFileName() + ", kept " + best.get(lost).getFileName());
                 continue;
             }
@@ -733,11 +739,13 @@ public final class Gap1201 {
         for (Path m : mods) {
             try {
                 if (org.kylebeep.legacyconnector.loader.LegacyJarInspector.inspect(m) == null) {
+                    leftOut(m, "not a legacy Forge mod, the layer does not load it");
                     System.out.println("left out (not a legacy Forge mod, the game does not load it): " + m.getFileName());
                     continue;
                 }
                 if (org.kylebeep.legacyconnector.loader.ForgeLanguageProviders.isProvider(m)) {
                     // the locator claims a Forge language provider and loads none (NeoForge 1.21.1 has no such type); its native build serves the mods
+                    leftOut(m, "a Forge language provider, whose 1.21.1 build serves the mods");
                     System.out.println("left out (Forge language provider, the game does not load it): " + m.getFileName());
                     continue;
                 }
@@ -790,6 +798,7 @@ public final class Gap1201 {
             Set<String> ids = tomlModIds(m);
             ids.removeAll(Set.of("forge", "minecraft", "neoforge"));
             if (!ids.isEmpty() && engine.keySet().containsAll(ids)) {
+                leftOut(m, "an engine mod the layer never loads");
                 System.out.println("left out (engine mod, never loaded): " + m.getFileName() + " " + ids);
                 continue;
             }
@@ -830,6 +839,7 @@ public final class Gap1201 {
                 var lib = org.kylebeep.legacyconnector.loader.NativeLibraries1201.table().get(id);
                 return lib != null && lib.preferSideBySide();
             })) {
+                leftOut(m, "its native 1.21.1 build is installed and runs instead");
                 System.out.println("left out (its native 1.21.1 build is installed and runs instead): " + m.getFileName() + " " + ids);
                 continue;
             }
@@ -1000,6 +1010,43 @@ public final class Gap1201 {
             // raw jars of two versions name the same member differently (func_/m_ ids): every shared package would read as a conflict no launch has
             Files.deleteIfExists(conflicts);
         }
+        writeStatus(report);
+        check(mods, asWritten, referrers, providers, Map.of(), Set.of(), report, "Gap report: Forge " + LoaderFlags.GAP_MC.get("1.20.1")
+                + " jars against Minecraft 1.21.1 + NeoForge (SRG renamed, Forge packages renamed)\n");
+    }
+
+    /** Jars of the set without a link result, and why ({@code .status.tsv}, read by tools/compat/probe.py): without it a jar nobody checked looks like one that links. */
+    private static final Map<String, String> STATUS = java.util.Collections.synchronizedMap(new TreeMap<>());
+
+    private static void leftOut(Path jar, String why) {
+        STATUS.put(jar.getFileName().toString(), "refused\t" + why);
+    }
+
+    private static void writeStatus(Path report) throws IOException {
+        List<String> lines = new ArrayList<>();
+        STATUS.forEach((jar, line) -> lines.add(jar + "\t" + line.replaceAll("[\r\n]+", " ")));
+        Files.write(report.resolveSibling(report.getFileName() + ".status.tsv"), lines);
+    }
+
+    /**
+     * Checks translated Fabric jars ({@link GapFabric}). {@code named}: the same code before the translation, in Mojang's names, which says what is data
+     * generation. {@code nested}: per jar the jars inside it, whose code counts as the jar's, except that of
+     * the {@code libraries} among them.
+     */
+    void checkFabric(List<Path> translated, List<Path> named, Map<Path, List<Path>> nested, Set<Path> libraries, Map<String, org.kylebeep.legacyconnector.loader.fabric.FabricSurvey.Stubs> stubs,
+            Path report, String title) throws IOException {
+        stubs.forEach((jar, s) -> {
+            SOFT.put(jar, s.symbols());
+            SOFT_SITES.put(jar, s.sites());
+            SOFT_MIXIN.put(jar, s.mixinSymbols());
+        });
+        originalSupers = classHeaders(named);
+        Files.deleteIfExists(report.resolveSibling(report.getFileName() + ".conflicts.tsv"));
+        check(translated, named, datagenReferrers(named), List.of(), nested, libraries, report, title);
+    }
+
+    private void check(List<Path> mods, List<Path> asWritten, DatagenReferrers referrers, List<Path> providers, Map<Path, List<Path>> nested, Set<Path> libraries, Path report, String title)
+            throws IOException {
         chooseNested(mods);
         Map<String, Cls> own = new HashMap<>();
         // per jar: its own versions of classes another jar of the set gave first
@@ -1015,6 +1062,10 @@ public final class Gap1201 {
                 if (mode == 2) index(m, own);
                 else versions.put(m, indexSet(m, own));
             }
+        }
+        // jars inside a jar at any depth, given apart: they are the jar's own code, so their versions of a class are the jar's too
+        for (var e : nested.entrySet()) {
+            for (Path inner : e.getValue()) for (var c : indexSet(inner, own).entrySet()) versions.computeIfAbsent(e.getKey(), k -> new HashMap<>()).putIfAbsent(c.getKey(), c.getValue());
         }
         nestedMode = 0;
         indexingSet = false;
@@ -1061,7 +1112,7 @@ public final class Gap1201 {
                 if (note != null) engine.println(mod.getFileName() + "\t" + note);
             }
         }
-        out.println("Gap report: Forge " + LoaderFlags.GAP_MC.get("1.20.1") + " jars against Minecraft 1.21.1 + NeoForge (SRG renamed, Forge packages renamed)\n");
+        out.println(title);
         // the jars are checked in parallel (the index is only read from here on); the results are reported in the jars' order
         int threads = Math.max(1, LoaderFlags.GAP_THREADS.getInt() != null && LoaderFlags.GAP_THREADS.getInt() > 0 ? LoaderFlags.GAP_THREADS.getInt()
                 : Runtime.getRuntime().availableProcessors() / 2);
@@ -1073,7 +1124,12 @@ public final class Gap1201 {
         onlyFromDatagen = onlyFromDatagen(referrers.byFamily(), referrers.excluded(), c -> dataProvider(c, own));
         if (!onlyFromDatagen.isEmpty()) System.out.println("data generation by its callers alone: " + onlyFromDatagen.size() + " class famil(ies) of data generation packages");
         List<java.util.concurrent.Future<Checked>> checks = new ArrayList<>();
-        for (Path mod : mods) checks.add(pool.submit(() -> checkJar(mod, ownFirst(versions.get(mod), own))));
+        for (Path mod : mods) checks.add(pool.submit(() -> {
+            Map<String, Cls> seen = ownFirst(versions.get(mod), own);
+            Checked c = checkJar(mod, seen);
+            for (Path inner : nested.getOrDefault(mod, List.of())) if (!libraries.contains(inner)) c = c.with(checkJar(inner, seen));
+            return c;
+        }));
         pool.shutdown();
         List<Checked> checkedJars = new ArrayList<>();
         for (var future : checks) {
@@ -1284,15 +1340,16 @@ public final class Gap1201 {
         List<java.util.concurrent.Future<Path>> pending = new ArrayList<>();
         for (Path m : mods) pending.add(pool.submit(() -> translateOne(new org.kylebeep.legacyconnector.loader.transform.Forge1201Transformer(shim), m, dir, peers, each)));
         pool.shutdown();
-        for (var f : pending) {
+        for (int i = 0; i < pending.size(); i++) {
             try {
-                Path t = f.get();
+                Path t = pending.get(i).get();
                 if (t != null) out.add(t);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 throw new IOException("interrupted", e);
             } catch (java.util.concurrent.ExecutionException e) {
                 System.out.println("translation failed: " + e.getCause());
+                STATUS.put(mods.get(i).getFileName().toString(), "failed\t" + e.getCause());
             }
         }
         System.out.println("translated " + out.size() + " jar(s) on " + threads + " thread(s)");
@@ -1328,6 +1385,7 @@ public final class Gap1201 {
                 }
             } catch (RuntimeException | IOException e) {
                 System.out.println("translation failed for " + m.getFileName() + ": " + e);
+                STATUS.put(m.getFileName().toString(), "failed\t" + e);
                 return null;
             }
         return t;
@@ -1443,7 +1501,19 @@ public final class Gap1201 {
 
     /** One jar's references that do not link: its missing classes, methods and fields, those inside mixin bodies, and its reference count. */
     private record Checked(String jar, int refs, Set<String> mc, Set<String> mm, Set<String> mf, Set<String> mixinSyms, Set<String> datagen,
-            Set<String> datagenClasses, Set<String> datagenMethods) {}
+            Set<String> datagenClasses, Set<String> datagenMethods) {
+        /** This jar's result with that of a jar inside it. */
+        Checked with(Checked inner) {
+            return new Checked(jar, refs + inner.refs, both(mc, inner.mc), both(mm, inner.mm), both(mf, inner.mf), both(mixinSyms, inner.mixinSyms),
+                    both(datagen, inner.datagen), both(datagenClasses, inner.datagenClasses), both(datagenMethods, inner.datagenMethods));
+        }
+
+        private static Set<String> both(Set<String> a, Set<String> b) {
+            Set<String> all = new TreeSet<>(a);
+            all.addAll(b);
+            return all;
+        }
+    }
 
     /**
      * Whether every site of a soft-linked symbol ({@code class.name(desc)} or {@code class.<class>}) is data generation code: a method of a data generator
