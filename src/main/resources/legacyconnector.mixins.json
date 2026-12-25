@@ -605,6 +605,7 @@
     "VanillaSwapBlock1122Mixin",
     "VanillaSwapEffect1122Mixin",
     "VanillaSwapState1122Mixin",
+    "ReplacedBlockItem1122Mixin",
     "VanillaSwapEntity1122Mixin",
     "VanillaSwapEffectTick1122Mixin",
     "VanillaSwapBlock1710Mixin",
