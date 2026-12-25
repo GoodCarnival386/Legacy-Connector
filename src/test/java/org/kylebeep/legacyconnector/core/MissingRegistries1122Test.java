@@ -267,6 +267,31 @@ class MissingRegistries1122Test {
         assertEquals(List.of("minecraft:biomes mqtest:hills"), left(q));
     }
 
+    /** The event of 1.8.9 to 1.11.2 mods: their Forge returned the failed names from injectSnapshot, and FMLContainer.readData closed the world over them. */
+    @Test
+    void failInTheEventOfTheVersionsBefore1122KeepsTheWorldClosed() {
+        CompoundTag world = save();
+        ListTag items = new ListTag();
+        for (String name : List.of("mqtest:needed", "mqtest:rod")) {
+            CompoundTag e = new CompoundTag();
+            e.putString("K", name);
+            e.putString("N", name);
+            items.add(e);
+        }
+        world.getCompound("names").getCompound("1.12.2").put("item", items);
+        List<String> asked = new ArrayList<>();
+        WorldQuestion.begin();
+        MissingContent.read(world, Map.of("1.12.2", new MissingContent1122(e -> e.getAll().forEach(m -> {
+            asked.add(m.name);
+            if (m.name.endsWith("needed")) m.fail();
+        }), e -> {})));
+        WorldQuestion q = WorldQuestion.take();
+        assertEquals(List.of("mqtest:needed", "mqtest:rod"), asked);
+        assertNotNull(q);
+        assertTrue(q.isRefusal());
+        assertTrue(left(q).contains("refused item mqtest:needed"), left(q).toString());
+    }
+
     @Test
     void aStandInOfTheRegistryIsNotAskedAbout() {
         CompoundTag world = with(save(), SPELLS, "mqtest:lost");
