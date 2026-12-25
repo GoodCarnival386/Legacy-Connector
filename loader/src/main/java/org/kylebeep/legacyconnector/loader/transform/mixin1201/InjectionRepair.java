@@ -2509,7 +2509,7 @@ public final class InjectionRepair {
         if (desc != null && desc.indexOf(')') < 0) return Outcome.KEEP;
         List<String> owners = ownerPart != null ? List.of(ownerPart.substring(1, ownerPart.length() - 1)) : hosts;
         // a compiler-named method (lambda$new$5) keeps its selector, unless a table row names its 1.21.1 counterpart for the handler's arguments
-        if (unmappedOrSynthetic(name) && !movedIntoHost && !syntheticRow(owners, name, desc != null ? desc : hint != null ? hint : capturedVoidDesc(handler), idx)) return Outcome.KEEP;
+        if (unmappedOrSynthetic(name) && !movedIntoHost && !syntheticRow(owners, name, desc != null ? desc : hint != null ? hint : capturedVoidDesc(handler), idx)) return goneLambda(owners, name, desc != null ? desc : hint, idx);
         List<Outcome> outs = new ArrayList<>();
         for (String owner : owners) {
             HostIndex.Lookup lk = idx.hasClass(owner) ? idx.methods(owner, TargetRemap.renamed(owner, name, idx.allSupers(owner))) : null;
@@ -2521,6 +2521,21 @@ public final class InjectionRepair {
             }
         }
         return combine(outs);
+    }
+
+    /**
+     * A compiler-named method keeps its selector either way (another mixin may supply it, and nothing says where its work went), but when every target class is
+     * known and none declares it, the injection applies nowhere, and the report says so: Mixin itself is silent unless the mod asks for a count. A name whose
+     * descriptor is not known counts as there when any method has it. Lambdas are numbered anew per version: one that is there may still be another one.
+     */
+    private static Outcome goneLambda(List<String> owners, String name, String desc, HostIndex idx) {
+        if (!name.startsWith("lambda$") || owners.isEmpty()) return Outcome.KEEP;
+        for (String owner : owners) {
+            HostIndex.Lookup lk = idx.hasClass(owner) ? idx.methods(owner, name) : null;
+            if (lk == null || (desc == null ? !lk.declared().isEmpty() : lk.declared().contains(desc))) return Outcome.KEEP;
+        }
+        return Outcome.silent(owners.get(0).replace('/', '.') + " has no method " + name + (desc == null ? "" : desc) + " (a lambda of the old version)")
+                .at(owners.get(0) + "." + name + (desc == null ? "" : desc));
     }
 
     private static final Pattern UNMAPPED = Pattern.compile("^(m|f)_\\d+_$|^(method|field)_\\d+$|^func_\\d+_\\w+$");
