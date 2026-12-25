@@ -1478,7 +1478,7 @@ public final class BlockBridge {
         var equivalent = VanillaEquivalents.block(block, meta);
         if (equivalent != null) return equivalent.defaultBlockState();
         if (block.mcc$modern instanceof LegacyBlockAdapter a) return a.stateForMeta(meta);
-        if (block.mcc$vanilla != null) return org.kylebeep.legacyconnector.core.flatten.OldLeaves.written(stateOfVanilla(block.mcc$vanilla, meta));
+        if (block.mcc$vanilla != null) return supported(stateOfVanilla(block.mcc$vanilla, meta));
         if (UNREGISTERED_WARNED.add(block)) LOG.warn("Legacy block {} used in the world before it was registered; placing air (logged once per block)", block);
         return Blocks.AIR.defaultBlockState();
     }
@@ -1498,6 +1498,11 @@ public final class BlockBridge {
         }
         if (modern.isEmpty()) return null;
         return legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$wrap(modern.copyWithCount(1));
+    }
+
+    /** A vanilla leaf written from legacy code must not start out as one beside no wood: it would decay within minutes (Erebus's jungle trees). See OldLeaves. */
+    private static BlockState supported(BlockState state) {
+        return org.kylebeep.legacyconnector.core.flatten.OldLeaves.written(state);
     }
 
     public static BlockState withMeta(BlockState current, int meta) {
