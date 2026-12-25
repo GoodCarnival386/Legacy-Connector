@@ -24,6 +24,9 @@ import org.slf4j.LoggerFactory;
  * <p>Here {@code level.dat} gets the modern id, the mod's own name and the subtype of every one of a legacy mod. On opening a world the names
  * that are gone are handed to the platform of their version ({@link Lane#ask}), once per legacy name as in FML, and what the mods answer becomes a registry
  * alias of every subtype (see {@link MissingMappings1201}, which does the same for the in-place versions). The aliases are saved and leave with the world.</p>
+ *
+ * <p>A name no mod answers for is one the player is asked about before the world opens ({@link WorldQuestion}); one that a mod still has under another
+ * modern id (the layer named it differently in an earlier version) gets an alias instead.</p>
  */
 public final class MissingContent {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/MissingMappings");
@@ -39,6 +42,10 @@ public final class MissingContent {
         Kind(Registry<?> registry) {
             this.registry = registry;
         }
+
+        public Registry<?> registry() {
+            return registry;
+        }
     }
 
     /** One name that is gone; {@link #target} is what a mod named instead (its version's block, item, entity entry or potion). */
@@ -47,8 +54,10 @@ public final class MissingContent {
         public final String name;
         public final int id;
         public Object target;
-        /** A mod dealt with it without a replacement (ignore, or only the item of a block is gone). */
+        /** A mod dealt with it without a replacement (ignore, warn, or only the item of a block is gone). */
         public boolean handled;
+        /** A mod does not want the world opened without it. */
+        public boolean refused;
 
         public Missing(Kind kind, String name, int id) {
             this.kind = kind;
@@ -158,8 +167,14 @@ public final class MissingContent {
                 if (from != null && to != null) alias(kind, from, to);
             }
         }
-        lanes.forEach((version, lane) -> {
+        // a version none of whose mods is left has names here all the same
+        java.util.Set<String> versions = new java.util.LinkedHashSet<>(lanes.keySet());
+        versions.addAll(saved.getCompound("names").getAllKeys());
+        versions.forEach(version -> {
+            Lane lane = lanes.get(version);
             CompoundTag kinds = saved.getCompound("names").getCompound(version);
+            Map<Kind, Map<String, Map<Integer, ResourceLocation>>> current = new java.util.EnumMap<>(Kind.class);
+            int renamed = 0;
             List<Missing> missing = new ArrayList<>();
             Map<Missing, List<Saved>> gone = new LinkedHashMap<>();
             for (Kind kind : Kind.values()) {
@@ -176,6 +191,13 @@ public final class MissingContent {
                     ResourceLocation key = ResourceLocation.tryParse(e.getString("K"));
                     if (key == null || registry.containsKey(registry.resolve(key))) continue;
                     String name = nameOf(e);
+                    if (current.isEmpty()) collect(lane, current);
+                    Map<Integer, ResourceLocation> now = current.get(kind).get(name);
+                    if (now != null) {
+                        ResourceLocation to = now.get(e.getInt("M"));
+                        if (to != null && alias(kind, key, to)) renamed++;
+                        continue;
+                    }
                     if (present.contains(name)) continue;
                     Missing m = byName.get(name);
                     if (m == null) {
@@ -187,8 +209,9 @@ public final class MissingContent {
             }
             int copies = version.equals("1.7.10") ? takeBackports(missing, gone) : 0;
             if (copies > 0) LOG.info("{} name(s) of this world are the game's own blocks and items now (mods.disableBackportCopies)", copies);
+            if (renamed > 0) LOG.info("{} saved id(s) of this world's {} mods have another name now", renamed, version);
             if (missing.isEmpty()) return;
-            lane.ask(missing);
+            if (lane != null) lane.ask(missing);
             int remapped = 0;
             List<String> left = new ArrayList<>();
             for (Missing m : missing) {
@@ -200,10 +223,23 @@ public final class MissingContent {
                     }
                 }
                 if (done) remapped++;
-                else if (!m.handled) left.add(m.name);
+                else if (m.refused) WorldQuestion.refused(m.kind, m.name);
+                else if (!m.handled) {
+                    left.add(m.name);
+                    WorldQuestion.gone(m.kind, m.name);
+                }
             }
             LOG.info("{} name(s) of this world's {} mods are gone, {} remapped by their mods", missing.size(), version, remapped);
             if (!left.isEmpty()) LOG.warn("Missing from this world's {} mods (they load as nothing): {}", version, sample(left));
+        });
+    }
+
+    /** What the version's mods have now: the modern id of every subtype, by legacy name. */
+    private static void collect(Lane lane, Map<Kind, Map<String, Map<Integer, ResourceLocation>>> into) {
+        for (Kind kind : Kind.values()) into.put(kind, new java.util.HashMap<>());
+        if (lane == null) return;
+        lane.collect((kind, modern, name, meta) -> {
+            if (kind.registry.containsKey(modern)) into.get(kind).computeIfAbsent(name, k -> new java.util.HashMap<>()).putIfAbsent(meta, modern);
         });
     }
 
