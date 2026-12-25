@@ -118,6 +118,21 @@ public class ModernContainer1122 extends Container implements ModernMenuView1122
         if (MenuViews.get(menu, MenuViews.V1_12_2) instanceof ModernMenuView1122 view) view.mcc$tickListeners();
     }
 
+    /**
+     * The per-tick call of a server player. 1.12.2's player listened to each container it opened and to its own; with a coremod hook on changed slots it does
+     * here too, so that the hook hears of the game's own menus.
+     */
+    public static void mcc$tickListeners(net.minecraft.server.level.ServerPlayer player) {
+        AbstractContainerMenu menu = player.containerMenu;
+        var site = org.kylebeep.legacyconnector.v1_12_2.bridge.CoremodSitesGame1122b.CONTAINER_CHANGE;
+        if (site.listed() && menu != null && !(menu instanceof LegacyMenu1122) && site.active()
+                && org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122.wrap(player) instanceof legacyconnector.v1_12_2.net.minecraft.inventory.IContainerListener self) {
+            Container view = of(menu);
+            if (!view.mcc$hasListener(self)) view.addListener(self);
+        }
+        mcc$tickListeners(menu);
+    }
+
     @Override
     public void onContainerClosed(EntityPlayer player) {
     }

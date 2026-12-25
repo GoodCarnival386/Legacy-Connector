@@ -82,7 +82,7 @@ public final class EventBridge1122 {
         bus.addListener((net.neoforged.neoforge.event.tick.PlayerTickEvent.Post e) -> {
             // EntityPlayerMP.onUpdate told the open container's listeners about changed slots (mods keep client-side counters from it)
             if (e.getEntity() instanceof net.minecraft.server.level.ServerPlayer sp)
-                org.kylebeep.legacyconnector.v1_12_2.gui.ModernContainer1122.mcc$tickListeners(sp.containerMenu);
+                org.kylebeep.legacyconnector.v1_12_2.gui.ModernContainer1122.mcc$tickListeners(sp);
             playerTick(e.getEntity(), TickEvent.Phase.END);
         });
 
