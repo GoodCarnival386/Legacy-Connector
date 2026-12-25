@@ -338,7 +338,11 @@ public final class LegacyConnectorJeiPlugin implements IModPlugin {
             for (legacyconnector.v1_7_10.net.minecraft.item.Item item : org.kylebeep.legacyconnector.v1_7_10.bridge.ItemBridge.modItems()) {
                 try {
                     if (!neverNamed(item.getUnlocalizedName(), item.getCreativeTab() != null)) continue;
-                    for (net.minecraft.world.item.Item variant : item.mcc$variants.values()) out.add(new net.minecraft.world.item.ItemStack(variant));
+                    for (net.minecraft.world.item.Item variant : item.mcc$variants.values()) {
+                        var stack = new net.minecraft.world.item.ItemStack(variant);
+                        // an item without a name of its own may name each of its kinds (RedPower's parts and machines, #312)
+                        if (!org.kylebeep.legacyconnector.v1_7_10.bridge.CreativeTabBridge.named(legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$wrap(stack))) out.add(stack);
+                    }
                 } catch (RuntimeException | LinkageError e) {
                     // an item whose name lookup throws stays listed
                 }

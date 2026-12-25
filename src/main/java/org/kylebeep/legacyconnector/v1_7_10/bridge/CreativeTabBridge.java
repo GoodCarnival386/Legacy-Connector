@@ -142,6 +142,31 @@ public final class CreativeTabBridge {
      */
     private static final java.util.Map<String, List<Item>> UNLISTED_GROUPS = new java.util.LinkedHashMap<>();
 
+    /** A name a mod gave, not the placeholder of an item or block without one. */
+    public static boolean isName(String unlocalized) {
+        return unlocalized != null && !unlocalized.isEmpty() && !unlocalized.equals("tile.null") && !unlocalized.equals("item.null");
+    }
+
+    /**
+     * Whether this stack goes by a name its mod gave. An item of many kinds may have none itself and answer for each stack (RedPower's parts, ingots and
+     * machines); for a kind it does not have it gives none, or throws.
+     */
+    public static boolean named(ItemStack stack) {
+        try {
+            return stack != null && stack.getItem() != null && isName(stack.getItem().getUnlocalizedName(stack));
+        } catch (RuntimeException | LinkageError e) {
+            return false;
+        }
+    }
+
+    /** Whether the mod's own class (not the shim base) names its stacks one by one. */
+    static boolean namesStacks(Class<?> c) {
+        for (; c != null && c != Object.class && !c.getName().startsWith("legacyconnector."); c = c.getSuperclass()) {
+            if (org.kylebeep.legacyconnector.util.OwnMethods.declaresAny(c, m -> !m.isStatic() && m.name().equals("getUnlocalizedName") && m.desc().contains("ItemStack;)"))) return true;
+        }
+        return false;
+    }
+
     private static void acceptWithTwin(CreativeModeTab.Output output, net.minecraft.world.item.ItemStack stack) {
         output.accept(stack);
         var twin = TwinOreItems1710.twinStack(stack);
@@ -154,8 +179,7 @@ public final class CreativeTabBridge {
             try {
                 if (item.getCreativeTab() != null) continue;
                 // a block whose mod never named it (IC2's placed cable block: the real item is ItemCable) is a technical block, not listed
-                String unlocalized = item.getUnlocalizedName();
-                if (unlocalized == null || unlocalized.equals("tile.null") || unlocalized.equals("item.null")) continue;
+                if (!isName(item.getUnlocalizedName()) && !namesStacks(item.getClass())) continue;
                 net.minecraft.world.item.Item variant = item.mcc$variants.get(0);
                 if (variant == null) continue;
                 String ns = BuiltInRegistries.ITEM.getKey(variant).getNamespace();
@@ -231,7 +255,7 @@ public final class CreativeTabBridge {
                 continue;
             }
             for (Object o : raw) {
-                if (o instanceof ItemStack s && safeNonEmpty(s)) {
+                if (o instanceof ItemStack s && safeNonEmpty(s) && named(s)) {
                     net.minecraft.world.item.ItemStack m = s.mcc$modern().copy();
                     m.setCount(1);
                     out.add(m);
