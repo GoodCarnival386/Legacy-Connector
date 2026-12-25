@@ -138,20 +138,9 @@ class MissingMappingsQuestionTest {
         }
     }
 
-    private static CompoundTag modRegistries(boolean save) {
-        for (String name : new String[] {"oldmod:runes", "oldmod:shown"}) {
-            var builder = new legacyconnector.v1_20_1.net.minecraftforge.registries.RegistryBuilder<Object>().setName(net.minecraft.resources.ResourceLocation.parse(name));
-            if (!save) builder.disableSaving();
-            builder.mcc$runCreate(net.minecraft.resources.ResourceKey.createRegistryKey(net.minecraft.resources.ResourceLocation.parse(save ? name : name + "_unsaved")));
-        }
-        CompoundTag world = new CompoundTag();
-        MissingMappings1201.writeAsking(world, java.util.Map.of("oldmod", "1.14.4"));
-        return world;
-    }
-
     @Test
     void aRegistryNobodyMakesAnyMoreIsAskedAboutFirstAndAlone() throws Exception {
-        CompoundTag world = modRegistries(true);
+        CompoundTag world = TagParser.parseTag("{LegacyConnectorAsking:{oldmod:\"1.14.4\"},LegacyConnectorRegistries:{\"oldmod:runes\":\"oldmod\",\"oldmod:shown\":\"oldmod\"}}");
         world.put("Registries", TagParser.parseTag("{\"oldmod:runes\":{ids:[{K:\"oldmod:rune\",V:0}]},\"minecraft:item\":{ids:[{K:\"oldmod:gone\",V:1}]}}"));
         WorldQuestion.begin();
         MissingMappings1201.question(world, ns -> false);
@@ -168,9 +157,50 @@ class MissingMappingsQuestionTest {
         assertNull(WorldQuestion.take(), "its mod is one for a later version now");
     }
 
+    /** Names of the game's registries stand in for mods' here. */
     @Test
-    void aRegistryForgeDidNotSaveIsNotNoted() {
-        assertFalse(modRegistries(false).toString().contains("unsaved"));
+    void notedAreTheRegistriesForgeSavedAndTheGameHas() {
+        make("minecraft:menu", true);
+        make("minecraft:particle_type", false);
+        make("oldmod:on_no_bus", true);
+        CompoundTag world = new CompoundTag();
+        MissingMappings1201.writeAsking(world, java.util.Map.of("oldmod", "1.15.2"));
+        org.junit.jupiter.api.Assertions.assertEquals(java.util.Set.of("minecraft:menu"), world.getCompound("LegacyConnectorRegistries").getAllKeys());
+        org.junit.jupiter.api.Assertions.assertEquals("", text(world), "one that never reached the game is not missed");
+    }
+
+    private static void make(String name, boolean save) {
+        var id = net.minecraft.resources.ResourceLocation.parse(name);
+        var builder = new legacyconnector.v1_20_1.net.minecraftforge.registries.RegistryBuilder<Object>().setName(id);
+        if (!save) builder.disableSaving();
+        builder.mcc$runCreate(net.minecraft.resources.ResourceKey.createRegistryKey(id));
+    }
+
+    /** A painting is data too; a deferred register's are recorded in a place of their own. */
+    @Test
+    void aPaintingOfADeferredRegisterIsNoLoss() throws Exception {
+        var paintings = net.minecraft.core.registries.Registries.PAINTING_VARIANT;
+        var made = new net.minecraft.world.entity.decoration.PaintingVariant(2, 1, net.minecraft.resources.ResourceLocation.parse("oldmod:sea"));
+        var register = net.neoforged.neoforge.registries.DeferredRegister.create(paintings, "oldmod");
+        legacyconnector.v1_20_1.ForgeApi1201.drRegister(register, "sea", () -> made);
+        CompoundTag world = TagParser.parseTag("{Registries:{\"minecraft:painting_variant\":{ids:[{K:\"oldmod:sea\",V:0},{K:\"oldmod:lake\",V:1}]}},LegacyConnectorAsking:{oldmod:\"1.15.2\"}}");
+        String text = text(world);
+        assertTrue(text.contains("oldmod (motive): lake"), text);
+        assertFalse(text.contains("sea"), text);
+        MissingMappings1201.resetNames();
+        try {
+            assertTrue(MissingMappings1201.snapshot(java.util.Set.of("oldmod")).getCompound("minecraft:painting_variant").toString().contains("oldmod:sea"));
+            java.util.List<String> posted = new java.util.ArrayList<>();
+            MissingMappings1201.apply(world.getCompound("Registries"), event -> event.getAllMappings(paintings).forEach(m -> {
+                posted.add(m.getKey().toString());
+                m.remap(made);
+            }));
+            org.junit.jupiter.api.Assertions.assertEquals(java.util.List.of("oldmod:lake"), posted, "the event names what is gone alone");
+            org.junit.jupiter.api.Assertions.assertEquals("", text(world), "and the mod named the new one");
+        } finally {
+            MissingMappings1201.clear();
+            MissingMappings1201.resetNames();
+        }
     }
 
     /** The registry is still made: its entries are compared like the game's ({@code minecraft:menu} stands in for a mod's here). */

@@ -111,17 +111,21 @@ public final class MissingMappings1201 {
 
         @Override
         public Set<ResourceLocation> keySet() {
-            return org.kylebeep.legacyconnector.v1_19_2.migrate.WorldgenData1192.recorded(key()).keySet();
+            Set<ResourceLocation> names = new java.util.LinkedHashSet<>(org.kylebeep.legacyconnector.v1_19_2.migrate.WorldgenData1192.recorded(key()).keySet());
+            names.addAll(DataDrivenEntries1201.names(key()));
+            return names;
         }
 
         @Override
         public boolean containsKey(ResourceLocation name) {
-            return name.getNamespace().equals("minecraft") || org.kylebeep.legacyconnector.v1_19_2.migrate.WorldgenData1192.recordedValue(key(), name) != null;
+            return name.getNamespace().equals("minecraft") || org.kylebeep.legacyconnector.v1_19_2.migrate.WorldgenData1192.recordedValue(key(), name) != null
+                    || DataDrivenEntries1201.has(key(), name);
         }
 
         @Override
         public ResourceLocation getKey(Object value) {
             ResourceLocation name = org.kylebeep.legacyconnector.v1_19_2.migrate.WorldgenData1192.idOf(key(), value);
+            if (name == null) name = DataDrivenEntries1201.nameOf(key(), value);
             return name != null ? name : org.kylebeep.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192.vanillaName(value);
         }
     }
@@ -190,13 +194,17 @@ public final class MissingMappings1201 {
         if (asking.isEmpty()) return;
         CompoundTag mods = new CompoundTag(), made = new CompoundTag();
         asking.forEach(mods::putString);
-        OF_MODS.forEach((registry, mod) -> made.putString(registry.toString(), mod));
+        // one whose register is on no event bus never reaches the game: it would be missed at every opening
+        OF_MODS.forEach((registry, mod) -> {
+            if (registry(registry) != null) made.putString(registry.toString(), mod);
+        });
         fml.put(ASKING, mods);
         if (!made.isEmpty()) fml.put(MADE, made);
     }
 
     /** The registries that come with the world are there, no chunk or stack is read yet: the old names find the entries in them too. */
     public static void onServerStarting(net.minecraft.core.RegistryAccess registries) {
+        if (ALIASES.isEmpty()) return;
         Map<ResourceLocation, ResourceKey<? extends Registry<?>>> data = Map.of(Registries.BIOME.location(), Registries.BIOME,
                 Registries.PAINTING_VARIANT.location(), Registries.PAINTING_VARIANT, LegacyEnchantments.KEY.location(), Registries.ENCHANTMENT);
         ALIASES.forEach((rn, aliases) -> {

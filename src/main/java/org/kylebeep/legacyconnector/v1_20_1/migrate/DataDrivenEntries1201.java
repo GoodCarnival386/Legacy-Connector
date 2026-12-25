@@ -41,6 +41,30 @@ public final class DataDrivenEntries1201 {
         RECORDED.putIfAbsent(registry.location() + "|" + id, new Recorded(registry, id, value));
     }
 
+    /** The names recorded for {@code registry}. */
+    static java.util.Set<ResourceLocation> names(ResourceKey<?> registry) {
+        java.util.Set<ResourceLocation> out = new java.util.TreeSet<>();
+        for (Recorded r : RECORDED.values()) if (r.registry().equals(registry)) out.add(r.id());
+        return out;
+    }
+
+    static boolean has(ResourceKey<?> registry, ResourceLocation id) {
+        return RECORDED.containsKey(registry.location() + "|" + id);
+    }
+
+    /** The name {@code value} was recorded under (by identity), or null. */
+    static ResourceLocation nameOf(ResourceKey<?> registry, Object value) {
+        for (Recorded r : RECORDED.values()) {
+            if (!r.registry().equals(registry)) continue;
+            try {
+                if (r.value().get() == value) return r.id();
+            } catch (RuntimeException | LinkageError e) {
+                LOG.debug("{} entry {} cannot be made", registry.location(), r.id(), e);
+            }
+        }
+        return null;
+    }
+
     /** {@code GeneratedPack.Contributor}: one data file per recorded entry whose registry has an element codec. */
     public static void contribute(PackType type, Map<String, Supplier<byte[]>> out) {
         if (type != PackType.SERVER_DATA || RECORDED.isEmpty()) return;
