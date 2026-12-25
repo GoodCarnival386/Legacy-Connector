@@ -3,10 +3,15 @@
 # classes). Another name is a defect, also when the number fits.
 #   biomesoplenty waterlily, lily_small, lily_tiny, lily_flower   only a click on still water places one (ItemBOPLilypad.onItemRightClick)
 #   biomesoplenty flower_vine, ivy, tree_moss                     a full block beside or above it, never the one below (BlockVine.canPlaceBlockOnSide)
+#   rftools machine_frame, machine_base                           never as blocks (their canPlaceBlockAt answers false)
+#   xreliquary fertile_lilypad                                    only on still water (ItemFertileLilyPad.TryPlacingLilyPad)
 # Gone without a reason the test knows, all for want of the block they hang on, asked for as soon as they are set:
 #   buildcraft_core markerblock, pathmarkerblock, pathmarkerblock#1, buildcraft_builders constructionmarkerblock   these states hang from a block above
 #                                                                 (BlockMarker.dropTorchIfCantStay; a path marker's states come in pairs, lamp off and on)
 #   xreliquary interdiction_torch#1                               a wall to its west (BlockTorch.checkForDrop)
+#   biomesoplenty plant_0 (not in every run)                      soil below; asked on a random tick (BlockBOPDecoration.updateTick, BlockBOPPlant.canBlockStay)
+# Not placed by a fault of the layer (the original places them; super.onItemUse of a 1.8.9 item does nothing): buildcraft_builders constructionmarkerblock,
+# rftools redstone_transmitter_block, redstone_receiver_block. Take these two lines out with the fix.
 1.8.9 Chameleon-1.8.9
 1.8.9 Bookshelf-1.8.9
 1.8.9 BiomesOPlenty-1.8.9
