@@ -35,6 +35,7 @@ import org.kylebeep.legacyconnector.GenRegionForTests;
 class InPlaceStructureGuardTest {
     private static final List<String> GONE = new ArrayList<>();
     private static Told told;
+    private static Runnable onGone;
 
     /** A block with a tile entity that notes what it is told. */
     private static final class Told extends Block implements EntityBlock, InPlaceStructureGuard.TakenBack {
@@ -49,6 +50,7 @@ class InPlaceStructureGuardTest {
 
         @Override
         public void mcc$takenBack(WorldGenRegion region, BlockPos pos, BlockState state) {
+            if (onGone != null) onGone.run();
             GONE.add(pos.toShortString() + " " + (InPlaceStructureGuard.refusedTile(region, pos, s -> null) == null ? "placed" : "refused"));
         }
     }
@@ -76,6 +78,7 @@ class InPlaceStructureGuardTest {
     @BeforeEach
     void village() throws ReflectiveOperationException {
         GONE.clear();
+        onGone = null;
         region = GenRegionForTests.readable();
         for (int x = 0; x < 16; x++) for (int z = 0; z < 16; z++) region.blocks.put(new BlockPos(x, 9, z), (x == 0 ? Blocks.COBBLESTONE : Blocks.GRAVEL).defaultBlockState());
         var structure = Allocated.of(JigsawStructure.class);
@@ -126,16 +129,59 @@ class InPlaceStructureGuardTest {
             boolean working;
         }
         var notes = new Notes();
-        InPlaceStructureGuard.run(region, notes, () -> {
+        InPlaceStructureGuard.run(region, notes, () -> InPlaceStructureGuard.generating(notes, () -> {
             notes.working = true;
             for (int y = 10; y < 40; y++) place(10, y, 3, Blocks.STONE.defaultBlockState());
             for (int y = 10; y < 40; y++) place(0, y, 3, Blocks.STONE.defaultBlockState());
             notes.built.add("a tower");
             notes.working = false;
-        });
+        }));
         assertTrue(notes.built.isEmpty(), "what never stands is not noted down");
         assertTrue(!notes.working, "a flag for the time of the run is cleared");
         assertTrue(region.getBlockState(new BlockPos(10, 10, 3)).isAir());
+    }
+
+    @Test
+    void onlyTheModsOwnCallIsStopped() {
+        class Flag {
+            boolean on;
+        }
+        var flag = new Flag();
+        int[] after = {0};
+        InPlaceStructureGuard.run(region, flag, () -> {
+            flag.on = true; // another thread's run, before this one has the lock
+            InPlaceStructureGuard.generating(flag, () -> flag.on = false);
+            for (int y = 10; y < 40; y++) place(0, y, 3, Blocks.STONE.defaultBlockState());
+            after[0]++;
+        });
+        assertEquals(1, after[0]);
+        assertTrue(!flag.on, "a run that was not stopped keeps its flags as it left them");
+    }
+
+    @Test
+    void whatABlockWritesWhenToldStopsNothing() {
+        // three refused builds: the call is kept; the callback of the refused core writes past both thresholds
+        onGone = () -> {
+            for (int y = 10; y < 40; y++) place(0, y, 5, Blocks.STONE.defaultBlockState());
+        };
+        InPlaceStructureGuard.run(region, this, () -> InPlaceStructureGuard.generating(this, () -> {
+            place(0, 20, 4, told.defaultBlockState());
+            InPlaceStructureGuard.refusedTile(region, new BlockPos(0, 20, 4), s -> new SignBlockEntity(new BlockPos(0, 20, 4), Blocks.OAK_SIGN.defaultBlockState()));
+            place(10, 10, 3, Blocks.STONE.defaultBlockState());
+        }));
+        assertEquals(1, GONE.size());
+        assertTrue(region.getBlockState(new BlockPos(10, 10, 3)).is(Blocks.STONE), "kept");
+    }
+
+    @Test
+    void theStopOfARunAroundAnotherLeavesNothingBehind() {
+        var stop = new StoppedRun("a run around it");
+        assertSame(stop, org.junit.jupiter.api.Assertions.assertThrows(StoppedRun.class, () -> InPlaceStructureGuard.run(region, this, () -> {
+            assertTrue(!place(0, 20, 4, Blocks.STONE.defaultBlockState()));
+            throw stop;
+        })));
+        assertNull(InPlaceStructureGuard.refusedAt(region, new BlockPos(0, 20, 4)), "no journal is left on the thread");
+        assertTrue(place(0, 20, 4, Blocks.STONE.defaultBlockState()));
     }
 
     @Test

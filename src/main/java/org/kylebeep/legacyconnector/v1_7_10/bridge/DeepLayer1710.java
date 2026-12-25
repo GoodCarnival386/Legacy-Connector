@@ -289,14 +289,13 @@ public final class DeepLayer1710 {
         random.setSeed(World.mcc$inShiftedPass() ? chunkSeed : chunkSeed ^ DEEP_SEED);
         World.mcc$takeDeepStructure();
         World.mcc$takeDeepKept();
-        var switches = new org.kylebeep.legacyconnector.core.worldgen.StoppedRun.Switches(g.generator);
         boolean stopped = false;
         STOPPABLE.set(g);
         try {
-            LegacyModLocks.generation(g.lock, () -> world.mcc$reading(() -> world.mcc$building(g.className(), () -> g.generator.generate(random, chunkX, chunkZ, world, WorldGenBridge.providerFor(world), world.getChunkProvider()))));
+            LegacyModLocks.generation(g.lock, () -> org.kylebeep.legacyconnector.core.worldgen.StoppedRun.generating(g.generator,
+                    () -> world.mcc$reading(() -> world.mcc$building(g.className(), () -> g.generator.generate(random, chunkX, chunkZ, world, WorldGenBridge.providerFor(world), world.getChunkProvider())))));
         } catch (org.kylebeep.legacyconnector.core.worldgen.StoppedRun stop) {
             if (!stop.ends(g)) throw stop;
-            switches.restore();
             stopped = true;
         } catch (RuntimeException | LinkageError ex) {
             if (FAILED.add(g.className())) {

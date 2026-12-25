@@ -28,10 +28,24 @@ public final class StoppedRun extends Error {
     }
 
     /**
+     * The mod's own call of a run that may be stopped: its on/off fields are read before it and put back when it is stopped. Belongs inside the mod's lock,
+     * right around the call: other threads run the same generator object, and outside the lock one would read or reset the flags of another's run.
+     */
+    public static void generating(Object generator, Runnable call) {
+        var before = new Switches(generator);
+        try {
+            call.run();
+        } catch (StoppedRun stop) {
+            before.restore();
+            throw stop;
+        }
+    }
+
+    /**
      * The on/off fields of a generator before a run. One that sets a flag for the time of its run (Mariculture's coral reefs) does not come to clear it when
      * the run is stopped: {@link #restore} does.
      */
-    public static final class Switches {
+    static final class Switches {
         private static final ClassValue<List<Field>> FIELDS = new ClassValue<>() {
             @Override
             protected List<Field> computeValue(Class<?> type) {
@@ -55,7 +69,7 @@ public final class StoppedRun extends Error {
         private final List<Field> fields;
         private final boolean[] before;
 
-        public Switches(Object generator) {
+        Switches(Object generator) {
             this.generator = generator;
             this.fields = FIELDS.get(generator.getClass());
             this.before = new boolean[fields.size()];
@@ -68,7 +82,7 @@ public final class StoppedRun extends Error {
             }
         }
 
-        public void restore() {
+        void restore() {
             for (int i = 0; i < before.length; i++) {
                 try {
                     if (fields.get(i).getBoolean(generator) != before[i]) fields.get(i).setBoolean(generator, before[i]);
