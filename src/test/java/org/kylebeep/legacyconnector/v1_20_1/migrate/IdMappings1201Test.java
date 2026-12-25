@@ -5,12 +5,16 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.netty.channel.embedded.EmbeddedChannel;
+import io.netty.channel.local.LocalChannel;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import legacyconnector.v1_20_1.net.minecraftforge.registries.IdMappingEvent;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Items;
 import net.neoforged.bus.api.BusBuilder;
@@ -66,5 +70,18 @@ class IdMappings1201Test {
         server.put(dirt + 5000, rl("minecraft:dirt"));
         server.put(7000, rl("gone:entry"));
         assertEquals(Map.of(rl("minecraft:dirt"), new IdMappingEvent.IdRemapping(dirt, dirt + 5000)), IdMappings1201.changed(BuiltInRegistries.ITEM, server));
+    }
+
+    /** A client's own world is over when its server stops; only another's server is left with a post of its own. */
+    @Test
+    void leavingAWorldOfOnesOwnIsNoSecondPost() throws Exception {
+        var channel = Connection.class.getDeclaredField("channel");
+        channel.setAccessible(true);
+        Connection own = new Connection(PacketFlow.CLIENTBOUND), other = new Connection(PacketFlow.CLIENTBOUND);
+        channel.set(own, new LocalChannel());
+        channel.set(other, new EmbeddedChannel());
+        assertFalse(IdMappings1201.anotherServers(own));
+        assertTrue(IdMappings1201.anotherServers(other));
+        assertFalse(IdMappings1201.anotherServers(null));
     }
 }

@@ -7,6 +7,7 @@ import java.util.Map;
 import legacyconnector.v1_20_1.net.minecraftforge.registries.IdMappingEvent;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.Connection;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.registries.RegistrySnapshot;
@@ -21,8 +22,8 @@ import org.slf4j.LoggerFactory;
  * <li>a world's level data was read ({@code injectSnapshot}): not frozen. The game keeps its own ids since 1.13 (chunks store names), so nothing is
  * remapped; Forge named every registry of the save with an empty list;</li>
  * <li>a client took over a server's ids: not frozen, with the ids that changed;</li>
- * <li>a client goes back to its own ids, or its own server stopped ({@code revertToFrozen}): frozen, no registries. A dedicated server's stop posts
- * nothing.</li>
+ * <li>a client goes back to its own ids after another's server, or its own server stopped ({@code revertToFrozen}): frozen, no registries. A dedicated
+ * server's stop posts nothing.</li>
  * </ul>
  * Forge also posted it when the registries froze, on a game bus that was not started yet: no listener got that one, so it is left out.
  */
@@ -45,7 +46,15 @@ public final class IdMappings1201 {
         if (!event.getServer().isDedicatedServer()) post(Map.of(), true);
     }
 
-    /** The client is back on its own ids (it left a server, or never got in). */
+    /**
+     * Whether leaving this connection is a post of its own: Forge's {@code handleClientLevelClosing} passed over a connection inside the process, whose
+     * server posted when it stopped ({@link #onServerStopped}).
+     */
+    public static boolean anotherServers(Connection connection) {
+        return connection != null && !connection.isMemoryConnection();
+    }
+
+    /** The client is back on its own ids (it left another's server, or never got in). */
     public static void onReverted() {
         if (Forge1201Runtime.active()) post(Map.of(), true);
     }
