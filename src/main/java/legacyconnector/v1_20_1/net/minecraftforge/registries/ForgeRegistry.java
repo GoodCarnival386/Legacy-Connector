@@ -80,6 +80,7 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V>, IFo
             // a data-driven world generation registry before any world (a mod checking a biome at registration): mods' entries so far and the game's own
             Boolean known = org.kylebeep.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192.containsBeforeWorld(mcc$key(), k);
             if (known != null && known) return true;
+            if (k != null && org.kylebeep.legacyconnector.v1_20_1.migrate.DataDrivenEntries1201.beforeWorld(mcc$key(), k) != null) return true;
         } else if (k != null && (r.containsKey(k) || r.containsKey(r.resolve(k)))) {
             return true;
         }
@@ -91,6 +92,7 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V>, IFo
 
     public boolean containsValue(V value) {
         Registry<V> r = mcc$registryOrNull();
+        if (org.kylebeep.legacyconnector.v1_20_1.migrate.DataDrivenEntries1201.registeredName(mcc$key(), value) != null) return true;
         if (r == null || value == null) return false;
         if (mcc$particles() && org.kylebeep.legacyconnector.v1_20_1.migrate.EffectParticles1201.oldName(value) != null) return true;
         V raw = mcc$raw(value);
@@ -114,6 +116,8 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V>, IFo
         // a data-driven world generation registry before any world (a mod reading a biome at registration): mods' entries so far and the game's own
         if (r == null && k != null) {
             Object early = org.kylebeep.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192.getBeforeWorld(mcc$key(), k);
+            if (early == null) early = org.kylebeep.legacyconnector.v1_20_1.migrate.DataDrivenEntries1201.beforeWorld(mcc$key(), k);
+            if (early == null) early = org.kylebeep.legacyconnector.v1_20_1.migrate.DataDrivenEntries1201.beforeWorld(mcc$key(), getDefaultKey());
             if (early != null) return (V) early;
         }
         V v = r == null ? null : mcc$get(r, k);
@@ -139,6 +143,7 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V>, IFo
         if (k == null) return null;
         Registry<V> r = mcc$registryOrNull();
         if (r != null && org.kylebeep.legacyconnector.v1_20_1.migrate.RoundCompat.defaultKey(r) != null && !r.containsKey(k)) return null;
+        if (r == null && org.kylebeep.legacyconnector.v1_20_1.migrate.RoundCompat.droppedDefault(mcc$key()) != null && !containsKey(k)) return null;
         return getValue(k);
     }
 
@@ -176,18 +181,24 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V>, IFo
         Registry<V> r = mcc$registryOrNull();
         ResourceLocation standIn = org.kylebeep.legacyconnector.v1_20_1.migrate.StandInNames.of(r, value);
         if (standIn != null) return standIn;
+        // paintings and banner patterns: the mod's object is not the one a world reads from the written data
+        ResourceLocation inCode = org.kylebeep.legacyconnector.v1_20_1.migrate.DataDrivenEntries1201.registeredName(mcc$key(), value);
+        if (inCode != null) return inCode;
         ResourceLocation id = r == null || value == null ? null : r.getKey(mcc$raw(value));
         // a wrapper of a data-driven (vanilla or native) enchantment is not an entry of the legacy registry: its own id answers
         if (id == null && value instanceof org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyEnchantment e) return e.wrappedId();
         // a data-driven world generation registry before any world: a mod's entry registered in code so far (the reverse of getValue)
         if (id == null && r == null && value != null) id = org.kylebeep.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192.keyBeforeWorld(mcc$key(), mcc$raw(value));
+        if (id == null && r == null) id = org.kylebeep.legacyconnector.v1_20_1.migrate.DataDrivenEntries1201.gameNameBeforeWorld(mcc$key(), value);
         // a value the registry does not know, null included: the default id (ForgeRegistry.getKey of 1.18.2 to 1.20.1), so a mod's save never meets null
         return id != null ? id : getDefaultKey();
     }
 
     public ResourceLocation getDefaultKey() {
         Registry<V> r = mcc$registryOrNull();
-        return org.kylebeep.legacyconnector.v1_20_1.migrate.RoundCompat.defaultKey(r);
+        // a data-driven registry without a world yet has its default all the same (paintings: kebab)
+        return r != null ? org.kylebeep.legacyconnector.v1_20_1.migrate.RoundCompat.defaultKey(r)
+                : org.kylebeep.legacyconnector.v1_20_1.migrate.RoundCompat.droppedDefault(mcc$key());
     }
 
     public Optional<ResourceKey<V>> getResourceKey(V value) {
@@ -199,9 +210,12 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V>, IFo
         }
         ResourceLocation standIn = org.kylebeep.legacyconnector.v1_20_1.migrate.StandInNames.of(r, value);
         if (standIn != null) return Optional.of(ResourceKey.create(getRegistryKey(), standIn));
+        ResourceLocation inCode = org.kylebeep.legacyconnector.v1_20_1.migrate.DataDrivenEntries1201.registeredName(mcc$key(), value);
+        if (inCode != null) return Optional.of(ResourceKey.create(getRegistryKey(), inCode));
         if (r != null) return r.getResourceKey(mcc$raw(value));
         // a data-driven world generation registry before any world: a mod's entry registered in code so far (Forge 40 answered from its registry)
         ResourceLocation id = org.kylebeep.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192.keyBeforeWorld(mcc$key(), mcc$raw(value));
+        if (id == null) id = org.kylebeep.legacyconnector.v1_20_1.migrate.DataDrivenEntries1201.gameNameBeforeWorld(mcc$key(), value);
         return id == null ? Optional.empty() : Optional.of(ResourceKey.create(getRegistryKey(), id));
     }
 
