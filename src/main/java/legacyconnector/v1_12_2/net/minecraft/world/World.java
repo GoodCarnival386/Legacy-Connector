@@ -1715,10 +1715,12 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     /** The biome of a column of a chunk that is here ({@code LegacyBiomeSource1122.exact}), or null when the modern chunk says it. */
     private Biome mcc$exactBiome(net.minecraft.core.BlockPos p) {
         var level = acc() instanceof net.minecraft.server.level.WorldGenRegion r ? r.getLevel() : acc() instanceof ServerLevel sl ? sl : null;
-        if (level == null) return null;
+        if (level == null || org.kylebeep.legacyconnector.v1_12_2.dimension.LegacyBiomeSource1122.of(level) == null) return null;
         try {
             int qx = p.getX() >> 2, qy = p.getY() >> 2, qz = p.getZ() >> 2;
-            var cell = acc() instanceof ServerLevel sl ? sl.getChunk(p.getX() >> 4, p.getZ() >> 4).getNoiseBiome(qx, qy, qz) : acc().getNoiseBiome(qx, qy, qz);
+            var chunk = acc() instanceof ServerLevel sl ? sl.getChunkSource().getChunkNow(p.getX() >> 4, p.getZ() >> 4) : null;
+            if (chunk == null && acc() instanceof ServerLevel) return null; // not here: the caller asked the provider
+            var cell = chunk != null ? chunk.getNoiseBiome(qx, qy, qz) : acc().getNoiseBiome(qx, qy, qz);
             return org.kylebeep.legacyconnector.v1_12_2.dimension.LegacyBiomeSource1122.exact(level, cell, p.getX(), p.getZ());
         } catch (RuntimeException e) {
             return null;
