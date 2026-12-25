@@ -23,9 +23,10 @@
   function counted(s) { return EXTRA.indexOf(s) < 0; }
   // legacy Minecraft versions with a tab: supported ones first, planned ones greyed out until they have data
   var SUPPORTED = ["1.7.10", "1.12.2"];
-  var PLANNED = ["1.20.1", "1.19.2", "1.18.2", "1.17.1", "1.16.5", "1.15.2", "1.14.4", "1.13.2", "1.3.2", "1.1", "1.0", "1.11.2", "1.10.2", "1.9.4", "1.8.9", "1.6.4", "1.5.2", "1.4.7", "1.2.5", "b1.7.3"];
+  var PLANNED = ["1.20.1", "1.19.2", "1.18.2", "1.17.1", "1.16.5", "1.15.2", "1.14.4", "1.13.2", "1.3.2", "1.1", "1.0", "1.11.2", "1.10.2", "1.9.4", "1.8.9", "1.6.4", "1.5.2", "1.4.7", "1.2.5", "b1.7.3",
+                 "1.20.1 Fabric", "1.19.2 Fabric", "1.18.2 Fabric", "1.16.5 Fabric"];
   // display order everywhere: by version, newest first
-  var VERSION_ORDER = ["1.20.1", "1.19.2", "1.18.2", "1.17.1", "1.16.5", "1.15.2", "1.14.4", "1.13.2", "1.12.2", "1.11.2", "1.10.2", "1.9.4", "1.8.9", "1.7.10", "1.6.4", "1.5.2", "1.4.7", "1.3.2", "1.2.5", "1.1", "1.0", "b1.7.3"];
+  var VERSION_ORDER = ["1.20.1", "1.20.1 Fabric", "1.19.2", "1.19.2 Fabric", "1.18.2", "1.18.2 Fabric", "1.17.1", "1.16.5", "1.16.5 Fabric", "1.15.2", "1.14.4", "1.13.2", "1.12.2", "1.11.2", "1.10.2", "1.9.4", "1.8.9", "1.7.10", "1.6.4", "1.5.2", "1.4.7", "1.3.2", "1.2.5", "1.1", "1.0", "b1.7.3"];
   // Plain-language result categories of the automated check (probe.py "kind"). "unresolved" is the older, unsplit cause of runs made before the split.
   var KINDS = [
     { key: "links", label: "Ready to test", color: "var(--links)", hint: "translates, and nothing it needs is missing" },
@@ -68,7 +69,8 @@
   function safeLink(url) { return /^https?:\/\//i.test(url || "") ? url : ""; }
   // option labels of the "legacy-version" dropdown of .github/ISSUE_TEMPLATE/compatibility_report.yml (GitHub prefills a dropdown from a matching label)
   // values are the exact option texts of .github/ISSUE_TEMPLATE/compatibility_report.yml (a different text does not preselect)
-  var FORM_VERSION = { "1.7.10": "1.7.10", "1.12.2": "1.12.2", "1.6.4": "1.6.4", "1.5.2": "1.5.2", "1.4.7": "1.4.7", "1.19.2": "1.19.2", "1.18.2": "1.18.2", "1.17.1": "1.17.1", "1.16.5": "1.16.5", "1.15.2": "1.15.2", "1.14.4": "1.14.4", "1.13.2": "1.13.2", "1.3.2": "1.3.2", "1.1": "1.1", "1.0": "1.0", "1.11.2": "1.11.2", "1.10.2": "1.10.2", "1.9.4": "1.9.4", "1.8.9": "1.8.9", "1.2.5": "1.2.5", "1.20.1": "1.20.1 (Forge)", "b1.7.3": "Beta 1.7.3" };
+  var FORM_VERSION = { "1.7.10": "1.7.10", "1.12.2": "1.12.2", "1.6.4": "1.6.4", "1.5.2": "1.5.2", "1.4.7": "1.4.7", "1.19.2": "1.19.2", "1.18.2": "1.18.2", "1.17.1": "1.17.1", "1.16.5": "1.16.5", "1.15.2": "1.15.2", "1.14.4": "1.14.4", "1.13.2": "1.13.2", "1.3.2": "1.3.2", "1.1": "1.1", "1.0": "1.0", "1.11.2": "1.11.2", "1.10.2": "1.10.2", "1.9.4": "1.9.4", "1.8.9": "1.8.9", "1.2.5": "1.2.5", "1.20.1": "1.20.1 (Forge)", "b1.7.3": "Beta 1.7.3",
+                       "1.20.1 Fabric": "1.20.1 (Fabric, via Sinytra Connector)", "1.19.2 Fabric": "1.19.2 (Fabric, via Sinytra Connector)", "1.18.2 Fabric": "1.18.2 (Fabric, via Sinytra Connector)", "1.16.5 Fabric": "1.16.5 (Fabric, via Sinytra Connector)" };
   function reportUrl(name, mc) {
     var u = "https://github.com/" + REPO + "/issues/new?template=compatibility_report.yml";
     if (name) u += "&mod=" + encodeURIComponent(name) + "&title=" + encodeURIComponent("[Compat] " + name + (mc ? " (" + mc + ")" : ""));
@@ -80,8 +82,9 @@
   function mcOf(s) {
     s = String(s || "");
     if (s.indexOf("1.7.2") >= 0) return "1.7.10";
-    var known = SUPPORTED.concat(PLANNED);
-    for (var i = 0; i < known.length; i++) { var at = s.indexOf(known[i]); if (at >= 0 && !/[0-9.]/.test(s.charAt(at - 1)) && !/^(\.?[0-9])/.test(s.substring(at + known[i].length))) return known[i]; }
+    var known = SUPPORTED.concat(PLANNED).filter(function (v) { return v.indexOf(" ") < 0; });
+    var fabric = /\bfabric\b/i.test(s) && !/\b(neo)?forge\b/i.test(s);
+    for (var i = 0; i < known.length; i++) { var at = s.indexOf(known[i]); if (at >= 0 && !/[0-9.]/.test(s.charAt(at - 1)) && !/^(\.?[0-9])/.test(s.substring(at + known[i].length))) return fabric && PLANNED.indexOf(known[i] + " Fabric") >= 0 ? known[i] + " Fabric" : known[i]; }
     return "";
   }
   function rank(status) { var i = ORDER.indexOf(status); return i < 0 ? ORDER.length : i; }
@@ -422,9 +425,15 @@
 
   // ---------- search view (the landing page) ----------
   var VERSION_STAGE = { "1.7.10": "Beta", "1.12.2": "Beta", "1.6.4": "Beta", "1.5.2": "Beta", "1.4.7": "Beta", "1.2.5": "Alpha", "1.11.2": "Alpha", "1.10.2": "Alpha", "1.9.4": "Alpha", "1.8.9": "Alpha", "b1.7.3": "Alpha", "1.20.1": "Alpha", "1.19.2": "Alpha", "1.18.2": "Alpha", "1.17.1": "Alpha", "1.16.5": "Alpha",
-                        "1.15.2": "Alpha", "1.14.4": "Alpha", "1.13.2": "Started", "1.3.2": "Alpha", "1.1": "Alpha", "1.0": "Alpha" };
+                        "1.15.2": "Alpha", "1.14.4": "Alpha", "1.13.2": "Started", "1.3.2": "Alpha", "1.1": "Alpha", "1.0": "Alpha",
+                        "1.20.1 Fabric": "Alpha", "1.19.2 Fabric": "Started", "1.18.2 Fabric": "Started", "1.16.5 Fabric": "Started" };
   // Versions that are being built: in no release, nothing to install yet. The note says how far each one is.
+  var FABRIC_HOW = " Needs Sinytra Connector and Forgified Fabric API for 1.21.1. Off by default: set ";
   var EARLY_NOTE = {
+    "1.20.1 Fabric": "In the nightly builds only. Old Fabric mods are translated to 1.21.1 and handed to Sinytra Connector, which loads them." + FABRIC_HOW + "versions.fabric1201=true and put jars in mods/fabric-1.20.1/. About 30 mods start in automatic server and client tests; nobody has played with them yet.",
+    "1.19.2 Fabric": "In the nightly builds only, groundwork. Works like Fabric 1.20.1, with one stage in front." + FABRIC_HOW + "versions.fabric1192=true and put jars in mods/fabric-1.19.2/. One server test so far: four of five mods loaded.",
+    "1.18.2 Fabric": "In the nightly builds only, groundwork. Works like Fabric 1.20.1, with two stages in front." + FABRIC_HOW + "versions.fabric1182=true and put jars in mods/fabric-1.18.2/. No mod has been run in a game yet.",
+    "1.16.5 Fabric": "Being written, in no build yet. It will work like Fabric 1.20.1, with more stages in front. No mod has been run in a game yet.",
     "1.15.2": "Forge 1.15.2 mods are remapped in place like 1.16.5 to 1.20.1, as one more stage in front of 1.16.5; put jars in mods/1.15.2/. Early alpha: the first mods load on a test server; not tried in a game client yet.",
     "1.14.4": "In the nightly builds only. Forge 1.14.4 mods pass one stage in front of 1.15.2; put jars in mods/1.14.4/. Early alpha: the first six mods load on a test server; not tried in a game client yet.",
     "1.13.2": "In the nightly builds only, groundwork. Forge 1.13.2 mods pass one stage in front of 1.14.4; put jars in mods/1.13.2/. No mod has been run in a game yet. Many files offered for 1.13.2 are data packs or cover many versions and hold no 1.13.2 code, which lifts the percentage; of the mods with 1.13.2 code of their own, about half translate completely.",

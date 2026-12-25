@@ -211,7 +211,7 @@ kbd { font-family: var(--mono); font-size: .8em; border: 1px solid var(--line); 
 .vcard { text-align: left; font: inherit; color: inherit; cursor: pointer; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 3px; transition: border-color .15s, transform .12s; }
 .vcard:hover { border-color: var(--accent); transform: translateY(-1px); }
 .vcard[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 1px var(--accent) inset; }
-.vtop { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
+.vtop { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; flex-wrap: wrap; }
 .vnum { font-family: var(--display); font-weight: 800; font-size: 1.5rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .vnum small { font-family: system-ui, sans-serif; font-weight: 500; font-size: .78rem; color: var(--muted); }
 .vsub { color: var(--muted); font-size: .76rem; }
