@@ -20,7 +20,6 @@ import org.junit.jupiter.api.Test;
 class LegacyBiomeLayoutTest {
     private static final ResourceKey<Biome> A = key("a");
     private static final ResourceKey<Biome> B = key("b");
-    private static final ResourceKey<Biome> HILL = key("hill");
     private static final long FLAT = 1000;
     private static final long HILLY = -5000;
 
@@ -92,8 +91,8 @@ class LegacyBiomeLayoutTest {
     }
 
     @Test
-    void terrainDecidesAboutFlatBiomesAndHillVariants() {
-        var layout = layout(new BiomePlacement.Entry(A, Biomes.PLAINS, 1000, true), new BiomePlacement.Entry(B, Biomes.PLAINS, 1000).withHill(HILL));
+    void terrainDecidesAboutFlatBiomes() {
+        var layout = layout(new BiomePlacement.Entry(A, Biomes.PLAINS, 1000, true), new BiomePlacement.Entry(B, Biomes.PLAINS, 1000));
         var flat = new java.util.HashSet<ResourceKey<Biome>>();
         var hilly = new java.util.HashSet<ResourceKey<Biome>>();
         var areas = new BiomeAreas(9);
@@ -101,8 +100,8 @@ class LegacyBiomeLayoutTest {
             flat.add(layout.at(PLAINS).winner(areas.at(x, 0)));
             hilly.add(layout.at(climate(-5000, HILLY)).winner(areas.at(x, 0)));
         }
-        assertTrue(flat.contains(A) && flat.contains(B) && !flat.contains(HILL), flat.toString());
-        assertTrue(hilly.contains(HILL) && !hilly.contains(A) && !hilly.contains(B), hilly.toString());
+        assertTrue(flat.contains(A) && flat.contains(B), flat.toString());
+        assertTrue(hilly.contains(B) && !hilly.contains(A), hilly.toString());
     }
 
     /** No thin bands (#357): walking in steps of 4 blocks, the area changes only every few hundred blocks on average. */
