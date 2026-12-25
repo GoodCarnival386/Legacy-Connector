@@ -1154,6 +1154,12 @@ public final class Assets1122 implements GeneratedPack.Contributor {
                 out.put("assets/" + id.getNamespace() + "/models/item/" + id.getPath() + ".json", () -> bytes);
                 if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) org.kylebeep.legacyconnector.v1_7_10.client.SharedItemModels.note(id, json);
             }
+            // the other blockstate variants the item registered (ModelBakery.registerItemVariants), which no mesh definition of it names: a mod's
+            // baked model asks for them by name
+            for (var registered : legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader.mcc$itemVariants(item)) {
+                if (registered instanceof legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelResourceLocation variant
+                        && variantModel(variant.toString()) == null) variantItemModel(variant, out);
+            }
         } catch (RuntimeException | LinkageError e) {
             // one item's broken model registration costs only that item's models, not the whole 1.12.2 asset pack
             itemModelFailures++;
@@ -3133,6 +3139,31 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         return ns + ":" + moved;
     }
 
+    /**
+     * Whether a blockstate file has a variant, as Forge read it: under its full name, or (Forge's format) as one value of every property the file
+     * lists; a property is an entry whose first member is an object (ForgeBlockStateV1's deserializer).
+     */
+    static boolean namesVariant(JsonObject file, String variant) {
+        if (!file.has("variants") || !file.get("variants").isJsonObject()) return false;
+        JsonObject variants = file.getAsJsonObject("variants");
+        if (variants.has(variant)) return true;
+        if (!file.has("forge_marker")) return false;
+        Map<String, String> asked = new java.util.HashMap<>();
+        for (String part : variant.split(",")) {
+            int eq = part.indexOf('=');
+            if (eq <= 0) return false;
+            asked.put(part.substring(0, eq), part.substring(eq + 1));
+        }
+        for (var e : variants.entrySet()) {
+            if (!e.getValue().isJsonObject()) continue;
+            JsonObject values = e.getValue().getAsJsonObject();
+            if (values.size() == 0 || !values.entrySet().iterator().next().getValue().isJsonObject()) continue;
+            String value = asked.remove(e.getKey());
+            if (value == null || !values.has(value)) return false;
+        }
+        return asked.isEmpty();
+    }
+
     /** Legacy location ("mod:item#upgrade=solar") to the model {@link #variantItemModel} wrote for that variant. */
     private static final Map<String, ResourceLocation> VARIANT_MODELS = new java.util.concurrent.ConcurrentHashMap<>();
 
@@ -3146,18 +3177,27 @@ public final class Assets1122 implements GeneratedPack.Contributor {
     }
 
     /**
-     * The model written for one variant of a blockstate file that an item's mesh definition returns (see {@link #blockstateItemModel}), or null when
-     * the location has no variant or the mod has a model file of that name.
+     * The model written for one variant of a blockstate file that an item registered or its mesh definition returns (see
+     * {@link #blockstateItemModel}), or null when the location names a model file: Forge (ModelLoader.loadItemModels) asked the blockstate file first and
+     * took models/item/&lt;name&gt; only when that has no such variant.
      */
     private static String variantItemModel(legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelResourceLocation mrl,
             Map<String, Supplier<byte[]>> out) {
         String variant = mrl.getVariant();
         if (variant == null || variant.isEmpty() || variant.equals("inventory") || variant.equals("normal")) return null;
+        return variantItemModel(mrl, out, readOriginal(ResourceLocation.fromNamespaceAndPath(Ids.namespace(mrl.getNamespace()), Ids.normalizePath(mrl.getPath()))));
+    }
+
+    /** {@link #variantItemModel} with the blockstate file given (null: the mod has none of that name). */
+    static String variantItemModel(legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelResourceLocation mrl,
+            Map<String, Supplier<byte[]>> out, JsonObject source) {
+        if (source == null) return null;
+        String variant = mrl.getVariant();
         String ns = Ids.namespace(mrl.getNamespace());
         String path = Ids.normalizePath(mrl.getPath());
         JsonObject model;
         try {
-            model = blockstateItemModel(mrl, null, out);
+            model = blockstateItemModel(mrl, out, source, namesVariant(source, variant));
         } catch (RuntimeException e) {
             return null;
         }

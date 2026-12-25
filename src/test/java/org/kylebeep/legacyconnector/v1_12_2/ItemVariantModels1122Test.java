@@ -1,6 +1,8 @@
 package org.kylebeep.legacyconnector.v1_12_2;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelResourceLocation;
 import legacyconnector.v1_12_2.net.minecraft.item.Item;
@@ -20,6 +22,26 @@ class ItemVariantModels1122Test {
         GameForTests.boot();
     }
 
+    private static com.google.gson.JsonObject file() {
+        return com.google.gson.JsonParser.parseString("""
+                {"forge_marker": 1, "defaults": {"model": "builtin/generated"}, "variants": {
+                  "upgrade": {"solar": {"textures": {"layer0": "variantmod:items/solar"}}, "speed": {"textures": {"layer0": "variantmod:items/speed"}}},
+                  "inventory": [{}]}}""").getAsJsonObject();
+    }
+
+    /** The blockstate file is asked before the model file, so it has to say which variants it has. */
+    @Test
+    void theFilesOwnVariants() {
+        assertTrue(Assets1122.namesVariant(file(), "upgrade=solar"));
+        assertTrue(Assets1122.namesVariant(file(), "inventory"));
+        assertFalse(Assets1122.namesVariant(file(), "upgrade=other"));
+        assertFalse(Assets1122.namesVariant(file(), "upgrade=solar,color=red"));
+        assertFalse(Assets1122.namesVariant(file(), "normal"));
+        var plain = com.google.gson.JsonParser.parseString("{\"variants\": {\"a=1,b=2\": {\"model\": \"variantmod:x\"}}}").getAsJsonObject();
+        assertTrue(Assets1122.namesVariant(plain, "a=1,b=2"));
+        assertFalse(Assets1122.namesVariant(plain, "a=1"));
+    }
+
     @Test
     void aBlockstateVariantIsItsOwnModel() {
         var solar = new ModelResourceLocation("variantmod:upgrade", "upgrade=solar");
@@ -27,8 +49,10 @@ class ItemVariantModels1122Test {
         ModelLoader.registerItemVariants(new Item(), solar, plain);
         assertEquals("variantmod:item/upgrade", ModelLoader.mcc$allItemVariantModels().get(solar.toString()).toString(), "nothing written: the file");
 
+        var out = new java.util.HashMap<String, java.util.function.Supplier<byte[]>>();
+        assertEquals("variantmod:item/lc1122/mesh/upgrade_upgrade_solar", Assets1122.variantItemModel(solar, out, file()));
+        assertTrue(out.containsKey("assets/variantmod/models/item/lc1122/mesh/upgrade_upgrade_solar.json"));
         var written = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("variantmod", "item/lc1122/mesh/upgrade_upgrade_solar");
-        Assets1122.noteVariantModel(solar.toString(), written);
         var models = ModelLoader.mcc$allItemVariantModels();
         assertEquals(written, models.get(solar.toString()));
         assertEquals("variantmod:item/clip", models.get(plain.toString()).toString());
