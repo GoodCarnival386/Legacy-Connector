@@ -58,6 +58,7 @@ public final class Textures152 {
             Map.entry("mob/slime.png", "textures/entity/slime/slime.png"),
             Map.entry("mob/ghast.png", "textures/entity/ghast/ghast.png"),
             Map.entry("mob/blaze.png", "textures/entity/blaze.png"),
+            Map.entry("mob/fire.png", "textures/entity/blaze.png"), // its name up to 1.4.7
             Map.entry("achievement/bg.png", "textures/gui/achievement/achievement_background.png"),
             Map.entry("title/mclogo.png", "textures/gui/title/minecraft.png"),
             Map.entry("gui/alchemy.png", "textures/gui/container/brewing_stand.png"),
@@ -90,7 +91,15 @@ public final class Textures152 {
 
     private static final java.util.Map<String, Boolean> MISSING = new java.util.concurrent.ConcurrentHashMap<>();
 
+    private static final java.util.Set<String> ENTITY_SHEETS = VANILLA.entrySet().stream().filter(e -> e.getValue().startsWith("textures/entity/"))
+            .map(Map.Entry::getKey).collect(java.util.stream.Collectors.toUnmodifiableSet());
+
     private Textures152() {}
+
+    /** The old paths of the game's entity skins, without a leading slash. */
+    static java.util.Set<String> entitySheets() {
+        return ENTITY_SHEETS;
+    }
 
     /** Whether no resource pack has the asset; only a definite answer (the resource manager is up and has the pack) counts. */
     private static boolean assetMissing(ResourceLocation asset) {

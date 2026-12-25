@@ -393,6 +393,7 @@ public final class LegacyConnector {
         GeneratedPack.addContributor(new org.kylebeep.legacyconnector.v1_12_2.Data1122());
         GeneratedPack.addContributor(new org.kylebeep.legacyconnector.v1_12_2.Assets1122());
         GeneratedPack.addContributor(new Assets1710());
+        org.kylebeep.legacyconnector.v1_6_4.bridge.EntitySheets147.install();
         GeneratedPack.addContributor(new org.kylebeep.legacyconnector.vb1_7_3.AssetsB173());
         GeneratedPack.addContributor(new org.kylebeep.legacyconnector.vb1_7_3.MobTexturesB173());
         GeneratedPack.addContributor((type,out)->{if(type==net.minecraft.server.packs.PackType.SERVER_DATA){org.kylebeep.legacyconnector.vb1_7_3.SpawnRulesB173.contribute(out);org.kylebeep.legacyconnector.vb1_7_3.AdvancementsB173.contribute(out);org.kylebeep.legacyconnector.vb1_7_3.RecordsB173.contribute(out);org.kylebeep.legacyconnector.vb1_7_3.DimensionsB173.contribute(out);}});
