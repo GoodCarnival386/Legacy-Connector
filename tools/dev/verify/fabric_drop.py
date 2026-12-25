@@ -78,7 +78,8 @@ def reason(text, at):
     if "has failing mixins" in lines[0]:
         words = "failing mixins: " + "; ".join(l.strip(" -") for l in trace[:12] if "#" in l)
     shown = [l for l in trace if not re.match(r"\s+at (?:java\.base|MC-BOOTSTRAP/cpw|MC-BOOTSTRAP/fml_loader|jdk\.)", l)][:30]
-    return re.sub(r"\xa7.", "", (task + ": " if task else "") + words)[:300], [l[:300] for l in lines[:1] + shown]
+    shown += [l for l in trace if l.startswith("Caused by: ") and l not in shown]
+    return re.sub(r"\xa7.", "", (task + ": " if task else "") + words)[:300], [l[:1500 if "Exception" in l or "Error" in l else 300] for l in lines[:1] + shown]
 
 
 def entry(text, at):
