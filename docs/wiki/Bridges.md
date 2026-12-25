@@ -1454,6 +1454,8 @@ layer serves each source:
   ChromatiCraft's 147): their hums and pulses played at full volume however far away. Legacy positioned sounds (client sounds, and world
   sounds of a legacy mod's namespace) therefore play without OpenAL attenuation and with the 1.7.10 gain recomputed every tick from the
   camera distance; loops out of range start silent and fade in.
+  Identical one-shots of one client tick are one louder play, as they summed in 1.7.10; a play that was stopped in between is not merged into, so
+  a mod that stops and restarts its sound within a tick is heard (on the click and again on the server's message, #705).
 
 ## Vanilla texture and model renames (1.12.2)
 
