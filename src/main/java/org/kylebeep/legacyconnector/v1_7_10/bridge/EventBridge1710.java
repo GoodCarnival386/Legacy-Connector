@@ -1422,7 +1422,13 @@ public final class EventBridge1710 {
             // add-ons of the old player renderer hook API draw through the legacy renderer too
             boolean hooked = org.kylebeep.legacyconnector.v1_6_4.bridge.RenderPlayerHooks.active()
                     && org.kylebeep.legacyconnector.v1_6_4.bridge.RenderPlayerHooks.drawsPlayers(legacyRenderPlayer());
-            if (!hooked && !wants(forge(), legacyconnector.v1_7_10.net.minecraftforge.client.event.RenderPlayerEvent.Pre.class)) return;
+            if (!hooked && !wants(forge(), legacyconnector.v1_7_10.net.minecraftforge.client.event.RenderPlayerEvent.Pre.class)) {
+                // the one legacy model keeps what a Post handler hid for the next player drawn (a mask that covers the head)
+                if (wants(forge(), legacyconnector.v1_7_10.net.minecraftforge.client.event.RenderPlayerEvent.Post.class)) {
+                    syncHiddenParts(e.getRenderer().getModel(), legacyRenderPlayer().modelBipedMain);
+                }
+                return;
+            }
             if (!(EntityBridge.wrap(e.getEntity()) instanceof legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer player)) return;
             float partial = e.getPartialTick();
             double[] at = legacyRenderPos(e.getPoseStack(), e.getEntity(), partial);

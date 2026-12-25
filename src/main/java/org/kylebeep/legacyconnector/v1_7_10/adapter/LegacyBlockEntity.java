@@ -85,7 +85,7 @@ public class LegacyBlockEntity extends BlockEntity implements org.kylebeep.legac
      * block creates the one for the new metadata on next access (a table becoming a research table gets a TileResearchTable).
      */
     public void refreshForMeta(int oldMeta, int newMeta) {
-        if (legacy == null || oldMeta == newMeta) return;
+        if (legacy == null || oldMeta == newMeta || metadataWrites > 0) return;
         // Minecraft 1.2.5 kept the tile entity of a block whose metadata alone changed. Forge for 1.4.7 asked shouldRefresh already (Chunk.java.patch):
         // two tables that become a research table by metadata get its tile entity on the client this way (#721)
         if (org.kylebeep.legacyconnector.util.LegacyCallers.writtenFor(legacy.getClass()).equals("1.2.5")) return;
@@ -102,10 +102,27 @@ public class LegacyBlockEntity extends BlockEntity implements org.kylebeep.legac
         if (!refresh) return;
         invalidateLegacy(legacy);
         legacy = null;
+        describedFirst = true;
         HOSTS.changed(level);
         pending = null;
         createFailed = false;
         tickerMayChange();
+    }
+
+    /** Main thread of the client: depth of {@link #metadataWrite}. */
+    private static int metadataWrites;
+
+    /**
+     * Client: a mod's own {@code setBlockMetadataWithNotify}. 1.7.10's Chunk.setBlockMetadata kept the tile entity there; only the whole block changes of
+     * the server (Chunk.setBlock) asked it whether to be refreshed. A block that fills its tile entity when placed and then turns itself lost the data.
+     */
+    public static boolean metadataWrite(java.util.function.BooleanSupplier write) {
+        metadataWrites++;
+        try {
+            return write.getAsBoolean();
+        } finally {
+            metadataWrites--;
+        }
     }
 
     /** Whether the block would make a tile entity of the class {@code now} has for the metadata, too. */
@@ -630,7 +647,15 @@ public class LegacyBlockEntity extends BlockEntity implements org.kylebeep.legac
     @Override
     public void onDataPacket(Connection net, ClientboundBlockEntityDataPacket pkt, HolderLookup.Provider registries) {
         deliver(pkt.getTag());
+        // 1.7.10 drew a chunk after it had read every packet of the frame. Here a block may be drawn between its change and its tile entity's first data.
+        if (describedFirst && !ownPacket(pkt.getTag())) {
+            describedFirst = false;
+            remeshAfterDescription();
+        }
     }
+
+    /** Client: the tile entity is new and has no data from the server yet. */
+    private boolean describedFirst = true;
 
     @Override
     public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider registries) {
@@ -665,15 +690,18 @@ public class LegacyBlockEntity extends BlockEntity implements org.kylebeep.legac
 
     /**
      * 1.4.7 handlers of a description packet ended with {@code markBlockForRenderUpdate}, so the block is drawn again with what the packet changed (a copy block that now
-     * shows the block it stands for). The packet here is handled by the mod's own code, so the chunk section is rebuilt for it (at most every 20 ticks per tile).
+     * shows the block it stands for). The packet here is handled by the mod's own code, so the chunk section is rebuilt for it (at most every 20 ticks per
+     * tile; the last packet is always drawn).
      */
     private void remeshAfterDescription() {
         if (level == null || !level.isClientSide) return;
         long now = level.getGameTime();
-        if (now - lastRemesh < 20 && now >= lastRemesh) return;
+        if (!org.kylebeep.legacyconnector.v1_7_10.client.DescriptionRedraw.due(lastRemesh, now)) {
+            org.kylebeep.legacyconnector.v1_7_10.client.DescriptionRedraw.later(this, lastRemesh);
+            return;
+        }
         lastRemesh = now;
-        BlockState state = getBlockState();
-        level.sendBlockUpdated(worldPosition, state, state, 0);
+        org.kylebeep.legacyconnector.v1_7_10.client.DescriptionRedraw.draw(this);
     }
 
     private void deliver(CompoundTag tag) {

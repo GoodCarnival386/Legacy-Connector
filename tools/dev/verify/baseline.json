@@ -4503,7 +4503,7 @@
   "b173_tests_failed": 0,
   "crash_reports": 0,
   "launcher_fatal": 0,
-  "ledger_event_never_posted_pairs": 0,
+  "ledger_event_never_posted_pairs": 7,
   "ledger_gen_dropped": 0,
   "ledger_gen_entity_rejected": 0,
   "ledger_gen_tile_lost": 0,

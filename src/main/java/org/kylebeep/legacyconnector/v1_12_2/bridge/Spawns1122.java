@@ -207,6 +207,9 @@ public final class Spawns1122 {
      * into biome modifiers like the rest.
      */
     public static void register() {
+        for (EnumCreatureType type : List.of(EnumCreatureType.MONSTER, EnumCreatureType.CREATURE, EnumCreatureType.AMBIENT, EnumCreatureType.WATER_CREATURE)) {
+            org.kylebeep.legacyconnector.core.SpawnCaps.follow(mobCategory(type), type::getMaxNumberOfCreature, type.getMaxNumberOfCreature());
+        }
         var bus = net.neoforged.neoforge.common.NeoForge.EVENT_BUS;
         // after the legacy FMLServerStartingEvent handlers (posted from ServerStartingEvent)
         bus.addListener((net.neoforged.neoforge.event.server.ServerStartedEvent e) -> late = null);
