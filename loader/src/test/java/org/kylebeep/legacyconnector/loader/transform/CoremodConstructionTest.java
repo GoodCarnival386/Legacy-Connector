@@ -19,6 +19,10 @@ import org.junit.jupiter.api.io.TempDir;
 /** A coremod's container gets the mods' annotations before a class is transformed (LambdaLib 2's transformer works on the classes it finds there). */
 class CoremodConstructionTest {
     private static final Map<String, String> SOURCES = Map.of(
+            // Guava's annotation, which is not on this test's compile class path (it is found by its name)
+            "com/google/common/eventbus/Subscribe", """
+                    package com.google.common.eventbus;
+                    @java.lang.annotation.Retention(java.lang.annotation.RetentionPolicy.RUNTIME) public @interface Subscribe {}""",
             "net/minecraftforge/fml/common/event/FMLConstructionEvent", """
                     package net.minecraftforge.fml.common.event;
                     public class FMLConstructionEvent {
@@ -56,8 +60,7 @@ class CoremodConstructionTest {
 
     @Test
     void theContainerThatAsksForTheAnnotationsGetsThem(@TempDir Path dir) throws Throwable {
-        List<String> args = new ArrayList<>(List.of("-proc:none", "-d", dir.toString(), "-cp",
-                Path.of(com.google.common.eventbus.Subscribe.class.getProtectionDomain().getCodeSource().getLocation().toURI()).toString()));
+        List<String> args = new ArrayList<>(List.of("-proc:none", "-d", dir.toString()));
         for (var e : SOURCES.entrySet()) {
             Path file = dir.resolve("src").resolve(e.getKey() + ".java");
             Files.createDirectories(file.getParent());

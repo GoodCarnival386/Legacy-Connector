@@ -51,7 +51,7 @@ class ForgeFluidRules1122Test {
         var tar = fluid("tar");
         new BlockFluidClassic(tar, Material.LAVA);
         assertFalse(FluidBridge1122.carriesBoats(tar));
-        assertFalse(FluidBridge1122.carriesBoats(null));
+        assertFalse(FluidBridge1122.carriesBoats((legacyconnector.v1_12_2.net.minecraftforge.fluids.Fluid) null));
     }
 
     @Test
