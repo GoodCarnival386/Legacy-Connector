@@ -2,17 +2,20 @@ package legacyconnector.v1_12_2.net.minecraftforge.oredict;
 
 import legacyconnector.v1_12_2.net.minecraft.item.ItemStack;
 import legacyconnector.v1_12_2.net.minecraft.item.crafting.Ingredient;
+import legacyconnector.v1_12_2.net.minecraft.util.NonNullList;
 
 /** An ingredient of an ore dictionary name. */
 public class OreIngredient extends Ingredient {
     private final String ore;
+    /** Forge's own field, read by reflection: the ore dictionary's list itself. CraftTweaker looks for the name whose list this is. */
+    private NonNullList<ItemStack> ores;
     /** The answer of {@link #getMatchingStacks} and the length of the ore's list it was made from. */
     private ItemStack[] array;
     private int size = -1;
 
     public OreIngredient(String ore) {
         super(0);
-        OreDictionary.getOres(ore); // the name exists from now on
+        this.ores = OreDictionary.getOres(ore); // the name exists from now on
         this.ore = ore;
         this.mcc$source = ore;
     }
