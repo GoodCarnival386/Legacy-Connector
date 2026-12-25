@@ -57,3 +57,4 @@ goetic1201-bloom
 slotlight1710
 slotlight1122
 futurepack1144-sky
+horse1201-slots
