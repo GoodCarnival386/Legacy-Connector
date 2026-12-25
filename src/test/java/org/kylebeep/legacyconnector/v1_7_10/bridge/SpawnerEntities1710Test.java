@@ -61,6 +61,20 @@ class SpawnerEntities1710Test {
         assertEquals("{id:\"minecraft:pig\"}", SpawnerEntities1710.entity(EntityType.PIG, null).toString());
     }
 
+    /** SharedMonsterAttributes read the base and the modifiers of each attribute. */
+    @Test
+    void anAttributeKeepsItsModifiers() throws Exception {
+        var id = new java.util.UUID(5, 6);
+        CompoundTag attribute = entity(EntityType.ZOMBIE, "{Attributes:[{Name:\"generic.maxHealth\",Base:40d,Modifiers:["
+                + "{Name:\"Boss\",Amount:0.5d,Operation:2,UUIDMost:5L,UUIDLeast:6L},{Name:\"Broken\",Amount:1d,Operation:7,UUIDMost:1L,UUIDLeast:1L}]}]}")
+                .getList("attributes", Tag.TAG_COMPOUND).getCompound(0);
+        assertEquals(40, attribute.getDouble("base"));
+        assertEquals(1, attribute.getList("modifiers", Tag.TAG_COMPOUND).size());
+        var read = net.minecraft.world.entity.ai.attributes.AttributeModifier.load(attribute.getList("modifiers", Tag.TAG_COMPOUND).getCompound(0));
+        assertEquals(new net.minecraft.world.entity.ai.attributes.AttributeModifier(legacyconnector.v1_7_10.net.minecraft.entity.ai.attributes.AttributeModifier.mcc$id(id),
+                0.5, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL), read);
+    }
+
     @Test
     void theGamesSpawnerIsGivenTheWholeMob() {
         SpawnerBlockEntity block = new SpawnerBlockEntity(BlockPos.ZERO, Blocks.SPAWNER.defaultBlockState());

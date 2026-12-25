@@ -2200,16 +2200,22 @@ public abstract class Entity implements ICommandSender {
     void mcc$addOldKeys(NBTTagCompound tag) {
     }
 
-    public static net.minecraft.nbt.CompoundTag mcc$present(net.minecraft.nbt.CompoundTag tag) {
+    /** {@code held}: what the mob that reads the tag holds, null for one still to be made. */
+    public static net.minecraft.nbt.CompoundTag mcc$present(net.minecraft.nbt.CompoundTag tag, org.kylebeep.legacyconnector.core.OldKeys.Held held) {
         return org.kylebeep.legacyconnector.core.OldKeys.present(tag, name -> {
             var attribute = SharedMonsterAttributes.mcc$modern(new legacyconnector.v1_7_10.net.minecraft.entity.ai.attributes.RangedAttribute(name, 0.0D, 0.0D, Double.MAX_VALUE));
             return attribute == null ? null : attribute.unwrapKey().orElseThrow().location().toString();
-        });
+        }, held);
+    }
+
+    /** For a mob: what it holds and how likely that drops. */
+    org.kylebeep.legacyconnector.core.OldKeys.Held mcc$held() {
+        return null;
     }
 
     /** The tag without what {@link #mcc$addOldKeys} added and nobody changed; the same one when there is nothing of it. */
-    static NBTTagCompound mcc$present(NBTTagCompound tag) {
-        var out = mcc$present(tag.mcc$modern());
+    NBTTagCompound mcc$present(NBTTagCompound tag) {
+        var out = mcc$present(tag.mcc$modern(), mcc$held());
         return out == tag.mcc$modern() ? tag : new NBTTagCompound(out);
     }
 
