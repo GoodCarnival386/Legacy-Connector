@@ -550,6 +550,11 @@ above); *engine bridges* map a legacy system onto the 1.21 one it corresponds to
 | Java 8 → 21 | reflection hacks, removed JDK classes | `ReflectionCompat`, `ResourceCompat`, JDK stand-ins |
 | API drift between mods | a library method whose return type changed | relinked to the installed signature |
 
+**Metadata of air (1.7.10 and older).** Every position of a chunk section had four bits of metadata, air included, and mods left marks there (which way the
+plant beside that air grows). Air a legacy mod gives a metadata other than 0 is the block `legacyconnector:air_with_metadata`, which is air to the game and
+`Blocks.air` with that metadata to legacy code. As in 1.7.10 the mark needs another block in the same 16-block section, and a generator's block and
+metadata arrays (`new Chunk(world, blocks, metadata, x, z)`) never carry one.
+
 **In progress / partial**
 
 | Bridge | State |

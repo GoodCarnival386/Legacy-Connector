@@ -180,6 +180,7 @@ public abstract class Entity implements ICommandSender {
     @Deprecated
     public int dimension;
     private int mcc$local_dimension;
+    private org.kylebeep.legacyconnector.core.WrittenDimension mcc$writtenDimension;
     /** Phantom field: accesses are redirected to {@code mcc$get$velocityChanged}. */
     @Deprecated
     public boolean velocityChanged;
@@ -1219,13 +1220,13 @@ public abstract class Entity implements ICommandSender {
 
     public static int mcc$get$dimension(Entity e) {
         var m = e.mcc$entity;
-        return m != null ? WorldProvider.dimensionId(m.level().dimension()) : e.mcc$local_dimension;
+        return m != null ? org.kylebeep.legacyconnector.core.WrittenDimension.read(e.mcc$writtenDimension, m, WorldProvider.dimensionId(m.level().dimension())) : e.mcc$local_dimension;
     }
 
     public static void mcc$set$dimension(Entity e, int v) {
         var m = e.mcc$entity;
         if (m != null) {
-            // read-only in modern Minecraft;
+            e.mcc$writtenDimension = org.kylebeep.legacyconnector.core.WrittenDimension.of(m, v);
         } else {
             e.mcc$local_dimension = v;
         }

@@ -27,6 +27,7 @@ public abstract class StructureComponent {
 
     protected StructureComponent(int componentType) {
         this.componentType = componentType;
+        this.coordBaseMode = -1; // no direction: the piece names its blocks by their place in the world, until it sets one
     }
 
     public NBTTagCompound func_143010_b() {

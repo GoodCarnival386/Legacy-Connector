@@ -64,6 +64,39 @@ public class RenderGlobal implements legacyconnector.v1_7_10.net.minecraft.world
         Clouds.set(value);
     }
 
+    /** Phantom field: the display list of the stars; the two lists of the sky planes follow it. Mods' sky renderers read it by reflection and call all three (Starminer). */
+    @Deprecated
+    private int starGLCallList;
+
+    public static int mcc$get$starGLCallList(RenderGlobal self) {
+        return org.kylebeep.legacyconnector.v1_7_10.client.SkyLists.first();
+    }
+
+    public static void mcc$set$starGLCallList(RenderGlobal self, int value) {
+    }
+
+    /** Phantom field: the display list of the plane 16 blocks above the viewer. */
+    @Deprecated
+    private int glSkyList;
+
+    public static int mcc$get$glSkyList(RenderGlobal self) {
+        return org.kylebeep.legacyconnector.v1_7_10.client.SkyLists.first() + 1;
+    }
+
+    public static void mcc$set$glSkyList(RenderGlobal self, int value) {
+    }
+
+    /** Phantom field: the display list of the plane 16 blocks below the viewer. */
+    @Deprecated
+    private int glSkyList2;
+
+    public static int mcc$get$glSkyList2(RenderGlobal self) {
+        return org.kylebeep.legacyconnector.v1_7_10.client.SkyLists.first() + 2;
+    }
+
+    public static void mcc$set$glSkyList2(RenderGlobal self, int value) {
+    }
+
     /** 1.7.10's chunk section renderers: the modern renderer has its own, so this is empty. */
     private WorldRenderer[] worldRenderers = new WorldRenderer[0];
     private java.util.List worldRenderersToUpdate = new java.util.ArrayList();

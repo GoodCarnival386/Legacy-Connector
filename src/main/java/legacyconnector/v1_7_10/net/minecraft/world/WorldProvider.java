@@ -72,7 +72,27 @@ public class WorldProvider {
             // generation regions have no world info yet: the default world type applies
         }
         registerWorldChunkManager();
+        // the class of the game's Nether and End names one biome for the whole world; the real ones have the biomes they have
+        if (mcc$ofLevel && !(this instanceof WorldProviderSurface)) worldChunkMgr = null;
         generateLightBrightnessTable();
+    }
+
+    private boolean mcc$ofLevel;
+
+    /**
+     * The provider of a level no mod made. Forge's {@code DimensionManager.init} gives the overworld, the Nether and the End a class each, and mods ask
+     * for it ({@code world.provider instanceof WorldProviderSurface}: generate in the overworld only). A world of another modern mod has the plain one.
+     */
+    public static WorldProvider mcc$forLevel(ResourceKey<Level> key, boolean hasSkyLight, boolean ultraWarm) {
+        WorldProvider p = key == Level.OVERWORLD ? new WorldProviderSurface() : key == Level.NETHER ? new WorldProviderHell()
+                : key == Level.END ? new WorldProviderEnd() : null;
+        if (p == null) return new WorldProvider(key, hasSkyLight, ultraWarm);
+        p.mcc$ofLevel = true;
+        p.dimensionId = dimensionId(key);
+        p.hasNoSky = !hasSkyLight;
+        p.isHellWorld = ultraWarm;
+        p.generateLightBrightnessTable();
+        return p;
     }
 
     protected void registerWorldChunkManager() {
@@ -227,7 +247,7 @@ public class WorldProvider {
 
     /** How many blocks of this dimension one block of the overworld is when travelling through a portal (the nether is 8). */
     public double getMovementFactor() {
-        // the original asks the class; the game's own Nether has the layer's plain provider here
+        // the original asks the class; a plain provider with the Nether's id counts as well
         return this instanceof WorldProviderHell || getClass() == WorldProvider.class && dimensionId == -1 ? 8.0D : 1.0D;
     }
 
