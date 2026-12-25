@@ -2900,7 +2900,6 @@ net/minecraft/client/Camera	$set$mirror	(Z)V	org/kylebeep/legacyconnector/v1_16_
 net/minecraft/client/model/TurtleModel	<init>	(F)V	=args	org/kylebeep/legacyconnector/v1_16_5/migrate/ClientCalls1165.turtleRoot@0	(Lnet/minecraft/client/model/geom/ModelPart;)V
 
 # members of other mods' calls dropped or reshaped in 1.21 (Misc1165; top-80 survey 2026-12-20)
-net/minecraft/util/Mth	intFloorDiv	(II)I	org/kylebeep/legacyconnector/v1_16_5/migrate/Misc1165	intFloorDiv
 net/minecraft/network/protocol/game/ClientboundRemoveEntitiesPacket	getEntityIds	()[I	org/kylebeep/legacyconnector/v1_16_5/migrate/Misc1165	removedEntityIds
 net/minecraft/world/level/block/EntityBlock	newBlockEntity	(Lnet/minecraft/world/level/BlockGetter;)Lnet/minecraft/world/level/block/entity/BlockEntity;	org/kylebeep/legacyconnector/v1_16_5/migrate/Misc1165	newBlockEntity
 net/minecraft/world/level/chunk/LevelChunk	removeEntity	(Lnet/minecraft/world/entity/Entity;)V	org/kylebeep/legacyconnector/v1_16_5/migrate/Misc1165	chunkRemoveEntity
@@ -3080,3 +3079,5 @@ net/minecraft/world/entity/Entity	isMovementNoisy	()Z	org/kylebeep/legacyconnect
 # the same call with the other vertical shift (1.17 turned its sign)
 org/joml/Matrix4f	orthographic	(FFFF)Lorg/joml/Matrix4f;	org/kylebeep/legacyconnector/v1_16_5/migrate/ClientCalls1165	orthographic	(FFFF)Lorg/joml/Matrix4f;
 net/minecraft/client/renderer/RenderType	translucentNoCrumbling	()Lnet/minecraft/client/renderer/RenderType;	org/kylebeep/legacyconnector/v1_20_1/migrate/RemovedCoreShadersClient1201	translucentNoCrumbling1165	()Lnet/minecraft/client/renderer/RenderType;
+# the builder takes any texture state shard (1.21.1: the empty shard is the base of the textured one)
+net/minecraft/client/renderer/RenderType$CompositeState$CompositeStateBuilder	setTextureState	(Lnet/minecraft/client/renderer/RenderStateShard$TextureStateShard;)Lnet/minecraft/client/renderer/RenderType$CompositeState$CompositeStateBuilder;	=	setTextureState	(Lnet/minecraft/client/renderer/RenderStateShard$EmptyTextureStateShard;)Lnet/minecraft/client/renderer/RenderType$CompositeState$CompositeStateBuilder;
