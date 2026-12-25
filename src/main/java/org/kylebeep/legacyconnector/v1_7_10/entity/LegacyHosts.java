@@ -159,11 +159,21 @@ public final class LegacyHosts {
                 .setShouldReceiveVelocityUpdates(velocityUpdates);
         EntityType<?> type = builder.build(id.toString());
         Info info = new Info(cls, id, type, kind, "entity." + legacyName + ".name", name);
+        // the modern type's description id (entity.mymod.foobar: vanilla code, other mods' lists) shows the mod's own name for it. Built from the id: the
+        // type caches its description id on first use and is not registered yet
+        String key = net.minecraft.Util.makeDescriptionId("entity", id), plain = "entity." + name + ".name";
+        org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyLang.alias(key, () -> java.util.List.of(info.translationKey(), plain));
+        org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyLang.fallbackText(key, org.kylebeep.legacyconnector.core.NameMappings.readableName(name));
         // Indexed before the registry callbacks so the type's factory can already resolve its class.
         BY_CLASS.put(cls, info);
         BY_TYPE.put(type, info);
         LegacyRegistrar.register(BuiltInRegistries.ENTITY_TYPE, id, type);
         return info;
+    }
+
+    /** Every mob its mod gave no egg gets one no tab lists ({@link LegacySpawnEggs#registerMissing}). */
+    public static void registerMissingEggs() {
+        LegacySpawnEggs.registerMissing(all().stream().filter(i -> i.kind().living()).map(Info::type).toList(), LegacyHosts::displayName);
     }
 
     /** Mod classes put into {@code EntityList} directly, waiting for the end of loading (FML's registrations come with more detail). */

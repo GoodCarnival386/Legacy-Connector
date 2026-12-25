@@ -118,7 +118,7 @@ public final class BiomeBridge1122 {
 
     /**
      * The modern biomes a legacy biome stands for: a 1.12 vanilla biome's modern counterparts (hills, edges and mutated variants
-     * fall back to their base biome), or nothing for a mod biome.
+     * fall back to their base biome), the main one first (an ocean is the ocean before it is a warm one), or nothing for a mod biome.
      */
     public static java.util.List<ResourceLocation> modernIds(Biome biome) {
         java.util.List<ResourceLocation> out = new java.util.ArrayList<>();
@@ -127,8 +127,10 @@ public final class BiomeBridge1122 {
         String field = VanillaBiomeNames1122.constant(name.getPath());
         for (String candidate : new String[] {field, field.replace("_EDGE", ""), field.replace("_HILLS", "").replace("_EDGE", ""), field.replace("MUTATED_", ""),
                 field.replace("MUTATED_", "").replace("_HILLS", "").replace("_EDGE", "").replace("_ROCK", "")}) {
+            String main = MAIN.get(candidate);
+            if (main != null) out.add(ResourceLocation.withDefaultNamespace(main));
             for (var e : VANILLA.entrySet()) {
-                if (e.getValue().equals(candidate)) out.add(ResourceLocation.withDefaultNamespace(e.getKey()));
+                if (e.getValue().equals(candidate) && !e.getKey().equals(main)) out.add(ResourceLocation.withDefaultNamespace(e.getKey()));
             }
             if (!out.isEmpty()) break;
         }

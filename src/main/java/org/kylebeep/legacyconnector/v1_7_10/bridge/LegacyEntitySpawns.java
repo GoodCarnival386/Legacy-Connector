@@ -41,6 +41,11 @@ public final class LegacyEntitySpawns {
             Map.entry(163, "windswept_savanna"), Map.entry(164, "windswept_savanna"), Map.entry(165, "eroded_badlands"),
             Map.entry(166, "wooded_badlands"), Map.entry(167, "badlands"));
 
+    /** The modern biome a 1.7.10 vanilla biome is today, or null for another id. */
+    public static String vanillaPath(int biomeId) {
+        return VANILLA.get(biomeId);
+    }
+
     /** The common (c:) biome tag standing for the modded relatives of a vanilla biome (none where the biome is too specific). */
     private static final Map<String, String> COMMON_TAGS = Map.ofEntries(
             Map.entry("plains", "c:is_plains"), Map.entry("sunflower_plains", "c:is_plains"), Map.entry("desert", "c:is_desert"),

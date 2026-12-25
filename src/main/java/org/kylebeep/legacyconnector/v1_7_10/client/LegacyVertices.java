@@ -18,11 +18,13 @@ public final class LegacyVertices {
     /** Doubles per vertex: x, y, z, u, v, argb, light, own colour, own light (set by setBrightness, not the context's), normal
      * current when the vertex was added (three signed bytes like 1.7.10's Tessellator, bit 24 set; 0 = none), atlas UV (1 when its UVs came
      * from an atlas icon while a block was captured, see {@link RenderContext#takeAtlasUv}). */
-    public static final int STRIDE = 11;
+    public static final int STRIDE = 12;
     /** A vertex's normal slot after the mod wrote the normal into the raw buffer itself. */
     public static final int RAW_NORMAL = 0x2000000;
     /** Index of the atlas-UV tag in a vertex array. */
     public static final int ATLAS_UV = 10;
+    /** Index of the mark of a standard block's face (see {@link #standardFaces}) in a vertex array. */
+    public static final int STANDARD = 11;
     /** Vertex arrays kept for reuse at most (a huge draw must not keep its memory for good). */
     private static final int MAX_SPARE = 16384;
 
@@ -41,6 +43,22 @@ public final class LegacyVertices {
     private boolean normalVaried;
     private double tx, ty, tz;
     private boolean colorDisabled;
+    private boolean standardFaces;
+
+    /**
+     * Marks the vertices added until the matching call with false as faces of a standard block, which 1.7.10 lit smoothly; returns the previous
+     * value. Kept on each vertex: a block's faces are emitted together when the draw ends, long after the standard block was drawn.
+     */
+    public boolean standardFaces(boolean on) {
+        boolean was = standardFaces;
+        standardFaces = on;
+        return was;
+    }
+
+    /** Whether a vertex was added as part of a standard block's face. */
+    static boolean standard(double[] v) {
+        return v.length > STANDARD && v[STANDARD] != 0.0D;
+    }
 
     public void begin(int mode) {
         this.mode = mode;
@@ -188,6 +206,7 @@ public final class LegacyVertices {
         a[8] = light >= 0 ? 1.0D : 0.0D;
         a[9] = hasNormal ? packedNormal : 0;
         a[ATLAS_UV] = RenderContext.takeAtlasUv() ? 1.0D : 0.0D;
+        a[STANDARD] = standardFaces ? 1.0D : 0.0D;
         vertices.add(a);
     }
 

@@ -73,17 +73,15 @@ public final class LegacyBiomes {
             if (map.putIfAbsent(b.mcc$modernId(), b) == null) {
                 out.add(b);
                 // the name maps and JourneyMap show: Biome.getName() is the translation key biome.<namespace>.<path>
-                if (b.biomeName != null && !b.biomeName.isBlank()) {
-                    var id = b.mcc$modernId();
-                    org.kylebeep.legacyconnector.core.pack.GeneratedTranslations.put("en_us", "biome." + id.getNamespace() + "." + id.getPath(), b.biomeName);
-                }
+                var id = b.mcc$modernId();
+                LegacyLang.biomeName(id.getNamespace(), id.getPath(), b.biomeName);
             }
         }
         for (BiomeGenBase b : BiomeGenBase.mcc$unlistedBiomes()) {
             var id = b.mcc$modernId();
             if (map.putIfAbsent(id, b) == null) {
                 unlisted.add(b);
-                org.kylebeep.legacyconnector.core.pack.GeneratedTranslations.put("en_us", "biome." + id.getNamespace() + "." + id.getPath(), b.biomeName);
+                LegacyLang.biomeName(id.getNamespace(), id.getPath(), b.biomeName);
             }
         }
         byId = map;
@@ -262,7 +260,7 @@ public final class LegacyBiomes {
             // A biome in no BiomeManager list never generated in a default overworld (it belongs to a mod dimension, like one built on the
             // plains template for it): it joins no vanilla or common tag, or the overworld's mob spawns, ores and structures that key on
             // those tags would apply in the dimension too.
-            if (inBiomeManagerList(b)) templates.put(b.mcc$modernId().toString(), "minecraft:" + templateFor(b));
+            if (inBiomeManagerList(b) || LegacyBiomeClimate.placedOtherwise(b)) templates.put(b.mcc$modernId().toString(), "minecraft:" + templateFor(b));
         }
         contributeTags(out, templates);
     }

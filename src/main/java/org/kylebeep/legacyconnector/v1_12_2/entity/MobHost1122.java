@@ -823,7 +823,7 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
 
     @Override
     public net.minecraft.world.item.ItemStack mcc$superPickResult() {
-        return super.getPickResult();
+        return org.kylebeep.legacyconnector.v1_7_10.entity.LegacySpawnEggs.listed(super.getPickResult());
     }
 
     @Override
@@ -1842,7 +1842,7 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
             var stack = legacy.getPickedResult(null);
             return stack == null || stack.isEmpty() ? null : org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.toModern(stack);
         }
-        return super.getPickResult();
+        return org.kylebeep.legacyconnector.v1_7_10.entity.LegacySpawnEggs.listed(super.getPickResult());
     }
 
     /** 1.12 {@code isOnLadder}. */

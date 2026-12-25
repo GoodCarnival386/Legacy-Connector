@@ -5,13 +5,18 @@ import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import legacyconnector.v1_12_2.net.minecraft.world.WorldType;
 import legacyconnector.v1_12_2.net.minecraft.world.biome.Biome;
+import legacyconnector.v1_12_2.net.minecraft.world.gen.layer.GenLayer;
 import legacyconnector.v1_12_2.net.minecraftforge.common.BiomeDictionary;
 import legacyconnector.v1_12_2.net.minecraftforge.common.BiomeDictionary.Type;
 import legacyconnector.v1_12_2.net.minecraftforge.common.BiomeManager;
+import legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge;
+import legacyconnector.v1_12_2.net.minecraftforge.event.terraingen.WorldTypeEvent;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.biome.Biomes;
+import org.kylebeep.legacyconnector.core.worldgen.BiomeMapEdits;
 import org.kylebeep.legacyconnector.core.worldgen.BiomePlacement;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -20,7 +25,8 @@ import org.slf4j.LoggerFactory;
  * 1.12.2 mod biomes in the default overworld, placed the way 1.7.10's are (wiki World-Generation): a biome a mod put in a
  * {@code BiomeManager} climate list (GenLayerBiome drew the overworld's biomes from those lists) becomes a climate point next to
  * a vanilla analog, through BiomePlacement. Weight = the sum of its entry weights.
- * Biomes in no list belong to the mod's dimension or world type and are not placed.
+ * Biomes in no list belong to the mod's dimension or world type and are not placed, unless a mod's own layer puts them on the default
+ * overworld's biome map ({@link #edits}).
  */
 public final class LegacyBiomeClimate1122 {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/Biomes1122");
@@ -39,6 +45,7 @@ public final class LegacyBiomeClimate1122 {
     public static List<BiomePlacement.Entry> entries() {
         List<BiomePlacement.Entry> out = new ArrayList<>();
         List<String> unplaced = new ArrayList<>();
+        Set<String> added = new HashSet<>();
         for (Biome b : LegacyBiomes1122.modBiomes()) {
             try {
                 Set<BiomeManager.BiomeType> lists = EnumSet.noneOf(BiomeManager.BiomeType.class);
@@ -51,6 +58,17 @@ public final class LegacyBiomeClimate1122 {
                     }
                 }
                 ResourceKey<net.minecraft.world.level.biome.Biome> analog = weight > 0 ? analogFor(b, lists) : null;
+                boolean onTheMap = false;
+                for (BiomeMapEdits.Edit edit : edits()) {
+                    if (edit.biome() != Biome.getIdForBiome(b)) continue;
+                    var replaced = BiomeBridge1122.modernIds(Biome.getBiomeForId(edit.replaced()));
+                    if (replaced.isEmpty()) continue;
+                    var place = ResourceKey.create(Registries.BIOME, replaced.get(0));
+                    if (place.equals(analog) || !added.add(edit.biome() + " " + replaced.get(0))) continue;
+                    out.add(new BiomePlacement.Entry(ResourceKey.create(Registries.BIOME, BiomeBridge1122.modernId(b)), place, edit.weight()));
+                    onTheMap = true;
+                }
+                if (analog == null && onTheMap) continue;
                 if (analog == null) {
                     unplaced.add(String.valueOf(BiomeBridge1122.modernId(b)));
                     continue;
@@ -69,6 +87,37 @@ public final class LegacyBiomeClimate1122 {
             if (!unplaced.isEmpty()) LOG.info("1.12.2 biomes in no BiomeManager list (left to their dimension or world type): {}", unplaced);
         }
         return out;
+    }
+
+    private static volatile List<BiomeMapEdits.Edit> edits;
+
+    /** What the mods' own layers put on the default overworld's biome map ({@code InitBiomeGens}). Read once, after the mods are loaded. */
+    static List<BiomeMapEdits.Edit> edits() {
+        List<BiomeMapEdits.Edit> known = edits;
+        if (known != null) return known;
+        synchronized (LegacyBiomeClimate1122.class) {
+            if (edits != null) return edits;
+            List<BiomeMapEdits.Edit> found = List.of();
+            try {
+                WorldType type = WorldType.DEFAULT;
+                GenLayer before = GenLayer.initializeAllBiomeGenerators(1, type, null)[0];
+                GenLayer[] own = GenLayer.initializeAllBiomeGenerators(1, type, null);
+                var event = new WorldTypeEvent.InitBiomeGens(type, 1, own);
+                MinecraftForge.TERRAIN_GEN_BUS.post(event);
+                GenLayer after = event.getNewBiomeGens()[0];
+                if (after != own[0]) {
+                    long start = System.nanoTime();
+                    found = BiomeMapEdits.between(before::getInts, after::getInts, id -> {
+                        Biome b = Biome.getBiomeForId(id);
+                        return b != null && BiomeBridge1122.isModBiome(b);
+                    });
+                    LOG.info("Biomes that mods put on the biome map with layers of their own: {} (read in {} ms)", found, (System.nanoTime() - start) / 1_000_000);
+                }
+            } catch (RuntimeException | LinkageError e) {
+                LOG.warn("Could not read what mods change on the biome map: {}", e.toString());
+            }
+            return edits = found;
+        }
     }
 
     /** No relief of its own: root height near sea level and a height variation of 0.1 at most (legacy {@code Biome.getBaseHeight/getHeightVariation}). */

@@ -55,6 +55,28 @@ public abstract class FluidContainerRegistry {
         return true;
     }
 
+    /** What mods registered for a filled container themselves, never the modern side's answer; null when nothing. */
+    public static synchronized FluidContainerData mcc$registered(ItemStack container) {
+        if (container == null) return null;
+        for (FluidContainerData d : DATA) if (d.filledContainer.isItemEqual(container)) return d;
+        return null;
+    }
+
+    /** The items registered as a filled container. */
+    public static synchronized java.util.Set<legacyconnector.v1_7_10.net.minecraft.item.Item> mcc$filledItems() {
+        var out = java.util.Collections.<legacyconnector.v1_7_10.net.minecraft.item.Item>newSetFromMap(new java.util.IdentityHashMap<>());
+        for (FluidContainerData d : DATA) if (d.filledContainer.getItem() != null) out.add(d.filledContainer.getItem());
+        return out;
+    }
+
+    /** The mod's own bucket of a fluid: the first container registered for a vanilla empty bucket; null when it has none. */
+    public static synchronized ItemStack mcc$bucketOf(String fluid) {
+        for (FluidContainerData d : DATA) {
+            if (d.emptyContainer != null && d.emptyContainer.getItem() == Items.bucket && d.fluid.getFluid() != null && d.fluid.getFluid().getName().equals(fluid)) return d.filledContainer;
+        }
+        return null;
+    }
+
     public static synchronized FluidStack getFluidForFilledItem(ItemStack container) {
         if (container == null) return null;
         for (FluidContainerData d : DATA) {

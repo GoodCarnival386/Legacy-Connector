@@ -311,6 +311,11 @@ public class Tessellator {
         note(c, c, c, 255);
     }
 
+    /** Marks what is drawn until the matching call with false as a standard block's faces (smooth lit in 1.7.10); returns the previous value. */
+    public boolean mcc$standardFaces(boolean on) {
+        return v().standardFaces(on);
+    }
+
     public void setColorOpaque_I(int rgb) {
         if (org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.on) org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.op("T7.setColorOpaque_I", this, rgb);
         setColorOpaque(rgb >> 16 & 255, rgb >> 8 & 255, rgb & 255);
