@@ -1547,7 +1547,7 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
         showDropChances();
         super.addAdditionalSaveData(tag);
         if (legacy instanceof EntityLiving) org.kylebeep.legacyconnector.core.OwnDropChances.mark(tag);
-        if (legacy == null) return;
+        if (legacy == null || unread.write(tag)) return;
         // a throwing writeEntityToNBT must not fail the chunk save: the last good legacy keys are saved instead
         lastGoodNbt = org.kylebeep.legacyconnector.core.NbtSaveGuard.guardInPlace(tag, lastGoodNbt, () -> {
             legacy.mcc$saveExtended(new NBTTagCompound(tag));
@@ -1582,6 +1582,8 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
         return Hosts1122.legacyKeeps(this, true) && super.saveAsPassenger(tag);
     }
 
+    private final org.kylebeep.legacyconnector.core.UnreadEntityNbt unread = new org.kylebeep.legacyconnector.core.UnreadEntityNbt();
+
     /** The legacy keys of this entity's last successful save (see NbtSaveGuard). */
     private CompoundTag lastGoodNbt;
 
@@ -1590,13 +1592,11 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
         super.readAdditionalSaveData(tag);
         readDropChances(tag);
         if (legacy == null) return;
-        try {
-            legacy.mcc$loadExtended(new NBTTagCompound(tag));
-            legacy.mcc$readEntityFromNBT(new NBTTagCompound(tag));
-            legacy.mcc$readCaps(new NBTTagCompound(tag));
-        } catch (RuntimeException | LinkageError e) {
-            Hosts1122.nbtFailure(this, "reading", e);
-        }
+        unread.read(tag, saved -> {
+            legacy.mcc$loadExtended(new NBTTagCompound(saved));
+            legacy.mcc$readEntityFromNBT(new NBTTagCompound(saved));
+            legacy.mcc$readCaps(new NBTTagCompound(saved));
+        }, e -> Hosts1122.nbtFailure(this, "reading", e));
     }
 
     @Override

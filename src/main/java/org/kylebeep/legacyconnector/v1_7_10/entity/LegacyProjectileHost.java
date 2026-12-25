@@ -478,18 +478,16 @@ public class LegacyProjectileHost extends net.minecraft.world.entity.projectile.
     @Override
     protected void readAdditionalSaveData(CompoundTag tag) {
         if (legacy != null && !LegacyHosts.bareTag(tag)) {
-            try {
-                legacy.mcc$readEntityFromNBT(new NBTTagCompound(tag));
-                legacy.mcc$loadExtended(new NBTTagCompound(tag));
-            } catch (RuntimeException | LinkageError e) {
-                LegacyHosts.nbtFailure(this, "reading", e);
-            }
+            unread.read(tag, saved -> {
+                legacy.mcc$readEntityFromNBT(new NBTTagCompound(saved));
+                legacy.mcc$loadExtended(new NBTTagCompound(saved));
+            }, e -> LegacyHosts.nbtFailure(this, "reading", e));
         }
     }
 
     @Override
     protected void addAdditionalSaveData(CompoundTag tag) {
-        if (legacy != null) {
+        if (legacy != null && !unread.write(tag)) {
             // a throwing writeEntityToNBT must not fail the chunk save: the last good legacy keys are saved instead
             lastGoodNbt = org.kylebeep.legacyconnector.core.NbtSaveGuard.guardInPlace(tag, lastGoodNbt, () -> {
                 legacy.mcc$writeEntityToNBT(new NBTTagCompound(tag));
@@ -502,6 +500,8 @@ public class LegacyProjectileHost extends net.minecraft.world.entity.projectile.
     public boolean shouldBeSaved() {
         return super.shouldBeSaved() && LegacyHosts.legacyKeeps(this);
     }
+
+    private final org.kylebeep.legacyconnector.core.UnreadEntityNbt unread = new org.kylebeep.legacyconnector.core.UnreadEntityNbt();
 
     /** The legacy keys of this entity's last successful save (see NbtSaveGuard). */
     private CompoundTag lastGoodNbt;
