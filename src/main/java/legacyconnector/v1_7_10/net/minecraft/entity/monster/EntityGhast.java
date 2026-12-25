@@ -150,6 +150,18 @@ public class EntityGhast extends EntityFlying implements IMob {
         }
     }
 
+    @Override
+    protected legacyconnector.v1_7_10.net.minecraft.item.Item getDropItem() {
+        return legacyconnector.v1_7_10.net.minecraft.init.Items.gunpowder;
+    }
+
+    /** Up to one tear and two gunpowder, more of each with looting. */
+    @Override
+    protected void dropFewItems(boolean recentlyHit, int looting) {
+        for (int n = rand.nextInt(2) + rand.nextInt(1 + looting); n > 0; --n) dropItem(legacyconnector.v1_7_10.net.minecraft.init.Items.ghast_tear, 1);
+        for (int n = rand.nextInt(3) + rand.nextInt(1 + looting); n > 0; --n) dropItem(legacyconnector.v1_7_10.net.minecraft.init.Items.gunpowder, 1);
+    }
+
     /** Whether the straight path to the waypoint is free of blocks. */
     protected boolean isCourseTraversable(double x, double y, double z, double distance) {
         double sx = (waypointX - mcc$get$posX(this)) / distance;

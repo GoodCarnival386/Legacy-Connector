@@ -283,6 +283,29 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
         return teams;
     }
 
+    /** The strength of every explosion so far; none breaks or hurts anything. */
+    public final java.util.List<Float> blasts() {
+        if (blasts == null) blasts = new java.util.ArrayList<>();
+        return blasts;
+    }
+
+    private java.util.List<Float> blasts;
+
+    @Override
+    public net.minecraft.world.level.Explosion explode(net.minecraft.world.entity.Entity source, net.minecraft.world.damagesource.DamageSource damage,
+            net.minecraft.world.level.ExplosionDamageCalculator calculator, double x, double y, double z, float radius, boolean fire,
+            net.minecraft.world.level.Level.ExplosionInteraction interaction, net.minecraft.core.particles.ParticleOptions small,
+            net.minecraft.core.particles.ParticleOptions large, net.minecraft.core.Holder<net.minecraft.sounds.SoundEvent> sound) {
+        blasts().add(radius);
+        return null;
+    }
+
+    @Override
+    public void levelEvent(net.minecraft.world.entity.player.Player except, int type, BlockPos pos, int data) {}
+
+    @Override
+    public void globalLevelEvent(int type, BlockPos pos, int data) {}
+
     /** Nobody is there to see or hear it. */
     @Override
     public void broadcastEntityEvent(net.minecraft.world.entity.Entity entity, byte state) {}

@@ -771,7 +771,7 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
     @Override
     protected float getDamageAfterMagicAbsorb(DamageSource source, float amount) {
         EntityLivingBase l = living();
-        if (l != null && LegacyHosts.overrides(legacy.getClass(), "applyPotionDamageCalculations", DAMAGE_PARAMS)) {
+        if (l != null && (LegacyHosts.overrides(legacy.getClass(), "applyPotionDamageCalculations", DAMAGE_PARAMS) || legacy.mcc$answers("applyPotionDamageCalculations"))) {
             return l.mcc$applyPotionDamageCalculations(legacyconnector.v1_7_10.net.minecraft.util.DamageSource.mcc$wrap(source), amount);
         }
         return super.getDamageAfterMagicAbsorb(source, amount);
@@ -1365,6 +1365,20 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
     }
 
     // ------------------------------------------------------------------ hooks only a mod's own override answers (HostForwards1710)
+
+    @Override
+    public boolean shouldBlockExplode(net.minecraft.world.level.Explosion explosion, net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos,
+            net.minecraft.world.level.block.state.BlockState state, float power) {
+        Boolean own = HostForwards1710.explosionDestroys(legacy, explosion, pos, state, power);
+        return own != null ? own : super.shouldBlockExplode(explosion, level, pos, state, power);
+    }
+
+    @Override
+    public float getBlockExplosionResistance(net.minecraft.world.level.Explosion explosion, net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos,
+            net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.material.FluidState fluid, float resistance) {
+        Float own = HostForwards1710.explosionResistance(legacy, explosion, pos, state);
+        return own != null ? own : super.getBlockExplosionResistance(explosion, level, pos, state, fluid, resistance);
+    }
 
     /** {@code canRenderOnFire}: whether flames are drawn on the entity. */
     @Override

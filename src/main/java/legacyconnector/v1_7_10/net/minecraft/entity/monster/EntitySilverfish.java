@@ -92,6 +92,25 @@ public class EntitySilverfish extends EntityMob {
         }
     }
 
+    /** The body turns with the head at once. */
+    @Override
+    public void onUpdate() {
+        if (mcc$hosted()) mcc$set$renderYawOffset(this, mcc$get$rotationYaw(this));
+        super.onUpdate();
+    }
+
+    /** It likes to stand on stone. */
+    @Override
+    public float getBlockPathWeight(int x, int y, int z) {
+        return mcc$world() != null && mcc$world().getBlock(x, y - 1, z) == legacyconnector.v1_7_10.net.minecraft.init.Blocks.stone ? 10.0F : super.getBlockPathWeight(x, y, z);
+    }
+
+    /** Not with a player within five blocks. */
+    @Override
+    public boolean getCanSpawnHere() {
+        return super.getCanSpawnHere() && (mcc$world() == null || mcc$world().getClosestPlayerToEntity(this, 5.0D) == null);
+    }
+
     @Override
     protected boolean isValidLightLevel() {
         return true;
