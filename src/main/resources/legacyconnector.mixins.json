@@ -964,7 +964,9 @@
     "SectionCompilerHeldFluidHook1122r9DMixin",
     "BlockModelShaperRebuild1201Mixin",
     "VanillaSwapAnimate1122Mixin",
-    "VanillaSwapClientBreak1710Mixin"
+    "VanillaSwapClientBreak1710Mixin",
+    "EntityRendererNullTypeMixin",
+    "BlockEntityRendererNullTypeMixin"
   ],
   "legacyconnector_guarded": [
     "ConfigValueUnloadedMixin",
