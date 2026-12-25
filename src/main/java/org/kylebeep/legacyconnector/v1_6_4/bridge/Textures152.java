@@ -137,7 +137,7 @@ public final class Textures152 {
     }
 
     /** Whether the path is one of the two sheets 1.5 replaced by stitched atlases of the same path. */
-    static boolean isVanillaSheet(String path) {
+    public static boolean isVanillaSheet(String path) {
         if (path == null || !path.endsWith(".png")) return false;
         String sheet = SpriteSheets147.normalize(path);
         return sheet.equals(SpriteSheets147.TERRAIN) || sheet.equals(SpriteSheets147.ITEMS);
