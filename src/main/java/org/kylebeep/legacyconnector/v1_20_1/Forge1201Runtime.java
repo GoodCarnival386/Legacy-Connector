@@ -159,6 +159,8 @@ public final class Forge1201Runtime {
         // raw custom payloads on channels no 1.20.1 channel object owns; the login payloads of legacy channels (configuration phase)
         modBus.addListener(org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyRawPayload::register);
         modBus.addListener(legacyconnector.v1_20_1.net.minecraftforge.network.LoginExchange::registerTask);
+        // Forge's "a player is logging in" event, which NeoForge kept and never posts
+        modBus.addListener(org.kylebeep.legacyconnector.v1_20_1.migrate.Negotiation1201::register);
         // loot tables are parsed before the server exists: the handlers of legacy mods read enchantments through the registries of this reload
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, (net.neoforged.neoforge.event.LootTableLoadEvent e) -> {
             org.kylebeep.legacyconnector.v1_20_1.migrate.MigrateContext.remember(e.getRegistries());
