@@ -13,9 +13,11 @@ world_compare.py; a game without mods on purpose)
 
 A jar without a public source is named, the suite then runs without it and is NOT compared with its baseline (it was recorded with that jar).
 Always a failure, whatever the baseline says: no result, a timeout, an exit code other than 0, a crash report, a server that did not finish its self
-tests. Published: metrics, this report and a log of the layer's own lines, errors and stack frames; never a jar, a translated class or a full log.
+tests. Published: metrics, this report and a log of the layer's own lines, errors and stack frames; never a jar or a translated class. A FAILED run
+also leaves the game's whole output, compressed (full/, uploaded with a short life): the trimmed log drops what a cause often needs.
 """
 import glob
+import gzip
 import json
 import os
 import re
@@ -78,6 +80,8 @@ def trim(text):
             test = TEST_LINES if "LegacyConnector/" in line and "SELF TEST" in line else 70 if "LegacyConnector/Stall" in line else 0
             if not WANTED.search(line):
                 continue
+        elif line.startswith("[LegacyConnector]"):  # what the layer prints to stderr before there is a logger: a mixin plugin that failed
+            frames, limit = 0, FRAMES
         elif THREAD.match(line):
             frames, limit = 0, DUMP_FRAMES
         elif script:  # a server script's result goes on over several lines; the scripts are ours
@@ -99,6 +103,16 @@ def trim(text):
             break
         out.append(line)
     return "\n".join(out) + "\n"
+
+
+def keep_whole(out, logs):
+    """The whole logs of a failed run as <out>/full/<name>.gz; an empty one leaves no file."""
+    for name, text in logs.items():
+        if not text:
+            continue
+        os.makedirs(os.path.join(out, "full"), exist_ok=True)
+        with gzip.open(os.path.join(out, "full", name + ".gz"), "wb") as f:
+            f.write(text.encode("utf-8", "replace"))
 
 
 def script_logs(run):
@@ -327,6 +341,8 @@ def main(argv):
     build = "" if game else read(os.path.join(work, "verify-launch-gradle.log"))[-20000:]
     with open(os.path.join(out, "log.txt"), "w", encoding="utf-8") as f:
         f.write(left_out + "".join("two worlds, one seed: %s\n" % w for w in worlds) + complaints(log, checks) + trim(game) + script_logs(run) + ("\ncrash reports:\n" + crashes if crashes else "") + build)
+    if status == "FAIL":
+        keep_whole(out, {"latest.log": read(os.path.join(run, "logs", "latest.log")), "game-output.log": game})
     if os.environ.get("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
             f.write(summary)
