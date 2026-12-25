@@ -1191,6 +1191,9 @@ public final class ClientEvents1122 {
         e.setBorderEnd(legacy.getBorderEnd());
     }
 
+    /** How many {@code PostText} events went to a listener: read by the client scenario {@code appleskin1122-tooltip}. */
+    public static volatile int tooltipTexts;
+
     /** {@code RenderTooltipEvent.PostBackground} / {@code PostText}: x, y, width and height are those of the tooltip's text, as Forge 1.12.2 gave them. */
     private static void onTooltipDrawn(org.kylebeep.legacyconnector.v1_16_5.client.TooltipPost1165 e, boolean background) {
         var type = background ? RenderTooltipEvent.PostBackground.class : RenderTooltipEvent.PostText.class;
@@ -1202,6 +1205,7 @@ public final class ClientEvents1122 {
         try {
             post(background ? new RenderTooltipEvent.PostBackground(stack, lines, e.getX(), e.getY(), font, e.getWidth(), e.getHeight())
                     : new RenderTooltipEvent.PostText(stack, lines, e.getX(), e.getY(), font, e.getWidth(), e.getHeight()), "tooltip drawing");
+            if (!background) tooltipTexts++;
         } finally {
             RenderContext.end();
         }

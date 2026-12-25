@@ -34,7 +34,8 @@
     "StructureStartEmulationMixin",
     "StructureStartMonument1171Mixin",
     "WorldGenRegionEmulationMixin",
-    "ZombieSummonAid1201Mixin"
+    "ZombieSummonAid1201Mixin",
+    "ZombieSummonAidLegacyMixin"
   ],
   "client": [
     "FallingDustColor1122Mixin",

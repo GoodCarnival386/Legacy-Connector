@@ -65,8 +65,9 @@ public final class LegacyConfig {
             # built, so /locate structure <mod>:<name> finds the ones in chunks that have generated.
             structures.locatable = true
 
-            # A legacy mod that denies dungeons or ice for a chunk (Forge's PopulateChunkEvent.Populate, kinds DUNGEON and ICE) stops the game's
-            # monster rooms or snow and ice there; such mods mostly make their own instead. false: the game's are made as well.
+            # A legacy mod that denies a kind of terrain feature for a chunk (Forge's PopulateChunkEvent.Populate: dungeons, lava lakes, ice;
+            # DecorateBiomeEvent.Decorate: trees, flowers, grass, springs, sand and clay disks, ...) stops the game's features of that kind there;
+            # such mods mostly make their own instead. false: the game's are made as well.
             worldgen.deniedKinds = true
 
             # Legacy block subtypes (metadata variants with an item of their own) become blocks of their own, as in the 1.13

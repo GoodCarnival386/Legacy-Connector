@@ -277,8 +277,17 @@ public class EntityZombie extends EntityMob {
         if (!allowed && (target == null || World.mcc$get$difficultySetting(world) != EnumDifficulty.HARD || rand.nextFloat() >= chance.getAttributeValue())) return true;
         if (world.isRemote) return true;
         EntityZombie aid = allowed && event.customSummonedAid != null ? event.customSummonedAid : new EntityZombie(world);
+        if (mcc$placeAid(world, rand, aid, target, x, y, z)) {
+            chance.applyModifier(new AttributeModifier("Zombie reinforcement caller charge", -0.05000000074505806D, 0));
+            aid.getEntityAttribute(field_110186_bp).applyModifier(new AttributeModifier("Zombie reinforcement callee charge", -0.05000000074505806D, 0));
+        }
+        return true;
+    }
+
+    /** Places a called zombie 7 to 40 blocks from the summoner: in the dark, on solid ground. Whether a spot was found. */
+    public static boolean mcc$placeAid(World world, java.util.Random rand, EntityZombie aid, EntityLivingBase target, int x, int y, int z) {
         for (int i = 0; i < 50; i++) {
-            int ax = x + mcc$away(), ay = y + mcc$away(), az = z + mcc$away();
+            int ax = x + mcc$away(rand), ay = y + mcc$away(rand), az = z + mcc$away(rand);
             if (!World.doesBlockHaveSolidTopSurface(world, ax, ay - 1, az) || world.getBlockLightValue(ax, ay, az) >= 10) continue;
             aid.setPosition(ax, ay, az);
             var box = mcc$get$boundingBox(aid);
@@ -286,14 +295,12 @@ public class EntityZombie extends EntityMob {
             world.spawnEntityInWorld(aid);
             if (target != null) aid.setAttackTarget(target);
             mcc$setUp(aid, MobSpawnType.REINFORCEMENT);
-            chance.applyModifier(new AttributeModifier("Zombie reinforcement caller charge", -0.05000000074505806D, 0));
-            aid.getEntityAttribute(field_110186_bp).applyModifier(new AttributeModifier("Zombie reinforcement callee charge", -0.05000000074505806D, 0));
-            break;
+            return true;
         }
-        return true;
+        return false;
     }
 
-    private int mcc$away() {
+    private static int mcc$away(java.util.Random rand) {
         return MathHelper.getRandomIntegerInRange(rand, 7, 40) * MathHelper.getRandomIntegerInRange(rand, -1, 1);
     }
 

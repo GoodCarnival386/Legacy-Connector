@@ -23,10 +23,12 @@ The Nether gets what Forge's Nether generators posted, in their order: no `OreGe
 Nether and the End, 1.12.2 in a `ChunkPrimer`): only blocks a handler changed are written back, and `DENY` skips the modern surface. The overworld gets the `Populate` kinds (lake by chance, lava, dungeon, animals, ice) and every `Decorate` kind in the order of
 Forge's decorator (`TerrainEvents1710`/`1122.overworld`): Botania's flowers and Actually Additions' wild plants generate from them. A chunk of a legacy biome
 gets the decoration events from its own decorator, a mod dimension from its own generator. Besides the ore kinds (`VanillaOreGate`)
-only two kinds stop the modern feature when a mod denies them: `Populate` `DUNGEON` (monster rooms) and `ICE` (the top layer freeze), in 1.7.10 and the versions on it and in
-1.8.9 to 1.12.2 (`core/worldgen/DeniedKinds`, switch `worldgen.deniedKinds`). Each goes out once per chunk: when the first feature of the kind is about to be placed, which is
-before `Populate.Pre`, or else with the other population events. A handler that throws has not denied. Every other `Populate` or `Decorate` kind that is denied leaves the
-modern feature in place.
+a denied `Populate` `DUNGEON`, `LAVA` or `ICE` and a denied `Decorate` kind (trees, big mushrooms, flowers, grass, dead bushes, lily pads,
+mushrooms, reeds, pumpkins, cacti, springs, sand, clay and gravel disks, mossy rocks, ice spikes, desert wells, fossils) stop the game's features of that
+kind, in 1.7.10 and the versions on it and in 1.8.9 to 1.12.2 (`core/worldgen/DeniedKinds`, which maps `minecraft:` placed features to kinds; switch
+`worldgen.deniedKinds`). Each event goes out once per chunk: when the first feature of its kind is about to be placed, which is before `Populate.Pre`,
+or else with the other population events. A chunk of a legacy biome is not asked for decoration kinds (its own decorator does). A handler that
+throws has not denied. `ANIMALS` and water lakes (`LAKE`, which the game no longer has) and the Nether's and End's kinds that are denied change nothing.
 Failures of legacy code on these paths are logged through `core/worldgen/GenerationFailures`: mod, place and stack once per failing thing, then at
 powers of two.
 
