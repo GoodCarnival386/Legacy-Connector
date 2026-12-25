@@ -16,7 +16,7 @@ import org.objectweb.asm.tree.VarInsnNode;
 /**
  * A {@code @ModifyReturnValue} handler that captures the target's parameters, one of which 1.21.1 retyped (EnchantmentHelper.getAvailableEnchantmentResults:
  * {@code (int, ItemStack, boolean)} became {@code (int, ItemStack, Stream)}): a captured parameter the handler never reads is dropped (the handler captures
- * the prefix that still fits); one it reads is left alone.
+ * the prefix that still fits); one it reads is rebuilt by a wrapper from the table row.
  */
 class RetypedCapture1201Test {
     private static final String HOST = "net/minecraft/world/item/enchantment/EnchantmentHelper";
@@ -68,12 +68,19 @@ class RetypedCapture1201Test {
     }
 
     @Test
-    void aReadRetypedCaptureIsLeftAlone() {
+    void aReadRetypedCaptureIsRebuiltFromTheRow() {
         MethodNode h = handler(true);
+        ClassNode node = mixin(h);
         InjectionRepair.Counts counts = new InjectionRepair.Counts();
-        InjectionRepair.run(mixin(h), List.of(HOST), INDEX, java.util.Map.of(), counts);
-        assertEquals(OLD_HANDLER, h.desc);
-        assertEquals(0, counts.handlersChanged);
+        assertTrue(InjectionRepair.run(node, List.of(HOST), INDEX, java.util.Map.of(), counts));
+        assertEquals(OLD_HANDLER, h.desc, "the mod's handler is as it was");
+        assertTrue(h.visibleAnnotations == null || h.visibleAnnotations.isEmpty(), "the wrapper has its annotation");
+        MethodNode w = node.methods.stream().filter(m -> m.name.equals("filter$mcc1201")).findFirst().orElseThrow();
+        assertEquals("(Ljava/util/List;ILnet/minecraft/world/item/ItemStack;Ljava/util/stream/Stream;)Ljava/util/List;", w.desc);
+        assertEquals(List.of("getAvailableEnchantmentResults" + TARGET), w.visibleAnnotations.get(0).values.get(1));
+        List<String> calls = new ArrayList<>();
+        for (org.objectweb.asm.tree.AbstractInsnNode i : w.instructions) if (i instanceof org.objectweb.asm.tree.MethodInsnNode c) calls.add(c.name);
+        assertEquals(List.of("treasureOf", "filter"), calls);
     }
 
     private static final String PLAYER = "net/minecraft/world/level/saveddata/maps/MapItemSavedData$HoldingPlayer";

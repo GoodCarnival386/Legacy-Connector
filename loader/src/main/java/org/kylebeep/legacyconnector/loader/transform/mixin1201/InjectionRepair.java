@@ -2740,6 +2740,25 @@ public final class InjectionRepair {
         return Type.getMethodDescriptor(Type.getReturnType(handler.desc), Arrays.copyOf(ha, op));
     }
 
+    /**
+     * Whether a {@code @ModifyReturnValue} handler takes a prefix of the parameters of {@code old} after the value and reads one that the row rebuilds. One
+     * it does not read needs no wrapper: the parameter is dropped from the handler.
+     */
+    private static boolean readsRebuilt(MethodNode handler, String old, TargetRemap.Entry re) {
+        if (re.overwriteOnly() || re.onlyIf() != null || re.instance() || re.newName() != null || !re.oldReturn().isEmpty()
+                || !Type.getReturnType(old).equals(Type.getReturnType(re.newDesc()))) return false;
+        Type[] ha = Type.getArgumentTypes(handler.desc), was = Type.getArgumentTypes(old);
+        if (ha.length < 2 || ha.length - 1 > was.length || re.argMap().size() != was.length || hasParamAnnotations(handler, 0, ha.length)) return false;
+        boolean reads = false;
+        int slot = ((handler.access & Opcodes.ACC_STATIC) != 0 ? 0 : 1) + ha[0].getSize();
+        for (int i = 1; i < ha.length; i++) {
+            if (!ha[i].equals(was[i - 1])) return false;
+            reads |= re.argMap().get(i - 1).indexOf('@') >= 0 && TargetRemap.readsSlot(handler, slot);
+            slot += ha[i].getSize();
+        }
+        return reads;
+    }
+
     private static Outcome oneInner(HostIndex idx, String injector, MethodNode handler, String owner, String ownerPart, String name, String desc, String hint, HostIndex.Lookup lk, AnnotationNode a) {
         // NeoForge may keep the old overload beside the one the game calls now (HumanoidArmorLayer.renderArmorPiece): an injection there would never run
         String uncalled = TargetRemap.uncalledOverload(owner, name, lk.declared(), idx.allSupers(owner));
@@ -2843,6 +2862,9 @@ public final class InjectionRepair {
             TargetRemap.Entry re = o == null ? null : TargetRemap.method(owner, name, o, idx.allSupers(owner));
             if (re != null && re.valueAdapted() && lk.declared().contains(re.newDesc()))
                 return Outcome.remap(prefix + TargetRemap.renamed(owner, name, idx.allSupers(owner)) + re.newDesc(), re);
+            // the value is the same, and the handler reads an old parameter 1.21.1 reshaped: a wrapper rebuilds it from the row, as a @Redirect's does
+            if (re != null && readsRebuilt(handler, o, re) && lk.declared().contains(re.newDesc()) && !lk.declared().contains(o))
+                return Outcome.remap(prefix + name + re.newDesc(), re.capturing(1));
         }
         if (!inject) {
             // a name-only selector of a method 1.21.1 overloads: the translated jar has no refmap, so Mixin would take the first overload; the refmap's

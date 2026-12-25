@@ -1521,16 +1521,6 @@ public final class MixinTargetCompat {
         if (cir.isCancelled()) cir.setReturnValue(false);
     }
 
-    /**
-     * 1.20.1 {@code EnchantmentHelper.selectEnchantment}/{@code getAvailableEnchantmentResults}'s treasure flag, from the candidates 1.21.1 passes instead:
-     * true when they include a treasure enchantment (loot that may roll one), false for the enchanting table's list. Reads the stream up, so only an
-     * {@code @Overwrite} row uses it ({@code overwriteOnly}).
-     */
-    public static boolean treasureOf(java.util.stream.Stream<net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment>> candidates) {
-        if (candidates == null) return false;
-        return candidates.anyMatch(h -> h.is(net.minecraft.tags.EnchantmentTags.TREASURE));
-    }
-
     /** 1.20.1 {@code EnchantmentHelper.getDamageProtection(armor, source)}'s armor: the entity's armor slots (1.21.1 passes the entity). */
     public static Iterable<net.minecraft.world.item.ItemStack> armorOf(net.minecraft.world.entity.LivingEntity entity) {
         return entity == null ? java.util.List.of() : entity.getArmorSlots();

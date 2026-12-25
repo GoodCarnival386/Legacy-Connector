@@ -1481,7 +1481,7 @@ public final class TargetRemap {
     }
 
     /** Whether the method loads, stores into or increments local {@code slot}. */
-    private static boolean readsSlot(MethodNode m, int slot) {
+    static boolean readsSlot(MethodNode m, int slot) {
         for (org.objectweb.asm.tree.AbstractInsnNode insn : m.instructions) {
             if (insn instanceof VarInsnNode v && v.var == slot) return true;
             if (insn instanceof org.objectweb.asm.tree.IincInsnNode i && i.var == slot) return true;
