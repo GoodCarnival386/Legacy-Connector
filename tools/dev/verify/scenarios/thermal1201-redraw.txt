@@ -140,7 +140,7 @@ cmd /fill -24 150 -24 24 152 24 minecraft:air
 cmd /setblock 0 150 0 mekanism:basic_fluid_tank
 cmd /tp @s 0.5 150 -3.5 0 10
 wait 40
-expect ^FILLED 8000$ :: (function(){var out='ERR not run';server.executeBlocking(function(){var lvl=server.overworld();var P=Java.type('net.minecraft.core.BlockPos');var C=Java.type('net.neoforged.neoforge.capabilities.Capabilities');var S=Java.type('net.neoforged.neoforge.fluids.FluidStack');var F=Java.type('net.minecraft.world.level.material.Fluids');var A=Java.type('net.neoforged.neoforge.fluids.capability.IFluidHandler$FluidAction');var h=lvl.getCapability(C.FluidHandler.BLOCK,new P(0,150,0),null);out=h==null?'no handler':'FILLED '+h.fill(new S(F.WATER,8000),A.EXECUTE);});return out;})()
+expect ^FILLED 8000$ :: (function(){var out='ERR not run';server.executeBlocking(function(){var lvl=server.overworld();var P=Java.type('net.minecraft.core.BlockPos');var C=Java.type('net.neoforged.neoforge.capabilities.Capabilities');var S=Java.type('net.neoforged.neoforge.fluids.FluidStack');var F=Java.type('net.minecraft.world.level.material.Fluids');var A=Java.type('net.neoforged.neoforge.fluids.capability.IFluidHandler$FluidAction');var h=lvl.getCapability(C.FluidHandler.BLOCK,new P(0,150,0),Java.type('net.minecraft.core.Direction').UP);out=h==null?'no handler':'FILLED '+h.fill(new S(F.WATER,8000),A.EXECUTE);});return out;})()
 wait 200
 expect ^TANK one :: (function(){var g=function(c,n){var f=Java.type('java.lang.Class').forName(c,true,mc.getClass().getClassLoader()).getDeclaredField(n);f.setAccessible(true);return f.get(null);};var m=g('mekanism.client.render.tileentity.RenderFluidTank','cachedCenterFluids');return 'TANK '+(m.size()<1?'none':m.size()==1?'one':'many')+' '+m.size();})()
 shot mekanism-tank-water
