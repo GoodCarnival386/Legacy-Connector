@@ -42,7 +42,7 @@ public final class Forge1201PreflightAnalyzer {
     private static final String CONNECTOR_SHIM_PREFIX = "legacyconnector/v1_20_1/";
     private static final String CONNECTOR_MIGRATION_PREFIX = "org/kylebeep/legacyconnector/v1_20_1/";
     public static final String TARGET_MINECRAFT_VERSION = "1.21.1";
-    public static final String TARGET_NEOFORGE_VERSION = "21.1.258";
+    public static final String TARGET_NEOFORGE_VERSION = "21.1.268";
     private static final int MAX_MIXIN_JSON_BYTES = 1024 * 1024;
     private static final int MAX_NESTED_MIXIN_ARCHIVES = 64;
     private static final int MAX_NESTED_MIXIN_CONFIGS = 256;
