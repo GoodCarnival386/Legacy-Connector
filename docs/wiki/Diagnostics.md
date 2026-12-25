@@ -65,7 +65,7 @@ hooks of the legacy game the host replaced with something else the layer already
 * `logs/legacyconnector-audit.json` (in the bug report bundle): every finding of every jar, `{jar, mc, mods, audit:{kinds:{kind:[{member, sites, examples}]}}}`.
 * `./gradlew checkLegacyMod -PlegacyJar=a.jar,b.jar -PcheckJson=out.json`: the same per jar in the record (`audit`), printed with the link report.
 * `python tools/compat/audit_report.py out.json [--mc 1.12.2] [--tsv w.tsv] [--md w.md]`: the ranked worklist (kind, member, number of mods, sites,
-  example mods). `tools/compat/probe.py` writes `docs/data/audit-worklist-<mc>.tsv` after a run.
+  example mods). `tools/compat/probe.py` writes `docs/data/audit-worklist-<mc>.tsv` after a run (a run with `--source` only with `--audit-worklist`; the probe workflow passes it, and its lists land on the `site-data` branch).
 * Switch: `-Dlegacyconnector.audit=false` skips the audit at launch.
 
 ### Versions

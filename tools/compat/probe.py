@@ -1054,6 +1054,7 @@ def main():
     ap.add_argument("--all-builds", action="store_true", help="probe every archive, also several builds of one mod (their classes then answer for each other)")
     ap.add_argument("--resolve-deps", type=int, default=0, metavar="ROUNDS", help="after the probe, download the mods it found missing (declared mod ids, other mods' API packages; "
                     "tools/compat/resolve_probe_deps.py, Modrinth) and probe again, up to ROUNDS times, so no mod is rated by another mod's absence")
+    ap.add_argument("--audit-worklist", action="store_true", help="write docs/data/audit-worklist-<mc>.tsv also for a run with --source (CI)")
     a = ap.parse_args()
     NATIVE["lookup"] = native_lookup.Lookup(online=not a.no_native, refresh=a.refresh_native) if a.mc in native_lookup.NATIVE_MC else None
     if a.from_json:
@@ -1101,12 +1102,12 @@ def main():
             if r.get("mc") == "1.7.10":
                 r["mc"] = "1.7.2"
     annotate_engine(records)
-    if any("audit" in r for r in records) and not a.dry_run and not a.source:   # the translation-time audit's ranked worklist (docs/wiki/Diagnostics.md)
+    # the translation-time audit's ranked worklist (docs/wiki/Diagnostics.md): from the maintainer's corpus, or a labelled run that asks for it
+    if not a.dry_run and (not a.source or a.audit_worklist):
         import audit_report
-        mods = audit_report.load([path], a.mc)
-        if mods:
-            audit_report.write_tsv(audit_report.rank(mods), ROOT / "docs" / "data" / f"audit-worklist-{a.mc}.tsv", 150)
-            print(f"audit worklist: {len(mods)} mods -> docs/data/audit-worklist-{a.mc}.tsv")
+        written = audit_report.write_worklist(records, a.mc, ROOT / "docs" / "data")   # the records as relabelled above, not the file
+        if written:
+            print(f"audit worklist: {written[1]} mods -> docs/data/{written[0].name}")
     if NATIVE["lookup"]:
         NATIVE["lookup"].save()
     counts = result_counts(records)
