@@ -108,9 +108,12 @@ public class WorldProvider {
         }
     }
 
-    /** 1.7.10's curve with no ambient light (the nether used 0.1); index 0 is the brightness of complete darkness. */
+    /** 1.7.10's curve with no ambient light (the Nether's class lifts it by 0.1); index 0 is the brightness of complete darkness. */
     protected void generateLightBrightnessTable() {
-        float ambient = dimensionId == -1 ? 0.1F : 0.0F;
+        mcc$brightnessTable(0.0F);
+    }
+
+    final void mcc$brightnessTable(float ambient) {
         for (int i = 0; i <= 15; i++) {
             float f = 1.0F - i / 15.0F;
             lightBrightnessTable[i] = (1.0F - f) / (f * 3.0F + 1.0F) * (1.0F - ambient) + ambient;

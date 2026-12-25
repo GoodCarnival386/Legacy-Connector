@@ -1106,6 +1106,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
     /** Item models registered in code (ModelLoader): each subtype's modern item points at the model file the mod named. */
     private static void itemModels(Map<String, Supplier<byte[]>> out) {
         meshIds = meshItemIds();
+        VARIANT_MODELS.clear();
         findCollidingItemModels();
         Set<String> shadowed = shadowCollidingModels(out);
         for (legacyconnector.v1_12_2.net.minecraft.item.Item item : org.kylebeep.legacyconnector.v1_12_2.bridge.ItemBridge1122.modItems()) { try {
@@ -1145,7 +1146,11 @@ public final class Assets1122 implements GeneratedPack.Contributor {
                         }
                     }
                 }
-                if (COLLIDING_ITEM_MODELS.containsKey(id)) continue;
+                if (COLLIDING_ITEM_MODELS.containsKey(id)) {
+                    // the file it names, unless the blockstate file names the variant
+                    if (mrl != null && !inspectedInventory) writeNamedVariant(mrl, id, shadowed, out);
+                    continue;
+                }
                 if (meshModel(item, mrl, id, out)) continue;
                 if (mrl == null) continue;
                 String target = itemModelTarget(mrl.getNamespace(), mrl.getPath());
@@ -1155,6 +1160,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
                     target = ObjAssets1122.model(Ids.namespace(mrl.getNamespace()),
                             "item/" + Ids.normalizePath(mrl.getPath()), null, null, null, out);
                 }
+                if (!inspectedInventory && writeNamedVariant(mrl, id, shadowed, out)) continue;
                 // the mod's own models/item file already has the id's name (an item whose model is an .obj file of that name has none to write over)
                 if (target.equals(id.getNamespace() + ":item/" + id.getPath()) && modelExists(id.getNamespace(), "item/" + id.getPath())) continue;
                 // Once the selected stack has been inspected, do not resurrect a
@@ -1192,6 +1198,12 @@ public final class Assets1122 implements GeneratedPack.Contributor {
                 out.put("assets/" + id.getNamespace() + "/models/item/" + id.getPath() + ".json", () -> bytes);
                 if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) org.kylebeep.legacyconnector.v1_7_10.client.SharedItemModels.note(id, json);
             }
+            // the other blockstate variants the item registered (ModelBakery.registerItemVariants), which no mesh definition of it names: a mod's
+            // baked model asks for them by name
+            for (var registered : legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader.mcc$itemVariants(item)) {
+                if (registered instanceof legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelResourceLocation variant
+                        && variantModel(variant.toString()) == null) variantItemModel(variant, out);
+            }
         } catch (RuntimeException | LinkageError e) {
             // one item's broken model registration costs only that item's models, not the whole 1.12.2 asset pack
             itemModelFailures++;
@@ -1206,6 +1218,32 @@ public final class Assets1122 implements GeneratedPack.Contributor {
     private static JsonObject blockstateItemModel(legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelResourceLocation mrl, String target,
             Map<String, Supplier<byte[]>> out) {
         return blockstateItemModel(mrl, out, null, false);
+    }
+
+    /**
+     * The blockstate file names the variant and there is a model file of that name too: Forge took the variant (ModelLoader.loadItemModels). It is written
+     * under a name of its own, as the variant's model is often that very file, and the item draws it; false when the item keeps its file.
+     */
+    static boolean writeNamedVariant(legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelResourceLocation mrl, ResourceLocation id,
+            Set<String> shadowed, Map<String, Supplier<byte[]>> out) {
+        String ns = Ids.namespace(mrl.getNamespace()), name = Ids.normalizePath(mrl.getPath());
+        if (ObjAssets1122.isObj(mrl.getPath()) || !modelExists(ns, "item/" + name)) return false;
+        JsonObject named = namedVariantModel(mrl, out, readOriginal(ResourceLocation.fromNamespaceAndPath(ns, name)));
+        if (named == null) return false;
+        if (named.has("parent") && shadowed.contains(named.get("parent").getAsString())) {
+            named.addProperty("parent", named.get("parent").getAsString() + SHADOW);
+        }
+        String path = "item/legacy_variant/" + id.getNamespace() + "/" + id.getPath();
+        byte[] bytes = GSON.toJson(named).getBytes(StandardCharsets.UTF_8);
+        out.put("assets/legacyconnector/models/" + path + ".json", () -> bytes);
+        COLLIDING_ITEM_MODELS.put(id, ResourceLocation.fromNamespaceAndPath("legacyconnector", path));
+        return true;
+    }
+
+    /** The model of the variant an item location names when the blockstate file really has it, whatever model files there are; else null. */
+    static JsonObject namedVariantModel(legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelResourceLocation mrl, Map<String, Supplier<byte[]>> out, JsonObject source) {
+        String variant = mrl.getVariant() == null || mrl.getVariant().isEmpty() ? "normal" : mrl.getVariant();
+        return source != null && namesVariant(source, variant) ? blockstateItemModel(mrl, out, source, true) : null;
     }
 
     /** The item model of {@code variant} of the blockstate file {@code file} (for tests). */
@@ -3216,18 +3254,64 @@ public final class Assets1122 implements GeneratedPack.Contributor {
     }
 
     /**
-     * The model written for one variant of a blockstate file that an item's mesh definition returns (see {@link #blockstateItemModel}), or null when
-     * the location has no variant or the mod has a model file of that name.
+     * Whether a blockstate file has a variant, as Forge read it: under its full name, or (Forge's format) as one value of every property the file
+     * lists; a property is an entry whose first member is an object (ForgeBlockStateV1's deserializer).
+     */
+    static boolean namesVariant(JsonObject file, String variant) {
+        if (!file.has("variants") || !file.get("variants").isJsonObject()) return false;
+        JsonObject variants = file.getAsJsonObject("variants");
+        if (variants.has(variant)) return true;
+        if (!file.has("forge_marker")) return false;
+        Map<String, String> asked = new java.util.HashMap<>();
+        for (String part : variant.split(",")) {
+            int eq = part.indexOf('=');
+            if (eq <= 0) return false;
+            asked.put(part.substring(0, eq), part.substring(eq + 1));
+        }
+        for (var e : variants.entrySet()) {
+            if (!e.getValue().isJsonObject()) continue;
+            JsonObject values = e.getValue().getAsJsonObject();
+            if (values.size() == 0 || !values.entrySet().iterator().next().getValue().isJsonObject()) continue;
+            String value = asked.remove(e.getKey());
+            if (value == null || !values.has(value)) return false;
+        }
+        return asked.isEmpty();
+    }
+
+    /** Legacy location ("mod:item#upgrade=solar") to the model {@link #variantItemModel} wrote for that variant. */
+    private static final Map<String, ResourceLocation> VARIANT_MODELS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** The model written for a blockstate variant an item registered, or null: the location then names a model file. */
+    public static ResourceLocation variantModel(String legacyLocation) {
+        return legacyLocation == null ? null : VARIANT_MODELS.get(legacyLocation);
+    }
+
+    static void noteVariantModel(String legacyLocation, ResourceLocation model) {
+        VARIANT_MODELS.put(legacyLocation, model);
+    }
+
+    /**
+     * The model written for one variant of a blockstate file that an item registered or its mesh definition returns (see
+     * {@link #blockstateItemModel}), or null when the location names a model file: Forge (ModelLoader.loadItemModels) asked the blockstate file first and
+     * took models/item/&lt;name&gt; only when that has no such variant.
      */
     private static String variantItemModel(legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelResourceLocation mrl,
             Map<String, Supplier<byte[]>> out) {
         String variant = mrl.getVariant();
         if (variant == null || variant.isEmpty() || variant.equals("inventory") || variant.equals("normal")) return null;
+        return variantItemModel(mrl, out, readOriginal(ResourceLocation.fromNamespaceAndPath(Ids.namespace(mrl.getNamespace()), Ids.normalizePath(mrl.getPath()))));
+    }
+
+    /** {@link #variantItemModel} with the blockstate file given (null: the mod has none of that name). */
+    static String variantItemModel(legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelResourceLocation mrl,
+            Map<String, Supplier<byte[]>> out, JsonObject source) {
+        if (source == null) return null;
+        String variant = mrl.getVariant();
         String ns = Ids.namespace(mrl.getNamespace());
         String path = Ids.normalizePath(mrl.getPath());
         JsonObject model;
         try {
-            model = blockstateItemModel(mrl, null, out);
+            model = blockstateItemModel(mrl, out, source, namesVariant(source, variant));
         } catch (RuntimeException e) {
             return null;
         }
@@ -3235,6 +3319,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         String file = "item/lc1122/mesh/" + path + "_" + Ids.normalizePath(variant.replace('=', '_').replace(',', '_'));
         byte[] bytes = GSON.toJson(model).getBytes(StandardCharsets.UTF_8);
         out.put("assets/" + ns + "/models/" + file + ".json", () -> bytes);
+        noteVariantModel(mrl.toString(), ResourceLocation.fromNamespaceAndPath(ns, file));
         return ns + ":" + file;
     }
 
