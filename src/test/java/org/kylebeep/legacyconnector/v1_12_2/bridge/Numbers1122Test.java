@@ -195,6 +195,34 @@ class Numbers1122Test {
         assertEquals(List.of(), wrong);
     }
 
+    /** An item of a mod that does not run, for its add-ons: the layer makes it and registers nothing (the seared blocks beside a native Tinkers). */
+    @Test
+    void whatOnlyAnswersToItsNameHasANumberToo() {
+        Item item = new Item();
+        var name = new ResourceLocation("numbers1122", "answered_item");
+        item.setRegistryName(name);
+        int entries = Registries1122.ITEMS.getValues().size();
+        Registries1122.ITEMS.answer(name, item);
+        Block block = new Block(Material.ROCK);
+        var blockName = new ResourceLocation("numbers1122", "answered_block");
+        block.setRegistryName(blockName);
+        Registries1122.BLOCKS.answer(blockName, block);
+        assertEquals(entries, Registries1122.ITEMS.getValues().size(), "it is still no entry");
+        int start = Item.getIdFromItem(item);
+        assertTrue(start >= 4096, "" + start);
+        assertSame(item, Item.getItemById(start));
+        assertSame(block, Block.getBlockById(Block.getIdFromBlock(block)));
+        lane.use(lane.build(Map.of("item", saved("numbers1122:answered_item", 9001), "block", saved("numbers1122:answered_block", 3001)), false), true);
+        assertEquals(9001, Item.getIdFromItem(item));
+        assertSame(item, Item.getItemById(9001));
+        assertEquals(3001, Block.getIdFromBlock(block));
+        assertSame(block, Block.getBlockById(3001));
+        lane.use(lane.build(Map.of(), true), true); // of an earlier build, which gave it none
+        int now = Item.getIdFromItem(item);
+        assertTrue(now > 0 && now < 32000, "" + now);
+        assertSame(item, Item.getItemById(now));
+    }
+
     @Test
     void modsGetTheNextFreeNumbersInTheirOrder() {
         Item a = item("a"), b = item("b");

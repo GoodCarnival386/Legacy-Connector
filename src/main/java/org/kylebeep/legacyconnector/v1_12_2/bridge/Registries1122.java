@@ -521,13 +521,22 @@ public final class Registries1122 {
 
         /** Gives those registered since the last time their numbers; a name keeps its own when another object takes it. */
         private void countOwn() {
-            if (counted == byName.size()) return;
-            counted = byName.size();
-            for (var e : byName.entrySet()) {
-                if (ownOf.containsKey(e.getKey()) || gameNumber(e.getKey()) != null || modernPlace(e.getValue()) >= 0) continue;
-                ownOf.put(e.getKey(), firstOwn + ownAt.size());
-                ownAt.add(e.getKey());
-            }
+            if (counted == byName.size() + answers.size()) return;
+            counted = byName.size() + answers.size();
+            byName.forEach(this::countOwn);
+            answers.forEach(this::countOwn);
+        }
+
+        private void countOwn(ResourceLocation name, V value) {
+            if (ownOf.containsKey(name) || gameNumber(name) != null || modernPlace(value) >= 0) return;
+            ownOf.put(name, firstOwn + ownAt.size());
+            ownAt.add(name);
+        }
+
+        /** What is registered under the name, else what {@link #answer} said for it. */
+        private V named(ResourceLocation name) {
+            V value = byName.get(name);
+            return value != null ? value : answers.get(name);
         }
 
         private Map<String, Integer> earlier;
@@ -553,7 +562,7 @@ public final class Registries1122 {
         /** The number of a name while no world is open, -1 for none. */
         synchronized int mcc$startNumber(ResourceLocation name) {
             Integer n = gameNumber(name);
-            V value = byName.get(name);
+            V value = named(name);
             if (n != null || value == null) return n == null ? -1 : n;
             int place = modernPlace(value);
             if (place >= 0) return Numbers1122.MODERN + place;
@@ -666,6 +675,7 @@ public final class Registries1122 {
             if (value == null) return -1;
             var now = world.get(this);
             ResourceLocation name = byValue.get(value), old = null, today = null;
+            if (name == null && (name = answered.get(value)) != null && byName.containsKey(name)) name = null; // another holds it now
             int place = modernPlace(value);
             if (place >= 0 && value instanceof Item item) {
                 // made from the modern item and called by today's name (magma_block): it is what 1.12.2 called magma
@@ -734,7 +744,7 @@ public final class Registries1122 {
             synchronized (this) {
                 countOwn();
                 int at = own - firstOwn;
-                if (at >= 0 && at < ownAt.size()) return now != null && now.earlier.containsKey(ownAt.get(at)) ? null : byName.get(ownAt.get(at));
+                if (at >= 0 && at < ownAt.size()) return now != null && now.earlier.containsKey(ownAt.get(at)) ? null : named(ownAt.get(at));
             }
             return now == null && own >= Numbers1122.MODERN ? modernAt(own - Numbers1122.MODERN) : null;
         }
@@ -742,7 +752,7 @@ public final class Registries1122 {
         @Override
         public synchronized int getID(ResourceLocation name) {
             ensureVanilla();
-            V v = byName.get(name);
+            V v = named(name);
             return v == null ? -1 : getID(v);
         }
 
@@ -967,11 +977,16 @@ public final class Registries1122 {
         }
 
         /** What {@link #answer} says for names nothing is registered under. */
-        private final Map<ResourceLocation, V> answers = new java.util.HashMap<>();
+        private final Map<ResourceLocation, V> answers = new LinkedHashMap<>();
+        private final Map<V, ResourceLocation> answered = new IdentityHashMap<>();
 
-        /** The name finds this value while nothing is registered under it; the value is no entry: not listed, no numeric id, no modern counterpart. */
+        /**
+         * The name finds this value while nothing is registered under it; the value is no entry: not listed, no modern counterpart. A block or item has a
+         * number like a registered one, which it was in the original mod: a stack an add-on saves by number would be nothing when it is read.
+         */
         public synchronized void answer(ResourceLocation key, V value) {
             answers.put(key, value);
+            answered.put(value, key);
         }
 
         /** What is registered under the name, or null. */
