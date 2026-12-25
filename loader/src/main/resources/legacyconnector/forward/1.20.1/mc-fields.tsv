@@ -636,3 +636,11 @@ net/minecraft/world/level/storage/loot/BuiltInLootTables	WEAPONSMITH_GIFT	Lnet/m
 # the brand channel
 net/minecraft/network/protocol/common/ServerboundCustomPayloadPacket	BRAND	Lnet/minecraft/resources/ResourceLocation;	-	none	GameMembers1201.brandChannel
 net/minecraft/network/protocol/common/ClientboundCustomPayloadPacket	BRAND	Lnet/minecraft/resources/ResourceLocation;	-	none	GameMembers1201.brandChannel
+# the atlas ids of Sheets without making the class: a mod reads them while it is constructed (SheetIds1201)
+net/minecraft/client/renderer/Sheets	SHULKER_SHEET	Lnet/minecraft/resources/ResourceLocation;	-	none	org/kylebeep/legacyconnector/v1_20_1/client/SheetIds1201.shulker
+net/minecraft/client/renderer/Sheets	BED_SHEET	Lnet/minecraft/resources/ResourceLocation;	-	none	org/kylebeep/legacyconnector/v1_20_1/client/SheetIds1201.bed
+net/minecraft/client/renderer/Sheets	BANNER_SHEET	Lnet/minecraft/resources/ResourceLocation;	-	none	org/kylebeep/legacyconnector/v1_20_1/client/SheetIds1201.banner
+net/minecraft/client/renderer/Sheets	SHIELD_SHEET	Lnet/minecraft/resources/ResourceLocation;	-	none	org/kylebeep/legacyconnector/v1_20_1/client/SheetIds1201.shield
+net/minecraft/client/renderer/Sheets	SIGN_SHEET	Lnet/minecraft/resources/ResourceLocation;	-	none	org/kylebeep/legacyconnector/v1_20_1/client/SheetIds1201.sign
+net/minecraft/client/renderer/Sheets	CHEST_SHEET	Lnet/minecraft/resources/ResourceLocation;	-	none	org/kylebeep/legacyconnector/v1_20_1/client/SheetIds1201.chest
+net/minecraft/client/renderer/Sheets	ARMOR_TRIMS_SHEET	Lnet/minecraft/resources/ResourceLocation;	-	none	org/kylebeep/legacyconnector/v1_20_1/client/SheetIds1201.armorTrims
