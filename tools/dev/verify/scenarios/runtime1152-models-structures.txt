@@ -22,6 +22,8 @@ expect ^BLOCKS ok 2$ :: mc.submit(new (Java.type('java.util.function.Supplier'))
 cmd /tp @s -2 151 -1 180 25
 wait 40
 shot runtime1152-bench
+# the test world is peaceful, where a hostile mob is taken out of the world at once
+cmd /difficulty easy
 cmd /summon illagers_plus:black_iron_golem 5 150 -4 {Invulnerable:1b,PersistenceRequired:1b,NoAI:1b,Rotation:[0f,0f]}
 cmd /tp @s 5 151 0.5 180 5
 wait 40
