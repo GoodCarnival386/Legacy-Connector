@@ -169,6 +169,11 @@ public final class SoftLink1201Runtime {
             if (n <= MAX_LOGGED) LOG.warn("Soft-linked symbol executed (first time): {} in mod {}{}", symbol.replace('/', '.'), mod,
                     n == MAX_LOGGED ? " (further symbols are no longer logged)" : "");
         }
+        try {
+            Degraded.note(Degraded.Category.SOFT_LINK, mod, symbol.replace('/', '.'), () -> "member missing in 1.21.1, thrown (the mod was built for 1.20.1)");
+        } catch (RuntimeException ignored) {
+            // counting must never hide the exception itself
+        }
         return new SoftLinkException(mod, symbol.replace('/', '.'), message(mod, symbol));
     }
 
