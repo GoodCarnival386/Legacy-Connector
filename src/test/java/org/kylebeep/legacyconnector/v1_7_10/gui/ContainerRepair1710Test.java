@@ -25,6 +25,7 @@ class ContainerRepair1710Test {
     @BeforeAll
     static void boot() {
         GameForTests.boot();
+        org.kylebeep.legacyconnector.core.data.TestComponents.bindLegacyMeta();
     }
 
     private static final class Anvil extends ContainerRepair {

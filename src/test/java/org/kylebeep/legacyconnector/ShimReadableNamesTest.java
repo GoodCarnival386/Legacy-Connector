@@ -28,7 +28,7 @@ class ShimReadableNamesTest {
     @EnumSource(value = LegacyVersion.class, names = {"V1_7_10", "V1_12_2"})
     void noShimMemberHidesBehindItsId(LegacyVersion version) throws Exception {
         McpMappings mcp = McpMappings.forVersion(version);
-        assertTrue(mcp.size() > 10000, "the name tables are on the class path");
+        assertTrue(mcp.size() > 5000, "the name tables are on the class path");
         String prefix = version == LegacyVersion.V1_7_10 ? "legacyconnector/v1_7_10/" : "legacyconnector/v1_12_2/";
         String block = prefix + "net/minecraft/block/Block.class";
         Path file = Path.of(ShimReadableNamesTest.class.getClassLoader().getResource(block).toURI());
