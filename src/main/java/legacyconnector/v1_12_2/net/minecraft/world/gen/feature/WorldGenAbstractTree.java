@@ -81,6 +81,12 @@ public abstract class WorldGenAbstractTree extends WorldGenerator {
         return false;
     }
 
+    /** The block under a tree that grew is told so (onPlantGrow: grass and farmland turn into dirt, podzol and a mod's soil stay). */
+    protected void mcc$grew(World world, BlockPos soil, BlockPos tree) {
+        IBlockState state = world.getBlockState(soil);
+        if (state != null) state.getBlock().onPlantGrow(state, world, soil, tree);
+    }
+
     protected boolean mcc$soil(IBlockState state, World world, BlockPos pos) {
         return state.getBlock().canSustainPlant(state, world, pos, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.UP,
                 (legacyconnector.v1_12_2.net.minecraftforge.common.IPlantable) legacyconnector.v1_12_2.net.minecraft.init.Blocks.SAPLING);
