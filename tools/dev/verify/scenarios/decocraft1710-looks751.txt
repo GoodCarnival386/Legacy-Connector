@@ -1,0 +1,34 @@
+# #751: Decocraft 2.4.2 (1.7.10): its models (CraftStudio files, drawn by the mod) as items and placed.
+# judge: -items-N: every item has its own shape, none missing; -placed: a clock, a spinning wheel, a stuffed creeper, a bottle, a chair, wood blocks: whole,
+#        textured, standing on the ground; -placed-side: the same from the side, no part see-through from behind.
+mods: 1.7.10 Decocraft-2.4.2
+cmd /gamerule doDaylightCycle false
+cmd /gamerule doMobSpawning false
+cmd /time set 6000
+cmd /weather clear
+cmd /gamemode creative @s
+cmd /fill -20 148 -20 20 148 20 minecraft:stone
+cmd /fill -20 149 -20 20 156 20 minecraft:air
+js mc.options.gamma().set(java.lang.Double.valueOf(0)); mc.options.hideGui = false; "ok"
+js load(String(mc.gameDirectory.toPath().resolve("../../tools/dev/verify/scenarios/looks751.js").normalize().toAbsolutePath())); "loaded"
+expect ^PAGE 0 HAS [1-9] :: L751.fill(L751.stacks("props"), 0)
+wait 40
+inv
+wait 40
+shot decocraft1710-looks751-items-0
+close
+expect ^PAGE 1 HAS [1-9] :: L751.fill(L751.stacks("props"), 1)
+wait 40
+inv
+wait 40
+shot decocraft1710-looks751-items-1
+close
+cmd /clear @s
+expect ^PLACED 6 OF 6 :: L751.row("props", [/Grandfather Clock/, /Spinning Wheel/, /Stuffed Creeper/, /Wine Bottle/, /Chair/, /Wood Blocks/], -5, 149, 4, 2, 0)
+cmd /tp @s 0.5 150 -0.5 0 15
+wait 80
+shot decocraft1710-looks751-placed
+cmd /tp @s 8.5 150 4.5 90 10
+wait 40
+shot decocraft1710-looks751-placed-side
+logabsent NoSuchMethodError|AbstractMethodError
