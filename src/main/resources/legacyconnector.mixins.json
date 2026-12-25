@@ -576,6 +576,7 @@
     "LevelChunkUnchangedSaveMixin",
     "LevelBlockEntityJoinsMixin",
     "LevelChunkBlockEntityJoinsMixin",
+    "LevelChunkPacketTagsMixin",
     "LevelChunkTickerAccess",
     "FurnaceCookTime1165Mixin",
     "MapItemCustomData1165Mixin",
