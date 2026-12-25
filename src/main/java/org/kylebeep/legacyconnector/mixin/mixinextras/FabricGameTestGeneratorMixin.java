@@ -1,4 +1,4 @@
-package org.kylebeep.legacyconnector.mixin.compat;
+package org.kylebeep.legacyconnector.mixin.mixinextras;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;

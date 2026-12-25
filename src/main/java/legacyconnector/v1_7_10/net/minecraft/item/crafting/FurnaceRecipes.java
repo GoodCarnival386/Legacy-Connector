@@ -82,7 +82,8 @@ public class FurnaceRecipes {
     private static final class ClientRecipes {
         static net.minecraft.world.level.Level level() {
             var mc = net.minecraft.client.Minecraft.getInstance();
-            return mc == null ? null : mc.level;
+            Object level = mc == null ? null : mc.level; // through Object: a server that verifies this class must not need ClientLevel
+            return (net.minecraft.world.level.Level) level;
         }
     }
 
