@@ -16,9 +16,12 @@ cmd /gamemode creative @s
 cmd /tp @s 0.5 149 -1.5 0 0
 wait 20
 js lcE=Java.type("org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122"); lcSrv=function(f){var o="";server.executeBlocking(function(){try{o=String(f(server.overworld()));}catch(x){o="failed "+x;}});return o;}; lcIs=function(e){return String(Java.type("net.minecraft.core.registries.BuiltInRegistries").ENTITY_TYPE.getKey(e.getType())).indexOf("mammoth")>=0;}; lcC=function(){var l=[];mc.level.entitiesForRendering().forEach(function(e){l.push(e);});for(var e of l)if(lcIs(e))return e;return null;}; lcS=function(w){var l=[];w.getAllEntities().forEach(function(e){l.push(e);});for(var e of l)if(lcIs(e))return e;return null;}; "x"
-expect ^spawned .*mammoth :: lcSrv(function(w){var R=Java.type("net.minecraft.core.registries.BuiltInRegistries").ENTITY_TYPE;for(var t of Java.from(R.stream().toArray())){var id=String(R.getKey(t));if(id.indexOf("mammoth")<0)continue;var e=t.create(w);if(e==null)continue;e.moveTo(0.5,149,8.5,180,0);e.setPersistenceRequired();w.addFreshEntity(e);lcE.wrap(e).setAgeInDays(20);return "spawned "+id;}return "no mammoth type";})
+expect ^spawned .*mammoth :: lcSrv(function(w){var R=Java.type("net.minecraft.core.registries.BuiltInRegistries").ENTITY_TYPE;for(var t of Java.from(R.stream().toArray())){var id=String(R.getKey(t));if(id.indexOf("mammoth")<0)continue;var e=t.create(w);if(e==null)continue;e.moveTo(0.5,149,8.5,180,0);e.setPersistenceRequired();e.setInvulnerable(true);w.addFreshEntity(e);lcE.wrap(e).setAgeInDays(20);return "spawned "+id;}return "no mammoth type";})
 wait 60
+cmd /tick freeze
+wait 5
 shot fossils1122-mammoth
+cmd /tick unfreeze
 # the pose the last frame left in the model, and the animation the client's animal is in, noted for some seconds
 js lcRec=function(ms){var r={n:0,min:99,max:-99,speak:0,err:""};var T=Java.type("java.lang.Thread");new T(function(){try{var end=Java.type("java.lang.System").currentTimeMillis()+ms;var l=lcE.wrap(lcC());var m=Java.type("legacyconnector.v1_12_2.net.minecraft.client.renderer.entity.RenderManager").mcc$instance().getEntityRenderObject(l).getMainModel();while(Java.type("java.lang.System").currentTimeMillis()<end){var a=m.nose3.rotateAngleX;r.n++;if(a<r.min)r.min=a;if(a>r.max)r.max=a;if(l.getAnimation()==l.SPEAK_ANIMATION)r.speak++;T.sleep(20);}}catch(x){r.err=" failed "+x;}}).start();return r;}; lcA=lcRec(3000); "x"
 wait 90

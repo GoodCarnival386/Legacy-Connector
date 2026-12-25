@@ -40,7 +40,7 @@ wait 5
 useitem
 wait 20
 expect ^logs 0, leaves 0$ :: lcOn(function(p){var l=0,f=0;for(var x=-2;x<=2;x++)for(var y=149;y<152;y++){if(lcId(server.overworld(),x,y,3)=="minecraft:oak_log")l++;if(lcId(server.overworld(),x,y,4)=="minecraft:oak_leaves")f++;}return "logs "+l+", leaves "+f;})
-cmd /summon minecraft:sheep 1.5 149 3.5 {NoAI:1b,Tags:["lcsheep"]}
+cmd /summon minecraft:sheep 1.5 149 3.5 {NoAI:1b,Invulnerable:1b,PersistenceRequired:1b,Tags:["lcsheep"]}
 wait 20
 look 0 -60
 useitem
@@ -49,5 +49,8 @@ look 0 20
 wait 10
 # one time in a hundred the katar makes a second sheep
 expect ^shorn [1-9] of [12]$ :: lcOn(function(p){var n=0,s=0;for(var e of server.overworld().getAllEntities())if(e.getTags().contains("lcsheep")){n++;if(e.isSheared())s++;}return "shorn "+s+" of "+n;})
+cmd /tick freeze
+wait 5
 shot pe1710-katar-sheep
+cmd /tick unfreeze
 logabsent NullPointerException
