@@ -59,6 +59,8 @@ public final class ClassInfo {
     public java.util.Set<String> mixinMethods = java.util.Set.of();
     /** For a mixin class of an in-place peer jar: the interfaces it puts on its targets. For an interface, while a jar is scanned: its instance methods. */
     public List<String> mixinInterfaces = List.of();
+    /** For an interface of an in-place peer jar (not a mixin): its default methods, {@code name+desc}. */
+    public java.util.Set<String> defaultMethods = java.util.Set.of();
     public java.util.Set<String> interfaceMethods = java.util.Set.of();
 
     public ClassInfo(String name, String superName, List<String> interfaces, int access) {

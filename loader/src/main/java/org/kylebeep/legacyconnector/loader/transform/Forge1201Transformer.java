@@ -946,8 +946,11 @@ public final class Forge1201Transformer {
             info.mixinInterfaces = SoftLink1201.mixinInterfaces(node);
         } else if ((node.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) != 0) {
             info.interfaceMethods = new HashSet<>();
+            info.defaultMethods = new java.util.TreeSet<>();
             for (MethodNode m : node.methods) {
-                if ((m.access & (org.objectweb.asm.Opcodes.ACC_STATIC | org.objectweb.asm.Opcodes.ACC_PRIVATE)) == 0) info.interfaceMethods.add(m.name + m.desc);
+                if ((m.access & (org.objectweb.asm.Opcodes.ACC_STATIC | org.objectweb.asm.Opcodes.ACC_PRIVATE)) != 0) continue;
+                info.interfaceMethods.add(m.name + m.desc);
+                if ((m.access & org.objectweb.asm.Opcodes.ACC_ABSTRACT) == 0) info.defaultMethods.add(m.name + m.desc);
             }
         }
         return info;

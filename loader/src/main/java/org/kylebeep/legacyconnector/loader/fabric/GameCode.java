@@ -23,7 +23,8 @@ public final class GameCode implements AutoCloseable {
     /** Connector's own setting: it reads the installed libraries only in a production launch. */
     private static final String CONNECTOR_CLEAN = "connector.clean.path";
     private final Path clean, patched;
-    private ZipFile cleanZip, patchedZip;
+    private Path universal;
+    private ZipFile cleanZip, patchedZip, universalZip;
     private final Map<String, ClassNode> cleanClasses = new HashMap<>(), hostClasses = new HashMap<>();
 
     /** @param patched a jar with the classes NeoForge changed (it may hold all of them); a class it lacks is Mojang's */
@@ -46,7 +47,11 @@ public final class GameCode implements AutoCloseable {
             String neo = (String) info.getClass().getMethod("neoForgeVersion").invoke(info);
             Path clean = Path.of(libraries, "net", "minecraft", side, mc, side + "-" + mc + "-srg.jar");
             Path patched = Path.of(libraries, "net", "neoforged", "neoforge", neo, "neoforge-" + neo + "-" + side + ".jar");
-            return Files.isRegularFile(clean) && Files.isRegularFile(patched) ? new GameCode(clean, patched) : NONE;
+            if (!Files.isRegularFile(clean) || !Files.isRegularFile(patched)) return NONE;
+            GameCode code = new GameCode(clean, patched);
+            Path universal = patched.resolveSibling("neoforge-" + neo + "-universal.jar");
+            if (Files.isRegularFile(universal)) code.universal = universal;
+            return code;
         } catch (ReflectiveOperationException | LinkageError | RuntimeException e) {
             return NONE;
         }
@@ -82,7 +87,11 @@ public final class GameCode implements AutoCloseable {
 
     /** The class the game runs: NeoForge's patched one, else Mojang's. */
     synchronized ClassNode host(String name) {
-        ClassNode known = hostClasses.computeIfAbsent(name, n -> read(patchedZip(), n));
+        ClassNode known = hostClasses.computeIfAbsent(name, n -> {
+            ClassNode patchedClass = read(patchedZip(), n);
+            // NeoForge's own classes (its hooks) are in another jar of the installation than the patched game
+            return patchedClass != null || universal == null || !n.startsWith("net/neoforged/") ? patchedClass : read(universalZip(), n);
+        });
         return known != null ? known : clean(name);
     }
 
@@ -92,6 +101,10 @@ public final class GameCode implements AutoCloseable {
 
     private ZipFile patchedZip() {
         return patchedZip != null ? patchedZip : (patchedZip = open(patched));
+    }
+
+    private ZipFile universalZip() {
+        return universalZip != null ? universalZip : (universalZip = open(universal));
     }
 
     private static ZipFile open(Path jar) {
@@ -118,6 +131,7 @@ public final class GameCode implements AutoCloseable {
     public void close() throws IOException {
         if (cleanZip != null) cleanZip.close();
         if (patchedZip != null) patchedZip.close();
-        cleanZip = patchedZip = null;
+        if (universalZip != null) universalZip.close();
+        cleanZip = patchedZip = universalZip = null;
     }
 }

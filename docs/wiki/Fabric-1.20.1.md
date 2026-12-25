@@ -243,6 +243,9 @@ Limits known so far:
 - The set is translated on one thread.
 - Libraries (Cloth Config, Architectury, GeckoLib, Trinkets...) need their Fabric or NeoForge 1.21.1 build; calls to API they changed are not adapted beyond the
   `lib-*` rows of the 1.20.1 stage.
+- Architectury: the NeoForge 1.21.1 build is the one to install (a Fabric mod's `architectury` dependency is met by it). Sinytra Connector runs Fabric entrypoints
+  before NeoForge has a mod list, so what a mod registers through Architectury at its start is kept and put on its event bus when the layer's own mod is made
+  (`compat/architectury/EarlyArchitectury`, only with hosted Fabric mods installed). Connector Extras has no Architectury bridge for 1.21.1.
 - Trinkets 3.10 names the slot of a trinket by id instead of UUID and takes attribute holders. A mod's own `getModifiers` with the UUID is called through a bridge (rows in
   `forward/1.20.1/lib-*.tsv`, runtime `AccessoryModifiers`, shared with Curios); `TrinketInventory.getModifiers()` still answers with ids as keys.
 
