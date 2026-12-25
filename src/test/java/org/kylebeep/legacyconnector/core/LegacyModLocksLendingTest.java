@@ -179,7 +179,7 @@ class LegacyModLocksLendingTest {
                 worker.start();
                 workers.add(worker);
             }
-            LegacyModLocks.lending(() -> runs.get() == WORKERS, until -> {
+            LegacyModLocks.lending(() -> runs.get() > WORKERS, until -> { // the handler counts as a run too
                 while (running.get() == 0) Thread.yield();
                 turn(this::slowHandler);
                 assertTrue(waitFor(until, 10));
