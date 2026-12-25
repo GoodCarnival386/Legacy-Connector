@@ -13,12 +13,19 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.decoration.PaintingVariant;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.kylebeep.legacyconnector.GameForTests;
 import org.kylebeep.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192;
 import org.kylebeep.legacyconnector.v1_20_1.migrate.RoundCompat;
 
 /** The paintings of mods written before {@code #minecraft:placeable} (1.19) are in it. */
 class Paintings1182Test {
+    @BeforeAll
+    static void boot() {
+        GameForTests.boot();
+    }
+
     @Test
     void onlyModsFromBefore119AreAdded() {
         for (String v : List.of("1.13.2", "1.14.4", "1.15.2", "1.16.5", "1.17.1", "1.18.2")) assertTrue(Paintings1182.beforeTheTag(v), v);
