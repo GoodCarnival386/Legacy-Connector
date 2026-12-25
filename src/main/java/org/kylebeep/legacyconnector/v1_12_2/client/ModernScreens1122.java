@@ -49,6 +49,10 @@ public final class ModernScreens1122 {
                 HorseView view = HorseView.of(hs);
                 if (view != null) return view;
             }
+            if (screen instanceof net.minecraft.client.gui.screens.inventory.SignEditScreen) {
+                EditSignView view = EditSignView.of(screen);
+                if (view != null) return view;
+            }
             if (screen instanceof AbstractContainerScreen<?> acs) return new ContainerView(acs);
         } catch (RuntimeException | LinkageError e) {
             org.slf4j.LoggerFactory.getLogger("LegacyConnector/Gui").debug("No typed legacy view of {}: {}", screen.getClass().getName(), e.toString());
@@ -117,6 +121,45 @@ public final class ModernScreens1122 {
             }
             org.slf4j.LoggerFactory.getLogger("LegacyConnector/Gui").warn("World type {} picked for the create-world screen is not offered as a world preset ({})",
                     type.getName(), wanted);
+        }
+    }
+
+    /**
+     * The modern sign editor as GuiEditSign with the sign it edits: a mod that has the text already cancels its GuiOpenEvent, writes the lines into the
+     * tile entity (it finds that field by its type) and sends them itself. Only for the front, which is all 1.12.2's sign had; a hanging sign's editor is
+     * none of 1.12.2's.
+     */
+    public static final class EditSignView extends legacyconnector.v1_12_2.net.minecraft.client.gui.inventory.GuiEditSign implements ScreenEvents1122.Modern {
+        private final Screen modern;
+
+        private EditSignView(Screen modern, legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntitySign sign) {
+            super(sign);
+            this.modern = modern;
+            init(this, modern);
+        }
+
+        static EditSignView of(Screen modern) {
+            Class<?> owner = net.minecraft.client.gui.screens.inventory.AbstractSignEditScreen.class;
+            if (!Boolean.TRUE.equals(Fields1122.get(owner, modern, "isFrontText"))
+                    || !(Fields1122.get(owner, modern, "sign") instanceof net.minecraft.world.level.block.entity.SignBlockEntity sign) || sign.getLevel() == null) return null;
+            var world = org.kylebeep.legacyconnector.v1_12_2.bridge.WorldBridge1122.wrap(sign.getLevel());
+            return org.kylebeep.legacyconnector.v1_12_2.bridge.TileViews1122.view(world, sign)
+                    instanceof legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntitySign tile ? new EditSignView(modern, tile) : null;
+        }
+
+        /** The modern editor sends its own text when it closes. */
+        @Override
+        public void onGuiClosed() {
+        }
+
+        @Override
+        public Screen mcc$modern() {
+            return modern;
+        }
+
+        @Override
+        public void mcc$sync() {
+            setGuiSize(modern.width, modern.height);
         }
     }
 

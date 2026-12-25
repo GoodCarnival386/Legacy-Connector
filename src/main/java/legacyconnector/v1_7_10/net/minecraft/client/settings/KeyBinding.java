@@ -77,22 +77,12 @@ public class KeyBinding implements Comparable<KeyBinding> {
     /** Phantom: the legacy field {@code pressTime}, presses not yet taken by {@link #isPressed} (the modern mapping's click count). */
     @Deprecated
     public int pressTime;
-    private static java.lang.reflect.Field clickCount;
-
-    private static synchronized java.lang.reflect.Field mcc$clickCount() throws ReflectiveOperationException {
-        if (clickCount == null) {
-            java.lang.reflect.Field f = KeyMapping.class.getDeclaredField("clickCount");
-            f.setAccessible(true);
-            clickCount = f;
-        }
-        return clickCount;
-    }
 
     public static int mcc$get$pressTime(KeyBinding key) {
         if (key.modern == null) return 0;
         try {
-            return mcc$clickCount().getInt(key.modern);
-        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            return org.kylebeep.legacyconnector.core.input.KeyRepeats.presses(key.modern);
+        } catch (RuntimeException | LinkageError e) {
             return 0;
         }
     }
@@ -100,8 +90,8 @@ public class KeyBinding implements Comparable<KeyBinding> {
     public static void mcc$set$pressTime(KeyBinding key, int value) {
         if (!net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) return;
         try {
-            mcc$clickCount().setInt(key.mcc$modern(), Math.max(0, value));
-        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            org.kylebeep.legacyconnector.core.input.KeyRepeats.set(key.mcc$modern(), value);
+        } catch (RuntimeException | LinkageError e) {
             // no client mapping
         }
     }
@@ -194,7 +184,7 @@ public class KeyBinding implements Comparable<KeyBinding> {
     }
 
     public boolean isPressed() {
-        return modern != null && modern.consumeClick();
+        return modern != null && org.kylebeep.legacyconnector.core.input.KeyRepeats.consume(modern);
     }
 
     public String getKeyDescription() {
