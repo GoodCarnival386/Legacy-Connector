@@ -403,6 +403,8 @@
     "LivingRiderControl1182Mixin",
     "EntityLegacyDataMixin",
     "BlockEntityForgeCapsMixin",
+    "BlockEntityUnreadMixin",
+    "EntityTypeUnreadMixin",
     "BlockEntityTileData1122Mixin",
     "ItemStackForgeCapsMixin",
     "ItemStackLegacyViewMixin",
