@@ -1,10 +1,12 @@
 package org.kylebeep.legacyconnector.v1_12_2.bridge;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
 import legacyconnector.v1_12_2.net.minecraft.block.Block;
+import legacyconnector.v1_12_2.net.minecraft.block.BlockFalling;
 import legacyconnector.v1_12_2.net.minecraft.block.SoundType;
 import legacyconnector.v1_12_2.net.minecraft.block.material.MapColor;
 import legacyconnector.v1_12_2.net.minecraft.creativetab.CreativeTabs;
@@ -57,6 +59,14 @@ class ConstructorValues1122Test {
         assertSame(MapColor.BLACK, colour(new BareKinds1122.Egg()));
         assertSame(MapColor.NETHERRACK, colour(new BareKinds1122.Magma()));
         assertSame(MapColor.QUARTZ, colour(new BareKinds1122.Quartz()));
+    }
+
+    /** The egg falls by itself: a mod that asks for falling blocks does not get it. */
+    @Test
+    void theEggIsNoFallingBlock() {
+        Block egg = new BareKinds1122.Egg();
+        assertFalse(egg instanceof BlockFalling);
+        assertEquals(5, egg.tickRate(null));
     }
 
     private static MapColor colour(Block b) {

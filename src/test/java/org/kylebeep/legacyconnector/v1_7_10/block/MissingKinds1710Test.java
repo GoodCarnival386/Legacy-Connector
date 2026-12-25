@@ -113,7 +113,7 @@ class MissingKinds1710Test {
 
     @Test
     void aNoteBlockIsPlayedByAPulse() {
-        Block note = new MissingKinds1710.Note();
+        MissingKinds1710.Note note = new MissingKinds1710.Note();
         TileEntityNote tile = assertInstanceOf(TileEntityNote.class, note.createNewTileEntity(world, 0));
         world.setBlock(0, 9, 0, Blocks.stone);
         world.setBlock(0, 10, 0, note);
@@ -137,7 +137,7 @@ class MissingKinds1710Test {
     @Test
     void aDispenserTakesEachPulseOnce() {
         List<String> asked = new ArrayList<>();
-        Block dispenser = new MissingKinds1710.Dispenser();
+        MissingKinds1710.Dispenser dispenser = new MissingKinds1710.Dispenser();
         Ticking ticking = Allocated.of(Ticking.class);
         ticking.reset();
         ticking.asked = asked;
