@@ -258,7 +258,12 @@ def cell(text):
     return re.sub(r"[|`<>\r\n]", " ", str(text))[:LINE_CHARS]
 
 
-def report(suite, status, problems, notes, rows, metrics):
+def ledger_top(log):
+    """The swallowed exceptions and stubs that ran, as the self test names them (LedgerSummary.top); every launch's, each once."""
+    return list(dict.fromkeys(re.findall(r"(?m)LEDGER TOP (.+?)\r?$", log)))
+
+
+def report(suite, status, problems, notes, rows, metrics, top=()):
     lines = ["## %s: %s" % (suite, status), ""]
     lines += ["- FAILED: " + cell(p) for p in problems] + ["- " + cell(n) for n in notes]
     if rows:
@@ -267,6 +272,8 @@ def report(suite, status, problems, notes, rows, metrics):
     if metrics:
         names = [k for k in verify.COLUMNS if k in metrics]
         lines += ["", "Measured: " + ", ".join("%s %s" % (k, metrics[k]) for k in names)]
+    if top:
+        lines += ["", "Swallowed exceptions and stubs that ran:"] + ["- " + cell(t) for t in top]
     return "\n".join(lines) + "\n"
 
 
@@ -330,7 +337,7 @@ def main(argv):
         problems, status = problems + bad, "FAIL" if bad else status
         notes = notes + worlds + (["without a recorded control run (verify/world-control.json): what the game itself does differently is in these numbers"]
                                   if control is None and headers(text, "no-mods") != ["yes"] else [])
-    summary = report(suite, status, problems, notes, rows, metrics)
+    summary = report(suite, status, problems, notes, rows, metrics, ledger_top(log))
     with open(os.path.join(out, "metrics.json"), "w", encoding="utf-8") as f:
         json.dump(metrics, f, indent=1, sort_keys=True)
     with open(os.path.join(out, "report.md"), "w", encoding="utf-8") as f:

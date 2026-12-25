@@ -215,5 +215,13 @@ class Manifests(unittest.TestCase):
         self.assertEqual("# launches: 2\n1.7.10 Foo-1.7.10-2.jar\n", ci_suite.suite_copy("# launches: 2\n1.7.10 Foo\n1.7.10 Bar\n", doc))
 
 
+class LedgerTop(unittest.TestCase):
+    def test_the_report_names_what_was_swallowed(self):
+        log = "[x] LEDGER TOP swallowed 3x n: often|odd\r\n[x] LEDGER TOP swallowed 3x n: often|odd\n"
+        top = ci_suite.ledger_top(log)
+        self.assertEqual(["swallowed 3x n: often|odd"], top)
+        self.assertIn("- swallowed 3x n: often odd", ci_suite.report("s", "PASS", [], [], [], {}, top))
+
+
 if __name__ == "__main__":
     unittest.main()
