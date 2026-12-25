@@ -214,28 +214,12 @@ public final class BiomePlacement {
     public static <T> List<Pair<Climate.ParameterPoint, T>> region(List<Pair<Climate.ParameterPoint, T>> base, List<Entry> entries,
             int index, int count, Function<T, ResourceKey<Biome>> keyOf, Function<ResourceKey<Biome>, T> valueOf, double frequency) {
         if (frequency <= 0 || entries.isEmpty()) return base;
-        Map<ResourceKey<Biome>, List<Entry>> byAnalog = new LinkedHashMap<>();
-        entries.stream().sorted(Comparator.comparing(e -> e.biome().location()))
-                .forEach(e -> byAnalog.computeIfAbsent(e.analog(), k -> new ArrayList<>()).add(e));
-        Map<ResourceKey<Biome>, List<ResourceKey<Biome>>> chosen = new HashMap<>();
+        Map<ResourceKey<Biome>, List<ResourceKey<Biome>>> chosen = chosen(entries, index, count, frequency);
         java.util.Set<ResourceKey<Biome>> flatBiomes = new java.util.HashSet<>();
         Map<ResourceKey<Biome>, ResourceKey<Biome>> hills = new HashMap<>();
         for (Entry e : entries) {
             if (e.flat()) flatBiomes.add(e.biome());
             if (e.hill() != null) hills.put(e.biome(), e.hill());
-        }
-        int turn = 0; // analogs start at different regions, so one region is not "everyone's first biome"
-        for (var group : byAnalog.entrySet()) {
-            List<Entry> list = group.getValue();
-            List<ResourceKey<Biome>> here = new ArrayList<>();
-            if (list.size() > count) {
-                for (int i = index; i < list.size(); i += count) here.add(list.get(i).biome());
-            } else {
-                ResourceKey<Biome> biome = slots(list, count, frequency).get((index + turn) % count);
-                if (biome != null) here.add(biome); // null: the analog keeps its points in this region
-            }
-            chosen.put(group.getKey(), here);
-            turn++;
         }
         Map<ResourceKey<Biome>, T> values = new HashMap<>();
         List<Pair<Climate.ParameterPoint, T>> out = new ArrayList<>(base.size());
@@ -258,6 +242,45 @@ public final class BiomePlacement {
             out.add(Pair.of(pair.getFirst(), values.computeIfAbsent(pick, valueOf)));
         }
         return out;
+    }
+
+    /** The biomes that take each analog's points in region {@code index} of {@code count} (an empty list: the analog keeps them). */
+    private static Map<ResourceKey<Biome>, List<ResourceKey<Biome>>> chosen(List<Entry> entries, int index, int count, double frequency) {
+        Map<ResourceKey<Biome>, List<Entry>> byAnalog = new LinkedHashMap<>();
+        entries.stream().sorted(Comparator.comparing(e -> e.biome().location()))
+                .forEach(e -> byAnalog.computeIfAbsent(e.analog(), k -> new ArrayList<>()).add(e));
+        Map<ResourceKey<Biome>, List<ResourceKey<Biome>>> chosen = new HashMap<>();
+        int turn = 0; // analogs start at different regions, so one region is not "everyone's first biome"
+        for (var group : byAnalog.entrySet()) {
+            List<Entry> list = group.getValue();
+            List<ResourceKey<Biome>> here = new ArrayList<>();
+            if (list.size() > count) {
+                for (int i = index; i < list.size(); i += count) here.add(list.get(i).biome());
+            } else {
+                ResourceKey<Biome> biome = slots(list, count, frequency).get((index + turn) % count);
+                if (biome != null) here.add(biome); // null: the analog keeps its points in this region
+            }
+            chosen.put(group.getKey(), here);
+            turn++;
+        }
+        return chosen;
+    }
+
+    /** The weight of TerraBlender's vanilla overworld region unless its config says otherwise. */
+    static final int VANILLA_REGION_WEIGHT = 10;
+
+    /** By analog, the share of its land each legacy biome has when TerraBlender places the biomes: without TerraBlender none gets less. */
+    static Map<ResourceKey<Biome>, Map<ResourceKey<Biome>, Double>> regionShares(List<Entry> entries, double frequency) {
+        int[] weights = regionWeights(entries, frequency);
+        double total = VANILLA_REGION_WEIGHT + java.util.Arrays.stream(weights).sum();
+        Map<ResourceKey<Biome>, Map<ResourceKey<Biome>, Double>> shares = new HashMap<>();
+        for (int i = 0; i < weights.length; i++) {
+            double land = weights[i] / total;
+            chosen(entries, i, weights.length, frequency).forEach((analog, here) -> {
+                for (ResourceKey<Biome> biome : here) shares.computeIfAbsent(analog, k -> new HashMap<>()).merge(biome, land / here.size(), Double::sum);
+            });
+        }
+        return shares;
     }
 
     /** {@code count} region slots of one analog ({@code null} = the analog itself): every legacy biome at least one, the rest by weight. */

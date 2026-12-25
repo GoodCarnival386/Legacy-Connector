@@ -53,6 +53,7 @@ final class LegacyBiomeLayout<T> {
             Function<ResourceKey<Biome>, T> valueOf, double frequency) {
         Map<ResourceKey<Biome>, List<BiomePlacement.Entry>> byAnalog = new LinkedHashMap<>();
         for (BiomePlacement.Entry e : entries) byAnalog.computeIfAbsent(e.analog(), k -> new ArrayList<>()).add(e);
+        var regionShares = BiomePlacement.regionShares(entries, frequency);
         Contest<T> none = new Contest<>(null, List.of());
         Map<List<Object>, Contest<T>> made = new HashMap<>();
         List<Pair<Climate.ParameterPoint, Contest<T>>> out = new ArrayList<>(base.size());
@@ -67,11 +68,17 @@ final class LegacyBiomeLayout<T> {
             boolean hilly = BiomePlacement.hillyTerrain(pair.getFirst());
             Contest<T> contest = made.computeIfAbsent(List.of(analog, flat, hilly), k -> {
                 List<Competitor<T>> all = new ArrayList<>();
-                all.add(new Competitor<>(null, salt(analog), BiomePlacement.ANALOG_WEIGHT));
+                double weights = BiomePlacement.ANALOG_WEIGHT;
+                for (BiomePlacement.Entry e : group) weights += Math.max(1, e.weight()) * frequency;
+                double left = 1;
                 for (BiomePlacement.Entry e : group) {
                     ResourceKey<Biome> biome = e.flat() && !flat ? null : e.hill() != null && hilly ? e.hill() : e.biome();
-                    all.add(new Competitor<>(biome == null ? null : valueOf.apply(biome), salt(e.biome()), Math.max(1, e.weight()) * frequency));
+                    // its share by weight, and never less than TerraBlender's regions would give it
+                    double share = Math.max(Math.max(1, e.weight()) * frequency / weights, regionShares.getOrDefault(analog, Map.of()).getOrDefault(e.biome(), 0.0));
+                    left -= share;
+                    all.add(new Competitor<>(biome == null ? null : valueOf.apply(biome), salt(e.biome()), share));
                 }
+                all.add(new Competitor<>(null, salt(analog), Math.max(left, BiomePlacement.ANALOG_WEIGHT / weights / 2)));
                 return new Contest<>(analog, List.copyOf(all));
             });
             out.add(Pair.of(pair.getFirst(), contest));

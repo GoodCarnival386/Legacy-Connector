@@ -67,9 +67,9 @@ class LegacyBiomeLayoutTest {
         var one = shares(layout(new BiomePlacement.Entry(A, Biomes.PLAINS, 10)), 42);
         assertEquals(1 / 3.0, one.get("a"), 0.03, "10 against the analog's 20");
         var two = shares(layout(new BiomePlacement.Entry(A, Biomes.PLAINS, 10), new BiomePlacement.Entry(B, Biomes.PLAINS, 20)), 42);
-        assertEquals(0.2, two.get("a"), 0.03);
+        assertEquals(0.25, two.get("a"), 0.03, "10 of 50 would be less than its TerraBlender region has");
         assertEquals(0.4, two.get("b"), 0.03);
-        assertEquals(0.4, two.get("own"), 0.03);
+        assertEquals(0.35, two.get("own"), 0.03);
     }
 
     @Test
