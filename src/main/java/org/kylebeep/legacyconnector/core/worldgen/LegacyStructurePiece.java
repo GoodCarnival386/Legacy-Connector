@@ -110,6 +110,7 @@ public final class LegacyStructurePiece extends StructurePiece {
             LegacyGeneratorStructures.resume(observed);
         }
         if (!keep) off = true;
+        VillageBuildingMemory.changed(level, new ChunkPos(startX, startZ)); // what the component remembers is saved with its start
     }
 
     private Object resolve(LegacyStructureSource source, WorldGenLevel level) {

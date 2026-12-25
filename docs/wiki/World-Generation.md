@@ -405,6 +405,10 @@ vanilla makes it (its pools are not changed): the buildings become extra pieces 
 touching any other piece is skipped). A building's lowest row is the first free
 block over the ground, as in 1.7.10 and 1.12.2 (one higher than vanilla's modern houses, whose lowest row is the ground itself). How many: the share mod buildings had in a 1.7.10 village (their weights against vanilla's 91),
 counted against the village's own houses, and each building at most as often per village as 1.7.10 allowed (`villagePiecesLimit`).
+A building is one legacy component for the whole village, as the old `StructureStart` kept it (`core/worldgen/VillageBuildingMemory`): it draws its look from a
+seed of its own (world seed, village, number of the building), keeps its marks and its count of villagers from one chunk to the next, is left out once
+`addComponentParts` answered false, and what it saves of itself (`func_143012_a` / `writeStructureToNBT`) goes into the piece (`memory`), whose start chunk is
+marked to be written again after every chunk placed. A piece saved before that has no `memory` and keeps the one look all buildings of a handler had.
 When a coremod replaced 1.7.10's village piece list (DragonAPI gives its buildings a per-village chance from the village's start chunk), that list is
 built for each village (a legacy `MapGenVillage.Start` at the modern village's start chunk), and a building it leaves out is not added there.
 Each added piece also carries the village's streets and other pieces, which its legacy component sees in 1.7.10's component

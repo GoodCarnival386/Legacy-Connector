@@ -164,8 +164,10 @@ public final class VillageAdditions {
         for (int n = 0; n < target; n++) {
             Candidate c = pick(candidates, placed, rand);
             if (c == null) break;
+            // the old game made each building with the village's random; a seed of its own leaves the plots where they are
+            LegacyVillageSource.Building building = c.building().with(new VillageBuildingMemory(seedOf(context.seed(), context.chunkPos(), n), context.chunkPos()));
             for (int attempt = 0; attempt < ATTEMPTS; attempt++) {
-                int r = tryPlace(context, c, streets, others, added, plots, rand);
+                int r = tryPlace(context, building, streets, others, added, plots, rand);
                 if (r < 0) {
                     placed.merge(c, 1, Integer::sum);
                     break;
@@ -188,6 +190,11 @@ public final class VillageAdditions {
                     candidates.size(), target, what.isEmpty() ? "none" : what, why.isEmpty() ? "" : " (plots rejected: " + why + ")"
                     + (beard > 0 ? ", " + beard + " water tile(s) bearded" : ""));
         }
+    }
+
+    /** The seed of the n-th building of the village that starts in this chunk: another look for each, the same in every world of one seed. */
+    static long seedOf(long world, net.minecraft.world.level.ChunkPos start, int n) {
+        return new Random(world ^ start.toLong() * 0xC2B2AE3D27D4EB4FL ^ (n + 1) * 0x165667B19E3779F9L).nextLong();
     }
 
     /** How far around the streets legacy components build (village walls, fences, outer paths: 1.7.10 mods built up to ten blocks out). */
@@ -271,14 +278,14 @@ public final class VillageAdditions {
     }
 
     /** -1 when a plot was found, else the index of the reason in {@link #REJECTS}. */
-    private static int tryPlace(Structure.GenerationContext context, Candidate c, List<BoundingBox> streets, List<BoundingBox> others,
+    private static int tryPlace(Structure.GenerationContext context, LegacyVillageSource.Building building, List<BoundingBox> streets, List<BoundingBox> others,
             List<BoundingBox> added, List<Plot> plots, Random rand) {
         BoundingBox s = streets.get(rand.nextInt(streets.size()));
         boolean low = rand.nextBoolean();
         boolean alongX = s.getXSpan() >= s.getZSpan();
         // the side of the street the building stands on, its front (LegacyVillagePoolElement.front) facing the street
         int mode = alongX ? (low ? 2 : 0) : (low ? 1 : 3);
-        BoundingBox shape = c.building().footprint(mode);
+        BoundingBox shape = building.footprint(mode);
         if (shape == null) return 0;
         // the plot corner that puts the footprint right beside the street, somewhere along it
         int cx, cz;
@@ -306,7 +313,7 @@ public final class VillageAdditions {
         for (BoundingBox b : streets) if (b != s && b.intersects(margin)) return 3;
         for (BoundingBox b : others) if (b.intersects(margin)) return 3;
         for (BoundingBox b : added) if (b.intersects(margin)) return 3;
-        plots.add(new Plot(c.building(), new BlockPos(cx, y + 1, cz), mode, box));
+        plots.add(new Plot(building, new BlockPos(cx, y + 1, cz), mode, box));
         added.add(box);
         return -1;
     }

@@ -51,6 +51,11 @@ public final class LegacyVillageAdditions implements LegacyVillageSource {
         }
 
         @Override
+        public LegacyVillageSource.Building with(org.kylebeep.legacyconnector.core.worldgen.VillageBuildingMemory memory) {
+            return new Building(handler, element.with(memory));
+        }
+
+        @Override
         public StructurePoolElement inVillage(List<BoundingBox> streets, List<BoundingBox> others) {
             return element.inVillage(streets, others);
         }
