@@ -34,6 +34,14 @@ class LegacyRenderPlaceTest {
         place(-1.70, -0.045, LegacyRenderPlace.find(PLAYER.add(CROUCH), PLAYER, CROUCH, true, LegacyRenderPlace.OWN_PLAYER_SNEAK));
     }
 
+    /** RenderLivingEvents come after RenderPlayer lowered another player: where the game draws it. */
+    @Test
+    void theLivingEventsOfACrouchingPlayer() {
+        double[] at = LegacyRenderPlace.find(PLAYER.add(CROUCH), PLAYER, CROUCH, true, 0);
+        place(-1.745, 0, LegacyRenderPlace.lowered(at, LegacyRenderPlace.OTHER_PLAYER_SNEAK));
+        assertEquals(0, LegacyRenderPlace.lowered(new double[4], LegacyRenderPlace.OTHER_PLAYER_SNEAK)[1]);
+    }
+
     /** Another mod draws a crouching player without the renderer's offset. */
     @Test
     void aCrouchingPlayerDrawnAtItsPlace() {

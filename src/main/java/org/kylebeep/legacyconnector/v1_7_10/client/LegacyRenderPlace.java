@@ -10,6 +10,8 @@ import net.minecraft.world.phys.Vec3;
 public final class LegacyRenderPlace {
     /** 1.7.10 let the client's own player sink while it sneaks: {@code EntityPlayerSP.onLivingUpdate} sets ySize to 0.2, {@code Entity.moveEntity} takes 0.4 of it. */
     public static final double OWN_PLAYER_SNEAK = 0.2F * 0.4F;
+    /** What {@code RenderPlayer.doRender} takes off another sneaking player, before {@code RendererLivingEntity.doRender} posts the RenderLivingEvents. */
+    public static final double OTHER_PLAYER_SNEAK = 0.125;
     private static final double NEAR = 0.05;
 
     private LegacyRenderPlace() {}
@@ -28,6 +30,11 @@ public final class LegacyRenderPlace {
             return at(unmoved, sink, pose.y - unmoved.y);
         }
         return near(pose, entity) ? player ? at(pose, sink, 0) : at(pose, 0) : new double[4];
+    }
+
+    /** The place {@code lower} further down; one that is not in the world stays. */
+    public static double[] lowered(double[] at, double lower) {
+        return at[3] == 0 ? at : new double[] {at[0], at[1] - lower, at[2], 1, at[4] + lower};
     }
 
     private static double[] at(Vec3 place, double drawn) {

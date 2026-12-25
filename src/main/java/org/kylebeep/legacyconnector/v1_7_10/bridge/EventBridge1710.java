@@ -1039,6 +1039,13 @@ public final class EventBridge1710 {
                 new net.minecraft.world.phys.Vec3(x, y, z), renderOffset(entity, partial), entity instanceof net.minecraft.client.player.AbstractClientPlayer, sink);
     }
 
+    /** The place RenderLivingEvents had: 1.7.10 posted them after RenderPlayer had lowered another sneaking player, the RenderPlayerEvents before. */
+    private static double[] legacyLivingPos(com.mojang.blaze3d.vertex.PoseStack pose, net.minecraft.world.entity.Entity entity, float partial) {
+        double[] at = legacyRenderPos(pose, entity, partial);
+        return entity instanceof net.minecraft.client.player.AbstractClientPlayer && !(entity instanceof net.minecraft.client.player.LocalPlayer) && entity.isShiftKeyDown()
+                ? org.kylebeep.legacyconnector.v1_7_10.client.LegacyRenderPlace.lowered(at, org.kylebeep.legacyconnector.v1_7_10.client.LegacyRenderPlace.OTHER_PLAYER_SNEAK) : at;
+    }
+
     private static <T extends net.minecraft.world.entity.Entity> net.minecraft.world.phys.Vec3 renderOffset(T entity, float partial) {
         // an enderman's is a new random shake at every call
         if (entity instanceof net.minecraft.world.entity.monster.EnderMan) return net.minecraft.world.phys.Vec3.ZERO;
@@ -1198,7 +1205,7 @@ public final class EventBridge1710 {
     private static boolean postSpecials(net.minecraft.world.entity.LivingEntity entity, boolean pre, float partial, com.mojang.blaze3d.vertex.PoseStack pose,
             net.minecraft.client.renderer.MultiBufferSource buffers, int light) {
         if (!(EntityBridge.wrap(entity) instanceof EntityLivingBase living)) return false;
-        double[] at = legacyRenderPos(pose, entity, partial);
+        double[] at = legacyLivingPos(pose, entity, partial);
         double[] shift = originShift(at, partial);
         double x = at[0] - shift[0], y = at[1] - shift[1], z = at[2] - shift[2];
         var renderer = livingRenderer(living);
@@ -1481,7 +1488,7 @@ public final class EventBridge1710 {
         // (every living entity drawn, every frame: nothing is computed or wrapped unless a legacy listener wants the event)
         gameBus.addListener((net.neoforged.neoforge.client.event.RenderLivingEvent.Pre<?, ?> e) -> {
             if (!wants(forge(), legacyconnector.v1_7_10.net.minecraftforge.client.event.RenderLivingEvent.Pre.class)) return;
-            double[] at = legacyRenderPos(e.getPoseStack(), e.getEntity(), e.getPartialTick());
+            double[] at = legacyLivingPos(e.getPoseStack(), e.getEntity(), e.getPartialTick());
             double[] shift = originShift(at, e.getPartialTick());
             var legacy = livingRenderEvent(e.getEntity(), true, new double[] {at[0] - shift[0], at[1] - shift[1], at[2] - shift[2]});
             if (legacy == null) return;
@@ -1495,7 +1502,7 @@ public final class EventBridge1710 {
         gameBus.addListener((net.neoforged.neoforge.client.event.RenderLivingEvent.Post<?, ?> e) -> {
             if (specialsOpen != null) endSpecials(e);
             if (!wants(forge(), legacyconnector.v1_7_10.net.minecraftforge.client.event.RenderLivingEvent.Post.class)) return;
-            double[] at = legacyRenderPos(e.getPoseStack(), e.getEntity(), e.getPartialTick());
+            double[] at = legacyLivingPos(e.getPoseStack(), e.getEntity(), e.getPartialTick());
             double[] shift = originShift(at, e.getPartialTick());
             var legacy = livingRenderEvent(e.getEntity(), false, new double[] {at[0] - shift[0], at[1] - shift[1], at[2] - shift[2]});
             if (legacy != null) postInWorld(legacy, e.getPoseStack(), e.getMultiBufferSource(), e.getPackedLight(), at, shift);
