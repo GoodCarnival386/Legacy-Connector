@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.kylebeep.legacyconnector.loader.transform.mixin1201.InjectionRepair;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.ClassWriter;
 import org.objectweb.asm.Handle;
@@ -123,6 +124,15 @@ final class ConnectorMixins {
                 boolean noLocal = !ownPoint && a.desc.equals(VARIABLE) && localGone(a, Type.getArgumentTypes(m.desc), targets, game);
                 boolean stops = noLocal || fit == Fit.MOVED && (adapterStops(a, targets, game) || sugar(m, a)) || constantGone(a, targets, game)
                         || !ownPoint && constantOfGoneMethod(a, targets, game);
+                // the adapter follows the call into a static method of NeoForge's class (a lambda), where Mixin takes no instance handler: the whole mixin
+                // fails, and MixinExtras then leaves every handler with captured locals in that class half made (a VerifyError)
+                if (fit == Fit.MOVED && !stops && (m.access & Opcodes.ACC_STATIC) == 0 && onlyStaticPlaces(a, targets, game)) {
+                    if (InjectionRepair.readsThis(m)) stops = true;
+                    else {
+                        InjectionRepair.makeStatic(m);
+                        notes.add("Mixin " + node.name + "." + m.name + ": the handler is static, as NeoForge's code has its place only in static methods, " + placeName(a));
+                    }
+                }
                 if (fit == Fit.MOVED && !stops) {
                     set(a, "require", 0);
                     dropUnread(node, m, a);
@@ -417,6 +427,30 @@ final class ConnectorMixins {
             }
         }
         return out;
+    }
+
+    /** Whether NeoForge's class has the injector's (single) place in what the named methods became (themselves and their lambdas), and only in static ones. */
+    private static boolean onlyStaticPlaces(AnnotationNode injector, List<String> targets, GameCode game) {
+        List<?> ats = list(value(injector, "at"));
+        if (!game.known() || ats.size() != 1 || !(ats.get(0) instanceof AnnotationNode at)) return false;
+        Set<String> named = new HashSet<>();
+        for (Object selector : list(value(injector, "method"))) {
+            Matcher m = METHOD.matcher(String.valueOf(selector));
+            if (!m.matches()) return false;
+            named.add(m.group(2));
+        }
+        boolean found = false;
+        for (String owner : targets) {
+            ClassNode host = game.host(owner);
+            if (host == null) return false;
+            for (MethodNode code : host.methods) {
+                if (named.stream().noneMatch(n -> code.name.equals(n) || code.name.startsWith("lambda$" + n + "$"))) continue;
+                if (!Boolean.TRUE.equals(place(at, null, null, code))) continue;
+                if ((code.access & Opcodes.ACC_STATIC) == 0) return false;
+                found = true;
+            }
+        }
+        return found;
     }
 
     private enum Fit { HERE, UNKNOWN, MOVED, NOWHERE }

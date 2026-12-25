@@ -1780,7 +1780,7 @@ public final class InjectionRepair {
     }
 
     /** Whether an instance method reads or writes its local 0 ({@code this}, so also any field or method of the mixin instance). */
-    static boolean readsThis(MethodNode handler) {
+    public static boolean readsThis(MethodNode handler) {
         for (AbstractInsnNode insn : handler.instructions) {
             if (insn instanceof org.objectweb.asm.tree.VarInsnNode v && v.var == 0) return true;
             if (insn instanceof org.objectweb.asm.tree.IincInsnNode v && v.var == 0) return true;
@@ -1789,7 +1789,7 @@ public final class InjectionRepair {
     }
 
     /** Makes an instance method that never uses {@code this} static: every local moves down one slot (frames are recomputed for changed handlers). */
-    static void makeStatic(MethodNode handler) {
+    public static void makeStatic(MethodNode handler) {
         // Mixin refuses non-private static methods in a mixin; a handler is only called by the injection
         handler.access = (handler.access & ~(Opcodes.ACC_PUBLIC | Opcodes.ACC_PROTECTED)) | Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC;
         for (AbstractInsnNode insn : handler.instructions) {
