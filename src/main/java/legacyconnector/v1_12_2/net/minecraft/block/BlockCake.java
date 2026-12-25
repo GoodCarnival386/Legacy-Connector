@@ -114,4 +114,9 @@ public class BlockCake extends Block {
     public boolean hasComparatorInputOverride(IBlockState state) {
         return true;
     }
+
+    @Override
+    public legacyconnector.v1_12_2.net.minecraft.util.BlockRenderLayer getRenderLayer() {
+        return legacyconnector.v1_12_2.net.minecraft.util.BlockRenderLayer.CUTOUT;
+    }
 }

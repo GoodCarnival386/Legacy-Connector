@@ -98,4 +98,9 @@ public class BlockTripWireHook extends Block {
         IBlockState state = getDefaultState().withProperty(POWERED, false).withProperty(ATTACHED, false);
         return facing.getAxis().isHorizontal() ? state.withProperty(FACING, facing) : state;
     }
+
+    @Override
+    public legacyconnector.v1_12_2.net.minecraft.util.BlockRenderLayer getRenderLayer() {
+        return legacyconnector.v1_12_2.net.minecraft.util.BlockRenderLayer.CUTOUT_MIPPED;
+    }
 }
