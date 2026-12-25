@@ -77,6 +77,11 @@ class MovedMixinTargets1201Test {
                 assertEquals("-", type, owner + ".<init> rows store no local");
                 continue;
             }
+            // a method whose overloads all moved (IForgePlayer.canReach): a mod's overwrite brings its own descriptor, and there is no local to reach
+            if (type.equals("-") && desc == null && row.length > 6 && List.of(row[6].split(",")).contains("overwrite")) {
+                assertFalse(methods.isEmpty(), owner + "." + name);
+                continue;
+            }
             assertEquals(1, methods.size(), owner + "." + name + (desc == null ? "" : desc) + " methods");
             MethodNode m = methods.get(0);
             if (type.equals("=")) {
