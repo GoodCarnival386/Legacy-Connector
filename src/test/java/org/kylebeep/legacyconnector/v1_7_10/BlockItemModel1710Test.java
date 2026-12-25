@@ -9,12 +9,14 @@ import java.nio.file.Path;
 import legacyconnector.v1_7_10.net.minecraft.block.Block;
 import legacyconnector.v1_7_10.net.minecraft.block.material.Material;
 import net.neoforged.fml.loading.FMLPaths;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.kylebeep.legacyconnector.GameForTests;
 
-/** The item of a block 1.7.10's RenderBlocks drew as one box: its own bounds (#667). */
+/** The item of a block 1.7.10's RenderBlocks drew as one box: its own bounds, and the corner a slot shows (#667). */
 class BlockItemModel1710Test {
     @BeforeAll
     static void boot(@TempDir Path dir) {
@@ -66,5 +68,25 @@ class BlockItemModel1710Test {
         Bar same = new Bar(0);
         same.setBlockBoundsForItemRender();
         assertNull(Assets1710.itemBox(same, 0));
+    }
+
+    /** RenderItem: west on the left, south (where a machine's icon for damage 0 has its front) on the right, both turned to the viewer. */
+    @Test
+    void aSlotShowsTheSouthFaceOnTheRight() {
+        var r = Assets1710.slotDisplay().getAsJsonObject("gui").getAsJsonArray("rotation");
+        // as ItemTransform turns the model
+        Quaternionf q = new Quaternionf().rotationXYZ((float) Math.toRadians(r.get(0).getAsFloat()), (float) Math.toRadians(r.get(1).getAsFloat()),
+                (float) Math.toRadians(r.get(2).getAsFloat()));
+        Vector3f south = q.transform(new Vector3f(0, 0, 1)), west = q.transform(new Vector3f(-1, 0, 0)), up = q.transform(new Vector3f(0, 1, 0));
+        // 1.7.10's: y down the screen, scale(1, 1, -1), then the turns of RenderItem and renderBlockAsItem
+        Quaternionf old = new Quaternionf().rotateX((float) Math.toRadians(210)).rotateY((float) Math.toRadians(45 - 90 + 90));
+        for (Vector3f[] pair : new Vector3f[][] {{south, new Vector3f(0, 0, 1)}, {west, new Vector3f(-1, 0, 0)}, {up, new Vector3f(0, 1, 0)}}) {
+            Vector3f was = old.transform(pair[1]);
+            assertEquals(was.x, pair[0].x, 1e-5);
+            assertEquals(-was.y, pair[0].y, 1e-5);
+            assertEquals(-was.z, pair[0].z, 1e-5);
+        }
+        assertTrue(south.x > 0 && south.z > 0, "south: " + south);
+        assertTrue(west.x < 0 && west.z > 0, "west: " + west);
     }
 }

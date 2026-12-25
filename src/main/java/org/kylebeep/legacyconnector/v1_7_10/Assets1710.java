@@ -893,12 +893,13 @@ public final class Assets1710 implements GeneratedPack.Contributor {
     }
 
     /**
-     * The slot view of a block whose icon differs by side: {@code minecraft:block/block} shows the north and east faces, which hid the front of a machine
-     * (Thermal Expansion's machines showed the plain side in the slot).
+     * 1.7.10's slot view of a block RenderBlocks drew itself: its west face on the left, its south face on the right (RenderItem turned it 210 about x,
+     * 45 and -90 about y, renderBlockAsItem 90 back). {@code minecraft:block/block} shows the opposite corner, which hid the front of a machine whose
+     * icon differs by side (Thermal Expansion's machines showed the plain side in the slot).
      */
     static JsonObject slotDisplay() {
         JsonObject gui = new JsonObject();
-        gui.add("rotation", plain(30, 315, 0));
+        gui.add("rotation", plain(30, 45, 0));
         gui.add("translation", plain(0, 0, 0));
         gui.add("scale", plain(0.625, 0.625, 0.625));
         JsonObject display = new JsonObject();
