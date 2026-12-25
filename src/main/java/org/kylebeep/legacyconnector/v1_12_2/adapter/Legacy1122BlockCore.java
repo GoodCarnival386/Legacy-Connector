@@ -1048,6 +1048,19 @@ public final class Legacy1122BlockCore {
         return host.mcc$super$isLadder(state, level, pos, entity);
     }
 
+    /** Forge's {@code isStickyBlock}: pistons drag the neighbours of a mod's slime-like block along. */
+    @HostOverride
+    public boolean isStickyBlock(BlockState state) {
+        if (overrides(legacy, "isStickyBlock", legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState.class)) {
+            try {
+                return legacy.isStickyBlock(state(state));
+            } catch (RuntimeException | LinkageError e) {
+                failure("isStickyBlock", e);
+            }
+        }
+        return host.mcc$super$isStickyBlock(state);
+    }
+
     /** IGrowable blocks (crops, saplings): bone meal asks and grows them through the legacy code. */
     @HostOverride
     public boolean isValidBonemealTarget(LevelReader level, BlockPos pos, BlockState state) {
