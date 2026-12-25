@@ -392,10 +392,10 @@ public final class LegacyGeneratorStructures {
         // the structure class that built it, if it has an id, else the generator's own
         ResourceLocation id = o.sub != null ? o.sub : o.structure;
         if (ofTheGamesOwn(id)) return; // the game keeps that start itself
+        LegacyStructureFiles.keep(o.file, id, null); // also where no start can be kept: a mod's own dimension has no structure sets
         if (!LegacyStructureRegistry.generatesIn(level, id)) return; // no such set here (superflat, a mod dimension)
         Structure structure = region.registryAccess().registry(Registries.STRUCTURE).map(r -> r.get(id)).orElse(null);
         if (structure == null) return;
-        LegacyStructureFiles.keep(o.file, id, null);
         BoundingBox box = new BoundingBox(o.minX, o.minY, o.minZ, o.maxX, o.maxY, o.maxZ);
         ChunkPos centre = region.getCenter();
         // the start sits in the chunk at the middle of what was built (legacy generators build at +8, often across chunk borders),

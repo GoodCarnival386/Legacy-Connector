@@ -57,6 +57,11 @@ public final class LegacyStructureClasses {
 
         /** Builds the class at {@code pos} in a live level; false when it built nothing or could not be laid out. */
         boolean place(WorldGenLevel level, Class<?> type, Kind kind, BlockPos pos, long seed);
+
+        /** The ground of the biomes of a mod, which its structures may ask for. */
+        default List<StructurePreviews.Ground> grounds(String namespace) {
+            return List.of();
+        }
     }
 
     private static final List<Family> FAMILIES = new CopyOnWriteArrayList<>();
@@ -290,6 +295,19 @@ public final class LegacyStructureClasses {
         return null;
     }
 
+    /** The structures that can be built by themselves: id to the class {@link #place} builds. */
+    static synchronized Map<ResourceLocation, String> placeable() {
+        Map<ResourceLocation, String> out = new TreeMap<>();
+        WRITTEN.forEach((cls, id) -> out.put(id, cls));
+        return out;
+    }
+
+    static List<StructurePreviews.Ground> grounds(String namespace) {
+        List<StructurePreviews.Ground> out = new ArrayList<>();
+        for (Family f : FAMILIES) out.addAll(f.grounds(namespace));
+        return out;
+    }
+
     /** Builds a structure class where {@code /place structure} stands (from {@link LegacyPlacedPiece}). */
     static void place(WorldGenLevel level, String className, BlockPos pos, long seed) {
         List<String> pieces = PIECES.get(className);
@@ -311,10 +329,11 @@ public final class LegacyStructureClasses {
             // under the mod's lock: its generators may be running on generation workers meanwhile
             org.kylebeep.legacyconnector.core.LegacyModLocks.serverSide(org.kylebeep.legacyconnector.core.LegacyModLocks.of(c),
                     () -> built[0] = family.place(level, c, kind, pos, seed));
-            if (!built[0]) LOG.info("/place: legacy structure {} built nothing (it may refuse the ground there, as in its own generation)", what.get());
+            if (!built[0] && !RegionChunks.inPreview()) LOG.info("/place: legacy structure {} built nothing (it may refuse the ground there, as in its own generation)", what.get());
             return built[0];
         } catch (ClassNotFoundException | RuntimeException | LinkageError e) {
-            LOG.warn("/place: legacy structure {} failed: {}", what.get(), e.toString());
+            if (RegionChunks.inPreview()) LOG.debug("Preview of legacy structure {} failed: {}", what.get(), e.toString());
+            else LOG.warn("/place: legacy structure {} failed: {}", what.get(), e.toString());
             return false;
         }
     }

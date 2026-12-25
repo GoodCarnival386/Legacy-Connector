@@ -38,7 +38,8 @@ import org.slf4j.LoggerFactory;
  * {@code data/<mod>/structure/<name>.nbt} into the data pack {@value #PACK} of the world, under the id {@code /locate structure} knows it by.
  *
  * <p>Noted are the runs of world generators ({@link LegacyGeneratorStructures}), laid out structures chunk by chunk ({@link LegacyStructurePiece}) and
- * {@code /place structure}. The largest of the first {@value #BUILDS} builds is kept: one at the edge of the land is often cut short. A structure
+ * {@code /place structure}. What has no file yet is built once on throwaway ground ({@link StructurePreviews}), so that a structure of a dimension nobody
+ * went to has one too. The largest of the first {@value #BUILDS} builds is kept: one at the edge of the land is often cut short. A structure
  * file a mod brings itself is never replaced. Switch: {@code structures.files}.
  */
 public final class LegacyStructureFiles {
@@ -109,6 +110,35 @@ public final class LegacyStructureFiles {
         Run run = new Run(level, RUN.get());
         RUN.set(run);
         return run;
+    }
+
+    /** Whether the run built more than a file takes. */
+    static boolean tooBig(Run run) {
+        return run.blocks.size() > MOST;
+    }
+
+    /** Notes what is built in a preview ({@link StructurePreviews}), which {@link #begin} leaves out. */
+    static Run beginPreview(LevelAccessor level) {
+        Run run = new Run(level, RUN.get());
+        RUN.set(run);
+        return run;
+    }
+
+    /** Whether structure {@code id} has a file in this world, or one its mod brings. */
+    static boolean present(MinecraftServer server, ResourceLocation id) {
+        return BEST.containsKey(id) || Files.isRegularFile(file(server.getWorldPath(LevelResource.DATAPACK_DIR), id)) || ofTheMod(server, id);
+    }
+
+    /** Whether what a preview built is a structure, as {@link LegacyGeneratorStructures} judges a build in the world. */
+    static boolean isStructure(Run run) {
+        if (run.undone || tooBig(run)) return false;
+        int solid = 0, made = 0;
+        for (BlockState s : run.blocks.values()) {
+            if (s.isAir()) continue;
+            if (s.getFluidState().isEmpty()) solid++;
+            if (s.hasBlockEntity() || !LegacyGeneratorStructures.natural(s)) made++;
+        }
+        return LegacyGeneratorStructures.isStructure(solid, made, solid);
     }
 
     static boolean noting(LevelAccessor level) {
