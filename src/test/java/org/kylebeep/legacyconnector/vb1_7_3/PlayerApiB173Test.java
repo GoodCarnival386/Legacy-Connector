@@ -34,6 +34,19 @@ class PlayerApiB173Test {
         public BrokenTick(ClientPlayerEntity player){super(player);}
         @Override public boolean onLivingUpdate(){throw new IllegalStateException("fixture tick failure");}
     }
+    public static class BrokenReader extends PlayerBase {
+        public BrokenReader(ClientPlayerEntity player){super(player);}
+        @Override public boolean readEntityFromNBT(NbtCompound tag){throw new IllegalStateException("fixture read failure");}
+        @Override public boolean writeEntityToNBT(NbtCompound tag){tag.putInt("stored",0);return false;}
+    }
+    @Test void aBaseThatCouldNotReadDoesNotWriteItsDefaults(){
+        PlayerAPI.RegisterPlayerBase(BrokenReader.class);PlayerAPI.RegisterPlayerBase(First.class);
+        var player=new Player();var saved=new NbtCompound();saved.putInt("stored",41);
+        PlayerApiB173.read(player,saved);
+        assertTrue(PlayerApiB173.hasUnread(player));
+        var out=new NbtCompound();PlayerApiB173.write(player,out);
+        assertFalse(out.contains("stored"));assertEquals(37,out.getInt("owned"));
+    }
     public static class Healer extends PlayerBase {
         public Healer(ClientPlayerEntity player){super(player);}
         @Override public boolean heal(int amount){return true;}
