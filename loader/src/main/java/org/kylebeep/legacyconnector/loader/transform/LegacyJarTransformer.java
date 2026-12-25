@@ -1123,6 +1123,10 @@ public final class LegacyJarTransformer {
                 resources.accept("assets/" + rest, e.getValue());
             }
             if (version == LegacyVersion.V1_5_2) resources.acceptRootTexture(name, e.getValue());
+            if (version == LegacyVersion.V1_12_2) {
+                String structure = org.kylebeep.legacyconnector.loader.resource.StructureFiles1122.modernPath(name);
+                if (structure != null && !other.containsKey(structure)) outResources.put(structure, e.getValue());
+            }
             if (resources.accept(name, e.getValue())) continue;
             outResources.put(name, e.getValue());
         }
