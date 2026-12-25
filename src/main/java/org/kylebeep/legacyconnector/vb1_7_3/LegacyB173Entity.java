@@ -10,7 +10,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 /** Original nonliving lifecycle; native superclass behavior only follows original super calls. */
-public final class LegacyB173Entity extends net.minecraft.world.entity.Entity implements B173EntityHost {
+public final class LegacyB173Entity extends net.minecraft.world.entity.Entity implements B173EntityHost, org.kylebeep.legacyconnector.core.SolidBoxes.Owner {
     private static final EntityDataAccessor<String> ORIGINAL_CLASS=SynchedEntityData.defineId(LegacyB173Entity.class,EntityDataSerializers.STRING);
     private static final EntityDataAccessor<CompoundTag> ORIGINAL_STATE=SynchedEntityData.defineId(LegacyB173Entity.class,EntityDataSerializers.COMPOUND_TAG);
     private final NeutralEntityStateB173 state=new NeutralEntityStateB173(this,this);
@@ -33,6 +33,7 @@ public final class LegacyB173Entity extends net.minecraft.world.entity.Entity im
         state.autonomous(()->legacy().onCollision(EntityViewsB173.wrap(other)));
     }
     @Override public void animateHurt(float yaw){if(legacy()==null)super.animateHurt(yaw);else state.callback(()->legacy().animateHurt());}
+    @Override public net.minecraft.world.phys.AABB mcc$solidBox(){var box=legacy()==null?null:legacy().getBoundingBox();return box==null?null:box.mcc$box();}
     @Override public boolean canBeCollidedWith(){return legacy()!=null&&legacy().getBoundingBox()!=null;}
     @Override public boolean canCollideWith(net.minecraft.world.entity.Entity other){
         if(legacy()==null||isPassengerOfSameVehicle(other))return false;

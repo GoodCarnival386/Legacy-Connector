@@ -8,7 +8,7 @@ public final class WorldLastCount {
     private WorldLastCount() {}
 
     private static boolean inside;
-    private static int events, draws;
+    private static int events, draws, copies;
     private static long vertices;
 
     /** Posts one version's event to the handlers that listen to it. */
@@ -30,15 +30,20 @@ public final class WorldLastCount {
         vertices += count;
     }
 
+    /** A full-screen depth copy for the handlers ({@link WorldLastDepth}). */
+    static void copied() {
+        copies++;
+    }
+
     /** Counts from now. */
     public static void start() {
-        events = draws = 0;
+        events = draws = copies = 0;
         vertices = 0;
     }
 
     /** Whether handlers were called since {@link #start}, and whether they sent vertices; the numbers follow. */
     public static String answer() {
         return "HANDLERS " + (events > 0 ? "called" : "none") + " VERTICES " + (vertices > 0 ? "sent" : "none") + " (" + events + " events, " + draws + " draws, "
-                + vertices + " vertices)";
+                + vertices + " vertices, " + copies + " depth copies)";
     }
 }

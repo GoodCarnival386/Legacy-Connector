@@ -73,6 +73,13 @@ class LinkGaps1165Test {
         assertEquals(Items.STICK, grid.getItem(0).getItem());
     }
 
+    /** A mod turns a shape on its side with {@code -z} for {@code y}: 1.16's box sorted the corners. */
+    @Test
+    void theCornersOfABoxComeInAnyOrder() {
+        assertEquals(new AABB(0, 0.5, 0.25, 1, 1, 0.75), Misc1165.box(16, 16, 4, 0, 8, 12).bounds());
+        assertEquals(new AABB(0, 0.5, 0.25, 1, 1, 0.75), Misc1165.shapesBox(0, 1, 0.75, 1, 0.5, 0.25).bounds());
+    }
+
     @Test
     void permissionNodesFollowTheirDefaultLevel() {
         PermissionAPI.registerNode("testmod.all", DefaultPermissionLevel.ALL, "everyone");

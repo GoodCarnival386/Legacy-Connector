@@ -386,7 +386,7 @@ net/minecraft/world/level/levelgen/feature/configurations/TreeConfiguration$Tree
 net/minecraft/world/level/levelgen/feature/configurations/TreeConfiguration$TreeConfigurationBuilder	build	()Lnet/minecraft/world/level/levelgen/feature/configurations/TreeConfiguration;	org/kylebeep/legacyconnector/v1_16_5/world/TreeGround1165	build	(Lnet/minecraft/world/level/levelgen/feature/configurations/TreeConfiguration$TreeConfigurationBuilder;)Lnet/minecraft/world/level/levelgen/feature/configurations/TreeConfiguration;
 # 1.17 made SimpleStateProvider's constructor protected: BlockStateProvider.simple(state) (a subclass's super call stays)
 net/minecraft/world/level/levelgen/feature/stateproviders/SimpleStateProvider	<init>	(Lnet/minecraft/world/level/block/state/BlockState;)V	net/minecraft/world/level/levelgen/feature/stateproviders/BlockStateProvider	simple	(Lnet/minecraft/world/level/block/state/BlockState;)Lnet/minecraft/world/level/levelgen/feature/stateproviders/SimpleStateProvider;
-# batch 12 (server run 9). 1.16's Block.box / Shapes.box gave an empty shape for inverted bounds; 1.17 throws: through Shapes.create, which still does not
+# batch 12 (server run 9). 1.16's Block.box / Shapes.box took the corners in any order (client 1.16.5: through new AABB, which sorts); 1.17 throws
 net/minecraft/world/level/block/Block	box	(DDDDDD)Lnet/minecraft/world/phys/shapes/VoxelShape;	org/kylebeep/legacyconnector/v1_16_5/migrate/Misc1165	box
 net/minecraft/world/phys/shapes/Shapes	box	(DDDDDD)Lnet/minecraft/world/phys/shapes/VoxelShape;	org/kylebeep/legacyconnector/v1_16_5/migrate/Misc1165	shapesBox
 # Forge 36's RegistryObject.updateReference(IForgeRegistry): a DeferredHolder binds itself when read

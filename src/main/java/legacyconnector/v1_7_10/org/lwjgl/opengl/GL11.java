@@ -926,6 +926,7 @@ public class GL11 extends GL11Guard {
         if (DisplayLists.recording() && DisplayLists.record(() -> glClear(mask))) return;
         // what was batched (a screen's or the world's) was drawn before the clear, into the buffer bound now
         RenderContext.mcc$beforeTargetChange();
+        org.kylebeep.legacyconnector.client.WorldLastDepth.using();
         org.lwjgl.opengl.GL11.glClear(mask);
     }
 

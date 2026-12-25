@@ -72,6 +72,23 @@ class BufferSourceState1201Test {
         }
     }
 
+    /** Ripples of the Past: a source of its own from the game's entries, under render types that wrap the game's. */
+    @Test
+    void theFixedBuffersAreReadAsBuildersOverTheGamesMemory() {
+        try (ByteBufferBuilder shared = new ByteBufferBuilder(256); ByteBufferBuilder own = new ByteBufferBuilder(256)) {
+            var fixed = new java.util.LinkedHashMap<RenderType, ByteBufferBuilder>();
+            fixed.put(RenderType.solid(), own);
+            MultiBufferSource.BufferSource source = MultiBufferSource.immediateWithBuffers(fixed, shared);
+            var read = Round15ClientCompat.bufferSourceFixed(source);
+            assertEquals(1, read.size());
+            assertEquals(java.util.List.of(RenderType.solid()), read.keySet().stream().toList());
+            var remapped = read.entrySet().stream().collect(java.util.stream.Collectors.toMap(e -> (RenderType) RenderType.cutout(), e -> (CompatBufferBuilder) e.getValue()));
+            assertSame(own, remapped.get(RenderType.cutout()).memory());
+            assertSame(own, ((CompatBufferBuilder) read.get(RenderType.solid())).memory());
+            assertEquals(null, read.get(RenderType.cutout()));
+        }
+    }
+
     @Test
     void aBuilderOfNoOpenBatchIsNotInTheSet() {
         try (ByteBufferBuilder shared = new ByteBufferBuilder(256)) {

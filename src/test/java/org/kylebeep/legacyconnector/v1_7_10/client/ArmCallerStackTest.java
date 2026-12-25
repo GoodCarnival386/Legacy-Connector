@@ -28,4 +28,19 @@ class ArmCallerStackTest {
         assertEquals(2, CoremodClientSites.callerStack(arm).last().pose().m30());
         assertEquals(2, arm.last().pose().m30());
     }
+
+    /** Palladium turns the stack inside the game's arm drawing: Fisk's suit arm, drawn by the end hook, stayed at the resting pose beside the turned skin arm. */
+    @Test
+    void theEndHooksDrawWhereTheArmWasDrawn() {
+        PoseStack arm = new PoseStack();
+        PoseStack hooks = new PoseStack();
+        hooks.pushPose();
+        arm.translate(1, 0, 0);
+        arm.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(90));
+        CoremodClientSites.followArm(arm, hooks);
+        assertEquals(arm.last().pose(), hooks.last().pose());
+        assertEquals(arm.last().normal(), hooks.last().normal());
+        hooks.popPose();
+        assertEquals(new org.joml.Matrix4f(), hooks.last().pose(), "the matrix below stays");
+    }
 }

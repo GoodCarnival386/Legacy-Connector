@@ -248,12 +248,12 @@ public class SoundHandler implements legacyconnector.v1_7_10.net.minecraft.clien
     }
 
     /**
-     * Rebuilds the sound list from the resource packs. The modern sound list is rebuilt by the game's resource reload,
-     * which mods that add sounds trigger with {@code refreshResources()}; here only the engine is restarted.
+     * Rebuilds the sound list from the resource packs and restarts the engine: a mod calls this for sounds that came while the game runs
+     * ({@code SoundDefinitions}), the game's own resource reload does not come through here.
      */
     @Override
     public void onResourceManagerReload(legacyconnector.v1_7_10.net.minecraft.client.resources.IResourceManager manager) {
-        if (com.mojang.blaze3d.systems.RenderSystem.isOnRenderThread()) net.minecraft.client.Minecraft.getInstance().getSoundManager().reload();
+        if (com.mojang.blaze3d.systems.RenderSystem.isOnRenderThread()) org.kylebeep.legacyconnector.core.client.SoundDefinitions.reread();
     }
 
     /** A legacy sound played once (or repeating); a sound file plays as the one-sound event built for it. */

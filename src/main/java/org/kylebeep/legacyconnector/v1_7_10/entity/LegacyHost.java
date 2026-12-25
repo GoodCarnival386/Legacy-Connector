@@ -9,7 +9,7 @@ import net.minecraft.world.damagesource.DamageSource;
  * interaction, ...) to the legacy object; the legacy base classes in the shim, reached through {@code super}, call
  * back into the host's vanilla implementations ({@code mcc$super*}) so behaviour composes as it did on 1.7.10.
  */
-public interface LegacyHost {
+public interface LegacyHost extends org.kylebeep.legacyconnector.core.SolidBoxes.Owner {
     /** The legacy object (null on a client until its spawn data arrived). */
     Entity mcc$legacy();
 
@@ -56,6 +56,11 @@ public interface LegacyHost {
     /** Vanilla ladder rule (LivingEntity.onClimbable); false for entities that are not living. */
     default boolean mcc$superOnClimbable() {
         return false;
+    }
+
+    @Override
+    default net.minecraft.world.phys.AABB mcc$solidBox() {
+        return LegacyHookState.solidBox(mcc$legacy());
     }
 
     default net.minecraft.world.entity.Entity mcc$self() {

@@ -11,6 +11,7 @@ import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
+import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -65,6 +66,26 @@ class HudShownTest {
         bus.post(Allocated.of(RenderGuiEvent.Post.class));
         assertEquals(2, runs[0]);
         assertFalse(HudShown.isHudEvent(ScreenEvent.Render.Post.class));
+    }
+
+    /** Up to 1.20.1 the experience bar's overlay drew the level number too; a mod of today that cancels the bar keeps the number. */
+    @Test
+    void theLevelNumberGoesWithTheBarAnOldModCancels() {
+        var bus = BusBuilder.builder().build();
+        boolean[] cancels = {true};
+        Consumer<RenderGuiLayerEvent.Pre> old = e -> {
+            if (cancels[0] && e.getName().equals(VanillaGuiLayers.EXPERIENCE_BAR)) e.setCanceled(true);
+        };
+        legacyconnector.v1_20_1.ForgeApi1201.addListenerSafe(bus, EventPriority.NORMAL, false, RenderGuiLayerEvent.Pre.class, old);
+        bus.addListener((RenderGuiLayerEvent.Pre e) -> {
+            if (!cancels[0] && e.getName().equals(VanillaGuiLayers.EXPERIENCE_BAR)) e.setCanceled(true);
+        });
+        assertTrue(bus.post(new RenderGuiLayerEvent.Pre(null, null, VanillaGuiLayers.EXPERIENCE_BAR, null)).isCanceled());
+        assertTrue(bus.post(new RenderGuiLayerEvent.Pre(null, null, VanillaGuiLayers.EXPERIENCE_LEVEL, null)).isCanceled());
+        HudParts.newFrame();
+        cancels[0] = false;
+        assertTrue(bus.post(new RenderGuiLayerEvent.Pre(null, null, VanillaGuiLayers.EXPERIENCE_BAR, null)).isCanceled());
+        assertFalse(bus.post(new RenderGuiLayerEvent.Pre(null, null, VanillaGuiLayers.EXPERIENCE_LEVEL, null)).isCanceled());
     }
 
     public static class Handler {
