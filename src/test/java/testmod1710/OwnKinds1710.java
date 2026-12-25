@@ -206,4 +206,16 @@ public final class OwnKinds1710 {
             return rules;
         }
     }
+
+    /** A block that notes which picture it was asked for. */
+    public static class Pictured extends Block {
+        public String asked;
+
+        public Pictured() { super(Material.rock); }
+
+        @Override public IIcon getIcon(int side, int meta) {
+            asked = side + ":" + meta;
+            return null;
+        }
+    }
 }

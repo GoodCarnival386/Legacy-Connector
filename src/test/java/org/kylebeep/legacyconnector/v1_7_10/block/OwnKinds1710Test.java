@@ -318,4 +318,14 @@ class OwnKinds1710Test {
         assertNull(portal.getItem(yard, 0, 64, 0));
         assertTrue(portal.getTickRandomly());
     }
+
+    @Test
+    void anItemWithNamedKindsShowsItsSecondBlockAndFallsBackToTheFirstName() {
+        var pictures = new OwnKinds1710.Pictured();
+        var item = new legacyconnector.v1_7_10.net.minecraft.item.ItemMultiTexture(new OwnKinds1710.Pictured(), pictures, new String[] {"a", "b"});
+        item.getIconFromDamage(1);
+        assertEquals("2:1", pictures.asked);
+        assertTrue(item.getUnlocalizedName(new ItemStack(item, 1, 1)).endsWith(".b"));
+        assertTrue(item.getUnlocalizedName(new ItemStack(item, 1, 7)).endsWith(".a"));
+    }
 }

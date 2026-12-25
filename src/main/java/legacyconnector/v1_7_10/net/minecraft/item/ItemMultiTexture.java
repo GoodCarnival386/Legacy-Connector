@@ -33,14 +33,14 @@ public class ItemMultiTexture extends ItemBlock {
         this.field_150942_c = names;
         this.field_150946_c = stack -> {
             int meta = stack == null ? 0 : stack.getItemDamage();
-            return names.length == 0 ? "" : names[Math.max(0, Math.min(meta, names.length - 1))];
+            return names.length == 0 ? "" : names[meta < 0 || meta >= names.length ? 0 : meta];
         };
     }
 
     public ItemMultiTexture(Block block, Block iconBlock, String[] names) {
         this(block, iconBlock, stack -> {
             int meta = stack.getItemDamage();
-            return names[Math.max(0, Math.min(meta, names.length - 1))];
+            return names[meta < 0 || meta >= names.length ? 0 : meta]; // a value without a name has the first one
         }, names);
     }
 
@@ -52,5 +52,12 @@ public class ItemMultiTexture extends ItemBlock {
     @Override
     public String getUnlocalizedName(ItemStack stack) {
         return super.getUnlocalizedName() + "." + field_150946_c.func_150783_a(stack);
+    }
+
+    /** Side 2 of the block it was made with for its pictures, at the item's damage value; never the item's own icon. */
+    @Override
+    public legacyconnector.v1_7_10.net.minecraft.util.IIcon getIconFromDamage(int damage) {
+        if (mcc$vanilla != null || field_150945_b == null) return super.getIconFromDamage(damage);
+        return field_150945_b.getIcon(2, damage);
     }
 }
