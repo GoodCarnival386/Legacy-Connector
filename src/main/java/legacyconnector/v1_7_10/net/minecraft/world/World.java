@@ -351,7 +351,7 @@ public class World implements IBlockAccess {
             // generation workers, the level load event) wait for the lock instead of seeing a provider whose controller is not built yet
             if (w.mcc$building != null) return w.mcc$building;
             Level full = w.mcc$levelObject();
-            WorldProvider created = full == null ? new WorldProvider(Level.OVERWORLD, true, false)
+            WorldProvider created = full == null ? WorldProvider.mcc$forLevel(Level.OVERWORLD, true, false)
                     : org.kylebeep.legacyconnector.v1_7_10.dimension.LegacyDimensions.newProvider(full);
             if (full == null || created.worldObj != null) {
                 w.mcc$provider = created;
