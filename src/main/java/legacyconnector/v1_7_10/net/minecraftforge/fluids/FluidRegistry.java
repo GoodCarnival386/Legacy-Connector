@@ -34,6 +34,8 @@ public abstract class FluidRegistry {
     public static synchronized boolean registerFluid(Fluid fluid) {
         if (fluid == null || IDS.containsKey(fluid.getName())) return false;
         int id = ++maxID;
+        var active = org.kylebeep.legacyconnector.v1_7_10.LegacyModContainer1710.active();
+        if (active != null) fluid.mcc$owner = active.record().modernId;
         FLUIDS.put(fluid.getName(), fluid);
         if (!masterFluidReference.containsValue(fluid)) masterFluidReference.put(fluid.getName(), fluid);
         IDS.put(fluid.getName(), id);

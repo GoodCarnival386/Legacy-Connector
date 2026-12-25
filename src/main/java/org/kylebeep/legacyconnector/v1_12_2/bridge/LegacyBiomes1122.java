@@ -44,9 +44,7 @@ public final class LegacyBiomes1122 {
                     // the name maps and JourneyMap show: Biome.getName() is the translation key biome.<namespace>.<path>
                     String name = b.getBiomeName();
                     var id = BiomeBridge1122.modernId(b);
-                    if (name != null && !name.isBlank()) {
-                        org.kylebeep.legacyconnector.core.pack.GeneratedTranslations.put("en_us", "biome." + id.getNamespace() + "." + id.getPath(), name);
-                    }
+                    org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyLang.biomeName(id.getNamespace(), id.getPath(), name);
                 }
             }
         } catch (RuntimeException | LinkageError e) {

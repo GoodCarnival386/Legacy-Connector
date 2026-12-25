@@ -79,7 +79,7 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
     /** Forge {@code getPickedResult}: the stack the middle click gives. */
     @Override
     public net.minecraft.world.item.ItemStack getPickResult() {
-        return LegacyHosts.customPick(legacy) ? LegacyHosts.pick(legacy) : super.getPickResult();
+        return LegacyHosts.customPick(legacy) ? LegacyHosts.pick(legacy) : LegacySpawnEggs.listed(super.getPickResult());
     }
 
     /**

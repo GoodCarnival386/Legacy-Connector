@@ -88,8 +88,10 @@ public final class FluidBridge {
                 if (BuiltInRegistries.FLUID.containsKey(id)) id = ResourceLocation.fromNamespaceAndPath("legacyconnector", id.getNamespace() + "_" + id.getPath());
                 LegacyFluidType type = new LegacyFluidType(name, legacy);
                 LegacyRegistrar.register(net.neoforged.neoforge.registries.NeoForgeRegistries.FLUID_TYPES, id, type);
+                formerId(net.neoforged.neoforge.registries.NeoForgeRegistries.FLUID_TYPES, id);
                 Fluid modern = new LegacyModernFluid(type);
                 LegacyRegistrar.register(BuiltInRegistries.FLUID, id, modern);
+                formerId(BuiltInRegistries.FLUID, id);
                 MODERN.put(name, modern);
             } catch (RuntimeException | LinkageError ex) {
                 LOG.warn("Could not register the modern fluid of {}", name, ex);
@@ -103,7 +105,21 @@ public final class FluidBridge {
         if (block != null && !fluid.mcc$blockFromConstructor) {
             if (block.mcc$modern != null) return BuiltInRegistries.BLOCK.getKey(block.mcc$modern).getNamespace();
         }
-        return "legacyconnector";
+        return fluid.mcc$owner != null ? fluid.mcc$owner : "legacyconnector";
+    }
+
+    /**
+     * A fluid without a block of its mod had the layer's own namespace ({@code legacyconnector:pyrotheum}) before it was listed under its mod: tanks
+     * saved then, and scripts written then, still find it by that id.
+     */
+    public static void formerId(net.minecraft.core.Registry<?> registry, ResourceLocation now) {
+        ResourceLocation former = ResourceLocation.fromNamespaceAndPath("legacyconnector", now.getPath());
+        if (former.equals(now) || registry.containsKey(former)) return;
+        try {
+            registry.addAlias(former, now);
+        } catch (RuntimeException e) {
+            LOG.debug("Could not keep the former id {} of {}: {}", former, now, e.toString());
+        }
     }
 
     public static synchronized FluidStack toModern(legacyconnector.v1_7_10.net.minecraftforge.fluids.FluidStack stack) {
@@ -332,6 +348,80 @@ public final class FluidBridge {
             if (!(item instanceof IFluidContainerItem container)) continue;
             event.registerItem(Capabilities.FluidHandler.ITEM, (stack, ctx) -> new ItemHandler(container, stack),
                     item.mcc$variants.values().toArray(new net.minecraft.world.item.Item[0]));
+        }
+        // the filled buckets and cans mods registered with FluidContainerRegistry: modern tanks and pipes empty them as 1.7.10's did
+        for (legacyconnector.v1_7_10.net.minecraft.item.Item item : legacyconnector.v1_7_10.net.minecraftforge.fluids.FluidContainerRegistry.mcc$filledItems()) {
+            if (item instanceof IFluidContainerItem || item.mcc$variants.isEmpty()) continue;
+            event.registerItem(Capabilities.FluidHandler.ITEM, (stack, ctx) -> FilledContainer.of(stack),
+                    item.mcc$variants.values().toArray(new net.minecraft.world.item.Item[0]));
+        }
+    }
+
+    /** A filled container of Forge's container registry: holds its one amount, which only leaves whole, and is then the registered empty container. */
+    private static final class FilledContainer implements net.neoforged.neoforge.fluids.capability.IFluidHandlerItem {
+        private net.minecraft.world.item.ItemStack container;
+        private final net.minecraft.world.item.ItemStack empty;
+        private FluidStack held;
+
+        private FilledContainer(net.minecraft.world.item.ItemStack container, net.minecraft.world.item.ItemStack empty, FluidStack held) {
+            this.container = container;
+            this.empty = empty;
+            this.held = held;
+        }
+
+        static FilledContainer of(net.minecraft.world.item.ItemStack stack) {
+            var data = legacyconnector.v1_7_10.net.minecraftforge.fluids.FluidContainerRegistry.mcc$registered(
+                    legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$wrap(stack));
+            var fluid = data == null ? FluidStack.EMPTY : toModern(data.fluid);
+            if (fluid.isEmpty()) return null;
+            var empty = data.emptyContainer == null ? null : data.emptyContainer.mcc$modern();
+            return new FilledContainer(stack, empty == null ? net.minecraft.world.item.ItemStack.EMPTY : empty.copyWithCount(1), fluid);
+        }
+
+        @Override
+        public net.minecraft.world.item.ItemStack getContainer() {
+            return container;
+        }
+
+        @Override
+        public int getTanks() {
+            return 1;
+        }
+
+        @Override
+        public FluidStack getFluidInTank(int tank) {
+            return held;
+        }
+
+        @Override
+        public int getTankCapacity(int tank) {
+            return held.getAmount();
+        }
+
+        @Override
+        public boolean isFluidValid(int tank, FluidStack stack) {
+            return false;
+        }
+
+        @Override
+        public int fill(FluidStack stack, FluidAction action) {
+            return 0;
+        }
+
+        @Override
+        public FluidStack drain(FluidStack stack, FluidAction action) {
+            return FluidStack.isSameFluidSameComponents(stack, held) ? drain(stack.getAmount(), action) : FluidStack.EMPTY;
+        }
+
+        @Override
+        public FluidStack drain(int most, FluidAction action) {
+            if (held.isEmpty() || most < held.getAmount() || container.getCount() != 1) return FluidStack.EMPTY;
+            FluidStack out = held.copy();
+            if (action.execute()) {
+                held = FluidStack.EMPTY;
+                container = empty;
+            }
+            return out;
         }
     }
 
@@ -633,9 +723,21 @@ public final class FluidBridge {
             return type;
         }
 
+        private net.minecraft.world.item.Item bucket;
+
+        /** The bucket the mod registered for the fluid with Forge's container registry (buckets come after the fluids, so it is looked up when asked). */
         @Override
         public net.minecraft.world.item.Item getBucket() {
-            return Items.AIR;
+            var known = bucket;
+            if (known != null) return known;
+            try {
+                var stack = legacyconnector.v1_7_10.net.minecraftforge.fluids.FluidContainerRegistry.mcc$bucketOf(((LegacyFluidType) type).name);
+                var modern = stack == null ? null : stack.mcc$modern();
+                if (modern == null || modern.isEmpty()) return Items.AIR;
+                return bucket = modern.getItem();
+            } catch (RuntimeException | LinkageError e) {
+                return Items.AIR;
+            }
         }
 
         @Override

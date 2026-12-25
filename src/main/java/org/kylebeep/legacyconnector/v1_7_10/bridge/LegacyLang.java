@@ -35,6 +35,62 @@ public final class LegacyLang {
         if (key != null && text != null && !text.isEmpty()) FALLBACK_TEXT.putIfAbsent(key, text);
     }
 
+    /** Names put together when asked ("Hedge Spider Spawn Egg" from the mob's own name). */
+    private static final java.util.Map<String, java.util.function.Supplier<String>> COMPUTED = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final ThreadLocal<Boolean> IN_COMPUTED = new ThreadLocal<>();
+
+    /**
+     * Lets a {@code key} no language has show what {@code text} answers. For content whose name its object works out (an item's
+     * {@code getName}): lists that go by the description key alone (item viewers, inspectors) show the same name.
+     */
+    public static void computed(String key, java.util.function.Supplier<String> text) {
+        if (key != null && text != null) COMPUTED.putIfAbsent(key, text);
+    }
+
+    private static String computed(String key) {
+        var text = COMPUTED.get(key);
+        if (text == null || IN_COMPUTED.get() != null) return null;
+        IN_COMPUTED.set(Boolean.TRUE);
+        try {
+            String s = text.get();
+            return s == null || s.isEmpty() ? null : s;
+        } catch (RuntimeException | LinkageError e) {
+            return null;
+        } finally {
+            IN_COMPUTED.remove();
+        }
+    }
+
+    /**
+     * The name of a mod's biome under its modern key {@code biome.<namespace>.<path>}. Old versions had no translated biome names, but mods with a
+     * map or a title of their own put them into their lang files under their own key ({@code lotr.biome.forodwaithMountains.name}); that text wins in
+     * every language it exists in. Otherwise the name the biome gave itself, written as words when it is an identifier ({@code forodwaithMountains}).
+     */
+    public static void biomeName(String namespace, String path, String name) {
+        if (name == null || name.isBlank()) return;
+        String key = "biome." + namespace + "." + path;
+        java.util.List<String> own = biomeKeys(namespace, name);
+        for (String candidate : own) {
+            if (GeneratedTranslations.get("en_US", candidate) != null) {
+                alias(key, () -> own);
+                return;
+            }
+        }
+        GeneratedTranslations.put("en_us", key, biomeWords(name));
+    }
+
+    static java.util.List<String> biomeKeys(String namespace, String name) {
+        return java.util.List.of(namespace + ".biome." + name + ".name", namespace + ".biome." + name, "biome." + namespace + "." + name + ".name",
+                "biome." + namespace + "." + name, "biome." + name + ".name", "biome." + name);
+    }
+
+    /** A name with a space or a capital at its start was written to be read; anything else is an identifier. */
+    static String biomeWords(String name) {
+        if (name.indexOf(' ') >= 0 || !Character.isLowerCase(name.charAt(0))) return name;
+        String words = readable(name);
+        return words == null ? name : words;
+    }
+
     /** "fakeAir", "tile.gaia_head" to "Fake Air", "Gaia Head": a readable name from an identifier. */
     public static String readable(String id) {
         if (id == null) return null;
@@ -74,6 +130,8 @@ public final class LegacyLang {
         if (registered != null) return registered;
         String alias = aliased(lang, key);
         if (alias != null) return alias;
+        String computed = computed(key);
+        if (computed != null) return computed;
         String tag = OreDictBridge.tagTranslation(key);
         if (tag != null) return tag;
         // the accessory slot tags the Baubles bridge fills (curios:ring, ...): named as the accessory mod names the slot
