@@ -173,4 +173,40 @@ class OwnKinds1122Test {
         assertEquals(0.5625D, box.maxX);
         assertEquals(0.1875D, box.minY);
     }
+
+    /** Read from the switches of BlockRail, BlockRailPowered and BlockRailDetector, which are alike. */
+    @Test
+    void railsTurnWithAStructure() {
+        var state = new OwnKinds1122.Rail().getDefaultState();
+        var shape = legacyconnector.v1_12_2.net.minecraft.block.BlockRail.SHAPE;
+        String[][] turned = {
+            // shape, quarter turn right, half turn, quarter turn left, mirrored left-right, mirrored front-back
+            {"NORTH_SOUTH", "EAST_WEST", "EAST_WEST", "EAST_WEST", "NORTH_SOUTH", "NORTH_SOUTH"},
+            {"EAST_WEST", "NORTH_SOUTH", "NORTH_SOUTH", "NORTH_SOUTH", "EAST_WEST", "EAST_WEST"},
+            {"ASCENDING_EAST", "ASCENDING_SOUTH", "ASCENDING_WEST", "ASCENDING_NORTH", "ASCENDING_EAST", "ASCENDING_WEST"},
+            {"ASCENDING_NORTH", "ASCENDING_EAST", "ASCENDING_SOUTH", "ASCENDING_WEST", "ASCENDING_SOUTH", "ASCENDING_NORTH"},
+            {"SOUTH_EAST", "SOUTH_WEST", "NORTH_WEST", "NORTH_EAST", "NORTH_EAST", "SOUTH_WEST"},
+            {"NORTH_WEST", "NORTH_EAST", "SOUTH_EAST", "SOUTH_WEST", "SOUTH_WEST", "NORTH_EAST"}};
+        for (String[] row : turned) {
+            var from = state.withProperty(shape, legacyconnector.v1_12_2.net.minecraft.block.BlockRailBase.EnumRailDirection.valueOf(row[0]));
+            assertEquals(row[1], from.withRotation(legacyconnector.v1_12_2.net.minecraft.util.Rotation.CLOCKWISE_90).getValue(shape).name(), row[0]);
+            assertEquals(row[2], from.withRotation(legacyconnector.v1_12_2.net.minecraft.util.Rotation.CLOCKWISE_180).getValue(shape).name(), row[0]);
+            assertEquals(row[3], from.withRotation(legacyconnector.v1_12_2.net.minecraft.util.Rotation.COUNTERCLOCKWISE_90).getValue(shape).name(), row[0]);
+            assertEquals(row[4], from.withMirror(legacyconnector.v1_12_2.net.minecraft.util.Mirror.LEFT_RIGHT).getValue(shape).name(), row[0]);
+            assertEquals(row[5], from.withMirror(legacyconnector.v1_12_2.net.minecraft.util.Mirror.FRONT_BACK).getValue(shape).name(), row[0]);
+        }
+    }
+
+    @Test
+    void theArmsOfAFenceTurnWithAStructure() {
+        var north = legacyconnector.v1_12_2.net.minecraft.block.BlockFence.NORTH;
+        var east = legacyconnector.v1_12_2.net.minecraft.block.BlockFence.EAST;
+        var west = legacyconnector.v1_12_2.net.minecraft.block.BlockFence.WEST;
+        var state = new OwnKinds1122.Fence().getDefaultState().withProperty(north, true);
+        var right = state.withRotation(legacyconnector.v1_12_2.net.minecraft.util.Rotation.CLOCKWISE_90);
+        assertTrue(right.getValue(east));
+        assertFalse(right.getValue(north));
+        assertTrue(state.withRotation(legacyconnector.v1_12_2.net.minecraft.util.Rotation.COUNTERCLOCKWISE_90).getValue(west));
+        assertTrue(state.withMirror(legacyconnector.v1_12_2.net.minecraft.util.Mirror.LEFT_RIGHT).getValue(legacyconnector.v1_12_2.net.minecraft.block.BlockFence.SOUTH));
+    }
 }

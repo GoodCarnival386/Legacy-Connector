@@ -33,4 +33,14 @@ public class BlockRail extends BlockRailBase {
     protected BlockStateContainer createBlockState() {
         return new BlockStateContainer(this, SHAPE);
     }
+
+    @Override
+    public legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState withRotation(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, legacyconnector.v1_12_2.net.minecraft.util.Rotation rot) {
+        return state.withProperty(SHAPE, mcc$turned(state.getValue(SHAPE), rot));
+    }
+
+    @Override
+    public legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState withMirror(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, legacyconnector.v1_12_2.net.minecraft.util.Mirror mirrorIn) {
+        return state.withProperty(SHAPE, mcc$mirrored(state.getValue(SHAPE), mirrorIn));
+    }
 }

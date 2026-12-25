@@ -96,6 +96,14 @@ public final class OwnKinds1122 {
         @Override public int getMetaFromState(IBlockState state) { return state.getValue(HALF) == EnumBlockHalf.TOP ? 8 : 0; }
     }
 
+    public static class Rail extends legacyconnector.v1_12_2.net.minecraft.block.BlockRail {
+        public Rail() { super(); }
+    }
+
+    public static class Fence extends legacyconnector.v1_12_2.net.minecraft.block.BlockFence {
+        public Fence() { super(legacyconnector.v1_12_2.net.minecraft.block.material.Material.WOOD); }
+    }
+
     /** Wings a mod wears on the chest. */
     public static class Wings extends legacyconnector.v1_12_2.net.minecraft.item.ItemElytra {
         @Override public EntityEquipmentSlot getEquipmentSlot(ItemStack stack) { return EntityEquipmentSlot.CHEST; }
