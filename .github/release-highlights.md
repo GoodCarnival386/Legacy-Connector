@@ -21,3 +21,4 @@
 - **1.8.9:** world types, chunk generators and dimensions of 1.8 mods run, and blocks and items that name themselves are registered under the right name.
 - **Worlds start again with mods that replace vanilla biomes with files in an old format** (1.14.4 to 1.20.1).
 - **1.12.2 camera monitors show places far away**, and their picture is lit right under a shader pack. Tried in a game client with SecurityCraft and Complementary Reimagined.
+- **New land in dimensions of 1.7.10 and 1.12.2 mods is closer to the original:** the ground of 1.7.10 dimensions has the original's thickness again, clay no longer lies in dry ground (1.12.2), and dungeons no longer move what is placed after them. Compared with the original servers in Twilight Forest worlds of one seed. Land that is already there stays as it is, so a small step can show where new land begins.
