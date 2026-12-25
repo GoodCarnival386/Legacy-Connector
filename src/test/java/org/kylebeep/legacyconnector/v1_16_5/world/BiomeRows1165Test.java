@@ -65,6 +65,17 @@ class BiomeRows1165Test {
     }
 
     @Test
+    void aRenamedBiomeIsFoundByItsOldName() {
+        var biome = net.minecraft.core.registries.Registries.BIOME;
+        assertEquals(net.minecraft.world.level.biome.Biomes.SNOWY_PLAINS, Biomes1165.currentKey(net.minecraft.resources.ResourceKey.create(biome,
+                net.minecraft.resources.ResourceLocation.parse("minecraft:snowy_tundra"))));
+        for (String kept : List.of("minecraft:desert", "mod:snowy_tundra")) {
+            var key = net.minecraft.resources.ResourceKey.create(biome, net.minecraft.resources.ResourceLocation.parse(kept));
+            assertEquals(key, Biomes1165.currentKey(key));
+        }
+    }
+
+    @Test
     void aProcessorRuleGivesItsBlockEntityTheTag() {
         net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
         tag.putString("LootTable", "mod:chest");

@@ -181,13 +181,23 @@ public final class Biomes1165 {
      * holder, so the name is looked up in the loaded world (a biome the world does not have: plains, as the old map answered for a name it did not hold).
      */
     public static VillagerType villagerType(Optional<ResourceKey<Biome>> biome) {
-        return villagerType(biome, org.kylebeep.legacyconnector.v1_18_2.world.Biomes1182::holder);
+        return villagerType(biome, Biomes1165::named);
     }
 
     /** 1.16 and 1.17 {@code Fox.Type.byBiome(Optional<key>)}: red for no biome, else what the game says of that biome. */
     public static net.minecraft.world.entity.animal.Fox.Type foxType(Optional<ResourceKey<Biome>> biome) {
-        return biome.map(org.kylebeep.legacyconnector.v1_18_2.world.Biomes1182::holder).map(net.minecraft.world.entity.animal.Fox.Type::byBiome)
+        return biome.map(Biomes1165::named).map(net.minecraft.world.entity.animal.Fox.Type::byBiome)
                 .orElse(net.minecraft.world.entity.animal.Fox.Type.RED);
+    }
+
+    /** The world's biome of a name a mod may have built itself: a renamed game biome is found by its old name too ({@code minecraft:snowy_tundra}). */
+    private static Holder<Biome> named(ResourceKey<Biome> key) {
+        return org.kylebeep.legacyconnector.v1_18_2.world.Biomes1182.holder(currentKey(key));
+    }
+
+    static ResourceKey<Biome> currentKey(ResourceKey<Biome> key) {
+        var now = BiomeNames1165.currentName(key.location());
+        return now == null ? key : ResourceKey.create(Registries.BIOME, now);
     }
 
     static VillagerType villagerType(Optional<ResourceKey<Biome>> biome, java.util.function.Function<ResourceKey<Biome>, Holder<Biome>> world) {
