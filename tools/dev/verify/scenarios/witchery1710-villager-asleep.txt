@@ -13,10 +13,10 @@ wait 60
 cmd /summon minecraft:villager 2.5 149 1.5 {NoAI:1b,Tags:["awake"]}
 cmd /summon minecraft:villager -1.5 149 1.5 {NoAI:1b,Tags:["sleeper"]}
 wait 40
-js witSleep=function(on){var o="none";server.executeBlocking(function(){try{var l=server.overworld();l.getAllEntities().forEach(function(e){if(e.getTags().contains("sleeper")){var x=Java.type("com.emoniph.witchery.common.ExtendedVillager").get(e.mcc$legacy());x.setSleeping(on);o="sleeping "+x.isSleeping();}});}catch(e){o="error "+e;}});return o;}; "ready"
+js witSleep=function(on){var o="none";server.executeBlocking(function(){try{var l=server.overworld();l.getAllEntities().forEach(function(e){if(e.getTags().contains("sleeper")){var x=Java.type("com.emoniph.witchery.common.ExtendedVillager").get(Java.type("org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge").wrap(e));x.setSleeping(on);o="sleeping "+x.isSleeping();}});}catch(e){o="error "+e;}});return o;}; "ready"
 expect ^sleeping true$ :: witSleep(true)
 wait 40
-expect ^1 asleep$ :: (function(){var n=0;mc.level.entitiesForRendering().forEach(function(e){if(String(e.getType()).indexOf("villager")>=0&&Java.type("com.emoniph.witchery.common.ExtendedVillager").get(e.mcc$legacy()).isSleeping())n++;});return n+" asleep";})()
+expect ^1 asleep$ :: (function(){var n=0;mc.level.entitiesForRendering().forEach(function(e){if(String(e.getType()).indexOf("villager")>=0&&Java.type("com.emoniph.witchery.common.ExtendedVillager").get(Java.type("org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge").wrap(e)).isSleeping())n++;});return n+" asleep";})()
 shot witchery-villager-asleep
 expect ^sleeping false$ :: witSleep(false)
 wait 40
