@@ -2,7 +2,7 @@
 # Before, that number went into a second field nothing read, and the ground was plain dirt.
 # judge: podzol (brown, speckled) as the forest's ground, bamboo and trees on it.
 mods: 1.7.10 BiomesOPlenty-1.7.10
-world: minecraft:normal
+world: biomesoplenty:biomesop
 wait 60
 cmd /gamemode creative @s
 js wood=/bamboo_?forest$/;woodAt=null;woodGo=function(){server.executeBlocking(function(){var l=server.overworld(),BP=Java.type("net.minecraft.core.BlockPos");var r=l.findClosestBiome3d(function(h){return wood.test(String(h.unwrapKey().get().location()));},new BP(0,64,0),12800,64,64);woodAt=r==null?null:r.getFirst();if(r!=null){var p=server.getPlayerList().getPlayers().get(0);p.teleportTo(l,woodAt.getX(),130,woodAt.getZ(),0,60);}});return woodAt==null?"no forest":"forest found";}; "ready"

@@ -1,8 +1,8 @@
-# Biomes O' Plenty (1.7.10): a biome that chooses its ground in genTerrainBlocks only (the Moor sets its grass and dirt there) has that ground in a normal
-# world. Before, its columns stayed the game's grass.
+# Biomes O' Plenty (1.7.10): a biome that chooses its ground in genTerrainBlocks only (the Moor sets its grass and dirt there) has that ground in the
+# mod's own world type, the only one its biomes are in. Before, its columns stayed the game's grass.
 # judge: the moor's own dark grass everywhere up to the biome's edge, trees and plants on it, no holes.
 mods: 1.7.10 BiomesOPlenty-1.7.10
-world: minecraft:normal
+world: biomesoplenty:biomesop
 wait 60
 cmd /gamemode creative @s
 js moorAt=null;moorGo=function(){server.executeBlocking(function(){var l=server.overworld(),BP=Java.type("net.minecraft.core.BlockPos");var r=l.findClosestBiome3d(function(h){return /[:_]moor$/.test(String(h.unwrapKey().get().location()));},new BP(0,64,0),12800,64,64);moorAt=r==null?null:r.getFirst();if(r!=null){var p=server.getPlayerList().getPlayers().get(0);p.teleportTo(l,moorAt.getX(),130,moorAt.getZ(),0,60);}});return moorAt==null?"no moor":"moor found";}; "ready"
