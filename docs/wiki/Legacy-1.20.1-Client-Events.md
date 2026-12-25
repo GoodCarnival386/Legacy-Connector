@@ -79,10 +79,11 @@ Added by this audit (22 call rewrite rows and their helpers in `ForgeApiTailClie
    collection constructs one of them (scan of the method references, 2026-12-25, jars inside jars left out). `<init>` rewrite rows to static factories when a mod needs one.
 4. **One event per overlay.** Changed 2026-12-25, not seen in a client yet. An overlay that a mod registers is a layer, and NeoForge posts its `Pre` and `Post` (`getOverlay()` answers the
    registered object). The vignette, the spyglass, what a helmet shows, the frost and the portal are ONE layer in 1.21.1: only the vignette had an event, a mod that asks for one of the other four
-   (Alex's Mobs, L_Ender's Cataclysm, Supplementaries, Just Enough Guns and others do) never got it, and cancelling the vignette took all five away. `OverlayEvents1201` posts a pair for
-   each of them around the layer, under Forge's id, and `GuiCameraOverlays1201Mixin` leaves out what was cancelled. `VanillaGuiOverlay.id()` is Forge's id again
-   (`minecraft:mount_health`); `RegisterGuiOverlaysEvent` finds the layer to order against. **Left:** all five `Pre` come before the first of them is drawn and all `Post` after the last
-   (Forge's came in turn); `FPS_GRAPH` shares the debug text's layer and has no event of its own; the renderer of one of the five that a mod's mixin replaces wraps the whole layer.
+   (Alex's Mobs, L_Ender's Cataclysm, Supplementaries, Just Enough Guns and others do) never got it, and cancelling the vignette took all five away. Each has its own
+   pair under Forge's id now, in Forge's order (Pre, the overlay, Post, then the next: `ForgeGui.render`): `CameraOverlays` walks through the five while the game draws the layer
+   (`GuiCameraOverlaysMixin`) and leaves out what was cancelled; `OverlayEvents1201` posts the events, `CameraEvents1182` those of Forge 36 to 40. `VanillaGuiOverlay.id()` is Forge's id again
+   (`minecraft:mount_health`); `RegisterGuiOverlaysEvent` finds the layer to order against. **Left:** an overlay that a mod registers between two
+   of the five lies below or above all of them; `FPS_GRAPH` shares the debug text's layer and has no event of its own; the renderer of one of the five that a mod's mixin replaces wraps the whole layer.
 
 ## Found by the same scan outside the client package (not part of this audit, listed for a follow-up)
 
