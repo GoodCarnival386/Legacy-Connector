@@ -1056,6 +1056,13 @@ public final class EventBridge1710 {
      */
     private static boolean postInWorld(legacyconnector.v1_7_10.cpw.mods.fml.common.eventhandler.Event event, com.mojang.blaze3d.vertex.PoseStack pose,
             net.minecraft.client.renderer.MultiBufferSource buffers, int light, double[] at, double[] shift) {
+        return postInWorld(event, pose, buffers, light, at, shift, null);
+    }
+
+    /** Also reads the matrix before the handlers ran and as they left it into {@code frames} (null: not asked). */
+    private static boolean postInWorld(legacyconnector.v1_7_10.cpw.mods.fml.common.eventhandler.Event event, com.mojang.blaze3d.vertex.PoseStack pose,
+            net.minecraft.client.renderer.MultiBufferSource buffers, int light, double[] at, double[] shift,
+            org.kylebeep.legacyconnector.core.client.CarriedPoses.Frame[] frames) {
         pose.pushPose();
         if (at.length > 3 && at[3] != 0) {
             // back to the camera, unscaled and unrotated: 1.7.10 events were posted with the GL matrix at the camera
@@ -1071,8 +1078,12 @@ public final class EventBridge1710 {
         double renderPosZ = legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderManager.renderPosZ;
         org.kylebeep.legacyconnector.v1_7_10.client.RenderEvents1710.renderPosition(
                 new net.minecraft.world.phys.Vec3(renderPosX + shift[0], renderPosY + shift[1] - viewerShiftY, renderPosZ + shift[2]));
+        if (frames != null) frames[0] = org.kylebeep.legacyconnector.core.client.CarriedPoses.Frame.of(pose);
         try {
-            return forge().post(event);
+            boolean canceled = forge().post(event);
+            // before the frame ends, which pops what the handlers left pushed
+            if (frames != null) frames[1] = org.kylebeep.legacyconnector.core.client.CarriedPoses.Frame.of(pose);
+            return canceled;
         } finally {
             org.kylebeep.legacyconnector.v1_7_10.client.RenderEvents1710.renderPosition(new net.minecraft.world.phys.Vec3(renderPosX, renderPosY, renderPosZ));
             org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.end();
@@ -1478,13 +1489,20 @@ public final class EventBridge1710 {
             if (legacy == null) return;
             var shown = legacy.renderer;
             if (shown != null) org.kylebeep.legacyconnector.core.client.LegacyShadows.remember(shown, shown.mcc$shadowSize());
-            boolean canceled = postInWorld(legacy, e.getPoseStack(), e.getMultiBufferSource(), e.getPackedLight(), at, shift);
+            var frames = new org.kylebeep.legacyconnector.core.client.CarriedPoses.Frame[2];
+            boolean canceled = postInWorld(legacy, e.getPoseStack(), e.getMultiBufferSource(), e.getPackedLight(), at, shift, frames);
             if (shown != null) org.kylebeep.legacyconnector.core.client.LegacyShadows.forward(e.getRenderer(), shown, shown.mcc$shadowSize());
             if (canceled) e.setCanceled(true);
+            else if (frames[1] != null) org.kylebeep.legacyconnector.core.client.CarriedPoses.carry(e.getEntity(), e.getPoseStack(), frames[0], frames[1]);
+        });
+        // another mod may cancel the draw after that; no Post comes then
+        gameBus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, true, (net.neoforged.neoforge.client.event.RenderLivingEvent.Pre<?, ?> e) -> {
+            if (e.isCanceled()) org.kylebeep.legacyconnector.core.client.CarriedPoses.drop(e.getEntity());
         });
         gameBus.addListener(EventBridge1710::nameTag);
         gameBus.addListener((net.neoforged.neoforge.client.event.RenderLivingEvent.Post<?, ?> e) -> {
             if (specialsOpen != null) endSpecials(e);
+            org.kylebeep.legacyconnector.core.client.CarriedPoses.drop(e.getEntity());
             if (!wants(forge(), legacyconnector.v1_7_10.net.minecraftforge.client.event.RenderLivingEvent.Post.class)) return;
             double[] at = legacyRenderPos(e.getPoseStack(), e.getEntity(), e.getPartialTick());
             double[] shift = originShift(at, e.getPartialTick());
