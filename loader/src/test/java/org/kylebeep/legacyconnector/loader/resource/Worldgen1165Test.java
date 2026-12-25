@@ -81,7 +81,13 @@ class Worldgen1165Test {
         assertEquals(11, steps.size());
         String ores = steps.get(6).toString();
         assertTrue(ores.contains("\"m:ore\""), ores);
-        assertTrue(ores.contains("minecraft:ore_coal_upper") && ores.contains("minecraft:ore_coal_lower"), ores);
+        // 1.16's coal: 20 veins of 17 a chunk from y 0 to 127, as for a biome made in code, not 1.18's two halves
+        assertFalse(ores.contains("ore_coal_upper") || ores.contains("ore_coal_lower"), ores);
+        JsonObject coal = steps.get(6).getAsJsonArray().get(1).getAsJsonObject();
+        assertEquals(17, coal.getAsJsonObject("feature").getAsJsonObject("config").get("size").getAsInt());
+        assertEquals(2, coal.getAsJsonObject("feature").getAsJsonObject("config").getAsJsonArray("targets").size());
+        assertEquals(20, coal.getAsJsonArray("placement").get(0).getAsJsonObject().get("count").getAsInt());
+        assertTrue(coal.toString().contains("\"max_inclusive\":{\"absolute\":127}"), ores);
         // 1.16's vegetation (index 8) is 1.21's index 9, after the fluid springs
         assertTrue(steps.get(9).toString().contains("minecraft:patch_grass_plain"), steps.toString());
         String carvers = biome.getAsJsonObject("carvers").toString();

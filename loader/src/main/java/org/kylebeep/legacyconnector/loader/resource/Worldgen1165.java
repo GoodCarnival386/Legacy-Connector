@@ -1113,10 +1113,49 @@ final class Worldgen1165 {
             Map.entry("prototype_ore_andesite", "ore_andesite_lower"));
 
     /**
+     * 1.16's overworld ores by the id a biome lists: block, vein size, veins a chunk, lowest and highest y. The same numbers, and for the same reason, as
+     * {@code VanillaFeatures1171.ORES}, which answers a biome made in code: 1.18's split features place other amounts at other heights. A {@code min} of null
+     * is the world's bottom; the blocks are those of 1.21.1's configured feature of that name.
+     */
+    private record Ore(String block, String deepslate, int size, int count, Integer min, int max) {
+        JsonObject placed() {
+            StringBuilder targets = new StringBuilder();
+            if (deepslate == null) targets.append(target("base_stone_overworld", block));
+            else targets.append(target("stone_ore_replaceables", block)).append(',').append(target("deepslate_ore_replaceables", deepslate));
+            String height = block.equals("lapis_ore") ? "trapezoid" : "uniform"; // 1.16's depth_average 16 +- 16
+            return com.google.gson.JsonParser.parseString("{\"feature\":{\"type\":\"minecraft:ore\",\"config\":{\"size\":" + size
+                    + ",\"discard_chance_on_air_exposure\":0.0,\"targets\":[" + targets + "]}},\"placement\":[{\"type\":\"minecraft:count\",\"count\":" + count
+                    + "},{\"type\":\"minecraft:in_square\"},{\"type\":\"minecraft:height_range\",\"height\":{\"type\":\"minecraft:" + height + "\",\"min_inclusive\":"
+                    + (min == null ? "{\"above_bottom\":0}" : "{\"absolute\":" + min + "}") + ",\"max_inclusive\":{\"absolute\":" + max
+                    + "}}},{\"type\":\"minecraft:biome\"}]}").getAsJsonObject();
+        }
+
+        private static String target(String tag, String block) {
+            String properties = block.endsWith("redstone_ore") ? ",\"Properties\":{\"lit\":\"false\"}" : block.equals("infested_deepslate") ? ",\"Properties\":{\"axis\":\"y\"}" : "";
+            return "{\"target\":{\"predicate_type\":\"minecraft:tag_match\",\"tag\":\"minecraft:" + tag + "\"},\"state\":{\"Name\":\"minecraft:" + block + "\"" + properties + "}}";
+        }
+    }
+
+    private static final Map<String, Ore> ORES = Map.ofEntries(
+            Map.entry("ore_granite", new Ore("granite", null, 33, 10, 0, 79)),
+            Map.entry("ore_diorite", new Ore("diorite", null, 33, 10, 0, 79)),
+            Map.entry("ore_andesite", new Ore("andesite", null, 33, 10, 0, 79)),
+            Map.entry("ore_coal", new Ore("coal_ore", "deepslate_coal_ore", 17, 20, 0, 127)),
+            Map.entry("ore_iron", new Ore("iron_ore", "deepslate_iron_ore", 9, 20, null, 63)),
+            Map.entry("ore_gold", new Ore("gold_ore", "deepslate_gold_ore", 9, 2, null, 31)),
+            Map.entry("ore_gold_extra", new Ore("gold_ore", "deepslate_gold_ore", 9, 20, 32, 79)),
+            Map.entry("ore_redstone", new Ore("redstone_ore", "deepslate_redstone_ore", 8, 8, null, 15)),
+            Map.entry("ore_diamond", new Ore("diamond_ore", "deepslate_diamond_ore", 8, 1, null, 15)),
+            Map.entry("ore_lapis", new Ore("lapis_ore", "deepslate_lapis_ore", 7, 1, null, 30)),
+            Map.entry("ore_infested", new Ore("infested_stone", "infested_deepslate", 9, 7, null, 63)));
+
+    /**
      * A vanilla feature of 1.16 or 1.17 that 1.21.1 has no placed feature for, written out as the runtime makes it for code ({@code VanillaFeatures1171}):
      * the water lakes (one chunk in four, without a rim), the mountains' double lava springs, and 1.17's two blobs of deepslate. Null for any other.
      */
     static JsonObject vanillaInline(String id) {
+        Ore ore = id.startsWith("minecraft:ore_") ? ORES.get(id.substring(10)) : null;
+        if (ore != null) return ore.placed();
         String placed = switch (id) {
             case "minecraft:lake_water" -> """
                     {"feature":{"type":"minecraft:lake","config":{
