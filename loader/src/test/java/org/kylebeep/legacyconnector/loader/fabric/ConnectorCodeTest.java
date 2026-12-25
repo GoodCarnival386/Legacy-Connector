@@ -134,11 +134,17 @@ class ConnectorCodeTest {
     private static Path game(Path file, String asks) throws Exception {
         ClassNode n = type(PLAYER);
         var m = n.visitMethod(Opcodes.ACC_PUBLIC, "hurtCurrentlyUsedShield", "(F)V", null, null);
+        var start = new org.objectweb.asm.Label();
+        var end = new org.objectweb.asm.Label();
+        m.visitLabel(start);
         m.visitInsn(Opcodes.ACONST_NULL);
         m.visitInsn(Opcodes.ACONST_NULL);
         m.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "net/minecraft/world/item/ItemStack", asks, "(Lnet/minecraft/world/item/Item;)Z", false);
         m.visitInsn(Opcodes.POP);
         m.visitInsn(Opcodes.RETURN);
+        m.visitLabel(end);
+        m.visitLocalVariable("this", "L" + PLAYER + ";", null, start, end, 0);
+        m.visitLocalVariable("damage", "F", null, start, end, 1);
         m.visitMaxs(2, 2);
         return Files.write(file, FabricTranslator.zip(Map.of(PLAYER + ".class", bytes(n))));
     }
@@ -164,6 +170,31 @@ class ConnectorCodeTest {
                 List<Object> values = method(node(ConnectorMixins.fit(bytes(n), Set.of(), game, new ArrayList<>())), "handler").visibleAnnotations.get(0).values;
                 assertEquals(method.startsWith("get"), values.contains("require"), method);
             }
+        }
+    }
+
+    @Test
+    void aVariableOrConstantThatIsNowhereTakesTheInjectorOff(@TempDir Path temp) throws Exception {
+        try (GameCode game = new GameCode(game(temp.resolve("clean.jar"), "is"), game(temp.resolve("patched.jar"), "is"))) {
+            // hurtCurrentlyUsedShield(float) has a float to change and no int
+            for (String desc : new String[] {"(I)I", "(F)F"}) {
+                ClassNode n = mixin(PLAYER, "Lorg/spongepowered/asm/mixin/injection/ModifyVariable;", "hurtCurrentlyUsedShield", null);
+                MethodNode h = n.methods.get(0);
+                h.desc = desc;
+                h.instructions.clear();
+                h.visitVarInsn(desc.startsWith("(I") ? Opcodes.ILOAD : Opcodes.FLOAD, 1);
+                h.visitInsn(desc.startsWith("(I") ? Opcodes.IRETURN : Opcodes.FRETURN);
+                h.visitMaxs(1, 2);
+                ((AnnotationNode) ((List<?>) h.visibleAnnotations.get(0).values.get(3)).get(0)).values = new ArrayList<>(List.of("value", "HEAD"));
+                List<String> notes = new ArrayList<>();
+                MethodNode out = method(node(ConnectorMixins.fit(bytes(n), Set.of(), game, notes)), "handler");
+                assertEquals(desc.startsWith("(I"), out.visibleAnnotations == null || out.visibleAnnotations.isEmpty(), desc + notes);
+            }
+            ClassNode n = mixin(PLAYER, "Lcom/llamalad7/mixinextras/injector/ModifyExpressionValue;", "lambda$gone$0()V", null);
+            ((AnnotationNode) ((List<?>) n.methods.get(0).visibleAnnotations.get(0).values.get(3)).get(0)).values =
+                    new ArrayList<>(List.of("value", "CONSTANT", "args", new ArrayList<>(List.of("floatValue=0.12"))));
+            MethodNode out = method(node(ConnectorMixins.fit(bytes(n), Set.of(), game, new ArrayList<>())), "handler");
+            assertTrue(out.visibleAnnotations == null || out.visibleAnnotations.isEmpty());
         }
     }
 
