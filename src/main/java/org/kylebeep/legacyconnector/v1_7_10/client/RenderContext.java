@@ -304,8 +304,8 @@ public final class RenderContext {
     /** {@code -Dlegacyconnector.itemLock=false} turns off the lock {@link #beginItem} forces (measurement A/B for #293). */
     private static final boolean ITEM_LOCK = !"false".equals(Flags.ITEM_LOCK.get());
     private static final boolean RENDER_LOCK =Flags.RENDER_LOCK.on();
-    /** Fair when the render thread takes it too: chunk threads re-taking it back to back must not starve the frame. */
-    private static final java.util.concurrent.locks.ReentrantLock CAPTURE_LOCK = new java.util.concurrent.locks.ReentrantLock(true);
+    /** Chunk threads re-taking it back to back must not starve the frame, nor may the frame wait for all of them. */
+    private static final CaptureTurns CAPTURE_LOCK = new CaptureTurns(RenderSystem::isOnRenderThread);
     /**
      * {@code -Dlegacyconnector.renderLock=true}: the render thread takes {@link #CAPTURE_LOCK} for every legacy render too, as
      * before the state was made per thread (a mod whose block renderer and tile/item renderer share static scratch state).
