@@ -426,8 +426,10 @@ public final class ItemCallbacks {
 
     static net.minecraft.world.item.ItemStack remainder(Item legacy, net.minecraft.world.item.ItemStack stack) {
         ItemStack view = ItemStack.mcc$wrap(stack);
+        if (view != null) view.mcc$resetWear();
         ItemStack r = view == null ? null : legacy.getContainerItem(view);
-        return r == null ? net.minecraft.world.item.ItemStack.EMPTY : r.mcc$modern().copy();
+        // Forge: a damageable remainder worn past its maximum is used up
+        return r == null || r.mcc$brokenByCrafting() ? net.minecraft.world.item.ItemStack.EMPTY : r.mcc$modern().copy();
     }
 
     static boolean hasRemainder(Item legacy, net.minecraft.world.item.ItemStack stack) {
