@@ -29,6 +29,12 @@ public class OreDecorator1710 extends BiomeDecorator {
         };
     }
 
+    /** The ore pass as a mod copies it, straight to the vein loop. */
+    public void copiedPass(int coal) {
+        randomGenerator = new Random(1);
+        genStandardOre1(coal, coalGen, 0, 128);
+    }
+
     public void ores() {
         randomGenerator = new Random(1);
         generateOres();

@@ -26,9 +26,9 @@ public class WorldGenMinable extends WorldGenerator {
         this.predicate = p_i45631_3_;
     }
 
-    /** Whether this makes veins of the block, as it is by default, in plain stone. */
-    public final boolean mcc$inStone(legacyconnector.v1_12_2.net.minecraft.block.Block block) {
-        return predicate == null && block != null && oreBlock == block.getDefaultState();
+    /** The modern block this makes veins of in plain stone (granite is a state of stone here), or null when it looks for something else. */
+    public final net.minecraft.world.level.block.Block mcc$inStone() {
+        return predicate == null && oreBlock != null ? org.kylebeep.legacyconnector.v1_12_2.bridge.StatesBridge1122.toModern(oreBlock).getBlock() : null;
     }
 
     private boolean replaceable(World world, BlockPos pos) {

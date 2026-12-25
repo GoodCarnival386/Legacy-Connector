@@ -18,6 +18,13 @@ public class OreDecorator1122 extends BiomeDecorator {
         coalGen = vein("coal", Blocks.COAL_ORE, null);
         ironGen = vein("emerald for iron", Blocks.EMERALD_ORE, null);
         goldGen = vein("gold in sand", Blocks.GOLD_ORE, Blocks.SANDSTONE);
+        // the others make nothing: there is no world here
+        dirtGen = gravelOreGen = graniteGen = dioriteGen = andesiteGen = redstoneGen = diamondGen = lapisGen = new legacyconnector.v1_12_2.net.minecraft.world.gen.feature.WorldGenerator() {
+            @Override
+            public boolean generate(World world, Random rand, BlockPos pos) {
+                return false;
+            }
+        };
         chunkProviderSettings = new legacyconnector.v1_12_2.net.minecraft.world.gen.ChunkGeneratorSettings.Factory().build();
     }
 
@@ -28,6 +35,19 @@ public class OreDecorator1122 extends BiomeDecorator {
                 return veins.add(name);
             }
         };
+    }
+
+    /** The ore pass as a mod copies it, straight to the vein loops. */
+    public void copiedPass(int coal) {
+        chunkPos = new BlockPos(0, 0, 0);
+        genStandardOre1(null, new Random(1), coal, coalGen, 0, 128);
+        genStandardOre1(null, new Random(1), 10, new WorldGenMinable(Blocks.STONE.getDefaultState().withProperty(
+                legacyconnector.v1_12_2.net.minecraft.block.BlockStone.VARIANT, legacyconnector.v1_12_2.net.minecraft.block.BlockStone.EnumType.GRANITE), 33) {
+            @Override
+            public boolean generate(World world, Random rand, BlockPos pos) {
+                return veins.add("granite");
+            }
+        }, 0, 80);
     }
 
     public void ores() {

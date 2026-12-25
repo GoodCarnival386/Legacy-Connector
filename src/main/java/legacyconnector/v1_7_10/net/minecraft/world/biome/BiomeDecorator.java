@@ -69,6 +69,7 @@ public class BiomeDecorator {
     /** {@code count} veins at heights spread evenly between the bounds. */
     protected void genStandardOre1(int count, legacyconnector.v1_7_10.net.minecraft.world.gen.feature.WorldGenerator gen, int minY, int maxY) {
         if (maxY <= minY) return;
+        count = mcc$left(gen, count);
         for (int i = 0; i < count; i++) {
             int x = chunk_X + randomGenerator.nextInt(16);
             int y = randomGenerator.nextInt(maxY - minY) + minY;
@@ -80,6 +81,7 @@ public class BiomeDecorator {
     /** {@code count} veins at heights clustered around {@code center} (a triangle of width 2 * spread). */
     protected void genStandardOre2(int count, legacyconnector.v1_7_10.net.minecraft.world.gen.feature.WorldGenerator gen, int center, int spread) {
         if (spread <= 0) return;
+        count = mcc$left(gen, count);
         for (int i = 0; i < count; i++) {
             int x = chunk_X + randomGenerator.nextInt(16);
             int y = randomGenerator.nextInt(spread) + randomGenerator.nextInt(spread) + (center - spread);
@@ -105,6 +107,21 @@ public class BiomeDecorator {
         if (ore(diamondGen, legacyconnector.v1_7_10.net.minecraft.init.Blocks.diamond_ore, legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.OreGenEvent.GenerateMinable.EventType.DIAMOND)) genStandardOre1(1, diamondGen, 0, 16);
         if (ore(lapisGen, legacyconnector.v1_7_10.net.minecraft.init.Blocks.lapis_ore, legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.OreGenEvent.GenerateMinable.EventType.LAPIS)) genStandardOre2(1, lapisGen, 16, 16);
         bus.post(new legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.OreGenEvent.Post(currentWorld, randomGenerator, chunk_X, chunk_Z));
+    }
+
+    /**
+     * How many of {@code count} veins are left to make. A mod's overworld biome keeps the modern ores, which stand for 1.7.10's own numbers (those of
+     * {@link #generateOres}): of a vein the game makes too only what the mod wants beyond those, also when it has a copy of the ore pass.
+     */
+    private static int mcc$left(legacyconnector.v1_7_10.net.minecraft.world.gen.feature.WorldGenerator gen, int count) {
+        if (!org.kylebeep.legacyconnector.core.worldgen.LegacyBiomeFeature.running()
+                || !(gen instanceof legacyconnector.v1_7_10.net.minecraft.world.gen.feature.WorldGenMinable vein)) return count;
+        int modern = vein.mcc$inStone(legacyconnector.v1_7_10.net.minecraft.init.Blocks.dirt) || vein.mcc$inStone(legacyconnector.v1_7_10.net.minecraft.init.Blocks.coal_ore) || vein.mcc$inStone(legacyconnector.v1_7_10.net.minecraft.init.Blocks.iron_ore) ? 20
+                : vein.mcc$inStone(legacyconnector.v1_7_10.net.minecraft.init.Blocks.gravel) ? 10
+                : vein.mcc$inStone(legacyconnector.v1_7_10.net.minecraft.init.Blocks.redstone_ore) ? 8
+                : vein.mcc$inStone(legacyconnector.v1_7_10.net.minecraft.init.Blocks.gold_ore) ? 2
+                : vein.mcc$inStone(legacyconnector.v1_7_10.net.minecraft.init.Blocks.diamond_ore) || vein.mcc$inStone(legacyconnector.v1_7_10.net.minecraft.init.Blocks.lapis_ore) ? 1 : 0;
+        return Math.max(0, count - modern);
     }
 
     private boolean ore(legacyconnector.v1_7_10.net.minecraft.world.gen.feature.WorldGenerator gen, legacyconnector.v1_7_10.net.minecraft.block.Block vanilla,

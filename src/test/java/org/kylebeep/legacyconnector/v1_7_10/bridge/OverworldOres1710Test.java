@@ -29,6 +29,24 @@ class OverworldOres1710Test {
     }
 
     @Test
+    void aCopiedPassAddsOnlyWhatIsMoreThanTheGames() {
+        var decorator = new OreDecorator1710();
+        LegacyBiomeFeature.decorating(() -> {
+            decorator.copiedPass(20);
+            return null;
+        });
+        assertEquals(0, decorator.veins.size());
+        LegacyBiomeFeature.decorating(() -> {
+            decorator.copiedPass(25);
+            return null;
+        });
+        assertEquals(5, decorator.veins.size());
+        decorator.veins.clear();
+        decorator.copiedPass(20);
+        assertEquals(20, Collections.frequency(decorator.veins, "coal"));
+    }
+
+    @Test
     void aModsOwnDimensionGetsThemAll() {
         var decorator = new OreDecorator1710();
         decorator.ores();
