@@ -46,6 +46,7 @@ public final class MapDrawing1122 {
 
     /** The map in an item frame, instead of its flat item. */
     public static void inFrame(net.neoforged.neoforge.client.event.RenderItemInFrameEvent e) {
+        org.kylebeep.legacyconnector.client.ItemFrames.drawFrame(e.getMultiBufferSource());
         PoseStack pose = e.getPoseStack();
         pose.pushPose();
         pose.mulPose(Axis.ZP.rotationDegrees(180.0F));

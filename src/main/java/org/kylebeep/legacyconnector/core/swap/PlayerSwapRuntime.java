@@ -70,6 +70,11 @@ public final class PlayerSwapRuntime {
         return null;
     }
 
+    /** Whether the entity's legacy class overrides the slot, also while the override runs. Only called when {@link ClassSwaps#ACTIVE}. */
+    public static boolean overridden(Entity entity, SwapSlot slot) {
+        return !ADAPTERS.isEmpty() && (ClassSwaps.NON_PLAYER || entity instanceof net.minecraft.world.entity.player.Player) && adapterFor(entity, slot) != null;
+    }
+
     /** Whether the player's legacy class overrides the slot and the call is not the nested one of the override itself. Only called when {@link ClassSwaps#ACTIVE}. */
     public static boolean wants(Object self, SwapSlot slot) {
         if (!(self instanceof Entity player) || ADAPTERS.isEmpty() || SwapGuard.inside(player, slot)) return false;

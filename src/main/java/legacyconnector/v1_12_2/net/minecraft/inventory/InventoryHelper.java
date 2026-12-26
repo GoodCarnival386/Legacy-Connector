@@ -40,7 +40,7 @@ public class InventoryHelper {
             if (part.isEmpty()) continue;
             var entity = org.kylebeep.legacyconnector.core.worldgen.GenerationSafe.itemEntity(level, x + f, y + f1, z + f2, part);
             entity.setDeltaMovement(RANDOM.nextGaussian() * 0.05D, RANDOM.nextGaussian() * 0.05D + 0.2D, RANDOM.nextGaussian() * 0.05D);
-            world.mcc$access().addFreshEntity(entity);
+            world.mcc$access().addFreshEntity(entity); // the region while a chunk generates
         }
     }
 }

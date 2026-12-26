@@ -165,12 +165,23 @@ public class EntityList {
             this.name = id == null ? null : mcc$eggName(id);
             this.primaryColor = primaryColor;
             this.secondaryColor = secondaryColor;
+            var kill = legacyconnector.v1_12_2.net.minecraft.stats.StatList.getStatKillEntity(this);
+            var killedBy = legacyconnector.v1_12_2.net.minecraft.stats.StatList.getStatEntityKilledBy(this);
+            // an egg made before its entity is registered had none; here it goes by the id
             String path = id == null ? "unknown" : id.getPath();
-            var entityName = new legacyconnector.v1_12_2.net.minecraft.util.text.TextComponentTranslation("entity." + path + ".name");
-            this.killEntityStat = new legacyconnector.v1_12_2.net.minecraft.stats.StatBase("stat.killEntity." + path,
-                    new legacyconnector.v1_12_2.net.minecraft.util.text.TextComponentTranslation("stat.entityKill", entityName));
-            this.entityKilledByStat = new legacyconnector.v1_12_2.net.minecraft.stats.StatBase("stat.entityKilledBy." + path,
-                    new legacyconnector.v1_12_2.net.minecraft.util.text.TextComponentTranslation("stat.entityKilledBy", entityName));
+            this.killEntityStat = kill != null ? kill : legacyconnector.v1_12_2.net.minecraft.stats.StatList.mcc$kills(id, path, false);
+            this.entityKilledByStat = killedBy != null ? killedBy : legacyconnector.v1_12_2.net.minecraft.stats.StatList.mcc$kills(id, path, true);
+        }
+
+        /** Forge's: with the statistics given. */
+        public EntityEggInfo(ResourceLocation id, int primaryColor, int secondaryColor, legacyconnector.v1_12_2.net.minecraft.stats.StatBase killEntityStatistic,
+                legacyconnector.v1_12_2.net.minecraft.stats.StatBase entityKilledByStatistic) {
+            this.spawnedID = id;
+            this.name = id == null ? null : mcc$eggName(id);
+            this.primaryColor = primaryColor;
+            this.secondaryColor = secondaryColor;
+            this.killEntityStat = killEntityStatistic;
+            this.entityKilledByStat = entityKilledByStatistic;
         }
     }
 
@@ -243,23 +254,36 @@ public class EntityList {
         return n.isEmpty() ? null : new ResourceLocation("minecraft", n.replaceAll("([a-z0-9])([A-Z])", "$1_$2").toLowerCase(java.util.Locale.ROOT));
     }
 
+    /** A view of an entity the old game had no class for goes by its type: such views share a class, which names none of them. */
     public static ResourceLocation getKey(Entity entity) {
-        return getKey(entity.getClass());
+        ResourceLocation viewed = mcc$viewedKey(entity);
+        return viewed != null ? viewed : getKey(entity.getClass());
+    }
+
+    private static ResourceLocation mcc$viewedKey(Entity entity) {
+        var modern = entity.mcc$entity;
+        return modern == null || modern instanceof org.kylebeep.legacyconnector.v1_12_2.entity.Host1122
+                || entity instanceof legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer ? null
+                : org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.legacyEntityKey(modern.getType());
+    }
+
+    /** The type of an entity of another mod that is in no old registry (a mod of today's game), or null. */
+    private static net.minecraft.world.entity.EntityType<?> mcc$foreign(ResourceLocation name) {
+        return name == null || "minecraft".equals(name.getNamespace()) ? null : mcc$modernType(name);
     }
 
     /** The name of the entity's registry entry ("Zombie", a mod's own), not its id; null for a player and what is not registered. */
     public static String getEntityString(Entity entity) {
         if (entity == null || entity instanceof legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer) return null;
-        var modern = entity.mcc$entity;
-        // a view of a game's entity: by its type, as several types can share a view's class
-        ResourceLocation key = modern != null && !(modern instanceof org.kylebeep.legacyconnector.v1_12_2.entity.Host1122)
-                ? org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.legacyEntityKey(modern.getType()) : getKey(entity);
+        ResourceLocation key = getKey(entity);
         return key == null ? null : getTranslationName(key);
     }
 
     public static Class<? extends Entity> getClass(ResourceLocation name) {
         EntityEntry e = ForgeRegistries.ENTITIES.getValue(name);
-        return e == null ? null : e.getEntityClass();
+        if (e != null) return e.getEntityClass();
+        var foreign = mcc$foreign(name);
+        return foreign == null ? null : org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.viewClass(foreign);
     }
 
     public static java.util.Set<ResourceLocation> getEntityNameList() {
@@ -267,12 +291,14 @@ public class EntityList {
     }
 
     public static boolean isRegistered(ResourceLocation name) {
-        return name != null && ForgeRegistries.ENTITIES.containsKey(name);
+        return name != null && (ForgeRegistries.ENTITIES.containsKey(name) || mcc$foreign(name) != null);
     }
 
     public static String getTranslationName(ResourceLocation name) {
         EntityEntry e = name == null ? null : ForgeRegistries.ENTITIES.getValue(name);
-        return e == null ? null : e.getName();
+        if (e != null) return e.getName();
+        var foreign = mcc$foreign(name);
+        return foreign == null ? null : org.kylebeep.legacyconnector.core.entity.MobNames.of(foreign);
     }
 
     // ------------------------------------------------------------------ creating entities by name, id and NBT (area E, 1.12.2)
@@ -413,5 +439,21 @@ public class EntityList {
 
     public static Entity createEntityByIDFromName(String name, legacyconnector.v1_12_2.net.minecraft.world.World world) {
         return org.kylebeep.legacyconnector.v1_9_4.bridge.Redirects194.createEntityByName(name, world);
+    }
+
+    /** Every entity's name and the player's, for a command's error message. */
+    public static String getValidTypeNames() {
+        StringBuilder names = new StringBuilder();
+        for (ResourceLocation name : getEntityNameList()) names.append(name).append(", ");
+        return names.append("minecraft:player").toString();
+    }
+
+    /** Gives an entity a spawn egg; what the name had before. */
+    protected static EntityEggInfo addSpawnInfo(String id, int primary, int secondary) {
+        ResourceLocation name = new ResourceLocation(id);
+        EntityEggInfo info = new EntityEggInfo(name, primary, secondary);
+        EntityEntry entry = ForgeRegistries.ENTITIES.getValue(name);
+        if (entry != null) entry.setEgg(info);
+        return ENTITY_EGGS.put(name, info);
     }
 }

@@ -10,8 +10,11 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import org.kylebeep.legacyconnector.loader.LegacyJar;
+import org.kylebeep.legacyconnector.loader.LegacyVersion;
 import org.kylebeep.legacyconnector.loader.shim.ClassInfo;
 import org.kylebeep.legacyconnector.loader.shim.ShimIndex;
+import org.kylebeep.legacyconnector.loader.shim.ShimIndexGenerator;
+import org.kylebeep.legacyconnector.loader.synth.LegacyHierarchyData;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.ClassWriter;
 import org.objectweb.asm.Opcodes;
@@ -35,7 +38,7 @@ import org.objectweb.asm.tree.TypeInsnNode;
  * <li>accessors a coremod added along with an interface ({@link CoremodAdditionMixins}, generated mixins);</li>
  * <li>direct {@code getfield}/{@code putfield} in any class of the set (a hook class reading the field its own transformer added, a method whose body the
  * transformer rewrote to read it): rewritten here before translation, by the field's owner as the transformer named it, also through a subclass of the
- * game class in the same jar ({@link #rewrite});</li>
+ * game class, whether its superclasses are in the same jar, in another jar of the set or Minecraft's own ({@link #rewrite});</li>
  * <li>reflection ({@code Class.getDeclaredField}, {@code ReflectionHelper.findField}, then {@code Field.get/set...}): the run time answers with a stand-in
  * field from the list the hook scan writes ({@code coremod-structure-<mc>.txt}, with each field's initialiser as a sixth column, {@link #initializers}).</li>
  * </ul>
@@ -239,17 +242,21 @@ public final class CoremodAddedFields {
 
     /**
      * Rewrites every instance access of a field a coremod added to a Minecraft class, in every class of {@code classes} (legacy names, after the coremods ran),
-     * to the run time's per-object state. A field the shim class itself declares (or models as a virtual field) is left to the shim. Returns how many accesses.
+     * to the run time's per-object state. A field the shim class itself declares (or models as a virtual field) is left to the shim. {@code peers}: the
+     * classes of the other jars of the set ({@link LegacyJarTransformer#scan}). Returns how many accesses.
      */
-    static int rewrite(LegacyJar jar, Map<String, byte[]> classes, ShimIndex shim) {
-        Map<String, Map<String, Added>> fields = forVersion(jar.version.id());
+    static int rewrite(LegacyJar jar, Map<String, byte[]> classes, ShimIndex shim, Map<String, ClassInfo> peers) {
+        return rewrite(jar.version, forVersion(jar.version.id()), classes, shim, peers);
+    }
+
+    static int rewrite(LegacyVersion version, Map<String, Map<String, Added>> fields, Map<String, byte[]> classes, ShimIndex shim, Map<String, ClassInfo> peers) {
         if (fields == null || fields.isEmpty()) return 0;
         // the shim's own fields win: a coremod field the layer already models (a Forge-added field of the same name) stays the shim's
         Map<String, Map<String, Added>> applied = new HashMap<>();
         Set<String> names = new HashSet<>();
         for (var e : fields.entrySet()) {
             for (Added a : e.getValue().values()) {
-                if (shimDeclares(shim, jar.version.shimPrefix() + e.getKey(), a.name()) || shimDeclares(shim, jar.version.linkPrefix() + e.getKey(), a.name())) continue;
+                if (shimDeclares(shim, version.shimPrefix() + e.getKey(), a.name()) || shimDeclares(shim, version.linkPrefix() + e.getKey(), a.name())) continue;
                 applied.computeIfAbsent(e.getKey(), k -> new HashMap<>()).put(a.name() + ":" + a.desc(), a);
                 names.add(a.name());
             }
@@ -257,7 +264,7 @@ public final class CoremodAddedFields {
         if (applied.isEmpty()) return 0;
         List<byte[]> needles = new ArrayList<>();
         for (String n : names) needles.add(n.getBytes(StandardCharsets.UTF_8));
-        Map<String, String[]> supers = new HashMap<>();
+        Supers supers = new Supers(version, classes, peers);
         int total = 0;
         for (var e : classes.entrySet()) {
             String name = e.getKey();
@@ -279,7 +286,7 @@ public final class CoremodAddedFields {
                     boolean touched = false;
                     for (AbstractInsnNode insn : m.instructions.toArray()) {
                         if (!(insn instanceof FieldInsnNode f) || (f.getOpcode() != Opcodes.GETFIELD && f.getOpcode() != Opcodes.PUTFIELD)) continue;
-                        String owner = declaring(f.owner, f.name, f.desc, applied, classes, supers);
+                        String owner = declaring(f.owner, f.name, f.desc, applied, supers);
                         if (owner == null) continue;
                         m.instructions.insert(f, access(f, owner));
                         m.instructions.remove(f);
@@ -314,33 +321,67 @@ public final class CoremodAddedFields {
     }
 
     /**
-     * The Minecraft class that got the field {@code name:desc} when an access names {@code owner}: the class itself, or, for a class of the jar, the first
-     * non-jar class up its superclass chain when no jar class on the way declares a field of that name and type. Null when it is no added field.
+     * The Minecraft class that got the field {@code name:desc} when an access names {@code owner}: the class itself, or the first class up its superclass
+     * chain that got it, when no class on the way declares a field of that name and type. A transformer that patches every subclass of a game class names
+     * the subclass, and its chain often leaves the jar: through a library mod's base class, or through a game class between it and the patched one
+     * (a block class over {@code BlockContainer}, the field on {@code Block}). Null when it is no added field.
      */
-    private static String declaring(String owner, String name, String desc, Map<String, Map<String, Added>> applied, Map<String, byte[]> classes,
-            Map<String, String[]> supers) {
+    private static String declaring(String owner, String name, String desc, Map<String, Map<String, Added>> applied, Supers supers) {
         String id = name + ":" + desc;
         String c = owner;
-        for (int depth = 0; c != null && depth < 32; depth++) {
+        for (int depth = 0; c != null && depth < 64; depth++) {
             Map<String, Added> added = applied.get(c);
-            if (added != null) return added.containsKey(id) ? c : null;
-            byte[] own = classes.get(c);
-            if (own == null) return null;
-            String[] info = supers.computeIfAbsent(c + " " + id, k -> superAndField(own, name, desc));
-            if (info[1] != null) return null; // the jar's class declares the field itself
-            c = info[0];
+            if (added != null && added.containsKey(id)) return c;
+            if (supers.declares(c, name, desc)) return null; // the mod's class declares the field itself
+            c = supers.of(c);
         }
         return null;
     }
 
-    /** {superName, non-null when the class declares {@code name:desc}} (cached per class and field). */
-    private static String[] superAndField(byte[] bytes, String name, String desc) {
-        ClassReader reader = new ClassReader(bytes);
-        String[] out = {reader.getSuperName(), null};
-        ClassNode node = new ClassNode();
-        reader.accept(node, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
-        for (FieldNode f : node.fields) if (f.name.equals(name) && f.desc.equals(desc)) out[1] = "declared";
-        return out;
+    /** The superclasses of the set's classes and of Minecraft's, all by their legacy names: the jar's own classes, then the other jars', then Minecraft's. */
+    private static final class Supers {
+        private final LegacyVersion version;
+        private final Map<String, byte[]> classes;
+        private final Map<String, ClassInfo> peers;
+        private final Map<String, ClassInfo> own = new HashMap<>();
+        /** The other jars' classes by the names they have in their jars; built when a chain first leaves this jar. */
+        private Map<String, ClassInfo> peersByOriginal;
+
+        Supers(LegacyVersion version, Map<String, byte[]> classes, Map<String, ClassInfo> peers) {
+            this.version = version;
+            this.classes = classes;
+            this.peers = peers;
+        }
+
+        String of(String c) {
+            ClassInfo info = own(c);
+            if (info != null) return info.superName;
+            ClassInfo peer = peer(c);
+            if (peer != null) return peer.originalSupers == null ? null : peer.originalSupers[0];
+            LegacyHierarchyData.Entry game = LegacyHierarchyData.forVersion(version).get(c);
+            return game == null ? null : game.superName();
+        }
+
+        boolean declares(String c, String name, String desc) {
+            ClassInfo info = own(c);
+            if (info != null) return info.hasField(name, desc);
+            // a peer's descriptors are translated; the name decides
+            ClassInfo peer = peer(c);
+            return peer != null && peer.hasFieldNamed(name);
+        }
+
+        private ClassInfo own(String c) {
+            byte[] bytes = classes.get(c);
+            return bytes == null ? null : own.computeIfAbsent(c, k -> ShimIndexGenerator.read(new ClassReader(bytes)));
+        }
+
+        private ClassInfo peer(String c) {
+            if (peersByOriginal == null) {
+                peersByOriginal = new HashMap<>();
+                for (ClassInfo p : peers.values()) peersByOriginal.put(p.originalName != null ? p.originalName : p.name, p);
+            }
+            return peersByOriginal.get(c);
+        }
     }
 
     private static int indexOf(byte[] data, byte[] needle) {

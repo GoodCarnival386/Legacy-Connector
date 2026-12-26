@@ -118,4 +118,15 @@ public class TileEntitySkull extends TileEntity {
             }
         }
     }
+
+    /** The clients are told what it holds. */
+    @Override
+    public legacyconnector.v1_7_10.net.minecraft.network.Packet getDescriptionPacket() {
+        return mcc$savedAs(4);
+    }
+
+    @Override
+    public boolean mcc$loadsPacket(int type) {
+        return type == 4;
+    }
 }

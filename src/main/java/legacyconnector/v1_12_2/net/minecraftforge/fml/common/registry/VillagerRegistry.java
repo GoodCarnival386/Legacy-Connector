@@ -60,6 +60,15 @@ public class VillagerRegistry {
         }
     }
 
+    /** The building of a mod's creation handler for its piece weight, or null when the handler has none for that place. */
+    public static legacyconnector.v1_12_2.net.minecraft.world.gen.structure.StructureVillagePieces.Village getVillageComponent(legacyconnector.v1_12_2.net.minecraft.world.gen.structure.StructureVillagePieces.PieceWeight villagePiece, legacyconnector.v1_12_2.net.minecraft.world.gen.structure.StructureVillagePieces.Start startPiece, List<legacyconnector.v1_12_2.net.minecraft.world.gen.structure.StructureComponent> pieces, Random random, int x, int y, int z,
+            legacyconnector.v1_12_2.net.minecraft.util.EnumFacing facing, int type) {
+        for (IVillageCreationHandler handler : INSTANCE.mcc$villageCreationHandlers()) {
+            if (handler.getComponentClass() == villagePiece.villagePieceClass) return handler.buildComponent(villagePiece, startPiece, pieces, random, x, y, z, facing, type);
+        }
+        return null;
+    }
+
     /** Gives a zombie villager a random profession among the registered ones. */
     public static void setRandomProfession(legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityZombieVillager entity, Random rand) {
         List<VillagerProfession> all = mcc$professions();

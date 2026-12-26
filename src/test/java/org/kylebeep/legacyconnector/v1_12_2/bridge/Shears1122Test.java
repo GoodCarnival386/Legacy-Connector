@@ -21,7 +21,7 @@ import org.kylebeep.legacyconnector.Allocated;
 import org.kylebeep.legacyconnector.BlocksLevel;
 import org.kylebeep.legacyconnector.GameForTests;
 import org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122PlainBlock;
-import testmod1122.Hedge1122;
+import testmod1122.Twigs1122;
 
 /** Forge 1.12.2's shears asked by a mod's own for more than the block being broken. */
 class Shears1122Test {
@@ -62,7 +62,7 @@ class Shears1122Test {
 
     @Test
     void wideShearsTakeOneDropFromEachBlock() throws Exception {
-        var hedge = new Hedge1122();
+        var hedge = new Twigs1122();
         hedge.setRegistryName(new ResourceLocation("shearstest", "hedge"));
         var modern = new Legacy1122PlainBlock(hedge, BlockBehaviour.Properties.of());
         hedge.mcc$modern = modern;

@@ -161,6 +161,11 @@ public class EntityRenderer implements legacyconnector.v1_7_10.net.minecraft.cli
         rendererUpdateCount++;
     }
 
+    /** The first person hand (private in 1.7.10; mods open it to draw the hand from their RenderHandEvent handler). The render pass only mattered to anaglyph. */
+    public void renderHand(float partialTicks, int pass) {
+        org.kylebeep.legacyconnector.v1_7_10.client.ClientEvents1710.renderHand(partialTicks);
+    }
+
     /** The camera shake of a hit: tilts the current matrix as the player's damage animation does. */
     public void hurtCameraEffect(float partialTicks) {
         var pose = org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.pose();

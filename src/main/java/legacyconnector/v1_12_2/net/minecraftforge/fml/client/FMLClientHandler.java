@@ -180,8 +180,7 @@ public class FMLClientHandler {
 
     /** Rebuilds the world's chunk meshes (after a mod changed how its blocks render). */
     public void reloadRenderers() {
-        var mc = net.minecraft.client.Minecraft.getInstance();
-        if (mc.levelRenderer != null) mc.levelRenderer.allChanged();
+        org.kylebeep.legacyconnector.client.RendererReload.request();
     }
 
     // ------------------------------------------------------------------ area R2b

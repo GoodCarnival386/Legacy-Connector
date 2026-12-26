@@ -56,6 +56,12 @@ public class OreDecorator1122 extends BiomeDecorator {
         genStandardOre1(null, new Random(1), coal, coalGen, 0, 128);
     }
 
+    /** The game's whole pass. */
+    public void all(World world, Random random) {
+        chunkPos = new BlockPos(0, 0, 0);
+        genDecorations(legacyconnector.v1_12_2.net.minecraft.init.Biomes.PLAINS, world, random);
+    }
+
     public void ores() {
         chunkPos = new BlockPos(0, 0, 0);
         generateOres(null, new Random(1));

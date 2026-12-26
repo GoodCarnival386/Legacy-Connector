@@ -25,6 +25,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class PistonMovingGame1122Mixin {
     @Inject(method = "tick", at = @At("HEAD"), require = 0)
     private static void legacyconnector$coremodPistonTick(Level level, BlockPos pos, BlockState state, PistonMovingBlockEntity moving, CallbackInfo ci) {
+        if (moving instanceof org.kylebeep.legacyconnector.core.HostedMovingPiston) return; // its own tick is the hook place
         if (CoremodSitesGame1122.PISTON_TICK.listed()) CoremodSitesGame1122.pistonTick(level, moving);
     }
 

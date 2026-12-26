@@ -39,6 +39,17 @@ class CoremodHookIndexTest {
         }
     }
 
+    /** The handler of a mixin its coremod lists in code: a hook only while the coremod's answer names the mixin. */
+    @Test
+    void aMixinOfACoremodsOwnListAppliesWhenTheListNamesIt() {
+        CoremodHookIndex index = new CoremodHookIndex();
+        index.add(RENDER + "#tail\tmod/Hooks\tat$draw\t()V\t\t\t\tmixins.some.early.json models.MixinModel");
+        index.add(line(RENDER + "#tail", "mod/Hooks", "always", "()V", ""));
+        List<CoremodSites.Listed> hooks = index.listed.get(RENDER + "#tail");
+        assertEquals(List.of("at$draw", "always"), hooks.stream().filter(l -> index.applies(l, Set.of("mixins.some.early.json models.MixinModel")::contains)).map(CoremodSites.Listed::name).toList());
+        assertEquals(List.of("always"), hooks.stream().filter(l -> index.applies(l, Set.of("mixins.some.early.json MixinModel")::contains)).map(CoremodSites.Listed::name).toList());
+    }
+
     @Test
     void aPlaceWrittenForTheEarlierKeyKeepsItsHookWhenNoPlaceAsksForTheRealOne() {
         CoremodHookIndex index = new CoremodHookIndex();

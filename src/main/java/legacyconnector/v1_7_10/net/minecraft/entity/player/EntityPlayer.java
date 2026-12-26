@@ -747,12 +747,24 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
         }
     }
 
-    /** Shows the beacon window of a vanilla beacon. */
+    /** {@code func_146101_a}: shows the furnace window of a furnace, the game's or a mod's own tile entity. */
+    public void func_146101_a(legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityFurnace furnace) {
+        org.kylebeep.legacyconnector.v1_7_10.gui.VanillaWindows1710.furnace(this, furnace);
+    }
+
+    /** {@code func_146098_a}: shows the brewing stand window. */
+    public void func_146098_a(legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityBrewingStand stand) {
+        org.kylebeep.legacyconnector.v1_7_10.gui.VanillaWindows1710.brewingStand(this, stand);
+    }
+
+    /** Shows the enchanting window of the table at the position, with a name of its own or null. */
+    public void displayGUIEnchantment(int x, int y, int z, String name) {
+        org.kylebeep.legacyconnector.v1_7_10.gui.VanillaWindows1710.enchantingTable(this, x, y, z, name);
+    }
+
+    /** Shows the beacon window of a beacon, the game's or a mod's own tile entity. */
     public void func_146104_a(legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityBeacon beacon) {
-        if (mcc$player() instanceof net.minecraft.server.level.ServerPlayer sp && beacon != null
-                && beacon.mcc$host instanceof net.minecraft.world.level.block.entity.BeaconBlockEntity modern) {
-            sp.openMenu(modern);
-        }
+        org.kylebeep.legacyconnector.v1_7_10.gui.VanillaWindows1710.beacon(this, beacon);
     }
 
     public void closeScreen() {
@@ -839,6 +851,11 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
     /** Forge's per-side default, what {@link #eyeHeight} starts from: 0.12 above the own client player's posY, 1.62 on the server, 1.82 for other players. */
     public float getDefaultEyeHeight() {
         return 0.12F;
+    }
+
+    @Override
+    protected String func_146067_o(int damage) {
+        return damage > 4 ? "game.player.hurt.fall.big" : "game.player.hurt.fall.small";
     }
 
     /** Whether the player turned their cape off in the skin customisation options. */
@@ -1041,6 +1058,13 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
     @Override
     protected boolean isPlayer() {
         return true;
+    }
+
+    /** What a dying player leaves behind: seven points a level, at most a hundred. */
+    @Override
+    protected int getExperiencePoints(EntityPlayer player) {
+        if (mcc$world().getGameRules().getGameRuleBooleanValue("keepInventory")) return 0;
+        return Math.min(mcc$get$experienceLevel(this) * 7, 100);
     }
 
     /** Players are offset half a block down when they ride (their legacy {@code yOffset} minus 0.5). */

@@ -2,7 +2,7 @@ package legacyconnector.v1_7_10.net.minecraft.world.biome;
 
 import legacyconnector.v1_7_10.net.minecraft.init.Blocks;
 
-/** The beaches: sand over sand, no animals and nothing growing. */
+/** The beaches (1.7.10 {@code BiomeGenBeach}): sand over sand, no trees or animals. */
 public class BiomeGenBeach extends BiomeGenBase {
     public BiomeGenBeach(int id) {
         super(id);

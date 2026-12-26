@@ -21,7 +21,7 @@ public class BlockTallGrass extends legacyconnector.v1_7_10.net.minecraft.block.
 
     @Override
     public boolean canFertilize(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z, boolean isClient) {
-        return mcc$vanilla != null || world.getBlockMetadata(x, y, z) != 0;
+        return world.getBlockMetadata(x, y, z) != 0;
     }
 
     @Override
@@ -31,7 +31,6 @@ public class BlockTallGrass extends legacyconnector.v1_7_10.net.minecraft.block.
 
     @Override
     public void fertilize(legacyconnector.v1_7_10.net.minecraft.world.World world, java.util.Random random, int x, int y, int z) {
-        if (mcc$vanilla != null) return; // the vanilla block's own bone meal handling runs on the modern block
         int type = world.getBlockMetadata(x, y, z) == 2 ? 3 : 2;
         if (legacyconnector.v1_7_10.net.minecraft.init.Blocks.double_plant.canPlaceBlockAt(world, x, y, z)) legacyconnector.v1_7_10.net.minecraft.init.Blocks.double_plant.func_149889_c(world, x, y, z, type, 2);
     }
@@ -107,5 +106,10 @@ public class BlockTallGrass extends legacyconnector.v1_7_10.net.minecraft.block.
     public void getSubBlocks(legacyconnector.v1_7_10.net.minecraft.item.Item item, legacyconnector.v1_7_10.net.minecraft.creativetab.CreativeTabs tab, java.util.List list) {
         if (mcc$vanilla != null) super.getSubBlocks(item, tab, list);
         else for (int meta = 1; meta < 3; ++meta) list.add(new legacyconnector.v1_7_10.net.minecraft.item.ItemStack(item, 1, meta));
+    }
+
+    @Override
+    public int getBlockColor() {
+        return legacyconnector.v1_7_10.net.minecraft.world.ColorizerGrass.getGrassColor(0.5D, 1.0D);
     }
 }

@@ -31,4 +31,15 @@ public class BlockDeadBush extends legacyconnector.v1_7_10.net.minecraft.block.B
         ret.add(new legacyconnector.v1_7_10.net.minecraft.item.ItemStack(this, 1, 0));
         return ret;
     }
+
+    @Override
+    protected boolean canPlaceBlockOn(legacyconnector.v1_7_10.net.minecraft.block.Block block) {
+        if (mcc$vanilla != null) return super.canPlaceBlockOn(block);
+        return block == legacyconnector.v1_7_10.net.minecraft.init.Blocks.sand || block == legacyconnector.v1_7_10.net.minecraft.init.Blocks.hardened_clay || block == legacyconnector.v1_7_10.net.minecraft.init.Blocks.stained_hardened_clay || block == legacyconnector.v1_7_10.net.minecraft.init.Blocks.dirt;
+    }
+
+    @Override
+    public legacyconnector.v1_7_10.net.minecraft.item.Item getItemDropped(int meta, java.util.Random random, int fortune) {
+        return mcc$vanilla != null ? super.getItemDropped(meta, random, fortune) : null;
+    }
 }

@@ -12,24 +12,22 @@ import net.minecraft.world.effect.MobEffectInstance;
 
 /**
  * Client halves of the 1.16 block and item members that {@code BlockItem1165} forwards (forward stage A1):
- * the skull profile session service and Forge 36's {@code IForgeEffect.renderInventoryEffect} and {@code renderHUDEffect}.
+ * the skull profile session service and {@code IForgeEffect.renderInventoryEffect} and {@code renderHUDEffect} of Forge 25 (1.13.2) to 36.
  */
 public final class BlockItemClient1165 {
     private BlockItemClient1165() {}
 
-    private static final String RENDER_DESC = "(Lnet/minecraft/world/effect/MobEffectInstance;"
-            + "Lnet/minecraft/client/gui/screens/inventory/EffectRenderingInventoryScreen;"
-            + "Lcom/mojang/blaze3d/vertex/PoseStack;IIF)V";
     /**
-     * Forge 36 {@code renderHUDEffect(EffectInstance, AbstractGui, MatrixStack, int, int, float, float)} after translation: {@code AbstractGui} became
-     * 1.19.2's {@code GuiComponent}, which declared types widen to {@code Object} ({@code forward/1.19.2/mc-widened.tsv}; calls on it take the receiver
-     * first), or {@code LegacyGuiComponent} where it is kept.
+     * In a class of its own: a mod may call this helper before the mixins are ready, and the screen's class must not be loaded then.
+     * What the second parameter of the two methods is after translation. {@code renderHUDEffect} took an {@code AbstractGui} (1.13's {@code Gui}), which became
+     * 1.19.2's {@code GuiComponent}: declared types widen to {@code Object} ({@code forward/1.19.2/mc-widened.tsv}; calls on it take the receiver first), or
+     * {@code LegacyGuiComponent} where it is kept. {@code renderInventoryEffect} took the screen since Forge 28 and a {@code Gui} in Forge 25.
      */
-    private static final String HUD_DESC = "(Lnet/minecraft/world/effect/MobEffectInstance;Ljava/lang/Object;"
-            + "Lcom/mojang/blaze3d/vertex/PoseStack;IIFF)V";
-    private static final String HUD_DESC_KEPT = "(Lnet/minecraft/world/effect/MobEffectInstance;"
-            + "Lorg/kylebeep/legacyconnector/v1_19_2/migrate/LegacyGuiComponent;"
-            + "Lcom/mojang/blaze3d/vertex/PoseStack;IIFF)V";
+    private static final class Guis {
+        static final java.util.Set<Class<?>> ALL = java.util.Set.of(Object.class, EffectRenderingInventoryScreen.class,
+                org.kylebeep.legacyconnector.v1_19_2.migrate.LegacyGuiComponent.class);
+    }
+
     private static final Map<Class<?>, Method> RENDERERS = new ConcurrentHashMap<>();
     private static final Map<Class<?>, Method> HUD_RENDERERS = new ConcurrentHashMap<>();
     /** The 1.16 {@code AbstractGui} for an override that kept the {@code LegacyGuiComponent} type (its blit calls go to the current GuiGraphics). */
@@ -61,7 +59,7 @@ public final class BlockItemClient1165 {
         Method m = RENDERERS.computeIfAbsent(effect.getClass(), BlockItemClient1165::findRenderer);
         if (m == NONE) return;
         try {
-            m.invoke(effect, instance, screen, pose, x, y, z);
+            draw(m, effect, instance, screen, pose, x, y, z);
         } catch (ReflectiveOperationException | RuntimeException e) {
             RENDERERS.put(effect.getClass(), NONE);
         }
@@ -99,26 +97,43 @@ public final class BlockItemClient1165 {
         Method m = HUD_RENDERERS.computeIfAbsent(effect.getClass(), BlockItemClient1165::findHudRenderer);
         if (m == NONE) return;
         try {
-            m.invoke(effect, instance, m.getParameterTypes()[1].isInstance(gui) ? gui : HUD, pose, x, y, z, alpha);
+            draw(m, effect, instance, gui, pose, x, y, z, alpha);
         } catch (ReflectiveOperationException | RuntimeException e) {
             HUD_RENDERERS.put(effect.getClass(), NONE);
         }
     }
 
     private static Method findHudRenderer(Class<?> type) {
-        Method m = find(type, "renderHUDEffect", 7, HUD_DESC);
-        return m != NONE ? m : find(type, "renderHUDEffect", 7, HUD_DESC_KEPT);
+        return find(type, "renderHUDEffect", int.class, int.class, float.class, float.class);
     }
 
     private static Method findRenderer(Class<?> type) {
-        return find(type, "renderInventoryEffect", 6, RENDER_DESC);
+        return find(type, "renderInventoryEffect", int.class, int.class, float.class);
     }
 
-    private static Method find(Class<?> type, String name, int params, String desc) {
+    /** Forge 25, 28 and 31 passed no matrix: the mod's own calls draw into the graphics {@code pose} belongs to (the current one). */
+    private static void draw(Method m, MobEffect effect, MobEffectInstance instance, Object gui, PoseStack pose, Object... position)
+            throws ReflectiveOperationException {
+        java.util.List<Object> args = new java.util.ArrayList<>();
+        args.add(instance);
+        Class<?> type = m.getParameterTypes()[1];
+        args.add(type.isInstance(gui) || !type.isInstance(HUD) ? gui : HUD);
+        if (m.getParameterTypes()[2] == PoseStack.class) args.add(pose);
+        args.addAll(java.util.Arrays.asList(position));
+        m.invoke(effect, args.toArray());
+    }
+
+    /** {@code (MobEffectInstance, a gui, position...)}, with a {@code PoseStack} before the position since Forge 36. */
+    static boolean draws(Method m, Class<?>... position) {
+        Class<?>[] p = m.getParameterTypes();
+        if (m.getReturnType() != void.class || p.length < 3 || p[0] != MobEffectInstance.class || !Guis.ALL.contains(p[1])) return false;
+        return java.util.Arrays.equals(java.util.Arrays.copyOfRange(p, p[2] == PoseStack.class ? 3 : 2, p.length), position);
+    }
+
+    private static Method find(Class<?> type, String name, Class<?>... position) {
         for (Class<?> c = type; c != null && c != MobEffect.class && c != Object.class; c = c.getSuperclass()) {
             for (Method m : c.getDeclaredMethods()) {
-                if (!m.getName().equals(name) || m.getParameterCount() != params) continue;
-                if (!desc.equals(descriptor(m))) continue;
+                if (!m.getName().equals(name) || m.isSynthetic() || !draws(m, position)) continue;
                 try {
                     m.setAccessible(true);
                     return m;
@@ -128,11 +143,5 @@ public final class BlockItemClient1165 {
             }
         }
         return NONE;
-    }
-
-    private static String descriptor(Method m) {
-        StringBuilder sb = new StringBuilder("(");
-        for (Class<?> p : m.getParameterTypes()) sb.append(p.descriptorString());
-        return sb.append(')').append(m.getReturnType().descriptorString()).toString();
     }
 }

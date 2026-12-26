@@ -378,19 +378,11 @@ public final class CoremodSitesModern1122 {
         private static void inWorldFrame(net.minecraft.client.Camera camera, org.joml.Matrix4f modelView, float partial, Runnable draw) {
             var mc = net.minecraft.client.Minecraft.getInstance();
             var cam = camera.getPosition();
-            var origin = cam;
-            var viewer = camera.getEntity();
-            if (viewer != null) {
-                origin = new net.minecraft.world.phys.Vec3(net.minecraft.util.Mth.lerp(partial, viewer.xOld, viewer.getX()),
-                        net.minecraft.util.Mth.lerp(partial, viewer.yOld, viewer.getY()), net.minecraft.util.Mth.lerp(partial, viewer.zOld, viewer.getZ()));
-            }
-            var manager = legacyconnector.v1_12_2.net.minecraft.client.Minecraft.getMinecraft().getRenderManager();
-            double[] saved = {legacyconnector.v1_12_2.net.minecraft.client.particle.Particle.interpPosX,
-                    legacyconnector.v1_12_2.net.minecraft.client.particle.Particle.interpPosY, legacyconnector.v1_12_2.net.minecraft.client.particle.Particle.interpPosZ};
-            setRenderPosition(manager, origin);
+            var origin = org.kylebeep.legacyconnector.v1_12_2.client.WorldFrame1122.origin(camera, partial);
+            org.kylebeep.legacyconnector.v1_12_2.client.WorldFrame1122.tell(legacyconnector.v1_12_2.net.minecraft.client.Minecraft.getMinecraft().getRenderManager(), origin);
             var buffers = mc.renderBuffers().bufferSource();
             var pose = org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.stagePose(modelView);
-            pose.translate(origin.x - cam.x, origin.y - cam.y, origin.z - cam.z);
+            org.kylebeep.legacyconnector.v1_12_2.client.WorldFrame1122.toOrigin(pose, origin, cam);
             org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.beginWorld(pose, buffers, net.minecraft.client.renderer.LightTexture.FULL_BRIGHT,
                     net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
             try {
@@ -398,26 +390,7 @@ public final class CoremodSitesModern1122 {
             } finally {
                 org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.end();
                 buffers.endBatch();
-                setRenderPosition(manager, cam);
-                legacyconnector.v1_12_2.net.minecraft.client.particle.Particle.interpPosX = saved[0];
-                legacyconnector.v1_12_2.net.minecraft.client.particle.Particle.interpPosY = saved[1];
-                legacyconnector.v1_12_2.net.minecraft.client.particle.Particle.interpPosZ = saved[2];
             }
-        }
-
-        private static void setRenderPosition(legacyconnector.v1_12_2.net.minecraft.client.renderer.entity.RenderManager manager, net.minecraft.world.phys.Vec3 at) {
-            if (manager != null) {
-                manager.setRenderPosition(at.x, at.y, at.z);
-                manager.viewerPosX = at.x;
-                manager.viewerPosY = at.y;
-                manager.viewerPosZ = at.z;
-            }
-            legacyconnector.v1_12_2.net.minecraft.client.renderer.tileentity.TileEntityRendererDispatcher.staticPlayerX = at.x;
-            legacyconnector.v1_12_2.net.minecraft.client.renderer.tileentity.TileEntityRendererDispatcher.staticPlayerY = at.y;
-            legacyconnector.v1_12_2.net.minecraft.client.renderer.tileentity.TileEntityRendererDispatcher.staticPlayerZ = at.z;
-            legacyconnector.v1_12_2.net.minecraft.client.particle.Particle.interpPosX = at.x;
-            legacyconnector.v1_12_2.net.minecraft.client.particle.Particle.interpPosY = at.y;
-            legacyconnector.v1_12_2.net.minecraft.client.particle.Particle.interpPosZ = at.z;
         }
     }
 }

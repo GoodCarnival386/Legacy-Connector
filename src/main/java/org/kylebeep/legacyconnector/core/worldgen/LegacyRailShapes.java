@@ -52,8 +52,7 @@ public final class LegacyRailShapes {
         connect(new View() {
             @Override
             public BlockState get(BlockPos at) {
-                var center = region.getCenter();
-                boolean near = Math.abs((at.getX() >> 4) - center.x) <= 1 && Math.abs((at.getZ() >> 4) - center.z) <= 1;
+                boolean near = RegionChunks.writable(region, at.getX() >> 4, at.getZ() >> 4);
                 return near && !region.isOutsideBuildHeight(at) ? region.getBlockState(at) : null;
             }
 

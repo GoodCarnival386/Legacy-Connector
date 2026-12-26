@@ -52,6 +52,15 @@ public interface LivingHost1122 extends Host1122 {
     /** Vanilla jump (LivingEntity.jumpFromGround). */
     void mcc$superJump();
 
+    /** The effects' tick, their marking as changed, and what is worked out from them (bubbles, invisibility). */
+    void mcc$superTickEffects();
+
+    void mcc$superEffectsDirty();
+
+    void mcc$superEffectMetadata();
+
+    void mcc$superRemoveBubbles();
+
     /** Vanilla interaction (Mob.mobInteract). */
     net.minecraft.world.InteractionResult mcc$superMobInteract(net.minecraft.world.entity.player.Player player, net.minecraft.world.InteractionHand hand);
 }

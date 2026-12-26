@@ -30,7 +30,8 @@ public final class ResourceCompat {
 
     public static URL getResource(Class<?> cls, String name) {
         if (unnamable(name)) return null;
-        URL url = cls.getResource(name);
+        URL url = cls.getClassLoader() == null ? null : original(cls.getClassLoader(), loaderPath(cls, name));
+        if (url == null) url = cls.getResource(name);
         if (url == null) {
             String lower = lowerAssets(name);
             if (lower != null) url = cls.getResource(lower);
@@ -42,7 +43,8 @@ public final class ResourceCompat {
 
     public static URL getResource(ClassLoader loader, String name) {
         if (unnamable(name)) return null;
-        URL url = loader.getResource(name);
+        URL url = original(loader, name);
+        if (url == null) url = loader.getResource(name);
         if (url == null) {
             String lower = lowerAssets(name);
             if (lower != null) url = loader.getResource(lower);
@@ -52,7 +54,8 @@ public final class ResourceCompat {
 
     public static java.io.InputStream getResourceAsStream(Class<?> cls, String name) {
         if (unnamable(name)) return null;
-        java.io.InputStream in = cls.getResourceAsStream(name);
+        java.io.InputStream in = cls.getClassLoader() == null ? null : originalStream(cls.getClassLoader(), loaderPath(cls, name));
+        if (in == null) in = cls.getResourceAsStream(name);
         if (in == null) {
             String lower = lowerAssets(name);
             if (lower != null) in = cls.getResourceAsStream(lower);
@@ -317,12 +320,35 @@ public final class ResourceCompat {
 
     public static java.io.InputStream getResourceAsStream(ClassLoader loader, String name) {
         if (unnamable(name)) return null;
-        java.io.InputStream in = loader.getResourceAsStream(name);
+        java.io.InputStream in = originalStream(loader, name);
+        if (in == null) in = loader.getResourceAsStream(name);
         if (in == null) {
             String lower = lowerAssets(name);
             if (lower != null) in = loader.getResourceAsStream(lower);
         }
         return in != null ? oldFont(name, in) : gameFile(name);
+    }
+
+    /**
+     * Where the translated jar keeps the original of a JSON file below {@code models/} or {@code blockstates/} that the game cannot read as it is, or
+     * null for any other name (the loader's {@code LegacyResourceConverter.RAW_ROOT}): a mod's own data, templates. A mod that reads its files from the
+     * class path gets that original first, as through the 1.12.2 resource manager; no other file is kept there.
+     */
+    static String original(String name) {
+        if (!name.endsWith(".json")) return null;
+        String path = name.startsWith("/") ? name.substring(1) : name;
+        if (!path.startsWith("assets/") || !path.contains("/models/") && !path.contains("/blockstates/")) return null;
+        return "legacyconnector_raw/" + org.kylebeep.legacyconnector.core.Ids.normalizePath(path);
+    }
+
+    private static URL original(ClassLoader loader, String name) {
+        String kept = original(name);
+        return kept == null ? null : loader.getResource(kept);
+    }
+
+    private static java.io.InputStream originalStream(ClassLoader loader, String name) {
+        String kept = original(name);
+        return kept == null ? null : loader.getResourceAsStream(kept);
     }
 
     /**

@@ -32,8 +32,7 @@ public class BiomeManager {
         if (biomes == null) {
             TrackedList<BiomeEntry>[] b = new TrackedList[BiomeType.values().length];
             for (int i = 0; i < b.length; i++) b[i] = new TrackedList<>(List.of());
-            b[BiomeType.DESERT.ordinal()].addVanilla(List.of(new BiomeEntry(Biomes.DESERT, 30), new BiomeEntry(Biomes.SAVANNA, 20),
-                    new BiomeEntry(Biomes.PLAINS, 10)));
+            // the desert list starts empty: GenLayerBiome puts the game's own entries behind the mods'
             b[BiomeType.WARM.ordinal()].addVanilla(List.of(new BiomeEntry(Biomes.FOREST, 10), new BiomeEntry(Biomes.ROOFED_FOREST, 10),
                     new BiomeEntry(Biomes.EXTREME_HILLS, 10), new BiomeEntry(Biomes.PLAINS, 10), new BiomeEntry(Biomes.BIRCH_FOREST, 10),
                     new BiomeEntry(Biomes.SWAMPLAND, 10)));
@@ -127,18 +126,6 @@ public class BiomeManager {
         if (type == null) return false;
         synchronized (BiomeManager.class) {
             return lists()[type.ordinal()].isModded();
-        }
-    }
-
-    /** The entries mods added to a climate list (GenLayerBiome adds them to its own copy of vanilla's defaults). */
-    public static List<BiomeEntry> mcc$modEntries(String type) {
-        BiomeType t = BiomeType.getType(type);
-        if (t == null) return new ArrayList<>();
-        synchronized (BiomeManager.class) {
-            List<BiomeEntry> out = new ArrayList<>();
-            TrackedList<BiomeEntry> list = lists()[t.ordinal()];
-            for (BiomeEntry e : list) if (!list.vanilla.contains(e)) out.add(e);
-            return out;
         }
     }
 

@@ -59,6 +59,20 @@ public class ItemSlab extends ItemBlock {
                 : super.onItemUse(player, worldIn, pos, hand, facing, hitX, hitY, hitZ);
     }
 
+    /** A half slab of the same kind that this one would complete takes it, here or beside; anything else as the block decides. */
+    @Override
+    public boolean canPlaceBlockOnSide(World world, BlockPos pos, EnumFacing side, EntityPlayer player, ItemStack stack) {
+        IProperty<?> variant = singleSlab.getVariantProperty();
+        Comparable<?> type = singleSlab.getTypeForItem(stack);
+        IBlockState there = world.getBlockState(pos);
+        if (there.getBlock() == singleSlab) {
+            boolean top = there.getValue(BlockSlab.HALF) == BlockSlab.EnumBlockHalf.TOP;
+            if ((side == EnumFacing.UP && !top || side == EnumFacing.DOWN && top) && type == there.getValue(variant)) return true;
+        }
+        IBlockState beside = world.getBlockState(pos.offset(side));
+        return beside.getBlock() == singleSlab && type == beside.getValue(variant) || super.canPlaceBlockOnSide(world, pos, side, player, stack);
+    }
+
     private boolean tryPlace(EntityPlayer player, ItemStack stack, World worldIn, BlockPos pos, Object itemSlabType) {
         IBlockState iblockstate = worldIn.getBlockState(pos);
         if (iblockstate.getBlock() == singleSlab) {

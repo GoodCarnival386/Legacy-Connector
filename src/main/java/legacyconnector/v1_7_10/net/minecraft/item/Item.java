@@ -658,6 +658,12 @@ public class Item {
         legacyconnector.v1_7_10.net.minecraftforge.common.ForgeHooks.mcc$toolClass(this, toolClass, level);
     }
 
+    /** Before 1.7 an item had one tool class, the one set last: it replaces those set so far. */
+    public void mcc$setToolClass(String toolClass, int level) {
+        for (String set : java.util.List.copyOf(mcc$toolClasses.keySet())) setHarvestLevel(set, -1);
+        setHarvestLevel(toolClass, level);
+    }
+
     public int getHarvestLevel(ItemStack stack, String toolClass) {
         Integer level = mcc$toolClasses.get(toolClass);
         return level == null ? -1 : level;
@@ -807,7 +813,7 @@ public class Item {
 
     public boolean onItemUse(ItemStack stack, EntityPlayer player, World world, int x, int y, int z, int side, float hitX, float hitY, float hitZ) {
         if (mcc$vanillaShell() && stack != null && world != null && player != null && player.mcc$entity instanceof net.minecraft.world.entity.player.Player p
-                && world.mcc$levelObject() != null) {
+                && world.mcc$liveLevel() != null) {
             // a vanilla item used on a block by legacy code (a deployer's fake player placing redstone, a door, seeds, an item frame; bone meal):
             // the modern item's own use, on the stack given
             var pos = new net.minecraft.core.BlockPos(x, y, z);
@@ -815,7 +821,7 @@ public class Item {
                     net.minecraft.core.Direction.from3DDataValue(side), pos, false);
             var modern = mcc$shellModern(stack);
             try {
-                return modern.useOn(new net.minecraft.world.item.context.UseOnContext(world.mcc$levelObject(), p, net.minecraft.world.InteractionHand.MAIN_HAND, modern, hit) {}).consumesAction();
+                return modern.useOn(new net.minecraft.world.item.context.UseOnContext(world.mcc$liveLevel(), p, net.minecraft.world.InteractionHand.MAIN_HAND, modern, hit) {}).consumesAction();
             } catch (RuntimeException e) {
                 return false;
             }
@@ -834,14 +840,14 @@ public class Item {
 
     public ItemStack onItemRightClick(ItemStack stack, World world, EntityPlayer player) {
         if (mcc$vanillaShell() && stack != null && world != null && player != null && player.mcc$entity instanceof net.minecraft.world.entity.player.Player p
-                && world.mcc$levelObject() != null) {
+                && world.mcc$liveLevel() != null) {
             // a vanilla item right-clicked by legacy code: the modern item's use, with the stack in the player's hand while it runs
             var modern = mcc$shellModern(stack);
             var held = p.getItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND);
             boolean swap = held != modern;
             if (swap) p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, modern);
             try {
-                var out = modern.use(world.mcc$levelObject(), p, net.minecraft.world.InteractionHand.MAIN_HAND).getObject();
+                var out = modern.use(world.mcc$liveLevel(), p, net.minecraft.world.InteractionHand.MAIN_HAND).getObject();
                 return out == modern || out.isEmpty() ? stack : ItemStack.mcc$wrap(out);
             } catch (RuntimeException e) {
                 return stack;
@@ -854,9 +860,9 @@ public class Item {
 
     public ItemStack onEaten(ItemStack stack, World world, EntityPlayer player) {
         if (mcc$vanillaShell() && stack != null && world != null && player != null && player.mcc$entity instanceof net.minecraft.world.entity.LivingEntity living
-                && world.mcc$levelObject() != null) {
+                && world.mcc$liveLevel() != null) {
             var modern = mcc$shellModern(stack);
-            var out = modern.finishUsingItem(world.mcc$levelObject(), living);
+            var out = modern.finishUsingItem(world.mcc$liveLevel(), living);
             return out == modern ? stack : out.isEmpty() ? stack : ItemStack.mcc$wrap(out);
         }
         return stack;
@@ -1004,10 +1010,15 @@ public class Item {
         }
     }
 
-    /** Forge: lets an item change the chest content that picks it when a structure chest is filled (default: unchanged). */
+    /** Forge: lets an item change the chest content that picks it when a structure chest is filled (default: unchanged, an enchanted book is enchanted anew). */
     public legacyconnector.v1_7_10.net.minecraft.util.WeightedRandomChestContent getChestGenBase(
             legacyconnector.v1_7_10.net.minecraftforge.common.ChestGenHooks chest, Random rnd,
             legacyconnector.v1_7_10.net.minecraft.util.WeightedRandomChestContent original) {
+        if (this instanceof ItemEnchantedBook book) {
+            var rolled = book.func_92112_a(rnd, original.theMinimumChanceToGenerateItem, original.theMaximumChanceToGenerateItem, original.itemWeight);
+            // without a running server there are no enchantments to choose from and the roll is still a plain book
+            return rolled.theItemId.getItem() instanceof ItemEnchantedBook ? rolled : original;
+        }
         return original;
     }
 

@@ -23,7 +23,7 @@ public class EntityXPOrb extends Entity {
 
     public EntityXPOrb(World world, double x, double y, double z, int value) {
         super(world);
-        if (mcc$hosted()) setSize(0.5F, 0.5F);
+        if (mcc$hosted()) mcc$kindSize(0.5F, 0.5F);
         setPosition(x, y, z);
         mcc$set$motionX(this, (float) (Math.random() * 0.2D - 0.1D) * 2.0F);
         mcc$set$motionY(this, (float) (Math.random() * 0.2D) * 2.0F);
@@ -38,7 +38,7 @@ public class EntityXPOrb extends Entity {
     /** An orb worth nothing yet (mods' orb subclasses and spawn packets construct it this way). */
     public EntityXPOrb(World world) {
         super(world);
-        if (mcc$hosted()) setSize(0.5F, 0.5F);
+        if (mcc$hosted()) mcc$kindSize(0.5F, 0.5F);
     }
 
     /** The player a hosted orb flies to, and the {@link #xpColor} at which it last looked for one. */
@@ -50,6 +50,12 @@ public class EntityXPOrb extends Entity {
     @Override
     protected boolean canTriggerWalking() {
         return false;
+    }
+
+    /** An orb is only pushed by water. */
+    @Override
+    public boolean handleWaterMovement() {
+        return mcc$entity != null && mcc$entity.updateFluidHeightAndDoFluidPushing(net.minecraft.tags.FluidTags.WATER, 0.014D);
     }
 
     @Override

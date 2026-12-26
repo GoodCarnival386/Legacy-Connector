@@ -42,6 +42,7 @@ public final class VanillaFields1122 {
     public static final ModernField1122 POLAR_BEAR_CLIENT_SIDE_STAND_ANIMATION = new ModernField1122(net.minecraft.world.entity.animal.PolarBear.class, "clientSideStandAnimation");
     public static final ModernField1122 POLAR_BEAR_WARNING_SOUND_TICKS = new ModernField1122(net.minecraft.world.entity.animal.PolarBear.class, "warningSoundTicks");
     public static final ModernField1122 SHULKER_PREV_PEEK_AMOUNT = new ModernField1122(net.minecraft.world.entity.monster.Shulker.class, "currentPeekAmountO");
+    public static final ModernField1122 SHULKER_CLIENT_OLD_ATTACH_POSITION = new ModernField1122(net.minecraft.world.entity.monster.Shulker.class, "clientOldAttachPosition");
     public static final ModernField1122 SHULKER_PEEK_AMOUNT = new ModernField1122(net.minecraft.world.entity.monster.Shulker.class, "currentPeekAmount");
     public static final ModernField1122 SHULKER_CLIENT_SIDE_TELEPORT_INTERPOLATION = new ModernField1122(net.minecraft.world.entity.monster.Shulker.class, "clientSideTeleportInterpolation");
     public static final ModernField1122 WITCH_POTION_USE_TIMER = new ModernField1122(net.minecraft.world.entity.monster.Witch.class, "usingTime");

@@ -193,6 +193,18 @@ public abstract class TileEntity implements legacyconnector.v1_12_2.net.minecraf
         return getUpdatePacket();
     }
 
+    /** Whether the client loads the data of an update packet of this type itself: the game's own tile entities, each by its type (1 to 11). */
+    public boolean mcc$loadsPacket(int type) {
+        return false;
+    }
+
+    /** Takes an update packet as the 1.12 client did: loaded by the game's own kinds, handed to {@link #onDataPacket} for any other. */
+    public final void mcc$take(legacyconnector.v1_12_2.net.minecraft.network.NetworkManager net,
+            legacyconnector.v1_12_2.net.minecraft.network.play.server.SPacketUpdateTileEntity packet) {
+        if (mcc$loadsPacket(packet.getTileEntityType()) && packet.getNbtCompound() != null) readFromNBT(packet.getNbtCompound());
+        else onDataPacket(net, packet);
+    }
+
     /** Receives the packet {@link #getUpdatePacket} made, on the client. */
     public void onDataPacket(legacyconnector.v1_12_2.net.minecraft.network.NetworkManager net,
             legacyconnector.v1_12_2.net.minecraft.network.play.server.SPacketUpdateTileEntity pkt) {

@@ -122,4 +122,16 @@ public class BlockSilverfish extends Block {
     public void getSubBlocks(Item item, CreativeTabs tab, List list) {
         for (int i = 0; i < 6; ++i) list.add(new ItemStack(item, 1, i));
     }
+
+    /** Broken by anything but a player it lets the silverfish out as well. */
+    @Override
+    public void dropBlockAsItemWithChance(World world, int x, int y, int z, int meta, float chance, int fortune) {
+        if (mcc$vanilla == null && !world.isRemote) {
+            EntitySilverfish silverfish = new EntitySilverfish(world);
+            silverfish.setLocationAndAngles(x + 0.5D, y, z + 0.5D, 0.0F, 0.0F);
+            world.spawnEntityInWorld(silverfish);
+            silverfish.spawnExplosionParticle();
+        }
+        super.dropBlockAsItemWithChance(world, x, y, z, meta, chance, fortune);
+    }
 }

@@ -41,8 +41,9 @@ public class DefaultOverlayHandler implements IOverlayHandler {
         }
     }
 
-    public final int offsetx;
-    public final int offsety;
+    /** Not final: a handler whose grid moves (a chest beside it) sets them before a transfer. */
+    public int offsetx;
+    public int offsety;
 
     public DefaultOverlayHandler() {
         this(5, 11);
@@ -55,10 +56,16 @@ public class DefaultOverlayHandler implements IOverlayHandler {
 
     @Override
     public void overlayRecipe(GuiContainer gui, IRecipeHandler recipe, int recipeIndex, boolean shift) {
+        transferRecipe(gui, recipe, recipeIndex, shift ? Integer.MAX_VALUE : 1);
+    }
+
+    /** Puts the ingredients of up to {@code multiplier} crafts (0: a stack's worth) into the grid; how many crafts, 0 when something is missing. */
+    @Override
+    public int transferRecipe(GuiContainer gui, IRecipeHandler recipe, int recipeIndex, int multiplier) {
         List<PositionedStack> ingredients = recipe.getIngredientStacks(recipeIndex);
         List<DistributedIngred> stacks = ingredientsIn(ingredients);
         Slot[][] targets = mapIngredSlots(gui, ingredients);
-        if (!clear(gui, targets)) return;
+        if (!clear(gui, targets)) return 0;
         for (Object o : gui.inventorySlots.inventorySlots) {
             Slot slot = (Slot) o;
             if (!slot.getHasStack() || !canMoveFrom(slot, gui)) continue;
@@ -66,13 +73,48 @@ public class DefaultOverlayHandler implements IOverlayHandler {
             if (ingred != null) ingred.invAmount += ItemStack.mcc$get$stackSize(slot.getStack());
         }
         List<IngredientDistribution> chosen = choose(ingredients, stacks);
-        if (chosen == null) return;
+        if (chosen == null) return 0;
         for (int i = 0; i < chosen.size(); i++) {
             chosen.get(i).slots = targets[i];
             chosen.get(i).distrib.numSlots += targets[i].length;
         }
-        int crafts = crafts(chosen);
-        if (crafts > 0) move(gui, chosen, shift ? crafts : 1);
+        int crafts = Math.min(multiplier == 0 ? 64 : multiplier, crafts(chosen));
+        if (crafts <= 0) return 0;
+        move(gui, chosen, crafts);
+        return crafts;
+    }
+
+    @Override
+    public boolean canCraft(GuiContainer gui, IRecipeHandler recipe, int recipeIndex) {
+        return canFillCraftingGrid(gui, recipe, recipeIndex) && presenceOverlay(gui, recipe, recipeIndex).stream().allMatch(GuiOverlayButton.ItemOverlayState::isPresent);
+    }
+
+    /** The slot the GUI's crafting result comes out of, or null. */
+    protected Slot getCraftingResultSlot(GuiContainer gui) {
+        for (Object o : gui.inventorySlots.inventorySlots) if (o instanceof legacyconnector.v1_7_10.net.minecraft.inventory.SlotCrafting result) return result;
+        return null;
+    }
+
+    /**
+     * Fills the grid and takes the results until {@code multiplier} crafts are done. The result has to be known here at once: this runs in the game's
+     * own thread, which also receives the server's answers, so there is nothing to wait for.
+     */
+    @Override
+    public boolean craft(GuiContainer gui, IRecipeHandler recipe, int recipeIndex, int multiplier) {
+        Slot result = getCraftingResultSlot(gui);
+        if (result == null) return false;
+        boolean crafted = false;
+        while (multiplier > 0 && canCraft(gui, recipe, recipeIndex)) {
+            int moved = transferRecipe(gui, recipe, recipeIndex, multiplier);
+            if (moved <= 0) break;
+            multiplier -= moved;
+            if (!result.getHasStack() || !result.canTakeStack(Minecraft.mcc$get$thePlayer(Minecraft.getMinecraft()))) break;
+            FastTransferManager.clickSlot(gui, result.slotNumber, 0, 1);
+            if (result.getHasStack()) break;
+            crafted = true;
+        }
+        clear(gui, mapIngredSlots(gui, recipe.getIngredientStacks(recipeIndex)));
+        return crafted;
     }
 
     /** The different items the recipe's ingredients may be, each once. */

@@ -13,7 +13,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
  * A key the loaded languages miss is looked up in the legacy translation sources ({@link LegacyLang}): translations mods
- * register from code after the resource reload, and 1.7.10 vanilla keys ({@code tile.stone.name}). Only misses pay. A death message key
+ * register from code after the resource reload, and 1.7.10 vanilla keys ({@code tile.stone.name}). Only misses pay, and the keys of hosted entity
+ * types ({@link LegacyLang#entityLabel}). A death message key
  * nobody translated falls back to vanilla's generic one.
  */
 @Mixin(ClientLanguage.class)
@@ -24,8 +25,14 @@ public abstract class ClientLanguageLegacyKeysMixin {
 
     @Inject(method = "getOrDefault", at = @At("RETURN"), cancellable = true)
     private void legacyconnector$legacyText(String key, String defaultValue, CallbackInfoReturnable<String> cir) {
-        // a hit returns the stored string, never the caller's default object: only misses go further
-        if (key == null || cir.getReturnValue() != defaultValue || storage.containsKey(key)) return;
+        // a hit returns the stored string, never the caller's default object: only misses go further, and entity types that share one text
+        if (key == null) return;
+        String stored = cir.getReturnValue();
+        if (stored != defaultValue || storage.containsKey(key)) {
+            String label = LegacyLang.entityLabel((Language) (Object) this, key, stored);
+            if (label != stored) cir.setReturnValue(label);
+            return;
+        }
         String legacy = LegacyLang.lookup((Language) (Object) this, key);
         if (legacy == null) legacy = legacyconnector$deathFallback(key);
         if (legacy != null) cir.setReturnValue(legacy);

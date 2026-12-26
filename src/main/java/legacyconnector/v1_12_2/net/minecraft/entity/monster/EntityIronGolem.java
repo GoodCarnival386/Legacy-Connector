@@ -18,7 +18,7 @@ import net.minecraft.sounds.SoundEvents;
 public class EntityIronGolem extends EntityGolem {
     public EntityIronGolem(World world) {
         super(world);
-        setSize(1.4F, 2.7F);
+        mcc$kindSize(1.4F, 2.7F);
     }
 
     protected EntityIronGolem(net.minecraft.world.entity.LivingEntity modern) {

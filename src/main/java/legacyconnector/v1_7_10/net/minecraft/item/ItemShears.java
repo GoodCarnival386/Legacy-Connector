@@ -50,7 +50,11 @@ public class ItemShears extends Item {
     @Override
     public boolean onBlockStartBreak(ItemStack stack, int x, int y, int z, EntityPlayer player) {
         World world = player == null ? null : player.mcc$world();
-        if (world == null || world.isRemote || org.kylebeep.legacyconnector.v1_7_10.bridge.Shears1710.breaking(world, x, y, z)) return false;
+        if (world == null || world.isRemote) return false;
+        if (org.kylebeep.legacyconnector.v1_7_10.bridge.Shears1710.breaking(world, x, y, z)) {
+            org.kylebeep.legacyconnector.v1_7_10.bridge.Shears1710.asked();
+            return false;
+        }
         if (!(world.getBlock(x, y, z) instanceof legacyconnector.v1_7_10.net.minecraftforge.common.IShearable target)) return false;
         if (!target.isShearable(stack, world, x, y, z)) return false;
         var drops = target.onSheared(stack, world, x, y, z, legacyconnector.v1_7_10.net.minecraft.enchantment.EnchantmentHelper.getEnchantmentLevel(

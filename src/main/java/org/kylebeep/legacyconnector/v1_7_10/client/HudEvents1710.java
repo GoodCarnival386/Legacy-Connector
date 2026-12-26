@@ -66,7 +66,11 @@ public final class HudEvents1710 {
             GuiIngameForge.renderHealthMount = hud.mount();
             GuiIngameForge.renderFood = !hud.mount();
             GuiIngameForge.renderJumpBar = hud.jump();
-            if (wants(RenderGameOverlayEvent.Pre.class) && post(e.getGuiGraphics(), e.getPartialTick().getGameTimeDeltaPartialTick(false), ElementType.ALL, false)) e.setCanceled(true);
+            if (!wants(RenderGameOverlayEvent.Pre.class)) return;
+            var held = heldName();
+            var name = HeldNames1710.before(held);
+            if (post(e.getGuiGraphics(), e.getPartialTick().getGameTimeDeltaPartialTick(false), ElementType.ALL, false)) e.setCanceled(true);
+            HeldNames1710.after(held, name);
         });
         // 1.7.10 posted RenderTickEvent END and the ALL overlay after the whole HUD: lowest priority and a raised depth keep legacy
         // overlays (ChromatiCraft's progress cards, Thaumcraft's warp text) above the HUD of modern mods (minimaps draw at a raised z).
@@ -91,6 +95,12 @@ public final class HudEvents1710 {
                         e.getPartialTick().getGameTimeDeltaPartialTick(false));
             }
         });
+    }
+
+    /** The stack whose name is above the hotbar, or null. */
+    private static net.minecraft.world.item.ItemStack heldName() {
+        var held = legacyconnector.v1_7_10.net.minecraft.client.gui.GuiIngame.mcc$get$highlightingItemStack(null);
+        return held == null ? null : legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$toModern(held);
     }
 
     /** Depth of the legacy end-of-HUD overlays: above modern HUD layers (minimaps translate to 100-300), below screens (which clear depth). */

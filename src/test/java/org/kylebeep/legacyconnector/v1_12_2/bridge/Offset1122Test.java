@@ -26,6 +26,10 @@ class Offset1122Test {
     }
 
     public static class Shifted extends Hedge1122 {
+        public Shifted() {
+            super(new java.util.ArrayList<>());
+        }
+
         @Override
         public Vec3d getOffset(IBlockState state, IBlockAccess world, BlockPos pos) {
             return new Vec3d(0.25D, -0.125D * (pos.getX() & 1), 0.0D);

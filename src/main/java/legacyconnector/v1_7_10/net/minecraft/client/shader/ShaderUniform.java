@@ -46,8 +46,9 @@ public class ShaderUniform {
         if (mcc$modern != null) mcc$modern.setSafe(p_148092_1_, p_148092_2_, p_148092_3_, p_148092_4_);
     }
 
+    /** Takes as many of the four as the uniform has: the old one looked at its type, the modern set writes all four. */
     public void set(int p_148083_1_, int p_148083_2_, int p_148083_3_, int p_148083_4_) {
-        if (mcc$modern != null) mcc$modern.set(p_148083_1_, p_148083_2_, p_148083_3_, p_148083_4_);
+        if (mcc$modern != null) mcc$modern.setSafe(p_148083_1_, p_148083_2_, p_148083_3_, p_148083_4_);
     }
 
     public void set(float[] p_148097_1_) {

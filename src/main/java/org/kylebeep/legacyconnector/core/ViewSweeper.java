@@ -62,6 +62,11 @@ public final class ViewSweeper {
         }
     }
 
+    /** One round over every cache (for tests; the thread does one every 20 seconds). */
+    static void sweepNow() {
+        for (Entry<?> e : CACHES) e.sweep();
+    }
+
     private static void run() {
         int reports = 0;
         while (true) {

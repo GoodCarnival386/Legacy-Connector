@@ -53,6 +53,16 @@ public final class CustomModels1122 {
         return !org.kylebeep.legacyconnector.v1_12_2.bridge.ClientRegistrations1122.modelLoaders().isEmpty();
     }
 
+    /**
+     * A new load of the models begins: those of the last one are forgotten, as Forge's ModelLoader did in its constructor (made anew on every resource
+     * reload; it calls ModelLoaderRegistry.clearModelCache last). Kept, a mod's loader was asked once for good, and its models stayed those of the
+     * resource packs the game was started with.
+     */
+    static void forgetLoaded() {
+        ModelLoaderRegistry.clearModelCache(null);
+        VARIANT_OF.clear();
+    }
+
     /** Registers the textures of loader models with the block atlas (run before it is stitched). */
     static void registerTextures() {
         if (!anyLoader()) return;

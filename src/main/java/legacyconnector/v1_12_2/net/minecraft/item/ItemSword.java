@@ -31,10 +31,15 @@ public class ItemSword extends Item {
             legacyconnector.v1_12_2.net.minecraft.inventory.EntityEquipmentSlot equipmentSlot) {
         com.google.common.collect.Multimap<String, legacyconnector.v1_12_2.net.minecraft.entity.ai.attributes.AttributeModifier> multimap = super.getItemAttributeModifiers(equipmentSlot);
         if (equipmentSlot == legacyconnector.v1_12_2.net.minecraft.inventory.EntityEquipmentSlot.MAINHAND) {
-            multimap.put("generic.attackDamage", new legacyconnector.v1_12_2.net.minecraft.entity.ai.attributes.AttributeModifier(ATTACK_DAMAGE_MODIFIER, "Weapon modifier", (double) attackDamage, 0));
+            multimap.put("generic.attackDamage", new legacyconnector.v1_12_2.net.minecraft.entity.ai.attributes.AttributeModifier(ATTACK_DAMAGE_MODIFIER, "Weapon modifier", (double) attackDamage + mcc$oldPoint(), 0));
             multimap.put("generic.attackSpeed", new legacyconnector.v1_12_2.net.minecraft.entity.ai.attributes.AttributeModifier(ATTACK_SPEED_MODIFIER, "Weapon modifier", -2.4000000953674316, 0));
         }
         return multimap;
+    }
+
+    /** 1.8.9's sword dealt 4 and the material's; 1.9 took one off when it gave swords the cooldown. */
+    private int mcc$oldPoint() {
+        return org.kylebeep.legacyconnector.v1_12_2.adapter.OldCombat189.fights(this) ? 1 : 0;
     }
 
     /** Hitting wears the item (1 points), as 1.12's did. */

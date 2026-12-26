@@ -46,9 +46,9 @@ public final class MerchantBridge {
         Optional<ItemCost> second = Optional.empty();
         if (recipe.hasSecondItemToBuy()) {
             var s = ItemStack.mcc$toModern(recipe.getSecondItemToBuy());
-            if (s != null && !s.isEmpty()) second = Optional.of(new ItemCost(s.getItem(), s.getCount()));
+            if (s != null && !s.isEmpty()) second = Optional.of(org.kylebeep.legacyconnector.core.OldTradeCosts.anyKind(s));
         }
-        return new MerchantOffer(new ItemCost(buy.getItem(), buy.getCount()), second, sell, recipe.getToolUses(), Math.max(1, recipe.getMaxTradeUses()), 0, 0.0F);
+        return new MerchantOffer(org.kylebeep.legacyconnector.core.OldTradeCosts.anyKind(buy), second, sell, recipe.getToolUses(), Math.max(1, recipe.getMaxTradeUses()), 0, 0.0F);
     }
 
     /** The mod's merchant behind a modern trading window opened with {@link #open}, or null. */

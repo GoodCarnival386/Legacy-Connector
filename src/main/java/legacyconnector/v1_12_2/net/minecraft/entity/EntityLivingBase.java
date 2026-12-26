@@ -1207,6 +1207,10 @@ public abstract class EntityLivingBase extends Entity {
 
     public boolean attackEntityAsMob(Entity target) {
         LivingEntity l = mcc$living();
+        if (mcc$hosted() && !(this instanceof legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityMob)) {
+            setLastAttackedEntity(target); // only a monster's class hits for its attack damage; an animal's own attack calls this and hits itself
+            return false;
+        }
         if (l == null || target == null || target.mcc$entity == null) return false;
         var h = mcc$livingHost();
         if (h != null) return h.mcc$superDoHurtTarget(target.mcc$entity);
@@ -2048,7 +2052,7 @@ public abstract class EntityLivingBase extends Entity {
         if (l != null && !mcc$hosted()) {
             var modern = effect.mcc$toModern();
             // asks PotionApplicableEvent first, as Forge did here
-            return modern == null || net.neoforged.neoforge.common.CommonHooks.canMobEffectBeApplied(l, modern, null);
+            return modern == null || net.neoforged.neoforge.common.CommonHooks.canMobEffectBeApplied(l, modern);
         }
         if (getCreatureAttribute() == EnumCreatureAttribute.UNDEAD) {
             Potion p = effect.getPotion();
@@ -2073,10 +2077,49 @@ public abstract class EntityLivingBase extends Entity {
     protected void onFinishedPotionEffect(PotionEffect effect) {
     }
 
-    protected void updatePotionEffects() {
+    /** Whether every effect comes from a beacon or the like. */
+    public static boolean areAllPotionsAmbient(java.util.Collection<PotionEffect> potionEffects) {
+        for (PotionEffect effect : potionEffects) if (!effect.getIsAmbient()) return false;
+        return true;
     }
 
+    protected void updatePotionEffects() {
+        var h = mcc$livingHost();
+        if (h != null) h.mcc$superTickEffects();
+    }
+
+    public final void mcc$updatePotionEffects() {
+        updatePotionEffects();
+    }
+
+    /** The bubbles and the invisibility are worked out again with the next tick of the effects. */
     protected void markPotionsDirty() {
+        var h = mcc$livingHost();
+        if (h != null) h.mcc$superEffectsDirty();
+    }
+
+    /** Works out the bubbles and the invisibility of the effects (server side, after they changed). */
+    protected void updatePotionMetadata() {
+        var h = mcc$livingHost();
+        if (h != null) h.mcc$superEffectMetadata();
+        else setInvisible(isPotionActive(legacyconnector.v1_12_2.net.minecraft.init.MobEffects.INVISIBILITY));
+    }
+
+    public final void mcc$updatePotionMetadata() {
+        updatePotionMetadata();
+    }
+
+    /** No bubbles. */
+    protected void resetPotionEffectMetadata() {
+        var h = mcc$livingHost();
+        if (h != null) h.mcc$superRemoveBubbles();
+    }
+
+    /** The first hurt of a fight, and its end (the combat tracker's; players tell their client). */
+    public void sendEnterCombat() {
+    }
+
+    public void sendEndCombat() {
     }
 
     public void setPartying(legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, boolean partying) {

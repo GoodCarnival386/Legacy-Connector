@@ -53,6 +53,30 @@ public final class LegacyGeneration {
     }
 
     /**
+     * Runs {@code call} with {@code generator} (a structure generator, whose random and pieces are one call's at a time) to itself. Laying out asks the
+     * world for its biomes, which takes the chunk manager's monitor; a terrain pass holds that one already when it reaches the generator. So the
+     * manager's comes first here too: the other way round, a search for a structure and a terrain pass waited for each other for good.
+     */
+    public static void withGenerator(legacyconnector.v1_7_10.net.minecraft.world.World world, Object generator, Runnable call) {
+        var provider = world == null || world.isRemote ? null : legacyconnector.v1_7_10.net.minecraft.world.World.mcc$get$provider(world);
+        var manager = provider == null ? null : provider.worldChunkMgr;
+        // a view of the world's biomes is no code of a mod: it is asked without a monitor
+        if (manager == null || manager instanceof legacyconnector.v1_7_10.net.minecraft.world.biome.WorldChunkManager.WorldView) {
+            synchronized (generator) {
+                call.run();
+            }
+            return;
+        }
+        synchronized (monitor(manager)) {
+            synchronized (manager) {
+                synchronized (generator) {
+                    call.run();
+                }
+            }
+        }
+    }
+
+    /**
      * 1.7.10's world tick called {@code WorldChunkManager.cleanupCache()}, where a mod's manager drops the biomes nobody asked for in a while (vanilla's cache
      * and its copies look at the clock themselves). Here the generator's threads fill that cache under the manager's monitor, so its upkeep runs there as
      * well, by the caller who holds it: the server's tick would have to wait for a chunk. A failure is the mod's and costs nothing but the memory.
