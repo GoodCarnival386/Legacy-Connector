@@ -1,5 +1,5 @@
 # Techguns 1.12.2 (Community Edition): an AK47 in the hand (the mod's own item renderer), fired with the left button: rounds leave the magazine and the zombie in front is hurt.
-# judge: techguns-hand shows a rifle with a wooden stock held in first person; techguns-fire the same while firing (flash or tracer); techguns-third the player aiming it with both arms.
+# judge: techguns-hand shows a rifle with a wooden stock held in first person and three different concrete blocks in the hotbar; techguns-fire the same while firing (flash or tracer); techguns-third the player aiming it with both arms.
 failures: all
 mods: 1.12.2 techguns-2.2.0.1
 js load(String(mc.gameDirectory.toPath().resolve("../../tools/dev/verify/scenarios/real1122.js").normalize().toAbsolutePath())); "loaded"
@@ -20,6 +20,9 @@ expect ^GUN techguns:ak47 (\d+) :: R.onServer(function(p){var g=R.type('techguns
 slot 0
 cmd /summon minecraft:zombie 0.5 149 6.5 {NoAI:1b,PersistenceRequired:1b,Tags:["target"],ArmorItems:[{},{},{},{id:"minecraft:iron_helmet",count:1}]}
 look 0 4
+cmd /item replace entity @s hotbar.2 with techguns:concrete
+cmd /item replace entity @s hotbar.3 with techguns:concrete_2
+cmd /item replace entity @s hotbar.4 with techguns:concrete_4
 wait 40
 shot techguns-hand
 js function AMMO(p){var w=Java.type('org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122').wrap(p);return R.type('techguns.TGuns').ak47.getCurrentAmmo(w.getHeldItemMainhand());} 'ammo'
@@ -33,5 +36,5 @@ js R.camera('THIRD_PERSON_FRONT')
 wait 10
 shot techguns-third
 js R.camera('FIRST_PERSON')
-# the recipe of techguns:shishkebap fails as on 1.12.2: the mod registers that item in its debug mode only
-logabsent (?i)(exception|failed).{0,80}techguns(?!:shishkebap)
+# the recipe of techguns:shishkebap fails as on 1.12.2: the mod registers that item in its debug mode only; its item/concrete model names override models the jar does not have
+logabsent (?i)(exception|failed).{0,80}techguns(?!:(shishkebap|(models/)?item/concrete))
