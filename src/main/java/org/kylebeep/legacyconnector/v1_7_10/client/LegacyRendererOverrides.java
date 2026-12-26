@@ -117,7 +117,9 @@ public final class LegacyRendererOverrides {
             modern.run();
         };
         boolean failed = false;
-        RenderContext.beginWorld(new com.mojang.blaze3d.vertex.PoseStack(), buffers, net.minecraft.client.renderer.LightTexture.FULL_BRIGHT,
+        // the game's own matrix holds the camera's turn here
+        var pose = LegacyDimensionEffects.handlerPose(new org.joml.Matrix4f(), RenderEvents1710.legacyOrigin(partialTick), mc.gameRenderer.getMainCamera().getPosition());
+        RenderContext.beginWorld(pose, buffers, net.minecraft.client.renderer.LightTexture.FULL_BRIGHT,
                 net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, RenderContext.KIND_WORLD);
         try {
             renderer.mcc$renderRainSnow(partialTick);
@@ -151,6 +153,16 @@ public final class LegacyRendererOverrides {
         // the camera twice: the change already in the modern eye is taken out again.
         if (legacy instanceof legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer player) raise -= player.mcc$appliedEyeChange();
         return raise;
+    }
+
+    /** What a render tick handler changed of the own player's eye height for this frame, which the modern camera's smoothed eye does not know. */
+    public static double frameEye(net.minecraft.world.entity.Entity entity) {
+        return entity != null && entity == net.minecraft.client.Minecraft.getInstance().player ? org.kylebeep.legacyconnector.v1_7_10.bridge.EventBridge1710.frameEye() : 0.0;
+    }
+
+    /** How far the camera stands above the modern eye in this frame: the mod's renderer and its render tick together. */
+    public static double eyeRaise(net.minecraft.world.entity.Entity entity) {
+        return cameraRaise(entity) + frameEye(entity);
     }
 
     /**

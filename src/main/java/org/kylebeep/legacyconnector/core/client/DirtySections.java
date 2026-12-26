@@ -103,7 +103,21 @@ public final class DirtySections {
         for (int y = low(span); y <= high(span); y++) renderer.setSectionDirty(ChunkPos.getX(column), y, ChunkPos.getZ(column));
     }
 
-    static boolean wide(int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
+    public interface Section {
+        void at(int x, int y, int z);
+    }
+
+    /** The sections a range touches, each once (1.7.10's {@code markBlocksForUpdate} went through these); both ends belong to it, it is not widened. */
+    public static void forEach(int x1, int y1, int z1, int x2, int y2, int z2, Section out) {
+        for (int x = x1 >> 4; x <= x2 >> 4; x++) {
+            for (int y = y1 >> 4; y <= y2 >> 4; y++) {
+                for (int z = z1 >> 4; z <= z2 >> 4; z++) out.at(x, y, z);
+            }
+        }
+    }
+
+    /** Whether {@link #mark} spreads the range over frames. */
+    public static boolean wide(int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
         double blocks = ((double) maxX - minX + 1) * ((double) maxY - minY + 1) * ((double) maxZ - minZ + 1);
         return blocks > FEW;
     }

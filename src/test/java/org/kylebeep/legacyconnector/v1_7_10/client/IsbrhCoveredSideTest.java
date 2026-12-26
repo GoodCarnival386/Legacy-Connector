@@ -7,11 +7,19 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.core.Direction;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.kylebeep.legacyconnector.GameForTests;
 
 /** A side drawn as a rough surface (ChromatiCraft's geode ores: 8 by 8 slanted pieces, none in the plane of the face) is drawn: no flat face goes over it. */
 class IsbrhCoveredSideTest {
     private static final int CELLS = 8;
+
+    /** The block model class needs the game's registries: without this the test only passed after another one had started them. */
+    @BeforeAll
+    static void boot() {
+        GameForTests.boot();
+    }
 
     /** The height under the face at a corner of the grid: 0 to {@code rough}, never the same for a whole cell. */
     private static float depth(int a, int b, float from, float rough) {

@@ -35,6 +35,17 @@ public class ContainerBeacon extends Container {
         this.beaconSlot = null;
     }
 
+    @Override
+    public void addListener(IContainerListener listener) {
+        super.addListener(listener);
+        listener.sendAllWindowProperties(this, tileBeacon);
+    }
+
+    @Override
+    public void updateProgressBar(int id, int data) {
+        tileBeacon.setField(id, data);
+    }
+
     public IInventory getTileEntity() {
         return tileBeacon;
     }

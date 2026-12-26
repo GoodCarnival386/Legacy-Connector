@@ -32,6 +32,7 @@ class CoremodEarlyMixins1710Test {
             field.setBoolean(null, ran);
         }
         assertEquals(List.of("getMixins", "injectData"), ConfigInGetMixins1710.CALLS);
+        assertEquals(List.of(true, false), java.util.stream.Stream.of("MixinWorld", "MixinEntity").map(m -> CoreModPlugins.listsMixin("mixins.some.early.json " + m)).toList());
         assertEquals(Set.of(ConfigInGetMixins1710.class.getName()), ConfigInGetMixins1710.loaded);
     }
 }

@@ -5,14 +5,13 @@ import com.google.gson.JsonObject;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 import java.util.function.Supplier;
 import legacyconnector.v1_7_10.net.minecraft.item.Item;
 import legacyconnector.v1_7_10.net.minecraft.world.biome.BiomeGenBase;
+import legacyconnector.v1_7_10.net.minecraft.world.gen.FlatGeneratorInfo;
 import legacyconnector.v1_7_10.net.minecraft.world.gen.FlatLayerInfo;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -20,6 +19,7 @@ import net.minecraft.server.packs.PackType;
 import org.kylebeep.legacyconnector.core.Ids;
 import org.kylebeep.legacyconnector.core.pack.GeneratedPack;
 import org.kylebeep.legacyconnector.core.pack.GeneratedTranslations;
+import org.kylebeep.legacyconnector.core.worldgen.FlatSettings;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -77,22 +77,13 @@ public final class FlatPresets1710 {
     }
 
     private static JsonObject json(Preset preset) {
-        JsonArray layers = new JsonArray();
-        int top = 0;
-        for (int i = preset.layers.size() - 1; i >= 0; i--) { // the modern list starts at the bottom
-            FlatLayerInfo l = preset.layers.get(i);
-            JsonObject layer = new JsonObject();
-            layer.addProperty("block", BuiltInRegistries.BLOCK.getKey(BlockBridge.toModern(l.func_151536_b(), l.getFillBlockMeta()).getBlock()).toString());
-            int height = Math.max(0, Math.min(256 - top, l.getLayerCount())); // 1.7.10 cut the stack at 256 when it read the preset; the modern game refuses one that is too high
-            top += height;
-            layer.addProperty("height", height);
-            layers.add(layer);
-        }
+        List<FlatLayerInfo> up = new ArrayList<>(preset.layers);
+        java.util.Collections.reverse(up); // the modern list starts at the bottom
         JsonObject out = new JsonObject();
         var shown = preset.icon == null ? net.minecraft.world.item.Items.AIR : ItemBridge.toModern(preset.icon, 1, 0).getItem();
         if (shown == net.minecraft.world.item.Items.AIR) shown = net.minecraft.world.item.Items.GRASS_BLOCK; // the game refuses an empty stack here
         out.addProperty("display", BuiltInRegistries.ITEM.getKey(shown).toString());
-        out.add("settings", settings(biome(preset.biome).toString(), layers, preset.features));
+        out.add("settings", settings(biome(preset.biome).toString(), layers(up), preset.features));
         return out;
     }
 
@@ -103,31 +94,21 @@ public final class FlatPresets1710 {
         return made ? id : ResourceLocation.withDefaultNamespace("plains");
     }
 
-    /**
-     * The modern settings of 1.7.10's feature names: structures as an explicit list, "decoration" as the biome's features (dungeons are among them), "lava_lake" as
-     * lakes. Two names have no switch of their own and are left out alone rather than bring what was not asked for: the modern lakes are of lava only, so "lake"
-     * (water) gives none, and "dungeon" without "decoration" would grow the biome's trees and ores too.
-     */
+    private static JsonArray layers(List<FlatLayerInfo> up) {
+        List<FlatSettings.Layer> out = new ArrayList<>();
+        for (FlatLayerInfo l : up) out.add(new FlatSettings.Layer(BlockBridge.toModern(l.func_151536_b(), l.getFillBlockMeta()), l.getLayerCount()));
+        return FlatSettings.layers(out);
+    }
+
     static JsonObject settings(String biome, JsonArray layers, List<String> features) {
-        Set<String> structures = new LinkedHashSet<>();
-        for (String f : features) {
-            switch (f) {
-                case "village" -> structures.add("minecraft:villages");
-                case "stronghold" -> structures.add("minecraft:strongholds");
-                case "mineshaft" -> structures.add("minecraft:mineshafts");
-                case "oceanmonument" -> structures.add("minecraft:ocean_monuments");
-                case "biome_1" -> structures.addAll(List.of("minecraft:desert_pyramids", "minecraft:jungle_temples", "minecraft:swamp_huts"));
-                default -> { }
-            }
-        }
-        JsonObject settings = new JsonObject();
-        settings.addProperty("biome", biome);
-        settings.add("layers", layers);
-        settings.addProperty("features", features.contains("decoration"));
-        settings.addProperty("lakes", features.contains("lava_lake"));
-        JsonArray list = new JsonArray();
-        structures.forEach(list::add);
-        settings.add("structure_overrides", list); // left out it would mean every structure
-        return settings;
+        return FlatSettings.json(biome, layers, features);
+    }
+
+    /** The settings of a new superflat world with these generator options; the default preset for options that cannot be read. */
+    @SuppressWarnings("unchecked")
+    public static JsonObject world(String options) {
+        FlatGeneratorInfo info = FlatGeneratorInfo.createFlatGeneratorFromString(options);
+        List<String> features = new ArrayList<>((java.util.Collection<String>) info.getWorldFeatures().keySet());
+        return settings(biome(BiomeGenBase.mcc$biomeOrOcean(info.getBiome())).toString(), layers((List<FlatLayerInfo>) info.getFlatLayers()), features);
     }
 }

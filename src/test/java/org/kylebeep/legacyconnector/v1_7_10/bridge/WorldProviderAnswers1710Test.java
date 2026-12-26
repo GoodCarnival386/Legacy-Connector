@@ -59,6 +59,17 @@ class WorldProviderAnswers1710Test {
         assertSame(BiomeGenBase.desert, world.getBiomeGenForCoords(-3, 4)); // the chunk manager
     }
 
+    @Test
+    void theProviderSaysHowFullTheMoonIsAndHowDarkItGets() throws ReflectiveOperationException {
+        var world = (World) unsafe.allocateInstance(World.class);
+        var provider = new HostHooks1710.HalfMoonProvider();
+        put(world, World.class, "mcc$provider", provider);
+        provider.worldObj = world;
+        assertEquals(0.5F, world.getCurrentMoonPhaseFactor());
+        provider.dimensionId = 42;
+        assertEquals(0.1F, provider.darkest(), 1.0E-6F);
+    }
+
     /** By the class, as the original: a mod dimension like the nether scales, one that only took its id does not. */
     @Test
     void theNethersClassScalesTravel() throws ReflectiveOperationException {

@@ -28,4 +28,16 @@ public class EntityMinecartEmpty extends EntityMinecart {
         if (mcc$entity != null && !mcc$entity.level().isClientSide()) player.startRiding(this);
         return true;
     }
+
+    /** A powered activator rail throws the rider out and shakes the cart. */
+    @Override
+    public void onActivatorRailPass(int x, int y, int z, boolean receivingPower) {
+        if (!receivingPower || mcc$cart() != null) return;
+        if (isBeingRidden()) removePassengers();
+        if (getRollingAmplitude() != 0) return;
+        setRollingDirection(-getRollingDirection());
+        setRollingAmplitude(10);
+        setDamage(50.0F);
+        markVelocityChanged();
+    }
 }

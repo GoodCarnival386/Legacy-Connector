@@ -3426,6 +3426,7 @@ final class Mixin1201 {
     static int removeUnusedMissingShadows(ClassNode node, List<String> targets, Mc1201Hierarchy h, List<String> notes, Mc1201Tables t) {
         if (targets.size() != 1) return 0;
         String target = targets.get(0);
+        if (target.startsWith("org/kylebeep/legacyconnector/")) return rerouteStandInShadows(node, target, notes, t);
         // NeoForge's classes are in the 1.21.1 index too (the targets that Forge's classes map onto: ModelDataManager's retyped cache)
         if (!target.startsWith("net/minecraft/") && !target.startsWith("net/neoforged/neoforge/") || McMembers1201.get(target) == null) return 0;
         // a mixin of one of Forge's custom ingredients goes through IngredientMixins1201, which decides about its missing shadows itself (not moved)
@@ -3768,6 +3769,22 @@ final class Mixin1201 {
         f.desc = outerDesc;
         f.signature = null;
         return true;
+    }
+
+    /**
+     * A mixin into one of the layer's stand-ins for a class 1.21.1 dropped (1.15's {@code Tag.Builder}): a field of the original that the stand-in answers
+     * through a {@code $get$name} row (it keeps its entries in another form) would cost the whole mixin as a shadow, so the mixin's accesses go to the row's
+     * helper, like those of any other class of the mod.
+     */
+    static int rerouteStandInShadows(ClassNode node, String target, List<String> notes, Mc1201Tables t) {
+        int done = 0;
+        for (FieldNode f : List.copyOf(node.fields)) {
+            if (!plainShadow(f.invisibleAnnotations, f.visibleAnnotations) || !rerouteShadowedField(node, f, target, t)) continue;
+            node.fields.remove(f);
+            notes.add("Mixin " + node.name + ": shadow field " + f.name + " (of a class 1.21.1 dropped) goes through the migration helpers");
+            done++;
+        }
+        return done;
     }
 
     /**

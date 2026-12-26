@@ -12,10 +12,10 @@ public class NEIClientUtils {
         return NEIServerUtils.areStacksSameTypeCrafting(a, b);
     }
 
-    /** The stack in the local player's hand (null for an empty hand). */
+    /** The stack on the mouse (NEI read {@code inventory.getItemStack()}), not the one in the hand. */
     public static ItemStack getHeldItem() {
         var player = legacyconnector.v1_7_10.net.minecraft.client.Minecraft.mcc$get$thePlayer(legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft());
-        return player == null ? null : player.getHeldItem();
+        return player == null ? null : player.inventory.getItemStack();
     }
 
     /** The open container GUI of a legacy mod, null for any other screen. */
@@ -68,6 +68,37 @@ public class NEIClientUtils {
     /** Whether an alt key is held. */
     public static boolean altKey() {
         return net.minecraft.client.gui.screens.Screen.hasAltDown();
+    }
+
+    /** For each ingredient whether the stacks hold it; one item of a stack serves one ingredient, so the counts of {@code invStacks} go down. */
+    public static java.util.List<legacyconnector.v1_7_10.codechicken.nei.recipe.GuiOverlayButton.ItemOverlayState> presenceOverlay(
+            java.util.List<PositionedStack> ingredients, java.util.List<ItemStack> invStacks) {
+        java.util.List<legacyconnector.v1_7_10.codechicken.nei.recipe.GuiOverlayButton.ItemOverlayState> states = new java.util.ArrayList<>();
+        for (PositionedStack ingredient : ingredients) {
+            boolean found = false;
+            for (ItemStack stack : invStacks) {
+                int size = ItemStack.mcc$get$stackSize(stack);
+                if (size <= 0 || !ingredient.contains(stack)) continue;
+                ItemStack.mcc$set$stackSize(stack, size - 1);
+                found = true;
+                break;
+            }
+            states.add(new legacyconnector.v1_7_10.codechicken.nei.recipe.GuiOverlayButton.ItemOverlayState(ingredient, found));
+        }
+        return states;
+    }
+
+    /** Copies of the stacks in the GUI's slots the player may take from and put the same item into (so not a crafting result). */
+    public static java.util.List<ItemStack> mcc$takeable(legacyconnector.v1_7_10.net.minecraft.client.gui.inventory.GuiContainer gui) {
+        java.util.List<ItemStack> stacks = new java.util.ArrayList<>();
+        if (gui == null || gui.inventorySlots == null) return stacks;
+        var player = legacyconnector.v1_7_10.net.minecraft.client.Minecraft.mcc$get$thePlayer(legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft());
+        for (Object o : gui.inventorySlots.inventorySlots) {
+            var slot = (legacyconnector.v1_7_10.net.minecraft.inventory.Slot) o;
+            ItemStack stack = slot == null ? null : slot.getStack();
+            if (stack != null && ItemStack.mcc$get$stackSize(stack) > 0 && slot.isItemValid(stack) && slot.canTakeStack(player)) stacks.add(stack.copy());
+        }
+        return stacks;
     }
 
     /** NEI translated its own keys; the name of a recipe handler falls back to the key. */

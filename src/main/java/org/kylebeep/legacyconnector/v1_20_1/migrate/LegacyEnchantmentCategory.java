@@ -37,6 +37,9 @@ public enum LegacyEnchantmentCategory {
         org.kylebeep.legacyconnector.fabric.v1_20_1.GoneEnums.Stand.categories();
     }
 
+    /** Not one of 1.20.1's: the mace's own enchantments, as a mod of 1.20.1 made a category for a weapon of its own. The name is no mod's. */
+    public static final LegacyEnchantmentCategory MACE = create("LEGACYCONNECTOR_MACE", i -> i instanceof net.minecraft.world.item.MaceItem);
+
     private final Predicate<Item> delegate;
 
     LegacyEnchantmentCategory(Predicate<Item> delegate) {

@@ -518,4 +518,38 @@ public class PlayerList {
                 org.kylebeep.legacyconnector.v1_12_2.bridge.WorldBridge1122.wrap(target) instanceof legacyconnector.v1_12_2.net.minecraft.world.WorldServer world
                         ? world.getDefaultTeleporter() : null);
     }
+
+    /** The online players' names in one line, with their ids when asked for. */
+    public String getFormattedListOfPlayers(boolean includeUUIDs) {
+        StringBuilder names = new StringBuilder();
+        for (EntityPlayerMP player : getPlayers()) {
+            if (names.length() > 0) names.append(", ");
+            names.append(player.getName());
+            if (includeUUIDs) names.append(" (").append(player.getCachedUniqueIdString()).append(")");
+        }
+        return names.toString();
+    }
+
+    public List<EntityPlayerMP> getPlayersMatchingAddress(String address) {
+        List<EntityPlayerMP> out = new ArrayList<>();
+        for (EntityPlayerMP player : getPlayers()) if (player.getPlayerIP().equals(address)) out.add(player);
+        return out;
+    }
+
+    public boolean bypassesPlayerLimit(GameProfile profile) {
+        var m = modern();
+        return m != null && m.canBypassPlayerLimit(profile);
+    }
+
+    /** Why the player may not join, null when it may. */
+    public String allowUserToConnect(java.net.SocketAddress address, GameProfile profile) {
+        var m = modern();
+        var reason = m == null ? null : m.canPlayerLogin(address, profile);
+        return reason == null ? null : reason.getString();
+    }
+
+    public void setViewDistance(int distance) {
+        var m = modern();
+        if (m != null) m.setViewDistance(distance);
+    }
 }

@@ -13,7 +13,7 @@ import legacyconnector.v1_12_2.net.minecraft.world.gen.MapGenBase;
  * chunk is populated ({@link #generateStructure}). Starts are saved with the world's per-dimension data under the structure name.
  */
 public abstract class MapGenStructure extends MapGenBase {
-    private MapGenStructureData structureData;
+    private volatile MapGenStructureData structureData;
     protected it.unimi.dsi.fastutil.longs.Long2ObjectMap<StructureStart> structureMap = it.unimi.dsi.fastutil.longs.Long2ObjectMaps.synchronize(
             new it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<>(1024));
 
@@ -34,6 +34,12 @@ public abstract class MapGenStructure extends MapGenBase {
     }
 
     public abstract String getStructureName();
+
+    /** One thread at a time: the numbers of a chunk are drawn from {@link #rand}, which a search or another chunk would seed anew in between. */
+    @Override
+    public synchronized void generate(World worldIn, int x, int z, ChunkPrimer primer) {
+        super.generate(worldIn, x, z, primer);
+    }
 
     @Override
     protected final synchronized void recursiveGenerate(World worldIn, int chunkX, int chunkZ, int originalX, int originalZ, ChunkPrimer chunkPrimerIn) {
@@ -64,7 +70,7 @@ public abstract class MapGenStructure extends MapGenBase {
         boolean flag = false;
         for (StructureStart start : new java.util.ArrayList<>(this.structureMap.values())) {
             if (start.isSizeableStructure() && start.isValidForPostProcess(chunkCoord) && start.getBoundingBox() != null && start.getBoundingBox().intersectsWith(i, j, i + 15, j + 15)) {
-                start.generateStructure(worldIn, randomIn, new StructureBoundingBox(i, j, i + 15, j + 15));
+                start.mcc$whole(() -> start.generateStructure(worldIn, randomIn, new StructureBoundingBox(i, j, i + 15, j + 15))); // a mod's start may build its pieces itself
                 start.notifyPostProcessAt(chunkCoord);
                 flag = true;
                 this.setStructureStart(start.getChunkPosX(), start.getChunkPosZ(), start);
@@ -141,6 +147,13 @@ public abstract class MapGenStructure extends MapGenBase {
 
     protected void initializeStructureData(World worldIn) {
         if (this.structureData != null || worldIn == null) return;
+        synchronized (this) {
+            if (this.structureData == null) mcc$load(worldIn);
+        }
+    }
+
+    /** The data counts as loaded only when its starts are in the map: other threads ask without the monitor. */
+    private void mcc$load(World worldIn) {
         this.world = worldIn;
         try {
             var storage = worldIn.getPerWorldStorage();
@@ -155,7 +168,6 @@ public abstract class MapGenStructure extends MapGenBase {
                     return;
                 }
             }
-            this.structureData = data;
             synchronized (data) {
                 var tag = data.getTagCompound();
                 for (String key : new java.util.ArrayList<>(tag.getKeySet())) {
@@ -166,6 +178,7 @@ public abstract class MapGenStructure extends MapGenBase {
                     }
                 }
             }
+            this.structureData = data;
         } catch (RuntimeException | LinkageError e) {
             this.structureData = new MapGenStructureData(this.getStructureName());
         }
@@ -175,6 +188,58 @@ public abstract class MapGenStructure extends MapGenBase {
         if (this.structureData == null) return;
         this.structureData.writeInstance(start.writeStructureComponentsToNBT(chunkX, chunkZ), chunkX, chunkZ);
         this.structureData.markDirty();
+    }
+
+    /**
+     * Whether the modern game places these structures itself: this is the game's generator, not a mod's that extends it, in the dimension that has them
+     * ({@code home}) or in no world yet. A world type or provider whose own chunk generator makes that dimension has none of the modern game's.
+     */
+    protected final boolean mcc$gamesOwn(Class<? extends MapGenStructure> generator, int home) {
+        if (getClass() != generator) return false;
+        var provider = this.world == null ? null : World.mcc$get$provider(this.world);
+        if (provider == null) return true;
+        return provider.getDimension() == home && !org.kylebeep.legacyconnector.core.worldgen.OldStructures.in(this.world.mcc$levelObject());
+    }
+
+    /**
+     * 1.12.2's search in growing squares of chunks around a position, for the structures with no fixed spacing. {@code seeded}: the numbers of a chunk
+     * are drawn before it is asked. The random of the generation threads is not touched.
+     */
+    protected final BlockPos mcc$search(World worldIn, BlockPos pos, boolean findUnexplored, boolean seeded) {
+        this.world = worldIn;
+        Random random = new Random();
+        int cx = pos.getX() >> 4;
+        int cz = pos.getZ() >> 4;
+        for (int ring = 0; ring <= 1000; ++ring) {
+            for (int dx = -ring; dx <= ring; ++dx) {
+                boolean side = dx == -ring || dx == ring;
+                for (int dz = -ring; dz <= ring; dz += side || ring == 0 ? 1 : 2 * ring) {
+                    int x = cx + dx;
+                    int z = cz + dz;
+                    if (seeded) {
+                        random.setSeed((long) (x ^ z) ^ worldIn.getSeed());
+                        random.nextInt();
+                    }
+                    if (mcc$wouldStart(random, x, z) && (!findUnexplored || !worldIn.isChunkGeneratedAt(x, z))) return new BlockPos((x << 4) + 8, 64, (z << 4) + 8);
+                }
+            }
+        }
+        return null;
+    }
+
+    private synchronized boolean mcc$wouldStart(Random random, int x, int z) {
+        Random kept = this.rand;
+        this.rand = random;
+        try {
+            return this.canSpawnStructureAtCoords(x, z);
+        } finally {
+            this.rand = kept;
+        }
+    }
+
+    /** The first corner of a field of {@code spacing} chunks a chunk is in. */
+    static int mcc$field(int chunk, int spacing) {
+        return (chunk < 0 ? chunk - (spacing - 1) : chunk) / spacing;
     }
 
     protected abstract boolean canSpawnStructureAtCoords(int chunkX, int chunkZ);

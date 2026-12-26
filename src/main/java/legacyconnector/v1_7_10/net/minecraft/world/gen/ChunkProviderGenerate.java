@@ -7,12 +7,17 @@ import legacyconnector.v1_7_10.net.minecraft.world.World;
 import legacyconnector.v1_7_10.net.minecraft.world.biome.BiomeGenBase;
 import legacyconnector.v1_7_10.net.minecraft.world.chunk.Chunk;
 import legacyconnector.v1_7_10.net.minecraft.world.chunk.IChunkProvider;
+import legacyconnector.v1_7_10.net.minecraft.world.gen.feature.WorldGenDungeons;
+import legacyconnector.v1_7_10.net.minecraft.world.gen.feature.WorldGenLakes;
+import legacyconnector.v1_7_10.net.minecraftforge.common.MinecraftForge;
 import legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.InitMapGenEvent;
+import legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.PopulateChunkEvent;
+import legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.PopulateChunkEvent.Populate.EventType;
 import legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.TerrainGen;
 
 /**
  * Vanilla's overworld terrain generator: the 5x33x5 density noise interpolated to 4x8x4 cells, the biome blend, the
- * surface pass and caves. Dimensions of mods that build "an overworld" instantiate it directly.
+ * surface pass, caves and ravines, the structures, and what populates a chunk. Dimensions of mods that build "an overworld" instantiate it directly.
  */
 public class ChunkProviderGenerate implements IChunkProvider {
     private final Random rand;
@@ -35,8 +40,8 @@ public class ChunkProviderGenerate implements IChunkProvider {
     private BiomeGenBase[] biomesForGeneration;
     private MapGenBase caveGenerator = new MapGenCaves();
     /**
-     * The overworld's structure generators (mods read them, ChromatiCraft's structure map reads the strongholds). The modern game places
-     * the structures; the stronghold generator answers with the modern stronghold positions.
+     * The structure generators (mods read them, ChromatiCraft's structure map reads the strongholds). In the overworld the modern game places
+     * the structures and the stronghold generator answers with the modern stronghold positions; elsewhere they place 1.7.10's.
      */
     public legacyconnector.v1_7_10.net.minecraft.world.gen.structure.MapGenStronghold strongholdGenerator =
             new legacyconnector.v1_7_10.net.minecraft.world.gen.structure.MapGenStronghold();
@@ -92,12 +97,52 @@ public class ChunkProviderGenerate implements IChunkProvider {
         biomesForGeneration = worldObj.getWorldChunkManager().loadBlockGeneratorData(biomesForGeneration, cx * 16, cz * 16, 16, 16);
         replaceBlocksForBiome(cx, cz, blocks, meta, biomesForGeneration);
         caveGenerator.generate(this, worldObj, cx, cz, blocks);
+        ravineGenerator.generate(this, worldObj, cx, cz, blocks);
+        mcc$structures(cx, cz, blocks);
         Chunk chunk = new Chunk(worldObj, blocks, meta, cx, cz);
         byte[] biomes = new byte[256];
         for (int i = 0; i < 256; i++) biomes[i] = (byte) biomesForGeneration[i].biomeID;
         chunk.setBiomeArray(biomes);
         chunk.generateSkylightMap();
         return chunk;
+    }
+
+    /** The structures that reach into a chunk are laid out ({@code provideChunk}, and again for a chunk that was read from disk). */
+    private void mcc$structures(int cx, int cz, Block[] blocks) {
+        if (!mapFeaturesEnabled) return;
+        mineshaftGenerator.generate(this, worldObj, cx, cz, blocks);
+        villageGenerator.generate(this, worldObj, cx, cz, blocks);
+        strongholdGenerator.generate(this, worldObj, cx, cz, blocks);
+        scatteredFeatureGenerator.generate(this, worldObj, cx, cz, blocks);
+    }
+
+    @Override
+    public void recreateStructures(int cx, int cz) {
+        if (worldObj != null) mcc$structures(cx, cz, null);
+    }
+
+    /** Witches in the huts this generator built, else the biome's list. */
+    @Override
+    public java.util.List getPossibleCreatures(legacyconnector.v1_7_10.net.minecraft.entity.EnumCreatureType type, int x, int y, int z) {
+        if (type == legacyconnector.v1_7_10.net.minecraft.entity.EnumCreatureType.monster && scatteredFeatureGenerator.func_143030_a(x, y, z)) {
+            return scatteredFeatureGenerator.getScatteredFeatureSpawnList();
+        }
+        BiomeGenBase biome = worldObj.getBiomeGenForCoords(x, z);
+        return biome == null ? java.util.List.of() : biome.getSpawnableList(type);
+    }
+
+    /** Whether the strongholds of the dimension are this generator's (not in an overworld the modern game generates, which places its own). */
+    public boolean mcc$ownStrongholds() {
+        if (!mapFeaturesEnabled || worldObj == null) return false;
+        var provider = World.mcc$get$provider(worldObj);
+        return provider != null && (provider.dimensionId != 0 || org.kylebeep.legacyconnector.core.worldgen.OldStructures.in(worldObj.mcc$levelObject()));
+    }
+
+    /** Eyes of ender: the strongholds this generator places. */
+    @Override
+    public legacyconnector.v1_7_10.net.minecraft.world.ChunkPosition findClosestStructure(World world, String name, int x, int y, int z) {
+        if ("Stronghold".equals(name) && mcc$ownStrongholds()) return strongholdGenerator.mcc$nearestKnown(x, y, z);
+        return IChunkProvider.super.findClosestStructure(world, name, x, y, z);
     }
 
     public void func_147424_a(int cx, int cz, Block[] blocks) {
@@ -246,13 +291,44 @@ public class ChunkProviderGenerate implements IChunkProvider {
         long i1 = rand.nextLong() / 2L * 2L + 1L;
         long j1 = rand.nextLong() / 2L * 2L + 1L;
         rand.setSeed(cx * i1 + cz * j1 ^ worldObj.getSeed());
+        boolean village = false;
+        MinecraftForge.EVENT_BUS.post(new PopulateChunkEvent.Pre(provider, worldObj, rand, cx, cz, village));
+        if (mapFeaturesEnabled) {
+            mineshaftGenerator.generateStructuresInChunk(worldObj, rand, cx, cz);
+            village = villageGenerator.generateStructuresInChunk(worldObj, rand, cx, cz);
+            strongholdGenerator.generateStructuresInChunk(worldObj, rand, cx, cz);
+            scatteredFeatureGenerator.generateStructuresInChunk(worldObj, rand, cx, cz);
+        }
+        if (biome != BiomeGenBase.desert && biome != BiomeGenBase.desertHills && !village && rand.nextInt(4) == 0
+                && TerrainGen.populate(provider, worldObj, rand, cx, cz, village, EventType.LAKE)) {
+            int x = k + rand.nextInt(16) + 8;
+            int y = rand.nextInt(256);
+            int z = l + rand.nextInt(16) + 8;
+            new WorldGenLakes(Blocks.water).generate(worldObj, rand, x, y, z);
+        }
+        if (TerrainGen.populate(provider, worldObj, rand, cx, cz, village, EventType.LAVA) && !village && rand.nextInt(8) == 0) {
+            int x = k + rand.nextInt(16) + 8;
+            int y = rand.nextInt(rand.nextInt(248) + 8);
+            int z = l + rand.nextInt(16) + 8;
+            if (y < 63 || rand.nextInt(10) == 0) new WorldGenLakes(Blocks.lava).generate(worldObj, rand, x, y, z);
+        }
+        boolean doGen = TerrainGen.populate(provider, worldObj, rand, cx, cz, village, EventType.DUNGEON);
+        for (int i = 0; doGen && i < 8; i++) {
+            int x = k + rand.nextInt(16) + 8;
+            int y = rand.nextInt(256);
+            int z = l + rand.nextInt(16) + 8;
+            new WorldGenDungeons().generate(worldObj, rand, x, y, z);
+        }
         // coremod places (CoremodSitesGen): a hook may run the biome decorator in the game's stead, and answer where ice and snow form
         if (!org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesGen.biomeDecorator(biome, worldObj, rand, k, l)) biome.decorate(worldObj, rand, k, l);
+        if (TerrainGen.populate(provider, worldObj, rand, cx, cz, village, EventType.ANIMALS)) {
+            legacyconnector.v1_7_10.net.minecraft.world.SpawnerAnimals.performWorldGenSpawning(worldObj, biome, k + 8, l + 8, 16, 16, rand);
+        }
         k += 8;
         l += 8;
         boolean iceHook = org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesGen.ICE_ON_GEN.active();
-        boolean snowHook = org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesGen.SNOW_ON_GEN.active();
-        for (int x = 0; x < 16; x++) {
+        doGen = TerrainGen.populate(provider, worldObj, rand, cx, cz, village, EventType.ICE);
+        for (int x = 0; doGen && x < 16; x++) {
             for (int z = 0; z < 16; z++) {
                 int bx = k + x, bz = l + z;
                 int top = worldObj.getPrecipitationHeight(bx, bz);
@@ -265,11 +341,12 @@ public class ChunkProviderGenerate implements IChunkProvider {
                         && worldObj.getBlock(bx, top - 1, bz) == Blocks.water) {
                     worldObj.setBlock(bx, top - 1, bz, Blocks.ice, 0, 2);
                 }
-                if (snowHook && org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesGen.snowOnGen(worldObj, bx, top, bz, true)) {
+                if (org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesGen.snowOnGen(worldObj, bx, top, bz, true)) {
                     worldObj.setBlock(bx, top, bz, Blocks.snow_layer, 0, 2);
                 }
             }
         }
+        MinecraftForge.EVENT_BUS.post(new PopulateChunkEvent.Post(provider, worldObj, rand, cx, cz, village));
     }
 
     @Override

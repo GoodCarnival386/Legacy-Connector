@@ -328,6 +328,20 @@ public final class Mc1201Hierarchy {
         return false;
     }
 
+    /**
+     * The Minecraft class above a class of the jar when no class of the jar on the way up declares the method, else null. A class of another jar on the way
+     * ends the search too: of those only the methods the tables name are known.
+     */
+    String gameClassAbove(String owner, String name, String desc) {
+        for (int guard = 0; guard < 64 && owner != null; guard++) {
+            ClassNode local = mod.get(owner);
+            if (local == null) return owner.startsWith("net/minecraft/") ? owner : null;
+            if (local.methods.stream().anyMatch(m -> m.name.equals(name) && m.desc.equals(desc))) return null;
+            owner = local.superName;
+        }
+        return null;
+    }
+
     /** The classes of the jar being translated (and of the jars added with it). */
     java.util.Collection<ClassNode> modClasses() {
         return java.util.Collections.unmodifiableCollection(mod.values());

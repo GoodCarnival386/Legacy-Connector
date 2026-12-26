@@ -19,7 +19,7 @@ import net.minecraft.sounds.SoundEvents;
 public class EntityBlaze extends EntityMob {
     public EntityBlaze(World world) {
         super(world);
-        setSize(0.6F, 1.8F);
+        mcc$kindSize(0.6F, 1.8F);
         if (mcc$hosted()) {
             setPathPriority(legacyconnector.v1_12_2.net.minecraft.pathfinding.PathNodeType.WATER, -1.0F);
             setPathPriority(legacyconnector.v1_12_2.net.minecraft.pathfinding.PathNodeType.LAVA, 8.0F);

@@ -332,4 +332,16 @@ public class BlockVine extends Block implements legacyconnector.v1_12_2.net.mine
         player.addStat(legacyconnector.v1_12_2.net.minecraft.stats.StatList.getBlockStats(this));
         spawnAsEntity(world, pos, new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(legacyconnector.v1_12_2.net.minecraft.init.Blocks.VINE, 1, 0));
     }
+
+    // 1.8, client only: the class tinted itself, so a mod's subclass needs no colour of its own (from 1.9 on only the game's own blocks had a handler)
+
+    @Override
+    public int getRenderColor(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state) {
+        return legacyconnector.v1_12_2.net.minecraft.world.ColorizerFoliage.getFoliageColorBasic();
+    }
+
+    @Override
+    public int colorMultiplier(legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, int renderPass) {
+        return world.getBiome(pos).getFoliageColorAtPos(pos);
+    }
 }

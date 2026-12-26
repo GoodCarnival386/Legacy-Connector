@@ -26,7 +26,12 @@ public class ContainerHorseInventory extends Container {
         addSlotToContainer(new Slot(horseInventory, 1, 8, 36) {
             @Override
             public boolean isItemValid(ItemStack stack) {
-                return super.isItemValid(stack) && theHorse.getHorseType() == 0 && isHorseArmor(stack);
+                return super.isItemValid(stack) && theHorse.canWearArmor() && EntityHorse.func_146085_a(stack.getItem());
+            }
+
+            @Override
+            public boolean canBeHovered() {
+                return theHorse.canWearArmor();
             }
         });
         if (horse.isChested()) {
@@ -44,11 +49,6 @@ public class ContainerHorseInventory extends Container {
     protected ContainerHorseInventory(IInventory view, EntityHorse horse, boolean mcc$view) {
         this.field_111243_a = view;
         this.theHorse = horse;
-    }
-
-    private static boolean isHorseArmor(ItemStack stack) {
-        return stack != null && (stack.getItem() == Items.iron_horse_armor || stack.getItem() == Items.golden_horse_armor
-                || stack.getItem() == Items.diamond_horse_armor);
     }
 
     @Override

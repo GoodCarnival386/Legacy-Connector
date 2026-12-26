@@ -1613,6 +1613,16 @@ class DataConverter1201Test {
         assertTrue(out.containsKey("data/minecraft/loot_table/chests/village/village_weaponsmith.json"), out.keySet().toString());
     }
 
+    /** 1.19.2's cooking serializer took any registered item as the result, air too: the campfire uses the item up. */
+    @Test
+    void aCampfireRecipeThatLeavesNothing() {
+        JsonElement r = one("data/m/recipes/dye.json", """
+                {"type":"minecraft:campfire_cooking","ingredient":{"item":"m:dye"},"result":"minecraft:air","experience":0.1,"cookingtime":20}""", "data/m/recipe/dye.json");
+        assertEquals("legacyconnector:campfire_nothing", r.getAsJsonObject().get("type").getAsString());
+        assertFalse(r.getAsJsonObject().has("result"));
+        assertEquals(20, r.getAsJsonObject().get("cookingtime").getAsInt());
+    }
+
     /** Values 1.20.1 read leniently and 1.21.1 refuses with the whole file: a state range in numbers, one game mode, an air icon, an effect listed twice. */
     @Test
     void lenientValuesOfLootAndPredicates() {

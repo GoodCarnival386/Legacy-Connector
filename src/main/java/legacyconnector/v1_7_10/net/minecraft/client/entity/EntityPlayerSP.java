@@ -50,9 +50,45 @@ public class EntityPlayerSP extends AbstractClientPlayer {
     public void mcc$pinEye(double eye) {
         this.mcc$posYShift = eye;
         this.yOffset = (float) eye;
+        this.mcc$inFrame = true;
+        this.mcc$frameOffset = 0;
+    }
+
+    @Override
+    protected boolean mcc$keepsBox() {
+        return mcc$holdsPosY();
+    }
+
+    @Override
+    protected void mcc$raised(double d) {
+        mcc$entity.yo += d;
+        mcc$entity.yOld += d;
+        // the modern camera eases the eye height in: the view stands still, as posY did
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        var camera = mc == null || mc.gameRenderer == null ? null : mc.gameRenderer.getMainCamera();
+        if (camera == null || camera.getEntity() != mcc$entity) return;
+        camera.eyeHeight -= (float) d;
+        camera.eyeHeightOld -= (float) d;
+    }
+
+    private boolean mcc$eyeMoved;
+
+    /** 1.7.10's camera stood at posY: a mod that lowered posY after the move (a flying or crawling player's low box) moved the eye over the box with it. */
+    @Override
+    public void mcc$eyeFromPosY() {
+        if (mcc$entity == null) return;
+        double off = mcc$gameOffset();
+        boolean moved = Math.abs(off) > 1.0E-4;
+        if (!moved && !mcc$eyeMoved) return;
+        mcc$eyeMoved = moved;
+        float eye = (float) (mcc$EYE + off) + mcc$appliedEyeChange();
+        float set = org.kylebeep.legacyconnector.core.LegacyEntitySizes.storedEyeHeight(mcc$entity);
+        if (Math.abs(set - eye) <= 1.0E-4F) return;
+        org.kylebeep.legacyconnector.core.LegacyEntitySizes.setEyeHeight(mcc$entity, eye, true);
     }
 
     public void mcc$unpinEye() {
+        this.mcc$inFrame = false;
         if (this.mcc$posYShift == mcc$EYE) return;
         this.mcc$posYShift = mcc$EYE;
         this.yOffset = (float) mcc$EYE;

@@ -12,6 +12,13 @@ import legacyconnector.v1_12_2.net.minecraft.world.WorldType;
 import legacyconnector.v1_12_2.net.minecraft.world.biome.Biome;
 import legacyconnector.v1_12_2.net.minecraft.world.chunk.Chunk;
 import legacyconnector.v1_12_2.net.minecraft.world.chunk.ChunkPrimer;
+import legacyconnector.v1_12_2.net.minecraft.world.gen.structure.MapGenMineshaft;
+import legacyconnector.v1_12_2.net.minecraft.world.gen.structure.MapGenScatteredFeature;
+import legacyconnector.v1_12_2.net.minecraft.world.gen.structure.MapGenStronghold;
+import legacyconnector.v1_12_2.net.minecraft.world.gen.structure.MapGenStructure;
+import legacyconnector.v1_12_2.net.minecraft.world.gen.structure.MapGenVillage;
+import legacyconnector.v1_12_2.net.minecraft.world.gen.structure.StructureOceanMonument;
+import legacyconnector.v1_12_2.net.minecraft.world.gen.structure.WoodlandMansion;
 import legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge;
 import legacyconnector.v1_12_2.net.minecraftforge.event.terraingen.ChunkGeneratorEvent;
 import legacyconnector.v1_12_2.net.minecraftforge.event.terraingen.InitMapGenEvent;
@@ -23,8 +30,8 @@ import legacyconnector.v1_12_2.net.minecraftforge.fml.common.eventhandler.Event;
 /**
  * 1.12.2's overworld terrain generator, as vanilla computed it: 5x33x5 density noise from the biome heights (customized settings
  * honoured) interpolated to 4x8x4 cells, biome surfaces, caves and ravines; population with lakes, dungeons, biome decoration,
- * creatures, ice and snow. Mod dimensions that build "an overworld" instantiate or subclass it. Vanilla structures are the modern
- * game's, so the structure generators here place none.
+ * creatures, ice and snow. Mod dimensions that build "an overworld" instantiate or subclass it and get its mineshafts, strongholds, temples, monuments
+ * and mansions; in the overworld the modern game generates the structures are the modern game's. Villages are laid out and built as 1.12.2 did.
  */
 public class ChunkGeneratorOverworld implements IChunkGenerator {
     protected static final IBlockState STONE = state("stone");
@@ -45,16 +52,16 @@ public class ChunkGeneratorOverworld implements IChunkGenerator {
     private IBlockState oceanBlock = state("water");
     private double[] depthBuffer = new double[256];
     private MapGenBase caveGenerator = new MapGenCaves();
-    private legacyconnector.v1_12_2.net.minecraft.world.gen.structure.MapGenStronghold strongholdGenerator = new legacyconnector.v1_12_2.net.minecraft.world.gen.structure.MapGenStronghold();
-    private legacyconnector.v1_12_2.net.minecraft.world.gen.structure.MapGenVillage villageGenerator = new legacyconnector.v1_12_2.net.minecraft.world.gen.structure.MapGenVillage();
-    private legacyconnector.v1_12_2.net.minecraft.world.gen.structure.MapGenMineshaft mineshaftGenerator = new legacyconnector.v1_12_2.net.minecraft.world.gen.structure.MapGenMineshaft();
-    private legacyconnector.v1_12_2.net.minecraft.world.gen.structure.MapGenScatteredFeature scatteredFeatureGenerator =
-            new legacyconnector.v1_12_2.net.minecraft.world.gen.structure.MapGenScatteredFeature();
-    private legacyconnector.v1_12_2.net.minecraft.world.gen.structure.WoodlandMansion woodlandMansionGenerator =
-            new legacyconnector.v1_12_2.net.minecraft.world.gen.structure.WoodlandMansion(this);
+    private MapGenStronghold strongholdGenerator = new MapGenStronghold();
+    private MapGenVillage villageGenerator = new MapGenVillage();
+    private MapGenMineshaft mineshaftGenerator = new MapGenMineshaft();
+    private MapGenScatteredFeature scatteredFeatureGenerator =
+            new MapGenScatteredFeature();
+    private WoodlandMansion woodlandMansionGenerator =
+            new WoodlandMansion(this);
     private MapGenBase ravineGenerator = new MapGenRavine();
-    private legacyconnector.v1_12_2.net.minecraft.world.gen.structure.StructureOceanMonument oceanMonumentGenerator =
-            new legacyconnector.v1_12_2.net.minecraft.world.gen.structure.StructureOceanMonument();
+    private StructureOceanMonument oceanMonumentGenerator =
+            new StructureOceanMonument();
     private Biome[] biomesForGeneration;
     double[] mainNoiseRegion;
     double[] minLimitRegion;
@@ -117,11 +124,65 @@ public class ChunkGeneratorOverworld implements IChunkGenerator {
             this.scaleNoise = ctx.getScale();
             this.depthNoise = ctx.getDepth();
             this.forestNoise = ctx.getForest();
-            this.caveGenerator = TerrainGen.getModdedMapGen(caveGenerator, InitMapGenEvent.EventType.CAVE);
-            this.ravineGenerator = TerrainGen.getModdedMapGen(ravineGenerator, InitMapGenEvent.EventType.RAVINE);
         } catch (RuntimeException | LinkageError e) {
             // keep vanilla's generators
         }
+        this.caveGenerator = mcc$asked(MapGenBase.class, caveGenerator, InitMapGenEvent.EventType.CAVE);
+        this.strongholdGenerator = mcc$asked(MapGenStronghold.class, strongholdGenerator, InitMapGenEvent.EventType.STRONGHOLD);
+        this.villageGenerator = mcc$asked(MapGenVillage.class, villageGenerator, InitMapGenEvent.EventType.VILLAGE);
+        this.mineshaftGenerator = mcc$asked(MapGenMineshaft.class, mineshaftGenerator, InitMapGenEvent.EventType.MINESHAFT);
+        this.scatteredFeatureGenerator = mcc$asked(MapGenScatteredFeature.class, scatteredFeatureGenerator, InitMapGenEvent.EventType.SCATTERED_FEATURE);
+        this.ravineGenerator = mcc$asked(MapGenBase.class, ravineGenerator, InitMapGenEvent.EventType.RAVINE);
+        this.oceanMonumentGenerator = mcc$asked(StructureOceanMonument.class, oceanMonumentGenerator, InitMapGenEvent.EventType.OCEAN_MONUMENT);
+        this.woodlandMansionGenerator = mcc$asked(WoodlandMansion.class, woodlandMansionGenerator, InitMapGenEvent.EventType.WOODLAND_MANSION);
+    }
+
+    /** The generator a mod puts in the place of one of the game's, or that one. */
+    private static <T extends MapGenBase> T mcc$asked(Class<T> kind, T own, InitMapGenEvent.EventType type) {
+        try {
+            MapGenBase now = TerrainGen.getModdedMapGen(own, type);
+            if (kind.isInstance(now)) return kind.cast(now);
+        } catch (RuntimeException | LinkageError e) {
+            org.kylebeep.legacyconnector.core.degraded.Ledgers.swallowed("1.12.2 InitMapGenEvent " + type, own, e);
+        }
+        return own;
+    }
+
+    /** The structure generators this world uses, in the order the original asked them. */
+    private List<MapGenStructure> mcc$structures() {
+        List<MapGenStructure> out = new java.util.ArrayList<>(6);
+        if (!this.mapFeaturesEnabled) return out;
+        if (this.settings.useMineShafts) out.add(this.mineshaftGenerator);
+        if (this.settings.useVillages) out.add(this.villageGenerator);
+        if (this.settings.useStrongholds) out.add(this.strongholdGenerator);
+        if (this.settings.useTemples) out.add(this.scatteredFeatureGenerator);
+        if (this.settings.useMonuments) out.add(this.oceanMonumentGenerator);
+        if (this.settings.useMansions) out.add(this.woodlandMansionGenerator);
+        return out;
+    }
+
+    /** Lays out what starts near a chunk. A generator that fails takes neither the terrain nor the others along. */
+    private void mcc$layOut(int x, int z, ChunkPrimer primer) {
+        for (MapGenStructure structure : mcc$structures()) {
+            try {
+                structure.generate(this.world, x, z, primer);
+            } catch (RuntimeException | LinkageError e) {
+                mcc$failed("structures", x, z, e);
+            }
+        }
+    }
+
+    private MapGenStructure mcc$structure(String name) {
+        if (!this.mapFeaturesEnabled || name == null) return null;
+        return switch (name) {
+            case "Stronghold" -> this.strongholdGenerator;
+            case "Mansion" -> this.woodlandMansionGenerator;
+            case "Monument" -> this.oceanMonumentGenerator;
+            case "Village" -> this.villageGenerator;
+            case "Mineshaft" -> this.mineshaftGenerator;
+            case "Temple" -> this.scatteredFeatureGenerator;
+            default -> null;
+        };
     }
 
     /** The density terrain: stone where the interpolated noise is positive, the ocean block below sea level elsewhere. */
@@ -191,19 +252,22 @@ public class ChunkGeneratorOverworld implements IChunkGenerator {
     public Chunk generateChunk(int x, int z) {
         this.rand.setSeed((long) x * 341873128712L + (long) z * 132897987541L);
         ChunkPrimer primer = new ChunkPrimer();
+        Biome[] ground = null;
         try {
             this.setBlocksInChunk(x, z, primer);
             this.biomesForGeneration = this.world.getBiomeProvider().getBiomes(this.biomesForGeneration, x * 16, z * 16, 16, 16);
+            ground = this.biomesForGeneration.clone(); // a mansion looks at the terrain of its own chunk below
             this.replaceBiomeBlocks(x, z, primer, this.biomesForGeneration);
             if (this.settings.useCaves) this.caveGenerator.generate(this.world, x, z, primer);
             if (this.settings.useRavines) this.ravineGenerator.generate(this.world, x, z, primer);
+            this.mcc$layOut(x, z, primer);
         } catch (RuntimeException | LinkageError e) {
             mcc$failed("generate", x, z, e);
         }
         Chunk chunk = new Chunk(this.world, primer, x, z);
         byte[] biomes = chunk.getBiomeArray();
-        if (this.biomesForGeneration != null) {
-            for (int i = 0; i < biomes.length && i < this.biomesForGeneration.length; ++i) biomes[i] = (byte) Biome.getIdForBiome(this.biomesForGeneration[i]);
+        if (ground != null) {
+            for (int i = 0; i < biomes.length && i < ground.length; ++i) biomes[i] = (byte) Biome.getIdForBiome(ground[i]);
         }
         chunk.generateSkylightMap();
         return chunk;
@@ -308,6 +372,14 @@ public class ChunkGeneratorOverworld implements IChunkGenerator {
         boolean village = false;
         ChunkPos chunkpos = new ChunkPos(x, z);
         MinecraftForge.EVENT_BUS.post(new PopulateChunkEvent.Pre(this, this.world, this.rand, x, z, village));
+        for (MapGenStructure structure : mcc$structures()) {
+            try {
+                boolean built = structure.generateStructure(this.world, this.rand, chunkpos);
+                if (structure == this.villageGenerator) village = built;
+            } catch (RuntimeException | LinkageError e) {
+                mcc$failed("structure pieces", x, z, e);
+            }
+        }
         if (biome != Biomes.DESERT && biome != Biomes.DESERT_HILLS && this.settings.useWaterLakes && !village
                 && this.rand.nextInt(Math.max(1, this.settings.waterLakeChance)) == 0
                 && TerrainGen.populate(this, this.world, this.rand, x, z, village, PopulateChunkEvent.Populate.EventType.LAKE)) {
@@ -355,27 +427,36 @@ public class ChunkGeneratorOverworld implements IChunkGenerator {
 
     @Override
     public boolean generateStructures(Chunk chunkIn, int x, int z) {
-        return false;
+        // monuments are also built into the sea of a chunk that was there before them
+        return this.settings.useMonuments && this.mapFeaturesEnabled && chunkIn.getInhabitedTime() < 3600L
+                && this.oceanMonumentGenerator.generateStructure(this.world, this.rand, new ChunkPos(x, z));
     }
 
     @Override
     public List<Biome.SpawnListEntry> getPossibleCreatures(EnumCreatureType creatureType, BlockPos pos) {
+        if (this.mapFeaturesEnabled && creatureType == EnumCreatureType.MONSTER) {
+            if (this.scatteredFeatureGenerator.isSwampHut(pos)) return this.scatteredFeatureGenerator.getMonsters();
+            if (this.settings.useMonuments && this.oceanMonumentGenerator.isPositionInStructure(this.world, pos)) return this.oceanMonumentGenerator.getMonsters();
+        }
         Biome biome = this.world.getBiome(pos);
         return biome == null ? new java.util.ArrayList<>() : biome.getSpawnableList(creatureType);
     }
 
     @Override
     public boolean isInsideStructure(World worldIn, String structureName, BlockPos pos) {
-        return org.kylebeep.legacyconnector.v1_12_2.bridge.Structures1122.inside(worldIn, structureName, pos);
+        MapGenStructure structure = mcc$structure(structureName);
+        return structure != null && structure.isInsideStructure(pos);
     }
 
     @Override
     public BlockPos getNearestStructurePos(World worldIn, String structureName, BlockPos position, boolean findUnexplored) {
-        return org.kylebeep.legacyconnector.v1_12_2.bridge.Structures1122.nearest(worldIn, structureName, position, findUnexplored);
+        MapGenStructure structure = mcc$structure(structureName);
+        return structure == null ? null : structure.getNearestStructurePos(worldIn, position, findUnexplored);
     }
 
     @Override
     public void recreateStructures(Chunk chunkIn, int x, int z) {
+        this.mcc$layOut(x, z, null);
     }
 
 

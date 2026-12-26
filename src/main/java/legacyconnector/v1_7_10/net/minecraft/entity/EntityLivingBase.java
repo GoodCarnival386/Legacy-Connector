@@ -223,6 +223,11 @@ public abstract class EntityLivingBase extends Entity {
      * original game) does not keep the mob from being made.
      */
     private void mcc$startHealth() {
+        if (mcc$entity instanceof org.kylebeep.legacyconnector.v1_7_10.entity.LegacyLivingHost h
+                && !org.kylebeep.legacyconnector.v1_7_10.entity.StartHealth.throughMethod(getClass())) {
+            h.mcc$superSetHealth(getMaxHealth());
+            return;
+        }
         try {
             setHealth(getMaxHealth());
         } catch (RuntimeException | LinkageError e) {
@@ -705,6 +710,10 @@ public abstract class EntityLivingBase extends Entity {
     }
 
     public boolean attackEntityAsMob(Entity target) {
+        if (mcc$hosted() && !(this instanceof legacyconnector.v1_7_10.net.minecraft.entity.monster.EntityMob)) {
+            setLastAttacker(target); // only a monster's class hits for its attack damage; an animal's own attack calls this and hits itself
+            return false;
+        }
         return mcc$entity != null && target.mcc$entity != null && mcc$living().doHurtTarget(target.mcc$entity);
     }
 
@@ -909,6 +918,13 @@ public abstract class EntityLivingBase extends Entity {
         return false;
     }
 
+    /** The task AI's step; {@code EntityLiving} fills it. */
+    protected void updateAITasks() {
+    }
+
+    protected void updateAITick() {
+    }
+
     @Override
     public boolean canBeCollidedWith() {
         return mcc$hosted() ? isEntityAlive() : super.canBeCollidedWith();
@@ -1111,6 +1127,15 @@ public abstract class EntityLivingBase extends Entity {
     protected float getSoundPitch() {
         float base = isChild() ? 1.5F : 1.0F;
         return (getRNG().nextFloat() - getRNG().nextFloat()) * 0.2F + base;
+    }
+
+    /** The sound of a fall that hurts this much: more than 4 is the big one. */
+    protected String func_146067_o(int damage) {
+        return damage > 4 ? "game.neutral.hurt.fall.big" : "game.neutral.hurt.fall.small";
+    }
+
+    public final String mcc$fallSound(int damage) {
+        return func_146067_o(damage);
     }
 
     public final String mcc$hurtSound() {

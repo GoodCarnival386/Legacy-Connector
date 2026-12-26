@@ -52,4 +52,10 @@ public class ItemBanner extends Item {
         }
         return EnumDyeColor.byDyeDamage(stack.mcc$rawDamage() & 15);
     }
+
+    /** 1.8: the cloth has the base colour, the pole none. */
+    @Override
+    public int getColorFromItemStack(ItemStack stack, int renderPass) {
+        return renderPass == 0 ? 16777215 : getBaseColor(stack).getMapColor().colorValue;
+    }
 }

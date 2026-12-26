@@ -32,6 +32,13 @@ class ClassRenderers1144Test {
         }
     }
 
+    /** Only their types are left out of the line about entities that draw nothing: whether they have a renderer shows with the first entity. */
+    @Test
+    void theVersionsThatFindARendererByClass() {
+        assertEquals(java.util.List.of("1.13.2", "1.14.4"),
+                java.util.stream.Stream.of("1.12.2", "1.13.2", "1.14.4", "1.15.2", "1.20.1", "").filter(ClassRenderers1144::byClass).toList());
+    }
+
     @Test
     void theNearestSuperclassOfTheGame() {
         Map<Class<?>, String> game = Map.of(Zombie.class, "zombie", Husk.class, "husk");

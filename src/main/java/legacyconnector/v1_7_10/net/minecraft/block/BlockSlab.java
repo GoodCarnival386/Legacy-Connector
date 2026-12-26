@@ -126,4 +126,21 @@ public class BlockSlab extends legacyconnector.v1_7_10.net.minecraft.block.Block
     public boolean isOpaqueCube() {
         return mcc$slab ? isFullBlock : super.isOpaqueCube();
     }
+
+    /** A half slab shows every side that is not against another half of the same height; {@code x, y, z} is the neighbour. */
+    @Override
+    public boolean shouldSideBeRendered(legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess world, int x, int y, int z, int side) {
+        if (!mcc$slab || isFullBlock) return super.shouldSideBeRendered(world, x, y, z, side);
+        if (side != 1 && side != 0 && !super.shouldSideBeRendered(world, x, y, z, side)) return false;
+        int back = legacyconnector.v1_7_10.net.minecraft.util.Facing.oppositeSide[side];
+        int ownX = x + legacyconnector.v1_7_10.net.minecraft.util.Facing.offsetsXForSide[back];
+        int ownY = y + legacyconnector.v1_7_10.net.minecraft.util.Facing.offsetsYForSide[back];
+        int ownZ = z + legacyconnector.v1_7_10.net.minecraft.util.Facing.offsetsZForSide[back];
+        boolean upper = (world.getBlockMetadata(ownX, ownY, ownZ) & 8) != 0;
+        if (side == (upper ? 0 : 1)) return true;
+        if (side == (upper ? 1 : 0) && super.shouldSideBeRendered(world, x, y, z, side)) return true;
+        Block neighbour = world.getBlock(x, y, z);
+        boolean half = neighbour == legacyconnector.v1_7_10.net.minecraft.init.Blocks.stone_slab || neighbour == legacyconnector.v1_7_10.net.minecraft.init.Blocks.wooden_slab;
+        return !half || (world.getBlockMetadata(x, y, z) & 8) == 0 == upper;
+    }
 }

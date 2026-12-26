@@ -33,7 +33,9 @@ class Forward1102Test {
         inv.methods.put("setInventorySlotContents(I" + SD + ")V", ACC_PUBLIC | ACC_ABSTRACT);
         ClassInfo stack = new ClassInfo(STACK, "java/lang/Object", List.of(), ACC_PUBLIC);
         stack.methods.put("copy()" + SD, ACC_PUBLIC);
-        for (ClassInfo c : List.of(new ClassInfo("java/lang/Object", null, List.of(), ACC_PUBLIC), inv, stack)) shim.put(c.name, c);
+        ClassInfo item = new ClassInfo(P12 + "item/Item", "java/lang/Object", List.of(), ACC_PUBLIC);
+        stack.methods.put("getItem()L" + item.name + ";", ACC_PUBLIC);
+        for (ClassInfo c : List.of(new ClassInfo("java/lang/Object", null, List.of(), ACC_PUBLIC), inv, stack, item)) shim.put(c.name, c);
         return new Hierarchy(new ShimIndex(shim), null, Map.of(), LegacyVersion.V1_12_2);
     }
 

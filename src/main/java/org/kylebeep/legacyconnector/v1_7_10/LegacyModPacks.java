@@ -126,8 +126,22 @@ public final class LegacyModPacks extends AbstractPackResources {
         }
     }
 
+    private record Custom(long stamp, List<IResourcePack[]> packs) {}
+
+    private static volatile Custom customs = new Custom(-1, List.of());
+
+    /** {@link #customPacks()} of the mod list as it is now: looked through once, since every texture no mod file has asks these packs. */
+    private static List<IResourcePack[]> containerPacks() {
+        long stamp = Loader.mcc$modListStamp();
+        Custom known = customs;
+        if (stamp >= 0 && known.stamp == stamp) return known.packs;
+        List<IResourcePack[]> now = customPacks();
+        customs = new Custom(stamp, now);
+        return now;
+    }
+
     /** Each container's custom pack (and the plain one over its jar), made on first use. */
-    private static List<IResourcePack[]> packs() {
+    private static List<IResourcePack[]> customPacks() {
         List<IResourcePack[]> out = new ArrayList<>();
         List<ModContainer> containers;
         try {
@@ -161,6 +175,14 @@ public final class LegacyModPacks extends AbstractPackResources {
             });
             if (pair.length == 2) out.add(pair);
         }
+        return out;
+    }
+
+    /** The mods' custom packs, then the containers mods added. */
+    private static List<IResourcePack[]> packs() {
+        List<IResourcePack[]> custom = containerPacks();
+        if (ADDED.isEmpty()) return custom;
+        List<IResourcePack[]> out = new ArrayList<>(custom);
         for (ModContainer container : ADDED) {
             IResourcePack[] pair = PACKS.computeIfAbsent(container, c -> {
                 if (c.getSource() == null) return new IResourcePack[0];

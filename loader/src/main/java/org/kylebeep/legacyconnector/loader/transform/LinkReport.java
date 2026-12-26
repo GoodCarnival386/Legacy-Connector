@@ -65,6 +65,14 @@ public final class LinkReport {
         stubbedMembers.computeIfAbsent(owner + "." + member, k -> new TreeSet<>()).add(from);
     }
 
+    /** Something the class asks of the legacy API that is missing or only a placeholder, or null. */
+    String lackedBy(String from) {
+        for (var found : java.util.List.of(missingClasses, missingShimMembers, stubbedMembers)) {
+            for (var e : found.entrySet()) if (e.getValue().contains(from)) return e.getKey().replaceFirst("^legacyconnector(_synth)?[./]v[0-9_]+[./]", "");
+        }
+        return null;
+    }
+
     /** Drops the synthesized-member records that only classes of {@code classes} (dotted names, e.g. mixins that are not applied) caused. */
     void forgetReferencesFrom(java.util.Set<String> classes) {
         if (classes.isEmpty()) return;

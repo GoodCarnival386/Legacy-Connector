@@ -6,7 +6,6 @@ import net.minecraft.world.item.Equipable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
-import net.minecraft.core.component.DataComponentPredicate;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.ClickEvent;
@@ -183,16 +182,7 @@ public final class RemovedCalls1201 {
 
     /** The cost an {@code ItemStack} stood for in a 1.20.1 trade: its item and count (at least one), with its components asked for. */
     public static ItemCost itemCost(ItemStack stack) {
-        DataComponentPredicate.Builder b = DataComponentPredicate.builder();
-        for (var e : stack.getComponentsPatch().entrySet()) {
-            if (e.getValue().isPresent()) addExact(b, e.getKey(), e.getValue().get());
-        }
-        return new ItemCost(stack.getItemHolder(), Math.max(1, stack.getCount()), b.build());
-    }
-
-    @SuppressWarnings("unchecked")
-    private static <T> void addExact(DataComponentPredicate.Builder b, net.minecraft.core.component.DataComponentType<T> type, Object value) {
-        b.expect(type, (T) value);
+        return org.kylebeep.legacyconnector.core.OldTradeCosts.tagHeld(stack);
     }
 
     /** The second cost of a 1.20.1 trade: none for an empty stack. */
@@ -688,7 +678,18 @@ public final class RemovedCalls1201 {
 
     /** {@code new MobEffectEvent.Applicable(LivingEntity, MobEffectInstance)}: no source entity, as the 1.20.1 event had none. */
     public static MobEffectEvent.Applicable effectApplicable(LivingEntity entity, MobEffectInstance instance) {
-        return new MobEffectEvent.Applicable(entity, instance, (Entity) null);
+        if (ApplicableWithSource.THERE) return new MobEffectEvent.Applicable(entity, instance, (Entity) null);
+        try {
+            return MobEffectEvent.Applicable.class.getConstructor(LivingEntity.class, MobEffectInstance.class).newInstance(entity, instance);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** Later NeoForge 21.1 builds give the event the effect's source; the earlier ones have only the 1.20.1 shape. */
+    private static final class ApplicableWithSource { // asked on first use: this helper's own initialiser must not load game classes
+        static final boolean THERE = org.kylebeep.legacyconnector.core.HostHas.method(net.neoforged.neoforge.common.CommonHooks.class,
+                "canMobEffectBeApplied", LivingEntity.class, MobEffectInstance.class, Entity.class);
     }
 
     /** The level of an entity, as an argument of a 1.21.1 constructor that takes it beside the entity ({@code new EntityMobGriefingEvent(entity)}). */

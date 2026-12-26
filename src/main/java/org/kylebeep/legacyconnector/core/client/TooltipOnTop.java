@@ -26,13 +26,17 @@ public final class TooltipOnTop {
     public static void register() {
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, true, (RenderTooltipEvent.Pre e) -> {
             if (Later.keeps(e) || e.isCanceled()) return;
-            if (!legacy(Minecraft.getInstance().screen)) return;
-            e.getGraphics().flush();
-            boolean writes = org.lwjgl.opengl.GL11.glGetBoolean(org.lwjgl.opengl.GL11.GL_DEPTH_WRITEMASK);
-            RenderSystem.depthMask(true); // a cleared buffer needs it, and a legacy screen may have left it off
-            RenderSystem.clear(org.lwjgl.opengl.GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
-            RenderSystem.depthMask(writes);
+            if (legacy(Minecraft.getInstance().screen)) begin(e.getGraphics());
         });
+    }
+
+    /** What was drawn so far no longer covers what comes next. */
+    public static void begin(net.minecraft.client.gui.GuiGraphics graphics) {
+        graphics.flush();
+        boolean writes = org.lwjgl.opengl.GL11.glGetBoolean(org.lwjgl.opengl.GL11.GL_DEPTH_WRITEMASK);
+        RenderSystem.depthMask(true); // a cleared buffer needs it, and a legacy screen may have left it off
+        RenderSystem.clear(org.lwjgl.opengl.GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
+        RenderSystem.depthMask(writes);
     }
 
     /** The tooltips other mods ask for between the game's part of a container screen and the end of the legacy one's. */

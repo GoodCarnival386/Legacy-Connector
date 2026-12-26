@@ -262,4 +262,15 @@ public class DragonFightManager {
         var fight = level instanceof net.minecraft.server.level.ServerLevel s ? s.getDragonFight() : null;
         return fight == null ? null : new DragonFightManager(fight);
     }
+
+    /** The fight's dragon tells its health and name for the boss bar. */
+    public void dragonUpdate(legacyconnector.v1_12_2.net.minecraft.entity.boss.EntityDragon dragon) {
+        if (mcc$modern != null && dragon != null && dragon.mcc$modern() instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon d) mcc$modern.updateDragon(d);
+    }
+
+    /** One of the crystals that call the dragon back ends that; else the dragon feels it. */
+    public void onCrystalDestroyed(legacyconnector.v1_12_2.net.minecraft.entity.item.EntityEnderCrystal crystal, legacyconnector.v1_12_2.net.minecraft.util.DamageSource source) {
+        if (mcc$modern == null || crystal == null || source == null) return;
+        if (crystal.mcc$modern() instanceof net.minecraft.world.entity.boss.enderdragon.EndCrystal c) mcc$modern.onCrystalDestroyed(c, source.mcc$modern(c.level()));
+    }
 }

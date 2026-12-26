@@ -22,11 +22,11 @@ public class RecipeItemHelper {
         accountStack(stack, -1);
     }
 
-    /** Counts a stack (undamaged, unenchanted, unnamed ones only, as 1.12), at most {@code forceCount} of it when that is positive. */
+    /** Counts a stack (undamaged, unenchanted, unnamed ones only, as 1.12), as {@code forceCount} items unless that is -1. */
     public void accountStack(ItemStack stack, int forceCount) {
         if (stack.isEmpty() || stack.isItemDamaged() || stack.isItemEnchanted() || stack.hasDisplayName()) return;
         int packed = pack(stack);
-        int count = forceCount > 0 ? Math.min(forceCount, stack.getCount()) : stack.getCount();
+        int count = forceCount == -1 ? stack.getCount() : forceCount;
         itemToCount.put(packed, itemToCount.get(packed) + count);
     }
 

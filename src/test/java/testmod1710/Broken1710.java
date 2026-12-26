@@ -30,7 +30,7 @@ import legacyconnector.v1_7_10.net.minecraft.world.biome.BiomeGenBase;
 public final class Broken1710 {
     private Broken1710() {}
 
-    public static final class Yard extends BlockWorld1710 {
+    public static class Yard extends BlockWorld1710 {
         public final Map<List<Integer>, Integer> metas = new HashMap<>();
         public final List<String> particles = new ArrayList<>();
         public final List<double[]> places = new ArrayList<>();

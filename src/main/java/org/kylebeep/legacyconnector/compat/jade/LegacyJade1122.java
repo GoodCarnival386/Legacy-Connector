@@ -174,6 +174,56 @@ final class LegacyJade1122 {
         return l == null ? fallback : l;
     }
 
+    /**
+     * The stack Waila (HWYLA 1.8.26, {@code RayTracing.getIdentifierStack}) took for the block looked at, which gives the tooltip its name: what the
+     * mods' stack providers say (those for the block before those for its tile entity, the highest damage first), else the picked stack, else what
+     * shears take, else the block's plain item with its metadata. Empty when there is none.
+     */
+    private static ItemStack identify(Accessor legacy) {
+        ModuleRegistrar reg = ModuleRegistrar.instance();
+        Block block = legacy.block();
+        List<ItemStack> found = new java.util.ArrayList<>();
+        for (Object target : new Object[] {block, legacy.te()}) {
+            for (var r : reg.stack) {
+                if (r.target() == null || !r.target().isInstance(target)) continue;
+                ItemStack own = r.provider().getWailaStack(legacy, reg);
+                if (own != null && !own.isEmpty()) found.add(own);
+            }
+        }
+        if (found.isEmpty()) {
+            ItemStack picked = legacy.getStack();
+            if (picked != null && !picked.isEmpty()) return picked;
+            if (block instanceof legacyconnector.v1_12_2.net.minecraftforge.common.IShearable shearable) {
+                ItemStack shears = new ItemStack(legacyconnector.v1_12_2.net.minecraft.init.Items.SHEARS);
+                if (shearable.isShearable(shears, legacy.getWorld(), legacy.getPosition()))
+                    found.addAll(shearable.onSheared(shears, legacy.getWorld(), legacy.getPosition(), 0));
+            }
+        }
+        if (!found.isEmpty()) {
+            found.sort((a, b) -> b.getItemDamage() - a.getItemDamage());
+            return found.get(0);
+        }
+        var item = block == null ? null : legacyconnector.v1_12_2.net.minecraft.item.Item.getItemFromBlock(block);
+        if (item == null || item == legacyconnector.v1_12_2.net.minecraft.init.Items.AIR) return ItemStack.EMPTY;
+        return item.getHasSubtypes() ? new ItemStack(block, 1, legacy.getMetadata()) : new ItemStack(block);
+    }
+
+    /** The name Waila gave a block of a 1.12.2 mod, or null for Jade's own (no such block, a fluid, a block nothing names). */
+    static Component blockName(BlockAccessor accessor) {
+        if (!(accessor.getBlock() instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122Block)) return null;
+        try {
+            Block block = StatesBridge1122.legacyBlock(accessor.getBlockState());
+            if (block == null) return null;
+            Accessor legacy = new Accessor(accessor, block, accessor.getBlockEntity() instanceof Legacy1122BlockEntity be ? be.legacy() : null);
+            if (legacy.getBlockState().getMaterial().isLiquid()) return null;
+            ItemStack stack = identify(legacy);
+            String name = stack.isEmpty() ? null : stack.getDisplayName();
+            return name == null || name.isBlank() || name.endsWith("Unnamed") ? null : org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyText.literal(name);
+        } catch (RuntimeException | LinkageError e) {
+            return null; // a broken legacy provider must not break Jade
+        }
+    }
+
     private static final class Blocks implements IBlockComponentProvider {
         @Override
         public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
@@ -185,12 +235,7 @@ final class LegacyJade1122 {
             Accessor legacy = new Accessor(accessor, block, te);
             reg.mcc$looking(legacy);
             try {
-                ItemStack stack = legacy.getStack();
-                for (var r : reg.stack) {
-                    if (!matches(r.target(), block, te)) continue;
-                    ItemStack override = r.provider().getWailaStack(legacy, reg);
-                    if (override != null) stack = override;
-                }
+                ItemStack stack = identify(legacy);
                 String name = stack == null ? "" : stack.getDisplayName();
                 List<String> head = new TipList<>();
                 head.add(name);

@@ -18,13 +18,13 @@ public final class ZeroSizeStacks1102 {
 
     static ItemStack ingredient(ItemStack stack, String version) {
         if (!namesItem(stack) || !comparedWithoutSize(version)) return stack;
-        ItemStack one = new ItemStack(stack.getItem(), 1, stack.mcc$rawDamage());
+        ItemStack one = new ItemStack(stack.mcc$item(), 1, stack.mcc$rawDamage());
         if (stack.getTagCompound() != null) one.setTagCompound(stack.getTagCompound().copy());
         return one;
     }
 
     private static boolean namesItem(ItemStack stack) {
-        return stack != null && stack != ItemStack.EMPTY && stack.isEmpty() && stack.getItem() != null && stack.getItem() != Items.AIR;
+        return stack != null && stack != ItemStack.EMPTY && stack.isEmpty() && stack.mcc$item() != null && stack.mcc$item() != Items.AIR;
     }
 
     static boolean comparedWithoutSize(String version) {

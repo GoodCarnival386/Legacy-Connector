@@ -246,6 +246,7 @@ public final class Assets1710 implements GeneratedPack.Contributor {
                 }
             }
         }
+        org.kylebeep.legacyconnector.v1_7_10.client.OwnSpriteTicks1710.stitched(blockAtlas, itemAtlas);
         if (blockAtlas != null) postStitch(new legacyconnector.v1_7_10.net.minecraftforge.client.event.TextureStitchEvent.Post(blockAtlas));
         if (itemAtlas != null) postStitch(new legacyconnector.v1_7_10.net.minecraftforge.client.event.TextureStitchEvent.Post(itemAtlas));
         org.kylebeep.legacyconnector.v1_6_4.bridge.SheetWrites147.stitched();

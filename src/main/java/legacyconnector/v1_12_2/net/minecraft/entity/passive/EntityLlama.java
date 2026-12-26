@@ -18,7 +18,7 @@ import net.minecraft.sounds.SoundEvents;
 public class EntityLlama extends AbstractChestHorse implements legacyconnector.v1_12_2.net.minecraft.entity.IRangedAttackMob {
     public EntityLlama(World world) {
         super(world);
-        setSize(1.3964844F, 1.6F);
+        mcc$kindSize(1.3964844F, 1.6F);
     }
 
     protected EntityLlama(net.minecraft.world.entity.LivingEntity modern) {

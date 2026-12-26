@@ -44,4 +44,10 @@ public class ItemLilyPad extends ItemColored {
         }
         return new ActionResult<>(EnumActionResult.FAIL, itemstack);
     }
+
+    /** 1.8: the colour of the game's own lily pad, whatever block it places. */
+    @Override
+    public int getColorFromItemStack(ItemStack stack, int renderPass) {
+        return 7455580;
+    }
 }

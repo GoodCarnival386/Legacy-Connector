@@ -683,6 +683,33 @@ class SoftLink1201Test implements Opcodes {
         assertTrue(s.stats.missingMethods.contains("mod/Boss.createLootContext()Ljava/lang/Object;"));
     }
 
+    /** The same for an interface the translation itself adds to a class (1.17's Goals1171$EveryTick on every older task): the shim index holds those too. */
+    @Test
+    void aMarkerOfTheLayerDoesNotHideAMissingInheritedMethod() {
+        String marker = "org/kylebeep/legacyconnector/v1_17_1/migrate/Goals1171$EveryTick";
+        assertTrue(Mc1201Tables.markerInterfaces().contains(marker), "the index generator is given this one");
+        ClassNode task = cls("mod/Task", BASE);
+        task.interfaces.add(marker);
+        MethodNode m = new MethodNode(ACC_PUBLIC, "<init>", "()V", null, null);
+        task.methods.add(m);
+        m.instructions.add(new VarInsnNode(ALOAD, 0));
+        m.instructions.add(new MethodInsnNode(INVOKESPECIAL, BASE, "<init>", "()V", false));
+        m.instructions.add(new VarInsnNode(ALOAD, 0));
+        m.instructions.add(new InsnNode(ICONST_1));
+        m.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, "mod/Task", "removedSetter", "(I)V", false));
+        m.instructions.add(new VarInsnNode(ALOAD, 0));
+        m.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, "mod/Task", "tick", "()V", false));
+        m.instructions.add(new InsnNode(RETURN));
+        var info = new org.kylebeep.legacyconnector.loader.shim.ClassInfo(marker, "java/lang/Object", List.of(), ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT);
+        Mc1201Hierarchy h = new Mc1201Hierarchy();
+        h.add(task);
+        SoftLink1201 s = new SoftLink1201(List.of(task), h).shim(new org.kylebeep.legacyconnector.loader.shim.ShimIndex(Map.of(marker, info)));
+        s.apply(task);
+        assertFalse(has(m, INVOKEVIRTUAL, "removedSetter"), "the missing inherited method is stubbed");
+        assertTrue(has(m, INVOKEVIRTUAL, "tick"), "the game's own method links");
+        assertTrue(s.stats.missingMethods.contains("mod/Task.removedSetter(I)V"));
+    }
+
     /** Each stubbed symbol keeps the methods that refer to it (and the class, for an interface it drops): the gap report judges them; the sets stay whole. */
     @Test
     void theSitesOfEveryStandInAreRecorded() {

@@ -159,11 +159,11 @@ public final class LegacyHosts {
                 .setShouldReceiveVelocityUpdates(velocityUpdates);
         EntityType<?> type = builder.build(id.toString());
         Info info = new Info(cls, id, type, kind, "entity." + legacyName + ".name", name);
-        // the modern type's description id (entity.mymod.foobar: vanilla code, other mods' lists) shows the mod's own name for it. Built from the id: the
-        // type caches its description id on first use and is not registered yet
+        // the modern type's description id (entity.mymod.foobar: vanilla code, other mods' lists) shows the mod's own name for it, unless it is one name for
+        // many. Built from the id: the type caches its description id on first use and is not registered yet
         String key = net.minecraft.Util.makeDescriptionId("entity", id), plain = "entity." + name + ".name";
-        org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyLang.alias(key, () -> java.util.List.of(info.translationKey(), plain));
-        org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyLang.fallbackText(key, org.kylebeep.legacyconnector.core.NameMappings.readableName(name));
+        org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyLang.entityType(key, modId, kind.living(), () -> java.util.List.of(info.translationKey(), plain),
+                org.kylebeep.legacyconnector.core.NameMappings.readableName(name));
         // Indexed before the registry callbacks so the type's factory can already resolve its class.
         BY_CLASS.put(cls, info);
         BY_TYPE.put(type, info);
@@ -515,6 +515,11 @@ public final class LegacyHosts {
                 return null;
             }
         }
+    }
+
+    /** A mod's entity from the save joins the world: 1.7.10 told it so first ({@code onChunkLoad}); one that is new is not told. */
+    public static void readWithItsChunk(net.neoforged.neoforge.event.entity.EntityJoinLevelEvent event) {
+        if (event.loadedFromDisk() && !event.getLevel().isClientSide() && event.getEntity() instanceof LegacyHost host && host.mcc$legacy() != null) host.mcc$legacy().onChunkLoad();
     }
 
     // ------------------------------------------------------------------ overrides
