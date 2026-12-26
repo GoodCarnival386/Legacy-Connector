@@ -156,7 +156,7 @@ class MovingBlocks1122Test {
 
     /** 1.12.2 saved the tile entity with its chunk: a world left in the middle of a move goes on with the mod's own. */
     @Test
-    void itComesBackWithTheChunk() {
+    void itComesBackWithTheChunk() throws ReflectiveOperationException {
         var registries = net.minecraft.core.RegistryAccess.fromRegistryOfRegistries(net.minecraft.core.registries.BuiltInRegistries.REGISTRY);
         TileEntityBridge1122.registerClass(Pushers1122.Slider.class, "testmod1122:slider");
         var at = new net.minecraft.core.BlockPos(0, 64, 0);
