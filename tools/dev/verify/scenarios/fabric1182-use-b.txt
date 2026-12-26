@@ -1,0 +1,83 @@
+# Fabric 1.18.2 mods in use: Pockets (an item put into the pocket of leather leggings by a right click in the inventory), No Tree Punching (a log does not break by hand,
+# it does with the flint axe), EnchantedShulkers (its enchantment goes on a shulker box).
+# Jars: tools/dev/verify/jars/client/fabric1182-use-b.json.
+mods: fabric-1.18.2 Pockets-1.18.2-0.9.0.jar
+mods: fabric-1.18.2 notreepunching-fabric-1.18.2-5.1.0.jar
+mods: fabric-1.18.2 enchantedshulkers-1.0.4+1.18.2.jar
+mods: . connector-2.0.0-beta.17+1.21.1-full.jar
+mods: . forgified-fabric-api-0.116.15+2.3.6+1.21.1.jar
+prop: legacyconnector.fabric1182=true
+failures: all
+wait 40
+expect ^loaded( true){3}$ :: (function(){var M=Java.type('net.neoforged.fml.ModList').get();return 'loaded '+['pockets','notreepunching','enchantedshulkers'].map(function(i){return M.isLoaded(i);}).join(' ');})()
+cmd /gamerule doMobSpawning false
+cmd /gamemode creative @s
+cmd /clear @s
+cmd /time set noon
+cmd /fill -8 148 -8 8 148 8 minecraft:stone
+cmd /tp @s 0.5 149 0.5 0 20
+wait 20
+# Pockets
+cmd /gamemode survival @s
+cmd /item replace entity @s armor.legs with minecraft:leather_leggings
+cmd /item replace entity @s hotbar.0 with minecraft:diamond 5
+wait 20
+js (function(){mc.executeBlocking(function(){mc.gameMode.handleInventoryMouseClick(mc.player.inventoryMenu.containerId,36,0,Java.type('net.minecraft.world.inventory.ClickType').PICKUP,mc.player);mc.gameMode.handleInventoryMouseClick(mc.player.inventoryMenu.containerId,7,1,Java.type('net.minecraft.world.inventory.ClickType').PICKUP,mc.player);});return 'clicked';})()
+wait 20
+expect ^cursor true slot true$ :: 'cursor '+mc.player.inventoryMenu.getCarried().isEmpty()+' slot '+mc.player.getInventory().getItem(0).isEmpty()
+expect diamond :: ''+mc.player.getInventory().getArmor(1).getComponents()
+inv
+wait 20
+shot fabric1182-use-b-pockets
+close
+close
+cmd /kill @e[type=!player]
+cmd /clear @s
+cmd /fill -8 149 -8 8 156 8 minecraft:air
+cmd /tp @s 0.5 149 0.5 0 20
+wait 10
+# No Tree Punching
+cmd /gamemode survival @s
+cmd /setblock 0 150 2 minecraft:oak_log
+cmd /tp @s 0.5 149 0.5 0 5
+wait 20
+attack 120
+wait 10
+expect oak_log :: ''+mc.level.getBlockState(new (Java.type('net.minecraft.core.BlockPos'))(0,150,2))
+cmd /item replace entity @s hotbar.0 with notreepunching:flint_axe
+slot 0
+wait 10
+attack 160
+wait 10
+expect air :: ''+mc.level.getBlockState(new (Java.type('net.minecraft.core.BlockPos'))(0,150,2))
+cmd /setblock 1 149 2 notreepunching:stone_loose_rock
+cmd /setblock -1 149 2 notreepunching:ceramic_large_vessel
+cmd /tp @s -0.5 149 0.5 0 35
+wait 20
+use
+wait 20
+expect (?i)vessel :: mc.screen == null ? 'none' : ''+mc.screen.getClass().getName()
+shot fabric1182-use-b-vessel
+close
+close
+cmd /kill @e[type=!player]
+cmd /clear @s
+cmd /fill -8 149 -8 8 156 8 minecraft:air
+cmd /tp @s 0.5 149 0.5 0 20
+wait 10
+# EnchantedShulkers
+cmd /item replace entity @s hotbar.0 with minecraft:shulker_box
+slot 0
+wait 10
+cmd /enchant @s enchantedshulkers:siphon
+wait 20
+expect siphon :: ''+mc.player.getMainHandItem().getComponents()
+inv
+wait 20
+shot fabric1182-use-b-shulker
+close
+logabsent NoSuchMethodError
+logabsent NoSuchFieldError
+logabsent AbstractMethodError
+logabsent could not be asked for
+logabsent cannot run here and is left out
