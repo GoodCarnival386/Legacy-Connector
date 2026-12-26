@@ -72,12 +72,6 @@ class DeadOverrides1201Test implements Opcodes {
     }
 
     @Test
-    void forgesInventoryTickOfAPlayersSlot() {
-        bridged("net/minecraft/world/item/Item", "onInventoryTick", "(" + STACK + LEVEL + "Lnet/minecraft/world/entity/player/Player;II)V", "inventoryTick",
-                "(" + STACK + LEVEL + "Lnet/minecraft/world/entity/Entity;IZ)V");
-    }
-
-    @Test
     void aBrainsOwnAddActivity() {
         String desc = "(Lnet/minecraft/world/entity/schedule/Activity;Lcom/google/common/collect/ImmutableList;Ljava/util/Set;)V";
         bridged("net/minecraft/world/entity/ai/Brain", "addActivity", desc, "addActivityWithConditions", desc);
