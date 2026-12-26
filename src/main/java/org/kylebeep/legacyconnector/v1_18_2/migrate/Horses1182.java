@@ -29,6 +29,26 @@ public final class Horses1182 {
         return generateRandomSpeed(horse, horse.getRandom());
     }
 
+    /**
+     * {@code super.randomizeAttributes()} of a horse up to 1.18.2 (1.19 passes the random; forward/1.18.2/mc-bridges.tsv has 1.21.1 call the mod's own
+     * override): the rolls of the game class the mod's horse extends, through the mod's own roll methods. An {@code AbstractHorse} rolls nothing.
+     */
+    public static void randomizeAttributes(AbstractHorse horse) {
+        boolean all = horse instanceof net.minecraft.world.entity.animal.horse.Horse;
+        if (all || horse instanceof net.minecraft.world.entity.animal.horse.AbstractChestedHorse) {
+            roll(horse, Attributes.MAX_HEALTH, ownRoll(horse, "generateRandomMaxHealth", float.class, () -> generateRandomMaxHealth(horse)));
+        }
+        if (all) roll(horse, Attributes.MOVEMENT_SPEED, ownRoll(horse, "generateRandomSpeed", double.class, () -> generateRandomSpeed(horse)));
+        if (all || horse instanceof net.minecraft.world.entity.animal.horse.SkeletonHorse || horse instanceof net.minecraft.world.entity.animal.horse.ZombieHorse) {
+            roll(horse, Attributes.JUMP_STRENGTH, ownRoll(horse, "generateRandomJumpStrength", double.class, () -> generateRandomJumpStrength(horse)));
+        }
+    }
+
+    private static void roll(AbstractHorse horse, Holder<Attribute> attribute, double value) {
+        net.minecraft.world.entity.ai.attributes.AttributeInstance instance = horse.getAttribute(attribute);
+        if (instance != null) instance.setBaseValue(value);
+    }
+
     /** 1.19-1.20.1's {@code generateRandomMaxHealth(RandomSource)} (forward/1.20.1/mc-calls.tsv): the same roll on the random given. */
     public static float generateRandomMaxHealth(AbstractHorse horse, RandomSource r) {
         return 15.0F + r.nextInt(8) + r.nextInt(9);
