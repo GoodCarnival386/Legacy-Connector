@@ -54,7 +54,7 @@ public abstract class BlockWoodSlab extends BlockSlab {
 
     @Override
     public Comparable<?> getTypeForItem(ItemStack stack) {
-        return BlockPlanks.EnumType.byMetadata(stack.getMetadata() & 7);
+        return BlockPlanks.EnumType.byMetadata(stack.mcc$rawDamage() & 7);
     }
 
     @Override

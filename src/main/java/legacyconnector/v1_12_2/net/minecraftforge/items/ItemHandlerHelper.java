@@ -21,7 +21,7 @@ public class ItemHandlerHelper {
     public static boolean canItemStacksStackRelaxed(ItemStack a, ItemStack b) {
         if (a.isEmpty() || b.isEmpty() || a.getItem() != b.getItem()) return false;
         if (!a.isStackable()) return false;
-        if (a.getHasSubtypes() && a.getMetadata() != b.getMetadata()) return false;
+        if (a.getHasSubtypes() && a.mcc$rawDamage() != b.mcc$rawDamage()) return false;
         if (a.hasTagCompound() != b.hasTagCompound() || !ItemStack.mcc$sameVariant(a, b)) return false;
         return (!a.hasTagCompound() || a.getTagCompound().equals(b.getTagCompound())) && ItemStack.mcc$sameCaps(a, b);
     }

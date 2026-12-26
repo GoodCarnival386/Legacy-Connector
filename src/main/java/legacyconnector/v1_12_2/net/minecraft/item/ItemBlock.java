@@ -43,7 +43,7 @@ public class ItemBlock extends Item {
 
     @Override
     protected String defaultKey(ItemStack stack) {
-        String vanilla = stack == null ? null : mcc$blockKey(stack.getMetadata());
+        String vanilla = stack == null ? null : mcc$blockKey(stack.mcc$rawDamage());
         if (vanilla != null) return vanilla;
         return block.getUnlocalizedName();
     }
@@ -66,7 +66,7 @@ public class ItemBlock extends Item {
         if (stack.isEmpty() || !editable || !level.isInWorldBounds(target) || !world.mayPlace(block, pos, false, facing, player)) {
             return legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult.FAIL;
         }
-        int meta = getMetadata(stack.getMetadata());
+        int meta = getMetadata(stack.mcc$rawDamage());
         var placer = player;
         var state = block.getStateForPlacement(world, pos, facing, hitX, hitY, hitZ, meta, placer, hand);
         if (placeBlockAt(stack, player, world, pos, facing, hitX, hitY, hitZ, state)) {

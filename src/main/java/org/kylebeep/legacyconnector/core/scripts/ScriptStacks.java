@@ -134,7 +134,7 @@ public final class ScriptStacks {
                     var name = legacyconnector.v1_12_2.net.minecraft.item.Item.REGISTRY.getNameForObject(l.getItem());
                     if (name != null) {
                         var tag = l.getTagCompound();
-                        return new LegacyStack(name.toString(), l.getMetadata(), stack.getCount(),
+                        return new LegacyStack(name.toString(), l.mcc$rawDamage(), stack.getCount(),
                                 tag == null ? null : (Map<String, Object>) fromNbt(tag.mcc$modern()));
                     }
                 }

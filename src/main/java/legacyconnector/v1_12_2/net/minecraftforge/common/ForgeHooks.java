@@ -79,7 +79,7 @@ public class ForgeHooks {
     public static ItemStack getContainerItem(ItemStack stack) {
         if (stack == null || stack.isEmpty() || !stack.getItem().hasContainerItem(stack)) return ItemStack.EMPTY;
         ItemStack container = stack.getItem().getContainerItem(stack);
-        if (container != null && !container.isEmpty() && container.isItemStackDamageable() && container.getMetadata() > container.getMaxDamage()) {
+        if (container != null && !container.isEmpty() && container.isItemStackDamageable() && container.mcc$rawDamage() > container.getMaxDamage()) {
             return ItemStack.EMPTY;
         }
         return container == null ? ItemStack.EMPTY : container;

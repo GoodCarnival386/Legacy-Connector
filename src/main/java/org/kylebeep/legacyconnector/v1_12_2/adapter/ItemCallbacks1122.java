@@ -347,7 +347,7 @@ public final class ItemCallbacks1122 {
             ItemStack out = legacy.getContainerItem(view);
             if (out == null || out.isEmpty()) return net.minecraft.world.item.ItemStack.EMPTY;
             // a damageable remainder worn past its maximum is used up (Forge's check)
-            if (out.isItemStackDamageable() && out.getMetadata() > out.getMaxDamage()) return net.minecraft.world.item.ItemStack.EMPTY;
+            if (out.isItemStackDamageable() && out.mcc$rawDamage() > out.getMaxDamage()) return net.minecraft.world.item.ItemStack.EMPTY;
             return Stacks1122.toModern(out);
         } catch (RuntimeException | LinkageError e) {
             failure("getContainerItem", e);

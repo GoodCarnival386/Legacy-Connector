@@ -66,7 +66,7 @@ public final class Maps1122 {
     public static Packet<?> livePacket(MapData data, ItemStack stack, EntityPlayer player) {
         if (player == null || player.mcc$player() == null) return null;
         data.mcc$live.getHoldingPlayer(player.mcc$player());
-        var modern = data.mcc$live.getUpdatePacket(new MapId(stack.getMetadata()), player.mcc$player());
+        var modern = data.mcc$live.getUpdatePacket(new MapId(stack.mcc$rawDamage()), player.mcc$player());
         return modern == null ? null : new Packet<INetHandler>() {
             @Override
             public void readPacketData(PacketBuffer buf) {

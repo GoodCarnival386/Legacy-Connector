@@ -319,7 +319,7 @@ public final class FarmersDelightNative1122 {
         Set<String> ids = new LinkedHashSet<>();
         for (Object s : stacks) {
             if (!(s instanceof ItemStack stack) || stack.isEmpty()) continue;
-            if (stack.getMetadata() == 32767) {
+            if (stack.mcc$rawDamage() == 32767) {
                 for (int meta : ItemBridge1122.subtypeMetas(stack.getItem())) {
                     var m = ItemBridge1122.modern(stack.getItem(), meta);
                     if (m != null) ids.add(BuiltInRegistries.ITEM.getKey(m).toString());

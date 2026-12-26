@@ -18,7 +18,7 @@ public final class ZeroSizeStacks1102 {
 
     static ItemStack ingredient(ItemStack stack, String version) {
         if (!namesItem(stack) || !comparedWithoutSize(version)) return stack;
-        ItemStack one = new ItemStack(stack.getItem(), 1, stack.getMetadata());
+        ItemStack one = new ItemStack(stack.getItem(), 1, stack.mcc$rawDamage());
         if (stack.getTagCompound() != null) one.setTagCompound(stack.getTagCompound().copy());
         return one;
     }
