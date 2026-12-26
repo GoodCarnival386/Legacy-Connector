@@ -141,6 +141,46 @@ public final class ItemCallbacks {
     }
 
     /** The bar's width (13 = full) from Forge's getDurabilityForDisplay (0 = full, 1 = empty). */
+    /** Item classes whose maximum depends on the stack ({@code Item.getMaxDamage(ItemStack)} of a mod class). */
+    private static final ClassValue<Boolean> OWN_MAX = new ClassValue<>() {
+        @Override
+        protected Boolean computeValue(Class<?> type) {
+            for (Class<?> c = type; c != null && !c.getName().startsWith("legacyconnector."); c = c.getSuperclass()) {
+                try {
+                    c.getDeclaredMethod("getMaxDamage", ItemStack.class);
+                    return true;
+                } catch (NoSuchMethodException ignored) {
+                    // the next class up
+                } catch (LinkageError e) {
+                    return false;
+                }
+            }
+            return false;
+        }
+    };
+    /** Reading a stack's maximum can read its damage, which asks for the maximum again: the nested read gets the item's own. */
+    private static final ThreadLocal<Boolean> READING_MAX = new ThreadLocal<>();
+
+    /**
+     * The modern maximum of a stack: {@code fallback} (the item's component), or for an item that answers per stack its answer plus the one use a
+     * modern stack needs more ({@link org.kylebeep.legacyconnector.core.LegacyDurability}). Without it the modern stack clamped the damage at the
+     * item's own maximum, so a stack with a higher one never broke, and the game's own wear ended a stack with a lower one too late.
+     */
+    static int maxDamage(Item legacy, net.minecraft.world.item.ItemStack stack, int fallback) {
+        if (fallback <= 0 || !OWN_MAX.get(legacy.getClass()) || READING_MAX.get() != null) return fallback;
+        READING_MAX.set(Boolean.TRUE);
+        try {
+            ItemStack view = ItemStack.mcc$wrap(stack);
+            int own = view == null ? 0 : legacy.getMaxDamage(view);
+            return own > 0 ? org.kylebeep.legacyconnector.core.LegacyDurability.modern(own) : fallback;
+        } catch (RuntimeException | LinkageError e) {
+            LegacyCall.failed("getMaxDamage", legacy, e, null);
+            return fallback;
+        } finally {
+            READING_MAX.remove();
+        }
+    }
+
     static int barWidth(Item legacy, net.minecraft.world.item.ItemStack stack) {
         return Math.round(13.0F - (float) barFraction(legacy, stack) * 13.0F);
     }
