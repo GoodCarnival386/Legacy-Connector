@@ -1444,11 +1444,35 @@ public final class RenderContext {
     }
 
     /** gui.drawString (same return value), see-through when the legacy code runs without depth testing. */
+    /**
+     * The modern font draws a text 0.03 above its shadow, and both write depth. 1.7.10 and 1.12.2 drew them at one depth, so a rectangle drawn at the same depth
+     * afterwards covered the text; with the letters above it only the shadow was (the mark of a selected text left its letters out). The step is made too
+     * small for the depth buffer here, unless the text is tilted: its shadow and letters would fight for the pixels they share.
+     */
+    private static int mcc$drawLevel(GuiGraphics gui, boolean shadow, java.util.function.IntSupplier text) {
+        if (!shadow || !mcc$level(gui.pose().last().pose())) return text.getAsInt();
+        gui.pose().pushPose();
+        try {
+            gui.pose().last().pose().scale(1.0F, 1.0F, LEVEL);
+            return text.getAsInt();
+        } finally {
+            gui.pose().popPose();
+        }
+    }
+
+    /** What the depth of a level text is scaled by: 0.03 of it is far below a step of the depth buffer of a screen (20000 deep in 24 bits). */
+    static final float LEVEL = 1.0F / 1024.0F;
+
+    /** Every point of a text drawn with the matrix has the same depth. */
+    static boolean mcc$level(org.joml.Matrix4f pose) {
+        return pose.m02() == 0.0F && pose.m12() == 0.0F;
+    }
+
     /** {@link #mcc$drawString(GuiGraphics, net.minecraft.client.gui.Font, String, int, int, int, boolean)} for styled text (a legacy font renderer's unicode flag). */
     public static int mcc$drawString(GuiGraphics gui, net.minecraft.client.gui.Font font, net.minecraft.util.FormattedCharSequence text, int x, int y, int argb, boolean shadow) {
         float[] tint = mcc$beginText(gui);
         try {
-        if (!mcc$guiDepthOff()) return gui.drawString(font, text, x, y, argb, shadow);
+        if (!mcc$guiDepthOff()) return mcc$drawLevel(gui, shadow, () -> gui.drawString(font, text, x, y, argb, shadow));
         if (org.kylebeep.legacyconnector.client.hud.HudLayout.measuring) {
             org.kylebeep.legacyconnector.client.hud.HudLayout.mark(gui.pose().last().pose(), x, y, x + font.width(text), y + 9);
         }
@@ -1464,7 +1488,7 @@ public final class RenderContext {
     public static int mcc$drawString(GuiGraphics gui, net.minecraft.client.gui.Font font, String text, int x, int y, int argb, boolean shadow) {
         float[] tint = mcc$beginText(gui);
         try {
-        if (!mcc$guiDepthOff()) return gui.drawString(font, text, x, y, argb, shadow);
+        if (!mcc$guiDepthOff()) return mcc$drawLevel(gui, shadow, () -> gui.drawString(font, text, x, y, argb, shadow));
         if (org.kylebeep.legacyconnector.client.hud.HudLayout.measuring) {
             org.kylebeep.legacyconnector.client.hud.HudLayout.mark(gui.pose().last().pose(), x, y, x + font.width(text), y + 9);
         }
@@ -1482,7 +1506,7 @@ public final class RenderContext {
             int argb, boolean shadow) {
         float[] tint = mcc$beginText(gui);
         try {
-        if (!mcc$guiDepthOff()) return gui.drawString(font, text, x, y, argb, shadow);
+        if (!mcc$guiDepthOff()) return mcc$drawLevel(gui, shadow, () -> gui.drawString(font, text, x, y, argb, shadow));
         int end = font.drawInBatch(text, x, y, argb, shadow, gui.pose().last().pose(), gui.bufferSource(),
                 net.minecraft.client.gui.Font.DisplayMode.SEE_THROUGH, 0, net.minecraft.client.renderer.LightTexture.FULL_BRIGHT);
         gui.flush();
@@ -1496,7 +1520,7 @@ public final class RenderContext {
     public static int mcc$drawString(GuiGraphics gui, net.minecraft.client.gui.Font font, String text, float x, float y, int argb, boolean shadow) {
         float[] tint = mcc$beginText(gui);
         try {
-        if (!mcc$guiDepthOff()) return gui.drawString(font, text, x, y, argb, shadow);
+        if (!mcc$guiDepthOff()) return mcc$drawLevel(gui, shadow, () -> gui.drawString(font, text, x, y, argb, shadow));
         int end = font.drawInBatch(text, x, y, argb, shadow, gui.pose().last().pose(), gui.bufferSource(),
                 net.minecraft.client.gui.Font.DisplayMode.SEE_THROUGH, 0, net.minecraft.client.renderer.LightTexture.FULL_BRIGHT);
         gui.flush();
