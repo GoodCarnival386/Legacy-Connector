@@ -1636,8 +1636,9 @@ public abstract class Entity implements ICommandSender {
     }
 
     public void setDead() {
-        if (mcc$entity != null) mcc$entity.discard();
-        else mcc$set$isDead(this, true);
+        if (mcc$entity != null) {
+            if (!mcc$entity.isRemoved()) mcc$entity.discard();
+        } else mcc$set$isDead(this, true);
     }
 
     public boolean isEntityAlive() {
