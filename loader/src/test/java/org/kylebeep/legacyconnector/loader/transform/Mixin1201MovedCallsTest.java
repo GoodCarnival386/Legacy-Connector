@@ -78,6 +78,34 @@ class Mixin1201MovedCallsTest implements Opcodes {
         assertTrue(at(w, "target").contains("getDispenseMethod(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/item/ItemStack;)"), at(w, "target"));
     }
 
+    /** No row names these calls: that the method only gained parameters is read from the 1.21.1 classes. */
+    @Test
+    void aWrappedCallThatGainedParametersIsHandedOnWithThem() throws Exception {
+        String operation = "Lcom/llamalad7/mixinextras/injector/wrapoperation/Operation;", explosion = "Lnet/minecraft/world/level/Explosion;", entity = "Lnet/minecraft/world/entity/Entity;";
+        ClassNode n = mixin("net/minecraft/world/level/Explosion");
+        hook(n, 0, "stands", "(" + entity + operation + ")Z", "Lcom/llamalad7/mixinextras/injector/wrapoperation/WrapOperation;", "explode", "INVOKE", entity + "ignoreExplosion()Z");
+        run(n);
+        MethodNode w = n.methods.stream().filter(m -> m.name.startsWith("stands$")).findFirst().orElseThrow();
+        assertEquals("(" + entity + explosion + operation + ")Z", w.desc);
+        assertEquals(entity + "ignoreExplosion(" + explosion + ")Z", at(w, "target"));
+        assertEquals(List.of("operation", "stands"), calls(w));
+        assertTrue(java.util.Arrays.stream(w.instructions.toArray()).anyMatch(i -> i instanceof org.objectweb.asm.tree.LdcInsnNode l && "0".equals(l.cst)), "the entity is the first operand");
+        new org.objectweb.asm.tree.analysis.Analyzer<>(new org.objectweb.asm.tree.analysis.BasicVerifier()).analyze(n.name, w);
+    }
+
+    @Test
+    void aRedirectedCallThatGainedParametersGetsTheOldOnes() throws Exception {
+        String stack = "Lnet/minecraft/world/item/ItemStack;", entity = "Lnet/minecraft/world/entity/LivingEntity;";
+        ClassNode n = mixin("net/minecraft/world/entity/LivingEntity");
+        hook(n, 0, "longer", "(" + stack + ")I", REDIRECT, "startUsingItem", "INVOKE", stack + "getUseDuration()I");
+        run(n);
+        MethodNode w = n.methods.stream().filter(m -> m.name.startsWith("longer$")).findFirst().orElseThrow();
+        assertEquals("(" + stack + entity + ")I", w.desc);
+        assertEquals(stack + "getUseDuration(" + entity + ")I", at(w, "target"));
+        assertEquals(List.of("longer"), calls(w));
+        new org.objectweb.asm.tree.analysis.Analyzer<>(new org.objectweb.asm.tree.analysis.BasicVerifier()).analyze(n.name, w);
+    }
+
     @Test
     void whatIsDrawnBesideTheGameKeepsItsPlace() {
         ClassNode n = mixin("net/minecraft/client/renderer/GameRenderer");

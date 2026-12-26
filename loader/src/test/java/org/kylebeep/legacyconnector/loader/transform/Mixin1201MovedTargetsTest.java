@@ -170,6 +170,90 @@ class Mixin1201MovedTargetsTest implements Opcodes {
         return calls;
     }
 
+    @Test
+    void aMixinOfAClassWithAStandInBelowItAppliesToTheClass() {
+        // the mods' own goals extend the layer's LegacyMeleeAttackGoal; the game's are MeleeAttackGoals, so a mixin of the class belongs there
+        String standIn = "org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyMeleeAttackGoal", goal = "net/minecraft/world/entity/ai/goal/MeleeAttackGoal";
+        ClassNode n = mixin("m/GoalMixin", standIn);
+        handler(n, 0, "canStart", "(Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable;)V", INJECT, "canUse()Z");
+        Mixin1201.Stats st = run(n);
+        assertTrue(st.droppedClasses.isEmpty(), String.valueOf(st.dropped));
+        assertEquals(0, st.repair.dropped, String.valueOf(st.repair.notes));
+        assertEquals(List.of(goal), Mixin1201.targetsOf(n));
+
+        // one that takes the stand-in itself would get the wrong type there: it stays a counted loss
+        ClassNode own = mixin("m/OwnMixin", standIn);
+        handler(own, 0, "tick", "(" + CI + ")V", INJECT, "tick()V");
+        own.fields.add(new FieldNode(ACC_PRIVATE, "other", "L" + standIn + ";", null, null));
+        assertEquals(java.util.Set.of("m/OwnMixin"), java.util.Set.copyOf(run(own).droppedClasses));
+    }
+
+    private static final String CIR = "Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable;";
+
+    @Test
+    void hooksOfTheArmourLayersDrawGetTheItemAndColours() {
+        String layer = "net/minecraft/client/renderer/entity/layers/HumanoidArmorLayer";
+        String old = "(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;ILnet/minecraft/world/item/ArmorItem;"
+                + "Lnet/minecraft/client/model/Model;ZFFFLnet/minecraft/resources/ResourceLocation;";
+        String now = "(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;ILnet/minecraft/client/model/Model;I"
+                + "Lnet/minecraft/resources/ResourceLocation;";
+        ClassNode n = mixin("m/ArmourMixin", layer);
+        handler(n, 0, "piece", old + CI + ")V", INJECT, "renderModel" + old + ")V", "cancellable", true);
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.dropped, String.valueOf(st.repair.notes));
+        MethodNode w = n.methods.stream().filter(m -> m.name.equals("piece$mcc1201")).findFirst().orElse(null);
+        assertNotNull(w, String.valueOf(st.repair.notes));
+        assertEquals(now + CI + ")V", w.desc);
+        List<String> helpers = new ArrayList<>();
+        for (AbstractInsnNode i : w.instructions) if (i instanceof MethodInsnNode mi && mi.getOpcode() == INVOKESTATIC) helpers.add(mi.name);
+        assertEquals(List.of("item", "inner", "colorRed", "colorGreen", "colorBlue"), helpers);
+
+        // a hook of the draw inside it moves with it: the call's own shape follows the packed colour
+        ClassNode draw = mixin("m/DrawMixin", layer);
+        MethodNode h = handler(draw, 0, "type", "(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/client/renderer/RenderType;",
+                "Lorg/spongepowered/asm/mixin/injection/Redirect;", "renderModel" + old + ")V");
+        AnnotationNode at = (AnnotationNode) h.visibleAnnotations.get(0).values.get(3);
+        at.values = new ArrayList<>(List.of("value", "INVOKE", "target",
+                "Lnet/minecraft/client/renderer/RenderType;armorCutoutNoCull(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/client/renderer/RenderType;"));
+        st = run(draw);
+        assertEquals(0, st.repair.dropped, String.valueOf(st.repair.notes));
+        assertEquals("renderModel" + now + ")V", selector(h));
+    }
+
+    @Test
+    void aPointAtACallWhoseRegistryValueIsAHolderNowStays() {
+        String living = "net/minecraft/world/entity/LivingEntity";
+        ClassNode n = mixin("m/EventMixin", living);
+        MethodNode h = handler(n, 0, "hurt", "(" + CIR + ")V", INJECT, "hurt(Lnet/minecraft/world/damagesource/DamageSource;F)Z");
+        AnnotationNode at = (AnnotationNode) ((List<?>) h.visibleAnnotations.get(0).values.get(3)).get(0);
+        at.values = new ArrayList<>(List.of("value", "INVOKE", "target", "L" + living + ";gameEvent(Lnet/minecraft/world/level/gameevent/GameEvent;)V"));
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.atDropped, String.valueOf(st.repair.notes));
+        assertEquals("L" + living + ";gameEvent(Lnet/minecraft/core/Holder;)V", at.values.get(3));
+    }
+
+    @Test
+    void hooksOfTheShotAndThePoseBoxLandInTheMethodsPutBack() {
+        String entity = "Lnet/minecraft/world/entity/LivingEntity;", shot = "Lnet/minecraft/world/entity/projectile/Projectile;";
+        for (String mob : List.of("net/minecraft/world/entity/monster/Pillager", "net/minecraft/world/entity/monster/piglin/Piglin")) {
+            ClassNode n = mixin("m/ShotMixin", mob);
+            String old = "(" + entity + "Lnet/minecraft/world/item/ItemStack;" + shot + "F";
+            MethodNode h = handler(n, 0, "aim", old + CI + ")V", INJECT, "shootCrossbowProjectile" + old + ")V", "cancellable", true);
+            MethodNode r = handler(n, 0, "inner", "(L" + mob + ";" + entity + entity + shot + "FF)V", "Lorg/spongepowered/asm/mixin/injection/Redirect;",
+                    "shootCrossbowProjectile" + old + ")V");
+            String call = "L" + mob + ";shootCrossbowProjectile(" + entity + entity + shot + "FF)V";
+            ((AnnotationNode) r.visibleAnnotations.get(0).values.get(3)).values = new ArrayList<>(List.of("value", "INVOKE", "target", call));
+            Mixin1201.Stats st = run(n);
+            assertEquals(0, st.repair.dropped + st.repair.atDropped, String.valueOf(st.repair.notes));
+            assertEquals("shootCrossbowProjectile" + old + ")V", selector(h));
+            assertEquals(call, ((AnnotationNode) r.visibleAnnotations.get(0).values.get(3)).values.get(3));
+        }
+        ClassNode box = mixin("m/BoxMixin", "net/minecraft/world/entity/Entity");
+        handler(box, 0, "turn", "(Lnet/minecraft/world/entity/Pose;" + CIR + ")V", INJECT, "getBoundingBoxForPose", "cancellable", true);
+        Mixin1201.Stats st = run(box);
+        assertEquals(0, st.repair.dropped, String.valueOf(st.repair.notes));
+    }
+
     private static Mixin1201.Stats run(ClassNode n) {
         Mixin1201.Stats st = new Mixin1201.Stats();
         Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.get(), st);
