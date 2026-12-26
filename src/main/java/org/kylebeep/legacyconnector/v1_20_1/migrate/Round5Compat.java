@@ -195,9 +195,13 @@ public final class Round5Compat {
         return block.type.canButtonBeActivatedByArrows();
     }
 
-    /** {@code ParticleOptions.writeToNetwork(buf)}: the options' payload (not the type id) through the type's stream codec. */
+    /**
+     * {@code ParticleOptions.writeToNetwork(buf)}: the options' payload (not the type id). The method was virtual, so a mod's options write themselves (also those that
+     * extend the game's SimpleParticleType, whose stream codec writes nothing); the game's own go through the type's stream codec.
+     */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static void writeParticle(ParticleOptions options, FriendlyByteBuf buf) {
+        if (ApiCompat.writeOwn(options, buf)) return;
         RegistryFriendlyByteBuf target = buf instanceof RegistryFriendlyByteBuf r ? r
                 : new RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), MigrateContext.registries());
         ((net.minecraft.network.codec.StreamCodec) options.getType().streamCodec()).encode(target, options);

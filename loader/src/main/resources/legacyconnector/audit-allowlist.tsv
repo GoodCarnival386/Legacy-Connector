@@ -98,6 +98,8 @@ override-never-called	v1_12_2:net/minecraft/inventory/Slot.onCrafting(Lnet/minec
 override-never-called	v1_7_10:net/minecraft/inventory/Slot.onCrafting(Lnet/minecraft/item/ItemStack;)V	same as 1.12.2: only the crafting-result slots call it
 override-removed-method	*.fillItemCategory(Lnet/minecraft/world/item/CreativeModeTab;Lnet/minecraft/core/NonNullList;)V	Tabs1192 finds the old tab overrides by name and descriptor and calls them when it builds the 1.21.1 tabs
 override-removed-method	*.allowedIn(Lnet/minecraft/world/item/CreativeModeTab;)Z	Tabs1192 finds the old tab overrides by name and descriptor and calls them when it builds the 1.21.1 tabs
+override-removed-method	net/minecraft/core/particles/*.writeToNetwork(Lnet/minecraft/network/FriendlyByteBuf;)V	Round5Compat.writeParticle and the type's stream codec (ApiCompat.PARTICLE_WRITE) call the options' own writer
+override-removed-method	net/minecraft/core/particles/*.writeToString()Ljava/lang/String;	FacadeCompat.writeToString asks the options' own method first
 override-removed-method	net/minecraft/world/item/crafting/Recipe.getId()Lnet/minecraft/resources/ResourceLocation;	RecipeCompat.ownId reads a recipe class's own getId() for the 1.21.1 recipe holder id
 call-to-stub	v1_12_2:mezz/jei/api/IModRegistry.addGhostIngredientHandler*	the empty body is the interface default; Jei1122Bridge's registry hands the handlers to the modern JEI
 call-to-stub	v1_12_2:mezz/jei/api/IModRegistry.addRecipeRegistryPlugin*	the empty body is the interface default; Jei1122Bridge's registry asks the plugins

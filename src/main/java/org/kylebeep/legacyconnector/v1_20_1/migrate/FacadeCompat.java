@@ -251,9 +251,11 @@ public final class FacadeCompat {
 
     /**
      * {@code options.writeToString()} (the command-syntax form of a particle, removed in 1.20.5): the type id followed by the arguments the 1.20.1 type
-     * wrote, for the vanilla parameterised types; any other type gives its id only.
+     * wrote, for the vanilla parameterised types; a mod's options answer with their own method, any other type gives its id only.
      */
     public static String writeToString(net.minecraft.core.particles.ParticleOptions options) {
+        String own = ApiCompat.ownText(options);
+        if (own != null) return own;
         var key = net.minecraft.core.registries.BuiltInRegistries.PARTICLE_TYPE.getKey(options.getType());
         String id = String.valueOf(key);
         if (options instanceof net.minecraft.core.particles.BlockParticleOption b) {
