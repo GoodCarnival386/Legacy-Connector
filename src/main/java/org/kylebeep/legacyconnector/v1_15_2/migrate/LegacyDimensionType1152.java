@@ -33,8 +33,8 @@ public class LegacyDimensionType1152 {
 
     /**
      * What makes the {@code Dimension} of a level of this type: {@code (level, type) -> dimension}. The game's until a mod puts its own here (1.14 and
-     * 1.15 mods open the field with an access transformer). A mod dimension is made by whatever stands here; the three vanilla dimensions stay 1.21.1's
-     * data-driven ones, so a mod's factory for them is kept and can be read back, but does not generate them ({@code ModDimensions1152} logs that).
+     * 1.15 mods open the field with an access transformer). A mod dimension is made by whatever stands here, and the end takes its biomes from what a mod put
+     * here. The overworld and the nether stay 1.21.1's data-driven ones: a mod's factory for them is kept and can be read back ({@code ModDimensions1152} logs it).
      */
     @SuppressWarnings("rawtypes")
     public volatile java.util.function.BiFunction factory = new OwnFactory();

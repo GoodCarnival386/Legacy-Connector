@@ -3,7 +3,7 @@ package org.kylebeep.legacyconnector.core.worldgen;
 /**
  * Divides the world into large irregular areas, each with its own random-looking number. The same seed always gives the same map.
  *
- * <p>There is one centre per {@link #SIZE}-wide grid square, moved around inside it; a place belongs to the nearest centre. Before that the place is
+ * <p>There is one centre per grid square ({@link #SIZE} wide unless told otherwise), moved around inside it; a place belongs to the nearest centre. Before that the place is
  * shifted by smooth noise, so borders are wavy instead of straight.
  *
  * <p>All coordinates are quart positions (4 blocks), the scale biomes are stored in.
@@ -13,25 +13,35 @@ final class BiomeAreas {
     static final int SIZE = 128;
 
     private final long seed;
+    private final int size;
 
     BiomeAreas(long seed) {
+        this(seed, SIZE);
+    }
+
+    /** Areas of another average width, with borders as wavy for their size. */
+    BiomeAreas(long seed, int size) {
         this.seed = mix(seed);
+        this.size = size;
     }
 
     /** The number of the area a place is in. */
     long at(int x, int z) {
-        double px = x + 24 * noise(1, x, z, 48) + 6 * noise(2, x, z, 12);
-        double pz = z + 24 * noise(3, x, z, 48) + 6 * noise(4, x, z, 12);
-        int squareX = (int) Math.floor(px / SIZE);
-        int squareZ = (int) Math.floor(pz / SIZE);
+        double scale = size / (double) SIZE;
+        int wide = Math.max(1, size * 3 / 8);
+        int narrow = Math.max(1, size * 3 / 32);
+        double px = x + scale * (24 * noise(1, x, z, wide) + 6 * noise(2, x, z, narrow));
+        double pz = z + scale * (24 * noise(3, x, z, wide) + 6 * noise(4, x, z, narrow));
+        int squareX = (int) Math.floor(px / size);
+        int squareZ = (int) Math.floor(pz / size);
         long nearest = 0;
         double best = Double.MAX_VALUE;
         for (int cx = squareX - 1; cx <= squareX + 1; cx++) {
             for (int cz = squareZ - 1; cz <= squareZ + 1; cz++) {
                 long centre = hash(0, cx, cz);
                 // the middle half of the square: a centre two squares away is then never the nearest
-                double dx = (cx + 0.25 + 0.5 * fraction(centre)) * SIZE - px;
-                double dz = (cz + 0.25 + 0.5 * fraction(mix(centre))) * SIZE - pz;
+                double dx = (cx + 0.25 + 0.5 * fraction(centre)) * size - px;
+                double dz = (cz + 0.25 + 0.5 * fraction(mix(centre))) * size - pz;
                 double distance = dx * dx + dz * dz;
                 if (distance < best) {
                     best = distance;

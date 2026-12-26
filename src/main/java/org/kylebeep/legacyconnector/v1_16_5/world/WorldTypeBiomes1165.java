@@ -69,8 +69,7 @@ public final class WorldTypeBiomes1165 {
                 ResourceKey<Biome> key = holder.unwrapKey().orElseGet(() -> biomes.getResourceKey(holder.value()).orElse(null));
                 if (key == null || vanilla.contains(key) || !seen.add(key)) continue;
                 ResourceKey<Biome> analog = analog(biomes, biomes.getHolderOrThrow(key), vanilla);
-                if (analog != null) out.add(new BiomePlacement.Entry(key, analog, WEIGHT)
-                        .withHill(org.kylebeep.legacyconnector.v1_16_5.newbiome.HillVariants1165.of(key)));
+                if (analog != null) out.add(new BiomePlacement.Entry(key, analog, WEIGHT));
             }
         }
         if (!out.isEmpty()) LOG.info("1.16 world types: {} biome(s) placed in the overworld through the legacy biome placement", out.size());
