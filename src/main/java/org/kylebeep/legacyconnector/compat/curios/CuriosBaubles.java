@@ -129,6 +129,15 @@ public final class CuriosBaubles {
         return new BaublesInventory(player);
     }
 
+    /** Puts a stack into the Curios slot that stands for Baubles slot {@code slot}, if the player has it and it is empty. */
+    public static boolean wear(LivingEntity player, int slot, net.minecraft.world.item.ItemStack stack) {
+        if (slot < 0 || slot >= INV_ID.length) return false;
+        var handler = CuriosApi.getCuriosInventory(player).flatMap(h -> h.getStacksHandler(INV_ID[slot])).orElse(null);
+        if (handler == null || INV_INDEX[slot] >= handler.getStacks().getSlots() || !handler.getStacks().getStackInSlot(INV_INDEX[slot]).isEmpty()) return false;
+        handler.getStacks().setStackInSlot(INV_INDEX[slot], stack);
+        return true;
+    }
+
     private static EntityLivingBase legacy(LivingEntity entity) {
         return EntityBridge.wrap(entity) instanceof EntityLivingBase l ? l : null;
     }

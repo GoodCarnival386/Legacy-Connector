@@ -387,6 +387,38 @@ class OriginalChunksTest {
     }
 
     @Test
+    void whatAPlayerWoreIsAskedForAgainOnlyWhenItCouldNotBeWorn() throws java.io.IOException {
+        table();
+        CompoundTag player = new CompoundTag(), caps = new CompoundTag(), container = new CompoundTag();
+        ListTag items = new ListTag();
+        for (int slot = 0; slot < 2; slot++) {
+            CompoundTag stack = new CompoundTag();
+            stack.putByte("Slot", (byte) slot);
+            stack.putString("id", "somemod:ring" + slot);
+            items.add(stack);
+        }
+        container.put("Items", items);
+        caps.put("baubles:container", container);
+        player.put("ForgeCaps", caps);
+        ListTag pending = OriginalPlayers.read(player).getCompound("NeoForgeData").getCompound("PlayerPersisted")
+                .getList(OriginalSlots.PENDING, Tag.TAG_COMPOUND);
+        assertEquals(2, pending.size());
+        ListTag left = OriginalSlots.give(pending, (slot, stack) -> {
+            if (slot == 1) throw new IllegalStateException("that mod's item fails");
+            return true;
+        });
+        assertEquals("somemod:ring1", left.getCompound(0).getString("id"));
+        assertEquals(1, left.size());
+
+        CompoundTag file = new CompoundTag();
+        file.put("Baubles.Inventory", items.copy());
+        net.minecraft.nbt.NbtIo.writeCompressed(file, world.resolve("Alex.baub"));
+        assertEquals(2, OriginalSlots.baubFile(world, "Alex").size());
+        assertEquals(0, OriginalSlots.baubFile(world, "Steve").size());
+        assertEquals(0, OriginalSlots.baubFile(world, "../Alex").size());
+    }
+
+    @Test
     void aFlowerPotKeepsItsPlant() {
         table();
         CompoundTag saved = chunk();

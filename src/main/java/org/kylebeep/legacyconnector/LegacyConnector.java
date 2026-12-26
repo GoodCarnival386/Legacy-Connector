@@ -517,6 +517,13 @@ public final class LegacyConnector {
         game.addListener((net.neoforged.neoforge.event.server.ServerAboutToStartEvent e) -> org.kylebeep.legacyconnector.core.original.OriginalIds
                 .onServerStarting(org.kylebeep.legacyconnector.core.WorldQuestion.takeBackup()));
         game.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e) -> org.kylebeep.legacyconnector.core.original.OriginalIds.onServerStopped());
+        game.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent e) -> {
+            if (e.getEntity() instanceof net.minecraft.server.level.ServerPlayer p) {
+                boolean curios = net.neoforged.fml.ModList.get().isLoaded("curios");
+                org.kylebeep.legacyconnector.core.original.OriginalSlots.onLogin(p,
+                        (slot, stack) -> curios && org.kylebeep.legacyconnector.compat.curios.CuriosBaubles.wear(p, slot, stack));
+            }
+        });
         game.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e) -> org.kylebeep.legacyconnector.core.numbers.SavedNumbers.onServerStopped());
         game.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Post e) -> {
             var server = e.getServer();

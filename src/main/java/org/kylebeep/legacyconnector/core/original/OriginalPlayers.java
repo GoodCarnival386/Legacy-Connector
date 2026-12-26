@@ -2,7 +2,9 @@ package org.kylebeep.legacyconnector.core.original;
 
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.world.entity.player.Player;
 import org.slf4j.LoggerFactory;
 
 /**
@@ -53,6 +55,12 @@ public final class OriginalPlayers {
         saved.remove("Inventory");
         saved.remove("EnderItems");
         CompoundTag persistent = saved.getCompound("ForgeData").copy();
+        ListTag worn = saved.getCompound("ForgeCaps").getCompound("baubles:container").getList("Items", Tag.TAG_COMPOUND);
+        if (!worn.isEmpty()) {
+            CompoundTag kept = persistent.getCompound(Player.PERSISTED_NBT_TAG);
+            kept.put(OriginalSlots.PENDING, worn.copy());
+            persistent.put(Player.PERSISTED_NBT_TAG, kept);
+        }
         saved.remove("ForgeData");
         for (OriginalLane lane : OriginalChunks.lanes.get()) {
             String key = lane.playerDataKey();
