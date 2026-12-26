@@ -26,7 +26,7 @@ The numbers are read from the world itself, so it does not matter that a server 
 - dimensions of mods that are not installed or that now have another number (their folders stay on disk, unused);
 - biomes of mods that are missing, or (1.7.10, which saved no names) have another number now: their places get one of the game's biomes;
 - block updates that were still waiting;
-- what mods saved about players (research, extra equipment slots and what is in them, energy);
+- what mods kept about players in files of their own (such as some research);
 - what mods saved for the whole world (networks, teams, quests); not checked mod by mod, some may be read;
 - a mod's plant in one of the game's flower pots;
 - items that a mod keeps in its own data and that belong to a mod that is not installed.
@@ -100,6 +100,16 @@ the game's upgrade made, in cells of 4x4 columns over the whole height (`core/or
 
 `playerdata` and `level.dat`'s player: mod stacks are wrapped when the file is read, before the game's upgrade, and hosted when the player is loaded
 (inventory, armour, ender chest).
+
+What mods saved on the player itself (1.7.10 extended properties, 1.12.2 capabilities, the `ForgeData` keys) is handed to the hosted mods as it was saved
+(`core/original/OriginalPlayers`; tested with the Aether). What a mod keeps in files of its own stays in the world folder and is only read if the mod
+asks for that file under the same name.
+
+## Baubles' slots
+
+The layer bridges Baubles to Curios. At the player's first login what was worn is put into the Curios slot that stands for the old one, or into the
+inventory when that slot is taken or missing, or Curios is not installed (`core/original/OriginalSlots`; 1.7.10 `playerdata/<name>.baub`, tested with
+Botania's rings). A stack no installed mod has, or with no room, is kept with the player and tried again at the next login. The old file stays.
 
 ## What the question names
 
