@@ -33,4 +33,5 @@ js R.camera('THIRD_PERSON_FRONT')
 wait 10
 shot techguns-third
 js R.camera('FIRST_PERSON')
-logabsent (?i)(exception|failed).{0,80}techguns
+# the recipe of techguns:shishkebap fails as on 1.12.2: the mod registers that item in its debug mode only
+logabsent (?i)(exception|failed).{0,80}techguns(?!:shishkebap)

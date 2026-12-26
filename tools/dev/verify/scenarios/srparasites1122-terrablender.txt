@@ -1,7 +1,7 @@
 # Scape and Run: Parasites 1.10.9 (1.12.2) with TerraBlender and Dynamic Surroundings, a new normal world (#749). The mod puts a layer of its own on 1.12's biome map
 # (WorldTypeEvent.InitBiomeGens), which the layer reads to place such biomes: in the background while the game starts, so TerraBlender's setup does not wait for it.
 # Its fog is an exponential one (EXP, EntityViewRenderEvent.FogDensity): Dynamic Surroundings must not call the fog range the layer passes on invalid, once per frame.
-# judge: srpterra-world shows land and a clear view (srpterra-dsfog the same with the biome fog of Dynamic Surroundings); srpterra-fog the same place in a dark red fog that thickens evenly with the distance.
+# judge: srpterra-world shows land and a clear view (srpterra-dsfog the same with the biome fog of Dynamic Surroundings); srpterra-fog the same place in a black fog that thickens evenly with the distance (outside its own biomes the mod sets the colour to black while the fog goes).
 mods: 1.12.2 SRParasites-1.10.9
 mods: . TerraBlender-neoforge-1.21.1-4.1.0.8
 mods: . dynamicsurroundings-neoforge-1.21.1-0.4.6
@@ -33,7 +33,7 @@ expect ^CLEAR (true) :: 'CLEAR '+(Number(FOG.split(' ')[1])>=100&&Number(FOG.spl
 shot srpterra-world
 js DS(true)
 # the mod raises its fog in an infested biome with a colony core; the value is set here as its packet does, and the mod lowers it again tick by tick
-expect ^FOG 0\.0[56] :: R.client(function(){var f=R.type('com.dhanantry.scapeandrunparasites.util.handlers.SRPEventHandlerBus').class.getDeclaredField('fog');f.setAccessible(true);f.setFloat(null,0.06);var c={fogRed:0.35,fogGreen:0.05,fogBlue:0.05};for(var k in c){var g=f.getDeclaringClass().getDeclaredField(k);g.setAccessible(true);g.setFloat(null,c[k]);}return 'FOG '+f.getFloat(null).toFixed(3);})
+expect ^FOG 0\.0[234] :: R.client(function(){var f=R.type('com.dhanantry.scapeandrunparasites.util.handlers.SRPEventHandlerBus').class.getDeclaredField('fog');f.setAccessible(true);f.setFloat(null,0.035);return 'FOG '+f.getFloat(null).toFixed(3);})
 wait 6
 shot srpterra-fog
 expect ^DRAWN true :: R.client(function(){return 'DRAWN '+(Number(FOG.split(' ')[0])<Number(FOG.split(' ')[1]))+' '+FOG;})
