@@ -84,6 +84,7 @@ wait 60
 shot fabric1201-use-b-spelunker
 wait 200
 shot fabric1201-use-b-spelunker-later
+js (function(){try{var r=Java.type('de.leximon.spelunker.SpelunkerModClient').spelunkerEffectRenderer;var f=r.getClass().getDeclaredField('chunkSections');f.setAccessible(true);var m=f.get(r),o='spel active='+r.isActive()+' sections='+m.size(),i=m.entrySet().iterator();while(i.hasNext()){var e=i.next();o+=' '+e.getKey()+':'+e.getValue().size();}return o;}catch(e){return 'spel error '+e;}})()
 # the blocks changed while the effect runs (the server tells the client)
 cmd /setblock 1 151 4 minecraft:emerald_ore
 cmd /setblock -1 151 4 minecraft:redstone_ore
