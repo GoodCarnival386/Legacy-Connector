@@ -18,7 +18,7 @@ This page says what happens with mods made for the other releases of a line, suc
 |---|---|---|---|---|---|
 | **1.12.x** | 1.12 | 1.12.2 | 58 of 59 | 52 of 53 | works like 1.12.2 |
 | | 1.12.1 | 1.12.2 | 34 of 35 | 52 of 53 | works like 1.12.2 |
-| **1.20** | 1.20 | 1.20.1 | 47 of 48 | 27 of 29 | works like 1.20.1, but a mod that names only 1.20 is refused until the fix is in a nightly |
+| **1.20** | 1.20 | 1.20.1 | 47 of 48 | 27 of 29 | works like 1.20.1 |
 | **1.19** | 1.19, 1.19.1 | 1.19.2 | not measured yet | | taken |
 | | 1.19.3 | refused, or 1.20.1 when the mod allows it | 11 of 35 | 27 of 29 (1.20.1) | needs a translation step of its own, in work |
 | | 1.19.4 | refused, or 1.20.1 when the mod allows it | 13 of 58 | 27 of 29 (1.20.1) | needs a translation step of its own, in work |
@@ -47,7 +47,7 @@ Minecraft 1.20.2 and later releases before 1.21.1 are not covered.
 ## Where to put the jar
 
 Use the folder of the supported release of the line: a mod for 1.12.1 goes into `mods/1.12.2/`, one for 1.16.4 into `mods/1.16.5/`.
-A folder named after a release in between, such as `mods/1.12.1/`, is not read yet.
+A folder named after a release in between, such as `mods/1.12.1/`, is read as well.
 
 ## Why a release in between can fail
 
