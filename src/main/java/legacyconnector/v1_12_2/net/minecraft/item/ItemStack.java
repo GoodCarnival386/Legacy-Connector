@@ -451,8 +451,25 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
         if (sink != null) sink.accept(this);
     }
 
+    /** The stack whose item is answering {@link #getMetadata} on this thread: asked again from there, the stored value. */
+    private static final ThreadLocal<ItemStack> mcc$askingMetadata = new ThreadLocal<>();
+
+    /**
+     * Forge: the item answers ({@code Item.getMetadata(stack)}), so one that keeps its subtype in the tag is what it says. Only asked
+     * where a mod's class declares the method; conversions, saves and the layer's own comparisons read {@link #mcc$rawDamage}.
+     */
     public int getMetadata() {
-        return mcc$rawDamage();
+        if (item == null || !org.kylebeep.legacyconnector.v1_12_2.entity.Hosts1122.overrides(item.getClass(), "getMetadata", ItemStack.class)) {
+            return mcc$rawDamage();
+        }
+        ItemStack outer = mcc$askingMetadata.get();
+        if (outer == this) return mcc$rawDamage();
+        mcc$askingMetadata.set(this);
+        try {
+            return item.getMetadata(this);
+        } finally {
+            mcc$askingMetadata.set(outer);
+        }
     }
 
     /** Forge: the item decides where a stack's damage lives ({@code Item.getDamage}). */

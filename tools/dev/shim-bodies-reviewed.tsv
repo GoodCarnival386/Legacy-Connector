@@ -41,7 +41,7 @@
 1.12.2	ItemStack.getDisplayName/0	ok	matches, or the modern game does the same
 1.12.2	ItemStack.getItemDamage/0	ok	matches, or the modern game does the same
 1.12.2	ItemStack.getMaxStackSize/0	ok	matches, or the modern game does the same
-1.12.2	ItemStack.getMetadata/0	differs	the stored value, not Item.getMetadata(stack): layer conversions and saves rely on it; 36 audit mods override the item method
+1.12.2	ItemStack.getMetadata/0	fixed	asks Item.getMetadata(stack) where a mod class declares it; the layer reads the stored value through mcc$rawDamage()
 1.12.2	ItemStack.grow/1	ok	matches, or the modern game does the same
 1.12.2	ItemStack.isEmpty/0	ok	matches, or the modern game does the same
 1.12.2	ItemStack.isItemEqual/1	ok	matches, or the modern game does the same
