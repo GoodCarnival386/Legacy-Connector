@@ -20,6 +20,7 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.ShaderInstance;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
+import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL15;
 import org.kylebeep.legacyconnector.v1_20_1.migrate.CompatBufferBuilder;
 
@@ -81,12 +82,12 @@ public final class Vertex1165 {
 
     /** {@code format.setupBufferState(pointer)}: the pointer was the offset into client memory, 0 for a bound buffer. */
     public static void setupBufferState(VertexFormat format, long pointer) {
-        format.setupBufferState();
+        org.kylebeep.legacyconnector.v1_16_5.client.ModVertexArray1165.setup(format::setupBufferState);
     }
 
-    /** {@code format.clearBufferState()} as 1.16 called it: unchanged, listed for symmetry. */
+    /** {@code format.clearBufferState()}: see {@link org.kylebeep.legacyconnector.v1_16_5.client.ModVertexArray1165}. */
     public static void clearBufferState(VertexFormat format) {
-        format.clearBufferState();
+        org.kylebeep.legacyconnector.v1_16_5.client.ModVertexArray1165.clear();
     }
 
     // ------------------------------------------------------------------ vertex buffers
@@ -98,6 +99,7 @@ public final class Vertex1165 {
      */
     public static void bind(VertexBuffer buffer) {
         buffer.bind();
+        org.kylebeep.legacyconnector.v1_16_5.client.ModVertexArray1165.bound(GL11.glGetInteger(org.lwjgl.opengl.GL30.GL_VERTEX_ARRAY_BINDING));
         GlStateManager._glBindBuffer(GL15.GL_ARRAY_BUFFER, buffer.vertexBufferId);
     }
 

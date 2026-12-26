@@ -199,8 +199,9 @@ public class ForgeHooksClient {
                 OpenGlHelper.setClientActiveTexture(OpenGlHelper.defaultTexUnit);
             }
             case GENERIC -> {
-                org.lwjgl.opengl.GL20.glEnableVertexAttribArray(attr.getIndex());
-                org.lwjgl.opengl.GL20.glVertexAttribPointer(attr.getIndex(), count, constant, false, stride, buffer);
+                // recorded as a mod's own GL20 calls are: switched on in the bound array they stayed in one of the game's
+                org.kylebeep.legacyconnector.compat.jdk.GlCompat.glEnableVertexAttribArray(attr.getIndex());
+                org.kylebeep.legacyconnector.compat.jdk.GlCompat.glVertexAttribPointerBuffer(attr.getIndex(), count, constant, false, stride, buffer);
             }
             default -> {
             }
@@ -222,7 +223,7 @@ public class ForgeHooksClient {
                 GlStateManager.glDisableClientState(0x8078);
                 OpenGlHelper.setClientActiveTexture(OpenGlHelper.defaultTexUnit);
             }
-            case GENERIC -> org.lwjgl.opengl.GL20.glDisableVertexAttribArray(attr.getIndex());
+            case GENERIC -> org.kylebeep.legacyconnector.compat.jdk.GlCompat.glDisableVertexAttribArray(attr.getIndex());
             default -> {
             }
         }
