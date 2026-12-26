@@ -16,9 +16,9 @@ import org.slf4j.LoggerFactory;
 /**
  * The numbers the original game gave the mods' blocks and items in one of its worlds (FML's table in {@code level.dat}). The game drops the table with
  * its first write of the file, so it is kept under {@link #KEY} for as long as the world exists: chunks are converted when they are first read, which may
- * be years later. Nothing is written before the game itself writes the file, which is after the player agreed ({@code core.WorldQuestion}).
+ * be years later. {@code numbered}: a 1.7.10 world, whose stacks and much of its mods' data name things by these numbers. Nothing is written before the game itself writes the file, which is after the player agreed ({@code core.WorldQuestion}).
  */
-public record OriginalIds(Map<Integer, String> blocks, Map<Integer, String> items) {
+public record OriginalIds(Map<Integer, String> blocks, Map<Integer, String> items, boolean numbered) {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/OriginalWorld");
     static final String KEY = "legacyconnector_original";
     /** The data version of 1.12.2, the newest game that wrote FML's table. */
@@ -67,16 +67,18 @@ public record OriginalIds(Map<Integer, String> blocks, Map<Integer, String> item
     /** The table of a {@code level.dat}: the one kept there, or FML's own; null for a world with neither. */
     static OriginalIds read(CompoundTag root) {
         Map<Integer, String> blocks = new LinkedHashMap<>(), items = new LinkedHashMap<>();
+        boolean numbered;
         if (root.contains(KEY, Tag.TAG_COMPOUND)) {
             CompoundTag kept = root.getCompound(KEY);
             load(kept.getCompound("blocks"), blocks);
             load(kept.getCompound("items"), items);
+            numbered = kept.getBoolean("numbered");
         } else {
             if (!root.contains("FML", Tag.TAG_COMPOUND)) return null;
             CompoundTag data = root.getCompound("Data"); // 1.7.10 wrote no DataVersion
             if (data.contains("DataVersion", Tag.TAG_ANY_NUMERIC) && data.getInt("DataVersion") > LAST_VERSION) return null;
             CompoundTag fml = root.getCompound("FML");
-            // 1.7.x and 1.8: one list, the name behind a character that says block or item
+            // 1.7.x: one list, the name behind a character that says block or item
             ListTag list = fml.getList("ItemData", Tag.TAG_COMPOUND);
             for (int i = 0; i < list.size(); i++) {
                 String key = list.getCompound(i).getString("K");
@@ -84,11 +86,12 @@ public record OriginalIds(Map<Integer, String> blocks, Map<Integer, String> item
                 Map<Integer, String> into = key.charAt(0) == 1 ? blocks : key.charAt(0) == 2 ? items : null;
                 if (into != null) into.put(list.getCompound(i).getInt("V"), key.substring(1));
             }
-            // later: one list per registry
+            numbered = !list.isEmpty();
+            // 1.8.9 on: one list per registry
             registry(fml, "minecraft:blocks", blocks);
             registry(fml, "minecraft:items", items);
         }
-        return blocks.isEmpty() && items.isEmpty() ? null : new OriginalIds(blocks, items);
+        return blocks.isEmpty() && items.isEmpty() ? null : new OriginalIds(blocks, items, numbered);
     }
 
     private static void registry(CompoundTag fml, String registry, Map<Integer, String> into) {
@@ -100,6 +103,7 @@ public record OriginalIds(Map<Integer, String> blocks, Map<Integer, String> item
         CompoundTag out = new CompoundTag();
         out.put("blocks", save(blocks));
         out.put("items", save(items));
+        out.putBoolean("numbered", numbered);
         return out;
     }
 

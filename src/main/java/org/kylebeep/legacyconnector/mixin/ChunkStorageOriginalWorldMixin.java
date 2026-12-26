@@ -20,6 +20,9 @@ public abstract class ChunkStorageOriginalWorldMixin {
     private CompoundTag legacyconnector$originalChunk(ResourceKey<Level> dimension, Supplier<DimensionDataStorage> storage, CompoundTag chunk,
             Optional<?> generator, Operation<CompoundTag> game) {
         if (OriginalIds.current() == null) return game.call(dimension, storage, chunk, generator);
-        return OriginalChunks.upgrade(chunk, tag -> game.call(dimension, storage, tag, generator), OriginalChunks.keptDir(dimension));
+        var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        // "Optimize world" upgrades without a server: stacks cannot be hosted there, so such a world is not converted
+        if (server == null) throw new IllegalStateException("A world of the original game has to be opened once before it is optimized");
+        return OriginalChunks.upgrade(chunk, tag -> game.call(dimension, storage, tag, generator), OriginalChunks.keptDir(dimension), server.registryAccess());
     }
 }

@@ -61,22 +61,33 @@ class OriginalWorldTest {
         assertTrue(OriginalWorld.contentByMod(world(null, null)).isEmpty(), "a vanilla world");
     }
 
+    private static WorldQuestion asked(CompoundTag root) {
+        WorldQuestion.begin();
+        OriginalWorld.onLevelRead(root);
+        org.kylebeep.legacyconnector.core.original.OriginalIds.onLevelRead(root, java.nio.file.Path.of("level.dat"));
+        return WorldQuestion.take();
+    }
+
     @Test
-    void theQuestionSaysWhatIsLost() {
+    void theQuestionSaysWhatIsConvertedAndWhatIsLost() {
         CompoundTag fml = new CompoundTag();
         fml.put("ItemData", names("\u0001somemod:ore"));
-        WorldQuestion.begin();
-        OriginalWorld.onLevelRead(world(fml, null));
-        WorldQuestion q = WorldQuestion.take();
+        WorldQuestion q = asked(world(fml, null));
         assertNotNull(q);
         String text = q.message(true).getString();
-        assertTrue(text.contains("cannot convert"), text);
-        assertTrue(text.contains("somemod (1)"), text);
+        assertTrue(text.contains("converts") && text.contains("- somemod"), text);
         assertTrue(text.contains("backup"), text);
         assertNull(q.next());
-        WorldQuestion.begin();
-        OriginalWorld.onLevelRead(world(null, null));
-        assertNull(WorldQuestion.take());
+
+        CompoundTag old = new CompoundTag(), one = new CompoundTag();
+        ListTag byMod = new ListTag();
+        one.putString("ModId", "somemod");
+        byMod.add(one);
+        old.put("ModItemData", byMod);
+        text = asked(world(old, null)).message(true).getString();
+        assertTrue(text.contains("cannot be carried over") && text.contains("- somemod"), text);
+
+        assertNull(asked(world(null, null)));
     }
 
     /** Why the question is needed: what the game's own upgrade does with a mod's item that 1.7.10 saved by number. */

@@ -5,6 +5,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -12,6 +13,8 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtIo;
@@ -28,8 +31,10 @@ import org.slf4j.LoggerFactory;
 
 /**
  * Converts a chunk of the original game while the game upgrades it. The game's upgrade knows no mod's number: it makes air of one above 255 and reads a
- * lower one as whatever vanilla block got that number after 1.7.10. So the mods' blocks are taken out of the old chunk first and put into the upgraded
- * one. The file on disk changes only when the game saves the chunk; until then every read converts it again.
+ * lower one as whatever vanilla block got that number after 1.7.10. So the mods' blocks, their block entities and the mods' entities are taken out of
+ * the old chunk first, the mods' stacks in the rest are wrapped ({@link OriginalStacks}), and all are put into the upgraded chunk. The file on disk
+ * changes only when the game saves the chunk; until then every read converts it again. What cannot be converted is written, as it was, to
+ * {@code legacyconnector/original-kept/} of the world.
  */
 public final class OriginalChunks {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/OriginalWorld");
@@ -58,36 +63,53 @@ public final class OriginalChunks {
     }
 
     /** A mod block taken out of a chunk. {@code index}: y, z, x within the section, four bits each. */
-    private record Taken(int section, int index, String name, int meta) {}
+    private record Taken(int section, int index, String name, int meta) {
+        BlockPos pos(int chunkX, int chunkZ) {
+            return new BlockPos(chunkX * 16 + (index & 15), section * 16 + (index >> 8), chunkZ * 16 + (index >> 4 & 15));
+        }
+    }
+
+    /** What was taken out of one chunk. */
+    private static final class Parts {
+        final List<Taken> blocks = new ArrayList<>();
+        final List<CompoundTag> blockEntities = new ArrayList<>(), entities = new ArrayList<>();
+        int stacks;
+    }
 
     /**
      * @param chunk the saved chunk as read
      * @param game the game's upgrade of a chunk tag
-     * @param keptDir where blocks nobody here hosts are noted, or null
+     * @param keptDir where what cannot be converted is written, or null
+     * @param registries for saving hosted stacks
      */
-    public static CompoundTag upgrade(CompoundTag chunk, UnaryOperator<CompoundTag> game, Path keptDir) {
+    public static CompoundTag upgrade(CompoundTag chunk, UnaryOperator<CompoundTag> game, Path keptDir, HolderLookup.Provider registries) {
         OriginalIds ids = OriginalIds.current();
         if (ids == null || !old(chunk)) return game.apply(chunk);
         CompoundTag stripped;
-        List<Taken> taken = new ArrayList<>();
+        Parts parts = new Parts();
         try {
             stripped = chunk.copy();
-            take(stripped.getCompound("Level"), ids, taken);
+            take(stripped.getCompound("Level"), ids, parts);
         } catch (RuntimeException e) {
-            LOG.error("The mods' blocks of chunk {} of the original world cannot be read; it is left as the game upgrades it", where(chunk), e);
-            return game.apply(chunk);
+            return leftToTheGame(chunk, game, keptDir, "read", e);
         }
-        if (taken.isEmpty()) return game.apply(chunk);
-        CompoundTag upgraded = game.apply(stripped);
+        if (parts.blocks.isEmpty() && parts.blockEntities.isEmpty() && parts.entities.isEmpty() && parts.stacks == 0) return game.apply(chunk);
         try {
-            CompoundTag result = upgraded.copy();
-            List<Taken> unplaced = place(result, ids, taken);
-            if (!unplaced.isEmpty()) keep(keptDir, chunk, unplaced);
+            CompoundTag result = game.apply(stripped).copy();
+            put(result, chunk, ids, parts, keptDir, registries);
             return result;
         } catch (RuntimeException e) {
-            LOG.error("The mods' blocks of chunk {} of the original world cannot be placed; it is left as the game upgrades it", where(chunk), e);
-            return game.apply(chunk);
+            return leftToTheGame(chunk, game, keptDir, "placed", e);
         }
+    }
+
+    /** The game saves what its upgrade made of the chunk, so the chunk as it was is kept. */
+    private static CompoundTag leftToTheGame(CompoundTag chunk, UnaryOperator<CompoundTag> game, Path keptDir, String step, RuntimeException e) {
+        LOG.error("The mods' content of chunk {} of the original world cannot be {}; the chunk is left as the game upgrades it", where(chunk), step, e);
+        CompoundTag out = new CompoundTag();
+        out.put("chunk", chunk.copy());
+        keep(keptDir, chunk, out);
+        return game.apply(chunk);
     }
 
     private static boolean old(CompoundTag chunk) {
@@ -100,7 +122,7 @@ public final class OriginalChunks {
         return level.getInt("xPos") + ", " + level.getInt("zPos");
     }
 
-    private static void take(CompoundTag level, OriginalIds ids, List<Taken> out) {
+    private static void take(CompoundTag level, OriginalIds ids, Parts parts) {
         ListTag sections = level.getList("Sections", Tag.TAG_COMPOUND);
         for (int s = 0; s < sections.size(); s++) {
             CompoundTag section = sections.getCompound(s);
@@ -112,12 +134,36 @@ public final class OriginalChunks {
                 int number = (blocks[i] & 0xFF) | (add.length == 0 ? 0 : nibble(add, i) << 8);
                 String name = ids.blocks().get(number);
                 if (!OriginalIds.ofMod(name)) continue;
-                out.add(new Taken(y, i, name, nibble(data, i)));
+                parts.blocks.add(new Taken(y, i, name, nibble(data, i)));
                 blocks[i] = 0;
                 clear(data, i);
                 if (add.length != 0) clear(add, i);
             }
         }
+        Set<BlockPos> modded = new java.util.HashSet<>();
+        for (Taken t : parts.blocks) modded.add(t.pos(level.getInt("xPos"), level.getInt("zPos")));
+        takeOut(level, "TileEntities", e -> modded.contains(pos(e)), parts.blockEntities);
+        takeOut(level, "Entities", e -> modEntity(e.getString("id")), parts.entities);
+        parts.stacks = OriginalStacks.wrap(level.getList("TileEntities", Tag.TAG_COMPOUND), ids)
+                + OriginalStacks.wrap(level.getList("Entities", Tag.TAG_COMPOUND), ids);
+    }
+
+    private static void takeOut(CompoundTag level, String key, java.util.function.Predicate<CompoundTag> mods, List<CompoundTag> into) {
+        ListTag list = level.getList(key, Tag.TAG_COMPOUND);
+        for (int i = list.size() - 1; i >= 0; i--) {
+            if (!mods.test(list.getCompound(i))) continue;
+            into.add(list.getCompound(i));
+            list.remove(i);
+        }
+    }
+
+    private static BlockPos pos(CompoundTag tag) {
+        return new BlockPos(tag.getInt("x"), tag.getInt("y"), tag.getInt("z"));
+    }
+
+    /** 1.7.10 saved a mod's entity as {@code modid.name}, later versions as {@code modid:name}; the game's own have neither. */
+    private static boolean modEntity(String id) {
+        return id.indexOf(':') >= 0 ? OriginalIds.ofMod(id) : id.indexOf('.') >= 0;
     }
 
     private static int nibble(byte[] array, int i) {
@@ -152,10 +198,51 @@ public final class OriginalChunks {
         }).orElse(null);
     }
 
-    /** Puts what was taken into the upgraded chunk; returns what has no block here. */
-    private static List<Taken> place(CompoundTag upgraded, OriginalIds ids, List<Taken> taken) {
-        List<Taken> unplaced = new ArrayList<>();
-        Map<Integer, List<Taken>> bySection = new HashMap<>();
+    /** Puts what was taken into the upgraded chunk and writes down what has nothing here. */
+    private static void put(CompoundTag upgraded, CompoundTag chunk, OriginalIds ids, Parts parts, Path keptDir, HolderLookup.Provider registries) {
+        int chunkX = chunk.getCompound("Level").getInt("xPos"), chunkZ = chunk.getCompound("Level").getInt("zPos");
+        ListTag unplacedBlocks = new ListTag(), unplacedTiles = new ListTag(), unplacedStacks = new ListTag(), entities = new ListTag();
+        Map<BlockPos, BlockState> placed = place(upgraded, ids, parts.blocks, chunkX, chunkZ, unplacedBlocks);
+        ListTag blockEntities = upgraded.getList("block_entities", Tag.TAG_COMPOUND);
+        for (CompoundTag tile : parts.blockEntities) {
+            BlockState state = placed.get(pos(tile));
+            CompoundTag hosted = state == null ? null : blockEntity(state, pos(tile), tile);
+            if (hosted != null) blockEntities.add(hosted);
+            else unplacedTiles.add(tile.copy());
+        }
+        upgraded.put("block_entities", blockEntities);
+        if (parts.stacks > 0) {
+            unplacedStacks.addAll(OriginalStacks.unwrap(upgraded, ids, stack -> OriginalStacks.host(stack, ids, registries)));
+        }
+        parts.entities.forEach(e -> entities.add(e.copy()));
+        CompoundTag kept = new CompoundTag();
+        add(kept, "blocks", unplacedBlocks);
+        add(kept, "blockEntities", unplacedTiles);
+        add(kept, "items", unplacedStacks);
+        add(kept, "entities", entities);
+        if (!kept.isEmpty()) keep(keptDir, chunk, kept);
+    }
+
+    private static void add(CompoundTag to, String key, ListTag list) {
+        if (!list.isEmpty()) to.put(key, list);
+    }
+
+    private static CompoundTag blockEntity(BlockState state, BlockPos pos, CompoundTag tile) {
+        for (OriginalLane lane : lanes.get()) {
+            try {
+                CompoundTag hosted = lane.blockEntity(state, pos, tile.copy());
+                if (hosted != null) return hosted;
+            } catch (RuntimeException | LinkageError e) {
+                LOG.warn("The block entity {} at {} of the original world cannot be made", tile.getString("id"), pos.toShortString(), e);
+            }
+        }
+        LOG.warn("The block entity {} at {} of the original world has no host here; its data is kept", tile.getString("id"), pos.toShortString());
+        return null;
+    }
+
+    private static Map<BlockPos, BlockState> place(CompoundTag upgraded, OriginalIds ids, List<Taken> taken, int chunkX, int chunkZ, ListTag unplaced) {
+        Map<BlockPos, BlockState> placed = new HashMap<>();
+        Map<Integer, List<Taken>> bySection = new LinkedHashMap<>();
         for (Taken t : taken) bySection.computeIfAbsent(t.section, k -> new ArrayList<>()).add(t);
         ListTag sections = upgraded.getList("sections", Tag.TAG_COMPOUND);
         upgraded.put("sections", sections);
@@ -168,11 +255,19 @@ public final class OriginalChunks {
             boolean changed = false;
             for (Taken t : list) {
                 BlockState state = hosted(ids, t.name, t.meta);
+                BlockPos pos = t.pos(chunkX, chunkZ);
                 if (state == null) {
-                    unplaced.add(t);
+                    CompoundTag e = new CompoundTag();
+                    e.putInt("x", pos.getX());
+                    e.putInt("y", pos.getY());
+                    e.putInt("z", pos.getZ());
+                    e.putString("name", t.name);
+                    e.putByte("meta", (byte) t.meta);
+                    unplaced.add(e);
                     continue;
                 }
                 states.getAndSetUnchecked(t.index & 15, t.index >> 8, t.index >> 4 & 15, state);
+                placed.put(pos, state);
                 changed = true;
             }
             if (!changed) return;
@@ -183,30 +278,18 @@ public final class OriginalChunks {
             }
             section.put("block_states", STATES.encodeStart(NbtOps.INSTANCE, states).getOrThrow());
         });
-        return unplaced;
+        return placed;
     }
 
-    /** What could not be placed, one file a chunk: position, name and metadata. Written again with every conversion of the chunk. */
-    private static void keep(Path keptDir, CompoundTag chunk, List<Taken> unplaced) {
+    /** One file a chunk, written again with every conversion of the chunk. */
+    private static void keep(Path keptDir, CompoundTag chunk, CompoundTag what) {
         if (keptDir == null) return;
         CompoundTag level = chunk.getCompound("Level");
-        ListTag blocks = new ListTag();
-        for (Taken t : unplaced) {
-            CompoundTag e = new CompoundTag();
-            e.putInt("x", level.getInt("xPos") * 16 + (t.index & 15));
-            e.putInt("y", t.section * 16 + (t.index >> 8));
-            e.putInt("z", level.getInt("zPos") * 16 + (t.index >> 4 & 15));
-            e.putString("name", t.name);
-            e.putByte("meta", (byte) t.meta);
-            blocks.add(e);
-        }
-        CompoundTag out = new CompoundTag();
-        out.put("blocks", blocks);
         try {
             Files.createDirectories(keptDir);
-            NbtIo.writeCompressed(out, keptDir.resolve("c." + level.getInt("xPos") + "." + level.getInt("zPos") + ".nbt"));
+            NbtIo.writeCompressed(what, keptDir.resolve("c." + level.getInt("xPos") + "." + level.getInt("zPos") + ".nbt"));
         } catch (IOException e) {
-            LOG.warn("The blocks of chunk {} without a mod here could not be noted", where(chunk), e);
+            LOG.error("What chunk {} held of mods could not be written down; the world's backup has it", where(chunk), e);
         }
     }
 }

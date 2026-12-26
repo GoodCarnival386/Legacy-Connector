@@ -147,13 +147,7 @@ public final class WorldQuestion {
 
     public Component message(boolean backup) {
         var out = Component.empty();
-        if (original != null) {
-            out.append(text("original", "This world was saved by the original Minecraft (1.12.2 or older) with Forge. Legacy Connector cannot convert such a world: the blocks and dimensions of its mods are lost from it, most of their items, and much of what they saved."));
-            if (backup) out.append("\n").append(text("backup", "A backup of the world is made first."));
-            out.append("\n").append(text("original.mods", "Mods with content in this world:"));
-            original.forEach((mod, count) -> out.append("\n- " + mod + " (" + count + ")"));
-            return out;
-        }
+        if (original != null) return original(out, backup);
         if (isRefusal()) {
             out.append(text("refused", "%s of this world's blocks, items and other entries are gone, and their mods refuse to open it without them. You will not be able to open it until they are present again.",
                     refused.size()));
@@ -164,6 +158,26 @@ public final class WorldQuestion {
         out.append("\n").append(text("consequence", "If you continue, they are removed from the world."));
         if (backup && next == null) out.append("\n").append(text("backup", "A backup of the world is made first."));
         return list(out.append("\n"), registries.isEmpty() ? gone : registries);
+    }
+
+    private Component original(net.minecraft.network.chat.MutableComponent out, boolean backup) {
+        boolean converts = converts();
+        if (converts) out.append(text("original.converts", "This world was saved by the original Minecraft (1.12.2 or older) with Forge. Legacy Connector converts it: the blocks, items and block entities (chests, machines) of the mods installed here come over. It does not convert the mods' entities, dimensions and biomes, what mods saved on players, or what they saved for the whole world."));
+        else out.append(text("original.lost", "This world was saved by the original Minecraft with Forge, 1.6.4 or older. It does not say which number meant which block, so the content of its mods cannot be carried over: their blocks and items are lost from it."));
+        if (backup) out.append("\n").append(text("backup", "A backup of the world is made first."));
+        // with a conversion the others come over, so only what is not here is named
+        List<String> mods = original.keySet().stream().filter(mod -> !converts || why(mod) == Why.REMOVED || why(mod) == Why.FAILED).toList();
+        if (!mods.isEmpty()) {
+            out.append("\n").append(converts ? text("original.missing", "Mods of this world that are not installed; their content does not come over:")
+                    : text("original.mods", "Mods with content in this world:"));
+            mods.forEach(mod -> out.append("\n- " + mod));
+        }
+        return out;
+    }
+
+    /** Whether this is a world of the original game whose content is converted. */
+    private boolean converts() {
+        return original != null && org.kylebeep.legacyconnector.core.original.OriginalIds.current() != null;
     }
 
     private Component list(net.minecraft.network.chat.MutableComponent out, Set<Gone> names) {
@@ -216,9 +230,9 @@ public final class WorldQuestion {
         return null;
     }
 
-    /** Whether a backup is made before the world opens without them. */
-    public static boolean backs() {
-        return !"true".equals(System.getProperty("fml.doNotBackup"));
+    /** Whether a backup is made before the world opens: always before a conversion, which rewrites the world. */
+    public boolean backs() {
+        return converts() || !"true".equals(System.getProperty("fml.doNotBackup"));
     }
 
     /** Whether a dedicated server may open the world it has read. Waits for the console, as long as it takes. */

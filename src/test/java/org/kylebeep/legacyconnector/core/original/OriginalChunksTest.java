@@ -7,6 +7,10 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.function.UnaryOperator;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtAccounter;
@@ -39,19 +43,58 @@ class OriginalChunksTest {
         OriginalIds.onLevelRead(new CompoundTag(), Path.of("level.dat"));
     }
 
-    /** Stand-ins for hosted blocks: the metadata shows in the state. */
-    private static final OriginalLane LANE = (name, meta) -> switch (name) {
-        case "somemod:low", "somemod:high" -> (name.endsWith("low") ? Blocks.WHEAT : Blocks.WATER).defaultBlockState()
-                .setValue(name.endsWith("low") ? net.minecraft.world.level.block.CropBlock.AGE : net.minecraft.world.level.block.LiquidBlock.LEVEL, meta);
-        default -> null;
+    /** Stand-ins for hosted content: blocks show the metadata in their state, stacks become a vanilla item that names them. */
+    static final OriginalLane LANE = new OriginalLane() {
+        @Override
+        public BlockState block(String name, int meta) {
+            return switch (name) {
+                case "somemod:low" -> Blocks.WHEAT.defaultBlockState().setValue(net.minecraft.world.level.block.CropBlock.AGE, meta);
+                case "somemod:high" -> Blocks.WATER.defaultBlockState().setValue(net.minecraft.world.level.block.LiquidBlock.LEVEL, meta);
+                default -> null;
+            };
+        }
+
+        @Override
+        public CompoundTag item(String name, CompoundTag stack, HolderLookup.Provider registries) {
+            if (!name.equals("somemod:ingot")) return null;
+            CompoundTag out = new CompoundTag(), components = new CompoundTag(), custom = new CompoundTag();
+            out.putString("id", "minecraft:diamond");
+            out.putInt("count", stack.getInt("Count"));
+            custom.put("was", stack.copy());
+            components.put("minecraft:custom_data", custom);
+            out.put("components", components);
+            return out;
+        }
+
+        @Override
+        public CompoundTag blockEntity(BlockState state, BlockPos pos, CompoundTag tile) {
+            if (!tile.getString("id").equals("SomeMachine")) return null;
+            CompoundTag out = new CompoundTag();
+            out.putString("id", "minecraft:barrel");
+            out.putInt("x", pos.getX());
+            out.putInt("y", pos.getY());
+            out.putInt("z", pos.getZ());
+            out.put("legacy", tile);
+            return out;
+        }
+
+        @Override
+        public String currentName(boolean block, String name) {
+            return name.equalsIgnoreCase("SomeMod:Low") ? "somemod:low" : name;
+        }
     };
+
+    private static HolderLookup.Provider registries() {
+        return RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
+    }
 
     private static final UnaryOperator<CompoundTag> GAME = tag -> DataFixTypes.CHUNK.updateToCurrentVersion(DataFixers.getDataFixer(), tag,
             tag.contains("DataVersion") ? tag.getInt("DataVersion") : 99);
 
     private void table() {
         ListTag ids = new ListTag();
-        for (var e : List.of("\u0001minecraft:stone=1", "\u0001somemod:low=200", "\u0001somemod:high=700", "\u0001gone:block=701")) {
+        for (var e : List.of("\u0001minecraft:stone=1", "\u0001somemod:low=200", "\u0001somemod:high=700", "\u0001gone:block=701", "\u0002minecraft:stone=1", "\u0002somemod:ingot=4500",
+                "\u0002gone:thing=4501")) {
             CompoundTag one = new CompoundTag();
             one.putString("K", e.substring(0, e.indexOf('=')));
             one.putInt("V", Integer.parseInt(e.substring(e.indexOf('=') + 1)));
@@ -124,7 +167,7 @@ class OriginalChunksTest {
         table();
         CompoundTag saved = chunk(), before = saved.copy();
         Path kept = world.resolve("kept");
-        CompoundTag out = OriginalChunks.upgrade(saved, GAME, kept);
+        CompoundTag out = OriginalChunks.upgrade(saved, GAME, kept, registries());
         assertEquals(before, saved, "the chunk as read is not changed");
         assertEquals(Blocks.STONE.defaultBlockState(), at(out, 1, 0, 2));
         assertEquals(LANE.block("somemod:low", 3), at(out, 1, 1, 2));
@@ -151,15 +194,15 @@ class OriginalChunksTest {
         table();
         CompoundTag modern = new CompoundTag();
         modern.putInt("DataVersion", 3955);
-        assertEquals(modern, OriginalChunks.upgrade(modern, tag -> tag, null));
+        assertEquals(modern, OriginalChunks.upgrade(modern, tag -> tag, null, registries()));
         CompoundTag old = chunk();
         OriginalIds.onLevelRead(new CompoundTag(), world.resolve("level.dat"));
-        assertTrue(OriginalChunks.upgrade(old, tag -> tag, null) == old);
+        assertTrue(OriginalChunks.upgrade(old, tag -> tag, null, registries()) == old);
     }
 
     /** One chunk that breaks the conversion is left to the game. */
     @Test
-    void aBrokenChunkIsLeftToTheGame() {
+    void aBrokenChunkIsLeftToTheGame() throws Exception {
         table();
         CompoundTag broken = chunk();
         CompoundTag[] given = new CompoundTag[2];
@@ -179,9 +222,220 @@ class OriginalChunksTest {
                 return bad;
             }
             return tag;
-        }, null);
+        }, world.resolve("kept"), registries());
         assertEquals(2, calls[0]);
         assertEquals(broken, out);
-        assertTrue(Files.notExists(world.resolve("kept")));
+        CompoundTag whole = NbtIo.readCompressed(world.resolve("kept/c.2.-1.nbt"), NbtAccounter.unlimitedHeap()).getCompound("chunk");
+        assertEquals(broken, whole, "what the game is about to drop is kept");
+    }
+
+    private static CompoundTag stack(int id, int count, int damage, Integer slot) {
+        CompoundTag s = new CompoundTag();
+        s.putShort("id", (short) id);
+        s.putByte("Count", (byte) count);
+        s.putShort("Damage", (short) damage);
+        if (slot != null) s.putByte("Slot", (byte) (int) slot);
+        return s;
+    }
+
+    private static CompoundTag tile(String id, int x, int y, int z, CompoundTag... items) {
+        CompoundTag t = new CompoundTag();
+        t.putString("id", id);
+        t.putInt("x", x);
+        t.putInt("y", y);
+        t.putInt("z", z);
+        ListTag list = new ListTag();
+        for (CompoundTag i : items) list.add(i);
+        t.put("Items", list);
+        return t;
+    }
+
+    private static CompoundTag entity(String id) {
+        CompoundTag e = new CompoundTag();
+        e.putString("id", id);
+        ListTag pos = new ListTag();
+        for (double d : new double[] {33, 2, -10}) pos.add(net.minecraft.nbt.DoubleTag.valueOf(d));
+        e.put("Pos", pos);
+        return e;
+    }
+
+    private static CompoundTag named(ListTag list, String key, String value) {
+        for (int i = 0; i < list.size(); i++) if (list.getCompound(i).getString(key).equals(value)) return list.getCompound(i);
+        return null;
+    }
+
+    /** The mod's ingot, with a stack of its own inside its tag, as the hosted lane saw it. */
+    private static CompoundTag ingot(int count, Integer slot) {
+        CompoundTag s = stack(4500, count, 2, slot);
+        CompoundTag tag = new CompoundTag();
+        ListTag inside = new ListTag();
+        inside.add(stack(4500, 1, 0, 0));
+        tag.put("Items", inside);
+        s.put("tag", tag);
+        return s;
+    }
+
+    private static void assertIngot(CompoundTag hosted, int count) {
+        assertEquals("minecraft:diamond", hosted.getString("id"), hosted.toString());
+        assertEquals(count, hosted.getInt("count"));
+        CompoundTag was = hosted.getCompound("components").getCompound("minecraft:custom_data").getCompound("was");
+        assertEquals(4500, was.getShort("id"), "the number the mod wrote");
+        assertEquals(2, was.getShort("Damage"));
+        assertEquals(4500, was.getCompound("tag").getList("Items", Tag.TAG_COMPOUND).getCompound(0).getShort("id"), "its own data is not touched");
+    }
+
+    @Test
+    void stacksAndBlockEntitiesComeOver() throws Exception {
+        table();
+        CompoundTag saved = chunk();
+        CompoundTag level = saved.getCompound("Level");
+        byte[] blocks = level.getList("Sections", Tag.TAG_COMPOUND).getCompound(0).getByteArray("Blocks");
+        blocks[1 << 8 | 2 << 4 | 5] = 54; // a chest of the game's at 37, 1, -14
+        CompoundTag machine = tile("SomeMachine", 34, 1, -14, stack(4500, 3, 0, 0));
+        ListTag tiles = level.getList("TileEntities", Tag.TAG_COMPOUND);
+        tiles.add(tile("Chest", 37, 1, -14, stack(1, 7, 0, 0), ingot(5, 1), stack(4501, 1, 0, 2)));
+        tiles.add(machine.copy());
+        tiles.add(tile("GoneThing", 35, 1, -14));
+        level.put("TileEntities", tiles);
+        ListTag entities = new ListTag();
+        CompoundTag item = entity("Item");
+        item.put("Item", ingot(2, null));
+        entities.add(item);
+        CompoundTag frame = entity("ItemFrame");
+        frame.put("Item", ingot(1, null));
+        entities.add(frame);
+        CompoundTag zombie = entity("Zombie");
+        ListTag worn = new ListTag();
+        worn.add(ingot(1, null));
+        for (int i = 0; i < 4; i++) worn.add(new CompoundTag());
+        zombie.put("Equipment", worn);
+        entities.add(zombie);
+        entities.add(entity("somemod.Beast"));
+        level.put("Entities", entities);
+        CompoundTag before = saved.copy();
+
+        CompoundTag out = OriginalChunks.upgrade(saved, GAME, world.resolve("kept"), registries());
+        assertEquals(before, saved);
+        ListTag upTiles = out.getList("block_entities", Tag.TAG_COMPOUND);
+        ListTag chest = named(upTiles, "id", "minecraft:chest").getList("Items", Tag.TAG_COMPOUND);
+        assertEquals("minecraft:stone", chest.getCompound(0).getString("id"), "the game's own the game converts");
+        assertIngot(chest.getCompound(1), 5);
+        assertEquals(1, chest.getCompound(1).getByte("Slot"));
+        CompoundTag barrel = named(upTiles, "id", "minecraft:barrel");
+        assertEquals(machine, barrel.getCompound("legacy"), "the old tile entity, unchanged");
+        assertEquals(34, barrel.getInt("x"));
+
+        ListTag upEntities = out.getList("entities", Tag.TAG_COMPOUND);
+        assertIngot(named(upEntities, "id", "minecraft:item").getCompound("Item"), 2);
+        assertIngot(named(upEntities, "id", "minecraft:item_frame").getCompound("Item"), 1);
+        // where the game's own upgrade puts a 1.7.10 mob's equipment is its business; the stack in it is the hosted one
+        String mob = named(upEntities, "id", "minecraft:zombie").toString();
+        assertTrue(mob.contains("minecraft:diamond") && !mob.contains(OriginalStacks.STAND_IN), mob);
+        assertEquals(3, upEntities.size(), "the mod's entity is not in the chunk");
+
+        CompoundTag kept = NbtIo.readCompressed(world.resolve("kept/c.2.-1.nbt"), NbtAccounter.unlimitedHeap());
+        assertEquals("GoneThing", kept.getList("blockEntities", Tag.TAG_COMPOUND).getCompound(0).getString("id"));
+        assertEquals("somemod.Beast", kept.getList("entities", Tag.TAG_COMPOUND).getCompound(0).getString("id"));
+        assertEquals(4501, kept.getList("items", Tag.TAG_COMPOUND).getCompound(0).getShort("id"));
+    }
+
+    private static final UnaryOperator<CompoundTag> PLAYER = tag -> DataFixTypes.PLAYER.updateToCurrentVersion(DataFixers.getDataFixer(), tag,
+            tag.contains("DataVersion") ? tag.getInt("DataVersion") : 99);
+
+    private static CompoundTag player() {
+        CompoundTag player = new CompoundTag();
+        ListTag inventory = new ListTag(), ender = new ListTag();
+        inventory.add(ingot(9, 0));
+        inventory.add(ingot(1, 103)); // worn on the head
+        ender.add(ingot(4, 5));
+        player.put("Inventory", inventory);
+        player.put("EnderItems", ender);
+        return player;
+    }
+
+    @Test
+    void thePlayersStacksComeOver() {
+        table();
+        CompoundTag loaded = PLAYER.apply(OriginalPlayers.read(player()));
+        OriginalPlayers.load(loaded, registries());
+        ListTag inventory = loaded.getList("Inventory", Tag.TAG_COMPOUND);
+        assertIngot(inventory.getCompound(0), 9);
+        assertEquals(103, inventory.getCompound(1).getByte("Slot"));
+        assertIngot(inventory.getCompound(1), 1);
+        assertIngot(loaded.getList("EnderItems", Tag.TAG_COMPOUND).getCompound(0), 4);
+    }
+
+    @Test
+    void thePlayerInLevelDatIsWrappedWithTheFilesOwnTable() {
+        table();
+        CompoundTag root = new CompoundTag(), data = new CompoundTag(), fml = new CompoundTag();
+        ListTag ids = new ListTag();
+        CompoundTag one = new CompoundTag();
+        one.putString("K", "\u0002somemod:ingot");
+        one.putInt("V", 4500);
+        ids.add(one);
+        fml.put("ItemData", ids);
+        data.put("Player", player());
+        root.put("Data", data);
+        root.put("FML", fml);
+        OriginalIds.onLevelRead(new CompoundTag(), world.resolve("level.dat"));
+        CompoundTag wrapped = OriginalPlayers.readLevel(root).getCompound("Data").getCompound("Player");
+        assertEquals(OriginalStacks.STAND_IN, wrapped.getList("Inventory", Tag.TAG_COMPOUND).getCompound(0).getString("id"));
+    }
+
+    @Test
+    void namedStacksOfLaterVersionsAreFoundByName() {
+        table();
+        CompoundTag player = new CompoundTag();
+        player.putInt("DataVersion", 1343);
+        ListTag inventory = new ListTag();
+        CompoundTag named = new CompoundTag();
+        named.putString("id", "somemod:ingot");
+        named.putByte("Count", (byte) 3);
+        named.putShort("Damage", (short) 0);
+        named.putByte("Slot", (byte) 0);
+        inventory.add(named);
+        player.put("Inventory", inventory);
+        CompoundTag loaded = PLAYER.apply(OriginalPlayers.read(player));
+        OriginalPlayers.load(loaded, registries());
+        assertEquals("minecraft:diamond", loaded.getList("Inventory", Tag.TAG_COMPOUND).getCompound(0).getString("id"));
+    }
+
+    @Test
+    void aNumberedWorldStartsWithItsNumbers() {
+        table();
+        CompoundTag version = OriginalNumbers.saved().getCompound("1.7.10");
+        assertEquals(200, version.getCompound("block").getCompound("numbers").getInt("somemod:low"));
+        assertEquals(4500, version.getCompound("item").getCompound("numbers").getInt("somemod:ingot"));
+        assertTrue(!version.getCompound("block").getCompound("numbers").contains("minecraft:stone"));
+    }
+
+    /** The question of a world that is converted names only the mods that are not here, and its backup cannot be declined. */
+    @Test
+    void theQuestionBacksUpAlways() {
+        table();
+        org.kylebeep.legacyconnector.core.WorldQuestion.begin();
+        org.kylebeep.legacyconnector.core.OriginalWorld.onLevelRead(originalLevel());
+        var question = org.kylebeep.legacyconnector.core.WorldQuestion.take();
+        System.setProperty("fml.doNotBackup", "true");
+        try {
+            assertTrue(question.backs());
+            String said = question.message(true).getString();
+            assertTrue(said.contains("converts") && said.contains("- somemod"), said);
+        } finally {
+            System.clearProperty("fml.doNotBackup");
+        }
+    }
+
+    private static CompoundTag originalLevel() {
+        CompoundTag root = new CompoundTag(), fml = new CompoundTag(), one = new CompoundTag();
+        ListTag ids = new ListTag();
+        one.putString("K", "\u0002somemod:ingot");
+        one.putInt("V", 4500);
+        ids.add(one);
+        fml.put("ItemData", ids);
+        root.put("Data", new CompoundTag());
+        root.put("FML", fml);
+        return root;
     }
 }
