@@ -14,7 +14,28 @@ import sys
 import tempfile
 import zipfile
 
-from gen_throw_mod import javac, stub
+def stub(name, body="", kind="class", extends="", implements="", generics=""):
+    """One stand-in source: name is a binary name such as net/minecraft/world/entity/Entity."""
+    package, simple = name.rsplit("/", 1)
+    head = "public %s %s%s" % (kind, simple, generics)
+    if extends:
+        head += " extends " + extends
+    if implements:
+        head += " implements " + implements
+    return name + ".java", "package %s;\n%s {\n%s\n}\n" % (package.replace("/", "."), head, body)
+
+
+def javac():
+    home = os.environ.get("JAVA_HOME")
+    if home:
+        for name in ("javac.exe", "javac"):
+            path = os.path.join(home, "bin", name)
+            if os.path.isfile(path):
+                return path
+    path = shutil.which("javac")
+    if not path:
+        sys.exit("javac not found: set JAVA_HOME to JDK 21")
+    return path
 
 FML = "net/minecraftforge/fml/common/"
 STUBS = dict([
