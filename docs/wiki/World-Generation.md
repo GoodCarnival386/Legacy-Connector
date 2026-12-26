@@ -188,6 +188,7 @@ modern feature:
 - **Structure files of 1.12.2 mods** (`assets/<mod>/structures/**.nbt`) also lie where the game looks for them today, `data/<mod>/structure/`, with their
   subfolders, so `/place template`, the structure block and tools that list a pack's structures find them. The game reads them with the mod's blocks in
   the state the old file gives them; pots, note blocks, skulls, beds and banners, which 1.12.2 told apart by their tile entity, become the matching modern block.
+  A name no block has (`UNKNOWN_NAME`, or a block the mod dropped) is air that is placed, as in 1.12.2; it no longer stops the whole file.
   Not read: the upper halves of vanilla doors (their old state lies in the lower half) and formats of a 1.7.10 mod's own.
 - Blocks a generator writes past the region (the chunk and its eight neighbours; legacy Minecraft generated any chunk a
   generator touched) are kept and placed when that chunk is loaded (`DeferredGenWrites`), in every dimension and both versions,
