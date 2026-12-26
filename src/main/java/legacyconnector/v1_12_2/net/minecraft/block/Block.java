@@ -1730,11 +1730,15 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
         return !getMaterialLegacy().blocksMovement();
     }
 
-    /** Forge: whether an entity (the dragon, the wither) may destroy the block; everything but the end's own blocks may. */
+    /** Forge: whether an entity may destroy the block: only the dragon, the wither and its skulls are refused any (the game's own tags name them). */
     public boolean canEntityDestroy(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world,
             legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, legacyconnector.v1_12_2.net.minecraft.entity.Entity entity) {
-        return this != legacyconnector.v1_12_2.net.minecraft.init.Blocks.BEDROCK && this != legacyconnector.v1_12_2.net.minecraft.init.Blocks.END_PORTAL
-                && this != legacyconnector.v1_12_2.net.minecraft.init.Blocks.END_PORTAL_FRAME && this != legacyconnector.v1_12_2.net.minecraft.init.Blocks.COMMAND_BLOCK;
+        if (entity instanceof legacyconnector.v1_12_2.net.minecraft.entity.boss.EntityDragon) return !mcc$vanillaTagged(net.minecraft.tags.BlockTags.DRAGON_IMMUNE);
+        if (entity instanceof legacyconnector.v1_12_2.net.minecraft.entity.boss.EntityWither
+                || entity instanceof legacyconnector.v1_12_2.net.minecraft.entity.projectile.EntityWitherSkull) {
+            return !mcc$vanillaTagged(net.minecraft.tags.BlockTags.WITHER_IMMUNE);
+        }
+        return true;
     }
 
     /** Forge: the stack the pick-block key gives (the block's own item by default). */
@@ -1977,12 +1981,17 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
 
     /** Forge: whether pistons drag neighbours along with this block (slime). */
     public boolean isStickyBlock(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state) {
-        return mcc$named(this, "slime");
+        return mcc$named(this, "slime") || mcc$modern == net.minecraft.world.level.block.Blocks.HONEY_BLOCK;
     }
 
     /** Forge: the experience the block drops when broken (ores override it); none by default. */
     public int getExpDrop(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world,
             legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, int fortune) {
+        // a block of the game or of a modern mod that 1.12.2 had no class for
+        if (pos != null && world instanceof legacyconnector.v1_12_2.net.minecraft.world.World w && mcc$modern instanceof net.minecraft.world.level.block.Block b
+                && !(b instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122Block)) {
+            return org.kylebeep.legacyconnector.core.NewerExp.of(b, w.mcc$stateAtLegacy(pos), w.mcc$access(), pos.mcc$modern());
+        }
         return 0;
     }
 

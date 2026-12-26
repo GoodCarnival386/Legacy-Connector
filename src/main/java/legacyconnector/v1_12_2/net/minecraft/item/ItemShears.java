@@ -42,6 +42,12 @@ public class ItemShears extends Item {
         return legacyconnector.v1_12_2.net.minecraft.block.Block.mcc$named(b, "wool") ? 5.0F : super.getDestroySpeed(stack, state);
     }
 
+    /** Forge: shears about to break an {@link IShearable} block take what it gives and remove it. A mod's area shears ask it for each block. */
+    @Override
+    public boolean onBlockStartBreak(ItemStack stack, BlockPos pos, EntityPlayer player) {
+        return org.kylebeep.legacyconnector.v1_12_2.bridge.Shears1122.shear(stack, pos, player);
+    }
+
     /** Forge: shears take what an {@link IShearable} mob gives. */
     @Override
     public boolean itemInteractionForEntity(ItemStack stack, EntityPlayer player, EntityLivingBase entity, EnumHand hand) {

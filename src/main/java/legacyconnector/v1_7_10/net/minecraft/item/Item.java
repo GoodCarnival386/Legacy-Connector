@@ -434,7 +434,7 @@ public class Item {
     }
 
     public boolean isPotionIngredient(ItemStack stack) {
-        return potionEffect != null;
+        return getPotionEffect(stack) != null; // an item may answer by its stack alone
     }
 
     public boolean isFull3D() {

@@ -27,7 +27,39 @@ final class Shears1710 {
     /** What the block being broken on this thread gives; the game makes its drops within the same break. */
     private static final ThreadLocal<Sheared> PENDING = new ThreadLocal<>();
 
+    /** The block a player's break is asking the held item about; {@link #beforeBreak} shears that one. */
+    private static final ThreadLocal<Broken> BREAKING = new ThreadLocal<>();
+
+    private record Broken(Level level, BlockPos pos) {}
+
     private Shears1710() {}
+
+    /** Runs the held item's {@code onBlockStartBreak} for a block a player breaks. */
+    static boolean asking(net.minecraft.world.level.LevelAccessor level, BlockPos pos, java.util.function.BooleanSupplier item) {
+        Broken outer = BREAKING.get();
+        BREAKING.set(level instanceof Level l ? new Broken(l, pos.immutable()) : null);
+        try {
+            return item.getAsBoolean();
+        } finally {
+            if (outer == null) BREAKING.remove();
+            else BREAKING.set(outer);
+        }
+    }
+
+    /** Whether the block is the one a player is breaking, which the layer shears itself. */
+    public static boolean breaking(World world, int x, int y, int z) {
+        Broken b = BREAKING.get();
+        return b != null && b.level == world.mcc$fullLevel() && b.pos.equals(new BlockPos(x, y, z));
+    }
+
+    /** Drops what a block gave to shears where it stands. */
+    public static void drop(World world, int x, int y, int z, List<ItemStack> sheared) {
+        if (sheared == null || !(world.mcc$fullLevel() instanceof Level level)) return;
+        for (ItemStack s : sheared) {
+            var modern = s == null ? net.minecraft.world.item.ItemStack.EMPTY : s.mcc$modern();
+            if (!modern.isEmpty()) level.addFreshEntity(dropped(level, new BlockPos(x, y, z), modern));
+        }
+    }
 
     static void beforeBreak(BlockEvent.BreakEvent e) {
         // a mod that asks whether a player may break a block (ForgeHooks.onBlockBreakEvent) only had the event posted; the shears were asked by tryHarvestBlock

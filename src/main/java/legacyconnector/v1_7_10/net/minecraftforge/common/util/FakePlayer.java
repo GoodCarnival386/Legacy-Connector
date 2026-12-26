@@ -15,4 +15,19 @@ public class FakePlayer extends EntityPlayerMP {
     public FakePlayer(net.minecraft.server.level.ServerPlayer modern) {
         super(modern);
     }
+
+    /** It may use no command, whoever's name it carries. */
+    @Override
+    public boolean canCommandSenderUseCommand(int level, String command) {
+        return false;
+    }
+
+    @Override
+    public legacyconnector.v1_7_10.net.minecraft.util.ChunkCoordinates getPlayerCoordinates() {
+        return new legacyconnector.v1_7_10.net.minecraft.util.ChunkCoordinates(0, 0, 0);
+    }
+
+    @Override
+    public void travelToDimension(int dimension) {
+    }
 }
