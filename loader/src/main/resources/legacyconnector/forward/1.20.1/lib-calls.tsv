@@ -894,3 +894,12 @@ net/caffeinemc/mods/sodium/client/render/chunk/ChunkRenderer	render	(Lnet/caffei
 # EMI 1.1 for 1.20.1 to the one for 1.21.1: stacks compare components, and its log takes a throwable only beside a text
 dev/emi/emi/api/stack/Comparison	compareNbt	()Ldev/emi/emi/api/stack/Comparison;	=	compareComponents
 dev/emi/emi/runtime/EmiReloadLog	error	(Ljava/lang/Throwable;)V	EmiCompat	error	-
+# Create 0.5's FluidIngredient (lib-classes.tsv makes it NeoForge's sized ingredient): the methods it had
+net/neoforged/neoforge/fluids/crafting/SizedFluidIngredient	fromFluid	(Lnet/minecraft/world/level/material/Fluid;I)Lnet/neoforged/neoforge/fluids/crafting/SizedFluidIngredient;	org/kylebeep/legacyconnector/v1_20_1/compat/create/FluidIngredients1201	fromFluid	-
+net/neoforged/neoforge/fluids/crafting/SizedFluidIngredient	fromTag	(Lnet/minecraft/tags/TagKey;I)Lnet/neoforged/neoforge/fluids/crafting/SizedFluidIngredient;	org/kylebeep/legacyconnector/v1_20_1/compat/create/FluidIngredients1201	fromTag	-
+net/neoforged/neoforge/fluids/crafting/SizedFluidIngredient	getMatchingFluidStacks	()Ljava/util/List;	org/kylebeep/legacyconnector/v1_20_1/compat/create/FluidIngredients1201	getMatchingFluidStacks	-
+net/neoforged/neoforge/fluids/crafting/SizedFluidIngredient	deserialize	(Lcom/google/gson/JsonElement;)Lnet/neoforged/neoforge/fluids/crafting/SizedFluidIngredient;	org/kylebeep/legacyconnector/v1_20_1/compat/create/FluidIngredients1201	deserialize	-
+net/neoforged/neoforge/fluids/crafting/SizedFluidIngredient	serialize	()Lcom/google/gson/JsonObject;	org/kylebeep/legacyconnector/v1_20_1/compat/create/FluidIngredients1201	serialize	-
+net/neoforged/neoforge/fluids/crafting/SizedFluidIngredient	read	(Lnet/minecraft/network/FriendlyByteBuf;)Lnet/neoforged/neoforge/fluids/crafting/SizedFluidIngredient;	org/kylebeep/legacyconnector/v1_20_1/compat/create/FluidIngredients1201	read	-
+net/neoforged/neoforge/fluids/crafting/SizedFluidIngredient	write	(Lnet/minecraft/network/FriendlyByteBuf;)V	org/kylebeep/legacyconnector/v1_20_1/compat/create/FluidIngredients1201	write	-
+net/neoforged/neoforge/fluids/crafting/SizedFluidIngredient	getRequiredAmount	()I	org/kylebeep/legacyconnector/v1_20_1/compat/create/FluidIngredients1201	getRequiredAmount	-
