@@ -49,7 +49,7 @@ public final class EntityHeightAbsRewriter {
                 SourceValue v = null;
                 if (insns[i] instanceof MethodInsnNode mi && isSetPosition(mi) && f.getStackSize() >= 3) {
                     v = f.getStack(f.getStackSize() - 2); // (x, y, z): z is on top
-                } else if (insns[i] instanceof FieldInsnNode fi && fi.getOpcode() == Opcodes.PUTFIELD && isPosY(fi) && f.getStackSize() >= 1) {
+                } else if (storesPosY(insns[i]) && f.getStackSize() >= 1) {
                     v = f.getStack(f.getStackSize() - 1);
                 }
                 if (v == null) continue;
@@ -83,7 +83,11 @@ public final class EntityHeightAbsRewriter {
                 && mi.getOpcode() != Opcodes.INVOKESTATIC;
     }
 
-    private static boolean isPosY(FieldInsnNode fi) {
-        return (fi.name.equals("posY") || fi.name.equals("field_70163_u")) && fi.desc.equals("D");
+    /** A store into the field, or through the accessor the linker made of it before this pass; the value is on top either way. */
+    private static boolean storesPosY(AbstractInsnNode in) {
+        if (in instanceof FieldInsnNode fi) {
+            return fi.getOpcode() == Opcodes.PUTFIELD && (fi.name.equals("posY") || fi.name.equals("field_70163_u")) && fi.desc.equals("D");
+        }
+        return in instanceof MethodInsnNode mi && mi.getOpcode() == Opcodes.INVOKESTATIC && mi.name.equals("mcc$set$posY") && mi.desc.endsWith(";D)V");
     }
 }
