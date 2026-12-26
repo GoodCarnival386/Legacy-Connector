@@ -217,6 +217,15 @@ public final class SoundBridge {
         return SoundEvent.createVariableRangeEvent(Ids.location(legacyName, "minecraft"));
     }
 
+    /**
+     * What a mod names in place of a sound of the game's own (a block's step, a splash, the sound of an event): {@code none} is silence there, where
+     * null would mean that the mod names nothing and the game's own sound stays.
+     */
+    public static SoundEvent soundOrSilence(String legacyName) {
+        SoundEvent sound = sound(legacyName);
+        return sound == null && "none".equals(legacyName) ? net.minecraft.sounds.SoundEvents.EMPTY : sound;
+    }
+
     /** "namespace:normalized key" -> the 1.7.10 category ("block", "hostile", ...) its sounds.json gave; built with {@link #modSoundKeys}. */
     private static volatile Map<String, String> modSoundCategories = Map.of();
 
