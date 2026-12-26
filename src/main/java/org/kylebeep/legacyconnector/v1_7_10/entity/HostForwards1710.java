@@ -150,30 +150,6 @@ public final class HostForwards1710 {
         return guarded(legacy, "isInRangeToRenderDist", () -> legacy.isInRangeToRenderDist(distanceSq));
     }
 
-    /** {@code func_145774_a}: the exploding entity may spare a block (the modern {@code shouldBlockExplode}); null when its class says nothing of its own. */
-    public static Boolean explosionDestroys(Entity legacy, net.minecraft.world.level.Level level, net.minecraft.world.level.Explosion explosion,
-            net.minecraft.core.BlockPos pos, float power) {
-        if (!declares(legacy, "func_145774_a", legacyconnector.v1_7_10.net.minecraft.world.Explosion.class, legacyconnector.v1_7_10.net.minecraft.world.World.class,
-                int.class, int.class, int.class, legacyconnector.v1_7_10.net.minecraft.block.Block.class, float.class)) return null;
-        var world = legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(level);
-        var center = explosion.center();
-        var view = new legacyconnector.v1_7_10.net.minecraft.world.Explosion(world, legacy, center.x, center.y, center.z, explosion.radius());
-        return guarded(legacy, "func_145774_a",
-                () -> legacy.func_145774_a(view, world, pos.getX(), pos.getY(), pos.getZ(), world.getBlock(pos.getX(), pos.getY(), pos.getZ()), power));
-    }
-
-    /** {@code getExplosionResistance}: the exploding entity's resistance of a block (the modern {@code getBlockExplosionResistance}; same units). */
-    public static Float explosionResistance(Entity legacy, net.minecraft.world.level.Level level, net.minecraft.world.level.Explosion explosion,
-            net.minecraft.core.BlockPos pos) {
-        if (!declares(legacy, "getExplosionResistance", legacyconnector.v1_7_10.net.minecraft.world.Explosion.class, legacyconnector.v1_7_10.net.minecraft.world.World.class,
-                int.class, int.class, int.class, legacyconnector.v1_7_10.net.minecraft.block.Block.class)) return null;
-        var world = legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(level);
-        var center = explosion.center();
-        var view = new legacyconnector.v1_7_10.net.minecraft.world.Explosion(world, legacy, center.x, center.y, center.z, explosion.radius());
-        return guarded(legacy, "getExplosionResistance",
-                () -> legacy.getExplosionResistance(view, world, pos.getX(), pos.getY(), pos.getZ(), world.getBlock(pos.getX(), pos.getY(), pos.getZ())));
-    }
-
     /** Whether the mod's class has a {@code collideWithNearbyEntities} of its own. */
     public static boolean pushesItself(Entity legacy) {
         return legacy instanceof EntityLivingBase && declares(legacy, "collideWithNearbyEntities");
