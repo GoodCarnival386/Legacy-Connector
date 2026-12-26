@@ -46,6 +46,7 @@ class StartupClassesLinkWithoutModsTest {
             // NativeMods.startOptional("sable", ...)
             "LegacyConnector -> compat/sable/SableCompat",
             // each behind NativeMods.isLoaded("curios")
+            "LegacyConnector -> compat/curios/CuriosBaubles",
             "v1_7_10/Data1710 -> compat/curios/CuriosBaubles",
             "v1_7_10/Platform1710 -> compat/curios/CuriosBaubles",
             "v1_12_2/Data1122 -> compat/curios/CuriosBaubles1122",
