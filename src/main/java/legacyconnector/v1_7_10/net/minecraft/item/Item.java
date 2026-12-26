@@ -118,18 +118,26 @@ public class Item {
 
     // ------------------------------------------------------------------ builder-style setters
 
+    /** Set after registration (a constructor that registers the item first): the modern item's durability and stack size follow. */
+    private void mcc$defaultsChanged() {
+        if (mcc$variants != null && !mcc$variants.isEmpty()) org.kylebeep.legacyconnector.v1_7_10.bridge.ItemBridge.followDurability(this);
+    }
+
     public Item setMaxStackSize(int size) {
         this.maxStackSize = size;
+        mcc$defaultsChanged();
         return this;
     }
 
     public Item setHasSubtypes(boolean subtypes) {
         this.hasSubtypes = subtypes;
+        mcc$defaultsChanged();
         return this;
     }
 
     public Item setMaxDamage(int damage) {
         this.maxDamage = damage;
+        mcc$defaultsChanged();
         return this;
     }
 

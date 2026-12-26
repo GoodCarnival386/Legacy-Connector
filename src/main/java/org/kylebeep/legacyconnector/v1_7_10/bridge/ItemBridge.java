@@ -1189,15 +1189,49 @@ public final class ItemBridge {
                 });
             }
         }
-        for (Item item : MOD_ITEMS) {
-            if (!item.mcc$damageCounter || item.isDamageable()) continue;
-            net.minecraft.world.item.Item modern = item.mcc$variants.get(0);
-            if (modern == null || modern.components().has(net.minecraft.core.component.DataComponents.MAX_DAMAGE)) continue;
-            int max = item.getMaxDamage();
-            event.modify(modern, b -> b.set(net.minecraft.core.component.DataComponents.MAX_DAMAGE, max)
-                    .set(net.minecraft.core.component.DataComponents.DAMAGE, 0)
-                    .set(net.minecraft.core.component.DataComponents.MAX_STACK_SIZE, 1));
+        // every constructor has run and the subtypes are listed: the modern defaults follow what the finished items say
+        List<Item> items;
+        synchronized (ItemBridge.class) {
+            items = new ArrayList<>(MOD_ITEMS);
         }
+        for (Item item : items) followDurability(item);
+    }
+
+    /**
+     * Durability and stack size of a mod item's modern items as the legacy item answers them now. {@link #properties} read them when the item was
+     * registered, and mods register from a constructor before it sets them (Actually Additions' knife calls setMaxDamage(100) and setMaxStackSize(1)
+     * after that: no durability, so its wear was lost and it crafted for ever). 1.7.10 read both on use, so the shim's setters call this too.
+     */
+    public static synchronized void followDurability(Item item) {
+        if (item.mcc$vanilla != null || item.mcc$variants.isEmpty()) return;
+        boolean worn;
+        int max, limit;
+        try {
+            worn = wornByDamage(item);
+            max = item.getMaxDamage();
+            limit = Math.max(1, Math.min(99, item.getItemStackLimit()));
+        } catch (RuntimeException | LinkageError e) {
+            return;
+        }
+        for (var modern : new java.util.LinkedHashSet<>(item.mcc$variants.values())) {
+            if (!(modern instanceof LegacyItemAdapter a && a.legacyItem() == item || modern instanceof LegacyBlockItemAdapter b && b.legacyItem() == item)) continue;
+            var followed = followed(modern.components(), worn && max > 0, max, limit);
+            if (followed == null) continue;
+            modern.components = followed;
+            lateSwaps = true; // a stack made before keeps the old map: it reads the item's current one
+        }
+    }
+
+    /** {@code have} with the durability or stack size given, or null when it holds them already. */
+    static net.minecraft.core.component.DataComponentMap followed(net.minecraft.core.component.DataComponentMap have, boolean worn, int max, int limit) {
+        Integer wantMax = worn ? max : null;
+        int stack = worn ? 1 : limit;
+        if (java.util.Objects.equals(have.get(DataComponents.MAX_DAMAGE), wantMax) && java.util.Objects.equals(have.get(DataComponents.MAX_STACK_SIZE), stack)) return null;
+        var b = net.minecraft.core.component.DataComponentMap.builder().addAll(have);
+        b.set(DataComponents.MAX_STACK_SIZE, stack);
+        b.set(DataComponents.MAX_DAMAGE, wantMax);
+        b.set(DataComponents.DAMAGE, worn ? Integer.valueOf(0) : null); // null removes
+        return net.minecraft.world.item.Item.Properties.validateComponents(b.build());
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
