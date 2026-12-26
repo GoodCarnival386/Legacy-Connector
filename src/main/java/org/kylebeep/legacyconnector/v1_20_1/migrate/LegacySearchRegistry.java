@@ -147,7 +147,8 @@ public class LegacySearchRegistry {
         /** The lines of the stack's tooltip without their colours, as {@code Minecraft.createSearchTrees} of 1.14.4 and 1.18.2 took them. */
         private static java.util.stream.Stream<String> lines(ItemStack stack) {
             Minecraft mc = Minecraft.getInstance();
-            net.minecraft.world.item.Item.TooltipContext context = mc == null || mc.level == null ? net.minecraft.world.item.Item.TooltipContext.EMPTY
+            if (mc == null) return java.util.stream.Stream.of(stack.getHoverName().getString()); // NeoForge's tooltip asks the running game for its world
+            net.minecraft.world.item.Item.TooltipContext context = mc.level == null ? net.minecraft.world.item.Item.TooltipContext.EMPTY
                     : net.minecraft.world.item.Item.TooltipContext.of(mc.level);
             return stack.getTooltipLines(context, null, net.minecraft.world.item.TooltipFlag.NORMAL).stream()
                     .map(line -> net.minecraft.ChatFormatting.stripFormatting(line.getString()).trim()).filter(line -> !line.isEmpty());

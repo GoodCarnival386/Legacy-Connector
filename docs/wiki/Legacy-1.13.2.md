@@ -48,6 +48,9 @@ Measured offline over the 110 real jars (`gap1132`, 2026-12-22; no game was run 
 | Skipped as engine or library mods | 9 | 9 |
 | Distinct missing symbols | 3,323 | 2,737 |
 
+Measured again on 2026-12-26 with the same report over another set of jars (103 with 1.13.2 code, so not to be compared line by line): all references of 60 link,
+623 distinct symbols are missing in the other 43, more than half of them in Futurepack, Biomes O' Plenty and a whitelist tool.
+
 Members several mods call that 1.14 dropped (entity data, distances, explosions, block state questions, recipe queries, menu constructors, `IEntityOwnable`, model
 animation hooks) are in `Members1132`/`ClientMembers1132`; not run in a game.
 
