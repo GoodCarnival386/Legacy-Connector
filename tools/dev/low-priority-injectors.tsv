@@ -8,6 +8,7 @@ ChatListenerStandardLegacy1182Mixin	order	innermost: applied first, so another m
 ChorusFlowerGroundLegacy1165Mixin	hook-point	lc$legacyGround
 ChunkMapPlayerSectionLegacy1201Mixin	hook-point	lc$playerSection
 ClientPacketListenerBlockEntityDataLegacy1165Mixin	hook-point	lc$blockEntityData
+CrossbowLoadLegacy1201Mixin	hook-point	loadProjectile
 EnchantingTableEmptyLegacy1192Mixin	hook-point	lc$emptyBetween
 EnchantmentHelperLegacyCallbacksMixin	order	below the coremod sites on the same methods: their hooks get the total with these points; the hook in a body only leaves out the hurt side's own call (require = 0)
 EndPortalBlockEndPlatformLegacy1201Mixin	order	innermost: applied first, so another mod's wrap of the same call stays around the layer's, which also covers the platform the old method makes
