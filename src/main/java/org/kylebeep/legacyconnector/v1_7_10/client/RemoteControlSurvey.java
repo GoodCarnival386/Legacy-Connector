@@ -171,7 +171,7 @@ final class RemoteControlSurvey {
                     findings.add(id + "(NOT-CREATED)");
                     next();
                 } else if (!blocks && !(entity instanceof LivingEntity)) {
-                    next(); // projectiles and the like
+                    LOG.info("[survey] {} is not a living entity ({}), left out", id, entity.getClass().getName()); // projectiles and the like
                 } else {
                     advance();
                 }
