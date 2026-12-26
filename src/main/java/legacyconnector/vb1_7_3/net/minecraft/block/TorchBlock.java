@@ -35,7 +35,7 @@ public class TorchBlock extends Block {
         int m=switch(side){case 1->5;case 2->4;case 3->3;case 4->2;case 5->1;default->0;};
         if(supported(w,x,y,z,m))w.setBlockMeta(x,y,z,m);
     }
-    @Override public void neighborUpdate(legacyconnector.vb1_7_3.net.minecraft.world.World w,int x,int y,int z,int other) {
+    @Override public void neighborUpdate(legacyconnector.vb1_7_3.net.minecraft.world.World w,int x,int y,int z,int other) { if(mcc$tellGame(w,x,y,z,other))return;
         int meta=w.getBlockMeta(x,y,z);if(!supported(w,x,y,z,meta)){dropStacks(w,x,y,z,meta);w.setBlock(x,y,z,0);}
     }
     @Override public void updateBoundingBox(legacyconnector.vb1_7_3.net.minecraft.world.BlockView w,int x,int y,int z) {

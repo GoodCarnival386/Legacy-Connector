@@ -345,7 +345,7 @@ public final class VanillaSwap1710 {
     }
 
     public static boolean neighborChanged(BlockSwap s, Level level, BlockPos pos, net.minecraft.world.level.block.Block neighbor, Runnable vanilla) {
-        if (!s.neighbor) return false;
+        if (!s.neighbor || takePlain(s)) return false;
         forward("onNeighborBlockChange", s, action(vanilla), () -> {
             s.replacement.onNeighborBlockChange(world(level), pos.getX(), pos.getY(), pos.getZ(), BlockBridge.legacyBlock(neighbor.defaultBlockState()));
             return null;

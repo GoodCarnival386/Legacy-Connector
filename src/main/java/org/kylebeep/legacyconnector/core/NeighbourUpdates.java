@@ -46,6 +46,15 @@ public final class NeighbourUpdates {
         }
     }
 
+    /**
+     * Tells one block of the game that something beside it changed, for a legacy mod that called the block's own hook ({@code onNeighborBlockChange},
+     * {@code neighborChanged}) instead of the world's notification: redstone mods run through the blocks around a wire themselves. As there, the block
+     * answers before the call returns.
+     */
+    public static void tell(ServerLevel level, BlockPos pos, BlockState state, Block neighbor, BlockPos from) {
+        notifying(level, pos, () -> state.handleNeighborChanged(level, pos, neighbor, from, false));
+    }
+
     private static boolean enter(LevelAccessor access, BlockPos pos) {
         if (!(access instanceof ServerLevel level) || !level.getServer().isSameThread() || !besideMissing(pos, (cx, cz) -> ReadyChunks.ready(level, cx, cz))) return false;
         atEdge++;

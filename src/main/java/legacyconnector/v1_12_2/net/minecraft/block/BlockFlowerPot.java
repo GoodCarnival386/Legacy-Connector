@@ -67,6 +67,7 @@ public class BlockFlowerPot extends BlockContainer {
 
     @Override
     public void neighborChanged(IBlockState state, World worldIn, BlockPos pos, Block blockIn, BlockPos fromPos) {
+        if (mcc$tellGame(worldIn, pos, blockIn, fromPos)) return;
         IBlockState below = worldIn.getBlockState(pos.down());
         if (!below.isTopSolid() && below.getBlockFaceShape(worldIn, pos.down(), EnumFacing.UP) != BlockFaceShape.SOLID) {
             dropBlockAsItem(worldIn, pos, state, 0);

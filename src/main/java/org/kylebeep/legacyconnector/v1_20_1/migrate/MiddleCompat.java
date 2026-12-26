@@ -960,7 +960,7 @@ public final class MiddleCompat {
 
     /** {@code scoreboard.getOrCreatePlayerScore(String name, Objective)}. */
     public static LegacyScore playerScore(net.minecraft.world.scores.Scoreboard scoreboard, String name, net.minecraft.world.scores.Objective objective) {
-        return new LegacyScore(scoreboard.getOrCreatePlayerScore(net.minecraft.world.scores.ScoreHolder.forNameOnly(name), objective), name);
+        return new LegacyScore(scoreboard, objective, name);
     }
 
     /** 1.20.1's name-based score check, without creating a score when none exists. */
@@ -975,7 +975,7 @@ public final class MiddleCompat {
         net.minecraft.world.scores.ScoreHolder holder = net.minecraft.world.scores.ScoreHolder.forNameOnly(name);
         java.util.Map<net.minecraft.world.scores.Objective, LegacyScore> result = new java.util.LinkedHashMap<>();
         for (net.minecraft.world.scores.Objective objective : scoreboard.listPlayerScores(holder).keySet()) {
-            result.put(objective, new LegacyScore(scoreboard.getOrCreatePlayerScore(holder, objective), name));
+            result.put(objective, new LegacyScore(scoreboard, objective, name));
         }
         return result;
     }
@@ -990,7 +990,7 @@ public final class MiddleCompat {
         entries.sort((a, b) -> a.value() != b.value() ? Integer.compare(a.value(), b.value()) : b.owner().compareToIgnoreCase(a.owner()));
         java.util.List<LegacyScore> out = new java.util.ArrayList<>(entries.size());
         for (var e : entries) {
-            out.add(new LegacyScore(scoreboard.getOrCreatePlayerScore(net.minecraft.world.scores.ScoreHolder.forNameOnly(e.owner()), objective), e.owner()));
+            out.add(new LegacyScore(scoreboard, objective, e.owner()));
         }
         return out;
     }

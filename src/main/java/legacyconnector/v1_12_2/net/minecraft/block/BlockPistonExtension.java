@@ -82,6 +82,7 @@ public class BlockPistonExtension extends BlockDirectional {
 
     @Override
     public void neighborChanged(IBlockState state, World worldIn, BlockPos pos, Block blockIn, BlockPos fromPos) {
+        if (mcc$tellGame(worldIn, pos, blockIn, fromPos)) return;
         BlockPos base = pos.offset(state.getValue(FACING).getOpposite());
         IBlockState baseState = worldIn.getBlockState(base);
         if (!(baseState.getBlock() instanceof BlockPistonBase)) worldIn.setBlockToAir(pos);

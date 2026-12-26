@@ -9,7 +9,6 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
-import net.minecraft.network.chat.Style;
 import net.minecraft.world.item.ItemStack;
 import org.joml.Matrix4f;
 import org.kylebeep.legacyconnector.v1_19_2.migrate.Gui1192;
@@ -63,26 +62,29 @@ public final class Gui1152 {
     }
 
     public static String substrByWidth(Font font, String text, int width) {
-        return font.plainSubstrByWidth(text, width);
+        return substrByWidth(font, text, width, false);
     }
 
     public static String substrByWidth(Font font, String text, int width, boolean reverse) {
-        return font.plainSubstrByWidth(text, width, reverse);
+        return Wrap1152.substrByWidth(c -> charWidth(font, c), text, width, reverse);
     }
 
-    /** 1.15's {@code listFormattedStringToWidth}: the text broken into lines of at most {@code width} pixels. */
+    /** 1.15's {@code listFormattedStringToWidth}: the text broken into lines of at most {@code width} pixels, each beginning with the codes in force. */
     public static List<String> split(Font font, String text, int width) {
-        List<String> out = new ArrayList<>();
-        for (FormattedText line : font.getSplitter().splitLines(text == null ? "" : text, width, Style.EMPTY)) out.add(line.getString());
-        return out;
+        return Wrap1152.split(c -> charWidth(font, c), text == null ? "" : text, width);
     }
 
     public static String insertLineBreaks(Font font, String text, int width) {
-        return String.join("\n", split(font, text, width));
+        return Wrap1152.insertLineBreaks(c -> charWidth(font, c), text == null ? "" : text, width);
+    }
+
+    /** The width of one character for {@link Wrap1152}, whose lines are cut by it. */
+    static float charWidth(Font font, String c) {
+        return font.getSplitter().stringWidth(c);
     }
 
     public static float charWidth(Font font, char c) {
-        return font.width(String.valueOf(c));
+        return c == 167 ? 0 : charWidth(font, String.valueOf(c));
     }
 
     public static void setBidirectional(Font font, boolean bidi) {}

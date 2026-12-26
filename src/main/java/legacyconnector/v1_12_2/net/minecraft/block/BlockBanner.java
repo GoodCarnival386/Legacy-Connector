@@ -126,6 +126,7 @@ public abstract class BlockBanner extends BlockContainer {
 
         @Override
         public void neighborChanged(IBlockState state, World worldIn, BlockPos pos, Block blockIn, BlockPos fromPos) {
+            if (mcc$tellGame(worldIn, pos, blockIn, fromPos)) return;
             EnumFacing facing = state.getValue(FACING);
             if (!worldIn.getBlockState(pos.offset(facing.getOpposite())).getMaterial().isSolid()) {
                 dropBlockAsItem(worldIn, pos, state, 0);
@@ -175,6 +176,7 @@ public abstract class BlockBanner extends BlockContainer {
 
         @Override
         public void neighborChanged(IBlockState state, World worldIn, BlockPos pos, Block blockIn, BlockPos fromPos) {
+            if (mcc$tellGame(worldIn, pos, blockIn, fromPos)) return;
             if (!worldIn.getBlockState(pos.down()).getMaterial().isSolid()) {
                 dropBlockAsItem(worldIn, pos, state, 0);
                 worldIn.setBlockToAir(pos);

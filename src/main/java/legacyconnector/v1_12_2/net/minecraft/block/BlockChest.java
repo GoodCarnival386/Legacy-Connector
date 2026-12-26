@@ -180,6 +180,7 @@ public class BlockChest extends BlockContainer {
 
     @Override
     public void neighborChanged(IBlockState state, World worldIn, BlockPos pos, Block blockIn, BlockPos fromPos) {
+        if (mcc$tellGame(worldIn, pos, blockIn, fromPos)) return;
         super.neighborChanged(state, worldIn, pos, blockIn, fromPos);
         TileEntity te = worldIn.getTileEntity(pos);
         if (te instanceof TileEntityChest) te.updateContainingBlockInfo();

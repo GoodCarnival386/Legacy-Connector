@@ -115,6 +115,7 @@ public class BlockLever extends Block {
     /** Falls off when the block it hangs on is gone. */
     @Override
     public void neighborChanged(IBlockState state, World worldIn, BlockPos pos, Block blockIn, BlockPos fromPos) {
+        if (mcc$tellGame(worldIn, pos, blockIn, fromPos)) return;
         // asks canPlaceBlockAt first, as the original: a mod's lever that overrides it falls by its own rule
         if (canPlaceBlockAt(worldIn, pos) && canAttachTo(worldIn, pos, state.getValue(FACING).getFacing())) return;
         dropBlockAsItem(worldIn, pos, state, 0);

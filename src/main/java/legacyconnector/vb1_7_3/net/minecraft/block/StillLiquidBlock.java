@@ -10,7 +10,7 @@ public class StillLiquidBlock extends LiquidBlock {
         super(id, material);
     }
 
-    @Override public void neighborUpdate(World world, int x, int y, int z, int neighborId) {
+    @Override public void neighborUpdate(World world, int x, int y, int z, int neighborId) { if(mcc$tellGame(world,x,y,z,neighborId))return;
         super.neighborUpdate(world, x, y, z, neighborId);
         if (world.getBlockId(x, y, z) == id) convertToFlowing(world, x, y, z);
     }

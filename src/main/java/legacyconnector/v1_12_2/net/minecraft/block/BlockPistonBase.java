@@ -80,6 +80,7 @@ public class BlockPistonBase extends BlockDirectional {
 
     @Override
     public void neighborChanged(IBlockState state, World worldIn, BlockPos pos, Block blockIn, BlockPos fromPos) {
+        if (mcc$tellGame(worldIn, pos, blockIn, fromPos)) return;
         if (!worldIn.isRemote) checkForMove(worldIn, pos, state);
     }
 

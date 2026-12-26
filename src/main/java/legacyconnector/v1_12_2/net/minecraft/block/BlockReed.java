@@ -62,6 +62,7 @@ public class BlockReed extends Block implements IPlantable {
 
     @Override
     public void neighborChanged(IBlockState state, World worldIn, BlockPos pos, Block blockIn, BlockPos fromPos) {
+        if (mcc$tellGame(worldIn, pos, blockIn, fromPos)) return;
         checkForDrop(worldIn, pos, state);
     }
 

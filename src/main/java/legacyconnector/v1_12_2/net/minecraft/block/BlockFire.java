@@ -238,6 +238,7 @@ public class BlockFire extends Block {
 
     @Override
     public void neighborChanged(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, Block block, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos from) {
+        if (mcc$tellGame(world, pos, block, from)) return;
         if (org.kylebeep.legacyconnector.v1_12_2.bridge.VanillaSwap1122.superToVanilla(this) || mcc$vanilla != null) return;
         if (!world.getBlockState(pos.down()).isTopSolid() && !canNeighborCatchFire(world, pos)) world.setBlockToAir(pos);
     }

@@ -93,6 +93,7 @@ public class BlockTorch extends Block {
 
     @Override
     public void neighborChanged(IBlockState state, World world, BlockPos pos, Block block, BlockPos fromPos) {
+        if (mcc$tellGame(world, pos, block, fromPos)) return;
         onNeighborChangeInternal(world, pos, state);
     }
 

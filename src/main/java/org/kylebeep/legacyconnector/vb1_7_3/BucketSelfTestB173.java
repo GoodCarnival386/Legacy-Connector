@@ -22,6 +22,7 @@ final class BucketSelfTestB173 {
             player.getAbilities().instabuild=false;player.getInventory().clearContent();
             require(bucket.get().getMaxCount()==1,"vanilla bucket constructor is unstackable");
             require(bucket.get().getCraftingReturnItem()!=null&&bucket.get().getCraftingReturnItem().id==325,"original crafting remainder");
+            require(new ItemStack(bucket.get().mcc$modern).getCraftingRemainingItem().is(Items.BUCKET),"a native crafting grid keeps the empty bucket");
             var state=oil.get().mcc$modern.defaultBlockState();
             level.setBlock(support,Blocks.STONE.defaultBlockState(),3);
             level.setBlock(pos,state.setValue(LegacyB173Block.META,1),3);

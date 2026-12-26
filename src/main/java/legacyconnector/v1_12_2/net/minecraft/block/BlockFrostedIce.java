@@ -40,6 +40,7 @@ public class BlockFrostedIce extends BlockIce {
 
     @Override
     public void neighborChanged(IBlockState state, World worldIn, BlockPos pos, Block blockIn, BlockPos fromPos) {
+        if (mcc$tellGame(worldIn, pos, blockIn, fromPos)) return;
         if (blockIn == this && countNeighbors(worldIn, pos) < 2) turnIntoWater(worldIn, pos);
     }
 
