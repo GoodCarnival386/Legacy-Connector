@@ -29,5 +29,6 @@ look 0 5
 wait 60
 shot aperture-light-on-wall
 expect ^LIGHT [1-9] :: (function(){var P=Java.type('net.minecraft.core.BlockPos'),BR=Java.type('net.minecraft.core.registries.BuiltInRegistries'),RL=Java.type('net.minecraft.resources.ResourceLocation');var L=Java.type('net.minecraft.world.level.LightLayer').BLOCK,m=0;for(var x=-3;x<=3;x++)for(var y=-60;y<=-56;y++)for(var z=3;z<=4;z++)m=Math.max(m,mc.level.getBrightness(L,new P(x,y,z)));return 'LIGHT '+m;})()
+expect ^HANDLERS .*renderLines :: (function(){var m=mc.levelRenderer.getClass().getDeclaredMethods(),o=[];for(var i=0;i<m.length;i++){var n=''+m[i].getName();if(n.indexOf('apertureprops')>=0)o.push(n);}return 'HANDLERS '+o.join(' ');})()
 logabsent (?i)NoSuchMethodError
 logabsent (?i)AbstractMethodError
