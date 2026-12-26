@@ -8,7 +8,9 @@ This page says what happens with mods made for the other releases of a line, suc
 ## How to read the table
 
 - **Fits** counts mods that find everything they use after translation (the offline link check, see [Development](Development.md)). It is not a
-  test in the game: a mod that fits can still have faults, and none of these sets has been started on a server yet.
+  test in the game: a mod that fits can still have faults.
+- **Server test** means that a small set of mods made only for the releases in between also starts on a dedicated server and registers its content.
+  So far this has been done for 1.12.x: 10 mods, none failed, 294 blocks, 1083 items and 11 creatures. The other lines follow.
 - The samples are up to about 60 of the most downloaded Forge builds on Modrinth that do **not** also name the supported release.
 - A line gets an **x** (1.12.x) when mods for all its releases fit about as well as those for the supported one.
 
@@ -16,7 +18,7 @@ This page says what happens with mods made for the other releases of a line, suc
 
 | Line | Release | Taken as | Fits | Supported release, for comparison | Verdict |
 |---|---|---|---|---|---|
-| **1.12.x** | 1.12 | 1.12.2 | 58 of 59 | 52 of 53 | works like 1.12.2 |
+| **1.12.x** | 1.12 | 1.12.2 | 58 of 59 | 52 of 53 | works like 1.12.2 (server test passed) |
 | | 1.12.1 | 1.12.2 | 34 of 35 | 52 of 53 | works like 1.12.2 |
 | **1.20** | 1.20 | 1.20.1 | 47 of 48 | 27 of 29 | works like 1.20.1 |
 | **1.19** | 1.19 | 1.19.2 | 38 of 47 | 27 of 28 | a bit behind 1.19.2, fixes in work |
