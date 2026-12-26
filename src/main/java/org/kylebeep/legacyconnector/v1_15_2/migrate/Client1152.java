@@ -85,19 +85,11 @@ public final class Client1152 {
     /** {@code super.renderToolTip(...)}: empty in 1.15. */
     public static void noToolTip(Object widget, int mouseX, int mouseY) {}
 
-    /** 1.15's {@code ComponentRenderUtils.wrapComponents(text, width, font, keepLeadingSpace, forceColor)}: the text broken into component lines. */
+    /** 1.15's {@code ComponentRenderUtils.wrapComponents(text, width, font, trimSpace, forceColor)}: the text broken into component lines. */
     public static java.util.List<net.minecraft.network.chat.Component> wrapComponents(net.minecraft.network.chat.Component text, int width,
-                                                                                     net.minecraft.client.gui.Font font, boolean keepSpace, boolean forceColor) {
-        java.util.List<net.minecraft.network.chat.Component> out = new java.util.ArrayList<>();
-        for (net.minecraft.network.chat.FormattedText line : font.getSplitter().splitLines(text, width, net.minecraft.network.chat.Style.EMPTY)) {
-            net.minecraft.network.chat.MutableComponent c = net.minecraft.network.chat.Component.empty();
-            line.visit((style, s) -> {
-                c.append(net.minecraft.network.chat.Component.literal(s).withStyle(style));
-                return java.util.Optional.empty();
-            }, net.minecraft.network.chat.Style.EMPTY);
-            out.add(c);
-        }
-        return out;
+                                                                                     net.minecraft.client.gui.Font font, boolean trimSpace, boolean forceColor) {
+        boolean strip = !forceColor && !net.minecraft.client.Minecraft.getInstance().options.chatColors().get();
+        return Wrap1152.wrapComponents(c -> Gui1152.charWidth(font, c), font::width, text, width, trimSpace, strip);
     }
 
     // ------------------------------------------------------------------ sounds: positions were floats in 1.15

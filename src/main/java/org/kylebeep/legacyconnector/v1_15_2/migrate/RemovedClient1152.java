@@ -147,9 +147,9 @@ public final class RemovedClient1152 {
         slider.dispString = Gui1152.literal(text);
     }
 
-    /** 1.15's {@code font.indexAtWidth(text, width)}: how many characters fit. */
+    /** 1.15's {@code font.indexAtWidth(text, width)}: where a line of that width ends, at its last space when it has one. */
     public static int indexAtWidth(net.minecraft.client.gui.Font font, String text, int width) {
-        return font.plainSubstrByWidth(text, width).length();
+        return Wrap1152.indexAtWidth(c -> Gui1152.charWidth(font, c), text, width);
     }
 
     /** 1.15's private {@code font.drawInternal(text, x, y, colour, matrix, shadow)}: 1.16 added the text direction. */
