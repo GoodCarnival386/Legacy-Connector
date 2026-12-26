@@ -345,7 +345,7 @@ class SideOnlyStripperTest implements Opcodes {
 
     /** Two handlers of one event, one a side, as Open Terrain Generator has them: a client keeps its own only. */
     @Test
-    void aDedicatedServersMembersAreGoneOnA1122Client() {
+    void aDedicatedServersMethodsAreGoneOnA1122Client() {
         String prefix = "legacyconnector/v1_12_2/";
         ClassWriter cw = new ClassWriter(0);
         cw.visit(V21, ACC_PUBLIC, OWNER, null, "java/lang/Object", null);
