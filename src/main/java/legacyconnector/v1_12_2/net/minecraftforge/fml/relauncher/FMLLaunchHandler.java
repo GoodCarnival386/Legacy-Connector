@@ -6,7 +6,8 @@ public class FMLLaunchHandler {
         return net.neoforged.fml.loading.FMLEnvironment.dist.isClient() ? Side.CLIENT : Side.SERVER;
     }
 
+    /** False as in a player's game ({@code Launch.blackboard} says the same): true is a mod developer's workspace. */
     public static boolean isDeobfuscatedEnvironment() {
-        return true;
+        return false;
     }
 }

@@ -106,4 +106,22 @@ class Answers1122Test {
         assertFalse(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayerMP.mcc$everyonesCommand("seed", true));
         assertFalse(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayerMP.mcc$everyonesCommand("give", false));
     }
+
+    /** Forge wrote type names in capitals, and gave a biome every type that counts its own among the narrower ones. */
+    @Test
+    void anOceanIsWaterInAnyCase() {
+        var water = legacyconnector.v1_12_2.net.minecraftforge.common.BiomeDictionary.Type.WATER;
+        org.junit.jupiter.api.Assertions.assertSame(water, legacyconnector.v1_12_2.net.minecraftforge.common.BiomeDictionary.Type.getType("water"));
+        var ocean = legacyconnector.v1_12_2.net.minecraft.init.Biomes.OCEAN;
+        assertTrue(legacyconnector.v1_12_2.net.minecraftforge.common.BiomeDictionary.hasType(ocean, water));
+        assertFalse(legacyconnector.v1_12_2.net.minecraftforge.common.BiomeDictionary.hasType(legacyconnector.v1_12_2.net.minecraft.init.Biomes.PLAINS, water));
+    }
+
+    @Test
+    void anItemsPropertiesAreItsAnimationsParameters() throws ReflectiveOperationException {
+        var item = new legacyconnector.v1_12_2.net.minecraft.item.Item();
+        assertTrue(item.getAnimationParameters(null, null, null).isEmpty());
+        item.addPropertyOverride(new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation("test", "pull"), (stack, world, entity) -> 0.5F);
+        assertEquals(0.5F, item.getAnimationParameters(null, null, null).get("test:pull").apply(3.0F));
+    }
 }

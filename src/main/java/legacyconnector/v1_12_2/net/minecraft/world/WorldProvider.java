@@ -71,9 +71,18 @@ public abstract class WorldProvider {
         }
     }
 
-    /** The dimension's legacy chunk generator; null means the modern game generates it. */
+    private legacyconnector.v1_12_2.net.minecraft.world.gen.IChunkGenerator mcc$typeGenerator;
+
+    /**
+     * The generator of the world's type. Which dimensions a legacy generator makes is decided by who overrides this, not by the answer; a
+     * provider that adds to {@code super.createChunkGenerator()} builds on it. Made once, since each seeds all its noise.
+     */
     public legacyconnector.v1_12_2.net.minecraft.world.gen.IChunkGenerator createChunkGenerator() {
-        return null;
+        if (mcc$typeGenerator == null && world != null) {
+            var type = terrainType == null ? WorldType.DEFAULT : terrainType;
+            mcc$typeGenerator = type.getChunkGenerator(world, generatorSettings);
+        }
+        return mcc$typeGenerator;
     }
 
     public boolean canCoordinateBeSpawn(int x, int z) {

@@ -245,8 +245,15 @@ public class WorldType {
         return world == null ? null : world.getBiomeProvider();
     }
 
-    /** Forge: the chunk generator of a world of this type; the modern game generates vanilla worlds, so there is none of its own. */
+    /**
+     * Forge: the chunk generator of a world of this type. The modern game generates the worlds of the vanilla types; a mod's type that
+     * overrides this makes its own and may start from the answer here.
+     */
     public legacyconnector.v1_12_2.net.minecraft.world.gen.IChunkGenerator getChunkGenerator(World world, String generatorOptions) {
-        return null;
+        if (world == null) return null;
+        if (this == DEBUG_ALL_BLOCK_STATES) return new legacyconnector.v1_12_2.net.minecraft.world.gen.ChunkGeneratorDebug(world);
+        boolean structures = world.getWorldInfo().isMapFeaturesEnabled();
+        if (this == FLAT) return new legacyconnector.v1_12_2.net.minecraft.world.gen.ChunkGeneratorFlat(world, world.getSeed(), structures, generatorOptions);
+        return new legacyconnector.v1_12_2.net.minecraft.world.gen.ChunkGeneratorOverworld(world, world.getSeed(), structures, generatorOptions);
     }
 }

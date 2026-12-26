@@ -313,7 +313,11 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
     public TileEntity getTileEntity(BlockPos pos, EnumCreateEntityType type) {
         if (access == null) return null;
         var be = access.getBlockEntity(absolute(pos.getX(), pos.getY(), pos.getZ()));
-        return be instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122BlockEntity l ? l.legacy() : null;
+        if (be instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122BlockEntity l) return l.legacy();
+        // the game's own block entities, as World.getTileEntity answers them (a chunk being generated has none that live yet)
+        if (world == null || !(access instanceof net.minecraft.world.level.chunk.LevelChunk chunk)) return null;
+        if (be != null) return org.kylebeep.legacyconnector.v1_12_2.bridge.TileViews1122.view(world, be);
+        return org.kylebeep.legacyconnector.v1_12_2.bridge.TileViews1122.blockView(world, chunk.getLevel(), absolute(pos.getX(), pos.getY(), pos.getZ()));
     }
 
     public void addTileEntity(TileEntity te) {
