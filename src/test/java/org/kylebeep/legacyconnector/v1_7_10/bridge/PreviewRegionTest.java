@@ -23,6 +23,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.kylebeep.legacyconnector.Allocated;
 import org.kylebeep.legacyconnector.GenRegionForTests;
+import org.kylebeep.legacyconnector.core.worldgen.InPlaceStructureGuard;
 import org.kylebeep.legacyconnector.core.worldgen.RegionChunks;
 
 /** Land another mod generates far away for its own picture of it: a region with chunks of its own over holders without any ({@link RegionChunks#preview}). */
@@ -90,6 +91,38 @@ class PreviewRegionTest {
         // a preview that writes over one leaves it as it was
         RegionChunks.previewing(region, () -> DeferredGenWrites.block(level, pos, Blocks.FURNACE.defaultBlockState()));
         assertSame(Blocks.BRICKS, DeferredGenWrites.pendingState(level, pos).getBlock());
+    }
+
+    /** A mod's list of what it built must not name a building of the picture: the run ends at the block with a tile entity, before the mod notes it down. */
+    @Test
+    void aBuildingOfThePictureIsNotNotedDown() throws Exception {
+        var region = preview();
+        BlockPos wall = new BlockPos(5, 70, 6), core = new BlockPos(5, 71, 6);
+        var noted = new java.util.ArrayList<BlockPos>();
+        Runnable generator = () -> {
+            assertTrue(InPlaceStructureGuard.allowWrite(region, wall, Blocks.BRICKS.defaultBlockState()));
+            assertTrue(InPlaceStructureGuard.allowWrite(region, core, Blocks.FURNACE.defaultBlockState()));
+            noted.add(core);
+        };
+        RegionChunks.previewing(region, () -> InPlaceStructureGuard.generating(new Object(), generator));
+        assertEquals(java.util.List.of(), noted);
+        RegionChunks.previewing(region, () -> InPlaceStructureGuard.generating(new Object(), () ->
+                assertTrue(InPlaceStructureGuard.allowWrite(region, wall, Blocks.BRICKS.defaultBlockState()), "the next run starts afresh")));
+        InPlaceStructureGuard.generating(new Object(), generator);
+        assertEquals(java.util.List.of(core), noted, "the game's own generation");
+    }
+
+    private static class Lists { final java.util.Map<Long, Boolean> done = new java.util.HashMap<>(); }
+
+    /** A generator with a list of its own goes by it in the world later: it does not run for the picture at all. */
+    @Test
+    void aGeneratorThatKeepsAListIsLeftOutOfThePicture() throws Exception {
+        var region = preview();
+        int[] runs = new int[1];
+        RegionChunks.previewing(region, () -> InPlaceStructureGuard.generating(new Lists(), () -> runs[0]++));
+        assertEquals(0, runs[0]);
+        InPlaceStructureGuard.generating(new Lists(), () -> runs[0]++);
+        assertEquals(1, runs[0], "the game's own generation");
     }
 
     private static class Asked extends World {

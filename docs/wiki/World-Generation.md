@@ -369,6 +369,9 @@ structures without that knowledge, and without changing their chance per chunk:
   stands; its on/off fields go back to what they were before the run. The deep-layer pass ends the same way at the first refused block
   with a block entity, unless the generator is known to place ores. Listeners of the populate events are never stopped.
 - Pieces of legacy structures made modern go through the same check against the other structures (undone per chunk).
+- Land another mod generates only to draw it from afar (Distant Horizons, `RegionChunks.preview`) must not reach those lists either. A generator whose
+  class has a list or map of its own does not run for it; any other ends at its first block with a tile entity. So some old buildings appear
+  only when the real chunk is generated.
 
 Limits: a mixed generator (ores, trees and structures in one call) loses its ores in an undone chunk too; a structure spanning
 several chunks is undone only in the chunks where it hits the modern structure; what a mod noted down before its run was stopped,
@@ -392,6 +395,9 @@ does not change: the same generator builds at the same places in the same decora
   A map structure has the name its generator gives it (`getStructureName`: "Dreadlands Mineshaft" is `abyssalcraft:dreadlands_mineshaft`), without
   the mod's own name in front. For generators of mod dimensions it is read from their code, with the pieces they build
   (`core/worldgen/MapStructureNames`). Buildings without one are named after their class (`abyssalcraft:abyruin`).
+  A name that is not only this mod's (a file or folder of another mod, or another old mod's structure, has it too) gets the mod's initials:
+  `shadowworld:sw_tower`, `shadowworld:sw_runes`. Resource viewers list a structure's files by that one word, across all mods. Both forms are
+  understood, so adding or removing a mod does not lose saved structures (`core/worldgen/SharedNames`).
   Up to 0.6.2 the ids were `<mod>:legacy/<name>`; those stay aliases, so chunks of older worlds keep their structures
   (`core/worldgen/LegacyStructureNames`).
 - The game never starts one by itself. Each run of a generator in a chunk is observed (the writes the legacy world makes, the same

@@ -291,7 +291,7 @@ public final class LegacyStructureClasses {
     /** The structure the game starts for the mod's MapGenStructure of that name, or null. */
     private static ResourceLocation started(String ns, String name) {
         for (LegacyStructureSource s : LegacyStructureRegistry.sources()) {
-            if (s.id().getNamespace().equals(ns) && s.id().getPath().replace("_", "").equals(name.replace("_", ""))) return s.id();
+            if (s.id().getNamespace().equals(ns) && LegacyStructureNames.plain(s.id()).replace("_", "").equals(name.replace("_", ""))) return s.id();
         }
         return null;
     }
