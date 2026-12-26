@@ -4,9 +4,9 @@ import java.util.Map;
 import net.minecraft.nbt.CompoundTag;
 
 /**
- * A 1.7.10 mod's own data names blocks and items by number (inventories in its tile entities, a short array of ids, an id in an int). The numbers of
- * old blocks and items are kept per world anyway ({@code core.numbers}), so an original world starts with the numbers the original game gave: the mod's
- * data then reads as it was written, without anyone knowing its format.
+ * A mod's own data names blocks and items by number (inventories in its tile entities, a short array of ids, a block state in an int), and until 1.12.2
+ * the game saved enchantments and potion effects that way. The numbers are kept per world anyway ({@code core.numbers}), so an original world starts with
+ * the numbers the original game gave: the data then reads as it was written, without anyone knowing its format.
  */
 public final class OriginalNumbers {
     private OriginalNumbers() {}
@@ -15,11 +15,15 @@ public final class OriginalNumbers {
     public static CompoundTag saved() {
         CompoundTag out = new CompoundTag();
         OriginalIds ids = OriginalIds.current();
-        if (ids == null || !ids.numbered()) return out; // from 1.8.9 on stacks are saved by name
+        if (ids == null) return out;
         CompoundTag version = new CompoundTag();
         version.put("block", table(ids.blocks(), true));
         version.put("item", table(ids.items(), false));
-        out.put("1.7.10", version);
+        if (ids.on1122()) {
+            version.put("potion", table(ids.potions(), false));
+            version.put("enchantment", table(ids.enchantments(), false));
+        }
+        out.put(ids.on1122() ? "1.12.2" : "1.7.10", version);
         return out;
     }
 

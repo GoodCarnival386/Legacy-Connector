@@ -53,6 +53,10 @@
 - **Mods built for Minecraft 1.6.1, 1.6.2 and 1.5.1 are read by their own names:** they were taken for 1.6.4 or 1.5.2 mods and stopped with an error.
 - **Tinkers' Construct tables (1.16.5) work:** the crafting station, part builder and tinker station can be placed, opened and keep what lies on them.
 - **Creatures of old mods swim, float, drown and are pushed back as in their own version** (Beta 1.7.3 to 1.12.2), measured beside the original 1.7.10 and 1.12.2 servers.
+- **BuildCraft tanks (1.7.10) keep their fluid in single player:** looking at one emptied it. Other 1.7.10 mods that draw from the server's block are helped too.
+- **1.12.2 creatures, potions and enchantments that a mod registered without its own name exist** (GVC for example).
+- **Fabric 1.20.1 mods are translated without a setting:** the support is on by default now, also in existing installations (needs Sinytra Connector and Forgified Fabric API; `versions.fabric1201=false` turns it off). Fabric mods that carry a placeholder for Forge players are recognised.
+- **Mods add their items to the game's chests again** (1.14.4 to 1.20.1), and commands of 1.13.2 to 1.15.2 mods survive `/reload`.
 - **Mobs of old mods act as they did** (1.7.10 and 1.12.2, by maxgamer134): their AI reaches as far and acts as often as in the original game, and splash potions, wither skulls and mods' own potion effects work.
 - **Biomes of 1.7.10 and 1.12.2 mods get their own ground,** also biomes that only a mod's own map layers place, and Witchery's town walls follow hills and cross cave mouths (by maxgamer134).
 - **Machine slots of 1.13.2 to 1.20.1 mods take full stacks again** instead of one item per click (by maxgamer134).

@@ -413,6 +413,7 @@
     "BlockEntityForgeCapsMixin",
     "BlockEntityOldForgeDataMixin", "BlockEntityTileData1182Mixin",
     "BlockEntityUnreadMixin",
+    "DataFixTypesModEntitiesMixin",
     "ChunkUnreadMixin",
     "EntityTypeUnreadMixin",
     "BlockEntityTileData1122Mixin",
@@ -675,6 +676,7 @@
   ],
   "client": [
     "ClientPassengerTickMixin",
+    "ScreenCloseLegacyMixin",
     "EmptyHandClickMixin",
     "ShadowVertexLegacy1201Mixin", "FishingBobberVertexLegacy1201Mixin", "FontSetProvidersAccess",
     "ClientPayloadHandlerIdMapping1201Mixin",

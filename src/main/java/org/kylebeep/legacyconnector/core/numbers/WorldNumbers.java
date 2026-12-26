@@ -60,6 +60,8 @@ public final class WorldNumbers {
     private final int[] at = new int[END];
     private final Map<Integer, Integer> beyond = new HashMap<>();
     private final Saved saved;
+    /** The numbers of names that are gone for now. */
+    private final BitSet kept = new BitSet();
     private final Map<String, int[]> moved = new LinkedHashMap<>();
     private final List<String> refused = new ArrayList<>();
     private int over;
@@ -178,6 +180,7 @@ public final class WorldNumbers {
             if (n != e.before) w.moved.put(name, new int[] {e.before, n});
             if (n >= space.limit && n < BEYOND) w.over++;
         });
+        for (int n : numbers.values()) if (n < END && w.at[n] == 0) w.kept.set(n);
         return w;
     }
 
@@ -203,6 +206,11 @@ public final class WorldNumbers {
         if (number < BEYOND) return 0;
         Integer code = beyond.get(number);
         return code == null ? 0 : code;
+    }
+
+    /** Whether the number belongs to a name that is gone for now. */
+    public boolean kept(int number) {
+        return number >= 0 && kept.get(number);
     }
 
     /** Everything to save, the names that are gone for now included. */

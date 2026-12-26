@@ -273,6 +273,22 @@ public final class MiscCompat {
         return props.attributes(net.minecraft.world.item.DiggerItem.createAttributes(tier, damage, speed));
     }
 
+    /**
+     * The builder behind {@code super(row, column, type, title, icon, items)} of a creative tab class of its own (1.20.1): 1.21.1 builds a tab from a builder only,
+     * and its {@code type} is the builder's for subclasses.
+     */
+    public static net.minecraft.world.item.CreativeModeTab.Builder tabBuilder(net.minecraft.world.item.CreativeModeTab.Row row, int column,
+            net.minecraft.world.item.CreativeModeTab.Type type, net.minecraft.network.chat.Component title,
+            java.util.function.Supplier<net.minecraft.world.item.ItemStack> icon, net.minecraft.world.item.CreativeModeTab.DisplayItemsGenerator items) {
+        class Typed extends net.minecraft.world.item.CreativeModeTab.Builder {
+            Typed() {
+                super(row, column);
+                type(type);
+            }
+        }
+        return new Typed().title(title).icon(icon).displayItems(items);
+    }
+
     private static com.google.gson.Gson lootModifierGson;
 
     /** {@code LootModifierManager.GSON_INSTANCE} (Forge 1.20.1): the Gson that reads loot pool entries, functions and conditions; codec adapters now. */

@@ -16,6 +16,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.regex.Pattern;
+import org.kylebeep.legacyconnector.loader.ConnectorPlaceholder;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
@@ -47,11 +48,43 @@ public final class FabricMetadata {
             ZipEntry e = zip.getEntry(FILE);
             if (e == null) return null;
             try (InputStream in = zip.getInputStream(e)) {
-                return parse(new org.kylebeep.legacyconnector.loader.ArchiveBudget(FabricLane.MAX_TEXT, FabricLane.MAX_TEXT).read(in));
+                FabricMetadata meta = parse(new org.kylebeep.legacyconnector.loader.ArchiveBudget(FabricLane.MAX_TEXT, FabricLane.MAX_TEXT).read(in));
+                if (meta != null && meta.minecraft() == null && ConnectorPlaceholder.is(zip)) meta.fromPlaceholder(zip);
+                return meta;
             }
         } catch (IOException | RuntimeException e) {
             return null;
         }
+    }
+
+    /**
+     * A wrapper jar that names no Minecraft version itself: what its {@code mods.toml} says, which the author wrote about the whole jar; without that, what the
+     * nested mod of the same id says (a library beside it may admit many more versions). What the jar's own fabric.mod.json says comes before both.
+     */
+    private void fromPlaceholder(ZipFile zip) throws IOException {
+        JsonElement mc = null;
+        List<String> named = ConnectorPlaceholder.minecraft(zip);
+        if (!named.isEmpty()) {
+            JsonArray any = new JsonArray();
+            named.forEach(any::add);
+            mc = any;
+        }
+        String id = mc == null ? ConnectorPlaceholder.modId(zip) : null;
+        for (String path : id == null ? List.<String>of() : nested()) {
+            ZipEntry jar = zip.getEntry(path);
+            if (jar == null || mc != null) continue;
+            try (var in = new java.util.zip.ZipInputStream(zip.getInputStream(jar))) {
+                for (ZipEntry e; (e = in.getNextEntry()) != null; ) {
+                    if (!e.getName().equals(FILE)) continue;
+                    FabricMetadata inner = parse(new org.kylebeep.legacyconnector.loader.ArchiveBudget(FabricLane.MAX_TEXT, FabricLane.MAX_TEXT).read(in));
+                    if (inner != null && inner.id().equals(id)) mc = inner.minecraft();
+                    break;
+                }
+            }
+        }
+        if (mc == null) return;
+        if (!json.has("depends") || !json.get("depends").isJsonObject()) json.add("depends", new JsonObject());
+        json.getAsJsonObject("depends").add("minecraft", mc);
     }
 
     /** Whether the mod says it runs on the client alone ({@code "environment": "client"}). */
