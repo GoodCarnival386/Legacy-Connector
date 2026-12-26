@@ -28,8 +28,8 @@ wait 10
 expect ^effects 0$ :: 'effects '+mc.player.getActiveEffects().size()
 cmd /gamemode creative @s
 cmd /setblock 0 149 4 minecraft:cauldron
-cmd /setblock 0 151 4 minecraft:pointed_dripstone[vertical_direction=down]
 cmd /setblock 0 152 4 minecraft:dripstone_block
+cmd /setblock 0 151 4 minecraft:pointed_dripstone[vertical_direction=down]
 cmd /fill -1 153 3 1 153 5 minecraft:glass
 cmd /setblock 0 153 4 milk:milk_fluid_block
 cmd /tp @s 0.5 150 2.0 0 0

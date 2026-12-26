@@ -6,6 +6,7 @@ mods: fabric-1.20.1 umu_little_maid-3.11a.jar
 mods: fabric-1.20.1 autoslabs-1.1.3.jar
 mods: . cloth-config-15.0.166-neoforge.jar
 mods: . geckolib-neoforge-1.21.1-4.9.6.jar
+mods: . cardinal-components-api-6.1.3.jar
 mods: . connector-2.0.0-beta.17+1.21.1-full.jar
 mods: . forgified-fabric-api-0.116.15+2.3.6+1.21.1.jar
 prop: legacyconnector.fabric1201=true

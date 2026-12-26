@@ -23,7 +23,7 @@ cmd /setblock 2 149 3 campanion:leather_tanner
 cmd /tp @s 0.5 149 0.5 0 45
 wait 20
 shot fabric1165-use-a-campanion-blocks
-use
+useat 0 149 2
 wait 30
 expect ^sitting true$ :: 'sitting '+(mc.player.getVehicle()!=null)
 sneak 20
@@ -31,8 +31,9 @@ wait 20
 cmd /tp @s 0.5 149 0.5 0 20
 cmd /item replace entity @s armor.chest with campanion:day_pack
 wait 20
-js (function(){var r='no key';mc.executeBlocking(function(){var K=Java.type('net.minecraft.client.KeyMapping');var a=mc.options.keyMappings;for(var i=0;i<a.length;i++){if((''+a[i].getName()).indexOf('campanion')>=0){K.click(a[i].getKey());r=''+a[i].getName();}}});return r;})()
+js (function(){var r='no key';mc.executeBlocking(function(){var K=Java.type('net.minecraft.client.KeyMapping');var a=mc.options.keyMappings;for(var i=0;i<a.length;i++){if((''+a[i].getName()).indexOf('campanion')>=0){K.set(a[i].getKey(),true);r=''+a[i].getName();}}});return r;})()
 wait 30
+js (function(){mc.executeBlocking(function(){Java.type('net.minecraft.client.KeyMapping').releaseAll();});return 'released';})()
 expect (?i)backpack :: mc.screen == null ? 'none' : ''+mc.screen.getClass().getName()
 shot fabric1165-use-a-backpack
 close
@@ -57,6 +58,7 @@ cmd /fill -8 149 -8 8 156 8 minecraft:air
 cmd /tp @s 0.5 149 0.5 0 20
 wait 10
 # Terrarian Slimes
+cmd /difficulty easy
 cmd /summon terrarianslimes:green_slime -3 149 6
 cmd /summon terrarianslimes:king_slime 4 149 8
 cmd /summon terrarianslimes:umbrella_slime 0 149 5
