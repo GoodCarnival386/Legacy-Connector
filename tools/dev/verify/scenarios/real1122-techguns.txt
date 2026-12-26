@@ -16,13 +16,13 @@ wait 20
 cmd /gamemode survival @s
 cmd /difficulty normal
 cmd /fill -4 149 9 4 154 9 minecraft:stone
-expect ^GUN techguns:ak47 (\d+) :: R.onServer(function(p){var g=R.type('techguns.TGuns').ak47,S=Java.type('legacyconnector.v1_12_2.net.minecraft.item.ItemStack'),w=Java.type('org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122').wrap(p),s=new S(g);g.onCreated(s,w.world,w);w.inventory.setInventorySlotContents(0,s);var m=p.getInventory().getItem(0);return 'GUN '+R.id(m)+' '+g.getCurrentAmmo(s);})
+expect ^GUN techguns:ak47 (\d+) :: R.onServer(function(p){var g=R.type('techguns.TGuns').ak47,S=Java.type('legacyconnector.v1_12_2.net.minecraft.item.ItemStack'),w=Java.type('org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122').wrap(p),s=new S(g);g.onCreated(s,w.world,w);p.getInventory().selected=0;w.setHeldItem(Java.type('legacyconnector.v1_12_2.net.minecraft.util.EnumHand').MAIN_HAND,s);var m=p.getInventory().getItem(0);return 'GUN '+R.id(m)+' '+g.getCurrentAmmo(s);})
 slot 0
 cmd /summon minecraft:zombie 0.5 149 6.5 {NoAI:1b,PersistenceRequired:1b,Tags:["target"],ArmorItems:[{},{},{},{id:"minecraft:iron_helmet",count:1}]}
 look 0 4
 wait 40
 shot techguns-hand
-js function AMMO(p){var w=Java.type('org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122').wrap(p);return R.type('techguns.TGuns').ak47.getCurrentAmmo(w.inventory.getStackInSlot(0));} 'ammo'
+js function AMMO(p){var w=Java.type('org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122').wrap(p);return R.type('techguns.TGuns').ak47.getCurrentAmmo(w.getHeldItemMainhand());} 'ammo'
 js java.lang.System.setProperty("lc.ammo", String(R.onServer(AMMO))); "kept"
 button 0 12
 shot techguns-fire
