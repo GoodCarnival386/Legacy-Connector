@@ -6,6 +6,7 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 import net.neoforged.neoforge.client.GlStateBackup;
 import org.joml.Vector3f;
+import org.kylebeep.legacyconnector.core.glsl.LineStipple;
 import org.kylebeep.legacyconnector.v1_16_5.migrate.Render1165;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
@@ -24,7 +25,8 @@ import org.lwjgl.opengl.GL13;
  *   <li>{@code GL_TEXTURE_BIT}: the active texture unit, the texture bound to each unit and the shader textures (1.16's {@code TextureManager.bind} is
  *       shader texture 0 in the layer).</li>
  * </ul>
- * Fixed-function members of the groups (lighting switches, material, shade model, texture environment and generation) have no 1.21.1 state. The state is
+ * The fixed-function members the layer keeps for a mod's own draws are saved with their groups ({@link Fixed}: alpha test, shade model, line stipple, the
+ * raw switches); the material, texture environment and generation are not. The rest of the state is
  * read from and written through {@code GlStateManager} (NeoForge's {@code GlStateBackup} for the switches it caches), so its cache stays true.
  *
  * <p>A raw {@code GL11.glPushAttrib(mask)} (which the core profile does not have either) pushes the groups of its mask the same way, with the other
@@ -40,7 +42,7 @@ public final class GlAttributes1165 {
     static final int ENABLE_BIT = 0x2000;
     static final int TEXTURE_BIT = 0x40000;
     static final int CURRENT_BIT = 0x1, POLYGON_BIT = 0x8, FOG_BIT = 0x80, DEPTH_BUFFER_BIT = 0x100, STENCIL_BUFFER_BIT = 0x400, VIEWPORT_BIT = 0x800,
-            TRANSFORM_BIT = 0x1000, COLOR_BUFFER_BIT = 0x4000, SCISSOR_BIT = 0x80000;
+            LINE_BIT = 0x4, TRANSFORM_BIT = 0x1000, COLOR_BUFFER_BIT = 0x4000, SCISSOR_BIT = 0x80000;
     /** The groups whose state lives in {@code GlStateBackup}: one read on push, the masked fields written back on pop. */
     private static final int BACKUP_GROUPS = ENABLE_BIT | POLYGON_BIT | DEPTH_BUFFER_BIT | STENCIL_BUFFER_BIT | COLOR_BUFFER_BIT | SCISSOR_BIT;
     /** The texture units {@code GlStateManager} and {@code RenderSystem} track (12 in 1.21.1). */
@@ -106,7 +108,27 @@ public final class GlAttributes1165 {
     /** What one push saved: the push's groups and their state. */
     private record Saved(int mask, GlStateBackup switches, boolean stencilTest, boolean fogOff, Vector3f[] lights,
             org.kylebeep.legacyconnector.core.glsl.GameLights.State lightColors, int activeUnit, int[] bound, int[] shaderTextures, float[] color,
-            float[] fog, int[] viewport, int[] scissor, int matrixMode) {}
+            float[] fog, int[] viewport, int[] scissor, int matrixMode, Fixed fixed) {}
+
+    /** Fixed-function state the layer itself holds: a renderer that set its own alpha test, shading or stipple between push and pop left it to the next one. */
+    private record Fixed(AlphaTest1165.Test alpha, int shadeModel, boolean stipple, int stippleFactor, int stipplePattern, float lineWidth, java.util.Set<Integer> caps) {
+        static Fixed save(int mask) {
+            if ((mask & (ENABLE_BIT | COLOR_BUFFER_BIT | LIGHTING_BIT | LINE_BIT)) == 0) return null;
+            return new Fixed(AlphaTest1165.save(), ShadeModel1165.get(), LineStipple.enabled(), LineStipple.factor(), LineStipple.pattern(),
+                    (mask & LINE_BIT) != 0 ? (RenderSystem.isOnRenderThread() ? RenderSystem.getShaderLineWidth() : 1.0F) : 0.0F, RawGl1165.caps());
+        }
+
+        void restore(int mask) {
+            if ((mask & (ENABLE_BIT | COLOR_BUFFER_BIT)) != 0) AlphaTest1165.restore(alpha, (mask & COLOR_BUFFER_BIT) != 0);
+            if ((mask & LIGHTING_BIT) != 0) ShadeModel1165.shadeModel(shadeModel);
+            if ((mask & (ENABLE_BIT | LIGHTING_BIT)) != 0) RawGl1165.restoreCaps(caps, (mask & ENABLE_BIT) != 0);
+            if ((mask & (ENABLE_BIT | LINE_BIT)) != 0) LineStipple.enable(stipple);
+            if ((mask & LINE_BIT) != 0) {
+                LineStipple.set(stippleFactor, (short) stipplePattern);
+                RenderSystem.lineWidth(lineWidth);
+            }
+        }
+    }
 
     private static final Deque<Saved> STACK = new ArrayDeque<>();
     static Gl gl = new Live();
@@ -140,7 +162,7 @@ public final class GlAttributes1165 {
         int[] viewport = (mask & VIEWPORT_BIT) != 0 ? gl.viewport().clone() : null;
         int[] scissor = (mask & SCISSOR_BIT) != 0 ? gl.scissorBox().clone() : null;
         int matrixMode = (mask & TRANSFORM_BIT) != 0 ? gl.matrixMode() : 0;
-        STACK.push(new Saved(mask, switches, stencil, fogOff, lights, colors, active, bound, shader, color, fog, viewport, scissor, matrixMode));
+        STACK.push(new Saved(mask, switches, stencil, fogOff, lights, colors, active, bound, shader, color, fog, viewport, scissor, matrixMode, Fixed.save(mask)));
     }
 
     static void pop() {
@@ -198,6 +220,7 @@ public final class GlAttributes1165 {
         if ((s.mask & (ENABLE_BIT | STENCIL_BUFFER_BIT)) != 0 && gl.stencilTest() != s.stencilTest) gl.stencilTest(s.stencilTest);
         if ((s.mask & (ENABLE_BIT | FOG_BIT)) != 0 && gl.fogOff() != s.fogOff) gl.fogOff(s.fogOff);
         if (s.fog != null) gl.fog(s.fog);
+        if (s.fixed != null) s.fixed.restore(s.mask);
         if (s.color != null) gl.shaderColor(s.color);
         if (s.viewport != null) gl.viewport(s.viewport);
         if (s.scissor != null) gl.scissorBox(s.scissor);
