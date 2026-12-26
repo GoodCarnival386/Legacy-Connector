@@ -1327,6 +1327,7 @@ public final class DataConverter1201 {
                     }
                 }
             }
+            if (!model) conditionsInOrder(o, c);
             wrapIngredientArrays(o, c);
             if (o.has("forge_data")) {
                 JsonElement v = o.remove("forge_data");
@@ -1577,6 +1578,39 @@ public final class DataConverter1201 {
             }
         }
         c.hit("fabric_conditions");
+    }
+
+    /**
+     * Forge tested the conditions of a file one after the other and stopped at the first that did not hold, so a list may name, behind {@code mod_loaded},
+     * a condition type of that other mod. NeoForge reads the whole list first and fails the file on a type nobody registered. Such a list (a type that is
+     * neither Forge's nor the first) becomes the layer's one condition that reads them in order (runtime: {@code ConditionsInOrder1201}).
+     */
+    private static void conditionsInOrder(JsonObject o, Ctx c) {
+        if (!(o.get("neoforge:conditions") instanceof JsonArray list) || list.size() < 2) return;
+        boolean foreign = false;
+        for (int i = 1; i < list.size() && !foreign; i++) foreign = foreignCondition(list.get(i));
+        if (!foreign) return;
+        JsonObject inOrder = new JsonObject();
+        inOrder.addProperty("type", "legacyconnector:in_order");
+        inOrder.add("conditions", list);
+        JsonArray one = new JsonArray();
+        one.add(inOrder);
+        o.add("neoforge:conditions", one);
+        c.hit("conditions_in_order");
+    }
+
+    /** Whether a condition, or one inside it, is of a mod's own type. */
+    private static boolean foreignCondition(JsonElement e) {
+        if (e instanceof JsonArray list) {
+            for (JsonElement x : list) if (foreignCondition(x)) return true;
+            return false;
+        }
+        if (!(e instanceof JsonObject o)) return false;
+        if (isString(o.get("type"))) {
+            String type = o.get("type").getAsString();
+            if (type.indexOf(':') > 0 && !type.startsWith("neoforge:") && !type.startsWith("forge:")) return true;
+        }
+        return foreignCondition(o.get("value")) || foreignCondition(o.get("values"));
     }
 
     /** A top-level list of condition objects under {@code key} joins {@code neoforge:conditions} (all must pass). */

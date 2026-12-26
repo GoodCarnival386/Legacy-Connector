@@ -946,7 +946,11 @@ class DataConverter1201Test {
                 }
                 """, "data/palladium/worldgen/structure/example.json");
 
-        JsonArray conditions = migrated.getAsJsonObject().getAsJsonArray("neoforge:conditions");
+        // a mod's own type behind another condition: both in the condition that reads them in order
+        JsonArray outer = migrated.getAsJsonObject().getAsJsonArray("neoforge:conditions");
+        assertEquals(1, outer.size());
+        assertEquals("legacyconnector:in_order", outer.get(0).getAsJsonObject().get("type").getAsString());
+        JsonArray conditions = outer.get(0).getAsJsonObject().getAsJsonArray("conditions");
         assertEquals(2, conditions.size());
         assertEquals("neoforge:mod_loaded", conditions.get(0).getAsJsonObject().get("type").getAsString());
         assertEquals("palladium:feature_flag_enabled", conditions.get(1).getAsJsonObject().get("type").getAsString());
@@ -1616,5 +1620,20 @@ class DataConverter1201Test {
                 {"display":{"icon":{"item":"minecraft:air"},"title":"","description":"","hidden":true},"criteria":{"a":{"trigger":"minecraft:impossible"}}}
                 """, "data/m/advancement/h.json");
         same("{\"id\":\"minecraft:structure_void\"}", hidden.getAsJsonObject().getAsJsonObject("display").get("icon"));
+    }
+
+    /** A condition type of another mod behind mod_loaded: the list is read in order at run time; lists of Forge's types alone stay as they are. */
+    @Test
+    void conditionsOfAnotherModAreReadInOrder() {
+        String list = "[{\"type\":\"forge:mod_loaded\",\"modid\":\"other\"},{\"type\":\"other:module\",\"module\":\"village\"}]";
+        String expected = "[{\"type\":\"legacyconnector:in_order\",\"conditions\":[{\"type\":\"neoforge:mod_loaded\",\"modid\":\"other\"},{\"type\":\"other:module\",\"module\":\"village\"}]}]";
+        same(expected, one("data/m/recipes/a.json", "{\"type\":\"other:x\",\"conditions\":" + list + "}", "data/m/recipe/a.json").getAsJsonObject().get("neoforge:conditions"));
+        same(expected, one("data/m/recipes/b.json", "{\"type\":\"forge:conditional\",\"recipes\":[{\"conditions\":" + list + ",\"recipe\":{\"type\":\"minecraft:stonecutting\","
+                + "\"ingredient\":{\"item\":\"m:a\"},\"result\":\"m:b\",\"count\":1}}]}", "data/m/recipe/b.json").getAsJsonObject().get("neoforge:conditions"));
+        same(expected, one("data/m/advancements/a.json", "{\"conditions\":" + list + ",\"criteria\":{\"a\":{\"trigger\":\"minecraft:impossible\"}}}", "data/m/advancement/a.json")
+                .getAsJsonObject().get("neoforge:conditions"));
+        same(expected, one("data/m/loot_tables/a.json", "{\"forge:conditions\":" + list + ",\"pools\":[]}", "data/m/loot_table/a.json").getAsJsonObject().get("neoforge:conditions"));
+        String forge = "[{\"type\":\"forge:mod_loaded\",\"modid\":\"a\"},{\"type\":\"forge:not\",\"value\":{\"type\":\"forge:tag_empty\",\"tag\":\"m:t\"}}]";
+        same(forge.replace("forge:", "neoforge:"), one("data/m/recipes/c.json", "{\"type\":\"other:x\",\"conditions\":" + forge + "}", "data/m/recipe/c.json").getAsJsonObject().get("neoforge:conditions"));
     }
 }
