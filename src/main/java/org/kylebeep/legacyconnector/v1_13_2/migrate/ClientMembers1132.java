@@ -53,4 +53,10 @@ public final class ClientMembers1132 {
     public static void copyAttributes(EntityModel model, EntityModel other) {
         other.copyPropertiesTo(model);
     }
+
+    /** {@code skullModel.render(entity, limbSwing, limbSwingAmount, age, yaw, pitch, scale)}: 1.14 dropped the entity, which was not read. */
+    public static void renderSkull(net.minecraft.client.model.SkullModel model, net.minecraft.world.entity.Entity entity, float limbSwing, float limbSwingAmount,
+            float age, float yaw, float pitch, float scale) {
+        org.kylebeep.legacyconnector.v1_14_4.migrate.ClientLeftovers1144.render(model, limbSwing, limbSwingAmount, age, yaw, pitch, scale);
+    }
 }

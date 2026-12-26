@@ -9,3 +9,7 @@ net/minecraft/client/gui/GuiYesNoCallback	org/kylebeep/legacyconnector/v1_13_2/m
 net/minecraft/world/IWorldEventListener	org/kylebeep/legacyconnector/v1_13_2/migrate/WorldListener1132	hand
 net/minecraft/world/gen/IChunkGenerator	net/minecraft/world/level/chunk/ChunkGenerator	hand
 net/minecraft/entity/passive/HorseArmorType	org/kylebeep/legacyconnector/v1_13_2/migrate/HorseArmorType1132	hand
+net/minecraft/village/Village	org/kylebeep/legacyconnector/v1_13_2/migrate/Village1132	hand
+net/minecraft/village/VillageCollection	org/kylebeep/legacyconnector/v1_13_2/migrate/Villages1132	hand
+net/minecraft/world/storage/IThreadedFileIO	org/kylebeep/legacyconnector/v1_13_2/migrate/FileTask1132	hand
+net/minecraft/world/storage/ThreadedFileIOBase	org/kylebeep/legacyconnector/v1_13_2/migrate/FileQueue1132	hand

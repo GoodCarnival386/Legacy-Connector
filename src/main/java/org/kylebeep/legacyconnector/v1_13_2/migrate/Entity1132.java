@@ -227,4 +227,82 @@ public final class Entity1132 {
                     net.minecraft.sounds.SoundEvents.ITEM_BREAK, entity.getSoundSource(), 0.8F, 0.8F + level.random.nextFloat() * 0.4F));
         }
     }
+
+    // ------------------------------------------------------------------ spawning
+
+    public static net.minecraft.world.level.LevelAccessor levelOf(Entity entity) {
+        return entity.level();
+    }
+
+    /** 1.13's {@code onInitialSpawn} was not told why; a mod that calls it puts the mob into the world itself. */
+    public static net.minecraft.world.entity.MobSpawnType spawnReason(Entity entity) {
+        return net.minecraft.world.entity.MobSpawnType.MOB_SUMMONED;
+    }
+
+    public static EntityType<net.minecraft.world.entity.monster.Phantom> phantomType(Level level) {
+        return EntityType.PHANTOM;
+    }
+
+    /** {@code setDropItemsWhenDead(drop)}: 1.13.2's body is empty. */
+    public static void dropItemsWhenDead(Entity entity, boolean drop) {}
+
+    // ------------------------------------------------------------------ the bobber of a fishing rod
+
+    /** {@code new EntityFishHook(world, angler)} had no enchantment levels yet: they were set afterwards. */
+    public static int noLevel(Level level) {
+        return 0;
+    }
+
+    /** {@code setLureSpeed(level)}: each level is 20 * 5 ticks less to wait. */
+    public static void setLureSpeed(net.minecraft.world.entity.projectile.FishingHook hook, int level) {
+        hook.lureSpeed = org.kylebeep.legacyconnector.v1_20_1.migrate.MiddleCompat.lureTicks(level);
+    }
+
+    public static void setLuck(net.minecraft.world.entity.projectile.FishingHook hook, int level) {
+        hook.luck = level;
+    }
+
+    // ------------------------------------------------------------------ methods that took plain numbers
+
+    public static Vec3 vec(double x, double y, double z) {
+        return new Vec3(x, y, z);
+    }
+
+    public static Vec3 vec(float x, float y, float z) {
+        return new Vec3(x, y, z);
+    }
+
+    public static double x(Vec3 v) {
+        return v.x;
+    }
+
+    public static double y(Vec3 v) {
+        return v.y;
+    }
+
+    public static double z(Vec3 v) {
+        return v.z;
+    }
+
+    public static float fx(Vec3 v) {
+        return (float) v.x;
+    }
+
+    public static float fy(Vec3 v) {
+        return (float) v.y;
+    }
+
+    public static float fz(Vec3 v) {
+        return (float) v.z;
+    }
+
+    /** The (squared) distance {@code canDespawn()} was asked at: just beyond the 128 blocks where a mob goes at once. */
+    public static double farAway(Entity mob) {
+        return 128.0 * 128.0 + 1.0;
+    }
+
+    /** {@code arrow.onHitEntity(hit)} took the hit of any kind. */
+    public static net.minecraft.world.phys.EntityHitResult entityHit(net.minecraft.world.phys.HitResult hit) {
+        return hit instanceof net.minecraft.world.phys.EntityHitResult entity ? entity : new net.minecraft.world.phys.EntityHitResult(World1132.hitEntity(hit), hit.getLocation());
+    }
 }

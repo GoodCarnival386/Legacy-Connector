@@ -14,3 +14,7 @@ org/kylebeep/legacyconnector/v1_13_2/migrate/Animal1132	java/lang/Object
 org/kylebeep/legacyconnector/v1_13_2/migrate/ConfirmCallback1132	java/lang/Object
 org/kylebeep/legacyconnector/v1_13_2/migrate/WorldListener1132	java/lang/Object
 org/kylebeep/legacyconnector/v1_13_2/migrate/HorseArmorType1132	java/lang/Enum
+org/kylebeep/legacyconnector/v1_13_2/migrate/FileQueue1132	java/lang/Object
+org/kylebeep/legacyconnector/v1_13_2/migrate/FileTask1132	java/lang/Object
+org/kylebeep/legacyconnector/v1_13_2/migrate/Village1132	java/lang/Object
+org/kylebeep/legacyconnector/v1_13_2/migrate/Villages1132	java/lang/Object

@@ -217,4 +217,10 @@ public final class Members1132 {
     private static Iterable<net.minecraft.core.BlockPos> copies(Iterable<net.minecraft.core.BlockPos> moving) {
         return () -> com.google.common.collect.Iterators.transform(moving.iterator(), net.minecraft.core.BlockPos::immutable);
     }
+
+    /** {@code block.onBlockActivated(state, ...)} called on a block: asked through the state. */
+    public static boolean activateBlock(Object block, BlockState state, Level level, BlockPos pos, Player player, net.minecraft.world.InteractionHand hand,
+            net.minecraft.core.Direction side, float x, float y, float z) {
+        return activate(state, level, pos, player, hand, side, x, y, z);
+    }
 }

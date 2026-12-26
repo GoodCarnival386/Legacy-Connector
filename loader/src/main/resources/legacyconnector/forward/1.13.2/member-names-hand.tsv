@@ -314,3 +314,4 @@ func_77473_a	glActiveTexture
 func_77474_a	init
 func_77475_a	glMultiTexCoord2f
 field_78091_s	young
+func_72860_G	getLevelStorage
