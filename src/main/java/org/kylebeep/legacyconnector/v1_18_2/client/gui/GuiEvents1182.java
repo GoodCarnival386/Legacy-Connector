@@ -6,8 +6,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.CustomizeGuiOverlayEvent;
@@ -15,6 +13,7 @@ import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import net.neoforged.neoforge.common.NeoForge;
+import org.kylebeep.legacyconnector.core.client.HudParts;
 import org.kylebeep.legacyconnector.core.client.HudShown;
 import org.kylebeep.legacyconnector.core.client.LegacyHudIcons;
 
@@ -32,6 +31,7 @@ public final class GuiEvents1182 {
     public static void install(IEventBus layerBus) {
         layerBus.addListener(OverlayRegistry1182::registerLayers);
         org.kylebeep.legacyconnector.core.client.CameraOverlays.add(NeoForge.EVENT_BUS, new CameraEvents1182(NeoForge.EVENT_BUS));
+        HudParts.register(NeoForge.EVENT_BUS);
         NeoForge.EVENT_BUS.addListener(GuiEvents1182::onGuiPre);
         NeoForge.EVENT_BUS.addListener(GuiEvents1182::onGuiPost);
         NeoForge.EVENT_BUS.addListener(GuiEvents1182::onLayerPre);
@@ -77,6 +77,7 @@ public final class GuiEvents1182 {
 
     private static void onGuiPre(RenderGuiEvent.Pre e) {
         CANCELLED.clear();
+        hud = HudParts.state();
         if (!HudShown.now()) return;
         var pre = new RenderGameOverlay1182.Pre(e.getGuiGraphics().pose(), partial(e.getPartialTick()), Minecraft.getInstance().getWindow(), RenderGameOverlay1182.ElementType.ALL);
         if (NeoForge.EVENT_BUS.post(pre).isCanceled()) e.setCanceled(true);
@@ -89,30 +90,9 @@ public final class GuiEvents1182 {
         // Forge 40 posted the text event on every frame and drew what mods added; with the debug screen open NeoForge's own event carries the lists
         if (!mc.getDebugOverlay().showDebugScreen()) {
             var text = new RenderGameOverlay1182.Text(e.getGuiGraphics().pose(), partial, mc.getWindow(), new ArrayList<>(), new ArrayList<>());
-            if (!NeoForge.EVENT_BUS.post(text).isCanceled()) drawText(e.getGuiGraphics(), mc.font, text.getLeft(), text.getRight());
+            if (!NeoForge.EVENT_BUS.post(text).isCanceled()) HudParts.drawText(e.getGuiGraphics(), mc.font, text.getLeft(), text.getRight());
         }
         NeoForge.EVENT_BUS.post(new RenderGameOverlay1182.Post(e.getGuiGraphics().pose(), partial, mc.getWindow(), RenderGameOverlay1182.ElementType.ALL));
-    }
-
-    /** Forge 40's HUD text: left lines from the top left, right lines right-aligned, each on a translucent background. */
-    private static void drawText(GuiGraphics g, Font font, List<String> left, List<String> right) {
-        int top = 2;
-        for (String msg : left) {
-            if (msg == null) continue;
-            g.fill(1, top - 1, 2 + font.width(msg) + 1, top + font.lineHeight - 1, -1873784752);
-            g.drawString(font, msg, 2, top, 14737632, false);
-            top += font.lineHeight;
-        }
-        top = 2;
-        int width = g.guiWidth();
-        for (String msg : right) {
-            if (msg == null) continue;
-            int w = font.width(msg);
-            int left2 = width - 2 - w;
-            g.fill(left2 - 1, top - 1, left2 + w + 1, top + font.lineHeight - 1, -1873784752);
-            g.drawString(font, msg, left2, top, 14737632, false);
-            top += font.lineHeight;
-        }
     }
 
     private static RenderGameOverlay1182.ElementType typeOf(ResourceLocation layer) {
@@ -121,33 +101,19 @@ public final class GuiEvents1182 {
         return null;
     }
 
-    /**
-     * Whether Forge 36 drew the element now, which decided whether it posted its events: the status rows only in survival and adventure, the mount's
-     * hearts in place of the food, the jump bar in place of the experience bar (that one in every game mode). The modern layers run always and skip
-     * their drawing themselves, so without this a handler that draws its own hearts shows them in creative too.
-     */
-    static boolean drawn(RenderGameOverlay1182.ElementType type, boolean survivalHud, boolean livingMount, boolean jumpBar) {
-        return switch (type) {
-            case HEALTH, ARMOR, AIR -> survivalHud;
-            case FOOD -> survivalHud && !livingMount;
-            case HEALTHMOUNT -> survivalHud && livingMount;
-            case JUMPBAR -> jumpBar;
-            case EXPERIENCE -> !jumpBar;
-            default -> true;
-        };
-    }
+    /** What Forge drew in this frame: only that had events, the modern layers run always and skip their drawing themselves. */
+    private static HudParts.State hud = new HudParts.State(true, false, false, false, false, true, false);
 
-    private static boolean drawn(RenderGameOverlay1182.ElementType type) {
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.gameMode == null || mc.player == null) return true;
-        return drawn(type, mc.gameMode.canHurtPlayer() && mc.getCameraEntity() instanceof net.minecraft.world.entity.player.Player,
-                mc.player.getVehicle() instanceof net.minecraft.world.entity.LivingEntity, mc.player.jumpableVehicle() != null);
+    /** A cancelled element is gone with all it drew: the level number was part of the experience bar's. */
+    private static void cancel(RenderGuiLayerEvent.Pre e) {
+        e.setCanceled(true);
+        if (e.getName().equals(VanillaGuiLayers.EXPERIENCE_BAR)) HudParts.hideLevel();
     }
 
     private static void onLayerPre(RenderGuiLayerEvent.Pre e) {
         ResourceLocation layer = e.getName();
         if (OverlayRegistry1182.disabled(layer)) {
-            e.setCanceled(true);
+            cancel(e);
             return;
         }
         if (!HudShown.now()) return;
@@ -156,22 +122,22 @@ public final class GuiEvents1182 {
         IIngameOverlay1182 element = ForgeIngameGui1182.elementOf(layer);
         LegacyHudIcons.bind(layer);
         if (element != null && NeoForge.EVENT_BUS.post(new RenderGameOverlay1182.PreLayer(e.getGuiGraphics().pose(), partial, mc.getWindow(), element)).isCanceled()) {
-            e.setCanceled(true);
+            cancel(e);
             return;
         }
         RenderGameOverlay1182.ElementType type = typeOf(layer);
-        if (type != null && NeoForge.EVENT_BUS.post(new RenderGameOverlay1182.Pre(e.getGuiGraphics().pose(), partial, mc.getWindow(), type)).isCanceled()) {
-            e.setCanceled(true);
+        if (type != null && hud.draws(type.name()) && NeoForge.EVENT_BUS.post(new RenderGameOverlay1182.Pre(e.getGuiGraphics().pose(), partial, mc.getWindow(), type)).isCanceled()) {
+            cancel(e);
             return;
         }
         for (RenderGameOverlay1182.ElementType legacy : FIRST.getOrDefault(layer, List.of())) {
-            if (!drawn(legacy)) continue;
+            if (!hud.draws(legacy.name())) continue;
             LegacyHudIcons.bind(layer);
             if (NeoForge.EVENT_BUS.post(new RenderGameOverlay1182.Pre(e.getGuiGraphics().pose(), partial, mc.getWindow(), legacy)).isCanceled()) CANCELLED.add(legacy);
         }
         for (RenderGameOverlay1182.ElementType legacy : SPAN.getOrDefault(layer, List.of())) {
             if (CANCELLED.contains(legacy)) {
-                e.setCanceled(true);
+                cancel(e);
                 return;
             }
         }
@@ -183,12 +149,12 @@ public final class GuiEvents1182 {
         Minecraft mc = Minecraft.getInstance();
         float partial = partial(e.getPartialTick());
         for (RenderGameOverlay1182.ElementType legacy : LAST.getOrDefault(layer, List.of())) {
-            if (!drawn(legacy)) continue;
+            if (!hud.draws(legacy.name())) continue;
             LegacyHudIcons.bind(layer);
             NeoForge.EVENT_BUS.post(new RenderGameOverlay1182.Post(e.getGuiGraphics().pose(), partial, mc.getWindow(), legacy));
         }
         RenderGameOverlay1182.ElementType type = typeOf(layer);
-        if (type != null) NeoForge.EVENT_BUS.post(new RenderGameOverlay1182.Post(e.getGuiGraphics().pose(), partial, mc.getWindow(), type));
+        if (type != null && hud.draws(type.name())) NeoForge.EVENT_BUS.post(new RenderGameOverlay1182.Post(e.getGuiGraphics().pose(), partial, mc.getWindow(), type));
         IIngameOverlay1182 element = ForgeIngameGui1182.elementOf(layer);
         LegacyHudIcons.bind(layer);
         if (element != null) NeoForge.EVENT_BUS.post(new RenderGameOverlay1182.PostLayer(e.getGuiGraphics().pose(), partial, mc.getWindow(), element));

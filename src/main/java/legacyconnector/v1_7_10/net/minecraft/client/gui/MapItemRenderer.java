@@ -16,7 +16,7 @@ import org.kylebeep.legacyconnector.v1_7_10.client.RenderContext;
  */
 public class MapItemRenderer {
     /** 1.7.10's icon sheet; the modern game has one texture per decoration (the same order of types). */
-    private static final ResourceLocation field_148253_a = new ResourceLocation("textures/map/map_icons.png");
+    private static final ResourceLocation mapIcons = new ResourceLocation("textures/map/map_icons.png");
     private static final String[] DECORATIONS = {"player", "frame", "red_marker", "blue_marker", "target_x", "target_point", "player_off_map",
             "player_off_limits", "woodland_mansion", "ocean_monument", "white_banner", "orange_banner", "magenta_banner", "light_blue_banner",
             "yellow_banner", "lime_banner"};

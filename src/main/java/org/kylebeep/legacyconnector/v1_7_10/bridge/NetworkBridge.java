@@ -181,7 +181,7 @@ public final class NetworkBridge {
                 handleLocally(payload, players.get(0));
                 return;
             }
-            PacketDistributor.sendToServer(payload);
+            org.kylebeep.legacyconnector.core.network.LegacyClientPayloads.send(payload);
         }
 
         private void handleLocally(LegacyPayload payload, ServerPlayer player) {

@@ -476,6 +476,16 @@ public abstract class EntityPlayer extends EntityLivingBase {
         return super.getItemStackFromSlot(slot);
     }
 
+    /** A mod's armour is heard when it is put on; the modern player only does that for items that name their sound themselves. */
+    @Override
+    public void setItemStackToSlot(EntityEquipmentSlot slot, ItemStack stack) {
+        if (slot != null && slot.getSlotType() == EntityEquipmentSlot.Type.ARMOR && stack != null && !stack.isEmpty()
+                && net.minecraft.world.item.Equipable.get(org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.toModern(stack)) == null) {
+            playEquipSound(stack);
+        }
+        super.setItemStackToSlot(slot, stack);
+    }
+
     public boolean addItemStackToInventory(ItemStack stack) {
         return mcc$get$inventory(this).addItemStackToInventory(stack);
     }

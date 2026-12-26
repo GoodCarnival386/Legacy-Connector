@@ -11,7 +11,8 @@ import legacyconnector.v1_7_10.net.minecraft.item.ItemStack;
 public record LegacyItemBinding(Item legacy, boolean customName, boolean customRarity, boolean customBookEnchant, boolean customRecordUse) {
     public static LegacyItemBinding of(Item legacy) {
         return new LegacyItemBinding(legacy,
-                LegacyBlockAdapter.overrides(legacy, "getItemStackDisplayName", ItemStack.class),
+                LegacyBlockAdapter.overrides(legacy, "getItemStackDisplayName", ItemStack.class)
+                        || legacy instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemPotion, // a mod's potion is named after its effect, as the game's
                 LegacyBlockAdapter.overrides(legacy, "getRarity", ItemStack.class),
                 LegacyBlockAdapter.overrides(legacy, "isBookEnchantable", ItemStack.class, ItemStack.class),
                 legacy instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemRecord

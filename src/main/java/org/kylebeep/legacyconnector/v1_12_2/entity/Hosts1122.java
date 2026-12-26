@@ -150,6 +150,8 @@ public final class Hosts1122 {
         // built from the id, never asked of the type: EntityType caches its description id on first use from its registry key, and the type
         // is not registered yet here (it would keep the defaulted registry's fallback, entity.minecraft.pig, for good)
         org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyLang.alias(net.minecraft.Util.makeDescriptionId("entity", id), () -> java.util.List.of(key, plain, prefixed));
+        org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyLang.fallbackText(net.minecraft.Util.makeDescriptionId("entity", id),
+                org.kylebeep.legacyconnector.core.NameMappings.readableName(name));
         Info info = new Info(cls, id, type, kind, key, name, entry.mcc$factory);
         // indexed before the registry callbacks so the type's factory can already resolve its class
         BY_CLASS.put(cls, info);
@@ -231,10 +233,18 @@ public final class Hosts1122 {
                 }
             };
             LegacyRegistrar.register(BuiltInRegistries.ITEM, eggId, item);
+            org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyLang.computed(net.minecraft.Util.makeDescriptionId("item", eggId),
+                    () -> item.getName(net.minecraft.world.item.ItemStack.EMPTY).getString());
             EGG_ITEMS.add(eggId);
         } catch (RuntimeException | LinkageError e) {
             LOG.warn("Could not make the spawn egg of {}: {}", id, e.toString());
         }
+    }
+
+    /** Every mob its mod gave no egg gets one no tab lists ({@link org.kylebeep.legacyconnector.v1_7_10.entity.LegacySpawnEggs#registerMissing}). */
+    public static void registerMissingEggs() {
+        org.kylebeep.legacyconnector.v1_7_10.entity.LegacySpawnEggs.registerMissing(
+                all().stream().filter(i -> i.kind().living()).map(Info::type).toList(), Hosts1122::displayName);
     }
 
     private static boolean isFireImmune(Class<?> cls) {
@@ -523,8 +533,8 @@ public final class Hosts1122 {
     // ------------------------------------------------------------------ spawn placements
 
     /**
-     * Spawn rules of legacy mobs: on the ground, monsters in the dark, others on a solid block (1.7.10/1.12 mobs checked light and the
-     * block below in getCanSpawnHere). Without a placement NeoForge lets them spawn anywhere, inside blocks and in the air.
+     * Spawn rules of legacy mobs: where the mod's placement says ({@link SpawnPlaces1122}), on a solid block when that is the ground (1.7.10/1.12
+     * mobs checked light and the block below in getCanSpawnHere). Without a placement NeoForge lets them spawn anywhere, inside blocks and in the air.
      */
     public static void onSpawnPlacements(net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent event) {
         for (EntityType<?> type : allTypes()) {
@@ -533,9 +543,11 @@ public final class Hosts1122 {
             boolean monster = i.kind() == Kind.MONSTER;
             @SuppressWarnings({"unchecked", "rawtypes"})
             EntityType<? extends net.minecraft.world.entity.Mob> mobType = (EntityType) type;
-            event.register(mobType, net.minecraft.world.entity.SpawnPlacementTypes.ON_GROUND, net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+            Class<?> cls = i.legacyClass();
+            event.register(mobType, SpawnPlaces1122.of(cls), net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                     (t, level, reason, pos, random) -> (!monster || level.getDifficulty() != net.minecraft.world.Difficulty.PEACEFUL)
-                            && net.minecraft.world.entity.Mob.checkMobSpawnRules(t, level, reason, pos, random),
+                            && (!SpawnPlaces1122.onGround(cls) || net.minecraft.world.entity.Mob.checkMobSpawnRules(t, level, reason, pos, random))
+                            && (reason != net.minecraft.world.entity.MobSpawnType.NATURAL || SpawnPlaces1122.belowOwnCap(t, level)),
                     net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent.Operation.REPLACE);
         }
     }

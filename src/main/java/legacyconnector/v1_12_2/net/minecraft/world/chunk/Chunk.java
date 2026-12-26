@@ -70,6 +70,7 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
     /** A view of a modern chunk of the world. Client views live with their native chunk. */
     public static Chunk mcc$of(World world, net.minecraft.world.level.chunk.ChunkAccess access) {
         if (access == null) return null;
+        org.kylebeep.legacyconnector.v1_12_2.bridge.ChunkSections1122.settle(access);
         if (world == null || !(world.mcc$access() instanceof net.minecraft.world.level.Level level)
                 || !level.isClientSide() || !(access instanceof net.minecraft.world.level.chunk.LevelChunk)) return new Chunk(world, access);
         return org.kylebeep.legacyconnector.v1_12_2.bridge.ChunkCapabilities1122.clientView(access, () -> new Chunk(world, access));
@@ -367,7 +368,15 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
     }
 
     public void markDirty() {
-        if (access != null) access.setUnsaved(true);
+        if (access == null) return;
+        org.kylebeep.legacyconnector.v1_12_2.bridge.ChunkSections1122.settle(access);
+        access.setUnsaved(true);
+        // a view a mod kept from the time the chunk was generated: the game made a new chunk of it since, and that one is saved
+        if (access instanceof net.minecraft.world.level.chunk.ProtoChunk && world != null && world.mcc$levelObject() instanceof net.minecraft.server.level.ServerLevel level
+                && level.getServer().isSameThread()) {
+            var full = level.getChunkSource().getChunkNow(x, z);
+            if (full != null) full.setUnsaved(true);
+        }
     }
 
     public void setModified(boolean modified) {
@@ -536,7 +545,7 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
     }
 
     public boolean isLoaded() {
-        if (!loaded) return false;
+        if (!loaded && !(access instanceof net.minecraft.world.level.chunk.ProtoChunk)) return false;
         if (access != null && world != null && world.mcc$access() instanceof net.minecraft.world.level.Level level && level.isClientSide()) {
             synchronized (UNLOADED_CLIENT_LEVELS) {
                 if (UNLOADED_CLIENT_LEVELS.contains(level)) return false;
@@ -545,7 +554,17 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
             return level.getChunkSource().getChunk(x, z, net.minecraft.world.level.chunk.status.ChunkStatus.EMPTY, false) == access;
         }
         // the server marks a chunk unloaded before its unload event and save: mods free what they keep per chunk then
-        return !(access instanceof net.minecraft.world.level.chunk.LevelChunk chunk) || chunk.loaded;
+        if (access instanceof net.minecraft.world.level.chunk.LevelChunk chunk && chunk.loaded) return true;
+        if (access == null) return true;
+        // Mods ask late (the Betweenlands at the end of the tick) or when the chunk is saved, and drop what they keep for the chunk on "no". By then the
+        // game may have read the chunk again, and one that is still generated, or not needed by a player yet, was loaded to 1.12 too.
+        return world != null && world.mcc$levelObject() instanceof net.minecraft.server.level.ServerLevel level && mcc$inMemory(level, x, z);
+    }
+
+    /** Whether the game keeps this chunk, at whatever stage, and is not about to drop it. */
+    private static boolean mcc$inMemory(net.minecraft.server.level.ServerLevel level, int x, int z) {
+        var holder = level.getChunkSource().getVisibleChunkIfPresent(net.minecraft.world.level.ChunkPos.asLong(x, z));
+        return holder != null && net.minecraft.server.level.ChunkLevel.isLoaded(holder.getTicketLevel());
     }
 
     public void markLoaded(boolean value) {
@@ -618,18 +637,45 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
     public static final legacyconnector.v1_12_2.net.minecraft.world.chunk.storage.ExtendedBlockStorage NULL_BLOCK_STORAGE = null;
     private legacyconnector.v1_12_2.net.minecraft.world.chunk.storage.ExtendedBlockStorage[] mcc$sections;
 
-    /** The 16 sections of legacy y 0..255 (views that read and write this chunk); an empty one is {@link #NULL_BLOCK_STORAGE}. */
+    /**
+     * The 16 sections of legacy y 0..255 (views that read and write this chunk); an empty one is {@link #NULL_BLOCK_STORAGE}. For a loaded chunk of
+     * the server it is the same array on every call, and a section a mod stores in it becomes the chunk's ({@code ChunkSections1122}). A chunk
+     * that is still being generated has no such array: there an empty section is a view too, so a generator needs not store one of its own.
+     */
     public legacyconnector.v1_12_2.net.minecraft.world.chunk.storage.ExtendedBlockStorage[] getBlockStorageArray() {
-        if (mcc$sections == null) {
-            var out = new legacyconnector.v1_12_2.net.minecraft.world.chunk.storage.ExtendedBlockStorage[16];
-            for (int i = 0; i < 16; i++) out[i] = new legacyconnector.v1_12_2.net.minecraft.world.chunk.storage.ExtendedBlockStorage(this, i << 4);
-            mcc$sections = out;
+        legacyconnector.v1_12_2.net.minecraft.world.chunk.storage.ExtendedBlockStorage[] out;
+        if (access instanceof net.minecraft.world.level.chunk.LevelChunk lc && lc.getLevel() instanceof net.minecraft.server.level.ServerLevel sl) {
+            out = org.kylebeep.legacyconnector.v1_12_2.bridge.ChunkSections1122.array(sl, lc, this);
+        } else {
+            if (mcc$sections == null) {
+                out = new legacyconnector.v1_12_2.net.minecraft.world.chunk.storage.ExtendedBlockStorage[16];
+                for (int i = 0; i < 16; i++) out[i] = new legacyconnector.v1_12_2.net.minecraft.world.chunk.storage.ExtendedBlockStorage(this, i << 4);
+                mcc$sections = out;
+            }
+            out = mcc$sections.clone();
+            if (access instanceof net.minecraft.world.level.chunk.LevelChunk)
+                for (int i = 0; i < 16; i++) if (isEmptyBetween(i << 4, (i << 4) + 15)) out[i] = NULL_BLOCK_STORAGE;
         }
-        var out = mcc$sections.clone();
-        if (access != null) for (int i = 0; i < 16; i++) if (isEmptyBetween(i << 4, (i << 4) + 15)) out[i] = NULL_BLOCK_STORAGE;
         // an index outside 0..15 (a block below y=0 of the modern world) is answered with a view of this chunk at that height
-        org.kylebeep.legacyconnector.v1_7_10.bridge.ChunkSections.remember(out, i -> new legacyconnector.v1_12_2.net.minecraft.world.chunk.storage.ExtendedBlockStorage(this, i << 4));
+        org.kylebeep.legacyconnector.v1_7_10.bridge.ChunkSections.remember(out, i -> new legacyconnector.v1_12_2.net.minecraft.world.chunk.storage.ExtendedBlockStorage(this, i << 4),
+                () -> org.kylebeep.legacyconnector.v1_12_2.bridge.ChunkSections1122.settle(access));
         return out;
+    }
+
+    /** How many blocks of the 16 high slice starting at {@code bottom} are not air. */
+    public int mcc$filledBlocks(int bottom) {
+        if (access == null) {
+            int n = 0;
+            for (int i = 0; i < 4096; i++) if (getBlockState(i & 15, bottom + (i >> 8), i >> 4 & 15).getMaterial() != legacyconnector.v1_12_2.net.minecraft.block.material.Material.AIR) n++;
+            return n;
+        }
+        int index = access.getSectionIndex(bottom);
+        if (index < 0 || index >= access.getSections().length || access.getSections()[index].hasOnlyAir()) return 0;
+        int[] n = new int[1];
+        access.getSections()[index].getStates().count((state, count) -> {
+            if (!state.isAir()) n[0] += count;
+        });
+        return n[0];
     }
 
     /**

@@ -50,7 +50,7 @@ public class SlotMerchantResult extends Slot {
         if (recipe == null) return;
         ItemStack first = inventory.getStackInSlot(0);
         ItemStack second = inventory.getStackInSlot(1);
-        if (func_75230_a(recipe, first, second) || func_75230_a(recipe, second, first)) {
+        if (doTrade(recipe, first, second) || doTrade(recipe, second, first)) {
             theMerchant.useRecipe(recipe);
             if (first != null && first.mcc$count() <= 0) first = null;
             if (second != null && second.mcc$count() <= 0) second = null;
@@ -60,7 +60,7 @@ public class SlotMerchantResult extends Slot {
     }
 
     /** Takes the trade's price out of {@code first} (and {@code second}); false when they do not match the trade. */
-    private boolean func_75230_a(MerchantRecipe recipe, ItemStack first, ItemStack second) {
+    private boolean doTrade(MerchantRecipe recipe, ItemStack first, ItemStack second) {
         ItemStack buy = recipe.getItemToBuy();
         ItemStack buySecond = recipe.getSecondItemToBuy();
         if (first != null && first.getItem() == buy.getItem()) {

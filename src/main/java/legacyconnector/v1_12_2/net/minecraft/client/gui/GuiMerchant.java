@@ -107,7 +107,17 @@ public class GuiMerchant extends GuiContainer {
                 menu.tryMoveItems(selectedMerchantRecipe);
             }
             var connection = net.minecraft.client.Minecraft.getInstance().getConnection();
-            if (connection != null) connection.send(new net.minecraft.network.protocol.game.ServerboundSelectTradePacket(selectedMerchantRecipe));
+            if (menu == null && inventorySlots instanceof legacyconnector.v1_12_2.net.minecraft.inventory.ContainerMerchant own) {
+                // a mod's own trading container: the game's packet only reaches its own trading menu
+                own.setCurrentRecipeIndex(selectedMerchantRecipe);
+                if (connection != null) {
+                    var data = new legacyconnector.v1_12_2.net.minecraft.network.PacketBuffer(io.netty.buffer.Unpooled.buffer());
+                    data.writeInt(selectedMerchantRecipe);
+                    connection.send(new legacyconnector.v1_12_2.net.minecraft.network.play.client.CPacketCustomPayload("MC|TrSel", data).mcc$modern());
+                }
+            } else if (connection != null) {
+                connection.send(new net.minecraft.network.protocol.game.ServerboundSelectTradePacket(selectedMerchantRecipe));
+            }
         }
     }
 

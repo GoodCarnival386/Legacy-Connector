@@ -532,13 +532,11 @@ public final class ClientCompat {
 
     /** {@code Options.renderDebug} (F3 overlay shown): the debug overlay keeps the flag now. */
     public static boolean getRenderDebug(net.minecraft.client.Options options) {
-        Minecraft mc = Minecraft.getInstance();
-        return mc != null && mc.getDebugOverlay() != null && mc.getDebugOverlay().showDebugScreen();
+        return org.kylebeep.legacyconnector.core.client.DebugScreen.shown();
     }
 
     public static void setRenderDebug(net.minecraft.client.Options options, boolean show) {
-        Minecraft mc = Minecraft.getInstance();
-        if (mc != null && mc.getDebugOverlay() != null && mc.getDebugOverlay().showDebugScreen() != show) mc.getDebugOverlay().toggleOverlay();
+        org.kylebeep.legacyconnector.core.client.DebugScreen.show(show);
     }
 
     // ---- AbstractSelectionList: the x0/x1/y0/y1 bounds are the widget's position and size now

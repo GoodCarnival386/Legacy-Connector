@@ -10,24 +10,24 @@ import legacyconnector.v1_7_10.net.minecraft.world.World;
 public class ItemSword extends Item {
     /** Not final: mods assign the damage from their own constructors (RotaryCraft's bedrock sword). */
     public float field_150934_a;
-    public Item.ToolMaterial field_150933_b;
+    public Item.ToolMaterial repairMaterial;
 
     public ItemSword(org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaInfo info) {
         super(info);
-        this.field_150933_b = ItemTool.mcc$materialOf(info);
-        this.field_150934_a = 4.0F + field_150933_b.getDamageVsEntity();
+        this.repairMaterial = ItemTool.mcc$materialOf(info);
+        this.field_150934_a = 4.0F + repairMaterial.getDamageVsEntity();
     }
 
     public ItemSword(Item.ToolMaterial material) {
-        this.field_150933_b = material == null ? Item.ToolMaterial.WOOD : material;
+        this.repairMaterial = material == null ? Item.ToolMaterial.WOOD : material;
         setCreativeTab(legacyconnector.v1_7_10.net.minecraft.creativetab.CreativeTabs.tabCombat);
         this.maxStackSize = 1;
-        this.setMaxDamage(field_150933_b.getMaxUses());
-        this.field_150934_a = 4.0F + field_150933_b.getDamageVsEntity();
+        this.setMaxDamage(repairMaterial.getMaxUses());
+        this.field_150934_a = 4.0F + repairMaterial.getDamageVsEntity();
     }
 
     public float func_150931_i() {
-        return field_150933_b.getDamageVsEntity();
+        return repairMaterial.getDamageVsEntity();
     }
 
     @Override
@@ -77,16 +77,16 @@ public class ItemSword extends Item {
 
     @Override
     public int getItemEnchantability() {
-        return field_150933_b.getEnchantability();
+        return repairMaterial.getEnchantability();
     }
 
     public String getToolMaterialName() {
-        return field_150933_b.toString();
+        return repairMaterial.toString();
     }
 
     @Override
     public boolean getIsRepairable(ItemStack toRepair, ItemStack material) {
-        Item repair = field_150933_b.getBaseItemForRepair();
+        Item repair = repairMaterial.getBaseItemForRepair();
         return repair != null && material != null && material.getItem() == repair || super.getIsRepairable(toRepair, material);
     }
 
@@ -96,7 +96,7 @@ public class ItemSword extends Item {
     public com.google.common.collect.Multimap getItemAttributeModifiers() {
         com.google.common.collect.Multimap map = super.getItemAttributeModifiers();
         map.put(legacyconnector.v1_7_10.net.minecraft.entity.SharedMonsterAttributes.attackDamage.getAttributeUnlocalizedName(),
-                new legacyconnector.v1_7_10.net.minecraft.entity.ai.attributes.AttributeModifier(field_111210_e, "Weapon modifier", mcc$weaponDamage(), 0));
+                new legacyconnector.v1_7_10.net.minecraft.entity.ai.attributes.AttributeModifier(itemModifierUUID, "Weapon modifier", mcc$weaponDamage(), 0));
         return map;
     }
 

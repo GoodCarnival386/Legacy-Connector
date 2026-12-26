@@ -24,10 +24,9 @@ public class BlockPotato extends BlockCrops {
     }
 
     @Override
-    public void dropBlockAsItemWithChance(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z, int meta, float chance, int fortune) {
-        super.dropBlockAsItemWithChance(world, x, y, z, meta, chance, fortune);
-        if (!world.isRemote && meta >= 7 && world.rand.nextInt(50) == 0) {
-            dropBlockAsItem(world, x, y, z, new legacyconnector.v1_7_10.net.minecraft.item.ItemStack(Items.poisonous_potato));
-        }
+    public java.util.ArrayList<legacyconnector.v1_7_10.net.minecraft.item.ItemStack> getDrops(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z, int metadata, int fortune) {
+        var drops = super.getDrops(world, x, y, z, metadata, fortune);
+        if (mcc$vanilla == null && metadata >= 7 && world.rand.nextInt(50) == 0) drops.add(new legacyconnector.v1_7_10.net.minecraft.item.ItemStack(Items.poisonous_potato));
+        return drops;
     }
 }

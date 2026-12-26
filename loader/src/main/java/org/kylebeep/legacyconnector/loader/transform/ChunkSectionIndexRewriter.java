@@ -28,13 +28,17 @@ import org.objectweb.asm.tree.analysis.SourceValue;
  *
  * <p>Rule. An {@code aaload} whose array is the direct result of {@code getBlockStorageArray()}, or a local that only ever holds such a result, becomes
  * {@code ChunkSections.section(array, index)}: the section for an index in 0..15, null (the "empty section" a legacy chunk answers anyway) outside it.</p>
+ *
+ * <p>1.12.2: a section stored in such an array ({@code aastore}) was in the world at once. It goes through {@code ChunkSections.store}, which has the chunk
+ * take it over; a store the rule does not see (made in another method, or by compare-and-swap) is taken over a little later, see
+ * {@code ChunkSections1122}.</p>
  */
 public final class ChunkSectionIndexRewriter {
     private static final String HELPER = "org/kylebeep/legacyconnector/v1_7_10/bridge/ChunkSections";
 
     private ChunkSectionIndexRewriter() {}
 
-    /** Number of array reads rewritten in the class. */
+    /** Number of array reads and writes rewritten in the class. */
     public static int apply(ClassNode node, LegacyVersion version) {
         if (version.family() != LegacyVersion.V1_12_2 && version.family() != LegacyVersion.V1_7_10) return 0;
         int rewritten = 0;
@@ -61,8 +65,10 @@ public final class ChunkSectionIndexRewriter {
             List<String> elems = new ArrayList<>();
             for (int i = 0; i < insns.length; i++) {
                 Frame<SourceValue> f = frames[i];
-                if (insns[i].getOpcode() != Opcodes.AALOAD || f == null || f.getStackSize() < 2) continue;
-                SourceValue arr = f.getStack(f.getStackSize() - 2);
+                boolean store = insns[i].getOpcode() == Opcodes.AASTORE && version.family() == LegacyVersion.V1_12_2;
+                int depth = store ? 3 : 2;
+                if (!store && insns[i].getOpcode() != Opcodes.AALOAD || f == null || f.getStackSize() < depth) continue;
+                SourceValue arr = f.getStack(f.getStackSize() - depth);
                 if (arr.insns.isEmpty()) continue;
                 boolean ok = true;
                 for (AbstractInsnNode s : arr.insns) {
@@ -72,12 +78,17 @@ public final class ChunkSectionIndexRewriter {
                 if (ok) {
                     reads.add(insns[i]);
                     // the element type comes from the frames of the unchanged method: each rewrite shifts the indexes of the later reads
-                    elems.add(elementType(frames, insns, i));
+                    elems.add(store ? null : elementType(frames, insns, i));
                 }
             }
             for (int r = 0; r < reads.size(); r++) {
                 AbstractInsnNode read = reads.get(r);
                 String elem = elems.get(r);
+                if (read.getOpcode() == Opcodes.AASTORE) {
+                    m.instructions.set(read, new MethodInsnNode(Opcodes.INVOKESTATIC, HELPER, "store", "([Ljava/lang/Object;ILjava/lang/Object;)V", false));
+                    rewritten++;
+                    continue;
+                }
                 InsnList l = new InsnList();
                 l.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HELPER, "section", "([Ljava/lang/Object;I)Ljava/lang/Object;", false));
                 if (elem != null) l.add(new TypeInsnNode(Opcodes.CHECKCAST, elem));

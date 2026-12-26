@@ -78,6 +78,7 @@ public final class Client1710 {
         }
         WorldScreenshotTest.register();
         ScreenEvents1710.register();
+        org.kylebeep.legacyconnector.core.client.TooltipOnTop.register();
         RenderEvents1710.register();
         FirstPersonPose.register();
         LegacyKeyConflicts.register();
@@ -93,6 +94,12 @@ public final class Client1710 {
             DisplayLists.clearBaked(); // baked display lists hold atlas coordinates
             org.kylebeep.legacyconnector.v1_7_10.Assets1710.postStitched();
         });
+        // after the game's own listeners (the models are the new ones then): answers taken from the packs before are asked again
+        modBus.addListener((net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent e) -> e.registerReloadListener(
+                (net.minecraft.server.packs.resources.ResourceManagerReloadListener) manager -> {
+                    VanillaModelIcons.clear();
+                    ClasspathTextures.reloaded();
+                }));
         modBus.addListener(Client1710::onRegisterExtensions);
         modBus.addListener(Client1710::onRegisterItemColors);
         modBus.addListener(Client1710::onRegisterBlockColors);

@@ -155,6 +155,7 @@ public final class ChunkGeneratorB173 extends ChunkGenerator {
   },Util.backgroundExecutor());
  }
  @Override public void applyBiomeDecoration(WorldGenLevel level,ChunkAccess chunk,StructureManager structures){
+  if(!org.kylebeep.legacyconnector.core.worldgen.RegionChunks.inPreview()&&org.kylebeep.legacyconnector.core.worldgen.RegionChunks.preview(level)){org.kylebeep.legacyconnector.core.worldgen.RegionChunks.previewing(level,()->applyBiomeDecoration(level,chunk,structures));return;}
   int x=chunk.getPos().x,z=chunk.getPos().z;
   try{
    var source=legacy();var provider=DimensionsB173.provider(dimension);

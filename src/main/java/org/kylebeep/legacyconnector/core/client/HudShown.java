@@ -3,6 +3,7 @@ package org.kylebeep.legacyconnector.core.client;
 import java.util.Set;
 import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
+import net.neoforged.bus.api.ICancellableEvent;
 
 /**
  * F1. From Beta 1.7.3 to 1.20.1 the game did not call its HUD at all while it was hidden and no screen was open ({@code EntityRenderer}, later
@@ -33,7 +34,10 @@ public final class HudShown {
     /** An old mod's listener of one of NeoForge's own HUD events, which come with a hidden HUD too. */
     public static <T> Consumer<T> listener(Consumer<T> listener) {
         return event -> {
-            if (now()) listener.accept(event);
+            if (!now()) return;
+            boolean before = event instanceof ICancellableEvent c && c.isCanceled();
+            listener.accept(event);
+            if (!before) HudParts.cancelledBy(event);
         };
     }
 }

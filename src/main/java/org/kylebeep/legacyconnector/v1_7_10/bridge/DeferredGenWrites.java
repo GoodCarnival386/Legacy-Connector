@@ -155,6 +155,18 @@ public final class DeferredGenWrites {
         return w;
     }
 
+    /** A copy of the plain blocks waiting for a chunk, for a preview of it: they go on waiting for the chunk itself. Null without any. */
+    private static Waiting blocksFor(ServerLevel level, long key) {
+        Map<Long, Waiting> byChunk = PENDING.get(level);
+        Waiting w = byChunk == null ? null : byChunk.get(key);
+        if (w == null) return null;
+        Waiting copy = new Waiting();
+        synchronized (w) {
+            w.blocks.forEach((x, y, z, value, source) -> copy.blocks.put(x, y, z, value, source, false));
+        }
+        return copy;
+    }
+
     private static void release(Waiting w) {
         synchronized (w) {
             charge(w, true);
@@ -676,6 +688,17 @@ public final class DeferredGenWrites {
         resaveEntities(run);
     }
 
+    /** Runs a generation step whose writes past its region are read back by it as usual, and go when it ends (a preview, {@code RegionChunks.preview}). */
+    public static void dropped(Runnable step) {
+        int mark = beginRun();
+        try {
+            step.run();
+        } finally {
+            discardSince(mark);
+            endRun();
+        }
+    }
+
     /** Adds a chunk's writes to those of another holder of the same chunk; the number that found no room. */
     private static int mergeAll(Waiting into, Waiting from, long key, boolean counted) {
         int[] lost = {0};
@@ -1093,9 +1116,10 @@ public final class DeferredGenWrites {
     public static void applyDuringGeneration(net.minecraft.world.level.WorldGenLevel region, int chunkX, int chunkZ) {
         ServerLevel level = region.getLevel();
         long key = ChunkPos.asLong(chunkX, chunkZ);
-        Waiting waiting = take(level, key);
+        boolean preview = org.kylebeep.legacyconnector.core.worldgen.RegionChunks.preview(region);
+        Waiting waiting = preview ? blocksFor(level, key) : take(level, key);
         if (waiting == null) return;
-        APPLIED_GEN.addAndGet(waiting.blocks.size() + waiting.others.size());
+        if (!preview) APPLIED_GEN.addAndGet(waiting.blocks.size() + waiting.others.size());
         VERSION.incrementAndGet();
         var fluids = new java.util.ArrayList<BlockPos>(0);
         eachBlock(waiting.blocks, DeferredGenWrites::addsItself, (x, y, z, value, source) -> {

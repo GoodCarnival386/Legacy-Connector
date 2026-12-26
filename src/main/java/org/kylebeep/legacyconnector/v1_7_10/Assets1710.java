@@ -200,6 +200,7 @@ public final class Assets1710 implements GeneratedPack.Contributor {
                 LOG.warn("Replacing ore backgrounds failed: {}", e.toString());
             }
             org.kylebeep.legacyconnector.v1_7_10.client.LegacyWater.contribute(out);
+            org.kylebeep.legacyconnector.v1_7_10.client.LegacyMapIcon.contribute(out);
             org.kylebeep.legacyconnector.v1_7_10.client.LegacyGuiTextures.contribute(out);
         }
     }
@@ -321,9 +322,10 @@ public final class Assets1710 implements GeneratedPack.Contributor {
             // Vanilla names may carry their folder ("blocks/stone") or not.
             String bare = name.startsWith("blocks/") || name.startsWith("items/") ? name.substring(name.indexOf('/') + 1) : name;
             String folder = name.startsWith("items/") ? "items/" : name.startsWith("blocks/") ? "blocks/" : block ? "blocks/" : "items/";
-            if (folder.equals("blocks/") && net.neoforged.fml.loading.FMLEnvironment.dist != null && net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) {
-                String water = org.kylebeep.legacyconnector.v1_7_10.client.LegacyWater.sprite(bare);
-                if (water != null) return water;
+            if (net.neoforged.fml.loading.FMLEnvironment.dist != null && net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) {
+                String own = folder.equals("blocks/") ? org.kylebeep.legacyconnector.v1_7_10.client.LegacyWater.sprite(bare)
+                        : org.kylebeep.legacyconnector.v1_7_10.client.LegacyMapIcon.sprite(bare);
+                if (own != null) return own;
             }
             String renamed = VANILLA_RENAMES.get(folder + bare);
             if (renamed == null && !folder.equals(block ? "blocks/" : "items/")) renamed = null;
@@ -892,6 +894,87 @@ public final class Assets1710 implements GeneratedPack.Contributor {
         return a;
     }
 
+    /**
+     * 1.7.10's slot view of a block RenderBlocks drew itself: its west face on the left, its south face on the right (RenderItem turned it 210 about x,
+     * 45 and -90 about y, renderBlockAsItem 90 back). {@code minecraft:block/block} shows the opposite corner, which hid the front of a machine whose
+     * icon differs by side (Thermal Expansion's machines showed the plain side in the slot).
+     */
+    static JsonObject slotDisplay() {
+        JsonObject gui = new JsonObject();
+        gui.add("rotation", plain(30, 45, 0));
+        gui.add("translation", plain(0, 0, 0));
+        gui.add("scale", plain(0.625, 0.625, 0.625));
+        JsonObject display = new JsonObject();
+        display.add("gui", gui);
+        return display;
+    }
+
+    /**
+     * The item's own model where the block's class gives its item a box of its own ({@code setBlockBoundsForItemRender}, which renderBlockAsItem asked
+     * for the render types that are one box): a sensor that is a small bar was a full cube in slots and hands. Null: the item shows the block's model.
+     */
+    private static JsonObject itemShape(Block b, int meta) {
+        double[] box = itemBox(b, meta);
+        if (box == null) return null;
+        double[] was = bounds(b);
+        String[] faces = new String[6];
+        for (int side = 0; side < 6; side++) faces[side] = iconName(b, side, meta);
+        setBounds(b, box);
+        try {
+            return model(b, faces);
+        } finally {
+            setBounds(b, was);
+        }
+    }
+
+    /** The box the block's class sets for its item, or null when it sets none or the one the block's model has. The block keeps its bounds. */
+    static double[] itemBox(Block b, int meta) {
+        if (!org.kylebeep.legacyconnector.v1_7_10.client.ItemBlockShapes.cube(b.getRenderType()) || !setsItemBounds(b.getClass())) return null;
+        double[] was = bounds(b);
+        try {
+            if (b instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockSlab slab) slab.mcc$modelBounds(meta); // the model's box, see writeBlockModels
+            double[] shown = bounds(b);
+            b.setBlockBoundsForItemRender();
+            double[] box = bounds(b);
+            return java.util.Arrays.equals(shown, box) ? null : box;
+        } catch (RuntimeException | LinkageError e) {
+            org.kylebeep.legacyconnector.core.degraded.LegacyCall.failed("setBlockBoundsForItemRender", b, e, null);
+            return null;
+        } finally {
+            setBounds(b, was);
+        }
+    }
+
+    /** Whether a class below {@link Block} gives the block's item bounds of its own (asked for every item drawn). */
+    public static boolean setsItemBounds(Class<?> type) {
+        return SETS_ITEM_BOUNDS.get(type);
+    }
+
+    private static final ClassValue<Boolean> SETS_ITEM_BOUNDS = new ClassValue<>() {
+        @Override
+        protected Boolean computeValue(Class<?> type) {
+            for (Class<?> c = type; c != null && c != Block.class; c = c.getSuperclass()) {
+                try {
+                    Declared.method(c, "setBlockBoundsForItemRender");
+                    return true;
+                } catch (NoSuchMethodException ignored) {
+                } catch (LinkageError e) {
+                    return false;
+                }
+            }
+            return false;
+        }
+    };
+
+    private static double[] bounds(Block b) {
+        return new double[] {b.getBlockBoundsMinX(), b.getBlockBoundsMinY(), b.getBlockBoundsMinZ(), b.getBlockBoundsMaxX(), b.getBlockBoundsMaxY(),
+                b.getBlockBoundsMaxZ()};
+    }
+
+    private static void setBounds(Block b, double[] box) {
+        b.setBlockBounds((float) box[0], (float) box[1], (float) box[2], (float) box[3], (float) box[4], (float) box[5]);
+    }
+
     /** Whether the four side faces of a block do not all show the same icon (a front, or a different back). */
     private static boolean sidesDiffer(Block b, int meta) {
         String north = iconName(b, 2, meta);
@@ -1087,19 +1170,10 @@ public final class Assets1710 implements GeneratedPack.Contributor {
                 Block block = ib.mcc$block();
                 ResourceLocation bid = BuiltInRegistries.BLOCK.getKey(block.mcc$modern);
                 int blockMeta = legacyconnector.v1_7_10.net.minecraft.client.renderer.RenderBlocks.mcc$itemMeta(block.getRenderType(), item.getMetadata(meta) & 15);
-                model.addProperty("parent", blockModel(bid.getNamespace() + ":block/" + bid.getPath() + "_m" + blockMeta));
-                // 1.7.10's slot view of a cube showed its south face on the left and its east face on the right (RenderItem: rotate 210
-                // about x, then 45 and -90 about y); minecraft:block/block turns the cube the other way (north/east visible), which hid
-                // the front of a machine whose icon differs by side (Thermal Expansion's machines showed the plain side in the slot).
-                if (sidesDiffer(block, blockMeta)) {
-                    JsonObject gui = new JsonObject();
-                    gui.add("rotation", plain(30, 315, 0));
-                    gui.add("translation", plain(0, 0, 0));
-                    gui.add("scale", plain(0.625, 0.625, 0.625));
-                    JsonObject display = new JsonObject();
-                    display.add("gui", gui);
-                    model.add("display", display);
-                }
+                JsonObject own = itemShape(block, blockMeta);
+                if (own != null) model = own;
+                else model.addProperty("parent", blockModel(bid.getNamespace() + ":block/" + bid.getPath() + "_m" + blockMeta));
+                if (own != null || sidesDiffer(block, blockMeta)) model.add("display", slotDisplay());
             } else {
                 model.addProperty("parent", item.isFull3D() ? "minecraft:item/handheld" : "minecraft:item/generated");
                 JsonObject tex = new JsonObject();

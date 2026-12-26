@@ -85,7 +85,7 @@ public class LegacyBlockEntity extends BlockEntity implements org.kylebeep.legac
      * block creates the one for the new metadata on next access (a table becoming a research table gets a TileResearchTable).
      */
     public void refreshForMeta(int oldMeta, int newMeta) {
-        if (legacy == null || oldMeta == newMeta) return;
+        if (legacy == null || oldMeta == newMeta || metadataWrites > 0) return;
         // Minecraft 1.2.5 kept the tile entity of a block whose metadata alone changed. Forge for 1.4.7 asked shouldRefresh already (Chunk.java.patch):
         // two tables that become a research table by metadata get its tile entity on the client this way (#721)
         if (org.kylebeep.legacyconnector.util.LegacyCallers.writtenFor(legacy.getClass()).equals("1.2.5")) return;
@@ -95,24 +95,42 @@ public class LegacyBlockEntity extends BlockEntity implements org.kylebeep.legac
             refresh = legacy.shouldRefresh(block, block, oldMeta, newMeta, legacy.worldObj, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ());
             // Minecraft 1.4.7 sent the tile entity's own packet right after the block change, which gave the new one its state back. Here a mod's packet may not
             // (Railcraft's client track stayed plain when the rail turned, #323), so the tile is only replaced by one of another kind.
-            if (refresh && org.kylebeep.legacyconnector.v1_7_10.gui.LegacyMenu.isPreDragEraClass(legacy.getClass())) refresh = !sameKind(legacy, block, legacy.worldObj, newMeta);
+            if (refresh && org.kylebeep.legacyconnector.v1_7_10.gui.LegacyMenu.isPreDragEraClass(legacy.getClass())) refresh = !sameKind(legacy, block, legacy.worldObj, oldMeta, newMeta);
         } catch (RuntimeException | LinkageError e) {
             refresh = false;
         }
         if (!refresh) return;
         invalidateLegacy(legacy);
         legacy = null;
+        describedFirst = true;
         HOSTS.changed(level);
         pending = null;
         createFailed = false;
         tickerMayChange();
     }
 
-    /** Whether the block would make a tile entity of the class {@code now} has for the metadata, too. */
-    static boolean sameKind(TileEntity now, Block block, World world, int meta) {
+    /** Main thread of the client: depth of {@link #metadataWrite}. */
+    private static int metadataWrites;
+
+    /**
+     * Client: a mod's own {@code setBlockMetadataWithNotify}. 1.7.10's Chunk.setBlockMetadata kept the tile entity there; only the whole block changes of
+     * the server (Chunk.setBlock) asked it whether to be refreshed. A block that fills its tile entity when placed and then turns itself lost the data.
+     */
+    public static boolean metadataWrite(java.util.function.BooleanSupplier write) {
+        metadataWrites++;
+        try {
+            return write.getAsBoolean();
+        } finally {
+            metadataWrites--;
+        }
+    }
+
+    /** Whether the block would make a tile entity of the class {@code now} has for the new metadata, too, and with the same values as for the old. */
+    static boolean sameKind(TileEntity now, Block block, World world, int oldMeta, int meta) {
         if (!block.hasTileEntity(meta)) return false;
         TileEntity next = block.createTileEntity(world, meta);
-        return next != null && next.getClass() == now.getClass();
+        return next != null && next.getClass() == now.getClass() && !(block.hasTileEntity(oldMeta)
+                && org.kylebeep.legacyconnector.util.TileKinds.differ(() -> block.createTileEntity(world, oldMeta), () -> block.createTileEntity(world, meta), TileEntity.class));
     }
 
     /** Client: a metadata change from the server is 1.7.10's client-side setBlock, which refreshes the tile entity as on the server. */
@@ -630,7 +648,15 @@ public class LegacyBlockEntity extends BlockEntity implements org.kylebeep.legac
     @Override
     public void onDataPacket(Connection net, ClientboundBlockEntityDataPacket pkt, HolderLookup.Provider registries) {
         deliver(pkt.getTag());
+        // 1.7.10 drew a chunk after it had read every packet of the frame. Here a block may be drawn between its change and its tile entity's first data.
+        if (describedFirst && !ownPacket(pkt.getTag())) {
+            describedFirst = false;
+            remeshAfterDescription();
+        }
     }
+
+    /** Client: the tile entity is new and has no data from the server yet. */
+    private boolean describedFirst = true;
 
     @Override
     public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider registries) {
@@ -661,23 +687,35 @@ public class LegacyBlockEntity extends BlockEntity implements org.kylebeep.legac
         deliver(tag);
     }
 
-    private long lastRemesh = Long.MIN_VALUE;
+    /** Client: which of the packets are drawn at once (a client class, made there only). */
+    private Object remeshLimit;
 
     /**
      * 1.4.7 handlers of a description packet ended with {@code markBlockForRenderUpdate}, so the block is drawn again with what the packet changed (a copy block that now
-     * shows the block it stands for). The packet here is handled by the mod's own code, so the chunk section is rebuilt for it (at most every 20 ticks per tile).
+     * shows the block it stands for). The packet here is handled by the mod's own code, so the chunk section is rebuilt for it. A 1.2.5 handler need not have asked for
+     * it: the single world had drawn the block when the mod changed it (RedPower's covers on a tube).
      */
     private void remeshAfterDescription() {
         if (level == null || !level.isClientSide) return;
-        long now = level.getGameTime();
-        if (now - lastRemesh < 20 && now >= lastRemesh) return;
-        lastRemesh = now;
-        BlockState state = getBlockState();
-        level.sendBlockUpdated(worldPosition, state, state, 0);
+        if (remeshLimit == null) remeshLimit = new org.kylebeep.legacyconnector.core.client.DescriptionRemesh.Limit();
+        org.kylebeep.legacyconnector.core.client.DescriptionRemesh.after(this, (org.kylebeep.legacyconnector.core.client.DescriptionRemesh.Limit) remeshLimit);
+    }
+
+    /**
+     * Whether the client's chunk of this place is not in its world yet: a new chunk's tile entity data is read before the chunk is stored. 1.7.10 sent the
+     * data after the chunk, so a mod's {@code onDataPacket} found the blocks around it; here it read air (a gate that takes the look of the fences beside
+     * it kept its own after every world load, #667). A render copy of the block ({@code virtual}) has no chunk and gets its data at once.
+     */
+    static boolean beforeItsChunk(boolean client, boolean virtual, net.minecraft.world.level.chunk.ChunkSource chunks, BlockPos pos) {
+        return client && !virtual && chunks != null && !chunks.hasChunk(pos.getX() >> 4, pos.getZ() >> 4);
+    }
+
+    private boolean beforeItsChunk() {
+        return level != null && beforeItsChunk(level.isClientSide, org.kylebeep.legacyconnector.core.VirtualLevels.isVirtual(level), level.getChunkSource(), worldPosition);
     }
 
     private void deliver(CompoundTag tag) {
-        if (ownPacket(tag) && level != null && level.isClientSide && level.getBlockEntity(worldPosition) != this) {
+        if (ownPacket(tag) ? level != null && level.isClientSide && level.getBlockEntity(worldPosition) != this : beforeItsChunk()) {
             // An executor task can run after newer custom-channel updates and overwrite them with this older chunk snapshot.
             pendingDescription = tag.copy();
             listenForDescriptions();

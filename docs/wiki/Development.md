@@ -406,7 +406,7 @@ empty `.legacyconnector` folder, again with what the first start kept, and with 
 The repository's own 1.7.10 fixture mod (`testmods`) is in `mods`, so a legacy jar is translated by the packaged loader too.
 It fails when the server does not come up or save, on a crash report, when the unpacked runtime is missing, not loaded or unpacked again on
 the second start, when the fixture mod does not load, and on errors of the loader. It prints the start times and the unpacking time. `SMOKE_JAR=<jar>` tests a jar built before.
-TerraBlender, the required dependency, is installed next to it from the jar Gradle resolves for the build (task `syncRequiredMods`).
+TerraBlender, which players are advised to install, is next to it, from the jar Gradle resolves for the build (task `syncOptionalMods`).
 
 ## Dimension tour (would the watchdog have fired?)
 
@@ -727,7 +727,7 @@ The window stays hidden (`legacyconnector.testWindow`) and the client is silent:
 null backend (`ALSOFT_DRIVERS=null`) and set `soundCategory_master:0.0`, `narrator:0` and `pauseOnLostFocus:false` in the test game directory's
 `options.txt` (`-PtestSound=true` keeps the sound). To keep jars and game directories off the system drive: `SEARCH_EXTRA` (jar folders searched first, separated by `;` on any system)
 and `VERIFY_CLIENT_DIR` (where the game directories go; no spaces in the path); `VERIFY_WORLD_TIMEOUT` (seconds, default 480, the build
-included) gives a slow first start more time; `VERIFY_KEEP_SAVES=1` keeps the game directory's saves from the previous run (a scenario that reopens a world saved by another build or setting, `id-prefix-world`); `VERIFY_EXTRA` adds Gradle properties to the client (`-PembeddedLibs` for a scenario with
+included) gives a slow first start more time; `VERIFY_KEEP_CACHE=1` keeps the translations of the previous run (a player's second start); `VERIFY_KEEP_SAVES=1` keeps the game directory's saves from the previous run (a scenario that reopens a world saved by another build or setting, `id-prefix-world`); `VERIFY_EXTRA` adds Gradle properties to the client (`-PembeddedLibs` for a scenario with
 a native Scala language provider: without it the layer's own Scala library on the development class path clashes with its module). A crash report written during the run (a crash at mod loading leaves the game open on its error screen) fails the scenario at once with the report's path and failure message, instead of after the world timeout. `JAVA_TOOL_OPTIONS` reaches the game JVM: `-Xlog:exceptions=info` logs every
 exception with each frame it unwinds through, which finds the caller of an exception mod code swallows (with `-Djoml.debug=true`, JOML throws
 on a heap buffer instead of reading its raw address; that found the xycraft147 crash). The 1.16.5 smoke test `botania1165` (Botania, Patchouli and Curios from
@@ -989,7 +989,14 @@ install it (status `native`). `--all-builds` probes everything in one set anyway
 `--only <regex>` probes a left out build alone. The 1.13.2 to 1.20.1 probes use the gap report, which this does not change.
 
 - `--mc 1.20.1` (Forge 1.20.1 jars) runs `./gradlew gap1201` instead (no shim to link against: the jar is renamed like the layer does and every reference is resolved against Minecraft 1.21.1 + NeoForge + the other jars) and records the same kinds; corpus: `tools/compat/corpus1201.py test-mods-1201`, ranking: `tools/compat/gap1201_rank.py`, results in [Legacy-1.20.1-Corpus](Legacy-1.20.1-Corpus.md).
-- A 1.16.5 to 1.20.1 probe (and `tools/compat/atm9_run.py`, which calls it) needs `build/moddev/artifacts/neoforge-*-merged.jar` and the layer's classes: in a
+- **Fabric.** `--mc "1.20.1 Fabric"` (also 1.19.2, 1.18.2; 1.16.5 once the lane has it) runs `./gradlew gapFabric`: the folder's Fabric jars go through the lane's own
+  translator as one set (`FabricSurvey`, the rules of `FabricLane`) and what is left is checked like the Forge jars, against Minecraft 1.21.1, NeoForge, the
+  layer's helpers, Sinytra Connector and Forgified Fabric API, Kotlin and Cardinal Components for 1.21.1 (`fabric_probe.py` downloads the builds the
+  regression sets pin, SHA-512 checked, into `build/fabric-probe`). The jars inside a jar count as its code. `<report>.status.tsv` has a line for every jar without a
+  link result (`refused`, `version`, `failed`), for a needed mod nobody provides (`needs`: rated `missing-dependency`, Connector stops the game at it) and for
+  what the translation took out (`lost`: in the mod's note, not in the rating). A failed or missing jar is a layer gap, never "links"; the Forge reports write the
+  same file. `fetch_probe_mods.py "1.20.1 Fabric" <dir>` takes content mods and libraries that no Forge build and no 1.21.1 build covers (`fabric_only_mods.py`).
+- A 1.13.2 to 1.20.1 probe (and `tools/compat/atm9_run.py`, which calls it) needs `build/moddev/artifacts/neoforge-*-merged.jar` and the layer's classes: in a
   checkout without an earlier build (a fresh clone, a remote job's worktree) run `./gradlew -q createMinecraftArtifacts compileJava generateShimIndex` first, or the
   probe stops with "no build/moddev/artifacts/neoforge-*-merged.jar" (wiki [ATM 9 run](Legacy-1.20.1-ATM9-Run.md), "How to re-run").
 - It runs `./gradlew checkLegacyMod -PlegacyJar=... -PcheckJson=<file>` on all jars as ONE mod set (mods that extend each other link), then
@@ -1069,8 +1076,9 @@ install it (status `native`). `--all-builds` probes everything in one set anyway
   public API (SHA-1 checked). The jars are only for the probe: keep them in a gitignored or temporary folder, never commit or redistribute them.
   Mods only on CurseForge: `tools/compat/fetch_curseforge.py <slug>[@fileId] ... --mc <version> --out <dir> [--all] [--list]` takes the
   project's file list from cfwidget and the jar from CurseForge's CDN (no API key; size and zip checked). Same rule for the jars.
-- **CI.** `.github/workflows/probe.yml` runs fetch + probe for every supported version (1.2.5 in a separate, non-failing step: MCArchive jars, mapping download at build time; 1.15.2, 1.14.4, 1.3.2, 1.1 and 1.0 in the second job `probe-new`, which starts after the first because both write the same data files) on every published release, weekly and on demand
-  (`workflow_dispatch`, input `limit`), then commits `docs/data/mods.json` and `docs/data/probe.json`. The jars exist only on the runner.
+- **CI.** `.github/workflows/probe.yml` runs fetch + probe for every supported version (1.2.5 in a separate, non-failing step: MCArchive jars, mapping download at build time; 1.15.2, 1.14.4, 1.13.2, the Fabric versions, 1.3.2, 1.1 and 1.0 in the second job `probe-new`, which starts after the first because both write the same data files) on every published release, weekly and on demand
+  (`workflow_dispatch`, input `limit`; the input `versions`, e.g. `1.20.1 Fabric, 1.19.2 Fabric`, probes only those and skips the first job; one version is
+  `tools/compat/probe_ci.sh <version>`), then commits `docs/data/mods.json` and `docs/data/probe.json`. The jars exist only on the runner.
   Local runs against your own corpus (`test-mods2`) work the same way, only the committed results matter.
 
 ## Copy survey (could the old game's own code fill the stubs?)

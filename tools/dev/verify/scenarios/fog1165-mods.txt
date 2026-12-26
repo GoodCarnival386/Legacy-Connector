@@ -8,6 +8,7 @@
 #   fog1165-mods-flashed    white all over, only the very nearest still has a shape
 # Run: SEARCH_EXTRA=<test jars> tools/dev/verify-client.sh fog1165-mods
 mods: 1.16.5 create-mc1.16.5
+mods: 1.16.5 flywheel-1.16
 mods: 1.16.5 ImmersiveEngineering-1.16.5
 failures: all
 cmd /gamerule doMobSpawning false

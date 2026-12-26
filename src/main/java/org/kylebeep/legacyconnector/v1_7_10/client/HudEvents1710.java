@@ -3,16 +3,21 @@ package org.kylebeep.legacyconnector.v1_7_10.client;
 import java.util.ArrayList;
 import java.util.Map;
 import legacyconnector.v1_7_10.net.minecraft.client.gui.ScaledResolution;
+import legacyconnector.v1_7_10.net.minecraftforge.client.GuiIngameForge;
 import legacyconnector.v1_7_10.net.minecraftforge.client.event.RenderGameOverlayEvent;
 import legacyconnector.v1_7_10.net.minecraftforge.client.event.RenderGameOverlayEvent.ElementType;
 import legacyconnector.v1_7_10.net.minecraftforge.common.MinecraftForge;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
+import net.neoforged.neoforge.client.event.CustomizeGuiOverlayEvent;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import net.neoforged.neoforge.common.NeoForge;
+import org.kylebeep.legacyconnector.core.client.CameraOverlays;
+import org.kylebeep.legacyconnector.core.client.HudParts;
+import org.kylebeep.legacyconnector.core.client.HudShown;
 
 /**
  * The 1.7.10 HUD events: {@code ElementType.ALL} around the whole HUD and the per-element types around their vanilla GUI
@@ -32,8 +37,10 @@ public final class HudEvents1710 {
             Map.entry(VanillaGuiLayers.BOSS_OVERLAY, ElementType.BOSSHEALTH),
             Map.entry(VanillaGuiLayers.CHAT, ElementType.CHAT),
             Map.entry(VanillaGuiLayers.TAB_LIST, ElementType.PLAYER_LIST),
-            Map.entry(VanillaGuiLayers.DEBUG_OVERLAY, ElementType.DEBUG),
-            Map.entry(VanillaGuiLayers.CAMERA_OVERLAYS, ElementType.HELMET));
+            Map.entry(VanillaGuiLayers.DEBUG_OVERLAY, ElementType.DEBUG));
+
+    /** What Forge drew in this frame. */
+    private static HudParts.State hud = new HudParts.State(true, false, false, false, false, true, false);
 
     private HudEvents1710() {}
 
@@ -41,7 +48,10 @@ public final class HudEvents1710 {
     private static boolean renderTickEndPosted;
 
     public static void register() {
+        HudParts.register(NeoForge.EVENT_BUS);
         registerLayers();
+        CameraOverlays.add(NeoForge.EVENT_BUS, new Camera());
+        registerText();
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOW, (net.neoforged.neoforge.client.event.RenderFrameEvent.Pre e) -> {
             renderTickEndPosted = false;
             org.kylebeep.legacyconnector.v1_7_10.bridge.EventBridge1710.renderTickStart(
@@ -49,9 +59,14 @@ public final class HudEvents1710 {
         });
         NeoForge.EVENT_BUS.addListener((RenderGuiEvent.Pre e) -> {
             // GuiIngameForge started every frame with the rows above the hotbar at 39; handlers that draw their own rows add to them.
-            legacyconnector.v1_7_10.net.minecraftforge.client.GuiIngameForge.left_height = 39;
-            legacyconnector.v1_7_10.net.minecraftforge.client.GuiIngameForge.right_height = 39;
-            if (wants(RenderGameOverlayEvent.Pre.class)) post(e.getGuiGraphics(), e.getPartialTick().getGameTimeDeltaPartialTick(false), ElementType.ALL, false);
+            GuiIngameForge.left_height = 39;
+            GuiIngameForge.right_height = 39;
+            // set each frame before the first event: a handler of that one switches them off
+            hud = HudParts.state();
+            GuiIngameForge.renderHealthMount = hud.mount();
+            GuiIngameForge.renderFood = !hud.mount();
+            GuiIngameForge.renderJumpBar = hud.jump();
+            if (wants(RenderGameOverlayEvent.Pre.class) && post(e.getGuiGraphics(), e.getPartialTick().getGameTimeDeltaPartialTick(false), ElementType.ALL, false)) e.setCanceled(true);
         });
         // 1.7.10 posted RenderTickEvent END and the ALL overlay after the whole HUD: lowest priority and a raised depth keep legacy
         // overlays (ChromatiCraft's progress cards, Thaumcraft's warp text) above the HUD of modern mods (minimaps draw at a raised z).
@@ -63,6 +78,11 @@ public final class HudEvents1710 {
             } finally {
                 e.getGuiGraphics().pose().popPose();
             }
+        });
+        // FML ended the render tick after the open screen was drawn: what a mod draws from it lies over the screen (Thaumcraft shows the aspects of the item
+        // under the mouse this way, and they were behind the inventory, #721)
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, (net.neoforged.neoforge.client.event.ScreenEvent.Render.Post e) -> {
+            if (!renderTickEndPosted && e.getScreen() == net.minecraft.client.Minecraft.getInstance().screen) postTickEnd(e.getGuiGraphics(), e.getPartialTick());
         });
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.RenderFrameEvent.Post e) -> {
             if (!renderTickEndPosted) {
@@ -76,14 +96,26 @@ public final class HudEvents1710 {
     /** Depth of the legacy end-of-HUD overlays: above modern HUD layers (minimaps translate to 100-300), below screens (which clear depth). */
     private static final float LEGACY_OVERLAY_Z = 400.0F;
 
+    /** The end of the render tick, as part of the frame's last drawing (the HUD, or the open screen). */
+    private static void postTickEnd(GuiGraphics graphics, float partial) {
+        renderTickEndPosted = true;
+        org.kylebeep.legacyconnector.v1_7_10.bridge.EventBridge1710.renderTick(legacyconnector.v1_7_10.cpw.mods.fml.common.gameevent.TickEvent.Phase.END, partial, graphics);
+    }
+
     private static void postEnd(RenderGuiEvent.Post e) {
         {
-            renderTickEndPosted = true;
-            org.kylebeep.legacyconnector.v1_7_10.bridge.EventBridge1710.renderTick(legacyconnector.v1_7_10.cpw.mods.fml.common.gameevent.TickEvent.Phase.END,
-                    e.getPartialTick().getGameTimeDeltaPartialTick(false), e.getGuiGraphics());
+            // with a screen open it comes after that screen
+            if (net.minecraft.client.Minecraft.getInstance().screen == null) postTickEnd(e.getGuiGraphics(), e.getPartialTick().getGameTimeDeltaPartialTick(false));
             float partial = e.getPartialTick().getGameTimeDeltaPartialTick(false);
-            if (wants(RenderGameOverlayEvent.Text.class)) post(e.getGuiGraphics(), partial, ElementType.TEXT, false);
-            if (wants(RenderGameOverlayEvent.Post.class)) post(e.getGuiGraphics(), partial, ElementType.ALL, true);
+            // with the debug screen open the text is its lines (registerText)
+            if (wants(RenderGameOverlayEvent.Text.class) && !Minecraft.getInstance().getDebugOverlay().showDebugScreen()) {
+                var text = new RenderGameOverlayEvent.Text(root(partial), new ArrayList<>(), new ArrayList<>());
+                if (!post(e.getGuiGraphics(), text)) HudParts.drawText1710(e.getGuiGraphics(), Minecraft.getInstance().font, text.left, text.right);
+            }
+            if (wants(RenderGameOverlayEvent.Post.class)) {
+                post(e.getGuiGraphics(), partial, ElementType.TEXT, true); // renderHUDText ended with it
+                post(e.getGuiGraphics(), partial, ElementType.ALL, true);
+            }
         }
     }
 
@@ -100,12 +132,23 @@ public final class HudEvents1710 {
     private static void registerLayers() {
         // lowest priority: a layer another listener cancels gets no Post, which would leave the pose pushed
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, (RenderGuiLayerEvent.Pre e) -> {
+            float partial = e.getPartialTick().getGameTimeDeltaPartialTick(false);
+            boolean heard = wants(RenderGameOverlayEvent.Pre.class);
             ElementType type = LAYERS.get(e.getName());
+            // the sidebar had a switch and no event
+            if (type != null && switchedOff(type) || VanillaGuiLayers.SCOREBOARD_SIDEBAR.equals(e.getName()) && !GuiIngameForge.renderObjective) {
+                cancel(e, type);
+                return;
+            }
+            if (type == ElementType.CHAT) {
+                if (chat(e.getGuiGraphics(), partial)) e.setCanceled(true);
+                return;
+            }
             org.joml.Matrix4f move = null;
-            if (type != null && wants(RenderGameOverlayEvent.Pre.class) && drawnForMode(type)) {
+            if (type != null && heard && hud.draws(type.name())) {
                 preTransform = null;
-                if (postWithRows(e.getGuiGraphics(), e.getPartialTick().getGameTimeDeltaPartialTick(false), type, false)) {
-                    e.setCanceled(true);
+                if (postWithRows(e.getGuiGraphics(), partial, type, false)) {
+                    cancel(e, type);
                     return;
                 }
                 move = preTransform;
@@ -124,9 +167,93 @@ public final class HudEvents1710 {
                 e.getGuiGraphics().pose().popPose();
                 transformed = null;
             }
+            float partial = e.getPartialTick().getGameTimeDeltaPartialTick(false);
+            boolean heard = wants(RenderGameOverlayEvent.Post.class);
             ElementType type = LAYERS.get(e.getName());
-            if (type != null && drawnForMode(type)) advanceStack(type);
-            if (type != null && wants(RenderGameOverlayEvent.Post.class) && drawnForMode(type)) postWithRows(e.getGuiGraphics(), e.getPartialTick().getGameTimeDeltaPartialTick(false), type, true);
+            if (type == null || !hud.draws(type.name())) return;
+            advanceStack(type);
+            if (heard) postWithRows(e.getGuiGraphics(), partial, type, true);
+        });
+    }
+
+    /** Elements that are parts of one layer now (with the vignette, which had no event in 1.7.10). */
+    private static final class Camera implements CameraOverlays.Events {
+        private static ElementType type(CameraOverlays.Part part) {
+            return part == CameraOverlays.Part.HELMET ? ElementType.HELMET : part == CameraOverlays.Part.PORTAL ? ElementType.PORTAL : null;
+        }
+
+        @Override
+        public boolean pre(CameraOverlays.Part part, GuiGraphics graphics, net.minecraft.client.DeltaTracker delta, net.minecraft.client.gui.LayeredDraw.Layer layer) {
+            ElementType type = type(part);
+            if (type == null) return false;
+            return switchedOff(type) || wants(RenderGameOverlayEvent.Pre.class) && hud.draws(type.name())
+                    && HudEvents1710.post(graphics, delta.getGameTimeDeltaPartialTick(false), type, false);
+        }
+
+        @Override
+        public void post(CameraOverlays.Part part, GuiGraphics graphics, net.minecraft.client.DeltaTracker delta, net.minecraft.client.gui.LayeredDraw.Layer layer) {
+            ElementType type = type(part);
+            if (type != null && wants(RenderGameOverlayEvent.Post.class) && hud.draws(type.name())) {
+                HudEvents1710.post(graphics, delta.getGameTimeDeltaPartialTick(false), type, true);
+            }
+        }
+    }
+
+    private static void cancel(RenderGuiLayerEvent.Pre e, ElementType type) {
+        e.setCanceled(true);
+        if (type == ElementType.EXPERIENCE) HudParts.hideLevel(); // drawn with the bar then, a layer of its own now
+    }
+
+    /** GuiIngameForge's switches: an element a mod turned off is not drawn and has no events. */
+    private static boolean switchedOff(ElementType type) {
+        return switch (type) {
+            case HELMET -> !GuiIngameForge.renderHelmet;
+            case PORTAL -> !GuiIngameForge.renderPortal;
+            case HOTBAR -> !GuiIngameForge.renderHotbar;
+            case CROSSHAIRS -> !GuiIngameForge.renderCrosshairs;
+            case BOSSHEALTH -> !GuiIngameForge.renderBossHealth;
+            case HEALTH -> !GuiIngameForge.renderHealth;
+            case ARMOR -> !GuiIngameForge.renderArmor;
+            case FOOD -> !GuiIngameForge.renderFood && !hud.mount();
+            case HEALTHMOUNT -> !GuiIngameForge.renderHealthMount && hud.mount();
+            case AIR -> !GuiIngameForge.renderAir;
+            case EXPERIENCE -> !GuiIngameForge.renderExperiance;
+            case JUMPBAR -> !GuiIngameForge.renderJumpBar && hud.jump();
+            default -> false;
+        };
+    }
+
+    /** How far handlers moved the chat in this frame. */
+    private static int chatX, chatY;
+
+    /** The chat's own event stands for its first one, and says where the chat goes; whether a handler cancelled it. */
+    private static boolean chat(GuiGraphics graphics, float partial) {
+        chatX = chatY = 0;
+        if (!wants(RenderGameOverlayEvent.Chat.class)) return false;
+        int y = graphics.guiHeight() - 48;
+        var chat = new RenderGameOverlayEvent.Chat(root(partial), 0, y);
+        boolean cancelled = post(graphics, chat);
+        chatX = chat.posX;
+        chatY = chat.posY - y;
+        return cancelled;
+    }
+
+    private static void registerText() {
+        NeoForge.EVENT_BUS.addListener((CustomizeGuiOverlayEvent.Chat e) -> {
+            e.setPosX(e.getPosX() + chatX);
+            e.setPosY(e.getPosY() + chatY);
+            chatX = chatY = 0;
+        });
+        // with the debug screen open the HUD text is its lines: handlers add to them or change them
+        NeoForge.EVENT_BUS.addListener((CustomizeGuiOverlayEvent.DebugText e) -> {
+            if (!wants(RenderGameOverlayEvent.Text.class)) return;
+            var text = new RenderGameOverlayEvent.Text(root(e.getPartialTick().getGameTimeDeltaPartialTick(false)), new ArrayList<>(e.getLeft()), new ArrayList<>(e.getRight()));
+            boolean cancelled = post(e.getGuiGraphics(), text);
+            e.getLeft().clear();
+            e.getRight().clear();
+            if (cancelled) return;
+            for (String line : text.left) e.getLeft().add(line == null ? "" : line);
+            for (String line : text.right) e.getRight().add(line == null ? "" : line);
         });
     }
 
@@ -138,16 +265,16 @@ public final class HudEvents1710 {
      */
     private static boolean postWithRows(GuiGraphics graphics, float partial, ElementType type, boolean after) {
         if (type != ElementType.HOTBAR) return post(graphics, partial, type, after);
-        int left = legacyconnector.v1_7_10.net.minecraftforge.client.GuiIngameForge.left_height;
-        int right = legacyconnector.v1_7_10.net.minecraftforge.client.GuiIngameForge.right_height;
+        int left = GuiIngameForge.left_height;
+        int right = GuiIngameForge.right_height;
         try {
             for (ElementType row : new ElementType[] {ElementType.HEALTH, ElementType.ARMOR, ElementType.FOOD, ElementType.HEALTHMOUNT, ElementType.AIR}) {
-                if (drawnForMode(row)) advanceStack(row);
+                if (hud.draws(row.name()) && !switchedOff(row)) advanceStack(row);
             }
             return post(graphics, partial, type, after);
         } finally {
-            legacyconnector.v1_7_10.net.minecraftforge.client.GuiIngameForge.left_height = left;
-            legacyconnector.v1_7_10.net.minecraftforge.client.GuiIngameForge.right_height = right;
+            GuiIngameForge.left_height = left;
+            GuiIngameForge.right_height = right;
         }
     }
 
@@ -160,29 +287,14 @@ public final class HudEvents1710 {
         var player = Minecraft.getInstance().player;
         if (player == null) return;
         switch (type) {
-            case HEALTH -> legacyconnector.v1_7_10.net.minecraftforge.client.GuiIngameForge.left_height += org.kylebeep.legacyconnector.core.client.LegacyHudRows.health(player);
-            case ARMOR -> legacyconnector.v1_7_10.net.minecraftforge.client.GuiIngameForge.left_height += org.kylebeep.legacyconnector.core.client.LegacyHudRows.ARMOR; // also without armour on, as renderArmor
-            case FOOD -> legacyconnector.v1_7_10.net.minecraftforge.client.GuiIngameForge.right_height += org.kylebeep.legacyconnector.core.client.LegacyHudRows.food(player);
-            case HEALTHMOUNT -> legacyconnector.v1_7_10.net.minecraftforge.client.GuiIngameForge.right_height += org.kylebeep.legacyconnector.core.client.LegacyHudRows.mountHealth(player);
-            case AIR -> legacyconnector.v1_7_10.net.minecraftforge.client.GuiIngameForge.right_height += org.kylebeep.legacyconnector.core.client.LegacyHudRows.air(player);
+            case HEALTH -> GuiIngameForge.left_height += org.kylebeep.legacyconnector.core.client.LegacyHudRows.health(player);
+            case ARMOR -> GuiIngameForge.left_height += org.kylebeep.legacyconnector.core.client.LegacyHudRows.ARMOR; // also without armour on, as renderArmor
+            case FOOD -> GuiIngameForge.right_height += org.kylebeep.legacyconnector.core.client.LegacyHudRows.food(player);
+            case HEALTHMOUNT -> GuiIngameForge.right_height += org.kylebeep.legacyconnector.core.client.LegacyHudRows.mountHealth(player);
+            case AIR -> GuiIngameForge.right_height += org.kylebeep.legacyconnector.core.client.LegacyHudRows.air(player);
             default -> {
             }
         }
-    }
-
-    /**
-     * 1.7.10's GuiIngameForge only posted the survival elements (health, armour, food, air) when the HUD was drawn for the
-     * game mode, and the experience bar in survival and adventure. The modern layers run in every mode and skip their drawing
-     * themselves, so without this a handler that replaces the hearts (Tinkers' Construct) draws them in creative.
-     */
-    private static boolean drawnForMode(ElementType type) {
-        var gameMode = Minecraft.getInstance().gameMode;
-        if (gameMode == null) return true;
-        return switch (type) {
-            case HEALTH, ARMOR, FOOD, AIR -> gameMode.canHurtPlayer();
-            case EXPERIENCE -> gameMode.hasExperience();
-            default -> true;
-        };
     }
 
     /**
@@ -190,7 +302,7 @@ public final class HudEvents1710 {
      * itself, too): an overlay kind nobody listens to is neither built nor posted, each frame and HUD element. None while the HUD is hidden.
      */
     static boolean wants(Class<? extends RenderGameOverlayEvent> kind) {
-        return org.kylebeep.legacyconnector.core.client.HudShown.now() && MinecraftForge.EVENT_BUS.mcc$hasListeners(kind);
+        return HudShown.now() && MinecraftForge.EVENT_BUS.mcc$hasListeners(kind);
     }
 
     /**
@@ -213,11 +325,10 @@ public final class HudEvents1710 {
         }
     }
 
-    /** Posts one overlay event; returns whether a Pre listener cancelled it. */
     /** GuiIngameForge.renderHelmet for an item of the layer: drawn with blending on, not while the HUD is hidden. */
     static void helmetOverlay(net.minecraft.world.item.ItemStack worn, GuiGraphics graphics, float partial) {
         Minecraft mc = Minecraft.getInstance();
-        if (!org.kylebeep.legacyconnector.core.client.HudShown.now()) return;
+        if (!HudShown.now()) return;
         var stack = legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$wrap(worn);
         if (stack == null || stack.getItem() == null) return;
         var legacy = legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft();
@@ -241,18 +352,40 @@ public final class HudEvents1710 {
         }
     }
 
-    private static boolean post(GuiGraphics graphics, float partial, ElementType type, boolean after) {
+    /** Posts an event with a type of its own (the text, the chat); whether it was cancelled. */
+    private static boolean post(GuiGraphics graphics, RenderGameOverlayEvent event) {
+        RenderContext.beginGui(graphics);
+        try {
+            return MinecraftForge.EVENT_BUS.post(event);
+        } catch (RuntimeException | LinkageError ex) {
+            failed(ex);
+            return false;
+        } finally {
+            RenderContext.end();
+        }
+    }
+
+    private static void failed(Throwable ex) {
+        org.kylebeep.legacyconnector.core.degraded.Ledgers.swallowed("1.7.10 HUD overlay handler", null, ex);
+        if (HUD_FAILURES.merge(ex.toString(), 1, Integer::sum) == 1) {
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Hud").warn("A HUD overlay handler failed (reported once per kind of failure): {}", ex.toString());
+        }
+    }
+
+    private static RenderGameOverlayEvent root(float partial) {
         Minecraft mc = Minecraft.getInstance();
         var window = mc.getWindow();
         int mouseX = (int) (mc.mouseHandler.xpos() * window.getGuiScaledWidth() / Math.max(1, window.getScreenWidth()));
         int mouseY = (int) (mc.mouseHandler.ypos() * window.getGuiScaledHeight() / Math.max(1, window.getScreenHeight()));
-        RenderGameOverlayEvent root = new RenderGameOverlayEvent(partial, new ScaledResolution(legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft(),
+        return new RenderGameOverlayEvent(partial, new ScaledResolution(legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft(),
                 window.getWidth(), window.getHeight()), mouseX, mouseY);
+    }
+
+    /** Posts one element's event; whether a Pre listener cancelled it. */
+    private static boolean post(GuiGraphics graphics, float partial, ElementType type, boolean after) {
+        RenderGameOverlayEvent root = root(partial);
         RenderContext.beginGui(graphics);
         try {
-            if (type == ElementType.TEXT && !after) {
-                return MinecraftForge.EVENT_BUS.post(new RenderGameOverlayEvent.Text(root, new ArrayList<>(), new ArrayList<>()));
-            }
             if (after) {
                 // GuiIngameForge drew these elements from icons.png and posted Post with it still bound (the experience bar's level text left the font)
                 if (fromIcons(type) && type != ElementType.EXPERIENCE) bindIcons();
@@ -267,10 +400,7 @@ public final class HudEvents1710 {
             if (!canceled && type != ElementType.ALL && !start.equals(now, 1.0e-4f)) preTransform = start.invert().mul(now);
             return canceled;
         } catch (RuntimeException | LinkageError ex) {
-            org.kylebeep.legacyconnector.core.degraded.Ledgers.swallowed("1.7.10 HUD overlay handler", null, ex);
-            if (HUD_FAILURES.merge(ex.toString(), 1, Integer::sum) == 1) {
-                org.slf4j.LoggerFactory.getLogger("LegacyConnector/Hud").warn("A HUD overlay handler failed (reported once per kind of failure): {}", ex.toString());
-            }
+            failed(ex);
             return false;
         } finally {
             RenderContext.end();

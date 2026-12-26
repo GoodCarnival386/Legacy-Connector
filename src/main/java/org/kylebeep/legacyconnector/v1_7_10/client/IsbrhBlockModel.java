@@ -416,6 +416,7 @@ public class IsbrhBlockModel extends BakedModelWrapper<BakedModel> {
                 c = 0xFFFFFF;
             }
             float r = (c >> 16 & 255) / 255.0F, g = (c >> 8 & 255) / 255.0F, b = (c & 255) / 255.0F;
+            t.mcc$standardFaces(true);
             for (int side = 0; side < 6; side++) {
                 if ((mask & 1 << side) == 0) continue;
                 float shade = SHADE[side];
@@ -435,6 +436,7 @@ public class IsbrhBlockModel extends BakedModelWrapper<BakedModel> {
                     default -> renderer.renderFaceXPos(block, x, y, z, icon);
                 }
             }
+            t.mcc$standardFaces(false);
             return true;
         }
 

@@ -225,7 +225,8 @@ public final class Forge1201Transformer {
 
     /** The MCP to Mojang renaming of a 1.16.5 jar ({@link Mcp1165Names}) while one is translated (its chain starts with stage A1), else null. */
     private Mcp1165Names mcpNames() {
-        if (!ForwardStage.chainFrom(source).contains(ForwardStage.A1_1165)) return null;
+        // a Fabric jar has Mojang's names of its version already (FabricNames)
+        if (source.startsWith("fabric-") || !ForwardStage.chainFrom(source).contains(ForwardStage.A1_1165)) return null;
         String v = ForwardStage.chainFrom(source).contains(ForwardStage.Y0_1132) ? "1.13.2" : ForwardStage.chainFrom(source).contains(ForwardStage.Z0_1144) ? "1.14.4" : ForwardStage.chainFrom(source).contains(ForwardStage.A0_1152) ? "1.15.2" : "1.16.5";
         Mcp1165Names names = Mcp1165Names.get(v);
         if (!names.available()) throw new IllegalStateException("This build has no " + v + " name tables (legacyconnector/mappings/" + v + "): Forge " + v + " jars cannot be translated");
@@ -1742,7 +1743,12 @@ public final class Forge1201Transformer {
             // a class put onto the implementation of a class that became an interface (WritableRegistry -> MappedRegistry) gives up its own overrides
             if (olderSource()) viaCalls += StageInterfaces.retireOverrides(node, hierarchy);
             if (olderSource() && ForwardStage.chainFrom(source).contains(ForwardStage.B_1182)) viaCalls += StructureFeatureRead1182Pass.relaxCasts(node);
+            if (olderSource() && ForwardStage.chainFrom(source).contains(ForwardStage.B_1182)) viaCalls += StructureFeatureRead1182Pass.viewCasts(node);
             viaCalls += shape.apply(node, hierarchy);
+            // a baked model's own quad caches: chunk meshing threads fill them at once
+            viaCalls += ModelCaches.apply(node, name -> hierarchy.isSubclassOf(name, ModelCaches.BAKED_MODEL));
+            // FluidStack.equals and hashCode, which NeoForge's class does not have
+            viaCalls += FluidEquality1201.apply(node);
             // addGenericListener(filter, lambda): the lambda's event type, which Forge read with typetools (not in NeoForge 1.21.1)
             viaCalls += GenericListenerType1201.apply(node);
             // Forge's EventAccessTransformer: non-private @SubscribeEvent methods (and their class) were public at load, so its bus registered them
@@ -2189,6 +2195,8 @@ public final class Forge1201Transformer {
             // an exhaustive switch over a game enum that gained constants: an override answers a new constant as the game does (EnumSwitchDefault1201)
             int switchDefaults = EnumSwitchDefault1201.apply(node, nodeByName, hierarchy);
             if (switchDefaults > 0) migrated.merge(node, switchDefaults, Integer::sum);
+            // a held-key test in code a dedicated server runs too: no client class, no key down there (the stack at branch targets stays)
+            KeyQuestions1201.apply(node);
             int softened = soft == null ? 0 : soft.apply(node);
             if (soft != null && Datagen1201.keptOrNested(node.name, datagen.kept)) {
                 // a data generation class kept for run-time use must link. A method with any stand-in (one that throws, or a no-op that would generate wrong

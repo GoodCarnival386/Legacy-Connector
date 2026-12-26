@@ -18,16 +18,22 @@
     "KubeJSBlockBuilderLegacyAliasesMixin",
     "KubeJSLegacyScriptTagsMixin",
     "KubeJSLegacyScriptSourceMixin",
+    "RhinoLegacyTagValuesMixin",
     "KubeJSBlockEntityLegacyInventoryMixin",
     "KubeJSItemBuilderLegacyGlowMixin",
     "KubeJSItemModificationLegacyBuilderMixin",
     "KubeJSBlockEntityTickLegacyViewMixin",
     "KubeJSConsoleExecutorShutdownRaceMixin",
     "UniDictIeIntegrationGuardMixin",
+    "UniDictVillagerTradeGuardMixin",
     "UniversalTweaksDimensionUnloadMixin",
     "AstralCollision1165Mixin",
     "AstralCollisionLithium1165Mixin",
-    "FabricTagsLoadedOnceMixin"
+    "FabricTagsLoadedOnceMixin",
+    "PlayerAddedReachFabricMixin",
+    "LivingEntityAddedStepHeightFabricMixin",
+    "ReiFabricPluginsMixin",
+    "C2meOpenClBiomesMixin"
   ],
   "client": [
     "BetterQuestingStencilBootstrapMixin",
@@ -53,7 +59,9 @@
     "SodiumReplacedPolygonsMixin",
     "IrisExpFogMixin",
     "IrisSecondViewCameraMixin",
-    "IrisSecondViewMatrixMixin"
+    "IrisSecondViewMatrixMixin",
+    "JeiFabricPluginsMixin",
+    "EmiFabricPluginsMixin"
   ],
   "injectors": {
     "defaultRequire": 0

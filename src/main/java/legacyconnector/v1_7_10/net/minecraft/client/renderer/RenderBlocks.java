@@ -348,7 +348,7 @@ public class RenderBlocks {
         boolean tinted = r < 1.0F || g < 1.0F || b < 1.0F;
         boolean any = false;
         enableAO = false;
-        boolean standard = org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.standardFaces(true);
+        boolean standard = t.mcc$standardFaces(true);
         try {
             if (renderAllFaces || block.shouldSideBeRendered(blockAccess, x, y - 1, z, 0)) {
                 faceColor(t, tinted, r, g, b, 0.5F);
@@ -378,7 +378,7 @@ public class RenderBlocks {
             }
         } finally {
             t.mcc$setColorState(saved);
-            org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.standardFaces(standard);
+            t.mcc$standardFaces(standard);
         }
         return any;
     }

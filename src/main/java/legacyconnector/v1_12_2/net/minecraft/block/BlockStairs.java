@@ -48,17 +48,24 @@ public class BlockStairs extends Block {
         return new legacyconnector.v1_12_2.net.minecraft.block.state.BlockStateContainer(this, FACING, HALF, SHAPE);
     }
 
+    /** Drawn as the block the stairs are made of. */
+    @Override
+    public legacyconnector.v1_12_2.net.minecraft.util.BlockRenderLayer getRenderLayer() {
+        return mcc$vanilla != null || modelBlock == null ? super.getRenderLayer() : modelBlock.getRenderLayer();
+    }
+
     /** The colour of the block the stairs are made of. */
     @Override
     public legacyconnector.v1_12_2.net.minecraft.block.material.MapColor getMapColor(IBlockState state, legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess worldIn,
             legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
-        return modelBlock == null ? super.getMapColor(state, worldIn, pos) : modelBlock.getMapColor(modelState, worldIn, pos);
+        // the game's own stairs answer from their table: they are made of a nameless stand-in here
+        return mcc$vanilla != null || modelBlock == null ? super.getMapColor(state, worldIn, pos) : modelBlock.getMapColor(modelState, worldIn, pos);
     }
 
     /** 1.12's stairs told the block they are made of that it was placed. The game's own blocks have nothing to do then. */
     @Override
     public void onBlockAdded(World world, BlockPos pos, IBlockState state) {
-        if (modelBlock == null || !(modelBlock.mcc$modern instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122Block)) return;
+        if (mcc$vanilla != null || modelBlock == null || modelBlock.mcc$vanilla != null) return;
         modelBlock.neighborChanged(modelState, world, pos, legacyconnector.v1_12_2.net.minecraft.init.Blocks.AIR, pos);
         modelBlock.onBlockAdded(world, pos, modelState);
     }
@@ -249,6 +256,121 @@ public class BlockStairs extends Block {
         return false;
     }
 
+    // ------------------------------------------------------------------ what 1.12's stairs leave to the block they are made of (the game's own answer from their table)
+
+    @Override
+    public void randomDisplayTick(IBlockState state, World world, BlockPos pos, java.util.Random random) {
+        if (mcc$vanilla != null) {
+            super.randomDisplayTick(state, world, pos, random);
+            return;
+        }
+        modelBlock.randomDisplayTick(state, world, pos, random);
+    }
+
+    @Override
+    public void onBlockClicked(World world, BlockPos pos, legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player) {
+        if (mcc$vanilla != null) {
+            super.onBlockClicked(world, pos, player);
+            return;
+        }
+        modelBlock.onBlockClicked(world, pos, player);
+    }
+
+    @Override
+    public void onPlayerDestroy(World world, BlockPos pos, IBlockState state) {
+        super.onPlayerDestroy(world, pos, state); // a mod's override under the older name
+        if (mcc$vanilla == null) modelBlock.onPlayerDestroy(world, pos, state);
+    }
+
+    @Override
+    public void onExplosionDestroy(World world, BlockPos pos, legacyconnector.v1_12_2.net.minecraft.world.Explosion explosion) {
+        super.onExplosionDestroy(world, pos, explosion);
+        if (mcc$vanilla == null) modelBlock.onExplosionDestroy(world, pos, explosion);
+    }
+
+    @Override
+    public float getExplosionResistance(Entity exploder) {
+        if (mcc$vanilla != null) return super.getExplosionResistance(exploder);
+        return modelBlock.getExplosionResistance(exploder);
+    }
+
+    @Override
+    public int tickRate(World world) {
+        if (mcc$vanilla != null) return super.tickRate(world);
+        return modelBlock.tickRate(world);
+    }
+
+    @Override
+    public Vec3d modifyAcceleration(World world, BlockPos pos, Entity entity, Vec3d motion) {
+        if (mcc$vanilla != null) return super.modifyAcceleration(world, pos, entity, motion);
+        return modelBlock.modifyAcceleration(world, pos, entity, motion);
+    }
+
+    /** The outline is the whole block's; clicks still go by the steps. */
+    @Override
+    public AxisAlignedBB getSelectedBoundingBox(IBlockState state, World world, BlockPos pos) {
+        if (mcc$vanilla != null) return super.getSelectedBoundingBox(state, world, pos);
+        return modelState.getSelectedBoundingBox(world, pos);
+    }
+
+    @Override
+    public boolean isCollidable() {
+        if (mcc$vanilla != null) return super.isCollidable();
+        return modelBlock.isCollidable();
+    }
+
+    @Override
+    public boolean canCollideCheck(IBlockState state, boolean hitIfLiquid) {
+        if (mcc$vanilla != null) return super.canCollideCheck(state, hitIfLiquid);
+        // the game's own blocks answer from a table of their own states
+        return modelBlock.canCollideCheck(modelBlock.mcc$vanilla != null ? modelState : state, hitIfLiquid);
+    }
+
+    @Override
+    public boolean canPlaceBlockAt(World world, BlockPos pos) {
+        if (mcc$vanilla != null) return super.canPlaceBlockAt(world, pos);
+        return modelBlock.canPlaceBlockAt(world, pos);
+    }
+
+    @Override
+    public void breakBlock(World world, BlockPos pos, IBlockState state) {
+        if (mcc$vanilla != null) {
+            super.breakBlock(world, pos, state);
+            return;
+        }
+        modelBlock.breakBlock(world, pos, modelState);
+    }
+
+    @Override
+    public void onEntityWalk(World world, BlockPos pos, Entity entity) {
+        if (mcc$vanilla != null) {
+            super.onEntityWalk(world, pos, entity);
+            return;
+        }
+        modelBlock.onEntityWalk(world, pos, entity);
+    }
+
+    @Override
+    public void updateTick(World world, BlockPos pos, IBlockState state, java.util.Random random) {
+        if (mcc$vanilla != null) {
+            super.updateTick(world, pos, state, random);
+            return;
+        }
+        modelBlock.updateTick(world, pos, state, random);
+    }
+
+    @Override
+    public boolean onBlockActivated(World world, BlockPos pos, IBlockState state, legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player,
+            legacyconnector.v1_12_2.net.minecraft.util.EnumHand hand, EnumFacing facing, float hitX, float hitY, float hitZ) {
+        if (mcc$vanilla != null) return super.onBlockActivated(world, pos, state, player, hand, facing, hitX, hitY, hitZ);
+        return modelBlock.onBlockActivated(world, pos, modelState, player, hand, EnumFacing.DOWN, 0.0F, 0.0F, 0.0F);
+    }
+
+    @Override
+    public boolean isTopSolid(IBlockState state) {
+        return state.getValue(HALF) == EnumHalf.TOP;
+    }
+
     /** Faces the placer, in the upper half when clicked under a block or on the upper half of a side. */
     @Override
     public IBlockState getStateForPlacement(legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos,
@@ -303,5 +425,32 @@ public class BlockStairs extends Block {
     /** Whether the state is of a stairs block. */
     public static boolean isBlockStairs(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state) {
         return state.getBlock() instanceof BlockStairs;
+    }
+
+    /** Whether the side is a whole square: the flat one, the back, and of an inner corner the back of its other arm. */
+    private static boolean mcc$whole(IBlockState shaped, EnumFacing side) {
+        if (side.getAxis() == EnumFacing.Axis.Y) return (side == EnumFacing.UP) == (shaped.getValue(HALF) == EnumHalf.TOP);
+        EnumFacing facing = shaped.getValue(FACING);
+        return switch (shaped.getValue(SHAPE)) {
+            case STRAIGHT -> side == facing;
+            case INNER_LEFT -> side == facing || side.rotateY() == facing;
+            case INNER_RIGHT -> side == facing || side.rotateYCCW() == facing;
+            default -> false;
+        };
+    }
+
+    @Override
+    public legacyconnector.v1_12_2.net.minecraft.block.state.BlockFaceShape getBlockFaceShape(IBlockAccess world, IBlockState state, BlockPos pos, EnumFacing face) {
+        if (mcc$vanilla != null) return super.getBlockFaceShape(world, state, pos, face);
+        return mcc$whole(getActualState(state, world, pos), face) ? legacyconnector.v1_12_2.net.minecraft.block.state.BlockFaceShape.SOLID : legacyconnector.v1_12_2.net.minecraft.block.state.BlockFaceShape.UNDEFINED;
+    }
+
+    /** Forge: a whole side hides the face against it. */
+    @Override
+    public boolean doesSideBlockRendering(IBlockState state, IBlockAccess world, BlockPos pos, EnumFacing face) {
+        if (mcc$vanilla != null || legacyconnector.v1_12_2.net.minecraftforge.common.ForgeModContainer.disableStairSlabCulling) {
+            return super.doesSideBlockRendering(state, world, pos, face);
+        }
+        return state.isOpaqueCube() || mcc$whole(getActualState(state, world, pos), face);
     }
 }

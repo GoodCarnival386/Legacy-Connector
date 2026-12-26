@@ -18,11 +18,13 @@ public final class LegacyVertices {
     /** Doubles per vertex: x, y, z, u, v, argb, light, own colour, own light (set by setBrightness, not the context's), normal
      * current when the vertex was added (three signed bytes like 1.7.10's Tessellator, bit 24 set; 0 = none), atlas UV (1 when its UVs came
      * from an atlas icon while a block was captured, see {@link RenderContext#takeAtlasUv}). */
-    public static final int STRIDE = 11;
+    public static final int STRIDE = 12;
     /** A vertex's normal slot after the mod wrote the normal into the raw buffer itself. */
     public static final int RAW_NORMAL = 0x2000000;
     /** Index of the atlas-UV tag in a vertex array. */
     public static final int ATLAS_UV = 10;
+    /** Index of the mark of a standard block's face (see {@link #standardFaces}) in a vertex array. */
+    public static final int STANDARD = 11;
     /** Vertex arrays kept for reuse at most (a huge draw must not keep its memory for good). */
     private static final int MAX_SPARE = 16384;
 
@@ -41,6 +43,22 @@ public final class LegacyVertices {
     private boolean normalVaried;
     private double tx, ty, tz;
     private boolean colorDisabled;
+    private boolean standardFaces;
+
+    /**
+     * Marks the vertices added until the matching call with false as faces of a standard block, which 1.7.10 lit smoothly; returns the previous
+     * value. Kept on each vertex: a block's faces are emitted together when the draw ends, long after the standard block was drawn.
+     */
+    public boolean standardFaces(boolean on) {
+        boolean was = standardFaces;
+        standardFaces = on;
+        return was;
+    }
+
+    /** Whether a vertex was added as part of a standard block's face. */
+    static boolean standard(double[] v) {
+        return v.length > STANDARD && v[STANDARD] != 0.0D;
+    }
 
     public void begin(int mode) {
         this.mode = mode;
@@ -188,6 +206,7 @@ public final class LegacyVertices {
         a[8] = light >= 0 ? 1.0D : 0.0D;
         a[9] = hasNormal ? packedNormal : 0;
         a[ATLAS_UV] = RenderContext.takeAtlasUv() ? 1.0D : 0.0D;
+        a[STANDARD] = standardFaces ? 1.0D : 0.0D;
         vertices.add(a);
     }
 
@@ -491,7 +510,7 @@ public final class LegacyVertices {
             return;
         }
         double[][] c = strip.corners(a, b);
-        if (c != null) unculled(st, () -> emitFilled(st, s, c[0], c[1], c[2], c[3]));
+        if (c != null) RenderContext.unculled(() -> emitFilled(st, s, c[0], c[1], c[2], c[3]));
     }
 
     /**
@@ -534,18 +553,7 @@ public final class LegacyVertices {
         v3[0] -= px; v3[1] -= py; v3[2] -= pz;
         // filled whatever the polygon mode: in GL_LINE mode the quad's own edges were lines again, recursing until the stack
         // overflowed (CustomOreGen's wireframes crashed the game)
-        unculled(st, () -> emitFilled(st, s, v0, v1, v2, v3));
-    }
-
-    /** GL culls filled polygons only: the quads that stand for a line or a point are drawn whichever way they are wound. */
-    private static void unculled(RenderContext.State st, Runnable quad) {
-        boolean cull = st.cull;
-        st.cull = false;
-        try {
-            quad.run();
-        } finally {
-            st.cull = cull;
-        }
+        RenderContext.unculled(() -> emitFilled(st, s, v0, v1, v2, v3));
     }
 
     /** The legacy camera at one draw, to turn a point into the square GL drew for it. */
@@ -580,7 +588,7 @@ public final class LegacyVertices {
             float hx = size * w / (Math.abs(projection.m00()) * width), hy = size * w / (Math.abs(projection.m11()) * height);
             org.joml.Vector3f right = inverse.transformDirection(new org.joml.Vector3f(hx, 0.0F, 0.0F));
             org.joml.Vector3f up = inverse.transformDirection(new org.joml.Vector3f(0.0F, hy, 0.0F));
-            unculled(st, () -> LegacyVertices.emit(st, s, corner(v, right, up, -1, -1), corner(v, right, up, 1, -1), corner(v, right, up, 1, 1), corner(v, right, up, -1, 1)));
+            RenderContext.unculled(() -> LegacyVertices.emit(st, s, corner(v, right, up, -1, -1), corner(v, right, up, 1, -1), corner(v, right, up, 1, 1), corner(v, right, up, -1, 1)));
         }
 
         private static double[] corner(double[] v, org.joml.Vector3f right, org.joml.Vector3f up, int sx, int sy) {

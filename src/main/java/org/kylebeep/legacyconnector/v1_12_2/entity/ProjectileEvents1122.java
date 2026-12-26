@@ -5,7 +5,7 @@ import legacyconnector.v1_12_2.net.minecraft.util.math.RayTraceResult;
 import legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge;
 import legacyconnector.v1_12_2.net.minecraftforge.event.entity.ProjectileImpactEvent;
 
-/** Forge's ForgeEventFactory.onProjectileImpact for the legacy projectiles that fly themselves (mods' arrows and throwables). */
+/** Forge's ForgeEventFactory.onProjectileImpact for the legacy projectiles that fly themselves (mods' arrows, throwables and fireballs). */
 public final class ProjectileEvents1122 {
     private ProjectileEvents1122() {}
 
@@ -15,6 +15,7 @@ public final class ProjectileEvents1122 {
         ProjectileImpactEvent event;
         if (projectile instanceof legacyconnector.v1_12_2.net.minecraft.entity.projectile.EntityArrow a) event = new ProjectileImpactEvent.Arrow(a, result);
         else if (projectile instanceof legacyconnector.v1_12_2.net.minecraft.entity.projectile.EntityThrowable t) event = new ProjectileImpactEvent.Throwable(t, result);
+        else if (projectile instanceof legacyconnector.v1_12_2.net.minecraft.entity.projectile.EntityFireball f) event = new ProjectileImpactEvent.Fireball(f, result);
         else event = new ProjectileImpactEvent(projectile, result);
         if (!bus.mcc$hasListeners(event.getClass())) return false;
         try {

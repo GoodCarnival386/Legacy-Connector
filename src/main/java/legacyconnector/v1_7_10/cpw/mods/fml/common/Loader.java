@@ -55,6 +55,8 @@ public class Loader {
     /** Lifecycle buses of coremod containers that registered handlers (Binnie Patcher registers ore dictionary entries this way). */
     private static final List<com.google.common.eventbus.EventBus> MCC$CORE_BUSES = new java.util.concurrent.CopyOnWriteArrayList<>();
     private static final java.util.Set<com.google.common.eventbus.EventBus> MCC$LATE_BUSES = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    /** Whose bus it is; none for FML's own. */
+    private static final Map<com.google.common.eventbus.EventBus, ModContainer> MCC$BUS_CONTAINERS = new java.util.concurrent.ConcurrentHashMap<>();
     static {
         MCC$CORE_BUSES.add(LoadController.mcc$master());
         MCC$LATE_BUSES.add(LoadController.mcc$master());
@@ -66,6 +68,7 @@ public class Loader {
         try {
             com.google.common.eventbus.EventBus bus = new com.google.common.eventbus.EventBus(container.getModId());
             if (container.registerBus(bus, new LoadController())) {
+                MCC$BUS_CONTAINERS.put(bus, container);
                 MCC$CORE_BUSES.add(bus);
                 var after = container.getDependencies();
                 if (after != null && !after.isEmpty()) MCC$LATE_BUSES.add(bus);
@@ -85,7 +88,10 @@ public class Loader {
         for (com.google.common.eventbus.EventBus bus : MCC$CORE_BUSES) {
             if (MCC$LATE_BUSES.contains(bus) != afterMods) continue;
             try {
-                bus.post(event);
+                ModContainer container = MCC$BUS_CONTAINERS.get(bus);
+                // this one says whose it is
+                bus.post(container != null && event instanceof legacyconnector.v1_7_10.cpw.mods.fml.common.event.FMLPreInitializationEvent
+                        ? new legacyconnector.v1_7_10.cpw.mods.fml.common.event.FMLPreInitializationEvent(container) : event);
             } catch (RuntimeException | LinkageError e) {
                 org.slf4j.LoggerFactory.getLogger("LegacyConnector/CoreMods").warn("A coremod container failed handling {}: {}", event.getClass().getSimpleName(), e.toString());
             }

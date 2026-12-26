@@ -269,6 +269,43 @@ public class TextureMap extends AbstractTexture implements ITickableTextureObjec
     public void deleteGlTexture() {
     }
 
+    /** Whether the block atlas has the game's own filters: no mod's setBlurMipmap is in effect. */
+    private boolean mcc$gameFilters = true;
+    private boolean mcc$modSets;
+
+    /** Whether the game draws the block atlas with its smaller pictures (1.12.2: Minecraft.init and the option set it, setBlurMipmapDirect(false, mipmapLevels > 0)). */
+    private static boolean mcc$gameMipmaps() {
+        var game = net.minecraft.client.Minecraft.getInstance();
+        return game == null || game.options == null || game.options.mipmapLevels().get() > 0;
+    }
+
+    /**
+     * What a mod puts back afterwards is the state remembered here, so for the block atlas it has to be the game's own. It stood at "no smaller pictures":
+     * the first mod that set the filter for its own drawing and restored it took them from every block of the world.
+     */
+    @Override
+    public void setBlurMipmap(boolean blurIn, boolean mipmapIn) {
+        if (this == blocks && mcc$gameFilters) {
+            blur = false;
+            mipmap = mcc$gameMipmaps();
+        }
+        mcc$modSets = true;
+        try {
+            super.setBlurMipmap(blurIn, mipmapIn);
+        } finally {
+            mcc$modSets = false;
+        }
+    }
+
+    @Override
+    public void setBlurMipmapDirect(boolean blurIn, boolean mipmapIn) {
+        super.setBlurMipmapDirect(blurIn, mipmapIn);
+        if (this != blocks) return;
+        mcc$gameFilters = !mcc$modSets && !blurIn && mipmapIn == mcc$gameMipmaps();
+        // back at the game's own: its render types choose the filter again, layer by layer
+        if (mcc$gameFilters) org.kylebeep.legacyconnector.v1_7_10.client.LegacyTextureFilters.forgetBoundAtlas();
+    }
+
     /** The legacy sprite of a modern block-atlas sprite (named by the modern id), synchronized with it. */
     public TextureAtlasSprite mcc$spriteOf(net.minecraft.client.renderer.texture.TextureAtlasSprite modern) {
         String name = modern.contents().name().toString();

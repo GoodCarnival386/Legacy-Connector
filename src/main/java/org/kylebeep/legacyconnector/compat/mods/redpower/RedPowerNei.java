@@ -78,7 +78,17 @@ public final class RedPowerNei {
     private static List<ItemStack> choices(Object o) {
         List<ItemStack> out = new ArrayList<>();
         if (o instanceof ItemStack s) {
-            if (s.getItem() != null) out.add(s.copy());
+            if (s.getItem() == null) return out;
+            out.add(s.copy());
+            // 1.2.5 names its own ingots; the furnace takes others of the metal too (RedPowerCopper)
+            if (s.getItem().getClass().getName().startsWith("eloraam.")) {
+                for (ItemStack other : RedPowerCopper.sameMetal(s)) {
+                    if (other.isItemEqual(s)) continue;
+                    ItemStack c = other.copy();
+                    ItemStack.mcc$set$stackSize(c, ItemStack.mcc$get$stackSize(s));
+                    out.add(c);
+                }
+            }
         } else if (o != null && o.getClass().getSimpleName().equals("OreStack")) {
             try {
                 String name = (String) o.getClass().getField("material").get(o);

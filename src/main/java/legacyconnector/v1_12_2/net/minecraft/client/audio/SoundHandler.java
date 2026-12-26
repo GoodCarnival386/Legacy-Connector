@@ -112,10 +112,14 @@ public class SoundHandler implements legacyconnector.v1_12_2.net.minecraft.clien
     public void update() {
     }
 
-    /** The game reloads its own sounds with the resources; a mod calling this after {@link #unloadSounds} starts the engine again. */
+    /**
+     * Reads the sounds.json files again and starts the engine, also after {@link #unloadSounds}. Only mods call this (for sounds that came while the game
+     * runs); the game reloads its own sounds with the resources.
+     */
     @Override
     public void onResourceManagerReload(legacyconnector.v1_12_2.net.minecraft.client.resources.IResourceManager resourceManager) {
-        if (SoundManager.mcc$INSTANCE.mcc$unloaded()) SoundManager.mcc$INSTANCE.reloadSoundSystem();
+        if (com.mojang.blaze3d.systems.RenderSystem.isOnRenderThread()) org.kylebeep.legacyconnector.core.client.SoundDefinitions.reread();
+        else if (SoundManager.mcc$INSTANCE.mcc$unloaded()) SoundManager.mcc$INSTANCE.reloadSoundSystem();
     }
 
     /**

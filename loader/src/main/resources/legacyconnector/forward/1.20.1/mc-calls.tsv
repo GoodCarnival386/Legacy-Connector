@@ -398,6 +398,9 @@ net/minecraft/world/item/Item	verifyTagAfterLoad	(Lnet/minecraft/nbt/CompoundTag
 net/minecraft/world/item/Item	getDefaultTooltipHideFlags	(Lnet/minecraft/world/item/ItemStack;)I	MiddleCompat	getDefaultTooltipHideFlags
 net/minecraft/world/item/Item	canBeDepleted	()Z	MiddleCompat	canBeDepleted
 net/minecraft/world/item/Item	getMaxStackSize	()I	MiddleCompat	itemMaxStackSize
+# an empty stack is air: 64 up to 1.20.4, 1 since the size is a component an empty stack does not have (a slot that asks the stack it holds took one item)
+net/minecraft/world/item/ItemStack	getMaxStackSize	()I	MiddleCompat	stackMaxStackSize
+net/minecraft/world/item/ItemStack	isStackable	()Z	MiddleCompat	stackIsStackable
 net/minecraft/world/item/Item	getRarity	(Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/item/Rarity;	MiddleCompat	getRarity
 net/minecraft/world/item/Item	isFireResistant	()Z	MiddleCompat	isFireResistant
 net/minecraft/world/item/Item	getUseDuration	(Lnet/minecraft/world/item/ItemStack;)I	MiddleCompat	getUseDuration
@@ -959,6 +962,14 @@ net/minecraft/advancements/critereon/ItemUsedOnLocationTrigger$TriggerInstance	i
 net/minecraft/advancements/critereon/ConsumeItemTrigger$TriggerInstance	usedItem	(Lnet/minecraft/advancements/critereon/ItemPredicate;)Lnet/minecraft/advancements/critereon/ConsumeItemTrigger$TriggerInstance;	Round6Compat	usedItem	-
 net/minecraft/advancements/CriterionTriggerInstance	getCriterion	()Lnet/minecraft/resources/ResourceLocation;	Round6Compat	criterionId
 net/minecraft/world/item/alchemy/PotionBrewing	isBrewablePotion	(Lnet/minecraft/world/item/alchemy/Potion;)Z	LegacyBrewing	isBrewablePotion	-
+# static in 1.20.1, instance methods of the same name and descriptor in 1.21.1 ("Expected static method")
+net/minecraft/world/item/alchemy/PotionBrewing	isIngredient	(Lnet/minecraft/world/item/ItemStack;)Z	LegacyBrewing	isIngredient	-
+net/minecraft/world/item/alchemy/PotionBrewing	isContainerIngredient	(Lnet/minecraft/world/item/ItemStack;)Z	LegacyBrewing	isContainerIngredient	-
+net/minecraft/world/item/alchemy/PotionBrewing	isPotionIngredient	(Lnet/minecraft/world/item/ItemStack;)Z	LegacyBrewing	isPotionIngredient	-
+net/minecraft/world/item/alchemy/PotionBrewing	hasMix	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)Z	LegacyBrewing	hasMix	-
+net/minecraft/world/item/alchemy/PotionBrewing	hasContainerMix	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)Z	LegacyBrewing	hasContainerMix	-
+net/minecraft/world/item/alchemy/PotionBrewing	hasPotionMix	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)Z	LegacyBrewing	hasPotionMix	-
+net/minecraft/world/item/alchemy/PotionBrewing	mix	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/item/ItemStack;	LegacyBrewing	mix	-
 net/minecraft/server/level/ServerLevel	addDuringPortalTeleport	(Lnet/minecraft/server/level/ServerPlayer;)V	Round6Compat	addDuringTeleport
 net/minecraft/server/level/ServerLevel	addDuringCommandTeleport	(Lnet/minecraft/server/level/ServerPlayer;)V	Round6Compat	addDuringTeleport
 net/minecraft/world/level/chunk/storage/RegionFileStorage	<init>	(Ljava/nio/file/Path;Z)V	=args	Round6Compat.regionInfo@0,0,1	(Lnet/minecraft/world/level/chunk/storage/RegionStorageInfo;Ljava/nio/file/Path;Z)V
@@ -3108,3 +3119,19 @@ net/minecraft/world/entity/ai/Brain	copyFromBuilder	(Llegacyconnector/v1_20_1/ne
 # Forge 1.20.1's fillNormal wrote the normal of the face's direction, NeoForge's calculates it (a mod that bakes its own faces)
 net/neoforged/neoforge/client/ClientHooks	fillNormal	([ILnet/minecraft/core/Direction;)V	org/kylebeep/legacyconnector/v1_20_1/client/FaceNormals1201	fillNormal	([ILnet/minecraft/core/Direction;)V
 net/neoforged/neoforge/client/ClientHooks	fillNormal	([ILnet/minecraft/core/Direction;Z)V	org/kylebeep/legacyconnector/v1_20_1/client/FaceNormals1201	fillNormal	([ILnet/minecraft/core/Direction;Z)V
+# register(name, codec) of the codec types: 1.20.5 takes a MapCodec (mods reach the private ones through an @Invoker or an access transformer)
+net/minecraft/util/valueproviders/IntProviderType	register	(Ljava/lang/String;Lcom/mojang/serialization/Codec;)Lnet/minecraft/util/valueproviders/IntProviderType;	CodecTypes1201	intProvider	-
+net/minecraft/util/valueproviders/FloatProviderType	register	(Ljava/lang/String;Lcom/mojang/serialization/Codec;)Lnet/minecraft/util/valueproviders/FloatProviderType;	CodecTypes1201	floatProvider	-
+net/minecraft/world/level/levelgen/structure/placement/StructurePlacementType	register	(Ljava/lang/String;Lcom/mojang/serialization/Codec;)Lnet/minecraft/world/level/levelgen/structure/placement/StructurePlacementType;	CodecTypes1201	structurePlacement	-
+net/minecraft/world/level/levelgen/placement/PlacementModifierType	register	(Ljava/lang/String;Lcom/mojang/serialization/Codec;)Lnet/minecraft/world/level/levelgen/placement/PlacementModifierType;	CodecTypes1201	placementModifier	-
+net/minecraft/world/level/levelgen/heightproviders/HeightProviderType	register	(Ljava/lang/String;Lcom/mojang/serialization/Codec;)Lnet/minecraft/world/level/levelgen/heightproviders/HeightProviderType;	CodecTypes1201	heightProvider	-
+net/minecraft/world/level/levelgen/blockpredicates/BlockPredicateType	register	(Ljava/lang/String;Lcom/mojang/serialization/Codec;)Lnet/minecraft/world/level/levelgen/blockpredicates/BlockPredicateType;	CodecTypes1201	blockPredicate	-
+net/minecraft/world/level/levelgen/structure/templatesystem/RuleTestType	register	(Ljava/lang/String;Lcom/mojang/serialization/Codec;)Lnet/minecraft/world/level/levelgen/structure/templatesystem/RuleTestType;	CodecTypes1201	ruleTest	-
+net/minecraft/world/level/levelgen/structure/templatesystem/PosRuleTestType	register	(Ljava/lang/String;Lcom/mojang/serialization/Codec;)Lnet/minecraft/world/level/levelgen/structure/templatesystem/PosRuleTestType;	CodecTypes1201	posRuleTest	-
+net/minecraft/world/level/levelgen/structure/templatesystem/rule/blockentity/RuleBlockEntityModifierType	register	(Ljava/lang/String;Lcom/mojang/serialization/Codec;)Lnet/minecraft/world/level/levelgen/structure/templatesystem/rule/blockentity/RuleBlockEntityModifierType;	CodecTypes1201	ruleBlockEntityModifier	-
+net/minecraft/world/level/levelgen/feature/stateproviders/BlockStateProviderType	register	(Ljava/lang/String;Lcom/mojang/serialization/Codec;)Lnet/minecraft/world/level/levelgen/feature/stateproviders/BlockStateProviderType;	CodecTypes1201	blockStateProvider	-
+net/minecraft/world/level/levelgen/feature/featuresize/FeatureSizeType	register	(Ljava/lang/String;Lcom/mojang/serialization/Codec;)Lnet/minecraft/world/level/levelgen/feature/featuresize/FeatureSizeType;	CodecTypes1201	featureSize	-
+net/minecraft/world/level/levelgen/feature/rootplacers/RootPlacerType	register	(Ljava/lang/String;Lcom/mojang/serialization/Codec;)Lnet/minecraft/world/level/levelgen/feature/rootplacers/RootPlacerType;	CodecTypes1201	rootPlacer	-
+net/minecraft/world/level/levelgen/feature/foliageplacers/FoliagePlacerType	register	(Ljava/lang/String;Lcom/mojang/serialization/Codec;)Lnet/minecraft/world/level/levelgen/feature/foliageplacers/FoliagePlacerType;	CodecTypes1201	foliagePlacer	-
+net/minecraft/world/level/levelgen/feature/trunkplacers/TrunkPlacerType	register	(Ljava/lang/String;Lcom/mojang/serialization/Codec;)Lnet/minecraft/world/level/levelgen/feature/trunkplacers/TrunkPlacerType;	CodecTypes1201	trunkPlacer	-
+net/minecraft/world/level/levelgen/feature/treedecorators/TreeDecoratorType	register	(Ljava/lang/String;Lcom/mojang/serialization/Codec;)Lnet/minecraft/world/level/levelgen/feature/treedecorators/TreeDecoratorType;	CodecTypes1201	treeDecorator	-

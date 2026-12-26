@@ -1475,7 +1475,7 @@ public class World implements IBlockAccess {
         if (!(genLevel instanceof net.minecraft.server.level.WorldGenRegion) && genLevel.getBlockState(p) == state) return false;
         TileEntityBridge.beforeBlockChange(this, p);
         TileEntityBridge.beforeSetBlock(this, p, state);
-        if (connectsToNeighbours(state)) {
+        if (mcc$connectsToNeighbours(state)) {
             if (genLevel instanceof net.minecraft.server.level.WorldGenRegion region) {
                 // Neighbours may still be missing; the game fixes the shape when the chunk is finished, as for structures.
                 BlockState replaced = region.getBlockState(p);
@@ -1761,7 +1761,7 @@ public class World implements IBlockAccess {
      * them out while drawing, so legacy code (structure generators) only places the block and it would stand alone.
      * Doors are left out: their shape update removes a half placed before its partner.
      */
-    private static boolean connectsToNeighbours(BlockState state) {
+    public static boolean mcc$connectsToNeighbours(BlockState state) {
         var b = state.getBlock();
         return b instanceof net.minecraft.world.level.block.CrossCollisionBlock || b instanceof net.minecraft.world.level.block.WallBlock
                 || b instanceof net.minecraft.world.level.block.StairBlock;
@@ -1829,7 +1829,10 @@ public class World implements IBlockAccess {
         if (next == current) return false;
         if (!org.kylebeep.legacyconnector.core.worldgen.InPlaceStructureGuard.allowWrite(lvl(), p, next)) return false;
         BlockState written = next;
-        boolean changed = org.kylebeep.legacyconnector.core.NeighbourUpdates.setBlock(lvl(), p, next, flags);
+        int how = flags;
+        boolean changed = lvl() instanceof Level client && client.isClientSide()
+                ? org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockEntity.metadataWrite(() -> org.kylebeep.legacyconnector.core.NeighbourUpdates.setBlock(client, p, written, how))
+                : org.kylebeep.legacyconnector.core.NeighbourUpdates.setBlock(lvl(), p, next, flags);
         // still the run's own block, now of another kind (each subtype is a block of its own)
         if (changed && WALLS.get() != null) WALLS.get().change(p, what -> what instanceof PlacedDeep d && current.is(d.written().getBlock()) ? new PlacedDeep(d.before(), written) : what);
         if (changed) org.kylebeep.legacyconnector.core.ClickAim.wrote(lvl(), p, flags);
@@ -2373,6 +2376,11 @@ public class World implements IBlockAccess {
     @Override
     public net.minecraft.world.level.block.state.BlockState mcc$modernState(int x, int y, int z) {
         BlockPos p = pos(x, y, z);
+        if (lvl() instanceof ServerLevel sl && !sl.getServer().isSameThread()) {
+            // from a thread of the mod's own: the level would wait for the server thread, which may be waiting for that thread (#308)
+            var chunk = org.kylebeep.legacyconnector.core.ReadyChunks.now(sl, x >> 4, z >> 4);
+            return chunk == null ? null : chunk.getBlockState(p);
+        }
         return mcc$readable(p) ? lvl().getBlockState(p) : null;
     }
 
@@ -3034,6 +3042,10 @@ public class World implements IBlockAccess {
         out.addAll(lvl().getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(EntityBridge.modernBase(type)), box.mcc$modern(), asked));
         org.kylebeep.legacyconnector.core.EntityViewSearch.keep(out, type, EntityBridge.wanted(type), EntityBridge.SEARCH, null,
                 selector == null ? null : e -> selector.isEntityApplicable((Entity) e));
+        if (lvl() instanceof net.minecraft.server.level.WorldGenRegion region && !inDeepPass()) { // the region itself finds no entity at all
+            org.kylebeep.legacyconnector.v1_7_10.bridge.GeneratedEntities1710.answer(region.getLevel(), type, box.mcc$modern(),
+                    selector == null ? null : selector::isEntityApplicable, out);
+        }
         return out;
     }
 

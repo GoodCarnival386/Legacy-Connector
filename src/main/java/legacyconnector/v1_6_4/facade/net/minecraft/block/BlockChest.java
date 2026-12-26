@@ -6,6 +6,6 @@ public final class BlockChest {
 
     /** 1.6.4 {@code chestType}: 0 the normal chest, 1 the trapped one. */
     public static int mcc$get$chestType(legacyconnector.v1_7_10.net.minecraft.block.BlockChest self) {
-        return self.field_149956_a;
+        return self.chestType;
     }
 }

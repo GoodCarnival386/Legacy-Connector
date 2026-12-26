@@ -125,8 +125,12 @@ public final class ModelLocationCompat {
     /** {@code ModelEvent.RegisterAdditional.register(ResourceLocation)}. */
     public static void registerAdditional(ModelEvent.RegisterAdditional event, ResourceLocation model) {
         if (model instanceof LegacyModelResourceLocation l) {
-            if (!"inventory".equals(l.getVariant())) return; // a block state variant: 1.21.1 loads those with the block's states, nothing to side-load
             ModelResourceLocation named = modern(l);
+            if (!"inventory".equals(l.getVariant())) {
+                // a block state variant: 1.21.1 loads those with the block's states, so only one of a file without a block is left to load
+                ModelBakeryCompat.askForBlockState(named);
+                return;
+            }
             ModelResourceLocation standalone = ModelResourceLocation.standalone(ResourceLocation.fromNamespaceAndPath(l.getNamespace(), "item/" + l.getPath()));
             SIDE_LOADED.put(named, standalone);
             SIDE_LOADED_BACK.put(standalone, named);

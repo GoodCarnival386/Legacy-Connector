@@ -1908,7 +1908,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         return META_ALIASES.get(id);
     }
 
-    static int[] metaAliases(Block block, Set<Integer> held) {
+    public static int[] metaAliases(Block block, Set<Integer> held) {
         int[] alias = new int[16];
         boolean any = false;
         for (int m = 0; m < 16; m++) {
@@ -4140,7 +4140,9 @@ public final class Assets1122 implements GeneratedPack.Contributor {
     private static void itemFallbackModels(Map<String, Supplier<byte[]>> out) {
         int made = 0, codeDrawn = 0;
         // spawn eggs of mod entities (EntityRegistry egg colours): vanilla's tinted egg model
-        for (ResourceLocation eggId : org.kylebeep.legacyconnector.v1_12_2.entity.Hosts1122.spawnEggIds()) {
+        Set<ResourceLocation> eggs = new java.util.LinkedHashSet<>(org.kylebeep.legacyconnector.v1_12_2.entity.Hosts1122.spawnEggIds());
+        eggs.addAll(org.kylebeep.legacyconnector.v1_7_10.entity.LegacySpawnEggs.unlisted());
+        for (ResourceLocation eggId : eggs) {
             String file = "assets/" + eggId.getNamespace() + "/models/item/" + eggId.getPath() + ".json";
             if (out.containsKey(file) || modelExists(eggId.getNamespace(), "item/" + eggId.getPath())) continue;
             String json = "{\"parent\":\"minecraft:item/template_spawn_egg\"}";

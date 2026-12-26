@@ -21,7 +21,7 @@ public class BlockTallGrass extends legacyconnector.v1_7_10.net.minecraft.block.
 
     @Override
     public boolean canFertilize(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z, boolean isClient) {
-        return true;
+        return mcc$vanilla != null || world.getBlockMetadata(x, y, z) != 0;
     }
 
     @Override
@@ -31,7 +31,9 @@ public class BlockTallGrass extends legacyconnector.v1_7_10.net.minecraft.block.
 
     @Override
     public void fertilize(legacyconnector.v1_7_10.net.minecraft.world.World world, java.util.Random random, int x, int y, int z) {
-        // the vanilla block's own bone meal handling runs on the modern block
+        if (mcc$vanilla != null) return; // the vanilla block's own bone meal handling runs on the modern block
+        int type = world.getBlockMetadata(x, y, z) == 2 ? 3 : 2;
+        if (legacyconnector.v1_7_10.net.minecraft.init.Blocks.double_plant.canPlaceBlockAt(world, x, y, z)) legacyconnector.v1_7_10.net.minecraft.init.Blocks.double_plant.func_149889_c(world, x, y, z, type, 2);
     }
 
     @Override
@@ -41,6 +43,7 @@ public class BlockTallGrass extends legacyconnector.v1_7_10.net.minecraft.block.
 
     @Override
     public int colorMultiplier(legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess world, int x, int y, int z) {
+        if (mcc$vanilla == null && world.getBlockMetadata(x, y, z) == 0) return 0xFFFFFF;
         return world.mcc$blockTint(x, y, z, 0);
     }
 
@@ -72,9 +75,37 @@ public class BlockTallGrass extends legacyconnector.v1_7_10.net.minecraft.block.
         return ret;
     }
 
-    /** Picked as the plant that stands there; what it drops (nothing or seeds, damage 0) says nothing of its kind. */
+    // ------------------------------------------------------------------ what a mod's grass inherits; the game's is asked in its modern block
+
+    /** One in eight drops a seed, never itself. */
+    @Override
+    public java.util.ArrayList<legacyconnector.v1_7_10.net.minecraft.item.ItemStack> getDrops(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z, int metadata, int fortune) {
+        if (mcc$vanilla != null || world == null) return super.getDrops(world, x, y, z, metadata, fortune);
+        java.util.ArrayList<legacyconnector.v1_7_10.net.minecraft.item.ItemStack> drops = new java.util.ArrayList<>();
+        if (world.rand.nextInt(8) != 0) return drops;
+        var seed = legacyconnector.v1_7_10.net.minecraftforge.common.ForgeHooks.getGrassSeed(world);
+        if (seed != null) drops.add(seed);
+        return drops;
+    }
+
+    @Override
+    public legacyconnector.v1_7_10.net.minecraft.item.Item getItemDropped(int meta, java.util.Random random, int fortune) {
+        return mcc$vanilla != null ? super.getItemDropped(meta, random, fortune) : null;
+    }
+
+    @Override
+    public int quantityDroppedWithBonus(int fortune, java.util.Random random) {
+        return mcc$vanilla != null ? super.quantityDroppedWithBonus(fortune, random) : 1 + random.nextInt(fortune * 2 + 1);
+    }
+
     @Override
     public int getDamageValue(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z) {
         return mcc$vanilla != null ? super.getDamageValue(world, x, y, z) : world.getBlockMetadata(x, y, z);
+    }
+
+    @Override
+    public void getSubBlocks(legacyconnector.v1_7_10.net.minecraft.item.Item item, legacyconnector.v1_7_10.net.minecraft.creativetab.CreativeTabs tab, java.util.List list) {
+        if (mcc$vanilla != null) super.getSubBlocks(item, tab, list);
+        else for (int meta = 1; meta < 3; ++meta) list.add(new legacyconnector.v1_7_10.net.minecraft.item.ItemStack(item, 1, meta));
     }
 }

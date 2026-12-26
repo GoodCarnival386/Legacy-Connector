@@ -63,3 +63,6 @@ old files this is the easier place, for a pack to share use a normal resource pa
 
 Mods from 1.13.2 to 1.20.1 are changed in place and keep their namespace, their folders (`textures/block/`, `textures/item/`) and the
 properties of their own blockstates. `pack_format` is 34 for these too.
+
+Reloading resources (F3+T, or leaving the resource pack screen) also reads again what the layer remembered from the packs: textures that 1.7.10
+mods serve from their own packs (so a resource pack can replace them), the texture names of vanilla blocks and items, and post shaders that failed.

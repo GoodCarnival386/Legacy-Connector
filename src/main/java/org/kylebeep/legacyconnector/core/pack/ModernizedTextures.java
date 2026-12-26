@@ -218,6 +218,7 @@ public final class ModernizedTextures {
     private static boolean keptLegacy(TextureModernizer.Hit hit) {
         String stem = hit.path().substring(hit.path().lastIndexOf('/') + 1);
         if (!org.kylebeep.legacyconnector.v1_7_10.client.OreBackgrounds.isOreName(stem.substring(0, stem.length() - 4))) return false;
+        if (!LegacyConfig.oreBackgroundsEnabled() || org.kylebeep.legacyconnector.core.flags.Flags.KEEP_LEGACY_ORE_BACKGROUNDS.on()) return true;
         String key = switch (hit.modern()) {
             case "block/stone" -> "stone";
             case "block/netherrack" -> "netherrack";

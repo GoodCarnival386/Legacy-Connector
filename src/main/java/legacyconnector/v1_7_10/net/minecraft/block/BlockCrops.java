@@ -107,14 +107,18 @@ public class BlockCrops extends BlockBush implements IGrowable {
 
     @Override
     public void dropBlockAsItemWithChance(World world, int x, int y, int z, int meta, float chance, int fortune) {
-        super.dropBlockAsItemWithChance(world, x, y, z, meta, chance, 0);
-        if (!world.isRemote && meta >= 7) {
-            for (int i = 0; i < 3 + fortune; ++i) {
-                if (world.rand.nextInt(15) <= meta) {
-                    dropBlockAsItem(world, x, y, z, new legacyconnector.v1_7_10.net.minecraft.item.ItemStack(getSeed(), 1, 0));
-                }
-            }
+        super.dropBlockAsItemWithChance(world, x, y, z, meta, chance, 0); // 1.7.10: Fortune does nothing for crops that are broken
+    }
+
+    /** The crop or seed, and of a ripe one up to three seeds more (with Fortune, when a caller asks with it); a vanilla crop answers with today's drops. */
+    @Override
+    public java.util.ArrayList<legacyconnector.v1_7_10.net.minecraft.item.ItemStack> getDrops(World world, int x, int y, int z, int metadata, int fortune) {
+        var drops = super.getDrops(world, x, y, z, metadata, fortune);
+        if (mcc$vanilla != null || metadata < 7) return drops;
+        for (int i = 0; i < 3 + fortune; ++i) {
+            if (world.rand.nextInt(15) <= metadata) drops.add(new legacyconnector.v1_7_10.net.minecraft.item.ItemStack(getSeed(), 1, 0));
         }
+        return drops;
     }
 
     @Override

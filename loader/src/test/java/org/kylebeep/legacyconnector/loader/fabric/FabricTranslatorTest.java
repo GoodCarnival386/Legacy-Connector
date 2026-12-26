@@ -752,6 +752,35 @@ class FabricTranslatorTest {
         assertEquals("{\"tag\":\"c:axes\"}", out.get("assets/my/a.json"));
     }
 
+    @Test
+    void anOldModMenuEntryPointIsTheNewOne() throws Exception {
+        FabricNames names = new FabricNames(table());
+        assertEquals("com/terraformersmc/modmenu/api/ModMenuApi", names.map("io/github/prospector/modmenu/api/ModMenuApi"));
+        assertEquals("com/terraformersmc/modmenu/api/ConfigScreenFactory", names.map("io/github/prospector/modmenu/api/ConfigScreenFactory"));
+    }
+
+    @Test
+    void fabricsToolTagsAreVanillas() {
+        assertEquals("minecraft:pickaxes", FabricTags.map("item", "fabric:pickaxes"));
+        assertEquals("c:tools/shear", FabricTags.map("item", "fabric:shears"));
+        assertEquals("fabric:boots", FabricTags.map("item", "fabric:boots"));
+        assertEquals("fabric:pickaxes", FabricTags.map("fluid", "fabric:pickaxes"));
+
+        Map<String, byte[]> in = new LinkedHashMap<>();
+        in.put("data/fabric/tags/items/pickaxes.json", bytes("{\"values\":[\"my:pick\"]}"));
+        in.put("data/minecraft/tags/items/pickaxes.json", bytes("{\"values\":[\"#fabric:pickaxes\",\"my:pick2\"]}"));
+        in.put("data/fabric/tags/items/shears.json", bytes("{\"values\":[\"my:shears\"]}"));
+        in.put("data/fabric/tags/items/boots.json", bytes("{\"values\":[\"my:boots\"]}"));
+        in.put("data/my/recipes/a.json", bytes("{\"tool\":{\"tag\":\"fabric:axes\"}}"));
+        Map<String, String> out = new LinkedHashMap<>();
+        FabricTags.data(in).forEach((k, v) -> out.put(k, new String(v, StandardCharsets.UTF_8)));
+        String picks = out.get("data/minecraft/tags/items/pickaxes.json");
+        assertTrue(picks.contains("my:pick\"") && picks.contains("my:pick2") && !picks.contains("#"), picks);
+        assertTrue(out.containsKey("data/c/tags/items/tools/shear.json") && out.containsKey("data/fabric/tags/items/boots.json"));
+        assertFalse(out.containsKey("data/fabric/tags/items/pickaxes.json"));
+        assertEquals("{\"tool\":{\"tag\":\"minecraft:axes\"}}", out.get("data/my/recipes/a.json"));
+    }
+
     /** A class of {@code id}'s own package, calling into {@code other}. */
     private static byte[] small(String id, String other, String text) throws Exception {
         ClassWriter w = new ClassWriter(ClassWriter.COMPUTE_MAXS);
@@ -946,6 +975,44 @@ class FabricTranslatorTest {
         FabricMetadata oldest = FabricMetadata.parse(bytes("{\"id\":\"a\",\"depends\":{\"minecraft\":\"1.18.x\"}}"));
         assertTrue(oldest.isFor(FabricSource.MC_1_18_2, false));
         assertFalse(oldest.isFor(FabricSource.MC_1_19_2, true));
+        FabricMetadata nether = FabricMetadata.parse(bytes("{\"id\":\"a\",\"depends\":{\"minecraft\":\"1.16.x\"}}"));
+        assertTrue(nether.isFor(FabricSource.MC_1_16_5, false));
+        assertFalse(nether.isFor(FabricSource.MC_1_18_2, true));
+    }
+
+    @Test
+    void onlyFabric1165IsOnByDefaultAndItLeavesOtherJarsAlone(@TempDir Path mods) throws Exception {
+        FabricLane.configure(new Properties());
+        for (FabricSource s : FabricSource.values()) assertEquals(s == FabricSource.MC_1_16_5, s.enabled(), s.mc);
+        Properties off = new Properties();
+        off.setProperty(FabricSource.MC_1_16_5.configKey, "false");
+        FabricLane.configure(off);
+        assertFalse(FabricLane.enabled());
+
+        // no Fabric jar for the lane, no Connector: nothing is moved and nothing said, whatever else lies in mods/
+        FabricLane.configure(new Properties());
+        Files.write(mods.resolve("now.jar"), jar("1.21.1"));
+        Files.write(mods.resolve("open.jar"), jar(">=1.16.2"));
+        Files.write(mods.resolve("old.jar"), jar("1.20.1"));
+        Files.write(mods.resolve("forge.jar"), FabricTranslator.zip(Map.of("META-INF/mods.toml", bytes("modLoader=\"javafml\""),
+                "fabric.mod.json", bytes("{\"id\":\"both\",\"depends\":{\"minecraft\":\"1.16.5\"}}"))));
+        FabricLane quiet = new FabricLane();
+        quiet.collect(mods, true);
+        quiet.run(mods.resolve("cache"), ShimIndex.empty(), List.of(), "test");
+        assertEquals(List.of(), quiet.notLoaded);
+        assertEquals(List.of(), quiet.notices);
+        for (String name : List.of("now.jar", "open.jar", "old.jar", "forge.jar")) assertTrue(Files.exists(mods.resolve(name)), name);
+
+        // a 1.16.5 jar without Connector: moved, one line for the player, one report line per jar
+        Files.write(mods.resolve("a.jar"), jar("1.16.5"));
+        Files.write(mods.resolve("b.jar"), FabricTranslator.zip(Map.of("fabric.mod.json", bytes("{\"id\":\"other\",\"depends\":{\"minecraft\":\"1.16.x\"}}"))));
+        FabricLane lane = new FabricLane();
+        lane.collect(mods, true);
+        lane.run(mods.resolve("cache"), ShimIndex.empty(), List.of(), "test");
+        assertTrue(Files.exists(mods.resolve("fabric-1.16.5/a.jar")));
+        assertEquals(1, lane.notices.size(), lane.notices.toString());
+        assertTrue(lane.notices.get(0).contains("install Sinytra Connector and Forgified Fabric API"), lane.notices.get(0));
+        assertEquals(2, lane.notLoaded.size(), lane.notLoaded.toString());
     }
 
     @Test

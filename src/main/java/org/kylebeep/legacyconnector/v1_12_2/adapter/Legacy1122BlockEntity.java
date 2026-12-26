@@ -111,8 +111,9 @@ public class Legacy1122BlockEntity extends net.minecraft.world.level.block.entit
 
     /**
      * Whether a block's change from {@code old} to {@code now} takes the tile entity away. Forge's chunks asked {@code shouldRefresh} at every state change,
-     * also one of the same block, on both sides. Within one block the tile is only replaced by one of another class (or none): where the block would make
-     * the same class again, the old game's new tile got its state back from a description packet, which a mod may not send here.
+     * also one of the same block, on both sides. Within one block the tile is only replaced by one of another kind (another class, none, or made with other
+     * values for the state, {@code TileKinds}): where the block would make the same again, the old game's new tile got its state back from a description
+     * packet, which a mod may not send here.
      */
     static boolean replaces(TileEntity tile, legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos,
             IBlockState old, IBlockState now) {
@@ -121,7 +122,8 @@ public class Legacy1122BlockEntity extends net.minecraft.world.level.block.entit
         if (old.getBlock() != block) return true;
         if (!block.hasTileEntity(now)) return true;
         TileEntity next = block.createTileEntity(world, now);
-        return next == null || next.getClass() != tile.getClass();
+        if (next == null || next.getClass() != tile.getClass()) return true;
+        return block.hasTileEntity(old) && org.kylebeep.legacyconnector.util.TileKinds.differ(() -> block.createTileEntity(world, old), () -> block.createTileEntity(world, now), TileEntity.class);
     }
 
     /** The same legacy block got another state: its tile entity goes when that state has another kind, and the new one is made at once, as in 1.12. */

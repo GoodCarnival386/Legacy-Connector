@@ -649,7 +649,12 @@ public class LegacyChunkGenerator1122 extends ChunkGenerator implements org.kyle
 
     @Override
     public void applyBiomeDecoration(WorldGenLevel level, ChunkAccess chunk, StructureManager structures) {
-        if (!(level instanceof WorldGenRegion region)) {
+        if (!org.kylebeep.legacyconnector.core.worldgen.RegionChunks.inPreview() && org.kylebeep.legacyconnector.core.worldgen.RegionChunks.preview(level)) {
+            org.kylebeep.legacyconnector.core.worldgen.RegionChunks.previewing(level, () -> applyBiomeDecoration(level, chunk, structures));
+            return;
+        }
+        // a preview has no neighbours of the level to be populated with
+        if (!(level instanceof WorldGenRegion region) || org.kylebeep.legacyconnector.core.worldgen.RegionChunks.inPreview()) {
             decorate(level, chunk);
         } else if (!org.kylebeep.legacyconnector.core.worldgen.PopulationOrder.populate(this,
                 org.kylebeep.legacyconnector.core.worldgen.PopulationOrder.Game.V1_12_2, region, chunk, this::decorate)) {

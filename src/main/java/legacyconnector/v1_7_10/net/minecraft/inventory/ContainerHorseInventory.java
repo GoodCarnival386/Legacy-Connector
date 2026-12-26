@@ -11,11 +11,11 @@ import legacyconnector.v1_7_10.net.minecraft.item.ItemStack;
  */
 public class ContainerHorseInventory extends Container {
     private final IInventory field_111243_a;
-    private final EntityHorse field_111242_f;
+    private final EntityHorse theHorse;
 
     public ContainerHorseInventory(IInventory playerInventory, IInventory horseInventory, EntityHorse horse) {
         this.field_111243_a = horseInventory;
-        this.field_111242_f = horse;
+        this.theHorse = horse;
         horseInventory.openInventory();
         addSlotToContainer(new Slot(horseInventory, 0, 8, 18) {
             @Override
@@ -26,7 +26,7 @@ public class ContainerHorseInventory extends Container {
         addSlotToContainer(new Slot(horseInventory, 1, 8, 36) {
             @Override
             public boolean isItemValid(ItemStack stack) {
-                return super.isItemValid(stack) && field_111242_f.getHorseType() == 0 && isHorseArmor(stack);
+                return super.isItemValid(stack) && theHorse.getHorseType() == 0 && isHorseArmor(stack);
             }
         });
         if (horse.isChested()) {
@@ -43,7 +43,7 @@ public class ContainerHorseInventory extends Container {
     /** For a view of a modern menu ({@code ModernContainers1710}): no slots of its own. After the public one: a mixin that names only {@code <init>} means the first. */
     protected ContainerHorseInventory(IInventory view, EntityHorse horse, boolean mcc$view) {
         this.field_111243_a = view;
-        this.field_111242_f = horse;
+        this.theHorse = horse;
     }
 
     private static boolean isHorseArmor(ItemStack stack) {
@@ -53,7 +53,7 @@ public class ContainerHorseInventory extends Container {
 
     @Override
     public boolean canInteractWith(EntityPlayer player) {
-        return field_111243_a.isUseableByPlayer(player) && field_111242_f.isEntityAlive() && field_111242_f.getDistanceToEntity(player) < 8.0F;
+        return field_111243_a.isUseableByPlayer(player) && theHorse.isEntityAlive() && theHorse.getDistanceToEntity(player) < 8.0F;
     }
 
     @Override

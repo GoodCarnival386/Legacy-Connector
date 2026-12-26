@@ -41,6 +41,11 @@ public final class LegacyEntitySpawns {
             Map.entry(163, "windswept_savanna"), Map.entry(164, "windswept_savanna"), Map.entry(165, "eroded_badlands"),
             Map.entry(166, "wooded_badlands"), Map.entry(167, "badlands"));
 
+    /** The modern biome a 1.7.10 vanilla biome is today, or null for another id. */
+    public static String vanillaPath(int biomeId) {
+        return VANILLA.get(biomeId);
+    }
+
     /** The common (c:) biome tag standing for the modded relatives of a vanilla biome (none where the biome is too specific). */
     private static final Map<String, String> COMMON_TAGS = Map.ofEntries(
             Map.entry("plains", "c:is_plains"), Map.entry("sunflower_plains", "c:is_plains"), Map.entry("desert", "c:is_desert"),
@@ -132,18 +137,22 @@ public final class LegacyEntitySpawns {
     /** The legacy creature types each mob class is listed under (filled when the spawn modifiers are generated; read by the spawn placement). */
     private static final Map<Class<?>, Set<EnumCreatureType>> LISTED = new java.util.concurrent.ConcurrentHashMap<>();
 
-    /** Whether the mob class is on a spawn list of the given legacy creature type. */
-    public static boolean listedAs(Class<?> cls, EnumCreatureType type) {
+    /** Whether the mob class is on a spawn list of a type that spawns in water (the game's, or one a mod added with the water material). */
+    public static boolean listedInWater(Class<?> cls) {
         Set<EnumCreatureType> t = LISTED.get(cls);
-        return t != null && t.contains(type);
+        if (t != null) for (EnumCreatureType e : t) if (inWater(e)) return true;
+        return false;
     }
 
-    /** Whether the mob class is on a spawn list of any other type than the given one. */
-    public static boolean listedOtherThan(Class<?> cls, EnumCreatureType type) {
+    /** Whether the mob class is on a spawn list of a type that spawns on the ground. */
+    public static boolean listedOnGround(Class<?> cls) {
         Set<EnumCreatureType> t = LISTED.get(cls);
-        if (t == null) return false;
-        for (EnumCreatureType e : t) if (e != type) return true;
+        if (t != null) for (EnumCreatureType e : t) if (!inWater(e)) return true;
         return false;
+    }
+
+    private static boolean inWater(EnumCreatureType type) {
+        return type.getCreatureMaterial() == legacyconnector.v1_7_10.net.minecraft.block.material.Material.water;
     }
 
     private static volatile boolean collected;
@@ -237,6 +246,11 @@ public final class LegacyEntitySpawns {
         return presentWeight(entry.itemWeight, true, present, true);
     }
 
+    /** {@link #presentWeight(int, boolean, boolean, boolean)} for a mob a mod put on a biome's list while the world runs. */
+    static int presentWeight(Class<?> cls, int weight, EnumCreatureType type, ResourceLocation biome) {
+        return presentWeight(weight, type == EnumCreatureType.monster && LegacyHosts.info(cls) != null, biome == null || overworld(biome.toString()), oldWeights(cls));
+    }
+
     private static boolean overworld(String biome) {
         return !biome.equals("minecraft:nether_wastes") && !biome.equals("minecraft:the_end");
     }
@@ -269,6 +283,7 @@ public final class LegacyEntitySpawns {
             }
             addSpawns(out, info, s, weight, biomes, n++);
         }
+        LateSpawnEdits1710.built();
     }
 
     private static void addSpawns(Map<String, Supplier<byte[]>> out, LegacyHosts.Info info, EntityRegistry.Spawn s, int weight, Set<String> biomes, int n) {

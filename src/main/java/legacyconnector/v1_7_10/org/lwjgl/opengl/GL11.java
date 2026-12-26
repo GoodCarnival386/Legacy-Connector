@@ -624,6 +624,11 @@ public class GL11 extends GL11Guard {
                 return;
             }
             int tex =legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.TextureManager.INSTANCE.mcc$resolve(texture);
+            // the block or item sheet of 1.4.7 by its id: its quads are tiles of the sheet, not places in the atlas (the liquid in Thaumcraft's crucible)
+            if (legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.TextureManager.INSTANCE.mcc$bindSheet(tex)) {
+                if (tex < 0x40000000) GlStateManager._bindTexture(tex);
+                return;
+            }
             // an id RenderEngine.getTexture(path) returned for a texture the game had not loaded yet: bind it by its location
             var named = legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.TextureManager.INSTANCE.mcc$handleLocation(tex);
             if (named != null) {
@@ -806,6 +811,7 @@ public class GL11 extends GL11Guard {
             case 2884 -> org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.setCull(on); // GL_CULL_FACE
             case 2896 -> org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.setLighting(on); // GL_LIGHTING
             case 2912 -> org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.setFog(on); // GL_FOG
+            case 32826 -> RenderContext.setRescaleNormal(on); // GL_RESCALE_NORMAL
             case 0x0C60, 0x0C61, 0x0C62, 0x0C63 -> org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.mcc$texGenEnable(cap - 0x0C60, on); // GL_TEXTURE_GEN_S..Q
             case 0x3000, 0x3001, 0x3002, 0x3003, 0x3004, 0x3005 -> RenderContext.mcc$clipEnable(cap - 0x3000, on); // GL_CLIP_PLANE0..5
             default -> {
@@ -926,6 +932,7 @@ public class GL11 extends GL11Guard {
         if (DisplayLists.recording() && DisplayLists.record(() -> glClear(mask))) return;
         // what was batched (a screen's or the world's) was drawn before the clear, into the buffer bound now
         RenderContext.mcc$beforeTargetChange();
+        org.kylebeep.legacyconnector.client.WorldLastDepth.using();
         org.lwjgl.opengl.GL11.glClear(mask);
     }
 
@@ -949,6 +956,7 @@ public class GL11 extends GL11Guard {
         if (org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.on) org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.op("GL11.glNormal3f", x, y, z);
         if (DisplayLists.recording() && DisplayLists.record(() -> glNormal3f(x, y, z))) return;
         RenderContext.immediate().normal(x, y, z);
+        RenderContext.currentNormal(x, y, z);
     }
 
     public static void glLightModel(int pname, FloatBuffer params) {

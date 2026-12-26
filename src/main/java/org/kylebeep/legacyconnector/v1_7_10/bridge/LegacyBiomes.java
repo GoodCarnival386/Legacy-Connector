@@ -14,6 +14,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.Set;
 import java.util.function.Supplier;
 import legacyconnector.v1_7_10.net.minecraft.block.Block;
 import legacyconnector.v1_7_10.net.minecraft.init.Blocks;
@@ -73,17 +74,15 @@ public final class LegacyBiomes {
             if (map.putIfAbsent(b.mcc$modernId(), b) == null) {
                 out.add(b);
                 // the name maps and JourneyMap show: Biome.getName() is the translation key biome.<namespace>.<path>
-                if (b.biomeName != null && !b.biomeName.isBlank()) {
-                    var id = b.mcc$modernId();
-                    org.kylebeep.legacyconnector.core.pack.GeneratedTranslations.put("en_us", "biome." + id.getNamespace() + "." + id.getPath(), b.biomeName);
-                }
+                var id = b.mcc$modernId();
+                LegacyLang.biomeName(id.getNamespace(), id.getPath(), b.biomeName);
             }
         }
         for (BiomeGenBase b : BiomeGenBase.mcc$unlistedBiomes()) {
             var id = b.mcc$modernId();
             if (map.putIfAbsent(id, b) == null) {
                 unlisted.add(b);
-                org.kylebeep.legacyconnector.core.pack.GeneratedTranslations.put("en_us", "biome." + id.getNamespace() + "." + id.getPath(), b.biomeName);
+                LegacyLang.biomeName(id.getNamespace(), id.getPath(), b.biomeName);
             }
         }
         byId = map;
@@ -161,8 +160,10 @@ public final class LegacyBiomes {
         return feature.contains("tree") || feature.endsWith(":dark_forest_vegetation") || feature.endsWith(":birch_tall");
     }
 
-    private static boolean isGrass(String feature) {
-        return feature.contains("grass") || feature.contains("bamboo") || feature.contains("vines");
+    /** Grass, ferns and what else of the ground cover the mod's biome makes itself; not the sea's grass, which 1.7.10 did not have. */
+    static boolean isGrass(String feature) {
+        return feature.contains("patch_grass") || feature.contains("patch_tall_grass") || feature.contains("fern") || feature.contains("bamboo")
+                || feature.endsWith(":vines");
     }
 
     /** Whether the biome picks other trees than the game's biome it was built around. */
@@ -262,7 +263,7 @@ public final class LegacyBiomes {
             // A biome in no BiomeManager list never generated in a default overworld (it belongs to a mod dimension, like one built on the
             // plains template for it): it joins no vanilla or common tag, or the overworld's mob spawns, ores and structures that key on
             // those tags would apply in the dimension too.
-            if (inBiomeManagerList(b)) templates.put(b.mcc$modernId().toString(), "minecraft:" + templateFor(b));
+            if (inBiomeManagerList(b) || LegacyBiomeClimate.placedOtherwise(b)) templates.put(b.mcc$modernId().toString(), "minecraft:" + templateFor(b));
         }
         contributeTags(out, templates);
     }
@@ -554,6 +555,7 @@ public final class LegacyBiomes {
         BlockPos origin = ctx.origin();
         int chunkX = origin.getX() >> 4;
         int chunkZ = origin.getZ() >> 4;
+        surfaces(level, chunkX, chunkZ, biomes);
         BlockPos center = new BlockPos((chunkX << 4) + 8, level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, (chunkX << 4) + 8, (chunkZ << 4) + 8), (chunkZ << 4) + 8);
         BiomeGenBase legacy = level.getBiome(center).unwrapKey().map(k -> biomes.get(k.location())).orElse(null);
         if (legacy == null) {
@@ -563,8 +565,7 @@ public final class LegacyBiomes {
             return false;
         }
         if (DECORATED.incrementAndGet() <= 5) LOG.info("Legacy decoration of chunk {} {} in {}", chunkX, chunkZ, legacy.mcc$modernId());
-        // a biome built around the game's has the game's ground too
-        if (biomes == byId || legacy.mcc$gameBiomeWithin() == null) applySurface(level, chunkX, chunkZ, legacy, biomes);
+        World world = World.mcc$wrap(level);
         // 1.7.10 seeded each chunk's decoration from the world seed and chunk position.
         Random rand = new Random(level.getSeed());
         long a = rand.nextLong() / 2L * 2L + 1L;
@@ -574,7 +575,6 @@ public final class LegacyBiomes {
         // decorates in fields (currentWorld, chunk_X, chunk_Z). Two workers decorating the same biome at once (C2ME) made one
         // decorate the other's region: both wrote the same chunk section ("Accessing PalettedContainer from multiple threads"),
         // the chunk upgrade failed and the server waited for its spawn area for ever.
-        World world = World.mcc$wrap(level);
         org.kylebeep.legacyconnector.core.LegacyModLocks.generation(org.kylebeep.legacyconnector.core.LegacyModLocks.of(legacy),
                 () -> world.mcc$reading(() -> {
                     // coremod place BIOME_DECORATOR (ChunkProviderGenerate.populate's biome.decorate call): a hook that decorated leaves the biome's own out
@@ -583,16 +583,100 @@ public final class LegacyBiomes {
         return true;
     }
 
-    /** The legacy biome's topBlock/fillerBlock replace grass/dirt in its columns (what genTerrainBlocks did). */
-    private static void applySurface(WorldGenLevel level, int chunkX, int chunkZ, BiomeGenBase legacy, Map<ResourceLocation, BiomeGenBase> biomes) {
+    /** The ground of the chunk's legacy biomes: every column has its own biome's, as ChunkProviderGenerate.replaceBlocksForBiome did it. */
+    private static void surfaces(WorldGenLevel level, int chunkX, int chunkZ, Map<ResourceLocation, BiomeGenBase> biomes) {
+        if (biomes.isEmpty()) return;
+        var at = new BlockPos.MutableBlockPos();
+        for (BiomeGenBase legacy : org.kylebeep.legacyconnector.core.worldgen.OwnSurface.kinds(chunkX, chunkZ, (x, z) -> level.getBiome(
+                at.set(x, level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z) - 1, z)).unwrapKey().map(k -> biomes.get(k.location())).orElse(null))) {
+            // a biome built around the game's has the game's ground too
+            if (biomes != byId && legacy.mcc$gameBiomeWithin() != null) continue;
+            var own = new byte[1][];
+            if (hasOwnSurface(legacy)) {
+                World world = World.mcc$wrap(level);
+                var ground = org.kylebeep.legacyconnector.core.worldgen.OwnSurface.of(level, p -> level.getBiome(p).unwrapKey().map(k -> biomes.get(k.location()) == legacy).orElse(false));
+                org.kylebeep.legacyconnector.core.LegacyModLocks.generation(org.kylebeep.legacyconnector.core.LegacyModLocks.of(legacy),
+                        () -> world.mcc$reading(() -> own[0] = ownSurface(legacy, world, level.getSeed(), chunkX, chunkZ, ground)));
+            }
+            applySurface(level, chunkX, chunkZ, legacy, biomes, own[0]);
+        }
+    }
+
+    /** The noise 1.7.10's generator gave the surface passes, for one world. */
+    private record SurfaceNoise(long seed, legacyconnector.v1_7_10.net.minecraft.world.gen.NoiseGeneratorPerlin noise) {}
+
+    private static volatile SurfaceNoise surfaceNoise;
+    private static final Set<Class<?>> SURFACE_FAILED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    static boolean hasOwnSurface(BiomeGenBase legacy) {
+        try {
+            return org.kylebeep.legacyconnector.util.Declared.publicMethod(legacy.getClass(), "genTerrainBlocks", World.class, Random.class, Block[].class, byte[].class,
+                    int.class, int.class, double.class).getDeclaringClass() != BiomeGenBase.class;
+        } catch (NoSuchMethodException | LinkageError e) {
+            return false;
+        }
+    }
+
+    /**
+     * Runs the biome's own {@code genTerrainBlocks} over its columns of the chunk, as ChunkProviderGenerate.replaceBlocksForBiome did. Many biomes choose their
+     * ground only there (a moor's own grass, patches by noise). Answers the columns it did, as {@link org.kylebeep.legacyconnector.core.worldgen.OwnSurface#has} reads them, null for none:
+     * the others (the pass failed, or a mountain above the old height) get the ground of the biome's fields.
+     */
+    static byte[] ownSurface(BiomeGenBase legacy, World world, long seed, int chunkX, int chunkZ, org.kylebeep.legacyconnector.core.worldgen.OwnSurface.Ground ground) {
+        byte[] bare = org.kylebeep.legacyconnector.core.worldgen.OwnSurface.bare(ground, chunkX, chunkZ);
+        if (bare == null) return null;
+        var noise = surfaceNoise;
+        if (noise == null || noise.seed() != seed) {
+            var seeded = new Random(seed);
+            // the generator made three other noises from the same numbers first
+            for (int octaves : new int[] {16, 16, 8}) new legacyconnector.v1_7_10.net.minecraft.world.gen.NoiseGeneratorOctaves(seeded, octaves);
+            surfaceNoise = noise = new SurfaceNoise(seed, new legacyconnector.v1_7_10.net.minecraft.world.gen.NoiseGeneratorPerlin(seeded, 4));
+        }
+        Block[] blocks = new Block[bare.length];
+        byte[] meta = new byte[bare.length];
+        for (int i = 0; i < bare.length; i++) {
+            if (bare[i] == org.kylebeep.legacyconnector.core.worldgen.OwnSurface.STONE) blocks[i] = Blocks.stone;
+            else if (bare[i] == org.kylebeep.legacyconnector.core.worldgen.OwnSurface.WATER) blocks[i] = Blocks.water;
+        }
+        Random rand = new Random(chunkX * 341873128712L + chunkZ * 132897987541L);
+        try {
+            for (int dz = 0; dz < 16; dz++) {
+                for (int dx = 0; dx < 16; dx++) {
+                    if (!org.kylebeep.legacyconnector.core.worldgen.OwnSurface.has(bare, dx, dz)) continue;
+                    int x = (chunkX << 4) + dx, z = (chunkZ << 4) + dz;
+                    double depth = noise.noise().func_151599_a(null, x, z, 1, 1, 0.0625D, 0.0625D, 1.0D)[0];
+                    // the game's own mix: the chunk's corner is right, the place inside the chunk is swapped, and the pass swaps it back
+                    legacy.genTerrainBlocks(world, rand, blocks, meta, (chunkX << 4) + dz, (chunkZ << 4) + dx, depth);
+                }
+            }
+        } catch (RuntimeException | LinkageError e) {
+            if (SURFACE_FAILED.add(legacy.getClass())) LOG.warn("The surface pass of biome {} failed, its top and filler blocks are used: {}", legacy.biomeName, e.toString());
+            return null;
+        }
+        org.kylebeep.legacyconnector.core.worldgen.OwnSurface.write(ground, chunkX, chunkZ, bare, (dx, y, dz) -> {
+            int i = org.kylebeep.legacyconnector.core.worldgen.OwnSurface.index(dx, y, dz);
+            Block b = blocks[i];
+            if (b == null || b == Blocks.air) {
+                return bare[i] == org.kylebeep.legacyconnector.core.worldgen.OwnSurface.AIR ? null : net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+            }
+            if (b == Blocks.bedrock || b == Blocks.stone && meta[i] == 0 && bare[i] == org.kylebeep.legacyconnector.core.worldgen.OwnSurface.STONE
+                    || b == Blocks.water && bare[i] == org.kylebeep.legacyconnector.core.worldgen.OwnSurface.WATER) return null;
+            return BlockBridge.toModern(b, meta[i] & 15);
+        });
+        return bare;
+    }
+
+    /** The legacy biome's topBlock/fillerBlock replace grass/dirt in its columns: what genTerrainBlocks did for a biome that does not override it. */
+    private static void applySurface(WorldGenLevel level, int chunkX, int chunkZ, BiomeGenBase legacy, Map<ResourceLocation, BiomeGenBase> biomes, byte[] done) {
         Block top = legacy.topBlock;
         Block filler = legacy.fillerBlock;
         if ((top == null || top == Blocks.grass) && (filler == null || filler == Blocks.dirt)) return;
-        BlockState topState = top == null ? null : BlockBridge.toModern(top, legacy.field_150604_aj);
+        BlockState topState = top == null ? null : BlockBridge.toModern(top, legacy.topBlockMetadata);
         BlockState fillerState = filler == null ? null : BlockBridge.toModern(filler, 0);
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for (int dx = 0; dx < 16; dx++) {
             for (int dz = 0; dz < 16; dz++) {
+                if (done != null && org.kylebeep.legacyconnector.core.worldgen.OwnSurface.has(done, dx, dz)) continue;
                 int x = (chunkX << 4) + dx;
                 int z = (chunkZ << 4) + dz;
                 int y = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z) - 1;

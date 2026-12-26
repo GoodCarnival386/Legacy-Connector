@@ -34,14 +34,39 @@ public class Chunk {
     private final Map<Object, TileEntity> mcc$tiles = new HashMap<>();
 
     /**
-     * 1.7.10's map of the chunk's tile entities. A generator's chunk has its own; for a world chunk it is a snapshot built from the block entities
-     * (IC2 walks it on ChunkWatchEvent.Watch to send every tile its initial data: with an empty map no client ever received any).
+     * 1.7.10's map of the chunk's tile entities. A generator's chunk has its own; for a world chunk it is a live view of the block entities
+     * (IC2 walks it on ChunkWatchEvent.Watch to send every tile its initial data: with an empty map no client ever received any): what a mod puts in
+     * or takes out is put into or taken out of the chunk.
      */
     public static Map<Object, TileEntity> mcc$get$chunkTileEntityMap(Chunk c) {
         if (c.mcc$blocks != null || c.modern == null || c.worldObj == null) return c.mcc$tiles;
+        if (c.mcc$liveTiles == null) c.mcc$liveTiles = org.kylebeep.legacyconnector.core.LiveMaps.map(c::mcc$tileSnapshot, c::mcc$putTile, c::mcc$dropTile);
+        return c.mcc$liveTiles;
+    }
+
+    private Map<Object, TileEntity> mcc$liveTiles;
+
+    private void mcc$putTile(Object at, TileEntity te) {
+        if (te == null) mcc$dropTile(at);
+        else if (at instanceof legacyconnector.v1_7_10.net.minecraft.world.ChunkPosition p) setBlockTileEntityInChunk(p.chunkPosX, p.chunkPosY, p.chunkPosZ, te);
+    }
+
+    /** From the chunk itself, not through the world: that asks the chunk source, which blocks for a chunk on its way out. */
+    private void mcc$dropTile(Object at) {
+        if (at instanceof legacyconnector.v1_7_10.net.minecraft.world.ChunkPosition p) {
+            mcc$source().removeBlockEntity(new net.minecraft.core.BlockPos(wx(p.chunkPosX), p.chunkPosY, wz(p.chunkPosZ)));
+        }
+    }
+
+    /** A chunk fetched through the chunk source is an ImposterProtoChunk around the loaded chunk, which lists no block entities itself. */
+    private net.minecraft.world.level.chunk.ChunkAccess mcc$source() {
+        return modern instanceof net.minecraft.world.level.chunk.ImposterProtoChunk imposter ? imposter.getWrapped() : modern;
+    }
+
+    private Map<Object, TileEntity> mcc$tileSnapshot() {
+        Chunk c = this;
         Map<Object, TileEntity> out = new HashMap<>();
-        // a chunk fetched through the chunk source is an ImposterProtoChunk around the loaded chunk, which lists no block entities itself
-        net.minecraft.world.level.chunk.ChunkAccess source = c.modern instanceof net.minecraft.world.level.chunk.ImposterProtoChunk imposter ? imposter.getWrapped() : c.modern;
+        net.minecraft.world.level.chunk.ChunkAccess source = mcc$source();
         for (var pos : source.getBlockEntitiesPos()) {
             // read from the chunk itself: World.getTileEntity asks the chunk source, which blocks the server thread for good when this runs in
             // ChunkEvent.Unload (ComputerCraft's handler walks the map) and the chunk is on its way out
@@ -508,7 +533,8 @@ public class Chunk {
      */
     public legacyconnector.v1_7_10.net.minecraft.world.biome.BiomeGenBase getBiomeGenForWorldCoords(int x, int z,
             legacyconnector.v1_7_10.net.minecraft.world.biome.WorldChunkManager chunkManager) {
-        if (mcc$blocks != null || modern == null) {
+        // a chunk without blocks or biomes of its own (an empty one) asks the world for this column; the array for it was all 256, made for each question
+        if (mcc$blocks != null || modern == null && (mcc$biomes != null || worldObj == null)) {
             byte[] biomes = getBiomeArray();
             int i = (z & 15) << 4 | (x & 15);
             int id = biomes[i] & 255;

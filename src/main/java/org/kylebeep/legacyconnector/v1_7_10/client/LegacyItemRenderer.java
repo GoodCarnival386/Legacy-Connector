@@ -32,14 +32,15 @@ public class LegacyItemRenderer extends BlockEntityWithoutLevelRenderer {
 
     /**
      * A block render handler starts from the block's item bounds (IC2's charge pad, a quarter block high, draws its faces without setting
-     * any). A block whose bounds move with the world has no item bounds of its own here (they are whatever the last query left): full cube.
+     * any). A block whose bounds move with the world and whose class sets none for its item has whatever the last query left: full cube.
      */
     private void itemBounds(legacyconnector.v1_7_10.net.minecraft.block.Block block) {
         renderBlocks.unlockBlockBounds();
         renderBlocks.setRenderBounds(0, 0, 0, 1, 1, 1);
         try {
             block.setBlockBoundsForItemRender();
-            if (block.mcc$modern instanceof org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter adapter && adapter.staticBounds()) {
+            if (block.mcc$modern instanceof org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter adapter && adapter.staticBounds()
+                    || org.kylebeep.legacyconnector.v1_7_10.Assets1710.setsItemBounds(block.getClass())) {
                 renderBlocks.setRenderBoundsFromBlock(block);
             }
         } catch (RuntimeException | LinkageError e) {

@@ -132,6 +132,12 @@ public final class TwinOres1122 {
                     continue;
                 }
                 if (ores.isEmpty() && !oreNamed(id.getPath())) continue;
+                var item = ItemBridge1122.itemOf(block);
+                // the names say nothing, the picture may: an ore drawn on netherrack. A block of several ores has one file for all of them
+                if ((item == null || ItemBridge1122.variants(item).size() <= 1) && OreHost.drawnOn(id, TwinOres1122::asset) != null) {
+                    skipped(id);
+                    continue;
+                }
                 if (block.getMaterialLegacy() != Material.ROCK || !block.getDefaultState().isFullCube()) continue;
                 register(block, (Legacy1122PlainBlock) base, id, ores);
             } catch (RuntimeException | LinkageError e) {
@@ -140,6 +146,15 @@ public final class TwinOres1122 {
         }
         if (!TWINS.isEmpty()) LOG.info("1.12.2 deepslate ore variants: {} blocks ({} items): {}", TWINS.size(), ITEMS.size(),
                 TWINS.stream().map(t -> BuiltInRegistries.BLOCK.getKey(t.block()).toString()).sorted().limit(40).toList());
+    }
+
+    /** A file of the mods' jars (both sides have them), or null. */
+    private static String asset(String path) {
+        try (var in = org.kylebeep.legacyconnector.core.pack.ModAssetIndex.open(path, Thread.currentThread().getContextClassLoader())) {
+            return in == null ? null : new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+        } catch (java.io.IOException e) {
+            return null;
+        }
     }
 
     /**

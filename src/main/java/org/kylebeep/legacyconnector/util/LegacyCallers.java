@@ -16,11 +16,31 @@ public final class LegacyCallers {
                 .walk(s -> s.map(StackWalker.StackFrame::getDeclaringClass).anyMatch(LegacyCallers::fromTranslatedJar));
     }
 
-    /** True when the class is loaded from a translated jar of the loader's cache (not the layer's own jar). */
+    private static final String PROVENANCE = "META-INF/legacyconnector/provenance.json";
+    private static final java.util.Map<Module, Boolean> TRANSLATED = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * True when the class is loaded from a translated jar (not the layer's own jar): one of the loader's cache, or a Fabric mod's. Sinytra Connector loads
+     * those from a copy of its own beside the game's mods, so only the provenance file in the jar tells. Read once per module.
+     */
     public static boolean fromTranslatedJar(Class<?> c) {
+        Module m = c.getModule();
+        if (!m.isNamed() || m.getLayer() == null) return false;
+        Boolean known = TRANSLATED.get(m);
+        if (known == null) TRANSLATED.put(m, known = inCache(m) || hasProvenance(m));
+        return known;
+    }
+
+    private static boolean hasProvenance(Module m) {
+        try (java.io.InputStream in = m.getResourceAsStream(PROVENANCE)) {
+            return in != null;
+        } catch (java.io.IOException | RuntimeException e) {
+            return false;
+        }
+    }
+
+    private static boolean inCache(Module m) {
         try {
-            Module m = c.getModule();
-            if (!m.isNamed() || m.getLayer() == null) return false;
             Optional<URI> loc = m.getLayer().configuration().findModule(m.getName()).flatMap(r -> r.reference().location());
             if (loc.isEmpty()) return false;
             // FML's union file system: union:/<path>/.legacyconnector/cache/<translated jar>.jar%23<n>!/
@@ -44,7 +64,7 @@ public final class LegacyCallers {
         if (c == null || !c.getModule().isNamed()) return "";
         return SOURCE_VERSIONS.computeIfAbsent(c.getModule(), m -> {
             if (!fromTranslatedJar(c)) return "";
-            try (java.io.InputStream in = m.getResourceAsStream("META-INF/legacyconnector/provenance.json")) {
+            try (java.io.InputStream in = m.getResourceAsStream(PROVENANCE)) {
                 if (in == null) return "";
                 return exactSource(com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject());
             } catch (java.io.IOException | RuntimeException e) {
@@ -108,7 +128,7 @@ public final class LegacyCallers {
             var mods = net.neoforged.fml.ModList.get();
             var file = mods == null ? null : mods.getModFileById(id);
             if (file == null) return "";
-            var path = file.getFile().findResource("META-INF/legacyconnector/provenance.json");
+            var path = file.getFile().findResource(PROVENANCE);
             if (path == null || !java.nio.file.Files.isRegularFile(path)) return "";
             try (var in = java.nio.file.Files.newBufferedReader(path)) {
                 var o = com.google.gson.JsonParser.parseReader(in).getAsJsonObject();
@@ -156,7 +176,7 @@ public final class LegacyCallers {
         if (!source.isEmpty() || c == null || !c.getModule().isNamed()) return source;
         return WRITTEN_FOR.computeIfAbsent(c.getModule(), m -> {
             if (!fromTranslatedJar(c)) return "";
-            try (java.io.InputStream in = m.getResourceAsStream("META-INF/legacyconnector/provenance.json")) {
+            try (java.io.InputStream in = m.getResourceAsStream(PROVENANCE)) {
                 if (in == null) return "";
                 var o = com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
                 return o.has("legacyVersion") ? o.get("legacyVersion").getAsString() : "";

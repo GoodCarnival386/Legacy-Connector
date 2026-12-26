@@ -1376,7 +1376,7 @@ public final class ForgeApi1201 {
             net.neoforged.bus.api.EventPriority priority, boolean receiveCancelled, Class<T> eventClass, Consumer<T> handler) {
         if (copyOnGameBus(bus, handler)) return;
         Class type = eventClass != null ? eventClass : genericListenerType(handler);
-        // an event the game never posts (Forge 40's id mapping event, listened to on either bus): nothing to listen to
+        // an event the game never posts (NeverPosted1182): nothing to listen to
         if (org.kylebeep.legacyconnector.v1_18_2.migrate.NeverPosted1182.class.isAssignableFrom(type)) return;
         // Forge 40's missing mappings, listened to on the game bus (Forge posted it there): the layer posts it on each mod's own bus
         // (MissingMappings1182.post), so the listener moves to the bus of the mod adding it

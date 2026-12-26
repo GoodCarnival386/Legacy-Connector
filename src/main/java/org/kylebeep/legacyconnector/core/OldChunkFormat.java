@@ -47,7 +47,7 @@ public final class OldChunkFormat {
     /** Beside it: the hash of all the rest, to see whether the mod changed something. */
     private static final String SAVED_HASH = "legacyconnector:saved_hash";
     /** What the present game and NeoForge write into a chunk ({@code ChunkSerializer.write}); every other tag is a mod's own. */
-    private static final Set<String> TODAYS = Set.of("DataVersion", "xPos", "yPos", "zPos", "LastUpdate", "InhabitedTime", "Status", "blending_data",
+    static final Set<String> TODAYS = Set.of("DataVersion", "xPos", "yPos", "zPos", "LastUpdate", "InhabitedTime", "Status", "blending_data",
             "below_zero_retrogen", "UpgradeData", "sections", "isLightOn", "block_entities", "entities", "CarvingMasks", "block_ticks", "fluid_ticks",
             "PostProcessing", "Heightmaps", "structures", net.neoforged.neoforge.common.world.LevelChunkAuxiliaryLightManager.LIGHT_NBT_KEY,
             net.neoforged.neoforge.attachment.AttachmentHolder.ATTACHMENTS_NBT_KEY);

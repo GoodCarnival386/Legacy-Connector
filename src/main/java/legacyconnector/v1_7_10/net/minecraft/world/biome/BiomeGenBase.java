@@ -191,9 +191,9 @@ public class BiomeGenBase {
     public int color;
     public int field_150609_ah;
     public Block topBlock = Blocks.grass;
-    public int field_150604_aj;
+    public int topBlockMetadata;
     public Block fillerBlock = Blocks.dirt;
-    public int field_76754_C = 5169201;
+    public int fillerBlockMetadata = 5169201;
     public float rootHeight;
     public float heightVariation;
     public float temperature;
@@ -398,7 +398,7 @@ public class BiomeGenBase {
     }
 
     public BiomeGenBase func_76733_a(int color) {
-        this.field_76754_C = color;
+        this.fillerBlockMetadata = color;
         return this;
     }
 
@@ -514,7 +514,7 @@ public class BiomeGenBase {
 
     public final void genBiomeTerrain(World world, Random rand, Block[] blocks, byte[] meta, int x, int z, double noise) {
         Block top = this.topBlock;
-        byte topMeta = (byte) (this.field_150604_aj & 255);
+        byte topMeta = (byte) (this.topBlockMetadata & 255);
         Block filler = this.fillerBlock;
         int depth = -1;
         int layer = (int) (noise / 3.0D + 3.0D + rand.nextDouble() * 0.25D);
@@ -538,7 +538,7 @@ public class BiomeGenBase {
                         filler = Blocks.stone;
                     } else if (y >= 59 && y <= 64) {
                         top = this.topBlock;
-                        topMeta = (byte) (this.field_150604_aj & 255);
+                        topMeta = (byte) (this.topBlockMetadata & 255);
                         filler = this.fillerBlock;
                     }
                     if (y < 63 && (top == null || top == Blocks.air)) {

@@ -207,4 +207,21 @@ public class ItemMap extends legacyconnector.v1_7_10.net.minecraft.item.ItemMapB
             player.connection.send(modern);
         }
     }
+
+    /** Advanced tooltips name the scale of the map. */
+    @Override
+    public void addInformation(ItemStack stack, EntityPlayer player, java.util.List list, boolean advanced) {
+        if (mcc$vanilla != null) {
+            super.addInformation(stack, player, list, advanced);
+            return;
+        }
+        MapData data = getMapData(stack, Entity.mcc$get$worldObj(player));
+        if (!advanced) return;
+        if (data == null) {
+            list.add("Unknown map");
+        } else {
+            list.add("Scaling at 1:" + (1 << data.scale));
+            list.add("(Level " + data.scale + "/" + 4 + ")");
+        }
+    }
 }

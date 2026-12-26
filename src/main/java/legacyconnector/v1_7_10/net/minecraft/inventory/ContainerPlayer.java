@@ -11,11 +11,11 @@ public class ContainerPlayer extends Container {
     public InventoryCrafting craftMatrix = new InventoryCrafting(this, 2, 2);
     public IInventory craftResult = new InventoryCraftResult();
     public boolean isLocalWorld;
-    private final EntityPlayer owner;
+    private final EntityPlayer thePlayer;
 
     public ContainerPlayer(InventoryPlayer inventory, boolean local, EntityPlayer player) {
         this.isLocalWorld = local;
-        this.owner = player;
+        this.thePlayer = player;
     }
 
     @Override
@@ -25,6 +25,6 @@ public class ContainerPlayer extends Container {
 
     @Override
     public void detectAndSendChanges() {
-        if (owner != null && owner.mcc$player() != null) owner.mcc$player().inventoryMenu.broadcastChanges();
+        if (thePlayer != null && thePlayer.mcc$player() != null) thePlayer.mcc$player().inventoryMenu.broadcastChanges();
     }
 }

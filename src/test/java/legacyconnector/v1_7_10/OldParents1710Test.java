@@ -72,7 +72,7 @@ class OldParents1710Test {
         List<String> told = new ArrayList<>();
         try {
             CommandBase.setAdminCommander(new IAdminCommand() {
-                @Override public void func_152372_a(ICommandSender sender, ICommand command, int flags, String message, Object[] args) {
+                @Override public void notifyOperators(ICommandSender sender, ICommand command, int flags, String message, Object[] args) {
                     told.add(flags + message);
                 }
             });

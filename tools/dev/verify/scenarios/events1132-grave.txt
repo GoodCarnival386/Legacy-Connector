@@ -1,0 +1,32 @@
+# 1.13.2 in a real client: Corail Tombstone fills its grave in Forge 25's own event for a dead player's drops (PlayerDropsEvent). Without the event the
+# things lie on the ground and there is no grave.
+#   events1132-grave   the grave where the player died, nothing on the ground beside it
+# Run: SEARCH_EXTRA=<test jars> tools/dev/verify-client.sh events1132-grave
+mods: 1.13.2 tombstone-1.13.2-3.5.2
+failures: all
+cmd /gamerule doMobSpawning false
+cmd /gamerule doDaylightCycle false
+cmd /gamerule keepInventory false
+cmd /gamerule doImmediateRespawn true
+cmd /time set 6000
+cmd /weather clear
+wait 40
+expect ^LOADED all$ :: (function(){var L=Java.type('net.neoforged.fml.ModList').get(),m=['tombstone'].filter(function(i){return !L.isLoaded(i);});return 'LOADED '+(m.length?'without '+m.join(' '):'all');})()
+cmd /fill -12 149 -10 12 149 10 minecraft:smooth_stone
+cmd /fill -12 150 -10 12 157 10 minecraft:air
+cmd /tp @s 0 150 0 180 20
+wait 20
+cmd /gamemode survival
+cmd /clear @s
+cmd /give @s minecraft:diamond 5
+cmd /give @s minecraft:oak_log 7
+wait 20
+js var GR=function(){var P=Java.type('net.minecraft.core.BlockPos'),R=Java.type('net.minecraft.core.registries.BuiltInRegistries'),l=server.overworld(),g=[],n=0;for(var x=-6;x<=6;x++)for(var y=149;y<=154;y++)for(var z=-6;z<=6;z++){var i=''+R.BLOCK.getKey(l.getBlockState(new P(x,y,z)).getBlock());if(i.indexOf('tombstone:')==0)g.push(i);}l.getAllEntities().forEach(function(e){if(String(e.getEncodeId())=='minecraft:item')n++;});return 'GRAVE '+g.length+' '+g.join(',')+' ITEMS '+n;}; "defined"
+expect ^GRAVE 0  ITEMS 0$ :: server.submit(new (Java.type('java.util.function.Supplier'))(function(){return GR();})).get()
+cmd /kill @s
+wait 80
+expect ^GRAVE 1 tombstone:\S+ ITEMS 0$ :: server.submit(new (Java.type('java.util.function.Supplier'))(function(){return GR();})).get()
+cmd /gamemode creative
+cmd /tp @s 0 151 4 180 25
+wait 40
+shot events1132-grave

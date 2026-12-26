@@ -65,6 +65,10 @@ public final class LegacyConfig {
             # built, so /locate structure <mod>:<name> finds the ones in chunks that have generated.
             structures.locatable = true
 
+            # What old mods build in code (they have no files of their structures) is also written as structure files into the world's data pack
+            # old_mod_structures: data/<mod>/structure/<name>.nbt, for structure viewers, structure blocks and /place template.
+            structures.files = true
+
             # A legacy mod that denies dungeons or ice for a chunk (Forge's PopulateChunkEvent.Populate, kinds DUNGEON and ICE) stops the game's
             # monster rooms or snow and ice there; such mods mostly make their own instead. false: the game's are made as well.
             worldgen.deniedKinds = true
@@ -266,7 +270,10 @@ public final class LegacyConfig {
             # Fabric mods of Minecraft 1.18.2, 1.18.1 and 1.18 (mods/fabric-1.18.2/), the same way. First tables only, not tried in a game yet (read by
             # the loader at startup).
             versions.fabric1182 = false
-            # A Fabric mod that ended a start of the game (Connector stops the whole game for one mod) is left out of the next one, unless it has worked
+            # Fabric mods of Minecraft 1.16.5 to 1.16.2 (mods/fabric-1.16.5/; 1.16 jars in mods/ that do not admit 1.21.1 are moved there), the same way.
+            # On by default; needs Sinytra Connector and Forgified Fabric API. Experimental, few mods tried (read by the loader at startup).
+            versions.fabric1165 = true
+            # A Fabric mod that ended a start of the game (Connector stops the whole game for one mod) is left out of the next one (of every Fabric version, despite the name), unless it has worked
             # in this game folder before (.legacyconnector/fabric-failed.tsv; read by the loader at startup).
             versions.fabric1201.leaveOutFailed = true
             # A reference to a missing Minecraft 1.21.1 class, method or field no longer keeps a Forge 1.20.1 mod from loading; the
@@ -794,6 +801,11 @@ public final class LegacyConfig {
         return bool("structures.locatable", true);
     }
 
+    /** {@code structures.files}: what old mods build is written as structure files into the world (LegacyStructureFiles). */
+    public static boolean structureFiles() {
+        return bool("structures.files", true);
+    }
+
     /**
      * {@code villagers.jobSites}: job site blocks for the professions of 1.7.10 mods, {@code <profession id>=<block id>,...} (for example
      * {@code 243=minecraft:lectern}). 1.7.10 professions declare no block, so without an entry a modded villager has no job site (it keeps
@@ -819,7 +831,7 @@ public final class LegacyConfig {
     }
 
     /**
-     * {@code legacyBiomeFrequency}: scales how much land legacy mod biomes take in the overworld (their TerraBlender region's weight
+     * {@code legacyBiomeFrequency}: scales how much land legacy mod biomes take in the overworld (their weight
      * and their share of the vanilla biome they are modelled on). 1.0 is roughly their 1.7.10 share; 0 removes them from new chunks.
      */
     public static double legacyBiomeFrequency() {

@@ -181,9 +181,14 @@ public final class DimensionRegistrationsB173 {
         // Beta's two biome colours (yarn's grassColor/foliageColor: the map colour and an unused one) never tinted grass or leaves, which took
         // the temperature/rainfall colour map, as the native biome does from the values above; written as tints they paint leaves white
         json.add("effects",effects);
-        var spawners=new JsonObject();spawners.add("monster",spawns(biome.spawnableMonsters));
-        spawners.add("creature",spawns(biome.spawnablePassive));spawners.add("water_creature",spawns(biome.spawnableWaterCreatures));
+        var spawners=new JsonObject();spawners.add("monster",spawns(own(biome,biome.spawnableMonsters,legacyconnector.vb1_7_3.net.minecraft.entity.SpawnGroup.MONSTER)));
+        spawners.add("creature",spawns(own(biome,biome.spawnablePassive,legacyconnector.vb1_7_3.net.minecraft.entity.SpawnGroup.CREATURE)));spawners.add("water_creature",spawns(own(biome,biome.spawnableWaterCreatures,legacyconnector.vb1_7_3.net.minecraft.entity.SpawnGroup.WATER_CREATURE)));
         json.add("spawners",spawners);json.add("spawn_costs",new JsonObject());json.add("carvers",new JsonObject());json.add("features",new JsonArray());return json;
+    }
+    /** A dimension that uses one of the game's biomes takes what mods put into its lists, not the game's own mobs. */
+    private static List<EntitySpawnGroup> own(Biome biome,List<EntitySpawnGroup> list,legacyconnector.vb1_7_3.net.minecraft.entity.SpawnGroup group){
+        var game=biome.mcc$gameSpawns(group);
+        return list.stream().filter(spawn->game.stream().noneMatch(e->e.clazz==spawn.clazz&&e.amount==spawn.amount)).toList();
     }
     private static JsonArray spawns(List<EntitySpawnGroup> originals){
         var array=new JsonArray();for(var spawn:originals){

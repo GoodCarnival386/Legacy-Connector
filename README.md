@@ -32,6 +32,8 @@ Legacy Connector loads mods built for **Minecraft Forge 1.20.1, 1.19.2, 1.18.2, 
 modern NeoForge 1.21.1 mods. Each legacy jar is translated when the game loads and runs as a normal NeoForge mod, the same way
 [Sinytra Connector](https://github.com/Sinytra/Connector) runs Fabric mods on NeoForge. The original jars are never modified.
 
+Old **Fabric** mods of 1.20.1, 1.19.2 and 1.18.2 are an experimental addition that works together with Sinytra Connector (see [Fabric mods](#fabric-mods)).
+
 > [!WARNING]
 > Maturity differs per version (see [Supported versions](#supported-versions)). Back up your worlds before you try a new mod set.
 
@@ -50,27 +52,27 @@ modern NeoForge 1.21.1 mods. Each legacy jar is translated when the game loads a
 | Legacy version | Folder | Maturity | Known to work (examples) |
 |---|---|---|---|
 | Forge 1.20.1 | `mods/1.20.1/` | Alpha | Remapped in place onto NeoForge 1.21.1. An ATM9 pack reached a world in a real client; the pinned migration set still needs a gameplay smoke test ([evidence](docs/wiki/Compatibility-and-Status.md#recent-evidence)) |
-| 1.19.2 | `mods/1.19.2/` (or `mods/`) | Alpha | Forge 1.19.2 mods are translated to 1.20.1 and then run on the 1.20.1 pipeline (registries, creative tabs, GUIs, loot, recipes, worldgen, mixins). Tested on dedicated servers with ATM 8 subsets; not played in a client yet ([status](docs/wiki/Legacy-1.19.2.md)) |
-| 1.18.2 | `mods/1.18.2/` (or `mods/`) | Alpha | Forge 1.18.2 mods are translated stage by stage up to 1.20.1 (1.19.2), then run on the 1.20.1 pipeline. Tested on servers with All the Mods 7 subsets (`RegistryEvent.Register`, fluids, side-by-side libraries, Architectury 4); not played in a client yet ([status](docs/wiki/Legacy-1.18.2.md)) |
-| 1.17.1 | `mods/1.17.1/` (or `mods/`) | Alpha | Forge 1.17.1 mods are translated stage by stage up to 1.20.1 (1.18.2, 1.19.2), then run on the 1.20.1 pipeline. Offline link-checked on 268 jars; not started on a server or played in a client |
-| 1.16.5 | `mods/1.16.5/` (or `mods/`) | Alpha | Forge 1.16.5 mods get Mojang names and are translated stage by stage up to 1.20.1 (1.17.1, 1.18.2, 1.19.2), then run on the 1.20.1 pipeline. A dedicated server with 133 ATM 6 jars starts, generates the world and runs its self test; not played in a client yet ([status](docs/wiki/Legacy-1.16.5.md)) |
-| 1.15.2 | `mods/1.15.2/` | Alpha (started) | Forge 1.15.2 mods take one more stage in front of 1.16.5. Five small mods load on a test server (Fantasy Weapons, xptome, Void Totem and two more); not played in a client. Use the nightly ([status](docs/wiki/Legacy-1.15.2.md)) |
-| 1.14.4 | `mods/1.14.4/` | Alpha (started), nightly only | Forge 1.14.4 mods take one stage in front of 1.15.2. Six mods load on a test server with 196 blocks and 200 items; not played in a client, and `.obj` models are missing ([status](docs/wiki/Legacy-1.14.4.md)) |
-| 1.13.2 | `mods/1.13.2/` | In development, nightly only | Forward stage ahead of 1.14.4; offline checks and limited client observations, not a verified mod set ([status](docs/wiki/Legacy-1.13.2.md)) |
+| 1.19.2 | `mods/1.19.2/` (or `mods/`) | Alpha | Forge 1.19.2 mods are translated to 1.20.1 and then run on the 1.20.1 pipeline (registries, creative tabs, GUIs, loot, recipes, worldgen, mixins). Tested on dedicated servers with ATM 8 subsets ([status](docs/wiki/Legacy-1.19.2.md)) |
+| 1.18.2 | `mods/1.18.2/` (or `mods/`) | Alpha | Forge 1.18.2 mods are translated stage by stage up to 1.20.1 (1.19.2), then run on the 1.20.1 pipeline. Tested on servers with All the Mods 7 subsets (`RegistryEvent.Register`, fluids, side-by-side libraries, Architectury 4) ([status](docs/wiki/Legacy-1.18.2.md)) |
+| 1.17.1 | `mods/1.17.1/` (or `mods/`) | Alpha | Forge 1.17.1 mods are translated stage by stage up to 1.20.1 (1.18.2, 1.19.2), then run on the 1.20.1 pipeline. Link-checked on 268 jars |
+| 1.16.5 | `mods/1.16.5/` (or `mods/`) | Alpha | Forge 1.16.5 mods get Mojang names and are translated stage by stage up to 1.20.1 (1.17.1, 1.18.2, 1.19.2), then run on the 1.20.1 pipeline. A dedicated server with 133 ATM 6 jars starts, generates the world and runs its self test ([status](docs/wiki/Legacy-1.16.5.md)) |
+| 1.15.2 | `mods/1.15.2/` | Alpha (started) | Forge 1.15.2 mods take one more stage in front of 1.16.5. Five small mods load on a test server (Fantasy Weapons, xptome, Void Totem and two more) ([status](docs/wiki/Legacy-1.15.2.md)) |
+| 1.14.4 | `mods/1.14.4/` | Alpha (started) | Forge 1.14.4 mods take one stage in front of 1.15.2. Six mods load on a test server with 196 blocks and 200 items; `.obj` models are missing ([status](docs/wiki/Legacy-1.14.4.md)) |
+| 1.13.2 | `mods/1.13.2/` | Alpha | Forge 1.13.2 mods take one stage in front of 1.14.4 ([status](docs/wiki/Legacy-1.13.2.md)) |
 | 1.12.2 | `mods/1.12.2/` | **Beta** | Atum 2, The Midnight, The Betweenlands, Scape and Run: Parasites, Abyssalcraft; mod fluids are real fluids with buckets |
-| 1.11.2 | `mods/1.11.2/` | Alpha (started) | Translated as 1.12.2 with the 1.11.2 names, signatures and registration calls on top; offline-checked and server-tested only ([status and limits](docs/wiki/Legacy-1.11.2.md)) |
-| 1.10.2 | `mods/1.10.2/` | Alpha (started) | Translated as 1.12.2 with the 1.11.2 tables and the 1.10.2 ones (held-stack hooks, null-as-empty item stacks) on top; offline-checked and server-tested only ([status and limits](docs/wiki/Legacy-1.10.2.md)) |
-| 1.9.4 | `mods/1.9.4/` | Alpha (started) | Translated as 1.12.2 through the 1.9.4, 1.10.2 and 1.11.2 tables (registration, string-named entities, old fluid API, null-as-empty item stacks); offline-checked and server-tested only ([status and limits](docs/wiki/Legacy-1.9.4.md)) |
-| 1.8.9 | `mods/1.8.9/` | Alpha (started) | Translated as 1.12.2 with the 1.9.4, 1.9-1.10, 1.10.2 and 1.11.2 tables and the 1.8.9 ones (hands, sounds, `DataWatcher`, biome and sound-type constants) on top; some mods load on a headless server (BiomesOPlenty and BuildCraft Energy do not yet), nothing tested in a game client ([status and limits](docs/wiki/Legacy-1.8.9.md)) |
+| 1.11.2 | `mods/1.11.2/` | Alpha (started) | Translated as 1.12.2 with the 1.11.2 names, signatures and registration calls on top; link-checked and server-tested ([status and limits](docs/wiki/Legacy-1.11.2.md)) |
+| 1.10.2 | `mods/1.10.2/` | Alpha (started) | Translated as 1.12.2 with the 1.11.2 tables and the 1.10.2 ones (held-stack hooks, null-as-empty item stacks) on top; link-checked and server-tested ([status and limits](docs/wiki/Legacy-1.10.2.md)) |
+| 1.9.4 | `mods/1.9.4/` | Alpha (started) | Translated as 1.12.2 through the 1.9.4, 1.10.2 and 1.11.2 tables (registration, string-named entities, old fluid API, null-as-empty item stacks); link-checked and server-tested ([status and limits](docs/wiki/Legacy-1.9.4.md)) |
+| 1.8.9 | `mods/1.8.9/` | Alpha (started) | Translated as 1.12.2 with the 1.9.4, 1.9-1.10, 1.10.2 and 1.11.2 tables and the 1.8.9 ones (hands, sounds, `DataWatcher`, biome and sound-type constants) on top; some mods load on a headless server (BiomesOPlenty and BuildCraft Energy do not yet) ([status and limits](docs/wiki/Legacy-1.8.9.md)) |
 | 1.7.10 | `mods/1.7.10/` | **Beta** (the most complete) | Thaumcraft 4, Witchery, HBM's Nuclear Tech, the Reika mods, OreSpawn, Fisk's Superheroes, Morph, Galacticraft and its addons; GT New Horizons loads most of its mods |
-| 1.7.2 | `mods/1.7.2/` | Alpha | Hosted on the 1.7.10 shim; link-checked and tested on a dedicated server, with failures recorded; not played in a client ([status](docs/wiki/Legacy-1.7.2.md)) |
+| 1.7.2 | `mods/1.7.2/` | Alpha | Hosted on the 1.7.10 shim; link-checked and tested on a dedicated server, with failures recorded ([status](docs/wiki/Legacy-1.7.2.md)) |
 | 1.6.4 | `mods/1.6.4/` | **Beta** | Tinkers' Construct (smeltery included), Mo' Creatures, Twilight Forest, Forestry (played in survival) |
 | 1.5.2 | `mods/1.5.2/` | **Beta** | Twilight Forest, Applied Energistics 1, BuildCraft, ComputerCraft, Forestry |
 | 1.4.7 | `mods/1.4.7/` | **Beta** | RedPower 2, BuildCraft, ComputerCraft, Applied Energistics |
-| 1.3.2 | `mods/1.3.2/` | Alpha | ModLoader / Forge 4 mods, translated to the 1.4.7 layer. Twilight Forest, Biomes O' Plenty and Elemental Creepers load on a test server; IC2 and BuildCraft's energy module do not yet. Nothing was played in a client, so expect mods that load and then do little ([status and limits](docs/wiki/Legacy-1.3.2.md)) |
+| 1.3.2 | `mods/1.3.2/` | Alpha | ModLoader / Forge 4 mods, translated to the 1.4.7 layer. Twilight Forest, Biomes O' Plenty and Elemental Creepers load on a test server; IC2 and BuildCraft's energy module do not yet. Expect mods that load and then do little ([status and limits](docs/wiki/Legacy-1.3.2.md)) |
 | 1.2.5 | `mods/1.2.5/` | Alpha | Small ModLoader / early Forge mods, translated to the 1.4.7 layer; the big Forge-era mods are only link-probed, so expect mods that load and then do little ([status and limits](docs/wiki/Legacy-1.2.5.md)) |
-| 1.1 | `mods/1.1/` | Alpha (started), nightly only | Small ModLoader mods, renamed to the 1.4.7 layer like 1.2.5 ones. The six test mods load on a test server; the bigger mods are only link-checked, so expect mods that load and then do little; not played in a client ([status and limits](docs/wiki/Legacy-1.1.md)) |
-| 1.0 | `mods/1.0/` | Alpha (started), nightly only | Same as 1.1: a handful of small mods load on a test server; not played in a client ([status and limits](docs/wiki/Legacy-1.1.md)) |
+| 1.1 | `mods/1.1/` | Alpha (started) | Small ModLoader mods, renamed to the 1.4.7 layer like 1.2.5 ones. The six test mods load on a test server; the bigger mods are only link-checked, so expect mods that load and then do little ([status and limits](docs/wiki/Legacy-1.1.md)) |
+| 1.0 | `mods/1.0/` | Alpha (started) | Same as 1.1: a handful of small mods load on a test server ([status and limits](docs/wiki/Legacy-1.1.md)) |
 | Beta 1.7.3 | `mods/b1.7.3/` | Alpha (contributor-maintained) | ModLoader and Forge 1.0 era mods: blocks, items, recipes, tile entities, GUIs, supported mob families; entities and world generation are incomplete |
 
 1.11.2, 1.10.2, 1.9.4 and 1.8.9 have all been started and are in the table above as alpha. The first 1.15.2 and 1.14.4 mods load on a test server. Not planned: the Alpha/early-Beta jar-mod era.
@@ -81,7 +83,25 @@ More detail:
 - Per-mod results: the [compatibility site](https://kylebeep.github.io/Legacy-Connector/).
 - Probe figures and known problems: [Compatibility and status](docs/wiki/Compatibility-and-Status.md).
 - Order and reasons: [Version roadmap](docs/wiki/Version-Roadmap.md).
-- What changed recently: the [releases page](https://github.com/KyleBeep/Legacy-Connector/releases) (latest release: **v0.6.0**).
+- What changed recently: the [releases page](https://github.com/KyleBeep/Legacy-Connector/releases) (latest release: **v0.6.3**).
+
+## Fabric mods
+
+Old Fabric mods can be translated too. Legacy Connector turns them into Fabric mods for 1.21.1, and Sinytra Connector loads them. This is experimental. Fabric 1.16.5 is on by default, the other versions are off until you switch them on.
+
+| Fabric version | Folder | Setting | Maturity | State |
+| --- | --- | --- | --- | --- |
+| 1.20.1 | `mods/fabric-1.20.1/` | `versions.fabric1201=true` | Alpha (started) | About 30 mods start in automatic server and client tests ([status](docs/wiki/Fabric-1.20.1.md)) |
+| 1.19.2 | `mods/fabric-1.19.2/` | `versions.fabric1192=true` | Started | Four of the five test mods loaded in the one server test so far ([status](docs/wiki/Fabric-1.19.2-Estimate.md)) |
+| 1.18.2 | `mods/fabric-1.18.2/` | `versions.fabric1182=true` | Started | A first small set of mods loads on a test server ([status](docs/wiki/Fabric-1.18.2.md)) |
+| 1.16.5 | `mods/fabric-1.16.5/` | on by default (`versions.fabric1165=false` turns it off) | Alpha (started) | A first set of six mods loads on a test server and in a test client ([status](docs/wiki/Fabric-1.16.5.md)) |
+
+To use them:
+1. Install [Sinytra Connector](https://modrinth.com/mod/connector) and [Forgified Fabric API](https://modrinth.com/mod/forgified-fabric-api) for 1.21.1.
+2. For 1.18.2, 1.19.2 and 1.20.1, set the version's line to `true` in `config/legacyconnector.properties`. 1.16.5 needs no setting.
+3. Put the Fabric jars into the folder of their version, not into `mods/` itself. Libraries they need must be installed as their 1.21.1 builds. The 1.16.5 folder takes mods for 1.16.2 to 1.16.5.
+
+If a mod has an official 1.21.1 build, use that instead. A jar that holds both a Forge and a Fabric version runs as a Forge mod, from the table above.
 
 ## Bridges
 
@@ -103,7 +123,7 @@ Some old libraries and mods have modern replacements. **To use a bridge, install
 | CraftTweaker add-ons (1.12.2) | **CraftTweaker** | Old add-ons' commands and recipe changes work with it |
 | MineTweaker 3 add-ons (1.7.10) | **CraftTweaker** | Same, for 1.7.10 add-ons. Your own old `.zs` scripts are not run: write them for CraftTweaker |
 | Thaumcraft 6 add-ons (1.12.2) | **Thaumaturge** | Old Thaumcraft 6 add-ons use Thaumaturge's aspects and recipes |
-| Thaumcraft 4 add-ons (1.7.10) | **Thaumaturge** | Optional extra mod for pack authors, built with your own Thaumcraft 4 jar as API: add-on recipes, item aspects, essentia tiles and wand vis go to Thaumaturge, and add-ons that call Thaumcraft 4's own `ConfigItems` classes load (server-tested with Automagy, Thaumic Exploration, Thaumic Tinkerer, Thaumic Horizons, Thaumic Energistics, Forbidden Magic; not tried in a client; infusion enchantments are not bridged) ([examples/thaumaturge-tc4-api](examples/thaumaturge-tc4-api)) |
+| Thaumcraft 4 add-ons (1.7.10) | **Thaumaturge** | Optional extra mod for pack authors, built with your own Thaumcraft 4 jar as API: add-on recipes, item aspects, essentia tiles and wand vis go to Thaumaturge, and add-ons that call Thaumcraft 4's own `ConfigItems` classes load (server-tested with Automagy, Thaumic Exploration, Thaumic Tinkerer, Thaumic Horizons, Thaumic Energistics, Forbidden Magic; infusion enchantments are not bridged) ([examples/thaumaturge-tc4-api](examples/thaumaturge-tc4-api)) |
 | Tinkers' Construct add-ons (1.12.2) | **Modern Foundry** or **Neo Tinkers'** | Install either one. Old add-ons that use Tinkers' API (fluids, materials, tool rendering) work with it. They need the original 1.12.2 Tinkers jar: put it in `mods/1.12.2/api/`, or just leave it in `mods` and Legacy Connector moves it there for you ([how](docs/wiki/Bridges.md#original-1122-apis-alongside-a-native-replacement)) |
 | Tinkers' Construct add-ons (1.7.10) | **Modern Foundry** or **Neo Tinkers'** | Install either one. The old Tinkers' Construct then does not run (its jar is still needed for add-ons). The tool materials, melting, casting and alloys that add-ons add go into the modern mod. Add-ons that need the old mod's own items or blocks will not work |
 | Avaritiaddons (1.12.2) | **Re:Avaritia** | Old extreme crafting recipes map to the modern mod |
@@ -123,7 +143,7 @@ Don't want a bridge? Turn it off in `config/legacyconnector.properties` with `br
 
 ## Installation
 
-1. Install **NeoForge 21.1.x** for Minecraft 1.21.1 (Java 21) and put Legacy Connector into `mods/`, together with the mod it requires, [TerraBlender](https://modrinth.com/mod/terrablender) (NeoForge; the CurseForge and Modrinth apps install it for you).
+1. Install **NeoForge 21.1.x** for Minecraft 1.21.1 (Java 21) and put Legacy Connector into `mods/`. Recommended: [TerraBlender](https://modrinth.com/mod/terrablender) (NeoForge), which places old mods' biomes next to other biome mods'; without it Legacy Connector places them itself.
 2. Put the legacy mods, and the libraries they need (CodeChickenLib, CoFH Core, ...), into the folder of their Minecraft version:
 
    ```
@@ -229,7 +249,7 @@ If the mod is one for 1.15.2 or older, you are asked before the world opens, as 
 <details>
 <summary><b>Does it work on Fabric or Forge?</b></summary>
 
-No. It is a NeoForge 1.21.1 mod. Fabric mods on NeoForge are what Sinytra Connector does; Legacy Connector is the equivalent for old Forge versions.
+Legacy Connector itself needs NeoForge 1.21.1; it does not run on the Fabric or Forge loader. Fabric mods made for 1.21.1 need only Sinytra Connector. Old Fabric mods (1.20.1, 1.19.2, 1.18.2, 1.16.5) are experimental: Legacy Connector translates them and Sinytra Connector loads them (see [Fabric mods](#fabric-mods)).
 </details>
 
 ## Addon API
@@ -245,7 +265,7 @@ package `org.kylebeep.legacyconnector.api`). An addon is an ordinary NeoForge mo
 
 The API does not break in patch releases. Guide, support per legacy version and an example addon (modern aspects for Thaumcraft 4):
 [Addon API](docs/wiki/Addon-API.md). [Legacy Connector Extras](https://github.com/KyleBeep/Legacy-Connector-Extras) is an optional addon
-built on it (Tetra and Tinkers' materials from other mods' metals, shared machine recipes; untested in a game so far).
+built on it (Tetra and Tinkers' materials from other mods' metals, shared machine recipes).
 
 ## Reporting problems
 

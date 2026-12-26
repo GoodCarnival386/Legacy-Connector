@@ -65,6 +65,19 @@ public class TextureUtil extends legacyconnector.v1_7_10.net.minecraft.client.re
         }
     }
 
+    public static int uploadTextureImageAllocate(int textureId, BufferedImage texture, boolean blur, boolean clamp) {
+        allocateTexture(textureId, texture.getWidth(), texture.getHeight());
+        return uploadTextureImageSub(textureId, texture, 0, 0, blur, clamp);
+    }
+
+    /**
+     * Unlike 1.7.10's, this one also limits the texture to its only level: with GL's own filter, which reads mipmaps, a texture without that limit
+     * is incomplete and a shader reads 0 from it (a depth texture filled by glCopyTexImage2D: everything is in front of the world).
+     */
+    public static void allocateTexture(int textureId, int width, int height) {
+        allocateTextureImpl(textureId, 0, width, height);
+    }
+
     public static void allocateTextureImpl(int glTextureId, int mipmapLevels, int width, int height) {
         // no GL context off the render thread (mods stitch their own atlas during init): a native call aborts the JVM with no crash report
         // (#393). A texture the thread made itself is pending (PendingTextures) and gets the call later; the block atlas, which every

@@ -51,9 +51,18 @@ public final class TileEntityBridge1122 {
 
     public static synchronized Class<? extends TileEntity> classOf(String name) {
         var c = BY_NAME.get(name);
-        if (c == null && name != null && name.indexOf(':') < 0) c = BY_NAME.get("minecraft:" + name);
+        if (c == null && name != null && name.indexOf(':') < 0) c = BY_NAME.get("minecraft:" + OLD_IDS.getOrDefault(name, name));
         return c;
     }
+
+    /** The game's tile entity ids until 1.10.2 (saved data that mods of 1.8 to 1.10.2 carry or write), as 1.11's data fixer renamed them. */
+    private static final Map<String, String> OLD_IDS = Map.ofEntries(Map.entry("Airportal", "end_portal"), Map.entry("Banner", "banner"),
+            Map.entry("Beacon", "beacon"), Map.entry("Cauldron", "brewing_stand"), Map.entry("Chest", "chest"), Map.entry("Comparator", "comparator"),
+            Map.entry("Control", "command_block"), Map.entry("DLDetector", "daylight_detector"), Map.entry("Dropper", "dropper"),
+            Map.entry("EnchantTable", "enchanting_table"), Map.entry("EndGateway", "end_gateway"), Map.entry("EnderChest", "ender_chest"),
+            Map.entry("FlowerPot", "flower_pot"), Map.entry("Furnace", "furnace"), Map.entry("Hopper", "hopper"), Map.entry("MobSpawner", "mob_spawner"),
+            Map.entry("Music", "noteblock"), Map.entry("Piston", "piston"), Map.entry("RecordPlayer", "jukebox"), Map.entry("Sign", "sign"),
+            Map.entry("Skull", "skull"), Map.entry("Structure", "structure_block"), Map.entry("Trap", "dispenser"));
 
     public static synchronized void addBlock(Legacy1122EntityHost block) {
         BLOCKS.add(block);

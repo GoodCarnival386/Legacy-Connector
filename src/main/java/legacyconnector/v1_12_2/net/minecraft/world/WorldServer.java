@@ -100,6 +100,7 @@ public class WorldServer extends World implements legacyconnector.v1_12_2.net.mi
         ServerLevel s = server();
         Runnable run = () -> {
             try {
+                org.kylebeep.legacyconnector.v1_12_2.bridge.ChunkSections1122.settleAll();
                 task.run();
                 future.set(null);
             } catch (Throwable t) {

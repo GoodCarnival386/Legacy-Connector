@@ -88,4 +88,33 @@ class OpenContainerB173Test {
             throw new AssertionError(e);
         }
     }
+
+    @Test
+    void furnaceTimes() {
+        var state = net.minecraft.world.level.block.Blocks.FURNACE.defaultBlockState();
+        var from = new net.minecraft.world.level.block.entity.FurnaceBlockEntity(net.minecraft.core.BlockPos.ZERO, state);
+        var level = org.kylebeep.legacyconnector.FurnaceLevel.create(); // a new input asks for its recipe and starts the cooking over
+        var source = BlockEntityViewsB173.wrap(from);
+        from.setLevel(level);
+        from.setItem(0, new ItemStack(Items.IRON_ORE, 3));
+        var saved = new legacyconnector.vb1_7_3.net.minecraft.nbt.NbtCompound();
+        source.writeNbt(saved);
+        saved.putShort("BurnTime", (short) 90);
+        saved.putShort("CookTime", (short) 40);
+        var tile = new net.minecraft.world.level.block.entity.FurnaceBlockEntity(net.minecraft.core.BlockPos.ZERO, state);
+        tile.setLevel(level);
+        for (int i = 0; i < 2; i++) { // the second time the furnace has the same times already, with another input
+            tile.setLevel(null); // the test's level has no legacy view
+            var view = BlockEntityViewsB173.wrap(tile);
+            tile.setLevel(level);
+            view.readNbt(saved);
+            BlockEntityViewsB173.flush();
+            var now = tile.saveWithoutMetadata(net.minecraft.core.RegistryAccess.EMPTY);
+            assertEquals(90, now.getShort("BurnTime"));
+            assertEquals(40, now.getShort("CookTime"));
+            tile.setItem(0, new ItemStack(Items.GOLD_ORE));
+            org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaOps.setInt(tile,
+                    net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity.class, "cookingProgress", 40);
+        }
+    }
 }

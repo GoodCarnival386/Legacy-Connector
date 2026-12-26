@@ -38,6 +38,8 @@ import org.objectweb.asm.tree.VarInsnNode;
  * <li>An injector whose place 1.21.1 does not have: the method is there, but neither Mojang's nor NeoForge's code of it makes the call, field access or
  * construction the {@code @At} names. It would do nothing in the game either; Connector counts it as a failing mixin and stops the first start with a list
  * (its mixin safeguard).</li>
+ * <li>A {@code @ModifyVariable} that names its local by its type alone, where the method has no local of that type any more, and a constant of a method that is
+ * gone which no method of the class holds: Mixin or the adapter ends in an error whatever {@code require} says.</li>
  * <li>A place that only Mojang's code still has: finding what NeoForge's patch made of it is what Connector's adapter is for, so the injector stays. It is
  * marked as not required, because where the adapter finds nothing the mod goes without that one injection instead of the game without its start; the report names
  * it. A redirect among them loses the parameters it never reads.</li>
@@ -103,7 +105,9 @@ final class ConnectorMixins {
                     set(a, "require", 0);
                     removed[0]++;
                 }
-                boolean stops = fit == Fit.MOVED && (adapterStops(a, targets, game) || sugar(m, a)) || constantGone(a, targets, game);
+                boolean noLocal = !ownPoint && a.desc.equals(VARIABLE) && localGone(a, Type.getArgumentTypes(m.desc), targets, game);
+                boolean stops = noLocal || fit == Fit.MOVED && (adapterStops(a, targets, game) || sugar(m, a)) || constantGone(a, targets, game)
+                        || !ownPoint && constantOfGoneMethod(a, targets, game);
                 if (fit == Fit.MOVED && !stops) {
                     set(a, "require", 0);
                     dropUnread(node, m, a);
@@ -115,6 +119,7 @@ final class ConnectorMixins {
                 out.add(a);
                 notes.add("Mixin " + node.name + "." + m.name + ": injection dropped, " + (ownPoint
                         ? "its injection point is a class of the mod, which Sinytra Connector cannot load while it adapts mixins"
+                        : noLocal ? "1.21.1's method has no local variable of type " + Type.getArgumentTypes(m.desc)[0].getClassName() + ", " + placeName(a)
                         : stops ? "NeoForge's code does this in another way, which Sinytra Connector cannot follow, " + placeName(a)
                         : "nothing in 1.21.1 matches " + placeName(a)));
             }
@@ -209,6 +214,60 @@ final class ConnectorMixins {
             }
         }
         return true;
+    }
+
+    /**
+     * Whether an injector into a method that is gone changes a constant no method of the class holds: there is nothing Sinytra Connector's adapter can move it
+     * to, and what it moves it to all the same does not take the handler.
+     */
+    private static boolean constantOfGoneMethod(AnnotationNode injector, List<String> targets, GameCode game) {
+        if (!methodGone(injector, targets, game)) return false;
+        for (Object at : list(value(injector, "at"))) {
+            if (!(at instanceof AnnotationNode a) || !"CONSTANT".equals(value(a, "value"))) return false;
+            Object wanted = constant(list(value(a, "args")));
+            if (wanted == null) return false;
+            for (Object selector : list(value(injector, "method"))) {
+                Matcher m = METHOD.matcher(String.valueOf(selector));
+                for (String owner : m.matches() && m.group(1) != null ? List.of(m.group(1)) : targets) {
+                    ClassNode host = game.host(owner);
+                    if (host == null) return false;
+                    for (MethodNode code : host.methods) for (AbstractInsnNode in : code.instructions) if (wanted.equals(pushed(in))) return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Whether a {@code @ModifyVariable} that picks its local by the handler's type alone finds none in any method it names. Told by the local variable tables of
+     * the game's code, so nothing is said where one is missing.
+     */
+    private static boolean localGone(AnnotationNode injector, Type[] handler, List<String> targets, GameCode game) {
+        List<?> methods = list(value(injector, "method"));
+        if (!game.known() || handler.length == 0 || methods.isEmpty() || value(injector, "index") != null || value(injector, "name") != null
+                || value(injector, "ordinal") != null || Boolean.TRUE.equals(value(injector, "print"))) return false;
+        boolean arguments = Boolean.TRUE.equals(value(injector, "argsOnly")), found = false;
+        for (Object selector : methods) {
+            Matcher m = METHOD.matcher(String.valueOf(selector));
+            if (!m.matches()) return false;
+            for (String owner : m.group(1) != null ? List.of(m.group(1)) : targets) {
+                ClassNode host = game.host(owner);
+                if (host == null) return false;
+                for (MethodNode code : host.methods) {
+                    if (!code.name.equals(m.group(2)) || m.group(3) != null && !code.desc.equals(m.group(3))) continue;
+                    found = true;
+                    if (List.of(Type.getArgumentTypes(code.desc)).contains(handler[0])) return false;
+                    if (arguments) continue;
+                    if (code.localVariables == null || code.localVariables.isEmpty()) return false;
+                    if (code.localVariables.stream().anyMatch(v -> v.desc.equals(handler[0].getDescriptor()) && !v.name.equals("this"))) return false;
+                    // a variable the compiler made (the iterator of a loop) is in no table: of its type nothing is known
+                    for (AbstractInsnNode in : code.instructions) {
+                        if (in.getOpcode() == handler[0].getOpcode(Opcodes.ISTORE) && !named((VarInsnNode) in, code)) return false;
+                    }
+                }
+            }
+        }
+        return found;
     }
 
     /** Whether 1.21.1's class has none of the methods the injector names. */

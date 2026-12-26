@@ -42,7 +42,6 @@ public class Minecraft {
     public boolean inGameHasFocus;
     /** The version the launcher started (Ars Magica 2 reads it reflectively to pick its compendium update; null skipped them). */
     private final String launchedVersion = "1.7.10";
-    private final String field_110447_Z = "1.7.10";
     /** 1.7.10's frames-per-second counter. */
     public static int debugFPS;
     public TextureManager renderEngine = TextureManager.INSTANCE;
@@ -50,7 +49,6 @@ public class Minecraft {
     public legacyconnector.v1_6_4.net.minecraft.client.texturepacks.TexturePackList texturePackList = new legacyconnector.v1_6_4.net.minecraft.client.texturepacks.TexturePackList();
     /** The frame timer (obfuscated name field_71428_T): its partial tick is set by the layer each frame. */
     public legacyconnector.v1_7_10.net.minecraft.util.Timer timer = legacyconnector.v1_7_10.net.minecraft.util.Timer.INSTANCE;
-    public legacyconnector.v1_7_10.net.minecraft.util.Timer field_71428_T = legacyconnector.v1_7_10.net.minecraft.util.Timer.INSTANCE;
     /** The game directory (mods build paths from it). */
     public final java.io.File mcDataDir = mcc$gameDir();
     /** Forge 1.5.2 and 1.6.4 name of the game directory: a static field read by reflection (CodeChickenLib) and {@link #getMinecraftDir()}. */
@@ -650,7 +648,7 @@ public class Minecraft {
 
     /** True while the F3 screen is shown (static, like {@code isGuiEnabled} and the other screen switches of 1.2.5's Minecraft). */
     public static boolean isDebugInfoEnabled() {
-        return mc().getDebugOverlay().showDebugScreen();
+        return org.kylebeep.legacyconnector.core.client.DebugScreen.shown();
     }
 
     // Members125 batch 3

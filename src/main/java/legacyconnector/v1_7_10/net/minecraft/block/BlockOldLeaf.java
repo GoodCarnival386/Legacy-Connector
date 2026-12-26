@@ -52,4 +52,10 @@ public class BlockOldLeaf extends BlockLeaves {
     public String[] func_150125_e() {
         return field_150131_O;
     }
+
+    /** Jungle leaves give a sapling half as often. */
+    @Override
+    protected int func_150123_b(int meta) {
+        return (meta & 3) == 3 ? 40 : super.func_150123_b(meta);
+    }
 }

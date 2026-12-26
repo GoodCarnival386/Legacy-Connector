@@ -137,6 +137,12 @@ public final class ItemBridge1122 {
         return BOUND.contains(item) && item.getHasSubtypes() && !hasVariant(item, meta);
     }
 
+    /** The same for any item with subtypes a mod registered: a metadata value its mod lists no kind for (an ore dictionary entry of a metal no mod has). */
+    static synchronized boolean unlistedSubtype(Item item, int meta) {
+        return VARIANTS.containsKey(item) && meta != legacyconnector.v1_12_2.net.minecraftforge.oredict.OreDictionary.WILDCARD_VALUE && item.getHasSubtypes()
+                && !item.isDamageable() && !hasVariant(item, meta);
+    }
+
     /** The modern items of an item, by subtype (metadata). */
     public static synchronized Map<Integer, net.minecraft.world.item.Item> variants(Item item) {
         Map<Integer, net.minecraft.world.item.Item> v = VARIANTS.get(item);

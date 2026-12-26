@@ -429,4 +429,44 @@ public abstract class BlockRailBase extends Block {
             for (EnumRailDirection d : values()) META_LOOKUP[d.getMetadata()] = d;
         }
     }
+
+    /** The shape after a turn. A straight rail changes its direction with half a turn too: 1.12.2's three rails fall through to the quarter turn there. */
+    static EnumRailDirection mcc$turned(EnumRailDirection shape, legacyconnector.v1_12_2.net.minecraft.util.Rotation rot) {
+        if (rot == legacyconnector.v1_12_2.net.minecraft.util.Rotation.NONE) return shape;
+        return switch (shape) {
+            case NORTH_SOUTH -> EnumRailDirection.EAST_WEST;
+            case EAST_WEST -> EnumRailDirection.NORTH_SOUTH;
+            case ASCENDING_EAST -> mcc$pick(rot, EnumRailDirection.ASCENDING_SOUTH, EnumRailDirection.ASCENDING_WEST, EnumRailDirection.ASCENDING_NORTH);
+            case ASCENDING_WEST -> mcc$pick(rot, EnumRailDirection.ASCENDING_NORTH, EnumRailDirection.ASCENDING_EAST, EnumRailDirection.ASCENDING_SOUTH);
+            case ASCENDING_NORTH -> mcc$pick(rot, EnumRailDirection.ASCENDING_EAST, EnumRailDirection.ASCENDING_SOUTH, EnumRailDirection.ASCENDING_WEST);
+            case ASCENDING_SOUTH -> mcc$pick(rot, EnumRailDirection.ASCENDING_WEST, EnumRailDirection.ASCENDING_NORTH, EnumRailDirection.ASCENDING_EAST);
+            case SOUTH_EAST -> mcc$pick(rot, EnumRailDirection.SOUTH_WEST, EnumRailDirection.NORTH_WEST, EnumRailDirection.NORTH_EAST);
+            case SOUTH_WEST -> mcc$pick(rot, EnumRailDirection.NORTH_WEST, EnumRailDirection.NORTH_EAST, EnumRailDirection.SOUTH_EAST);
+            case NORTH_WEST -> mcc$pick(rot, EnumRailDirection.NORTH_EAST, EnumRailDirection.SOUTH_EAST, EnumRailDirection.SOUTH_WEST);
+            case NORTH_EAST -> mcc$pick(rot, EnumRailDirection.SOUTH_EAST, EnumRailDirection.SOUTH_WEST, EnumRailDirection.NORTH_WEST);
+        };
+    }
+
+    private static EnumRailDirection mcc$pick(legacyconnector.v1_12_2.net.minecraft.util.Rotation rot, EnumRailDirection right, EnumRailDirection half, EnumRailDirection left) {
+        return switch (rot) {
+            case CLOCKWISE_90 -> right;
+            case CLOCKWISE_180 -> half;
+            default -> left;
+        };
+    }
+
+    static EnumRailDirection mcc$mirrored(EnumRailDirection shape, legacyconnector.v1_12_2.net.minecraft.util.Mirror mirror) {
+        boolean leftRight = mirror == legacyconnector.v1_12_2.net.minecraft.util.Mirror.LEFT_RIGHT, frontBack = mirror == legacyconnector.v1_12_2.net.minecraft.util.Mirror.FRONT_BACK;
+        return switch (shape) {
+            case ASCENDING_NORTH -> leftRight ? EnumRailDirection.ASCENDING_SOUTH : shape;
+            case ASCENDING_SOUTH -> leftRight ? EnumRailDirection.ASCENDING_NORTH : shape;
+            case ASCENDING_EAST -> frontBack ? EnumRailDirection.ASCENDING_WEST : shape;
+            case ASCENDING_WEST -> frontBack ? EnumRailDirection.ASCENDING_EAST : shape;
+            case SOUTH_EAST -> leftRight ? EnumRailDirection.NORTH_EAST : frontBack ? EnumRailDirection.SOUTH_WEST : shape;
+            case SOUTH_WEST -> leftRight ? EnumRailDirection.NORTH_WEST : frontBack ? EnumRailDirection.SOUTH_EAST : shape;
+            case NORTH_WEST -> leftRight ? EnumRailDirection.SOUTH_WEST : frontBack ? EnumRailDirection.NORTH_EAST : shape;
+            case NORTH_EAST -> leftRight ? EnumRailDirection.SOUTH_EAST : frontBack ? EnumRailDirection.NORTH_WEST : shape;
+            default -> shape;
+        };
+    }
 }

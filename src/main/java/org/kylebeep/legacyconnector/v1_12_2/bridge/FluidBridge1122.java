@@ -115,11 +115,16 @@ public final class FluidBridge1122 {
                     String namespace = "legacyconnector";
                     var block = legacy.getBlock();
                     if (block != null && block.getRegistryName() != null) namespace = Ids.modernModId(block.getRegistryName().getNamespace());
+                    else {
+                        String unique = FluidRegistry.getDefaultFluidName(legacy), owner = unique.substring(0, Math.max(0, unique.indexOf(':')));
+                        if (!owner.isEmpty() && !owner.equals("minecraft")) namespace = Ids.modernModId(owner);
+                    }
                     String path = Ids.normalizePath(name).replace('/', '_');
                     ResourceLocation id = ResourceLocation.fromNamespaceAndPath(namespace, path);
                     if (BuiltInRegistries.FLUID.containsKey(id)) id = ResourceLocation.fromNamespaceAndPath("legacyconnector", "f1122_" + id.getNamespace() + "_" + id.getPath());
                     LegacyFluidType type = new LegacyFluidType(name, legacy);
                     LegacyRegistrar.register(net.neoforged.neoforge.registries.NeoForgeRegistries.FLUID_TYPES, id, type);
+                    org.kylebeep.legacyconnector.v1_7_10.bridge.FluidBridge.formerId(net.neoforged.neoforge.registries.NeoForgeRegistries.FLUID_TYPES, id);
                     TYPES.put(type, name);
                     if (isWaterLike(legacy)) WATER_LIKE.add(type);
                     else if (isLavaLike(legacy)) LAVA_LIKE.add(type);
@@ -143,6 +148,7 @@ public final class FluidBridge1122 {
                         modern = new SourceFluid(type, name);
                         LegacyRegistrar.register(BuiltInRegistries.FLUID, id, modern);
                     }
+                    org.kylebeep.legacyconnector.v1_7_10.bridge.FluidBridge.formerId(BuiltInRegistries.FLUID, id);
                     MODERN.put(name, modern);
                     NAMES.put(modern, name);
                     if (registerBucket(name, legacy, modern, id)) buckets++;
@@ -789,6 +795,17 @@ public final class FluidBridge1122 {
 
     // ------------------------------------------------------------------ the modern fluid objects
 
+    /** 1.12.2's boats float on every block of the water material, whatever fluid it is. */
+    static boolean carriesBoats(legacyconnector.v1_12_2.net.minecraftforge.fluids.Fluid legacy) {
+        var placed = legacy == null ? null : legacy.getBlock();
+        return placed != null && placed.getDefaultState().getMaterial() == legacyconnector.v1_12_2.net.minecraft.block.material.Material.WATER;
+    }
+
+    /** Whether the fluid in a block is one of a legacy mod that boats float on. */
+    public static boolean carriesBoats(net.minecraft.world.level.material.FluidState state) {
+        return !state.isEmpty() && state.getFluidType() instanceof LegacyFluidType type && type.supportsBoating(null);
+    }
+
     /** The fluid type of a legacy fluid: its physical properties, name and sounds. */
     private static final class LegacyFluidType extends FluidType {
         private final String name;
@@ -813,6 +830,12 @@ public final class FluidBridge1122 {
 
         private legacyconnector.v1_12_2.net.minecraftforge.fluids.Fluid legacy() {
             return FluidRegistry.getFluid(name);
+        }
+
+        /** The block is mostly made after the fluid was registered, so it is asked each time. */
+        @Override
+        public boolean supportsBoating(net.minecraft.world.entity.vehicle.Boat boat) {
+            return carriesBoats(legacy());
         }
 
         // what a legacy script set on the legacy fluid after it was built (core/scripts/ScriptLegacyProperties): every reading asks it

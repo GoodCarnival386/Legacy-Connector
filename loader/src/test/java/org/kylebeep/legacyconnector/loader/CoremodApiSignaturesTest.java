@@ -40,7 +40,7 @@ class CoremodApiSignaturesTest {
                     "getLoadedCoremods()Ljava/util/List;", "getAccessTransformers()Ljava/util/List;", "mcDir:Ljava/io/File;");
         }
         has(members(dir, "1.12.2", "net/minecraftforge/fml/relauncher/CoreModManager"), "getReparseableCoremods()Ljava/util/List;",
-                "getIgnoredMods()Ljava/util/List;", "getAccessTransformers()Ljava/util/List;", "getTransformers()Ljava/util/Map;", "mcDir:Ljava/io/File;");
+                "getIgnoredMods()Ljava/util/List;", "getAccessTransformers()Ljava/util/List;", "getTransformers()Ljava/util/Map;", "mcDir:Ljava/io/File;", "tweakSorting:Ljava/util/Map;");
     }
 
     @Test

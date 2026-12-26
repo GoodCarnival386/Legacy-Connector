@@ -15,10 +15,10 @@ public class PositionedSoundRecord extends PositionedSound {
             float x, float y, float z) {
         super(location);
         this.volume = volume;
-        this.field_147663_c = pitch;
+        this.pitch = pitch;
         this.repeat = repeat;
-        this.field_147665_h = repeatDelay;
-        this.field_147666_i = attenuation;
+        this.repeatDelay = repeatDelay;
+        this.attenuationType = attenuation;
         this.xPosF = x;
         this.yPosF = y;
         this.zPosF = z;

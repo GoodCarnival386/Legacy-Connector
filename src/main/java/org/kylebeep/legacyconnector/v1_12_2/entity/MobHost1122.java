@@ -823,7 +823,7 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
 
     @Override
     public net.minecraft.world.item.ItemStack mcc$superPickResult() {
-        return super.getPickResult();
+        return org.kylebeep.legacyconnector.v1_7_10.entity.LegacySpawnEggs.listed(super.getPickResult());
     }
 
     @Override
@@ -1325,8 +1325,8 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
             // 1.12's natural spawner checked the class's spawn placement (EntitySpawnPlacementRegistry) before getCanSpawnHere
             if ((reason == net.minecraft.world.entity.MobSpawnType.NATURAL || reason == net.minecraft.world.entity.MobSpawnType.CHUNK_GENERATION)
                     && level != null) {
-                Object placement = org.kylebeep.legacyconnector.v1_12_2.bridge.RuntimeApis1122.placementOf(l.getClass());
-                if (placement != null && !org.kylebeep.legacyconnector.v1_12_2.bridge.RuntimeApis1122.placementAllows(placement, org.kylebeep.legacyconnector.v1_12_2.bridge.WorldBridge1122.wrap(level),
+                var placement = legacyconnector.v1_12_2.net.minecraft.entity.EntitySpawnPlacementRegistry.getPlacementForEntity(l.getClass());
+                if (!org.kylebeep.legacyconnector.v1_12_2.bridge.RuntimeApis1122.placementAllows(placement, org.kylebeep.legacyconnector.v1_12_2.bridge.WorldBridge1122.wrap(level),
                         new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(l))) {
                     return false;
                 }
@@ -1364,7 +1364,8 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
             return;
         }
         try {
-            l.mcc$despawnEntity();
+            // the old game asked from the AI step (updateEntityActionState), which a mob without AI never reaches: a statue is not despawned
+            if (!l.isAIDisabled()) l.mcc$despawnEntity();
         } catch (RuntimeException | LinkageError e) {
             super.checkDespawn();
             return;
@@ -1520,7 +1521,21 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
     protected float getEquipmentDropChance(net.minecraft.world.entity.EquipmentSlot slot) {
         showDropChances();
         float chance = super.getEquipmentDropChance(slot);
-        return legacy instanceof EntityLiving ? org.kylebeep.legacyconnector.core.OwnDropChances.rolled(chance) : chance;
+        if (!(legacy instanceof EntityLiving)) return chance;
+        return replacing ? org.kylebeep.legacyconnector.core.OwnDropChances.replaced(chance, random) : org.kylebeep.legacyconnector.core.OwnDropChances.rolled(chance);
+    }
+
+    /** While a picked up item takes the place of what the mob has: that drops by a rule of its own. */
+    private boolean replacing;
+
+    @Override
+    public net.minecraft.world.item.ItemStack equipItemIfPossible(net.minecraft.world.item.ItemStack stack) {
+        replacing = true;
+        try {
+            return super.equipItemIfPossible(stack);
+        } finally {
+            replacing = false;
+        }
     }
 
     @Override
@@ -1842,7 +1857,7 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
             var stack = legacy.getPickedResult(null);
             return stack == null || stack.isEmpty() ? null : org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.toModern(stack);
         }
-        return super.getPickResult();
+        return org.kylebeep.legacyconnector.v1_7_10.entity.LegacySpawnEggs.listed(super.getPickResult());
     }
 
     /** 1.12 {@code isOnLadder}. */

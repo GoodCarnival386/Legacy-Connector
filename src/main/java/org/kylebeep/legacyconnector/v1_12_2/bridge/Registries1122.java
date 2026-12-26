@@ -878,6 +878,7 @@ public final class Registries1122 {
                     ResourceLocation alias = new ResourceLocation(modId, name.getResourcePath());
                     if (!modId.equals("minecraft") && !byName.containsKey(alias)) {
                         LOG.info("Block {} of {} overrides the vanilla block of that name; registered as {}", value.getClass().getName(), modId, alias);
+                        ReplacedBlocks1122.replaced(name.getResourcePath(), (legacyconnector.v1_12_2.net.minecraft.block.Block) value);
                         impl.mcc$overrideName(alias);
                         name = alias;
                     }

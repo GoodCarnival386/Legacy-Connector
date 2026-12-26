@@ -1,6 +1,8 @@
 package org.kylebeep.legacyconnector.fabric.v1_19_2;
 
 import com.google.common.base.Suppliers;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.Set;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
@@ -20,6 +22,8 @@ import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import org.kylebeep.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Fabric API 1.19.2's biome modifications by object: world generation objects were in built-in registries, so a feature could be named by itself. Since
@@ -28,47 +32,62 @@ import org.kylebeep.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192;
 public final class FabricBiomes1192 {
     private FabricBiomes1192() {}
 
+    private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/Fabric");
+    private static final Set<Object> UNKNOWN = Collections.synchronizedSet(Collections.newSetFromMap(new IdentityHashMap<>()));
+
+    /**
+     * The key of a world generation object, or null for one no registry holds. Fabric API threw then; the change is asked for every biome while the server
+     * starts, so here it is left out and named once instead of ending the start.
+     */
     private static <T> ResourceKey<T> key(ResourceKey<? extends Registry<T>> registry, T value) {
-        ResourceLocation id = BuiltinRegistries1192.keyBeforeWorld(registry, value);
-        if (id == null) id = BuiltinRegistries1192.vanillaName(value);
-        if (id == null) throw new IllegalArgumentException("Not in the built-in registry " + registry.location() + ": " + value); // Fabric API threw as well
-        return ResourceKey.create(registry, id);
+        ResourceLocation id = BuiltinRegistries1192.nameOf(registry, value);
+        if (id != null) return ResourceKey.create(registry, id);
+        if (UNKNOWN.add(value)) LOG.warn("A biome modification names an object that is in no registry {}; it is left out: {}", registry.location(), value);
+        return null;
+    }
+
+    /** {@code ask} with the key of {@code value}; false when it has none. */
+    private static <T> boolean with(ResourceKey<? extends Registry<T>> registry, T value, Predicate<ResourceKey<T>> ask) {
+        ResourceKey<T> key = key(registry, value);
+        return key != null && ask.test(key);
     }
 
     public static void addBuiltInFeature(BiomeModificationContext.GenerationSettingsContext context, GenerationStep.Decoration step, PlacedFeature feature) {
-        context.addFeature(step, key(Registries.PLACED_FEATURE, feature));
+        ResourceKey<PlacedFeature> key = key(Registries.PLACED_FEATURE, feature);
+        if (key != null) context.addFeature(step, key);
     }
 
     public static boolean removeBuiltInFeature(BiomeModificationContext.GenerationSettingsContext context, GenerationStep.Decoration step, PlacedFeature feature) {
-        return context.removeFeature(step, key(Registries.PLACED_FEATURE, feature));
+        return with(Registries.PLACED_FEATURE, feature, key -> context.removeFeature(step, key));
     }
 
     public static boolean removeBuiltInFeature(BiomeModificationContext.GenerationSettingsContext context, PlacedFeature feature) {
-        return context.removeFeature(key(Registries.PLACED_FEATURE, feature));
+        return with(Registries.PLACED_FEATURE, feature, context::removeFeature);
     }
 
     public static void addBuiltInCarver(BiomeModificationContext.GenerationSettingsContext context, GenerationStep.Carving step, ConfiguredWorldCarver<?> carver) {
-        context.addCarver(step, key(Registries.CONFIGURED_CARVER, carver));
+        ResourceKey<ConfiguredWorldCarver<?>> key = key(Registries.CONFIGURED_CARVER, carver);
+        if (key != null) context.addCarver(step, key);
     }
 
     public static boolean removeBuiltInCarver(BiomeModificationContext.GenerationSettingsContext context, GenerationStep.Carving step, ConfiguredWorldCarver<?> carver) {
-        return context.removeCarver(step, key(Registries.CONFIGURED_CARVER, carver));
+        return with(Registries.CONFIGURED_CARVER, carver, key -> context.removeCarver(step, key));
     }
 
     public static boolean removeBuiltInCarver(BiomeModificationContext.GenerationSettingsContext context, ConfiguredWorldCarver<?> carver) {
-        return context.removeCarver(key(Registries.CONFIGURED_CARVER, carver));
+        return with(Registries.CONFIGURED_CARVER, carver, context::removeCarver);
     }
 
     public static boolean hasBuiltInFeature(BiomeSelectionContext context, ConfiguredFeature<?, ?> feature) {
-        return context.hasFeature(key(Registries.CONFIGURED_FEATURE, feature));
+        return with(Registries.CONFIGURED_FEATURE, feature, context::hasFeature);
     }
 
     public static boolean hasBuiltInPlacedFeature(BiomeSelectionContext context, PlacedFeature feature) {
-        return context.hasPlacedFeature(key(Registries.PLACED_FEATURE, feature));
+        return with(Registries.PLACED_FEATURE, feature, context::hasPlacedFeature);
     }
 
     public static boolean validForBuiltInStructure(BiomeSelectionContext context, Structure structure) {
-        return context.validForStructure(key(Registries.STRUCTURE, structure));
+        return with(Registries.STRUCTURE, structure, context::validForStructure);
     }
 
     public static void setAmbientSound(BiomeModificationContext.EffectsContext context, SoundEvent sound) {

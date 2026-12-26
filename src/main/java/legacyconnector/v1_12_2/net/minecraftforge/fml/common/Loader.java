@@ -70,6 +70,26 @@ public class Loader {
         LoadController.mcc$setActive(first);
     }
 
+    /** The lifecycle buses of the coremods' containers that registered handlers (LambdaLib 2 takes the annotation table from its construction event). */
+    private static final List<com.google.common.eventbus.EventBus> MCC$CORE_BUSES = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    public static void mcc$registerCoreModBus(ModContainer container) {
+        String id = container.getModId();
+        try {
+            var bus = new com.google.common.eventbus.EventBus((error, context) -> org.slf4j.LoggerFactory.getLogger("LegacyConnector/CoreMods")
+                    .warn("The coremod container {} failed handling {}", id, context.getEvent().getClass().getSimpleName(), error));
+            if (container.registerBus(bus, INSTANCE.modController)) MCC$CORE_BUSES.add(bus);
+        } catch (RuntimeException | LinkageError e) {
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/CoreMods").warn("The coremod container {} could not register its event bus: {}", id, e.toString());
+        }
+    }
+
+    /** FML had the coremods' containers in its mod list, before the mods (they depend on none): each hears a state's event before the first mod does. */
+    public static void mcc$postToCoreModBuses(Object event) {
+        if (event == null) return;
+        for (var bus : MCC$CORE_BUSES) bus.post(event);
+    }
+
     /** The coremods' containers. */
     public static List<ModContainer> mcc$coreContainers() {
         return java.util.Collections.unmodifiableList(MCC$CORE_CONTAINERS);
@@ -90,6 +110,7 @@ public class Loader {
             if (e instanceof ThreadDeath death) throw death;
             org.slf4j.LoggerFactory.getLogger(LoadController.class).error("Legacy lifecycle hook failed at {}", state, e);
         }
+        if (state.hasEvent() && !MCC$CORE_BUSES.isEmpty()) mcc$postToCoreModBuses(state.getEvent(eventData));
     }
 
     public static void mcc$setState(LoaderState state) {
@@ -186,6 +207,11 @@ public class Loader {
             if (mod != null && !map.containsValue(mod)) map.put(c, mod);
         }
         return map;
+    }
+
+    /** The same pairs the other way round: a mod's instance to its container. */
+    public com.google.common.collect.BiMap<Object, ModContainer> getReversedModObjectList() {
+        return getModObjectList().inverse();
     }
 
     /** The indexed mod list: ids match the way {@link #isModLoaded} does (any case), so a mod that asks one then reads the other gets the container. */

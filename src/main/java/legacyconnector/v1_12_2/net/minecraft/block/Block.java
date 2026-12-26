@@ -891,7 +891,7 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
             capturedDrops.get().add(stack);
             return;
         }
-        var level = world.mcc$level();
+        var level = world.mcc$levelObject(); // only to construct the entity: drops happen during generation too
         if (!(level instanceof net.minecraft.server.level.ServerLevel)) return;
         // the legacy world's own random, as 1.12 (worldIn.rand): drops happen during generation too, and the level's random throws when a
         // generation thread and the server thread draw from it together
@@ -1954,7 +1954,11 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
     /** Where the model is drawn off-centre (flowers, tall grass are offset at random); no offset by default. */
     public legacyconnector.v1_12_2.net.minecraft.util.math.Vec3d getOffset(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state,
             legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess worldIn, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
-        return legacyconnector.v1_12_2.net.minecraft.util.math.Vec3d.ZERO;
+        var type = getOffsetType();
+        if (type == EnumOffsetType.NONE) return legacyconnector.v1_12_2.net.minecraft.util.math.Vec3d.ZERO;
+        long r = legacyconnector.v1_12_2.net.minecraft.util.math.MathHelper.getCoordinateRandom(pos.getX(), 0, pos.getZ());
+        return new legacyconnector.v1_12_2.net.minecraft.util.math.Vec3d(((r >> 16 & 15L) / 15.0F - 0.5D) * 0.5D, type == EnumOffsetType.XYZ ? ((r >> 20 & 15L) / 15.0F - 1.0D) * 0.2D : 0.0D,
+                ((r >> 24 & 15L) / 15.0F - 0.5D) * 0.5D);
     }
 
     /** Forge: whether the block on top of a chest keeps it shut (opaque solid faces do). */

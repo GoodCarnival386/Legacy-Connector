@@ -11,7 +11,7 @@ for projectiles, such as a shield, finds them; an `ItemEntity` for a mod's subcl
 interaction, saving and spawn data to it. The legacy base classes (`Entity`, `EntityLivingBase`, `EntityLiving`,
 `EntityCreature`, `EntityMob`, `EntityAgeable`, `EntityAnimal`, `EntityTameable`) are real implementations on top of
 the host, so `super` calls compose as on 1.7.10: the legacy AI scheduler (`EntityAITasks`) runs the mod's tasks, the
-vanilla AI tasks are backed by the equivalent modern goals, navigation and move/look/jump helpers drive the host's
+vanilla AI tasks are backed by the equivalent modern goals or, where a goal acts differently (melee reach, how often a mob wanders or leaps, what it runs from), written out as the old version had them, navigation and move/look/jump helpers drive the host's
 own, tasks a mod adds to a modern mob's view (`tasks.addTask` on a vanilla creeper in a join event or a coremod hook) run as goals
 of that mob (`LegacyTaskGoal`: mutex bits become move/look/jump flags, target tasks the target flag), `DataWatcher` values are synced to clients, legacy attributes map to modern ones (a mod's own reach attribute, any name ending in `reachDistance`, moves the player's 1.21 block interaction range by its difference from 1.7.10's 5 blocks: `ModifiableAttributeInstance`), Forge's
 `EntityConstructing` event and `IExtendedEntityProperties` work (also for players), and `addSpawn` entries become

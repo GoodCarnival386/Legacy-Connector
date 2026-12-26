@@ -54,18 +54,36 @@ of the multi-noise biome source (`core/worldgen/BiomePlacement`, data from `v1_7
   `GenLayerBiome` drew from on 1.7.10. Mod biomes in no list never generated in a 1.7.10 default overworld (they belong to
   the mod's own dimension or world type), so they are not placed here. The log lists both groups once
   ("Legacy biome climate placement ...").
-- **TerraBlender is the only placement path.** The legacy biomes form TerraBlender overworld regions
-  (`compat/terrablender/LegacyRegion`). TerraBlender (LGPL-3.0, see `THIRD_PARTY_NOTICES.md`) is a required dependency that is
-  installed next to Legacy Connector (not bundled). Each region holds the vanilla layout with all points of an analog given to one legacy biome modelled on it
-  (`BiomePlacement.region`): there are as many regions as the most crowded analog has biomes (at most 16), a biome gets regions
-  in proportion to its weight, and the analog keeps some where there are spare ones. Cutting the points' humidity interval into
-  one slice per biome (the earlier way) showed in the world as thin bands of many biomes side by side (#357). The regions' total
-  weight is the total legacy weight / 3, clamped to 1-12 and at least the region count (TerraBlender's vanilla region has weight
-  10), and TerraBlender mixes them with the vanilla region and other mods' regions (Terralith, Tectonic, Biomes O' Plenty...).
-  `legacyBiomeFrequency` (config, default 1.0) scales both the region weight and the shares. Biomes in no `BiomeManager` list
-  (Thaumcraft's Eerie and Eldritch) never generated in the 1.7.10 overworld and are not placed. There is no fallback that edits the
-  `minecraft:overworld` parameter list: worldgen mods such as Tectonic and Terralith reshape that climate space, and points added
-  there landed in thin river-shaped bands (issue #175).
+- **With TerraBlender installed (the default way).** TerraBlender (LGPL-3.0) is optional and not bundled. The legacy biomes form TerraBlender overworld
+  regions (`compat/terrablender/LegacyRegion`), which it mixes with the vanilla region and other mods' regions (Biomes O' Plenty...). Each region
+  holds the vanilla layout with all points of an analog given to one legacy biome modelled on it (`BiomePlacement.region`): there are as many
+  regions as the most crowded analog has biomes (at most 16), a biome gets regions in proportion to its weight, and the analog keeps some where
+  there are spare ones. The regions' total weight is the total legacy weight / 3, clamped to 1-12 and at least the region count (TerraBlender's
+  vanilla region has weight 10).
+- **Without TerraBlender** (or when none of our regions could be registered with it) Legacy Connector places them itself (`core/worldgen/OwnBiomePlacement`). `BiomeAreas` divides the world into irregular areas
+  about 512 blocks wide. In each area the legacy biomes of an analog and the analog itself (weight 20) compete by weight (`LegacyBiomeLayout`), so a
+  biome gets exactly its share of the analog's land, and adding a mod only changes the areas its biomes win. The world's own biome is looked up first
+  and replaced only where a legacy biome wins: other world mods' biomes stay everywhere else, and oceans, rivers, shores, peaks and caves always do.
+  The legacy biomes join the biome source's list, so their trees, ores and structures generate. It applies to dimensions of the type
+  `minecraft:overworld` with a multi-noise biome source. 1.16 biomes' own surface builders join the surface rules through
+  `v1_16_5/world/OverworldSurface1165`.
+- **With C2ME's OpenCL module** (`c2me_opts_accel_opencl`) the module copies the world's biome table to the graphics device and fills the chunks' biomes
+  from that copy, without asking the biome source. It turns this step off by itself beside TerraBlender, Biolith and Biomes O' Plenty; for worlds where
+  Legacy Connector places the biomes, `mixin/compat/C2meOpenClBiomesMixin` does the same, so the module takes its own ordinary way for biomes and
+  keeps computing the terrain on the device. Before that, `/locate biome` and seed viewers (which ask the source) named a legacy biome where the land
+  had a vanilla one. Land generated then keeps its biome. Test: scenario `biomes-opencl`.
+- The two draw different maps: adding or removing TerraBlender in an existing world moves biome borders in chunks that are generated afterwards. Mods
+  made for 1.18.2 to 1.20.1 that use TerraBlender themselves still need it installed.
+- Earlier ways that did not work: cutting the points' humidity interval into one slice per biome showed as thin bands of many biomes side by side
+  (#357), and points added to the `minecraft:overworld` parameter list landed in thin river-shaped bands with Tectonic and Terralith (#175).
+- **Biomes that are in no list but on the map.** Two more ways lead into the old overworld. A mod may put layers of its own over the biome map
+  (Forge's `WorldTypeEvent.InitBiomeGens`; BuildCraft's oil desert and oil ocean): the layer reads that map once with and once without the mods'
+  layers, at 16,384 places far apart, and places what they added on the modern biome of what it replaced, with the share it took
+  (`core/worldgen/BiomeMapEdits`, 1.7.10 and 1.12.2 families). A coremod may add to the special places of the vanilla layer (DragonAPI's list;
+  ChromatiCraft's Luminous Cliffs): those are rare, as they were. Not covered: a layer that only moves vanilla biomes about, or changes its mind
+  while the world runs.
+- `legacyBiomeFrequency` (config, default 1.0) scales the weights either way. Biomes in no `BiomeManager` list and not on the map (Thaumcraft's Eerie and Eldritch) never
+  generated in the 1.7.10 overworld and are not placed.
 - **Hill variants (1.16.5).** 1.16's hills layer turned the inside of a biome's areas into its hill variant; mods add theirs by hooking that layer
   (abnormals_core's `HillsLayerMixin`, which applies to the layer's 1.16 hills layer). The vanilla overworld runs no layer stack, so each placed 1.16
   biome is asked once for its variant (`v1_16_5/newbiome/HillVariants1165`: one pixel of the hills layer inside an area of that biome alone), and the
@@ -91,7 +109,8 @@ most vanilla biomes). The world then still has `minecraft:forest`, and a biome m
 which runs the mod's decorator there (`LegacyBiomes.contributeReplaced`). A biome built around the game's own calls the game's decorator first; the modern
 biome is that part, so only its events go out, and all of the mod's own pass is made (1.7.10 made the ores twice in such a biome). A biome that does not
 hold the game's one brings its own trees and grass, and the modern ones are taken out. Its climate applies as above. The Nether is left out: 1.7.10's
-chunk provider there did not ask the biome to decorate.
+chunk provider there did not ask the biome to decorate. Limit: in both versions a vein of a vanilla ore in plain stone counts as the game's own
+whatever its size or heights, so an overworld biome that gives one another size or range gets the modern veins; none of the 424 test jars searched for it does.
 
 ### Legacy world types
 
@@ -187,6 +206,10 @@ and the deep passes place them lower). 1.7.10 mod dimensions keep `split`, and s
 described below (for 1.12.2 it means no ores below y=0, as before this mode existed). The shifted pass is a placed feature per
 generator, `<modid>:legacy_worldgen_deep/<name>` (type `legacyconnector:legacy_generator_deep` for 1.12.2; `legacyconnector:legacy_worldgen_deep` for
 1.7.10), step `underground_ores`, placed `above_bottom 0`.
+
+**Generators that build once per world.** The deep passes run before the normal pass. A generator that builds a landmark once and notes that in a static flag of its own
+(Dragon Block C's Kami Lookout) used the flag up in a deep pass, where its blocks are refused, and the landmark was never built. Such a generator
+(`core/worldgen/OneTimeFlags`, read from its class) has no deep pass; its ores stay at their old heights.
 
 **Height and floor of the shifted pass.** The shift is the dimension's own bottom (`above_bottom 0` of the placed feature, clamped to the level's
 minimum build height), not a constant -64: the Nether and the End (bottom 0) run no shifted pass, a mod dimension with another floor shifts by that
@@ -394,7 +417,7 @@ does not change: the same generator builds at the same places in the same decora
 - Cost: one block read per legacy write while a generator runs (the replaced block), and per chunk one empty structure check per
   generator. `/locate` with spacing 1 reads every chunk's saved structure data out to the nearest find (vanilla's own path; slow only
   when nothing is found within the radius).
-- Structure classes (`core/worldgen/LegacyStructureClasses`, 1.7.10 family: `v1_7_10/bridge/StructureClasses1710`): one generator
+- Structure classes (`core/worldgen/LegacyStructureClasses`, families: `v1_7_10/bridge/StructureClasses1710`, `v1_12_2/bridge/StructureClasses1122`): one generator
   usually builds several kinds of structure, each by a class of its own. Every class of a legacy mod built on `WorldGenerator` itself
   (not on the API's tree, plant, ore or lake generators) or on `StructureComponent` (not village houses) is a structure of its own,
   `<mod>:<class>` (`ComponentWitchHut` -> `witch_hut`, `WorldGenMound` -> `mound`; generator string `class:<name>` in the
@@ -412,9 +435,23 @@ does not change: the same generator builds at the same places in the same decora
   generator's own id (running the whole generator again would also add its ores and plants), components that take other constructor
   forms, and a structure that refuses the ground there (as it would in its own generation; logged "built nothing").
 - Limits: a generator that builds without classes of its own (ChromatiCraft's dungeon generator) keeps one id for all it builds; runs undone by `InPlaceStructureGuard` are not recorded; generators without a placed feature (registered after
-  the data was built) and mod dimensions are not observed; 1.12.2 generators are not observed yet (their world does not report writes).
+  the data was built) and mod dimensions are not observed.
   Thresholds: `-Dlegacyconnector.locatable.buildMin`, `...madeMin`. Off: `structures.locatable=false` ([Configuration](Configuration.md)),
   which keeps the structures defined without biomes (so recorded starts still load) and records nothing.
+
+### Structure files of what old mods build
+
+Mods of 1.7.10, and many of 1.12.2, build their towers and shrines in code and ship no structure files. What such a mod builds (in generation, or by `/place structure`)
+is written as `data/<mod>/structure/<name>.nbt` into the data pack `old_mod_structures` of the world (`LegacyStructureFiles`), under the id `/locate structure`
+completes. The largest of the first eight builds of a session is kept; a file the mod brings itself is never replaced.
+- A structure whose class can be built by itself gets its file some seconds after the world opened: it is built once on a piece of throwaway ground
+  (`StructurePreviews`; the ground of the mod's own biomes first, then grass, sand, stone, netherrack, end stone), of which nothing reaches the world. So
+  one that stands only in the mod's own dimension has a file before anyone goes there. One that stands on none of these grounds has its file once it was
+  built in that world (`/place structure <id>` is the quick way); one of more than 400,000 blocks gets none. The log says how many there were of each.
+- The game reads the pack from the next start of the world on (`/reload` does it at once), then `/place template <mod>:<name>` works.
+- Not in the file: natural blocks the builder set in place of others (stone, ores), and entities. A generator that builds several things in one run
+  gets them in one file.
+- Off: `structures.files=false`.
 
 ### Legacy structure code
 
@@ -450,7 +487,12 @@ ahead and may be written to disk before it loads, so a legacy tile entity saved 
 object it is (`v1_7_10/adapter/GenerationTiles`, up to 512 per level, oldest dropped) and is the tile entity again when its chunk
 loads, if the saved data names the same tile entity; this applies to every legacy tile entity a generator or village piece set up in
 memory. Limits: a wall post saved and then dropped from that list, or left over a server restart before its chunk loaded, still
-gets no wall; the wall reads chunks that are not loaded as air.
+gets no wall. The chunks the wall runs through are loaded once when it is built, as 1.7.10's reads did.
+The mod begins every column of the wall at the height of that one post and goes down from there, so ground above the post got no wall and a
+climb steeper than one block a step left gaps: 1.7.10's villages stood on flat land, modern ones also on hills. Here (a deliberate difference,
+`compat/mods/witchery/TownWallHooks`) a column begins above its own ground, and the tops of the whole ring are planned first: never less than the
+mod's nine blocks and always in steps of one block, so beside a cliff the wall is higher, as the mod's own is where it goes down. On flat land the wall is the mod's.
+The mouth of a cave (ground more than 8 blocks below the height the noise gives the land without caves) is crossed on the height of its rims.
 Water in a village that got legacy buildings is bearded: legacy components build anywhere around the village (walls, fences, outer
 paths) and their ground scans stop only at solid ground, so across a modern river (much deeper than 1.7.10's) they built down on the
 river bed, under the water. The village area (streets plus 11 blocks, legacy pieces plus 1; when a component keeps the village's start, as Witchery's town

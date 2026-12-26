@@ -44,6 +44,9 @@ public final class ForgeIds1201 {
             "forge:swim_speed", "neoforge:swim_speed",
             "forge:block_reach", "minecraft:player.block_interaction_range",
             "forge:entity_reach", "minecraft:player.entity_interaction_range",
+            // the names of the two reach attributes up to 1.19.2
+            "forge:reach_distance", "minecraft:player.block_interaction_range",
+            "forge:attack_range", "minecraft:player.entity_interaction_range",
             "forge:nametag_distance", "neoforge:nametag_distance",
             // 1.20.1's horse-only jump attribute is the generic one in 1.21.1
             "minecraft:horse.jump_strength", "minecraft:generic.jump_strength");

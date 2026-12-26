@@ -115,6 +115,7 @@ public class PotionEffect implements Comparable<PotionEffect> {
 
     /** The legacy effect of a modern one (vanilla effects by their shared names), or null when its potion has no legacy object. */
     public static PotionEffect mcc$fromModern(net.minecraft.world.effect.MobEffectInstance e) {
+        if (org.kylebeep.legacyconnector.core.OwnEffectInstance.effectOf(e) instanceof PotionEffect own) return own;
         var id = net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT.getKey(e.getEffect().value());
         if (id == null) return null;
         Potion potion = Potion.getPotionFromResourceLocation(id.toString());
@@ -128,12 +129,50 @@ public class PotionEffect implements Comparable<PotionEffect> {
     public net.minecraft.world.effect.MobEffectInstance mcc$toModern() {
         var modern = potion == null ? null : potion.mcc$modern();
         if (modern == null) return null;
-        var instance = new net.minecraft.world.effect.MobEffectInstance(modern, duration, amplifier, isAmbient, showParticles);
+        // an object of a mod's own class stays on the entity and is asked itself
+        var instance = getClass() == PotionEffect.class
+                ? new net.minecraft.world.effect.MobEffectInstance(modern, duration, amplifier, isAmbient, showParticles)
+                : new org.kylebeep.legacyconnector.core.OwnEffectInstance(modern, new mcc$Own(this));
         // the items this effect names (changed through it, or a mod's own class of effect); the potion's are in the new instance already
         if (mcc$curativeItems != null || getClass() != PotionEffect.class) {
             org.kylebeep.legacyconnector.v1_12_2.entity.Cures1122.name(instance.getCures(), getCurativeItems());
         }
         return instance;
+    }
+
+    /** A mod's own class of effect, asked by the game as 1.12.2 asked it. */
+    private record mcc$Own(PotionEffect effect) implements org.kylebeep.legacyconnector.core.OwnEffectInstance.Own {
+        @Override
+        public void merge(net.minecraft.world.effect.MobEffectInstance given) {
+            var other = mcc$fromModern(given);
+            if (other != null) effect.combine(other);
+        }
+
+        @Override
+        public boolean live(net.minecraft.world.entity.LivingEntity entity) {
+            return effect.onUpdate(org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122.wrap(entity)
+                    instanceof legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase l ? l : null);
+        }
+
+        @Override
+        public int duration() {
+            return effect.getDuration();
+        }
+
+        @Override
+        public int amplifier() {
+            return effect.getAmplifier();
+        }
+
+        @Override
+        public boolean ambient() {
+            return effect.getIsAmbient();
+        }
+
+        @Override
+        public boolean visible() {
+            return effect.doesShowParticles();
+        }
     }
 
     @Override
@@ -172,7 +211,7 @@ public class PotionEffect implements Comparable<PotionEffect> {
     /** One tick on an entity: the potion acts when ready, then the duration counts down; false once it ran out. */
     public boolean onUpdate(legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase entity) {
         if (duration > 0) {
-            if (potion != null && potion.isReady(duration, amplifier)) potion.performEffect(entity, amplifier);
+            if (potion != null && potion.isReady(duration, amplifier)) performEffect(entity);
             deincrementDuration();
         }
         return duration > 0;

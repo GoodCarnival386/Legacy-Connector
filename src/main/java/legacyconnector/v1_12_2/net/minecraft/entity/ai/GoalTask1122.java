@@ -22,11 +22,15 @@ public abstract class GoalTask1122 extends EntityAIBase {
         setMutexBits(mutexBits);
     }
 
+    /** The goal was just made: a task sets here what the goal's constructor does not take. */
+    protected void mcc$goalMade(Goal goal) {}
+
     protected final Goal mcc$goal() {
         if (!resolved && mcc$owner != null && mcc$owner.mcc$entity instanceof Mob m) {
             resolved = true;
             try {
                 goal = factory.apply(m);
+                if (goal != null) mcc$goalMade(goal);
             } catch (RuntimeException | LinkageError e) {
                 goal = null;
             }

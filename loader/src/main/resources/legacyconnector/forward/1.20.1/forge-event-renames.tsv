@@ -247,7 +247,6 @@ net/minecraftforge/event/entity/player/PlayerInteractEvent$EntityInteractSpecifi
 net/minecraftforge/event/entity/player/PlayerInteractEvent$LeftClickBlock$Action	net/neoforged/neoforge/event/entity/player/PlayerInteractEvent$LeftClickBlock$Action
 net/minecraftforge/event/entity/player/PlayerInteractEvent$LeftClickEmpty	net/neoforged/neoforge/event/entity/player/PlayerInteractEvent$LeftClickEmpty
 net/minecraftforge/event/entity/player/PlayerInteractEvent$RightClickEmpty	net/neoforged/neoforge/event/entity/player/PlayerInteractEvent$RightClickEmpty
-net/minecraftforge/event/entity/player/PlayerNegotiationEvent	net/neoforged/neoforge/event/entity/player/PlayerNegotiationEvent
 net/minecraftforge/event/entity/player/PlayerSetSpawnEvent	net/neoforged/neoforge/event/entity/player/PlayerSetSpawnEvent
 net/minecraftforge/event/entity/player/PlayerSpawnPhantomsEvent	net/neoforged/neoforge/event/entity/player/PlayerSpawnPhantomsEvent
 net/minecraftforge/event/entity/player/PlayerWakeUpEvent	net/neoforged/neoforge/event/entity/player/PlayerWakeUpEvent

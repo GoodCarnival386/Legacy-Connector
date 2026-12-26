@@ -68,7 +68,7 @@ repositories {
         url = 'https://api.modrinth.com/maven'
         content { includeGroup 'maven.modrinth' }
     }
-    maven { // TerraBlender (required dependency; legacy biomes are placed as a TerraBlender region)
+    maven { // TerraBlender (optional; when installed, legacy biomes are placed as its regions)
         url = 'https://maven.minecraftforge.net/'
         content { includeGroup 'com.github.glitchfiend' }
     }
@@ -364,9 +364,10 @@ dependencies {
     compileOnly "dev.latvian.mods:rhino:2101.2.8-build.91"
     compileOnly("dev.latvian.mods:kubejs-neoforge:2101.7.2-build.381") { transitive = false }
 
-    // TerraBlender (LGPL-3.0): the only biome placement path for legacy mod biomes (a region of its overworld layout, which Terralith, Tectonic,
-    // Biomes O' Plenty... also use). A required dependency players install next to Legacy Connector; never bundled.
-    implementation("com.github.glitchfiend:TerraBlender-neoforge:${terrablender_version}") { transitive = false }
+    // TerraBlender (LGPL-3.0), optional: when installed, legacy mod biomes are placed as its regions, next to those of other world mods. Never
+    // bundled. Development runs have it; -PnoTerraBlender runs without it (Legacy Connector's own regions).
+    compileOnly("com.github.glitchfiend:TerraBlender-neoforge:${terrablender_version}") { transitive = false }
+    if (!project.hasProperty('noTerraBlender')) runtimeOnly("com.github.glitchfiend:TerraBlender-neoforge:${terrablender_version}") { transitive = false }
 
     // Forgified Fabric API 0.116.15+2.3.6+1.21.1 (Apache-2.0), the modules the packages fabric/v1_20_1, fabric/v1_19_2 and fabric/v1_18_2 name: only translated Fabric mods reach them,
     // and those need the API installed. Never bundled; the versions are those of the release's POM.
@@ -375,7 +376,9 @@ dependencies {
                     'fabric-screen-handler-api-v1:1.3.91+8dbc56dd19', 'fabric-resource-conditions-api-v1:4.3.0+5bdd099819', 'fabric-recipe-api-v1:5.0.16+59440bcc19',
                     'fabric-transfer-api-v1:5.4.4+6244b11119', 'fabric-api-lookup-api-v1:1.6.72+6244b11119', 'fabric-model-loading-api-v1:2.1.0+6e8f52c719', 'fabric-convention-tags-v1:2.1.7+7f945d5b19',
                     'fabric-registry-sync-v0:5.3.2+f9aace1619', 'fabric-biome-api-v1:13.0.31+1e62d33c19',
-                    'fabric-loot-api-v2:3.0.15+a3ee712d19', 'fabric-command-api-v2:2.2.28+36d727be19', 'fabric-renderer-api-v1:3.4.1+9125b6dc19']) {
+                    'fabric-loot-api-v2:3.0.15+a3ee712d19', 'fabric-command-api-v2:2.2.28+36d727be19', 'fabric-renderer-api-v1:3.4.1+9125b6dc19',
+                    'fabric-renderer-registries-v1:3.2.69+df3654b319',
+                    'fabric-key-binding-api-v1:1.0.47+62cc7ce119', 'fabric-lifecycle-events-v1:2.6.0+e40d8add19']) {
         compileOnly("org.sinytra.forgified-fabric-api:$module") { transitive = false }
         testImplementation("org.sinytra.forgified-fabric-api:$module") { transitive = false }
     }
@@ -1030,7 +1033,7 @@ tasks.register('checkLegacyMod', JavaExec) {
 }
 
 // Offline translation of Fabric 1.20.1 mods for Sinytra Connector: ./gradlew translateFabric -PfabricJars=a.jar,b.jar -PfabricOut=<folder> (docs/wiki/Fabric-1.20.1.md);
-// jars after mc=1.19.2 (or mc=1.18.2) in the list are of that version: -PfabricJars=mc=1.19.2,c.jar
+// jars after mc=1.19.2 (or mc=1.18.2, mc=1.16.5) in the list are of that version: -PfabricJars=mc=1.19.2,c.jar
 tasks.register('translateFabric', JavaExec) {
     dependsOn generateShimIndex
     classpath = configurations.loaderTools + sourceSets.main.runtimeClasspath
@@ -1039,6 +1042,40 @@ tasks.register('translateFabric', JavaExec) {
     systemProperty 'legacyconnector.check.layerClasses', sourceSets.main.java.classesDirectory.get().asFile.absolutePath
     argumentProviders.add({ [shimIndexFile.get().asFile.absolutePath, (project.findProperty('fabricOut') ?: 'build/fabric-translated').toString()]
             + (project.findProperty('fabricJars') ?: '').toString().split(',').findAll { it } } as CommandLineArgumentProvider)
+}
+
+// Gap report of Fabric mods, the probe's "1.20.1 Fabric" (tools/compat/probe.py; docs/wiki/Development.md, "Link probe"): ./gradlew gapFabric -PfabricMc=1.20.1
+// -PtargetJars=<NeoForge's merged jar,libraries>|@list -PgapJars=<dir> -PfabricInstalled=<Sinytra Connector;Forgified Fabric API;other native mods>
+// [-PgapReport=file] [-Pgap.translated.dir=<dir>] [-Pgap.heap=8g] [-PvanillaClean: after createMinecraftArtifacts wrote the clean jar, mixins are held against it]
+tasks.register('gapFabric', JavaExec) {
+    dependsOn 'classes', generateShimIndex
+    classpath = configurations.loaderTools + sourceSets.main.runtimeClasspath
+    mainClass = 'org.kylebeep.legacyconnector.loader.tools.GapFabric'
+    maxHeapSize = (project.findProperty('gap.heap') ?: '3g').toString()
+    systemProperty 'legacyconnector.check.layerClasses', sourceSets.main.java.classesDirectory.get().asFile.absolutePath
+    if (project.findProperty('gap.limit')) systemProperty 'gap.limit', project.findProperty('gap.limit').toString()
+    if (project.findProperty('gap.threads')) systemProperty 'gap.threads', project.findProperty('gap.threads').toString()
+    def runtimeList = layout.buildDirectory.file('gapFabric-runtime-classpath.txt').get().asFile
+    def jarList = layout.buildDirectory.file('gapFabric-jars.txt').get().asFile
+    systemProperty 'gap.runtimeClasspath', runtimeList.absolutePath
+    doFirst {
+        runtimeList.parentFile.mkdirs()
+        runtimeList.text = sourceSets.main.runtimeClasspath.files.findAll { it.name.endsWith('.jar') }.collect { it.absolutePath }.sort().join(System.lineSeparator())
+    }
+    argumentProviders.add({
+        def jars = fileTree(dir: project.findProperty('gapJars') ?: 'test-mods-1201-corpus-fabric', include: '*.jar').files.collect { it.absolutePath }.sort()
+        jarList.parentFile.mkdirs()
+        jarList.text = jars.join(System.lineSeparator()) // a list file: the Windows command line is limited
+        def args = [shimIndexFile.get().asFile.absolutePath, "mc=${project.findProperty('fabricMc') ?: '1.20.1'}",
+                "report=${project.findProperty('gapReport') ?: layout.buildDirectory.file('reports/gapFabric.txt').get().asFile.absolutePath}",
+                "out=${project.findProperty('gap.translated.dir') ?: layout.buildDirectory.dir('gapFabric-translated').get().asFile.absolutePath}",
+                "installed=${project.findProperty('fabricInstalled') ?: ''}",
+                "targets=${gapTargets(project.findProperty('targetJars').toString(), sourceSets.main.output.classesDirs.files.collect { it.absolutePath }.join(','))}"]
+        def clean = vanillaCleanJar.get().asFile
+        def patched = new File(clean.parentFile, "neoforge-${neo_version}-merged.jar")
+        if (project.hasProperty('vanillaClean') && clean.exists() && patched.exists()) args << "game=${clean.absolutePath};${patched.absolutePath}"
+        (args + ['@' + jarList.absolutePath]).collect { it.toString() }
+    } as CommandLineArgumentProvider)
 }
 
 // How many stubs could the old game's own code fill (offline measurement, docs/wiki/Development.md, "Copy survey")? Called by tools/compat/copy_survey.py:
@@ -1229,17 +1266,17 @@ standIns.each { si ->
         startParameter.projectProperties = [legacyApiJar: project.tasks.named('apiJar').get().archiveFile.get().asFile.absolutePath]
     }
 }
-// The mods players must install next to the bundle (required dependencies in neoforge.mods.toml), as the build resolves them:
+// The mods players are advised to install next to the bundle, as the build resolves them:
 // tools/dev/packaged-smoke.sh puts them into its server. Never bundled.
 configurations {
-    requiredMods { transitive = false; canBeConsumed = false; canBeResolved = true }
+    optionalMods { transitive = false; canBeConsumed = false; canBeResolved = true }
 }
 dependencies {
-    requiredMods "com.github.glitchfiend:TerraBlender-neoforge:${terrablender_version}"
+    optionalMods "com.github.glitchfiend:TerraBlender-neoforge:${terrablender_version}"
 }
-tasks.register('syncRequiredMods', Sync) {
-    from configurations.requiredMods
-    into layout.buildDirectory.dir('required-mods')
+tasks.register('syncOptionalMods', Sync) {
+    from configurations.optionalMods
+    into layout.buildDirectory.dir('optional-mods')
 }
 def syncStandIns = tasks.register('syncStandIns') {
     dependsOn standIns.collect { "buildStandIn_${it.provides}" }

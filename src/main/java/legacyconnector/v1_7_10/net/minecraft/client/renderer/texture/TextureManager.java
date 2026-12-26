@@ -227,6 +227,20 @@ public class TextureManager implements ITickable, legacyconnector.v1_7_10.net.mi
         if (path != null) mcc$lastPath = path;
     }
 
+    /**
+     * Raw {@code glBindTexture(GL_TEXTURE_2D, renderEngine.getTexture("/terrain.png"))}, 1.4.7's usual way of binding: one of the two vanilla sheets is the
+     * stitched atlas here, drawn from by tile position, as after {@link #bindTexture(int)}. Whether this id was one.
+     */
+    public boolean mcc$bindSheet(int glId) {
+        String path = mcc$handlePaths.get(glId);
+        if (path == null || !org.kylebeep.legacyconnector.v1_6_4.bridge.Textures152.isVanillaSheet(path)) return false;
+        var location = mcc$handles.get(glId);
+        if (location == null) return false;
+        bindTexture(location);
+        if (!org.kylebeep.legacyconnector.v1_6_4.bridge.Textures152.boundAsAtlas(path)) RenderContext.setSheet(path);
+        return true;
+    }
+
     private final java.util.Map<Integer, String> mcc$handlePaths =new java.util.concurrent.ConcurrentHashMap<>();
     private final java.util.Map<Integer, ResourceLocation> mcc$handles = new java.util.concurrent.ConcurrentHashMap<>();
     private final java.util.Map<ResourceLocation, Integer> mcc$handleIds = new java.util.concurrent.ConcurrentHashMap<>();

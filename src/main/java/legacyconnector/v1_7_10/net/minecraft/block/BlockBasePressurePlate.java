@@ -12,7 +12,7 @@ import legacyconnector.v1_7_10.net.minecraft.world.World;
  * work through the modern blocks; mods' plates run this logic.
  */
 public class BlockBasePressurePlate extends Block {
-    private String field_150067_a;
+    private String name;
 
     public BlockBasePressurePlate(org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaInfo info) {
         super(info);
@@ -20,7 +20,7 @@ public class BlockBasePressurePlate extends Block {
 
     protected BlockBasePressurePlate(String texture, Material material) {
         super(material);
-        this.field_150067_a = texture;
+        this.name = texture;
         setCreativeTab(legacyconnector.v1_7_10.net.minecraft.creativetab.CreativeTabs.tabRedstone);
         setTickRandomly(true);
         setBlockBoundsFromMeta(getMetaFromPower(15));
@@ -162,7 +162,7 @@ public class BlockBasePressurePlate extends Block {
 
     @Override
     public void registerBlockIcons(legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.IIconRegister register) {
-        blockIcon = register.registerIcon(field_150067_a != null ? field_150067_a : getTextureName());
+        blockIcon = register.registerIcon(name != null ? name : getTextureName());
     }
 
     /** {@code func_150065_e}: the power (0-15) the entities on the plate give it. */

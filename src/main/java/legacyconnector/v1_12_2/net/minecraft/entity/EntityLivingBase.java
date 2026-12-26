@@ -2127,6 +2127,11 @@ public abstract class EntityLivingBase extends Entity {
         var l = mcc$living();
         if (l == null || stack == null || stack.isEmpty()) return;
         var modern = org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.toModern(stack);
+        if (stack.getItem() instanceof legacyconnector.v1_12_2.net.minecraft.item.ItemArmor worn && worn.getArmorMaterial() != null
+                && worn.getArmorMaterial().getSoundEvent() != null) {
+            playSound(worn.getArmorMaterial().getSoundEvent(), 1.0F, 1.0F);
+            return;
+        }
         var equippable = modern.getItem() instanceof net.minecraft.world.item.ArmorItem armor ? armor.getEquipSound().value() : net.minecraft.sounds.SoundEvents.ARMOR_EQUIP_GENERIC.value();
         l.playSound(equippable, 1.0F, 1.0F);
     }

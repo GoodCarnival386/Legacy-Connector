@@ -9,13 +9,13 @@ import legacyconnector.v1_7_10.org.lwjgl.opengl.GL11;
 
 /**
  * 1.7.10's fireball renderer (ghast and blaze fireballs, mod fireballs registered with it): the fire charge icon as one flat face turned to the
- * viewer, {@code field_77002_a} blocks wide (2.0 large, 0.5 small). Its full light is the entity's own answer ({@code getBrightnessForRender}).
+ * viewer, {@code scale} blocks wide (2.0 large, 0.5 small). Its full light is the entity's own answer ({@code getBrightnessForRender}).
  */
 public class RenderFireball extends Render {
-    private final float field_77002_a;
+    private final float scale;
 
     public RenderFireball(float scale) {
-        this.field_77002_a = scale;
+        this.scale = scale;
     }
 
     @Override
@@ -26,7 +26,7 @@ public class RenderFireball extends Render {
         bindEntityTexture(entity);
         GL11.glTranslatef((float) x, (float) y, (float) z);
         GL11.glEnable(0x803A); // GL_RESCALE_NORMAL
-        GL11.glScalef(field_77002_a, field_77002_a, field_77002_a);
+        GL11.glScalef(scale, scale, scale);
         RenderSnowball.mcc$face(this, Tessellator.mcc$get$instance(), icon);
         GL11.glDisable(0x803A);
         GL11.glPopMatrix();

@@ -35,13 +35,15 @@ import javax.imageio.ImageIO;
  *     texture of the same thing;</li>
  *     <li><b>backgrounds</b>: when at least 30% of a block texture's pixels are an old vanilla base texture at the same
  *     place (the art the mod painted on top is the rest), those pixels take the modern base's pixels; the mod's own art
- *     stays. Ores are left to {@code OreBackgrounds}, which runs first.</li>
+ *     stays. Ores on stone, netherrack or end stone are left to {@code OreBackgrounds}, which runs first;</li>
+ *     <li><b>ores on a rock like the old one</b> (1.12.2 mods only, {@code OreBackgrounds} does it for the older ones): stone in
+ *     slightly other greys, but light and dark where the old texture was.</li>
  * </ul>
  * Pure Java (no game classes): {@link ModernizedTextures} applies it in game, {@link #main} reports on jars offline.
  */
 public final class TextureModernizer {
     /** Bumped when the matching changes: cached classifications of older versions are recomputed. */
-    static final int VERSION = 2;
+    static final int VERSION = 3;
     /** Share of a texture's pixels that must be the old base (as {@code OreBackgrounds.MIN_BACKGROUND_SHARE}). */
     private static final double MIN_BASE_SHARE = 0.3D;
     /** Distinct colours the matched base pixels must have: a white or flat texture is not old snow or quartz. */
@@ -58,6 +60,15 @@ public final class TextureModernizer {
     /** Sizes of the old textures ({@code w << 32 | h}): a texture of another size (or a 2x, 4x... upscale) is not decoded. */
     private final Set<Long> exactSizes = new HashSet<>();
     private final List<Base> bases = new ArrayList<>();
+    /** Host rock to the 256 places of its old texture that are lighter than its average. */
+    private final Map<String, boolean[]> patterns = new java.util.LinkedHashMap<>();
+    /**
+     * How much brighter an ore's rock must be where the old rock is light than where it is dark, in standard deviations of its brightness. Over the ores of
+     * some five hundred mods, copies of the old stone come to 0.51 and more, rocks of the mods' own to 0.41 at most.
+     */
+    private static final double MIN_PATTERN = 0.5D;
+    /** Before the name of the host rock in {@link Hit#base()}: found by its pattern, not by its exact pixels. */
+    private static final String LIKE = "~";
     private final Map<String, Base> basesByName = new HashMap<>();
     private final String digest;
 
@@ -72,6 +83,11 @@ public final class TextureModernizer {
                 Base b = new Base(p[1], p[2], HexFormat.of().parseHex(p[3]));
                 bases.add(b);
                 basesByName.put(b.legacy(), b);
+            } else if (p.length == 3 && p[0].equals("P") && p[2].length() == 64) {
+                byte[] bits = HexFormat.of().parseHex(p[2]);
+                boolean[] light = new boolean[256];
+                for (int i = 0; i < 256; i++) light[i] = (bits[i >> 3] >> 7 - (i & 7) & 1) != 0;
+                patterns.put(p[1], light);
             }
         }
         digest = sha1Hex(table.getBytes(StandardCharsets.UTF_8)).substring(0, 16);
@@ -174,7 +190,7 @@ public final class TextureModernizer {
         int frameSize = w * w;
         // ores belong to OreBackgrounds (configurable host rocks, deepslate variants) where that pass runs
         String stem = path.substring(path.lastIndexOf('/') + 1, path.length() - 4);
-        if (skipOres && org.kylebeep.legacyconnector.v1_7_10.client.OreBackgrounds.isOreName(stem)) return null;
+        boolean ore = org.kylebeep.legacyconnector.v1_7_10.client.OreBackgrounds.isOreName(stem);
         int[][] fp = new int[frames][];
         for (int f = 0; f < frames; f++) fp[f] = fingerprints(java.util.Arrays.copyOfRange(px, f * frameSize, (f + 1) * frameSize), w);
         int needed = (int) Math.ceil(MIN_BASE_SHARE * px.length);
@@ -200,7 +216,43 @@ public final class TextureModernizer {
                 bestBase = b;
             }
         }
-        return bestBase == null ? null : new Hit(path, Kind.BASE, bestBase.modern(), bestBase.legacy());
+        if (bestBase == null) return ore && !skipOres && path.contains("/textures/block") ? likeHost(path, px, w) : null;
+        // that pass knows three rocks; an ore in sand or gravel is nobody else's
+        if (ore && skipOres && HOSTS.contains(bestBase.modern())) return null;
+        return new Hit(path, Kind.BASE, bestBase.modern(), bestBase.legacy());
+    }
+
+    private static final Set<String> HOSTS = Set.of("block/stone", "block/netherrack", "block/end_stone");
+
+    /** An ore whose rock has the colour of an old host rock and its light and dark places; a planet's or another dimension's own rock has not. */
+    private Hit likeHost(String path, int[] px, int w) {
+        for (Map.Entry<String, boolean[]> p : patterns.entrySet()) {
+            int host = org.kylebeep.legacyconnector.v1_7_10.client.OreBackgrounds.hostIndex(p.getKey());
+            double light = 0, dark = 0, squares = 0;
+            int lights = 0, darks = 0;
+            Set<Integer> colours = new HashSet<>();
+            for (int i = 0; i < px.length; i++) {
+                int c = px[i];
+                if (!org.kylebeep.legacyconnector.v1_7_10.client.OreBackgrounds.isHost(c, host)) continue;
+                double b = (c >> 16 & 255) + (c >> 8 & 255) + (c & 255);
+                squares += b * b;
+                if (p.getValue()[baseIndex(i % (w * w), w)]) {
+                    light += b;
+                    lights++;
+                } else {
+                    dark += b;
+                    darks++;
+                }
+                if (colours.size() < MIN_BASE_COLOURS) colours.add(c);
+            }
+            int n = lights + darks;
+            if (n < MIN_BASE_SHARE * px.length || lights == 0 || darks == 0 || colours.size() < MIN_BASE_COLOURS) continue;
+            if (p.getKey().equals("stone") && org.kylebeep.legacyconnector.v1_7_10.client.OreBackgrounds.tinted(px)) continue;
+            double mean = (light + dark) / n;
+            double deviation = Math.sqrt(Math.max(0, squares / n - mean * mean));
+            if (light / lights - dark / darks >= MIN_PATTERN * Math.max(1, deviation)) return new Hit(path, Kind.BASE, "block/" + p.getKey(), LIKE + p.getKey());
+        }
+        return null;
     }
 
     /**
@@ -222,11 +274,18 @@ public final class TextureModernizer {
             px = new int[w * h];
             for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) px[y * w + x] = mpx[(y * mh / h) * mw + x * mw / w];
         } else {
+            boolean like = hit.base().startsWith(LIKE);
             Base base = basesByName.get(hit.base());
-            if (base == null || h < w || h % w != 0) return null;
+            if (base == null && !like || h < w || h % w != 0) return null;
             px = argb(image);
             int frameSize = w * w;
-            for (int f = 0; f < h / w; f++) {
+            int host = like ? org.kylebeep.legacyconnector.v1_7_10.client.OreBackgrounds.hostIndex(hit.base().substring(LIKE.length())) : -1;
+            for (int i = 0; like && i < px.length; i++) {
+                if (!org.kylebeep.legacyconnector.v1_7_10.client.OreBackgrounds.isHost(px[i], host)) continue;
+                int x = i % w, y = i / w % w;
+                px[i] = mpx[(y * mh / w) * mw + x * mw / w];
+            }
+            for (int f = 0; !like && f < h / w; f++) {
                 boolean[] mask = baseMask(fingerprints(java.util.Arrays.copyOfRange(px, f * frameSize, (f + 1) * frameSize), w), w, base);
                 for (int i = 0; i < mask.length; i++) {
                     if (!mask[i]) continue;

@@ -38,6 +38,10 @@ they are changed like any mod's recipes:
   vanilla key) is cut out the same way, and each cooking recipe that took the input gets a copy of its own type that makes the mod's
   result (`data/legacyconnector/recipe/vanilla_changed/...`); a removal followed by an added recipe needs nothing more, as the added one
   is a translated legacy recipe (scenario `minetweaker1710-furnace-change`: iron ore smelts to gold, sand to a diamond).
+- **The recipe list of 1.7.10 and older, and of 1.8.9 to 1.11.2, is one live list:** a mod may keep it, register recipes another way and read or change the
+  kept one. An entry keeps its index, and the recipe added last is the last. In 1.7.10 the views of recipes a world brings (data packs, modern mods) follow
+  after the recipes there were before; in 1.8.9 to 1.11.2 one entry in front stands for all of the game's own recipes. A walk that registers a recipe ends in a
+  `ConcurrentModificationException`, as in the old game. 1.12.2 has a registry with names instead of the list.
 
 KubeJS needs nothing else: what it (or a data pack) does to a legacy recipe also applies to the legacy crafting and smelting
 lookups that mod crafting tables, autocrafters and furnaces use (`CraftingManager.findMatchingRecipe`,

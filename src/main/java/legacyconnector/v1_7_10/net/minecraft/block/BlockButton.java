@@ -18,18 +18,18 @@ import legacyconnector.v1_7_10.net.minecraftforge.common.util.ForgeDirection;
  */
 public abstract class BlockButton extends Block {
     /** Wooden: longer press, pressed by arrows. */
-    private final boolean field_150047_a;
+    private final boolean wooden;
 
     public BlockButton(org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaInfo info) {
         super(info);
-        this.field_150047_a = info.legacyName().endsWith("wooden_button");
+        this.wooden = info.legacyName().endsWith("wooden_button");
     }
 
     protected BlockButton(boolean wooden) {
         super(Material.circuits);
         setTickRandomly(true);
         setCreativeTab(legacyconnector.v1_7_10.net.minecraft.creativetab.CreativeTabs.tabRedstone);
-        this.field_150047_a = wooden;
+        this.wooden = wooden;
     }
 
     @Override
@@ -39,7 +39,7 @@ public abstract class BlockButton extends Block {
 
     @Override
     public int tickRate(World world) {
-        return field_150047_a ? 30 : 20;
+        return wooden ? 30 : 20;
     }
 
     @Override
@@ -77,12 +77,12 @@ public abstract class BlockButton extends Block {
         else if (dir == ForgeDirection.SOUTH && world.isSideSolid(x, y, z - 1, ForgeDirection.SOUTH)) facing = 3;
         else if (dir == ForgeDirection.WEST && world.isSideSolid(x + 1, y, z, ForgeDirection.WEST)) facing = 2;
         else if (dir == ForgeDirection.EAST && world.isSideSolid(x - 1, y, z, ForgeDirection.EAST)) facing = 1;
-        else facing = func_150045_e(world, x, y, z);
+        else facing = findSolidSide(world, x, y, z);
         return facing + pressed;
     }
 
     /** The first wall around the position the button can hang on. */
-    private int func_150045_e(World world, int x, int y, int z) {
+    private int findSolidSide(World world, int x, int y, int z) {
         if (world.isSideSolid(x - 1, y, z, ForgeDirection.EAST)) return 1;
         if (world.isSideSolid(x + 1, y, z, ForgeDirection.WEST)) return 2;
         if (world.isSideSolid(x, y, z - 1, ForgeDirection.SOUTH)) return 3;
@@ -92,7 +92,7 @@ public abstract class BlockButton extends Block {
 
     @Override
     public void onNeighborBlockChange(World world, int x, int y, int z, Block neighbor) {
-        if (!func_150044_m(world, x, y, z)) return;
+        if (!canStay(world, x, y, z)) return;
         int facing = world.getBlockMetadata(x, y, z) & 7;
         boolean lost = !world.isSideSolid(x - 1, y, z, ForgeDirection.EAST) && facing == 1
                 || !world.isSideSolid(x + 1, y, z, ForgeDirection.WEST) && facing == 2
@@ -105,7 +105,7 @@ public abstract class BlockButton extends Block {
     }
 
     /** Drops the button when no wall is left around it; false then. */
-    private boolean func_150044_m(World world, int x, int y, int z) {
+    private boolean canStay(World world, int x, int y, int z) {
         if (canPlaceBlockAt(world, x, y, z)) return true;
         dropBlockAsItem(world, x, y, z, world.getBlockMetadata(x, y, z), 0);
         world.setBlockToAir(x, y, z);
@@ -114,11 +114,11 @@ public abstract class BlockButton extends Block {
 
     @Override
     public void setBlockBoundsBasedOnState(IBlockAccess world, int x, int y, int z) {
-        func_150043_b(world.getBlockMetadata(x, y, z));
+        setBlockBoundsFromMeta(world.getBlockMetadata(x, y, z));
     }
 
     /** The button's box for a metadata (pressed buttons stick out half as far). */
-    private void func_150043_b(int meta) {
+    private void setBlockBoundsFromMeta(int meta) {
         int facing = meta & 7;
         boolean pressed = (meta & 8) > 0;
         float bottom = 0.375F;
@@ -144,14 +144,14 @@ public abstract class BlockButton extends Block {
         world.setBlockMetadataWithNotify(x, y, z, facing + press, 3);
         world.markBlockRangeForRenderUpdate(x, y, z, x, y, z);
         world.playSoundEffect(x + 0.5D, y + 0.5D, z + 0.5D, "random.click", 0.3F, 0.6F);
-        func_150042_a(world, x, y, z, facing);
+        updateNeighbor(world, x, y, z, facing);
         world.scheduleBlockUpdate(x, y, z, this, tickRate(world));
         return true;
     }
 
     @Override
     public void breakBlock(World world, int x, int y, int z, Block block, int meta) {
-        if ((meta & 8) > 0) func_150042_a(world, x, y, z, meta & 7);
+        if ((meta & 8) > 0) updateNeighbor(world, x, y, z, meta & 7);
         super.breakBlock(world, x, y, z, block, meta);
     }
 
@@ -179,11 +179,11 @@ public abstract class BlockButton extends Block {
         if (world.isRemote) return;
         int meta = world.getBlockMetadata(x, y, z);
         if ((meta & 8) == 0) return;
-        if (field_150047_a) {
-            func_150046_n(world, x, y, z);
+        if (wooden) {
+            activateButton(world, x, y, z);
         } else {
             world.setBlockMetadataWithNotify(x, y, z, meta & 7, 3);
-            func_150042_a(world, x, y, z, meta & 7);
+            updateNeighbor(world, x, y, z, meta & 7);
             world.playSoundEffect(x + 0.5D, y + 0.5D, z + 0.5D, "random.click", 0.3F, 0.5F);
             world.markBlockRangeForRenderUpdate(x, y, z, x, y, z);
         }
@@ -199,27 +199,27 @@ public abstract class BlockButton extends Block {
 
     @Override
     public void onEntityCollidedWithBlock(World world, int x, int y, int z, Entity entity) {
-        if (!world.isRemote && field_150047_a && (world.getBlockMetadata(x, y, z) & 8) == 0) func_150046_n(world, x, y, z);
+        if (!world.isRemote && wooden && (world.getBlockMetadata(x, y, z) & 8) == 0) activateButton(world, x, y, z);
     }
 
     /** Wooden buttons: pressed while an arrow sticks in them. */
-    private void func_150046_n(World world, int x, int y, int z) {
+    private void activateButton(World world, int x, int y, int z) {
         int meta = world.getBlockMetadata(x, y, z);
         int facing = meta & 7;
         boolean pressed = (meta & 8) != 0;
-        func_150043_b(meta);
+        setBlockBoundsFromMeta(meta);
         List arrows = world.getEntitiesWithinAABB(EntityArrow.class,
                 AxisAlignedBB.getBoundingBox(x + minX, y + minY, z + minZ, x + maxX, y + maxY, z + maxZ));
         boolean hit = arrows != null && !arrows.isEmpty();
         if (hit && !pressed) {
             world.setBlockMetadataWithNotify(x, y, z, facing | 8, 3);
-            func_150042_a(world, x, y, z, facing);
+            updateNeighbor(world, x, y, z, facing);
             world.markBlockRangeForRenderUpdate(x, y, z, x, y, z);
             world.playSoundEffect(x + 0.5D, y + 0.5D, z + 0.5D, "random.click", 0.3F, 0.6F);
         }
         if (!hit && pressed) {
             world.setBlockMetadataWithNotify(x, y, z, facing, 3);
-            func_150042_a(world, x, y, z, facing);
+            updateNeighbor(world, x, y, z, facing);
             world.markBlockRangeForRenderUpdate(x, y, z, x, y, z);
             world.playSoundEffect(x + 0.5D, y + 0.5D, z + 0.5D, "random.click", 0.3F, 0.5F);
         }
@@ -227,7 +227,7 @@ public abstract class BlockButton extends Block {
     }
 
     /** Updates the neighbours of the button and of the block it hangs on. */
-    private void func_150042_a(World world, int x, int y, int z, int facing) {
+    private void updateNeighbor(World world, int x, int y, int z, int facing) {
         world.notifyBlocksOfNeighborChange(x, y, z, this);
         if (facing == 1) world.notifyBlocksOfNeighborChange(x - 1, y, z, this);
         else if (facing == 2) world.notifyBlocksOfNeighborChange(x + 1, y, z, this);

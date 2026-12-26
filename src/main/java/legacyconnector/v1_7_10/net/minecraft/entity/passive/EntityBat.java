@@ -147,6 +147,22 @@ public class EntityBat extends EntityAmbientCreature {
         if (rand.nextInt(100) == 0 && world.getBlock(x, y + 1, z).isNormalCube()) setIsBatHanging(true);
     }
 
+    /** Below sea level in the dark (brighter places will do around Halloween), and then only every other time. */
+    @Override
+    public boolean getCanSpawnHere() {
+        if (mcc$entity == null) return super.getCanSpawnHere();
+        // while a chunk is generated its region is read, not the level
+        net.minecraft.world.level.LevelReader level = mcc$worldOverride != null ? mcc$worldOverride : mcc$entity.level();
+        int y = MathHelper.floor_double(mcc$get$boundingBox(this).minY);
+        if (y >= 63) return false;
+        int light = level.getMaxLocalRawBrightness(new net.minecraft.core.BlockPos(MathHelper.floor_double(mcc$get$posX(this)), y, MathHelper.floor_double(mcc$get$posZ(this))));
+        int limit = 4;
+        java.time.LocalDate today = java.time.LocalDate.now();
+        if (today.getMonthValue() == 10 && today.getDayOfMonth() >= 20 || today.getMonthValue() == 11 && today.getDayOfMonth() <= 3) limit = 7;
+        else if (rand.nextBoolean()) return false;
+        return light <= rand.nextInt(limit) && super.getCanSpawnHere();
+    }
+
     @Override
     protected boolean canTriggerWalking() {
         return false;

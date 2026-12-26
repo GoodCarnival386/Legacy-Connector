@@ -241,7 +241,7 @@ public final class OreBackgrounds {
                 best = host;
             }
         }
-        if (best < 0 || bestShare < MIN_BACKGROUND_SHARE) return null;
+        if (best < 0 || bestShare < MIN_BACKGROUND_SHARE || best == 0 && tinted(pixels)) return null;
         BufferedImage replacement = hosts[best];
         int changed = 0;
         for (int y = 0; y < height; y++) {
@@ -279,7 +279,28 @@ public final class OreBackgrounds {
         return image.getRGB(x, y);
     }
 
-    private static boolean isHost(int argb, int host) {
+    /** Blue less red, on average, above which a grey rock is the mod's own (HBM's gneiss: 19 and more); copies of the old stone stay under 6. */
+    private static final int MAX_TINT = 12;
+
+    /** Whether the stone-coloured pixels lean to blue or red as a whole: a mod's own rock, not the old stone. */
+    public static boolean tinted(int[] pixels) {
+        long tint = 0;
+        int n = 0;
+        for (int p : pixels) {
+            if (!isHost(p, 0)) continue;
+            tint += (p & 255) - (p >> 16 & 255);
+            n++;
+        }
+        return Math.abs(tint) > (long) MAX_TINT * n;
+    }
+
+    /** The place of a host rock by the name of its 1.21.1 texture ({@code end_stone}), for {@link #isHost}. */
+    public static int hostIndex(String modern) {
+        return java.util.Arrays.asList(HOST_DEFAULTS).indexOf(modern);
+    }
+
+    /** Whether a pixel has the colour of this old host rock. */
+    public static boolean isHost(int argb, int host) {
         if ((argb >>> 24) < 200) return false;
         int dr = ((argb >> 16) & 255) - LEGACY_HOSTS[host][0];
         int dg = ((argb >> 8) & 255) - LEGACY_HOSTS[host][1];

@@ -73,14 +73,14 @@ public final class Forge1201JarInspector {
                 .orElse(Map.of());
         String modLoader = root.get("modLoader");
         String loaderVersion = root.get("loaderVersion");
-        if (!"javafml".equalsIgnoreCase(modLoader) || !hasMajorRangeLowerBound(loaderVersion, "47")) {
+        if (!"javafml".equalsIgnoreCase(modLoader) || !allowsForge47(loaderVersion)) {
             return null;
         }
 
         String minecraftRange = dependencyRange(sections, "minecraft");
         String forgeRange = dependencyRange(sections, "forge");
         if (!hasRangeLowerBound(minecraftRange, "1.20.1")
-                || !hasMajorRangeLowerBound(forgeRange, "47")) {
+                || !allowsForge47(forgeRange)) {
             return null;
         }
 
@@ -178,9 +178,19 @@ public final class Forge1201JarInspector {
         return expected.equals(rangeLowerBound(range));
     }
 
-    private static boolean hasMajorRangeLowerBound(String range, String expectedMajor) {
+    /**
+     * A Forge or loader range that holds Forge 47: it starts there, or it starts lower and is open above ({@code [1,)}, what a multi-loader build
+     * writes: Fragmentum 5.6). Which Minecraft version the jar is for is asked separately, by its own range.
+     */
+    private static boolean allowsForge47(String range) {
         String lowerBound = rangeLowerBound(range);
-        return lowerBound != null && (lowerBound.equals(expectedMajor) || lowerBound.startsWith(expectedMajor + "."));
+        if (lowerBound == null) return false;
+        if (lowerBound.equals("47") || lowerBound.startsWith("47.")) return true;
+        String value = range.trim();
+        int comma = value.indexOf(',');
+        if (comma < 0 || !value.substring(comma + 1).trim().matches("[)\\]]")) return false;
+        var major = java.util.regex.Pattern.compile("^(\\d{1,4})(\\D.*)?$").matcher(lowerBound);
+        return major.matches() && Integer.parseInt(major.group(1)) < 47;
     }
 
     private static String rangeLowerBound(String range) {

@@ -310,9 +310,10 @@ public final class EntityAi1165 {
         }
     }
 
-    /** {@code arrow.potion}: the arrow's potion, or null for none (1.16's {@code Potions.EMPTY}). */
+    /** {@code arrow.potion}: the arrow's potion; for none what {@code Potions.EMPTY} is for a legacy mod (the field was never null up to 1.20.1). */
     public static net.minecraft.world.item.alchemy.Potion arrowPotion(net.minecraft.world.entity.projectile.Arrow arrow) {
-        return contents(arrow).potion().map(net.minecraft.core.Holder::value).orElse(null);
+        return contents(arrow).potion().map(net.minecraft.core.Holder::value)
+                .orElseGet(() -> org.kylebeep.legacyconnector.v1_20_1.migrate.RoundCompat.defaultEntry(BuiltInRegistries.POTION));
     }
 
     public static void setArrowPotion(net.minecraft.world.entity.projectile.Arrow arrow, net.minecraft.world.item.alchemy.Potion potion) {

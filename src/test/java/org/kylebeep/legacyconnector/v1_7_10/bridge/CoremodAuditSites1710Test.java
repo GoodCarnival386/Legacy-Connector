@@ -159,4 +159,28 @@ class CoremodAuditSites1710Test {
     void scheduledTickFlagIsClearOutsideAHook() {
         assertSame(null, legacyconnector.v1_7_10.net.minecraft.block.Block.mcc$SCHEDULED.get());
     }
+
+    public static void tableMade(Object container) {}
+
+    /** The player's own 2x2 grid is no crafting table, whether a mod hooks the table's constructor or not. */
+    @Test
+    void ownGridUnderAWorkbenchHook() throws Exception {
+        install(CoremodSitesServer.WORKBENCH_INIT, "tableMade", MethodType.methodType(void.class, Object.class));
+        var inventory = org.kylebeep.legacyconnector.Allocated.of(net.minecraft.world.inventory.InventoryMenu.class);
+        var player = org.kylebeep.legacyconnector.Allocated.of(net.minecraft.server.level.ServerPlayer.class);
+        var level = org.kylebeep.legacyconnector.Allocated.of(net.minecraft.server.level.ServerLevel.class);
+        var table = new net.minecraft.world.inventory.CraftingMenu(1, new net.minecraft.world.entity.player.Inventory(null));
+        var none = CoremodSitesServer.beginCrafting(table, player, level);
+        try {
+            var open = CoremodSitesServer.crafting();
+            org.junit.jupiter.api.Assertions.assertNotNull(open);
+            var outer = CoremodSitesServer.beginCrafting(inventory, player, level);
+            assertSame(open, outer);
+            assertNull(CoremodSitesServer.crafting());
+            CoremodSitesServer.endCrafting(outer);
+            assertSame(open, CoremodSitesServer.crafting());
+        } finally {
+            CoremodSitesServer.endCrafting(none);
+        }
+    }
 }

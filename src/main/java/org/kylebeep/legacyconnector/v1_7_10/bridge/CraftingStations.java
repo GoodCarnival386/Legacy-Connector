@@ -208,14 +208,17 @@ public final class CraftingStations {
     /** The blocks whose tile entity is crafted at through a container that does the lookup itself. */
     private static void addContainerStations(List<ItemStack> items, List<net.minecraft.world.item.ItemStack> out) {
         Map<Class<?>, Boolean> served = new HashMap<>();
+        Map<Object, Integer> kinds = new java.util.IdentityHashMap<>();
+        for (ItemStack s : items) if (s != null && s.getItem() != null) kinds.merge(s.getItem(), 1, Integer::sum);
         for (ItemStack s : items) {
             try {
                 if (s == null || !(s.getItem() instanceof ItemBlock ib) || ib.mcc$block() == null) continue;
                 Block block = ib.mcc$block();
-                int meta = ib.getMetadata(s.getItemDamage());
-                if (!block.hasTileEntity(meta)) continue;
-                TileEntity te = block.createTileEntity(null, meta);
-                if (te == null || !served.computeIfAbsent(te.getClass(), CraftingStations::hasCraftingContainer)) continue;
+                boolean station = false;
+                for (TileEntity te : tiles(block, ib.getMetadata(s.getItemDamage()), kinds.get(s.getItem()) == 1)) {
+                    station |= served.computeIfAbsent(te.getClass(), CraftingStations::hasCraftingContainer);
+                }
+                if (!station) continue;
                 net.minecraft.world.item.ItemStack modern = s.mcc$modern();
                 if (modern.isEmpty() || out.stream().anyMatch(o -> net.minecraft.world.item.ItemStack.isSameItemSameComponents(o, modern))) continue;
                 out.add(modern.copyWithCount(1));
@@ -223,6 +226,57 @@ public final class CraftingStations {
                 // a block that needs a world to build its tile entity
             }
         }
+    }
+
+    /**
+     * The tile entities a block item stands for: its own metadata's, or for a block with a single item whose placed form has none, those of its other
+     * metadata values (a station built from several of the block, which gets its tile when it is formed: Thaumcraft 3's infusion altar).
+     */
+    static List<TileEntity> tiles(Block block, int meta, boolean onlyItem) {
+        TileEntity own = tile(block, meta);
+        if (own != null) return List.of(own);
+        Map<Class<?>, TileEntity> out = new java.util.LinkedHashMap<>();
+        for (int m = 0; onlyItem && m < 16; m++) {
+            TileEntity te = tile(block, m);
+            if (te != null) out.putIfAbsent(te.getClass(), te);
+        }
+        return List.copyOf(out.values());
+    }
+
+    private static TileEntity tile(Block block, int meta) {
+        try {
+            return block.hasTileEntity(meta) ? block.createTileEntity(null, meta) : null;
+        } catch (RuntimeException | LinkageError e) {
+            return null; // needs a world to build its tile entity
+        }
+    }
+
+    /** The classes that look like containers (by name or package) in the mod file that holds a class; a mod may keep them apart from its tile entities. */
+    private static final Map<java.nio.file.Path, List<String>> CONTAINERS = new HashMap<>();
+
+    private static List<String> containersBeside(String tile) {
+        try {
+            for (var info : net.neoforged.fml.ModList.get().getModFiles()) {
+                if (!java.nio.file.Files.isRegularFile(info.getFile().findResource(tile.replace('.', '/') + ".class"))) continue;
+                java.nio.file.Path root = info.getFile().getSecureJar().getRootPath();
+                List<String> known = CONTAINERS.get(root);
+                if (known != null) return known;
+                List<String> out = new ArrayList<>();
+                try (var files = java.nio.file.Files.walk(root)) {
+                    files.map(f -> root.relativize(f).toString().replace('\\', '/')).filter(CraftingStations::containerPath)
+                            .forEach(n -> out.add(n.substring(0, n.length() - 6).replace('/', '.')));
+                }
+                CONTAINERS.put(root, out);
+                return out;
+            }
+        } catch (Exception | LinkageError e) {
+            // outside a running game: no list
+        }
+        return List.of();
+    }
+
+    static boolean containerPath(String path) {
+        return path.endsWith(".class") && path.toLowerCase(java.util.Locale.ROOT).contains("container");
     }
 
     /** Class names by package, over all mod files. */
@@ -248,7 +302,7 @@ public final class CraftingStations {
     }
 
     /**
-     * Whether a class beside the tile entity is a crafting container for it: its constructor takes the tile, it looks crafting recipes up
+     * Whether a class beside the tile entity, or a container class elsewhere in its mod, is a crafting container for it: its constructor takes the tile, it looks crafting recipes up
      * and it makes a crafting result slot (a pattern encoder that only previews the result has none).
      */
     private static boolean hasCraftingContainer(Class<?> tile) {
@@ -256,7 +310,9 @@ public final class CraftingStations {
         if (isShim(name) || name.lastIndexOf('.') < 0) return false;
         String parameter = "L" + name.replace('.', '/') + ";";
         ClassLoader loader = tile.getClassLoader();
-        for (String candidate : classesIn(name.substring(0, name.lastIndexOf('.')))) {
+        Set<String> candidates = new LinkedHashSet<>(classesIn(name.substring(0, name.lastIndexOf('.'))));
+        candidates.addAll(containersBeside(name));
+        for (String candidate : candidates) {
             byte[] bytes = bytes(candidate, loader);
             if (bytes == null) continue;
             Scan scan = scan(bytes);

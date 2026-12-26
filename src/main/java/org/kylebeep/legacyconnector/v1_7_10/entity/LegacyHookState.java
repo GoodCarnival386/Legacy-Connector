@@ -200,6 +200,17 @@ final class LegacyHookState {
         }
     }
 
+    /** The box of a class with its own {@code getBoundingBox}: it is solid with that one, not with its whole body. */
+    static net.minecraft.world.phys.AABB solidBox(Entity legacy) {
+        if (legacy == null || !customSolidBox(legacy)) return null;
+        try {
+            var box = legacy.getBoundingBox();
+            return box == null ? null : box.mcc$modern();
+        } catch (RuntimeException | LinkageError e) {
+            return null;
+        }
+    }
+
     /** Modern {@code canCollideWith(other)}: the mover collides with {@code other} when its {@code getCollisionBox(other)} gives a box. */
     static boolean collidesWith(Entity legacy, net.minecraft.world.entity.Entity other) {
         if (!(customCollisionBox(legacy) || legacy instanceof legacyconnector.v1_7_10.net.minecraft.entity.item.EntityBoat)) return false;
@@ -218,11 +229,12 @@ final class LegacyHookState {
 
     /**
      * Where a rider that answers {@code getYOffset} itself sits on {@code vehicle}: 1.7.10 put its feet at the vehicle's y plus the vehicle's mounted offset
-     * plus the rider's own offset, whatever the vehicle was. The game takes this point off the seat.
+     * plus the rider's own offset, whatever the vehicle was. The game takes this point off the seat. On a player this holds for every rider: it was around his
+     * eyes, where he could hit it, and is on top of his head in the game.
      */
     static net.minecraft.world.phys.Vec3 seat(Entity legacy, net.minecraft.world.entity.Entity host, net.minecraft.world.entity.Entity vehicle,
             net.minecraft.world.phys.Vec3 modern) {
-        if (legacy == null || vehicle == null || !(LegacyHosts.overrides(legacy.getClass(), "getYOffset") || legacy.mcc$answers("getYOffset"))) return modern;
+        if (legacy == null || vehicle == null || !(vehicle instanceof net.minecraft.world.entity.player.Player) && !(LegacyHosts.overrides(legacy.getClass(), "getYOffset") || legacy.mcc$answers("getYOffset"))) return modern;
         try {
             Entity mount = EntityBridge.wrap(vehicle);
             if (mount == null) return modern;

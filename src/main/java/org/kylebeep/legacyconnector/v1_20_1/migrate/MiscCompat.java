@@ -938,9 +938,11 @@ public final class MiscCompat {
         synchronized (LATE_REGISTRATION) {
             if (legacyconnector.v1_20_1.ForgeApi1201.copyDuplicate(registry, id)) return value;
             // up to 1.20.4 a second registration of an id was logged ("Adding duplicate key") and loading went on; 1.21.1 throws. The first entry stays
-            // registered, the caller gets its own value back
+            // registered, the caller gets its own value back. A block or item built for the refused entry is left out at the freeze, as 1.20.1 allowed (a mod
+            // with its own minecraft:crafter)
             if (registry != null && id != null && registry.containsKey(id)) {
                 logDuplicate(registry, id);
+                org.kylebeep.legacyconnector.core.ReplacedRegistrations.note(value, registry.get(id));
                 return value;
             }
             if (registry instanceof net.minecraft.core.MappedRegistry<V> mapped && mapped.frozen) {

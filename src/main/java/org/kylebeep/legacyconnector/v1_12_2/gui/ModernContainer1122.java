@@ -118,8 +118,78 @@ public class ModernContainer1122 extends Container implements ModernMenuView1122
         if (MenuViews.get(menu, MenuViews.V1_12_2) instanceof ModernMenuView1122 view) view.mcc$tickListeners();
     }
 
+    /**
+     * The per-tick call of a server player. 1.12.2's player listened to each container it opened and to its own; with a coremod hook on changed slots it does
+     * here too, so that the hook hears of the game's own menus.
+     */
+    public static void mcc$tickListeners(net.minecraft.server.level.ServerPlayer player) {
+        AbstractContainerMenu menu = player.containerMenu;
+        var site = org.kylebeep.legacyconnector.v1_12_2.bridge.CoremodSitesGame1122b.CONTAINER_CHANGE;
+        if (site.listed() && menu != null && !(menu instanceof LegacyMenu1122) && site.active()
+                && org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122.wrap(player) instanceof legacyconnector.v1_12_2.net.minecraft.inventory.IContainerListener self) {
+            Container view = of(menu);
+            if (!view.mcc$hasListener(self)) view.addListener(self);
+        }
+        mcc$tickListeners(menu);
+    }
+
     @Override
     public void onContainerClosed(EntityPlayer player) {
+    }
+
+    /** The result slot of a crafting window: mods cast it to {@code SlotCrafting} and read the crafting player from it. Taking the result is the modern slot's. */
+    static final class ResultView extends legacyconnector.v1_12_2.net.minecraft.inventory.SlotCrafting {
+        private final ViewSlot view;
+
+        ResultView(EntityPlayer player, legacyconnector.v1_12_2.net.minecraft.inventory.InventoryCrafting grid, ViewSlot view) {
+            super(player, grid, view.inventory, view.getSlotIndex(), view.xPos, view.yPos);
+            this.view = view;
+        }
+
+        @Override
+        public ItemStack getStack() {
+            return view.getStack();
+        }
+
+        @Override
+        public void putStack(ItemStack stack) {
+            view.putStack(stack);
+        }
+
+        @Override
+        public void onSlotChanged() {
+            view.onSlotChanged();
+        }
+
+        @Override
+        public int getSlotStackLimit() {
+            return view.getSlotStackLimit();
+        }
+
+        @Override
+        public int getItemStackLimit(ItemStack stack) {
+            return view.getItemStackLimit(stack);
+        }
+
+        @Override
+        public ItemStack decrStackSize(int amount) {
+            return view.decrStackSize(amount);
+        }
+
+        @Override
+        public boolean canTakeStack(EntityPlayer player) {
+            return view.canTakeStack(player);
+        }
+
+        @Override
+        public boolean isEnabled() {
+            return view.isEnabled();
+        }
+
+        @Override
+        public ItemStack onTake(EntityPlayer player, ItemStack stack) {
+            return view.onTake(player, stack);
+        }
     }
 
     /** A modern slot as a 1.12.2 slot: its stack (a live view), validity, limits and the background sprite of empty armour slots. */

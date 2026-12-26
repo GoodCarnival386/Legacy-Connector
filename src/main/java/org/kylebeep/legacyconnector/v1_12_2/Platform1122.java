@@ -96,6 +96,7 @@ public final class Platform1122 implements LegacyPlatform {
             if (!any) {
                 Loader.mcc$setState(state);
                 any = true;
+                Loader.mcc$postToCoreModBuses(event.get());
             }
             try {
                 dispatch(mod, event.get());
@@ -861,6 +862,7 @@ public final class Platform1122 implements LegacyPlatform {
                 org.kylebeep.legacyconnector.v1_12_2.bridge.GameRecipes1122.registeredByMods(),
                 legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidRegistry.getRegisteredFluids().size(),
                 legacyconnector.v1_12_2.net.minecraftforge.oredict.OreDictionary.getOreNames().length);
+        org.kylebeep.legacyconnector.v1_12_2.entity.Hosts1122.registerMissingEggs();
         org.kylebeep.legacyconnector.v1_12_2.bridge.CreativeTabBridge1122.registerTabs();
         org.kylebeep.legacyconnector.v1_12_2.bridge.LegacyWorldPresets1122.registerNames();
     }

@@ -1,6 +1,8 @@
 package testmod1710;
 
 import java.util.Random;
+import legacyconnector.v1_7_10.net.minecraft.block.Block;
+import legacyconnector.v1_7_10.net.minecraft.init.Blocks;
 import legacyconnector.v1_7_10.net.minecraft.world.World;
 import legacyconnector.v1_7_10.net.minecraft.world.biome.BiomeGenBase;
 import legacyconnector.v1_7_10.net.minecraft.world.biome.BiomeGenSwamp;
@@ -23,6 +25,39 @@ public final class Biomes1710 {
         @Override
         public int getBiomeGrassColor(int x, int y, int z) {
             return 0xFF00FF;
+        }
+    }
+
+    /** Podzol on top, which the game told from dirt by the ground's metadata. */
+    public static class PodzolGround extends BiomeGenBase {
+        public PodzolGround(int id) {
+            super(id);
+            topBlock = Blocks.dirt;
+            topBlockMetadata = 2;
+        }
+
+        @Override
+        public void genTerrainBlocks(World world, Random rand, Block[] blocks, byte[] meta, int x, int z, double noise) {
+            genBiomeTerrain(world, rand, blocks, meta, x, z, 3);
+        }
+    }
+
+    /** Chooses its ground in its surface pass only, as many do, with a pond where x and z are 0. */
+    public static class OwnGround extends BiomeGenBase {
+        /** The place each call was for, as the pass was given it. */
+        public final java.util.List<String> asked = new java.util.ArrayList<>();
+
+        public OwnGround(int id) {
+            super(id);
+        }
+
+        @Override
+        public void genTerrainBlocks(World world, Random rand, Block[] blocks, byte[] meta, int x, int z, double noise) {
+            asked.add(x + " " + z);
+            topBlock = Blocks.mycelium;
+            fillerBlock = Blocks.clay;
+            genBiomeTerrain(world, rand, blocks, meta, x, z, 3);
+            if ((x & 15) == 0 && (z & 15) == 0) blocks[63] = Blocks.water;
         }
     }
 

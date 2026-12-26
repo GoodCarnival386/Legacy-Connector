@@ -615,6 +615,7 @@ public final class ClientArrays1165 {
                         new Matrix4f(RenderSystem.getProjectionMatrix()), Minecraft.getInstance().getWindow());
                 shader.apply();
             }
+            org.kylebeep.legacyconnector.client.WorldLastDepth.using();
             if (indices == null) {
                 GL11.glDrawArrays(coreMode, from, count);
             } else {

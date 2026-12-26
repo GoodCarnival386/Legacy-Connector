@@ -29,6 +29,7 @@ public final class FieldAccessRows1201 {
             new String[] {"1.13.2", "org.kylebeep.legacyconnector.v1_13_2.migrate."},
             new String[] {"1.14.4", "org.kylebeep.legacyconnector.v1_14_4.migrate."},
             new String[] {"1.15.2", "org.kylebeep.legacyconnector.v1_15_2.migrate."},
+            new String[] {"fabric-1.16.5", "org.kylebeep.legacyconnector.fabric.v1_16_5."},
             new String[] {"1.16.5", "org.kylebeep.legacyconnector.v1_16_5.migrate."},
             new String[] {"1.17.1", "org.kylebeep.legacyconnector.v1_17_1.migrate."},
             new String[] {"fabric-1.18.2", "org.kylebeep.legacyconnector.fabric.v1_18_2."},
@@ -91,7 +92,8 @@ public final class FieldAccessRows1201 {
     static final String FIELD_HELPERS = "org.kylebeep.legacyconnector.v1_20_1.migrate.";
 
     /** Fields that kept their erased type while their elements changed: the type says nothing, the caller's version decides (the loader's {@code Mixin1201.REKEYED_FIELDS}). */
-    static final java.util.Set<String> REKEYED = java.util.Set.of("net/minecraft/server/level/ChunkMap$TrackedEntity.seenBy");
+    static final java.util.Set<String> REKEYED = java.util.Set.of("net/minecraft/server/level/ChunkMap$TrackedEntity.seenBy",
+            "net/minecraft/client/renderer/MultiBufferSource$BufferSource.fixedBuffers");
 
     private static volatile Map<String, Row[]> rows;
     private static final Map<String, java.util.Optional<Accessor>> ACCESSORS = new java.util.concurrent.ConcurrentHashMap<>();

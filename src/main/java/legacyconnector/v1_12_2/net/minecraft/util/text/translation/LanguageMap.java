@@ -74,6 +74,10 @@ public class LanguageMap {
 
     /** The game's translation of a key, with the 1.12 vanilla key aliases resolved. */
     public static String gameTranslation(String key) {
+        return org.kylebeep.legacyconnector.core.CodeNames.forMod(() -> translation(key));
+    }
+
+    private static String translation(String key) {
         var language = net.minecraft.locale.Language.getInstance();
         if (!language.has(key)) {
             String alias = modernKey(key);
@@ -85,6 +89,10 @@ public class LanguageMap {
     }
 
     public static boolean gameHasKey(String key) {
+        return org.kylebeep.legacyconnector.core.CodeNames.forMod(() -> hasTranslation(key));
+    }
+
+    private static boolean hasTranslation(String key) {
         var language = net.minecraft.locale.Language.getInstance();
         return language.has(key) || language.has(modernKey(key)) || org.kylebeep.legacyconnector.core.VanillaLangKeys.text(language, key) != null;
     }

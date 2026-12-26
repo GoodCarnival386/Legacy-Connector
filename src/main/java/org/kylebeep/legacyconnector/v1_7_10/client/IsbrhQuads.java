@@ -114,10 +114,48 @@ final class IsbrhQuads {
             // Ambient occlusion only on a standard block's faces, which 1.7.10 lit smoothly (Capture.smooth); faces a renderer drew itself
             // were lit flat (warded glass walls showed every block as a shaded square under AO)
             boolean ao = capture.smooth(q);
+            if (ao) data = inModernOrder(data, dir);
             if (!coloured) out.add(new BakedQuad(data, -1, dir, quadSprite, true, ao));
             else out.add(new BakedQuad(data, -1, dir, quadSprite, unshade != 1.0F, uniform && ao));
         }
         return out;
+    }
+
+    /**
+     * The same face starting at the corner a face of a modern model starts at. The modern pipeline hands the four corner shades of a smoothly lit
+     * face out by the corners' order, not by where they are, and 1.7.10 started its top, north, west and east faces at another corner: their shading
+     * came out turned by a quarter or a half. The way round is never changed (that is the side a face is seen from): a face that runs the other
+     * way, and one that does not lie along an axis, stay as they are.
+     */
+    static int[] inModernOrder(int[] data, Direction dir) {
+        var face = net.minecraft.client.renderer.FaceInfo.fromFacing(dir);
+        int first = corner(data, face.getVertexInfo(0));
+        if (first < 0) return data;
+        for (int i = 1; i < 4; i++) if (corner(data, face.getVertexInfo(i)) != (first + i) % 4) return data;
+        if (first == 0) return data;
+        int[] turned = new int[data.length];
+        for (int i = 0; i < 4; i++) System.arraycopy(data, (first + i) % 4 * 8, turned, i * 8, 8);
+        return turned;
+    }
+
+    /** Which of the four corners lies where {@code at} says, within the face's own extent; -1 for none. */
+    private static int corner(int[] data, net.minecraft.client.renderer.FaceInfo.VertexInfo at) {
+        int[] sides = {at.xFace, at.yFace, at.zFace};
+        for (int i = 0; i < 4; i++) {
+            boolean here = true;
+            for (int axis = 0; axis < 3 && here; axis++) {
+                float own = Float.intBitsToFloat(data[i * 8 + axis]), min = own, max = own;
+                for (int k = 0; k < 4; k++) {
+                    float other = Float.intBitsToFloat(data[k * 8 + axis]);
+                    min = Math.min(min, other);
+                    max = Math.max(max, other);
+                }
+                boolean high = Direction.from3DDataValue(sides[axis]).getAxisDirection() == Direction.AxisDirection.POSITIVE;
+                here = Math.abs(own - (high ? max : min)) < 1.0E-4F;
+            }
+            if (here) return i;
+        }
+        return -1;
     }
 
     /**
@@ -171,10 +209,13 @@ final class IsbrhQuads {
         return max - min < SAME_PLANE ? (min + max) / 2 : Float.NaN;
     }
 
-    /** The block atlas sprite of a non-square 1.4.7 image (a model texture) the pack added whole; null for a tile sheet. */
+    /** The block atlas sprite of a non-square 1.4.7 image (a model texture) or an entity skin of the game the pack added whole; null for a tile sheet. */
     static TextureAtlasSprite wholeSprite(String sheet) {
-        net.minecraft.resources.ResourceLocation rl = WHOLE.computeIfAbsent(sheet, s -> net.minecraft.resources.ResourceLocation.parse(
-                "legacy147:blocks/whole/" + org.kylebeep.legacyconnector.v1_6_4.bridge.SpriteSheets147.slug(org.kylebeep.legacyconnector.v1_6_4.bridge.SpriteSheets147.normalize(s))));
+        net.minecraft.resources.ResourceLocation rl = WHOLE.computeIfAbsent(sheet, s -> {
+            var skin = org.kylebeep.legacyconnector.v1_6_4.bridge.EntitySheets147.sprite(s);
+            return skin != null ? skin : net.minecraft.resources.ResourceLocation.parse(
+                    "legacy147:blocks/whole/" + org.kylebeep.legacyconnector.v1_6_4.bridge.SpriteSheets147.slug(org.kylebeep.legacyconnector.v1_6_4.bridge.SpriteSheets147.normalize(s)));
+        });
         try {
             var atlas = org.kylebeep.legacyconnector.core.client.StitchedAtlases.blocks();
             TextureAtlasSprite found = atlas.getSprite(rl);

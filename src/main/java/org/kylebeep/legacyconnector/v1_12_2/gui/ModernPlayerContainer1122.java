@@ -16,7 +16,7 @@ public class ModernPlayerContainer1122 extends ContainerPlayer implements Modern
     private final AbstractContainerMenu modern;
 
     ModernPlayerContainer1122(net.minecraft.world.inventory.InventoryMenu modern) {
-        super(null, true);
+        super(MenuParts1122.player(modern), true);
         this.modern = modern;
         this.windowId = modern.containerId;
         this.craftResult = new ModernGrid1122.Result(modern.slots.get(modern.getResultSlotIndex()).container);

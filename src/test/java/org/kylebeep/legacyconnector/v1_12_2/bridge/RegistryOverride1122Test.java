@@ -358,4 +358,34 @@ class RegistryOverride1122Test {
         assertSame(kept, closed.getValue(name));
         assertSame(kept, kept.delegate.get());
     }
+
+    /** Dust with a tile entity, which the vanilla wire has not. */
+    static class TiledDust extends legacyconnector.v1_12_2.net.minecraft.block.BlockRedstoneWire {
+        @Override
+        public boolean hasTileEntity(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state) {
+            return true;
+        }
+    }
+
+    /** The vanilla block cannot hold it: it gets an id of its own, and the vanilla item, which placed the one block of the name in 1.12.2, places it. */
+    @Test
+    void theVanillaItemOfABlockThatCouldNotBeSwappedPlacesTheModsBlock() {
+        var meta = new com.google.gson.JsonObject();
+        meta.addProperty("modernId", "tileddust");
+        meta.addProperty("version", "1.0");
+        var dust = new TiledDust();
+        try {
+            org.kylebeep.legacyconnector.v1_12_2.LegacyModContainer1122.setActive(new org.kylebeep.legacyconnector.v1_12_2.LegacyModContainer1122(
+                    new org.kylebeep.legacyconnector.core.LegacyModRecord("1.12.2", "tileddust", "example.Main", null, null, meta)));
+            dust.setRegistryName("minecraft", "redstone_wire");
+            Registries1122.BLOCKS.register(dust);
+            org.junit.jupiter.api.Assertions.assertEquals("tileddust:redstone_wire", dust.getRegistryName().toString());
+            var placer = org.junit.jupiter.api.Assertions.assertInstanceOf(ReplacedBlocks1122.Dust.class,
+                    ReplacedBlocks1122.placer(net.minecraft.world.item.Items.REDSTONE));
+            org.junit.jupiter.api.Assertions.assertSame(dust, placer.dust);
+        } finally {
+            org.kylebeep.legacyconnector.v1_12_2.LegacyModContainer1122.setActive(null);
+            ReplacedBlocks1122.forget("redstone_wire");
+        }
+    }
 }

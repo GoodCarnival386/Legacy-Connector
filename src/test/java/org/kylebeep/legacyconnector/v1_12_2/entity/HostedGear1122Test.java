@@ -96,4 +96,41 @@ class HostedGear1122Test {
         host(summoned).readAdditionalSaveData(tag);
         assertEquals(0.085F, summoned.worn()[3], "a command means what it says");
     }
+
+    /** The old games rolled {@code random - 0.1 < chance} for what a picked up item replaces: a chance of 0 is one in ten there, and none at the mob's death. */
+    @Test
+    void aReplacedItemDropsAsInTheOldGame() throws Exception {
+        assertEquals(0.1, replaced(0.0F), 0.02, "chance 0");
+        assertEquals(0.05, replaced(-0.05F), 0.02, "below 0");
+        assertEquals(0.0, replaced(-0.1F), "never");
+        assertEquals(0.35, replaced(0.25F), 0.03, "a chance of its own");
+        assertEquals(1.0, replaced(1.0F), "for certain");
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static double replaced(float chance) throws Exception {
+        var guard = new Guard1122();
+        int[] dropped = {0};
+        var host = new MobHost1122((EntityType) EntityType.PIG, BlocksLevel.of(Map.of()), guard) {
+            @Override
+            protected boolean canReplaceCurrentItem(net.minecraft.world.item.ItemStack candidate, net.minecraft.world.item.ItemStack existing) {
+                return true; // the stand-in is a pig, which has no attack damage to compare swords by
+            }
+
+            @Override
+            public net.minecraft.world.entity.item.ItemEntity spawnAtLocation(net.minecraft.world.item.ItemStack stack) {
+                if (stack.is(net.minecraft.world.item.Items.IRON_SWORD)) dropped[0]++;
+                return null;
+            }
+        };
+        host.getRandom().setSeed(42);
+        int times = 4000;
+        for (int i = 0; i < times; i++) {
+            host.setItemSlot(EquipmentSlot.MAINHAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_SWORD));
+            guard.chances()[0] = chance;
+            assertTrue(host.equipItemIfPossible(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND_SWORD)).is(net.minecraft.world.item.Items.DIAMOND_SWORD));
+            assertEquals(2.0F, guard.chances()[0], "what it picked up drops for certain");
+        }
+        return dropped[0] / (double) times;
+    }
 }

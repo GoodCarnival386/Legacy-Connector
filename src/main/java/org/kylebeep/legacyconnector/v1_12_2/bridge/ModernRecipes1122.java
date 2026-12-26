@@ -15,23 +15,44 @@ import legacyconnector.v1_12_2.net.minecraftforge.registries.IForgeRegistryEntry
  */
 public final class ModernRecipes1122 extends IForgeRegistryEntry.Impl<IRecipe> implements IRecipe {
     private static ModernRecipes1122 instance;
+    private static ModernRecipes1122 listed;
+    /** Asked before the registered recipes: a grid one of those makes is left to it. */
+    private final boolean first;
     private World world;
     private ItemStack result = ItemStack.EMPTY;
 
-    private ModernRecipes1122() {
+    private ModernRecipes1122(boolean first) {
+        this.first = first;
         setRegistryName(new ResourceLocation("legacyconnector", "modern_recipes"));
     }
 
     static synchronized IRecipe iterated() {
         if (net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer() == null) return null;
-        if (instance == null) instance = new ModernRecipes1122();
+        if (instance == null) instance = new ModernRecipes1122(false);
         return instance;
+    }
+
+    /** The entry in front of the list {@code getRecipeList()} of 1.8.9 to 1.11.2; it makes nothing while no world runs. */
+    public static synchronized IRecipe listed() {
+        if (listed == null) listed = new ModernRecipes1122(true);
+        return listed;
+    }
+
+    private static boolean registeredMatches(InventoryCrafting inv, World world) {
+        for (IRecipe recipe : Registries1122.RECIPES.getValues()) {
+            try {
+                if (recipe.matches(inv, world)) return true;
+            } catch (RuntimeException | LinkageError e) {
+                // a recipe that cannot judge this grid does not match
+            }
+        }
+        return false;
     }
 
     @Override
     public boolean matches(InventoryCrafting inv, World worldIn) {
         ItemStack found = Crafting1122.modernResult(inv, worldIn);
-        if (found.isEmpty()) return false;
+        if (found.isEmpty() || first && registeredMatches(inv, worldIn)) return false;
         world = worldIn;
         result = found;
         return true;

@@ -85,6 +85,9 @@ and isolated (today: the DragonAPI crafting/smelting hooks in `CoremodHooks`).
   for clients), as 1.7.10 changed the array only (no neighbour updates, block-added callbacks, packets or relighting). Mods use it for bulk
   placement (MineFactory Reloaded's huge trees): two full block changes per block made that seconds of server time. Blocks with block
   entities, fluids or points of interest, writes off the server thread and generation keep the ordinary path (`RawStorageWrites`).
+- 1.12.2's `Chunk.getBlockStorageArray()` was the chunk's own array. A loaded server chunk keeps one for as long as it is loaded, and a section a mod stores in it
+  (also a copy made field by field, also from a thread of its own, as large explosions do) is written into the modern chunk on the server thread, without
+  asking any block, and shows the chunk from then on (`ChunkSections1122`). Not on the client: a section stored in a client chunk's array has no effect.
 - **Generation is server work.** Legacy code run by world generation on a worker thread (C2ME's or the integrated server's pool) sees `FMLCommonHandler.getEffectiveSide()` as SERVER (`core/ServerWork`, a per-thread marker set by the feature, structure-piece and region entry points). 1.7.10 generated on the server thread; answering CLIENT there made mods send their effects to the server as client packets, so every player heard them (ChromatiCraft crystals dinging hundreds of times while a world was created).
 - **`areAllPlayersAsleep`** is false for a world without players, as in 1.7.10: a mod that skips the night when it holds set the time every tick otherwise (`/time set` did nothing and the sun flickered).
 - Integrations with mods that are not installed: methods that need an absent API are replaced by a lazy
@@ -97,7 +100,7 @@ and isolated (today: the DragonAPI crafting/smelting hooks in `CoremodHooks`).
 - FML's Scala language adapter (`object` mods) and the libraries 1.7.10 shipped: Scala 2.11, Trove, vecmath.
 - The release contains no jar inside the jar. The runtime mod, the legacy libraries and the coremod API jars are stored as plain entries with an
   index (`gradle/embed-jar.gradle`), and the loader (`EmbeddedJar`) assembles each jar in `.legacyconnector/cache` when it needs it. `bundleJar` fails
-  if a nested archive slips in. TerraBlender is a required dependency, not bundled.
+  if a nested archive slips in. TerraBlender is optional and not bundled.
 - Bundled libraries (Scala 2.11 + akka, Scala 2.10, typesafe config, Trove, vecmath, javax.activation, lzma, argo, commons-codec where the game lacks it, netty-codec-http: the HTTP codec of the netty-all that 1.12.2-1.16.5 shipped) are not jar-in-jar entries
   (those always enter the game module layer and clash with modern mods bundling the same packages, e.g. ScalableCatsForce's Scala 2.13:
   `ResolutionException: Modules X and Y export package scala.annotation`). `BundledLibraries` hands a library group to FML only when a legacy

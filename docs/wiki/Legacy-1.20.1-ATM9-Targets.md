@@ -16,8 +16,8 @@ A **target** is a mod whose authors publish no NeoForge 1.21.1 build. Both sites
 
 | Mod id | Version | Jar | Needs (as its own mods.toml says) |
 |---|---|---|---|
-| `advgenerators` | 1.6.0.6 | `advgenerators-1.6.0.6-mc1.20.1.jar` | `bdlib` |
-| `bdlib` | 1.27.0.8 | `bdlib-1.27.0.8-mc1.20.1.jar` |  |
+| `advgenerators` | 1.6.0.6 | `advgenerators-1.6.0.6-mc1.20.1.jar` | `bdlib`, language loader `kotori_scala` |
+| `bdlib` | 1.27.0.8 | `bdlib-1.27.0.8-mc1.20.1.jar` | language loader `kotori_scala` |
 | `bloodmagic` | 3.3.3-45 | `bloodmagic-1.20.1-3.3.3-45.jar` | `patchouli` |
 | `blue_skies` | 1.3.31 | `blue_skies-1.20.1-1.3.31.jar` | `structure_gel` |
 | `botania` | 1.20.1-450-FORGE | `Botania-1.20.1-450-FORGE.jar` | `patchouli`, `curios` |
@@ -70,6 +70,9 @@ Mods the targets require (directly or through each other) that are not targets t
 | `patchouli` | `Patchouli-1.20.1-84.1-FORGE.jar` | **library** | Modrinth `patchouli` 1.21.1-93-neoforge | `bloodmagic`, `botania`, `mythicbotany` |
 | `polymorph` | `polymorph-forge-0.49.10+1.20.1.jar` |  | Modrinth `polymorph` 1.2.0+1.21.1 | `refinedpolymorph` |
 | `refinedstorage` | `refinedstorage-1.12.4.jar` |  | CurseForge `refined-storage`: `refinedstorage-neoforge-2.0.11.jar` | `rebornstorage`, `refinedpolymorph`, `refinedstorageaddons` |
+
+The language loader `kotori_scala` (Scalable Cats Force) has to be its NeoForge 1.21.1 build, a Forge one cannot run there: the pack set has `ScalableCatsForce-NeoForge-3.7.1-build-11-with-library.jar`.
+Without it Advanced Generators and bdlib are not loaded, and the log says so.
 
 Required but not a jar of its own in the pack (it comes inside the jar of one of these mods): `flywheel` (needed by `create`), `infiniverse` (needed by `hyperbox`), `ponder` (needed by `create`), `thermal` (needed by `thermal_cultivation`, `thermal_dynamics`, `thermal_expansion`, `thermal_foundation`, `thermal_innovation`, `thermal_integration`, `thermal_locomotion`).
 
