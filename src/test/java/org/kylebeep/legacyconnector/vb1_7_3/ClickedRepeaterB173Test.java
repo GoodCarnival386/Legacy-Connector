@@ -43,4 +43,23 @@ class ClickedRepeaterB173Test {
         assertTrue(view.onUse(world, 5, 70, 5, player));
         assertEquals(2, level.getBlockState(AT).getValue(RepeaterBlock.DELAY));
     }
+
+    /** A machine that places a trapdoor, a lever or a ladder says which side it clicked. */
+    @Test
+    void whatIsPutAgainstAWallTurnsToIt() throws ReflectiveOperationException {
+        var level = BlocksLevel.of(Map.of(AT.south(), Blocks.STONE.defaultBlockState())).withWorldData().withServer().writable();
+        var world = Allocated.of(World.class);
+        Allocated.set(world, World.class, "mcc$level", level);
+        var blocks = Map.of(Blocks.OAK_TRAPDOOR, 0, Blocks.LADDER, 2, Blocks.LEVER, 4, Blocks.STONE_BUTTON, 4);
+        for (var block : blocks.keySet()) {
+            var facing = net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING;
+            level.put(AT, block.defaultBlockState().setValue(facing, net.minecraft.core.Direction.EAST));
+            var view = Allocated.of(Block.class);
+            view.mcc$initVanilla(world.getBlockId(5, 70, 5), 0, Material.STONE, 1, Block.DEFAULT_SOUND_GROUP, "against");
+            view.mcc$modern = block;
+            view.onPlaced(world, 5, 70, 5, 2);
+            assertEquals(blocks.get(block), world.getBlockMeta(5, 70, 5), block.toString());
+            assertEquals(net.minecraft.core.Direction.NORTH, level.getBlockState(AT).getValue(facing), block.toString());
+        }
+    }
 }
