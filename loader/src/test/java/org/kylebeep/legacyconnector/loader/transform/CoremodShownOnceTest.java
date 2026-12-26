@@ -57,6 +57,10 @@ class CoremodShownOnceTest {
     }
 
     private static byte[] plugin() {
+        return plugin(null);
+    }
+
+    private static byte[] plugin(String accessTransformer) {
         ClassWriter w = type("my/Plugin", "net/minecraftforge/fml/relauncher/IFMLLoadingPlugin");
         MethodVisitor m = w.visitMethod(Opcodes.ACC_PUBLIC, "getASMTransformerClass", "()[Ljava/lang/String;", null, null);
         m.visitCode();
@@ -72,7 +76,8 @@ class CoremodShownOnceTest {
         for (String[] s : new String[][] {{"getModContainerClass", "()Ljava/lang/String;"}, {"getSetupClass", "()Ljava/lang/String;"}, {"getAccessTransformerClass", "()Ljava/lang/String;"}}) {
             m = w.visitMethod(Opcodes.ACC_PUBLIC, s[0], s[1], null, null);
             m.visitCode();
-            m.visitInsn(Opcodes.ACONST_NULL);
+            if (accessTransformer != null && s[0].equals("getAccessTransformerClass")) m.visitLdcInsn(accessTransformer);
+            else m.visitInsn(Opcodes.ACONST_NULL);
             m.visitInsn(Opcodes.ARETURN);
             m.visitMaxs(0, 0);
             m.visitEnd();
@@ -258,6 +263,31 @@ class CoremodShownOnceTest {
         assertFalse(System.clearProperty(ASKED).contains("client-old.jar"), "only while Minecraft's classes are shown");
     }
 
+    /** FML ran the class named there as a transformer behind its deobfuscation (Astral Sorcery's patches of Minecraft all come from one). */
+    @Test
+    void theAccessTransformerClassIsATransformerToo(@TempDir(cleanup = CleanupMode.NEVER) Path dir) throws Exception {
+        ClassWriter rules = new ClassWriter(0);
+        String fml = "net/minecraftforge/fml/common/asm/transformers/AccessTransformer";
+        rules.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, "my/Rules", null, fml, null);
+        MethodVisitor c = rules.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null);
+        c.visitCode();
+        c.visitVarInsn(Opcodes.ALOAD, 0);
+        c.visitMethodInsn(Opcodes.INVOKESPECIAL, fml, "<init>", "()V", false);
+        c.visitInsn(Opcodes.RETURN);
+        c.visitMaxs(1, 1);
+        c.visitEnd();
+        rules.visitEnd();
+        ClassWriter renamed = new ClassWriter(0);
+        new ClassReader(transformer()).accept(new org.objectweb.asm.commons.ClassRemapper(renamed, new org.objectweb.asm.commons.SimpleRemapper("my/Transformer", "my/Late")), 0);
+        var transformers = load(Files.createDirectories(dir.resolve("a")), plugin("my.Late"), asker(), "my/Late", renamed.toByteArray());
+        assertEquals(List.of("my.Transformer", "my.Late"), List.copyOf(transformers.names()));
+        System.clearProperty(ASKED);
+        var changes = CoremodHookScan.changes(transformers, oldClasses(), "1.12.2", x -> {});
+        System.clearProperty(ASKED);
+        assertEquals(List.of("my.Late"), changes.stream().map(CoremodHookScan.Change::transformer).toList(), "it saw the class once, in SRG names");
+        assertEquals(1, load(Files.createDirectories(dir.resolve("b")), plugin("my.Rules"), transformer(), "my/Rules", rules.toByteArray()).names().size(), "a rules file is no patch");
+    }
+
     @Test
     void aWriterTakesMethodsBeforeItsClassIsRead() {
         byte[] old = type("my/Player", "java/lang/Runnable").toByteArray();
@@ -287,12 +317,20 @@ class CoremodShownOnceTest {
     }
 
     private static LegacyCoreModTransformers load(Path dir, byte[] transformer) throws Exception {
+        return load(dir, plugin(), transformer, null, null);
+    }
+
+    private static LegacyCoreModTransformers load(Path dir, byte[] plugin, byte[] transformer, String more, byte[] moreClass) throws Exception {
         Path file = dir.resolve("my.jar");
         try (ZipOutputStream zip = new ZipOutputStream(Files.newOutputStream(file))) {
             zip.putNextEntry(new ZipEntry("my/Plugin.class"));
-            zip.write(plugin());
+            zip.write(plugin);
             zip.putNextEntry(new ZipEntry("my/Transformer.class"));
             zip.write(transformer);
+            if (more != null) {
+                zip.putNextEntry(new ZipEntry(more + ".class"));
+                zip.write(moreClass);
+            }
         }
         LegacyJar jar = new LegacyJar(file);
         jar.version = LegacyVersion.V1_12_2;

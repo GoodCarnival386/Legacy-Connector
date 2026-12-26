@@ -530,6 +530,35 @@ public final class LegacyCoreModTransformers {
                     owners.put(tr.name(), l.jar());
                 }
             }
+            // FML registered the class a plugin names in getAccessTransformerClass as one more class transformer, right behind its deobfuscation. Mostly it is a rules
+            // file for FML's AccessTransformer (nothing to do: the shim is public), but some coremods bring all their patches this way (Astral Sorcery).
+            int behindDeobf = 0;
+            while (behindDeobf < out.size() && !out.get(behindDeobf).afterDeobf()) behindDeobf++;
+            for (Plugin p : plugins) {
+                LegacyJar jar = p.jar();
+                Transformer late = timed(jar.coreModClass.trim(), jar, lcl, () -> {
+                    String name;
+                    try {
+                        name = (String) pluginType.getMethod("getAccessTransformerClass").invoke(p.instance());
+                    } catch (NoSuchMethodException olderForge) {
+                        return null;
+                    }
+                    if (name == null || name.isBlank()) return null;
+                    String transformerName = name.trim().replace('/', '.');
+                    try {
+                        Class<?> cls = Class.forName(transformerName, true, lcl);
+                        if (!transformerType.isAssignableFrom(cls) || cls.getMethod("transform", String.class, String.class, byte[].class).getDeclaringClass().getName()
+                                .startsWith(fmlPkg + ".common.asm.transformers.")) return null;
+                        return new Transformer(transformerName, cls.getDeclaredConstructor().newInstance(), true, jar.version.id(), jar.path, srgSources.get(jar), mcpSources.get(jar), false);
+                    } catch (Throwable e) {
+                        LOG.warn("Legacy Connector: access transformer class {} of {} could not be created and is skipped: {}", transformerName, jar.fileName(), rootChain(e));
+                        return null;
+                    }
+                });
+                if (late == null || out.stream().anyMatch(o -> o.name().equals(late.name()))) continue;
+                out.add(behindDeobf++, late);
+                owners.put(late.name(), jar.fileName());
+            }
             // Transformers a mod registers itself ({@code Launch.classLoader.registerTransformer(X.class.getName())} in a static initialiser, which FML 1.5
             // ran while loading the mod's classes: Immibis Core's trait injection). The initialiser itself touches the game (it cannot run here), so
             // its constant parts are replayed: the registered transformer classes, and the constant pairs it puts into static maps.
