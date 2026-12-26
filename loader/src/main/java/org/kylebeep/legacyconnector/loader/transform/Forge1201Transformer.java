@@ -2241,6 +2241,8 @@ public final class Forge1201Transformer {
             // a call keeps the class/interface kind its compiler saw; where the host type changed kind (kind-changes.tsv) or another jar's class is the
             // other kind, the call is corrected (the opcode only: the stack, and so the frames, stay the same)
             // (a native class of the other kind that the soft link stands in for, kindChanged, is left to it)
+            // a method reference rewritten to a helper captures the helper's parameter type, not the mod's subclass (the stack is the same)
+            CapturedArguments.apply(node);
             interfaceFlagsFixed += InterfaceFlags.apply(node, n -> kindChanged.contains(n) ? null : hierarchy.exactInterface(n));
             byte[] bytes;
             if (migrated.get(node) > 0 || softened == 2) {
