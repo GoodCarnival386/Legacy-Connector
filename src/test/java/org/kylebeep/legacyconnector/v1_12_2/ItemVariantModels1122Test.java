@@ -96,4 +96,19 @@ class ItemVariantModels1122Test {
         assertEquals(written, models.get(solar.toString()));
         assertEquals("variantmod:item/clip", models.get(plain.toString()).toString());
     }
+
+    /** Two models given to one item and metadata: the later one shows, the earlier one is loaded too, as Forge baked every model it was told. */
+    @Test
+    void aReplacedModelIsStillLoaded() {
+        var item = new Item();
+        var flat = new ModelResourceLocation("variantmod:katana_flat", "inventory");
+        var solid = new ModelResourceLocation("variantmod:katana", "inventory");
+        ModelLoader.setCustomModelResourceLocation(item, 0, flat);
+        assertTrue(ModelLoader.mcc$itemVariants(item).isEmpty());
+        ModelLoader.setCustomModelResourceLocation(item, 0, solid);
+        ModelLoader.setCustomModelResourceLocation(item, 0, solid);
+        assertEquals(java.util.Set.of(flat), ModelLoader.mcc$itemVariants(item));
+        assertEquals(solid, ModelLoader.mcc$registeredLocations(item.delegate).get(0));
+        assertTrue(ModelLoader.mcc$allItemVariantModels().containsKey(flat.toString()));
+    }
 }

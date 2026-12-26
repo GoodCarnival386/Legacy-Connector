@@ -53,7 +53,10 @@ public class ModelLoader extends legacyconnector.v1_12_2.net.minecraft.client.re
 
     public static synchronized void setCustomModelResourceLocation(Item item, int metadata, ModelResourceLocation model) {
         if (item != null) item.mcc$initDelegate();
-        customModels.put(org.apache.commons.lang3.tuple.Pair.of(item == null ? null : item.delegate, metadata), model);
+        var replaced = customModels.put(org.apache.commons.lang3.tuple.Pair.of(item == null ? null : item.delegate, metadata), model);
+        // Forge registered each model as a variant of the item, so one replaced by a later call was baked all the same: mods register the flat
+        // and the 3D model of an item in turn and take both from ModelBakeEvent's registry (Epic Fight's swords)
+        if (replaced != null && !replaced.toString().equals(String.valueOf(model))) registerItemVariants(item, replaced);
         if (item != null) LOCATIONS.computeIfAbsent(item.delegate, k -> new it.unimi.dsi.fastutil.ints.Int2ObjectAVLTreeMap<>()).put(metadata, model);
     }
 
