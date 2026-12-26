@@ -135,3 +135,5 @@ original-world-1710-low-numbers
 original-numbers-forge1710
 tanks1710-fluid
 movement-keys-1710
+nether-portal-1710
+server-hang-report
