@@ -118,7 +118,7 @@ public class Minecraft {
 
     /** Static in 1.7.10 (block renderers ask it while choosing smooth lighting): the modern smooth lighting option. */
     public static boolean isAmbientOcclusionEnabled() {
-        return net.minecraft.client.Minecraft.getInstance().options.ambientOcclusion().get();
+        return org.kylebeep.legacyconnector.core.client.OldOptions.ambientOcclusion() != 0; // the setting as mods see it: one that draws flat turns it off meanwhile
     }
 
     public legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.TextureMap getTextureMapBlocks() {

@@ -38,7 +38,7 @@ public class GuiKeyBindingList extends GuiListExtended {
 
     static KeyBinding[] mcc$keys(Minecraft mc) {
         GameSettings settings = Minecraft.mcc$get$gameSettings(mc);
-        return settings == null || settings.keyBindings == null ? new KeyBinding[0] : settings.keyBindings;
+        return settings == null ? new KeyBinding[0] : GameSettings.mcc$get$keyBindings(settings);
     }
 
     @Override

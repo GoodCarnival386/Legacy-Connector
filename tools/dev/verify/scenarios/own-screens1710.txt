@@ -2,7 +2,8 @@
 # extends GuiControls and whose list extends GuiKeyBindingList.
 # judge: -trades: the 176 pixel wide old window, one trade above the three slots, a grey arrow to the left (no trade before) and a light one to the right;
 #        -trades-second: the second trade, both arrows light, the left one highlighted under the mouse or plain. -keys: a key list with headings,
-#        a key button and a reset button per row, nothing overlapping.
+#        a key button and a reset button per row, nothing overlapping. -night: a dark world; -night-gamma: the same view as bright as by day, for a mod wrote
+#        100 to gammaSetting.
 mods: 1.7.10 Controlling-1.7.10
 cmd /gamemode creative @s
 cmd /time set noon
@@ -14,5 +15,13 @@ expect ^NEXT 1$ :: (function(){var f=G.getClass().getDeclaredField('field_147043
 wait 20
 shot own-trades-second
 expect ^KEYS .*GuiNewControls :: (function(){var w=M.getMinecraft();w.displayGuiScreen(new (T('com.blamejared.controlling.client.gui.GuiNewControls'))(null,M.mcc$get$gameSettings(w)));return 'KEYS '+W().getClass().getName();})()
+expect ^LIST true Sensitivity: 100% FOV: Normal$ :: (function(){var w=M.getMinecraft(),s=M.mcc$get$gameSettings(w),C=T('legacyconnector.v1_7_10.net.minecraft.client.settings.GameSettings'),O=T('legacyconnector.v1_7_10.net.minecraft.client.settings.GameSettings$Options');return 'LIST '+(C.mcc$get$keyBindings(s).length>=28)+' '+s.getKeyBinding(O.SENSITIVITY)+' '+s.getKeyBinding(O.FOV);})()
 wait 20
 shot own-keys
+expect ^NIGHT :: (function(){M.getMinecraft().displayGuiScreen(null);return 'NIGHT';})()
+cmd /time set midnight
+wait 40
+shot night
+expect ^GAMMA 100$ :: (function(){var s=M.mcc$get$gameSettings(M.getMinecraft()),C=T('legacyconnector.v1_7_10.net.minecraft.client.settings.GameSettings');C.mcc$set$gammaSetting(s,100);return 'GAMMA '+C.mcc$get$gammaSetting(s);})()
+wait 20
+shot night-gamma
