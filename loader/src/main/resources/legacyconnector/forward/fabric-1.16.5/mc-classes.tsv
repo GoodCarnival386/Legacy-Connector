@@ -19,3 +19,9 @@ net/fabricmc/fabric/api/client/rendering/v1/ArmorRenderingRegistry	org/kylebeep/
 net/fabricmc/fabric/api/client/rendering/v1/ArmorRenderingRegistry$ModelProvider	org/kylebeep/legacyconnector/fabric/v1_16_5/LegacyArmorRenderingRegistry$ModelProvider	hand
 net/fabricmc/fabric/api/client/rendering/v1/ArmorRenderingRegistry$TextureProvider	org/kylebeep/legacyconnector/fabric/v1_16_5/LegacyArmorRenderingRegistry$TextureProvider	hand
 net/fabricmc/fabric/impl/client/rendering/ArmorRenderingRegistryImpl	org/kylebeep/legacyconnector/fabric/v1_16_5/LegacyArmorRenderingRegistry	hand
+# the event a server starts with, before the lifecycle events
+net/fabricmc/fabric/api/event/server/ServerStartCallback	org/kylebeep/legacyconnector/fabric/v1_16_5/LegacyServerStartCallback	hand
+# older homes of classes that exist: the first block settings, the impl of the screen handler type with opening data, the spawn restriction accessor
+net/fabricmc/fabric/api/block/FabricBlockSettings	net/fabricmc/fabric/api/object/builder/v1/block/FabricBlockSettings	hand
+net/fabricmc/fabric/impl/screenhandler/ExtendedScreenHandlerType	net/fabricmc/fabric/api/screenhandler/v1/ExtendedScreenHandlerType	hand
+net/fabricmc/fabric/mixin/object/builder/SpawnRestrictionAccessor	net/minecraft/world/entity/SpawnPlacements	hand
