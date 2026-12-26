@@ -15,6 +15,8 @@ cmd /give @s tconstruct:pattern 5
 cmd /give @s minecraft:cobblestone 8
 cmd /give @s minecraft:oak_planks 4
 wait 40
+expect within 60 ^tile PartBuilder\w*$ :: (function(){var t=mc.level.getBlockEntity(new (Java.type('net.minecraft.core.BlockPos'))(0,149,3));return 'tile '+(t==null?'none':t.getClass().getSimpleName());})()
+expect within 60 ^tile TinkerStation\w*$ :: (function(){var t=mc.level.getBlockEntity(new (Java.type('net.minecraft.core.BlockPos'))(2,149,3));return 'tile '+(t==null?'none':t.getClass().getSimpleName());})()
 expect ^used (SUCCESS|CONSUME) :: mc.submit(new (Java.type('java.util.function.Supplier'))({get:function(){try{var pos=new (Java.type('net.minecraft.core.BlockPos'))(0,149,3);var hit=new (Java.type('net.minecraft.world.phys.BlockHitResult'))(Java.type('net.minecraft.world.phys.Vec3').atCenterOf(pos),Java.type('net.minecraft.core.Direction').NORTH,pos,false);return 'used '+mc.gameMode.useItemOn(mc.player,Java.type('net.minecraft.world.InteractionHand').MAIN_HAND,hit);}catch(e){return 'ERR '+e;}}})).get()
 expect within 10 ^PartBuilderScreen$ :: mc.screen==null?'none':mc.screen.getClass().getSimpleName()
 wait 10
