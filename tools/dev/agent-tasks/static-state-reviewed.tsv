@@ -420,3 +420,4 @@ v1_7_10.bridge.GeneratedEntities1710	WAITING	keyed	cleared when the server has s
 vb1_7_3.PlayerPresentationNetworkB173	COMMITTED	keyed	cleared when the server has stopped
 core.worldgen.GeneratorBiomeCache	last	keyed	its level is held weakly
 v1_7_10.bridge.RecipeBridge	REPLACEMENTS	fixed	kept the recipe manager of the closed server until the next one asked; cleared on stop
+core.PassengerTicks	HOOKS	ok	the platforms' callbacks, registered once at setup; they hold no entity or level

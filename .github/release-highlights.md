@@ -50,6 +50,9 @@
 - **1.7.10 and 1.12.2 mods know the game's newer blocks** as ladders, beacon bases and enchanting boosters, and 1.7.10 mods also as wood and leaf supports; young monsters of 1.7.10 mods drop loot when their mod says so.
 - **Recipe pictures in the slots of old machines show again,** such as the Automatic Crafting Table MkII's (1.7.10 and older).
 - **Many small answers now match the original game,** compared with its own code (1.7.10 and 1.12.2): shears that cut an area keep all drops, machines get experience from newer ores, items are counted correctly, and kills count for scoreboards.
+- **Mods built for Minecraft 1.6.1, 1.6.2 and 1.5.1 are read by their own names:** they were taken for 1.6.4 or 1.5.2 mods and stopped with an error.
+- **Tinkers' Construct tables (1.16.5) work:** the crafting station, part builder and tinker station can be placed, opened and keep what lies on them.
+- **Creatures of old mods swim, float, drown and are pushed back as in their own version** (Beta 1.7.3 to 1.12.2), measured beside the original 1.7.10 and 1.12.2 servers.
 - **Mobs of old mods act as they did** (1.7.10 and 1.12.2, by maxgamer134): their AI reaches as far and acts as often as in the original game, and splash potions, wither skulls and mods' own potion effects work.
 - **Biomes of 1.7.10 and 1.12.2 mods get their own ground,** also biomes that only a mod's own map layers place, and Witchery's town walls follow hills and cross cave mouths (by maxgamer134).
 - **Machine slots of 1.13.2 to 1.20.1 mods take full stacks again** instead of one item per click (by maxgamer134).
