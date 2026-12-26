@@ -22,6 +22,20 @@ public final class LegacyFood1201 {
         void eat(Item item, ItemStack stack, LivingEntity entity);
     }
 
+    private static volatile Boolean eatHooked;
+
+    /** A translated mixin hooks {@code FoodData.eat(int, float)}, the method that added every food up to 1.20.1. */
+    public static boolean eatHooked() {
+        Boolean h = eatHooked;
+        if (h == null) eatHooked = h = org.kylebeep.legacyconnector.mixinplugin.LegacyHookTargets.hooked("net/minecraft/world/food/FoodData", "eat", "(IF)V");
+        return h;
+    }
+
+    /** The saturation modifier of 1.20.1 for a food component's finished saturation (food x modifier x 2). */
+    public static float modifier(int food, float saturation) {
+        return saturation / (food * 2.0F);
+    }
+
     private static final ThreadLocal<FoodProperties> PENDING = new ThreadLocal<>();
 
     /** The food properties the player's {@code eat} was given (the put-back eats exactly these, not the stack's again); null outside such a call. */

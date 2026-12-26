@@ -51,6 +51,17 @@ class LegacyHookTargetsTest {
         assertTrue(LegacyHookTargets.hooked("test/Twice", "onSheared", FIVE));
     }
 
+    /** FoodData is watched: a hook of eat(int, float) sends every food through it again, a hook of another method does not (LegacyFood1201.eatHooked). */
+    @Test
+    void aHookOfEatingIsSeen() {
+        String food = "net/minecraft/world/food/FoodData";
+        assertTrue(LegacyHookTargets.watched(food));
+        LegacyHookTargets.record(food, mixin("Lorg/spongepowered/asm/mixin/injection/Inject;", "h", "()V", "tick(Lnet/minecraft/world/entity/player/Player;)V"));
+        assertFalse(LegacyHookTargets.hooked(food, "eat", "(IF)V"));
+        LegacyHookTargets.record(food, mixin("Lorg/spongepowered/asm/mixin/injection/Inject;", "h", "()V", "eat(IF)V"));
+        assertTrue(LegacyHookTargets.hooked(food, "eat", "(IF)V"));
+    }
+
     @Test
     void noTranslatedMixinKeepsTheModernPath() {
         assertFalse(LegacyHookTargets.hooked("test/NoHooks", "onSheared", FIVE));
