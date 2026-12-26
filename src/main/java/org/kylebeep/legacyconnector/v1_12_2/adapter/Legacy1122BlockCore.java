@@ -878,6 +878,8 @@ public final class Legacy1122BlockCore {
         } catch (RuntimeException | LinkageError e) {
             LegacyCall.failed("tick", legacy, e, null);
             failure("updateTick", e);
+        } finally {
+            legacyconnector.v1_12_2.net.minecraft.block.BlockFalling.mcc$updateTickOver();
         }
     }
 
