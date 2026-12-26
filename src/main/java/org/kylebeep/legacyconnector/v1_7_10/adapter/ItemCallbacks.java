@@ -134,6 +134,25 @@ public final class ItemCallbacks {
         return result == null ? net.minecraft.world.item.ItemStack.EMPTY : result.mcc$modern();
     }
 
+    /**
+     * Whether the stack shimmers: 1.7.10 asked {@code hasEffect(stack, pass)} after each pass of the icon, and drew the shimmer over everything the icon
+     * showed so far. An item may shimmer from its second pass on only.
+     */
+    static boolean foil(Item legacy, net.minecraft.world.item.ItemStack stack) {
+        ItemStack view = ItemStack.mcc$wrap(stack);
+        return view != null && foil(legacy, view);
+    }
+
+    static boolean foil(Item legacy, ItemStack view) {
+        if (legacy.hasEffect(view, 0)) return true;
+        if (!legacy.requiresMultipleRenderPasses()) return false;
+        int passes = Math.min(8, legacy.getRenderPasses(view.getItemDamage()));
+        for (int pass = 1; pass < passes; pass++) {
+            if (legacy.hasEffect(view, pass)) return true;
+        }
+        return false;
+    }
+
     /** Forge's showDurabilityBar (1.7.10 default: damageable and damaged). */
     static boolean barVisible(Item legacy, net.minecraft.world.item.ItemStack stack) {
         ItemStack view = ItemStack.mcc$wrap(stack);

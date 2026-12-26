@@ -152,8 +152,7 @@ public class LegacyItemAdapter extends net.minecraft.world.item.Item implements 
 
     @Override
     public boolean isFoil(ItemStack stack) {
-        var view = legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$wrap(stack);
-        return view != null && binding.legacy().hasEffect(view, 0); // 1.7.10 RenderItem asked the pass form; its default asks hasEffect(stack)
+        return ItemCallbacks.foil(binding.legacy(), stack);
     }
 
     @Override
