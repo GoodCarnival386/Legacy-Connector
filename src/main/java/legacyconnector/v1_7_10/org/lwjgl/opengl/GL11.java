@@ -300,7 +300,7 @@ public class GL11 extends GL11Guard {
      */
     private static boolean emulatedSwitch(int pname) {
         switch (pname) {
-            case 3553: case 2896: case 3008: case 2912: case 2852: case 2977: case 32826: case 2903: case 3552: case 3168: case 3169: case 3170: case 3171:
+            case 3553: case 2896: case 3008: case 2912: case 2852: case 3058: case 2977: case 32826: case 2903: case 3552: case 3168: case 3169: case 3170: case 3171:
                 return true;
             default:
                 return (pname >= 0x4000 && pname <= 0x4007) || (pname >= 0x3000 && pname <= 0x3005);
@@ -314,6 +314,7 @@ public class GL11 extends GL11Guard {
             case 2896: case 3008: case 2912: return RenderContext.fixedFunctionEnabled(cap); // GL_LIGHTING, GL_ALPHA_TEST, GL_FOG
             case 32826: return RenderContext.rescaleNormal();
             case 2852: return RenderContext.lineStipple();
+            case 3058: return RenderContext.logic(); // a drawn type leaves the real one off
             case 3168: case 3169: case 3170: case 3171: return RenderContext.mcc$texGenEnabled(cap - 3168); // GL_TEXTURE_GEN_S..Q
             case 2977: case 2903: case 3552:
                 return false;
@@ -877,6 +878,7 @@ public class GL11 extends GL11Guard {
             case 2912 -> org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.setFog(on); // GL_FOG
             case 32826 -> RenderContext.setRescaleNormal(on); // GL_RESCALE_NORMAL
             case 2852 -> RenderContext.setLineStipple(on); // GL_LINE_STIPPLE
+            case 3058 -> RenderContext.setLogic(on); // GL_COLOR_LOGIC_OP
             case 0x0C60, 0x0C61, 0x0C62, 0x0C63 -> org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.mcc$texGenEnable(cap - 0x0C60, on); // GL_TEXTURE_GEN_S..Q
             case 0x3000, 0x3001, 0x3002, 0x3003, 0x3004, 0x3005 -> RenderContext.mcc$clipEnable(cap - 0x3000, on); // GL_CLIP_PLANE0..5
             default -> {

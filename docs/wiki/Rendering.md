@@ -391,6 +391,8 @@ set only what differs from the defaults, so a leftover depth or colour mask made
   list that switches it on is not baked. Lines drawn while no camera is known (captured blocks) stay whole.
 - *Queries*: `glGet*` and `glIsEnabled` answer the state legacy code set: the alpha function and reference, fog, shade model, matrix mode, and inside a
   legacy frame blend and depth state, which the render types change in the real context. What a renderer reads and writes back is what was there.
+- *Logic op*: `GL_COLOR_LOGIC_OP` with `glLogicOp` travels with the render type (the game's types switch it off when they are set up): text
+  boxes of mods mark selected text by inverting it.
 - *Texture units of client arrays*: `glClientActiveTexture` and `OpenGlHelper.setClientActiveTexture` choose what `glTexCoordPointer` and
   `GL_TEXTURE_COORD_ARRAY` mean: the texture's coordinates, or the lightmap's, which each vertex is then lit with. Arrays of other units are ignored.
 - *Blending off*: no type blends while `GL_BLEND` is off, whatever the blend function or the alpha (solid untextured and screen types).
