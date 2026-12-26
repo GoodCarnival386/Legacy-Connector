@@ -63,6 +63,52 @@ class BlockSwapB173Test {
         assertFalse(BridgeB173.holdsItsId(replacement));
     }
 
+    /** A mod's farmland as one Beta mod has it: dries by its own rule, is not trampled, drops dirt; it says nothing about clicks. */
+    static class OwnFarmland extends ModBlock {
+        int ticks;
+
+        OwnFarmland() {
+            super(60);
+        }
+
+        @Override
+        public void onTick(legacyconnector.vb1_7_3.net.minecraft.world.World world, int x, int y, int z, java.util.Random random) {
+            ticks++;
+        }
+
+        @Override
+        public void onSteppedOn(legacyconnector.vb1_7_3.net.minecraft.world.World world, int x, int y, int z, legacyconnector.vb1_7_3.net.minecraft.entity.Entity entity) {}
+
+        @Override
+        public int getDroppedItemId(int meta, java.util.Random random) {
+            return 3;
+        }
+    }
+
+    @Test
+    void aReplacedVanillaBlockRunsTheHooksOfTheModsClass() {
+        Block vanilla = Block.BLOCKS[60];
+        try {
+            var state = net.minecraft.world.level.block.Blocks.FARMLAND.defaultBlockState();
+            org.junit.jupiter.api.Assertions.assertNull(VanillaSwapB173.of(state));
+            Block.BLOCKS[60] = null;
+            new OwnFarmland();
+            VanillaSwapB173.replaced(net.minecraft.world.level.block.Blocks.FARMLAND);
+            VanillaSwapB173 swap = VanillaSwapB173.of(state);
+            org.junit.jupiter.api.Assertions.assertNotNull(swap);
+            assertTrue(swap.stepped());
+            assertFalse(swap.uses());
+            org.junit.jupiter.api.Assertions.assertSame(swap, VanillaSwapB173.of(state.setValue(net.minecraft.world.level.block.FarmBlock.MOISTURE, 7)));
+            org.junit.jupiter.api.Assertions.assertNull(VanillaSwapB173.of(net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState()));
+            var drops = new java.util.ArrayList<net.minecraft.world.item.ItemStack>();
+            LegacyB173Block.dropsOf(Block.BLOCKS[60], 0, 1.0F, new java.util.Random(1), drops);
+            org.junit.jupiter.api.Assertions.assertEquals(net.minecraft.world.item.Items.DIRT, drops.get(0).getItem());
+        } finally {
+            Block.BLOCKS[60] = vanilla;
+            VanillaSwapB173.clear();
+        }
+    }
+
     @Test
     void aBlockConstructedOnATakenIdThrowsAsInBeta() {
         new ModBlock(ID);

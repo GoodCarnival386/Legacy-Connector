@@ -366,8 +366,19 @@ the shim methods that return a constant or never read a parameter although the o
 ranked by the mod jars that call them. A finding is a question, not a defect: the layer may do the work elsewhere. Those answered that way are in
 `tools/dev/shim-answers-cleared.tsv` (version, `Class.method`, one line of reason) and hidden, so a run shows what is still open; `--all` prints them too.
 
+`python -I tools/dev/shim_bodies.py 1.7.10|1.12.2 --vanilla <run dir>/.legacyconnector/vanilla --mappings <mappings> --mods <jars> --classes World,Entity,...`
+goes one step further: it ranks the members of those classes by the mod jars that call them and prints each original body as a short listing with MCP
+names, followed by the shim's source for it (`--list` for the ranking alone, `--show Class.method` for single ones, `--top`/`--skip` to page). Read the
+pairs for what no script sees: a value asked without the stack or the provider, a missing delay, who hears a sound, side checks, the order of events.
+Members already compared are in `tools/dev/shim-bodies-reviewed.tsv` (version, `Class.method/parameters`, `ok`, `differs` or `fixed`, a note) and left
+out; add a line for each one you read. The mappings are the `legacyconnector/mappings` folder of the loader jar.
+
 `python tools/compat/forward_gaps.py 1.7.10|1.12.2 <jar dir> --names <mappings>/<version> --index <folder with shim-index.txt and shim-liveness.txt>` ranks by jars what mods of these
 versions use or override that the shim lacks, leaves empty or never calls. Leads, not verdicts: a method a mod overrides for itself is listed too.
+
+`python tools/compat/hook_callers.py 1.7.10 <jar dir> --names ... --index ... --runtime <runtime.jar or classes folder>` lists, per shim method that mods override, how many jars
+do and which classes of the layer call it (those of the shim marked with a dash). It is for the hooks the list above misses because one place calls them: a method only
+shim classes call never runs where the modern game took the old class's place. Compare with where the old game called it.
 
 `python tools/dev/quick_check.py [base]` reads the files changed since `base` (default: where the branch left origin/master; uncommitted and new files
 count) and reports in 10 to 20 seconds, without Gradle, what a javac of the changed files does not show but the gate rejects.
@@ -611,6 +622,7 @@ of `tools/dev/verify/scenarios` under Xvfb with Mesa's software OpenGL, OpenAL's
   Twilight Forest (before 1.20): twilight147-portal, twilight152-portal, twilight1710-wide-path, twilight1122-swamp.
   LLibrary: noai-despawn, gear-drops-reopen, fossils1122-mammoth-trunk. Baubles: botania1122-click-armour-on, botania1710-pink-wither.
   EnderIO/EnderZoo/Railcraft 1.7.10: enderio1710-anvil, enderzoo1710-splash-and-skull, railcraft1710-anvil. CTM 1.12.2: ntm1122-bomb, ntm1122-cables.
+  Thaumcraft 3 (1.4.7): thaumcraft147-warded-glass.
   One mod each: abyssalcraft1122-structure-files, atg1710-world, avp1122-marine-heard, betweenlands316-* (two), cog1122-command-list,
   coloredredstone1122-vanilla-items, dh1710-far-land, huajiage1122-chest-loot, ic2125-macerator, manametal1710-biome-map, morph1710-kill-and-change,
   otg1122-world, portalgun1710-walk-through, projecte1710-katar, riov1710-plants, rivalrebels1710-every-weapon, rtg1122-world,
@@ -696,6 +708,7 @@ server: [port]                        optional: a dedicated server with the same
 steps: smartmoving1710                the steps of another scenario run here, with this file's jars and world (one check list for two jar sets); logged as "steps from <name>"; a missing or circular reference fails
 connect                               joins it (connect host:port joins another server); the step waits until the player is in the server's world
 cmd /give @s thaumcraft:itemthaumonomicon   any RemoteControl verb as is (cmd, wait n, slot n, look yaw pitch, use, useitem, holduse n, button 0|1|2 [n] (a real mouse click, input events included), forcekey/forcebutton n on|off, ...)
+open <folder>                             opens that world of saves/ (one the scenario wrote), answering yes to the layer's question; waits until the player is in it
 reload                                    saves, closes and opens the singleplayer world again (what quit and rejoin does to chunks, entities and block entities); the step waits until the player is back
 expect LegacyScreen :: mc.screen == null ? "none" : mc.screen.getClass().getName()
 shot tc4-book                         screenshot
@@ -744,6 +757,12 @@ block digging slower; KubeJS, Rhino and Architectury found through `SEARCH_EXTRA
 `/create util chunk unload` keeps a chunk from loading until `/create util chunk clear`). Scenario JavaScript that reads block entities or calls legacy block code
 runs it on the server thread (`server.submit`): `Level.getBlockEntity` answers null on any other thread. The player spawns in
 the air at y=150: scenarios that need ground fill a stone floor at y=148 and `tp @s 0.5 150 0.5` first.
+
+**Original worlds.** With `original: <spec>` the runner first lets the original game's server make a world (`original_world.py`, spec
+`tools/dev/verify/original/<spec>.json`: Minecraft and Forge version, level type, seed, console commands, positions of the tile entities whose saved
+NBT goes to `expected.json`; `<modid:name>` in a 1.7.10 command is the number that world gave the name, `<x+n>` and `<z+n>` count from the spawn
+chunk's corner; `sample` surveys the columns of the chunks around the spawn into `expected.json`) with the scenario's jars, as
+`saves/original-<spec>`, which the steps `open`. Needs `JAVA8_HOME` (or `JAVA_HOME_8_X64`) and `MINECRAFT_EULA=true`.
 
 **Multiplayer.** With `server:` the runner starts a dedicated server before the client: folder `run-verify-client/<scenario>-server`, the scenario's jars in
 `mods/<version>/`, offline mode, the scenario's world type (flat layers for `minecraft:flat`), survival, ops.json for the dev client's offline name
@@ -1252,8 +1271,10 @@ levels and anything caching a result computed from them are world-dependent. Do 
 - `core/WorldStateReset`: `onServerStopped(Runnable)`, `onClientLogout(Runnable)`, `onWorldLeft(Runnable)` (both); register from the owner's static
   initializer; actions run on the thread that fires the event, one failing action does not stop the others.
 - A per-thread value that holds world state is a `core/WorldLocal`, whose values are dropped for every thread when the server stops (`dropAll()` at
-  logout too, see `MigrateContext`). A generation counter beside a plain `ThreadLocal` is not enough: it ignores the old value, but an idle worker
+  logout too, see `MigrateContext`; `new WorldLocal<>(initial, true)` also clears the client thread's own value at logout). A generation counter beside a plain `ThreadLocal` is not enough: it ignores the old value, but an idle worker
   thread still holds it and with it the whole left world.
+- A generator or biome source that holds its level is a `core/worldgen/LevelBoundGenerator`: it lets the level go when that is unloaded or the server
+  has stopped (not when the levels of a stopping server unload: their chunks may still be finished then).
 - Reset on stop/logout, not on server start: the data pack reload of an integrated server runs before `ServerAboutToStartEvent`, so state remembered
   there belongs to the new world and a start-time clear would erase it.
 
@@ -1261,9 +1282,11 @@ levels and anything caching a result computed from them are world-dependent. Do 
 `tools/dev/agent-tasks/static-state-audit.tsv` (class, field, type, category, lifecycle, cleared-where) for every static whose type or name suggests
 per-world state (level, server, registry/holder, block entity, entity, player, storage, scoreboard, recipe, scheduler, item stack, dimension map,
 cache). `lifecycle` is `weak` (weak keys/values), `cleared` (some code clears or reassigns it: check it is a lifecycle point), `consumed` (a collection
-whose entries hold a world, level, entity or block entity and which only loses single entries: what never comes for its entry stays), `none` (never cleared) or
-`reviewed-<verdict>` from `tools/dev/agent-tasks/static-state-reviewed.tsv` (hand verdicts: ok, keyed, fixed, left, with the reason). After adding a
-static of these kinds, rerun it: a new `none` or `consumed` row is a decision to take (make it world-independent, key it, or add a reset) and a line in the reviewed file.
+whose entries hold a world, level, entity or block entity and which only loses single entries: what never comes for its entry stays), `thread-keeps` (a plain
+`ThreadLocal` that can hold a world, entity, registries, a generator or a closure and is set somewhere without a finally that takes it back: a reset hook only
+reaches the thread it runs on; make it a `WorldLocal`, or review it as `thread`), `world-local`, `none` (never cleared) or
+`reviewed-<verdict>` from `tools/dev/agent-tasks/static-state-reviewed.tsv` (hand verdicts: ok, keyed, fixed, left, thread, with the reason). After adding a
+static of these kinds, rerun it: a new `none`, `consumed` or `thread-keeps` row is a decision to take (make it world-independent, key it, or add a reset) and a line in the reviewed file.
 The type of a field includes what the records and nested classes of the same file it names hold (`Map<UUID, Pending>` with `record Pending(World world, ...)`).
 Limits: it sees `static` fields only (not the instance fields of singletons held in a static), matches clears by name, and cannot tell a clear at
 the right moment from one in a method nobody calls on a stop.
@@ -1310,8 +1333,15 @@ chain holds every later stage: put a row in the newest stage whose source still 
 `mc-bridges.tsv` row that keeps an override called; `--jars <dir> --mappings <loader.jar>` shows which of them the jars' classes override.
 `check_forward_tables.py` prints the ones not yet in the reviewed list `tools/compat/renamed-overrides.txt` (`--update`), without failing.
 
-`python3 tools/compat/dead_overrides.py <version> <jar dir>` lists methods that the jars' classes override and 1.21.1 no longer has, without a bridge row: they link, load and are
-never called. A loader pass written in Java may still handle one, and a mixin class shows up as a false finding.
+`python3 tools/compat/dead_overrides.py <version> <jar or dir> ...` lists methods that the jars' classes override and 1.21.1 no longer has, without a bridge row: they link, load
+and are never called. **Run it on a new source version's jars first.** Offline, no Gradle run; it reads the name tables a build left in `loader/build` (`--build <checkout>` points at
+one, for a worktree). Forge and Fabric jars may be mixed; Fabric jars need `--intermediary <file>` (the jar of `net/fabricmc/intermediary/<version>` from maven.fabricmc.net, or its
+tiny file). Without options only methods under an old id (`func_`, `m_`, `method_`) are listed: those override the game's method for certain. `--named [MODS]` adds public methods
+under a plain name that at least MODS mods declare (default 3), which is where Forge's extension methods show (`getShareTag`, `onInventoryTick`); most others there are mod APIs.
+Columns: mods, classes, method, old id or `named`, the game classes below, one example.
+
+A listed method may be handled already: by a loader pass (`BlockEntity1165Pass`), a mixin or event that finds it by signature (`ShareTags1201`), or the Forge facade. Read
+before adding a row. A super class of another jar is followed (`--deps` names a library that is not in the set), and so are the default methods of mods' interfaces. Tested by `tools/compat/test_dead_overrides.py`.
 
 `python3 tools/compat/abstract_gaps.py --jars <dir with 1.14.4.jar ...> --host <neoforge-...-merged.jar> --mods 1.14.4=<jar dir>` lists the other side: abstract methods of 1.21.1 that a class of an older mod lacks
 (an `AbstractMethodError` when the game calls them). Loader passes written in Java (`codec()`, recipe serializers) are not known to it. For both tools a `mc-members.tsv` row does not carry an override; `mc-overrides.tsv` does.

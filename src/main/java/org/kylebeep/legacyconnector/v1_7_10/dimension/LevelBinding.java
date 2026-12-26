@@ -34,6 +34,14 @@ final class LevelBinding<L> {
         madeFor = level;
     }
 
+    /** {@code level} is closed: false when the generator belongs to another one, else nothing is left of it and the next level may bind. */
+    synchronized boolean release(L level) {
+        if (own != null && own != level) return false;
+        own = null;
+        dropped();
+        return true;
+    }
+
     /** The mod's chunk provider was dropped (see {@link #bind}). */
     synchronized void dropped() {
         made = false;

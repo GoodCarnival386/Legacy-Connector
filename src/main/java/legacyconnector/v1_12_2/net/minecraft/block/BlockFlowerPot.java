@@ -207,13 +207,13 @@ public class BlockFlowerPot extends BlockContainer {
     private static boolean mcc$takes(legacyconnector.v1_12_2.net.minecraft.item.ItemStack stack) {
         Block plant = Block.getBlockFromItem(stack.getItem());
         return plant == legacyconnector.v1_12_2.net.minecraft.init.Blocks.YELLOW_FLOWER || plant == legacyconnector.v1_12_2.net.minecraft.init.Blocks.RED_FLOWER || plant == legacyconnector.v1_12_2.net.minecraft.init.Blocks.CACTUS || plant == legacyconnector.v1_12_2.net.minecraft.init.Blocks.BROWN_MUSHROOM || plant == legacyconnector.v1_12_2.net.minecraft.init.Blocks.RED_MUSHROOM
-                || plant == legacyconnector.v1_12_2.net.minecraft.init.Blocks.SAPLING || plant == legacyconnector.v1_12_2.net.minecraft.init.Blocks.DEADBUSH || plant == legacyconnector.v1_12_2.net.minecraft.init.Blocks.TALLGRASS && stack.getMetadata() == BlockTallGrass.EnumType.FERN.getMeta();
+                || plant == legacyconnector.v1_12_2.net.minecraft.init.Blocks.SAPLING || plant == legacyconnector.v1_12_2.net.minecraft.init.Blocks.DEADBUSH || plant == legacyconnector.v1_12_2.net.minecraft.init.Blocks.TALLGRASS && stack.mcc$rawDamage() == BlockTallGrass.EnumType.FERN.getMeta();
     }
 
     /** An empty pot takes the plant, a planted one gives it back. */
     @Override
     public boolean onBlockActivated(legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player, legacyconnector.v1_12_2.net.minecraft.util.EnumHand hand, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing facing, float hitX, float hitY, float hitZ) {
-        if (mcc$vanilla != null) return super.onBlockActivated(world, pos, state, player, hand, facing, hitX, hitY, hitZ);
+        if (mcc$vanilla != null || org.kylebeep.legacyconnector.v1_12_2.bridge.VanillaSwap1122.awaitsSuper(this, "onBlockActivated")) return super.onBlockActivated(world, pos, state, player, hand, facing, hitX, hitY, hitZ);
         legacyconnector.v1_12_2.net.minecraft.item.ItemStack held = player.getHeldItem(hand);
         TileEntityFlowerPot pot = getTileEntity(world, pos);
         if (pot == null) return false;

@@ -25,6 +25,7 @@ public final class VanillaModelIcons {
         CACHE.clear();
         ITEM_CACHE.clear();
         SPRITE_CACHE.clear();
+        MOD_BLOCK_CACHE.clear();
     }
 
     public static String name(BlockState state, int side) {
@@ -49,6 +50,29 @@ public final class VanillaModelIcons {
         String name = sprite == null ? NONE : org.kylebeep.legacyconnector.v1_7_10.Assets1710.legacyVanillaTexture(sprite.contents().name(), true);
         CACHE.put(key, name == null ? NONE : name);
         return name == null || name.isEmpty() ? null : name;
+    }
+
+    private static final ConcurrentHashMap<Long, String> MOD_BLOCK_CACHE = new ConcurrentHashMap<>();
+
+    /** The modern sprite id of a face of another mod's block, from its baked model; null for the game's own blocks (they have 1.7.10 names) and before the bake. */
+    public static String modBlockSprite(BlockState state, int side) {
+        if (state == null || net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock()).getNamespace().equals("minecraft")) return null;
+        long key = (long) net.minecraft.world.level.block.Block.getId(state) << 3 | (side & 7);
+        String cached = MOD_BLOCK_CACHE.get(key);
+        if (cached != null) return cached.isEmpty() ? null : cached;
+        var client = Minecraft.getInstance();
+        var models = client == null ? null : client.getModelManager();
+        var model = models == null ? null : models.getBlockModelShaper().getBlockModel(state);
+        if (model == null || model == models.getMissingModel()) return null;
+        Direction dir = SIDES[Math.max(0, Math.min(5, side))];
+        RandomSource random = RandomSource.create(42L);
+        var sprite = pick(model.getQuads(state, dir, random, ModelData.EMPTY, null), dir);
+        if (sprite == null) sprite = pick(model.getQuads(state, null, random, ModelData.EMPTY, null), dir);
+        if (sprite == null) sprite = model.getParticleIcon(ModelData.EMPTY);
+        String id = sprite == null || sprite.contents().name().equals(net.minecraft.client.renderer.texture.MissingTextureAtlasSprite.getLocation())
+                ? NONE : sprite.contents().name().toString();
+        MOD_BLOCK_CACHE.put(key, id);
+        return id.isEmpty() ? null : id;
     }
 
     private static final ConcurrentHashMap<Long, String> ITEM_CACHE = new ConcurrentHashMap<>();

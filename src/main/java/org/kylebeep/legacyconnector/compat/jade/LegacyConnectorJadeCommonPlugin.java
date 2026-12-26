@@ -14,6 +14,8 @@ public final class LegacyConnectorJadeCommonPlugin implements IWailaPlugin {
     @Override
     public void register(IWailaCommonRegistration registration) {
         registration.registerBlockDataProvider(new LegacyWailaData1710(), net.minecraft.world.level.block.entity.BlockEntity.class);
+        registration.registerEntityDataProvider(new LegacyWailaData1710.Entities(), net.minecraft.world.entity.Entity.class);
         LegacyJade1122.registerCommon(registration);
+        HwylaJadeData.register(registration);
     }
 }

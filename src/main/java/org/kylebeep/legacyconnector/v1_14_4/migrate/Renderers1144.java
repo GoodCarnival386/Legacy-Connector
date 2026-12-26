@@ -299,6 +299,11 @@ public final class Renderers1144 {
         for (Class<?> c = entityClass; c != null && c != Entity.class && c != Object.class; c = c.getSuperclass()) {
             EntityType<?> type = ClassRenderers1144.typeOf(c);
             EntityRenderer<?> renderer = type == null ? null : dispatcher.renderers.get(type);
+            // before the first build (a mod adding its layers at load complete) the model layers are not there yet: the early renderer of the type,
+            // whose layers move onto the game's one, as for a 1.16 mod reading the renderers map
+            if (renderer == null && type != null && dispatcher.renderers.isEmpty()) {
+                renderer = org.kylebeep.legacyconnector.v1_16_5.client.EntityRenderers1165.early(dispatcher, type);
+            }
             if (renderer == null && type != null) renderer = made(dispatcher, type);
             if (renderer != null) return renderer;
         }
@@ -363,8 +368,15 @@ public final class Renderers1144 {
         immediate(scale, (pose, out) -> model.renderCloak(pose, out, 0xF000F0, OverlayTexture.NO_OVERLAY));
     }
 
-    /** {@code cube.compile(builder, scale)}: the box' faces go into the builder the mod began. */
+    /**
+     * {@code cube.compile(builder, scale)}: the box' faces go into the builder the mod began. 1.14's box began and drew each face itself, so a mod may hand
+     * it the tesselator's builder with no batch open (its own display list of a model part): the box is then drawn at once.
+     */
     public static void compile(ModelPart.Cube cube, CompatBufferBuilder builder, float scale) {
+        if (!builder.isBuilding()) {
+            immediate(scale, (pose, out) -> cube.compile(pose.last(), out, 0xF000F0, OverlayTexture.NO_OVERLAY, -1));
+            return;
+        }
         PoseStack pose = new PoseStack();
         float unit = scale * 16.0F;
         if (unit != 1.0F) pose.scale(unit, unit, unit);

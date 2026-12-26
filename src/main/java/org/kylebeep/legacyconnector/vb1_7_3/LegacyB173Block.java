@@ -39,6 +39,7 @@ public class LegacyB173Block extends net.minecraft.world.level.block.Block imple
         this.shape = shapeOf(legacy);
         this.ownHarvest = overrides(legacy, "afterBreak", World.class, legacyconnector.vb1_7_3.net.minecraft.entity.player.PlayerEntity.class,
                 int.class, int.class, int.class, int.class);
+        this.ownBlastResistance = overrides(legacy, "getBlastResistance", legacyconnector.vb1_7_3.net.minecraft.entity.Entity.class);
         this.ownDrops = overrides(legacy, "dropStacks", World.class, int.class, int.class, int.class, int.class, float.class);
         registerDefaultState(stateDefinition.any().setValue(META, 0));
     }
@@ -621,6 +622,24 @@ public class LegacyB173Block extends net.minecraft.world.level.block.Block imple
         return super.onDestroyedByPlayer(state, level, pos, player, willHarvest, fluid);
     }
 
+    /** An explosion took the block: b1.7.3 told it once it was gone (an explosive lights its own charge there, a reactor goes up). */
+    @Override
+    public void wasExploded(net.minecraft.world.level.Level level, BlockPos pos, net.minecraft.world.level.Explosion explosion) {
+        if (!level.isClientSide) call("onBlockDestroyedByExplosion", () -> legacy.onDestroyedByExplosion(view(level), pos.getX(), pos.getY(), pos.getZ()));
+    }
+
+    private final boolean ownBlastResistance;
+
+    /** A block that answers its resistance by what explodes ({@code getExplosionResistance(entity)}). */
+    @Override
+    public float getExplosionResistance(BlockState state, BlockGetter level, BlockPos pos, net.minecraft.world.level.Explosion explosion) {
+        if (!ownBlastResistance) return super.getExplosionResistance(state, level, pos, explosion);
+        float[] resistance = {super.getExplosionResistance(state, level, pos, explosion)};
+        var source = explosion.getDirectSourceEntity();
+        call("getExplosionResistance", () -> resistance[0] = legacy.getBlastResistance(source == null ? null : EntityViewsB173.wrap(source)));
+        return resistance[0];
+    }
+
     /**
      * A player broke the block: b1.7.3 then called {@code onBlockDestroyedByPlayer} and {@code harvestBlock}. A mod's own harvestBlock does
      * its drops itself (they replace the modern ones); otherwise the modern drops are the legacy block's ({@link #getDrops}).
@@ -662,28 +681,33 @@ public class LegacyB173Block extends net.minecraft.world.level.block.Block imple
         }
         List<ItemStack> out = new ArrayList<>(1);
         try {
-            int count = legacy.getDroppedItemCount(RANDOM);
-            for (int i = 0; i < count; i++) {
-                if (chance < 1.0F && RANDOM.nextFloat() > chance) continue;
-                int id = legacy.getDroppedItemId(meta, RANDOM);
-                if (id <= 0) continue;
-                ItemStack stack = StacksB173.toModern(id, 1, legacy.getDroppedItemMeta(meta));
-                if (stack.isEmpty()) continue;
-                boolean merged = false;
-                for (ItemStack s : out) {
-                    if (ItemStack.isSameItemSameComponents(s, stack) && s.getCount() < s.getMaxStackSize()) {
-                        s.grow(1);
-                        merged = true;
-                        break;
-                    }
-                }
-                if (!merged) out.add(stack);
-            }
+            dropsOf(legacy, meta, chance, RANDOM, out);
         } catch (RuntimeException | LinkageError e) {
             if (failures++ < 3) {
                 org.slf4j.LoggerFactory.getLogger("LegacyConnector/b1.7.3").warn("Drops of {} failed: {}", legacy, e.toString());
             }
         }
         return out;
+    }
+
+    /** What the block's three drop methods answer, one stack per kind; {@code chance} is that of each item. */
+    static void dropsOf(Block legacy, int meta, float chance, Random random, List<ItemStack> out) {
+        int count = legacy.getDroppedItemCount(random);
+        for (int i = 0; i < count; i++) {
+            if (chance < 1.0F && random.nextFloat() > chance) continue;
+            int id = legacy.getDroppedItemId(meta, random);
+            if (id <= 0) continue;
+            ItemStack stack = StacksB173.toModern(id, 1, legacy.getDroppedItemMeta(meta));
+            if (stack.isEmpty()) continue;
+            boolean merged = false;
+            for (ItemStack s : out) {
+                if (ItemStack.isSameItemSameComponents(s, stack) && s.getCount() < s.getMaxStackSize()) {
+                    s.grow(1);
+                    merged = true;
+                    break;
+                }
+            }
+            if (!merged) out.add(stack);
+        }
     }
 }

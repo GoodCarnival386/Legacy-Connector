@@ -1,0 +1,38 @@
+package org.kylebeep.legacyconnector.core.original;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.block.state.BlockState;
+
+/** How an old version's platform hosts what a world of the original game names. Called from chunk threads. */
+public interface OriginalLane {
+    /** The modern state of the mod block of that name and metadata; null when this platform has no such block. */
+    BlockState block(String name, int meta);
+
+    /**
+     * The mod item stack as the game saves a modern one; null when this platform has no such item.
+     *
+     * @param stack the old stack as it was saved, its {@code id} still the original game's number or name
+     */
+    CompoundTag item(String name, CompoundTag stack, HolderLookup.Provider registries);
+
+    /**
+     * The saved form of the host block entity holding the old tile entity's data unchanged, so the mod's own {@code readFromNBT} reads it; null when
+     * the block at the position hosts no such tile entity.
+     */
+    CompoundTag blockEntity(BlockState state, BlockPos pos, CompoundTag tileEntity);
+
+    /**
+     * The saved form of the host entity for a mod's old entity: the old tag, so the mod's own {@code readEntityFromNBT} reads it, with the host
+     * type as its {@code id}; null when no installed mod has the entity. May change the tag given.
+     */
+    default CompoundTag entity(CompoundTag entity) {
+        return null;
+    }
+
+    /** The name the platform knows the block or item by, which may differ in case from the world's. */
+    default String currentName(boolean block, String name) {
+        return name;
+    }
+}

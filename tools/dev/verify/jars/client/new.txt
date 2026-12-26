@@ -70,6 +70,7 @@ unread-blockentity-1201
 join-server-1710
 join-server-1122
 join-server-1201
+join-server-tinkers1201
 reload-sprites-1710
 reload-sprites-1122
 appleskin1122-tooltip
@@ -92,3 +93,11 @@ lost-chest1710-mekanism
 worldfailure1201-screen
 failedmenu1201-stays
 alpha-test
+nei1710-window-handlers
+reopened-dimension1710
+reopened-dimension1122
+forestry147-glass-one-layer
+sharetag1201-quiver
+srpmixins1122-loading
+mips147-odd-sprites
+swapped-blocks1122

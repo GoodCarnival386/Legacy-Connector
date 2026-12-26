@@ -48,7 +48,7 @@ public final class VanillaSwap1710 {
     public static final class BlockSwap {
         final Block replacement;
         final boolean collision, walk, fallen, tick, neighbor, added, broken, preDestroy, display, activated, clicked, placedBy, event, harvested, destroyed;
-        final boolean harvest, dropChance, ownDrops;
+        final boolean harvest, dropChance, ownDrops, removed, resistance;
 
         BlockSwap(Block replacement) {
             this.replacement = replacement;
@@ -71,6 +71,8 @@ public final class VanillaSwap1710 {
             destroyed = declared(c, "onBlockDestroyedByPlayer", W, I, I, I, I);
             dropChance = declared(c, "dropBlockAsItemWithChance", W, I, I, I, I, F, I);
             harvest = dropChance || declared(c, "harvestBlock", W, P, I, I, I, I);
+            removed = declared(c, "removedByPlayer", W, P, I, I, I) || declared(c, "removedByPlayer", W, P, I, I, I, boolean.class);
+            resistance = LegacyBlockCore.ownResistance(replacement);
             ownDrops = ownDrops(c) || declared(c, "getDrops", W, I, I, I, I, I);
         }
 
@@ -138,7 +140,15 @@ public final class VanillaSwap1710 {
             all.add(swap);
             store(modern, all.toArray(new BlockSwap[0]));
         }
-        LOG.info("Registry replacement: {} now runs {} in the world", replacement.mcc$vanilla.legacyName(), replacement.getClass().getName());
+        var row = VanillaObjects1710.block(replacement.mcc$vanilla.legacyName());
+        String numbers = "";
+        if (row != null) {
+            var own = new org.kylebeep.legacyconnector.core.SwappedNumbers(replacement.mcc$hardness(), replacement.mcc$resistance() / 5.0F, replacement.getLightValue());
+            var vanilla = new org.kylebeep.legacyconnector.core.SwappedNumbers(row.hardness(), row.resistance() / 5.0F, row.light());
+            for (var modern : moderns) numbers = own.write(vanilla, modern, state -> swapOf(modern, state) == swap);
+        }
+        LOG.info("Registry replacement: {} now runs {} in the world{}", replacement.mcc$vanilla.legacyName(), replacement.getClass().getName(),
+                numbers.isEmpty() ? "" : ", with its" + numbers);
     }
 
     private static boolean shimClass(Block block) {
@@ -514,6 +524,24 @@ public final class VanillaSwap1710 {
             s.replacement.onBlockDestroyedByPlayer(world(level), pos.getX(), pos.getY(), pos.getZ(), BlockBridge.legacyMeta(state));
             return null;
         });
+    }
+
+    /** The player's break takes the block away: the replacement's answer whether it did, or null to let the game do it. */
+    public static Boolean removed(BlockSwap s, Level level, BlockPos pos, Player player, boolean willHarvest, Supplier<Object> vanilla) {
+        if (!s.removed) return null;
+        return Boolean.TRUE.equals(forward("removedByPlayer", s, vanilla,
+                () -> s.replacement.removedByPlayer(world(level), player(player), pos.getX(), pos.getY(), pos.getZ(), willHarvest)).answer);
+    }
+
+    /** How well the block resists the explosion as the replacement says, or null for the vanilla block's value. */
+    public static Float resistance(BlockSwap s, net.minecraft.world.level.BlockGetter level, BlockPos pos, net.minecraft.world.level.Explosion explosion) {
+        if (!s.resistance || !(level instanceof Level l)) return null;
+        try {
+            return LegacyBlockCore.resistance(s.replacement, l, pos, explosion);
+        } catch (RuntimeException | LinkageError e) {
+            LegacyCall.failed("getExplosionResistance", s.replacement, e, null);
+            return null;
+        }
     }
 
     /** A player harvests the block: whether the replacement did it (its own {@code harvestBlock}, or its own way of dropping under the base one). */

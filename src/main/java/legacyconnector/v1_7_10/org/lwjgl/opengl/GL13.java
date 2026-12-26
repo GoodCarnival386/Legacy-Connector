@@ -84,7 +84,7 @@ public class GL13 extends org.lwjgl.opengl.GL13 {
     }
 
     public static void glClientActiveTexture(int p0) {
-        // not in the core profile
+        org.kylebeep.legacyconnector.v1_7_10.client.ClientArrays.clientUnit(p0);
     }
 
     public static void glMultiTexCoord1f(int p0, float p1) {

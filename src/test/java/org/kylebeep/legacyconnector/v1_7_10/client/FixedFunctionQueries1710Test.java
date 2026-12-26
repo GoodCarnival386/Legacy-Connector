@@ -8,6 +8,14 @@ import org.junit.jupiter.api.Test;
 
 /** A renderer that saves GL_LIGHTING, GL_ALPHA_TEST or GL_FOG with glIsEnabled or glGetBoolean and restores it must not leave it off. */
 class FixedFunctionQueries1710Test {
+    /** Before anything asks which side this is: the answer is kept for every test after it. */
+    @org.junit.jupiter.api.BeforeAll
+    static void side() throws Exception {
+        var dist = net.neoforged.fml.loading.FMLLoader.class.getDeclaredField("dist");
+        dist.setAccessible(true);
+        dist.set(null, net.neoforged.api.distmarker.Dist.CLIENT);
+    }
+
     private static void remembers(int cap, Consumer<Boolean> track) {
         try {
             for (boolean on : new boolean[] {false, true}) {
@@ -82,6 +90,19 @@ class FixedFunctionQueries1710Test {
             assertEquals(true, GL11.glIsEnabled(3042));
             assertEquals(514, GL11.glGetInteger(2932));
             assertEquals(false, GL11.glGetBoolean(2930));
+            // culling: on until the renderer switches it, as the old game had it, and unchanged by a renderer that only saves and restores
+            assertEquals(true, GL11.glIsEnabled(2884));
+            RenderContext.startCulled();
+            assertEquals(true, GL11.glGetBoolean(2884));
+            int saved = RenderContext.saveCull();
+            RenderContext.setCull(false);
+            assertEquals(false, GL11.glIsEnabled(2884));
+            RenderContext.restoreCull(saved);
+            assertEquals(true, GL11.glIsEnabled(2884));
+            RenderContext.setCull(true);
+            assertEquals(true, GL11.glIsEnabled(2884));
+            assertEquals(1029, GL11.glGetInteger(2885));
+            assertEquals(2305, GL11.glGetInteger(2886));
         } finally {
             RenderContext.end();
         }

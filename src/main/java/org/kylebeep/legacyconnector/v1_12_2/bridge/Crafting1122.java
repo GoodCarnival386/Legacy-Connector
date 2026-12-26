@@ -59,7 +59,7 @@ public final class Crafting1122 {
                 only = s;
             }
             if (only.isEmpty()) return ItemStack.EMPTY;
-            int meta = only.getMetadata() & 3;
+            int meta = only.mcc$rawDamage() & 3;
             Object planks = legacyconnector.v1_12_2.net.minecraft.init.Blocks.PLANKS;
             if (only.getItem() == legacyconnector.v1_12_2.net.minecraft.item.Item.getItemFromBlock(legacyconnector.v1_12_2.net.minecraft.init.Blocks.LOG)) {
                 return new ItemStack((legacyconnector.v1_12_2.net.minecraft.block.Block) planks, 4, meta);

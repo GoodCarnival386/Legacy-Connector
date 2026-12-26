@@ -348,6 +348,38 @@ class VanillaSwap1710Test {
         }
     }
 
+    /** Stays until it is harvested, and stands what a creature blows up. */
+    static class Tough extends Block {
+        Tough() {
+            super(Material.rock);
+        }
+
+        @Override
+        public boolean removedByPlayer(World world, legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer player, int x, int y, int z, boolean willHarvest) {
+            return willHarvest || super.removedByPlayer(world, player, x, y, z, willHarvest);
+        }
+
+        @Override
+        public float getExplosionResistance(legacyconnector.v1_7_10.net.minecraft.entity.Entity exploder) {
+            return exploder.ticksExisted + 1000.0F;
+        }
+    }
+
+    @Test
+    void theModSaysHowAPlayerTakesTheBlockAwayAndWhatItStands() throws ReflectiveOperationException {
+        var modern = Blocks.LAPIS_BLOCK;
+        vanilla("lapis_block", modern);
+        var mine = new Tough();
+        Block.blockRegistry.putObject("minecraft:lapis_block", mine);
+        var swap = VanillaSwap1710.swapOf(modern, modern.defaultBlockState());
+        assertTrue(swap.removed && swap.resistance, "the game's getExplosionResistance(entity) is enough");
+        int[] ran = {0};
+        assertEquals(Boolean.TRUE, VanillaSwap1710.removed(swap, null, net.minecraft.core.BlockPos.ZERO, null, true, () -> ran[0]++ == 0));
+        assertEquals(0, ran[0]);
+        assertEquals(Boolean.TRUE, VanillaSwap1710.removed(swap, null, net.minecraft.core.BlockPos.ZERO, null, false, () -> ran[0]++ == 0));
+        assertEquals(1, ran[0], "super is the game's removal");
+    }
+
     @Test
     void anExplosionAsksWithItsChance() throws ReflectiveOperationException {
         var modern = Blocks.LAPIS_BLOCK;

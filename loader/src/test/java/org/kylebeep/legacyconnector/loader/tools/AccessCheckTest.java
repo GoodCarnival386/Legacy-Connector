@@ -73,6 +73,22 @@ class AccessCheckTest implements Opcodes {
     }
 
     @Test
+    void aDependencysTransformerOpensForTheWholeSet(@TempDir Path dir) throws IOException {
+        Path user = dir.resolve("user.jar"), library = dir.resolve("library.jar");
+        try (var out = new JarOutputStream(Files.newOutputStream(user))) {
+            out.putNextEntry(new ZipEntry("mod/User.class"));
+            out.write(mod(GAME));
+        }
+        try (var out = new JarOutputStream(Files.newOutputStream(library))) {
+            out.putNextEntry(new ZipEntry("META-INF/accesstransformer.cfg"));
+            out.write("public net.minecraft.Thing hidden()V\npublic net.minecraft.Thing local()V\n".getBytes());
+        }
+        var access = new AccessCheck(name -> name.equals(GAME) ? game() : null, Map.of());
+        access.transformersOf(List.of(user, library));
+        assertEquals(Set.of("class " + GAME + " (abstract, instantiated)"), access.check(user).keySet());
+    }
+
+    @Test
     void accessTransformerOpens(@TempDir Path dir) throws IOException {
         assertEquals(Set.of("class " + GAME + " (abstract, instantiated)"), check(dir, GAME, "public net.minecraft.Thing hidden()V # reason\npublic net.minecraft.Thing local()V\n"));
     }

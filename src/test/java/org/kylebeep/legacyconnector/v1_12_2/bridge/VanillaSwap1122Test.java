@@ -303,6 +303,169 @@ class VanillaSwap1122Test {
         assertEquals(1, mine.ticks);
     }
 
+    /** A mod's sponge that listens to everything a player does to it, and passes it on. */
+    static class Attentive extends Block {
+        final java.util.List<String> heard = new java.util.ArrayList<>();
+
+        Attentive() {
+            super(Material.SPONGE);
+        }
+
+        @Override
+        public boolean onBlockActivated(World world, BlockPos pos, IBlockState state, legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player,
+                legacyconnector.v1_12_2.net.minecraft.util.EnumHand hand, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing facing, float x, float y, float z) {
+            heard.add("use");
+            return super.onBlockActivated(world, pos, state, player, hand, facing, x, y, z);
+        }
+
+        @Override
+        public void onBlockClicked(World world, BlockPos pos, legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player) {
+            heard.add("click");
+            super.updateTick(world, pos, null, null); // another hook's base is not this call's
+            super.onBlockClicked(world, pos, player);
+            super.onBlockClicked(world, pos, player);
+        }
+
+        @Override
+        public void onBlockPlacedBy(World world, BlockPos pos, IBlockState state, EntityLivingBase placer, legacyconnector.v1_12_2.net.minecraft.item.ItemStack stack) {
+            heard.add("placed");
+        }
+
+        @Override
+        public boolean eventReceived(IBlockState state, World world, BlockPos pos, int id, int param) {
+            heard.add("event " + id);
+            return id == 1 ? super.eventReceived(state, world, pos, id, param) : id == 2;
+        }
+
+        @Override
+        public void onBlockHarvested(World world, BlockPos pos, IBlockState state, legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player) {
+            heard.add("harvested");
+            if (player == null) throw new IllegalStateException("nobody");
+        }
+
+        @Override
+        public void onPlayerDestroy(World world, BlockPos pos, IBlockState state) {
+            heard.add("destroyed");
+        }
+    }
+
+    @Test
+    void whatAPlayerDoesToTheWorldsBlockReachesTheMod() throws Exception {
+        org.kylebeep.legacyconnector.GameForTests.boot();
+        var modern = net.minecraft.world.level.block.Blocks.SPONGE;
+        Block vanilla = Blocks.SPONGE;
+        keep(Blocks.class, "SPONGE", vanilla, modern);
+        var mine = new Attentive();
+        mine.setRegistryName(new ResourceLocation("minecraft", "sponge"));
+        // the wet sponge is another block today, so its metadata does not fit: the swap itself is what is looked at here
+        var swap = new VanillaSwap1122.BlockSwap(vanilla, mine);
+        assertTrue(swap.activated && swap.clicked && swap.placedBy && swap.event && swap.harvested && swap.destroyed);
+
+        var at = new net.minecraft.core.BlockPos(5, 70, 5);
+        var state = modern.defaultBlockState();
+        var level = org.kylebeep.legacyconnector.BlocksLevel.of(java.util.Map.of(at, state)).withWorldData().withServer().writable();
+        int[] ran = {0};
+        assertTrue(VanillaSwap1122.attack(swap, level, at, null, () -> ran[0]++));
+        assertEquals(1, ran[0], "vanilla's part of the click runs once");
+        assertTrue(VanillaSwap1122.placedBy(swap, state, level, at, null, net.minecraft.world.item.ItemStack.EMPTY, () -> ran[0]++));
+        assertEquals(1, ran[0], "the mod left super out");
+        assertEquals(Boolean.TRUE, VanillaSwap1122.triggerEvent(swap, state, level, at, 1, 0, () -> true));
+        assertEquals(Boolean.FALSE, VanillaSwap1122.triggerEvent(swap, state, level, at, 1, 0, () -> false));
+        assertEquals(Boolean.TRUE, VanillaSwap1122.triggerEvent(swap, state, level, at, 2, 0, () -> false));
+        VanillaSwap1122.harvested(swap, state, level, at, null);
+        VanillaSwap1122.destroyed(swap, state, level, at);
+        assertEquals(List.of("click", "placed", "event 1", "event 1", "event 2", "harvested", "destroyed"), mine.heard);
+
+        // the click: super answers what vanilla's block says
+        for (boolean says : new boolean[] {true, false}) {
+            var frame = VanillaSwap1122.hook("onBlockActivated", swap, () -> says, () -> mine.onBlockActivated(null, null, null, null, null, null, 0, 0, 0));
+            assertTrue(frame.ran);
+            assertEquals(says, frame.answer);
+        }
+        // the mod's super call from outside the world's own does not come back to it
+        int before = mine.heard.size();
+        VanillaSwap1122.plain(mine, "onBlockClicked", () -> assertFalse(VanillaSwap1122.attack(swap, level, at, null, () -> {})));
+        VanillaSwap1122.plain(mine, "eventReceived", () -> assertNull(VanillaSwap1122.triggerEvent(swap, state, level, at, 1, 0, () -> true)));
+        VanillaSwap1122.plain(mine, "onBlockActivated", () -> {
+            assertNull(VanillaSwap1122.useItemOn(swap, state, level, at, null, net.minecraft.world.InteractionHand.MAIN_HAND, null, () -> null));
+            assertNull(VanillaSwap1122.useWithoutItem(swap, state, level, at, null, null, () -> null));
+        });
+        assertEquals(before, mine.heard.size());
+        assertFalse(VanillaSwap1122.awaitsSuper(mine, "onBlockActivated"));
+    }
+
+    /** A mod's sponge that says how it is broken, what it drops and how it stands an explosion. */
+    static class Breakable extends Block {
+        final java.util.List<String> heard = new java.util.ArrayList<>();
+
+        Breakable() {
+            super(Material.SPONGE);
+        }
+
+        @Override
+        public void onBlockHarvested(World world, BlockPos pos, IBlockState state, legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player) {
+            heard.add("harvested");
+        }
+
+        @Override
+        public boolean removedByPlayer(IBlockState state, World world, BlockPos pos, legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player,
+                boolean willHarvest) {
+            heard.add("removed " + willHarvest);
+            return willHarvest || super.removedByPlayer(state, world, pos, player, willHarvest);
+        }
+
+        @Override
+        public void harvestBlock(World world, legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player, BlockPos pos, IBlockState state,
+                legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntity te, legacyconnector.v1_12_2.net.minecraft.item.ItemStack stack) {
+            heard.add("harvest " + (state.getBlock() == this));
+        }
+
+        @Override
+        public void getDrops(legacyconnector.v1_12_2.net.minecraft.util.NonNullList<legacyconnector.v1_12_2.net.minecraft.item.ItemStack> drops,
+                legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world, BlockPos pos, IBlockState state, int fortune) {
+            drops.add(new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(Items.STICK, 3));
+        }
+
+        @Override
+        public float getExplosionResistance(Entity exploder) {
+            return exploder == null ? 7.0F : 1.0F;
+        }
+    }
+
+    @Test
+    void theModSaysHowTheWorldsBlockBreaks() throws Exception {
+        org.kylebeep.legacyconnector.GameForTests.boot();
+        var modern = net.minecraft.world.level.block.Blocks.SPONGE;
+        Block vanilla = Blocks.SPONGE;
+        keep(Blocks.class, "SPONGE", vanilla, modern);
+        var mine = new Breakable();
+        mine.setRegistryName(new ResourceLocation("minecraft", "sponge"));
+        var swap = new VanillaSwap1122.BlockSwap(vanilla, mine);
+        assertTrue(swap.removed && swap.harvest && swap.ownDrops && swap.resistance && !swap.dropChance);
+        var plain = new VanillaSwap1122.BlockSwap(vanilla, new Attentive());
+        assertFalse(plain.removed || plain.harvest || plain.ownDrops || plain.dropChance || plain.resistance);
+
+        var at = new net.minecraft.core.BlockPos(5, 70, 5);
+        var state = modern.defaultBlockState();
+        var level = org.kylebeep.legacyconnector.BlocksLevel.of(java.util.Map.of(at, state)).withWorldData().withServer().writable();
+        VanillaSwap1122.harvested(swap, state, level, at, null);
+        assertEquals(List.of(), mine.heard, "removedByPlayer says it");
+        int[] ran = {0};
+        assertNull(VanillaSwap1122.removed(plain, state, level, at, null, false, () -> true));
+        assertEquals(Boolean.TRUE, VanillaSwap1122.removed(swap, state, level, at, null, true, () -> ran[0]++ == 0));
+        assertEquals(0, ran[0], "the mod keeps the block until it is harvested");
+        assertEquals(Boolean.TRUE, VanillaSwap1122.removed(swap, state, level, at, null, false, () -> ran[0]++ == 0));
+        assertEquals(1, ran[0], "super is the game's removal");
+        assertEquals(List.of("removed true", "removed false", "harvested"), mine.heard);
+        assertEquals(7.0F, VanillaSwap1122.resistance(swap, level, at, null));
+        assertNull(VanillaSwap1122.resistance(plain, level, at, null));
+
+        var pos = new BlockPos(5, 70, 5);
+        var drops = Block.mcc$captureSpawns(() -> mine.dropBlockAsItemWithChance(WorldBridge1122.wrap((net.minecraft.world.level.Level) level), pos, mine.getDefaultState(), 1.0F, 0));
+        assertEquals(1, drops.size());
+        assertEquals(3, drops.get(0).getCount());
+    }
+
     @Test
     void aModsItemUnderAVanillaNameAnswersLegacyLookups() throws Exception {
         var name = new ResourceLocation("minecraft", "stick");

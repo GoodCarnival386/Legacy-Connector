@@ -2047,6 +2047,7 @@ public abstract class Entity implements ICommandSender {
     public EntityItem entityDropItem(ItemStack stack, float offsetY) {
         if (stack == null || stack.mcc$count() == 0 || mcc$world().isRemote) return null;
         EntityItem item = new EntityItem(mcc$world(), mcc$x(), mcc$y() + offsetY, mcc$z(), stack);
+        EntityItem.mcc$set$delayBeforeCanPickup(item, 10); // 1.7.10: a dropped item waits, a player or hopper beside it did not take it at once
         if (captureDrops) capturedDrops.add(item);
         else mcc$get$worldObj(this).spawnEntityInWorld(item);
         return item;

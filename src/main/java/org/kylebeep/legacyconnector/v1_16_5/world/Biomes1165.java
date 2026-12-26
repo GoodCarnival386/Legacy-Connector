@@ -73,7 +73,7 @@ public final class Biomes1165 {
      * mountains are both windswept_hills), but a 1.16 generator's column ({@code getNoiseBiome(...)} then {@code getDepth()}) needs the depth of the
      * biome the layer meant: the number answers it.
      */
-    private static final ThreadLocal<Object[]> LAST_LAYERED = ThreadLocal.withInitial(() -> new Object[2]);
+    private static final org.kylebeep.legacyconnector.core.WorldLocal<Object[]> LAST_LAYERED = new org.kylebeep.legacyconnector.core.WorldLocal<>(() -> new Object[2]);
 
     /** The 1.16 depth and scale of {@code biome} when it is the one this thread just read from 1.16's layers, else {@link NoiseTerrain1165#NONE}. */
     static long layeredTerrain(Biome biome) {

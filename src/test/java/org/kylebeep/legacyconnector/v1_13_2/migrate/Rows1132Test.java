@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 import org.objectweb.asm.Type;
 
 /**
- * The call rows of forward stage Y0 that name {@code Members1132} or {@code ClientMembers1132} name a public static method of the descriptor the loader
+ * The call rows of forward stage Y0 that name {@code Members1132}, {@code ClientMembers1132} or {@code Saved1132} name a public static method of the descriptor the loader
  * calls: the row's own, or the call's with the receiver first (without it for a static call).
  */
 class Rows1132Test {
@@ -21,7 +21,7 @@ class Rows1132Test {
         for (String l : Files.readAllLines(Path.of("loader/src/main/resources/legacyconnector/forward/1.13.2/mc-calls.tsv"))) {
             if (l.isBlank() || l.startsWith("#")) continue;
             String[] f = l.split("\t", -1);
-            if (!f[3].endsWith("/Members1132") && !f[3].endsWith("/ClientMembers1132")) continue;
+            if (!f[3].endsWith("/Members1132") && !f[3].endsWith("/ClientMembers1132") && !f[3].endsWith("/Saved1132")) continue;
             String desc = f[2].replace("@special", "");
             String[] wanted = f.length > 5 && !f[5].equals("-") ? new String[] {f[5]}
                     : new String[] {desc, "(L" + f[0] + ";" + desc.substring(1)};

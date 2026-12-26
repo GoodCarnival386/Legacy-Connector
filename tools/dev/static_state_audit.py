@@ -11,11 +11,15 @@ category   what the type or name says the field may hold (level, server, registr
            scoreboard, recipe, scheduler, itemstack, dimension-map, cache); "?" marks name-only matches
 lifecycle  weak (weak keys/values: dies with its referent), cleared (some code clears/reassigns it), consumed (a map or list whose
            entries hold a world, level, server, entity or block entity, and which only ever loses single entries: what never comes for
-           its entry stays, and with it the closed world, #744), none (never cleared)
+           its entry stays, and with it the closed world, #744), thread-keeps (a plain ThreadLocal that can hold a world, entity, chunk,
+           registries, a generator or a closure, and that some method sets without taking it back in a finally: only its own thread can clear
+           it, and an idle worker thread never comes back to it; a reset hook, a generation counter or remove() elsewhere does not help, so
+           such a row also replaces a reviewed verdict other than `thread`), world-local (core.WorldLocal: dropped for every thread when the
+           server stops), none (never cleared)
 cleared-where  files:lines where the field is cleared, reset or reassigned null/new, plus the lifecycle hooks of the owner file
 
 Usage: python tools/dev/static_state_audit.py [--summary] [--out FILE]
-Review `none` and `consumed` rows by hand; add a justified entry to tools/dev/agent-tasks/static-state-reviewed.tsv
+Review `none`, `consumed` and `thread-keeps` rows by hand (`thread`: looked at, and no thread that outlives the world keeps anything); add a justified entry to tools/dev/agent-tasks/static-state-reviewed.tsv
 (class<TAB>field<TAB>verdict<TAB>reason) to record a world-independent field (shown as verdict in the TSV).
 """
 import sys as _sys; [_s.reconfigure(encoding="utf-8", errors="replace") for _s in (_sys.stdout, _sys.stderr) if hasattr(_s, "reconfigure")]  # Windows cp1252 consoles
@@ -53,7 +57,7 @@ NAME_CATS = [
 ]
 MUTABLE_TYPE = re.compile(r"\b(Map|HashMap|IdentityHashMap|WeakHashMap|ConcurrentHashMap|ConcurrentMap|LinkedHashMap|TreeMap|List|ArrayList|LinkedList|Set|HashSet|"
                           r"LinkedHashSet|TreeSet|Queue|Deque|ArrayDeque|ConcurrentLinkedQueue|ConcurrentLinkedDeque|CopyOnWriteArrayList|BlockingQueue|PriorityQueue|"
-                          r"Collection|ThreadLocal|AtomicReference|WeakReference|SoftReference|Cache|LoadingCache|Long2ObjectMap\w*|Int2ObjectMap\w*|Object2\w+Map\w*|"
+                          r"Collection|ThreadLocal|WorldLocal|AtomicReference|WeakReference|SoftReference|Cache|LoadingCache|Long2ObjectMap\w*|Int2ObjectMap\w*|Object2\w+Map\w*|"
                           r"Long2\w+Map\w*|Int2\w+Map\w*|\w*Multimap|\w*BiMap|Table|BitSet|\w+\[\])\b")
 IMMUTABLE_TYPE = re.compile(r"^(int|long|short|byte|boolean|char|float|double|String|Pattern|Logger|Gson|Random|Method|Field|Class(<.*>)?|Constructor(<.*>)?|MethodHandle|VarHandle|"
                             r"Identifier|ResourceLocation|AtomicInteger|AtomicLong|AtomicBoolean|Lock|ReentrantLock|ReadWriteLock|Object|UUID|Path|File|Charset|DecimalFormat|Codec<.*>|MapCodec<.*>|"
@@ -68,6 +72,11 @@ HOLDS_WORLD = re.compile(r"\b(World|WorldServer|WorldClient|Level|ServerLevel|Cl
                          r"Entity|LivingEntity|EntityLivingBase|EntityPlayer\w*|Mob|Player|ServerPlayer|BlockEntity|TileEntity|LevelChunk|ChunkAccess|Chunk)\b")
 # a point where everything (or everything of one level) goes, as opposed to one entry
 WHOLE_CLEAR = r"\s*(::\s*(clear|invalidateAll|clearAll|remove)\b|\.\s*(clear|set|reset|invalidateAll|clearAll)\s*\(|=\s*(null|new|Collections|List\.of|Map\.of|Set\.of)\b|=\s*[^=;]*(null|\bnew\b))"
+# what a value left in a thread's local keeps, beyond HOLDS_WORLD: registries and what is made from them, and closures, which may hold anything
+THREAD_HOLDS = re.compile(HOLDS_WORLD.pattern + r"|\b(Provider|RegistryAccess|HolderLookup|Registry|BiomeSource|MultiNoiseBiomeSource|\w*ChunkGenerator\w*|RandomState|"
+                          r"DimensionTransition|ServerEntity|StructureManager|RenderSection|ClientPlayerEntity|PlayerAdvancements|\w*Container\w*Menu|ContainerWorkbench|"
+                          r"DamageSource|BlockGetter|IBlockAccess|BlockAndTintGetter|Runnable|Supplier|Consumer|Function|BiConsumer|BiFunction|Predicate|Object)\b")
+METHOD_END = re.compile(r"^(?: {4}|\t| )?\}", re.M)
 LIFECYCLE_LINE = re.compile(r"WorldStateReset\s*\.|LevelReleases\s*\.\s*on|Server(Stopped|Stopping)Event|LevelEvent\.Unload|LoggingOut")
 
 
@@ -94,6 +103,36 @@ def only_consumed(name, lines, decl):
             if any(LIFECYCLE_LINE.search(x) for x in lines[max(0, j - 10):j + 1]):
                 return False
     return True
+
+
+def thread_keeps(name, typ, text):
+    """Whether a method of the owner puts a value into this ThreadLocal and does not take it back in a finally (or a scope's close)."""
+    if not re.search(r"\bThreadLocal<", typ):
+        return False
+    seen, held = set(), typ.split("ThreadLocal<", 1)[1]
+    while True:  # the component types of the file's own records and classes, through each other
+        more = held_types(held, text)
+        if more == held or len(seen) > 5:
+            break
+        seen.add(len(seen))
+        held = " ".join(sorted(set(re.findall(r"[\w$]+", more))))
+    if not THREAD_HOLDS.search(held):
+        return False
+    n = r"(?<![\w$.])(?:\w+\.)?" + re.escape(name)
+    back = re.compile(n + r"\s*\.\s*(remove|set)\s*\(")
+    for m in re.finditer(n + r"\s*\.\s*set\s*\((?!\s*null\s*\))", text):
+        end = METHOD_END.search(text, m.end())
+        rest = text[m.end():end.start() if end else len(text)]
+        starts = [e.end() for e in METHOD_END.finditer(text, 0, m.start())]
+        before = text[starts[-1] if starts else 0:m.start()]
+        if "finally" in before:
+            continue  # the restoring one
+        if any(back.search(part) for part in rest.split("finally")[1:]):
+            continue
+        return True
+    # a container made with the local: what is put into it leaves by itself or not at all
+    made = re.search(re.escape(name) + r"\s*=\s*(?:java\.lang\.)?ThreadLocal\s*\.\s*withInitial", text)
+    return bool(made) and not re.search(r"finally[^@]{0,300}?" + back.pattern + r"|finally\s*\{[^}]*\.\s*(pop|remove|removeLast|removeFirst|poll\w*|clear|close)\s*\(", text)
 
 
 def java_files():
@@ -168,6 +207,10 @@ def main():
             if IMMUTABLE_TYPE.match(typ):
                 continue
             cats = categories(held_types(typ, text), name)
+            world_local = bool(re.search(r"\bWorldLocal<", typ) or re.search(r"\b%s\s*=\s*new [\w.]*\bWorldLocal<" % re.escape(name), ln))
+            keeps = not world_local and thread_keeps(name, typ, text)
+            if not cats and (world_local or keeps):
+                cats = ["thread"]
             mutable = bool(MUTABLE_TYPE.search(typ))
             if not cats:
                 continue
@@ -199,7 +242,11 @@ def main():
             if life == "cleared" and MUTABLE_TYPE.search(typ) and "ThreadLocal" not in typ and HOLDS_WORLD.search(held_types(typ, text)) \
                     and all(w.startswith(simple + ":") for w in where) and only_consumed(name, lines, i):
                 life = "consumed"
-            if not mutable and cats and all(c.endswith("?") for c in cats):
+            if world_local:
+                life = "world-local"
+            elif keeps:
+                life = "thread-keeps"
+            if not mutable and not world_local and cats and all(c.endswith("?") for c in cats):
                 continue
             hooks = ",".join(events)
             # the class column of the reviewed file may be a dotted suffix (v1_7_10.net.minecraft.util.DamageSource); field "*" covers all fields
@@ -207,7 +254,10 @@ def main():
             for (rc, rf), v in reviewed.items():
                 if rf in (name, "*") and (cn == rc or cn.endswith("." + rc)):
                     rev = v
-                    break
+                    if rf == name:
+                        break  # the field's own line before the class's
+            if rev and (world_local or keeps and rev[0] != "thread"):
+                rev = None
             rows.append((cn, name, typ.replace("\t", " "), "+".join(cats), ("reviewed-" + rev[0]) if rev else life,
                          ";".join(where) + (" | hooks:" + hooks if hooks else "") + (" | " + rev[1] if rev else "")))
     rows.sort()

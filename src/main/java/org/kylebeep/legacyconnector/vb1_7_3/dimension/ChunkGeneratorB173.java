@@ -37,7 +37,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /** Runs a registered Beta dimension's original terrain and population at the native generation stages. */
-public final class ChunkGeneratorB173 extends ChunkGenerator {
+public final class ChunkGeneratorB173 extends ChunkGenerator implements org.kylebeep.legacyconnector.core.worldgen.LevelBoundGenerator {
  private static final Logger LOG=LoggerFactory.getLogger("LegacyConnector/B173Dimensions");
  public static final MapCodec<ChunkGeneratorB173> CODEC=RecordCodecBuilder.mapCodec(i->i.group(
   Codec.INT.fieldOf("dimension").forGetter(g->g.dimension),
@@ -57,6 +57,9 @@ public final class ChunkGeneratorB173 extends ChunkGenerator {
  };
  public ChunkGeneratorB173(int dimension,BiomeSource biomes){super(biomes);this.dimension=dimension;}
  @Override protected MapCodec<? extends ChunkGenerator> codec(){return CODEC;}
+ @Override public synchronized void releaseLevel(net.minecraft.server.level.ServerLevel level){
+  legacy=null;detachedSource=null;creationFailed=false;synchronized(cache){cache.clear();}
+ }
  private synchronized ChunkSource legacy(){
   if(legacy!=null||creationFailed)return legacy;
   var provider=DimensionsB173.provider(dimension);

@@ -83,6 +83,31 @@ class BlockCallbacksB173Test {
             assertEquals(net.minecraft.world.level.material.PushReaction.BLOCK,modern.getPistonPushReaction(state));
         }finally{Block.BLOCKS_LIGHT_OPACITY[254]=previous;}
     }
+    static class Charge extends Block {
+        Charge(){super(254,Material.STONE);}
+        @Override public void onDestroyedByExplosion(legacyconnector.vb1_7_3.net.minecraft.world.World world,int x,int y,int z){told=x+","+y+","+z;}
+        @Override public float getBlastResistance(legacyconnector.vb1_7_3.net.minecraft.entity.Entity source){return source==null?7:9;}
+    }
+    private static String told;
+    /** An explosive lights its own charge, a reactor goes up: b1.7.3 told the block an explosion took, and asked it for its resistance. */
+    @Test void anExplosionTellsTheBlockItTookAndAsksItsResistance()throws Exception {
+        org.kylebeep.legacyconnector.GameForTests.living();
+        var at=new net.minecraft.core.BlockPos(5,70,5);
+        var level=org.kylebeep.legacyconnector.BlocksLevel.of(Map.of()).withWorldData().withServer().writable();
+        var world=org.kylebeep.legacyconnector.Allocated.of(legacyconnector.vb1_7_3.net.minecraft.world.World.class);
+        org.kylebeep.legacyconnector.Allocated.set(world,legacyconnector.vb1_7_3.net.minecraft.world.World.class,"mcc$level",level);
+        var views=legacyconnector.vb1_7_3.net.minecraft.world.World.class.getDeclaredField("VIEWS");views.setAccessible(true);
+        @SuppressWarnings("unchecked") var known=(Map<net.minecraft.world.level.Level,legacyconnector.vb1_7_3.net.minecraft.world.World>)views.get(null);
+        known.put(level,world);
+        var modern=org.kylebeep.legacyconnector.Allocated.of(LegacyB173Block.class);
+        org.kylebeep.legacyconnector.Allocated.set(modern,LegacyB173Block.class,"legacy",block(Charge.class));
+        var own=LegacyB173Block.class.getDeclaredField("ownBlastResistance");own.setAccessible(true);own.setBoolean(modern,true);
+        // made without a constructor: the real one asks the level's registries
+        var blast=org.kylebeep.legacyconnector.Allocated.of(net.minecraft.world.level.Explosion.class);
+        told=null;modern.wasExploded(level,at,blast);
+        assertEquals("5,70,5",told);
+        assertEquals(7,modern.getExplosionResistance(net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(),level,at,blast));
+    }
     @Test void nativePlacementNotificationsTranslateTheCurrentFluidInsteadOfOldAirOrStone() {
         var blocks=net.minecraft.world.level.block.Blocks.AIR;
         assertEquals(9,LegacyB173Block.neighborId(blocks,net.minecraft.world.level.block.Blocks.WATER.defaultBlockState()));

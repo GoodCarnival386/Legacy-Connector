@@ -104,16 +104,36 @@ public final class LegacyConnectorJadePlugin implements IWailaPlugin {
                     .serverConnected(registration.isServerConnected()).showDetails(registration.isShowDetailsPressed()).build();
         });
         LegacyJade1122.registerClient(registration);
+        HwylaJade.register(registration);
         // Waila's "show the tooltip" setting, which mods switch off while something of theirs is on the screen
         registration.addBeforeRenderCallback((box, rect, graphics, accessor) ->
                 !WailaBridge.INSTANCE.getConfig(legacyconnector.v1_7_10.mcp.mobius.waila.utils.Constants.CFG_WAILA_SHOW, true));
+        // Waila's override providers: a mod names another entity than the one the crosshair hits, or none
+        registration.addRayTraceCallback((hit, accessor, original) -> {
+            if (WailaBridge.INSTANCE.entityOverride.isEmpty() || !(accessor instanceof EntityAccessor ea) || ea.getEntity() == null) return accessor;
+            try {
+                Entity seen = EntityBridge.wrap(ea.getEntity());
+                if (seen == null) return accessor;
+                Entity shown = WailaBridge.INSTANCE.shownFor(seen, new EntityAccessorView(ea, seen));
+                return shown == seen ? accessor : shown == null ? null : looksAt(registration, ea, shown.mcc$entity, hit);
+            } catch (RuntimeException | LinkageError e) {
+                return accessor; // a broken legacy provider must not break Jade
+            }
+        });
         // a body part of a multi-part legacy mob is an entity of its own: point the tooltip at the mob it belongs to
         registration.addRayTraceCallback((hit, accessor, original) -> {
             if (!(accessor instanceof EntityAccessor ea) || ea.getEntity() == null) return accessor;
             var parent = org.kylebeep.legacyconnector.v1_7_10.entity.EntityParts1710.parentOf(ea.getEntity());
             if (parent == null) return accessor;
-            return registration.entityAccessor().from(ea).entity(parent).hit(new net.minecraft.world.phys.EntityHitResult(parent, hit.getLocation())).build();
+            return looksAt(registration, ea, parent, hit);
         });
+    }
+
+    /** The same look, at another entity; the look itself when the other is not in the world. */
+    static EntityAccessor looksAt(IWailaClientRegistration registration, EntityAccessor accessor, net.minecraft.world.entity.Entity entity,
+            net.minecraft.world.phys.HitResult hit) {
+        if (entity == null) return accessor;
+        return registration.entityAccessor().from(accessor).entity(entity).hit(new net.minecraft.world.phys.EntityHitResult(entity, hit.getLocation())).build();
     }
 
     /** A legacy-hosted entity (any version) that the crosshair of its own game could not pick. */
@@ -282,15 +302,26 @@ public final class LegacyConnectorJadePlugin implements IWailaPlugin {
     private static final class Entities implements IEntityComponentProvider {
         @Override
         public void appendTooltip(ITooltip tooltip, EntityAccessor accessor, IPluginConfig config) {
-            if (WailaBridge.INSTANCE.entityBody.isEmpty()) return;
+            var reg = WailaBridge.INSTANCE;
+            if (reg.entityHead.isEmpty() && reg.entityBody.isEmpty() && reg.entityTail.isEmpty()) return;
             Entity entity = EntityBridge.wrap(accessor.getEntity());
             if (entity == null) return;
             IWailaEntityAccessor legacy = new EntityAccessorView(accessor, entity);
             List<String> lines = new ArrayList<>();
             try {
-                for (var r : WailaBridge.INSTANCE.entityBody) {
-                    if (r.target().isInstance(entity)) lines = nonNull(r.provider().getWailaBody(entity, lines, legacy, WailaBridge.INSTANCE));
-                }
+                String name = entity.getCommandSenderName();
+                List<String> head = new legacyconnector.v1_7_10.mcp.mobius.waila.api.impl.TipList<>();
+                head.add(name);
+                for (var r : reg.entityHead) if (r.target().isInstance(entity)) head = nonNull(r.provider().getWailaHead(entity, head, legacy, reg));
+                // Jade shows the name itself
+                if (!head.isEmpty() && name != null && name.equals(head.get(0))) head = new ArrayList<>(head.subList(1, head.size()));
+                List<String> body = new legacyconnector.v1_7_10.mcp.mobius.waila.api.impl.TipList<>();
+                for (var r : reg.entityBody) if (r.target().isInstance(entity)) body = nonNull(r.provider().getWailaBody(entity, body, legacy, reg));
+                List<String> tail = new legacyconnector.v1_7_10.mcp.mobius.waila.api.impl.TipList<>();
+                for (var r : reg.entityTail) if (r.target().isInstance(entity)) tail = nonNull(r.provider().getWailaTail(entity, tail, legacy, reg));
+                lines.addAll(head);
+                lines.addAll(body);
+                lines.addAll(tail);
             } catch (RuntimeException | LinkageError e) {
                 return;
             }
@@ -417,7 +448,11 @@ public final class LegacyConnectorJadePlugin implements IWailaPlugin {
 
         @Override
         public NBTTagCompound getNBTData() {
-            return new NBTTagCompound();
+            var data = jade.getServerData();
+            if (data != null && data.contains(LegacyWailaData1710.DATA_KEY)) return new NBTTagCompound(data.getCompound(LegacyWailaData1710.DATA_KEY));
+            NBTTagCompound tag = new NBTTagCompound();
+            if (entity != null) entity.writeToNBT(tag);
+            return tag;
         }
 
         @Override

@@ -39,6 +39,27 @@ final class Forge1201Holdbacks {
     static final String LANGUAGE_SERVICE = "META-INF/services/net.neoforged.neoforgespi.language.IModLanguageLoader";
     private static final Pattern MOD_LOADER = Pattern.compile("(?m)^\\s*modLoader\\s*=\\s*[\"']([^\"']+)[\"']");
 
+    /**
+     * Development runs only: the mods on the class path ({@code runtimeOnly} in build.gradle), which NeoForge loads beside the mods folder. Empty in a
+     * player's game ({@code production}), where a mod counts only when it lies in the mods folder.
+     */
+    static Set<String> developmentMods(boolean production, List<Path> classPath) {
+        Set<String> out = new HashSet<>();
+        if (production) return out;
+        for (Path p : classPath) {
+            try (ZipFile zip = new ZipFile(p.toFile())) {
+                ZipEntry e = zip.getEntry("META-INF/neoforge.mods.toml");
+                if (e == null) continue;
+                try (InputStream in = zip.getInputStream(e)) {
+                    out.addAll(modIds(new String(in.readAllBytes(), StandardCharsets.UTF_8)));
+                }
+            } catch (IOException | RuntimeException ignored) {
+                // not a readable jar
+            }
+        }
+        return out;
+    }
+
     /** One unmet mandatory dependency or language loader for a jar, used both for the report and for NeoForge's missing-dependency screen. */
     record Missing(String ownerName, String depId, String versionRange, String reason, String installHint, boolean transitive) {}
 

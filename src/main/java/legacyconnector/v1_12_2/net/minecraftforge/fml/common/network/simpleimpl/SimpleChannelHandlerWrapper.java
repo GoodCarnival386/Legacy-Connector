@@ -47,7 +47,8 @@ public class SimpleChannelHandlerWrapper<REQ extends IMessage, REPLY extends IMe
 
     @Override
     public void exceptionCaught(ChannelHandlerContext ctx, Throwable cause) throws Exception {
-        org.slf4j.LoggerFactory.getLogger("LegacyConnector/FmlChannels").error("A message handler failed on channel {}",
+        if (org.kylebeep.legacyconnector.core.network.PacketFailures.failed(org.kylebeep.legacyconnector.core.network.PacketFailures.Step.HANDLE, null, messageHandler.getClass(), String.valueOf(ctx.channel().attr(NetworkRegistry.FML_CHANNEL).get()), cause))
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/FmlChannels").error("A message handler failed on channel {}",
                 ctx.channel().attr(NetworkRegistry.FML_CHANNEL).get(), cause);
     }
 }

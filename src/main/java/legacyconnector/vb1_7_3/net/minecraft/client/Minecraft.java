@@ -38,6 +38,11 @@ public class Minecraft {
      */
     private World mcc$world;
     private volatile World mcc$clientWorld, mcc$serverWorld;
+    static {
+        // mods keep the shared instance for good, and with it the last world a callback ran on
+        org.kylebeep.legacyconnector.core.WorldStateReset.onServerStopped(()->INSTANCE.mcc$serverWorld=null);
+        org.kylebeep.legacyconnector.core.WorldStateReset.onWorldLeft(()->INSTANCE.mcc$clientWorld=null);
+    }
     /** True on the client's render thread; tests substitute it ({@link #mcc$clientThreadCheck}). */
     private static volatile java.util.function.BooleanSupplier CLIENT_THREAD=Minecraft::mcc$renderThread;
     private static boolean mcc$renderThread(){
@@ -78,8 +83,8 @@ public class Minecraft {
     public legacyconnector.vb1_7_3.net.minecraft.client.util.Session session=legacyconnector.vb1_7_3.net.minecraft.client.util.Session.mcc$current();
     private legacyconnector.vb1_7_3.net.minecraft.entity.player.ClientPlayerEntity explicitPlayer;
     private record Context(World world,legacyconnector.vb1_7_3.net.minecraft.entity.Entity focus){}
-    private static final ThreadLocal<Context> CONTEXT=new ThreadLocal<>();
-    private static final ThreadLocal<legacyconnector.vb1_7_3.net.minecraft.entity.player.ClientPlayerEntity> PLAYER_OVERRIDE=new ThreadLocal<>();
+    private static final ThreadLocal<Context> CONTEXT = new org.kylebeep.legacyconnector.core.WorldLocal<>(null, true);
+    private static final ThreadLocal<legacyconnector.vb1_7_3.net.minecraft.entity.player.ClientPlayerEntity> PLAYER_OVERRIDE = new org.kylebeep.legacyconnector.core.WorldLocal<>(null, true);
     public legacyconnector.vb1_7_3.net.minecraft.client.gui.hud.InGameHud inGameHud=new legacyconnector.vb1_7_3.net.minecraft.client.gui.hud.InGameHud();
     public legacyconnector.vb1_7_3.net.minecraft.client.option.GameOptions options=new legacyconnector.vb1_7_3.net.minecraft.client.option.GameOptions();
     public InteractionManager interactionManager = new InteractionManager(this);
@@ -122,12 +127,16 @@ public class Minecraft {
             if(context!=null&&context.focus instanceof legacyconnector.vb1_7_3.net.minecraft.entity.player.ClientPlayerEntity player)return player;
             net.minecraft.world.entity.player.Player closest=mcc$contextPlayer(world.mcc$level().players(),
                     ()->world.mcc$level() instanceof net.minecraft.server.level.ServerLevel level
-                            ?level.getServer().getPlayerList().getPlayers():java.util.List.of(),
+                            ?mcc$connected(level.getServer()):java.util.List.of(),
                     player->player.level()==world.mcc$level(),
                     player->context==null||context.focus==null?0:player.distanceToSqr(context.focus.x,context.focus.y,context.focus.z));
             return closest==null?null:(legacyconnector.vb1_7_3.net.minecraft.entity.player.ClientPlayerEntity)org.kylebeep.legacyconnector.vb1_7_3.EntityViewsB173.wrap(closest);
         }
         var local=MenusB173.localPlayer();return local==null?null:(legacyconnector.vb1_7_3.net.minecraft.entity.player.ClientPlayerEntity)org.kylebeep.legacyconnector.vb1_7_3.EntityViewsB173.wrap(local);
+    }
+    /** The connected players; none while the server has no player list yet. */
+    private static java.util.List<net.minecraft.server.level.ServerPlayer> mcc$connected(net.minecraft.server.MinecraftServer server){
+        var list=server==null?null:server.getPlayerList();return list==null?java.util.List.of():list.getPlayers();
     }
     /** Beta keeps Minecraft.player during the death screen, after level membership ends. */
     static <P> P mcc$contextPlayer(Iterable<? extends P> levelPlayers,

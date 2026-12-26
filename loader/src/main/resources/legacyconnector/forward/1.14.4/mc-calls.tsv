@@ -269,7 +269,7 @@ com/mojang/blaze3d/platform/GlStateManager	vertexPointer	(IIILjava/nio/ByteBuffe
 com/mojang/blaze3d/platform/GlStateManager	colorPointer	(IIILjava/nio/ByteBuffer;)V	org/kylebeep/legacyconnector/v1_16_5/client/ClientArrays1165	glColorPointer	-
 com/mojang/blaze3d/platform/GlStateManager	texCoordPointer	(IIILjava/nio/ByteBuffer;)V	org/kylebeep/legacyconnector/v1_16_5/client/ClientArrays1165	glTexCoordPointer	-
 com/mojang/blaze3d/platform/GlStateManager	normalPointer	(IILjava/nio/ByteBuffer;)V	org/kylebeep/legacyconnector/v1_16_5/client/ClientArrays1165	glNormalPointer	-
-com/mojang/blaze3d/platform/GLX	glClientActiveTexture	(I)V	org/kylebeep/legacyconnector/v1_16_5/client/ClientArrays1165	glClientActiveTexture	-
+com/mojang/blaze3d/platform/GLX	glClientActiveTexture	(I)V	org/kylebeep/legacyconnector/v1_14_4/migrate/Glx1144	clientActiveTexture	(I)V
 
 # GLX picked between the core, ARB and EXT entry points until 1.15; the core ones are always there
 com/mojang/blaze3d/platform/GLX	glGetProgrami	(II)I	org/lwjgl/opengl/GL20	glGetProgrami	(II)I

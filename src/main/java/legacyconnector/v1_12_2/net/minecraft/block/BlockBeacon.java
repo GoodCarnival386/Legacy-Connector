@@ -31,6 +31,7 @@ public class BlockBeacon extends BlockContainer {
     @Override
     public void onBlockPlacedBy(World worldIn, BlockPos pos, IBlockState state, legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase placer,
             legacyconnector.v1_12_2.net.minecraft.item.ItemStack stack) {
+        if (org.kylebeep.legacyconnector.v1_12_2.bridge.VanillaSwap1122.superToVanilla(this, "onBlockPlacedBy")) return; // a mod's block running in a vanilla one: the game placed it its way
         super.onBlockPlacedBy(worldIn, pos, state, placer, stack);
         if (stack.hasDisplayName() && worldIn.getTileEntity(pos) instanceof TileEntityBeacon beacon) beacon.setName(stack.getDisplayName());
     }

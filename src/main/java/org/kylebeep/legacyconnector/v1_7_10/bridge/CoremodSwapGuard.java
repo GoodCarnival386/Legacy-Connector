@@ -7,7 +7,7 @@ package org.kylebeep.legacyconnector.v1_7_10.bridge;
  * is enough, and the moved original disarms it again when it returns or throws (a subclass override that never reaches the shim method).
  */
 public final class CoremodSwapGuard {
-    private static final ThreadLocal<Object[]> ARMED = new ThreadLocal<>();
+    private static final org.kylebeep.legacyconnector.core.WorldLocal<Object[]> ARMED = new org.kylebeep.legacyconnector.core.WorldLocal<>(null, true);
 
     private CoremodSwapGuard() {}
 

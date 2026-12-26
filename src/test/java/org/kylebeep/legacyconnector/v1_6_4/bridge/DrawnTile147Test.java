@@ -16,6 +16,16 @@ class DrawnTile147Test {
     }
 
     @Test
+    void aVirtualIndexKeepsItsRowAndHasNoPlaceInAnArrayOfTiles() {
+        int index = SpriteSheets147.uniqueIndex("/drawn/rows.png");
+        assertEquals(index, (index & 15) + SpriteSheets147.rowBits(index));
+        assertEquals(0, SpriteSheets147.arrayIndex(index));
+        assertEquals(0x70, SpriteSheets147.rowBits(0x7A));
+        assertEquals(0x7A, SpriteSheets147.arrayIndex(0x7A));
+        assertEquals(0x7FFFF0 & 240, SpriteSheets147.rowBits(0x7FFFFF), "a number that is no tile of ours is masked as before");
+    }
+
+    @Test
     void aTileModLoaderHandedOutStays() {
         String sheet = "/drawn/more.png";
         int file = SpriteSheets147.override(sheet, "/drawn/extra.png"), animated = SpriteSheets147.uniqueIndex(sheet);

@@ -28,6 +28,7 @@ Maturity differs per version (table below), so back up your worlds before you tr
 
 - **Old mods, unmodified.** For each version, Legacy Connector provides that old game's API itself: the engine, block and item ids, world generation, packets, and the rendering of old blocks and items. So even mods that use the game's internals run: Thaumcraft, Witchery, BuildCraft, Thermal Expansion, RedPower and more.
 - **Plays well with modern mods.** Legacy content joins the game the way a modern mod's does: biomes, placed features, loot tables, village pools, data packs. It works with your other mods, and data packs can tweak it.
+- **Your old worlds open too.** A world of the original 1.7.10 or 1.12.2 Forge can be converted when you open it: its land, the mods' blocks and creatures, chests, machines and inventories come over, after a backup (see the [FAQ](#faq) and [what comes over](https://github.com/KyleBeep/Legacy-Connector/blob/master/docs/wiki/Original-Worlds.md)).
 - **Containers are capabilities.** Legacy machines and items are NeoForge item, fluid and energy capabilities: RF and Forge Energy, IC2 EU and BuildCraft MJ. Hoppers, Create and modern cables work with them.
 - **Outdated libraries are bridged** to their modern equivalents instead of being loaded: Baubles to Curios, Waila and The One Probe to Jade, NEI to JEI, Patchouli to Patchouli, CoFH RF to NeoForge energy, Forestry 4 to Forestry Community Edition, and in 1.12.2 MixinBooter, CraftTweaker, Thaumcraft 6, Better Questing and Avaritiaddons to their native successors.
 - **Coremods.** Coremods that patch other mods run as they did. Coremods that patch Minecraft's own classes are replayed at the matching places of the modern game; this is experimental.
@@ -284,6 +285,14 @@ Every key (textures, ore backgrounds, world height, coremods, energy rates, perf
 **Will mod X work?** Check the compatibility site. After a launch, `logs/legacyconnector-report.txt` lists each legacy jar, what was detected, and any references that could not be translated or are only stubbed. Mods that only patch the old engine are skipped on purpose, and coremods that patch Minecraft's own classes are only partly supported (see above).
 
 **Does it work on a dedicated server?** Yes. Legacy mods run on a dedicated server too; client-only mods are skipped there.
+
+**Can I open a world from the original game?** Yes, worlds of the original **1.7.10** and **1.12.2** Forge. Install the same mods in their version folders, put the world into `saves/` and open it. You are asked first, and the whole world is saved as a zip file before anything changes.
+
+- **Comes over:** the land, the Nether and the End, the mods' blocks and creatures, chests and machines with what is in them, and every player's inventory, armor and ender chest. Below the old bedrock, today's game adds its deep underground, with the mods' ores in it.
+- **Does not come over:** dimensions and biomes that mods added, and most of what mods saved about players or the whole world, such as research or extra equipment slots.
+- **Stays closed:** worlds made with an ID extender (NotEnoughIDs, JustEnoughIDs). They are not changed. Worlds of 1.6.4 and older open without the content of their mods.
+
+If a mod is missing, its things are kept and come back when you install it. The full list is on the [Original worlds](https://github.com/KyleBeep/Legacy-Connector/blob/master/docs/wiki/Original-Worlds.md) page.
 
 **What happens to my world when I remove an old mod?** If the mod is one for 1.15.2 or older, you are asked before the world opens, as in Forge then: continue without its blocks and items, after a backup, or leave the world as it is. A server waits for `/fml confirm` or `/fml cancel` in its console.
 

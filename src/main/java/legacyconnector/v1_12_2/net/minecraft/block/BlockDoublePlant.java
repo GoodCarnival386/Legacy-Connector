@@ -89,6 +89,7 @@ public class BlockDoublePlant extends BlockBush implements IGrowable, legacyconn
 
     @Override
     public void onBlockPlacedBy(World worldIn, BlockPos pos, IBlockState state, EntityLivingBase placer, ItemStack stack) {
+        if (org.kylebeep.legacyconnector.v1_12_2.bridge.VanillaSwap1122.superToVanilla(this, "onBlockPlacedBy")) return; // a mod's block running in a vanilla one: the game placed it its way
         worldIn.setBlockState(pos.up(), getDefaultState().withProperty(HALF, EnumBlockHalf.UPPER), 2);
     }
 
@@ -261,6 +262,7 @@ public class BlockDoublePlant extends BlockBush implements IGrowable, legacyconn
     /** Whichever half is broken, the lower one drops; nothing in creative, and what shears took is not dropped again. */
     @Override
     public void onBlockHarvested(legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player) {
+        if (org.kylebeep.legacyconnector.v1_12_2.bridge.VanillaSwap1122.superToVanilla(this, "onBlockHarvested")) return; // a mod's block running in a vanilla one: the game removes the rest itself
         // of the game's plant only the upper half: a mod's tool breaks it, and the lower one would drop in creative; the upper one goes by itself
         if (mcc$vanilla == null || mcc$ofTheGame() && state.getValue(HALF) == EnumBlockHalf.UPPER) {
             if (state.getValue(HALF) != EnumBlockHalf.UPPER) {

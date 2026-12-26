@@ -395,9 +395,12 @@ net/minecraft/world/item/ItemStack	canEquip	(Lnet/minecraft/world/entity/Equipme
 net/minecraft/world/item/Item	onBlockStartBreak	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/player/Player;)Z@virtual	StartBreak1201	item	-
 net/minecraft/world/item/Item	onBlockStartBreak	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/player/Player;)Z@special	StartBreak1201	goesOn	-
 net/minecraft/world/item/Item	getShareTag	(Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/nbt/CompoundTag;	MiddleCompat	getShareTag
+net/minecraft/world/item/Item	getShareTag	(Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/nbt/CompoundTag;@special	MiddleCompat	superGetShareTag
+net/minecraft/world/item/Item	readShareTag	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/nbt/CompoundTag;)V@special	MiddleCompat	superReadShareTag
 net/minecraft/world/item/Item	shouldOverrideMultiplayerNbt	()Z	MiddleCompat	shouldOverrideMultiplayerNbt
 net/minecraft/world/item/Item	verifyTagAfterLoad	(Lnet/minecraft/nbt/CompoundTag;)V	MiddleCompat	verifyTagAfterLoad
 net/minecraft/world/item/Item	getDefaultTooltipHideFlags	(Lnet/minecraft/world/item/ItemStack;)I	MiddleCompat	getDefaultTooltipHideFlags
+net/minecraft/world/item/Item	getDefaultTooltipHideFlags	(Lnet/minecraft/world/item/ItemStack;)I@special	MiddleCompat	superGetDefaultTooltipHideFlags
 net/minecraft/world/item/Item	canBeDepleted	()Z	MiddleCompat	canBeDepleted
 net/minecraft/world/item/Item	getMaxStackSize	()I	MiddleCompat	itemMaxStackSize
 # An empty stack stacked to 64 (the air item's size) before 1.20.5; with components it answers 1. Inventories ask the stack already in a slot for the
@@ -1480,7 +1483,17 @@ net/minecraft/client/renderer/LevelRenderer	countRenderedChunks	()I	=	countRende
 net/minecraft/client/renderer/LevelRenderer	renderChunkLayer	(Lnet/minecraft/client/renderer/RenderType;Lcom/mojang/blaze3d/vertex/PoseStack;DDDLorg/joml/Matrix4f;)V	ClientCompat	renderChunkLayer	-
 net/minecraft/client/renderer/LevelRenderer	getChunkRenderDispatcher	()Lnet/minecraft/client/renderer/chunk/SectionRenderDispatcher;	=	getSectionRenderDispatcher
 # --- round 15 client batch 2: widgets, layouts, shaders
-net/minecraft/client/gui/components/StateSwitchingButton	initTextureValues	(IIIILnet/minecraft/resources/ResourceLocation;)V	Round15ClientCompat	initTextureValues	-
+net/minecraft/client/gui/components/StateSwitchingButton	initTextureValues	(IIIILnet/minecraft/resources/ResourceLocation;)V	StateSheet1201	init	-
+net/minecraft/client/gui/components/StateSwitchingButton	$get$resourceLocation	()Lnet/minecraft/resources/ResourceLocation;	StateSheet1201	getTexture	-
+net/minecraft/client/gui/components/StateSwitchingButton	$set$resourceLocation	(Lnet/minecraft/resources/ResourceLocation;)V	StateSheet1201	setTexture	-
+net/minecraft/client/gui/components/StateSwitchingButton	$get$xTexStart	()I	StateSheet1201	getX	-
+net/minecraft/client/gui/components/StateSwitchingButton	$set$xTexStart	(I)V	StateSheet1201	setX	-
+net/minecraft/client/gui/components/StateSwitchingButton	$get$yTexStart	()I	StateSheet1201	getY	-
+net/minecraft/client/gui/components/StateSwitchingButton	$set$yTexStart	(I)V	StateSheet1201	setY	-
+net/minecraft/client/gui/components/StateSwitchingButton	$get$xDiffTex	()I	StateSheet1201	getXDiff	-
+net/minecraft/client/gui/components/StateSwitchingButton	$set$xDiffTex	(I)V	StateSheet1201	setXDiff	-
+net/minecraft/client/gui/components/StateSwitchingButton	$get$yDiffTex	()I	StateSheet1201	getYDiff	-
+net/minecraft/client/gui/components/StateSwitchingButton	$set$yDiffTex	(I)V	StateSheet1201	setYDiff	-
 net/minecraft/client/gui/components/MultiLineEditBox	tick	()V	Round15ClientCompat	editBoxTick	-
 net/minecraft/client/gui/screens/inventory/AbstractFurnaceScreen	<init>	(Lnet/minecraft/world/inventory/AbstractFurnaceMenu;Lnet/minecraft/client/gui/screens/recipebook/AbstractFurnaceRecipeBookComponent;Lnet/minecraft/world/entity/player/Inventory;Lnet/minecraft/network/chat/Component;Lnet/minecraft/resources/ResourceLocation;)V	=args	0,1,2,3,4,Round15ClientCompat.furnaceLitSprite@4,Round15ClientCompat.furnaceBurnSprite@4	(Lnet/minecraft/world/inventory/AbstractFurnaceMenu;Lnet/minecraft/client/gui/screens/recipebook/AbstractFurnaceRecipeBookComponent;Lnet/minecraft/world/entity/player/Inventory;Lnet/minecraft/network/chat/Component;Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/resources/ResourceLocation;)V
 net/minecraft/client/gui/layouts/LinearLayout	<init>	(IIIILnet/minecraft/client/gui/layouts/LinearLayout$Orientation;)V	Round15ClientCompat	newLinearLayout	-
@@ -2580,6 +2593,8 @@ net/minecraft/client/gui/Gui	$set$screenHeight	(I)V	org/kylebeep/legacyconnector
 net/minecraft/client/renderer/LevelRenderer	$get$playingRecords	()Ljava/util/Map;	org/kylebeep/legacyconnector/v1_20_1/migrate/ShadowFields1201	playingRecords	(Ljava/lang/Object;)Ljava/util/Map;
 # ItemFrameRenderer's own renderNameTag(ItemFrame, ...) (a frame renderer subclass calling it: Tinkers' fancy item frames); 1.21 added the partial tick
 net/minecraft/client/renderer/entity/ItemFrameRenderer	renderNameTag	(Lnet/minecraft/world/entity/decoration/ItemFrame;Lnet/minecraft/network/chat/Component;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V	=args	0,1,2,3,4,Round12ClientCompat.partialTick@0	(Lnet/minecraft/world/entity/decoration/ItemFrame;Lnet/minecraft/network/chat/Component;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;IF)V
+# the same for PlayerRenderer's (a player renderer subclass drawing the name itself)
+net/minecraft/client/renderer/entity/player/PlayerRenderer	renderNameTag	(Lnet/minecraft/client/player/AbstractClientPlayer;Lnet/minecraft/network/chat/Component;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V	=args	0,1,2,3,4,Round12ClientCompat.partialTick@0	(Lnet/minecraft/client/player/AbstractClientPlayer;Lnet/minecraft/network/chat/Component;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;IF)V
 # PlaceRecipe.placeRecipe with a recipe (1.21.1 takes its holder): a recipe book component placing a ghost recipe itself (Farmer's Delight cooking pot)
 net/minecraft/recipebook/PlaceRecipe	placeRecipe	(IIILnet/minecraft/world/item/crafting/Recipe;Ljava/util/Iterator;I)V	=args	0,1,2,AbstractGaps1201.recipeHolder@3,4,5	(IIILnet/minecraft/world/item/crafting/RecipeHolder;Ljava/util/Iterator;I)V
 # a vanilla packet carried inside a mod packet by its numeric id (CreativeCore's packet field type): since 1.20.5 the play protocol's codec writes and reads it with its own id
@@ -3228,3 +3243,17 @@ net/minecraft/world/item/alchemy/Potion	isFoil	(Lnet/minecraft/world/item/ItemSt
 net/minecraft/world/level/biome/MultiNoiseBiomeSourceParameterList$Preset	possibleBiomes	()Ljava/util/stream/Stream;	MiscCompat	presetBiomes	-
 net/minecraft/world/level/storage/loot/LootTable$Builder	pool	(Lnet/minecraft/world/level/storage/loot/LootPool;)Lnet/minecraft/world/level/storage/loot/LootTable$Builder;	Round11Compat	tablePool	-
 net/minecraft/world/entity/ai/goal/FollowOwnerGoal	canTeleportTo	(Lnet/minecraft/core/BlockPos;)Z	Round11Compat	canTeleportTo	-
+# Forge's onInventoryTick: a mod's own call reaches the override; its super call did nothing outside the armour (armour ran onArmorTick, bridged above)
+net/minecraft/world/item/Item	onInventoryTick	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/player/Player;II)V	InventoryTicks1201	onInventoryTick	-
+net/minecraft/world/item/Item	onInventoryTick	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/player/Player;II)V@special	InventoryTicks1201	superOnInventoryTick	-
+# --- Forge's onDestroyedByPlayer default told the block (playerWillDestroy) before it took it away; NeoForge's does not, its game mode does
+net/minecraft/world/level/block/Block	onDestroyedByPlayer	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/player/Player;ZLnet/minecraft/world/level/material/FluidState;)Z	BlockBreaks1201	removed	(Ljava/lang/Object;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/player/Player;ZLnet/minecraft/world/level/material/FluidState;)Z
+net/minecraft/world/level/block/Block	onDestroyedByPlayer	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/player/Player;ZLnet/minecraft/world/level/material/FluidState;)Z@special	BlockBreaks1201	removedDefault	(Ljava/lang/Object;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/player/Player;ZLnet/minecraft/world/level/material/FluidState;)Z
+net/neoforged/neoforge/common/extensions/IBlockExtension	onDestroyedByPlayer	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/player/Player;ZLnet/minecraft/world/level/material/FluidState;)Z	BlockBreaks1201	removed	(Ljava/lang/Object;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/player/Player;ZLnet/minecraft/world/level/material/FluidState;)Z
+net/neoforged/neoforge/common/extensions/IBlockExtension	onDestroyedByPlayer	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/player/Player;ZLnet/minecraft/world/level/material/FluidState;)Z@special	BlockBreaks1201	removedDefault	(Ljava/lang/Object;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/player/Player;ZLnet/minecraft/world/level/material/FluidState;)Z
+net/minecraft/world/level/block/state/BlockState	onDestroyedByPlayer	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/player/Player;ZLnet/minecraft/world/level/material/FluidState;)Z	BlockBreaks1201	stateRemoved
+# a composite loot entry's children, an array in 1.20.1 and a list in 1.21.1, read through a mixin accessor
+# the beacon's effects written through a static mixin accessor (1.20.1: arrays of effects, 1.21.1: lists of holders)
+net/minecraft/world/level/block/entity/BeaconBlockEntity	$put$BEACON_EFFECTS	([[Lnet/minecraft/world/effect/MobEffect;)V	Round17Compat	setBeaconEffects	-
+# a mixin into ItemStack that implements Forge's IForgeItemStack asks itself for an enchantment's level
+net/neoforged/neoforge/common/extensions/IItemStackExtension	getEnchantmentLevel	(Lorg/kylebeep/legacyconnector/v1_20_1/migrate/LegacyEnchantment;)I	HolderCompat	extensionEnchantmentLevel	(Ljava/lang/Object;Lorg/kylebeep/legacyconnector/v1_20_1/migrate/LegacyEnchantment;)I

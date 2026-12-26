@@ -196,7 +196,7 @@ public final class BuiltAdvancements1122 {
         if (stack != null && stack.getItem() != null) {
             String item = LegacyJson1122.name(stack.getItem());
             if (item != null) icon.addProperty("item", item);
-            if (stack.getMetadata() != 0) icon.addProperty("data", stack.getMetadata());
+            if (stack.mcc$rawDamage() != 0) icon.addProperty("data", stack.mcc$rawDamage());
         }
         out.add("icon", icon);
         out.add("title", text(d.getTitle()));

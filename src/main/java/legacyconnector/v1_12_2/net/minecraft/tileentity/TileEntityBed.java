@@ -32,7 +32,7 @@ public class TileEntityBed extends TileEntity implements org.kylebeep.legacyconn
                 && b.getBlock() instanceof net.minecraft.world.level.block.BedBlock bed) {
             setColor(EnumDyeColor.byMetadata(bed.getColor().getId()));
         } else {
-            setColor(EnumDyeColor.byMetadata(stack.getMetadata()));
+            setColor(EnumDyeColor.byMetadata(stack.mcc$rawDamage()));
         }
     }
 

@@ -18,8 +18,8 @@ import legacyconnector.v1_7_10.net.minecraft.util.EnumChatFormatting;
 import legacyconnector.v1_7_10.org.lwjgl.opengl.GL11;
 
 /**
- * NEI's per-GUI hook manager: the handler lists mods register into (tooltips, input, objects, drawing). The layer's JEI bridge draws the
- * overlay itself, so the lists are only consulted by the helpers below (item names and the stack under the cursor).
+ * NEI's per-GUI hook manager: the handler lists mods register into (tooltips, input, objects, drawing). {@code compat.nei.ContainerHooks} runs
+ * the tooltip, input and draw handlers in every window with slots; the helpers below ask them too (item names and the stack under the cursor).
  */
 public class GuiContainerManager {
     public static final LinkedList<IContainerTooltipHandler> tooltipHandlers = new LinkedList<>();

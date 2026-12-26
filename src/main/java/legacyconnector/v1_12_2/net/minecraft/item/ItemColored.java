@@ -28,13 +28,13 @@ public class ItemColored extends ItemBlock {
     protected String defaultKey(ItemStack stack) {
         String base = super.defaultKey(stack);
         if (subtypeNames == null) return base;
-        int meta = stack.getMetadata();
+        int meta = stack.mcc$rawDamage();
         return meta >= 0 && meta < subtypeNames.length ? base + "." + subtypeNames[meta] : base;
     }
 
     /** 1.8: the item of a tinted block takes the block's own tint ({@code Block.getRenderColor}); from 1.9 on colour handlers do that. */
     @Override
     public int getColorFromItemStack(ItemStack stack, int renderPass) {
-        return block.getRenderColor(block.getStateFromMeta(stack.getMetadata()));
+        return block.getRenderColor(block.getStateFromMeta(stack.mcc$rawDamage()));
     }
 }

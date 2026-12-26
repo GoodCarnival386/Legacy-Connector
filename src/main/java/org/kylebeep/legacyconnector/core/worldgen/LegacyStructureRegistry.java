@@ -291,7 +291,7 @@ public final class LegacyStructureRegistry {
         }
     }
 
-    private static final ThreadLocal<Decoration> DECORATION = new ThreadLocal<>();
+    private static final org.kylebeep.legacyconnector.core.WorldLocal<Decoration> DECORATION = new org.kylebeep.legacyconnector.core.WorldLocal<>();
 
     private static Decoration decoration(WorldGenLevel level) {
         Decoration d = DECORATION.get();

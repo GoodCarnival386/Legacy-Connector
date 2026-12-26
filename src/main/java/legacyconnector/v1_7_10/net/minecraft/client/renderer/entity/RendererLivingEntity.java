@@ -73,7 +73,7 @@ public abstract class RendererLivingEntity extends Render {
             if (WARNED.add(getClass().getName())) org.slf4j.LoggerFactory.getLogger("LegacyConnector/Render").warn("The entity renderer {} has no model (its vanilla base class is not ported)", getClass().getName());
             return;
         }
-        boolean cull = RenderContext.cull();
+        int cull = RenderContext.saveCull();
         RenderContext.setCull(false); // doRender switched culling off around the entity and what it holds (an item that draws an entity culls)
         RenderContext.push();
         try {
@@ -130,7 +130,7 @@ public abstract class RendererLivingEntity extends Render {
             renderEquippedItems(entity, partialTicks);
         } finally {
             RenderContext.pop();
-            RenderContext.setCull(cull);
+            RenderContext.restoreCull(cull);
         }
         mcc$specials = false;
         passSpecialRender(entity, x, y, z);

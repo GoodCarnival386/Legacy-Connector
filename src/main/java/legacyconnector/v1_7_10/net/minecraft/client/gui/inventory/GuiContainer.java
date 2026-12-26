@@ -291,6 +291,7 @@ public abstract class GuiContainer extends GuiScreen {
         if (keyCode == 0) return;
         // NEI's place for the keys the GUI left over, before the keys that close it: recipes and uses of the transfer area under the mouse
         if (org.kylebeep.legacyconnector.compat.nei.TransferAreas.key(this, keyCode)) return;
+        if (org.kylebeep.legacyconnector.compat.nei.ContainerHooks.leftOverKey(this, c, keyCode)) return;
         boolean inventoryKey = false;
         try {
             var settings = legacyconnector.v1_7_10.net.minecraft.client.Minecraft.mcc$get$gameSettings(mc);

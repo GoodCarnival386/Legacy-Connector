@@ -134,6 +134,24 @@ public final class ItemCallbacks {
         return result == null ? net.minecraft.world.item.ItemStack.EMPTY : result.mcc$modern();
     }
 
+    /**
+     * Whether the stack shimmers: 1.7.10 asked {@code hasEffect(stack, pass)} after each pass of the icon, and drew the shimmer over everything the icon
+     * showed so far. An item may shimmer from its second pass on only.
+     */
+    static boolean foil(Item legacy, net.minecraft.world.item.ItemStack stack) {
+        ItemStack view = ItemStack.mcc$wrap(stack);
+        if (view == null) return false;
+        if (legacy.hasEffect(view, 0)) return true;
+        return legacy.requiresMultipleRenderPasses() && laterPassShimmers(legacy, view, Math.min(8, legacy.getRenderPasses(view.getItemDamage())));
+    }
+
+    static boolean laterPassShimmers(Item legacy, ItemStack view, int passes) {
+        for (int pass = 1; pass < passes; pass++) {
+            if (legacy.hasEffect(view, pass)) return true;
+        }
+        return false;
+    }
+
     /** Forge's showDurabilityBar (1.7.10 default: damageable and damaged). */
     static boolean barVisible(Item legacy, net.minecraft.world.item.ItemStack stack) {
         ItemStack view = ItemStack.mcc$wrap(stack);
@@ -318,6 +336,31 @@ public final class ItemCallbacks {
     static boolean mineBlock(Item legacy, net.minecraft.world.item.ItemStack stack, Level level, BlockState state, BlockPos pos, LivingEntity miner) {
         return legacy.onBlockDestroyed(ItemStack.mcc$wrap(stack), World.mcc$wrap(level), BlockBridge.legacyBlock(state), pos.getX(), pos.getY(), pos.getZ(),
                 (EntityLivingBase) EntityBridge.wrap(miner));
+    }
+
+    /**
+     * The stack was taken from a result slot of the game's own (crafting table, player grid, furnace, trades): 1.7.10's {@code ItemStack.onCrafting} asked the item,
+     * which writes its first data there. The shim's result slots call {@code onCreated} themselves.
+     */
+    static void created(Item legacy, net.minecraft.world.item.ItemStack stack, Level level, Player player) {
+        if (stack.isEmpty()) return;
+        try {
+            legacy.onCreated(ItemStack.mcc$wrap(stack), World.mcc$wrap(level), player(player));
+        } catch (RuntimeException | LinkageError e) {
+            LegacyCall.failed("onCreated", legacy, e, null);
+        }
+    }
+
+    /** {@code Item.isItemTool}, for items that override it: the enchanting table takes a single one that says yes, worn down by use or not; null for the game's own rule. */
+    static Boolean enchantable(LegacyItemBinding binding, net.minecraft.world.item.ItemStack stack) {
+        if (!binding.customTool() || stack.isEmpty()) return null;
+        try {
+            ItemStack view = ItemStack.mcc$wrap(stack);
+            return binding.legacy().getItemStackLimit(view) == 1 && binding.legacy().isItemTool(view);
+        } catch (RuntimeException | LinkageError e) {
+            LegacyCall.failed("isItemTool", binding.legacy(), e, null);
+            return null;
+        }
     }
 
     static InteractionResult interactLiving(Item legacy, net.minecraft.world.item.ItemStack stack, Player player, LivingEntity target) {

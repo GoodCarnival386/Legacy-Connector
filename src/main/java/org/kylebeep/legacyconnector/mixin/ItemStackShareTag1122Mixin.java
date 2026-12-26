@@ -15,7 +15,9 @@ import org.spongepowered.asm.mixin.injection.At;
  * a hosted 1.12 item that overrides getNBTShareTag / getShareTag sends that tag, and one that overrides readNBTShareTag keeps what it
  * makes of a received one ({@link org.kylebeep.legacyconnector.v1_12_2.bridge.ShareTags1122}). Forge 1.7.10's share tag (a hosted 1.7.10
  * or older item whose getShareTag answers false sends no tag) is applied on the same call
- * ({@link org.kylebeep.legacyconnector.v1_7_10.bridge.ShareTags1710}). Every other stack is untouched.
+ * ({@link org.kylebeep.legacyconnector.v1_7_10.bridge.ShareTags1710}), and so is Forge 1.13.2 to 1.20.1's
+ * {@code getShareTag(stack)} / {@code readShareTag(stack, tag)}, server to client only
+ * ({@link org.kylebeep.legacyconnector.v1_20_1.migrate.ShareTags1201}). Every other stack is untouched.
  */
 @Mixin(targets = "net.minecraft.world.item.ItemStack$1")
 public abstract class ItemStackShareTag1122Mixin {
@@ -25,11 +27,13 @@ public abstract class ItemStackShareTag1122Mixin {
             RegistryFriendlyByteBuf buffer, ItemStack stack) {
         DataComponentPatch sent = org.kylebeep.legacyconnector.v1_12_2.bridge.ShareTags1122.outgoing(stack, original.call(components));
         sent = org.kylebeep.legacyconnector.v1_7_10.bridge.ShareTags1710.outgoing(stack, sent);
+        sent = org.kylebeep.legacyconnector.v1_20_1.migrate.ShareTags1201.outgoing(stack, sent);
         return org.kylebeep.legacyconnector.core.LegacyStackData.withoutCaps(sent); // PacketBuffer.writeItemStack sent the item, count, damage and share tag
     }
 
     @ModifyReturnValue(method = "decode(Lnet/minecraft/network/RegistryFriendlyByteBuf;)Lnet/minecraft/world/item/ItemStack;", at = @At("RETURN"))
     private ItemStack legacyconnector$readShareTag(ItemStack stack) {
-        return org.kylebeep.legacyconnector.v1_12_2.bridge.ShareTags1122.incoming(stack);
+        stack = org.kylebeep.legacyconnector.v1_12_2.bridge.ShareTags1122.incoming(stack);
+        return org.kylebeep.legacyconnector.v1_20_1.migrate.ShareTags1201.incoming(stack);
     }
 }

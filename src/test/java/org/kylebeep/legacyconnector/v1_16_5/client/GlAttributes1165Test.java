@@ -198,6 +198,36 @@ class GlAttributes1165Test {
     }
 
     @Test
+    void theLayersFixedFunctionStateComesBackWithItsGroups() {
+        AlphaTest1165.reset();
+        ShadeModel1165.reset();
+        RawGl1165.glPushAttrib(0x2000 | 0x4000 | 0x40); // enable, colour buffer, lighting
+        AlphaTest1165.disable();
+        AlphaTest1165.alphaFunc(516, 0.5F);
+        ShadeModel1165.shadeModel(ShadeModel1165.GL_SMOOTH);
+        RawGl1165.fixedFunction(0x0B24, true); // GL_LINE_STIPPLE
+        RawGl1165.fixedFunction(0x0B50, true); // GL_LIGHTING
+        assertEquals(0.5F, RawGl1165.glGetFloat(0x0BC2));
+        assertEquals(516, RawGl1165.glGetInteger(0x0BC1));
+        assertEquals(0x1D01, RawGl1165.glGetInteger(0x0B54));
+        assertFalse(RawGl1165.glGetBoolean(0x0BC0));
+        assertTrue(RawGl1165.glGetBoolean(0x0B50));
+        RawGl1165.glPopAttrib();
+        assertEquals("true 516 0.1 depth 0", AlphaTest1165.describe());
+        assertTrue(ShadeModel1165.flat());
+        assertFalse(RawGl1165.glIsEnabled(0x0B24));
+        assertFalse(RawGl1165.glIsEnabled(0x0B50));
+
+        // the switch alone is GL_ENABLE_BIT, function and reference are not
+        RawGl1165.glPushAttrib(0x2000);
+        AlphaTest1165.disable();
+        AlphaTest1165.alphaFunc(516, 0.5F);
+        RawGl1165.glPopAttrib();
+        assertEquals("true 516 0.5 depth 0", AlphaTest1165.describe());
+        AlphaTest1165.reset();
+    }
+
+    @Test
     void pushesNestAndAnUnmatchedPopDoesNothing() {
         gl.state.blendEnabled = false;
         GlState1165.pushLightingAttributes();

@@ -402,7 +402,7 @@ public class InventoryPlayer implements IInventory {
     }
 
     private static boolean mcc$matches(ItemStack stack, Item item, int meta, legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound tag) {
-        return !stack.isEmpty() && (item == null || stack.getItem() == item) && (meta <= -1 || stack.getMetadata() == meta)
+        return !stack.isEmpty() && (item == null || stack.getItem() == item) && (meta <= -1 || stack.mcc$rawDamage() == meta)
                 && (tag == null || legacyconnector.v1_12_2.net.minecraft.nbt.NBTUtil.areNBTEquals(tag, stack.getTagCompound(), true));
     }
 

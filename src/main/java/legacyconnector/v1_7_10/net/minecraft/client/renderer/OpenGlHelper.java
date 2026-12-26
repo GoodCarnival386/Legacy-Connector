@@ -26,7 +26,9 @@ public class OpenGlHelper {
         RenderContext.setActiveTexture(unit);
     }
 
+    /** The unit later glTexCoordPointer calls and GL_TEXTURE_COORD_ARRAY switches mean: the texture's coordinates or the lightmap's. */
     public static void setClientActiveTexture(int unit) {
+        org.kylebeep.legacyconnector.v1_7_10.client.ClientArrays.clientUnit(unit);
     }
 
     /** Legacy code sets the lightmap (block, sky) coordinates for full-bright or custom lighting. */

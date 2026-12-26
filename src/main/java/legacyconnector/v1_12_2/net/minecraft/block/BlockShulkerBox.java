@@ -117,6 +117,7 @@ public class BlockShulkerBox extends BlockContainer {
 
     @Override
     public void onBlockPlacedBy(World worldIn, BlockPos pos, IBlockState state, EntityLivingBase placer, ItemStack stack) {
+        if (org.kylebeep.legacyconnector.v1_12_2.bridge.VanillaSwap1122.superToVanilla(this, "onBlockPlacedBy")) return; // a mod's block running in a vanilla one: the game placed it its way
         if (stack.hasDisplayName()) {
             TileEntity te = worldIn.getTileEntity(pos);
             if (te instanceof TileEntityShulkerBox box) box.setCustomName(stack.getDisplayName());

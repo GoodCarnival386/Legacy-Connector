@@ -1,6 +1,7 @@
 package org.kylebeep.legacyconnector.v1_16_5.client;
 
 import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.systems.RenderSystem;
 import java.nio.FloatBuffer;
 import org.kylebeep.legacyconnector.core.glsl.LineStipple;
 import org.kylebeep.legacyconnector.core.glsl.MatrixBuffers;
@@ -44,6 +45,8 @@ public final class RawGl1165 {
         if (cap == GL_FOG) return !Render1165.fogOff();
         if (cap >= GL_TEXTURE_GEN_S && cap <= GL_TEXTURE_GEN_Q) return GlFixed1165.texGenEnabled(TexGen1165.values()[cap - GL_TEXTURE_GEN_S]);
         if (cap == GL_TEXTURE_2D) return TexEnv1165.texture2D();
+        if (cap == 0x0BC0) return AlphaTest1165.on(); // GL_ALPHA_TEST: also what RenderSystem switched
+        if (cap == GL_LINE_STIPPLE) return LineStipple.enabled();
         if (fixedFunctionCap(cap)) return ENABLED.contains(cap);
         return org.lwjgl.opengl.GL11.glIsEnabled(cap);
     }
@@ -79,6 +82,18 @@ public final class RawGl1165 {
         if (on) ENABLED.add(cap);
         else ENABLED.remove(cap);
         return true;
+    }
+
+    /** The remembered switches, for {@code glPushAttrib}. */
+    static java.util.Set<Integer> caps() {
+        return ENABLED.isEmpty() ? java.util.Set.of() : new java.util.HashSet<>(ENABLED);
+    }
+
+    /** {@code glPopAttrib}: every switch ({@code GL_ENABLE_BIT}), or the lighting ones ({@code GL_LIGHTING_BIT}). Texturing is the texture environment's. */
+    static void restoreCaps(java.util.Set<Integer> saved, boolean all) {
+        java.util.function.IntPredicate kept = cap -> cap == GL_TEXTURE_2D || !all && cap != 0x0B50 && cap != 0x0B57 && (cap < 0x4000 || cap > 0x4007);
+        ENABLED.removeIf(cap -> !kept.test(cap));
+        for (int cap : saved) if (!kept.test(cap)) ENABLED.add(cap);
     }
 
     static boolean fixedFunctionCap(int cap) {
@@ -313,13 +328,88 @@ public final class RawGl1165 {
         };
     }
 
+    /**
+     * The fixed-function value {@code glGet*(pname)} asks for (one, or four for a colour), or null for state GL still has. The core profile answered
+     * nothing: a renderer that saves the current colour, the alpha test or the shade model and puts it back afterwards put back zeros (Universal Mod
+     * Core draws everything after its models in a colour of alpha 0).
+     */
+    static float[] fixed(int pname) {
+        switch (pname) {
+            case 0x0B00: return RenderSystem.getShaderColor().clone(); // GL_CURRENT_COLOR
+            case 0x0B21: return new float[] {RenderSystem.getShaderLineWidth()}; // GL_LINE_WIDTH
+            case 0x0B25: return new float[] {LineStipple.pattern()}; // GL_LINE_STIPPLE_PATTERN
+            case 0x0B26: return new float[] {LineStipple.factor()}; // GL_LINE_STIPPLE_REPEAT
+            case 0x0B54: return new float[] {ShadeModel1165.get()}; // GL_SHADE_MODEL
+            case 0x0BA0: return new float[] {Render1165.matrixMode()}; // GL_MATRIX_MODE
+            case 0x0BC1: return new float[] {AlphaTest1165.func()}; // GL_ALPHA_TEST_FUNC
+            case 0x0BC2: return new float[] {AlphaTest1165.ref()}; // GL_ALPHA_TEST_REF
+            case 0x0B62: return new float[] {GlState1165.fogDensityValue()}; // GL_FOG_DENSITY
+            case 0x0B63: return new float[] {RenderSystem.getShaderFogStart()}; // GL_FOG_START
+            case 0x0B64: return new float[] {RenderSystem.getShaderFogEnd()}; // GL_FOG_END
+            case 0x0B65: return new float[] {GlState1165.fogEquation()}; // GL_FOG_MODE
+            case 0x0B66: return RenderSystem.getShaderFogColor().clone(); // GL_FOG_COLOR
+            default:
+        }
+        if (pname == GL_FOG || pname >= GL_TEXTURE_GEN_S && pname <= GL_TEXTURE_GEN_Q || pname >= 0x3000 && pname <= 0x3005 || fixedFunctionCap(pname)) {
+            return new float[] {glIsEnabled(pname) ? 1.0F : 0.0F};
+        }
+        return null;
+    }
+
+    /** GL's conversion to integers: colours map 1 to the largest one, other values are rounded. */
+    private static int integer(int pname, float value) {
+        return pname == 0x0B00 || pname == 0x0B66 || pname == 0x0BC2 ? (int) (value * 2147483647.0D) : Math.round(value);
+    }
+
+    public static int glGetInteger(int pname) {
+        float[] v = fixed(pname);
+        return v == null ? org.lwjgl.opengl.GL11.glGetInteger(pname) : integer(pname, v[0]);
+    }
+
+    public static float glGetFloat(int pname) {
+        float[] v = fixed(pname);
+        return v == null ? org.lwjgl.opengl.GL11.glGetFloat(pname) : v[0];
+    }
+
+    public static double glGetDouble(int pname) {
+        float[] v = fixed(pname);
+        return v == null ? org.lwjgl.opengl.GL11.glGetDouble(pname) : v[0];
+    }
+
+    public static boolean glGetBoolean(int pname) {
+        float[] v = fixed(pname);
+        return v == null ? org.lwjgl.opengl.GL11.glGetBoolean(pname) : v[0] != 0.0F;
+    }
+
+    public static void glGetIntegerv(int pname, java.nio.IntBuffer out) {
+        float[] v = fixed(pname);
+        if (v == null) org.lwjgl.opengl.GL11.glGetIntegerv(pname, out);
+        else for (int i = 0; i < v.length; i++) out.put(out.position() + i, integer(pname, v[i]));
+    }
+
+    public static void glGetIntegerv(int pname, int[] out) {
+        float[] v = fixed(pname);
+        if (v == null) org.lwjgl.opengl.GL11.glGetIntegerv(pname, out);
+        else for (int i = 0; i < v.length; i++) out[i] = integer(pname, v[i]);
+    }
+
     public static void glGetFloatv(int pname, FloatBuffer out) {
+        float[] v = fixed(pname);
+        if (v != null) {
+            for (int i = 0; i < v.length; i++) out.put(out.position() + i, v[i]);
+            return;
+        }
         Matrix4f m = queried(pname);
         if (m != null) MatrixBuffers.put(m, out);
         else org.lwjgl.opengl.GL11.glGetFloatv(pname, out);
     }
 
     public static void glGetFloatv(int pname, float[] out) {
+        float[] v = fixed(pname);
+        if (v != null) {
+            System.arraycopy(v, 0, out, 0, v.length);
+            return;
+        }
         Matrix4f m = queried(pname);
         if (m != null) m.get(out);
         else org.lwjgl.opengl.GL11.glGetFloatv(pname, out);

@@ -455,6 +455,11 @@ public class Block {
         return this.blockHardness;
     }
 
+    /** What setResistance left (three times its argument). */
+    public final float mcc$resistance() {
+        return this.blockResistance;
+    }
+
     public float getExplosionResistance(Entity entity) {
         return this.blockResistance / 5.0F;
     }
@@ -1014,6 +1019,7 @@ public class Block {
                 IIcon icon = mcc$icon147(side, meta);
                 int index = org.kylebeep.legacyconnector.v1_6_4.bridge.SpriteSheets147.terrainIndexOf(icon == null ? null : icon.getIconName());
                 if (index >= 0) return index;
+                if (icon != null) return org.kylebeep.legacyconnector.v1_6_4.bridge.SpriteSheets147.indexOf(icon, true);
             } catch (RuntimeException | LinkageError e) {
                 // no tile
             }
@@ -1081,6 +1087,12 @@ public class Block {
 
     /** The icon of a vanilla block's face under its 1.7.10 name (see {@code VanillaIcons}). */
     protected final IIcon mcc$vanillaBlockIcon(int side, int meta) {
+        if (mcc$vanilla != null && net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) {
+            // a modern mod's block: no 1.7.10 name stands for its texture, the sprite of its own model does
+            String sprite = org.kylebeep.legacyconnector.v1_7_10.client.VanillaModelIcons.modBlockSprite(
+                    org.kylebeep.legacyconnector.v1_7_10.bridge.BlockBridge.toModern(this, meta), side);
+            if (sprite != null) return legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.TextureAtlasSprite.makeAtlasSprite(sprite);
+        }
         return mcc$vanillaIcon(org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaIcons.name(this, mcc$vanilla != null ? mcc$vanilla.legacyName() : textureName, side, meta));
     }
 
@@ -1285,6 +1297,8 @@ public class Block {
 
     /** Forge: how the block is removed when a player breaks it (return false to keep it). */
     public boolean removedByPlayer(World world, EntityPlayer player, int x, int y, int z) {
+        // a swapped vanilla block's super call
+        if (org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaSwap1710.awaitsSuper(this, "removedByPlayer")) return org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaSwap1710.superAnswer(this, "removedByPlayer");
         return world.setBlockToAir(x, y, z);
     }
 

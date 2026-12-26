@@ -3,7 +3,7 @@ package legacyconnector.v1_7_10.codechicken.nei.guihook;
 import legacyconnector.v1_7_10.net.minecraft.client.gui.inventory.GuiContainer;
 import legacyconnector.v1_7_10.net.minecraft.inventory.Slot;
 
-/** Draw hooks of container GUIs. */
+/** Draw hooks of container GUIs, run in every window with slots ({@code compat.nei.ContainerHooks}); {@code renderObjects} draws in screen coordinates. */
 public interface IContainerDrawHandler {
     void onPreDraw(GuiContainer gui);
 

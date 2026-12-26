@@ -404,7 +404,13 @@ public final class CraftingHelper {
         if (member == null) return true;
         ICondition.IContext ctx = context != null ? context : reloadContextOrEmpty();
         JsonElement conditions = org.kylebeep.legacyconnector.v1_20_1.migrate.RecipeCompat.modernConditions(json.get(member).deepCopy());
-        return ICondition.LIST_CODEC.parse(JsonOps.INSTANCE, conditions).result().map(list -> list.stream().allMatch(c -> c.test(ctx))).orElse(true);
+        // in order, as Forge did: a type of an absent mod behind a mod_loaded that does not hold is never read
+        for (JsonElement e : conditions instanceof com.google.gson.JsonArray list ? list : new com.google.gson.JsonArray()) {
+            var condition = ICondition.CODEC.parse(JsonOps.INSTANCE, e).result();
+            if (condition.isEmpty()) return true;
+            if (!condition.get().test(ctx)) return false;
+        }
+        return true;
     }
 
     private static ICondition.IContext reloadContextOrEmpty() {

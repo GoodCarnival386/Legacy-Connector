@@ -32,11 +32,10 @@ final class PlayerHookData {
 
     static void listen() {
         IEventBus bus = NeoForge.EVENT_BUS;
-        bus.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> save(e.getEntity()));
-        bus.addListener((net.neoforged.neoforge.event.server.ServerStoppingEvent e) -> e.getServer().getPlayerList().getPlayers().forEach(PlayerHookData::save));
-        bus.addListener((net.neoforged.neoforge.event.level.LevelEvent.Save e) -> {
-            if (e.getLevel() instanceof net.minecraft.server.level.ServerLevel level) List.copyOf(level.players()).forEach(PlayerHookData::save);
-        });
+        // right before the player is written: an autosave writes the player files before LevelEvent.Save, which left each file one save behind
+        org.kylebeep.legacyconnector.core.EntityLegacyData.keep(entity -> {
+            if (entity instanceof Player player) save(player);
+        }, entity -> {});
         bus.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e) -> {
             if (FMLEnvironment.dist.isClient()) Client.forget();
         });
