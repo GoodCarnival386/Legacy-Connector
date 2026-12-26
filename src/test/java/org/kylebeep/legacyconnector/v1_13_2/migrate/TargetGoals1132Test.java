@@ -19,6 +19,7 @@ class TargetGoals1132Test {
     @BeforeAll
     static void game() throws Exception {
         GameForTests.boot();
+        GameForTests.living();
     }
 
     @Test
