@@ -39,6 +39,8 @@ final class LegacyFixedFunction {
     enum Kind {
         /** The vanilla entity shaders (cutout, translucent): lit, lightmapped, overlaid, frame fog, texels below 0.1 alpha dropped. */
         LIT(DefaultVertexFormat.NEW_ENTITY, true, FOG_FRAME, true),
+        /** The armour cutout shader: as {@link #LIT}, without the overlay (hurt red). */
+        ARMOR(DefaultVertexFormat.NEW_ENTITY, true, FOG_FRAME, true),
         /** The eyes shader: unlit, fading to nothing in the fog. */
         EYES(DefaultVertexFormat.NEW_ENTITY, true, FOG_FRAME_FADE, true),
         /** position_tex_color: no fog, fragments below 0.1 alpha dropped. */
@@ -235,6 +237,46 @@ final class LegacyFixedFunction {
         return made;
     }
 
+    private record PackAlphaKey(RenderType base, int alphaFunc, int alphaRef) {}
+
+    private static final java.util.Map<PackAlphaKey, RenderType> PACK_ALPHA_TYPES = java.util.Collections.synchronizedMap(new java.util.LinkedHashMap<>(64, 0.75F, true) {
+        @Override
+        protected boolean removeEldestEntry(java.util.Map.Entry<PackAlphaKey, RenderType> eldest) {
+            return size() > 256;
+        }
+    });
+
+    /**
+     * Under a shader pack, for the types drawn by a pack program of their own (sky, particles, beacon beam light): the legacy alpha test handed to
+     * that program, when it is not the usual GL_GREATER 0.1 the programs are made for. A fading particle drawn at GL_GREATER 0.004, or with the test
+     * off, vanished at 0.1. The fog stays the program's.
+     */
+    static RenderType packAlpha(RenderType type, boolean alphaTest, int alphaFunc, float alphaRef) {
+        if (!ENABLED || !IrisState.overridingShaders()) return type;
+        int func = alphaTest && alphaFunc >= 512 && alphaFunc <= 519 ? alphaFunc : 519;
+        float ref = Math.max(0.0F, Math.min(1.0F, alphaRef));
+        if (FixedFunctionPrograms.sameAlphaTest(true, func, ref)) return type;
+        PackAlphaKey key = new PackAlphaKey(type, func, func == 519 ? 0 : Math.round(ref * 1024.0F));
+        RenderType known = PACK_ALPHA_TYPES.get(key);
+        if (known != null) return known;
+        IrisFixedState.Source source = st -> {
+            st.alphaFunc = func;
+            st.alphaRef = key.alphaRef() / 1024.0F;
+            st.keepFog = true;
+        };
+        RenderType made = new RenderType(type + "/legacy_pack_alpha_" + func + "_" + key.alphaRef(), type.format(), type.mode(), type.bufferSize(),
+                type.affectsCrumbling(), type.sortOnUpload(), () -> {
+                    type.setupRenderState();
+                    IrisFixedState.arm(source);
+                }, () -> {
+                    IrisFixedState.disarm(source);
+                    type.clearRenderState();
+                }) {};
+        IrisState.copyBatchingClass(type, made);
+        PACK_ALPHA_TYPES.put(key, made);
+        return made;
+    }
+
     private record PackKey(RenderType base, int alphaFunc, int alphaRef, int fogMode, LegacyFog.WorldFog own) {}
 
     private static final java.util.Map<PackKey, RenderType> PACK_TYPES = java.util.Collections.synchronizedMap(new java.util.LinkedHashMap<>(64, 0.75F, true) {
@@ -336,7 +378,7 @@ final class LegacyFixedFunction {
         }
         // GL 1.x fogged by the eye-plane depth (no NVIDIA radial distance in 1.7.10 / 1.12.2)
         FixedFunctionPrograms.fog(shader, ff.fogMode(), start, end, density, r, g, b, false);
-        boolean lit = kind == Kind.LIT; // EYES: unlit, no lightmap, no overlay, as the eyes shader
-        FixedFunctionPrograms.shading(shader, lit, lit, lit);
+        boolean lit = kind == Kind.LIT || kind == Kind.ARMOR; // EYES: unlit, no lightmap, no overlay, as the eyes shader
+        FixedFunctionPrograms.shading(shader, lit, lit, kind == Kind.LIT);
     }
 }

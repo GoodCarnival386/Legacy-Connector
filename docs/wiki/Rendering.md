@@ -179,7 +179,8 @@ game's lightmap) and gives vertex elements the format lacks their fixed-function
 or unit-texture change while geometry of that program is pending draws that geometry first, as immediate-mode GL drew at once. `gl_Vertex`
 is the vertex after the legacy matrix stack (camera relative, as the layer builds its buffers), `gl_ModelViewMatrix` the game's view matrix.
 The fixed-function alpha test ran after a mod's fragment shader, so it is kept: `GlslTranslator.withAlphaTest` discards what is not above the legacy
-reference (`glAlphaFunc` `GL_GREATER`/`GL_GEQUAL`). `glGetInteger(GL_CURRENT_PROGRAM)` answers the bound legacy program.
+reference (`glAlphaFunc` `GL_GREATER`; `GL_GEQUAL` the same half an alpha step lower, so a reference of 0 passes everything; `GL_LESS`, `GL_LEQUAL`,
+`GL_EQUAL` and `GL_NOTEQUAL` count as off there). `glGetInteger(GL_CURRENT_PROGRAM)` answers the bound legacy program.
 
 **Draws without a render type** (`LegacyProgramDraw`):
 
@@ -360,8 +361,11 @@ set only what differs from the defaults, so a leftover depth or colour mask made
   from the format's attributes, shared with the 1.16.5 render types; the lightmap is sampled per pixel from the interpolated coordinate, as GL's
   lightmap texture unit did, where the core shaders read it per vertex). Untextured
   world geometry with `GL_FOG` on is fogged by the frame's fog. Textured sky geometry drawn with `GL_FOG` on and fog parameters the legacy
-  code set itself is fogged with them as well (the Betweenlands' rift overlay); the sky's own fog is unchanged. Not used under an Iris shader
-  pack; the system property `-Dlegacyconnector.render.fixedFunction=false` turns the programs off.
+  code set itself is fogged with them as well (the Betweenlands' rift overlay); the sky's own fog is unchanged. Textured masks a
+  screen draws into the depth buffer only and armour models take the mod's alpha test the same way, and so does Beta (`RendererContextB173.Style`; its
+  HUD quads drop only alpha 0). Not used under an Iris shader
+  pack (there the pack's program gets the test, also for sky, particles and additive light, whose fog stays the pack's; a faint part survives only
+  where neither the pack nor Iris's compiled cut-off drops it first); the system property `-Dlegacyconnector.render.fixedFunction=false` turns the programs off.
 - *Projective texture coordinates*: when `GL_TEXTURE_GEN_Q` is on or the texture matrix has a projective last row (a texture projected through
   a projection and model-view matrix, as the Betweenlands' rift projects the overworld sky onto a dome around the camera), the texgen planes
   and texture matrix go to the fixed-function program as two matrices and the coordinates are divided by q per fragment, as GL does. Dividing

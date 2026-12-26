@@ -1002,8 +1002,7 @@ public class GL11 extends GL11Guard {
         if (!RenderSystem.isOnRenderThread()) return;
         if (DisplayLists.recording() && DisplayLists.record(() -> glAlphaFunc(func, ref))) return;
         if (func < 512 || func > 519) return;
-        RenderContext.setAlphaFunc(func, ref);
-        GlNotes.partialAlpha("glAlphaFunc");
+        RenderContext.setAlphaFunc(func, ref); // drawn by LegacyFixedFunction where the modern shader cuts elsewhere
     }
 
     public static void glShadeModel(int mode) {

@@ -1820,11 +1820,9 @@ public final class RenderContext {
         return s.colorWrite == 0 && s.depthWrite && s.depthTest && gui(s) != null;
     }
 
-    // The dedicated shader implements the common 1.12 GL_GREATER, 0.1 alpha test.
-    // Other comparisons still use the old untextured fallback until they have a matching shader.
+    // The dedicated shader implements the usual GL_GREATER, 0.1 alpha test; any other comparison is drawn by LegacyFixedFunction.
     private static boolean texturedDepthMask(State s) {
-        return LegacyDepthMaskShader.available() && depthOnlyMask(s) && s.texture2d && s.alphaTest && s.alphaFunc == 516
-                && Math.abs(s.alphaRef - 0.1f) < 0.00001f;
+        return LegacyDepthMaskShader.available() && depthOnlyMask(s) && s.texture2d && s.alphaTest && s.alphaFunc != 519;
     }
 
     public static void setFog(boolean enabled) {
@@ -1860,8 +1858,8 @@ public final class RenderContext {
     private static VertexConsumer geometryBuffer(State s) {
         s.carriesMasks = false;
         boolean gui = gui(s) != null;
-        if (depthOnlyMask(s)) return buffers(s).getBuffer(stated(s, texturedDepthMask(s)
-                ? LegacyRenderTypes.guiDepthMask(s.texture) : RenderType.debugQuads()));
+        if (depthOnlyMask(s)) return buffers(s).getBuffer(texturedDepthMask(s)
+                ? stated(s, LegacyRenderTypes.guiDepthMask(s.texture), LegacyFixedFunction.Kind.LIT) : stated(s, RenderType.debugQuads()));
         ResourceLocation texture = s.texture;
         MultiBufferSource buffers = orderedBuffers(s);
         if (SKY_DEBUG) {
@@ -1932,14 +1930,14 @@ public final class RenderContext {
         Frame f = s.frames.peek();
         int kind = f == null ? KIND_WORLD : f.kind;
         if (kind == KIND_SKY) {
-            return buffers.getBuffer(stated(s, s.texture2d ? LegacyRenderTypes.skyTextured(texture, s.blend) : LegacyRenderTypes.skyUntextured()));
+            return buffers.getBuffer(s.texture2d ? packStated(s, LegacyRenderTypes.skyTextured(texture, s.blend)) : stated(s, LegacyRenderTypes.skyUntextured()));
         }
         if (s.texture2d && s.additive && s.blend) {
             boolean alphaWeighted = s.blend && s.additiveAlpha;
             // as the normal choice: GL_SRC_ALPHA, GL_ONE keeps the legacy depth test, GL_ONE, GL_ONE (the eyes type) always tests
-            return buffers.getBuffer(stated(s, LegacyRenderTypes.glow(texture, alphaWeighted, !alphaWeighted || s.depthTest)));
+            return buffers.getBuffer(packStated(s, LegacyRenderTypes.glow(texture, alphaWeighted, !alphaWeighted || s.depthTest)));
         }
-        if (kind == KIND_PARTICLES && s.texture2d && s.depthTest) return buffers.getBuffer(stated(s, LegacyRenderTypes.particle(texture, s.blend)));
+        if (kind == KIND_PARTICLES && s.texture2d && s.depthTest) return buffers.getBuffer(packStated(s, LegacyRenderTypes.particle(texture, s.blend)));
         return null;
     }
 
@@ -2129,10 +2127,24 @@ public final class RenderContext {
      * programs"), with the legacy alpha test the program's output still went through; else the type itself.
      */
     private static RenderType programmed(State s, RenderType type) {
-        // GL_GREATER, and GL_GEQUAL (the same to within one step); other functions are rare in mods and drawn as off
-        RenderType wrapped = org.kylebeep.legacyconnector.core.glsl.LegacyProgramTypes.wrap(type, s.alphaTest && (s.alphaFunc == 516 || s.alphaFunc == 518) ? s.alphaRef : -1.0F);
+        RenderType wrapped = org.kylebeep.legacyconnector.core.glsl.LegacyProgramTypes.wrap(type, programAlphaRef(s.alphaTest, s.alphaFunc, s.alphaRef));
         if (wrapped != type) s.carriesMasks = false; // the program's uniforms are read when the batch is drawn
         return wrapped;
+    }
+
+    /**
+     * The reference below or at which a mod's own program drops a fragment, negative for no test. GL_GEQUAL r is GL_GREATER of half an alpha step
+     * less, so GL_GEQUAL 0 passes everything; the functions that keep the faint fragments (GL_LESS, GL_EQUAL...) have no form there: drawn as off.
+     */
+    static float programAlphaRef(boolean test, int func, float ref) {
+        if (!test) return -1.0F;
+        return func == 516 ? ref : func == 518 ? ref - 0.5F / 255.0F : -1.0F;
+    }
+
+    /** {@link #stated(State, RenderType)} for a type a shader pack draws with a program of its own: with the legacy alpha test. */
+    private static RenderType packStated(State s, RenderType base) {
+        RenderType type = statedState(s, base, true), programmed = programmed(s, type);
+        return programmed != type ? programmed : LegacyFixedFunction.packAlpha(type, s.alphaTest, s.alphaFunc, s.alphaRef);
     }
 
     /**
@@ -2817,13 +2829,14 @@ public final class RenderContext {
         if (s.armorLayering && s.blend && s.a < 0.99F) {
             return buffers.getBuffer(fixed(s, statedState(s, LegacyRenderTypes.armorTranslucent(texture), cullable), LegacyFixedFunction.Kind.LIT));
         }
-        if (s.armorLayering) return buffers.getBuffer(programmed(s, RenderType.armorCutoutNoCull(texture)));
+        if (s.armorLayering) return buffers.getBuffer(fixed(s, RenderType.armorCutoutNoCull(texture), LegacyFixedFunction.Kind.ARMOR));
         // blended models keep their blending, as raw geometry does: Thaumcraft's infusion matrix draws its glowing runes as
         // a second additive cube over the stone one, which drew opaque
         if (s.blend && (!s.texture2d || gui(s) == null)) {
             if (s.additive && IrisState.overridingShaders()) {
                 if (IrisState.compatShadowPass()) return DISCARD;
-                return buffers.getBuffer(programmed(s, statedState(s, LegacyRenderTypes.glow(texture, s.additiveAlpha, !s.additiveAlpha || s.depthTest), false)));
+                RenderType glow = statedState(s, LegacyRenderTypes.glow(texture, s.additiveAlpha, !s.additiveAlpha || s.depthTest), false), own = programmed(s, glow);
+                return buffers.getBuffer(own != glow ? own : LegacyFixedFunction.packAlpha(glow, s.alphaTest, s.alphaFunc, s.alphaRef));
             }
             if (s.additiveAlpha) return buffers.getBuffer(fixed(s, statedState(s, LegacyRenderTypes.additiveAlpha(texture, s.depthTest), cullable), LegacyFixedFunction.Kind.EYES));
             if (s.additive) return buffers.getBuffer(fixed(s, statedState(s, LegacyRenderTypes.additiveCutout(texture), cullable), LegacyFixedFunction.Kind.LIT));

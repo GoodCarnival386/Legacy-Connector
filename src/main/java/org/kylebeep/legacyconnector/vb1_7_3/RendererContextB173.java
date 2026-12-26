@@ -9,7 +9,13 @@ import org.joml.Matrix4f;
 
 /** Beta model rendering state, shared by the client adapter and graphics-free callback tests. */
 public final class RendererContextB173 {
-    public record Style(boolean texture2d,boolean lighting,boolean depthTest,boolean depthWrite,boolean blend,int blendSrc,int blendDst,int depthFunc,Matrix4f textureMatrix){}
+    public record Style(boolean texture2d,boolean lighting,boolean depthTest,boolean depthWrite,boolean blend,int blendSrc,int blendDst,int depthFunc,Matrix4f textureMatrix,
+            boolean alphaTest,int alphaFunc,float alphaRef){
+        /** Beta's usual alpha test (GL_GREATER 0.1, on). */
+        public Style(boolean texture2d,boolean lighting,boolean depthTest,boolean depthWrite,boolean blend,int blendSrc,int blendDst,int depthFunc,Matrix4f textureMatrix){
+            this(texture2d,lighting,depthTest,depthWrite,blend,blendSrc,blendDst,depthFunc,textureMatrix,true,516,.1F);
+        }
+    }
     public record Normal(float x,float y,float z){}
     private record CurrentAttributes(int mask,int argb,Normal normal){}
     public record Vertex(double x,double y,double z,double u,double v,int argb,float nx,float ny,float nz){}
@@ -37,7 +43,8 @@ public final class RendererContextB173 {
         Normal normal=new Normal(0,0,1);
         final ArrayDeque<CurrentAttributes> currentAttributes=new ArrayDeque<>();
         int matrixMode=5888,blendSrc=770,blendDst=771,depthFunc=515;
-        boolean texture2d=true,lighting=true,depthTest=true,depthWrite=true,blend;
+        boolean texture2d=true,lighting=true,depthTest=true,depthWrite=true,blend,alphaTest=true;
+        int alphaFunc=516;float alphaRef=.1F;
         State(Function<String,ResourceLocation> textures,BiConsumer<ModelGeometryB173.Draw,ResourceLocation> sink,Extras extras){this.textures=textures;this.sink=sink;this.extras=extras;poses.push(new Matrix4f());texturePoses.push(new Matrix4f());}
         ArrayDeque<Matrix4f> stack(){return matrixMode==5890?texturePoses:poses;}
     }
@@ -70,7 +77,7 @@ public final class RendererContextB173 {
         var previous=s.currentAttributes.pop();if((previous.mask()&1)!=0){s.argb=previous.argb();s.normal=previous.normal();}
     }
     public static ResourceLocation texture(){return CURRENT.get().texture;}
-    public static Style style(){var s=CURRENT.get();return new Style(s.texture2d,s.lighting,s.depthTest,s.depthWrite,s.blend,s.blendSrc,s.blendDst,s.depthFunc,new Matrix4f(s.texturePoses.peek()));}
+    public static Style style(){var s=CURRENT.get();return new Style(s.texture2d,s.lighting,s.depthTest,s.depthWrite,s.blend,s.blendSrc,s.blendDst,s.depthFunc,new Matrix4f(s.texturePoses.peek()),s.alphaTest,s.alphaFunc,s.alphaRef);}
     public static void push(){var stack=CURRENT.get().stack();stack.push(new Matrix4f(stack.peek()));}
     public static void pop(){var stack=CURRENT.get().stack();if(stack.size()<=1)throw new IllegalStateException("Unbalanced Beta renderer matrix pop");stack.pop();}
     public static void matrixMode(int mode){if(mode!=5888&&mode!=5890)throw new UnsupportedOperationException("Beta render matrix mode "+mode);CURRENT.get().matrixMode=mode;}
@@ -79,8 +86,9 @@ public final class RendererContextB173 {
     public static void scale(float x,float y,float z){CURRENT.get().stack().peek().scale(x,y,z);}
     public static void rotate(float degrees,float x,float y,float z){float length=(float)Math.sqrt(x*x+y*y+z*z);if(length>0)CURRENT.get().stack().peek().rotate((float)Math.toRadians(degrees),x/length,y/length,z/length);}
     public static void transform(Matrix4f matrix){CURRENT.get().stack().peek().mul(matrix);}
-    public static void enable(int cap,boolean enabled){var s=CURRENT.get();switch(cap){case 3553->s.texture2d=enabled;case 2896->s.lighting=enabled;case 2929->s.depthTest=enabled;case 3042->s.blend=enabled;case 32826,2977,3008,2884,32823->{}default->throw new UnsupportedOperationException("Beta render capability "+cap);}}
+    public static void enable(int cap,boolean enabled){var s=CURRENT.get();switch(cap){case 3553->s.texture2d=enabled;case 2896->s.lighting=enabled;case 2929->s.depthTest=enabled;case 3042->s.blend=enabled;case 3008->s.alphaTest=enabled;case 32826,2977,2884,32823->{}default->throw new UnsupportedOperationException("Beta render capability "+cap);}}
     public static void blendFunc(int src,int dst){var s=CURRENT.get();s.blendSrc=src;s.blendDst=dst;}
+    public static void alphaFunc(int func,float ref){if(func<512||func>519)return;var s=CURRENT.get();s.alphaFunc=func;s.alphaRef=ref;}
     public static void depthMask(boolean write){CURRENT.get().depthWrite=write;}
     public static void depthFunc(int func){CURRENT.get().depthFunc=func;}
     public static void color(float r,float g,float b,float a){CURRENT.get().argb=(channel(a)<<24)|(channel(r)<<16)|(channel(g)<<8)|channel(b);}
